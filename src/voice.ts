@@ -2384,6 +2384,30 @@ export function parseTriggerControl(content: string): TriggerControl {
  * not something said to the room that should set anything off. */
 let rereadingRest = false;
 
+/** What a line does in planting a trigger, read the way her client reads it (v1.26.0, for recording
+ * a trigger set on the HYPNOTIST's client, trigger-sets.ts). `text` has her name already taken out.
+ * `acts`: the line gives the trigger something to do. Null: not part of planting. Pure: nothing here
+ * reads a session, a recording or the room. */
+export type PlantingLine =
+	| { kind: "start"; phrase: string; acts: boolean }
+	| { kind: "condition"; person: boolean; acts: boolean }
+	| { kind: "option" | "commit" | "cancel" }
+	| { kind: "action" };
+export function classifyPlantingLine(text: string): PlantingLine | null {
+	const parsed = parseTriggerControl(text);
+	if (parsed) {
+		if (parsed.kind === "start") return { kind: "start", phrase: parsed.phrase, acts: !!(parsed.rest || parsed.drop || parsed.say) };
+		if (parsed.kind === "condition") {
+			const c = parsed.condition;
+			return { kind: "condition", person: c.fireOn !== "wake", acts: !!takeOptions(c.rest, text).rest };
+		}
+		if (parsed.kind === "say" || parsed.kind === "drop") return { kind: "action" };
+		return { kind: parsed.kind };
+	}
+	// Raw, as isTriggerSetupLine hands the same matchers the line.
+	return normalize(text) && isRecordableAction(text) ? { kind: "action" } : null;
+}
+
 /** Options said inside a condition line ("…, this trigger works every time"), taken out of the rest
  * (normalised) and out of the raw line (words to say are read from it), and returned (v1.16.12). */
 function takeOptions(rest: string, raw: string): { rest: string; raw: string; options: TriggerOption[] } {

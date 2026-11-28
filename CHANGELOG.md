@@ -13,6 +13,15 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.26.0 · 28 November 2026
+
+- **Trigger sets.** A hypnotist can now record the triggers they plant into a named set (popup,
+  Triggers tab), and later plant the whole set in someone under them in one go, a line every 4 seconds.
+  Afterwards you are told how many took. Each trigger is still planted the usual way, so the subject's
+  settings decide each one.
+- **New setting: Trigger sets** (Triggers tab): *Ask me each time*, *Accept them* or *Refuse them*,
+  for when someone plants a set in you. Extreme sets it to Accept.
+
 ## v1.25.0 · 28 November 2026
 
 - **"It feels real" now poses you.** Imagined bondage that would hold a pose (floor shackles spread

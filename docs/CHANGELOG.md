@@ -18,6 +18,30 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-11-28 (v1.26.0) — trigger sets, part 1 of 2: recording, planting, her setting
+
+DW asked for trigger sets passed between players like LSCG spells ("look in LSCG at how spells are
+traded"); designed with DW 2026-11-28, all decided: record keeps "Anything that is a valid command,
+regardless if it landed on that person because it might work on someone else"; triggers and compulsions
+only; 4 s a line; 10 triggers a set; her setting Ask / Accept / Refuse, Extreme sets Accept, keyholders
+can change it; teaching and learning both ways with both people agreeing ("You do not automaticly learn
+everything") and a settings list, not an editor, come in part 2.
+trigger-sets.ts: the recorder reads this client's own outgoing chat (a ServerSend hook) said to the one
+being recorded from (her name in it, or a whisper to her), strips her name (storedLine; the planter's
+own becomes {me}), and runs voice.ts classifyPlantingLine (new, pure: parseTriggerControl plus
+isRecordableAction) to group lines by trigger from start to "remember trigger"; cancelled or action-less
+triggers are dropped. Planting: version-gated (badge.ts peerFor >= 1.26.0, because the two new hidden
+types would print as raw text on an older client), trigger-set-ask / trigger-set-answer; her client
+answers no unless under with the asker, Triggers allowed and deep enough (so 40 lines of refusals are not
+sent), then by her mode (Ask: the ask.ts box; with Trigger setup hidden it leaves out the set's name).
+Lines go 4 s apart through ServerSend, marked so the hook knows them from typed ones; it stops when she
+wakes or leaves or the hypnotist types, sending "cancel the trigger" if one was half-said. The summary
+compares her planted list (planted.ts) before (sent with her yes) and after. Storage: triggerSets (cleaned
+and capped, since they will travel), triggerSetMode. Menu: Triggers tab dropdown; keyholder choice
+appended last. Popup: a Trigger sets group on the Triggers tab (its own heading also when nobody is under;
+test/popup.mjs's folded-heading check updated). test/trigger-sets.mjs 63, test/trigger-sets-her.mjs 20
+(including end to end: a set's stored lines said to her plant the same triggers); 9 mutations, all killed.
+
 ### Added 2026-11-28 (v1.25.0) — feel real poses her; imagined vibrators
 
 DW: "Feel real.. Yes. position the body", and "Yes add the vibrator modes in the bondage picker", then

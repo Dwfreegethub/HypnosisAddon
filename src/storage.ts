@@ -606,6 +606,10 @@ interface HypnoAddonSettings {
 	/** A hypnotist's own notes on the triggers they planted, by subject's member number (v1.4.0).
 	 * Only ever displayed: the subject's client alone decides what is really planted (rule 1). */
 	plantedNotes?: Record<string, PlantedNote>;
+	/** A hypnotist's trigger sets (v1.26.0, trigger-sets.ts): named lists of planting lines. */
+	triggerSets?: TriggerSet[];
+	/** Hers: what happens when someone plants a set in her (v1.26.0). Absent = "ask". */
+	triggerSetMode?: TriggerSetMode;
 	/** Which period is running: the first-week "trial", or a 30-day "month". */
 	extremeLockStage?: "trial" | "month";
 	/** First-launch starter offer: absent = new (show it), "applied" = show the undo, "done" =
@@ -799,6 +803,12 @@ function normalise(settings: HypnoAddonSettings | null): HypnoAddonSettings {
 	if (s.plantedNotes !== undefined && (typeof s.plantedNotes !== "object" || s.plantedNotes === null || Array.isArray(s.plantedNotes))) {
 		delete s.plantedNotes;
 	}
+	if (s.triggerSets !== undefined) {
+		const sets = cleanTriggerSets(s.triggerSets);
+		if (sets.length) s.triggerSets = sets;
+		else delete s.triggerSets;
+	}
+	if (s.triggerSetMode !== undefined && !TRIGGER_SET_MODES.some((m) => m.key === s.triggerSetMode)) delete s.triggerSetMode;
 	if (s.extremeLockUntil !== undefined && !(typeof s.extremeLockUntil === "number" && s.extremeLockUntil > 0)) {
 		delete s.extremeLockUntil;
 	}
@@ -2183,6 +2193,112 @@ export function getTriggerDuration(): number {
 export function setTriggerDuration(minutes: number): number {
 	const value = Number.isFinite(minutes) ? Math.max(0, Math.min(1440, Math.round(minutes))) : 5;
 	loadSettings().triggerDurationMinutes = value;
+	saveSettings();
+	return value;
+}
+
+// --- Trigger sets (v1.26.0, trigger-sets.ts) ------------------------------------------------------
+// A hypnotist's named lists of planting lines, and the subject's choice of what happens when someone
+// plants one in her. The lines are words only: planting a set is the same as typing them (rule 1).
+
+/** One trigger in a set: its planting lines, her name taken out, "{me}" for the planter's own. */
+export interface SetTrigger {
+	label: string;
+	lines: string[];
+}
+export interface TriggerSet {
+	name: string;
+	triggers: SetTrigger[];
+	madeAt: number;
+}
+/** DW 2026-11-28: ten triggers a set, about 40 lines. */
+export const MAX_SET_TRIGGERS = 10;
+export const MAX_SET_TRIGGER_LINES = 16;
+export const MAX_SET_LINE_LENGTH = 400;
+export const MAX_SET_NAME_LENGTH = 40;
+export const MAX_TRIGGER_SETS = 30;
+
+const setText = (v: unknown, max: number): string => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+
+/** Cleaned and capped: sets travel between players (PR 2) and come back from imports. */
+export function cleanTriggerSets(raw: unknown): TriggerSet[] {
+	if (!Array.isArray(raw)) return [];
+	const out: TriggerSet[] = [];
+	for (const s of raw) {
+		const set = cleanTriggerSet(s);
+		if (set && !out.some((o) => o.name.toLowerCase() === set.name.toLowerCase())) out.push(set);
+		if (out.length >= MAX_TRIGGER_SETS) break;
+	}
+	return out;
+}
+
+export function cleanTriggerSet(s: any): TriggerSet | null {
+	if (!s || typeof s !== "object") return null;
+	const name = setText(s.name, MAX_SET_NAME_LENGTH);
+	if (!name) return null;
+	const triggers: SetTrigger[] = (Array.isArray(s.triggers) ? s.triggers : [])
+		.slice(0, MAX_SET_TRIGGERS)
+		.map((t: any) => ({
+			label: setText(t?.label, 100),
+			lines: (Array.isArray(t?.lines) ? t.lines : []).map((l: unknown) => setText(l, MAX_SET_LINE_LENGTH)).filter(Boolean).slice(0, MAX_SET_TRIGGER_LINES),
+		}))
+		.filter((t: SetTrigger) => t.lines.length > 0);
+	if (!triggers.length) return null;
+	return { name, triggers, madeAt: typeof s.madeAt === "number" && s.madeAt > 0 ? s.madeAt : Date.now() };
+}
+
+export function listTriggerSets(): TriggerSet[] {
+	return loadSettings().triggerSets ?? [];
+}
+
+export function findTriggerSet(name: string): TriggerSet | undefined {
+	const n = name.trim().toLowerCase();
+	return listTriggerSets().find((s) => s.name.toLowerCase() === n);
+}
+
+/** Saved, or why not. A set with the same name is replaced only when `replace`. */
+export function saveTriggerSet(set: TriggerSet, replace = false): string | null {
+	const clean = cleanTriggerSet(set);
+	if (!clean) return "There is nothing in it to keep.";
+	const settings = loadSettings();
+	const sets = [...(settings.triggerSets ?? [])];
+	const at = sets.findIndex((s) => s.name.toLowerCase() === clean.name.toLowerCase());
+	if (at >= 0 && !replace) return `You already have a set called "${sets[at].name}".`;
+	if (at < 0 && sets.length >= MAX_TRIGGER_SETS) return `You have ${MAX_TRIGGER_SETS} sets, the most there can be. Forget one first.`;
+	if (at >= 0) sets[at] = clean;
+	else sets.push(clean);
+	settings.triggerSets = sets;
+	saveSettings();
+	return null;
+}
+
+export function forgetTriggerSet(name: string): boolean {
+	const settings = loadSettings();
+	const n = name.trim().toLowerCase();
+	const sets = (settings.triggerSets ?? []).filter((s) => s.name.toLowerCase() !== n);
+	if (sets.length === (settings.triggerSets ?? []).length) return false;
+	if (sets.length) settings.triggerSets = sets;
+	else delete settings.triggerSets;
+	saveSettings();
+	return true;
+}
+
+/** Hers (DW 2026-11-28): "Trigger sets: Ask me each time / Accept them / Refuse them". Extreme sets
+ * Accept and its lock holds it there; her keyholders can change it. */
+export type TriggerSetMode = "ask" | "accept" | "refuse";
+export const TRIGGER_SET_MODES: { key: TriggerSetMode; label: string }[] = [
+	{ key: "ask", label: "Ask me each time" },
+	{ key: "accept", label: "Accept them" },
+	{ key: "refuse", label: "Refuse them" },
+];
+
+export function getTriggerSetMode(): TriggerSetMode {
+	return loadSettings().triggerSetMode ?? "ask";
+}
+
+export function setTriggerSetMode(mode: TriggerSetMode): TriggerSetMode {
+	const value = TRIGGER_SET_MODES.some((m) => m.key === mode) ? mode : "ask";
+	loadSettings().triggerSetMode = value;
 	saveSettings();
 	return value;
 }

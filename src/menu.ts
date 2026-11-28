@@ -27,6 +27,9 @@ import {
 	getTriggerView,
 	setTriggerView,
 	TRIGGER_VIEWS,
+	getTriggerSetMode,
+	setTriggerSetMode,
+	TRIGGER_SET_MODES,
 	getTriggerDuration,
 	setTriggerDuration,
 	getDecayRate,
@@ -92,7 +95,7 @@ import {
 	accessLevelOf, ACCESS_LEVELS, AccessLevel,
 } from "./storage";
 import { changeAccess, ACCESS_LABELS, ACCESS_WORDS } from "./access";
-import type { TriggerScope, DecayRate, DropMode, TriggerView, ReportWithout } from "./storage";
+import type { TriggerScope, DecayRate, DropMode, TriggerView, ReportWithout, TriggerSetMode } from "./storage";
 import { REPORT_WITHOUT, getReportWithout, setReportWithout } from "./storage";
 import { setSuppressed, setNumb, clearAllSuppression, setHearing, setVeiled } from "./suppression";
 import { clearSelfTouchBlocks } from "./selftouch";
@@ -1031,6 +1034,8 @@ function fullOnlyChoices(): RemoteChoice[] {
 			get: () => (DEPTH_GATES.some((g) => getDepthOverride(g.key) !== undefined) ? "changed" : "defaults"),
 			set: () => clearDepthOverrides(),
 		},
+		// v1.26.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
+		full("Triggers", "triggerSetMode", "Trigger sets", TRIGGER_SET_MODES, getTriggerSetMode, (v) => setTriggerSetMode(v as TriggerSetMode)),
 	);
 	return out;
 }
@@ -1300,6 +1305,20 @@ const TRIGGER_DROPDOWNS: DropdownRow[] = [
 				: getTriggerView() === "who"
 					? "Lists show only who planted each and how strong it is. Details shows the rest."
 					: "Only how many. No Planted tab and no details. The safeword still clears everything.",
+	},
+	{
+		// Trigger sets (v1.26.0, DW): a hypnotist planting a saved set in one go. Extreme holds it at Accept.
+		id: "HypnosisAddonTriggerSets",
+		label: "Trigger sets:",
+		options: TRIGGER_SET_MODES,
+		get: getTriggerSetMode,
+		set: (key) => setTriggerSetMode(key as TriggerSetMode),
+		caption: () =>
+			getTriggerSetMode() === "ask"
+				? "A hypnotist planting a saved set of triggers asks you first. Each trigger still needs your settings."
+				: getTriggerSetMode() === "accept"
+					? "A saved set of triggers goes in without asking. Each trigger still needs your settings."
+					: "Saved sets are refused. Triggers planted one at a time are not affected.",
 	},
 ];
 
