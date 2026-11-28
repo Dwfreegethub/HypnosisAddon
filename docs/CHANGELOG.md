@@ -18,6 +18,13 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-11-28 (v1.28.2) — the safeword switch on the popup's Access tab
+
+DW: "I dont see a "ME" tab in the popup window". availableTabs shows Me only while subjectSide() is set
+(being asked, inducing, under), so v1.27.0's "turn my safeword off…" was out of reach the rest of the
+time. popup.ts renderKeys: a folded "Your safeword: on/off" group at the end, the same chip (types
+/echs safewordoff) or, while off, the line saying so and no button. Kept on Me too. test/popup.mjs +3.
+
 ### Added 2026-11-28 (v1.28.1) — the safeword on the General tab
 
 DW: "Can you add the safeword to the general tab as well". menu.ts: a "Your safeword" block between the

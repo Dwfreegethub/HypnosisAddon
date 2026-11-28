@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.28.2 · 28 November 2026
+
+- **The safeword switch is on the popup's Access tab too.** The Me tab only shows while you are being
+  hypnotized, so the button was hard to find. Access always shows it, under *Your safeword*.
+
 ## v1.28.1 · 28 November 2026
 
 - **Your safeword on the General tab.** The settings screen now says whether your safeword is on, and
