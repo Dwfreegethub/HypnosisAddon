@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.29.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.29.1. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 (() => {
   var __create = Object.create;
@@ -13527,7 +13527,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.29.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.29.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -13576,7 +13576,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.29.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.29.1", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -14624,7 +14624,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("the word lets go (their trigger duration, a release, or the safeword)."),
       gap(),
       head("Trigger sets: plant several at once"),
-      dim("Popup > Triggers > Trigger sets: name a set, press record, plant triggers"),
+      dim("Popup > Sets: name a set, press record, plant triggers"),
       dim("the usual way, then stop and save. Plant it in someone under you later:"),
       dim("their ECHS asks them first (their Trigger sets setting), then the lines go"),
       dim("one every 4 seconds. Their settings still decide each trigger."),
@@ -15468,7 +15468,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     removeSetRename();
     const pages = plantedPageCount(all.length);
     if (setsPage >= pages) setsPage = pages - 1;
-    if (!all.length) drawLeftTextWrap("No sets yet. In the popup's Triggers tab, name a set and press record while someone is under you, or learn one from someone.", CONTENT_LEFT, PLANTED_ROW_TOP + 24, PANEL_WIDTH - 120, 80, "Gray");
+    if (!all.length) drawLeftTextWrap("No sets yet. On the popup's Sets tab, name a set and press record while someone is under you, or learn one from someone.", CONTENT_LEFT, PLANTED_ROW_TOP + 24, PANEL_WIDTH - 120, 80, "Gray");
     const start = setsPage * PLANTED_ROWS_PER_PAGE;
     all.slice(start, start + PLANTED_ROWS_PER_PAGE).forEach((s, slot) => {
       const top = plantedRowTop(slot);
@@ -16302,7 +16302,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.29.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.29.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -16375,7 +16375,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.29.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.29.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -16786,7 +16786,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           // rename and forget. Recording, planting and teaching are in the popup. Not under the settings
           // locks: a set is the hypnotist's own words, not something that may be done to her.
           name: "Sets",
-          blurb: "Your trigger sets. Record, plant and teach them from the popup's Triggers tab.",
+          blurb: "Your trigger sets. Record, plant and teach them from the popup's Sets tab.",
           render: drawSets,
           clickExtra: clickSets
         },
@@ -17249,7 +17249,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current2, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current2 = "1.29.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current2 = "1.29.1", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current2)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current2, lastSeen, freshInstall, dev);
@@ -21419,6 +21419,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     t.push("people");
     if (popupSubjects().length) t.push("suggest");
     t.push("triggers");
+    t.push("sets");
     t.push("keys");
     t.push("commands");
     return t;
@@ -21435,6 +21436,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     if (tab === "me") parts.push(String(subjectSide()), getPendingExtend() ? "extend" : "", JSON.stringify(inductionStanding()));
     if (tab === "triggers") parts.push(triggersKey());
+    if (tab === "sets") parts.push(setsKey(), String(currentSubject()?.id ?? ""), traders().map((t) => t.id).join(","));
     if (tab === "keys") parts.push(keysKey());
     return parts.join("#");
   }
@@ -21642,7 +21644,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el2("div", "echs-pop-head");
     head2.appendChild(el2("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.29.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.29.1"}${RELEASE_SUFFIX}`));
     const gear = el2("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -21720,6 +21722,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     else if (tab === "suggest") renderSuggest(bodyEl, statusEl);
     else if (tab === "me") renderMe(bodyEl, statusEl);
     else if (tab === "triggers") renderTriggers(bodyEl, statusEl);
+    else if (tab === "sets") renderSetsTab(bodyEl, statusEl);
     else if (tab === "keys") renderKeys(bodyEl, statusEl);
     else renderCommands(bodyEl, statusEl);
     bodyEl.scrollTop = keep2;
@@ -22045,7 +22048,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const who = currentSubject();
     const planted = plantedPeople().map((p) => `${p.id}:${plantedStatus(p.id)}:${plantedNote(p.id)?.updatedAt ?? 0}`);
     const mine = listTriggers().map((t) => `${t.key}:${isTriggerInEffect(t) ? 1 : 0}`);
-    return [who?.id ?? "", planted.join(","), mine.join(","), getTriggerDecayRate(), getTriggerView(), extremeLocked() ? "x" : "", setsKey(), getTriggerRemoval()].join("|");
+    return [who?.id ?? "", planted.join(","), mine.join(","), getTriggerDecayRate(), getTriggerView(), extremeLocked() ? "x" : "", getTriggerRemoval()].join("|");
   }
   function triggerGroup(body2, key, title, fill) {
     const isOpen = triggerOpen.has(key);
@@ -22081,9 +22084,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const sets = listTriggerSets();
     const rec = setRecording();
     const play = setPlaying();
-    const title = rec ? `Trigger sets: recording "${rec.name}"` : play ? `Trigger sets: planting "${play.name}"` : `Trigger sets (${sets.length})`;
-    if (rec || play) triggerOpen.add("sets");
-    triggerGroup(body2, "sets", title, (list) => {
+    const title = rec ? `Recording "${rec.name}"` : play ? `Planting "${play.name}"` : `Your trigger sets (${sets.length})`;
+    body2.appendChild(el2("div", "echs-pop-person", title));
+    const list = el2("div", "echs-pop-list");
+    body2.appendChild(list);
+    {
       if (rec) {
         list.appendChild(el2("div", "echs-pop-hint", `Recording from what you plant in ${rec.subjectName}. Plant triggers the usual way, each ending with "remember trigger". Up to ${MAX_SET_TRIGGERS}. ${rec.kept.length} kept so far${rec.open ? `, ${rec.open.label} open` : ""}.`));
         for (const n of rec.notes) list.appendChild(el2("div", "echs-pop-desc", `${n.ok ? "\u2713" : "\u2717"} ${n.text}`));
@@ -22201,7 +22206,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
         }, !who)
       );
       list.appendChild(rowRec);
-    });
+    }
+  }
+  function renderSetsTab(body2, status) {
+    body2.textContent = "";
+    renderSets(body2, status, currentSubject());
   }
   function chip(label, tip, onClick, faded = false) {
     const c = el2("button", `echs-pop-chip${faded ? " echs-pop-off" : ""}`, label);
@@ -22338,7 +22347,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
           });
       });
     }
-    renderSets(body2, status, who);
     for (const p of plantedPeople()) {
       triggerGroup(body2, `planted-${p.id}`, `What you planted in ${p.name}`, (list) => {
         list.appendChild(el2("div", "echs-pop-hint", plantedHeading(p.id, p.name)));
@@ -23044,7 +23052,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       finishing = null;
       sizeWatch = null;
       sizeTimer = null;
-      TAB_LABELS = { me: "Me", people: "People", suggest: "Suggestions", triggers: "Triggers", keys: "Access", commands: "Commands" };
+      TAB_LABELS = { me: "Me", people: "People", suggest: "Suggestions", triggers: "Triggers", sets: "Sets", keys: "Access", commands: "Commands" };
       safewordBtn = null;
       triggerOpen = /* @__PURE__ */ new Set(["plant", "mine"]);
       plantedAskedAt = /* @__PURE__ */ new Map();
@@ -23238,7 +23246,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.29.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.29.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -23265,7 +23273,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el3 = document.createElement("div");
-    el3.textContent = `ECHS v${"1.29.0"}${RELEASE_SUFFIX} loaded`;
+    el3.textContent = `ECHS v${"1.29.1"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el3.style, {
       position: "fixed",
       bottom: "4px",
@@ -23347,14 +23355,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.29.0"})`);
+      info(`script loaded (v${"1.29.1"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.29.0",
+          version: "1.29.1",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -23523,10 +23531,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.29.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.29.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.29.0";
+    page2.__ECHS_LOADED__ = "1.29.1";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

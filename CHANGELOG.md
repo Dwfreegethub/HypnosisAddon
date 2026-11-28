@@ -13,6 +13,10 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.29.1 · 28 November 2026
+
+- **Trigger sets have their own tab** in the popup, **Sets**, next to Triggers.
+
 ## v1.29.0 · 28 November 2026
 
 - **Removing a trigger can be a struggle.** A new setting on the Triggers tab, *When I try to remove a

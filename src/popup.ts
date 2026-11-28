@@ -92,7 +92,7 @@ let statusText = STATUS_START;
 /** What a click last typed, until the chat box is sent or cleared (v1.16.29, UI lab review F4):
  * then its "Typed. Press Enter…" is out of date and the status goes back to the start. */
 let lastTyped: string | null = null;
-export type PopupTab = "me" | "people" | "suggest" | "triggers" | "keys" | "commands";
+export type PopupTab = "me" | "people" | "suggest" | "triggers" | "sets" | "keys" | "commands";
 let tab: PopupTab = "people";
 /** Which Suggestions groups are open. Trance first: waking and going deeper are needed most. */
 const suggestOpen = new Set<string>(["trance"]);
@@ -384,6 +384,8 @@ export function availableTabs(): PopupTab[] {
 	t.push("people");
 	if (popupSubjects().length) t.push("suggest");
 	t.push("triggers");
+	// Trigger sets on a tab of their own (v1.29.1, DW: "move trigger sets to it's own tab in the Window").
+	t.push("sets");
 	t.push("keys");
 	t.push("commands");
 	return t;
@@ -401,6 +403,7 @@ function viewKey(): string {
 	}
 	if (tab === "me") parts.push(String(subjectSide()), getPendingExtend() ? "extend" : "", JSON.stringify(inductionStanding()));
 	if (tab === "triggers") parts.push(triggersKey());
+	if (tab === "sets") parts.push(setsKey(), String(currentSubject()?.id ?? ""), traders().map((t) => t.id).join(","));
 	if (tab === "keys") parts.push(keysKey());
 	return parts.join("#");
 }
@@ -746,7 +749,7 @@ function setStatus(node: any, text: string): void {
 	node.textContent = text;
 }
 
-const TAB_LABELS: Record<PopupTab, string> = { me: "Me", people: "People", suggest: "Suggestions", triggers: "Triggers", keys: "Access", commands: "Commands" };
+const TAB_LABELS: Record<PopupTab, string> = { me: "Me", people: "People", suggest: "Suggestions", triggers: "Triggers", sets: "Sets", keys: "Access", commands: "Commands" };
 
 /** The tab row and whichever tab is chosen. */
 /** The pinned safeword button, so its words follow whether it is off. */
@@ -776,6 +779,7 @@ function renderBody(): void {
 	else if (tab === "suggest") renderSuggest(bodyEl, statusEl);
 	else if (tab === "me") renderMe(bodyEl, statusEl);
 	else if (tab === "triggers") renderTriggers(bodyEl, statusEl);
+	else if (tab === "sets") renderSetsTab(bodyEl, statusEl);
 	else if (tab === "keys") renderKeys(bodyEl, statusEl);
 	else renderCommands(bodyEl, statusEl);
 	bodyEl.scrollTop = keep;
@@ -1156,7 +1160,7 @@ function triggersKey(): string {
 	const who = currentSubject();
 	const planted = plantedPeople().map((p) => `${p.id}:${plantedStatus(p.id)}:${plantedNote(p.id)?.updatedAt ?? 0}`);
 	const mine = listTriggers().map((t) => `${t.key}:${isTriggerInEffect(t) ? 1 : 0}`);
-	return [who?.id ?? "", planted.join(","), mine.join(","), getTriggerDecayRate(), getTriggerView(), extremeLocked() ? "x" : "", setsKey(), getTriggerRemoval()].join("|");
+	return [who?.id ?? "", planted.join(","), mine.join(","), getTriggerDecayRate(), getTriggerView(), extremeLocked() ? "x" : "", getTriggerRemoval()].join("|");
 }
 
 function triggerGroup(body: any, key: string, title: string, fill: (list: any) => void): void {
@@ -1188,7 +1192,7 @@ function triggerLineButton(line: TriggerLine, name: string, status: any): any {
 	return b;
 }
 
-// --- Trigger sets (v1.26.0, trigger-sets.ts) ---------------------------------------------------------
+// --- Trigger sets (v1.26.0, trigger-sets.ts; their own tab since v1.29.1) ---------------------------
 // Record what you plant into a named set; plant a whole set in whoever is under you. The name being
 // typed survives a redraw. Teach a set, or learn one, with someone here (v1.28.0); the list with
 // rename lives on the settings screen's Sets tab.
@@ -1212,9 +1216,11 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 	const sets = listTriggerSets();
 	const rec = setRecording();
 	const play = setPlaying();
-	const title = rec ? `Trigger sets: recording "${rec.name}"` : play ? `Trigger sets: planting "${play.name}"` : `Trigger sets (${sets.length})`;
-	if (rec || play) triggerOpen.add("sets");
-	triggerGroup(body, "sets", title, (list) => {
+	const title = rec ? `Recording "${rec.name}"` : play ? `Planting "${play.name}"` : `Your trigger sets (${sets.length})`;
+	body.appendChild(el("div", "echs-pop-person", title));
+	const list = el("div", "echs-pop-list");
+	body.appendChild(list);
+	{
 		if (rec) {
 			list.appendChild(el("div", "echs-pop-hint", `Recording from what you plant in ${rec.subjectName}. Plant triggers the usual way, each ending with "remember trigger". Up to ${MAX_SET_TRIGGERS}. ${rec.kept.length} kept so far${rec.open ? `, ${rec.open.label} open` : ""}.`));
 			for (const n of rec.notes) list.appendChild(el("div", "echs-pop-desc", `${n.ok ? "✓" : "✗"} ${n.text}`));
@@ -1334,7 +1340,13 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 			}, !who),
 		);
 		list.appendChild(rowRec);
-	});
+	}
+}
+
+/** The Sets tab (v1.29.1): what was a group on the Triggers tab, on its own. */
+function renderSetsTab(body: any, status: any): void {
+	body.textContent = "";
+	renderSets(body, status, currentSubject());
 }
 
 function chip(label: string, tip: string, onClick: () => void, faded = false): any {
@@ -1491,8 +1503,6 @@ function renderTriggers(body: any, status: any): void {
 				});
 		});
 	}
-	// Trigger sets (v1.26.0), between planting and what you planted.
-	renderSets(body, status, who);
 	// 2. What you planted, per person here.
 	for (const p of plantedPeople()) {
 		triggerGroup(body, `planted-${p.id}`, `What you planted in ${p.name}`, (list) => {

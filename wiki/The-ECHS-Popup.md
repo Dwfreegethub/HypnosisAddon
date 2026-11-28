@@ -36,6 +36,7 @@ The tabs change with what is going on, and the window switches to the one you ne
 | **People** | Always | Who in the room you can hypnotize |
 | **Suggestions** | Someone is under **you** | What you can say to them |
 | **Triggers** | Always | Planting triggers, the ones you planted, and the ones in you |
+| **Sets** | Always | Your trigger sets: record, plant, teach and learn them (since v1.29.1) |
 | **Access** | Always | Who holds your keys, who can hypnotize you (Blocked / Normal / Toy), and the settings of anyone whose keys you hold. It was called **Keys** before v1.17.0. |
 | **Commands** | Always | Every `/echs` command. `/echs induce` comes first, unless someone is hypnotizing you; then the answers to it (`agree`, `ignore`, `fight`) do. |
 
@@ -102,12 +103,6 @@ Three parts. Each line types with the right name, as on Suggestions. **Triggers 
 
 Lines that need finishing end where you type on, and the status line says what's missing. More on how all of this works: **[Triggers and Lasting Effects](Triggers-and-Lasting-Effects)**.
 
-**Trigger sets** (since v1.26.0): several triggers saved under one name, planted in one go. With someone under you, type a name and press **record from …**, then plant triggers the usual way, each ending with *remember trigger*. Each line you say to them is marked as it is kept (✓) or left out (✗): only lines ECHS reads as planting are kept, whether or not that trigger took on them, since it may take on someone else. A trigger cancelled, or given nothing to do, is left out. Up to 10 triggers in a set. **stop and save** keeps it; **cancel** throws it away.
-
-Your sets are listed under the heading with **plant in …** (whoever is under you), **lines** (what it says) and **forget** (click twice). Planting asks their ECHS first: by their **Trigger sets** setting it asks them, goes ahead, or refuses. Then the lines are said for you, one every 4 seconds, with their name in front. Typing anything yourself stops it, and a trigger half-said is let go. When it is done, the line at the bottom says how many triggers took, from their own list. Their ECHS must be v1.26.0 or newer.
-
-**Passing sets on** (since v1.28.0; both of you need it): **teach…** on a set, then **teach Kay**, offers it; Kay chooses **Learn it**, **View lines** or **No thanks**. Under the list, **Kay's sets** asks which sets Kay knows; click one of them to ask Kay for it, and Kay chooses **Teach** or **No**. Nobody learns a set without choosing to. Your sets are also on the settings screen's **Sets** tab, where you can read and rename them. See [Trigger Sets](Triggers-and-Lasting-Effects#9b-trigger-sets-several-at-once).
-
 **What you planted**, for each person here you have planted in: their answer about your own triggers (never anyone else's), with each one's strength and what it does, and:
 
 * **say it** (fires it), **release** (lets go of it while it holds them), **forget** (gets rid of it for good).
@@ -120,6 +115,14 @@ Your sets are listed under the heading with **plant in …** (whoever is under y
 * **details** (`/echs triggers 2`), **forget** (`/echs forgettrigger 2`), and **forget all**, which asks first.
 * **How fast your triggers fade:** the six speeds, with yours highlighted.
 * Under your Extreme lock, *forget* and the speeds are faded: they still type, and say they will be refused.
+
+## Sets
+
+Your **trigger sets** (since v1.26.0; their own tab since v1.29.1, on Triggers before). Several triggers saved under one name, planted in one go. With someone under you, type a name and press **record from …**, then plant triggers the usual way, each ending with *remember trigger*. Each line you say to them is marked as it is kept (✓) or left out (✗): only lines ECHS reads as planting are kept, whether or not that trigger took on them, since it may take on someone else. A trigger cancelled, or given nothing to do, is left out. Up to 10 triggers in a set. **stop and save** keeps it; **cancel** throws it away.
+
+Your sets are listed at the top, with **plant in …** (whoever is under you), **lines** (what it says) and **forget** (click twice). Planting asks their ECHS first: by their **Trigger sets** setting it asks them, goes ahead, or refuses. Then the lines are said for you, one every 4 seconds, with their name in front. Typing anything yourself stops it, and a trigger half-said is let go. When it is done, the line at the bottom says how many triggers took, from their own list. Their ECHS must be v1.26.0 or newer.
+
+**Passing sets on** (since v1.28.0; both of you need it): **teach…** on a set, then **teach Kay**, offers it; Kay chooses **Learn it**, **View lines** or **No thanks**. Under your sets, **Kay's sets** asks which sets Kay knows; click one of them to ask Kay for it, and Kay chooses **Teach** or **No**. Nobody learns a set without choosing to. Your sets are also on the settings screen's **Sets** tab, where you can read and rename them. See [Trigger Sets](Triggers-and-Lasting-Effects#9b-trigger-sets-several-at-once).
 
 ## Access
 
