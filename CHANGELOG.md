@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.24.1 · 28 November 2026
+
+- **Hearing now survives a reload or relog.** *"You hear only my voice"*, *"you hear only your name"*
+  and *"my words slip past you"* used to be forgotten when the page reloaded, so you came back hearing
+  everyone while everything else still held. They come back with the rest now (unless you turned
+  Hearing off while away).
+
 ## v1.24.0 · 26 November 2026
 
 - **"My words slip past you."** Said to someone under, it makes the hypnotist's lines to them land

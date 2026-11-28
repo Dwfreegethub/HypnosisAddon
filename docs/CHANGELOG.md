@@ -18,6 +18,14 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-11-28 (v1.24.1) — hearing survives a reload
+
+A player's report via DW: "Deafen is not working between logins, but other effects are". recovery.ts
+SavedSession had speech, fade, suppression, numbness, illusions and effects, but never the hearing mode
+(suppression.ts hearing) or veiledFrom. Now saved as `hearing` / `veiled`, restored in
+restoreLocalState only while hearingControl is still ticked, cleared by releaseEverything, and shown in
+the "currently in force" readout. test/recovery.mjs +7 (mutation: dropping the restore fails 2).
+
 ### Added 2026-11-26 (v1.24.0) — words that slip past her
 
 DW: "give suggestions with out the subject being able to read them on the screen. Something to the affect
