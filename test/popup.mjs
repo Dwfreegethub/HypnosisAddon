@@ -624,6 +624,24 @@ ChatRoomCharacter = [Player, { MemberNumber: A, Name: "Alice", Nickname: "Ali" }
 check("Keys tab always offered", popup.availableTabs().includes("keys"), "a Keys tab");
 popup.setPopupTab("keys");
 check("your keyholders shown", byText("−  Your keyholders").length === 1, "the Your keyholders group, open");
+// v1.28.2: the safeword switch is on Access too (Me shows only while being hypnotized; DW could not find it).
+// Failure: no heading; its button types something else; a way to turn it back on while it is off.
+{
+	const sw = findAll(win(), (n) => n.className?.startsWith?.("echs-pop-group") && n.textContent === "+  Your safeword: on")[0];
+	check("Access: your safeword, folded, says it is on", !!sw, "a Your safeword: on heading");
+	sw?.click();
+	const offChip = findAll(win(), (n) => n.className?.startsWith?.("echs-pop-chip") && n.textContent === "turn my safeword off…")[0];
+	offChip?.click();
+	check("  its button types /echs safewordoff, nothing sent", chatBox.value === "/echs safewordoff" && chatSent.length === 0, `typed, got "${chatBox.value}"`);
+	storage.setSafewordOff(77, "Olga");
+	popup.setPopupTab("people");
+	popup.setPopupTab("keys");
+	check("  off: it says so, with no button", byText("−  Your safeword: off").length === 1 && !findAll(win(), (n) => n.textContent === "turn my safeword off…" && n.className?.startsWith?.("echs-pop-chip")).length, "off, no button");
+	storage.clearSafewordOff();
+	chatBox.value = "";
+	popup.setPopupTab("people");
+	popup.setPopupTab("keys");
+}
 const keyChip = (label) => findAll(win(), (n) => n.className.startsWith("echs-pop-chip") && n.textContent === label)[0];
 // v1.16.0 (job6.md §2): one "Give keys" button per person, cycling; the owner's comes first.
 check("no take/grant buttons any more", !keyChip("grant") && !keyChip("add (take)") && !keyChip("make take"), "the old labels gone");

@@ -1737,6 +1737,16 @@ function renderKeys(body: any, status: any): void {
 			}
 		});
 	}
+	// Your safeword (v1.28.2): here as well as on Me, which shows only while you are being hypnotized
+	// (DW couldn't find the Me tab). Typed, and two warnings follow before anything changes.
+	keysGroup(body, "safeword", safewordIsOff() ? "Your safeword: off" : "Your safeword: on", (list) => {
+		if (safewordIsOff()) {
+			list.appendChild(el("div", "echs-pop-hint", safewordOffShort()));
+			return;
+		}
+		list.appendChild(el("div", "echs-pop-hint", "/echs safeword ends a trance and every effect at once. You can turn it off; only your BC owner or a full keyholder can turn it back on."));
+		list.appendChild(chip("turn my safeword off…", "Types /echs safewordoff. Two warnings follow.", () => typeIt(status, "/echs safewordoff", "Typed. Press Enter: two warnings follow before anything changes.")));
+	});
 }
 
 /** Everyone here running ECHS, icon hidden or not: someone who hides it can still hypnotize her. */
