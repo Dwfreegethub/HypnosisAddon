@@ -52,10 +52,18 @@ export function pickItems(group: string, filter = ""): PickItem[] {
 
 const pretty = (name: string) => String(name).replace(/([a-z])([A-Z])/g, "$1 $2");
 
-/** The choices this item has. Empty: it has no options (or ones the picker doesn't offer, such as a
- * vibrator's modes: it is drawn in its first). */
+/** The choices this item has. Empty: it has no options. A vibrator's choice is its mode (v1.25.0),
+ * without Off: a picture of a vibrator that is off is just the item, and "feel real" would feel
+ * nothing. Low comes first. */
 export function pickChoices(group: string, asset: string): PickChoice[] {
 	const key = `${group}${asset}`;
+	const vibe = typeof VibratorModeDataLookup !== "undefined" ? VibratorModeDataLookup?.[key] : undefined;
+	if (vibe && Array.isArray(vibe.options)) {
+		const options = vibe.options
+			.filter((o: any) => o?.Name !== "Off" && o?.Property?.TypeRecord)
+			.map((o: any) => ({ label: pretty(o.Name), record: o.Property.TypeRecord }));
+		return options.length ? [{ key: String(vibe.name ?? "vibrating"), label: "Mode", options }] : [];
+	}
 	const modular = typeof ModularItemDataLookup !== "undefined" ? ModularItemDataLookup?.[key] : undefined;
 	if (modular && Array.isArray(modular.modules)) {
 		return modular.modules

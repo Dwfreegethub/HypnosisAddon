@@ -250,3 +250,15 @@ declare function ExtendedItemSetOptionByRecord(C: any, item: any, record: Record
 declare let ChatRoomLeashPlayer: number | null;
 declare let ChatRoomLeashList: number[];
 declare function CharacterRefreshLeash(character: any): void;
+
+// Vibrators (v1.25.0, feel-real.ts): BC's own vibrator tables and arousal steps, read behind typeof
+// checks. Live R134 VibratorMode.js / Activity.js / Preference.js.
+declare const VibratorModeDataLookup: Record<string, any> | undefined;
+declare const VibratorModeUpdate: Record<string, (data: any, C: any, item: any, persistentData: any) => void> | undefined;
+declare function ActivityFetishFactor(C: any): number;
+declare function ActivityApplyEggFactor(C: any, factor: number): void;
+declare function PreferenceGetZoneFactor(C: any, zone: string): number;
+declare function PreferenceGetZoneOrgasm(C: any, zone: string): boolean;
+declare function PreferenceArousalAtLeast(C: any, level: string): boolean;
+declare const AssetGroup: any[] | undefined;
+declare function ActivityEggFactor(C: any): number;
