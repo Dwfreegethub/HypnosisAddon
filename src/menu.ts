@@ -98,6 +98,7 @@ import {
 import { changeAccess, ACCESS_LABELS, ACCESS_WORDS } from "./access";
 import type { TriggerScope, DecayRate, DropMode, TriggerView, ReportWithout, TriggerSetMode } from "./storage";
 import { REPORT_WITHOUT, getReportWithout, setReportWithout } from "./storage";
+import { listTriggerSets, forgetTriggerSet, renameTriggerSet, MAX_SET_NAME_LENGTH, type TriggerSet } from "./storage";
 import { setSuppressed, setNumb, clearAllSuppression, setHearing, setVeiled } from "./suppression";
 import { clearSelfTouchBlocks } from "./selftouch";
 import { clearOrgasmDenial } from "./arousal";
@@ -340,6 +341,16 @@ const TABS: Tab[] = [
 		blurb: "Triggers planted in you. Details shows what one does; Forget gets rid of it for good.",
 		render: drawPlanted,
 		clickExtra: clickPlanted,
+	},
+	{
+		// Trigger sets (v1.28.0, DW: "a tab in settings ... where you can keep and track your sets", and
+		// "I was not thinking of the settings to be a full editor"): a list, each set's lines to read,
+		// rename and forget. Recording, planting and teaching are in the popup. Not under the settings
+		// locks: a set is the hypnotist's own words, not something that may be done to her.
+		name: "Sets",
+		blurb: "Your trigger sets. Record, plant and teach them from the popup's Triggers tab.",
+		render: drawSets,
+		clickExtra: clickSets,
 	},
 	{
 		// Depth earned its own tab rather than a column beside the permissions: thirteen
@@ -710,6 +721,154 @@ function clickPlanted(): boolean {
 	}
 	if (all.length && MouseIn(CONTENT_LEFT, CLEAR_ALL_TOP, CLEAR_ALL_WIDTH, CLEAR_ALL_HEIGHT)) {
 		notifyLocal(clickClearAll());
+	}
+	return true;
+}
+
+// --- Sets tab (v1.28.0) -------------------------------------------------------------------------
+// The same rows, buttons and pages as the Planted tab. A set's detail shows its lines, a page at a
+// time, with a box to rename it.
+const SET_RENAME_ID = "HypnosisAddonSetRename";
+const SET_LINES_PER_PAGE = 8;
+const SET_LINE_STEP = 46;
+let setsPage = 0;
+/** 1-based index of the set shown in full, or 0 for the list. */
+let setDetail = 0;
+let setLinesPage = 0;
+let setForgetArmed = { index: 0, until: 0 };
+
+/** A set's lines, {me} as whoever plants it. */
+export function setDetailLines(set: TriggerSet): string[] {
+	const out: string[] = [];
+	set.triggers.forEach((t, i) => {
+		out.push(`${i + 1}. ${t.label.split("{me}").join("[planter]")}`);
+		for (const l of t.lines) out.push(`      ${l.split("{me}").join("[planter]")}`);
+	});
+	return out;
+}
+
+/** One set's row: its name, size and where it came from. Exported for the suite. */
+export function setRowText(set: TriggerSet, n: number): string {
+	const size = `${set.triggers.length} trigger${set.triggers.length === 1 ? "" : "s"}`;
+	return `${n}. ${set.name} · ${size} · ${set.from ? `learned from ${set.from}` : "recorded by you"}`;
+}
+
+function removeSetRename(): void {
+	if (document.getElementById(SET_RENAME_ID)) ElementRemove(SET_RENAME_ID);
+}
+
+function drawSets(): void {
+	const all = listTriggerSets();
+	if (setDetail > all.length) setDetail = 0;
+	if (setDetail) return drawSetDetail(all[setDetail - 1]);
+	removeSetRename();
+	const pages = plantedPageCount(all.length);
+	if (setsPage >= pages) setsPage = pages - 1;
+	if (!all.length) drawLeftTextWrap("No sets yet. In the popup's Triggers tab, name a set and press record while someone is under you, or learn one from someone.", CONTENT_LEFT, PLANTED_ROW_TOP + 24, PANEL_WIDTH - 120, 80, "Gray");
+	const start = setsPage * PLANTED_ROWS_PER_PAGE;
+	all.slice(start, start + PLANTED_ROWS_PER_PAGE).forEach((s, slot) => {
+		const top = plantedRowTop(slot);
+		const armed = setForgetArmed.index === start + slot + 1 && Date.now() < setForgetArmed.until;
+		drawLeftTextFit(setRowText(s, start + slot + 1), CONTENT_LEFT, top + PLANTED_ROW_HEIGHT / 2, PLANTED_TEXT_MAX, "Black");
+		tipButton(PLANTED_DETAILS_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT, "Lines", "White", "", "What it says, and rename it");
+		tipButton(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT, armed ? "Sure?" : "Forget", armed ? "#ffb3b3" : "#ffe0e0", "", "Forget this set (click twice)");
+	});
+	if (pages > 1) {
+		tipButton(PAGE_PREV_LEFT, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT, "Prev", "White", "", "", setsPage === 0);
+		tipButton(PAGE_NEXT_LEFT, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT, "Next", "White", "", "", setsPage >= pages - 1);
+		drawLeftText(`${setsPage + 1} / ${pages}`, PAGE_NEXT_LEFT + PAGE_BUTTON_WIDTH + 20, PLANTED_PAGE_TOP + PAGE_BUTTON_HEIGHT / 2, "Gray");
+	}
+}
+
+const RENAME_LEFT = DETAIL_PURGE_LEFT + PLANTED_BUTTON_WIDTH + 40;
+const RENAME_WIDTH = 360;
+const RENAME_BUTTON_LEFT = RENAME_LEFT + RENAME_WIDTH + 20;
+
+function drawSetDetail(set: TriggerSet): void {
+	const lines = setDetailLines(set);
+	const pages = Math.max(1, Math.ceil(lines.length / SET_LINES_PER_PAGE));
+	if (setLinesPage >= pages) setLinesPage = pages - 1;
+	drawLeftTextFit(`${set.name} · ${set.from ? `learned from ${set.from}` : "recorded by you"}`, CONTENT_LEFT, PLANTED_ROW_TOP - 10, PANEL_WIDTH - 120, "Black");
+	lines.slice(setLinesPage * SET_LINES_PER_PAGE, (setLinesPage + 1) * SET_LINES_PER_PAGE).forEach((l, i) => {
+		drawLeftTextFit(l, CONTENT_LEFT, PLANTED_ROW_TOP + 40 + i * SET_LINE_STEP, PANEL_WIDTH - 120, l.startsWith(" ") ? "#444" : "Black");
+	});
+	if (pages > 1) {
+		tipButton(PAGE_PREV_LEFT, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT, "Prev", "White", "", "", setLinesPage === 0);
+		tipButton(PAGE_NEXT_LEFT, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT, "Next", "White", "", "", setLinesPage >= pages - 1);
+		drawLeftText(`${setLinesPage + 1} / ${pages}`, PAGE_NEXT_LEFT + PAGE_BUTTON_WIDTH + 20, PLANTED_PAGE_TOP + PAGE_BUTTON_HEIGHT / 2, "Gray");
+	}
+	tipButton(CONTENT_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT, "Back", "White", "", "Back to the list");
+	let element = document.getElementById(SET_RENAME_ID) as HTMLInputElement | null;
+	if (!element) {
+		element = ElementCreateInput(SET_RENAME_ID, "text", set.name, MAX_SET_NAME_LENGTH);
+		element.placeholder = "new name";
+	}
+	ElementPosition(SET_RENAME_ID, RENAME_LEFT + RENAME_WIDTH / 2, CLEAR_ALL_TOP + CLEAR_ALL_HEIGHT / 2, RENAME_WIDTH, CLEAR_ALL_HEIGHT);
+	tipButton(RENAME_BUTTON_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT, "Rename", "White", "", "Give it the name in the box");
+}
+
+/** Forget's click: arm, then forget. Exported for the suite. */
+export function clickForgetSet(index: number, now: number = Date.now()): string {
+	const set = listTriggerSets()[index - 1];
+	if (!set) return `There is no set ${index}.`;
+	if (setForgetArmed.index !== index || now > setForgetArmed.until) {
+		setForgetArmed = { index, until: now + CLEAR_ALL_ARM_MS };
+		return `Click Forget again within 5 seconds to forget "${set.name}".`;
+	}
+	setForgetArmed = { index: 0, until: 0 };
+	forgetTriggerSet(set.name);
+	return `Forgot the set "${set.name}".`;
+}
+
+/** Rename's click. Exported for the suite. */
+export function renameSetAt(index: number, to: string): string {
+	const set = listTriggerSets()[index - 1];
+	if (!set) return `There is no set ${index}.`;
+	return renameTriggerSet(set.name, to) ?? `Renamed to "${to.trim()}".`;
+}
+
+function clickSets(): boolean {
+	const all = listTriggerSets();
+	if (setDetail) {
+		const set = all[setDetail - 1];
+		const lines = set ? setDetailLines(set) : [];
+		const pages = Math.max(1, Math.ceil(lines.length / SET_LINES_PER_PAGE));
+		if (pages > 1 && MouseIn(PAGE_PREV_LEFT, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT)) setLinesPage = Math.max(0, setLinesPage - 1);
+		else if (pages > 1 && MouseIn(PAGE_NEXT_LEFT, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT)) setLinesPage = Math.min(pages - 1, setLinesPage + 1);
+		else if (MouseIn(CONTENT_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT)) {
+			setDetail = 0;
+			removeSetRename();
+		} else if (set && MouseIn(RENAME_BUTTON_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT)) {
+			const to = String((document.getElementById(SET_RENAME_ID) as HTMLInputElement | null)?.value ?? "");
+			notifyLocal(renameSetAt(setDetail, to));
+		}
+		return true;
+	}
+	const pages = plantedPageCount(all.length);
+	if (pages > 1) {
+		if (MouseIn(PAGE_PREV_LEFT, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT)) {
+			setsPage = Math.max(0, setsPage - 1);
+			return true;
+		}
+		if (MouseIn(PAGE_NEXT_LEFT, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT)) {
+			setsPage = Math.min(pages - 1, setsPage + 1);
+			return true;
+		}
+	}
+	const start = setsPage * PLANTED_ROWS_PER_PAGE;
+	const onPage = Math.min(PLANTED_ROWS_PER_PAGE, all.length - start);
+	for (let slot = 0; slot < onPage; slot++) {
+		const top = plantedRowTop(slot);
+		if (MouseIn(PLANTED_DETAILS_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
+			setDetail = start + slot + 1;
+			setLinesPage = 0;
+			removeSetRename();
+			return true;
+		}
+		if (MouseIn(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
+			notifyLocal(clickForgetSet(start + slot + 1));
+			return true;
+		}
 	}
 	return true;
 }
@@ -1703,6 +1862,8 @@ function tabDomIds(tabName: string): string[] {
 			return GENERAL_DROPDOWNS.map((d) => d.id);
 		case "Stats":
 			return [DECAY_ID, TRUST_SEARCH_ID];
+		case "Sets":
+			return [SET_RENAME_ID];
 		case "Depth":
 			return [...DEPTH_INPUT_IDS, ...chemDropdowns().map((d) => d.id), ...DEPTH_DROPDOWNS.map((d) => d.id)];
 		default:

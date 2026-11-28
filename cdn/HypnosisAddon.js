@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.27.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.28.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 (() => {
   var __create = Object.create;
@@ -815,7 +815,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     const before = currentPoses();
     const otherGroup = group === "stance" ? "arms" : "stance";
-    const keep = before.filter((p) => poseGroupOf(p) === otherGroup);
+    const keep2 = before.filter((p) => poseGroupOf(p) === otherGroup);
     const liftOwnFreeze = ownPoseChange === 0 && OWN_EFFECTS.has("Freeze");
     markOwnAction();
     ownPoseChange++;
@@ -826,7 +826,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         CharacterSetActivePose(Player, pose);
       } else {
         CharacterSetActivePose(Player, null);
-        for (const p of keep) CharacterSetActivePose(Player, p);
+        for (const p of keep2) CharacterSetActivePose(Player, p);
       }
     } finally {
       ownPoseChange--;
@@ -848,7 +848,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (ServerPlayerIsInChatRoom()) {
       ServerSend("ChatRoomCharacterPoseUpdate", { Pose: Player.ActivePose });
     }
-    const lost = keep.filter((p) => !after.includes(p) && !FULL_BODY_POSES.includes(p));
+    const lost = keep2.filter((p) => !after.includes(p) && !FULL_BODY_POSES.includes(p));
     if (lost.length && !FULL_BODY_POSES.includes(pose ?? "")) warn(`pose: setting ${group} to ${pose ?? "neutral"} also lost ${lost.join(", ")}`);
     ours[group] = pose;
     return true;
@@ -2300,6 +2300,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
       b.addEventListener("click", () => finish(answer));
       return b;
     };
+    if (opts.more) {
+      const more = opts.more;
+      const list = el("div", void 0, { maxHeight: "220px", overflowY: "auto", fontSize: "13px", color: "#ddd", margin: "4px 0 8px", display: "none" });
+      for (const line of more.lines) list.appendChild(el("div", line, { marginBottom: "2px" }));
+      box.insertBefore ? box.insertBefore(list, countdown) : box.appendChild(list);
+      const b = el("button", more.label, { padding: "6px 12px", fontSize: "15px", cursor: "pointer", background: "#3b4f86", color: "#fff", border: "none", borderRadius: "6px", marginRight: "auto" });
+      b.type = "button";
+      b.addEventListener("click", () => {
+        list.style.display = "block";
+        b.remove();
+      });
+      row.appendChild(b);
+    }
     row.appendChild(button(opts.decline ?? "Decline", "decline", "#555"));
     row.appendChild(button(opts.accept ?? "Accept", "accept", "#7a3fc4"));
     box.appendChild(row);
@@ -7999,7 +8012,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       lines: (Array.isArray(t?.lines) ? t.lines : []).map((l) => setText(l, MAX_SET_LINE_LENGTH)).filter(Boolean).slice(0, MAX_SET_TRIGGER_LINES)
     })).filter((t) => t.lines.length > 0);
     if (!triggers.length) return null;
-    return { name, triggers, madeAt: typeof s.madeAt === "number" && s.madeAt > 0 ? s.madeAt : Date.now() };
+    const from = setText(s.from, 60);
+    return { name, triggers, madeAt: typeof s.madeAt === "number" && s.madeAt > 0 ? s.madeAt : Date.now(), ...from ? { from } : {} };
   }
   function listTriggerSets() {
     return loadSettings().triggerSets ?? [];
@@ -8021,6 +8035,30 @@ One of mods you are using is using an old version of SDK. It will work for now b
     settings.triggerSets = sets;
     saveSettings();
     return null;
+  }
+  function renameTriggerSet(name, to) {
+    const settings = loadSettings();
+    const sets = settings.triggerSets ?? [];
+    const set = sets.find((s) => s.name.toLowerCase() === name.trim().toLowerCase());
+    if (!set) return `You have no set called "${name}".`;
+    const clean = setText(to, MAX_SET_NAME_LENGTH);
+    if (!clean) return "Give it a name.";
+    const clash = sets.find((s) => s !== set && s.name.toLowerCase() === clean.toLowerCase());
+    if (clash) return `You already have a set called "${clash.name}".`;
+    set.name = clean;
+    saveSettings();
+    return null;
+  }
+  function freeSetName(name, from) {
+    const taken = (n) => listTriggerSets().some((s) => s.name.toLowerCase() === n.toLowerCase());
+    if (!taken(name)) return name;
+    const base = `${name} (from ${from})`.slice(0, MAX_SET_NAME_LENGTH);
+    if (!taken(base)) return base;
+    for (let i = 2; i < 100; i++) {
+      const n = `${name.slice(0, MAX_SET_NAME_LENGTH - 5)} (${i})`;
+      if (!taken(n)) return n;
+    }
+    return name;
   }
   function forgetTriggerSet(name) {
     const settings = loadSettings();
@@ -8781,8 +8819,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         const self = subject === "they" ? act.pose.self.replace(/\byou\b/g, "they").replace(/\byour\b/g, "their") : act.pose.self;
         return `when ${self}${gatedPose}`;
       }
-      const plural = c.watchName !== "*" && c.watchMember === installerId && subject === "they";
-      const words = act ? plural ? act.base : act.label : "does something to you";
+      const plural2 = c.watchName !== "*" && c.watchMember === installerId && subject === "they";
+      const words = act ? plural2 ? act.base : act.label : "does something to you";
       const gated2 = c.gate ? subject === "they" ? `, while "${c.gate}" is on` : ", while one of your triggers is on" : "";
       return `when ${who} ${subject === "they" ? words.replace(/\byou\b/, "them").replace(/\byour\b/, "their") : words}${gated2}`;
     }
@@ -13455,7 +13493,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.27.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.28.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -13504,7 +13542,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.27.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.28.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -14453,6 +14491,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("the usual way, then stop and save. Plant it in someone under you later:"),
       dim("their ECHS asks them first (their Trigger sets setting), then the lines go"),
       dim("one every 4 seconds. Their settings still decide each trigger."),
+      dim("teach... offers a set to someone here; their sets asks what they know, to"),
+      dim("ask for one. Both always agree. Settings > Sets: read, rename, forget."),
       gap(),
       head("Firing, releasing and removing one"),
       body(`Say the phrase \u2014 it works with no session, which is the point.`),
@@ -15270,6 +15310,126 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return true;
   }
+  function setDetailLines(set) {
+    const out = [];
+    set.triggers.forEach((t, i) => {
+      out.push(`${i + 1}. ${t.label.split("{me}").join("[planter]")}`);
+      for (const l of t.lines) out.push(`      ${l.split("{me}").join("[planter]")}`);
+    });
+    return out;
+  }
+  function setRowText(set, n) {
+    const size = `${set.triggers.length} trigger${set.triggers.length === 1 ? "" : "s"}`;
+    return `${n}. ${set.name} \xB7 ${size} \xB7 ${set.from ? `learned from ${set.from}` : "recorded by you"}`;
+  }
+  function removeSetRename() {
+    if (document.getElementById(SET_RENAME_ID)) ElementRemove(SET_RENAME_ID);
+  }
+  function drawSets() {
+    const all = listTriggerSets();
+    if (setDetail > all.length) setDetail = 0;
+    if (setDetail) return drawSetDetail(all[setDetail - 1]);
+    removeSetRename();
+    const pages = plantedPageCount(all.length);
+    if (setsPage >= pages) setsPage = pages - 1;
+    if (!all.length) drawLeftTextWrap("No sets yet. In the popup's Triggers tab, name a set and press record while someone is under you, or learn one from someone.", CONTENT_LEFT, PLANTED_ROW_TOP + 24, PANEL_WIDTH - 120, 80, "Gray");
+    const start = setsPage * PLANTED_ROWS_PER_PAGE;
+    all.slice(start, start + PLANTED_ROWS_PER_PAGE).forEach((s, slot) => {
+      const top = plantedRowTop(slot);
+      const armed = setForgetArmed.index === start + slot + 1 && Date.now() < setForgetArmed.until;
+      drawLeftTextFit(setRowText(s, start + slot + 1), CONTENT_LEFT, top + PLANTED_ROW_HEIGHT / 2, PLANTED_TEXT_MAX, "Black");
+      tipButton(PLANTED_DETAILS_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT, "Lines", "White", "", "What it says, and rename it");
+      tipButton(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT, armed ? "Sure?" : "Forget", armed ? "#ffb3b3" : "#ffe0e0", "", "Forget this set (click twice)");
+    });
+    if (pages > 1) {
+      tipButton(PAGE_PREV_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2, "Prev", "White", "", "", setsPage === 0);
+      tipButton(PAGE_NEXT_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2, "Next", "White", "", "", setsPage >= pages - 1);
+      drawLeftText(`${setsPage + 1} / ${pages}`, PAGE_NEXT_LEFT2 + PAGE_BUTTON_WIDTH2 + 20, PLANTED_PAGE_TOP + PAGE_BUTTON_HEIGHT2 / 2, "Gray");
+    }
+  }
+  function drawSetDetail(set) {
+    const lines = setDetailLines(set);
+    const pages = Math.max(1, Math.ceil(lines.length / SET_LINES_PER_PAGE));
+    if (setLinesPage >= pages) setLinesPage = pages - 1;
+    drawLeftTextFit(`${set.name} \xB7 ${set.from ? `learned from ${set.from}` : "recorded by you"}`, CONTENT_LEFT, PLANTED_ROW_TOP - 10, PANEL_WIDTH - 120, "Black");
+    lines.slice(setLinesPage * SET_LINES_PER_PAGE, (setLinesPage + 1) * SET_LINES_PER_PAGE).forEach((l, i) => {
+      drawLeftTextFit(l, CONTENT_LEFT, PLANTED_ROW_TOP + 40 + i * SET_LINE_STEP, PANEL_WIDTH - 120, l.startsWith(" ") ? "#444" : "Black");
+    });
+    if (pages > 1) {
+      tipButton(PAGE_PREV_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2, "Prev", "White", "", "", setLinesPage === 0);
+      tipButton(PAGE_NEXT_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2, "Next", "White", "", "", setLinesPage >= pages - 1);
+      drawLeftText(`${setLinesPage + 1} / ${pages}`, PAGE_NEXT_LEFT2 + PAGE_BUTTON_WIDTH2 + 20, PLANTED_PAGE_TOP + PAGE_BUTTON_HEIGHT2 / 2, "Gray");
+    }
+    tipButton(CONTENT_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT, "Back", "White", "", "Back to the list");
+    let element = document.getElementById(SET_RENAME_ID);
+    if (!element) {
+      element = ElementCreateInput(SET_RENAME_ID, "text", set.name, MAX_SET_NAME_LENGTH);
+      element.placeholder = "new name";
+    }
+    ElementPosition(SET_RENAME_ID, RENAME_LEFT + RENAME_WIDTH / 2, CLEAR_ALL_TOP + CLEAR_ALL_HEIGHT / 2, RENAME_WIDTH, CLEAR_ALL_HEIGHT);
+    tipButton(RENAME_BUTTON_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT, "Rename", "White", "", "Give it the name in the box");
+  }
+  function clickForgetSet(index, now = Date.now()) {
+    const set = listTriggerSets()[index - 1];
+    if (!set) return `There is no set ${index}.`;
+    if (setForgetArmed.index !== index || now > setForgetArmed.until) {
+      setForgetArmed = { index, until: now + CLEAR_ALL_ARM_MS };
+      return `Click Forget again within 5 seconds to forget "${set.name}".`;
+    }
+    setForgetArmed = { index: 0, until: 0 };
+    forgetTriggerSet(set.name);
+    return `Forgot the set "${set.name}".`;
+  }
+  function renameSetAt(index, to) {
+    const set = listTriggerSets()[index - 1];
+    if (!set) return `There is no set ${index}.`;
+    return renameTriggerSet(set.name, to) ?? `Renamed to "${to.trim()}".`;
+  }
+  function clickSets() {
+    const all = listTriggerSets();
+    if (setDetail) {
+      const set = all[setDetail - 1];
+      const lines = set ? setDetailLines(set) : [];
+      const pages2 = Math.max(1, Math.ceil(lines.length / SET_LINES_PER_PAGE));
+      if (pages2 > 1 && MouseIn(PAGE_PREV_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2)) setLinesPage = Math.max(0, setLinesPage - 1);
+      else if (pages2 > 1 && MouseIn(PAGE_NEXT_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2)) setLinesPage = Math.min(pages2 - 1, setLinesPage + 1);
+      else if (MouseIn(CONTENT_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT)) {
+        setDetail = 0;
+        removeSetRename();
+      } else if (set && MouseIn(RENAME_BUTTON_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT)) {
+        const to = String(document.getElementById(SET_RENAME_ID)?.value ?? "");
+        notifyLocal(renameSetAt(setDetail, to));
+      }
+      return true;
+    }
+    const pages = plantedPageCount(all.length);
+    if (pages > 1) {
+      if (MouseIn(PAGE_PREV_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2)) {
+        setsPage = Math.max(0, setsPage - 1);
+        return true;
+      }
+      if (MouseIn(PAGE_NEXT_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2)) {
+        setsPage = Math.min(pages - 1, setsPage + 1);
+        return true;
+      }
+    }
+    const start = setsPage * PLANTED_ROWS_PER_PAGE;
+    const onPage = Math.min(PLANTED_ROWS_PER_PAGE, all.length - start);
+    for (let slot = 0; slot < onPage; slot++) {
+      const top = plantedRowTop(slot);
+      if (MouseIn(PLANTED_DETAILS_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
+        setDetail = start + slot + 1;
+        setLinesPage = 0;
+        removeSetRename();
+        return true;
+      }
+      if (MouseIn(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
+        notifyLocal(clickForgetSet(start + slot + 1));
+        return true;
+      }
+    }
+    return true;
+  }
   function attemptControlHeight() {
     return ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT;
   }
@@ -15746,6 +15906,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         return GENERAL_DROPDOWNS.map((d) => d.id);
       case "Stats":
         return [DECAY_ID, TRUST_SEARCH_ID];
+      case "Sets":
+        return [SET_RENAME_ID];
       case "Depth":
         return [...DEPTH_INPUT_IDS, ...chemDropdowns().map((d) => d.id), ...DEPTH_DROPDOWNS.map((d) => d.id)];
       default:
@@ -15759,8 +15921,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     for (const id of ownedControlIds()) if (document.getElementById(id)) ElementRemove(id);
   }
   function syncTabControls(tabName) {
-    const keep = new Set(tabDomIds(tabName));
-    for (const id of ownedControlIds()) if (!keep.has(id) && document.getElementById(id)) ElementRemove(id);
+    const keep2 = new Set(tabDomIds(tabName));
+    for (const id of ownedControlIds()) if (!keep2.has(id) && document.getElementById(id)) ElementRemove(id);
   }
   function drawDecayControl() {
     const locked = settingsLocked();
@@ -15983,7 +16145,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.27.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.28.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -16056,7 +16218,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.27.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.28.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -16318,7 +16480,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         break;
     }
   }
-  var TABS2, REMOTE_TABS, activeTab2, HELP_LEFT2, SETUP_WIDTH, SETUP_LEFT, HELP_TOP2, HELP_SIZE, BOX_LEFT, BOX_SIZE, ROW_SPACING, STAT_NAME_X, STAT_VALUE_X, STAT_DETAIL_X, STAT_NAME_MAX, STAT_LINE_HEIGHT, STAT_EXPERIENCE_Y, STAT_HEADER_Y, STAT_LIST_TOP, STAT_LIST_BOTTOM, STAT_FIRST_ROW_Y, STAT_DECAY_Y, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2, PAGE_PREV_LEFT2, PAGE_NEXT_LEFT2, TRUST_SEARCH_ID, TRUST_SEARCH_LABEL_X, TRUST_SEARCH_LEFT, TRUST_SEARCH_WIDTH, TRUST_SEARCH_HEIGHT, STAT_FORGET_WIDTH, STAT_FORGET_HEIGHT, STAT_FORGET_LEFT, STAT_ACCESS_WIDTH, STAT_ACCESS_GAP, STAT_ACCESS_LEFT, STAT_ACCESS_COLORS, STAT_DETAIL_MAX, statBlockArmed, statBlockArmedUntil, trustSearch, statForgetArmed, statForgetArmedUntil, DATA_BUTTON_WIDTH, DATA_BUTTON_HEIGHT, DATA_BUTTON_GAP, DATA_BUTTONS, resetArmedUntil, RESET_ARM_MS, PLANTED_ROW_TOP, PLANTED_ROW_STEP, PLANTED_ROW_HEIGHT, PLANTED_ROWS_PER_PAGE, PLANTED_BUTTON_WIDTH, PLANTED_PURGE_LEFT, PLANTED_DETAILS_LEFT, PLANTED_TEXT_MAX, PLANTED_PAGE_TOP, CLEAR_ALL_TOP, CLEAR_ALL_WIDTH, CLEAR_ALL_HEIGHT, CLEAR_ALL_NOTE_X, CLEAR_ALL_NOTE_WIDTH, DETAIL_PURGE_LEFT, plantedPage, plantedDetail, clearAllArmedUntil, CLEAR_ALL_ARM_MS, ATTEMPT_BUTTON_HEIGHT, ATTEMPT_CAPTION_HEIGHT, ATTEMPT_CAPTION_GAP, SCREEN_EFFECT_ID, TRANCE_EYES_ID, TRANCE_EYE_COLOR_ID, DROPDOWN_LABEL_WIDTH, DROPDOWN_WIDTH, DROPDOWN_LABEL_SIZE, CAPTION_SIZE, TRANCE_DROPDOWNS, PULSE_COLOR_ID, PULSE_COLOR_DROPDOWN, MODERATE_TABS, FULL_ONLY_TABS, GENERAL_DROPDOWNS, PULSE_HEX_ID, PULSE_HEX_LABEL_WIDTH, PULSE_HEX_WIDTH, PULSE_SWATCH_SIZE, pulseHexError, CYCLE_GAP, TOY_SCOPE_ID, INDUCTION_DROPDOWNS, SCOPE_ID, LIFESPAN_ID, TRIGGER_DECAY_ID, DURATION_ID, DURATION_WIDTH, TRIGGER_DROPDOWNS, DEPTH_ROW_HEIGHT, DEPTH_CTRL_LEFT, DEPTH_LABEL_MAX, DEPTH_STEP_WIDTH, DEPTH_STEP, DEPTH_INPUT_LEFT, DEPTH_INPUT_WIDTH, DEPTH_PLUS_LEFT, DEPTH_TIER_TEXT_LEFT, DEPTH_TIER_TEXT_MAX, DEPTH_BUTTON_HEIGHT, CHEM_LEFT, CHEM_WIDTH, CHEM_PREFIX, DEPTH_INPUT_PREFIX, DEPTH_INPUT_IDS, DEPTH_SUMMARY_GAP, DEPTH_SUMMARY_HEIGHT, DEFAULTS_BUTTON_WIDTH, DEPTH_DROPDOWNS, IMPORT_LOCKED_MESSAGE, DATA_HEADING_HEIGHT, DECAY_ID, DECAY_HEIGHT, ROWS_TOP, BLURB_HEIGHT, HEADING_SPACING, FIXED_BAND, FIXED_COLUMN, INDENT, ROWS_PAD, ROWS_FLOOR_GAP, rowScroll, rowsDrawnAt, ROWS_ON_SCREEN_MS, LOCK_BANNER_BACK, LOCK_BANNER_TEXT, RENEW_LEFT, RENEW_TOP, RENEW_WIDTH, RENEW_HEIGHT, RENEW_GAP, EXTENSION_ID, EXTENSION_BUTTON_TEXT;
+  var TABS2, REMOTE_TABS, activeTab2, HELP_LEFT2, SETUP_WIDTH, SETUP_LEFT, HELP_TOP2, HELP_SIZE, BOX_LEFT, BOX_SIZE, ROW_SPACING, STAT_NAME_X, STAT_VALUE_X, STAT_DETAIL_X, STAT_NAME_MAX, STAT_LINE_HEIGHT, STAT_EXPERIENCE_Y, STAT_HEADER_Y, STAT_LIST_TOP, STAT_LIST_BOTTOM, STAT_FIRST_ROW_Y, STAT_DECAY_Y, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2, PAGE_PREV_LEFT2, PAGE_NEXT_LEFT2, TRUST_SEARCH_ID, TRUST_SEARCH_LABEL_X, TRUST_SEARCH_LEFT, TRUST_SEARCH_WIDTH, TRUST_SEARCH_HEIGHT, STAT_FORGET_WIDTH, STAT_FORGET_HEIGHT, STAT_FORGET_LEFT, STAT_ACCESS_WIDTH, STAT_ACCESS_GAP, STAT_ACCESS_LEFT, STAT_ACCESS_COLORS, STAT_DETAIL_MAX, statBlockArmed, statBlockArmedUntil, trustSearch, statForgetArmed, statForgetArmedUntil, DATA_BUTTON_WIDTH, DATA_BUTTON_HEIGHT, DATA_BUTTON_GAP, DATA_BUTTONS, resetArmedUntil, RESET_ARM_MS, PLANTED_ROW_TOP, PLANTED_ROW_STEP, PLANTED_ROW_HEIGHT, PLANTED_ROWS_PER_PAGE, PLANTED_BUTTON_WIDTH, PLANTED_PURGE_LEFT, PLANTED_DETAILS_LEFT, PLANTED_TEXT_MAX, PLANTED_PAGE_TOP, CLEAR_ALL_TOP, CLEAR_ALL_WIDTH, CLEAR_ALL_HEIGHT, CLEAR_ALL_NOTE_X, CLEAR_ALL_NOTE_WIDTH, DETAIL_PURGE_LEFT, plantedPage, plantedDetail, clearAllArmedUntil, CLEAR_ALL_ARM_MS, SET_RENAME_ID, SET_LINES_PER_PAGE, SET_LINE_STEP, setsPage, setDetail, setLinesPage, setForgetArmed, RENAME_LEFT, RENAME_WIDTH, RENAME_BUTTON_LEFT, ATTEMPT_BUTTON_HEIGHT, ATTEMPT_CAPTION_HEIGHT, ATTEMPT_CAPTION_GAP, SCREEN_EFFECT_ID, TRANCE_EYES_ID, TRANCE_EYE_COLOR_ID, DROPDOWN_LABEL_WIDTH, DROPDOWN_WIDTH, DROPDOWN_LABEL_SIZE, CAPTION_SIZE, TRANCE_DROPDOWNS, PULSE_COLOR_ID, PULSE_COLOR_DROPDOWN, MODERATE_TABS, FULL_ONLY_TABS, GENERAL_DROPDOWNS, PULSE_HEX_ID, PULSE_HEX_LABEL_WIDTH, PULSE_HEX_WIDTH, PULSE_SWATCH_SIZE, pulseHexError, CYCLE_GAP, TOY_SCOPE_ID, INDUCTION_DROPDOWNS, SCOPE_ID, LIFESPAN_ID, TRIGGER_DECAY_ID, DURATION_ID, DURATION_WIDTH, TRIGGER_DROPDOWNS, DEPTH_ROW_HEIGHT, DEPTH_CTRL_LEFT, DEPTH_LABEL_MAX, DEPTH_STEP_WIDTH, DEPTH_STEP, DEPTH_INPUT_LEFT, DEPTH_INPUT_WIDTH, DEPTH_PLUS_LEFT, DEPTH_TIER_TEXT_LEFT, DEPTH_TIER_TEXT_MAX, DEPTH_BUTTON_HEIGHT, CHEM_LEFT, CHEM_WIDTH, CHEM_PREFIX, DEPTH_INPUT_PREFIX, DEPTH_INPUT_IDS, DEPTH_SUMMARY_GAP, DEPTH_SUMMARY_HEIGHT, DEFAULTS_BUTTON_WIDTH, DEPTH_DROPDOWNS, IMPORT_LOCKED_MESSAGE, DATA_HEADING_HEIGHT, DECAY_ID, DECAY_HEIGHT, ROWS_TOP, BLURB_HEIGHT, HEADING_SPACING, FIXED_BAND, FIXED_COLUMN, INDENT, ROWS_PAD, ROWS_FLOOR_GAP, rowScroll, rowsDrawnAt, ROWS_ON_SCREEN_MS, LOCK_BANNER_BACK, LOCK_BANNER_TEXT, RENEW_LEFT, RENEW_TOP, RENEW_WIDTH, RENEW_HEIGHT, RENEW_GAP, EXTENSION_ID, EXTENSION_BUTTON_TEXT;
   var init_menu = __esm({
     "src/menu.ts"() {
       init_log();
@@ -16329,6 +16491,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_effects();
       init_storage();
       init_access();
+      init_storage();
       init_storage();
       init_suppression();
       init_selftouch();
@@ -16460,6 +16623,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
           clickExtra: clickPlanted
         },
         {
+          // Trigger sets (v1.28.0, DW: "a tab in settings ... where you can keep and track your sets", and
+          // "I was not thinking of the settings to be a full editor"): a list, each set's lines to read,
+          // rename and forget. Recording, planting and teaching are in the popup. Not under the settings
+          // locks: a set is the hypnotist's own words, not something that may be done to her.
+          name: "Sets",
+          blurb: "Your trigger sets. Record, plant and teach them from the popup's Triggers tab.",
+          render: drawSets,
+          clickExtra: clickSets
+        },
+        {
           // Depth earned its own tab rather than a column beside the permissions: thirteen
           // features times a tier control is more than the Permissions tab can carry, and the
           // two questions are genuinely different anyway. The checkbox asks "may they ever";
@@ -16573,6 +16746,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
       plantedDetail = 0;
       clearAllArmedUntil = 0;
       CLEAR_ALL_ARM_MS = 5e3;
+      SET_RENAME_ID = "HypnosisAddonSetRename";
+      SET_LINES_PER_PAGE = 8;
+      SET_LINE_STEP = 46;
+      setsPage = 0;
+      setDetail = 0;
+      setLinesPage = 0;
+      setForgetArmed = { index: 0, until: 0 };
+      RENAME_LEFT = DETAIL_PURGE_LEFT + PLANTED_BUTTON_WIDTH + 40;
+      RENAME_WIDTH = 360;
+      RENAME_BUTTON_LEFT = RENAME_LEFT + RENAME_WIDTH + 20;
       ATTEMPT_BUTTON_HEIGHT = 44;
       ATTEMPT_CAPTION_HEIGHT = 44;
       ATTEMPT_CAPTION_GAP = 8;
@@ -16896,7 +17079,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current2, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current2 = "1.27.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current2 = "1.28.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current2)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current2, lastSeen, freshInstall, dev);
@@ -18882,8 +19065,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (mine) out = out.replace(mine, ME_TOKEN);
     return out.replace(/\s+([,;:.!?])/g, "$1").replace(/([,;:])(?:\s*[,;:])+/g, "$1").replace(/^[\s,;:.!?-]+/, "").replace(/[\s,;:-]+$/, "").replace(/\s+/g, " ").trim();
   }
-  function spokenLine(stored, herName2, myName) {
-    return `${herName2}, ${stored.split(ME_TOKEN).join(myName)}`;
+  function spokenLine(stored, herName2, myName2) {
+    return `${herName2}, ${stored.split(ME_TOKEN).join(myName2)}`;
   }
   function setRecording() {
     return recording2;
@@ -19036,9 +19219,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function underMe(subject) {
     return getSessionView(subject)?.phase === "Hypnotized";
   }
-  function setSteps(set, herName2, myName) {
+  function setSteps(set, herName2, myName2) {
     const steps = [];
-    set.triggers.forEach((t, i) => t.lines.forEach((l, j) => steps.push({ text: spokenLine(l, herName2, myName), trigger: i, last: j === t.lines.length - 1 })));
+    set.triggers.forEach((t, i) => t.lines.forEach((l, j) => steps.push({ text: spokenLine(l, herName2, myName2), trigger: i, last: j === t.lines.length - 1 })));
     return steps;
   }
   function plantSet(name, subject) {
@@ -19053,8 +19236,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const peer = peerFor(subject);
     if (!versionAtLeast(peer?.version, SETS_VERSION))
       return `${herName2}'s ECHS is ${peer?.version ? `v${peer.version}` : "an older version"}; trigger sets need v${SETS_VERSION} or newer on both sides.`;
-    const myName = String(Player?.Nickname || Player?.Name || "");
-    playing = { set, subject, subjectName: herName2, room: roomName(), phase: "asking", steps: setSteps(set, herName2, myName), next: 0, timer: null, before: null };
+    const myName2 = String(Player?.Nickname || Player?.Name || "");
+    playing = { set, subject, subjectName: herName2, room: roomName(), phase: "asking", steps: setSteps(set, herName2, myName2), next: 0, timer: null, before: null };
     lastSummary = "";
     sendHiddenMessage({ type: "trigger-set-ask", name: set.name, count: set.triggers.length }, subject);
     playing.timer = setTimeout(() => finishPlaying(`No answer from ${herName2}'s ECHS, so nothing was planted.`), SET_ANSWER_WAIT_MS);
@@ -19197,9 +19380,160 @@ One of mods you are using is using an old version of SDK. It will work for now b
       sender
     );
   }
+  function canTrade(member) {
+    return member !== me2() && !!charFor(member) && versionAtLeast(peerFor(member)?.version, TEACH_VERSION);
+  }
+  function readableLines(set) {
+    const out = [];
+    set.triggers.forEach((t, i) => {
+      out.push(`${i + 1}. ${t.label.split(ME_TOKEN).join("[planter]")}`);
+      for (const l of t.lines) out.push(`    ${l.split(ME_TOKEN).join("[planter]")}`);
+    });
+    return out;
+  }
+  function myName() {
+    return String(Player?.Nickname || Player?.Name || "");
+  }
+  function teachSet(name, to) {
+    const set = findTriggerSet(name);
+    if (!set) return `You have no set called "${name}".`;
+    const c = charFor(to);
+    if (!c) return "They are not in the room.";
+    if (!canTrade(to)) return `${shown(c, to)}'s ECHS is too old to learn sets (needs v${TEACH_VERSION}).`;
+    sendHiddenMessage({ type: "set-offer", set: wire(set), from: myName() }, to);
+    log(`trigger set: offered "${set.name}" to ${to}`);
+    lastSummary = `Offered "${set.name}" to ${shown(c, to)}. They choose whether to learn it.`;
+    bump();
+    return null;
+  }
+  function keep(set, from) {
+    const name = freeSetName(set.name, from);
+    saveTriggerSet({ ...set, name, from, madeAt: Date.now() });
+    return name;
+  }
+  async function onOffer(sender, message) {
+    if (sender === me2()) return;
+    const set = cleanTriggerSet(message.set);
+    const answer = (a2) => sendHiddenMessage({ type: "set-offer-answer", name: set?.name ?? "", ...a2 }, sender);
+    if (!set) return answer({ answer: "invalid" });
+    const who = nameOrNumber(charFor(sender), sender);
+    if (listTriggerSets().length >= MAX_TRIGGER_SETS) {
+      tellPlayer(`${who} offered to teach you the set "${set.name}", but you know ${MAX_TRIGGER_SETS} sets already. Forget one first.`);
+      return answer({ answer: "full" });
+    }
+    const asked = askPlayer({
+      title: `${who} offers to teach you a set of triggers`,
+      lines: [`"${set.name}": ${plural(set.triggers.length, "trigger")}.`, "Learning it only keeps its words, for you to plant in someone later. Nothing is planted in you."],
+      accept: "Learn it",
+      decline: "No thanks",
+      more: { label: "View lines", lines: readableLines(set) },
+      timeoutMs: BOX_MS
+    });
+    if (!asked) return answer({ answer: "busy" });
+    const a = await asked;
+    if (a !== "accept") return answer({ answer: a === "timeout" ? "timeout" : "declined" });
+    if (listTriggerSets().length >= MAX_TRIGGER_SETS) return answer({ answer: "full" });
+    const kept = keep(set, who);
+    tellPlayer(`You learned "${kept}" from ${who}.`);
+    log(`trigger set: learned "${kept}" from ${sender}`);
+    bump();
+    answer({ answer: "learned" });
+  }
+  function onOfferAnswer(sender, message) {
+    const who = nameOrNumber(charFor(sender), sender);
+    const name = typeof message.name === "string" ? message.name.slice(0, MAX_SET_NAME_LENGTH) : "";
+    lastSummary = `${who} ${OFFER_WORDS[String(message.answer)] ?? "did not say"}: "${name}".`;
+    tellPlayer(lastSummary);
+    bump();
+  }
+  function theirSetList(member) {
+    return theirSets.get(member) ?? null;
+  }
+  function askSetList(member, now = Date.now()) {
+    const c = charFor(member);
+    if (!c) return "They are not in the room.";
+    if (!canTrade(member)) return `${shown(c, member)}'s ECHS is too old to teach sets (needs v${TEACH_VERSION}).`;
+    theirSets.set(member, { sets: null, at: now });
+    sendHiddenMessage({ type: "set-list-ask" }, member);
+    bump();
+    return null;
+  }
+  function requestSet(member, name, now = Date.now()) {
+    const c = charFor(member);
+    if (!c) return "They are not in the room.";
+    if (!canTrade(member)) return `${shown(c, member)}'s ECHS is too old to teach sets (needs v${TEACH_VERSION}).`;
+    if (listTriggerSets().length >= MAX_TRIGGER_SETS) return `You know ${MAX_TRIGGER_SETS} sets already. Forget one first.`;
+    requested.set(reqKey(member, name), now);
+    sendHiddenMessage({ type: "set-request", name }, member);
+    lastSummary = `Asked ${shown(c, member)} to teach you "${name}". They choose.`;
+    bump();
+    return null;
+  }
+  async function onRequest(sender, message) {
+    if (sender === me2()) return;
+    const name = typeof message.name === "string" ? message.name.slice(0, MAX_SET_NAME_LENGTH) : "";
+    const set = findTriggerSet(name);
+    const no = (why) => sendHiddenMessage({ type: "set-give", name, refused: why }, sender);
+    if (!set) return no("they don't know a set by that name any more");
+    const who = nameOrNumber(charFor(sender), sender);
+    const asked = askPlayer({
+      title: `${who} asks to learn your set "${set.name}"`,
+      lines: [`${plural(set.triggers.length, "trigger")}. They would keep all its lines, to plant in others.`],
+      accept: "Teach",
+      decline: "No",
+      more: { label: "View lines", lines: readableLines(set) },
+      timeoutMs: BOX_MS
+    });
+    if (!asked) return no("they were answering something else; try again shortly");
+    const a = await asked;
+    if (a !== "accept") return no(a === "timeout" ? "they did not answer" : "they said no");
+    sendHiddenMessage({ type: "set-give", name, set: wire(set), from: myName() }, sender);
+    tellPlayer(`You taught "${set.name}" to ${who}.`);
+    log(`trigger set: taught "${set.name}" to ${sender} on request`);
+  }
+  function onGive(sender, message, now = Date.now()) {
+    const name = typeof message.name === "string" ? message.name.slice(0, MAX_SET_NAME_LENGTH) : "";
+    const key = reqKey(sender, name);
+    const at = requested.get(key);
+    if (at === void 0 || now - at > REQUEST_WAIT_MS) {
+      log(`trigger set: ignored a set from ${sender} nobody asked for`);
+      return;
+    }
+    requested.delete(key);
+    const who = nameOrNumber(charFor(sender), sender);
+    if (typeof message.refused === "string") {
+      lastSummary = `${who} did not teach you "${name}": ${message.refused.slice(0, 120)}.`;
+      tellPlayer(lastSummary);
+      bump();
+      return;
+    }
+    const set = cleanTriggerSet(message.set);
+    if (!set) return;
+    if (listTriggerSets().length >= MAX_TRIGGER_SETS) {
+      tellPlayer(`${who} taught you "${name}", but you know ${MAX_TRIGGER_SETS} sets already, so it was not kept.`);
+      return;
+    }
+    const kept = keep(set, who);
+    lastSummary = `You learned "${kept}" from ${who}.`;
+    tellPlayer(lastSummary);
+    bump();
+  }
   function installTriggerSets(modApi2) {
     registerHiddenHandler("trigger-set-ask", (sender, message) => void onAsk(sender, message));
     registerHiddenHandler("trigger-set-answer", onAnswer);
+    registerHiddenHandler("set-offer", (sender, message) => void onOffer(sender, message));
+    registerHiddenHandler("set-offer-answer", onOfferAnswer);
+    registerHiddenHandler("set-list-ask", (sender) => {
+      if (sender === me2()) return;
+      sendHiddenMessage({ type: "set-list", sets: listTriggerSets().map((s) => ({ name: s.name, count: s.triggers.length })) }, sender);
+    });
+    registerHiddenHandler("set-list", (sender, message) => {
+      const sets = (Array.isArray(message.sets) ? message.sets : []).slice(0, MAX_TRIGGER_SETS).filter((s) => s && typeof s.name === "string" && s.name.trim()).map((s) => ({ name: String(s.name).slice(0, MAX_SET_NAME_LENGTH), count: Math.max(0, Math.min(MAX_SET_TRIGGERS, Number(s.count) || 0)) }));
+      theirSets.set(sender, { sets, at: Date.now() });
+      bump();
+    });
+    registerHiddenHandler("set-request", (sender, message) => void onRequest(sender, message));
+    registerHiddenHandler("set-give", (sender, message) => onGive(sender, message));
     modApi2.hookFunction("ServerSend", 0, ((args, next) => {
       try {
         onOutgoingChat(args[0], args[1]);
@@ -19209,7 +19543,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return next(args);
     }));
   }
-  var SETS_VERSION, SET_LINE_GAP_MS, SET_ANSWER_WAIT_MS, ME_TOKEN, me2, shown, escapeRe, recording2, MAX_NOTES, playing, ownLines, lastSummary, version, entryKey;
+  var SETS_VERSION, SET_LINE_GAP_MS, SET_ANSWER_WAIT_MS, ME_TOKEN, me2, shown, escapeRe, recording2, MAX_NOTES, playing, ownLines, lastSummary, version, entryKey, TEACH_VERSION, REQUEST_WAIT_MS, BOX_MS, plural, wire, OFFER_WORDS, theirSets, requested, reqKey;
   var init_trigger_sets = __esm({
     "src/trigger-sets.ts"() {
       init_log();
@@ -19237,6 +19571,22 @@ One of mods you are using is using an old version of SDK. It will work for now b
       lastSummary = "";
       version = 0;
       entryKey = (e) => e.word ? `w:${e.word.toLowerCase()}` : `c:${e.when.toLowerCase()}`;
+      TEACH_VERSION = "1.28.0";
+      REQUEST_WAIT_MS = 5 * 6e4;
+      BOX_MS = 6e4;
+      plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+      wire = (set) => ({ name: set.name, triggers: set.triggers, madeAt: set.madeAt });
+      OFFER_WORDS = {
+        learned: "learned it",
+        declined: "said no thanks",
+        timeout: "did not answer",
+        busy: "were answering something else; try again shortly",
+        full: "know as many sets as they can",
+        invalid: "could not read it"
+      };
+      theirSets = /* @__PURE__ */ new Map();
+      requested = /* @__PURE__ */ new Map();
+      reqKey = (member, name) => `${member}:${name.toLowerCase()}`;
     }
   });
 
@@ -19642,7 +19992,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const online = new Set(result.map((f) => f?.MemberNumber).filter((n) => typeof n === "number"));
     const list = getWithoutReports();
     let changed = false;
-    const keep = [];
+    const keep2 = [];
     for (const r of list) {
       if (!r.beeped && online.has(r.to)) {
         beep(r.to, r.text);
@@ -19654,9 +20004,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
         }
         say(`ECHS beeped ${r.name} that you were on Bondage Club without it. It will again when they are in a room with you.`);
       }
-      keep.push(r);
+      keep2.push(r);
     }
-    if (changed) setWithoutReports(keep);
+    if (changed) setWithoutReports(keep2);
   }
   function tick(now = Date.now()) {
     flushTell();
@@ -19664,7 +20014,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (checkedFor !== Player.MemberNumber) checkAtLogin(now);
     const list = getWithoutReports();
     if (list.length) {
-      const keep = [];
+      const keep2 = [];
       let changed = false;
       for (const r of list) {
         if (inRoomWithHer(r.to)) {
@@ -19678,9 +20028,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
           changed = true;
           continue;
         }
-        keep.push(r);
+        keep2.push(r);
       }
-      if (changed) setWithoutReports(keep);
+      if (changed) setWithoutReports(keep2);
       if (now - lastAsked >= ONLINE_ASK_MS) askOnline(now);
     }
     if (getReportWithout() === "off") return;
@@ -21127,7 +21477,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el2("div", "echs-pop-head");
     head2.appendChild(el2("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.27.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.28.0"}${RELEASE_SUFFIX}`));
     const gear = el2("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -21200,14 +21550,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
         tabsEl.appendChild(b);
       }
     }
-    const keep = drawnTab === tab ? bodyEl.scrollTop || 0 : 0;
+    const keep2 = drawnTab === tab ? bodyEl.scrollTop || 0 : 0;
     if (tab === "people") renderPeople(bodyEl, statusEl);
     else if (tab === "suggest") renderSuggest(bodyEl, statusEl);
     else if (tab === "me") renderMe(bodyEl, statusEl);
     else if (tab === "triggers") renderTriggers(bodyEl, statusEl);
     else if (tab === "keys") renderKeys(bodyEl, statusEl);
     else renderCommands(bodyEl, statusEl);
-    bodyEl.scrollTop = keep;
+    bodyEl.scrollTop = keep2;
     drawnTab = tab;
     shownKey = viewKey();
   }
@@ -21559,6 +21909,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     });
     return b;
   }
+  function traders() {
+    return roomOthers2().filter((c) => canTrade(c.MemberNumber)).map((c) => ({ id: c.MemberNumber, name: shownName(c) }));
+  }
   function renderSets(body2, status, who) {
     const sets = listTriggerSets();
     const rec = setRecording();
@@ -21591,7 +21944,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (!sets.length) list.appendChild(el2("div", "echs-pop-empty", "No sets yet. Put someone under, name a set below and press record, then plant triggers the usual way."));
       for (const s of sets) {
         const row = el2("div", "echs-pop-entry");
-        row.appendChild(el2("div", "echs-pop-person", `${s.name} \xB7 ${s.triggers.length} trigger${s.triggers.length === 1 ? "" : "s"}`));
+        row.appendChild(el2("div", "echs-pop-person", `${s.name} \xB7 ${s.triggers.length} trigger${s.triggers.length === 1 ? "" : "s"}${s.from ? ` \xB7 from ${s.from}` : ""}`));
         const chips = el2("div", "echs-pop-buttons");
         const why = !who ? "Put someone under first." : tooOld ? `${who.name}'s ECHS is too old for sets (needs v${SETS_VERSION}).` : "";
         chips.appendChild(
@@ -21605,24 +21958,64 @@ One of mods you are using is using an old version of SDK. It will work for now b
           setShown = setShown === s.name ? "" : s.name;
           renderBody();
         }));
-        chips.appendChild(chip(setForgetArmed === s.name ? "forget: click again" : "forget", "Forget this set", () => {
-          if (setForgetArmed !== s.name) {
-            setForgetArmed = s.name;
+        chips.appendChild(chip(setTeachOpen === s.name ? "teach: pick who" : "teach\u2026", "Offer it to someone here. They choose whether to learn it.", () => {
+          setTeachOpen = setTeachOpen === s.name ? "" : s.name;
+          renderBody();
+        }));
+        chips.appendChild(chip(setForgetArmed2 === s.name ? "forget: click again" : "forget", "Forget this set", () => {
+          if (setForgetArmed2 !== s.name) {
+            setForgetArmed2 = s.name;
             renderBody();
             return;
           }
-          setForgetArmed = "";
+          setForgetArmed2 = "";
           forgetTriggerSet(s.name);
           setStatus(status, `Forgot the set "${s.name}".`);
           renderBody();
         }));
         row.appendChild(chips);
+        if (setTeachOpen === s.name) {
+          const people2 = traders();
+          const to = el2("div", "echs-pop-buttons");
+          if (!people2.length) to.appendChild(el2("div", "echs-pop-hint", `Nobody here has an ECHS new enough to learn sets (v${TEACH_VERSION_SHOWN}).`));
+          for (const p of people2)
+            to.appendChild(chip(`teach ${p.name}`, `Offer "${s.name}" to ${p.name}`, () => {
+              setTeachOpen = "";
+              setStatus(status, teachSet(s.name, p.id) ?? `Offered "${s.name}" to ${p.name}. They choose whether to learn it.`);
+              renderBody();
+            }));
+          row.appendChild(to);
+        }
         if (setShown === s.name)
           s.triggers.forEach((t, i) => {
             row.appendChild(el2("div", "echs-pop-desc", `${i + 1}. ${t.label}`));
             for (const l of t.lines) row.appendChild(el2("div", "echs-pop-hint", `   ${l}`));
           });
         list.appendChild(row);
+      }
+      const people = traders();
+      if (people.length) {
+        list.appendChild(el2("div", "echs-pop-hint", "Learn a set from someone here: see what they know, then ask for one. They choose."));
+        const askRow = el2("div", "echs-pop-buttons");
+        for (const p of people) askRow.appendChild(chip(`${p.name}'s sets`, `Ask ${p.name}'s ECHS which sets they know`, () => setStatus(status, askSetList(p.id) ?? `Asking ${p.name}\u2026`)));
+        list.appendChild(askRow);
+        for (const p of people) {
+          const theirs = theirSetList(p.id);
+          if (!theirs) continue;
+          if (!theirs.sets) {
+            list.appendChild(el2("div", "echs-pop-desc", `${p.name}: asking\u2026`));
+            continue;
+          }
+          if (!theirs.sets.length) {
+            list.appendChild(el2("div", "echs-pop-desc", `${p.name} knows no sets.`));
+            continue;
+          }
+          list.appendChild(el2("div", "echs-pop-desc", `${p.name} knows:`));
+          const row = el2("div", "echs-pop-buttons");
+          for (const t of theirs.sets)
+            row.appendChild(chip(`${t.name} (${t.count})`, `Ask ${p.name} to teach you "${t.name}"`, () => setStatus(status, requestSet(p.id, t.name) ?? `Asked ${p.name} to teach you "${t.name}". They choose.`)));
+          list.appendChild(row);
+        }
       }
       const rowRec = el2("div", "echs-pop-buttons");
       const name = el2("input", "echs-pop-select");
@@ -22402,7 +22795,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }, TICK_MS);
     popupTick();
   }
-  var POPUP_ID, LAUNCHER_ID, STYLE_ID, TICK_MS, DRAG_SLOP, LAUNCHER_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT, KEEP_VISIBLE, MIN_WIDTH, MIN_HEIGHT, SIZE_SAVE_MS, GROUP_ORDER, GROUP_TITLES, open2, timer, expanded, STATUS_START, statusText, lastTyped, tab, suggestOpen, altOpen, chosenSubject, pickWho, pickPhantom, pickVerb, itemSlot, itemAsset, itemFilter, itemChosen, wasSubjectSide, hadSubjects, drawnTab, bodyEl, statusEl, tabsEl, shownKey, VERSION_VIEWERS, shownName, finishing, sizeWatch, sizeTimer, TAB_LABELS, safewordBtn, triggerOpen, plantedAskedAt, PLANTED_REASK_MS, setNameDraft, setShown, setForgetArmed, keysOpen, heldTabsShut, removeArmed, unlockArmedAt, unlockKeysArmedAt, ownerRemoveArmed, chosenHolder, keysAskedAt, KEYS_REASK_MS, END_EXTREME_ARM_MS, endExtremeArmedAt, safewordArmedAt, awaiting, LEVEL_HINT, POPUP_CSS;
+  var POPUP_ID, LAUNCHER_ID, STYLE_ID, TICK_MS, DRAG_SLOP, LAUNCHER_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT, KEEP_VISIBLE, MIN_WIDTH, MIN_HEIGHT, SIZE_SAVE_MS, GROUP_ORDER, GROUP_TITLES, open2, timer, expanded, STATUS_START, statusText, lastTyped, tab, suggestOpen, altOpen, chosenSubject, pickWho, pickPhantom, pickVerb, itemSlot, itemAsset, itemFilter, itemChosen, wasSubjectSide, hadSubjects, drawnTab, bodyEl, statusEl, tabsEl, shownKey, VERSION_VIEWERS, shownName, finishing, sizeWatch, sizeTimer, TAB_LABELS, safewordBtn, triggerOpen, plantedAskedAt, PLANTED_REASK_MS, setNameDraft, setShown, setForgetArmed2, setTeachOpen, TEACH_VERSION_SHOWN, keysOpen, heldTabsShut, removeArmed, unlockArmedAt, unlockKeysArmedAt, ownerRemoveArmed, chosenHolder, keysAskedAt, KEYS_REASK_MS, END_EXTREME_ARM_MS, endExtremeArmedAt, safewordArmedAt, awaiting, LEVEL_HINT, POPUP_CSS;
   var init_popup = __esm({
     "src/popup.ts"() {
       init_log();
@@ -22483,7 +22876,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       PLANTED_REASK_MS = 3e4;
       setNameDraft = "";
       setShown = "";
-      setForgetArmed = "";
+      setForgetArmed2 = "";
+      setTeachOpen = "";
+      TEACH_VERSION_SHOWN = "1.28.0";
       keysOpen = /* @__PURE__ */ new Set(["mine", "held", "ask", "access"]);
       heldTabsShut = /* @__PURE__ */ new Set(["Depth", "Stats", "Planted"]);
       removeArmed = { id: "", at: 0 };
@@ -22668,7 +23063,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.27.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.28.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -22695,7 +23090,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el3 = document.createElement("div");
-    el3.textContent = `ECHS v${"1.27.0"}${RELEASE_SUFFIX} loaded`;
+    el3.textContent = `ECHS v${"1.28.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el3.style, {
       position: "fixed",
       bottom: "4px",
@@ -22777,14 +23172,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.27.0"})`);
+      info(`script loaded (v${"1.28.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.27.0",
+          version: "1.28.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -22953,10 +23348,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.27.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.28.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.27.0";
+    page2.__ECHS_LOADED__ = "1.28.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

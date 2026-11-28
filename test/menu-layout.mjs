@@ -332,7 +332,7 @@ dropdownTab("Inductions", [
 // --- Depth (v1.16.37, review F8): one scrolling page, not Prev/Next pages --------------------------
 // Failure looked like: a page control; a row that can never be scrolled into view; a number box (DOM)
 // floating over a row scrolled out; a step that works under the lock.
-openTab(6); frame();
+openTab(7); frame();
 check("Depth: no page buttons", buttons.some((b) => b.label === "Next" || b.label === "Prev"), false);
 check("  and no sink deeper (it is on Inductions)", buttons.some((b) => /Sink deeper/.test(b.label)), false);
 {
@@ -564,7 +564,7 @@ openTab(4); frame(); // Triggers
 	frame();
 	// v1.16.37: always offered; the Advanced button that hid it is gone (room for General).
 	check("Stats: no Advanced button", buttons.some((b) => /advanced/i.test(b.label)), false);
-	openTab(7); frame();
+	openTab(8); frame();
 	check("Stats: always offered, its own tab", texts.some((x) => x.text === "Experience"), true);
 	check("Stats: unlocked, trust and experience show", [texts.some((x) => /Ella/.test(x.text)), texts.some((x) => x.text === "Experience")], [true, true]);
 	storage.startExtremeLock("trial");
@@ -575,7 +575,7 @@ openTab(4); frame(); // Triggers
 	// v1.16.38 (DW): Export / Import / Reset moved to General. Failure: they are still drawn here.
 	check("  no data buttons on Stats any more", buttons.some((b) => /^(Export|Import|Reset)$/.test(b.label)), false);
 	// Failure: the documented way out, now on General, is gone or dead under the lock.
-	openTab(8); frame();
+	openTab(9); frame();
 	toEnd();
 	const reset = buttons.find((b) => b.label === "Reset");
 	check("General: Reset is there under the Extreme lock", !!reset && inside(reset, reset.clip), true);
@@ -584,7 +584,7 @@ openTab(4); frame(); // Triggers
 	const imp = buttons.find((b) => b.label === "Import");
 	clickAt(imp.left + 5, imp.top + 5); frame();
 	check("  Import refuses itself, out loud", /Extreme|locked/i.test(lastLocal()) && !/Imported/.test(lastLocal()), true);
-	openTab(7); frame();
+	openTab(8); frame();
 	storage.clearExtremeLock();
 	storage.forgetTrust(2001);
 
@@ -723,7 +723,7 @@ openTab(4); frame(); // Triggers
 	storage.clearExtremeLock();
 	frame();
 	check("the box goes off the tab", (() => { openTab(0); frame(); return !!elements[SEARCH]; })(), false);
-	openTab(7); frame();
+	openTab(8); frame();
 	check("  and comes back on it", !!elements[SEARCH], true);
 	for (const id of lockedAt) storage.forgetTrust(3000 + id);
 	frame();
@@ -772,9 +772,9 @@ openTab(0); frame();
 }
 
 // --- General (v1.16.37, review F8, DW): how ECHS behaves for you, last in the column ---------------
-check("nine tabs, General last", menu.visibleTabNames(), ["Permissions", "Inductions", "Trance Defaults", "Awareness", "Triggers", "Planted", "Depth", "Stats", "General"]);
+check("ten tabs, Sets after Planted, General last", menu.visibleTabNames(), ["Permissions", "Inductions", "Trance Defaults", "Awareness", "Triggers", "Planted", "Sets", "Depth", "Stats", "General"]);
 check("  the last tab sits inside the panel", panel.tabTop(8) + panel.TAB_HEIGHT <= PANEL_BOTTOM, true);
-openTab(8); frame();
+openTab(9); frame();
 {
 	check("General: its three tick boxes", rowLabels().map((t) => t.text).filter((t) => /Release everything|Pulse when|Show others that I run ECHS/.test(t)), ["Release everything if you disconnect", "Pulse when a command lands or a trigger fires", "Show others that I run ECHS (a spiral over you in rooms)"]);
 	dropdownTab("General", [

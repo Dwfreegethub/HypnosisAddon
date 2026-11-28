@@ -381,6 +381,8 @@ function lastingLines(): HelpLine[] {
 		dim("the usual way, then stop and save. Plant it in someone under you later:"),
 		dim("their ECHS asks them first (their Trigger sets setting), then the lines go"),
 		dim("one every 4 seconds. Their settings still decide each trigger."),
+		dim("teach... offers a set to someone here; their sets asks what they know, to"),
+		dim("ask for one. Both always agree. Settings > Sets: read, rename, forget."),
 		gap(),
 		head("Firing, releasing and removing one"),
 		body(`Say the phrase — it works with no session, which is the point.`),
