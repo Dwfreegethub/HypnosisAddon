@@ -23,7 +23,7 @@ import {
 } from "./effects";
 import { setSuppressed, setNumb, setHearing, hearingMode, hearsLine, resetOthersFade, setVeiled } from "./suppression";
 import { BODY_PARTS, setBodyPartBlocked, setAllSelfTouchBlocked, beginCommandedActivity, endCommandedActivity } from "./selftouch";
-import { getFeatures, getTriggerDuration, getDropMode, getTriggerView, listTriggers, saveTrigger, updateTriggers, forgetTrigger, getPulseRgb, accessLevelOf, FeatureToggles, PlantedEntry, Trigger } from "./storage";
+import { getFeatures, getTriggerDuration, getDropMode, getTriggerView, getTriggerRemoval, listTriggers, saveTrigger, updateTriggers, forgetTrigger, getPulseRgb, accessLevelOf, FeatureToggles, PlantedEntry, Trigger } from "./storage";
 import { accessFor, AccessCategory } from "./trust";
 import {
 	isSessionActiveWith,
@@ -3196,6 +3196,11 @@ function tellPoseRefused(trigger: Trigger): void {
 	);
 }
 
+/** Set off as if its planter had said it (v1.29.0, removal.ts: a removal try that goes wrong). */
+export function fireTriggerAsPlanter(trigger: Trigger): void {
+	fireTrigger(trigger, trigger.installedBy);
+}
+
 function fireTrigger(trigger: Trigger, speaker: number): void {
 	if (!triggersArmed()) {
 		log(`trigger "${trigger.phrase}" matched but triggers aren't armed`);
@@ -3892,6 +3897,10 @@ export function describeAction(id: string): string {
 export function clearAllRefusal(): string | null {
 	// The Extreme lock covers removing triggers too (DW, job2.md §5.4).
 	if (extremeLocked()) return extremeRefusal();
+	// v1.29.0: her setting (removal.ts). Struggle takes them one at a time; Can't not at all.
+	const mode = getTriggerRemoval();
+	if (mode === "cant") return "You can't remove triggers planted in you (your Triggers tab setting). Whoever planted one can, by saying so, and so can a full keyholder.";
+	if (mode === "struggle") return "Your triggers don't all come out at once: try them one at a time (one try every 30 minutes).";
 	if (isSessionLive()) {
 		return "A hypnosis session is running on you. End it first (/echs safeword always works), then clear your triggers.";
 	}

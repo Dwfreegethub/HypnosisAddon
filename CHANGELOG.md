@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.29.0 · 28 November 2026
+
+- **Removing a trigger can be a struggle.** A new setting on the Triggers tab, *When I try to remove a
+  trigger*: *It is removed* (as before, the default), *Struggle*, or *I can't remove them*. In Struggle
+  each try either removes it, weakens it, sets it off, or makes it stronger; strong triggers fight
+  back. One try every 30 minutes, and whoever planted it is told. Extreme sets *I can't remove them*.
+
 ## v1.28.2 · 28 November 2026
 
 - **The safeword switch is on the popup's Access tab too.** The Me tab only shows while you are being

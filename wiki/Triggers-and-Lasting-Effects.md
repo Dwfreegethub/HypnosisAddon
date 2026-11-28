@@ -324,6 +324,26 @@ The **Planted** tab in your settings shows the same list, with two buttons on ea
 
 **Forget All**, at the bottom of the Planted tab, gets rid of every trigger at once, including any you cannot see. It will not run while a trigger is holding you or a hypnosis session is running: clear that first. When it may run, it asks you to click twice. `/echs forgettrigger all` follows the same rules, and removes everything only when you type `/echs forgettrigger all confirm`.
 
+### When removing is a struggle
+
+Since v1.29.0, **When I try to remove a trigger** on your Triggers tab decides what removing one of your own triggers does (with `/echs forgettrigger`, the Planted tab or the popup):
+
+* **It is removed** (the default): as above.
+* **Struggle (it may not go):** each try does one of four things. It **comes out**, it **weakens** a step (Blank → Deep → Entranced → Yielding → Drifting; weakened past Drifting, it is gone), it **goes off** as if whoever planted it had said it, or it **digs in** a step stronger (never past Blank). A weak trigger mostly gives way and a strong one mostly fights back:
+
+  | Its strength | Comes out | Weakens | Goes off | Digs in |
+  |---|---|---|---|---|
+  | Drifting | 40% | 35% | 15% | 10% |
+  | Yielding | 33% | 33% | 20% | 15% |
+  | Entranced | 25% | 30% | 25% | 20% |
+  | Deep | 18% | 28% | 30% | 25% |
+  | Blank | 10% | 25% | 35% | 30% |
+
+  You get **one try every 30 minutes**, whichever trigger you try. Forget All isn't offered: they come out one at a time. If whoever planted it is in the room, they are told privately what your try did.
+* **I can't remove them:** you can't remove them yourself. Whoever planted one can, by saying so, and so can a full keyholder.
+
+The **Extreme** template sets *I can't remove them*. Your keyholders with full keys can change this setting. In every mode, a trigger holding you can't be removed, and the Extreme lock still refuses removal.
+
 ---
 
 ## 9b. Trigger Sets: Several at Once

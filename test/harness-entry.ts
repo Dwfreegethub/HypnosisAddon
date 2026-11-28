@@ -56,3 +56,4 @@ export * as feelReal from "../src/feel-real";
 export * as popupItems from "../src/popup-items";
 export * as triggerSets from "../src/trigger-sets";
 export * as safewordOff from "../src/safeword-off";
+export * as removal from "../src/removal";

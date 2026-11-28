@@ -3,6 +3,7 @@ import { SPIRAL_ICON } from "./icon";
 import { announceIfChanged } from "./badge";
 import { tellPlayer } from "./notify";
 import { safewordIsOff, safewordOffRefusal, safewordStatusLine, offerSafewordOff } from "./safeword-off";
+import { tryForgetTrigger } from "./removal";
 import { removeEffect, clearSuggestedPose, setSpeechBlocked, setScreenFade, getScreenFade, clearTranceStates, setSight, setHoldFully } from "./effects";
 import {
 	getFeatures,
@@ -31,6 +32,9 @@ import {
 	getTriggerSetMode,
 	setTriggerSetMode,
 	TRIGGER_SET_MODES,
+	getTriggerRemoval,
+	setTriggerRemoval,
+	TRIGGER_REMOVALS,
 	getTriggerDuration,
 	setTriggerDuration,
 	getDecayRate,
@@ -96,7 +100,7 @@ import {
 	accessLevelOf, ACCESS_LEVELS, AccessLevel,
 } from "./storage";
 import { changeAccess, ACCESS_LABELS, ACCESS_WORDS } from "./access";
-import type { TriggerScope, DecayRate, DropMode, TriggerView, ReportWithout, TriggerSetMode } from "./storage";
+import type { TriggerScope, DecayRate, DropMode, TriggerView, ReportWithout, TriggerSetMode, TriggerRemoval } from "./storage";
 import { REPORT_WITHOUT, getReportWithout, setReportWithout } from "./storage";
 import { listTriggerSets, forgetTriggerSet, renameTriggerSet, MAX_SET_NAME_LENGTH, type TriggerSet } from "./storage";
 import { setSuppressed, setNumb, clearAllSuppression, setHearing, setVeiled } from "./suppression";
@@ -567,16 +571,27 @@ function plantedRowTop(slot: number): number {
 }
 
 function drawPurgeButton(left: number, top: number, height: number, holding: boolean): void {
+	// v1.29.0: by her removal setting. Struggle is a try, not a sure thing; Can't is greyed.
+	const mode = getTriggerRemoval();
+	const off = holding || extremeLocked() || mode === "cant";
 	tipButton(
 		left,
 		top,
 		PLANTED_BUTTON_WIDTH,
 		height,
-		holding ? "Holding" : "Forget",
-		holding || extremeLocked() ? "#ddd" : "#ffe0e0",
+		holding ? "Holding" : mode === "struggle" ? "Try" : "Forget",
+		off ? "#ddd" : "#ffe0e0",
 		"",
-		extremeLocked() ? lockedTip() : holding ? "It is holding you. /echs safeword clears it" : "Forget this trigger",
-		holding || extremeLocked(),
+		extremeLocked()
+			? lockedTip()
+			: holding
+				? "It is holding you. /echs safeword clears it"
+				: mode === "cant"
+					? "You can't remove triggers (Triggers tab). Its planter or a full keyholder can"
+					: mode === "struggle"
+						? "Try to pull it out: it may go, weaken, go off or dig in. One try every 30 minutes"
+						: "Forget this trigger",
+		off,
 	);
 }
 
@@ -655,18 +670,8 @@ function drawPlantedDetail(holding: boolean): void {
 
 /** Remove one trigger, or say why not. Exported for the suite, which drives it without a canvas. */
 export function purgePlanted(index: number): string {
-	const t = sweptTriggers()[index - 1];
-	if (!t) return `There is no trigger ${index}.`;
-	if (extremeLocked()) return extremeRefusal();
-	if (isTriggerInEffect(t)) {
-		return (
-			`Trigger ${index} is holding you right now, so it can't be forgotten. ` +
-			"Wait for it to wear off, have whoever set it release you, or use /echs safeword."
-		);
-	}
-	forgetTrigger(t.key);
-	log(`purged trigger ${index} (by ${t.installedByName}) from the settings screen`);
-	return `Trigger ${index} forgotten.`;
+	// v1.29.0: her setting decides what a try does (removal.ts). A struggle says its own outcome.
+	return tryForgetTrigger(index);
 }
 
 /** Clear All's click: refuse with the reason, arm, or clear. Exported for the suite. */
@@ -694,7 +699,8 @@ function clickPlanted(): boolean {
 			plantedDetail = 0;
 		} else if (MouseIn(DETAIL_PURGE_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT)) {
 			const before = all.length;
-			notifyLocal(purgePlanted(plantedDetail));
+			const said = purgePlanted(plantedDetail);
+			if (said) notifyLocal(said);
 			if (sweptTriggers().length < before) plantedDetail = 0;
 		}
 		return true;
@@ -719,7 +725,8 @@ function clickPlanted(): boolean {
 			return true;
 		}
 		if (MouseIn(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
-			notifyLocal(purgePlanted(start + slot + 1));
+			const said = purgePlanted(start + slot + 1);
+			if (said) notifyLocal(said);
 			return true;
 		}
 	}
@@ -1200,6 +1207,8 @@ function fullOnlyChoices(): RemoteChoice[] {
 		},
 		// v1.26.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
 		full("Triggers", "triggerSetMode", "Trigger sets", TRIGGER_SET_MODES, getTriggerSetMode, (v) => setTriggerSetMode(v as TriggerSetMode)),
+		// v1.29.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
+		full("Triggers", "triggerRemoval", "When I try to remove a trigger", TRIGGER_REMOVALS, getTriggerRemoval, (v) => setTriggerRemoval(v as TriggerRemoval)),
 	);
 	return out;
 }
@@ -1483,6 +1492,20 @@ const TRIGGER_DROPDOWNS: DropdownRow[] = [
 				: getTriggerSetMode() === "accept"
 					? "A saved set of triggers goes in without asking. Each trigger still needs your settings."
 					: "Saved sets are refused. Triggers planted one at a time are not affected.",
+	},
+	{
+		// Removing her own triggers (v1.29.0, DW; removal.ts). Extreme sets Can't.
+		id: "HypnosisAddonTriggerRemoval",
+		label: "When I try to remove a trigger:",
+		options: TRIGGER_REMOVALS,
+		get: getTriggerRemoval,
+		set: (key) => setTriggerRemoval(key as TriggerRemoval),
+		caption: () =>
+			getTriggerRemoval() === "legacy"
+				? "Forget removes it. Not while it holds you, or under Extreme."
+				: getTriggerRemoval() === "struggle"
+					? "A try may remove it, weaken it, set it off or make it stronger. One try every 30 minutes; strong ones fight back."
+					: "You can't remove them. Whoever planted one can, by saying so, and so can a full keyholder.",
 	},
 ];
 

@@ -37,6 +37,8 @@ import {
 	setTriggerLifespan,
 	setTriggerSetMode,
 	TriggerSetMode,
+	setTriggerRemoval,
+	TriggerRemoval,
 } from "./storage";
 import { DEPTH_GATES } from "./depth";
 import { extremeWarning, startExtremeTrial } from "./extreme";
@@ -100,6 +102,8 @@ export interface SetupConfig {
 	drop?: DropMode;
 	/** Trigger sets (v1.26.0): Ask unless the template says otherwise. */
 	triggerSets?: TriggerSetMode;
+	/** Removing her own triggers (v1.29.0): Legacy unless the template says otherwise. */
+	removal?: TriggerRemoval;
 	triggerDecay?: DecayRate;
 	/** Let arousal reach the illusion and planting triggers (the earned-only shortcut). */
 	openChemical?: boolean;
@@ -136,6 +140,7 @@ export function applySetup(cfg: SetupConfig): void {
 	setTriggerScope(cfg.triggerScope ?? "hypnotist");
 	setDropMode(cfg.drop ?? "off");
 	setTriggerSetMode(cfg.triggerSets ?? "ask");
+	setTriggerRemoval(cfg.removal ?? "legacy");
 	setTriggerLifespan(0);
 	setTriggerDecayRate(cfg.triggerDecay ?? "never");
 
@@ -228,6 +233,8 @@ export const PRESETS: Preset[] = [
 			drop: "unlimited",
 			// DW 2026-11-28: held at Accept under Extreme (the lock keeps it there).
 			triggerSets: "accept",
+			// DW 2026-11-28: Extreme sets "I can't remove them".
+			removal: "cant",
 			away: "keep",
 			triggerScope: "notblack",
 			// DW, 2026-09-29: kept on purpose. The default is "never", so Extreme's triggers DO fade,

@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.28.2. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.29.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 (() => {
   var __create = Object.create;
@@ -5561,15 +5561,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
         warn(`carry-forward could not re-apply "${id}":`, err);
       }
     }
-    const minutes = getTriggerDuration();
+    const minutes2 = getTriggerDuration();
     cancelTimer(TIMER_KEY);
-    if (minutes > 0) {
-      scheduleTimer(TIMER_KEY, minutes * 6e4, () => {
+    if (minutes2 > 0) {
+      scheduleTimer(TIMER_KEY, minutes2 * 6e4, () => {
         releaseCarried("it wore off");
         tellPlayer("Whatever stayed with you out of the trance quietly stops.");
       });
     }
-    log(`carry-forward kept ${ids.length} suggestion(s) past waking, for ${minutes || "unlimited"} min`);
+    log(`carry-forward kept ${ids.length} suggestion(s) past waking, for ${minutes2 || "unlimited"} min`);
     return "You wake up. Something they told you comes with you, and you do not question it.";
   }
   function carrierId() {
@@ -6276,9 +6276,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function deepenChance(hypnotistId) {
     if (trustGiftFloor(hypnotistId) > 0 && trustGift?.spentOn === session) return 100;
-    const minutes = session.hypnotizedAt ? (Date.now() - session.hypnotizedAt) / 6e4 : 0;
+    const minutes2 = session.hypnotizedAt ? (Date.now() - session.hypnotizedAt) / 6e4 : 0;
     const stance = session.choice ?? "ignore";
-    const raw = DEEPEN_BASE + accessFor(hypnotistId, "session") * DEEPEN_TRUST_WEIGHT + session.honouredSkill * DEEPEN_SKILL_WEIGHT + chemicalLevel() * DEEPEN_AROUSAL_WEIGHT + STANCE_DEEPEN[stance] + Math.min(DEEPEN_TIME_MAX, Math.floor(minutes) * DEEPEN_TIME_PER_MINUTE) + (stance === "agree" ? experienceValue() * DEEPEN_EXPERIENCE_WEIGHT : 0) - session.depth * DEEPEN_DEPTH_WEIGHT;
+    const raw = DEEPEN_BASE + accessFor(hypnotistId, "session") * DEEPEN_TRUST_WEIGHT + session.honouredSkill * DEEPEN_SKILL_WEIGHT + chemicalLevel() * DEEPEN_AROUSAL_WEIGHT + STANCE_DEEPEN[stance] + Math.min(DEEPEN_TIME_MAX, Math.floor(minutes2) * DEEPEN_TIME_PER_MINUTE) + (stance === "agree" ? experienceValue() * DEEPEN_EXPERIENCE_WEIGHT : 0) - session.depth * DEEPEN_DEPTH_WEIGHT;
     return Math.max(DEEPEN_MIN, Math.min(DEEPEN_MAX, raw));
   }
   function deepenStep(depth) {
@@ -6456,9 +6456,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     if (!hypnotistGoneSince) {
       hypnotistGoneSince = Date.now();
-      const minutes = Math.round((phase === "Hypnotized" ? TRANCE_ABSENCE_GRACE_MS : INDUCTION_ABSENCE_GRACE_MS) / 6e4);
+      const minutes2 = Math.round((phase === "Hypnotized" ? TRANCE_ABSENCE_GRACE_MS : INDUCTION_ABSENCE_GRACE_MS) / 6e4);
       notify(
-        phase === "Hypnotized" ? `${hypnotistLabel()} is not in the room. If they are not back within ${minutes || 1} minute${minutes === 1 ? "" : "s"}, this ends on its own.` : `${hypnotistLabel()} is not in the room.`
+        phase === "Hypnotized" ? `${hypnotistLabel()} is not in the room. If they are not back within ${minutes2 || 1} minute${minutes2 === 1 ? "" : "s"}, this ends on its own.` : `${hypnotistLabel()} is not in the room.`
       );
       return;
     }
@@ -6699,8 +6699,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function reportRefusalToHypnotist(sender, message) {
     const reason = typeof message.refusedReason === "string" ? message.refusedReason.trim() : "";
     if (!reason) return;
-    const minutes = Math.ceil(Number(message.cooldownRemaining ?? 0) / 6e4);
-    const wait = /^Not yet/.test(reason) && minutes > 0 ? ` (about ${minutes} more minute${minutes === 1 ? "" : "s"})` : "";
+    const minutes2 = Math.ceil(Number(message.cooldownRemaining ?? 0) / 6e4);
+    const wait = /^Not yet/.test(reason) && minutes2 > 0 ? ` (about ${minutes2} more minute${minutes2 === 1 ? "" : "s"})` : "";
     const said = reason.charAt(0).toLowerCase() + reason.slice(1);
     tellPlayer(`${findCharacterName(sender)} can't be hypnotized right now: ${said}${wait}`);
   }
@@ -7177,6 +7177,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       else delete s.triggerSets;
     }
     if (s.triggerSetMode !== void 0 && !TRIGGER_SET_MODES.some((m) => m.key === s.triggerSetMode)) delete s.triggerSetMode;
+    if (s.triggerRemoval !== void 0 && !TRIGGER_REMOVALS.some((m) => m.key === s.triggerRemoval)) delete s.triggerRemoval;
+    if (s.lastRemovalTry !== void 0 && !(typeof s.lastRemovalTry === "number" && s.lastRemovalTry > 0)) delete s.lastRemovalTry;
     if (s.safewordOff !== void 0) {
       const o = s.safewordOff;
       if (o && typeof o === "object" && typeof o.by === "number" && typeof o.at === "number") s.safewordOff = { by: o.by, byName: typeof o.byName === "string" ? o.byName.slice(0, 60) : "", at: o.at };
@@ -7983,8 +7985,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function getTriggerLifespan() {
     return loadSettings().triggerLifespanMinutes;
   }
-  function setTriggerLifespan(minutes) {
-    const value = TRIGGER_LIFESPANS.some((l) => l.minutes === minutes) ? minutes : 0;
+  function setTriggerLifespan(minutes2) {
+    const value = TRIGGER_LIFESPANS.some((l) => l.minutes === minutes2) ? minutes2 : 0;
     loadSettings().triggerLifespanMinutes = value;
     saveSettings();
     return value;
@@ -7992,8 +7994,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function getTriggerDuration() {
     return loadSettings().triggerDurationMinutes;
   }
-  function setTriggerDuration(minutes) {
-    const value = Number.isFinite(minutes) ? Math.max(0, Math.min(1440, Math.round(minutes))) : 5;
+  function setTriggerDuration(minutes2) {
+    const value = Number.isFinite(minutes2) ? Math.max(0, Math.min(1440, Math.round(minutes2))) : 5;
     loadSettings().triggerDurationMinutes = value;
     saveSettings();
     return value;
@@ -8099,7 +8101,23 @@ One of mods you are using is using an old version of SDK. It will work for now b
     delete s.safewordOff;
     saveSettings();
   }
-  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, DECAY_RATES, ATTEMPT_LIMITS, SKILL_HONOUR_RUNGS, SKILL_HONOUR_OFFERED, DEFAULT_SKILL_HONOUR, DEFAULT_MAX_ATTEMPTS, TRIGGER_CONDITIONS, TRIGGER_SCOPE_KEYS, cached, cachedFromAccount, lastLoadError, accountSyncPending, REPORT_WITHOUT, reportWithoutListener, LEGACY_GATE_TIERS, decaySavePending, PERMISSION_KEYS, DEEPEST_TIERS, DEFAULT_DEEPEST, DEFAULT_STANCES, DEFAULT_DEFAULT_STANCE, AWAY_STANCES, DEFAULT_AWAY_STANCE, TOY_SCOPES, DEFAULT_TOY_SCOPE, OLD_TOY_SCOPES, INDUCTION_TIMES, DEFAULT_INDUCTION_SECONDS, MIN_INDUCTION_SECONDS, PULSE_COLORS, DEFAULT_PULSE_CUSTOM, TRANCE_EYES, OLD_TRANCE_EYES, TRANCE_EYE_COLORS, SPIRAL_STRENGTHS, SCREEN_EFFECTS, ECHS_ICON_SPOTS, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, TRIGGER_LIFESPANS, DROP_MODES, TRIGGER_VIEWS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText, TRIGGER_SET_MODES;
+  function getTriggerRemoval() {
+    return loadSettings().triggerRemoval ?? "legacy";
+  }
+  function setTriggerRemoval(mode) {
+    const value = TRIGGER_REMOVALS.some((m) => m.key === mode) ? mode : "legacy";
+    loadSettings().triggerRemoval = value;
+    saveSettings();
+    return value;
+  }
+  function getLastRemovalTry() {
+    return loadSettings().lastRemovalTry ?? 0;
+  }
+  function setLastRemovalTry(at) {
+    loadSettings().lastRemovalTry = at;
+    saveSettings();
+  }
+  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, DECAY_RATES, ATTEMPT_LIMITS, SKILL_HONOUR_RUNGS, SKILL_HONOUR_OFFERED, DEFAULT_SKILL_HONOUR, DEFAULT_MAX_ATTEMPTS, TRIGGER_CONDITIONS, TRIGGER_SCOPE_KEYS, cached, cachedFromAccount, lastLoadError, accountSyncPending, REPORT_WITHOUT, reportWithoutListener, LEGACY_GATE_TIERS, decaySavePending, PERMISSION_KEYS, DEEPEST_TIERS, DEFAULT_DEEPEST, DEFAULT_STANCES, DEFAULT_DEFAULT_STANCE, AWAY_STANCES, DEFAULT_AWAY_STANCE, TOY_SCOPES, DEFAULT_TOY_SCOPE, OLD_TOY_SCOPES, INDUCTION_TIMES, DEFAULT_INDUCTION_SECONDS, MIN_INDUCTION_SECONDS, PULSE_COLORS, DEFAULT_PULSE_CUSTOM, TRANCE_EYES, OLD_TRANCE_EYES, TRANCE_EYE_COLORS, SPIRAL_STRENGTHS, SCREEN_EFFECTS, ECHS_ICON_SPOTS, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, TRIGGER_LIFESPANS, DROP_MODES, TRIGGER_VIEWS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText, TRIGGER_SET_MODES, TRIGGER_REMOVALS;
   var init_storage = __esm({
     "src/storage.ts"() {
       import_lz_string = __toESM(require_lz_string());
@@ -8286,6 +8304,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
         { key: "ask", label: "Ask me each time" },
         { key: "accept", label: "Accept them" },
         { key: "refuse", label: "Refuse them" }
+      ];
+      TRIGGER_REMOVALS = [
+        { key: "legacy", label: "It is removed" },
+        { key: "struggle", label: "Struggle (it may not go)" },
+        { key: "cant", label: "I can't remove them" }
       ];
     }
   });
@@ -8749,9 +8772,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return ` ${normalisedText} `.includes(` ${t.phrase} `);
   }
   function describeSpan(ms) {
-    const minutes = Math.max(1, Math.round(ms / 6e4));
-    if (minutes < 120) return `${minutes} minute${minutes === 1 ? "" : "s"}`;
-    const hours = Math.round(minutes / 60);
+    const minutes2 = Math.max(1, Math.round(ms / 6e4));
+    if (minutes2 < 120) return `${minutes2} minute${minutes2 === 1 ? "" : "s"}`;
+    const hours = Math.round(minutes2 / 60);
     if (hours < 48) return `${hours} hours`;
     return `${Math.round(hours / 24)} days`;
   }
@@ -10365,6 +10388,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       "Something set in you tries to move you, but your body will not go there." + (extremeLocked() ? "" : " /echs triggers shows what is set in you; /echs forgettrigger forgets one once it has let go.")
     );
   }
+  function fireTriggerAsPlanter(trigger) {
+    fireTrigger(trigger, trigger.installedBy);
+  }
   function fireTrigger(trigger, speaker) {
     if (!triggersArmed()) {
       log(`trigger "${trigger.phrase}" matched but triggers aren't armed`);
@@ -10810,6 +10836,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function clearAllRefusal() {
     if (extremeLocked()) return extremeRefusal();
+    const mode = getTriggerRemoval();
+    if (mode === "cant") return "You can't remove triggers planted in you (your Triggers tab setting). Whoever planted one can, by saying so, and so can a full keyholder.";
+    if (mode === "struggle") return "Your triggers don't all come out at once: try them one at a time (one try every 30 minutes).";
     if (isSessionLive()) {
       return "A hypnosis session is running on you. End it first (/echs safeword always works), then clear your triggers.";
     }
@@ -10823,14 +10852,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return `trigger:${trigger.installedBy}:${trigger.key}`;
   }
   function scheduleAutoRelease(trigger) {
-    const minutes = getTriggerDuration();
+    const minutes2 = getTriggerDuration();
     cancelTimer(timerKey(trigger));
-    if (minutes <= 0) return;
-    scheduleTimer(timerKey(trigger), minutes * 6e4, () => {
+    if (minutes2 <= 0) return;
+    scheduleTimer(timerKey(trigger), minutes2 * 6e4, () => {
       undoTrigger(trigger);
       tellPlayer("Whatever was holding you loosens on its own.");
     });
-    log(`trigger "${trigger.phrase}" will release itself in ${minutes} min`);
+    log(`trigger "${trigger.phrase}" will release itself in ${minutes2} min`);
   }
   function handleTriggerRelease(sender, content) {
     const text2 = normalize(content);
@@ -13498,7 +13527,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.28.2", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.29.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -13547,7 +13576,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.28.2", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.29.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -13663,6 +13692,109 @@ One of mods you are using is using an old version of SDK. It will work for now b
       REANNOUNCE_MS = 6e4;
       diag = { hooked: [], hookFailed: [], calls: 0, drawn: 0, lastError: "", lastErrorAt: 0, lastSkip: "" };
       ARRIVAL_ASK_MS = 4e3;
+    }
+  });
+
+  // src/removal.ts
+  function struggleOdds(strength) {
+    const i = DEPTH_TIERS.findIndex((t) => t.key === tierOf(strength));
+    const f = Math.max(0, i) / (DEPTH_TIERS.length - 1);
+    return WEAK.map((w, k) => Math.round(w + (STRONG[k] - w) * f));
+  }
+  function pickOutcome(strength, roll) {
+    const odds = struggleOdds(strength);
+    const total = odds.reduce((a, b) => a + b, 0);
+    let at = roll * total;
+    for (let k = 0; k < odds.length; k++) {
+      if (at < odds[k]) return OUTCOMES[k];
+      at -= odds[k];
+    }
+    return OUTCOMES[OUTCOMES.length - 1];
+  }
+  function removalModeRefusal() {
+    const mode = getTriggerRemoval();
+    if (mode === "cant") return "You can't remove triggers planted in you (your Triggers tab setting). Whoever planted one can, by saying so, and so can a full keyholder.";
+    return null;
+  }
+  function minutes(ms) {
+    const m = Math.max(1, Math.ceil(ms / 6e4));
+    return `${m} minute${m === 1 ? "" : "s"}`;
+  }
+  function plantersName(t) {
+    return t.phrase ? `"${t.phrase}"` : describeCondition(t) ?? "a compulsion";
+  }
+  function herName() {
+    return String(Player?.Nickname || Player?.Name || "They");
+  }
+  function tryForgetTrigger(index, now = Date.now(), roll = Math.random()) {
+    const all = sweptTriggers();
+    const t = all[index - 1];
+    if (!t) return `There is no trigger ${index}.`;
+    if (extremeLocked()) return extremeRefusal();
+    if (isTriggerInEffect(t)) {
+      return `Trigger ${index} is holding you right now, so it can't be removed. Wait for it to wear off, have whoever set it release you, or use /echs safeword.`;
+    }
+    const refusal = removalModeRefusal();
+    if (refusal) return refusal;
+    if (getTriggerRemoval() === "legacy") {
+      forgetTrigger(t.key);
+      log(`forgot trigger ${index} (by ${t.installedByName})`);
+      return `Trigger ${index} forgotten.`;
+    }
+    const since = now - getLastRemovalTry();
+    if (since < STRUGGLE_GAP_MS) return `You tried to pull one out ${minutes(since)} ago. You can try again in ${minutes(STRUGGLE_GAP_MS - since)}.`;
+    setLastRemovalTry(now);
+    const strength = triggerStrength(t);
+    let outcome = pickOutcome(strength, roll);
+    let her = "";
+    let them = "";
+    if (outcome === "lowered") {
+      const after = triggerStrength({ ...t, plantedDepth: t.plantedDepth - TIER_STEP });
+      if (after < TRIGGER_GHOST_THRESHOLD) outcome = "removed";
+      else {
+        t.plantedDepth -= TIER_STEP;
+        updateTriggers();
+        her = `Trigger ${index} loosens but holds on: it is weaker now (${tierLabel(tierOf(after))}).`;
+        them = `it weakened (${tierLabel(tierOf(after))})`;
+      }
+    }
+    if (outcome === "removed") {
+      forgetTrigger(t.key);
+      her = `Trigger ${index} comes loose. It is gone.`;
+      them = "it came out: it is gone";
+    } else if (outcome === "raised") {
+      t.plantedDepth = Math.min(MAX_GATE_DEPTH, t.plantedDepth + TIER_STEP);
+      updateTriggers();
+      const now2 = tierLabel(tierOf(triggerStrength(t)));
+      her = `Trigger ${index} digs in deeper. It is stronger now (${now2}).`;
+      them = `it dug in deeper (${now2})`;
+    } else if (outcome === "fired") {
+      her = `Pulling at trigger ${index} sets it off.`;
+      them = "it went off";
+    }
+    log(`removal try on trigger ${index}: ${outcome} (strength ${strength}, odds ${struggleOdds(strength).join("/")})`);
+    tellPlayer(her);
+    if (typeof ChatRoomCharacter !== "undefined" && ChatRoomCharacter?.some?.((c) => c?.MemberNumber === t.installedBy) && t.installedBy !== Player?.MemberNumber) {
+      tellHypnotist(t.installedBy, `[trigger] ${herName()} tried to remove ${plantersName(t)}: ${them}.`);
+    }
+    if (outcome === "fired") fireTriggerAsPlanter(t);
+    return "";
+  }
+  var STRUGGLE_GAP_MS, TIER_STEP, WEAK, STRONG, OUTCOMES;
+  var init_removal = __esm({
+    "src/removal.ts"() {
+      init_log();
+      init_notify();
+      init_extreme();
+      init_triggers();
+      init_voice();
+      init_depth();
+      init_storage();
+      STRUGGLE_GAP_MS = 30 * 6e4;
+      TIER_STEP = 20;
+      WEAK = [40, 35, 15, 10];
+      STRONG = [10, 25, 35, 30];
+      OUTCOMES = ["removed", "lowered", "fired", "raised"];
     }
   });
 
@@ -14423,7 +14555,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     ];
   }
   function lastingLines() {
-    const minutes = getTriggerDuration();
+    const minutes2 = getTriggerDuration();
     const scope = getTriggerScope();
     const scopeLabel3 = TRIGGER_SCOPES.find((sc) => sc.key === scope)?.label ?? scope;
     return [
@@ -14549,7 +14681,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("being silenced, so the safeword stays reachable when speech does not."),
       gap(),
       head("Right now, on this character"),
-      body(`A fired trigger lasts ${minutes > 0 ? `${minutes} min` : "until released"}, and triggers fire for: ${scopeLabel3}.`),
+      body(`A fired trigger lasts ${minutes2 > 0 ? `${minutes2} min` : "until released"}, and triggers fire for: ${scopeLabel3}.`),
       dim("Both are on the Triggers tab of the settings screen.")
     ];
   }
@@ -14686,6 +14818,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     setTriggerScope(cfg.triggerScope ?? "hypnotist");
     setDropMode(cfg.drop ?? "off");
     setTriggerSetMode(cfg.triggerSets ?? "ask");
+    setTriggerRemoval(cfg.removal ?? "legacy");
     setTriggerLifespan(0);
     setTriggerDecayRate(cfg.triggerDecay ?? "never");
     setStarterState("done");
@@ -15052,6 +15185,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
             drop: "unlimited",
             // DW 2026-11-28: held at Accept under Extreme (the lock keeps it there).
             triggerSets: "accept",
+            // DW 2026-11-28: Extreme sets "I can't remove them".
+            removal: "cant",
             away: "keep",
             triggerScope: "notblack",
             // DW, 2026-09-29: kept on purpose. The default is "never", so Extreme's triggers DO fade,
@@ -15172,16 +15307,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return PLANTED_ROW_TOP + slot * PLANTED_ROW_STEP;
   }
   function drawPurgeButton(left, top, height, holding) {
+    const mode = getTriggerRemoval();
+    const off2 = holding || extremeLocked() || mode === "cant";
     tipButton(
       left,
       top,
       PLANTED_BUTTON_WIDTH,
       height,
-      holding ? "Holding" : "Forget",
-      holding || extremeLocked() ? "#ddd" : "#ffe0e0",
+      holding ? "Holding" : mode === "struggle" ? "Try" : "Forget",
+      off2 ? "#ddd" : "#ffe0e0",
       "",
-      extremeLocked() ? lockedTip() : holding ? "It is holding you. /echs safeword clears it" : "Forget this trigger",
-      holding || extremeLocked()
+      extremeLocked() ? lockedTip() : holding ? "It is holding you. /echs safeword clears it" : mode === "cant" ? "You can't remove triggers (Triggers tab). Its planter or a full keyholder can" : mode === "struggle" ? "Try to pull it out: it may go, weaken, go off or dig in. One try every 30 minutes" : "Forget this trigger",
+      off2
     );
   }
   function drawPlanted() {
@@ -15250,15 +15387,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     drawPurgeButton(DETAIL_PURGE_LEFT, CLEAR_ALL_TOP, CLEAR_ALL_HEIGHT, holding);
   }
   function purgePlanted(index) {
-    const t = sweptTriggers()[index - 1];
-    if (!t) return `There is no trigger ${index}.`;
-    if (extremeLocked()) return extremeRefusal();
-    if (isTriggerInEffect(t)) {
-      return `Trigger ${index} is holding you right now, so it can't be forgotten. Wait for it to wear off, have whoever set it release you, or use /echs safeword.`;
-    }
-    forgetTrigger(t.key);
-    log(`purged trigger ${index} (by ${t.installedByName}) from the settings screen`);
-    return `Trigger ${index} forgotten.`;
+    return tryForgetTrigger(index);
   }
   function clickClearAll() {
     const refusal = clearAllRefusal();
@@ -15281,7 +15410,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         plantedDetail = 0;
       } else if (MouseIn(DETAIL_PURGE_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT)) {
         const before = all.length;
-        notifyLocal(purgePlanted(plantedDetail));
+        const said = purgePlanted(plantedDetail);
+        if (said) notifyLocal(said);
         if (sweptTriggers().length < before) plantedDetail = 0;
       }
       return true;
@@ -15306,7 +15436,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         return true;
       }
       if (MouseIn(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
-        notifyLocal(purgePlanted(start + slot + 1));
+        const said = purgePlanted(start + slot + 1);
+        if (said) notifyLocal(said);
         return true;
       }
     }
@@ -15594,7 +15725,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
         set: () => clearDepthOverrides()
       },
       // v1.26.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
-      full("Triggers", "triggerSetMode", "Trigger sets", TRIGGER_SET_MODES, getTriggerSetMode, (v) => setTriggerSetMode(v))
+      full("Triggers", "triggerSetMode", "Trigger sets", TRIGGER_SET_MODES, getTriggerSetMode, (v) => setTriggerSetMode(v)),
+      // v1.29.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
+      full("Triggers", "triggerRemoval", "When I try to remove a trigger", TRIGGER_REMOVALS, getTriggerRemoval, (v) => setTriggerRemoval(v))
     );
     return out;
   }
@@ -16169,7 +16302,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.28.2"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.29.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -16242,7 +16375,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.28.2"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.29.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -16512,6 +16645,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_badge();
       init_notify();
       init_safeword_off();
+      init_removal();
       init_effects();
       init_storage();
       init_access();
@@ -17013,6 +17147,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
           get: getTriggerSetMode,
           set: (key) => setTriggerSetMode(key),
           caption: () => getTriggerSetMode() === "ask" ? "A hypnotist planting a saved set of triggers asks you first. Each trigger still needs your settings." : getTriggerSetMode() === "accept" ? "A saved set of triggers goes in without asking. Each trigger still needs your settings." : "Saved sets are refused. Triggers planted one at a time are not affected."
+        },
+        {
+          // Removing her own triggers (v1.29.0, DW; removal.ts). Extreme sets Can't.
+          id: "HypnosisAddonTriggerRemoval",
+          label: "When I try to remove a trigger:",
+          options: TRIGGER_REMOVALS,
+          get: getTriggerRemoval,
+          set: (key) => setTriggerRemoval(key),
+          caption: () => getTriggerRemoval() === "legacy" ? "Forget removes it. Not while it holds you, or under Extreme." : getTriggerRemoval() === "struggle" ? "A try may remove it, weaken it, set it off or make it stronger. One try every 30 minutes; strong ones fight back." : "You can't remove them. Whoever planted one can, by saying so, and so can a full keyholder."
         }
       ];
       DEPTH_ROW_HEIGHT = 56;
@@ -17106,7 +17249,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current2, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current2 = "1.28.2", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current2 = "1.29.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current2)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current2, lastSeen, freshInstall, dev);
@@ -17246,7 +17389,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       to
     );
   }
-  function herName() {
+  function herName2() {
     return Player?.Nickname || Player?.Name || "They";
   }
   function handleKeyRequest(sender, message) {
@@ -17298,7 +17441,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     log(`${who} (#${sender}) asked for ${level2} keys`);
     asked.then((answer) => {
       if (answer !== "accept") {
-        result(false, answer === "timeout" ? `${herName()} didn't answer in time.` : `${herName()} declined.`);
+        result(false, answer === "timeout" ? `${herName2()} didn't answer in time.` : `${herName2()} declined.`);
         if (answer === "timeout") tellPlayer(`${who}'s request for your keys timed out, so nothing changed.`);
         return;
       }
@@ -17313,7 +17456,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         return;
       }
       announceKeysTo(sender);
-      result(true, `${herName()} gave you ${level2} keys.`);
+      result(true, `${herName2()} gave you ${level2} keys.`);
       tellPlayer(`You gave ${who} ${KEY_LEVEL_WORDS[level2]}. Take them back any time with /echs keyholder remove ${who}.`);
       log(`gave ${who} (#${sender}) ${level2} keys on request`);
     });
@@ -17364,7 +17507,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     log(`${who} (#${sender}) asked: ${c.kind}`);
     asked.then((answer) => {
       if (answer !== "accept") {
-        say2(false, answer === "timeout" ? `${herName()} didn't answer in time.` : `${herName()} declined.`);
+        say2(false, answer === "timeout" ? `${herName2()} didn't answer in time.` : `${herName2()} declined.`);
         if (answer === "timeout") tellPlayer(`${who}'s request ("${c.title}") timed out, so nothing changed.`);
         return;
       }
@@ -17399,7 +17542,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         setKeyLock(sender, who);
         return {
           her: `${who} locked your settings. Any of your full keyholders can unlock them; it ends on its own if ${who} isn't in a room with you for 7 days. /echs safeword always works.`,
-          them: `${herName()} agreed: their settings are locked.`,
+          them: `${herName2()} agreed: their settings are locked.`,
           what: "locked your settings (you agreed)"
         };
       }
@@ -17422,7 +17565,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         setKeyLock(sender, who, Date.now(), "keys");
         return {
           her: `${who}${byOwner ? " (your owner)" : ""} locked who holds your keys: you can't give or take back keys until a full keyholder unlocks it. It ends on its own if ${who} isn't in a room with you for 7 days.`,
-          them: byOwner ? `As their owner, you locked who holds their keys.` : `${herName()} agreed: who holds their keys is locked.`,
+          them: byOwner ? `As their owner, you locked who holds their keys.` : `${herName2()} agreed: who holds their keys is locked.`,
           what: byOwner ? "locked who holds your keys (as your owner)" : "locked who holds your keys (you agreed)"
         };
       }
@@ -17445,7 +17588,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         const until = new Date(lock.until).toLocaleDateString(void 0, { weekday: "short", month: "short", day: "numeric" });
         return {
           her: extending ? `${who} extended your Extreme lock (you agreed): it now runs until ${until}. /echs safeword always ends a trance.` : `${who} put you under Extreme (you agreed): your settings are read-only until ${until}. /echs safeword always ends a trance.`,
-          them: extending ? `${herName()} agreed: their Extreme lock now runs until ${until}.` : `${herName()} agreed: they are under Extreme until ${until}.`,
+          them: extending ? `${herName2()} agreed: their Extreme lock now runs until ${until}.` : `${herName2()} agreed: they are under Extreme until ${until}.`,
           what: extending ? `extended your Extreme lock to ${until} (you agreed)` : `started your Extreme lock, until ${until} (you agreed)`
         };
       }
@@ -17462,7 +17605,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         setSafewordOff(sender, who);
         return {
           her: byOwner ? `${who} (your owner) turned your safeword off. Only your BC owner or a full keyholder can turn it back on.` : `${who} turned your safeword off (you agreed). Only your BC owner or a full keyholder can turn it back on.`,
-          them: byOwner ? "As their owner, you turned their safeword off." : `${herName()} agreed: their safeword is off.`,
+          them: byOwner ? "As their owner, you turned their safeword off." : `${herName2()} agreed: their safeword is off.`,
           what: byOwner ? "turned your safeword off (as your owner)" : "turned your safeword off (you agreed)"
         };
       }
@@ -18055,6 +18198,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_keyholder();
       init_safeword_off();
+      init_removal();
       init_access();
       init_trust();
       init_storage();
@@ -18595,14 +18739,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
               reply2(`no trigger ${token} \u2014 you have ${all.length}. See /echs triggers.`);
               return;
             }
-            if (isTriggerInEffect(all[index - 1])) {
-              reply2(
-                `Trigger ${index} is holding you right now, so it can't be deleted. Wait for it to wear off, have whoever set it release you, or use /echs safeword \u2014 that always works, from any state.`
-              );
-              return;
-            }
-            const gone = forgetTrigger(all[index - 1].key);
-            reply2(gone ? `forgot trigger ${index}` : "nothing forgotten");
+            const said = tryForgetTrigger(index);
+            if (said) reply2(said);
           }
         },
         {
@@ -19092,8 +19230,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (mine) out = out.replace(mine, ME_TOKEN);
     return out.replace(/\s+([,;:.!?])/g, "$1").replace(/([,;:])(?:\s*[,;:])+/g, "$1").replace(/^[\s,;:.!?-]+/, "").replace(/[\s,;:-]+$/, "").replace(/\s+/g, " ").trim();
   }
-  function spokenLine(stored, herName2, myName2) {
-    return `${herName2}, ${stored.split(ME_TOKEN).join(myName2)}`;
+  function spokenLine(stored, herName3, myName2) {
+    return `${herName3}, ${stored.split(ME_TOKEN).join(myName2)}`;
   }
   function setRecording() {
     return recording2;
@@ -19246,9 +19384,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function underMe(subject) {
     return getSessionView(subject)?.phase === "Hypnotized";
   }
-  function setSteps(set, herName2, myName2) {
+  function setSteps(set, herName3, myName2) {
     const steps = [];
-    set.triggers.forEach((t, i) => t.lines.forEach((l, j) => steps.push({ text: spokenLine(l, herName2, myName2), trigger: i, last: j === t.lines.length - 1 })));
+    set.triggers.forEach((t, i) => t.lines.forEach((l, j) => steps.push({ text: spokenLine(l, herName3, myName2), trigger: i, last: j === t.lines.length - 1 })));
     return steps;
   }
   function plantSet(name, subject) {
@@ -19258,16 +19396,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (recording2) return "Stop recording first.";
     const c = charFor(subject);
     if (!c) return "They are not in the room.";
-    const herName2 = shown(c, subject);
-    if (!underMe(subject)) return `${herName2} is not under with you.`;
+    const herName3 = shown(c, subject);
+    if (!underMe(subject)) return `${herName3} is not under with you.`;
     const peer = peerFor(subject);
     if (!versionAtLeast(peer?.version, SETS_VERSION))
-      return `${herName2}'s ECHS is ${peer?.version ? `v${peer.version}` : "an older version"}; trigger sets need v${SETS_VERSION} or newer on both sides.`;
+      return `${herName3}'s ECHS is ${peer?.version ? `v${peer.version}` : "an older version"}; trigger sets need v${SETS_VERSION} or newer on both sides.`;
     const myName2 = String(Player?.Nickname || Player?.Name || "");
-    playing = { set, subject, subjectName: herName2, room: roomName(), phase: "asking", steps: setSteps(set, herName2, myName2), next: 0, timer: null, before: null };
+    playing = { set, subject, subjectName: herName3, room: roomName(), phase: "asking", steps: setSteps(set, herName3, myName2), next: 0, timer: null, before: null };
     lastSummary = "";
     sendHiddenMessage({ type: "trigger-set-ask", name: set.name, count: set.triggers.length }, subject);
-    playing.timer = setTimeout(() => finishPlaying(`No answer from ${herName2}'s ECHS, so nothing was planted.`), SET_ANSWER_WAIT_MS);
+    playing.timer = setTimeout(() => finishPlaying(`No answer from ${herName3}'s ECHS, so nothing was planted.`), SET_ANSWER_WAIT_MS);
     log(`trigger set: asking ${subject} to accept "${set.name}"`);
     bump();
     return null;
@@ -20179,11 +20317,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return MouseIn(PANEL_LEFT2, PANEL_TOP2, PANEL_WIDTH2, PANEL_HEIGHT2);
   }
-  function drawExtend(remainingMs, minutes) {
+  function drawExtend(remainingMs, minutes2) {
     DrawRect(PANEL_LEFT2, PANEL_TOP2, PANEL_WIDTH2, PANEL_HEIGHT2, "White");
     DrawEmptyRect(PANEL_LEFT2, PANEL_TOP2, PANEL_WIDTH2, PANEL_HEIGHT2, "Black", 4);
-    drawCentred(`Your trance has run its ${minutes} minutes.`, PANEL_TOP2 + 70, TITLE_SIZE, "Black");
-    drawCentred(`Stay under for another ${minutes}?`, PANEL_TOP2 + 125, TITLE_SIZE, "Black");
+    drawCentred(`Your trance has run its ${minutes2} minutes.`, PANEL_TOP2 + 70, TITLE_SIZE, "Black");
+    drawCentred(`Stay under for another ${minutes2}?`, PANEL_TOP2 + 125, TITLE_SIZE, "Black");
     drawCentred(`${Math.ceil(remainingMs / 1e3)}s \u2014 no answer wakes you.`, PANEL_TOP2 + 190, LINE_SIZE, "Gray");
     for (const b of EXTEND_BUTTONS) DrawButton(b.left, BUTTON_TOP, BUTTON_WIDTH, BUTTON_HEIGHT, b.label, "White", "", b.hover);
   }
@@ -21504,7 +21642,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el2("div", "echs-pop-head");
     head2.appendChild(el2("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.28.2"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.29.0"}${RELEASE_SUFFIX}`));
     const gear = el2("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -21907,7 +22045,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const who = currentSubject();
     const planted = plantedPeople().map((p) => `${p.id}:${plantedStatus(p.id)}:${plantedNote(p.id)?.updatedAt ?? 0}`);
     const mine = listTriggers().map((t) => `${t.key}:${isTriggerInEffect(t) ? 1 : 0}`);
-    return [who?.id ?? "", planted.join(","), mine.join(","), getTriggerDecayRate(), getTriggerView(), extremeLocked() ? "x" : "", setsKey()].join("|");
+    return [who?.id ?? "", planted.join(","), mine.join(","), getTriggerDecayRate(), getTriggerView(), extremeLocked() ? "x" : "", setsKey(), getTriggerRemoval()].join("|");
   }
   function triggerGroup(body2, key, title, fill) {
     const isOpen = triggerOpen.has(key);
@@ -22090,19 +22228,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
           row.appendChild(el2("div", "echs-pop-desc", `${n}. ${triggerRow(t, reveal, mine)}`));
           const chips = el2("div", "echs-pop-buttons");
           chips.appendChild(chip("details", `/echs triggers ${n}`, () => typeIt(status, `/echs triggers ${n}`, "Typed. Press Enter to see it in full.")));
-          const why = locked ? "Your Extreme lock is on: triggers can only be added until it ends." : holding ? "It is holding you: wait, have it released, or use the safeword." : "";
+          const removal = getTriggerRemoval();
+          const why = locked ? "Your Extreme lock is on: triggers can only be added until it ends." : holding ? "It is holding you: wait, have it released, or use the safeword." : removal === "cant" ? "You can't remove triggers (your Triggers tab setting). Its planter or a full keyholder can." : "";
+          const tryIt = removal === "struggle";
           chips.appendChild(
             chip(
-              "forget",
-              why || `/echs forgettrigger ${n}`,
-              () => typeIt(status, `/echs forgettrigger ${n}`, why ? `Typed, but it will be refused. ${why}` : "Typed. Press Enter to forget it."),
+              tryIt ? "try to remove" : "forget",
+              why || (tryIt ? `/echs forgettrigger ${n}: it may go, weaken, go off or dig in. One try every 30 minutes.` : `/echs forgettrigger ${n}`),
+              () => typeIt(status, `/echs forgettrigger ${n}`, why ? `Typed, but it will be refused. ${why}` : tryIt ? "Typed. Press Enter to try." : "Typed. Press Enter to forget it."),
               !!why
             )
           );
           row.appendChild(chips);
           list.appendChild(row);
         });
-        if (mine.length > 1 || hidden && mine.length)
+        if ((mine.length > 1 || hidden && mine.length) && getTriggerRemoval() === "legacy")
           list.appendChild(
             chip(
               "forget all",
@@ -23098,7 +23238,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.28.2"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.29.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -23125,7 +23265,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el3 = document.createElement("div");
-    el3.textContent = `ECHS v${"1.28.2"}${RELEASE_SUFFIX} loaded`;
+    el3.textContent = `ECHS v${"1.29.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el3.style, {
       position: "fixed",
       bottom: "4px",
@@ -23207,14 +23347,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.28.2"})`);
+      info(`script loaded (v${"1.29.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.28.2",
+          version: "1.29.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -23383,10 +23523,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.28.2"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.29.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.28.2";
+    page2.__ECHS_LOADED__ = "1.29.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

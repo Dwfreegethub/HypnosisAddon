@@ -18,6 +18,23 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-11-28 (v1.29.0) — removing her own triggers: Legacy / Struggle / Can't
+
+DW found removal too easy, and asked: "When you try to remove the trigger one of 4 things happens. Remove
+triger, lower the level, tigger it by accident, raise the level", with "a setting to take the ability to
+remove it like in extreme and for now keep it in legacy mode like now". Decided with DW: three choices
+(Legacy default, Struggle, Can't; Extreme sets Can't; keyholders change it); odds weighted by strength
+(Drifting 40/35/15/10 to Blank 10/25/35/30, linear by tier); "Once per 30 min regardless of the trigger";
+her planter told if here; Forget All not offered in Struggle. src/removal.ts tryForgetTrigger, used by
+/echs forgettrigger <n> and the Planted tab (purgePlanted); the popup's forget types the command. A step is
+20 on plantedDepth (one tier; capped at 99; weakened below the ghost threshold it is forgotten); set off is
+voice.ts fireTriggerAsPlanter (fireTrigger with its installer as speaker). The Extreme lock and a holding
+trigger refuse first, and a refused try does not spend the 30 minutes. clearAllRefusal refuses for
+Struggle and Can't. lastRemovalTry is stored, so a reload does not reset the wait. Planted tab button reads
+Try (Struggle) or greys (Can't); popup chip likewise; its Forget All chip only in Legacy.
+test/trigger-removal.mjs 35; 9 mutations, all killed. Two older checks updated (the "no trigger" wording
+kept; the keyholder choices' last two).
+
 ### Fixed 2026-11-28 (v1.28.2) — the safeword switch on the popup's Access tab
 
 DW: "I dont see a "ME" tab in the popup window". availableTabs shows Me only while subjectSide() is set
