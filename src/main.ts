@@ -8,6 +8,7 @@ import { announce, announceOthersFade } from "./flavor";
 import { installMenu } from "./menu";
 import { installIllusion } from "./illusion";
 import { installFeelRealHooks } from "./feel-real";
+import { installTriggerSets } from "./trigger-sets";
 import { installOutfitWatch } from "./outfit-watch";
 import { installPoseWatch } from "./pose-watch";
 import { installWithoutEchs, onSettingChanged } from "./without-echs";
@@ -362,6 +363,9 @@ safely("induction prompt box", () => installPrompt(modApi));
 // funnel every screen uses — see illusion.ts for why Player itself is never touched.
 safely("clothing illusion", () => installIllusion(modApi));
 safely("feel real hooks", () => installFeelRealHooks(modApi as any));
+// Trigger sets (v1.26.0): records the planting lines this client sends, plants a set, and answers
+// someone planting one in her.
+safely("trigger sets", () => installTriggerSets(modApi));
 
 // Clothing compulsions (v1.18.0): hears garments coming off or going on, read only.
 safely("clothing compulsions", () => installOutfitWatch(modApi));

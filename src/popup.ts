@@ -47,6 +47,8 @@ import { listTriggers, getTriggerView, getTriggerDecayRate, DECAY_RATES, getOwne
 import { getPopupEnabled, getPopupPos, setPopupPos, PopupSpot, getPopupSize, setPopupSize } from "./storage";
 import { SPIRAL_ICON } from "./icon";
 import { peerFor } from "./badge";
+import { setsKey, setRecording, setPlaying, lastSetSummary, startSetRecording, stopSetRecording, cancelSetRecording, plantSet, stopSet, SETS_VERSION, versionAtLeast } from "./trigger-sets";
+import { listTriggerSets, forgetTriggerSet, MAX_SET_TRIGGERS } from "./storage";
 import { accessLockRefusal, accessList, ACCESS_LABELS, ACCESS_WORDS } from "./access";
 
 export const POPUP_ID = "echs-popup";
@@ -1136,7 +1138,7 @@ function triggersKey(): string {
 	const who = currentSubject();
 	const planted = plantedPeople().map((p) => `${p.id}:${plantedStatus(p.id)}:${plantedNote(p.id)?.updatedAt ?? 0}`);
 	const mine = listTriggers().map((t) => `${t.key}:${isTriggerInEffect(t) ? 1 : 0}`);
-	return [who?.id ?? "", planted.join(","), mine.join(","), getTriggerDecayRate(), getTriggerView(), extremeLocked() ? "x" : ""].join("|");
+	return [who?.id ?? "", planted.join(","), mine.join(","), getTriggerDecayRate(), getTriggerView(), extremeLocked() ? "x" : "", setsKey()].join("|");
 }
 
 function triggerGroup(body: any, key: string, title: string, fill: (list: any) => void): void {
@@ -1166,6 +1168,103 @@ function triggerLineButton(line: TriggerLine, name: string, status: any): any {
 		typeIt(status, text, line.finish ? `Typed. Finish it (${line.finish}), then press Enter.` : `Typed. Press Enter to say it to ${name}.`);
 	});
 	return b;
+}
+
+// --- Trigger sets (v1.26.0, trigger-sets.ts) ---------------------------------------------------------
+// Record what you plant into a named set; plant a whole set in whoever is under you. The name being
+// typed survives a redraw. The settings tab for sets, and teaching them, come in the next part.
+
+let setNameDraft = "";
+/** The set whose lines are shown, and the one a second "forget" click would forget. */
+let setShown = "";
+let setForgetArmed = "";
+
+function renderSets(body: any, status: any, who: { id: number; name: string } | null): void {
+	const sets = listTriggerSets();
+	const rec = setRecording();
+	const play = setPlaying();
+	const title = rec ? `Trigger sets: recording "${rec.name}"` : play ? `Trigger sets: planting "${play.name}"` : `Trigger sets (${sets.length})`;
+	if (rec || play) triggerOpen.add("sets");
+	triggerGroup(body, "sets", title, (list) => {
+		if (rec) {
+			list.appendChild(el("div", "echs-pop-hint", `Recording from what you plant in ${rec.subjectName}. Plant triggers the usual way, each ending with "remember trigger". Up to ${MAX_SET_TRIGGERS}. ${rec.kept.length} kept so far${rec.open ? `, ${rec.open.label} open` : ""}.`));
+			for (const n of rec.notes) list.appendChild(el("div", "echs-pop-desc", `${n.ok ? "✓" : "✗"} ${n.text}`));
+			const chips = el("div", "echs-pop-buttons");
+			chips.appendChild(chip("stop and save", "Keep the finished triggers as the set", () => setStatus(status, stopSetRecording())));
+			chips.appendChild(chip("cancel", "Throw this recording away", () => {
+				cancelSetRecording();
+				setStatus(status, "Recording thrown away. Nothing was saved.");
+			}));
+			list.appendChild(chips);
+			return;
+		}
+		if (play) {
+			const what = play.phase === "asking" ? `Asking ${play.subjectName} first…` : play.phase === "checking" ? "All said. Checking what took…" : `Saying line ${play.sent} of ${play.total} to ${play.subjectName}, one every 4 seconds. Typing anything yourself stops it.`;
+			list.appendChild(el("div", "echs-pop-hint", what));
+			list.appendChild(chip("stop", "Stop planting the set", () => stopSet()));
+			return;
+		}
+		const summary = lastSetSummary();
+		if (summary) list.appendChild(el("div", "echs-pop-desc", summary));
+		const peer = who ? peerFor(who.id) : undefined;
+		const tooOld = !!who && !versionAtLeast(peer?.version, SETS_VERSION);
+		if (!sets.length) list.appendChild(el("div", "echs-pop-empty", "No sets yet. Put someone under, name a set below and press record, then plant triggers the usual way."));
+		for (const s of sets) {
+			const row = el("div", "echs-pop-entry");
+			row.appendChild(el("div", "echs-pop-person", `${s.name} · ${s.triggers.length} trigger${s.triggers.length === 1 ? "" : "s"}`));
+			const chips = el("div", "echs-pop-buttons");
+			const why = !who ? "Put someone under first." : tooOld ? `${who.name}'s ECHS is too old for sets (needs v${SETS_VERSION}).` : "";
+			chips.appendChild(
+				chip(who ? `plant in ${who.name}` : "plant", why || `Say its lines to ${who!.name}, 4 seconds apart. Their settings decide each trigger.`, () => {
+					if (why) return setStatus(status, why);
+					const refused = plantSet(s.name, who!.id);
+					setStatus(status, refused ?? `Asking ${who!.name} first. The lines start when they agree.`);
+				}, !!why),
+			);
+			chips.appendChild(chip(setShown === s.name ? "hide lines" : "lines", "Show what it says", () => {
+				setShown = setShown === s.name ? "" : s.name;
+				renderBody();
+			}));
+			chips.appendChild(chip(setForgetArmed === s.name ? "forget: click again" : "forget", "Forget this set", () => {
+				if (setForgetArmed !== s.name) {
+					setForgetArmed = s.name;
+					renderBody();
+					return;
+				}
+				setForgetArmed = "";
+				forgetTriggerSet(s.name);
+				setStatus(status, `Forgot the set "${s.name}".`);
+				renderBody();
+			}));
+			row.appendChild(chips);
+			if (setShown === s.name)
+				s.triggers.forEach((t, i) => {
+					row.appendChild(el("div", "echs-pop-desc", `${i + 1}. ${t.label}`));
+					for (const l of t.lines) row.appendChild(el("div", "echs-pop-hint", `   ${l}`));
+				});
+			list.appendChild(row);
+		}
+		// Record a new one.
+		const rowRec = el("div", "echs-pop-buttons");
+		const name = el("input", "echs-pop-select");
+		name.type = "text";
+		name.placeholder = "new set name";
+		name.maxLength = 40;
+		name.size = 14;
+		name.value = setNameDraft;
+		name.addEventListener("input", () => (setNameDraft = name.value));
+		rowRec.appendChild(name);
+		rowRec.appendChild(
+			chip(who ? `record from ${who.name}` : "record", who ? `Record the triggers you plant in ${who.name}` : "Put someone under first.", () => {
+				if (!who) return setStatus(status, "Put someone under first: a set is recorded from triggers you plant.");
+				const refused = startSetRecording(setNameDraft, who.id);
+				if (refused) return setStatus(status, refused);
+				setNameDraft = "";
+				setStatus(status, `Recording. Plant triggers in ${who.name} the usual way; press "stop and save" when done.`);
+			}, !who),
+		);
+		list.appendChild(rowRec);
+	});
 }
 
 function chip(label: string, tip: string, onClick: () => void, faded = false): any {
@@ -1317,6 +1416,8 @@ function renderTriggers(body: any, status: any): void {
 				});
 		});
 	}
+	// Trigger sets (v1.26.0), between planting and what you planted.
+	renderSets(body, status, who);
 	// 2. What you planted, per person here.
 	for (const p of plantedPeople()) {
 		triggerGroup(body, `planted-${p.id}`, `What you planted in ${p.name}`, (list) => {

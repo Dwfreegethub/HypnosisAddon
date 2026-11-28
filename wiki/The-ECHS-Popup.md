@@ -102,6 +102,10 @@ Three parts. Each line types with the right name, as on Suggestions. **Triggers 
 
 Lines that need finishing end where you type on, and the status line says what's missing. More on how all of this works: **[Triggers and Lasting Effects](Triggers-and-Lasting-Effects)**.
 
+**Trigger sets** (since v1.26.0): several triggers saved under one name, planted in one go. With someone under you, type a name and press **record from …**, then plant triggers the usual way, each ending with *remember trigger*. Each line you say to them is marked as it is kept (✓) or left out (✗): only lines ECHS reads as planting are kept, whether or not that trigger took on them, since it may take on someone else. A trigger cancelled, or given nothing to do, is left out. Up to 10 triggers in a set. **stop and save** keeps it; **cancel** throws it away.
+
+Your sets are listed under the heading with **plant in …** (whoever is under you), **lines** (what it says) and **forget** (click twice). Planting asks their ECHS first: by their **Trigger sets** setting it asks them, goes ahead, or refuses. Then the lines are said for you, one every 4 seconds, with their name in front. Typing anything yourself stops it, and a trigger half-said is let go. When it is done, the line at the bottom says how many triggers took, from their own list. Their ECHS must be v1.26.0 or newer. Passing sets to other players comes later.
+
 **What you planted**, for each person here you have planted in: their answer about your own triggers (never anyone else's), with each one's strength and what it does, and:
 
 * **say it** (fires it), **release** (lets go of it while it holds them), **forget** (gets rid of it for good).

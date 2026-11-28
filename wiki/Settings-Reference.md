@@ -160,6 +160,7 @@ Manages long-term suggestions and conditioned words. One scrolling page: the tic
 * **Longest a New Trigger Lasts:** Gives every trigger planted from now on a time limit (*No limit · 15 minutes · 30 minutes · 1 hour · 2 hours · 6 hours · 1 day*; default: *No limit*). Triggers you already have are not shortened.
 * **Drop Triggers:** Whether a trigger can drop you straight into trance (*Off · One time · Unlimited*; default: *Off*). See [An Instant Drop](Triggers-and-Lasting-Effects#an-instant-drop).
 * **My triggers list:** How much your own lists show of the triggers planted in you (*Full · Who only · Hidden*; default: *Full*), under Drop Triggers. *Full* shows who planted each, what sets it off and what it does. *Who only* shows who and how strong; Details shows the rest. *Hidden* shows only how many, and turns the Planted tab off. Under the Extreme lock it is read-only like your other settings, and only a keyholder can change it.
+* **Trigger sets:** What happens when a hypnotist plants a saved set of triggers in you (since v1.26.0; *Ask me each time · Accept them · Refuse them*; default: *Ask me each time*). *Ask* shows a box with **Let them** and **Not now** (no answer in 30 seconds is Not now). Each trigger in the set is still planted the usual way, so your other settings still decide each one; this only decides whether a set may be started. Triggers typed one at a time are not affected. The Extreme template sets *Accept them*; a keyholder with full keys can change it. With *Trigger setup* hidden, the box doesn't say the set's name.
 
 ---
 

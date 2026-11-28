@@ -34,6 +34,8 @@ import {
 	setTriggerScope,
 	setDropMode,
 	setTriggerLifespan,
+	setTriggerSetMode,
+	TriggerSetMode,
 } from "./storage";
 import { DEPTH_GATES } from "./depth";
 import { extremeWarning, startExtremeTrial } from "./extreme";
@@ -94,6 +96,8 @@ export interface SetupConfig {
 	toyScope?: TriggerScope;
 	triggerScope?: TriggerScope;
 	drop?: DropMode;
+	/** Trigger sets (v1.26.0): Ask unless the template says otherwise. */
+	triggerSets?: TriggerSetMode;
 	triggerDecay?: DecayRate;
 	/** Let arousal reach the illusion and planting triggers (the earned-only shortcut). */
 	openChemical?: boolean;
@@ -126,6 +130,7 @@ export function applySetup(cfg: SetupConfig): void {
 	setToyScope(cfg.toyScope ?? DEFAULT_TOY_SCOPE);
 	setTriggerScope(cfg.triggerScope ?? "hypnotist");
 	setDropMode(cfg.drop ?? "off");
+	setTriggerSetMode(cfg.triggerSets ?? "ask");
 	setTriggerLifespan(0);
 	setTriggerDecayRate(cfg.triggerDecay ?? "never");
 
@@ -216,6 +221,8 @@ export const PRESETS: Preset[] = [
 			toyMode: true,
 			toyScope: "notblack",
 			drop: "unlimited",
+			// DW 2026-11-28: held at Accept under Extreme (the lock keeps it there).
+			triggerSets: "accept",
 			away: "keep",
 			triggerScope: "notblack",
 			// DW, 2026-09-29: kept on purpose. The default is "never", so Extreme's triggers DO fade,
