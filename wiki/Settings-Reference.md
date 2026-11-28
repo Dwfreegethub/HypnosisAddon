@@ -216,6 +216,7 @@ How ECHS behaves for you: a safety net, what you see, and what others see of you
 Under the list:
 
 * **ECHS icons over others:** where *you* see other players' spirals: *Top row* (in the gap between Bondage Club's own icons and other add-ons'), *Below, on the left*, or *Off*. If another add-on's icon covers it on your screen, move it there. Bondage Club's own hide-icons button hides it too, and so does BCT's setting to show icons only on hover: with that on, the spiral appears only while your mouse is over the top of a character. `/echs icons` says why it isn't showing.
+* **Your safeword** (since v1.28.1): says whether your safeword is on. While it is, **Turn my safeword off…** gives the same two warnings as `/echs safewordoff`. While it is off, it says since when and who turned it off; only your BC owner or a full keyholder can turn it back on. See [Turning your safeword off](Consent-and-Safety#turning-your-safeword-off).
 * **ECHS popup in rooms:** *On · Off* (default: *On*). On, a spiral button in chat rooms opens **[the ECHS popup](The-ECHS-Popup)**.
 
 These two are your own display choices, so no lock stops you changing them.

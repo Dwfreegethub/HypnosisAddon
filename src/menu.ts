@@ -2,7 +2,7 @@ import { log, warn, RELEASE_SUFFIX } from "./log";
 import { SPIRAL_ICON } from "./icon";
 import { announceIfChanged } from "./badge";
 import { tellPlayer } from "./notify";
-import { safewordIsOff, safewordOffRefusal } from "./safeword-off";
+import { safewordIsOff, safewordOffRefusal, safewordStatusLine, offerSafewordOff } from "./safeword-off";
 import { removeEffect, clearSuggestedPose, setSpeechBlocked, setScreenFade, getScreenFade, clearTranceStates, setSight, setHoldFully } from "./effects";
 import {
 	getFeatures,
@@ -386,14 +386,18 @@ const TABS: Tab[] = [
 			{ key: "commandPulse", label: "Pulse when a command lands or a trigger fires" },
 			{ key: "showEchsIcon", label: "Show others that I run ECHS (a spiral over you in rooms)" },
 		],
-		// The two dropdowns, then Export / Import / Reset (v1.16.38, DW; on Stats before).
+		// The two dropdowns, then the safeword (v1.28.1, DW), then Export / Import / Reset (v1.16.38, DW;
+		// on Stats before).
 		scrollExtra: {
-			height: () => GENERAL_DROPDOWNS.length * dropdownSlot() + dataBlockHeight(),
+			height: () => GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight() + dataBlockHeight(),
 			draw: (top, width) => {
 				drawDropdowns(GENERAL_DROPDOWNS, top, width);
-				drawDataBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot(), width);
+				drawSafewordBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot(), width);
+				drawDataBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight(), width);
 			},
-			click: (top) => clickDataBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot()),
+			click: (top) =>
+				clickSafewordBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot()) ||
+				clickDataBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight()),
 			hide: () => removeDropdowns(GENERAL_DROPDOWNS),
 		},
 	},
@@ -1788,6 +1792,33 @@ export function clickDataButton(index: number): void {
 	}
 	resetArmedUntil = 0;
 	notifyLocal(resetSettings());
+}
+
+/** "Your safeword" (v1.28.1, DW: "add the safeword to the general tab as well"): whether it is on,
+ * and, while it is, the button that turns it off after the same two warnings as /echs safewordoff.
+ * While off there is no button: only her owner or a full keyholder turns it back on (safeword-off.ts).
+ * Not held by the settings locks, as the command is not. */
+const SAFEWORD_BUTTON_WIDTH = 360;
+function safewordBlockHeight(): number {
+	return DATA_HEADING_HEIGHT + (safewordIsOff() ? 0 : DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP) + ATTEMPT_CAPTION_HEIGHT + 10;
+}
+
+function drawSafewordBlock(top: number, width: number): void {
+	const off = safewordIsOff();
+	drawLeftTextFit(off ? "Your safeword: OFF" : "Your safeword: on", BOX_LEFT, top + DATA_HEADING_HEIGHT / 2, DROPDOWN_LABEL_WIDTH + 200, off ? "#a00000" : "Black", DROPDOWN_LABEL_SIZE);
+	let y = top + DATA_HEADING_HEIGHT;
+	if (!off) {
+		tipButton(BOX_LEFT, y, SAFEWORD_BUTTON_WIDTH, DATA_BUTTON_HEIGHT, "Turn my safeword off…", "#ffe0e0", "", !mouseInScroll(rowScroll) ? "" : "Two warnings first. Only your BC owner or a full keyholder can turn it back on.");
+		y += DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP;
+	}
+	drawLeftTextWrap(safewordStatusLine(), BOX_LEFT, y + ATTEMPT_CAPTION_HEIGHT / 2, width, ATTEMPT_CAPTION_HEIGHT, off ? "#a00000" : "#555", CAPTION_SIZE, 18);
+}
+
+function clickSafewordBlock(top: number): boolean {
+	if (safewordIsOff()) return false;
+	if (!MouseIn(BOX_LEFT, top + DATA_HEADING_HEIGHT, SAFEWORD_BUTTON_WIDTH, DATA_BUTTON_HEIGHT)) return false;
+	offerSafewordOff();
+	return true;
 }
 
 /** "Your data": a heading, the three buttons, and what they do. Scrolls with the General tab. */

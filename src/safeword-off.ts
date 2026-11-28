@@ -39,6 +39,13 @@ export function safewordOffRefusal(): string {
 	return `Your safeword is off (${byText()} turned it off, ${dateText(o.at)}). Only your BC owner or a full keyholder can turn it back on. /echs reset confirm erases all your ECHS data and brings it back; switching ECHS off in your userscript manager also stops everything.`;
 }
 
+/** Its state in a line, for the settings screen's General tab (v1.28.1). */
+export function safewordStatusLine(): string {
+	const o = getSafewordOff();
+	if (!o) return "On. /echs safeword ends a trance and every effect, at once.";
+	return `Off since ${dateText(o.at)} (${byText()} turned it off). Only your BC owner or a full keyholder can turn it back on; /echs reset confirm also brings it back.`;
+}
+
 /** The same, short, for a hover or a button. */
 export function safewordOffShort(): string {
 	return "Your safeword is off. Only your BC owner or a full keyholder can turn it back on.";
