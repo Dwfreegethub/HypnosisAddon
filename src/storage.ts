@@ -612,6 +612,10 @@ interface HypnoAddonSettings {
 	triggerSetMode?: TriggerSetMode;
 	/** Her safeword is off (v1.27.0, safeword-off.ts): who turned it off and when. Absent = it works. */
 	safewordOff?: SafewordOff;
+	/** What happens when she tries to remove a trigger planted in her (v1.29.0, removal.ts). Absent = legacy. */
+	triggerRemoval?: TriggerRemoval;
+	/** When she last tried, in Struggle mode: one try every 30 minutes, whichever trigger. */
+	lastRemovalTry?: number;
 	/** Which period is running: the first-week "trial", or a 30-day "month". */
 	extremeLockStage?: "trial" | "month";
 	/** First-launch starter offer: absent = new (show it), "applied" = show the undo, "done" =
@@ -811,6 +815,8 @@ function normalise(settings: HypnoAddonSettings | null): HypnoAddonSettings {
 		else delete s.triggerSets;
 	}
 	if (s.triggerSetMode !== undefined && !TRIGGER_SET_MODES.some((m) => m.key === s.triggerSetMode)) delete s.triggerSetMode;
+	if (s.triggerRemoval !== undefined && !TRIGGER_REMOVALS.some((m) => m.key === s.triggerRemoval)) delete s.triggerRemoval;
+	if (s.lastRemovalTry !== undefined && !(typeof s.lastRemovalTry === "number" && s.lastRemovalTry > 0)) delete s.lastRemovalTry;
 	if (s.safewordOff !== undefined) {
 		const o: any = s.safewordOff;
 		if (o && typeof o === "object" && typeof o.by === "number" && typeof o.at === "number") s.safewordOff = { by: o.by, byName: typeof o.byName === "string" ? o.byName.slice(0, 60) : "", at: o.at };
@@ -2367,5 +2373,35 @@ export function clearSafewordOff(): void {
 	const s = loadSettings();
 	if (!s.safewordOff) return;
 	delete s.safewordOff;
+	saveSettings();
+}
+
+// --- Removing her own triggers (v1.29.0, removal.ts) ---------------------------------------------------
+/** DW 2026-11-28: Legacy (it is removed, as before; the default) / Struggle (one of four things
+ * happens) / Can't (only its planter or a full keyholder can). Extreme sets Can't. */
+export type TriggerRemoval = "legacy" | "struggle" | "cant";
+export const TRIGGER_REMOVALS: { key: TriggerRemoval; label: string }[] = [
+	{ key: "legacy", label: "It is removed" },
+	{ key: "struggle", label: "Struggle (it may not go)" },
+	{ key: "cant", label: "I can't remove them" },
+];
+
+export function getTriggerRemoval(): TriggerRemoval {
+	return loadSettings().triggerRemoval ?? "legacy";
+}
+
+export function setTriggerRemoval(mode: TriggerRemoval): TriggerRemoval {
+	const value = TRIGGER_REMOVALS.some((m) => m.key === mode) ? mode : "legacy";
+	loadSettings().triggerRemoval = value;
+	saveSettings();
+	return value;
+}
+
+export function getLastRemovalTry(): number {
+	return loadSettings().lastRemovalTry ?? 0;
+}
+
+export function setLastRemovalTry(at: number): void {
+	loadSettings().lastRemovalTry = at;
 	saveSettings();
 }

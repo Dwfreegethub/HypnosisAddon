@@ -42,6 +42,7 @@ import {
 } from "./storage";
 import { announceKeysTo, KEY_LEVEL_WORDS, requestKeys } from "./keyholder";
 import { offerSafewordOff } from "./safeword-off";
+import { tryForgetTrigger } from "./removal";
 import { changeAccess, describeAccess, accessList } from "./access";
 import { describeTrust, describeRelationship, relationshipWith, accessFor, trustEntryLabel } from "./trust";
 import { skillValue, skillCount, getSkillHonour, SKILL_HONOUR_RUNGS } from "./storage";
@@ -1024,16 +1025,9 @@ const COMMANDS: HypnoCommand[] = [
 				reply(`no trigger ${token} — you have ${all.length}. See /echs triggers.`);
 				return;
 			}
-			if (isTriggerInEffect(all[index - 1])) {
-				reply(
-					`Trigger ${index} is holding you right now, so it can't be deleted. ` +
-						`Wait for it to wear off, have whoever set it release you, or use /echs safeword — ` +
-						`that always works, from any state.`,
-				);
-				return;
-			}
-			const gone = forgetTrigger(all[index - 1].key);
-			reply(gone ? `forgot trigger ${index}` : "nothing forgotten");
+			// v1.29.0: her setting decides what a try does (removal.ts): removed, a struggle, or not at all.
+			const said = tryForgetTrigger(index);
+			if (said) reply(said);
 		},
 	},
 	{

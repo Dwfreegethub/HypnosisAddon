@@ -48,7 +48,7 @@ import { getPopupEnabled, getPopupPos, setPopupPos, PopupSpot, getPopupSize, set
 import { SPIRAL_ICON } from "./icon";
 import { peerFor } from "./badge";
 import { setsKey, setRecording, setPlaying, lastSetSummary, startSetRecording, stopSetRecording, cancelSetRecording, plantSet, stopSet, SETS_VERSION, versionAtLeast, canTrade, teachSet, askSetList, requestSet, theirSetList } from "./trigger-sets";
-import { listTriggerSets, forgetTriggerSet, MAX_SET_TRIGGERS } from "./storage";
+import { listTriggerSets, forgetTriggerSet, MAX_SET_TRIGGERS, getTriggerRemoval } from "./storage";
 import { safewordIsOff, safewordOffShort } from "./safeword-off";
 import { requestSafewordOff, requestSafewordOn } from "./keyholder";
 import { accessLockRefusal, accessList, ACCESS_LABELS, ACCESS_WORDS } from "./access";
@@ -1156,7 +1156,7 @@ function triggersKey(): string {
 	const who = currentSubject();
 	const planted = plantedPeople().map((p) => `${p.id}:${plantedStatus(p.id)}:${plantedNote(p.id)?.updatedAt ?? 0}`);
 	const mine = listTriggers().map((t) => `${t.key}:${isTriggerInEffect(t) ? 1 : 0}`);
-	return [who?.id ?? "", planted.join(","), mine.join(","), getTriggerDecayRate(), getTriggerView(), extremeLocked() ? "x" : "", setsKey()].join("|");
+	return [who?.id ?? "", planted.join(","), mine.join(","), getTriggerDecayRate(), getTriggerView(), extremeLocked() ? "x" : "", setsKey(), getTriggerRemoval()].join("|");
 }
 
 function triggerGroup(body: any, key: string, title: string, fill: (list: any) => void): void {
@@ -1369,23 +1369,28 @@ function renderTriggers(body: any, status: any): void {
 				chips.appendChild(chip("details", `/echs triggers ${n}`, () => typeIt(status, `/echs triggers ${n}`, "Typed. Press Enter to see it in full.")));
 				// Typed even when it will be refused, and the status says why: the command decides (rule 1),
 				// and a refusal said out loud beats a button that silently does nothing (rule 5).
+				// v1.29.0: her removal setting (removal.ts). Struggle is a try; Can't is refused.
+				const removal = getTriggerRemoval();
 				const why = locked
 					? "Your Extreme lock is on: triggers can only be added until it ends."
 					: holding
 						? "It is holding you: wait, have it released, or use the safeword."
-						: "";
+						: removal === "cant"
+							? "You can't remove triggers (your Triggers tab setting). Its planter or a full keyholder can."
+							: "";
+				const tryIt = removal === "struggle";
 				chips.appendChild(
 					chip(
-						"forget",
-						why || `/echs forgettrigger ${n}`,
-						() => typeIt(status, `/echs forgettrigger ${n}`, why ? `Typed, but it will be refused. ${why}` : "Typed. Press Enter to forget it."),
+						tryIt ? "try to remove" : "forget",
+						why || (tryIt ? `/echs forgettrigger ${n}: it may go, weaken, go off or dig in. One try every 30 minutes.` : `/echs forgettrigger ${n}`),
+						() => typeIt(status, `/echs forgettrigger ${n}`, why ? `Typed, but it will be refused. ${why}` : tryIt ? "Typed. Press Enter to try." : "Typed. Press Enter to forget it."),
 						!!why,
 					),
 				);
 				row.appendChild(chips);
 				list.appendChild(row);
 			});
-			if (mine.length > 1 || (hidden && mine.length))
+			if ((mine.length > 1 || (hidden && mine.length)) && getTriggerRemoval() === "legacy")
 				list.appendChild(
 					chip(
 						"forget all",
