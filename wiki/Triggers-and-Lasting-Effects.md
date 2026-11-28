@@ -334,7 +334,12 @@ Since v1.26.0 a hypnotist can save the triggers they plant as a **set** with a n
 * **Planting:** their ECHS asks first, by their own **Trigger sets** setting (*Ask me each time · Accept them · Refuse them*, on their Triggers tab). Then the lines are said one every 4 seconds, exactly as if you typed them, so their trust, depth and permissions decide each trigger as always. A set can't do anything typing the lines couldn't. It stops if they wake or leave, or if you type something yourself.
 * **Afterwards** you are told how many triggers took, from their own list of what you planted.
 
-Passing sets from one player to another is coming in a later version.
+* **Passing sets on** (since v1.28.0), both ways, and both people always agree. Nothing is ever learned without choosing to:
+  * **Teach:** press **teach…** on one of your sets and pick someone here. They get **Learn it**, **View lines** (read every line first) or **No thanks**.
+  * **Learn:** press **Kay's sets** to see the names of the sets Kay knows, then click one to ask for it. Kay gets **Teach** or **No**.
+  * A set you learn keeps who taught it to you. If you already have a set by that name, the new one is kept beside it as *"Name (from Kay)"*. Learning a set plants nothing in you: it is only words, for you to plant in someone later.
+  * Both ECHS must be v1.28.0 or newer.
+* **Your sets on the settings screen** (since v1.28.0): the **Sets** tab lists them with how many triggers each has and where it came from (*recorded by you* or *learned from …*). **Lines** shows what one says, with a box to **Rename** it; **Forget** takes two clicks.
 
 ## 10. Carrying Suggestions Past Waking
 

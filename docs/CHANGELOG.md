@@ -18,6 +18,21 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-11-28 (v1.28.0) — trigger sets, part 2 of 2: teaching, learning, the Sets tab
+
+As designed with DW 2026-11-28 (modelled on LSCG's spell teaching, but not automatic: "You do not
+automaticly learn everything"; "Both ways"; the settings tab "not ... a full editor"). trigger-sets.ts:
+set-offer / set-offer-answer (Teach: the learner's ask.ts box has Learn it / No thanks and a new third
+button, View lines, ask.ts `more`, which shows the lines without answering); set-list-ask / set-list
+(names and sizes only); set-request / set-give (Learn: the owner's box Teach / No; the asker keeps only a
+set they asked for in the last 5 minutes, once). All version-gated (TEACH_VERSION 1.28.0, canTrade). A set
+travels as its words only (wire), never who taught it; the learner keeps `from`, and a taken name gets
+"Name (from Kay)" (storage freeSetName). Storage: TriggerSet.from, renameTriggerSet. menu.ts: a Sets tab
+after Planted (General stays last, DW): rows as the Planted tab's, Lines (paged, {me} shown as [planter])
+with a rename box, Forget on two clicks; not held by the settings locks. Popup: teach… per set, and
+"<name>'s sets" for everyone here with a new enough ECHS. test/menu-layout.mjs tab indices moved one for
+the new tab. test/trigger-sets-trade.mjs 41; 7 mutations, all killed.
+
 ### Added 2026-11-28 (v1.27.0) — the safeword can be turned off (changes rule 2 by her choice)
 
 A player's feedback (2026-11-26, GreeterBot feedback.log) asked for "an option to turn off safeword with

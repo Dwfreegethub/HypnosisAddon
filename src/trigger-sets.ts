@@ -1,7 +1,14 @@
 // Trigger sets (v1.26.0; DW 2026-11-28, modelled on how LSCG passes spells between players): a
 // hypnotist records the triggers they plant into a named set, then plants the whole set in someone
-// else in one go. PR 1 of 2: recording, planting, the popup section and her setting. Teaching and
-// learning sets between players, and the Known sets settings tab, are PR 2.
+// else in one go. PR 1: recording, planting, the popup section and her setting. PR 2 (v1.28.0):
+// teaching and learning sets between players, and the Sets tab in settings.
+//
+// TEACHING AND LEARNING (DW: "Both ways", and "You do not automaticly learn everything"). Teach: the
+// one who knows a set offers it (set-offer); the other gets Learn it / View lines / No thanks. Learn:
+// ask someone which sets they know (set-list-ask, answered with names and sizes only), pick one and
+// ask for it (set-request); they get Teach / No, and only a set asked for is kept when it comes
+// (set-give). Either way both people agree. A set is words only, so learning one plants nothing. The
+// types are new, so they go only to someone whose ECHS is new enough (TEACH_VERSION).
 //
 // A SET IS WORDS. What is kept is the lines the hypnotist said, her name taken out, and planting a
 // set says them again, 4 s apart (DW). Her client reads each line exactly as if it were typed, so her
@@ -43,6 +50,10 @@ import {
 	MAX_SET_TRIGGERS,
 	MAX_SET_TRIGGER_LINES,
 	MAX_SET_NAME_LENGTH,
+	MAX_TRIGGER_SETS,
+	listTriggerSets,
+	cleanTriggerSet,
+	freeSetName,
 	type SetTrigger,
 	type TriggerSet,
 	type PlantedEntry,
@@ -507,9 +518,210 @@ async function onAsk(sender: number, message: HypnoMessage): Promise<void> {
 	);
 }
 
+// --- teaching and learning (v1.28.0) -----------------------------------------------------------------
+
+export const TEACH_VERSION = "1.28.0";
+/** How long an ask to learn waits for the set to come. Their box gives them 60 s. */
+export const REQUEST_WAIT_MS = 5 * 60_000;
+const BOX_MS = 60_000;
+
+/** Can this person be taught, or asked for, a set? */
+export function canTrade(member: number): boolean {
+	return member !== me() && !!charFor(member) && versionAtLeast(peerFor(member)?.version, TEACH_VERSION);
+}
+
+/** A set's lines to read, {me} shown as whoever plants it. */
+export function readableLines(set: TriggerSet): string[] {
+	const out: string[] = [];
+	set.triggers.forEach((t, i) => {
+		out.push(`${i + 1}. ${t.label.split(ME_TOKEN).join("[planter]")}`);
+		for (const l of t.lines) out.push(`    ${l.split(ME_TOKEN).join("[planter]")}`);
+	});
+	return out;
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+/** What goes out with a set: its words, never who taught it to us. */
+const wire = (set: TriggerSet) => ({ name: set.name, triggers: set.triggers, madeAt: set.madeAt });
+function myName(): string {
+	return String(Player?.Nickname || Player?.Name || "");
+}
+
+/** Offer one of ours. Null when offered, else why not. */
+export function teachSet(name: string, to: number): string | null {
+	const set = findTriggerSet(name);
+	if (!set) return `You have no set called "${name}".`;
+	const c = charFor(to);
+	if (!c) return "They are not in the room.";
+	if (!canTrade(to)) return `${shown(c, to)}'s ECHS is too old to learn sets (needs v${TEACH_VERSION}).`;
+	sendHiddenMessage({ type: "set-offer", set: wire(set), from: myName() }, to);
+	log(`trigger set: offered "${set.name}" to ${to}`);
+	lastSummary = `Offered "${set.name}" to ${shown(c, to)}. They choose whether to learn it.`;
+	bump();
+	return null;
+}
+
+/** Keep a set someone taught us. Returns the name it is kept under. */
+function keep(set: TriggerSet, from: string): string {
+	const name = freeSetName(set.name, from);
+	saveTriggerSet({ ...set, name, from, madeAt: Date.now() });
+	return name;
+}
+
+/** Learner: a set offered. */
+async function onOffer(sender: number, message: HypnoMessage): Promise<void> {
+	if (sender === me()) return;
+	const set = cleanTriggerSet(message.set);
+	const answer = (a: Record<string, unknown>) => sendHiddenMessage({ type: "set-offer-answer", name: set?.name ?? "", ...a }, sender);
+	if (!set) return answer({ answer: "invalid" });
+	const who = nameOrNumber(charFor(sender), sender);
+	if (listTriggerSets().length >= MAX_TRIGGER_SETS) {
+		tellPlayer(`${who} offered to teach you the set "${set.name}", but you know ${MAX_TRIGGER_SETS} sets already. Forget one first.`);
+		return answer({ answer: "full" });
+	}
+	const asked = askPlayer({
+		title: `${who} offers to teach you a set of triggers`,
+		lines: [`"${set.name}": ${plural(set.triggers.length, "trigger")}.`, "Learning it only keeps its words, for you to plant in someone later. Nothing is planted in you."],
+		accept: "Learn it",
+		decline: "No thanks",
+		more: { label: "View lines", lines: readableLines(set) },
+		timeoutMs: BOX_MS,
+	});
+	if (!asked) return answer({ answer: "busy" });
+	const a = await asked;
+	if (a !== "accept") return answer({ answer: a === "timeout" ? "timeout" : "declined" });
+	if (listTriggerSets().length >= MAX_TRIGGER_SETS) return answer({ answer: "full" });
+	const kept = keep(set, who);
+	tellPlayer(`You learned "${kept}" from ${who}.`);
+	log(`trigger set: learned "${kept}" from ${sender}`);
+	bump();
+	answer({ answer: "learned" });
+}
+
+const OFFER_WORDS: Record<string, string> = {
+	learned: "learned it",
+	declined: "said no thanks",
+	timeout: "did not answer",
+	busy: "were answering something else; try again shortly",
+	full: "know as many sets as they can",
+	invalid: "could not read it",
+};
+
+/** Teacher: their answer. */
+function onOfferAnswer(sender: number, message: HypnoMessage): void {
+	const who = nameOrNumber(charFor(sender), sender);
+	const name = typeof message.name === "string" ? message.name.slice(0, MAX_SET_NAME_LENGTH) : "";
+	lastSummary = `${who} ${OFFER_WORDS[String(message.answer)] ?? "did not say"}: "${name}".`;
+	tellPlayer(lastSummary);
+	bump();
+}
+
+/** What others know, as they told us. `sets` null while asking. */
+const theirSets = new Map<number, { sets: { name: string; count: number }[] | null; at: number }>();
+/** Sets we asked for: "member:name" to when. Only these are kept when they come. */
+const requested = new Map<string, number>();
+const reqKey = (member: number, name: string) => `${member}:${name.toLowerCase()}`;
+
+export function theirSetList(member: number): { sets: { name: string; count: number }[] | null; at: number } | null {
+	return theirSets.get(member) ?? null;
+}
+
+/** Ask someone which sets they know. Null when asked, else why not. */
+export function askSetList(member: number, now: number = Date.now()): string | null {
+	const c = charFor(member);
+	if (!c) return "They are not in the room.";
+	if (!canTrade(member)) return `${shown(c, member)}'s ECHS is too old to teach sets (needs v${TEACH_VERSION}).`;
+	theirSets.set(member, { sets: null, at: now });
+	sendHiddenMessage({ type: "set-list-ask" }, member);
+	bump();
+	return null;
+}
+
+/** Ask for one of their sets. Null when asked, else why not. */
+export function requestSet(member: number, name: string, now: number = Date.now()): string | null {
+	const c = charFor(member);
+	if (!c) return "They are not in the room.";
+	if (!canTrade(member)) return `${shown(c, member)}'s ECHS is too old to teach sets (needs v${TEACH_VERSION}).`;
+	if (listTriggerSets().length >= MAX_TRIGGER_SETS) return `You know ${MAX_TRIGGER_SETS} sets already. Forget one first.`;
+	requested.set(reqKey(member, name), now);
+	sendHiddenMessage({ type: "set-request", name }, member);
+	lastSummary = `Asked ${shown(c, member)} to teach you "${name}". They choose.`;
+	bump();
+	return null;
+}
+
+/** Someone asks to learn one of ours: Teach / No. */
+async function onRequest(sender: number, message: HypnoMessage): Promise<void> {
+	if (sender === me()) return;
+	const name = typeof message.name === "string" ? message.name.slice(0, MAX_SET_NAME_LENGTH) : "";
+	const set = findTriggerSet(name);
+	const no = (why: string) => sendHiddenMessage({ type: "set-give", name, refused: why }, sender);
+	if (!set) return no("they don't know a set by that name any more");
+	const who = nameOrNumber(charFor(sender), sender);
+	const asked = askPlayer({
+		title: `${who} asks to learn your set "${set.name}"`,
+		lines: [`${plural(set.triggers.length, "trigger")}. They would keep all its lines, to plant in others.`],
+		accept: "Teach",
+		decline: "No",
+		more: { label: "View lines", lines: readableLines(set) },
+		timeoutMs: BOX_MS,
+	});
+	if (!asked) return no("they were answering something else; try again shortly");
+	const a = await asked;
+	if (a !== "accept") return no(a === "timeout" ? "they did not answer" : "they said no");
+	sendHiddenMessage({ type: "set-give", name, set: wire(set), from: myName() }, sender);
+	tellPlayer(`You taught "${set.name}" to ${who}.`);
+	log(`trigger set: taught "${set.name}" to ${sender} on request`);
+}
+
+/** The set we asked for, or why not. Only one we asked for, lately, is kept. */
+function onGive(sender: number, message: HypnoMessage, now: number = Date.now()): void {
+	const name = typeof message.name === "string" ? message.name.slice(0, MAX_SET_NAME_LENGTH) : "";
+	const key = reqKey(sender, name);
+	const at = requested.get(key);
+	if (at === undefined || now - at > REQUEST_WAIT_MS) {
+		log(`trigger set: ignored a set from ${sender} nobody asked for`);
+		return;
+	}
+	requested.delete(key);
+	const who = nameOrNumber(charFor(sender), sender);
+	if (typeof message.refused === "string") {
+		lastSummary = `${who} did not teach you "${name}": ${message.refused.slice(0, 120)}.`;
+		tellPlayer(lastSummary);
+		bump();
+		return;
+	}
+	const set = cleanTriggerSet(message.set);
+	if (!set) return;
+	if (listTriggerSets().length >= MAX_TRIGGER_SETS) {
+		tellPlayer(`${who} taught you "${name}", but you know ${MAX_TRIGGER_SETS} sets already, so it was not kept.`);
+		return;
+	}
+	const kept = keep(set, who);
+	lastSummary = `You learned "${kept}" from ${who}.`;
+	tellPlayer(lastSummary);
+	bump();
+}
+
 export function installTriggerSets(modApi: any): void {
 	registerHiddenHandler("trigger-set-ask", (sender, message) => void onAsk(sender, message));
 	registerHiddenHandler("trigger-set-answer", onAnswer);
+	registerHiddenHandler("set-offer", (sender, message) => void onOffer(sender, message));
+	registerHiddenHandler("set-offer-answer", onOfferAnswer);
+	registerHiddenHandler("set-list-ask", (sender) => {
+		if (sender === me()) return;
+		sendHiddenMessage({ type: "set-list", sets: listTriggerSets().map((s) => ({ name: s.name, count: s.triggers.length })) }, sender);
+	});
+	registerHiddenHandler("set-list", (sender, message) => {
+		const sets = (Array.isArray(message.sets) ? message.sets : [])
+			.slice(0, MAX_TRIGGER_SETS)
+			.filter((s: any) => s && typeof s.name === "string" && s.name.trim())
+			.map((s: any) => ({ name: String(s.name).slice(0, MAX_SET_NAME_LENGTH), count: Math.max(0, Math.min(MAX_SET_TRIGGERS, Number(s.count) || 0)) }));
+		theirSets.set(sender, { sets, at: Date.now() });
+		bump();
+	});
+	registerHiddenHandler("set-request", (sender, message) => void onRequest(sender, message));
+	registerHiddenHandler("set-give", (sender, message) => onGive(sender, message));
 	modApi.hookFunction("ServerSend", 0, ((args: any[], next: (a: any[]) => any) => {
 		try {
 			onOutgoingChat(args[0], args[1]);

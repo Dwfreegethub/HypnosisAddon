@@ -66,7 +66,9 @@ export function answerAsk(answer: AskAnswer): void {
 
 /** Ask the player. Resolves with her answer, or "timeout". Null when a question is already open or
  * there is no page to show it on: the caller treats that as not asked. */
-export function askPlayer(opts: { title: string; lines: string[]; accept?: string; decline?: string; timeoutMs?: number }): Promise<AskAnswer> | null {
+/** `more` (v1.28.0, trigger sets: "View lines"): a third button that shows more lines in the box,
+ * in a scrolling list, without answering. */
+export function askPlayer(opts: { title: string; lines: string[]; accept?: string; decline?: string; timeoutMs?: number; more?: { label: string; lines: string[] } }): Promise<AskAnswer> | null {
 	if (pending || typeof document === "undefined" || !document.body) return null;
 	const timeoutMs = opts.timeoutMs ?? ASK_TIMEOUT_MS;
 	const box = el("div", undefined, {
@@ -98,6 +100,19 @@ export function askPlayer(opts: { title: string; lines: string[]; accept?: strin
 		b.addEventListener("click", () => finish(answer));
 		return b;
 	};
+	if (opts.more) {
+		const more = opts.more;
+		const list = el("div", undefined, { maxHeight: "220px", overflowY: "auto", fontSize: "13px", color: "#ddd", margin: "4px 0 8px", display: "none" });
+		for (const line of more.lines) list.appendChild(el("div", line, { marginBottom: "2px" }));
+		box.insertBefore ? box.insertBefore(list, countdown) : box.appendChild(list);
+		const b = el("button", more.label, { padding: "6px 12px", fontSize: "15px", cursor: "pointer", background: "#3b4f86", color: "#fff", border: "none", borderRadius: "6px", marginRight: "auto" });
+		b.type = "button";
+		b.addEventListener("click", () => {
+			list.style.display = "block";
+			b.remove();
+		});
+		row.appendChild(b);
+	}
 	row.appendChild(button(opts.decline ?? "Decline", "decline", "#555"));
 	row.appendChild(button(opts.accept ?? "Accept", "accept", "#7a3fc4"));
 	box.appendChild(row);

@@ -13,6 +13,14 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.28.0 · 28 November 2026
+
+- **Pass trigger sets on.** In the popup's Triggers tab, **teach…** offers one of your sets to someone
+  in the room, and they choose to learn it, read its lines first, or say no. Or see which sets someone
+  knows and ask them for one; they choose to teach it or not. Nobody learns a set without choosing to.
+- **A Sets tab in settings** lists your sets, where each came from, and lets you read, rename or forget
+  them.
+
 ## v1.27.0 · 28 November 2026
 
 - **You can turn your safeword off** (asked for by a player). Type `/echs safewordoff`, or use the

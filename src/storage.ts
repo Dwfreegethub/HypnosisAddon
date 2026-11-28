@@ -2220,6 +2220,8 @@ export interface TriggerSet {
 	name: string;
 	triggers: SetTrigger[];
 	madeAt: number;
+	/** Who taught it (v1.28.0), by name; absent for one she recorded herself. */
+	from?: string;
 }
 /** DW 2026-11-28: ten triggers a set, about 40 lines. */
 export const MAX_SET_TRIGGERS = 10;
@@ -2254,7 +2256,8 @@ export function cleanTriggerSet(s: any): TriggerSet | null {
 		}))
 		.filter((t: SetTrigger) => t.lines.length > 0);
 	if (!triggers.length) return null;
-	return { name, triggers, madeAt: typeof s.madeAt === "number" && s.madeAt > 0 ? s.madeAt : Date.now() };
+	const from = setText(s.from, 60);
+	return { name, triggers, madeAt: typeof s.madeAt === "number" && s.madeAt > 0 ? s.madeAt : Date.now(), ...(from ? { from } : {}) };
 }
 
 export function listTriggerSets(): TriggerSet[] {
@@ -2280,6 +2283,34 @@ export function saveTriggerSet(set: TriggerSet, replace = false): string | null 
 	settings.triggerSets = sets;
 	saveSettings();
 	return null;
+}
+
+/** Renamed, or why not. */
+export function renameTriggerSet(name: string, to: string): string | null {
+	const settings = loadSettings();
+	const sets = settings.triggerSets ?? [];
+	const set = sets.find((s) => s.name.toLowerCase() === name.trim().toLowerCase());
+	if (!set) return `You have no set called "${name}".`;
+	const clean = setText(to, MAX_SET_NAME_LENGTH);
+	if (!clean) return "Give it a name.";
+	const clash = sets.find((s) => s !== set && s.name.toLowerCase() === clean.toLowerCase());
+	if (clash) return `You already have a set called "${clash.name}".`;
+	set.name = clean;
+	saveSettings();
+	return null;
+}
+
+/** A free name for a set being learned: its own, or "Name (from Kay)", or numbered after that. */
+export function freeSetName(name: string, from: string): string {
+	const taken = (n: string) => listTriggerSets().some((s) => s.name.toLowerCase() === n.toLowerCase());
+	if (!taken(name)) return name;
+	const base = `${name} (from ${from})`.slice(0, MAX_SET_NAME_LENGTH);
+	if (!taken(base)) return base;
+	for (let i = 2; i < 100; i++) {
+		const n = `${name.slice(0, MAX_SET_NAME_LENGTH - 5)} (${i})`;
+		if (!taken(n)) return n;
+	}
+	return name;
 }
 
 export function forgetTriggerSet(name: string): boolean {

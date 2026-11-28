@@ -47,7 +47,7 @@ import { listTriggers, getTriggerView, getTriggerDecayRate, DECAY_RATES, getOwne
 import { getPopupEnabled, getPopupPos, setPopupPos, PopupSpot, getPopupSize, setPopupSize } from "./storage";
 import { SPIRAL_ICON } from "./icon";
 import { peerFor } from "./badge";
-import { setsKey, setRecording, setPlaying, lastSetSummary, startSetRecording, stopSetRecording, cancelSetRecording, plantSet, stopSet, SETS_VERSION, versionAtLeast } from "./trigger-sets";
+import { setsKey, setRecording, setPlaying, lastSetSummary, startSetRecording, stopSetRecording, cancelSetRecording, plantSet, stopSet, SETS_VERSION, versionAtLeast, canTrade, teachSet, askSetList, requestSet, theirSetList } from "./trigger-sets";
 import { listTriggerSets, forgetTriggerSet, MAX_SET_TRIGGERS } from "./storage";
 import { safewordIsOff, safewordOffShort } from "./safeword-off";
 import { requestSafewordOff, requestSafewordOn } from "./keyholder";
@@ -1190,12 +1190,23 @@ function triggerLineButton(line: TriggerLine, name: string, status: any): any {
 
 // --- Trigger sets (v1.26.0, trigger-sets.ts) ---------------------------------------------------------
 // Record what you plant into a named set; plant a whole set in whoever is under you. The name being
-// typed survives a redraw. The settings tab for sets, and teaching them, come in the next part.
+// typed survives a redraw. Teach a set, or learn one, with someone here (v1.28.0); the list with
+// rename lives on the settings screen's Sets tab.
 
 let setNameDraft = "";
 /** The set whose lines are shown, and the one a second "forget" click would forget. */
 let setShown = "";
 let setForgetArmed = "";
+/** The set whose "teach to" row is open. */
+let setTeachOpen = "";
+
+const TEACH_VERSION_SHOWN = "1.28.0";
+/** People here who can be taught a set, or asked for one. */
+function traders(): { id: number; name: string }[] {
+	return roomOthers()
+		.filter((c) => canTrade(c.MemberNumber))
+		.map((c) => ({ id: c.MemberNumber, name: shownName(c) }));
+}
 
 function renderSets(body: any, status: any, who: { id: number; name: string } | null): void {
 	const sets = listTriggerSets();
@@ -1229,7 +1240,7 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 		if (!sets.length) list.appendChild(el("div", "echs-pop-empty", "No sets yet. Put someone under, name a set below and press record, then plant triggers the usual way."));
 		for (const s of sets) {
 			const row = el("div", "echs-pop-entry");
-			row.appendChild(el("div", "echs-pop-person", `${s.name} · ${s.triggers.length} trigger${s.triggers.length === 1 ? "" : "s"}`));
+			row.appendChild(el("div", "echs-pop-person", `${s.name} · ${s.triggers.length} trigger${s.triggers.length === 1 ? "" : "s"}${s.from ? ` · from ${s.from}` : ""}`));
 			const chips = el("div", "echs-pop-buttons");
 			const why = !who ? "Put someone under first." : tooOld ? `${who.name}'s ECHS is too old for sets (needs v${SETS_VERSION}).` : "";
 			chips.appendChild(
@@ -1241,6 +1252,10 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 			);
 			chips.appendChild(chip(setShown === s.name ? "hide lines" : "lines", "Show what it says", () => {
 				setShown = setShown === s.name ? "" : s.name;
+				renderBody();
+			}));
+			chips.appendChild(chip(setTeachOpen === s.name ? "teach: pick who" : "teach…", "Offer it to someone here. They choose whether to learn it.", () => {
+				setTeachOpen = setTeachOpen === s.name ? "" : s.name;
 				renderBody();
 			}));
 			chips.appendChild(chip(setForgetArmed === s.name ? "forget: click again" : "forget", "Forget this set", () => {
@@ -1255,12 +1270,49 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 				renderBody();
 			}));
 			row.appendChild(chips);
+			if (setTeachOpen === s.name) {
+				const people = traders();
+				const to = el("div", "echs-pop-buttons");
+				if (!people.length) to.appendChild(el("div", "echs-pop-hint", `Nobody here has an ECHS new enough to learn sets (v${TEACH_VERSION_SHOWN}).`));
+				for (const p of people)
+					to.appendChild(chip(`teach ${p.name}`, `Offer "${s.name}" to ${p.name}`, () => {
+						setTeachOpen = "";
+						setStatus(status, teachSet(s.name, p.id) ?? `Offered "${s.name}" to ${p.name}. They choose whether to learn it.`);
+						renderBody();
+					}));
+				row.appendChild(to);
+			}
 			if (setShown === s.name)
 				s.triggers.forEach((t, i) => {
 					row.appendChild(el("div", "echs-pop-desc", `${i + 1}. ${t.label}`));
 					for (const l of t.lines) row.appendChild(el("div", "echs-pop-hint", `   ${l}`));
 				});
 			list.appendChild(row);
+		}
+		// Learn one from someone here (v1.28.0): ask what they know, then ask for one.
+		const people = traders();
+		if (people.length) {
+			list.appendChild(el("div", "echs-pop-hint", "Learn a set from someone here: see what they know, then ask for one. They choose."));
+			const askRow = el("div", "echs-pop-buttons");
+			for (const p of people) askRow.appendChild(chip(`${p.name}'s sets`, `Ask ${p.name}'s ECHS which sets they know`, () => setStatus(status, askSetList(p.id) ?? `Asking ${p.name}…`)));
+			list.appendChild(askRow);
+			for (const p of people) {
+				const theirs = theirSetList(p.id);
+				if (!theirs) continue;
+				if (!theirs.sets) {
+					list.appendChild(el("div", "echs-pop-desc", `${p.name}: asking…`));
+					continue;
+				}
+				if (!theirs.sets.length) {
+					list.appendChild(el("div", "echs-pop-desc", `${p.name} knows no sets.`));
+					continue;
+				}
+				list.appendChild(el("div", "echs-pop-desc", `${p.name} knows:`));
+				const row = el("div", "echs-pop-buttons");
+				for (const t of theirs.sets)
+					row.appendChild(chip(`${t.name} (${t.count})`, `Ask ${p.name} to teach you "${t.name}"`, () => setStatus(status, requestSet(p.id, t.name) ?? `Asked ${p.name} to teach you "${t.name}". They choose.`)));
+				list.appendChild(row);
+			}
 		}
 		// Record a new one.
 		const rowRec = el("div", "echs-pop-buttons");
