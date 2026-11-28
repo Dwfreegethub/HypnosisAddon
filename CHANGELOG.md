@@ -13,6 +13,15 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.25.0 · 28 November 2026
+
+- **"It feels real" now poses you.** Imagined bondage that would hold a pose (floor shackles spread
+  your legs, an arm tie puts your arms behind you) puts you in that pose for real while it feels real.
+  Needs Posture Control.
+- **Imagined vibrators.** The bondage picker now offers a vibrator's modes. As a picture you only see
+  it; once it feels real you feel it like the real one, changing modes, edging and all. Needs Arousal
+  & Orgasm.
+
 ## v1.24.1 · 28 November 2026
 
 - **Hearing now survives a reload or relog.** *"You hear only my voice"*, *"you hear only your name"*

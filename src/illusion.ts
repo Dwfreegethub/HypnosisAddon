@@ -123,6 +123,17 @@ export function ghostEffects(): string[] {
 	return [...out];
 }
 
+/** The imagined items themselves (v1.25.0: feel-real reads their poses and drives their vibrators).
+ * The live objects drawn on the shadow: a vibrator's mode changes them in place. */
+export function ghostItemList(): any[] {
+	return bindGhosts ? ghostItems : [];
+}
+
+/** The shadow character the illusion is drawn on, or null before the first illusion. */
+export function illusionCharacter(): any {
+	return shadow;
+}
+
 /** The seeing illusion of that kind running now, or null. */
 export function currentSee(kind: "strip" | "bind"): SeeIllusion | null {
 	if (kind === "strip") return stripSlots ? { kind: "strip", slots: stripSlots === "all" ? "all" : [...stripSlots] } : null;

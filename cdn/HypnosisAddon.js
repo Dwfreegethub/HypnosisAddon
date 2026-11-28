@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.24.1. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.25.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 (() => {
   var __create = Object.create;
@@ -674,6 +674,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function pickChoices(group, asset) {
     const key = `${group}${asset}`;
+    const vibe = typeof VibratorModeDataLookup !== "undefined" ? VibratorModeDataLookup?.[key] : void 0;
+    if (vibe && Array.isArray(vibe.options)) {
+      const options = vibe.options.filter((o) => o?.Name !== "Off" && o?.Property?.TypeRecord).map((o) => ({ label: pretty(o.Name), record: o.Property.TypeRecord }));
+      return options.length ? [{ key: String(vibe.name ?? "vibrating"), label: "Mode", options }] : [];
+    }
     const modular = typeof ModularItemDataLookup !== "undefined" ? ModularItemDataLookup?.[key] : void 0;
     if (modular && Array.isArray(modular.modules)) {
       return modular.modules.filter((m) => Array.isArray(m?.Options) && m.Options.length > 1).map((m) => ({
@@ -3626,6 +3631,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return [...out];
   }
+  function ghostItemList() {
+    return bindGhosts ? ghostItems : [];
+  }
+  function illusionCharacter() {
+    return shadow;
+  }
   function currentSee(kind) {
     if (kind === "strip") return stripSlots ? { kind: "strip", slots: stripSlots === "all" ? "all" : [...stripSlots] } : null;
     return bindGhosts ? { kind: "bind", ghosts: bindGhosts.map((g) => ({ ...g })) } : null;
@@ -4236,19 +4247,53 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function isReal() {
     return real;
   }
+  function ghostPoses() {
+    const out = /* @__PURE__ */ new Map();
+    for (const g of ghostItemList()) {
+      for (const p of [...Array.isArray(g?.Asset?.SetPose) ? g.Asset.SetPose : [], ...Array.isArray(g?.Property?.SetPose) ? g.Property.SetPose : []]) {
+        const group = typeof p === "string" ? poseGroupOf(p) : null;
+        if (group) out.set(group, p);
+      }
+    }
+    return [...out];
+  }
   function makeReal(allowed) {
     const wanted = ghostEffects().filter((e) => REAL_EFFECTS[e] || SHARED_REAL_EFFECTS[e]);
     const applied2 = [];
     const skipped = [];
     const verdict = /* @__PURE__ */ new Map();
+    const judge = (key) => {
+      if (!verdict.has(key)) verdict.set(key, allowed(key));
+      const why = verdict.get(key) ?? null;
+      if (why && !skipped.some((s) => s.key === key)) skipped.push({ key, why });
+      return why;
+    };
+    const poses = ghostPoses();
+    const posed = [];
+    const unposed = [];
+    if (poses.length && !judge("postureControl")) {
+      for (const [group, pose] of poses) {
+        if (realPoses.get(group) === pose && currentPoses2().includes(pose)) {
+          posed.push(pose);
+          continue;
+        }
+        if (setSuggestedPose(pose, group)) {
+          realPoses.set(group, pose);
+          posed.push(pose);
+        } else unposed.push(pose);
+      }
+    }
+    const vibes = ghostVibes();
+    let vibe = false;
+    if (vibes.length && !judge("arousalControl")) {
+      vibeReal = true;
+      vibe = true;
+      startVibes();
+    }
+    const vibeManual = vibe && !arousalAutomatic();
     for (const e of wanted) {
       const key = REAL_EFFECTS[e] ?? SHARED_REAL_EFFECTS[e];
-      if (!verdict.has(key)) verdict.set(key, allowed(key));
-      const why = verdict.get(key);
-      if (why) {
-        if (!skipped.some((s) => s.key === key)) skipped.push({ key, why });
-        continue;
-      }
+      if (judge(key)) continue;
       if (SHARED_REAL_EFFECTS[e]) {
         if (heldByUs(e)) applied2.push(e);
         else if (applyEffect(e)) {
@@ -4260,13 +4305,23 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (heldByUs(e) || applyEffect(e)) applied2.push(e);
     }
     real = true;
-    log(`feel real: ${applied2.join(", ") || "nothing"}${skipped.length ? `; not ${skipped.map((s) => s.key).join(", ")}` : ""}`);
-    return { applied: applied2, skipped, none: wanted.length === 0 };
+    log(`feel real: ${applied2.join(", ") || "nothing"}${posed.length ? `; posed ${posed.join(", ")}` : ""}${vibe ? "; vibrator" : ""}${skipped.length ? `; not ${skipped.map((s) => s.key).join(", ")}` : ""}`);
+    return { applied: applied2, skipped, none: wanted.length === 0 && poses.length === 0 && vibes.length === 0, posed, unposed, vibe, vibeManual };
   }
   function unmakeReal() {
     const was = real;
     real = false;
     let any = false;
+    if (vibeReal) {
+      vibeReal = false;
+      stopVibes();
+      any = true;
+    }
+    for (const [group, pose] of [...realPoses]) {
+      realPoses.delete(group);
+      if (currentPoses2().includes(pose)) clearSuggestedPose(group, pose);
+      any = true;
+    }
     for (const e of REAL_EFFECT_NAMES) if (removeEffect(e)) any = true;
     for (const e of [...ownedShared]) {
       ownedShared.delete(e);
@@ -4279,6 +4334,132 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function bindingsShown() {
     return currentSee("bind") !== null;
   }
+  function currentPoses2() {
+    const p = Player?.ActivePose;
+    if (Array.isArray(p)) return p.filter((x) => typeof x === "string");
+    return typeof p === "string" && p ? [p] : [];
+  }
+  function ghostVibes() {
+    return ghostItemList().filter((i) => itemEffects(i).includes("Egged"));
+  }
+  function vibeFelt() {
+    return real && vibeReal && ghostVibes().length > 0;
+  }
+  function arousalAutomatic() {
+    const a = Player?.ArousalSettings?.Active;
+    return a === "Hybrid" || a === "Automatic";
+  }
+  function ghostEggFactor(C) {
+    let factor = -1;
+    if (typeof PreferenceGetZoneFactor !== "function") return factor;
+    for (const item2 of ghostVibes()) {
+      if (!itemEffects(item2).includes("Egged")) continue;
+      const intensity = item2?.Property?.Intensity;
+      if (!Number.isInteger(intensity) || intensity < 0) continue;
+      const zone = zoneOf(item2);
+      const zoneFactor = PreferenceGetZoneFactor(C, zone) - 2;
+      if (zoneFactor < 0) continue;
+      if ((C?.ArousalSettings?.Progress ?? 0) >= 95 && typeof PreferenceGetZoneOrgasm === "function" && !PreferenceGetZoneOrgasm(C, zone)) continue;
+      factor = Math.max(factor, intensity + zoneFactor);
+    }
+    return factor;
+  }
+  function edgedWithGhosts(C) {
+    if (typeof AssetGroup === "undefined" || !Array.isArray(AssetGroup) || typeof PreferenceGetArousalZone !== "function") return false;
+    const zones = [];
+    for (const g of AssetGroup) {
+      if (!g?.IsItem?.() || g.ArousalZoneID == null) continue;
+      const z = PreferenceGetArousalZone(C, g.Name);
+      if (z && z.Orgasm && z.Factor > 0) zones.push(z.Name);
+    }
+    const vibrating = (i) => Array.isArray(i?.Property?.Effect) && i.Property.Effect.includes("Vibrating") && typeof i.Property.Intensity === "number" && i.Property.Intensity >= 0;
+    const list = [...Array.isArray(C?.Appearance) ? C.Appearance : [], ...ghostVibes()].filter((i) => zones.includes(zoneOf(i)) && vibrating(i));
+    return list.length > 0 && list.every((i) => i.Property.Effect.includes("Edged"));
+  }
+  function tickVibes(now = Date.now()) {
+    if (!vibeFelt()) return stopVibes();
+    if (!publishGuarded || typeof VibratorModeUpdate === "undefined" || typeof VibratorModeDataLookup === "undefined") return;
+    const shadow2 = illusionCharacter();
+    if (!shadow2) return;
+    for (const item2 of ghostVibes()) {
+      const mode = item2?.Property?.Mode;
+      const update = typeof mode === "string" ? VibratorModeUpdate?.[mode] : void 0;
+      const data = VibratorModeDataLookup?.[`${item2?.Asset?.Group?.Name}${item2?.Asset?.Name}`];
+      if (!update || !data) continue;
+      let pd = vibeData.get(item2);
+      if (!pd) vibeData.set(item2, pd = {});
+      const changed = pd.Mode !== mode;
+      if (changed || typeof pd.ChangeTime !== "number") pd.ChangeTime = now + 6e4;
+      if (changed || typeof pd.LastChange !== "number") pd.LastChange = now;
+      if (changed) pd.Mode = mode;
+      if (now <= pd.ChangeTime) continue;
+      const own = shadow2.ArousalSettings;
+      shadow2.ArousalSettings = { Progress: Player?.ArousalSettings?.Progress ?? 0 };
+      try {
+        update(data, shadow2, item2, pd);
+      } catch (err) {
+        warn("imagined vibrator update failed:", err);
+      } finally {
+        shadow2.ArousalSettings = own;
+      }
+      pd.Mode = mode;
+    }
+  }
+  function startVibes() {
+    if (vibeTimer) return;
+    vibeTimer = setInterval(() => tickVibes(), 1e3);
+  }
+  function stopVibes() {
+    if (vibeTimer) clearInterval(vibeTimer);
+    vibeTimer = null;
+  }
+  function installFeelRealHooks(modApi2) {
+    const isHer = (C) => C === Player || !!C?.IsPlayer?.();
+    try {
+      modApi2.hookFunction("VibratorModePublish", 1e3, (args, next) => {
+        const shadow2 = illusionCharacter();
+        if (shadow2 && args[1] === shadow2) return void 0;
+        return next(args);
+      });
+      publishGuarded = true;
+      modApi2.hookFunction("ActivityEggFactor", 0, (args, next) => {
+        const r = next(args);
+        if (!vibeFelt() || !isHer(args[0])) return r;
+        return Math.max(typeof r === "number" ? r : -1, ghostEggFactor(args[0]));
+      });
+      modApi2.hookFunction("ActivityProgressCharacter", 0, (args, next) => {
+        const C = args[0];
+        if (!vibeFelt() || !isHer(C) || C?.IsEgged?.()) return next(args);
+        const s = C?.ArousalSettings ?? {};
+        const reaches = !((s.OrgasmTimer ?? 0) > 0) && (typeof PreferenceArousalAtLeast !== "function" || PreferenceArousalAtLeast(C, "Hybrid")) && (s.ProgressTimer ?? 0) === 0;
+        const r = next(args);
+        if (reaches && typeof ActivityApplyEggFactor === "function" && typeof ActivityEggFactor === "function") {
+          let factor = ActivityEggFactor(C);
+          if (factor >= 0 && typeof ActivityFetishFactor === "function") {
+            const fetish = ActivityFetishFactor(C);
+            if (fetish > 0) factor += Math.ceil(fetish / 3);
+            if (fetish < 0) factor += Math.floor(fetish / 3);
+          }
+          ActivityApplyEggFactor(C, factor);
+        }
+        return r;
+      });
+      modApi2.hookFunction("CharacterIsEdged", 0, (args, next) => {
+        if (!vibeFelt() || !isHer(args[0])) return next(args);
+        return edgedWithGhosts(args[0]);
+      });
+      modApi2.hookFunction("PoseCanChangeUnaidedStatus", 10, (args, next) => {
+        const [C, pose] = args;
+        if (!real || !realPoses.size || !isHer(C) || typeof pose !== "string") return next(args);
+        const group = poseGroupOf(pose);
+        const held = group ? realPoses.get(group) : void 0;
+        if (held && held !== pose && currentPoses2().includes(held)) return typeof PoseChangeStatus !== "undefined" ? PoseChangeStatus.NEVER : 0;
+        return next(args);
+      });
+    } catch (err) {
+      warn("feel-real hooks failed:", err);
+    }
+  }
   function matchFeelReal(line) {
     const l = line.toLowerCase();
     if (UNREAL_LINES.some((re) => re.test(l))) return "unreal";
@@ -4289,11 +4470,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (r.none) return "[suggestion] Nothing they see can hold anyone: no restriction to make real.";
     const kinds = [...new Set(r.applied.map((e) => REAL_EFFECTS[e] ?? SHARED_REAL_EFFECTS[e]))];
     const did = kinds.map((k) => KIND_WORDS[k]).filter(Boolean);
+    if (r.posed?.length) did.push(`poses them (${r.posed.map(prettyPose).join(", ")})`);
+    if (r.vibe) did.push(r.vibeManual ? "makes them feel the vibrator (but their arousal meter isn't automatic, so it won't climb)" : "makes them feel the vibrator");
     const not = r.skipped.map((s) => `${KIND_PERMISSION[s.key] ?? s.key}: ${s.why}`);
+    if (r.unposed?.length) not.push(`their own items don't allow ${r.unposed.map(prettyPose).join(", ")}`);
     if (!did.length) return `[suggestion] It can't hold them: ${not.join("; ")}.`;
     return `[suggestion] It feels real to them now: it ${did.join(", ")}.${not.length ? ` Not the rest (${not.join("; ")}).` : ""} "the ropes are gone" or their safeword ends it.`;
   }
-  var ownedShared, heldElsewhere, real, THINGS, REAL_LINES, UNREAL_LINES, REAL_ACTION, KIND_WORDS, KIND_PERMISSION;
+  function realTook(r) {
+    return r.applied.length > 0 || !!r.posed?.length || !!r.vibe;
+  }
+  var ownedShared, heldElsewhere, real, realPoses, vibeReal, vibeTimer, vibeData, itemEffects, zoneOf, publishGuarded, THINGS, REAL_LINES, UNREAL_LINES, REAL_ACTION, KIND_WORDS, KIND_PERMISSION, prettyPose;
   var init_feel_real = __esm({
     "src/feel-real.ts"() {
       init_log();
@@ -4303,9 +4490,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
       ownedShared = /* @__PURE__ */ new Set();
       heldElsewhere = () => false;
       real = false;
+      realPoses = /* @__PURE__ */ new Map();
       onSeeingDropped(() => {
         if (real || ownedShared.size || REAL_EFFECT_NAMES.some((e) => heldByUs(e))) unmakeReal();
       });
+      vibeReal = false;
+      vibeTimer = null;
+      vibeData = /* @__PURE__ */ new WeakMap();
+      itemEffects = (item2) => [
+        ...Array.isArray(item2?.Asset?.Effect) ? item2.Asset.Effect : [],
+        ...Array.isArray(item2?.Property?.Effect) ? item2.Property.Effect : []
+      ];
+      zoneOf = (item2) => item2?.Asset?.ArousalZone ?? item2?.Asset?.Group?.Name;
+      publishGuarded = false;
       THINGS = String.raw`(?:ropes?|cuffs|handcuffs|chains?|tape|gag|blindfold|bonds|bindings|restraints|knots)`;
       REAL_LINES = [
         new RegExp(String.raw`\b(?:the |your |these |those |all the )?${THINGS}(?: on you)? (?:feels?|are|is|become|becomes) (?:completely |very |all too |suddenly |now )?real\b`),
@@ -4320,7 +4517,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       ];
       REAL_ACTION = "see:real";
       KIND_WORDS = { movementRestriction: "holds their body", speechRestriction: "gags them", sightControl: "blinds them", clothingRestriction: "keeps them out of their wardrobe" };
-      KIND_PERMISSION = { movementRestriction: "Movement Restriction", speechRestriction: "Speech Restriction", sightControl: "Sight", clothingRestriction: "Clothing Restriction" };
+      KIND_PERMISSION = { movementRestriction: "Movement Restriction", speechRestriction: "Speech Restriction", sightControl: "Sight", clothingRestriction: "Clothing Restriction", arousalControl: "Arousal & Orgasm", postureControl: "Posture Control" };
+      prettyPose = (p) => p.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
     }
   });
 
@@ -9942,7 +10140,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           if (!bindingsShown()) return;
           const now = getFeatures();
           const r = makeReal((k) => !now[k] ? "not enabled" : depthAllows(k, strength, strength) ? null : "too weak a trigger");
-          if (r.applied.length) tellPlayer("The bindings stop being a picture. They hold you.");
+          if (realTook(r)) tellPlayer("The bindings stop being a picture. They hold you.");
         });
         continue;
       }
@@ -10798,7 +10996,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     const r = makeReal(realAllowedNow);
     tellHypnotist(sender, realReport(r));
-    if (r.applied.length) {
+    if (realTook(r)) {
       tellPlayer("The bindings stop being a picture. They hold you.");
       noteApplied(REAL_ACTION);
       noteLanded(sender);
@@ -12987,7 +13185,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.24.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.25.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -13036,7 +13234,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.24.1", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.25.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -15583,7 +15781,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.24.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.25.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -15656,7 +15854,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.24.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.25.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -16483,7 +16681,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current2, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current2 = "1.24.1", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current2 = "1.25.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current2)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current2, lastSeen, freshInstall, dev);
@@ -20268,7 +20466,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el2("div", "echs-pop-head");
     head2.appendChild(el2("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.24.1"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.25.0"}${RELEASE_SUFFIX}`));
     const gear = el2("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -21667,7 +21865,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.24.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.25.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -21694,7 +21892,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el3 = document.createElement("div");
-    el3.textContent = `ECHS v${"1.24.1"}${RELEASE_SUFFIX} loaded`;
+    el3.textContent = `ECHS v${"1.25.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el3.style, {
       position: "fixed",
       bottom: "4px",
@@ -21752,6 +21950,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_flavor();
       init_menu();
       init_illusion();
+      init_feel_real();
       init_outfit_watch();
       init_pose_watch();
       init_without_echs();
@@ -21774,14 +21973,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.24.1"})`);
+      info(`script loaded (v${"1.25.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.24.1",
+          version: "1.25.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -21924,6 +22123,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       safely("ECHS popup", installPopup);
       safely("induction prompt box", () => installPrompt(modApi));
       safely("clothing illusion", () => installIllusion(modApi));
+      safely("feel real hooks", () => installFeelRealHooks(modApi));
       safely("clothing compulsions", () => installOutfitWatch(modApi));
       safely("pose compulsions", () => installPoseWatch(modApi));
       safely("bondage picker send", () => {
@@ -21948,10 +22148,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.24.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.25.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.24.1";
+    page2.__ECHS_LOADED__ = "1.25.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

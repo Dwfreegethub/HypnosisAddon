@@ -18,6 +18,24 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-11-28 (v1.25.0) — feel real poses her; imagined vibrators
+
+DW: "Feel real.. Yes. position the body", and "Yes add the vibrator modes in the bondage picker", then
+"a illusion bondage that has vibrator I would feel the vibration if in the feel real mode".
+feel-real.ts: ghostPoses (Asset.SetPose + Property.SetPose by group) applied with effects.ts
+setSuggestedPose under postureControl (ECHS's pose permission; first written as movementRestriction,
+switched when the spoken kneel in the test was refused for it), realPoses undone on letting go only while
+still that pose; a PoseCanChangeUnaidedStatus hook keeps her own buttons from changing a held group.
+Vibrators: popup-items pickChoices reads VibratorModeDataLookup (Off left out; TypeRecord {vibrating:i}).
+Under arousalControl, hooks: ActivityEggFactor (max with ghostEggFactor, BC's formula), ActivityProgress-
+Character (BC stops at !IsEgged; the egg step re-run after it only when BC would have reached it),
+CharacterIsEdged (BC's rule over real + imagined), VibratorModePublish (skipped for the shadow, so the
+room is never told). tickVibes runs BC's VibratorModeUpdate for the changing modes on the shadow with her
+Progress lent to it. Checked live R134 VibratorMode.js / Activity.js / Character.js; the shadow's
+MemberNumber is unset, so BC's own ScriptDraw never runs on it. Not done: vibrators nested in other
+items (Sybian, FuckMachine, ...), the Deny state's fake orgasm. test/feel-real-more.mjs 32 (7 mutations
+killed, one survived first and the test was tightened).
+
 ### Fixed 2026-11-28 (v1.24.1) — hearing survives a reload
 
 A player's report via DW: "Deafen is not working between logins, but other effects are". recovery.ts

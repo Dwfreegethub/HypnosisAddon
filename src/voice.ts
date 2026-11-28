@@ -50,7 +50,7 @@ import { setArousalLevel, forceOrgasm, setOrgasmDenied, orgasmDeniedByUs, Arousa
 import { freezeAppearance, clearIllusion, showSee, clearSee, currentSee } from "./illusion";
 import { matchSeeRelease, matchSeeIllusion, seeActionId, parseSeeId, describeSee, seeLine, SEE_PREFIX, type SeeIllusion } from "./see";
 import { registerHiddenHandler } from "./messaging";
-import { matchFeelReal, makeReal, unmakeReal, isReal, bindingsShown, realReport, REAL_ACTION, setSharedHeldElsewhere } from "./feel-real";
+import { matchFeelReal, makeReal, unmakeReal, isReal, bindingsShown, realReport, realTook, REAL_ACTION, setSharedHeldElsewhere } from "./feel-real";
 import { undress, UndressResult } from "./undress";
 import {
 	carryThese,
@@ -3303,7 +3303,7 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 				if (!bindingsShown()) return;
 				const now = getFeatures();
 				const r = makeReal((k) => (!now[k] ? "not enabled" : depthAllows(k, strength, strength) ? null : "too weak a trigger"));
-				if (r.applied.length) tellPlayer("The bindings stop being a picture. They hold you.");
+				if (realTook(r)) tellPlayer("The bindings stop being a picture. They hold you.");
 			});
 			continue;
 		}
@@ -4847,7 +4847,7 @@ function handleFeelReal(sender: number, content: string): boolean {
 	}
 	const r = makeReal(realAllowedNow);
 	tellHypnotist(sender, realReport(r));
-	if (r.applied.length) {
+	if (realTook(r)) {
 		tellPlayer("The bindings stop being a picture. They hold you.");
 		noteApplied(REAL_ACTION);
 		noteLanded(sender);
