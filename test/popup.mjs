@@ -417,8 +417,18 @@ const hint = (start) => findAll(win(), (n) => n.className === "echs-pop-hint" &&
 // v1.16.42 (review F11, DW). Failure: the greyed planting lines are open, or "Triggers in you (0)"
 // is drawn with nothing in it.
 const groupTitles = () => findAll(win(), (n) => n.className?.startsWith?.("echs-pop-group")).map((n) => n.textContent);
-// Trigger sets (v1.26.0) have their own folded heading, after it: your sets are yours to see with nobody under.
-check("nobody under: the planting lines folded under one heading", JSON.stringify(groupTitles()) === JSON.stringify(["+  Planting triggers (put someone under first)", "+  Trigger sets (0)"]), `one folded heading, then the sets, got ${JSON.stringify(groupTitles())}`);
+check("nobody under: the planting lines folded under one heading", JSON.stringify(groupTitles()) === JSON.stringify(["+  Planting triggers (put someone under first)"]), `one folded heading, got ${JSON.stringify(groupTitles())}`);
+// Trigger sets on their own tab (v1.29.1, DW). Failure: no Sets tab, or not after Triggers; the sets
+// still drawn on Triggers; the tab empty with nobody under (your sets are yours to see).
+{
+	const tabs = popup.availableTabs();
+	check("a Sets tab, after Triggers", tabs.indexOf("sets") === tabs.indexOf("triggers") + 1, `sets after triggers, got ${tabs}`);
+	check("  the sets are not on Triggers any more", !findAll(win(), (n) => /Trigger sets|Your trigger sets/.test(n.textContent ?? "") && n.className?.startsWith?.("echs-pop-group")).length, "no sets group on Triggers");
+	popup.setPopupTab("sets");
+	check("  the Sets tab lists them, with nobody under", findAll(win(), (n) => n.className === "echs-pop-person" && n.textContent === "Your trigger sets (0)").length === 1, "Your trigger sets (0)");
+	check("  and can name one to record", findAll(win(), (n) => n.tagName === "INPUT" && n.placeholder === "new set name").length === 1, "the name box");
+	popup.setPopupTab("triggers");
+}
 check("  nothing planted in you: no Triggers in you group", !groupTitles().some((t) => /Triggers in you/.test(t)), "no empty Triggers in you");
 byText("+  Planting triggers (put someone under first)")[0].click();
 check("nobody under: says how to start", hint("To plant a trigger, put someone under first"), "the put-someone-under-first line");

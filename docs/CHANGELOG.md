@@ -18,6 +18,14 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-11-28 (v1.29.1) — trigger sets on their own popup tab
+
+DW: "move trigger sets to it's own tab in the Window". popup.ts: PopupTab "sets" (always offered, after
+Triggers), renderSetsTab draws what renderSets drew as a folded group on Triggers, unfolded under a
+heading; viewKey follows setsKey, whoever is under you and who can trade. test/popup.mjs: the folded-
+heading check is back to the planting heading alone, plus 4 checks for the tab. Help, the settings Sets
+tab's words and the wiki point at it.
+
 ### Added 2026-11-28 (v1.29.0) — removing her own triggers: Legacy / Struggle / Can't
 
 DW found removal too easy, and asked: "When you try to remove the trigger one of 4 things happens. Remove

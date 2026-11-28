@@ -377,7 +377,7 @@ function lastingLines(): HelpLine[] {
 		dim("the word lets go (their trigger duration, a release, or the safeword)."),
 		gap(),
 		head("Trigger sets: plant several at once"),
-		dim("Popup > Triggers > Trigger sets: name a set, press record, plant triggers"),
+		dim("Popup > Sets: name a set, press record, plant triggers"),
 		dim("the usual way, then stop and save. Plant it in someone under you later:"),
 		dim("their ECHS asks them first (their Trigger sets setting), then the lines go"),
 		dim("one every 4 seconds. Their settings still decide each trigger."),

@@ -348,7 +348,7 @@ The **Extreme** template sets *I can't remove them*. Your keyholders with full k
 
 ## 9b. Trigger Sets: Several at Once
 
-Since v1.26.0 a hypnotist can save the triggers they plant as a **set** with a name, and later plant the whole set in someone under them in one go. Both sides need ECHS v1.26.0 or newer. The buttons are in the [popup](The-ECHS-Popup#triggers) on the Triggers tab.
+Since v1.26.0 a hypnotist can save the triggers they plant as a **set** with a name, and later plant the whole set in someone under them in one go. Both sides need ECHS v1.26.0 or newer. The buttons are on the [popup](The-ECHS-Popup#sets)'s **Sets** tab.
 
 * **Recording:** name the set, press record, and plant triggers in the person under you the usual way. Every line ECHS reads as planting is kept, whether or not it took on them (it may take on someone else). Their name is taken out, and your own name in a line (*"when Rei speaks"*) is kept as *you*, whoever later plants the set. Up to 10 triggers.
 * **Planting:** their ECHS asks first, by their own **Trigger sets** setting (*Ask me each time · Accept them · Refuse them*, on their Triggers tab). Then the lines are said one every 4 seconds, exactly as if you typed them, so their trust, depth and permissions decide each trigger as always. A set can't do anything typing the lines couldn't. It stops if they wake or leave, or if you type something yourself.

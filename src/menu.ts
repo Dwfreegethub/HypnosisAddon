@@ -352,7 +352,7 @@ const TABS: Tab[] = [
 		// rename and forget. Recording, planting and teaching are in the popup. Not under the settings
 		// locks: a set is the hypnotist's own words, not something that may be done to her.
 		name: "Sets",
-		blurb: "Your trigger sets. Record, plant and teach them from the popup's Triggers tab.",
+		blurb: "Your trigger sets. Record, plant and teach them from the popup's Sets tab.",
 		render: drawSets,
 		clickExtra: clickSets,
 	},
@@ -775,7 +775,7 @@ function drawSets(): void {
 	removeSetRename();
 	const pages = plantedPageCount(all.length);
 	if (setsPage >= pages) setsPage = pages - 1;
-	if (!all.length) drawLeftTextWrap("No sets yet. In the popup's Triggers tab, name a set and press record while someone is under you, or learn one from someone.", CONTENT_LEFT, PLANTED_ROW_TOP + 24, PANEL_WIDTH - 120, 80, "Gray");
+	if (!all.length) drawLeftTextWrap("No sets yet. On the popup's Sets tab, name a set and press record while someone is under you, or learn one from someone.", CONTENT_LEFT, PLANTED_ROW_TOP + 24, PANEL_WIDTH - 120, 80, "Gray");
 	const start = setsPage * PLANTED_ROWS_PER_PAGE;
 	all.slice(start, start + PLANTED_ROWS_PER_PAGE).forEach((s, slot) => {
 		const top = plantedRowTop(slot);
