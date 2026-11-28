@@ -786,6 +786,19 @@ openTab(9); frame();
 	frame();
 	check("General: locked, its tick boxes are greyed", boxes.filter((b) => b.clip).every((b) => b.disabled), true);
 	storage.clearExtremeLock();
+	// The safeword (v1.28.1, DW). Failure: no line saying whether it is on; no button to turn it off;
+	// the button not reaching the two warnings; a button to turn it back on while it is off.
+	toEnd(); frame();
+	const swOff = buttons.find((b) => b.label === "Turn my safeword off…");
+	check("General: the safeword says it is on, with a button to turn it off", [texts.some((t) => t.text === "Your safeword: on"), !!swOff && inside(swOff, swOff.clip)], [true, true]);
+	clickAt(swOff.left + 5, swOff.top + 5); frame();
+	for (let i = 0; i < 5; i++) await Promise.resolve();
+	check("  the button goes to the warnings (no page to show them here, so it says so)", /Could not show the warning|Answer the question/.test(lastLocal()), true);
+	storage.setSafewordOff(77, "Olga", Date.now());
+	frame();
+	check("  off: it says so and who, with no button to turn it back on", [texts.some((t) => t.text === "Your safeword: OFF"), texts.some((t) => /^Off since .*\(Olga turned it off\)/.test(t.text)), buttons.some((b) => b.label === "Turn my safeword off…")], [true, true, false]);
+	storage.clearSafewordOff();
+	toTop(); frame();
 	openTab(0); frame();
 	check("  another tab: its dropdowns go", [!!elements.HypnosisAddonIconSpot, !!elements.HypnosisAddonPopupEnabled], [false, false]);
 }

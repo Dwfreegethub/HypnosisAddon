@@ -18,6 +18,15 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-11-28 (v1.28.1) — the safeword on the General tab
+
+DW: "Can you add the safeword to the general tab as well". menu.ts: a "Your safeword" block between the
+dropdowns and "Your data" (safewordBlockHeight / drawSafewordBlock / clickSafewordBlock): on, with
+"Turn my safeword off…" (offerSafewordOff, the same two warnings); off, in red, with
+safeword-off.ts safewordStatusLine (since when, who) and no button, since only her owner or a full
+keyholder turns it back on. Not held by the settings locks, as /echs safewordoff is not.
+test/menu-layout.mjs +3 (the off-state check killed a mutation that kept the button).
+
 ### Added 2026-11-28 (v1.28.0) — trigger sets, part 2 of 2: teaching, learning, the Sets tab
 
 As designed with DW 2026-11-28 (modelled on LSCG's spell teaching, but not automatic: "You do not

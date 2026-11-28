@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.28.1 · 28 November 2026
+
+- **Your safeword on the General tab.** The settings screen now says whether your safeword is on, and
+  has a button to turn it off (the same two warnings). When it is off, it says since when and who
+  turned it off.
+
 ## v1.28.0 · 28 November 2026
 
 - **Pass trigger sets on.** In the popup's Triggers tab, **teach…** offers one of your sets to someone

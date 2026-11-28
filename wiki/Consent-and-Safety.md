@@ -126,7 +126,7 @@ Off by default, and while it is off ECHS keeps nothing about it. Turn it on (Set
 
 Since v1.27.0 you can choose to turn your safeword off. Nothing else can: no trigger, suggestion, trance or lock.
 
-* **You:** `/echs safewordoff`, or **turn my safeword off…** on the popup's Me tab. Two warnings follow, and both must be answered yes.
+* **You:** `/echs safewordoff`, **turn my safeword off…** on the popup's Me tab, or **Turn my safeword off…** on the settings screen's **General** tab (since v1.28.1). Two warnings follow, and both must be answered yes. The General tab also says whether your safeword is on, and when it is off, since when and who turned it off.
 * **Your BC owner**, if they hold your full keys, can turn it off at once from their popup. **A full keyholder** can ask: you get the full warning and must Accept.
 * **While it is off:** `/echs safeword` and the popup's Safeword button only tell you it is off. You also can't untick **Hypnosis Enabled**, import settings, or apply a setup that switches hypnosis off.
 * **Back on:** only your BC owner or a full keyholder can turn it back on. You can't.
