@@ -14,7 +14,18 @@ import {
 	clearSuggestedPose,
 	isWalkingTrance,
 } from "./effects";
-import { isSuppressed, setSuppressed, isNumb, setNumb, SuppressionCategory } from "./suppression";
+import {
+	isSuppressed,
+	setSuppressed,
+	isNumb,
+	setNumb,
+	SuppressionCategory,
+	HearingMode,
+	hearingMode,
+	setHearing,
+	veiledBy,
+	setVeiled,
+} from "./suppression";
 import {
 	selfTouchSnapshot,
 	restoreSelfTouch,
@@ -129,7 +140,12 @@ export interface SavedSession {
 	screenFade: number;
 	suppressed: SuppressionCategory[];
 	numb: boolean;
-	selfTouch: { all: boolean; groups: [string, string][] };
+	/** Hearing only one voice or only her name (v1.24.1: a player's report, it was not saved, so a
+	 * reload let her hear everyone while everything else held). Absent when off. */
+	hearing?: HearingMode;
+	/** "My words slip past you" (v1.24.1), as the member number whose words she can't catch. */
+	veiled?: number;
+	selfTouch:{ all: boolean; groups: [string, string][] };
 	/** The frozen garments themselves, so the ORIGINAL lie comes back rather than a fresh
 	 * snapshot of the truth. Null when no illusion was running. */
 	illusion: FrozenItem[] | null;
@@ -224,6 +240,8 @@ export function snapshotLocalState(): Omit<
 		screenFade: getScreenFade(),
 		suppressed,
 		numb: isNumb(),
+		...(hearingMode() ? { hearing: hearingMode()! } : {}),
+		...(veiledBy() !== null ? { veiled: veiledBy()! } : {}),
 		selfTouch: selfTouchSnapshot(),
 		illusion: illusionSnapshot(),
 		...(currentSees().length ? { sees: currentSees().map(seeActionId) } : {}),
@@ -248,6 +266,8 @@ export function releaseEverything(reason: string): void {
 	setSuppressed("bondage", false);
 	setSuppressed("activity", false);
 	setNumb(false);
+	setHearing(null);
+	setVeiled(null);
 	clearSelfTouchBlocks();
 	clearIllusion();
 	clearSuggestedPose();
@@ -306,6 +326,9 @@ export function describeCurrentState(): string[] {
 		on("cannot speak", st.speechBlocked),
 		on("screen faded", st.screenFade > 0, `${Math.round(st.screenFade * 100)}%${isWalkingTrance() ? ", walking trance" : ""}`),
 		on("numb to touch", st.numb),
+		on("hearing only one voice", st.hearing?.kind === "voice"),
+		on("hearing only your name", st.hearing?.kind === "name"),
+		on("someone's words slip past you", typeof st.veiled === "number"),
 		// "Unaware of clothing" read as "cannot see her own clothes", which is the ILLUSION,
 		// a different feature on the line below. These three hide the chat MESSAGE and nothing
 		// else — she is not told her shirt came off, but she can still look down. DW read the
@@ -438,6 +461,11 @@ function restoreLocalState(saved: SavedSession): void {
 	setScreenFade(Number(saved.screenFade) || 0);
 	for (const c of saved.suppressed ?? []) setSuppressed(c, true);
 	setNumb(!!saved.numb);
+	// Only while Hearing is still allowed: she may have unticked it while away.
+	const hearingOk = !!getFeatures().hearingControl;
+	const h = saved.hearing;
+	if (hearingOk && h && (h.kind === "name" || (h.kind === "voice" && typeof h.member === "number"))) setHearing(h);
+	if (hearingOk && typeof saved.veiled === "number") setVeiled(saved.veiled);
 	restoreSelfTouch(saved.selfTouch ?? { all: false, groups: [] });
 	// Re-assert our BC effects rather than trusting them to have survived. They ride on the
 	// Emoticon item and usually do come back, but a sync landing before the AllowEffect patch
