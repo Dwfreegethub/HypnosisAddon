@@ -2,6 +2,7 @@ import { log, warn, RELEASE_SUFFIX } from "./log";
 import { SPIRAL_ICON } from "./icon";
 import { announceIfChanged } from "./badge";
 import { tellPlayer } from "./notify";
+import { safewordIsOff, safewordOffRefusal } from "./safeword-off";
 import { removeEffect, clearSuggestedPose, setSpeechBlocked, setScreenFade, getScreenFade, clearTranceStates, setSight, setHoldFully } from "./effects";
 import {
 	getFeatures,
@@ -2060,6 +2061,8 @@ export function ownLocked(): boolean {
 /** May she not click this top-of-tab box to `next`? Locked as the rest of the screen is, except that
  * switching ECHS off always works under the keyholder lock (job6.md §5). */
 export function fixedRowLocked(key: keyof FeatureToggles, next: boolean): boolean {
+	// v1.27.0 (DW, "Held too"): with her safeword off, switching hypnosis off is held as well.
+	if (key === "hypnoEnabled" && !next && safewordIsOff()) return true;
 	if (!settingsLocked()) return false;
 	return !(key === "hypnoEnabled" && !next && !ownLocked());
 }
@@ -2365,7 +2368,10 @@ export function installMenu(): void {
 			const fixed = (tab.fixedRows ?? []).find((_, i) => MouseIn(fixedLeft(i), ROWS_TOP, BOX_SIZE, BOX_SIZE));
 			if (fixed) {
 				const next = !getFeatures()[fixed.key];
-				if (fixedRowLocked(fixed.key, next)) return;
+				if (fixedRowLocked(fixed.key, next)) {
+					if (fixed.key === "hypnoEnabled" && !next && safewordIsOff()) tellPlayer(safewordOffRefusal());
+					return;
+				}
 				setFeature(fixed.key, next);
 				onToggle(fixed.key, next);
 				log(`${fixed.key} set to ${next}`);

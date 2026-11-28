@@ -41,6 +41,7 @@ import {
 	toKeyMode, toAccessLevel
 } from "./storage";
 import { announceKeysTo, KEY_LEVEL_WORDS, requestKeys } from "./keyholder";
+import { offerSafewordOff } from "./safeword-off";
 import { changeAccess, describeAccess, accessList } from "./access";
 import { describeTrust, describeRelationship, relationshipWith, accessFor, trustEntryLabel } from "./trust";
 import { skillValue, skillCount, getSkillHonour, SKILL_HONOUR_RUNGS } from "./storage";
@@ -269,7 +270,7 @@ function menuLines(): string[] {
 		"  /echs help — open the full on-screen guide: what to say, trust, depth, triggers",
 		"  /echs commands — list every typed command",
 		"  /echs match <phrase> — check what a phrase would do, and why nothing happened",
-		"  /echs safeword — hard stop; clears everything, always works",
+		"  /echs safeword — hard stop; clears everything, always works unless you chose /echs safewordoff",
 	];
 }
 
@@ -497,8 +498,15 @@ const COMMANDS: HypnoCommand[] = [
 	{
 		Tag: "safeword",
 		group: "Session",
-		Description: "Hard stop: clears the trance and every effect. Always works.",
+		Description: "Hard stop: clears the trance and every effect. Always works, unless it was turned off.",
 		Action: () => safeword(),
+	},
+	{
+		// v1.27.0 (DW): two warnings, then off. Only her owner or a full keyholder turns it back on.
+		Tag: "safewordoff",
+		group: "Session",
+		Description: "Turn your safeword off (two warnings). Only your BC owner or a full keyholder can turn it back on",
+		Action: () => offerSafewordOff(),
 	},
 	{
 		// The one to reach for after a reconnect, or any time the question is "why can I not

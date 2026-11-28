@@ -122,9 +122,19 @@ Off by default, and while it is off ECHS keeps nothing about it. Turn it on (Set
 * It can be fooled (a second account, editing your own account data). It's a deterrent, not proof.
 * The settings locks hold it like your other settings, so a keyholder lock keeps it on. `/echs safeword` is untouched by it.
 
+### Turning your safeword off
+
+Since v1.27.0 you can choose to turn your safeword off. Nothing else can: no trigger, suggestion, trance or lock.
+
+* **You:** `/echs safewordoff`, or **turn my safeword off…** on the popup's Me tab. Two warnings follow, and both must be answered yes.
+* **Your BC owner**, if they hold your full keys, can turn it off at once from their popup. **A full keyholder** can ask: you get the full warning and must Accept.
+* **While it is off:** `/echs safeword` and the popup's Safeword button only tell you it is off. You also can't untick **Hypnosis Enabled**, import settings, or apply a setup that switches hypnosis off.
+* **Back on:** only your BC owner or a full keyholder can turn it back on. You can't.
+* **Still ways out:** `/echs reset confirm` (erases all your ECHS trust, triggers and settings, and with them the safeword setting) and switching ECHS off in your userscript manager. Your keyholders can still untick Hypnosis Enabled for you.
+
 ## 6. Every Way Out
 
-These exits cannot be disabled, locked, or overridden by any hypnotic command, trigger, or active session:
+These exits cannot be disabled, locked, or overridden by any hypnotic command, trigger, or active session (the safeword only if you turned it off yourself, or agreed to):
 
 | Exit Method | Command / Action | How It Works |
 |---|---|---|
@@ -157,7 +167,7 @@ Since v1.14.0 you can give someone your **keys**: they can then change your ECHS
   * **full**: everything they can reach, on and off, including (since v1.16.37) your **General** tab: release on disconnect, the pulse, and the spiral that shows others you run ECHS. Since v1.16.2 that also includes your **Triggers** tab's choices (who else can fire your triggers, how long a new trigger lasts, minutes a fired trigger lasts, how fast triggers fade, drop triggers), **how fast trust fades** (on Stats), and your whole **Depth** tab: how deep each thing needs you, whether arousal may reach clothing illusions and planting triggers, what chemicals count, how much a hypnotist's skill counts (never *skill can beat my resistance*), and **reset to defaults**. Minimal and moderate keys can't change any of these.
   * **full** keys also **see what is planted in you**: who planted each trigger, what it does and how strong it is. The trigger word only if they planted it, or if you've ticked *Show trigger words* yourself. They can make you **forget** one only if **you trust them more than whoever planted it**. Never one you planted in yourself, never one holding you right now, and **never while your Extreme lock is on**. Their own triggers they can always take back.
   * Keyholders from before v1.16.0 became **minimal** (was *take*) or **moderate** (was *grant*). Give **full** again if you want it.
-* **What they can reach:** the tick boxes on the **Permissions, Trance Defaults, Awareness and Triggers** tabs (and **General**, with full keys only), and (since v1.14.1) everything on your **Inductions** tab and the Trance Defaults choices: your **screen effect** (none, grey fade or the spiral), your **eyes** and **eye colour** while under, and the **pulse colour**. With **minimal** keys they can only switch those off: None, Unchanged, Ask me, Refuse, toy mode Off or Never deeper. Nothing else. With **full** keys, also the Triggers and Depth choices above. Never your safeword, `/echs reset`, export or import, or who holds your keys.
+* **What they can reach:** the tick boxes on the **Permissions, Trance Defaults, Awareness and Triggers** tabs (and **General**, with full keys only), and (since v1.14.1) everything on your **Inductions** tab and the Trance Defaults choices: your **screen effect** (none, grey fade or the spiral), your **eyes** and **eye colour** while under, and the **pulse colour**. With **minimal** keys they can only switch those off: None, Unchanged, Ask me, Refuse, toy mode Off or Never deeper. Nothing else. With **full** keys, also the Triggers and Depth choices above. Never `/echs reset`, export or import, or who holds your keys. Your safeword only with full keys: your owner can turn it off, anyone else only if you accept, and any full keyholder can turn it back on (since v1.27.0, see [Turning your safeword off](#turning-your-safeword-off)).
 * **The keyholder lock** (since v1.16.2). Someone with your **full** keys can ask to lock your settings. You get a popup, and **nothing locks unless you click *Lock my settings*** (no answer in 30 seconds is a no). While it holds:
   * You can't change your own ECHS settings; your keyholders still can. A banner on the settings screen says who locked them.
   * **Any** of your full keyholders can unlock them, not only the one who locked them.

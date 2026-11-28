@@ -1,5 +1,10 @@
 import { log } from "./log";
-import { getExtremeLock, startExtremeLock, clearExtremeLock, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS } from "./storage";
+import { getExtremeLock, startExtremeLock, clearExtremeLock, getSafewordOff, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS } from "./storage";
+
+/** The line about the safeword these notices end with: true unless it was turned off (v1.27.0). */
+function safewordLine(): string {
+	return getSafewordOff() ? "Your safeword is off." : "/echs safeword always ends a trance.";
+}
 
 // The Extreme progressive lock (v0.99.0, job2.md §4 and §5). Choosing Extreme in the setup wizard,
 // and confirming its warning, makes the settings read-only for a week; after that the player is
@@ -44,8 +49,8 @@ export function extremeBannerText(now: number = Date.now()): string {
 	const lock = getExtremeLock();
 	if (!lock) return "";
 	return now >= lock.until
-		? "Read-only: your Extreme lock period has ended. Choose what happens next to unlock. /echs safeword always ends a trance."
-		: `Read-only: Extreme lock until ${dateText(lock.until)}. /echs safeword always ends a trance.`;
+		? `Read-only: your Extreme lock period has ended. Choose what happens next to unlock. ${safewordLine()}`
+		: `Read-only: Extreme lock until ${dateText(lock.until)}. ${safewordLine()}`;
 }
 
 /** Said when something a lock covers is refused. */
@@ -54,7 +59,7 @@ export function extremeRefusal(now: number = Date.now()): string {
 	if (!lock) return "";
 	return now >= lock.until
 		? "Locked by Extreme: open your ECHS settings to choose whether to renew or unlock."
-		: `Locked by Extreme until ${dateText(lock.until)}. /echs safeword always ends a trance.`;
+		: `Locked by Extreme until ${dateText(lock.until)}. ${safewordLine()}`;
 }
 
 /** The warning shown before Extreme is applied, one paragraph per entry. A function, not a list

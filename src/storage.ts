@@ -610,6 +610,8 @@ interface HypnoAddonSettings {
 	triggerSets?: TriggerSet[];
 	/** Hers: what happens when someone plants a set in her (v1.26.0). Absent = "ask". */
 	triggerSetMode?: TriggerSetMode;
+	/** Her safeword is off (v1.27.0, safeword-off.ts): who turned it off and when. Absent = it works. */
+	safewordOff?: SafewordOff;
 	/** Which period is running: the first-week "trial", or a 30-day "month". */
 	extremeLockStage?: "trial" | "month";
 	/** First-launch starter offer: absent = new (show it), "applied" = show the undo, "done" =
@@ -809,6 +811,11 @@ function normalise(settings: HypnoAddonSettings | null): HypnoAddonSettings {
 		else delete s.triggerSets;
 	}
 	if (s.triggerSetMode !== undefined && !TRIGGER_SET_MODES.some((m) => m.key === s.triggerSetMode)) delete s.triggerSetMode;
+	if (s.safewordOff !== undefined) {
+		const o: any = s.safewordOff;
+		if (o && typeof o === "object" && typeof o.by === "number" && typeof o.at === "number") s.safewordOff = { by: o.by, byName: typeof o.byName === "string" ? o.byName.slice(0, 60) : "", at: o.at };
+		else delete s.safewordOff;
+	}
 	if (s.extremeLockUntil !== undefined && !(typeof s.extremeLockUntil === "number" && s.extremeLockUntil > 0)) {
 		delete s.extremeLockUntil;
 	}
@@ -1331,6 +1338,9 @@ export function exportSettings(): string {
 export function importSettings(blob: string): { ok: boolean; message: string } {
 	const trimmed = (blob ?? "").trim();
 	if (!trimmed) return { ok: false, message: "nothing to import" };
+	// v1.27.0 (DW): with her safeword off, only her owner or a full keyholder brings it back. An import
+	// would replace it, so it is refused. /echs reset confirm still works.
+	if (loadSettings().safewordOff) return { ok: false, message: "your safeword is off, and an import would turn it back on. Only your BC owner or a full keyholder can do that (or /echs reset confirm)" };
 	let parsed: any;
 	try {
 		const json = decompressFromBase64(trimmed);
@@ -2301,4 +2311,30 @@ export function setTriggerSetMode(mode: TriggerSetMode): TriggerSetMode {
 	loadSettings().triggerSetMode = value;
 	saveSettings();
 	return value;
+}
+
+// --- Safeword off (v1.27.0, safeword-off.ts) ---------------------------------------------------------
+export interface SafewordOff {
+	/** Who turned it off: her own member number, or her owner's or a full keyholder's. */
+	by: number;
+	byName: string;
+	at: number;
+}
+
+export function getSafewordOff(): SafewordOff | null {
+	return loadSettings().safewordOff ?? null;
+}
+
+export function setSafewordOff(by: number, byName: string, at: number = Date.now()): SafewordOff {
+	const value = { by, byName: byName.slice(0, 60), at };
+	loadSettings().safewordOff = value;
+	saveSettings();
+	return value;
+}
+
+export function clearSafewordOff(): void {
+	const s = loadSettings();
+	if (!s.safewordOff) return;
+	delete s.safewordOff;
+	saveSettings();
 }

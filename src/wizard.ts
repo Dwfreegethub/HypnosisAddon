@@ -11,6 +11,7 @@
 
 import {
 	FeatureToggles,
+	getFeatures,
 	TriggerScope,
 	DropMode,
 	DecayRate,
@@ -40,6 +41,7 @@ import {
 import { DEPTH_GATES } from "./depth";
 import { extremeWarning, startExtremeTrial } from "./extreme";
 import { tellPlayer } from "./notify";
+import { safewordIsOff } from "./safeword-off";
 import { PANEL_TOP, PANEL_HEIGHT, drawLeftText, drawLeftTextFit, drawLeftTextWrap, drawSmallText, wrapToWidth } from "./panel";
 
 // --- what a setup writes ------------------------------------------------------------------------
@@ -110,7 +112,10 @@ export interface SetupConfig {
  * Anything a setup does not name goes back to its default (job2.md §5.3). */
 export function applySetup(cfg: SetupConfig): void {
 	const on = new Set(cfg.features);
-	setFeature("hypnoEnabled", cfg.hypnoEnabled);
+	// v1.27.0: with her safeword off, a setup can't switch hypnosis off (it is held, safeword-off.ts).
+	const held = !cfg.hypnoEnabled && safewordIsOff() && getFeatures().hypnoEnabled;
+	setFeature("hypnoEnabled", cfg.hypnoEnabled || held);
+	if (held) tellPlayer("Hypnosis stays on: your safeword is off, so it can't be switched off. Only your BC owner or a full keyholder can.");
 	for (const key of MANAGED_FEATURES) setFeature(key, on.has(key));
 	for (const [key, value] of Object.entries({ ...TRANCE_DEFAULTS, ...(cfg.trance ?? {}) })) {
 		setFeature(key as TranceKey, value);

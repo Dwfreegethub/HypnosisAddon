@@ -2,6 +2,7 @@ import { log, isTestingMode } from "./log";
 import { displayNameOf, nameOrNumber } from "./names";
 import { extremeLocked, EXTREME_SESSION_MINUTES } from "./extreme";
 import { tellPlayer } from "./notify";
+import { safewordIsOff, safewordOffRefusal } from "./safeword-off";
 import {
 	announceInductionBegin,
 	announceTranceEnter,
@@ -2019,6 +2020,12 @@ export function selfWake(): void {
 /** Hard floor from the design doc: always works, in any state, no permission checks, no
  * way for anyone to take it away. Deliberately the simplest path in this file. */
 export function safeword(): void {
+	// v1.27.0 (DW): she, her owner or a full keyholder turned it off. Said, never silent (rule 5).
+	if (safewordIsOff()) {
+		log("safeword refused: it is turned off");
+		tellPlayer(safewordOffRefusal());
+		return;
+	}
 	totalStop(
 		// Deliberately unambiguous on the hypnotist's screen. A safeword is an OOC stop
 		// signal, not an in-fiction escape — the other player needs to read it as "back

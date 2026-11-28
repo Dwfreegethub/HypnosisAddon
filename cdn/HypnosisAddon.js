@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.26.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.27.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 (() => {
   var __create = Object.create;
@@ -2169,6 +2169,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   });
 
   // src/extreme.ts
+  function safewordLine() {
+    return getSafewordOff() ? "Your safeword is off." : "/echs safeword always ends a trance.";
+  }
   function extremeLocked() {
     return getExtremeLock() !== null;
   }
@@ -2182,12 +2185,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function extremeBannerText(now = Date.now()) {
     const lock = getExtremeLock();
     if (!lock) return "";
-    return now >= lock.until ? "Read-only: your Extreme lock period has ended. Choose what happens next to unlock. /echs safeword always ends a trance." : `Read-only: Extreme lock until ${dateText(lock.until)}. /echs safeword always ends a trance.`;
+    return now >= lock.until ? `Read-only: your Extreme lock period has ended. Choose what happens next to unlock. ${safewordLine()}` : `Read-only: Extreme lock until ${dateText(lock.until)}. ${safewordLine()}`;
   }
   function extremeRefusal(now = Date.now()) {
     const lock = getExtremeLock();
     if (!lock) return "";
-    return now >= lock.until ? "Locked by Extreme: open your ECHS settings to choose whether to renew or unlock." : `Locked by Extreme until ${dateText(lock.until)}. /echs safeword always ends a trance.`;
+    return now >= lock.until ? "Locked by Extreme: open your ECHS settings to choose whether to renew or unlock." : `Locked by Extreme until ${dateText(lock.until)}. ${safewordLine()}`;
   }
   function extremeWarning() {
     return [
@@ -2229,6 +2232,155 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_log();
       init_storage();
       EXTREME_SESSION_MINUTES = 60;
+    }
+  });
+
+  // src/ask.ts
+  function askOpen() {
+    return pending2 !== null;
+  }
+  function el(tag, text2, style) {
+    const e = document.createElement(tag);
+    if (text2 !== void 0) e.textContent = text2;
+    if (style) Object.assign(e.style, style);
+    return e;
+  }
+  function secondsLeft(now) {
+    return pending2 ? Math.max(0, Math.ceil((pending2.deadline - now) / 1e3)) : 0;
+  }
+  function finish(answer) {
+    const p = pending2;
+    if (!p) return;
+    pending2 = null;
+    try {
+      clearInterval(p.poll);
+      p.el.remove();
+    } catch (err) {
+      warn("could not close the question box:", err);
+    }
+    p.resolve(answer);
+  }
+  function tickAsk(now = Date.now()) {
+    if (!pending2) return;
+    if (now >= pending2.deadline) {
+      finish("timeout");
+      return;
+    }
+    pending2.countdown.textContent = `No answer in ${secondsLeft(now)} s declines.`;
+  }
+  function askPlayer(opts) {
+    if (pending2 || typeof document === "undefined" || !document.body) return null;
+    const timeoutMs = opts.timeoutMs ?? ASK_TIMEOUT_MS;
+    const box = el("div", void 0, {
+      position: "fixed",
+      top: "28%",
+      left: "50%",
+      transform: "translateX(-50%)",
+      zIndex: "10001",
+      maxWidth: "460px",
+      minWidth: "300px",
+      padding: "14px 16px",
+      background: "rgba(30, 20, 40, 0.97)",
+      color: "#fff",
+      border: "2px solid #c08cff",
+      borderRadius: "10px",
+      fontFamily: "Arial, sans-serif",
+      fontSize: "15px",
+      boxShadow: "0 6px 24px rgba(0,0,0,0.5)"
+    });
+    box.id = ASK_ID;
+    box.appendChild(el("div", opts.title, { fontWeight: "bold", fontSize: "17px", marginBottom: "8px" }));
+    for (const line of opts.lines) box.appendChild(el("div", line, { marginBottom: "6px", lineHeight: "1.3" }));
+    const countdown = el("div", "", { color: "#bbb", fontSize: "13px", margin: "6px 0 10px" });
+    box.appendChild(countdown);
+    const row = el("div", void 0, { display: "flex", gap: "10px", justifyContent: "flex-end" });
+    const button = (label, answer, bg) => {
+      const b = el("button", label, { padding: "6px 16px", fontSize: "15px", cursor: "pointer", background: bg, color: "#fff", border: "none", borderRadius: "6px" });
+      b.type = "button";
+      b.addEventListener("click", () => finish(answer));
+      return b;
+    };
+    row.appendChild(button(opts.decline ?? "Decline", "decline", "#555"));
+    row.appendChild(button(opts.accept ?? "Accept", "accept", "#7a3fc4"));
+    box.appendChild(row);
+    document.body.appendChild(box);
+    return new Promise((resolve) => {
+      pending2 = { resolve, el: box, countdown, deadline: Date.now() + timeoutMs, poll: setInterval(() => tickAsk(), 1e3) };
+      tickAsk();
+    });
+  }
+  var ASK_ID, ASK_TIMEOUT_MS, pending2;
+  var init_ask = __esm({
+    "src/ask.ts"() {
+      init_log();
+      ASK_ID = "echs-ask";
+      ASK_TIMEOUT_MS = 3e4;
+      pending2 = null;
+    }
+  });
+
+  // src/safeword-off.ts
+  function safewordIsOff() {
+    return getSafewordOff() !== null;
+  }
+  function dateText2(ms) {
+    return new Date(ms).toLocaleDateString(void 0, { weekday: "short", month: "short", day: "numeric" });
+  }
+  function byText() {
+    const o = getSafewordOff();
+    if (!o) return "";
+    return o.by === Player?.MemberNumber ? "you" : o.byName || `#${o.by}`;
+  }
+  function safewordOffRefusal() {
+    const o = getSafewordOff();
+    if (!o) return "";
+    return `Your safeword is off (${byText()} turned it off, ${dateText2(o.at)}). Only your BC owner or a full keyholder can turn it back on. /echs reset confirm erases all your ECHS data and brings it back; switching ECHS off in your userscript manager also stops everything.`;
+  }
+  function safewordOffShort() {
+    return "Your safeword is off. Only your BC owner or a full keyholder can turn it back on.";
+  }
+  function safewordOffWarning() {
+    return [
+      "/echs safeword and the popup's Safeword button will stop working. A trance, and anything holding you, then ends only the ordinary way.",
+      "You won't be able to untick Hypnosis Enabled either, or import settings.",
+      "You can't turn it back on yourself. Only your BC owner (if they hold your full keys) or a full keyholder can.",
+      "The only other ways out: /echs reset confirm, which erases all your ECHS trust, triggers and settings, or switching ECHS off in your userscript manager."
+    ];
+  }
+  function hasSomeoneToUndoIt() {
+    return listKeyholders().some((k) => k.mode === "full");
+  }
+  async function turnOwnSafewordOff() {
+    if (safewordIsOff()) return safewordOffShort();
+    if (askOpen()) return "Answer the question on screen first.";
+    const first = askPlayer({ title: "Turn your safeword off?", lines: safewordOffWarning(), accept: "I understand", decline: "Keep my safeword", timeoutMs: 6e4 });
+    if (!first) return "Could not show the warning, so nothing changed.";
+    if (await first !== "accept") return "Your safeword is still on.";
+    const second = askPlayer({
+      title: "Are you sure?",
+      lines: [
+        "Last chance. Once it is off, only your BC owner or a full keyholder can turn your safeword back on.",
+        hasSomeoneToUndoIt() ? "Make sure one of them is someone you trust to do it when you ask." : "Nobody holds your full keys right now, so only /echs reset confirm (which erases everything) would bring it back."
+      ],
+      accept: "Turn my safeword off",
+      decline: "Keep it",
+      timeoutMs: 6e4
+    });
+    if (!second) return "Could not show the second warning, so nothing changed.";
+    if (await second !== "accept") return "Your safeword is still on.";
+    setSafewordOff(Player?.MemberNumber ?? 0, String(Player?.Nickname || Player?.Name || "you"));
+    log("safeword turned off by the player");
+    return "Your safeword is off. Only your BC owner or a full keyholder can turn it back on.";
+  }
+  function offerSafewordOff() {
+    void turnOwnSafewordOff().then(tellPlayer);
+  }
+  var init_safeword_off = __esm({
+    "src/safeword-off.ts"() {
+      init_log();
+      init_notify();
+      init_ask();
+      init_storage();
     }
   });
 
@@ -6392,6 +6544,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     endSession("you woke yourself");
   }
   function safeword() {
+    if (safewordIsOff()) {
+      log("safeword refused: it is turned off");
+      tellPlayer(safewordOffRefusal());
+      return;
+    }
     totalStop(
       // Deliberately unambiguous on the hypnotist's screen. A safeword is an OOC stop
       // signal, not an in-fiction escape — the other player needs to read it as "back
@@ -6750,6 +6907,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_names();
       init_extreme();
       init_notify();
+      init_safeword_off();
       init_flavor();
       init_messaging();
       init_storage();
@@ -7001,6 +7159,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       else delete s.triggerSets;
     }
     if (s.triggerSetMode !== void 0 && !TRIGGER_SET_MODES.some((m) => m.key === s.triggerSetMode)) delete s.triggerSetMode;
+    if (s.safewordOff !== void 0) {
+      const o = s.safewordOff;
+      if (o && typeof o === "object" && typeof o.by === "number" && typeof o.at === "number") s.safewordOff = { by: o.by, byName: typeof o.byName === "string" ? o.byName.slice(0, 60) : "", at: o.at };
+      else delete s.safewordOff;
+    }
     if (s.extremeLockUntil !== void 0 && !(typeof s.extremeLockUntil === "number" && s.extremeLockUntil > 0)) {
       delete s.extremeLockUntil;
     }
@@ -7339,6 +7502,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function importSettings(blob) {
     const trimmed = (blob ?? "").trim();
     if (!trimmed) return { ok: false, message: "nothing to import" };
+    if (loadSettings().safewordOff) return { ok: false, message: "your safeword is off, and an import would turn it back on. Only your BC owner or a full keyholder can do that (or /echs reset confirm)" };
     let parsed;
     try {
       const json = (0, import_lz_string.decompressFromBase64)(trimmed);
@@ -7877,6 +8041,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
     saveSettings();
     return value;
   }
+  function getSafewordOff() {
+    return loadSettings().safewordOff ?? null;
+  }
+  function setSafewordOff(by, byName, at = Date.now()) {
+    const value = { by, byName: byName.slice(0, 60), at };
+    loadSettings().safewordOff = value;
+    saveSettings();
+    return value;
+  }
+  function clearSafewordOff() {
+    const s = loadSettings();
+    if (!s.safewordOff) return;
+    delete s.safewordOff;
+    saveSettings();
+  }
   var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, DECAY_RATES, ATTEMPT_LIMITS, SKILL_HONOUR_RUNGS, SKILL_HONOUR_OFFERED, DEFAULT_SKILL_HONOUR, DEFAULT_MAX_ATTEMPTS, TRIGGER_CONDITIONS, TRIGGER_SCOPE_KEYS, cached, cachedFromAccount, lastLoadError, accountSyncPending, REPORT_WITHOUT, reportWithoutListener, LEGACY_GATE_TIERS, decaySavePending, PERMISSION_KEYS, DEEPEST_TIERS, DEFAULT_DEEPEST, DEFAULT_STANCES, DEFAULT_DEFAULT_STANCE, AWAY_STANCES, DEFAULT_AWAY_STANCE, TOY_SCOPES, DEFAULT_TOY_SCOPE, OLD_TOY_SCOPES, INDUCTION_TIMES, DEFAULT_INDUCTION_SECONDS, MIN_INDUCTION_SECONDS, PULSE_COLORS, DEFAULT_PULSE_CUSTOM, TRANCE_EYES, OLD_TRANCE_EYES, TRANCE_EYE_COLORS, SPIRAL_STRENGTHS, SCREEN_EFFECTS, ECHS_ICON_SPOTS, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, TRIGGER_LIFESPANS, DROP_MODES, TRIGGER_VIEWS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText, TRIGGER_SET_MODES;
   var init_storage = __esm({
     "src/storage.ts"() {
@@ -8133,7 +8312,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function plantedState(entry) {
     return [entry.strength, entry.once ? "works once" : "", entry.holding ? "holding them now" : ""].filter(Boolean).join(", ");
   }
-  function dateText2(ms) {
+  function dateText3(ms) {
     return new Date(ms).toLocaleDateString(void 0, { month: "short", day: "numeric" });
   }
   function plantedHeading(subject, name, now = Date.now()) {
@@ -8141,7 +8320,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const status = plantedStatus(subject, now);
     if (status === "live") return note2 ? "They answered just now." : `They answered just now: nothing you planted is in ${name}.`;
     if (status === "asking") return "Asking them\u2026";
-    return note2 ? `They did not answer, or are not here. Last known ${dateText2(note2.updatedAt)}.` : `They did not answer, and you have no notes on ${name}.`;
+    return note2 ? `They did not answer, or are not here. Last known ${dateText3(note2.updatedAt)}.` : `They did not answer, and you have no notes on ${name}.`;
   }
   function describePlanted(subject, fallbackName, now = Date.now()) {
     const note2 = plantedNote(subject);
@@ -13276,7 +13455,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.26.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.27.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -13325,7 +13504,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.26.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.27.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -13495,90 +13674,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       KEY_LOCK_IDLE_MS = 7 * 24 * 60 * 60 * 1e3;
       SEEN_SAVE_MS = 6e4;
-    }
-  });
-
-  // src/ask.ts
-  function askOpen() {
-    return pending2 !== null;
-  }
-  function el(tag, text2, style) {
-    const e = document.createElement(tag);
-    if (text2 !== void 0) e.textContent = text2;
-    if (style) Object.assign(e.style, style);
-    return e;
-  }
-  function secondsLeft(now) {
-    return pending2 ? Math.max(0, Math.ceil((pending2.deadline - now) / 1e3)) : 0;
-  }
-  function finish(answer) {
-    const p = pending2;
-    if (!p) return;
-    pending2 = null;
-    try {
-      clearInterval(p.poll);
-      p.el.remove();
-    } catch (err) {
-      warn("could not close the question box:", err);
-    }
-    p.resolve(answer);
-  }
-  function tickAsk(now = Date.now()) {
-    if (!pending2) return;
-    if (now >= pending2.deadline) {
-      finish("timeout");
-      return;
-    }
-    pending2.countdown.textContent = `No answer in ${secondsLeft(now)} s declines.`;
-  }
-  function askPlayer(opts) {
-    if (pending2 || typeof document === "undefined" || !document.body) return null;
-    const timeoutMs = opts.timeoutMs ?? ASK_TIMEOUT_MS;
-    const box = el("div", void 0, {
-      position: "fixed",
-      top: "28%",
-      left: "50%",
-      transform: "translateX(-50%)",
-      zIndex: "10001",
-      maxWidth: "460px",
-      minWidth: "300px",
-      padding: "14px 16px",
-      background: "rgba(30, 20, 40, 0.97)",
-      color: "#fff",
-      border: "2px solid #c08cff",
-      borderRadius: "10px",
-      fontFamily: "Arial, sans-serif",
-      fontSize: "15px",
-      boxShadow: "0 6px 24px rgba(0,0,0,0.5)"
-    });
-    box.id = ASK_ID;
-    box.appendChild(el("div", opts.title, { fontWeight: "bold", fontSize: "17px", marginBottom: "8px" }));
-    for (const line of opts.lines) box.appendChild(el("div", line, { marginBottom: "6px", lineHeight: "1.3" }));
-    const countdown = el("div", "", { color: "#bbb", fontSize: "13px", margin: "6px 0 10px" });
-    box.appendChild(countdown);
-    const row = el("div", void 0, { display: "flex", gap: "10px", justifyContent: "flex-end" });
-    const button = (label, answer, bg) => {
-      const b = el("button", label, { padding: "6px 16px", fontSize: "15px", cursor: "pointer", background: bg, color: "#fff", border: "none", borderRadius: "6px" });
-      b.type = "button";
-      b.addEventListener("click", () => finish(answer));
-      return b;
-    };
-    row.appendChild(button(opts.decline ?? "Decline", "decline", "#555"));
-    row.appendChild(button(opts.accept ?? "Accept", "accept", "#7a3fc4"));
-    box.appendChild(row);
-    document.body.appendChild(box);
-    return new Promise((resolve) => {
-      pending2 = { resolve, el: box, countdown, deadline: Date.now() + timeoutMs, poll: setInterval(() => tickAsk(), 1e3) };
-      tickAsk();
-    });
-  }
-  var ASK_ID, ASK_TIMEOUT_MS, pending2;
-  var init_ask = __esm({
-    "src/ask.ts"() {
-      init_log();
-      ASK_ID = "echs-ask";
-      ASK_TIMEOUT_MS = 3e4;
-      pending2 = null;
     }
   });
 
@@ -14065,7 +14160,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body("2. Someone attempts hypnosis; you privately choose Agree, Ignore or"),
       body("   Fight. They are never told which."),
       body("3. If it lands, they can suggest things simply by talking to you."),
-      body("4. /echs safeword ends everything, from any state, always."),
+      body("4. /echs safeword ends everything, from any state, always (unless you"),
+      body("   chose to turn it off with /echs safewordoff)."),
       gap(),
       head("As the hypnotist"),
       body("1. Open their profile, click the spiral icon, Attempt Hypnosis"),
@@ -14524,7 +14620,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   // src/wizard.ts
   function applySetup(cfg) {
     const on = new Set(cfg.features);
-    setFeature("hypnoEnabled", cfg.hypnoEnabled);
+    const held = !cfg.hypnoEnabled && safewordIsOff() && getFeatures().hypnoEnabled;
+    setFeature("hypnoEnabled", cfg.hypnoEnabled || held);
+    if (held) tellPlayer("Hypnosis stays on: your safeword is off, so it can't be switched off. Only your BC owner or a full keyholder can.");
     for (const key of MANAGED_FEATURES) setFeature(key, on.has(key));
     for (const [key, value] of Object.entries({ ...TRANCE_DEFAULTS, ...cfg.trance ?? {} })) {
       setFeature(key, value);
@@ -14800,6 +14898,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_depth();
       init_extreme();
       init_notify();
+      init_safeword_off();
       init_panel();
       MANAGED_FEATURES = [
         "movementRestriction",
@@ -15874,6 +15973,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return getFeatures().lockedWhileHypnotized && isSessionLive() || extremeLocked();
   }
   function fixedRowLocked(key, next) {
+    if (key === "hypnoEnabled" && !next && safewordIsOff()) return true;
     if (!settingsLocked()) return false;
     return !(key === "hypnoEnabled" && !next && !ownLocked());
   }
@@ -15883,7 +15983,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.26.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.27.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -15956,7 +16056,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.26.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.27.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -16099,7 +16199,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
         const fixed = (tab2.fixedRows ?? []).find((_, i) => MouseIn(fixedLeft(i), ROWS_TOP, BOX_SIZE, BOX_SIZE));
         if (fixed) {
           const next = !getFeatures()[fixed.key];
-          if (fixedRowLocked(fixed.key, next)) return;
+          if (fixedRowLocked(fixed.key, next)) {
+            if (fixed.key === "hypnoEnabled" && !next && safewordIsOff()) tellPlayer(safewordOffRefusal());
+            return;
+          }
           setFeature(fixed.key, next);
           onToggle(fixed.key, next);
           log(`${fixed.key} set to ${next}`);
@@ -16222,6 +16325,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_icon();
       init_badge();
       init_notify();
+      init_safeword_off();
       init_effects();
       init_storage();
       init_access();
@@ -16792,7 +16896,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current2, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current2 = "1.26.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current2 = "1.27.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current2)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current2, lastSeen, freshInstall, dev);
@@ -16904,6 +17008,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       boxes: remoteRows().map((r) => ({ key: r.key, on: !!f[r.key] })),
       choices: remoteChoices().map((c) => ({ key: c.key, value: c.get() })),
       extreme: extremeLocked(),
+      // v1.27.0: whether her safeword is off (any keyholder may see it; full keys change it).
+      safewordOff: safewordIsOff(),
       // Who locked her settings (v1.16.2, job6.md §5), or "".
       keyLock: keyLockHolder()?.name ?? "",
       // Who locked who holds her keys (v1.16.3), or "".
@@ -17135,6 +17241,40 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
     };
   }
+  function safewordOffChange(sender, who, byOwner) {
+    return {
+      kind: "safeword off",
+      title: `${who} asks to turn your safeword off`,
+      lines: safewordOffWarning(),
+      accept: "Turn my safeword off",
+      refusal: () => safewordIsOff() ? "Their safeword is already off." : null,
+      apply: () => {
+        setSafewordOff(sender, who);
+        return {
+          her: byOwner ? `${who} (your owner) turned your safeword off. Only your BC owner or a full keyholder can turn it back on.` : `${who} turned your safeword off (you agreed). Only your BC owner or a full keyholder can turn it back on.`,
+          them: byOwner ? "As their owner, you turned their safeword off." : `${herName()} agreed: their safeword is off.`,
+          what: byOwner ? "turned your safeword off (as your owner)" : "turned your safeword off (you agreed)"
+        };
+      }
+    };
+  }
+  function handleSafewordOn(sender, mode, who) {
+    if (mode !== "full") {
+      const text2 = `Your keys are ${mode}: turning their safeword back on needs full keys.`;
+      reply(sender, mode, { ok: false, text: text2 });
+      return text2;
+    }
+    if (!getSafewordOff()) {
+      reply(sender, mode, { ok: true, text: "Their safeword is already on." });
+      return "unchanged";
+    }
+    clearSafewordOff();
+    noteRemoteChange({ at: Date.now(), by: sender, byName: who, what: "turned your safeword back on" });
+    tellPlayer(`${who} (your keyholder) turned your safeword back on. /echs safeword works again.`);
+    log(`keyholder ${sender} turned the safeword back on`);
+    reply(sender, mode, { ok: true, text: "Their safeword is back on." });
+    return "on";
+  }
   function removeKeyholderChange(sender, who, id, byOwner) {
     const name = () => listKeyholders().find((k) => k.id === id)?.name ?? `#${id}`;
     return {
@@ -17273,6 +17413,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (action === "lock-keys") return handleAskedChange(sender, mode, who, keysLockChange(sender, who, isBcOwner(sender)), isBcOwner(sender));
     if (action === "unlock-keys") return handleUnlock(sender, mode, who, "keys");
     if (action === "extreme") return handleAskedChange(sender, mode, who, extremeChange(sender, who));
+    if (action === "safeword-off") return handleAskedChange(sender, mode, who, safewordOffChange(sender, who, isBcOwner(sender)), isBcOwner(sender));
+    if (action === "safeword-on") return handleSafewordOn(sender, mode, who);
     if (action === "remove-keyholder") {
       const byOwner = isBcOwner(sender);
       return handleAskedChange(sender, mode, who, removeKeyholderChange(sender, who, Number(message?.id), byOwner), byOwner);
@@ -17371,7 +17513,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const keysLock = str(s.keysLock, 60);
       const keyholders = Array.isArray(s.keyholders) ? s.keyholders.slice(0, 12).filter((k) => k && Number.isInteger(k.id) && k.id > 0 && KEY_LEVELS.includes(k.mode)).map((k) => ({ id: k.id, name: str(k.name, 60) || `#${k.id}`, mode: k.mode })) : void 0;
       const access = Array.isArray(s.access) ? s.access.slice(0, 40).filter((e) => e && (e.level === "blocked" || e.level === "toy")).map((e) => ({ name: str(e.name, 30) || "someone", level: e.level })) : void 0;
-      snapshots.set(sender, { snap: { boxes, choices, extreme: s.extreme === true, mode: levelFromWire(s.level, s.mode) ?? "minimal", ...planted ? { planted } : {}, ...keyLock ? { keyLock } : {}, ...keysLock ? { keysLock } : {}, ...keyholders ? { keyholders } : {}, ...access ? { access } : {} }, at: Date.now() });
+      snapshots.set(sender, { snap: { boxes, choices, extreme: s.extreme === true, mode: levelFromWire(s.level, s.mode) ?? "minimal", ...planted ? { planted } : {}, ...keyLock ? { keyLock } : {}, ...keysLock ? { keysLock } : {}, ...keyholders ? { keyholders } : {}, ...access ? { access } : {}, ...s.safewordOff === true ? { safewordOff: true } : {} }, at: Date.now() });
       askedAt2.delete(sender);
     }
     const kr = message?.keyRequestResult;
@@ -17448,6 +17590,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function requestExtreme(member) {
     ask(member, { action: "extreme" });
   }
+  function requestSafewordOff(member) {
+    ask(member, { action: "safeword-off" });
+  }
+  function requestSafewordOn(member) {
+    ask(member, { action: "safeword-on" });
+  }
   function requestRemoveTrigger(member, id) {
     ask(member, { action: "remove-trigger", id });
   }
@@ -17465,6 +17613,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_keylock();
       init_extreme();
       init_ask();
+      init_safeword_off();
+      init_storage();
       init_update();
       init_badge();
       init_badge();
@@ -17570,7 +17720,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       "  /echs help \u2014 open the full on-screen guide: what to say, trust, depth, triggers",
       "  /echs commands \u2014 list every typed command",
       "  /echs match <phrase> \u2014 check what a phrase would do, and why nothing happened",
-      "  /echs safeword \u2014 hard stop; clears everything, always works"
+      "  /echs safeword \u2014 hard stop; clears everything, always works unless you chose /echs safewordoff"
     ];
   }
   function commandListLines() {
@@ -17694,6 +17844,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_drugs();
       init_storage();
       init_keyholder();
+      init_safeword_off();
       init_access();
       init_trust();
       init_storage();
@@ -17762,8 +17913,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
         {
           Tag: "safeword",
           group: "Session",
-          Description: "Hard stop: clears the trance and every effect. Always works.",
+          Description: "Hard stop: clears the trance and every effect. Always works, unless it was turned off.",
           Action: () => safeword()
+        },
+        {
+          // v1.27.0 (DW): two warnings, then off. Only her owner or a full keyholder turns it back on.
+          Tag: "safewordoff",
+          group: "Session",
+          Description: "Turn your safeword off (two warnings). Only your BC owner or a full keyholder can turn it back on",
+          Action: () => offerSafewordOff()
         },
         {
           // The one to reach for after a reconnect, or any time the question is "why can I not
@@ -20751,7 +20909,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return t;
   }
   function viewKey() {
-    const parts = [availableTabs().join(","), tab];
+    const parts = [availableTabs().join(","), tab, safewordIsOff() ? "nosw" : ""];
     if (tab === "people") parts.push(peopleKey());
     if (tab === "suggest") {
       const who = currentSubject();
@@ -20969,7 +21127,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el2("div", "echs-pop-head");
     head2.appendChild(el2("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.26.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.27.0"}${RELEASE_SUFFIX}`));
     const gear = el2("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -20996,12 +21154,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.appendChild(status);
     renderBody();
     const foot = el2("div", "echs-pop-foot");
-    const sw = el2("button", "echs-pop-safeword", "Safeword \u2014 stop everything");
+    const sw = el2("button", "echs-pop-safeword", "");
     sw.type = "button";
-    sw.title = "Ends any trance and releases every effect, at once. Always works.";
+    safewordBtn = sw;
+    labelSafewordButton();
     sw.addEventListener("click", () => {
+      const refused = safewordIsOff();
       safeword();
-      setStatus(status, "Safeword used: everything stopped.");
+      setStatus(status, refused ? safewordOffShort() : "Safeword used: everything stopped.");
     });
     foot.appendChild(sw);
     win.appendChild(foot);
@@ -21021,8 +21181,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
     statusText = text2;
     node.textContent = text2;
   }
+  function labelSafewordButton() {
+    if (!safewordBtn) return;
+    const off2 = safewordIsOff();
+    safewordBtn.textContent = off2 ? "Safeword is off" : "Safeword \u2014 stop everything";
+    safewordBtn.title = off2 ? safewordOffShort() : "Ends any trance and releases every effect, at once.";
+  }
   function renderBody() {
     if (!bodyEl || !statusEl) return;
+    labelSafewordButton();
     if (!availableTabs().includes(tab)) tab = "people";
     if (tabsEl) {
       tabsEl.textContent = "";
@@ -21057,6 +21224,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       row.appendChild(btn);
     }
     body2.appendChild(row);
+    if (safewordIsOff()) body2.appendChild(el2("div", "echs-pop-hint", safewordOffShort()));
+    else body2.appendChild(chip("turn my safeword off\u2026", "Types /echs safewordoff. Two warnings follow; only your BC owner or a full keyholder can turn it back on.", () => typeIt(status, "/echs safewordoff", "Typed. Press Enter: two warnings follow before anything changes.")));
   }
   function renderSuggest(body2, status) {
     body2.textContent = "";
@@ -22066,6 +22235,40 @@ One of mods you are using is using an old version of SDK. It will work for now b
             )
           );
         }
+        const swArmed = Date.now() - safewordArmedAt < END_EXTREME_ARM_MS;
+        if (snap.safewordOff) {
+          tail.appendChild(
+            chip(swArmed ? "click again to turn it on" : "turn their safeword back on", "Their /echs safeword works again, at once. Click twice.", () => {
+              if (Date.now() - safewordArmedAt < END_EXTREME_ARM_MS) {
+                safewordArmedAt = 0;
+                requestSafewordOn(who.id);
+                askedStatus(status, who.id, `Asked ${who.name}'s ECHS to turn their safeword back on\u2026`);
+              } else {
+                safewordArmedAt = Date.now();
+                setStatus(status, "Click again within 5 seconds to turn their safeword back on.");
+                renderBody();
+              }
+            })
+          );
+        } else {
+          tail.appendChild(
+            chip(
+              swArmed ? "click again to turn it off" : "turn their safeword off",
+              owner ? "As their owner, this turns it off at once: /echs safeword stops working until a full keyholder turns it back on. Click twice." : "They get the full warning in a popup and must accept. Click twice.",
+              () => {
+                if (Date.now() - safewordArmedAt < END_EXTREME_ARM_MS) {
+                  safewordArmedAt = 0;
+                  requestSafewordOff(who.id);
+                  setStatus(status, owner ? `Turning ${who.name}'s safeword off\u2026` : `Asked ${who.name} to let you turn their safeword off. They have 30 seconds to accept.`);
+                } else {
+                  safewordArmedAt = Date.now();
+                  setStatus(status, "Click again within 5 seconds to turn their safeword off.");
+                  renderBody();
+                }
+              }
+            )
+          );
+        }
         tail.appendChild(
           chip(snap.extreme ? "extend their Extreme lock" : "start Extreme for them", "They get the Extreme warning in a popup and must accept.", () => {
             requestExtreme(who.id);
@@ -22074,6 +22277,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         );
       }
       if (snap.keysLock) list.appendChild(el2("div", "echs-pop-hint", `Who holds their keys is locked by ${snap.keysLock}.`));
+      if (snap.safewordOff) list.appendChild(el2("div", "echs-pop-hint", "Their safeword is off."));
       if (snap.keyholders && who.mode === "full") {
         const owner = isOwnerOf(who.id);
         list.appendChild(el2("div", "echs-pop-person", owner ? "Their other keyholders (you're their owner)" : "Their other keyholders"));
@@ -22198,7 +22402,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }, TICK_MS);
     popupTick();
   }
-  var POPUP_ID, LAUNCHER_ID, STYLE_ID, TICK_MS, DRAG_SLOP, LAUNCHER_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT, KEEP_VISIBLE, MIN_WIDTH, MIN_HEIGHT, SIZE_SAVE_MS, GROUP_ORDER, GROUP_TITLES, open2, timer, expanded, STATUS_START, statusText, lastTyped, tab, suggestOpen, altOpen, chosenSubject, pickWho, pickPhantom, pickVerb, itemSlot, itemAsset, itemFilter, itemChosen, wasSubjectSide, hadSubjects, drawnTab, bodyEl, statusEl, tabsEl, shownKey, VERSION_VIEWERS, shownName, finishing, sizeWatch, sizeTimer, TAB_LABELS, triggerOpen, plantedAskedAt, PLANTED_REASK_MS, setNameDraft, setShown, setForgetArmed, keysOpen, heldTabsShut, removeArmed, unlockArmedAt, unlockKeysArmedAt, ownerRemoveArmed, chosenHolder, keysAskedAt, KEYS_REASK_MS, END_EXTREME_ARM_MS, endExtremeArmedAt, awaiting, LEVEL_HINT, POPUP_CSS;
+  var POPUP_ID, LAUNCHER_ID, STYLE_ID, TICK_MS, DRAG_SLOP, LAUNCHER_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT, KEEP_VISIBLE, MIN_WIDTH, MIN_HEIGHT, SIZE_SAVE_MS, GROUP_ORDER, GROUP_TITLES, open2, timer, expanded, STATUS_START, statusText, lastTyped, tab, suggestOpen, altOpen, chosenSubject, pickWho, pickPhantom, pickVerb, itemSlot, itemAsset, itemFilter, itemChosen, wasSubjectSide, hadSubjects, drawnTab, bodyEl, statusEl, tabsEl, shownKey, VERSION_VIEWERS, shownName, finishing, sizeWatch, sizeTimer, TAB_LABELS, safewordBtn, triggerOpen, plantedAskedAt, PLANTED_REASK_MS, setNameDraft, setShown, setForgetArmed, keysOpen, heldTabsShut, removeArmed, unlockArmedAt, unlockKeysArmedAt, ownerRemoveArmed, chosenHolder, keysAskedAt, KEYS_REASK_MS, END_EXTREME_ARM_MS, endExtremeArmedAt, safewordArmedAt, awaiting, LEVEL_HINT, POPUP_CSS;
   var init_popup = __esm({
     "src/popup.ts"() {
       init_log();
@@ -22221,6 +22425,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_badge();
       init_trigger_sets();
       init_storage();
+      init_safeword_off();
+      init_keyholder();
       init_access();
       POPUP_ID = "echs-popup";
       LAUNCHER_ID = "echs-popup-launcher";
@@ -22271,6 +22477,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       sizeWatch = null;
       sizeTimer = null;
       TAB_LABELS = { me: "Me", people: "People", suggest: "Suggestions", triggers: "Triggers", keys: "Access", commands: "Commands" };
+      safewordBtn = null;
       triggerOpen = /* @__PURE__ */ new Set(["plant", "mine"]);
       plantedAskedAt = /* @__PURE__ */ new Map();
       PLANTED_REASK_MS = 3e4;
@@ -22288,6 +22495,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       KEYS_REASK_MS = 3e4;
       END_EXTREME_ARM_MS = 5e3;
       endExtremeArmedAt = 0;
+      safewordArmedAt = 0;
       awaiting = null;
       LEVEL_HINT = "minimal = only switch things off \xB7 moderate = also shape your trance \xB7 full = everything";
       POPUP_CSS = `
@@ -22460,7 +22668,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.26.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.27.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -22487,7 +22695,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el3 = document.createElement("div");
-    el3.textContent = `ECHS v${"1.26.0"}${RELEASE_SUFFIX} loaded`;
+    el3.textContent = `ECHS v${"1.27.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el3.style, {
       position: "fixed",
       bottom: "4px",
@@ -22569,14 +22777,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.26.0"})`);
+      info(`script loaded (v${"1.27.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.26.0",
+          version: "1.27.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -22745,10 +22953,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.26.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.27.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.26.0";
+    page2.__ECHS_LOADED__ = "1.27.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

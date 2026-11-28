@@ -49,6 +49,8 @@ import { SPIRAL_ICON } from "./icon";
 import { peerFor } from "./badge";
 import { setsKey, setRecording, setPlaying, lastSetSummary, startSetRecording, stopSetRecording, cancelSetRecording, plantSet, stopSet, SETS_VERSION, versionAtLeast } from "./trigger-sets";
 import { listTriggerSets, forgetTriggerSet, MAX_SET_TRIGGERS } from "./storage";
+import { safewordIsOff, safewordOffShort } from "./safeword-off";
+import { requestSafewordOff, requestSafewordOn } from "./keyholder";
 import { accessLockRefusal, accessList, ACCESS_LABELS, ACCESS_WORDS } from "./access";
 
 export const POPUP_ID = "echs-popup";
@@ -388,7 +390,7 @@ export function availableTabs(): PopupTab[] {
 }
 
 function viewKey(): string {
-	const parts = [availableTabs().join(","), tab];
+	const parts = [availableTabs().join(","), tab, safewordIsOff() ? "nosw" : ""];
 	if (tab === "people") parts.push(peopleKey());
 	if (tab === "suggest") {
 		const who = currentSubject();
@@ -713,12 +715,15 @@ function buildWindow(): void {
 	renderBody();
 
 	const foot = el("div", "echs-pop-foot");
-	const sw = el("button", "echs-pop-safeword", "Safeword — stop everything");
+	// v1.27.0: with her safeword off (safeword-off.ts) it says so instead; safeword() refuses and says how out.
+	const sw = el("button", "echs-pop-safeword", "");
 	sw.type = "button";
-	sw.title = "Ends any trance and releases every effect, at once. Always works.";
+	safewordBtn = sw;
+	labelSafewordButton();
 	sw.addEventListener("click", () => {
+		const refused = safewordIsOff();
 		safeword();
-		setStatus(status, "Safeword used: everything stopped.");
+		setStatus(status, refused ? safewordOffShort() : "Safeword used: everything stopped.");
 	});
 	foot.appendChild(sw);
 	win.appendChild(foot);
@@ -744,8 +749,18 @@ function setStatus(node: any, text: string): void {
 const TAB_LABELS: Record<PopupTab, string> = { me: "Me", people: "People", suggest: "Suggestions", triggers: "Triggers", keys: "Access", commands: "Commands" };
 
 /** The tab row and whichever tab is chosen. */
+/** The pinned safeword button, so its words follow whether it is off. */
+let safewordBtn: any = null;
+function labelSafewordButton(): void {
+	if (!safewordBtn) return;
+	const off = safewordIsOff();
+	safewordBtn.textContent = off ? "Safeword is off" : "Safeword — stop everything";
+	safewordBtn.title = off ? safewordOffShort() : "Ends any trance and releases every effect, at once.";
+}
+
 function renderBody(): void {
 	if (!bodyEl || !statusEl) return;
+	labelSafewordButton();
 	if (!availableTabs().includes(tab)) tab = "people";
 	if (tabsEl) {
 		tabsEl.textContent = "";
@@ -781,6 +796,9 @@ function renderMe(body: any, status: any): void {
 		row.appendChild(btn);
 	}
 	body.appendChild(row);
+	// Her own safeword switch (v1.27.0): typed, and two warnings follow before anything changes.
+	if (safewordIsOff()) body.appendChild(el("div", "echs-pop-hint", safewordOffShort()));
+	else body.appendChild(chip("turn my safeword off…", "Types /echs safewordoff. Two warnings follow; only your BC owner or a full keyholder can turn it back on.", () => typeIt(status, "/echs safewordoff", "Typed. Press Enter: two warnings follow before anything changes.")));
 }
 
 function renderSuggest(body: any, status: any): void {
@@ -1493,6 +1511,7 @@ const KEYS_REASK_MS = 30_000;
 /** "End their Extreme lock" needs a second click within this long. */
 const END_EXTREME_ARM_MS = 5_000;
 let endExtremeArmedAt = 0;
+let safewordArmedAt = 0;
 /** A request from the held-keys list waiting for its answer (v1.16.36, review F6): whose, and when.
  * The status line said "Asked…" and stayed that way; now the answer replaces it. */
 let awaiting: { id: number; at: number } | null = null;
@@ -1960,6 +1979,42 @@ function renderHeld(body: any, status: any, held: { id: number; name: string; mo
 					),
 				);
 			}
+			// Their safeword (v1.27.0, DW): off by their owner at once (two clicks) or with their Accept; back on
+			// by any full keyholder (two clicks).
+			const swArmed = Date.now() - safewordArmedAt < END_EXTREME_ARM_MS;
+			if (snap.safewordOff) {
+				tail.appendChild(
+					chip(swArmed ? "click again to turn it on" : "turn their safeword back on", "Their /echs safeword works again, at once. Click twice.", () => {
+						if (Date.now() - safewordArmedAt < END_EXTREME_ARM_MS) {
+							safewordArmedAt = 0;
+							requestSafewordOn(who.id);
+							askedStatus(status, who.id, `Asked ${who.name}'s ECHS to turn their safeword back on…`);
+						} else {
+							safewordArmedAt = Date.now();
+							setStatus(status, "Click again within 5 seconds to turn their safeword back on.");
+							renderBody();
+						}
+					}),
+				);
+			} else {
+				tail.appendChild(
+					chip(
+						swArmed ? "click again to turn it off" : "turn their safeword off",
+						owner ? "As their owner, this turns it off at once: /echs safeword stops working until a full keyholder turns it back on. Click twice." : "They get the full warning in a popup and must accept. Click twice.",
+						() => {
+							if (Date.now() - safewordArmedAt < END_EXTREME_ARM_MS) {
+								safewordArmedAt = 0;
+								requestSafewordOff(who.id);
+								setStatus(status, owner ? `Turning ${who.name}'s safeword off…` : `Asked ${who.name} to let you turn their safeword off. They have 30 seconds to accept.`);
+							} else {
+								safewordArmedAt = Date.now();
+								setStatus(status, "Click again within 5 seconds to turn their safeword off.");
+								renderBody();
+							}
+						},
+					),
+				);
+			}
 			// Extreme (job6.md §6): start it, or extend it by 30 days; they see the full warning and must accept.
 			tail.appendChild(
 				chip(snap.extreme ? "extend their Extreme lock" : "start Extreme for them", "They get the Extreme warning in a popup and must accept.", () => {
@@ -1969,6 +2024,7 @@ function renderHeld(body: any, status: any, held: { id: number; name: string; mo
 			);
 		}
 		if (snap.keysLock) list.appendChild(el("div", "echs-pop-hint", `Who holds their keys is locked by ${snap.keysLock}.`));
+		if (snap.safewordOff) list.appendChild(el("div", "echs-pop-hint", "Their safeword is off."));
 		// Who else holds their keys, each with "take their keys back" (v1.16.3 owner, v1.16.4 any full
 		// keyholder): their owner's is at once (two clicks); anyone else's asks them (one click).
 		if (snap.keyholders && who.mode === "full") {
