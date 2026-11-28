@@ -13,6 +13,14 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.27.0 · 28 November 2026
+
+- **You can turn your safeword off** (asked for by a player). Type `/echs safewordoff`, or use the
+  button on the popup's Me tab, and answer yes to two warnings. Your BC owner (holding your full keys)
+  can also turn it off, and a full keyholder can ask you to. Once it is off, only your owner or a full
+  keyholder can turn it back on, and you can't switch hypnosis off either. `/echs reset confirm` and
+  switching ECHS off in your userscript manager still get you out.
+
 ## v1.26.0 · 28 November 2026
 
 - **Trigger sets.** A hypnotist can now record the triggers they plant into a named set (popup,

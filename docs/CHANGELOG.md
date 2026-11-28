@@ -18,6 +18,21 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-11-28 (v1.27.0) — the safeword can be turned off (changes rule 2 by her choice)
+
+A player's feedback (2026-11-26, GreeterBot feedback.log) asked for "an option to turn off safeword with
+a double warning". DW chose it (2026-11-28) over keeping it or only making it harder, and decided: who may
+turn it off "Player, full keyolder and BC owner"; consent "Owner without asking, keyholder asks"; back on
+"Owner or keyholders only"; Hypnosis Enabled "Held too". src/safeword-off.ts: two ask.ts boxes for her own
+(/echs safewordoff, typed from the popup's Me tab); session.ts safeword() refuses while off and says who
+turned it off and the ways out (rule 5); menu.ts fixedRowLocked holds unticking Hypnosis Enabled (said in
+chat); storage importSettings refuses (an import would bring it back); wizard applySetup keeps hypnosis on.
+keyholder.ts: safeword-off through handleAskedChange (her owner skips the ask, as with the keys lock),
+safeword-on for any full keyholder at once; snapshot carries safewordOff; popup Access tab buttons (two
+clicks), the pinned Safeword button reads "Safeword is off". /echs reset confirm wipes it with everything.
+Extreme's notices no longer promise the safeword when it is off. CLAUDE.md rule 2 records the exception.
+test/safeword-off.mjs 32; 7 mutations, all killed.
+
 ### Added 2026-11-28 (v1.26.0) — trigger sets, part 1 of 2: recording, planting, her setting
 
 DW asked for trigger sets passed between players like LSCG spells ("look in LSCG at how spells are

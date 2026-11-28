@@ -45,7 +45,8 @@ The **Planted triggers** button on their profile's spiral panel shows the same l
 | `/echs fight` | Resist — significantly lowers their roll, and it lands shallower. Typed while under, you push back at once and fight going deeper for the rest of the trance; a deepening that misses may bring you back up (or awake). At most one push a minute. | Actively struggling against the induction without clicking. |
 | `/echs wake` | Wake yourself, if the trance is shallow enough. | Attempting to shake off a light trance. A deep trance will refuse and inform you. |
 | `/echs stay` | When your trance's 30 minutes (60 under an Extreme lock) are up, you are asked whether to stay under for as long again. This says yes, the same as **Stay under** on the box. | Answering from the wardrobe or another screen where the box doesn't show. No answer within a minute wakes you. |
-| **`/echs safeword`** | **Hard stop. Clears the active trance and every lingering effect. Always works.** | Any time, under any condition, from any state. |
+| **`/echs safeword`** | **Hard stop. Clears the active trance and every lingering effect. Always works, unless you turned it off.** | Any time, under any condition, from any state. |
+| `/echs safewordoff` | Turns your safeword off, after two warnings (since v1.27.0). Only your BC owner or a full keyholder can turn it back on. See [Consent and Safety](Consent-and-Safety#turning-your-safeword-off). | Only if you truly want no way out but the ones listed there. |
 | `/echs effects` | Lists everything currently affecting you, and what would survive a reconnect. | Checking *"Why can't I do that?"* or diagnosing persistent states. |
 | `/echs session` | Displays your active session state and which permissions are granted. | Checking *"Why didn't that suggestion land?"* |
 | `/echs drugs` | Shows how relaxed or stimulated a crafted drink or cigarette has left you, and whether it is counting. | Checking *"Did that drink do anything?"* See [Drinks and Cigarettes](Drinks-and-Cigarettes). |
@@ -54,7 +55,7 @@ The **Planted triggers** button on their profile's spiral panel shows the same l
 * `session` tells you what phase you are in and what permissions you have granted to the hypnotist.
 * `effects` tells you what restrictions and states are actually active *on* your character right now. After reconnecting or reloading, `effects` is the command to check.
 
-**`/echs safeword` is the baseline safety floor.** No feature, trigger, depth level, or lock can disable or override it. Because Bondage Club parses client slash commands before speech-restriction hooks ever see them, **the safeword works 100% of the time, even while your character is completely silenced.**
+**`/echs safeword` is the baseline safety floor.** No feature, trigger, depth level, or lock can disable or override it. The one exception is your own choice: `/echs safewordoff`, or your owner or a full keyholder with your agreement (since v1.27.0). Because Bondage Club parses client slash commands before speech-restriction hooks ever see them, **the safeword works 100% of the time, even while your character is completely silenced.**
 
 ---
 

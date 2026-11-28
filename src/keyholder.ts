@@ -67,6 +67,8 @@ import { remoteRows, remoteChoices, remoteChoiceLabel, onToggle, MODERATE_TABS, 
 import { keyLockHolder, keysLockHolder, keysLocked } from "./keylock";
 import { extremeLocked, extremeWarning } from "./extreme";
 import { askPlayer, askOpen } from "./ask";
+import { safewordIsOff, safewordOffWarning } from "./safeword-off";
+import { getSafewordOff, setSafewordOff, clearSafewordOff } from "./storage";
 import { compareVersions } from "./update";
 import { peerFor } from "./badge";
 import { presenceFields } from "./badge";
@@ -132,7 +134,7 @@ export function keyholderFields(asker: number): { keyholder?: "take" | "grant"; 
  * the trigger without naming its word; `word` is empty unless they may see it. */
 export type HeldTrigger = { id: string; word: string; when: string; does: string[]; strength: string; once: boolean; holding: boolean; by: string; removable: boolean; why: string };
 
-export type SettingsSnapshot = { boxes: { key: string; on: boolean }[]; choices: { key: string; value: string }[]; extreme: boolean; mode: KeyMode; planted?: HeldTrigger[]; keyLock?: string; keysLock?: string; keyholders?: { id: number; name: string; mode: KeyMode }[]; access?: { name: string; level: "blocked" | "toy" }[] };
+export type SettingsSnapshot = { boxes: { key: string; on: boolean }[]; choices: { key: string; value: string }[]; extreme: boolean; mode: KeyMode; planted?: HeldTrigger[]; keyLock?: string; keysLock?: string; keyholders?: { id: number; name: string; mode: KeyMode }[]; access?: { name: string; level: "blocked" | "toy" }[]; safewordOff?: boolean };
 
 /** A trigger's id on the wire: a hash of its key, so a hidden word never travels to name it. */
 export function triggerId(key: string): string {
@@ -189,6 +191,8 @@ function snapshotFor(member: number, mode: KeyMode): Record<string, unknown> {
 		boxes: remoteRows().map((r) => ({ key: r.key, on: !!f[r.key] })),
 		choices: remoteChoices().map((c) => ({ key: c.key, value: c.get() })),
 		extreme: extremeLocked(),
+		// v1.27.0: whether her safeword is off (any keyholder may see it; full keys change it).
+		safewordOff: safewordIsOff(),
 		// Who locked her settings (v1.16.2, job6.md §5), or "".
 		keyLock: keyLockHolder()?.name ?? "",
 		// Who locked who holds her keys (v1.16.3), or "".
@@ -477,6 +481,47 @@ function extremeChange(sender: number, who: string): AskedChange {
 	};
 }
 
+/** Turning her safeword off (v1.27.0, DW 2026-11-28: "Owner without asking, keyholder asks"): her BC
+ * owner holding her full keys at once, any other full keyholder with her Accept on the full warning. */
+function safewordOffChange(sender: number, who: string, byOwner: boolean): AskedChange {
+	return {
+		kind: "safeword off",
+		title: `${who} asks to turn your safeword off`,
+		lines: safewordOffWarning(),
+		accept: "Turn my safeword off",
+		refusal: () => (safewordIsOff() ? "Their safeword is already off." : null),
+		apply: () => {
+			setSafewordOff(sender, who);
+			return {
+				her: byOwner
+					? `${who} (your owner) turned your safeword off. Only your BC owner or a full keyholder can turn it back on.`
+					: `${who} turned your safeword off (you agreed). Only your BC owner or a full keyholder can turn it back on.`,
+				them: byOwner ? "As their owner, you turned their safeword off." : `${herName()} agreed: their safeword is off.`,
+				what: byOwner ? "turned your safeword off (as your owner)" : "turned your safeword off (you agreed)",
+			};
+		},
+	};
+}
+
+/** Back on (DW: "Owner or keyholders only"): any full keyholder, her owner included, at once. */
+function handleSafewordOn(sender: number, mode: KeyMode, who: string): string {
+	if (mode !== "full") {
+		const text = `Your keys are ${mode}: turning their safeword back on needs full keys.`;
+		reply(sender, mode, { ok: false, text });
+		return text;
+	}
+	if (!getSafewordOff()) {
+		reply(sender, mode, { ok: true, text: "Their safeword is already on." });
+		return "unchanged";
+	}
+	clearSafewordOff();
+	noteRemoteChange({ at: Date.now(), by: sender, byName: who, what: "turned your safeword back on" });
+	tellPlayer(`${who} (your keyholder) turned your safeword back on. /echs safeword works again.`);
+	log(`keyholder ${sender} turned the safeword back on`);
+	reply(sender, mode, { ok: true, text: "Their safeword is back on." });
+	return "on";
+}
+
 /** Taking someone else's keys back (v1.16.3 owner; v1.16.4 any full keyholder, DW 2026-11-22: "Any
  * full keyholder with a popup, owner no popup"). Her BC owner at full keys does it outright; any other
  * full keyholder needs her Accept. Never the one holding her settings lock while it holds (that lock
@@ -636,6 +681,8 @@ export function handleSettingsRequest(sender: number, message: any): string {
 	if (action === "lock-keys") return handleAskedChange(sender, mode, who, keysLockChange(sender, who, isBcOwner(sender)), isBcOwner(sender));
 	if (action === "unlock-keys") return handleUnlock(sender, mode, who, "keys");
 	if (action === "extreme") return handleAskedChange(sender, mode, who, extremeChange(sender, who));
+	if (action === "safeword-off") return handleAskedChange(sender, mode, who, safewordOffChange(sender, who, isBcOwner(sender)), isBcOwner(sender));
+	if (action === "safeword-on") return handleSafewordOn(sender, mode, who);
 	if (action === "remove-keyholder") {
 		const byOwner = isBcOwner(sender);
 		return handleAskedChange(sender, mode, who, removeKeyholderChange(sender, who, Number(message?.id), byOwner), byOwner);
@@ -780,7 +827,7 @@ export function receiveKeyholderFields(sender: number, message: any): void {
 					.filter((e: any) => e && (e.level === "blocked" || e.level === "toy"))
 					.map((e: any) => ({ name: str(e.name, 30) || "someone", level: e.level as "blocked" | "toy" }))
 			: undefined;
-		snapshots.set(sender, { snap: { boxes, choices, extreme: s.extreme === true, mode: levelFromWire(s.level, s.mode) ?? "minimal", ...(planted ? { planted } : {}), ...(keyLock ? { keyLock } : {}), ...(keysLock ? { keysLock } : {}), ...(keyholders ? { keyholders } : {}), ...(access ? { access } : {}) }, at: Date.now() });
+		snapshots.set(sender, { snap: { boxes, choices, extreme: s.extreme === true, mode: levelFromWire(s.level, s.mode) ?? "minimal", ...(planted ? { planted } : {}), ...(keyLock ? { keyLock } : {}), ...(keysLock ? { keysLock } : {}), ...(keyholders ? { keyholders } : {}), ...(access ? { access } : {}), ...(s.safewordOff === true ? { safewordOff: true } : {}) }, at: Date.now() });
 		askedAt.delete(sender);
 	}
 	// The answer to our request for their keys (v1.16.1): said in chat, since the popup may be shut.
@@ -878,6 +925,15 @@ export function requestRemoveKeyholder(member: number, id: number): void {
 /** Start or extend her Extreme lock (v1.16.3, job6.md §6); she answers in a popup. */
 export function requestExtreme(member: number): void {
 	ask(member, { action: "extreme" });
+}
+
+/** Turn her safeword off (full keys, v1.27.0): her owner at once, anyone else she must accept. */
+export function requestSafewordOff(member: number): void {
+	ask(member, { action: "safeword-off" });
+}
+/** Turn her safeword back on (any full keyholder, at once). */
+export function requestSafewordOn(member: number): void {
+	ask(member, { action: "safeword-on" });
 }
 
 /** Ask her ECHS to remove one planted trigger (full keys, v1.16.2). Her side decides. */
