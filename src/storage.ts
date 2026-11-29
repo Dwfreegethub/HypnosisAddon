@@ -408,6 +408,9 @@ export interface FeatureToggles {
 	suppressClothing: boolean;
 	/** Permission to hide messages about restraints applied to or removed from you. */
 	suppressBondage: boolean;
+	/** v1.29.5: while she does not notice bondage, her own screen leaves her restraints out too
+	 * (keeping the pose they force). Off by default. illusion.ts restraintsHidden. */
+	hideBondageSight: boolean;
 	/** Hide the hypnotist's trigger-setup lines while a trigger is being planted, so the
 	 * subject knows something is being given but not what, and never sees the phrase.
 	 * Lives with the other awareness settings because it is the same kind of thing:
@@ -675,6 +678,7 @@ function defaultFeatures(): FeatureToggles {
 		triggerControl: false,
 		suppressClothing: false,
 		suppressBondage: false,
+		hideBondageSight: false,
 		suppressActivities: false,
 		suppressTriggerSetup: false,
 		lockedWhileHypnotized: false,

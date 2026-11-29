@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.29.5 · 28 November 2026
+
+- **Not noticing bondage can hide it from your own screen.** A new tick box on the Awareness tab,
+  *...and hide the bondage on your own screen* (off by default). While you don't notice bondage, your
+  view leaves the restraints out but keeps the pose they force: in a frogtie you see yourself kneeling,
+  without the ropes. You are held just the same, and everyone else sees them.
+
 ## v1.29.4 · 28 November 2026
 
 - **Trigger options understand more ways of saying them.** "It will *also* last forever", "it *still*

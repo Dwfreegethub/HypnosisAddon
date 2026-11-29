@@ -300,10 +300,11 @@ const TABS: Tab[] = [
 	},
 	{
 		name: "Awareness",
-		blurb: "What you can be made unaware of. Hides the chat message only: your own screen still shows the truth (that is Illusions), and arousal still applies.",
+		blurb: "What you can be made unaware of. Hides the chat message only, unless you tick the screen box: your own screen still shows the truth (that is Illusions), and arousal still applies.",
 		rows: [
 			{ key: "suppressClothing", label: "Clothing Changes" },
 			{ key: "suppressBondage", label: "Bondage Changes" },
+			{ key: "hideBondageSight", label: "...and hide the bondage on your own screen" },
 			{ key: "suppressActivities", label: "Touches / Activities" },
 			{ key: "suppressTriggerSetup", label: "Trigger setup (hide what is planted)" },
 		],

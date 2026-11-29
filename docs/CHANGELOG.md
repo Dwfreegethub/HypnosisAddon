@@ -18,6 +18,18 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-11-28 (v1.29.5) — hide her restraints from her own view, keeping their pose
+
+A player's report: unaware of bondage, she should still see the pose a restraint forces, just not the
+restraint ("a frogtie ... forced to kneel, just not seeing them", DW). Decided with DW: on her screen, a
+tick box, off by default. storage hideBondageSight; menu Awareness row. illusion.ts restraintsHidden() =
+isSuppressed("bondage") && the box; the DrawCharacter hook draws the shadow then, without Category "Item"
+groups (live, and frozen when the outfit illusion runs; imagined ones stay), with ActivePose = the
+Player's PoseMapping values (BC's drawn pose, items' SetPose included; Pose.js PoseRefresh unions
+ActivePose into it), Base poses left out. The signature adds PoseMapping and the restraints while
+hiding; when hiding stops, the player's canvas is refreshed. test/hide-bondage.mjs 15; 5 mutations, all
+killed.
+
 ### Fixed 2026-11-28 (v1.29.4) — trigger options: filler words and an unsaid "it"
 
 Two player reports: "<name>, it will also last forever" and "<name>, will work every time, you hear me?"
