@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.29.6. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.29.7. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -1439,283 +1439,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
-  // src/compulsion-acts.ts
-  function eventSlot(event) {
-    const m = /^(?:item|lock|off|on):(?:[^|:]+\|)?(.+)$/.exec(event);
-    return m ? m[1] : null;
-  }
-  function compulsionAct(key) {
-    return COMPULSION_ACTS.find((a) => a.key === key);
-  }
-  function actMatches(key, activityName) {
-    const act = compulsionAct(key);
-    if (!act || !activityName) return false;
-    const pose = /^pose:(.+)$/.exec(activityName);
-    if (act.pose) return !!pose && (act.pose.states.length === 0 || act.pose.states.includes(pose[1]));
-    if (pose) return false;
-    const cloth = /^(off|on):([^|]+)\|/.exec(activityName);
-    if (act.clothes) {
-      if (!cloth || cloth[1] !== act.clothes.dir) return false;
-      return act.clothes.slots.length === 0 || act.clothes.slots.includes(cloth[2]);
-    }
-    if (cloth) return false;
-    const item2 = /^(item|lock):(.+)$/.exec(activityName);
-    if (act.items) {
-      if (!item2 || item2[1] === "lock" !== !!act.lock) return false;
-      const group = item2[2].split("|")[0];
-      return act.items.length === 0 ? group.startsWith("Item") : act.items.includes(group);
-    }
-    if (item2) return false;
-    return act.activities.length === 0 || act.activities.includes(activityName);
-  }
-  function compulsionActList() {
-    return COMPULSION_ACTS.filter((a) => !a.pose).map((a) => a.label).join(", ");
-  }
-  function poseActList() {
-    return COMPULSION_ACTS.filter((a) => a.pose).map((a) => a.pose.self).join(", ");
-  }
-  var DEFAULT_ACT_OBJECT, itemEvent, lockEvent, KIND_CHASTE, kindEvent, KIND_VIBE, clothEvent, poseEvent, ARMS, POSE_ACTS, DET, GARMENTS2, OFF_VERB, OFF_VERB_YOU, CLOTHING_ACTS, COMPULSION_ACTS, COMPULSION_ACT_KEYS;
-  var init_compulsion_acts = __esm({
-    "src/compulsion-acts.ts"() {
-      "use strict";
-      DEFAULT_ACT_OBJECT = String.raw`you(?:r [a-z]+)?`;
-      itemEvent = (group) => `item:${group}`;
-      lockEvent = (group) => `lock:${group}`;
-      KIND_CHASTE = "@chaste";
-      kindEvent = (kind, group) => `item:${kind}|${group}`;
-      KIND_VIBE = "@vibe";
-      clothEvent = (dir, slot, group) => `${dir}:${slot}|${group}`;
-      poseEvent = (state) => `pose:${state}`;
-      ARMS = String.raw`(?:arms|hands)`;
-      POSE_ACTS = [
-        {
-          key: "pose-kneel",
-          label: "makes you kneel",
-          base: "make you kneel",
-          verb: "makes?",
-          phrase: String.raw`(?:makes? you (?:kneel|get on your knees|go down on your knees)|puts? you (?:down )?on your knees|kneels you(?: down)?|pushes you (?:down )?(?:to|on|onto) your knees)`,
-          anyonePhrase: String.raw`(?:you (?:kneel|get down on your knees|get on your knees|go (?:down )?on your knees|drop to your knees|fall to your knees|sink to your knees|are on your knees))`,
-          activities: [],
-          pose: { states: ["kneel"], self: "you kneel" }
-        },
-        {
-          key: "pose-stand",
-          label: "makes you stand",
-          base: "make you stand",
-          verb: "makes?",
-          phrase: String.raw`(?:makes? you (?:stand(?: up)?|get up)|stands you up|gets? you up|helps? you (?:up|stand)|pulls? you (?:up|to your feet))`,
-          anyonePhrase: String.raw`(?:you (?:stand(?: up)?|get up|rise|get to your feet|get back on your feet|are on your feet))`,
-          activities: [],
-          pose: { states: ["stand"], self: "you stand up" }
-        },
-        {
-          key: "pose-allfours",
-          label: "puts you on all fours",
-          base: "put you on all fours",
-          verb: "puts?",
-          phrase: String.raw`(?:puts? you on (?:all fours|your hands and knees)|makes? you (?:get on all fours|go on all fours|crawl))`,
-          anyonePhrase: String.raw`(?:you (?:get|go|are|drop) (?:down )?on (?:all fours|your hands and knees)|you crawl)`,
-          activities: [],
-          pose: { states: ["allfours"], self: "you get on all fours" }
-        },
-        {
-          key: "pose-hogtied",
-          label: "hogties you",
-          base: "hogtie you",
-          verb: "hogties?",
-          phrase: String.raw`(?:hogties? you)`,
-          anyonePhrase: String.raw`(?:you (?:are|get|end up) hogtied)`,
-          activities: [],
-          pose: { states: ["hogtied"], self: "you are hogtied" }
-        },
-        {
-          key: "pose-spread",
-          label: "spreads your legs",
-          base: "spread your legs",
-          verb: "spreads?",
-          phrase: String.raw`(?:(?:spreads?|opens?|parts?) your legs|makes? you (?:spread|open) your legs)`,
-          anyonePhrase: String.raw`(?:you (?:spread|open|part) your legs|your legs (?:spread|open|part))`,
-          activities: [],
-          pose: { states: ["legs-spread"], self: "you spread your legs" }
-        },
-        {
-          key: "pose-closed",
-          label: "closes your legs",
-          base: "close your legs",
-          verb: "closes?",
-          phrase: String.raw`(?:closes? your legs|presses? your legs together|makes? you (?:close your legs|press your legs together))`,
-          anyonePhrase: String.raw`(?:you (?:close your legs|press your legs together|put your legs together|cross your legs)|your legs close)`,
-          activities: [],
-          pose: { states: ["legs-closed"], self: "you close your legs" }
-        },
-        // Behind the back before up: "you put your arms …" starts both.
-        {
-          key: "pose-arms-back",
-          label: "puts your arms behind your back",
-          base: "put your arms behind your back",
-          verb: "puts?",
-          phrase: String.raw`(?:(?:puts?|pulls?|forces?|holds?) your ${ARMS} behind your back|makes? you put your ${ARMS} behind your back)`,
-          anyonePhrase: String.raw`(?:you (?:put|hold|clasp|cross) your ${ARMS} behind your back|your ${ARMS} go behind your back)`,
-          activities: [],
-          pose: { states: ["arms-back"], self: "you put your arms behind your back" }
-        },
-        {
-          key: "pose-arms-up",
-          label: "raises your arms",
-          base: "raise your arms",
-          verb: "raises?",
-          phrase: String.raw`(?:(?:raises?|lifts?) your ${ARMS}|puts? your ${ARMS} (?:up|over your head|above your head)|makes? you (?:raise|lift) your ${ARMS})`,
-          anyonePhrase: String.raw`(?:you (?:raise|lift) your ${ARMS}|you put your ${ARMS} (?:up|over your head|above your head)|your ${ARMS} go up)`,
-          activities: [],
-          pose: { states: ["arms-up"], self: "you raise your arms" }
-        },
-        {
-          key: "pose-arms-out",
-          label: "holds your arms out",
-          base: "hold your arms out",
-          verb: "holds?",
-          phrase: String.raw`(?:(?:holds?|spreads?|stretches?) your arms(?: out)?(?: wide)?|makes? you (?:hold|spread|stretch) your arms(?: out)?)`,
-          anyonePhrase: String.raw`(?:you (?:hold|spread|stretch) your arms(?: out)?(?: wide)?)`,
-          activities: [],
-          pose: { states: ["arms-out"], self: "you hold your arms out" }
-        },
-        {
-          key: "pose-arms-down",
-          label: "lowers your arms",
-          base: "lower your arms",
-          verb: "lowers?",
-          phrase: String.raw`(?:(?:lowers?|drops?) your ${ARMS}|puts? your ${ARMS} down|makes? you (?:lower|drop) your ${ARMS})`,
-          anyonePhrase: String.raw`(?:you (?:lower|drop) your ${ARMS}|you put your ${ARMS} down|your ${ARMS} (?:come|go) down)`,
-          activities: [],
-          pose: { states: ["arms-down"], self: "you lower your arms" }
-        },
-        // Any change at all, last of the poses.
-        {
-          key: "pose-any",
-          label: "moves you",
-          base: "move you",
-          verb: "moves?",
-          phrase: String.raw`(?:moves? you|poses? you|changes? your (?:pose|position))`,
-          anyonePhrase: String.raw`(?:you (?:move|shift|change (?:your )?(?:pose|position)))`,
-          activities: [],
-          pose: { states: [], self: "you move" }
-        }
-      ];
-      DET = String.raw`(?:your |a |an |some |the |new )?`;
-      GARMENTS2 = [
-        { key: "top", words: String.raw`(?:top|shirt|t shirt|blouse|dress|jacket|coat)`, off: "top", on: "a top", slots: ["Cloth", "ClothOuter"] },
-        { key: "skirt", words: String.raw`(?:skirt|pants|trousers|shorts|jeans|bottoms?|leggings)`, off: "skirt", on: "a skirt", slots: ["ClothLower", "SuitLower"] },
-        { key: "bra", words: "bra", off: "bra", on: "a bra", slots: ["Bra"] },
-        { key: "panties", words: String.raw`(?:panties|underwear|knickers)`, off: "panties", on: "panties", slots: ["Panties"] },
-        { key: "shoes", words: String.raw`(?:shoes|heels|boots)`, off: "shoes", on: "shoes", slots: ["Shoes"] },
-        { key: "socks", words: String.raw`(?:socks|stockings|tights)`, off: "socks", on: "socks", slots: ["Socks", "SocksLeft", "SocksRight"] }
-      ];
-      OFF_VERB = String.raw`(?:takes?|pulls?|strips?|removes?|slips?|peels?)`;
-      OFF_VERB_YOU = String.raw`(?:take|pull|strip|remove|slip|peel)`;
-      CLOTHING_ACTS = [
-        // One garment before any: the first entry that matches wins ("dress you in a skirt").
-        ...GARMENTS2.map((g) => ({
-          key: `off-${g.key}`,
-          label: `takes your ${g.off} off`,
-          base: `take your ${g.off} off`,
-          verb: OFF_VERB,
-          phrase: String.raw`${OFF_VERB} (?:off )?your ${g.words}(?: off)?`,
-          anyonePhrase: String.raw`(?:you ${OFF_VERB_YOU} (?:off )?your ${g.words}(?: off)?|your ${g.words} (?:comes?|come|is taken|are taken|gets? taken) off)`,
-          activities: [],
-          clothes: { dir: "off", slots: g.slots }
-        })),
-        {
-          key: "undress",
-          label: "undresses you",
-          base: "undress you",
-          verb: String.raw`(?:undress(?:es)?|strips?)`,
-          phrase: String.raw`(?:undress(?:es)? you|strips? you(?: naked| bare)?|${OFF_VERB} (?:off )?your (?:clothes|clothing)(?: off)?)`,
-          anyonePhrase: String.raw`(?:you (?:are|re|get|got) (?:undressed|stripped)(?: naked)?|you (?:undress|strip)(?: yourself| naked)?|you ${OFF_VERB_YOU} (?:off )?your (?:clothes|clothing)(?: off)?|your (?:clothes|clothing) (?:comes?|come|are taken|is taken) off)`,
-          activities: [],
-          clothes: { dir: "off", slots: [] }
-        },
-        ...GARMENTS2.map((g) => ({
-          key: `on-${g.key}`,
-          label: `puts ${g.on} on you`,
-          base: `put ${g.on} on you`,
-          verb: String.raw`(?:puts?|dresses)`,
-          phrase: String.raw`(?:puts? ${DET}${g.words} on you|dress(?:es)? you in ${DET}${g.words}|puts? you in ${DET}${g.words})`,
-          anyonePhrase: String.raw`(?:you put (?:on )?${DET}${g.words}(?: on)?|your ${g.words} (?:goes|go|is put|are put) (?:back )?on)`,
-          activities: [],
-          clothes: { dir: "on", slots: g.slots }
-        })),
-        {
-          key: "dress",
-          label: "dresses you",
-          base: "dress you",
-          verb: String.raw`(?:dress(?:es)?|clothes?)`,
-          phrase: String.raw`(?:dress(?:es)? you(?: up)?|clothes you|puts? (?:clothes|clothing) on you)`,
-          anyonePhrase: String.raw`(?:you (?:are|re|get|got) dressed(?: up)?|you dress(?: yourself| up)?|you put (?:on )?(?:clothes|clothing|something)(?: on)?)`,
-          activities: [],
-          clothes: { dir: "on", slots: [] }
-        }
-      ];
-      COMPULSION_ACTS = [
-        // Poses (v1.19.7) first: "pulls your arms behind your back" is not the hair pull.
-        ...POSE_ACTS,
-        { key: "kiss", label: "kisses you", base: "kiss you", verb: String.raw`(?:kiss|kisses|pecks?)`, activities: ["Kiss", "FrenchKiss", "PoliteKiss"] },
-        {
-          key: "touch",
-          label: "touches you",
-          base: "touch you",
-          verb: String.raw`(?:touch|touches|caress|caresses|strokes?|rubs?|massages?)`,
-          activities: ["Caress", "MassageHands", "MassageFeet", "Grope", "Pinch", "Tickle", "Pet", "Scratch", "Pull", "MasturbateHand", "Cuddle"]
-        },
-        { key: "hug", label: "hugs you", base: "hug you", verb: String.raw`(?:hugs?|cuddles?|snuggles?|nuzzles?)`, activities: ["Cuddle"] },
-        { key: "pet", label: "pets you", base: "pet you", verb: String.raw`(?:pets?|pats?|headpats?)`, activities: ["Pet"] },
-        { key: "spank", label: "spanks you", base: "spank you", verb: String.raw`(?:spanks?|smacks?)`, activities: ["Spank"] },
-        { key: "slap", label: "slaps you", base: "slap you", verb: String.raw`(?:slaps?)`, activities: ["Slap"] },
-        { key: "tickle", label: "tickles you", base: "tickle you", verb: String.raw`(?:tickles?)`, activities: ["Tickle"] },
-        { key: "pinch", label: "pinches you", base: "pinch you", verb: String.raw`(?:pinch|pinches)`, activities: ["Pinch"] },
-        { key: "grope", label: "gropes you", base: "grope you", verb: String.raw`(?:gropes?|fondles?|squeezes?)`, activities: ["Grope"] },
-        { key: "lick", label: "licks you", base: "lick you", verb: String.raw`(?:licks?)`, activities: ["Lick"] },
-        { key: "bite", label: "bites you", base: "bite you", verb: String.raw`(?:bites?|nibbles?)`, activities: ["Bite", "Nibble"] },
-        // Clothing (v1.18.0): before "pull", whose "pulls your …" would otherwise claim "pulls your top off".
-        ...CLOTHING_ACTS,
-        { key: "pull", label: "pulls your hair", base: "pull your hair", verb: String.raw`(?:pulls?|tugs?)`, activities: ["Pull"] },
-        // v1.16.18 (DW): R134 SuckPenetrateItem, "SourceCharacter sucks on TargetCharacter's
-        // ActivityAsset", on ItemVulva, needing the TARGET to wear the strap-on (TargetNeeds-PenetrateItem).
-        // v1.16.31: "your cock/dick/penis" too, the same BC activity on a real penis.
-        { key: "suck", label: "sucks your strap-on", base: "suck your strap-on", verb: String.raw`(?:sucks?(?: on)?)`, object: String.raw`your (?:strap ?on|strap|dildo|cock|dick|penis)`, activities: ["SuckPenetrateItem"] },
-        // v1.16.32 (DW, the 2026-11-23 list): BC's plain Suck, which R134 Female3DCG lets reach only
-        // ItemBoots (toes), ItemHands (fingers) and ItemNipples. After "suck" above, so "sucks your
-        // strap-on / cock" stays that act: the first entry that matches wins (voice.ts parseCondition).
-        { key: "sucked", label: "sucks you", base: "suck you", verb: String.raw`(?:sucks?(?: on)?)`, activities: ["Suck"] },
-        { key: "kick", label: "kicks you", base: "kick you", verb: String.raw`(?:kicks?)`, activities: ["Kick"] },
-        // Penetration (v1.16.16, DW, from a player's suggestion). R134 ActivityDictionary: PenetrateSlow /
-        // PenetrateFast are "Rei slowly / roughly penetrates Missy's vagina / butt / mouth with her
-        // ActivityAsset" (a strap-on, a dildo, a penis). No "rides you": the dictionary still has
-        // ReversePenetratePussy/Ass text, but R134 defines no such activity (taken out in v1.16.17).
-        { key: "fuck", label: "fucks you", base: "fuck you", verb: String.raw`(?:fucks?|penetrates?|screws?)`, activities: ["PenetrateSlow", "PenetrateFast"] },
-        // Items put on her (v1.16.15, DW 2026-11-23, from a player's suggestion). Seen from BC's own
-        // "ActionUse"/"ActionSwap" message naming her as the target (R134 Dialog.js, ChatRoom.js
-        // ChatRoomPublishAction), so only items put on through the game's item menu count.
-        { key: "gag", label: "gags you", base: "gag you", verb: String.raw`(?:gags?|puts? a gag (?:on|in))`, object: String.raw`you(?:r mouth)?`, activities: [], items: ["ItemMouth", "ItemMouth2", "ItemMouth3"] },
-        { key: "blindfold", label: "blindfolds you", base: "blindfold you", verb: String.raw`(?:blindfolds?|hoods?|puts? a (?:blindfold|hood) on)`, object: "you", activities: [], items: ["ItemHead"] },
-        { key: "collar", label: "collars you", base: "collar you", verb: String.raw`(?:collars?|puts? a collar on)`, object: "you", activities: [], items: ["ItemNeck"] },
-        { key: "arms", label: "ties your arms", base: "tie your arms", verb: String.raw`(?:ties?|binds?|cuffs?|restrains?)`, object: String.raw`your (?:arms|wrists|hands)(?: together| up)?`, activities: [], items: ["ItemArms", "ItemHands"] },
-        { key: "legs", label: "ties your legs", base: "tie your legs", verb: String.raw`(?:ties?|binds?|cuffs?|restrains?)`, object: String.raw`your (?:legs|ankles|feet|thighs)(?: together)?`, activities: [], items: ["ItemLegs", "ItemFeet", "ItemBoots"] },
-        { key: "bind", label: "ties you up", base: "tie you up", verb: String.raw`(?:ties?|binds?|cuffs?|restrains?|puts? (?:something|anything) on)`, object: String.raw`you(?: up| down)?`, activities: [], items: [] },
-        // v1.16.19 (DW): any item the game marks chaste (Chaste, BreastChaste, ButtChaste: belts, cages,
-        // bras, shields, and also diapers and the vacbed), in any slot. Above "lock", whose "locks you"
-        // would otherwise claim "locks you in chastity".
-        { key: "chastity", label: "locks you in chastity", base: "lock you in chastity", verb: String.raw`(?:locks?|puts?)`, object: String.raw`you in(?:to)? (?:a )?chastity(?: belt| cage| bra)?`, activities: [], items: [KIND_CHASTE] },
-        // Plugs and vibes are separate (DW). A plug is anything in the butt slot (plugs, tails, beads).
-        { key: "plug", label: "plugs you", base: "plug you", verb: String.raw`(?:plugs?|puts? an? (?:butt ?)?plug in)`, object: String.raw`you(?:r (?:ass|butt|bottom))?`, activities: [], items: ["ItemButt"] },
-        // A vibe: a vibrator, egg or dildo in the vulva slot, not a cage or cockring (see voice.ts itemEventsOf).
-        { key: "vibe", label: "puts a vibrator in you", base: "put a vibrator in you", verb: String.raw`(?:puts? an? (?:vibrator|vibe|dildo|egg|toy) (?:in|inside))`, object: String.raw`you(?:r pussy)?`, activities: [], items: [KIND_VIBE] },
-        { key: "lock", label: "locks something on you", base: "lock something on you", verb: String.raw`(?:locks?)`, object: String.raw`(?:(?:something|anything) on you|you(?:r [a-z]+)?(?: up)?)`, activities: [], items: [], lock: true },
-        { key: "any", label: "does anything to you", base: "do anything to you", verb: String.raw`(?:(?:do|does) (?:anything|something)(?: at all)? to|uses? an activity on|plays? with)`, activities: [] }
-      ];
-      COMPULSION_ACT_KEYS = COMPULSION_ACTS.map((a) => a.key);
-    }
-  });
-
   // node_modules/lz-string/libs/lz-string.js
   var require_lz_string = __commonJS({
     "node_modules/lz-string/libs/lz-string.js"(exports, module) {
@@ -2169,6 +1892,283 @@ One of mods you are using is using an old version of SDK. It will work for now b
           return LZString;
         });
       }
+    }
+  });
+
+  // src/compulsion-acts.ts
+  function eventSlot(event) {
+    const m = /^(?:item|lock|off|on):(?:[^|:]+\|)?(.+)$/.exec(event);
+    return m ? m[1] : null;
+  }
+  function compulsionAct(key) {
+    return COMPULSION_ACTS.find((a) => a.key === key);
+  }
+  function actMatches(key, activityName) {
+    const act = compulsionAct(key);
+    if (!act || !activityName) return false;
+    const pose = /^pose:(.+)$/.exec(activityName);
+    if (act.pose) return !!pose && (act.pose.states.length === 0 || act.pose.states.includes(pose[1]));
+    if (pose) return false;
+    const cloth = /^(off|on):([^|]+)\|/.exec(activityName);
+    if (act.clothes) {
+      if (!cloth || cloth[1] !== act.clothes.dir) return false;
+      return act.clothes.slots.length === 0 || act.clothes.slots.includes(cloth[2]);
+    }
+    if (cloth) return false;
+    const item2 = /^(item|lock):(.+)$/.exec(activityName);
+    if (act.items) {
+      if (!item2 || item2[1] === "lock" !== !!act.lock) return false;
+      const group = item2[2].split("|")[0];
+      return act.items.length === 0 ? group.startsWith("Item") : act.items.includes(group);
+    }
+    if (item2) return false;
+    return act.activities.length === 0 || act.activities.includes(activityName);
+  }
+  function compulsionActList() {
+    return COMPULSION_ACTS.filter((a) => !a.pose).map((a) => a.label).join(", ");
+  }
+  function poseActList() {
+    return COMPULSION_ACTS.filter((a) => a.pose).map((a) => a.pose.self).join(", ");
+  }
+  var DEFAULT_ACT_OBJECT, itemEvent, lockEvent, KIND_CHASTE, kindEvent, KIND_VIBE, clothEvent, poseEvent, ARMS, POSE_ACTS, DET, GARMENTS2, OFF_VERB, OFF_VERB_YOU, CLOTHING_ACTS, COMPULSION_ACTS, COMPULSION_ACT_KEYS;
+  var init_compulsion_acts = __esm({
+    "src/compulsion-acts.ts"() {
+      "use strict";
+      DEFAULT_ACT_OBJECT = String.raw`you(?:r [a-z]+)?`;
+      itemEvent = (group) => `item:${group}`;
+      lockEvent = (group) => `lock:${group}`;
+      KIND_CHASTE = "@chaste";
+      kindEvent = (kind, group) => `item:${kind}|${group}`;
+      KIND_VIBE = "@vibe";
+      clothEvent = (dir, slot, group) => `${dir}:${slot}|${group}`;
+      poseEvent = (state) => `pose:${state}`;
+      ARMS = String.raw`(?:arms|hands)`;
+      POSE_ACTS = [
+        {
+          key: "pose-kneel",
+          label: "makes you kneel",
+          base: "make you kneel",
+          verb: "makes?",
+          phrase: String.raw`(?:makes? you (?:kneel|get on your knees|go down on your knees)|puts? you (?:down )?on your knees|kneels you(?: down)?|pushes you (?:down )?(?:to|on|onto) your knees)`,
+          anyonePhrase: String.raw`(?:you (?:kneel|get down on your knees|get on your knees|go (?:down )?on your knees|drop to your knees|fall to your knees|sink to your knees|are on your knees))`,
+          activities: [],
+          pose: { states: ["kneel"], self: "you kneel" }
+        },
+        {
+          key: "pose-stand",
+          label: "makes you stand",
+          base: "make you stand",
+          verb: "makes?",
+          phrase: String.raw`(?:makes? you (?:stand(?: up)?|get up)|stands you up|gets? you up|helps? you (?:up|stand)|pulls? you (?:up|to your feet))`,
+          anyonePhrase: String.raw`(?:you (?:stand(?: up)?|get up|rise|get to your feet|get back on your feet|are on your feet))`,
+          activities: [],
+          pose: { states: ["stand"], self: "you stand up" }
+        },
+        {
+          key: "pose-allfours",
+          label: "puts you on all fours",
+          base: "put you on all fours",
+          verb: "puts?",
+          phrase: String.raw`(?:puts? you on (?:all fours|your hands and knees)|makes? you (?:get on all fours|go on all fours|crawl))`,
+          anyonePhrase: String.raw`(?:you (?:get|go|are|drop) (?:down )?on (?:all fours|your hands and knees)|you crawl)`,
+          activities: [],
+          pose: { states: ["allfours"], self: "you get on all fours" }
+        },
+        {
+          key: "pose-hogtied",
+          label: "hogties you",
+          base: "hogtie you",
+          verb: "hogties?",
+          phrase: String.raw`(?:hogties? you)`,
+          anyonePhrase: String.raw`(?:you (?:are|get|end up) hogtied)`,
+          activities: [],
+          pose: { states: ["hogtied"], self: "you are hogtied" }
+        },
+        {
+          key: "pose-spread",
+          label: "spreads your legs",
+          base: "spread your legs",
+          verb: "spreads?",
+          phrase: String.raw`(?:(?:spreads?|opens?|parts?) your legs|makes? you (?:spread|open) your legs)`,
+          anyonePhrase: String.raw`(?:you (?:spread|open|part) your legs|your legs (?:spread|open|part))`,
+          activities: [],
+          pose: { states: ["legs-spread"], self: "you spread your legs" }
+        },
+        {
+          key: "pose-closed",
+          label: "closes your legs",
+          base: "close your legs",
+          verb: "closes?",
+          phrase: String.raw`(?:closes? your legs|presses? your legs together|makes? you (?:close your legs|press your legs together))`,
+          anyonePhrase: String.raw`(?:you (?:close your legs|press your legs together|put your legs together|cross your legs)|your legs close)`,
+          activities: [],
+          pose: { states: ["legs-closed"], self: "you close your legs" }
+        },
+        // Behind the back before up: "you put your arms …" starts both.
+        {
+          key: "pose-arms-back",
+          label: "puts your arms behind your back",
+          base: "put your arms behind your back",
+          verb: "puts?",
+          phrase: String.raw`(?:(?:puts?|pulls?|forces?|holds?) your ${ARMS} behind your back|makes? you put your ${ARMS} behind your back)`,
+          anyonePhrase: String.raw`(?:you (?:put|hold|clasp|cross) your ${ARMS} behind your back|your ${ARMS} go behind your back)`,
+          activities: [],
+          pose: { states: ["arms-back"], self: "you put your arms behind your back" }
+        },
+        {
+          key: "pose-arms-up",
+          label: "raises your arms",
+          base: "raise your arms",
+          verb: "raises?",
+          phrase: String.raw`(?:(?:raises?|lifts?) your ${ARMS}|puts? your ${ARMS} (?:up|over your head|above your head)|makes? you (?:raise|lift) your ${ARMS})`,
+          anyonePhrase: String.raw`(?:you (?:raise|lift) your ${ARMS}|you put your ${ARMS} (?:up|over your head|above your head)|your ${ARMS} go up)`,
+          activities: [],
+          pose: { states: ["arms-up"], self: "you raise your arms" }
+        },
+        {
+          key: "pose-arms-out",
+          label: "holds your arms out",
+          base: "hold your arms out",
+          verb: "holds?",
+          phrase: String.raw`(?:(?:holds?|spreads?|stretches?) your arms(?: out)?(?: wide)?|makes? you (?:hold|spread|stretch) your arms(?: out)?)`,
+          anyonePhrase: String.raw`(?:you (?:hold|spread|stretch) your arms(?: out)?(?: wide)?)`,
+          activities: [],
+          pose: { states: ["arms-out"], self: "you hold your arms out" }
+        },
+        {
+          key: "pose-arms-down",
+          label: "lowers your arms",
+          base: "lower your arms",
+          verb: "lowers?",
+          phrase: String.raw`(?:(?:lowers?|drops?) your ${ARMS}|puts? your ${ARMS} down|makes? you (?:lower|drop) your ${ARMS})`,
+          anyonePhrase: String.raw`(?:you (?:lower|drop) your ${ARMS}|you put your ${ARMS} down|your ${ARMS} (?:come|go) down)`,
+          activities: [],
+          pose: { states: ["arms-down"], self: "you lower your arms" }
+        },
+        // Any change at all, last of the poses.
+        {
+          key: "pose-any",
+          label: "moves you",
+          base: "move you",
+          verb: "moves?",
+          phrase: String.raw`(?:moves? you|poses? you|changes? your (?:pose|position))`,
+          anyonePhrase: String.raw`(?:you (?:move|shift|change (?:your )?(?:pose|position)))`,
+          activities: [],
+          pose: { states: [], self: "you move" }
+        }
+      ];
+      DET = String.raw`(?:your |a |an |some |the |new )?`;
+      GARMENTS2 = [
+        { key: "top", words: String.raw`(?:top|shirt|t shirt|blouse|dress|jacket|coat)`, off: "top", on: "a top", slots: ["Cloth", "ClothOuter"] },
+        { key: "skirt", words: String.raw`(?:skirt|pants|trousers|shorts|jeans|bottoms?|leggings)`, off: "skirt", on: "a skirt", slots: ["ClothLower", "SuitLower"] },
+        { key: "bra", words: "bra", off: "bra", on: "a bra", slots: ["Bra"] },
+        { key: "panties", words: String.raw`(?:panties|underwear|knickers)`, off: "panties", on: "panties", slots: ["Panties"] },
+        { key: "shoes", words: String.raw`(?:shoes|heels|boots)`, off: "shoes", on: "shoes", slots: ["Shoes"] },
+        { key: "socks", words: String.raw`(?:socks|stockings|tights)`, off: "socks", on: "socks", slots: ["Socks", "SocksLeft", "SocksRight"] }
+      ];
+      OFF_VERB = String.raw`(?:takes?|pulls?|strips?|removes?|slips?|peels?)`;
+      OFF_VERB_YOU = String.raw`(?:take|pull|strip|remove|slip|peel)`;
+      CLOTHING_ACTS = [
+        // One garment before any: the first entry that matches wins ("dress you in a skirt").
+        ...GARMENTS2.map((g) => ({
+          key: `off-${g.key}`,
+          label: `takes your ${g.off} off`,
+          base: `take your ${g.off} off`,
+          verb: OFF_VERB,
+          phrase: String.raw`${OFF_VERB} (?:off )?your ${g.words}(?: off)?`,
+          anyonePhrase: String.raw`(?:you ${OFF_VERB_YOU} (?:off )?your ${g.words}(?: off)?|your ${g.words} (?:comes?|come|is taken|are taken|gets? taken) off)`,
+          activities: [],
+          clothes: { dir: "off", slots: g.slots }
+        })),
+        {
+          key: "undress",
+          label: "undresses you",
+          base: "undress you",
+          verb: String.raw`(?:undress(?:es)?|strips?)`,
+          phrase: String.raw`(?:undress(?:es)? you|strips? you(?: naked| bare)?|${OFF_VERB} (?:off )?your (?:clothes|clothing)(?: off)?)`,
+          anyonePhrase: String.raw`(?:you (?:are|re|get|got) (?:undressed|stripped)(?: naked)?|you (?:undress|strip)(?: yourself| naked)?|you ${OFF_VERB_YOU} (?:off )?your (?:clothes|clothing)(?: off)?|your (?:clothes|clothing) (?:comes?|come|are taken|is taken) off)`,
+          activities: [],
+          clothes: { dir: "off", slots: [] }
+        },
+        ...GARMENTS2.map((g) => ({
+          key: `on-${g.key}`,
+          label: `puts ${g.on} on you`,
+          base: `put ${g.on} on you`,
+          verb: String.raw`(?:puts?|dresses)`,
+          phrase: String.raw`(?:puts? ${DET}${g.words} on you|dress(?:es)? you in ${DET}${g.words}|puts? you in ${DET}${g.words})`,
+          anyonePhrase: String.raw`(?:you put (?:on )?${DET}${g.words}(?: on)?|your ${g.words} (?:goes|go|is put|are put) (?:back )?on)`,
+          activities: [],
+          clothes: { dir: "on", slots: g.slots }
+        })),
+        {
+          key: "dress",
+          label: "dresses you",
+          base: "dress you",
+          verb: String.raw`(?:dress(?:es)?|clothes?)`,
+          phrase: String.raw`(?:dress(?:es)? you(?: up)?|clothes you|puts? (?:clothes|clothing) on you)`,
+          anyonePhrase: String.raw`(?:you (?:are|re|get|got) dressed(?: up)?|you dress(?: yourself| up)?|you put (?:on )?(?:clothes|clothing|something)(?: on)?)`,
+          activities: [],
+          clothes: { dir: "on", slots: [] }
+        }
+      ];
+      COMPULSION_ACTS = [
+        // Poses (v1.19.7) first: "pulls your arms behind your back" is not the hair pull.
+        ...POSE_ACTS,
+        { key: "kiss", label: "kisses you", base: "kiss you", verb: String.raw`(?:kiss|kisses|pecks?)`, activities: ["Kiss", "FrenchKiss", "PoliteKiss"] },
+        {
+          key: "touch",
+          label: "touches you",
+          base: "touch you",
+          verb: String.raw`(?:touch|touches|caress|caresses|strokes?|rubs?|massages?)`,
+          activities: ["Caress", "MassageHands", "MassageFeet", "Grope", "Pinch", "Tickle", "Pet", "Scratch", "Pull", "MasturbateHand", "Cuddle"]
+        },
+        { key: "hug", label: "hugs you", base: "hug you", verb: String.raw`(?:hugs?|cuddles?|snuggles?|nuzzles?)`, activities: ["Cuddle"] },
+        { key: "pet", label: "pets you", base: "pet you", verb: String.raw`(?:pets?|pats?|headpats?)`, activities: ["Pet"] },
+        { key: "spank", label: "spanks you", base: "spank you", verb: String.raw`(?:spanks?|smacks?)`, activities: ["Spank"] },
+        { key: "slap", label: "slaps you", base: "slap you", verb: String.raw`(?:slaps?)`, activities: ["Slap"] },
+        { key: "tickle", label: "tickles you", base: "tickle you", verb: String.raw`(?:tickles?)`, activities: ["Tickle"] },
+        { key: "pinch", label: "pinches you", base: "pinch you", verb: String.raw`(?:pinch|pinches)`, activities: ["Pinch"] },
+        { key: "grope", label: "gropes you", base: "grope you", verb: String.raw`(?:gropes?|fondles?|squeezes?)`, activities: ["Grope"] },
+        { key: "lick", label: "licks you", base: "lick you", verb: String.raw`(?:licks?)`, activities: ["Lick"] },
+        { key: "bite", label: "bites you", base: "bite you", verb: String.raw`(?:bites?|nibbles?)`, activities: ["Bite", "Nibble"] },
+        // Clothing (v1.18.0): before "pull", whose "pulls your …" would otherwise claim "pulls your top off".
+        ...CLOTHING_ACTS,
+        { key: "pull", label: "pulls your hair", base: "pull your hair", verb: String.raw`(?:pulls?|tugs?)`, activities: ["Pull"] },
+        // v1.16.18 (DW): R134 SuckPenetrateItem, "SourceCharacter sucks on TargetCharacter's
+        // ActivityAsset", on ItemVulva, needing the TARGET to wear the strap-on (TargetNeeds-PenetrateItem).
+        // v1.16.31: "your cock/dick/penis" too, the same BC activity on a real penis.
+        { key: "suck", label: "sucks your strap-on", base: "suck your strap-on", verb: String.raw`(?:sucks?(?: on)?)`, object: String.raw`your (?:strap ?on|strap|dildo|cock|dick|penis)`, activities: ["SuckPenetrateItem"] },
+        // v1.16.32 (DW, the 2026-11-23 list): BC's plain Suck, which R134 Female3DCG lets reach only
+        // ItemBoots (toes), ItemHands (fingers) and ItemNipples. After "suck" above, so "sucks your
+        // strap-on / cock" stays that act: the first entry that matches wins (voice.ts parseCondition).
+        { key: "sucked", label: "sucks you", base: "suck you", verb: String.raw`(?:sucks?(?: on)?)`, activities: ["Suck"] },
+        { key: "kick", label: "kicks you", base: "kick you", verb: String.raw`(?:kicks?)`, activities: ["Kick"] },
+        // Penetration (v1.16.16, DW, from a player's suggestion). R134 ActivityDictionary: PenetrateSlow /
+        // PenetrateFast are "Rei slowly / roughly penetrates Missy's vagina / butt / mouth with her
+        // ActivityAsset" (a strap-on, a dildo, a penis). No "rides you": the dictionary still has
+        // ReversePenetratePussy/Ass text, but R134 defines no such activity (taken out in v1.16.17).
+        { key: "fuck", label: "fucks you", base: "fuck you", verb: String.raw`(?:fucks?|penetrates?|screws?)`, activities: ["PenetrateSlow", "PenetrateFast"] },
+        // Items put on her (v1.16.15, DW 2026-11-23, from a player's suggestion). Seen from BC's own
+        // "ActionUse"/"ActionSwap" message naming her as the target (R134 Dialog.js, ChatRoom.js
+        // ChatRoomPublishAction), so only items put on through the game's item menu count.
+        { key: "gag", label: "gags you", base: "gag you", verb: String.raw`(?:gags?|puts? a gag (?:on|in))`, object: String.raw`you(?:r mouth)?`, activities: [], items: ["ItemMouth", "ItemMouth2", "ItemMouth3"] },
+        { key: "blindfold", label: "blindfolds you", base: "blindfold you", verb: String.raw`(?:blindfolds?|hoods?|puts? a (?:blindfold|hood) on)`, object: "you", activities: [], items: ["ItemHead"] },
+        { key: "collar", label: "collars you", base: "collar you", verb: String.raw`(?:collars?|puts? a collar on)`, object: "you", activities: [], items: ["ItemNeck"] },
+        { key: "arms", label: "ties your arms", base: "tie your arms", verb: String.raw`(?:ties?|binds?|cuffs?|restrains?)`, object: String.raw`your (?:arms|wrists|hands)(?: together| up)?`, activities: [], items: ["ItemArms", "ItemHands"] },
+        { key: "legs", label: "ties your legs", base: "tie your legs", verb: String.raw`(?:ties?|binds?|cuffs?|restrains?)`, object: String.raw`your (?:legs|ankles|feet|thighs)(?: together)?`, activities: [], items: ["ItemLegs", "ItemFeet", "ItemBoots"] },
+        { key: "bind", label: "ties you up", base: "tie you up", verb: String.raw`(?:ties?|binds?|cuffs?|restrains?|puts? (?:something|anything) on)`, object: String.raw`you(?: up| down)?`, activities: [], items: [] },
+        // v1.16.19 (DW): any item the game marks chaste (Chaste, BreastChaste, ButtChaste: belts, cages,
+        // bras, shields, and also diapers and the vacbed), in any slot. Above "lock", whose "locks you"
+        // would otherwise claim "locks you in chastity".
+        { key: "chastity", label: "locks you in chastity", base: "lock you in chastity", verb: String.raw`(?:locks?|puts?)`, object: String.raw`you in(?:to)? (?:a )?chastity(?: belt| cage| bra)?`, activities: [], items: [KIND_CHASTE] },
+        // Plugs and vibes are separate (DW). A plug is anything in the butt slot (plugs, tails, beads).
+        { key: "plug", label: "plugs you", base: "plug you", verb: String.raw`(?:plugs?|puts? an? (?:butt ?)?plug in)`, object: String.raw`you(?:r (?:ass|butt|bottom))?`, activities: [], items: ["ItemButt"] },
+        // A vibe: a vibrator, egg or dildo in the vulva slot, not a cage or cockring (see voice.ts itemEventsOf).
+        { key: "vibe", label: "puts a vibrator in you", base: "put a vibrator in you", verb: String.raw`(?:puts? an? (?:vibrator|vibe|dildo|egg|toy) (?:in|inside))`, object: String.raw`you(?:r pussy)?`, activities: [], items: [KIND_VIBE] },
+        { key: "lock", label: "locks something on you", base: "lock something on you", verb: String.raw`(?:locks?)`, object: String.raw`(?:(?:something|anything) on you|you(?:r [a-z]+)?(?: up)?)`, activities: [], items: [], lock: true },
+        { key: "any", label: "does anything to you", base: "do anything to you", verb: String.raw`(?:(?:do|does) (?:anything|something)(?: at all)? to|uses? an activity on|plays? with)`, activities: [] }
+      ];
+      COMPULSION_ACT_KEYS = COMPULSION_ACTS.map((a) => a.key);
     }
   });
 
@@ -8367,168 +8367,69 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
-  // src/planted.ts
-  function registerPlantedSource(fn) {
-    source = fn;
+  // src/voice-common.ts
+  function pulse() {
+    if (!getFeatures().commandPulse) return;
+    startCommandPulse(getPulseRgb());
   }
-  function registerPlantedDescriber(fn) {
-    describer = fn;
+  function noteLanded(sender) {
+    noteSuggestionLanded(sender);
+    pulse();
   }
-  function plantedEntryFor(t) {
-    return describer(t);
+  function normalize(text2) {
+    return text2.toLowerCase().replace(/[‘’ʼ]/g, "'").replace(/\bcan'?t\b/g, "cannot").replace(/\bcan not\b/g, "cannot").replace(/\bdon'?t\b/g, "do not").replace(/\bwon'?t\b/g, "will not").replace(/\bmustn'?t\b/g, "must not").replace(/\bdoesn'?t\b/g, "does not").replace(/\bisn'?t\b/g, "is not").replace(/\baren'?t\b/g, "are not").replace(/\byou'?re\b/g, "you are").replace(/\byou'?ve\b/g, "you have").replace(/\bur\b/g, "your").replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
   }
-  function plantedEntriesFor(hypnotist) {
-    return source(hypnotist).slice(0, MAX_PLANTED_ENTRIES);
+  function unstutter(content) {
+    return String(content ?? "").replace(/(?<![\p{L}\p{N}'’-])(\p{L})(?:-\1)*-(?=\1)/giu, "");
   }
-  function askPlanted(subject, now = Date.now()) {
-    askedAt.set(subject, now);
-    answered.delete(subject);
-    sendHiddenMessage({ type: "state-query", planted: true }, subject);
+  function stripOOC(content) {
+    const text2 = String(content ?? "");
+    let kept = "";
+    let depth = 0;
+    for (const ch of text2) {
+      if (ch === "(") {
+        depth++;
+        kept += " ";
+      } else if (ch === ")" && depth > 0) {
+        depth--;
+      } else if (depth === 0) {
+        kept += ch;
+      }
+    }
+    const final = kept.replace(/\s+/g, " ").trim();
+    return final.length ? final : null;
   }
-  function forgetAsked(subject) {
-    askedAt.delete(subject);
-    answered.delete(subject);
+  function isSelfReferential(text2) {
+    return /^(i|we)\b/.test(text2) && !/\byou\b/.test(text2);
   }
-  function receivePlanted(subject, name, raw, now = Date.now()) {
-    if (!Array.isArray(raw)) return;
-    answered.add(subject);
-    const triggers = raw.slice(0, MAX_PLANTED_ENTRIES).filter((e) => e && typeof e === "object").map((e) => ({
-      word: text(e.word, 100),
-      when: text(e.when, 100),
-      does: (Array.isArray(e.does) ? e.does : []).slice(0, 8).map((d) => text(d, 120)),
-      strength: text(e.strength, 60),
-      once: !!e.once,
-      holding: !!e.holding
-    }));
-    savePlantedNote(subject, triggers.length ? { name, updatedAt: now, triggers } : null);
-    log(`planted list from ${subject}: ${triggers.length} trigger(s)`);
+  function mentionsAnyName(content, names) {
+    const text2 = normalize(content);
+    const cleaned = names.map((n) => normalize(String(n ?? ""))).filter((n) => n.length > 0);
+    if (cleaned.length === 0) return false;
+    return cleaned.some((n) => new RegExp(`\\b${escapeRegExp(n)}\\b`).test(text2));
   }
-  function plantedStatus(subject, now = Date.now()) {
-    const asked = askedAt.get(subject) ?? 0;
-    if (asked && answered.has(subject)) return "live";
-    return asked && now - asked < PLANTED_ASK_MS ? "asking" : "last-known";
+  function playerOwnNames() {
+    return [Player?.Name, Player?.Nickname].filter(Boolean);
   }
-  function plantedNote(subject) {
-    return listPlantedNotes()[subject] ?? null;
+  function asAddressed(inCharacter, whisperedToMe) {
+    if (!whisperedToMe) return inCharacter;
+    const names = playerOwnNames();
+    if (!names.length || mentionsAnyName(inCharacter, names)) return inCharacter;
+    return `${names[0]}, ${inCharacter}`;
   }
-  function plantedSubjects() {
-    return Object.keys(listPlantedNotes()).map(Number);
-  }
-  function findPlantedSubject(token) {
-    const t = token.trim().toLowerCase();
-    if (!t) return null;
-    const notes = listPlantedNotes();
-    return Number(Object.keys(notes).find((id) => id === t || notes[id].name.toLowerCase() === t) ?? NaN) || null;
-  }
-  function plantedTitle(entry, compulsionNo) {
-    if (entry.word) return `"${entry.word}"`;
-    const when2 = entry.when || "No word";
-    return compulsionNo ? `Compulsion ${compulsionNo}: ${when2}` : when2;
-  }
-  function compulsionNumbers(entries) {
-    let n = 0;
-    return entries.map((e) => e.word ? null : ++n);
-  }
-  function plantedState(entry) {
-    return [entry.strength, entry.once ? "works once" : "", entry.holding ? "holding them now" : ""].filter(Boolean).join(", ");
-  }
-  function dateText3(ms) {
-    return new Date(ms).toLocaleDateString(void 0, { month: "short", day: "numeric" });
-  }
-  function plantedHeading(subject, name, now = Date.now()) {
-    const note2 = plantedNote(subject);
-    const status = plantedStatus(subject, now);
-    if (status === "live") return note2 ? "They answered just now." : `They answered just now: nothing you planted is in ${name}.`;
-    if (status === "asking") return "Asking them\u2026";
-    return note2 ? `They did not answer, or are not here. Last known ${dateText3(note2.updatedAt)}.` : `They did not answer, and you have no notes on ${name}.`;
-  }
-  function describePlanted(subject, fallbackName, now = Date.now()) {
-    const note2 = plantedNote(subject);
-    const name = note2?.name ?? fallbackName;
-    const lines = [`${name} (#${subject}): ${plantedHeading(subject, name, now)}`];
-    const triggers = note2?.triggers ?? [];
-    const numbers = compulsionNumbers(triggers);
-    triggers.forEach((t, i) => {
-      lines.push(`  ${i + 1}. ${plantedTitle(t, numbers[i])}: ${plantedState(t)}. ${t.does.join("; ")}.`);
-    });
-    return lines;
-  }
-  var PLANTED_ASK_MS, MAX_PLANTED_ENTRIES, source, describer, askedAt, answered, text, ORDINAL_UNITS, ORDINAL_TEENS, ORDINALS;
-  var init_planted = __esm({
-    "src/planted.ts"() {
+  var NOT_HERS, bare, SAY_TIME_WORDS, TRIGGER_STEP_BASE_MS, TRIGGER_STEP_JITTER_MS;
+  var init_voice_common = __esm({
+    "src/voice-common.ts"() {
       "use strict";
-      init_log();
-      init_messaging();
+      init_names();
+      init_effects();
       init_storage();
-      PLANTED_ASK_MS = 3e3;
-      MAX_PLANTED_ENTRIES = 30;
-      source = () => [];
-      describer = (t) => ({ word: t.phrase, when: "", does: [], strength: "", once: !!t.oneShot, holding: false });
-      askedAt = /* @__PURE__ */ new Map();
-      answered = /* @__PURE__ */ new Set();
-      text = (value, max) => typeof value === "string" ? value.slice(0, max) : "";
-      ORDINAL_UNITS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"];
-      ORDINAL_TEENS = ["tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth"];
-      ORDINALS = [
-        ...ORDINAL_UNITS,
-        ...ORDINAL_TEENS,
-        "twentieth",
-        ...ORDINAL_UNITS.map((u) => `twenty ${u}`),
-        "thirtieth"
-      ];
-    }
-  });
-
-  // src/pose-states.ts
-  function poseMappingOf(C) {
-    const m = C?.PoseMapping;
-    if (m && typeof m === "object" && Object.keys(m).length) return { ...m };
-    const out = {};
-    for (const p of Array.isArray(C?.ActivePose) ? C.ActivePose : []) if (CATEGORY[p]) out[CATEGORY[p]] = p;
-    return out;
-  }
-  function poseStatesOf(m) {
-    const s = /* @__PURE__ */ new Set();
-    const lower = m.BodyLower ?? "BaseLower";
-    const upper = m.BodyUpper ?? "BaseUpper";
-    const full = m.BodyFull;
-    if (full === "AllFours") s.add("allfours");
-    else if (full === "Hogtied") s.add("hogtied");
-    else {
-      s.add(lower === "Kneel" || lower === "KneelingSpread" ? "kneel" : "stand");
-      if (lower === "Spread" || lower === "KneelingSpread") s.add("legs-spread");
-      if (lower === "LegsClosed") s.add("legs-closed");
-      if (upper === "OverTheHead") s.add("arms-up");
-      else if (upper === "Yoked") s.add("arms-out");
-      else if (upper === "BackBoxTie" || upper === "BackElbowTouch" || upper === "BackCuffs") s.add("arms-back");
-      else s.add("arms-down");
-    }
-    return s;
-  }
-  function currentPoseStates() {
-    return poseStatesOf(poseMappingOf(typeof Player === "undefined" ? null : Player));
-  }
-  var CATEGORY;
-  var init_pose_states = __esm({
-    "src/pose-states.ts"() {
-      "use strict";
-      CATEGORY = {
-        BaseUpper: "BodyUpper",
-        Yoked: "BodyUpper",
-        OverTheHead: "BodyUpper",
-        BackBoxTie: "BodyUpper",
-        BackElbowTouch: "BodyUpper",
-        BackCuffs: "BodyUpper",
-        BaseLower: "BodyLower",
-        Kneel: "BodyLower",
-        KneelingSpread: "BodyLower",
-        LegsClosed: "BodyLower",
-        Spread: "BodyLower",
-        AllFours: "BodyFull",
-        Hogtied: "BodyFull",
-        Suspension: "BodyAddon",
-        TapedHands: "BodyHands"
-      };
+      init_session();
+      NOT_HERS = String.raw`(?<!\b(?:i|we|a|an|your|my|her|his|their|me|us|them|him|that|the) )`;
+      bare = (word) => new RegExp(String.raw`${NOT_HERS}\b${word}\b`);
+      SAY_TIME_WORDS = { one: 1, once: 1, two: 2, twice: 2, three: 3, thrice: 3, four: 4, five: 5 };
+      TRIGGER_STEP_BASE_MS = 1200;
+      TRIGGER_STEP_JITTER_MS = 800;
     }
   });
 
@@ -8705,6 +8606,118 @@ One of mods you are using is using an old version of SDK. It will work for now b
       ROOM_CHANCE = 3;
       ROOM_GAP_MS = 3 * 6e4;
       lastRoomAt = -Infinity;
+    }
+  });
+
+  // src/planted.ts
+  function registerPlantedSource(fn) {
+    source = fn;
+  }
+  function registerPlantedDescriber(fn) {
+    describer = fn;
+  }
+  function plantedEntryFor(t) {
+    return describer(t);
+  }
+  function plantedEntriesFor(hypnotist) {
+    return source(hypnotist).slice(0, MAX_PLANTED_ENTRIES);
+  }
+  function askPlanted(subject, now = Date.now()) {
+    askedAt.set(subject, now);
+    answered.delete(subject);
+    sendHiddenMessage({ type: "state-query", planted: true }, subject);
+  }
+  function forgetAsked(subject) {
+    askedAt.delete(subject);
+    answered.delete(subject);
+  }
+  function receivePlanted(subject, name, raw, now = Date.now()) {
+    if (!Array.isArray(raw)) return;
+    answered.add(subject);
+    const triggers = raw.slice(0, MAX_PLANTED_ENTRIES).filter((e) => e && typeof e === "object").map((e) => ({
+      word: text(e.word, 100),
+      when: text(e.when, 100),
+      does: (Array.isArray(e.does) ? e.does : []).slice(0, 8).map((d) => text(d, 120)),
+      strength: text(e.strength, 60),
+      once: !!e.once,
+      holding: !!e.holding
+    }));
+    savePlantedNote(subject, triggers.length ? { name, updatedAt: now, triggers } : null);
+    log(`planted list from ${subject}: ${triggers.length} trigger(s)`);
+  }
+  function plantedStatus(subject, now = Date.now()) {
+    const asked = askedAt.get(subject) ?? 0;
+    if (asked && answered.has(subject)) return "live";
+    return asked && now - asked < PLANTED_ASK_MS ? "asking" : "last-known";
+  }
+  function plantedNote(subject) {
+    return listPlantedNotes()[subject] ?? null;
+  }
+  function plantedSubjects() {
+    return Object.keys(listPlantedNotes()).map(Number);
+  }
+  function findPlantedSubject(token) {
+    const t = token.trim().toLowerCase();
+    if (!t) return null;
+    const notes = listPlantedNotes();
+    return Number(Object.keys(notes).find((id) => id === t || notes[id].name.toLowerCase() === t) ?? NaN) || null;
+  }
+  function plantedTitle(entry, compulsionNo) {
+    if (entry.word) return `"${entry.word}"`;
+    const when2 = entry.when || "No word";
+    return compulsionNo ? `Compulsion ${compulsionNo}: ${when2}` : when2;
+  }
+  function compulsionNumbers(entries) {
+    let n = 0;
+    return entries.map((e) => e.word ? null : ++n);
+  }
+  function plantedState(entry) {
+    return [entry.strength, entry.once ? "works once" : "", entry.holding ? "holding them now" : ""].filter(Boolean).join(", ");
+  }
+  function dateText3(ms) {
+    return new Date(ms).toLocaleDateString(void 0, { month: "short", day: "numeric" });
+  }
+  function plantedHeading(subject, name, now = Date.now()) {
+    const note2 = plantedNote(subject);
+    const status = plantedStatus(subject, now);
+    if (status === "live") return note2 ? "They answered just now." : `They answered just now: nothing you planted is in ${name}.`;
+    if (status === "asking") return "Asking them\u2026";
+    return note2 ? `They did not answer, or are not here. Last known ${dateText3(note2.updatedAt)}.` : `They did not answer, and you have no notes on ${name}.`;
+  }
+  function describePlanted(subject, fallbackName, now = Date.now()) {
+    const note2 = plantedNote(subject);
+    const name = note2?.name ?? fallbackName;
+    const lines = [`${name} (#${subject}): ${plantedHeading(subject, name, now)}`];
+    const triggers = note2?.triggers ?? [];
+    const numbers = compulsionNumbers(triggers);
+    triggers.forEach((t, i) => {
+      lines.push(`  ${i + 1}. ${plantedTitle(t, numbers[i])}: ${plantedState(t)}. ${t.does.join("; ")}.`);
+    });
+    return lines;
+  }
+  var PLANTED_ASK_MS, MAX_PLANTED_ENTRIES, source, describer, askedAt, answered, text, ORDINAL_UNITS, ORDINAL_TEENS, ORDINALS;
+  var init_planted = __esm({
+    "src/planted.ts"() {
+      "use strict";
+      init_log();
+      init_messaging();
+      init_storage();
+      PLANTED_ASK_MS = 3e3;
+      MAX_PLANTED_ENTRIES = 30;
+      source = () => [];
+      describer = (t) => ({ word: t.phrase, when: "", does: [], strength: "", once: !!t.oneShot, holding: false });
+      askedAt = /* @__PURE__ */ new Map();
+      answered = /* @__PURE__ */ new Set();
+      text = (value, max) => typeof value === "string" ? value.slice(0, max) : "";
+      ORDINAL_UNITS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"];
+      ORDINAL_TEENS = ["tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth"];
+      ORDINALS = [
+        ...ORDINAL_UNITS,
+        ...ORDINAL_TEENS,
+        "twentieth",
+        ...ORDINAL_UNITS.map((u) => `twenty ${u}`),
+        "thirtieth"
+      ];
     }
   });
 
@@ -9444,38 +9457,790 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
-  // src/voice.ts
-  function pulse() {
-    if (!getFeatures().commandPulse) return;
-    startCommandPulse(getPulseRgb());
+  // src/voice-activities.ts
+  function partGroups(word) {
+    return word ? ACT_PARTS[word] ?? [] : [];
   }
-  function noteLanded(sender) {
-    noteSuggestionLanded(sender);
-    pulse();
+  function activityWord(activity) {
+    return ACT_WORD[activity] ?? activity.toLowerCase();
   }
-  function normalize(text2) {
-    return text2.toLowerCase().replace(/[‘’ʼ]/g, "'").replace(/\bcan'?t\b/g, "cannot").replace(/\bcan not\b/g, "cannot").replace(/\bdon'?t\b/g, "do not").replace(/\bwon'?t\b/g, "will not").replace(/\bmustn'?t\b/g, "must not").replace(/\bdoesn'?t\b/g, "does not").replace(/\bisn'?t\b/g, "is not").replace(/\baren'?t\b/g, "are not").replace(/\byou'?re\b/g, "you are").replace(/\byou'?ve\b/g, "you have").replace(/\bur\b/g, "your").replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
+  function repeatCount(raw) {
+    const m = REPEAT_RAW.exec(raw);
+    if (!m) return 1;
+    const word = (m[1] ?? m[2]).toLowerCase();
+    const n = /^\d+$/.test(word) ? Number(word) : SAY_TIME_WORDS[word] ?? 1;
+    return Math.max(1, Math.min(MAX_TOUCH_TIMES, n));
   }
-  function unstutter(content) {
-    return String(content ?? "").replace(/(?<![\p{L}\p{N}'’-])(\p{L})(?:-\1)*-(?=\1)/giu, "");
-  }
-  function stripOOC(content) {
-    const text2 = String(content ?? "");
-    let kept = "";
-    let depth = 0;
-    for (const ch of text2) {
-      if (ch === "(") {
-        depth++;
-        kept += " ";
-      } else if (ch === ")" && depth > 0) {
-        depth--;
-      } else if (depth === 0) {
-        kept += ch;
+  function matchActivityCommand(content) {
+    const text2 = normalize(content);
+    if (!text2 || isSelfReferential(text2) || COMMAND_NEGATION.test(text2)) return null;
+    const times = repeatCount(content);
+    const withTimes = (cmd) => times > 1 ? { ...cmd, times } : cmd;
+    if (SIP_SELF.some((p) => p.test(text2))) return withTimes({ kind: "sip" });
+    if (GENITAL_SELF.test(text2)) return withTimes({ kind: "genital" });
+    if (VAGUE_SELF.test(text2)) return withTimes({ kind: "vague" });
+    const words = actPartWords();
+    for (const v of ACTIVITY_VERBS) {
+      if (v.othersOnly || !v.re.test(text2)) continue;
+      for (const word of v.parts ? words.filter((w) => v.parts.includes(w)) : words) {
+        const at = v.adjacent ? new RegExp(`${v.re.source} your ${word}\\b`) : new RegExp(`\\byour ${word}\\b`);
+        if (at.test(text2)) return withTimes({ kind: "part", activity: v.activity, word });
       }
     }
-    const final = kept.replace(/\s+/g, " ").trim();
-    return final.length ? final : null;
+    const b = BARE_ACTS.find((a) => a.patterns.some((p) => p.test(text2)));
+    if (b) return withTimes({ kind: "bare", key: b.key });
+    return null;
   }
+  function activityActionId(cmd) {
+    const times = cmd.times && cmd.times > 1 ? `*${cmd.times}` : "";
+    if (cmd.kind === "vague") return `act:vague${times}`;
+    if (cmd.kind === "genital") return `act:genital${times}`;
+    if (cmd.kind === "sip") return `act:sip${times}`;
+    if (cmd.kind === "bare") return `act:bare:${cmd.key}${times}`;
+    return `act:${cmd.activity}:${cmd.word}${times}`;
+  }
+  function parseActId(id) {
+    const star = id.lastIndexOf("*");
+    if (star < 0) return { base: id, times: 1 };
+    const n = Number(id.slice(star + 1));
+    return { base: id.slice(0, star), times: Number.isInteger(n) && n > 1 ? Math.min(n, MAX_TOUCH_TIMES) : 1 };
+  }
+  function pickVagueZone() {
+    const reachable = VAGUE_ZONES.filter((g) => {
+      try {
+        return (ActivityAllowedForGroup(Player, g) || []).some((a) => a?.Activity?.Name === "Caress");
+      } catch {
+        return false;
+      }
+    });
+    return reachable.length ? reachable[Math.floor(Math.random() * reachable.length)] : null;
+  }
+  function runCommandedActivity(activityName, groupNames, target = Player, tool) {
+    const family2 = target?.AssetFamily ?? Player?.AssetFamily ?? "Female3DCG";
+    for (const groupName of groupNames) {
+      let allowed = [];
+      try {
+        allowed = ActivityAllowedForGroup(target, groupName) || [];
+      } catch {
+        allowed = [];
+      }
+      const matching = allowed.filter((a) => a?.Activity?.Name === activityName && (!a?.Item || itemIsTool(a.Item, tool)));
+      const itemActivity = tool ? matching[0] : [...matching].sort((x, y) => toolRank(x?.Item) - toolRank(y?.Item))[0];
+      if (!itemActivity) continue;
+      const groupObj = typeof AssetGroupGet === "function" ? AssetGroupGet(family2, groupName) : null;
+      if (!groupObj) continue;
+      try {
+        beginCommandedActivity();
+        ActivityRun(Player, target, groupObj, itemActivity);
+      } finally {
+        endCommandedActivity();
+      }
+      return groupName;
+    }
+    return null;
+  }
+  function performActivityAction(fullId) {
+    const id = parseActId(fullId).base;
+    if (id === "act:vague") {
+      const zone = pickVagueZone();
+      return zone ? runCommandedActivity("Caress", [zone]) != null : false;
+    }
+    if (id === "act:genital") return runCommandedActivity("MasturbateHand", ["ItemVulva"]) != null;
+    if (id === "act:sip") return runCommandedActivity("SipItem", ["ItemMouth"]) != null;
+    if (id.startsWith("act:bare:")) return runBareAct(id.slice("act:bare:".length));
+    const [, activity, word] = id.split(":");
+    const groups = partGroups(word);
+    return activity && groups.length ? runCommandedActivity(activity, groups) != null : false;
+  }
+  function bareActPossible(act) {
+    return act.tries.some(([activity, group]) => {
+      try {
+        return (ActivityAllowedForGroup(Player, group) || []).some((a) => a?.Activity?.Name === activity);
+      } catch {
+        return false;
+      }
+    });
+  }
+  function runBareAct(key) {
+    const act = BARE_ACTS.find((a) => a.key === key);
+    if (!act) return false;
+    return act.tries.some(([activity, group]) => runCommandedActivity(activity, [group]) != null);
+  }
+  function bindReminder(name) {
+    return `[suggestion] Only they see it, and it doesn't hold them: they can still move and use their hands, and the room sees them free. To make it hold, say "${name}, the ropes feel real".`;
+  }
+  function realAllowedNow(key) {
+    if (!getFeatures()[key]) return "not enabled";
+    return depthRefusal(key);
+  }
+  function handleFeelReal(sender, content) {
+    const kind = matchFeelReal(content);
+    if (!kind) return false;
+    const generic = !/\b(?:ropes?|cuffs|handcuffs|chains?|tape|gag|blindfold|bonds|bindings|restraints|knots)\b/.test(content.toLowerCase());
+    if (generic && !bindingsShown() && !isRecording() && !isReal()) return false;
+    if (!isSessionActiveWith(sender)) {
+      log(`heard "feel real" from ${sender} but no active session with them`);
+      return true;
+    }
+    if (!mentionsAnyName(content, playerOwnNames())) return true;
+    if (!getFeatures().hypnoEnabled) return true;
+    if (kind === "unreal") {
+      if (unmakeReal()) {
+        tellPlayer("The bindings are only a picture again. Nothing holds you.");
+        noteReleased(REAL_ACTION);
+        dropCarried(REAL_ACTION);
+        noteLanded(sender);
+      } else tellHypnotist(sender, "[suggestion] Nothing to let go: the bindings weren't holding them.");
+      return true;
+    }
+    const recorded = recordAction(REAL_ACTION);
+    if (recorded) {
+      tellPlayer(recorded);
+      return true;
+    }
+    if (!bindingsShown()) {
+      tellHypnotist(sender, `[suggestion] Nothing to make real: they don't see any bindings right now. Show them first ("you see yourself tied up").`);
+      return true;
+    }
+    const r = makeReal(realAllowedNow);
+    tellHypnotist(sender, realReport(r));
+    if (realTook(r)) {
+      tellPlayer("The bindings stop being a picture. They hold you.");
+      noteApplied(REAL_ACTION);
+      noteLanded(sender);
+    }
+    return true;
+  }
+  function seeKindOf(id) {
+    if (id === REAL_ACTION) return "bind";
+    return parseSeeId(id)?.kind ?? null;
+  }
+  function trackSee(kind) {
+    for (const a of appliedSuggestions()) if (a !== REAL_ACTION && seeKindOf(a) === kind) noteReleased(a);
+    const cur = currentSee(kind);
+    if (cur) noteApplied(seeActionId(cur));
+  }
+  function handleSeeRelease(sender, content) {
+    const kind = matchSeeRelease(content);
+    if (!kind || !currentSee(kind)) return false;
+    const carriedKind = carriedIds().some((c) => seeKindOf(c) === kind);
+    if (!isSessionActiveWith(sender) && !(isCarrierOf(sender) && carriedKind)) {
+      log(`heard an illusion release from ${sender} but no active session with them`);
+      return true;
+    }
+    if (!mentionsAnyName(content, playerOwnNames())) return true;
+    clearSee(kind);
+    for (const a of [...appliedSuggestions(), ...carriedIds()]) {
+      if (seeKindOf(a) !== kind) continue;
+      noteReleased(a);
+      dropCarried(a);
+    }
+    tellPlayer(kind === "bind" ? "You look again, and there is nothing on you holding you at all." : "You look down, and your clothes are there after all.");
+    noteLanded(sender);
+    return true;
+  }
+  function handleSeeIllusion(sender, content) {
+    const see = matchSeeIllusion(content);
+    if (!see) return false;
+    if (!isSessionActiveWith(sender)) {
+      log(`heard an illusion from ${sender} but no active session with them`);
+      return true;
+    }
+    if (!mentionsAnyName(content, playerOwnNames())) {
+      log(`heard an illusion from ${sender} but they didn't say your name \u2014 ignoring`);
+      return true;
+    }
+    landSee(sender, see);
+    return true;
+  }
+  function handlePickedItem(sender, message) {
+    const see = typeof message?.id === "string" ? parseSeeId(message.id) : null;
+    if (!see || see.kind !== "bind" || see.ghosts.length !== 1) {
+      log(`see-item from ${sender}: not one item`);
+      return;
+    }
+    const g = see.ghosts[0];
+    const asset = typeof AssetGet === "function" ? AssetGet(Player?.AssetFamily ?? "Female3DCG", g.group, g.asset) : null;
+    if (!asset || asset?.Group?.Category !== "Item") {
+      tellHypnotist(sender, `[suggestion] Their client doesn't know that item (${g.group}/${g.asset}).`);
+      return;
+    }
+    if (!isSessionActiveWith(sender)) {
+      log(`see-item from ${sender} but no active session with them`);
+      return;
+    }
+    landSee(sender, see);
+  }
+  function landSee(sender, see) {
+    const f = getFeatures();
+    if (!f.hypnoEnabled || !f.illusionControl) {
+      tellHypnotist(sender, '[suggestion] Refused \u2014 they have not enabled "Illusions".');
+      return;
+    }
+    const id = seeActionId(see);
+    const recorded = recordAction(id);
+    if (recorded) {
+      tellPlayer(recorded);
+      return;
+    }
+    const refusal = depthRefusal("illusionControl");
+    if (refusal) {
+      tellHypnotist(sender, `[suggestion] Refused \u2014 an illusion ${refusal}.`);
+      return;
+    }
+    const result = showSee(see);
+    if (!result) {
+      tellHypnotist(sender, "[suggestion] It didn't take: their client couldn't draw it.");
+      return;
+    }
+    tellPlayer(seeLine(see));
+    trackSee(see.kind);
+    if (result === "replaced") {
+      noteReleased("illusion-block");
+      dropCarried("illusion-block");
+    }
+    noteLanded(sender);
+    if (result === "replaced") tellHypnotist(sender, "[suggestion] It replaces the frozen-outfit illusion they had.");
+    if (see.kind === "bind") {
+      if (isReal()) tellHypnotist(sender, realReport(makeReal(realAllowedNow)));
+      else tellHypnotist(sender, bindReminder(displayNameOf(Player) || "Missy"));
+    }
+    return;
+  }
+  function handlePhantomTouch(sender, content) {
+    const touch = matchPhantomTouch(content);
+    if (!touch) return false;
+    if (!isSessionActiveWith(sender)) {
+      log(`heard a phantom touch from ${sender} but no active session with them`);
+      return true;
+    }
+    if (!mentionsAnyName(content, playerOwnNames())) {
+      log(`heard a phantom touch from ${sender} but they didn't say your name \u2014 ignoring`);
+      return true;
+    }
+    const f = getFeatures();
+    if (!f.hypnoEnabled || !f.arousalControl) {
+      tellHypnotist(sender, '[suggestion] Refused \u2014 they have not enabled "Arousal & Orgasm".');
+      return true;
+    }
+    const recorded = recordAction(phantomActionId(touch));
+    if (recorded) {
+      tellPlayer(recorded);
+      return true;
+    }
+    const refusal = depthRefusal("arousalControl");
+    if (refusal) {
+      tellHypnotist(sender, `[suggestion] Refused \u2014 a phantom touch ${refusal}.`);
+      return true;
+    }
+    const result = feelPhantom(touch);
+    if (result === "numb") tellHypnotist(sender, "[suggestion] It lands on nothing: they're numb to touch right now.");
+    else {
+      if (result === "no-arousal") tellHypnotist(sender, "[suggestion] They feel it, but their arousal meter is off in BC, so it doesn't arouse them.");
+      noteLanded(sender);
+    }
+    return true;
+  }
+  function handleActivityCommand(sender, content) {
+    const cmd = matchActivityCommand(content);
+    if (!cmd) return false;
+    if (cmd.kind === "bare" && cmd.key === "moan") {
+      const act = BARE_ACTS.find((a) => a.key === "moan");
+      if (act && !bareActPossible(act)) return false;
+    }
+    if (!isSessionActiveWith(sender)) {
+      log(`heard an activity command from ${sender} but no active session with them`);
+      return true;
+    }
+    if (!mentionsAnyName(content, playerOwnNames())) {
+      log(`heard an activity command from ${sender} but they didn't say your name \u2014 ignoring`);
+      return true;
+    }
+    const f = getFeatures();
+    if (!f.hypnoEnabled || !f.compelActivity) {
+      tellHypnotist(sender, '[command] Refused \u2014 they have not enabled "Made to act".');
+      return true;
+    }
+    const recorded = recordAction(activityActionId(cmd));
+    if (recorded) {
+      tellPlayer(recorded);
+      return true;
+    }
+    const refusal = depthRefusal("compelActivity");
+    if (refusal) {
+      tellHypnotist(sender, `[command] Refused \u2014 ${refusal}.`);
+      return true;
+    }
+    if (Player?.HasEffect?.("Freeze") && !heldByUs("Freeze")) {
+      tellHypnotist(sender, "[command] Refused \u2014 a restraint has them frozen; they cannot move to.");
+      return true;
+    }
+    if (cmd.kind === "vague") {
+      runVagueTouch(sender);
+      repeatTouch(sender, cmd.times, () => {
+        const pick3 = pickVagueZone();
+        return pick3 ? runCommandedActivity("Caress", [pick3]) != null : false;
+      });
+      return true;
+    }
+    if (cmd.kind === "bare") {
+      const act = BARE_ACTS.find((a) => a.key === cmd.key);
+      if (!runBareAct(cmd.key)) {
+        const why = act.gagged ? "BC only makes that sound through a gag, and they aren't wearing one that does" : cmd.key === "struggle" ? "there is nothing tying their arms or legs to struggle against" : "something holding them won't let them";
+        tellHypnotist(sender, `[command] It won't land right now: ${why}.`);
+        return true;
+      }
+      tellPlayer("Your body does it without waiting for you to decide.");
+      noteLanded(sender);
+      repeatTouch(sender, cmd.times, () => runBareAct(cmd.key));
+      return true;
+    }
+    if (cmd.kind === "sip") {
+      if (!runCommandedActivity("SipItem", ["ItemMouth"])) {
+        tellHypnotist(sender, "[command] They can't take a sip right now: nothing to drink in their hand, their hands bound, or their mouth blocked.");
+        return true;
+      }
+      tellPlayer("You lift your drink and sip before you've thought about it.");
+      noteLanded(sender);
+      repeatTouch(sender, cmd.times, () => runCommandedActivity("SipItem", ["ItemMouth"]) != null);
+      return true;
+    }
+    const activity = cmd.kind === "genital" ? "MasturbateHand" : cmd.activity;
+    const groups = cmd.kind === "genital" ? ["ItemVulva"] : partGroups(cmd.word);
+    const landed = runCommandedActivity(activity, groups);
+    if (!landed) {
+      tellHypnotist(sender, `[command] "${activityWord(activity)}" won't land there right now \u2014 bound, out of reach, or not somewhere it works.`);
+      return true;
+    }
+    tellPlayer("Your body does it without waiting for you to decide.");
+    noteLanded(sender);
+    repeatTouch(sender, cmd.times, () => runCommandedActivity(activity, groups) != null);
+    return true;
+  }
+  function repeatTouch(sender, times, touch) {
+    let left = (times ?? 1) - 1;
+    if (left <= 0) return;
+    const tick2 = () => {
+      if (!isSessionActiveWith(sender) || !getFeatures().compelActivity || Player?.HasEffect?.("Freeze") && !heldByUs("Freeze")) {
+        log(`repeated touch stopped with ${left} to go \u2014 no longer allowed`);
+        return;
+      }
+      if (!touch()) {
+        tellHypnotist(sender, `[command] Stopped after fewer touches than asked \u2014 it would not land again.`);
+        return;
+      }
+      left--;
+      if (left > 0) scheduleTimer("compel-repeat", TRIGGER_STEP_BASE_MS + Math.random() * TRIGGER_STEP_JITTER_MS, tick2);
+    };
+    scheduleTimer("compel-repeat", TRIGGER_STEP_BASE_MS + Math.random() * TRIGGER_STEP_JITTER_MS, tick2);
+  }
+  function runVagueTouch(sender) {
+    const pick3 = pickVagueZone();
+    if (!pick3) {
+      tellHypnotist(sender, "[command] Too vague \u2014 and nothing is within reach right now anyway.");
+      return true;
+    }
+    const landed = runCommandedActivity("Caress", [pick3]);
+    tellHypnotist(sender, "[command] Too vague \u2014 her hands wander on their own. Name a part to steer them.");
+    if (landed) tellPlayer("Your hands move on their own, with no place in mind.");
+    return true;
+  }
+  function toolRank(item2) {
+    if (!item2) return 3;
+    const g = String(item2?.Asset?.Group?.Name ?? "");
+    if (TOOL_GROUPS.gag(g)) return 0;
+    if (TOOL_GROUPS.strap(g)) return 1;
+    if (TOOL_GROUPS.dildo(g)) return 2;
+    if (TOOL_GROUPS.cock(g)) return 9;
+    return 3;
+  }
+  function itemIsTool(item2, tool) {
+    return !tool || TOOL_GROUPS[tool](String(item2?.Asset?.Group?.Name ?? ""));
+  }
+  function matchTargetedActivityCommand(content, roster) {
+    const cmd = matchTargetedRaw(content, roster);
+    if (!cmd?.activity.startsWith("Penetrate")) return cmd;
+    const text2 = normalize(content);
+    const tool = TOOL_WORDS.find(([re]) => re.test(text2))?.[1];
+    const fast = PENETRATE_FAST.test(text2);
+    return { ...cmd, ...fast ? { activity: "PenetrateFast" } : {}, ...tool ? { tool } : {} };
+  }
+  function matchTargetedRaw(content, roster) {
+    const text2 = normalize(content);
+    if (!text2 || isSelfReferential(text2) || COMMAND_NEGATION.test(text2)) return null;
+    const names = [...new Set(roster.map((n) => normalize(String(n ?? ""))).filter((n) => n && n !== "me" && n !== "my"))].sort((a, b) => b.length - a.length);
+    const allWords = actPartWords();
+    for (const v of ACTIVITY_VERBS) {
+      if (v.selfOnly) continue;
+      const part = `(${(v.parts ? allWords.filter((w) => v.parts.includes(w)) : allWords).join("|")})`;
+      const hit = (rest, lead) => {
+        const m = new RegExp(`^${lead}(?: s)? ${part}\\b`).exec(rest) ?? new RegExp(`^${lead} (?:on|by|in) (?:the|her|his|their|my) ${part}\\b`).exec(rest);
+        if (m) return { word: m[1] };
+        if (!v.parts) {
+          const other = new RegExp(`^${lead}(?: s| on (?:the|her|his|their|my)) ([a-z]+)`).exec(rest);
+          if (other) return { word: null, unknownPart: other[1] };
+        }
+        if (v.defaultPart) {
+          const adv = "(?: (?:now|please|gently|softly|tight|tightly|close|closer|hard|harder|rough|roughly|slowly|slow|fast|faster|deep|deeply|for me|for us))*";
+          return new RegExp(`^${lead}${adv}(?: with (?:your|her|his|their|the|that|a) [a-z]+(?: on| gag)?)?${adv}$`).test(rest) ? { word: v.defaultPart } : null;
+        }
+        if (v.parts) return null;
+        return new RegExp(`^${lead}\\b`).test(rest) ? { word: null } : null;
+      };
+      for (const m of text2.matchAll(new RegExp(`${v.re.source} (.+)$`, "g"))) {
+        const rest = m[m.length - 1];
+        if (/^feel\b/.test(m[0])) continue;
+        const mine = new RegExp(`^my ${part}\\b`).exec(rest);
+        if (mine) return { activity: v.activity, target: "me", word: mine[1] };
+        const me3 = hit(rest, "me");
+        if (me3) return { activity: v.activity, target: "me", ...me3 };
+        for (const n of names) {
+          const got = hit(rest, n);
+          if (got) return { activity: v.activity, target: n, ...got };
+        }
+      }
+    }
+    return null;
+  }
+  function roomOthers() {
+    const roster = Array.isArray(ChatRoomCharacter) ? ChatRoomCharacter : [];
+    return roster.filter((c) => c?.MemberNumber && c.MemberNumber !== Player?.MemberNumber);
+  }
+  function itemPermissionBlocks(target) {
+    try {
+      if (typeof ServerChatRoomGetAllowItem === "function") return ServerChatRoomGetAllowItem(Player, target) === false;
+    } catch {
+    }
+    return target?.AllowItem === false;
+  }
+  function ownRefusalReason(hyp, word, groups) {
+    if (itemPermissionBlocks(hyp))
+      return "your BC item permissions don't let them use items on you. Whitelist them, or lower your item permission";
+    if (hyp?.ArousalSettings?.Active === "Inactive")
+      return "your BC arousal preference is set to Inactive, which turns activities on you off";
+    if (typeof PreferenceGetArousalZone === "function") {
+      try {
+        const closed = groups.every((g) => (PreferenceGetArousalZone(hyp, g)?.Factor ?? 1) <= 0);
+        if (closed) return `your BC arousal zones have your ${word} set to no`;
+      } catch {
+      }
+    }
+    return "something blocks it in BC \u2014 your arousal settings for that activity or zone, or they cannot reach (gagged, hands bound, too far away)";
+  }
+  function wearsPenetrateItem(tool) {
+    try {
+      if (typeof CharacterItemsForActivity === "function") return CharacterItemsForActivity(Player, "PenetrateItem").some((i) => itemIsTool(i, tool));
+    } catch {
+    }
+    return (Player?.Appearance ?? []).some(
+      (i) => [...i?.Property?.AllowActivity ?? [], ...i?.Asset?.AllowActivity ?? []].includes("PenetrateItem") && itemIsTool(i, tool)
+    );
+  }
+  function handleTargetedActivityCommand(sender, content) {
+    const roster = roomOthers();
+    const cmd = matchTargetedActivityCommand(content, roster.flatMap(namesOf));
+    if (!cmd) return false;
+    if (!isSessionActiveWith(sender)) {
+      log(`heard a targeted activity command from ${sender} but no active session with them`);
+      return true;
+    }
+    if (!mentionsAnyName(content, playerOwnNames())) {
+      log(`heard a targeted activity command from ${sender} but they didn't say your name \u2014 ignoring`);
+      return true;
+    }
+    const f = getFeatures();
+    if (!f.hypnoEnabled || !f.compelActivity) {
+      tellHypnotist(sender, '[command] Refused \u2014 they have not enabled "Made to act".');
+      return true;
+    }
+    let target;
+    if (cmd.target === "me") {
+      target = roster.find((c) => c.MemberNumber === sender);
+    } else {
+      const hits = roster.filter((c) => namesOf(c).some((n) => normalize(n) === cmd.target));
+      if (hits.length > 1) {
+        tellHypnotist(sender, `[command] Refused \u2014 more than one person here answers to "${cmd.target}". I won't guess which.`);
+        return true;
+      }
+      target = hits[0];
+    }
+    if (!target) {
+      tellHypnotist(sender, "[command] Refused \u2014 I can't find who that's aimed at in the room.");
+      return true;
+    }
+    const onHypnotist = target.MemberNumber === sender;
+    const verb = activityWord(cmd.activity);
+    if (!onHypnotist && !f.compelTouchOthers) {
+      tellHypnotist(sender, '[command] Refused \u2014 they have not enabled "Made to touch others".');
+      return true;
+    }
+    if (isRecording()) {
+      tellHypnotist(sender, "[command] Not recorded \u2014 a trigger can't aim at a person yet, only at themselves.");
+      return true;
+    }
+    const refusal = depthRefusal("compelActivity");
+    if (refusal) {
+      tellHypnotist(sender, `[command] Refused \u2014 ${refusal}.`);
+      return true;
+    }
+    if (Player?.HasEffect?.("Freeze") && !heldByUs("Freeze")) {
+      tellHypnotist(sender, "[command] Refused \u2014 a restraint has them frozen; they cannot move to.");
+      return true;
+    }
+    if (cmd.unknownPart) {
+      tellHypnotist(sender, `[command] I don't know "${cmd.unknownPart}" as a body part, so nothing happened.`);
+      return true;
+    }
+    const word = cmd.word ?? DEFAULT_PART2[cmd.activity] ?? null;
+    if (!word) {
+      const who = onHypnotist ? "my" : `${cmd.target}'s`;
+      tellHypnotist(sender, `[command] Name a part \u2014 "${verb}" has no obvious spot. For example: "${verb} ${who} arms".`);
+      return true;
+    }
+    const groups = partGroups(word);
+    const landed = itemPermissionBlocks(target) ? null : runCommandedActivity(cmd.activity, groups, target, cmd.tool);
+    if (!landed) {
+      if (cmd.activity.startsWith("Penetrate") && !wearsPenetrateItem(cmd.tool)) {
+        tellHypnotist(
+          sender,
+          cmd.tool ? `[command] Refused \u2014 they don't have ${TOOL_NAME[cmd.tool]} to do that with.` : "[command] Refused \u2014 they have nothing to do that with: no strap-on, dildo in hand or dildo gag."
+        );
+        return true;
+      }
+      if (onHypnotist && cmd.activity === "SuckPenetrateItem") {
+        tellHypnotist(sender, `[command] "suck" didn't land on you \u2014 you need a strap-on on or a penis, nothing over it, and their mouth free (not gagged), and your BC settings have to allow it there.`);
+        return true;
+      }
+      if (onHypnotist && cmd.activity.startsWith("Penetrate")) {
+        tellHypnotist(sender, `[command] "${verb}" didn't land on you \u2014 your ${word} has to be bare and empty (no clothing, belt or toy in the way, and an open mouth for a mouth), and your BC settings have to allow it there. A dildo in hand needs their hands free; a dildo gag needs nothing else over their mouth.`);
+        return true;
+      }
+      if (onHypnotist) tellHypnotist(sender, `[command] "${verb}" didn't land on you \u2014 ${ownRefusalReason(target, word, groups)}.`);
+      else tellHypnotist(sender, `[command] "${verb}" didn't land.`);
+      return true;
+    }
+    log(`commanded ${cmd.activity} on ${target.MemberNumber}'s ${landed}`);
+    tellPlayer("Your body moves to them without waiting for you to decide.");
+    pulse();
+    return true;
+  }
+  var MOUTH_WORDS, PENETRATE_WORDS, PENETRATE_FAST, ACTIVITY_VERBS, actPartWordsSorted, actPartWords, ACT_PARTS, ACT_WORD, bareNot, BARE_ACTS, COMMAND_NEGATION, GENITAL_SELF, VAGUE_SELF, SIP_SELF, MAX_TOUCH_TIMES, REPEAT_RAW, VAGUE_ZONES, DEFAULT_PART2, TOOL_WORDS, TOOL_GROUPS, TOOL_NAME, namesOf;
+  var init_voice_activities = __esm({
+    "src/voice-activities.ts"() {
+      "use strict";
+      init_log();
+      init_names();
+      init_effects();
+      init_selftouch();
+      init_storage();
+      init_session();
+      init_depth();
+      init_notify();
+      init_illusion();
+      init_see();
+      init_feel_real();
+      init_carry();
+      init_timers();
+      init_phantom();
+      init_triggers();
+      init_voice_common();
+      MOUTH_WORDS = ["mouth", "lips"];
+      PENETRATE_WORDS = ["pussy", "vulva", "cunt", "ass", "butt", "bottom", "mouth"];
+      PENETRATE_FAST = /\b(?:hard|harder|rough|roughly|fast|faster)\b/;
+      ACTIVITY_VERBS = [
+        // v1.16.5 (DW 2026-11-22): BC's own movements. Wiggle is BC's self-only "wiggle" on most of the
+        // body (R134 Female3DCG TargetSelf); "wiggle your hips", "shake your breasts", "sway your hips".
+        { activity: "Wiggle", re: /\b(?:wiggle|wriggle|shake|sway|jiggle|bounce|shimmy)\b/, adjacent: true, selfOnly: true },
+        // A hand over the mouth: hers or someone else's. "hand gag Rei" needs no part; "cover" does.
+        { activity: "HandGag", re: /\bhand ?gag\b/, parts: MOUTH_WORDS, defaultPart: "mouth" },
+        { activity: "HandGag", re: /\b(?:cover|(?:put|clamp|press) your hand (?:over|on))\b/, parts: MOUTH_WORDS, adjacent: true },
+        // BC's CollarGrab: the neck, and only on someone wearing a collar (BC's own check).
+        { activity: "CollarGrab", re: /\bgrab\b/, parts: ["collar"], defaultPart: "collar" },
+        // Cuddle has no TargetSelf in BC: arms, or the nose for a nuzzle.
+        { activity: "Cuddle", re: /\b(?:cuddle|hug|snuggle)\b/, othersOnly: true, parts: ["arms", "shoulders"], defaultPart: "arms" },
+        { activity: "Cuddle", re: /\bnuzzle\b/, othersOnly: true, parts: ["nose"], defaultPart: "nose" },
+        { activity: "Kick", re: /\bkick\b/, othersOnly: true, defaultPart: "legs" },
+        // A polite kiss: hands, feet, lips. "kiss my hand" stays an ordinary kiss.
+        { activity: "PoliteKiss", re: /\b(?:peck|politely kiss)\b/, parts: ["hand", "hands", "feet", "toes", "lips", "mouth"], defaultPart: "hand" },
+        // v1.16.17 (DW, from a player's suggestion): "Missy, fuck me", "fuck Rei's ass", "fuck me hard".
+        // BC's PenetrateSlow, swapped for PenetrateFast when the line says hard/rough/fast (see
+        // matchTargetedActivityCommand). R134 Female3DCG: Needs-PenetrateItem (a strap-on or other worn
+        // item that allows it), the target's zone naked and empty, mouth open; no UseHands, so a worn
+        // strap-on works while she is bound (a hand-held dildo needs her hands: Activity.js).
+        { activity: "PenetrateSlow", re: /\b(?:fuck|penetrate|screw|pound)\b/, othersOnly: true, parts: PENETRATE_WORDS, defaultPart: "pussy" },
+        // v1.16.18 (DW): "Missy, suck my strap-on". BC's SuckPenetrateItem: on ItemVulva, needs the
+        // TARGET's strap-on (TargetNeeds-PenetrateItem), her tongue (UseTongue: not gagged) and the zone
+        // bare. v1.16.31 (DW): "suck my cock/dick/penis" too. BC's plain Suck never reaches a penis (R134
+        // Suck targets ItemBoots/ItemHands/ItemNipples only), while a real penis allows PenetrateItem
+        // (Female3DCG Pussy > Penis), so SuckPenetrateItem lands on it as it does on a strap-on.
+        { activity: "SuckPenetrateItem", re: /\bsuck(?: on)?\b/, othersOnly: true, parts: ["strap", "strapon", "dildo", "cock", "dick", "penis"] },
+        { activity: "Grope", re: /\b(?:grope|squeeze|fondle)\b/ },
+        { activity: "Pinch", re: /\bpinch\b/ },
+        { activity: "Spank", re: /\b(?:spank|smack)\b/ },
+        { activity: "Slap", re: /\bslap\b/ },
+        { activity: "Scratch", re: /\bscratch\b/ },
+        { activity: "Tickle", re: /\btickle\b/ },
+        { activity: "Pull", re: /\b(?:pull|tug)\b/ },
+        { activity: "Choke", re: /\bchoke\b/ },
+        { activity: "MassageHands", re: /\b(?:massage|knead)\b/ },
+        { activity: "Nibble", re: /\bnibble\b/ },
+        { activity: "Lick", re: /\blick\b/ },
+        { activity: "Kiss", re: /\bkiss\b/ },
+        { activity: "Suck", re: /\bsuck\b/ },
+        { activity: "Bite", re: /\bbite\b/ },
+        { activity: "Pet", re: /\bpet\b/ },
+        { activity: "MasturbateHand", re: /\b(?:finger|masturbate|pleasure|play with)\b/ },
+        // The universal — Caress reaches almost every zone, so "touch your <anything>" lands.
+        { activity: "Caress", re: /\b(?:caress|stroke|touch|feel|rub)\b/ }
+      ];
+      actPartWordsSorted = null;
+      actPartWords = () => actPartWordsSorted ?? (actPartWordsSorted = Object.keys(ACT_PARTS).sort((a, b) => b.length - a.length));
+      ACT_PARTS = {
+        ...BODY_PARTS,
+        hand: ["ItemHands"],
+        collar: ["ItemNeck"],
+        // A strap-on is worn over the vulva; BC's SuckPenetrateItem targets ItemVulva (v1.16.18).
+        strap: ["ItemVulva"],
+        strapon: ["ItemVulva"],
+        dildo: ["ItemVulva"]
+      };
+      ACT_WORD = {
+        MasturbateHand: "finger",
+        PenetrateSlow: "fuck",
+        PenetrateFast: "fuck",
+        SuckPenetrateItem: "suck",
+        MassageHands: "massage",
+        HandGag: "put a hand over",
+        CollarGrab: "grab",
+        PoliteKiss: "kiss",
+        Cuddle: "cuddle"
+      };
+      bareNot = (word, after = "") => new RegExp(String.raw`${NOT_HERS}\b(?:${word})\b${after}`);
+      BARE_ACTS = [
+        // Not "nod off", which is drifting to sleep.
+        { key: "nod", patterns: [bareNot("nod", String.raw`(?! off\b| out\b)`)], tries: [["Nod", "ItemHead"]], say: "you nod" },
+        {
+          key: "wiggle",
+          patterns: [bareNot("wiggle|wriggle|shimmy"), /\bshake (?:it|that)\b/],
+          tries: [["Wiggle", "ItemPelvis"], ["Wiggle", "ItemButt"]],
+          say: "you wiggle your hips"
+        },
+        // Only while bound (BC's CantUseArms / CantUseFeet). Not "struggle to wake" or "the more you
+        // struggle", which are patter: an order to struggle is said to her, not about her.
+        {
+          key: "struggle",
+          patterns: [new RegExp(String.raw`${NOT_HERS}(?<!\byou )(?<!\bmore )\bstruggle\b(?! to\b)`), /\bfight (?:against )?(?:your|the) (?:bonds|ropes|restraints|cuffs|chains|straps)\b/],
+          tries: [["StruggleArms", "ItemArms"], ["StruggleLegs", "ItemLegs"]],
+          say: "you struggle against your bonds"
+        },
+        { key: "moan", patterns: [bareNot("moan")], tries: [["MoanGag", "ItemMouth"]], gagged: true, say: "you moan into your gag" },
+        { key: "whimper", patterns: [bareNot("whimper|whine")], tries: [["MoanGagWhimper", "ItemMouth"]], gagged: true, say: "you whimper into your gag" },
+        { key: "groan", patterns: [bareNot("groan")], tries: [["MoanGagGroan", "ItemMouth"]], gagged: true, say: "you groan into your gag" },
+        { key: "giggle", patterns: [bareNot("giggle")], tries: [["MoanGagGiggle", "ItemMouth"]], gagged: true, say: "you giggle into your gag" },
+        { key: "growl", patterns: [bareNot("growl|grumble")], tries: [["MoanGagAngry", "ItemMouth"]], gagged: true, say: "you growl into your gag" },
+        {
+          key: "mumble",
+          patterns: [bareNot("mumble"), /\btry to (?:talk|speak)\b/, /\b(?:talk|speak) (?:through|around|into) (?:your|the) gag\b/],
+          tries: [["MoanGagTalk", "ItemMouth"]],
+          gagged: true,
+          say: "you try to talk through your gag"
+        }
+      ];
+      COMMAND_NEGATION = /\b(?:not|never|cannot|can ?not|dont|do ?not|wont|will ?not|no longer|stop)\b/;
+      GENITAL_SELF = /\b(?:finger|masturbate|pleasure|play with) yourself\b/;
+      VAGUE_SELF = /\b(?:touch|feel|caress|stroke|rub|please) yourself\b/;
+      SIP_SELF = [
+        /\b(?:take|have) (?:a |another )?(?:sip|drink|swallow)\b/,
+        /\bsip (?:your|from your|it|that|some)\b/,
+        /\bdrink (?:up|your|some|it|that|from your)\b/
+      ];
+      MAX_TOUCH_TIMES = 5;
+      REPEAT_RAW = /\b(one|two|three|four|five|\d+)\s+times?\b|\b(twice|thrice)\b/i;
+      VAGUE_ZONES = [
+        "ItemBreast",
+        "ItemButt",
+        "ItemArms",
+        "ItemLegs",
+        "ItemTorso",
+        "ItemNeck",
+        "ItemHead",
+        "ItemPelvis",
+        "ItemHands",
+        "ItemFeet",
+        "ItemNipples"
+      ];
+      DEFAULT_PART2 = { Kiss: "lips", Spank: "bottom", Pet: "head" };
+      TOOL_WORDS = [
+        [/\bwith (?:your|her|the|that|a) (?:dildo )?gag\b/, "gag"],
+        [/\bwith (?:your|her|the|that|a) strap ?on\b|\bwith (?:your|her|the|that|a) strapon\b/, "strap"],
+        [/\bwith (?:your|her|the|that|a) (?:dildo|toy)\b/, "dildo"],
+        [/\bwith (?:your|her|the|that|a) (?:cock|dick|penis)\b/, "cock"]
+      ];
+      TOOL_GROUPS = {
+        strap: (g) => g === "ItemPelvis" || g === "ItemDevices" || g === "ItemVulva",
+        dildo: (g) => g === "ItemHandheld",
+        gag: (g) => g.startsWith("ItemMouth"),
+        cock: (g) => g === "Pussy"
+      };
+      TOOL_NAME = { strap: "a strap-on", dildo: "a dildo in hand", gag: "a dildo gag", cock: "a cock" };
+      namesOf = (c) => [c?.Name, c?.Nickname].filter((n) => typeof n === "string" && n.trim());
+    }
+  });
+
+  // src/pose-states.ts
+  function poseMappingOf(C) {
+    const m = C?.PoseMapping;
+    if (m && typeof m === "object" && Object.keys(m).length) return { ...m };
+    const out = {};
+    for (const p of Array.isArray(C?.ActivePose) ? C.ActivePose : []) if (CATEGORY[p]) out[CATEGORY[p]] = p;
+    return out;
+  }
+  function poseStatesOf(m) {
+    const s = /* @__PURE__ */ new Set();
+    const lower = m.BodyLower ?? "BaseLower";
+    const upper = m.BodyUpper ?? "BaseUpper";
+    const full = m.BodyFull;
+    if (full === "AllFours") s.add("allfours");
+    else if (full === "Hogtied") s.add("hogtied");
+    else {
+      s.add(lower === "Kneel" || lower === "KneelingSpread" ? "kneel" : "stand");
+      if (lower === "Spread" || lower === "KneelingSpread") s.add("legs-spread");
+      if (lower === "LegsClosed") s.add("legs-closed");
+      if (upper === "OverTheHead") s.add("arms-up");
+      else if (upper === "Yoked") s.add("arms-out");
+      else if (upper === "BackBoxTie" || upper === "BackElbowTouch" || upper === "BackCuffs") s.add("arms-back");
+      else s.add("arms-down");
+    }
+    return s;
+  }
+  function currentPoseStates() {
+    return poseStatesOf(poseMappingOf(typeof Player === "undefined" ? null : Player));
+  }
+  var CATEGORY;
+  var init_pose_states = __esm({
+    "src/pose-states.ts"() {
+      "use strict";
+      CATEGORY = {
+        BaseUpper: "BodyUpper",
+        Yoked: "BodyUpper",
+        OverTheHead: "BodyUpper",
+        BackBoxTie: "BodyUpper",
+        BackElbowTouch: "BodyUpper",
+        BackCuffs: "BodyUpper",
+        BaseLower: "BodyLower",
+        Kneel: "BodyLower",
+        KneelingSpread: "BodyLower",
+        LegsClosed: "BodyLower",
+        Spread: "BodyLower",
+        AllFours: "BodyFull",
+        Hogtied: "BodyFull",
+        Suspension: "BodyAddon",
+        TapedHands: "BodyHands"
+      };
+    }
+  });
+
+  // src/voice.ts
   function applyArousal(level2) {
     if (!setArousalLevel(level2)) return "arousal-unavailable";
   }
@@ -9603,24 +10368,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
         clearFace(group, expression);
       }
     };
-  }
-  function isSelfReferential(text2) {
-    return /^(i|we)\b/.test(text2) && !/\byou\b/.test(text2);
-  }
-  function mentionsAnyName(content, names) {
-    const text2 = normalize(content);
-    const cleaned = names.map((n) => normalize(String(n ?? ""))).filter((n) => n.length > 0);
-    if (cleaned.length === 0) return false;
-    return cleaned.some((n) => new RegExp(`\\b${escapeRegExp(n)}\\b`).test(text2));
-  }
-  function playerOwnNames() {
-    return [Player?.Name, Player?.Nickname].filter(Boolean);
-  }
-  function asAddressed(inCharacter, whisperedToMe) {
-    if (!whisperedToMe) return inCharacter;
-    const names = playerOwnNames();
-    if (!names.length || mentionsAnyName(inCharacter, names)) return inCharacter;
-    return `${names[0]}, ${inCharacter}`;
   }
   function splitSegments(content, known) {
     const isName = (w) => known.has(bareWord(w));
@@ -11245,572 +11992,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     else announceBodyPartApplied(cmd.word);
     return true;
   }
-  function partGroups(word) {
-    return word ? ACT_PARTS[word] ?? [] : [];
-  }
-  function activityWord(activity) {
-    return ACT_WORD[activity] ?? activity.toLowerCase();
-  }
-  function repeatCount(raw) {
-    const m = REPEAT_RAW.exec(raw);
-    if (!m) return 1;
-    const word = (m[1] ?? m[2]).toLowerCase();
-    const n = /^\d+$/.test(word) ? Number(word) : SAY_TIME_WORDS[word] ?? 1;
-    return Math.max(1, Math.min(MAX_TOUCH_TIMES, n));
-  }
-  function matchActivityCommand(content) {
-    const text2 = normalize(content);
-    if (!text2 || isSelfReferential(text2) || COMMAND_NEGATION.test(text2)) return null;
-    const times = repeatCount(content);
-    const withTimes = (cmd) => times > 1 ? { ...cmd, times } : cmd;
-    if (SIP_SELF.some((p) => p.test(text2))) return withTimes({ kind: "sip" });
-    if (GENITAL_SELF.test(text2)) return withTimes({ kind: "genital" });
-    if (VAGUE_SELF.test(text2)) return withTimes({ kind: "vague" });
-    const words = actPartWords();
-    for (const v of ACTIVITY_VERBS) {
-      if (v.othersOnly || !v.re.test(text2)) continue;
-      for (const word of v.parts ? words.filter((w) => v.parts.includes(w)) : words) {
-        const at = v.adjacent ? new RegExp(`${v.re.source} your ${word}\\b`) : new RegExp(`\\byour ${word}\\b`);
-        if (at.test(text2)) return withTimes({ kind: "part", activity: v.activity, word });
-      }
-    }
-    const b = BARE_ACTS.find((a) => a.patterns.some((p) => p.test(text2)));
-    if (b) return withTimes({ kind: "bare", key: b.key });
-    return null;
-  }
-  function activityActionId(cmd) {
-    const times = cmd.times && cmd.times > 1 ? `*${cmd.times}` : "";
-    if (cmd.kind === "vague") return `act:vague${times}`;
-    if (cmd.kind === "genital") return `act:genital${times}`;
-    if (cmd.kind === "sip") return `act:sip${times}`;
-    if (cmd.kind === "bare") return `act:bare:${cmd.key}${times}`;
-    return `act:${cmd.activity}:${cmd.word}${times}`;
-  }
-  function parseActId(id) {
-    const star = id.lastIndexOf("*");
-    if (star < 0) return { base: id, times: 1 };
-    const n = Number(id.slice(star + 1));
-    return { base: id.slice(0, star), times: Number.isInteger(n) && n > 1 ? Math.min(n, MAX_TOUCH_TIMES) : 1 };
-  }
-  function pickVagueZone() {
-    const reachable = VAGUE_ZONES.filter((g) => {
-      try {
-        return (ActivityAllowedForGroup(Player, g) || []).some((a) => a?.Activity?.Name === "Caress");
-      } catch {
-        return false;
-      }
-    });
-    return reachable.length ? reachable[Math.floor(Math.random() * reachable.length)] : null;
-  }
-  function runCommandedActivity(activityName, groupNames, target = Player, tool) {
-    const family2 = target?.AssetFamily ?? Player?.AssetFamily ?? "Female3DCG";
-    for (const groupName of groupNames) {
-      let allowed = [];
-      try {
-        allowed = ActivityAllowedForGroup(target, groupName) || [];
-      } catch {
-        allowed = [];
-      }
-      const matching = allowed.filter((a) => a?.Activity?.Name === activityName && (!a?.Item || itemIsTool(a.Item, tool)));
-      const itemActivity = tool ? matching[0] : [...matching].sort((x, y) => toolRank(x?.Item) - toolRank(y?.Item))[0];
-      if (!itemActivity) continue;
-      const groupObj = typeof AssetGroupGet === "function" ? AssetGroupGet(family2, groupName) : null;
-      if (!groupObj) continue;
-      try {
-        beginCommandedActivity();
-        ActivityRun(Player, target, groupObj, itemActivity);
-      } finally {
-        endCommandedActivity();
-      }
-      return groupName;
-    }
-    return null;
-  }
-  function performActivityAction(fullId) {
-    const id = parseActId(fullId).base;
-    if (id === "act:vague") {
-      const zone = pickVagueZone();
-      return zone ? runCommandedActivity("Caress", [zone]) != null : false;
-    }
-    if (id === "act:genital") return runCommandedActivity("MasturbateHand", ["ItemVulva"]) != null;
-    if (id === "act:sip") return runCommandedActivity("SipItem", ["ItemMouth"]) != null;
-    if (id.startsWith("act:bare:")) return runBareAct(id.slice("act:bare:".length));
-    const [, activity, word] = id.split(":");
-    const groups = partGroups(word);
-    return activity && groups.length ? runCommandedActivity(activity, groups) != null : false;
-  }
-  function bareActPossible(act) {
-    return act.tries.some(([activity, group]) => {
-      try {
-        return (ActivityAllowedForGroup(Player, group) || []).some((a) => a?.Activity?.Name === activity);
-      } catch {
-        return false;
-      }
-    });
-  }
-  function runBareAct(key) {
-    const act = BARE_ACTS.find((a) => a.key === key);
-    if (!act) return false;
-    return act.tries.some(([activity, group]) => runCommandedActivity(activity, [group]) != null);
-  }
-  function bindReminder(name) {
-    return `[suggestion] Only they see it, and it doesn't hold them: they can still move and use their hands, and the room sees them free. To make it hold, say "${name}, the ropes feel real".`;
-  }
-  function realAllowedNow(key) {
-    if (!getFeatures()[key]) return "not enabled";
-    return depthRefusal(key);
-  }
-  function handleFeelReal(sender, content) {
-    const kind = matchFeelReal(content);
-    if (!kind) return false;
-    const generic = !/\b(?:ropes?|cuffs|handcuffs|chains?|tape|gag|blindfold|bonds|bindings|restraints|knots)\b/.test(content.toLowerCase());
-    if (generic && !bindingsShown() && !isRecording() && !isReal()) return false;
-    if (!isSessionActiveWith(sender)) {
-      log(`heard "feel real" from ${sender} but no active session with them`);
-      return true;
-    }
-    if (!mentionsAnyName(content, playerOwnNames())) return true;
-    if (!getFeatures().hypnoEnabled) return true;
-    if (kind === "unreal") {
-      if (unmakeReal()) {
-        tellPlayer("The bindings are only a picture again. Nothing holds you.");
-        noteReleased(REAL_ACTION);
-        dropCarried(REAL_ACTION);
-        noteLanded(sender);
-      } else tellHypnotist(sender, "[suggestion] Nothing to let go: the bindings weren't holding them.");
-      return true;
-    }
-    const recorded = recordAction(REAL_ACTION);
-    if (recorded) {
-      tellPlayer(recorded);
-      return true;
-    }
-    if (!bindingsShown()) {
-      tellHypnotist(sender, `[suggestion] Nothing to make real: they don't see any bindings right now. Show them first ("you see yourself tied up").`);
-      return true;
-    }
-    const r = makeReal(realAllowedNow);
-    tellHypnotist(sender, realReport(r));
-    if (realTook(r)) {
-      tellPlayer("The bindings stop being a picture. They hold you.");
-      noteApplied(REAL_ACTION);
-      noteLanded(sender);
-    }
-    return true;
-  }
-  function seeKindOf(id) {
-    if (id === REAL_ACTION) return "bind";
-    return parseSeeId(id)?.kind ?? null;
-  }
-  function trackSee(kind) {
-    for (const a of appliedSuggestions()) if (a !== REAL_ACTION && seeKindOf(a) === kind) noteReleased(a);
-    const cur = currentSee(kind);
-    if (cur) noteApplied(seeActionId(cur));
-  }
-  function handleSeeRelease(sender, content) {
-    const kind = matchSeeRelease(content);
-    if (!kind || !currentSee(kind)) return false;
-    const carriedKind = carriedIds().some((c) => seeKindOf(c) === kind);
-    if (!isSessionActiveWith(sender) && !(isCarrierOf(sender) && carriedKind)) {
-      log(`heard an illusion release from ${sender} but no active session with them`);
-      return true;
-    }
-    if (!mentionsAnyName(content, playerOwnNames())) return true;
-    clearSee(kind);
-    for (const a of [...appliedSuggestions(), ...carriedIds()]) {
-      if (seeKindOf(a) !== kind) continue;
-      noteReleased(a);
-      dropCarried(a);
-    }
-    tellPlayer(kind === "bind" ? "You look again, and there is nothing on you holding you at all." : "You look down, and your clothes are there after all.");
-    noteLanded(sender);
-    return true;
-  }
-  function handleSeeIllusion(sender, content) {
-    const see = matchSeeIllusion(content);
-    if (!see) return false;
-    if (!isSessionActiveWith(sender)) {
-      log(`heard an illusion from ${sender} but no active session with them`);
-      return true;
-    }
-    if (!mentionsAnyName(content, playerOwnNames())) {
-      log(`heard an illusion from ${sender} but they didn't say your name \u2014 ignoring`);
-      return true;
-    }
-    landSee(sender, see);
-    return true;
-  }
-  function handlePickedItem(sender, message) {
-    const see = typeof message?.id === "string" ? parseSeeId(message.id) : null;
-    if (!see || see.kind !== "bind" || see.ghosts.length !== 1) {
-      log(`see-item from ${sender}: not one item`);
-      return;
-    }
-    const g = see.ghosts[0];
-    const asset = typeof AssetGet === "function" ? AssetGet(Player?.AssetFamily ?? "Female3DCG", g.group, g.asset) : null;
-    if (!asset || asset?.Group?.Category !== "Item") {
-      tellHypnotist(sender, `[suggestion] Their client doesn't know that item (${g.group}/${g.asset}).`);
-      return;
-    }
-    if (!isSessionActiveWith(sender)) {
-      log(`see-item from ${sender} but no active session with them`);
-      return;
-    }
-    landSee(sender, see);
-  }
-  function landSee(sender, see) {
-    const f = getFeatures();
-    if (!f.hypnoEnabled || !f.illusionControl) {
-      tellHypnotist(sender, '[suggestion] Refused \u2014 they have not enabled "Illusions".');
-      return;
-    }
-    const id = seeActionId(see);
-    const recorded = recordAction(id);
-    if (recorded) {
-      tellPlayer(recorded);
-      return;
-    }
-    const refusal = depthRefusal("illusionControl");
-    if (refusal) {
-      tellHypnotist(sender, `[suggestion] Refused \u2014 an illusion ${refusal}.`);
-      return;
-    }
-    const result = showSee(see);
-    if (!result) {
-      tellHypnotist(sender, "[suggestion] It didn't take: their client couldn't draw it.");
-      return;
-    }
-    tellPlayer(seeLine(see));
-    trackSee(see.kind);
-    if (result === "replaced") {
-      noteReleased("illusion-block");
-      dropCarried("illusion-block");
-    }
-    noteLanded(sender);
-    if (result === "replaced") tellHypnotist(sender, "[suggestion] It replaces the frozen-outfit illusion they had.");
-    if (see.kind === "bind") {
-      if (isReal()) tellHypnotist(sender, realReport(makeReal(realAllowedNow)));
-      else tellHypnotist(sender, bindReminder(displayNameOf(Player) || "Missy"));
-    }
-    return;
-  }
-  function handlePhantomTouch(sender, content) {
-    const touch = matchPhantomTouch(content);
-    if (!touch) return false;
-    if (!isSessionActiveWith(sender)) {
-      log(`heard a phantom touch from ${sender} but no active session with them`);
-      return true;
-    }
-    if (!mentionsAnyName(content, playerOwnNames())) {
-      log(`heard a phantom touch from ${sender} but they didn't say your name \u2014 ignoring`);
-      return true;
-    }
-    const f = getFeatures();
-    if (!f.hypnoEnabled || !f.arousalControl) {
-      tellHypnotist(sender, '[suggestion] Refused \u2014 they have not enabled "Arousal & Orgasm".');
-      return true;
-    }
-    const recorded = recordAction(phantomActionId(touch));
-    if (recorded) {
-      tellPlayer(recorded);
-      return true;
-    }
-    const refusal = depthRefusal("arousalControl");
-    if (refusal) {
-      tellHypnotist(sender, `[suggestion] Refused \u2014 a phantom touch ${refusal}.`);
-      return true;
-    }
-    const result = feelPhantom(touch);
-    if (result === "numb") tellHypnotist(sender, "[suggestion] It lands on nothing: they're numb to touch right now.");
-    else {
-      if (result === "no-arousal") tellHypnotist(sender, "[suggestion] They feel it, but their arousal meter is off in BC, so it doesn't arouse them.");
-      noteLanded(sender);
-    }
-    return true;
-  }
-  function handleActivityCommand(sender, content) {
-    const cmd = matchActivityCommand(content);
-    if (!cmd) return false;
-    if (cmd.kind === "bare" && cmd.key === "moan") {
-      const act = BARE_ACTS.find((a) => a.key === "moan");
-      if (act && !bareActPossible(act)) return false;
-    }
-    if (!isSessionActiveWith(sender)) {
-      log(`heard an activity command from ${sender} but no active session with them`);
-      return true;
-    }
-    if (!mentionsAnyName(content, playerOwnNames())) {
-      log(`heard an activity command from ${sender} but they didn't say your name \u2014 ignoring`);
-      return true;
-    }
-    const f = getFeatures();
-    if (!f.hypnoEnabled || !f.compelActivity) {
-      tellHypnotist(sender, '[command] Refused \u2014 they have not enabled "Made to act".');
-      return true;
-    }
-    const recorded = recordAction(activityActionId(cmd));
-    if (recorded) {
-      tellPlayer(recorded);
-      return true;
-    }
-    const refusal = depthRefusal("compelActivity");
-    if (refusal) {
-      tellHypnotist(sender, `[command] Refused \u2014 ${refusal}.`);
-      return true;
-    }
-    if (Player?.HasEffect?.("Freeze") && !heldByUs("Freeze")) {
-      tellHypnotist(sender, "[command] Refused \u2014 a restraint has them frozen; they cannot move to.");
-      return true;
-    }
-    if (cmd.kind === "vague") {
-      runVagueTouch(sender);
-      repeatTouch(sender, cmd.times, () => {
-        const pick3 = pickVagueZone();
-        return pick3 ? runCommandedActivity("Caress", [pick3]) != null : false;
-      });
-      return true;
-    }
-    if (cmd.kind === "bare") {
-      const act = BARE_ACTS.find((a) => a.key === cmd.key);
-      if (!runBareAct(cmd.key)) {
-        const why = act.gagged ? "BC only makes that sound through a gag, and they aren't wearing one that does" : cmd.key === "struggle" ? "there is nothing tying their arms or legs to struggle against" : "something holding them won't let them";
-        tellHypnotist(sender, `[command] It won't land right now: ${why}.`);
-        return true;
-      }
-      tellPlayer("Your body does it without waiting for you to decide.");
-      noteLanded(sender);
-      repeatTouch(sender, cmd.times, () => runBareAct(cmd.key));
-      return true;
-    }
-    if (cmd.kind === "sip") {
-      if (!runCommandedActivity("SipItem", ["ItemMouth"])) {
-        tellHypnotist(sender, "[command] They can't take a sip right now: nothing to drink in their hand, their hands bound, or their mouth blocked.");
-        return true;
-      }
-      tellPlayer("You lift your drink and sip before you've thought about it.");
-      noteLanded(sender);
-      repeatTouch(sender, cmd.times, () => runCommandedActivity("SipItem", ["ItemMouth"]) != null);
-      return true;
-    }
-    const activity = cmd.kind === "genital" ? "MasturbateHand" : cmd.activity;
-    const groups = cmd.kind === "genital" ? ["ItemVulva"] : partGroups(cmd.word);
-    const landed = runCommandedActivity(activity, groups);
-    if (!landed) {
-      tellHypnotist(sender, `[command] "${activityWord(activity)}" won't land there right now \u2014 bound, out of reach, or not somewhere it works.`);
-      return true;
-    }
-    tellPlayer("Your body does it without waiting for you to decide.");
-    noteLanded(sender);
-    repeatTouch(sender, cmd.times, () => runCommandedActivity(activity, groups) != null);
-    return true;
-  }
-  function repeatTouch(sender, times, touch) {
-    let left = (times ?? 1) - 1;
-    if (left <= 0) return;
-    const tick2 = () => {
-      if (!isSessionActiveWith(sender) || !getFeatures().compelActivity || Player?.HasEffect?.("Freeze") && !heldByUs("Freeze")) {
-        log(`repeated touch stopped with ${left} to go \u2014 no longer allowed`);
-        return;
-      }
-      if (!touch()) {
-        tellHypnotist(sender, `[command] Stopped after fewer touches than asked \u2014 it would not land again.`);
-        return;
-      }
-      left--;
-      if (left > 0) scheduleTimer("compel-repeat", TRIGGER_STEP_BASE_MS + Math.random() * TRIGGER_STEP_JITTER_MS, tick2);
-    };
-    scheduleTimer("compel-repeat", TRIGGER_STEP_BASE_MS + Math.random() * TRIGGER_STEP_JITTER_MS, tick2);
-  }
-  function runVagueTouch(sender) {
-    const pick3 = pickVagueZone();
-    if (!pick3) {
-      tellHypnotist(sender, "[command] Too vague \u2014 and nothing is within reach right now anyway.");
-      return true;
-    }
-    const landed = runCommandedActivity("Caress", [pick3]);
-    tellHypnotist(sender, "[command] Too vague \u2014 her hands wander on their own. Name a part to steer them.");
-    if (landed) tellPlayer("Your hands move on their own, with no place in mind.");
-    return true;
-  }
-  function toolRank(item2) {
-    if (!item2) return 3;
-    const g = String(item2?.Asset?.Group?.Name ?? "");
-    if (TOOL_GROUPS.gag(g)) return 0;
-    if (TOOL_GROUPS.strap(g)) return 1;
-    if (TOOL_GROUPS.dildo(g)) return 2;
-    if (TOOL_GROUPS.cock(g)) return 9;
-    return 3;
-  }
-  function itemIsTool(item2, tool) {
-    return !tool || TOOL_GROUPS[tool](String(item2?.Asset?.Group?.Name ?? ""));
-  }
-  function matchTargetedActivityCommand(content, roster) {
-    const cmd = matchTargetedRaw(content, roster);
-    if (!cmd?.activity.startsWith("Penetrate")) return cmd;
-    const text2 = normalize(content);
-    const tool = TOOL_WORDS.find(([re]) => re.test(text2))?.[1];
-    const fast = PENETRATE_FAST.test(text2);
-    return { ...cmd, ...fast ? { activity: "PenetrateFast" } : {}, ...tool ? { tool } : {} };
-  }
-  function matchTargetedRaw(content, roster) {
-    const text2 = normalize(content);
-    if (!text2 || isSelfReferential(text2) || COMMAND_NEGATION.test(text2)) return null;
-    const names = [...new Set(roster.map((n) => normalize(String(n ?? ""))).filter((n) => n && n !== "me" && n !== "my"))].sort((a, b) => b.length - a.length);
-    const allWords = actPartWords();
-    for (const v of ACTIVITY_VERBS) {
-      if (v.selfOnly) continue;
-      const part = `(${(v.parts ? allWords.filter((w) => v.parts.includes(w)) : allWords).join("|")})`;
-      const hit = (rest, lead) => {
-        const m = new RegExp(`^${lead}(?: s)? ${part}\\b`).exec(rest) ?? new RegExp(`^${lead} (?:on|by|in) (?:the|her|his|their|my) ${part}\\b`).exec(rest);
-        if (m) return { word: m[1] };
-        if (!v.parts) {
-          const other = new RegExp(`^${lead}(?: s| on (?:the|her|his|their|my)) ([a-z]+)`).exec(rest);
-          if (other) return { word: null, unknownPart: other[1] };
-        }
-        if (v.defaultPart) {
-          const adv = "(?: (?:now|please|gently|softly|tight|tightly|close|closer|hard|harder|rough|roughly|slowly|slow|fast|faster|deep|deeply|for me|for us))*";
-          return new RegExp(`^${lead}${adv}(?: with (?:your|her|his|their|the|that|a) [a-z]+(?: on| gag)?)?${adv}$`).test(rest) ? { word: v.defaultPart } : null;
-        }
-        if (v.parts) return null;
-        return new RegExp(`^${lead}\\b`).test(rest) ? { word: null } : null;
-      };
-      for (const m of text2.matchAll(new RegExp(`${v.re.source} (.+)$`, "g"))) {
-        const rest = m[m.length - 1];
-        if (/^feel\b/.test(m[0])) continue;
-        const mine = new RegExp(`^my ${part}\\b`).exec(rest);
-        if (mine) return { activity: v.activity, target: "me", word: mine[1] };
-        const me3 = hit(rest, "me");
-        if (me3) return { activity: v.activity, target: "me", ...me3 };
-        for (const n of names) {
-          const got = hit(rest, n);
-          if (got) return { activity: v.activity, target: n, ...got };
-        }
-      }
-    }
-    return null;
-  }
-  function roomOthers() {
-    const roster = Array.isArray(ChatRoomCharacter) ? ChatRoomCharacter : [];
-    return roster.filter((c) => c?.MemberNumber && c.MemberNumber !== Player?.MemberNumber);
-  }
-  function itemPermissionBlocks(target) {
-    try {
-      if (typeof ServerChatRoomGetAllowItem === "function") return ServerChatRoomGetAllowItem(Player, target) === false;
-    } catch {
-    }
-    return target?.AllowItem === false;
-  }
-  function ownRefusalReason(hyp, word, groups) {
-    if (itemPermissionBlocks(hyp))
-      return "your BC item permissions don't let them use items on you. Whitelist them, or lower your item permission";
-    if (hyp?.ArousalSettings?.Active === "Inactive")
-      return "your BC arousal preference is set to Inactive, which turns activities on you off";
-    if (typeof PreferenceGetArousalZone === "function") {
-      try {
-        const closed = groups.every((g) => (PreferenceGetArousalZone(hyp, g)?.Factor ?? 1) <= 0);
-        if (closed) return `your BC arousal zones have your ${word} set to no`;
-      } catch {
-      }
-    }
-    return "something blocks it in BC \u2014 your arousal settings for that activity or zone, or they cannot reach (gagged, hands bound, too far away)";
-  }
-  function wearsPenetrateItem(tool) {
-    try {
-      if (typeof CharacterItemsForActivity === "function") return CharacterItemsForActivity(Player, "PenetrateItem").some((i) => itemIsTool(i, tool));
-    } catch {
-    }
-    return (Player?.Appearance ?? []).some(
-      (i) => [...i?.Property?.AllowActivity ?? [], ...i?.Asset?.AllowActivity ?? []].includes("PenetrateItem") && itemIsTool(i, tool)
-    );
-  }
-  function handleTargetedActivityCommand(sender, content) {
-    const roster = roomOthers();
-    const cmd = matchTargetedActivityCommand(content, roster.flatMap(namesOf));
-    if (!cmd) return false;
-    if (!isSessionActiveWith(sender)) {
-      log(`heard a targeted activity command from ${sender} but no active session with them`);
-      return true;
-    }
-    if (!mentionsAnyName(content, playerOwnNames())) {
-      log(`heard a targeted activity command from ${sender} but they didn't say your name \u2014 ignoring`);
-      return true;
-    }
-    const f = getFeatures();
-    if (!f.hypnoEnabled || !f.compelActivity) {
-      tellHypnotist(sender, '[command] Refused \u2014 they have not enabled "Made to act".');
-      return true;
-    }
-    let target;
-    if (cmd.target === "me") {
-      target = roster.find((c) => c.MemberNumber === sender);
-    } else {
-      const hits = roster.filter((c) => namesOf(c).some((n) => normalize(n) === cmd.target));
-      if (hits.length > 1) {
-        tellHypnotist(sender, `[command] Refused \u2014 more than one person here answers to "${cmd.target}". I won't guess which.`);
-        return true;
-      }
-      target = hits[0];
-    }
-    if (!target) {
-      tellHypnotist(sender, "[command] Refused \u2014 I can't find who that's aimed at in the room.");
-      return true;
-    }
-    const onHypnotist = target.MemberNumber === sender;
-    const verb = activityWord(cmd.activity);
-    if (!onHypnotist && !f.compelTouchOthers) {
-      tellHypnotist(sender, '[command] Refused \u2014 they have not enabled "Made to touch others".');
-      return true;
-    }
-    if (isRecording()) {
-      tellHypnotist(sender, "[command] Not recorded \u2014 a trigger can't aim at a person yet, only at themselves.");
-      return true;
-    }
-    const refusal = depthRefusal("compelActivity");
-    if (refusal) {
-      tellHypnotist(sender, `[command] Refused \u2014 ${refusal}.`);
-      return true;
-    }
-    if (Player?.HasEffect?.("Freeze") && !heldByUs("Freeze")) {
-      tellHypnotist(sender, "[command] Refused \u2014 a restraint has them frozen; they cannot move to.");
-      return true;
-    }
-    if (cmd.unknownPart) {
-      tellHypnotist(sender, `[command] I don't know "${cmd.unknownPart}" as a body part, so nothing happened.`);
-      return true;
-    }
-    const word = cmd.word ?? DEFAULT_PART2[cmd.activity] ?? null;
-    if (!word) {
-      const who = onHypnotist ? "my" : `${cmd.target}'s`;
-      tellHypnotist(sender, `[command] Name a part \u2014 "${verb}" has no obvious spot. For example: "${verb} ${who} arms".`);
-      return true;
-    }
-    const groups = partGroups(word);
-    const landed = itemPermissionBlocks(target) ? null : runCommandedActivity(cmd.activity, groups, target, cmd.tool);
-    if (!landed) {
-      if (cmd.activity.startsWith("Penetrate") && !wearsPenetrateItem(cmd.tool)) {
-        tellHypnotist(
-          sender,
-          cmd.tool ? `[command] Refused \u2014 they don't have ${TOOL_NAME[cmd.tool]} to do that with.` : "[command] Refused \u2014 they have nothing to do that with: no strap-on, dildo in hand or dildo gag."
-        );
-        return true;
-      }
-      if (onHypnotist && cmd.activity === "SuckPenetrateItem") {
-        tellHypnotist(sender, `[command] "suck" didn't land on you \u2014 you need a strap-on on or a penis, nothing over it, and their mouth free (not gagged), and your BC settings have to allow it there.`);
-        return true;
-      }
-      if (onHypnotist && cmd.activity.startsWith("Penetrate")) {
-        tellHypnotist(sender, `[command] "${verb}" didn't land on you \u2014 your ${word} has to be bare and empty (no clothing, belt or toy in the way, and an open mouth for a mouth), and your BC settings have to allow it there. A dildo in hand needs their hands free; a dildo gag needs nothing else over their mouth.`);
-        return true;
-      }
-      if (onHypnotist) tellHypnotist(sender, `[command] "${verb}" didn't land on you \u2014 ${ownRefusalReason(target, word, groups)}.`);
-      else tellHypnotist(sender, `[command] "${verb}" didn't land.`);
-      return true;
-    }
-    log(`commanded ${cmd.activity} on ${target.MemberNumber}'s ${landed}`);
-    tellPlayer("Your body moves to them without waiting for you to decide.");
-    pulse();
-    return true;
-  }
   function handleSpokenLine(sender, content) {
     if (sender !== Player?.MemberNumber && accessLevelOf(sender) === "blocked") {
       log(`ignored a line from ${sender}: blocked`);
@@ -11971,12 +12152,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
       noteApplied(id);
     }
   }
-  var ORGASM_DENIED_UNTIL, UNDRESS_IS_THE_OBJECT, CATEGORY_WORDS, HEARING_IDS, SIGHT_IDS, NOT_POSE, notPose, STANCE_IDS, ARM_IDS, POSE_SUGGESTIONS, EYE_FACE_IDS, MOUTH_FACE_IDS, BROW_FACE_IDS, FLUID_FACE_IDS, FACE_IDS, NOT_HERS, bare, NEGATED2, FACE_SUGGESTIONS, SUGGESTIONS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, PART_BLOCK, PART_RELEASE, SELF_BLOCK, SELF_RELEASE, TRIGGER_START, TRIGGER_COMMIT, TRIGGER_CANCEL, DROP_INTO, TRIGGER_DROP, OPT_SUBJ, OPT_FILL, OPT_HEAD, OPT_YOU, OPT_OBEY, OPT_NUM, OPT_UNIT, NUMBER_WORDS, UNIT_MS, OPTION_PATTERNS, SAY_RAW, SAY_NORM, SAY_TIMES, SAY_TIME_WORDS, NOT_WORDS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, COND_ARRIVE, COND_SPEAK, COND_ACTS, PAUSE, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, TRIGGER_STEP_BASE_MS, TRIGGER_STEP_JITTER_MS, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, ACT_REST_MS, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, TRIGGER_RELEASE, COMPULSION_WORDS, COMPULSION_RELEASE, ORDINAL_RE, COMPULSION_NO_SPOKEN, COMPULSION_NO_DIGIT, TRIGGER_REMOVE_ALL, TRIGGER_REMOVE_COMPULSIONS, TRIGGER_REMOVE, TRIGGER_TAKE_BACK, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, REINFORCE, DEEPEN, DEEPEN_NEGATED, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, MOUTH_WORDS, PENETRATE_WORDS, PENETRATE_FAST, ACTIVITY_VERBS, actPartWordsSorted, actPartWords, ACT_PARTS, ACT_WORD, bareNot, BARE_ACTS, COMMAND_NEGATION, GENITAL_SELF, VAGUE_SELF, SIP_SELF, MAX_TOUCH_TIMES, REPEAT_RAW, VAGUE_ZONES, DEFAULT_PART2, TOOL_WORDS, TOOL_GROUPS, TOOL_NAME, namesOf, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, commandQueue, commandPacing;
+  var ORGASM_DENIED_UNTIL, UNDRESS_IS_THE_OBJECT, CATEGORY_WORDS, HEARING_IDS, SIGHT_IDS, NOT_POSE, notPose, STANCE_IDS, ARM_IDS, POSE_SUGGESTIONS, EYE_FACE_IDS, MOUTH_FACE_IDS, BROW_FACE_IDS, FLUID_FACE_IDS, FACE_IDS, NEGATED2, FACE_SUGGESTIONS, SUGGESTIONS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, PART_BLOCK, PART_RELEASE, SELF_BLOCK, SELF_RELEASE, TRIGGER_START, TRIGGER_COMMIT, TRIGGER_CANCEL, DROP_INTO, TRIGGER_DROP, OPT_SUBJ, OPT_FILL, OPT_HEAD, OPT_YOU, OPT_OBEY, OPT_NUM, OPT_UNIT, NUMBER_WORDS, UNIT_MS, OPTION_PATTERNS, SAY_RAW, SAY_NORM, SAY_TIMES, NOT_WORDS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, COND_ARRIVE, COND_SPEAK, COND_ACTS, PAUSE, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, ACT_REST_MS, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, TRIGGER_RELEASE, COMPULSION_WORDS, COMPULSION_RELEASE, ORDINAL_RE, COMPULSION_NO_SPOKEN, COMPULSION_NO_DIGIT, TRIGGER_REMOVE_ALL, TRIGGER_REMOVE_COMPULSIONS, TRIGGER_REMOVE, TRIGGER_TAKE_BACK, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, REINFORCE, DEEPEN, DEEPEN_NEGATED, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, commandQueue, commandPacing;
   var init_voice = __esm({
     "src/voice.ts"() {
       "use strict";
       init_log();
       init_names();
+      init_voice_common();
+      init_voice_common();
+      init_voice_activities();
+      init_voice_activities();
       init_compulsion_acts();
       init_planted();
       init_pose_states();
@@ -12086,8 +12271,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       BROW_FACE_IDS = ["brows-raised", "brow-raise", "brows-furrow"];
       FLUID_FACE_IDS = ["drool", "tears"];
       FACE_IDS = [...EYE_FACE_IDS, ...MOUTH_FACE_IDS, ...BROW_FACE_IDS, ...FLUID_FACE_IDS, "blush", "eyes-open", "mouth-close", "face-dry", "face-relax"];
-      NOT_HERS = String.raw`(?<!\b(?:i|we|a|an|your|my|her|his|their|me|us|them|him|that|the) )`;
-      bare = (word) => new RegExp(String.raw`${NOT_HERS}\b${word}\b`);
       NEGATED2 = /\b(?:do not|don t|dont|never|cannot|can t|will not|won t|not)\b/;
       FACE_SUGGESTIONS = [
         // The full tongue first: "let your tongue hang out" also says "tongue out".
@@ -13242,7 +13425,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       SAY_RAW = /\byou(?:\s+will|\s*['‘’ʼ]ll)?\s+(?:say|repeat|recite|(?:answer|reply|respond)\s+with)(?:\s+(?:the\s+words|these\s+words|this))?\s*[,:]?\s+(.+?)\s*$/i;
       SAY_NORM = /\byou (?:will |ll )?(?:say|repeat|recite|(?:answer|reply|respond) with)\b/;
       SAY_TIMES = /[\s,.;:]*\b(one|two|three|four|five|\d+)\s+times?[.!]*$|[\s,.;:]*\b(once|twice|thrice)[.!]*$/i;
-      SAY_TIME_WORDS = { one: 1, once: 1, two: 2, twice: 2, three: 3, thrice: 3, four: 4, five: 5 };
       NOT_WORDS = /^(?:nothing|anything|a word|not a word|no more|another word|a thing|out loud|aloud)[.!]*$/i;
       COND_LEAD = String.raw`(?:whenever|every time|each time|any time|when|as soon as|the moment|once)`;
       EVERY_LEAD = /^\s*(?:whenever|every time|each time|any time)\b/;
@@ -13265,8 +13447,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       rereadingRest = false;
       conditionFailedOnLine = false;
       toldNotRecordingOnLine = false;
-      TRIGGER_STEP_BASE_MS = 1200;
-      TRIGGER_STEP_JITTER_MS = 800;
       FORCED_LINE_CAP = 6;
       FORCED_WINDOW_MS = 6e4;
       forcedLineTimes = [];
@@ -13397,146 +13577,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
         /\bfreeze again\b/,
         /\bstay\b/
       ];
-      MOUTH_WORDS = ["mouth", "lips"];
-      PENETRATE_WORDS = ["pussy", "vulva", "cunt", "ass", "butt", "bottom", "mouth"];
-      PENETRATE_FAST = /\b(?:hard|harder|rough|roughly|fast|faster)\b/;
-      ACTIVITY_VERBS = [
-        // v1.16.5 (DW 2026-11-22): BC's own movements. Wiggle is BC's self-only "wiggle" on most of the
-        // body (R134 Female3DCG TargetSelf); "wiggle your hips", "shake your breasts", "sway your hips".
-        { activity: "Wiggle", re: /\b(?:wiggle|wriggle|shake|sway|jiggle|bounce|shimmy)\b/, adjacent: true, selfOnly: true },
-        // A hand over the mouth: hers or someone else's. "hand gag Rei" needs no part; "cover" does.
-        { activity: "HandGag", re: /\bhand ?gag\b/, parts: MOUTH_WORDS, defaultPart: "mouth" },
-        { activity: "HandGag", re: /\b(?:cover|(?:put|clamp|press) your hand (?:over|on))\b/, parts: MOUTH_WORDS, adjacent: true },
-        // BC's CollarGrab: the neck, and only on someone wearing a collar (BC's own check).
-        { activity: "CollarGrab", re: /\bgrab\b/, parts: ["collar"], defaultPart: "collar" },
-        // Cuddle has no TargetSelf in BC: arms, or the nose for a nuzzle.
-        { activity: "Cuddle", re: /\b(?:cuddle|hug|snuggle)\b/, othersOnly: true, parts: ["arms", "shoulders"], defaultPart: "arms" },
-        { activity: "Cuddle", re: /\bnuzzle\b/, othersOnly: true, parts: ["nose"], defaultPart: "nose" },
-        { activity: "Kick", re: /\bkick\b/, othersOnly: true, defaultPart: "legs" },
-        // A polite kiss: hands, feet, lips. "kiss my hand" stays an ordinary kiss.
-        { activity: "PoliteKiss", re: /\b(?:peck|politely kiss)\b/, parts: ["hand", "hands", "feet", "toes", "lips", "mouth"], defaultPart: "hand" },
-        // v1.16.17 (DW, from a player's suggestion): "Missy, fuck me", "fuck Rei's ass", "fuck me hard".
-        // BC's PenetrateSlow, swapped for PenetrateFast when the line says hard/rough/fast (see
-        // matchTargetedActivityCommand). R134 Female3DCG: Needs-PenetrateItem (a strap-on or other worn
-        // item that allows it), the target's zone naked and empty, mouth open; no UseHands, so a worn
-        // strap-on works while she is bound (a hand-held dildo needs her hands: Activity.js).
-        { activity: "PenetrateSlow", re: /\b(?:fuck|penetrate|screw|pound)\b/, othersOnly: true, parts: PENETRATE_WORDS, defaultPart: "pussy" },
-        // v1.16.18 (DW): "Missy, suck my strap-on". BC's SuckPenetrateItem: on ItemVulva, needs the
-        // TARGET's strap-on (TargetNeeds-PenetrateItem), her tongue (UseTongue: not gagged) and the zone
-        // bare. v1.16.31 (DW): "suck my cock/dick/penis" too. BC's plain Suck never reaches a penis (R134
-        // Suck targets ItemBoots/ItemHands/ItemNipples only), while a real penis allows PenetrateItem
-        // (Female3DCG Pussy > Penis), so SuckPenetrateItem lands on it as it does on a strap-on.
-        { activity: "SuckPenetrateItem", re: /\bsuck(?: on)?\b/, othersOnly: true, parts: ["strap", "strapon", "dildo", "cock", "dick", "penis"] },
-        { activity: "Grope", re: /\b(?:grope|squeeze|fondle)\b/ },
-        { activity: "Pinch", re: /\bpinch\b/ },
-        { activity: "Spank", re: /\b(?:spank|smack)\b/ },
-        { activity: "Slap", re: /\bslap\b/ },
-        { activity: "Scratch", re: /\bscratch\b/ },
-        { activity: "Tickle", re: /\btickle\b/ },
-        { activity: "Pull", re: /\b(?:pull|tug)\b/ },
-        { activity: "Choke", re: /\bchoke\b/ },
-        { activity: "MassageHands", re: /\b(?:massage|knead)\b/ },
-        { activity: "Nibble", re: /\bnibble\b/ },
-        { activity: "Lick", re: /\blick\b/ },
-        { activity: "Kiss", re: /\bkiss\b/ },
-        { activity: "Suck", re: /\bsuck\b/ },
-        { activity: "Bite", re: /\bbite\b/ },
-        { activity: "Pet", re: /\bpet\b/ },
-        { activity: "MasturbateHand", re: /\b(?:finger|masturbate|pleasure|play with)\b/ },
-        // The universal — Caress reaches almost every zone, so "touch your <anything>" lands.
-        { activity: "Caress", re: /\b(?:caress|stroke|touch|feel|rub)\b/ }
-      ];
-      actPartWordsSorted = null;
-      actPartWords = () => actPartWordsSorted ?? (actPartWordsSorted = Object.keys(ACT_PARTS).sort((a, b) => b.length - a.length));
-      ACT_PARTS = {
-        ...BODY_PARTS,
-        hand: ["ItemHands"],
-        collar: ["ItemNeck"],
-        // A strap-on is worn over the vulva; BC's SuckPenetrateItem targets ItemVulva (v1.16.18).
-        strap: ["ItemVulva"],
-        strapon: ["ItemVulva"],
-        dildo: ["ItemVulva"]
-      };
-      ACT_WORD = {
-        MasturbateHand: "finger",
-        PenetrateSlow: "fuck",
-        PenetrateFast: "fuck",
-        SuckPenetrateItem: "suck",
-        MassageHands: "massage",
-        HandGag: "put a hand over",
-        CollarGrab: "grab",
-        PoliteKiss: "kiss",
-        Cuddle: "cuddle"
-      };
-      bareNot = (word, after = "") => new RegExp(String.raw`${NOT_HERS}\b(?:${word})\b${after}`);
-      BARE_ACTS = [
-        // Not "nod off", which is drifting to sleep.
-        { key: "nod", patterns: [bareNot("nod", String.raw`(?! off\b| out\b)`)], tries: [["Nod", "ItemHead"]], say: "you nod" },
-        {
-          key: "wiggle",
-          patterns: [bareNot("wiggle|wriggle|shimmy"), /\bshake (?:it|that)\b/],
-          tries: [["Wiggle", "ItemPelvis"], ["Wiggle", "ItemButt"]],
-          say: "you wiggle your hips"
-        },
-        // Only while bound (BC's CantUseArms / CantUseFeet). Not "struggle to wake" or "the more you
-        // struggle", which are patter: an order to struggle is said to her, not about her.
-        {
-          key: "struggle",
-          patterns: [new RegExp(String.raw`${NOT_HERS}(?<!\byou )(?<!\bmore )\bstruggle\b(?! to\b)`), /\bfight (?:against )?(?:your|the) (?:bonds|ropes|restraints|cuffs|chains|straps)\b/],
-          tries: [["StruggleArms", "ItemArms"], ["StruggleLegs", "ItemLegs"]],
-          say: "you struggle against your bonds"
-        },
-        { key: "moan", patterns: [bareNot("moan")], tries: [["MoanGag", "ItemMouth"]], gagged: true, say: "you moan into your gag" },
-        { key: "whimper", patterns: [bareNot("whimper|whine")], tries: [["MoanGagWhimper", "ItemMouth"]], gagged: true, say: "you whimper into your gag" },
-        { key: "groan", patterns: [bareNot("groan")], tries: [["MoanGagGroan", "ItemMouth"]], gagged: true, say: "you groan into your gag" },
-        { key: "giggle", patterns: [bareNot("giggle")], tries: [["MoanGagGiggle", "ItemMouth"]], gagged: true, say: "you giggle into your gag" },
-        { key: "growl", patterns: [bareNot("growl|grumble")], tries: [["MoanGagAngry", "ItemMouth"]], gagged: true, say: "you growl into your gag" },
-        {
-          key: "mumble",
-          patterns: [bareNot("mumble"), /\btry to (?:talk|speak)\b/, /\b(?:talk|speak) (?:through|around|into) (?:your|the) gag\b/],
-          tries: [["MoanGagTalk", "ItemMouth"]],
-          gagged: true,
-          say: "you try to talk through your gag"
-        }
-      ];
-      COMMAND_NEGATION = /\b(?:not|never|cannot|can ?not|dont|do ?not|wont|will ?not|no longer|stop)\b/;
-      GENITAL_SELF = /\b(?:finger|masturbate|pleasure|play with) yourself\b/;
-      VAGUE_SELF = /\b(?:touch|feel|caress|stroke|rub|please) yourself\b/;
-      SIP_SELF = [
-        /\b(?:take|have) (?:a |another )?(?:sip|drink|swallow)\b/,
-        /\bsip (?:your|from your|it|that|some)\b/,
-        /\bdrink (?:up|your|some|it|that|from your)\b/
-      ];
-      MAX_TOUCH_TIMES = 5;
-      REPEAT_RAW = /\b(one|two|three|four|five|\d+)\s+times?\b|\b(twice|thrice)\b/i;
-      VAGUE_ZONES = [
-        "ItemBreast",
-        "ItemButt",
-        "ItemArms",
-        "ItemLegs",
-        "ItemTorso",
-        "ItemNeck",
-        "ItemHead",
-        "ItemPelvis",
-        "ItemHands",
-        "ItemFeet",
-        "ItemNipples"
-      ];
-      DEFAULT_PART2 = { Kiss: "lips", Spank: "bottom", Pet: "head" };
-      TOOL_WORDS = [
-        [/\bwith (?:your|her|the|that|a) (?:dildo )?gag\b/, "gag"],
-        [/\bwith (?:your|her|the|that|a) strap ?on\b|\bwith (?:your|her|the|that|a) strapon\b/, "strap"],
-        [/\bwith (?:your|her|the|that|a) (?:dildo|toy)\b/, "dildo"],
-        [/\bwith (?:your|her|the|that|a) (?:cock|dick|penis)\b/, "cock"]
-      ];
-      TOOL_GROUPS = {
-        strap: (g) => g === "ItemPelvis" || g === "ItemDevices" || g === "ItemVulva",
-        dildo: (g) => g === "ItemHandheld",
-        gag: (g) => g.startsWith("ItemMouth"),
-        cock: (g) => g === "Pussy"
-      };
-      TOOL_NAME = { strap: "a strap-on", dildo: "a dildo in hand", gag: "a dildo gag", cock: "a cock" };
-      namesOf = (c) => [c?.Name, c?.Nickname].filter((n) => typeof n === "string" && n.trim());
       COMMAND_PACE_TIMER = "command-pace";
       COMMAND_MIN_MS = 2e3;
       COMMAND_SPREAD_MS = 3e3;
@@ -13586,7 +13626,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.29.6", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.29.7", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -13635,7 +13675,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.29.6", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.29.7", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -16370,7 +16410,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.29.6"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.29.7"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -16443,7 +16483,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.29.6"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.29.7"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -17319,7 +17359,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current2, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current2 = "1.29.6", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current2 = "1.29.7", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current2)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current2, lastSeen, freshInstall, dev);
@@ -21715,7 +21755,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el2("div", "echs-pop-head");
     head2.appendChild(el2("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.29.6"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.29.7"}${RELEASE_SUFFIX}`));
     const gear = el2("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -23320,7 +23360,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.29.6"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.29.7"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -23347,7 +23387,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el3 = document.createElement("div");
-    el3.textContent = `ECHS v${"1.29.6"}${RELEASE_SUFFIX} loaded`;
+    el3.textContent = `ECHS v${"1.29.7"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el3.style, {
       position: "fixed",
       bottom: "4px",
@@ -23432,14 +23472,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.29.6"})`);
+      info(`script loaded (v${"1.29.7"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.29.6",
+          version: "1.29.7",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -23607,10 +23647,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.29.6"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.29.7"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.29.6";
+    page2.__ECHS_LOADED__ = "1.29.7";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();
