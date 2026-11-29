@@ -13,12 +13,566 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.29.8 · 28 November 2026
+
+- **This week's stable release.** Everything from v1.16.27 to v1.29.7 below is now on the stable
+  version. "Stable" means ECHS is no longer changing every day, not that it is free of bugs: there
+  may still be some, so please report anything that seems wrong and say which version your chat
+  line shows. From here, stable gets an update about once a week.
+
+## v1.29.7 · 28 November 2026
+
+- **Behind the scenes only.** The part of ECHS that reads the hypnotist's chat was split into three
+  smaller pieces. Nothing should look or behave differently; if something does, please report it.
+
+## v1.29.6 · 28 November 2026
+
+- **Tidier code, nothing new to learn.** A code review cleaned up how ECHS works inside. Two small
+  things you might notice: a nickname that is only spaces no longer shows as a blank name in a few
+  messages (the account name is used instead), and the walking-trance line no longer assumes your
+  hypnotist is a man ("still theirs").
+
+## v1.29.5 · 28 November 2026
+
+- **Not noticing bondage can hide it from your own screen.** A new tick box on the Awareness tab,
+  *...and hide the bondage on your own screen* (off by default). While you don't notice bondage, your
+  view leaves the restraints out but keeps the pose they force: in a frogtie you see yourself kneeling,
+  without the ropes. You are held just the same, and everyone else sees them.
+
+## v1.29.4 · 28 November 2026
+
+- **Trigger options understand more ways of saying them.** "It will *also* last forever", "it *still*
+  works every time" and "it will *always* work every time" now count, and so does leaving out the "it":
+  "Missy, will work every time, you hear me?"
+
+## v1.29.3 · 28 November 2026
+
+- **"You don't have to stand" no longer stands her up.** A line like "kneel for me. You don't have to
+  stand for a while" now kneels her. Stand, rise, get up and kneel are skipped when said with *don't*,
+  *don't have to*, *not allowed to*, *never* or *no need to* in front.
+
+## v1.29.2 · 28 November 2026
+
+- **All ten settings tabs fit again.** The new Sets tab had pushed General below the box; the tabs are a
+  little shorter now.
+
+## v1.29.1 · 28 November 2026
+
+- **Trigger sets have their own tab** in the popup, **Sets**, next to Triggers.
+
+## v1.29.0 · 28 November 2026
+
+- **Removing a trigger can be a struggle.** A new setting on the Triggers tab, *When I try to remove a
+  trigger*: *It is removed* (as before, the default), *Struggle*, or *I can't remove them*. In Struggle
+  each try either removes it, weakens it, sets it off, or makes it stronger; strong triggers fight
+  back. One try every 30 minutes, and whoever planted it is told. Extreme sets *I can't remove them*.
+
+## v1.28.2 · 28 November 2026
+
+- **The safeword switch is on the popup's Access tab too.** The Me tab only shows while you are being
+  hypnotized, so the button was hard to find. Access always shows it, under *Your safeword*.
+
+## v1.28.1 · 28 November 2026
+
+- **Your safeword on the General tab.** The settings screen now says whether your safeword is on, and
+  has a button to turn it off (the same two warnings). When it is off, it says since when and who
+  turned it off.
+
+## v1.28.0 · 28 November 2026
+
+- **Pass trigger sets on.** In the popup's Triggers tab, **teach…** offers one of your sets to someone
+  in the room, and they choose to learn it, read its lines first, or say no. Or see which sets someone
+  knows and ask them for one; they choose to teach it or not. Nobody learns a set without choosing to.
+- **A Sets tab in settings** lists your sets, where each came from, and lets you read, rename or forget
+  them.
+
+## v1.27.0 · 28 November 2026
+
+- **You can turn your safeword off** (asked for by a player). Type `/echs safewordoff`, or use the
+  button on the popup's Me tab, and answer yes to two warnings. Your BC owner (holding your full keys)
+  can also turn it off, and a full keyholder can ask you to. Once it is off, only your owner or a full
+  keyholder can turn it back on, and you can't switch hypnosis off either. `/echs reset confirm` and
+  switching ECHS off in your userscript manager still get you out.
+
+## v1.26.0 · 28 November 2026
+
+- **Trigger sets.** A hypnotist can now record the triggers they plant into a named set (popup,
+  Triggers tab), and later plant the whole set in someone under them in one go, a line every 4 seconds.
+  Afterwards you are told how many took. Each trigger is still planted the usual way, so the subject's
+  settings decide each one.
+- **New setting: Trigger sets** (Triggers tab): *Ask me each time*, *Accept them* or *Refuse them*,
+  for when someone plants a set in you. Extreme sets it to Accept.
+
+## v1.25.0 · 28 November 2026
+
+- **"It feels real" now poses you.** Imagined bondage that would hold a pose (floor shackles spread
+  your legs, an arm tie puts your arms behind you) puts you in that pose for real while it feels real.
+  Needs Posture Control.
+- **Imagined vibrators.** The bondage picker now offers a vibrator's modes. As a picture you only see
+  it; once it feels real you feel it like the real one, changing modes, edging and all. Needs Arousal
+  & Orgasm.
+
+## v1.24.1 · 28 November 2026
+
+- **Hearing now survives a reload or relog.** *"You hear only my voice"*, *"you hear only your name"*
+  and *"my words slip past you"* used to be forgotten when the page reloaded, so you came back hearing
+  everyone while everything else still held. They come back with the rest now (unless you turned
+  Hearing off while away).
+
+## v1.24.0 · 26 November 2026
+
+- **"My words slip past you."** Said to someone under, it makes the hypnotist's lines to them land
+  without being readable: their own screen shows only that something was murmured, while the room
+  sees the real words. They still feel each suggestion take hold. *"You can understand my words
+  again"* ends it, and so do waking and the safeword. Needs the Hearing permission.
+
+## v1.23.1 · 26 November 2026
+
+- **Floor shackles and other freezing items feel real now.** *"They feel real"* used to find nothing
+  to hold with items whose restriction is freezing you in place (such as Floor Shackles). Now they
+  hold you still, and keep you out of your wardrobe, the way the real item does. Letting go never
+  takes away a *"you cannot move"* or a trance that is holding you for its own reasons.
+
+## v1.23.0 · 26 November 2026
+
+- **Any bondage item, with its options, as an illusion.** The popup's Suggestions tab has a bondage
+  picker under Clothes: pick a body slot, any item in it (there's a search box), and its options,
+  then click *type it* and press Enter. They see themselves in exactly that, and *"the ropes feel
+  real"* makes it hold the way that item would. Only they see it. Works in triggers too.
+
+## v1.22.1 · 26 November 2026
+
+- **Naked and tied at the same time.** Seeing yourself tied no longer brings your clothes back: the
+  two illusions now run together. *"The ropes are gone"* ends only the rope, *"you see yourself
+  dressed"* only the undressing, and *"you can see yourself again"* both.
+- **"All of this will stay with you" keeps the newest.** It holds up to 12 suggestions (was 8). When
+  there are more, the oldest are left out instead of the newest, and the hypnotist is told which.
+
+## v1.22.0 · 26 November 2026
+
+- **"The ropes feel real."** The rope, cuffs, gag or blindfold you see yourself in are only a
+  picture at first. Once the hypnotist says *"Missy, the ropes feel real"*, they hold you the way the
+  real item would: no using your hands, gagged speech, a blindfold's darkness. Each needs your own
+  permission for it (movement, speech, sight). *"The ropes are not real"* makes them a picture again,
+  and *"the ropes are gone"* or your safeword ends it. The hypnotist is reminded of this every time.
+
+## v1.21.0 · 26 November 2026
+
+- **See yourself otherwise.** *"Missy, you see yourself naked"* (or topless, in your underwear,
+  without your bra…) and only your own screen shows you undressed. *"Your wrists are bound in
+  rope"*, *"you see yourself tied up"*, *"…cuffed"*, *"…gagged"*, *"…blindfolded"* show you rope,
+  cuffs, chains, tape, a gag or a blindfold that aren't there. Everyone else sees you as you are, and
+  the imagined rope doesn't hold you. *"The ropes are gone"* or *"you can see yourself again"* ends it.
+  The permission *Clothing Illusion* is now called *Illusions* and covers these too.
+
+## v1.20.0 · 26 November 2026
+
+- **Played without ECHS? Tell your owner.** A new setting on the General tab, off unless you pick
+  someone: your BC owner, your full keyholders, or both. If you log in without ECHS and something
+  changes (you leave a room, a restraint or lock goes on or off, your clothes change), ECHS beeps
+  them about it the next time you play with it: once when they're online, again when they're in a
+  room with you. Just being offline is never reported. They need you on their friend list.
+
+## v1.19.8 · 26 November 2026
+
+- **"This trigger holds while you kneel."** Added to a pose compulsion, it holds for as long as you
+  stay in the pose that set it off and lets go the moment you move out of it. *"While you stay like
+  that"* and *"until you stand up"* work too, for any pose (arms up, all fours, legs spread…).
+  Arousal repeats meanwhile, as for an item you wear.
+
+## v1.19.7 · 26 November 2026
+
+- **Pose compulsions.** A compulsion can now wait for you to move: *"Missy, whenever you kneel, …"*,
+  or stand up, get on all fours, are hogtied, spread or close your legs, put your arms behind your
+  back, raise them, hold them out, lower them, or just move. Whoever moves you counts, you
+  included. ECHS moving you never does. A name (*"whenever Rei makes you kneel"*) means only them.
+  The popup's Triggers tab lists them under *whenever you kneel*.
+
+## v1.19.6 · 26 November 2026
+
+- **One compulsion at a time.** Release and forget used to act on every compulsion you planted at
+  once. Now each one has a number, shown in the popup, on the profile's planted list and in
+  */echs planted*: *"Missy, forget the second compulsion"* or *"Missy, you are released from the
+  second compulsion"* acts on that one only (*"compulsion 2"* works too). The popup's chips type it
+  for you. *"Forget your compulsions"* still takes all of them.
+
+## v1.19.5 · 26 November 2026
+
+- **"You feel a hand between your legs"** now lands between the legs, not on them.
+- **A phantom touch with more after it on the same line** (*"…between your legs and you cannot
+  speak"*) is no longer lost.
+- For example: *"Missy, whenever anyone takes your panties off, you feel a hand between your legs"*,
+  then *"Missy, this trigger holds while you are undressed"*, then *"Missy, remember trigger"*. The
+  touch comes back now and then until the panties are back on.
+
+## v1.19.4 · 26 November 2026
+
+- **Item compulsions now work when you bind yourself.** *"Whenever anyone gags you, …"* goes off
+  when you gag yourself too. A name instead of *anyone* still means only that person.
+- **"You cannot take it off."** Added to an item compulsion, it holds while you wear the item, and
+  meanwhile you can't remove it, struggle out of it or swap it yourself. Anyone else can still take
+  it off you. The release words and your safeword end it.
+
+## v1.19.3 · 26 November 2026
+
+- **ECHS now uses people's nicknames everywhere,** the way the game does. *"Attempting an induction
+  on bea_acct"* now says *Bunny* when that is her nickname, and so do the remote, the room list in
+  commands, the trust list, and the name you're shown as when you hypnotize someone. You can still
+  type either name in a command.
+
+## v1.19.2 · 26 November 2026
+
+- **A touch picker in the popup.** Suggestions › Touch now starts with a picker: choose who
+  (them, you, or anyone else in the room), the touch, then click any body area to type the line.
+  Switch it to **phantom** for a touch only they feel. Areas the game won't allow are faded.
+- **"That will stay with you"** and its friends are now in the popup's Trance group.
+
+## v1.19.1 · 26 November 2026
+
+- **Starting an induction says one line, not two.** The extra *"Sent. Watch for what happens
+  next."* is gone. If ECHS already knows they have hypnosis switched off, that's said on the same
+  line.
+
+## v1.19.0 · 26 November 2026
+
+- **Phantom touch.** *"Missy, you feel a hand on your thigh"*, *"you feel lips on your neck"*,
+  *"you feel hands all over you"*: you feel a touch nobody is giving you. Only you see it, and it
+  does what a real touch would, by your own likes and dislikes in the game's settings.
+- **The room only sometimes notices,** with a short reaction like *"Missy shivers, though nobody
+  is touching her"*, never saying where. Off if *Others see your reactions* is off.
+- Needs Arousal & Orgasm. Numbness stops it. It works in triggers too, and the popup's
+  Suggestions tab lists it under Touch.
+
+## v1.18.0 · 26 November 2026
+
+- **Compulsions can wait for clothes coming off or going on.** *"Missy, whenever anyone undresses
+  you, you are very aroused"*, *"whenever you take your bra off, …"*, *"whenever anyone puts
+  panties on you, …"*: any garment, or the top, skirt, bra, panties, shoes or socks.
+- **It doesn't matter who does it,** you included, unless the hypnotist names someone
+  (*"whenever Rei takes your top off"*). Wardrobe changes count.
+- **"This trigger holds while you are undressed"** keeps it going until that garment goes back
+  on, with the arousal coming back meanwhile, like holding while an item is worn.
+- The popup's Triggers tab has a line for it under Compulsions.
+
+## v1.17.0 · 26 November 2026
+
+- **Choose who can hypnotize you, one person at a time.** Anyone can now be **Blocked**,
+  **Normal** or **Toy**. Blocked: they can never hypnotize you, command you, plant in you, or set
+  off anything planted in you, whatever your other settings say. They're only told you aren't open
+  to hypnosis. Toy: toy mode for them, even when your toy mode is off. Everyone starts on Normal.
+- **Blocking someone who has you under wakes you,** and every trigger they planted in you is
+  forgotten. If they hold your keys, you're asked whether to take those back too.
+- **The popup's Keys tab is now called Access,** and has the three buttons for everyone in the
+  room, plus a folded list of people who aren't here. The settings Stats tab has them on each row,
+  and `/echs access` does it by typing. Your keyholders can see the list but can't change it.
+
+## v1.16.44 · 26 November 2026
+
+- **Nothing changes for you.** The developer's own test accounts now see which ECHS version each
+  player runs, in small text on the popup's People tab, to spot old builds when helping someone.
+
+## v1.16.43 · 26 November 2026
+
+- **Giving and asking for keys: one button per level.** The popup's Keys tab shows *Give keys:
+  minimal · moderate · full* (and *Request keys:* the same) instead of one button that changed
+  level each time you clicked it, so a second click no longer types a different level. The level
+  someone holds now is highlighted. As before, nothing happens until you press Enter.
+
+## v1.16.42 · 26 November 2026
+
+- **"Induction time" is now "Time to go under (after you answer)"**, on the Inductions tab. It
+  starts once you answer, or once the minute to answer runs out. The box says so too: *58s to
+  answer. No answer counts as Ignore.* A short setting used to look as if it wasn't working,
+  because the box still counted down from 60.
+- **The popup's Triggers tab** puts **Triggers in you** first when anything is planted in you, and
+  doesn't show it when nothing is. With nobody under you, the planting lines are folded under one
+  heading, *Planting triggers (put someone under first)*: click it to read them.
+- **While you are under**, the Me tab's buttons say what they do then: **Fight it**, **Let it** and
+  **Drift** (they were Fight, Agree and Ignore). They type the same commands as before.
+
+## v1.16.41 · 26 November 2026
+
+Small fixes from a look through ECHS as a newcomer would see it:
+
+- **The induction box** draws every line at the same size. The line about how the hypnotist's
+  voice feels to you used to shrink to a third of the others; now it wraps onto two lines.
+- **The ECHS popup is bigger by default** (440 × 540), so its tabs fit on one row and the long
+  Suggestions and Triggers lists have more room. A size you set yourself by dragging is kept.
+- **The popup's Commands tab starts with `/echs induce`**, unless someone is hypnotizing you; then
+  it starts with your answers to them, as before.
+- **The Planted triggers page on someone's profile** says where to act on them: the Triggers tab in
+  the ECHS popup.
+- **The Stats tab** no longer shows its *value* and *detail* column headings over an empty list.
+
+## v1.16.40 · 25 November 2026
+
+- **One word for getting rid of a trigger: forget.** It is what you say (*"forget the trigger
+  sleepy time"*) and what you type (`/echs forgettrigger`), and now it is on the buttons too. On the
+  Planted tab, **Purge** is now **Forget** and **Clear All** is now **Forget All**. In the ECHS popup,
+  **remove** is now **forget**, and the hypnotist is told *They forgot "sleepy time"*.
+- **The Depth tab uses the Permissions tab's names.** *Cannot reach the wardrobe* is now **Clothing
+  Restriction**, *Cannot move* is **Movement Restriction**, *Hears only one voice* is **Hearing**, and
+  so on, so you can see they are the same settings.
+
+## v1.16.39 · 25 November 2026
+
+- **Calmer notices for the hypnotist.** They used to read like *[[trigger] RECORDING "sleepy doll"…]*
+  and *SAVED … 1 action(s): movement-block. Planted at 80 (Blank)*. Now: *[Recording "sleepy doll": say
+  what it does, then "remember trigger"…]* and *[Saved "sleepy doll": you cannot move. Planted at
+  Blank depth…]*, with what each part does in words. The doubled bracket is gone from every notice,
+  even ones sent by an older ECHS.
+- **"can't be hypnotized right now: they aren't open to hypnosis."** No capital in the middle of
+  the sentence any more.
+
+## v1.16.38 · 25 November 2026
+
+- **The Stats tab's trust list scrolls**, with a scroll bar and the mouse wheel, instead of Prev and
+  Next pages. The heading says how many people are on it.
+- **Export, Import and Reset moved to the General tab**, under *Your data*. Under the Extreme lock,
+  Export and Reset still work there.
+
+## v1.16.37 · 25 November 2026
+
+The settings screen, spread out and tidied:
+
+- **A new General tab**, last in the column: *Release everything if you disconnect*, *Pulse when a
+  command lands*, *Show others that I run ECHS*, where you see other players' spirals, and the
+  popup button. They used to sit on Trance Defaults, which is now only about the trance. Only a
+  **full** keyholder can change the General tab.
+- **Stats is always shown.** The *Advanced* button that hid it is gone.
+- **Every choice is a dropdown.** The buttons you clicked to cycle through options (attempts,
+  induction time, toy mode, drop triggers, pulse colour and the rest) only went forward. Now you
+  pick the one you want.
+- **The Triggers tab scrolls as one page.** Its tick boxes used to sit in a small box with the
+  fifth one cut off.
+- **The Depth tab scrolls** instead of having Prev and Next pages.
+- **Tab descriptions are shown in full**, on two lines, instead of being cut off with "…".
+- **Rest the pointer on a permission's name** to see what it allows.
+- **The help pages read better:** the text uses the whole width, and a page no longer breaks in
+  the middle of a sentence.
+
+## v1.16.36 · 25 November 2026
+
+- **Keyholders see what happened.** In the popup's Keys tab, after you click one of their settings,
+  the line at the bottom used to say "Asked…" and stay that way. Now it changes to their answer:
+  *Done: …*, *Refused: …*, or that their ECHS didn't answer.
+- **A faded box says why.** Clicking a setting your keys can't switch on now says which keys it
+  needs, instead of sending a request that went unanswered.
+- **You're told when you get keys.** When someone gives you keys, changes your level or takes them
+  back, a line in chat says so. (They need this version too.)
+- **The settings you hold keys to come first** on the Keys tab.
+
+## v1.16.35 · 25 November 2026
+
+- **The popup's People tab shows who can be hypnotized.** Each name now says *open to hypnosis* or
+  *not open to hypnosis* (someone who hasn't set ECHS up for it, or chose Hypnotist only). Before,
+  everyone looked the same until you tried. Both players need this version for the tag to show.
+- **Clearer line after `/echs induce`.** It used to say "They decide how to respond, on their own
+  client", even when they refused at once. Now it says "Sent. Watch for what happens next.", or, for
+  someone not open to hypnosis, that it will most likely be refused.
+
+## v1.16.34 · 25 November 2026
+
+- **The setup summary shows everything you allow.** On "Ready to apply", the *Allowed* list was one
+  line in tiny text, cut off with "…". Now each group has its own line, at the same size as the rest
+  of the page, and nothing is cut off.
+- **Setup says it worked.** After Apply, or after clicking one of the ready-made setups, a line in
+  chat says it was applied.
+
+## v1.16.33 · 25 November 2026
+
+- **A compulsion that can't be set up says so once.** If what comes after *"when anyone ... you,"*
+  isn't something ECHS knows, the hypnotist used to get "RECORDING", "Noted" and "Nothing after
+  that could be kept", all twice. Now it's one line naming the words and saying what to do instead.
+- **"remember trigger" always gets an answer.** Said with nothing being recorded, it and the trigger
+  options (*"this trigger works once"*, *"this trigger holds while you wear it"*) now say
+  *"Nothing is being recorded right now"* instead of nothing at all.
+
+## v1.16.32 · 25 November 2026
+
+- **New compulsion: "whenever anyone sucks you".** It waits for someone sucking your nipples,
+  fingers or toes, the places the game lets anyone suck. *"Sucks your strap-on"* and *"sucks your
+  cock"* stay their own compulsion.
+
+## v1.16.31 · 25 November 2026
+
+- **"Suck my cock" works.** *"Missy, suck my cock"* (or *dick*, *penis*) used the game's plain suck,
+  which can't reach a penis, so nothing happened. It now uses the same act as *"suck my strap-on"*.
+  The compulsion works the same way: *"whenever anyone sucks your cock"*.
+
+## v1.16.30 · 24 November 2026
+
+- **You can tell your triggers apart.** `/echs triggers`, Settings > Planted and the popup now show
+  each trigger as one line: who planted it, what sets it off and what it does, for example
+  *"Mira: when anyone kisses you → kneel · works once"*. The trigger word stays hidden unless you
+  show trigger words. How strong it is moved to the details.
+- **New setting: My triggers list** (Triggers tab): *Full*, *Who only* (who planted each and how
+  strong, as before) or *Hidden* (only how many, and no Planted tab), if you would rather not know.
+
+## v1.16.29 · 24 November 2026
+
+- **The remote no longer sits on "Checking…".** If someone runs ECHS but their session status never
+  arrives, the remote says so after a few seconds and offers **Check again**.
+- **The popup steps aside for the induction box.** While the Agree / Ignore / Fight box is up, the
+  ECHS window folds to its top bar and Safeword button and moves up out of the way. It opens again
+  once you answer.
+- **The Me tab during an induction** shows what you chose, with the other two answers to change it,
+  instead of a *Wake* button that did nothing there. After a miss it says *missed (1 of 2)*.
+- **You can change your answer between attempts.** *"/echs fight"* after a miss used to say nobody
+  was attempting; now it counts for their next try.
+- **"Typed. Press Enter…" goes away** once you send the line.
+
+## v1.16.28 · 24 November 2026
+
+- **"You feel nothing when I touch you" numbs her again.** That line started setting up a *"when I
+  touch you"* trigger instead, and the hypnotist's next suggestions went into it rather than
+  happening. A *"when …"* that comes after a suggestion now belongs to that suggestion. To set up a
+  trigger, say the *"when …"* part first: *"Sena, when I touch you, kneel"*.
+
+## v1.16.27 · 24 November 2026
+
+- **Finishing a compulsion from the popup.** Clicking *when anyone kisses you* (or *whenever anyone
+  gags you*) on the Triggers tab now takes you to Suggestions, and a click there **adds** what they
+  will do to that line (*"Sena, when anyone kisses you, kneel"*) instead of replacing it. What a
+  trigger can't hold is greyed and says why: the trance moves (sink deeper, wake up) and the commands
+  aimed at you (kiss me, fuck me). Press Enter, then *remember trigger* keeps it.
+
 ## v1.16.26 · 24 November 2026
 
 - **The Extreme warning says how long again.** Setup's Extreme warning (and a keyholder's request to
   start Extreme for you) said the lock lasts *"undefined days"*. It now says 7 days, then 30 days at
   a time, as it should. This is a fix on its own: the new features on the dev build (v1.16.8 and up)
   come to stable with the next full release.
+
+## v1.16.25 · 24 November 2026
+
+- **The Extreme warning says how long again.** Setup's Extreme warning (and a keyholder's request to
+  start Extreme for you) said the lock lasts *"undefined days"*. It now says 7 days, then 30 days at
+  a time, as it should.
+
+## v1.16.24 · 23 November 2026
+
+- **"Fuck me" uses the toy she has on.** With nothing named, a dildo gag goes first, then a strap-on,
+  then a dildo in hand; a penis only when you say *"with your cock"* (or it's all there is).
+
+## v1.16.23 · 23 November 2026
+
+- **"Fuck me" in the popup, and with a dildo.** The *Suggestions* tab now has *"fuck me"* (and *hard*,
+  *my ass*, *my mouth*) and *"suck my strap-on"*. She can use a strap-on, a dildo in her hand (hands
+  free) or a dildo gag; say which with *"fuck me with your dildo"*, *"with your strap-on"* or *"with
+  your gag"*. If she hasn't got the one you name, you're told.
+
+## v1.16.22 · 23 November 2026
+
+- **The item compulsions are easier to find in the popup.** They have their own line in *Triggers*
+  → *Compulsions*: *"whenever anyone puts an item on you, …"*, which opens the list (gags you,
+  ties your arms, locks you in chastity and the rest). And the lists open to read even when
+  nobody is under you.
+
+## v1.16.21 · 23 November 2026
+
+- **Held item compulsions slow down.** While the item stays on, arousal comes back after 2, 2 and 2
+  minutes, then 5, then every 10; an orgasm after 5, then 10, then every 20. Before, both came every
+  2 minutes, which got spammy.
+
+## v1.16.20 · 23 November 2026
+
+- **Item compulsions can hold while the item is on.** Add *"Missy, this trigger holds while you
+  wear it"* when planting one: *"whenever anyone gags you, you are very aroused"* then holds for as
+  long as the gag stays on, keeps her aroused (arousal and orgasm repeat every 2 minutes), and lets
+  go when it comes off. The release words and the safeword still end it any time. It's in the popup.
+
+## v1.16.19 · 23 November 2026
+
+- **Chastity, plugs and vibes.** Three more things a compulsion can wait for: *"whenever anyone
+  locks you in chastity, …"* (any chastity item: belt, cage, bra, shield), *"whenever anyone plugs
+  you, …"* (a butt plug or tail) and *"whenever anyone puts a vibrator in you, …"* (a vibe, egg or
+  dildo). All three are in the popup's list.
+
+## v1.16.18 · 23 November 2026
+
+- **"Suck my strap-on."** *"Missy, suck my strap-on"* (or *"suck on Rei's strap-on"*) has her suck
+  the strap-on you're wearing; she needs her mouth free. And a compulsion can wait for it: *"Missy,
+  whenever anyone sucks your strap-on, …"*, also in the popup's list.
+
+## v1.16.17 · 23 November 2026
+
+- **"Missy, fuck me."** With *Made to Act* she uses her strap-on on you: slowly, in the pussy, unless
+  you say *hard* (or *rough*, *fast*) or name her ass or mouth. *"Fuck Rei"* works too with *Made to
+  Touch Others*. Without a strap-on on, it's refused and you're told why. Being tied up doesn't stop
+  a worn strap-on.
+- **"rides you" is gone again.** The game has no activity for it, so it could never go off.
+
+## v1.16.16 · 23 November 2026
+
+- **"When anyone fucks you" and "rides you".** *"Missy, whenever anyone fucks you, you are very
+  aroused"* waits for someone penetrating her with a strap-on or anything else the game allows
+  (pussy, butt or mouth). It's in the popup's list.
+
+## v1.16.15 · 23 November 2026
+
+- **Compulsions that wait for an item.** *"Missy, whenever anyone gags you, you are very aroused"*
+  now works, as do *blindfolds you*, *collars you*, *ties your arms*, *ties your legs*, *ties you up*
+  (any restraint) and *locks something on you*. They're in the popup's list too. It counts items
+  put on through the game's item menu; clothing doesn't count yet.
+
+## v1.16.14 · 23 November 2026
+
+- **The Stats tab's "last" date is right now.** Each person shows the date they last interacted with
+  you directly: a whisper, a line with your name in it, or an induction. Someone only chatting in the
+  same room no longer counts, and trust fading no longer resets everyone to "just now". People you
+  haven't interacted with since this update show a dash until next time.
+
+## v1.16.13 · 22 November 2026
+
+- **Reactions: a trigger word that switches something on.** Plant *"sensitive"* with a
+  *whenever* line in it: *"Missy, your trigger word is sensitive"*, *"Missy, whenever anyone gropes
+  you, come for me"*, *"Missy, remember trigger"*. Groping does nothing until someone says
+  "sensitive"; then every grope makes her come, until the word lets go (her trigger duration, a
+  release, or the safeword). One word can carry several reactions. On the popup it's in *Shape it*.
+
+## v1.16.12 · 22 November 2026
+
+- **"Whenever…"** *"Missy, whenever anyone gropes you, come for me"* now plants a compulsion that
+  works every time. So does *"every time Rei comes in, …"*. Before, ECHS didn't know "whenever",
+  so she came on the spot and nothing was planted.
+- **All on one line.** *"Missy, when anyone gropes you, come for me, this trigger works every
+  time"* now works, the same as saying the last part on its own line.
+
+## v1.16.11 · 22 November 2026
+
+- **Instant actions.** Making someone cum, undressing them or setting their arousal is over the
+  moment it lands, so a trigger that only does those no longer "holds" them for minutes after.
+  A one-time one is gone at once, `/echs forgettrigger` works on it straight away, and there is no
+  "loosens on its own" message long after the fact. A trigger that also does something lasting
+  (*you cannot move*) still holds for its time. The popup and help mark the instant lines.
+  Thanks to the player who suggested it.
+
+## v1.16.10 · 22 November 2026
+
+- **Releasing a compulsion.** *"Missy, you are released from the compulsion"* lets go of a
+  compulsion holding her, as *"you are released from sleepy time"* does for a word. *"Missy,
+  forget your compulsions"* removes your compulsions but keeps your trigger words. The one who
+  planted it can release it, and so can whoever set it off (the one who groped you, say) while
+  it holds you. Only the one who planted it can remove it.
+- On the popup, a compulsion you planted now has **release** and **remove** buttons, which type
+  those lines for you.
+
+## v1.16.9 · 22 November 2026
+
+- **"When anyone kisses you…"** A compulsion can now wait for something done to you: *"Missy,
+  when anyone kisses you, you will blush"*, or *"when Rei spanks you, …"*, or *"when I tickle
+  you, …"*. It can wait for a kiss, touch, hug, pet, spank, slap, tickle, pinch, grope, lick, bite
+  or kick, your hair being pulled, or anything at all. The full list is on the wiki's Triggers page.
+- **The popup's Triggers tab** now shows the planting lines, compulsions included, even when
+  nobody is under you (greyed, so you can read them first). It also has a *works every time* line,
+  and *when anyone … you* opens the list of what they can do: click one and it types the start.
+
+## v1.16.8 · 22 November 2026
+
+- **"Using ECHS since".** Your Stats tab now shows the date you started using ECHS, next to your
+  experience. It counts from your last reset, and only you see it. If you had ECHS already, it
+  starts from the first time you look.
 
 ## v1.16.7 · 22 November 2026
 

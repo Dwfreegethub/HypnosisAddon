@@ -1,8 +1,9 @@
 import { log, isTestingMode, isDebugFlagOn, setDebugFlag, isDebugLogging } from "./log";
+import { displayNameOf, nameOrNumber, roomCharacter } from "./names";
 import { tellPlayer } from "./notify";
 import { applyEffect, removeEffect, setSuggestedPose } from "./effects";
 import { describeMatch, isTriggerInEffect, describeTriggerList, describeTriggerDetail, clearAllRefusal } from "./voice";
-import { freezeAppearance, clearIllusion, isIllusionActive, describeIllusion } from "./illusion";
+import { freezeAppearance, clearIllusion, describeIllusion } from "./illusion";
 import { AROUSAL_LEVELS, ArousalLevel, arousalAvailable, setArousalLevel, forceOrgasm, setOrgasmDenied } from "./arousal";
 import { describeDrugs } from "./drugs";
 import {
@@ -12,7 +13,7 @@ import {
 	trustWith,
 	describeStorage,
 	listTriggers,
-	forgetTrigger,
+	getTriggerView,
 	forgetAllTriggers,
 	forgetTrust,
 	listTrustRaw,
@@ -36,12 +37,15 @@ import {
 	removeKeyholder,
 	listRemoteChanges,
 	KeyMode,
-	toKeyMode,
+	toKeyMode, toAccessLevel
 } from "./storage";
 import { announceKeysTo, KEY_LEVEL_WORDS, requestKeys } from "./keyholder";
-import { describeTrust, describeRelationship, relationshipWith, accessFor, trustEntryLabel } from "./trust";
+import { offerSafewordOff } from "./safeword-off";
+import { tryForgetTrigger } from "./removal";
+import { changeAccess, describeAccess, accessList } from "./access";
+import { describeTrust, describeRelationship, accessFor, trustEntryLabel } from "./trust";
 import { skillValue, skillCount, getSkillHonour, SKILL_HONOUR_RUNGS } from "./storage";
-import { describeRecording, describeDecayPace, ageTriggers } from "./triggers";
+import { describeDecayPace, ageTriggers } from "./triggers";
 import { describeCarry, releaseCarried } from "./carry";
 import { sendHiddenMessage } from "./messaging";
 import {
@@ -60,7 +64,7 @@ import {
 } from "./session";
 import { describeCurrentState, describeSavedState } from "./recovery";
 import { extremeLocked, extremeRefusal, exitExtreme } from "./extreme";
-import { describeIcons } from "./badge";
+import { describeIcons, peerFor } from "./badge";
 import { askPlanted, describePlanted, findPlantedSubject, forgetAsked, plantedSubjects, PLANTED_ASK_MS } from "./planted";
 import { openHelpScreen, EXTENSION_BUTTON_TEXT, settingsLocked, ownLocked, IMPORT_LOCKED_MESSAGE } from "./menu";
 import { keyLocked, keyLockHolder, keyLockRefusal, keysLocked, keysLockRefusal } from "./keylock";
@@ -83,12 +87,6 @@ export function consumeSuppressFlag(): boolean {
 	if (!suppressNextAction) return false;
 	suppressNextAction = false;
 	return true;
-}
-
-function findCharacter(memberId: number): any {
-	return (
-		typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []
-	).find((c: any) => c?.MemberNumber === memberId);
 }
 
 // --- Target resolution ---------------------------------------------------------------
@@ -116,7 +114,7 @@ function resolveTarget(token: string): Target | null {
 	if (!t) return null;
 	if (/^\d+$/.test(t)) {
 		const id = Number(t);
-		return { id, name: findCharacter(id)?.Name ?? `#${id}` };
+		return { id, name: nameOrNumber(roomCharacter(id), id) };
 	}
 	const lower = t.toLowerCase();
 	const names = (c: any) => [c?.Name, c?.Nickname].filter(Boolean).map((n: string) => n.toLowerCase());
@@ -124,7 +122,7 @@ function resolveTarget(token: string): Target | null {
 	const exact = pool.filter((c) => names(c).includes(lower));
 	const matches = exact.length ? exact : pool.filter((c) => names(c).some((n: string) => n.startsWith(lower)));
 	if (matches.length !== 1) return null;
-	return { id: matches[0].MemberNumber, name: matches[0].Name };
+	return { id: matches[0].MemberNumber, name: displayNameOf(matches[0]) };
 }
 
 /** Who `/echs retry` means. Set by every induction started from a command, so a retry does
@@ -145,12 +143,12 @@ function startInduction(target: Target): void {
 	lastInduced = target;
 	const view = getSessionView(target.id);
 	requestInduction(target.id);
-	reply(
-		view?.phase === "AttemptFailed"
-			? `Trying ${target.name} again.`
-			: `Attempting an induction on ${target.name}.`,
-	);
-	reply("They decide how to respond, on their own client. Watch for what happens next.");
+	// One line (v1.19.1, DW: "only give a second message if something goes wrong. To me the message
+	// showing that the subject is listening is enough"). The old "Sent. Watch for what happens next."
+	// is gone; when we already know their hypnosis is off, that goes on the same line. Still sent
+	// then, since what we know can be a minute old; their client's answer follows.
+	const opening = view?.phase === "AttemptFailed" ? `Trying ${target.name} again.` : `Attempting an induction on ${target.name}.`;
+	reply(peerFor(target.id)?.open === false ? `${opening} They have hypnosis switched off in ECHS, so it will most likely be refused.` : opening);
 }
 
 /** Work out who a command means, asking when it can't tell.
@@ -165,12 +163,12 @@ function targetOrAsk(token: string, usage: string): Target | null {
 
 	const pool = others();
 	if (!token.trim() && pool.length === 1) {
-		return { id: pool[0].MemberNumber, name: pool[0].Name };
+		return { id: pool[0].MemberNumber, name: displayNameOf(pool[0]) };
 	}
 	reply(token.trim() ? `No one here matches "${token.trim()}".` : "Who? Give a name or member number.");
 	reply(usage);
 	if (!pool.length) reply("Nobody else is in the room — you'll need a member number.");
-	else reply(`In the room: ${pool.map((c) => `${c.Name} (${c.MemberNumber})`).join(", ")}`);
+	else reply(`In the room: ${pool.map((c) => `${displayNameOf(c)} (${c.MemberNumber})`).join(", ")}`);
 	return null;
 }
 
@@ -266,7 +264,7 @@ function menuLines(): string[] {
 		"  /echs help — open the full on-screen guide: what to say, trust, depth, triggers",
 		"  /echs commands — list every typed command",
 		"  /echs match <phrase> — check what a phrase would do, and why nothing happened",
-		"  /echs safeword — hard stop; clears everything, always works",
+		"  /echs safeword — hard stop; clears everything, always works unless you chose /echs safewordoff",
 	];
 }
 
@@ -421,13 +419,13 @@ function sendToBot(args: string): void {
 	if (target == null) {
 		reply(
 			others().length
-				? `Not in a session, and more than one person is here: ${others().map((c: any) => `${c.Name} (${c.MemberNumber})`).join(", ")}.`
+				? `Not in a session, and more than one person is here: ${others().map((c: any) => `${displayNameOf(c)} (${c.MemberNumber})`).join(", ")}.`
 				: "Nobody else is in the room to send it to.",
 		);
 		return;
 	}
 	sendHiddenMessage({ type: "test-command", text }, target);
-	const name = findCharacter(target)?.Name ?? `#${target}`;
+	const name = nameOrNumber(roomCharacter(target), target);
 	// Naming the target matters as much as confirming the send: if it went to the wrong person
 	// — a second bot instance, someone else in the room — that is invisible otherwise.
 	reply(`Sent "${text}" to ${name} (${target})${hypnotist ? " — your hypnotist" : ""}.`);
@@ -494,8 +492,15 @@ const COMMANDS: HypnoCommand[] = [
 	{
 		Tag: "safeword",
 		group: "Session",
-		Description: "Hard stop: clears the trance and every effect. Always works.",
+		Description: "Hard stop: clears the trance and every effect. Always works, unless it was turned off.",
 		Action: () => safeword(),
+	},
+	{
+		// v1.27.0 (DW): two warnings, then off. Only her owner or a full keyholder turns it back on.
+		Tag: "safewordoff",
+		group: "Session",
+		Description: "Turn your safeword off (two warnings). Only your BC owner or a full keyholder can turn it back on",
+		Action: () => offerSafewordOff(),
 	},
 	{
 		// The one to reach for after a reconnect, or any time the question is "why can I not
@@ -624,7 +629,7 @@ const COMMANDS: HypnoCommand[] = [
 			if (!parts.length) {
 				const all = listRelationshipOverrides();
 				reply(all.length ? "test overrides:" : "no relationship overrides set");
-				all.forEach((o) => reply(`  ${findCharacter(o.memberId)?.Name ?? o.memberId} → ${o.kind}`));
+				all.forEach((o) => reply(`  ${nameOrNumber(roomCharacter(o.memberId), o.memberId)} → ${o.kind}`));
 				reply(usage);
 				return;
 			}
@@ -779,6 +784,34 @@ const COMMANDS: HypnoCommand[] = [
 		},
 	},
 	{
+		// Per-person access (v1.17.0, DW 2026-11-26): Blocked / Normal / Toy, beside the Access tab and
+		// the Stats tab. A member number works for someone not in the room.
+		Tag: "access",
+		group: "Data",
+		args: "[<name|number> blocked|normal|toy]",
+		Description: "Block someone from hypnotizing you, or give them toy access; with nothing after it, lists who has a level",
+		Action: (args: string) => {
+			const words = (args ?? "").trim().split(/\s+/).filter(Boolean);
+			if (!words.length || (words.length === 1 && words[0].toLowerCase() === "list")) {
+				for (const line of describeAccess()) reply(line);
+				return;
+			}
+			const level = toAccessLevel((words[words.length - 1] ?? "").toLowerCase());
+			const token = words.slice(0, -1).join(" ");
+			if (!level || !token) {
+				reply("Usage: /echs access <name or member number> blocked|normal|toy");
+				return;
+			}
+			const listed = accessList().find((e) => e.name.toLowerCase() === token.toLowerCase());
+			const target = resolveTarget(token) ?? (listed ? { id: listed.id, name: listed.name } : null);
+			if (!target) {
+				reply(`No one here matches "${token}". Use their member number if they are not in the room.`);
+				return;
+			}
+			reply(changeAccess(target.id, target.name, level));
+		},
+	},
+	{
 		// Keyholders (v1.14.0, job5.md): who may change your settings from their side, and how far.
 		Tag: "keyholder",
 		group: "Data",
@@ -921,9 +954,9 @@ const COMMANDS: HypnoCommand[] = [
 			}
 			const lines = describeTriggerList(full);
 			lines.forEach(reply);
-			if (lines.length > 1) {
+			if (lines.length > 1 && getTriggerView() !== "hidden") {
 				reply(
-					"See what one does with /echs triggers <number>. Remove one with /echs forgettrigger <number> " +
+					"See what one does with /echs triggers <number>. Forget one with /echs forgettrigger <number> " +
 						"(not while it is holding you; /echs safeword is the way out of that).",
 				);
 			}
@@ -933,7 +966,7 @@ const COMMANDS: HypnoCommand[] = [
 		Tag: "forgettrigger",
 		group: "Data",
 		args: "<number|all>",
-		Description: "Remove a planted trigger by its number from /echs triggers, or all (asks first)",
+		Description: "Forget a planted trigger by its number from /echs triggers, or all (asks first)",
 		Action: (args: string) => {
 			const token = args.trim().toLowerCase();
 			if (!token) {
@@ -972,7 +1005,7 @@ const COMMANDS: HypnoCommand[] = [
 				}
 				if (token === "all") {
 					reply(
-						`This removes all ${all.length} trigger(s) planted in you, including any you cannot see, and cannot be undone. ` +
+						`This forgets ${all.length === 1 ? "the 1 trigger" : `all ${all.length} triggers`} planted in you, including any you cannot see, and cannot be undone. ` +
 							"Type /echs forgettrigger all confirm to do it.",
 					);
 					return;
@@ -985,16 +1018,9 @@ const COMMANDS: HypnoCommand[] = [
 				reply(`no trigger ${token} — you have ${all.length}. See /echs triggers.`);
 				return;
 			}
-			if (isTriggerInEffect(all[index - 1])) {
-				reply(
-					`Trigger ${index} is holding you right now, so it can't be deleted. ` +
-						`Wait for it to wear off, have whoever set it release you, or use /echs safeword — ` +
-						`that always works, from any state.`,
-				);
-				return;
-			}
-			const gone = forgetTrigger(all[index - 1].key);
-			reply(gone ? `forgot trigger ${index}` : "nothing removed");
+			// v1.29.0: her setting decides what a try does (removal.ts): removed, a struggle, or not at all.
+			const said = tryForgetTrigger(index);
+			if (said) reply(said);
 		},
 	},
 	{

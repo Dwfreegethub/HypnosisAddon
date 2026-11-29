@@ -31,7 +31,7 @@ You are told the attempt went out; what happens next is the other player's choic
 | **`/echs planted <name>`** | **Lists the triggers you planted in that player:** the word or what it waits for, how it stands, and what it does. If they are in the room they are asked and answer with what is still there; if not, you see your own notes, marked *last known*. You never see anyone else's triggers. |
 | `/echs planted` | The same for everyone you have notes on. |
 
-The **Planted triggers** button on their profile's spiral panel shows the same list.
+The **Planted triggers** button on their profile's spiral panel shows the same list. It only shows them: to say, release or forget one, use the Triggers tab in the [ECHS popup](The-ECHS-Popup).
 
 ---
 
@@ -45,7 +45,8 @@ The **Planted triggers** button on their profile's spiral panel shows the same l
 | `/echs fight` | Resist — significantly lowers their roll, and it lands shallower. Typed while under, you push back at once and fight going deeper for the rest of the trance; a deepening that misses may bring you back up (or awake). At most one push a minute. | Actively struggling against the induction without clicking. |
 | `/echs wake` | Wake yourself, if the trance is shallow enough. | Attempting to shake off a light trance. A deep trance will refuse and inform you. |
 | `/echs stay` | When your trance's 30 minutes (60 under an Extreme lock) are up, you are asked whether to stay under for as long again. This says yes, the same as **Stay under** on the box. | Answering from the wardrobe or another screen where the box doesn't show. No answer within a minute wakes you. |
-| **`/echs safeword`** | **Hard stop. Clears the active trance and every lingering effect. Always works.** | Any time, under any condition, from any state. |
+| **`/echs safeword`** | **Hard stop. Clears the active trance and every lingering effect. Always works, unless you turned it off.** | Any time, under any condition, from any state. |
+| `/echs safewordoff` | Turns your safeword off, after two warnings (since v1.27.0). Only your BC owner or a full keyholder can turn it back on. See [Consent and Safety](Consent-and-Safety#turning-your-safeword-off). | Only if you truly want no way out but the ones listed there. |
 | `/echs effects` | Lists everything currently affecting you, and what would survive a reconnect. | Checking *"Why can't I do that?"* or diagnosing persistent states. |
 | `/echs session` | Displays your active session state and which permissions are granted. | Checking *"Why didn't that suggestion land?"* |
 | `/echs drugs` | Shows how relaxed or stimulated a crafted drink or cigarette has left you, and whether it is counting. | Checking *"Did that drink do anything?"* See [Drinks and Cigarettes](Drinks-and-Cigarettes). |
@@ -54,7 +55,7 @@ The **Planted triggers** button on their profile's spiral panel shows the same l
 * `session` tells you what phase you are in and what permissions you have granted to the hypnotist.
 * `effects` tells you what restrictions and states are actually active *on* your character right now. After reconnecting or reloading, `effects` is the command to check.
 
-**`/echs safeword` is the baseline safety floor.** No feature, trigger, depth level, or lock can disable or override it. Because Bondage Club parses client slash commands before speech-restriction hooks ever see them, **the safeword works 100% of the time, even while your character is completely silenced.**
+**`/echs safeword` is the baseline safety floor.** No feature, trigger, depth level, or lock can disable or override it. The one exception is your own choice: `/echs safewordoff`, or your owner or a full keyholder with your agreement (since v1.27.0). Because Bondage Club parses client slash commands before speech-restriction hooks ever see them, **the safeword works 100% of the time, even while your character is completely silenced.**
 
 ---
 
@@ -65,7 +66,7 @@ The **Planted triggers** button on their profile's spiral panel shows the same l
 | `/echs match <phrase>` | Reports what that phrase would trigger, or why it failed. | Quickly diagnosing whether phrasing was invalid or a permission/depth gate blocked it. Reports the name gate separately. |
 | `/echs chance [name]` | Displays the calculated induction probability for each response against a target. Refused during your own Extreme lock. | Deciding whether an attempt is mathematically viable or tuning trust. |
 | `/echs gates` | Lists every depth gate, its threshold, and whether you are deep enough right now. Refused during your Extreme lock. | Checking *"How deep do I need to be for this to work?"* |
-| `/echs triggers` | Says how many triggers are planted in you, who planted each one, and how strong it still is. Flags any currently holding you. | A quick look without learning what they do. |
+| `/echs triggers` | Lists the triggers planted in you: who planted each, what sets it off and what it does, and flags any holding you now. Your *My triggers list* setting can show less: only who and how strong, or only how many. | Telling your triggers apart. |
 | `/echs triggers <number>` | Shows that one trigger in full: what it does, its options, and what a compulsion is waiting for. | Choosing to see what a trigger does. (The trigger word shows only if you ticked *Show trigger words*). |
 | `/echs carry [drop]` | Shows suggestions configured to survive the trance, or drops them immediately. Dropping is refused during your Extreme lock. | Reviewing or clearing lingering suggestions before waking. |
 | `/echs skill` | Displays your own hypnotist skill rating and how the client calculates it. Refused during your Extreme lock. | Reviewing your induction experience and progression. |
@@ -85,7 +86,9 @@ The **Planted triggers** button on their profile's spiral panel shows the same l
 | `/echs reset` | Wipes all settings and progression back to defaults (requests confirmation, and clears any active trance first). |
 | `/echs triggerdecay [rate]` | Views or adjusts how quickly planted trigger words fade over time *(separate from trust decay)*. |
 | `/echs forgettrigger <number>` | Deletes a planted trigger by its number from `/echs triggers`. **Refuses if that trigger is actively holding you.** |
-| `/echs forgettrigger all` | Warns you first; `/echs forgettrigger all confirm` then deletes every trigger, including any you cannot see. **Refuses while a trigger is holding you or a session is running.** The Planted tab's Clear All does the same. |
+| `/echs forgettrigger all` | Warns you first; `/echs forgettrigger all confirm` then deletes every trigger, including any you cannot see. **Refuses while a trigger is holding you or a session is running.** The Planted tab's **Forget All** does the same. |
+| `/echs access` | Lists who you have set to **Blocked** or **Toy** (since v1.17.0). |
+| `/echs access <name\|number> blocked\|normal\|toy` | **Blocked**: they can never hypnotize you, command you, plant in you or set off anything planted in you; blocking them while they have you under wakes you and forgets what they planted. **Normal**: your usual settings. **Toy**: toy mode for them even when yours is off. A member number works for someone not in the room. See [Blocking someone](Consent-and-Safety#blocking-someone-or-giving-one-person-toy-access). |
 | `/echs keyholder` | Lists who holds your keys (can change your settings for you) and the last changes they made. |
 | `/echs keyholder add <name\|number> [minimal\|moderate\|full]` | Gives them your keys at a level: **minimal** (only switch things off, the default), **moderate** (also shape your trance) or **full** (everything, including your Triggers tab choices and Depth tab). Typed again with another level, it changes theirs. See [Keyholders](Consent-and-Safety#keyholders-someone-who-can-change-your-settings-for-you). |
 | `/echs keyholder remove <name\|number>` | Takes their keys back. |

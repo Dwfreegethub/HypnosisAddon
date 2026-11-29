@@ -18,6 +18,983 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Release 2026-11-28 (v1.29.8) — dev to main, the first weekly stable
+
+DW: "I want to be clear that there may still be bugs and stable to me means I am not changing it
+daily". UPDATE_NOTE (the beep every stable player gets) and the root changelog say so. Stable was
+v1.16.26; this carries v1.16.27 to v1.29.7. GreeterBot posts a hand-written room note for it
+(release_note.txt), since its automatic one folds in only the newest five versions' headlines.
+
+### Changed 2026-11-28 (v1.29.7) — voice.ts split in three
+
+DW asked to break voice.ts up a little, "if there is risk of breaking it just leave it". Moved verbatim:
+voice-activities.ts (compelled activities, on herself and on others; ~970 lines) and voice-common.ts
+(normalize, unstutter, stripOOC, NOT_HERS/bare, isSelfReferential, mentionsAnyName, playerOwnNames,
+asAddressed, pulse, noteLanded, SAY_TIME_WORDS, TRIGGER_STEP_BASE/JITTER_MS). voice.ts 5,795 → 4,606
+lines. Neither new file imports voice.ts, so neither can run while voice.ts is half-loaded; the only
+values used at load (BODY_PARTS, NOT_HERS) come from modules the built bundle places before them
+(checked in dist/HypnosisAddon.js). voice.ts re-exports everything that moved, so other modules and
+the test bundles are unchanged. Left in voice.ts on purpose: trigger parsing, which calls
+matchSuggestion and would make a cycle, and the SUGGESTIONS table, whose first-match order is the
+easiest thing here to break. The orphaned doc comment of handleSpokenLine is back above it.
+
+### Changed 2026-11-28 (v1.29.6) — code review: dead code, shared helpers, strict types
+
+DW asked for a full review (redundancy, consistent names, efficiency). No behaviour meant to change
+beyond the two player-visible fixes in the root changelog.
+
+- **Dead code removed:** 29 unused imports, locals and parameters; the never-read trust thresholds
+  (ILLUSION/UNDRESS/TRIGGER/CARRY_TRUST_THRESHOLD, superseded by depth tiers and access categories,
+  and a comment that still called the illusion's the only one); effects.ts fromHerOwnInput;
+  exports nothing called, tests included: describeScope, faceHeld, followersOf, resetOutfitWatch,
+  resetPoseWatch, resetBadgeForTests.
+- **One copy of each helper** (names.ts, still a leaf): roomCharacter(member) replaces six local
+  characterFor/findCharacter copies and five inline ChatRoomCharacter finds; roomName(member)
+  replaces two findCharacterName copies and keyholder's nameOf; escapeRegExp replaces five copies of
+  the escape. Every "Nickname || Name || x" now goes through displayNameOf, which trims (a blank
+  nickname no longer wins). session.ts clearSessionEffects holds the eleven lines endSession and
+  totalStop both ran, so they cannot drift (the drift totalStop's own comment warns of). storage.ts
+  trustEntryFor is the find-or-create addInteractions and setTrustValue both had. trust.ts's import
+  that sat mid-file under names.ts's doc comment moved to the top.
+- **Names:** storage.ts normalise() → normaliseSettings(), so it no longer reads as voice.ts's text
+  normalize().
+- **Efficiency:** voice.ts sorted ACT_PARTS' keys on every chat line, twice; now once (actPartWords).
+- **Rule 5:** the Emoticon allow-list give-up is a warn, not a debug log.
+- **Stale comment:** main.ts's ChatRoomMessage hook still said suppression waited on a "three-way
+  split" that suppression.ts has been for weeks.
+- **tsconfig:** strict, noUnusedLocals and noUnusedParameters on. Strict found six spots, none a live
+  bug (each guarded before it), now typed so: illusion.ts frozen, voice.ts part word and planted
+  condition, follow.ts ModApi name.
+
+Reviewed and left as is: settings saves compress the whole blob each time (moving that into the
+deferred account sync would risk losing a local save on an immediate reload); the JSON.stringify
+inside log() calls sits on rare paths only; 355 exports used only in their own file or by tests.
+
+### Added 2026-11-28 (v1.29.5) — hide her restraints from her own view, keeping their pose
+
+A player's report: unaware of bondage, she should still see the pose a restraint forces, just not the
+restraint ("a frogtie ... forced to kneel, just not seeing them", DW). Decided with DW: on her screen, a
+tick box, off by default. storage hideBondageSight; menu Awareness row. illusion.ts restraintsHidden() =
+isSuppressed("bondage") && the box; the DrawCharacter hook draws the shadow then, without Category "Item"
+groups (live, and frozen when the outfit illusion runs; imagined ones stay), with ActivePose = the
+Player's PoseMapping values (BC's drawn pose, items' SetPose included; Pose.js PoseRefresh unions
+ActivePose into it), Base poses left out. The signature adds PoseMapping and the restraints while
+hiding; when hiding stops, the player's canvas is refreshed. test/hide-bondage.mjs 15; 5 mutations, all
+killed.
+
+### Fixed 2026-11-28 (v1.29.4) — trigger options: filler words and an unsaid "it"
+
+Two player reports: "<name>, it will also last forever" and "<name>, will work every time, you hear me?"
+set no option. voice.ts OPT_HEAD replaces the nine `\b${OPT_SUBJ} (?:will )?` heads in OPTION_PATTERNS:
+OPT_FILL (also/still/always/now/just/really/even/then/truly/definitely/surely) either side of "will", or
+no subject when "will" opens the line with at most one word (the name) before it, not you/i/we/she/he/
+they. That word sits in a lookbehind, so takeOptions never cuts the name out of the line.
+test/trigger-options.mjs: 10 new options, 4 new non-options.
+
+### Fixed 2026-11-28 (v1.29.3) — a negated stand no longer wins over kneel
+
+A player's report: "<name>, i want you to kneel for your miss~. you dont have to stand for a little
+while~." stood her up. matchSuggestion takes the first entry that matches, stand sits before kneel, and
+stand's guard only knew "cannot". voice.ts NOT_POSE/notPose(): a lookbehind for not/never/cannot, an
+optional have/need/want/allowed/permitted/going/supposed/required, optional "to", and "no need to", put on
+stand, rise and kneel (get up gets not/never [have|need]). Only the words straight before the verb, so
+"do not kneel, stand up" still stands. test/poses.mjs: 12 phrases (the report's line, the negations, and
+the ones that must still land).
+
+### Fixed 2026-11-28 (v1.29.2) — ten settings tabs fit the panel
+
+DW: v1.28.0's Sets tab made ten, and General hung under the panel. panel.ts TAB_HEIGHT 72 -> 64: 10 x
+(64 + 8) - 8 = 712 = PANEL_HEIGHT, so MAX_TABS is 10. test/menu-layout.mjs checked tabTop(8), the ninth
+tab, so the tenth went unseen; it now checks the last visible tab and that the count fits MAX_TABS (both
+fail at 72).
+
+### Changed 2026-11-28 (v1.29.1) — trigger sets on their own popup tab
+
+DW: "move trigger sets to it's own tab in the Window". popup.ts: PopupTab "sets" (always offered, after
+Triggers), renderSetsTab draws what renderSets drew as a folded group on Triggers, unfolded under a
+heading; viewKey follows setsKey, whoever is under you and who can trade. test/popup.mjs: the folded-
+heading check is back to the planting heading alone, plus 4 checks for the tab. Help, the settings Sets
+tab's words and the wiki point at it.
+
+### Added 2026-11-28 (v1.29.0) — removing her own triggers: Legacy / Struggle / Can't
+
+DW found removal too easy, and asked: "When you try to remove the trigger one of 4 things happens. Remove
+triger, lower the level, tigger it by accident, raise the level", with "a setting to take the ability to
+remove it like in extreme and for now keep it in legacy mode like now". Decided with DW: three choices
+(Legacy default, Struggle, Can't; Extreme sets Can't; keyholders change it); odds weighted by strength
+(Drifting 40/35/15/10 to Blank 10/25/35/30, linear by tier); "Once per 30 min regardless of the trigger";
+her planter told if here; Forget All not offered in Struggle. src/removal.ts tryForgetTrigger, used by
+/echs forgettrigger <n> and the Planted tab (purgePlanted); the popup's forget types the command. A step is
+20 on plantedDepth (one tier; capped at 99; weakened below the ghost threshold it is forgotten); set off is
+voice.ts fireTriggerAsPlanter (fireTrigger with its installer as speaker). The Extreme lock and a holding
+trigger refuse first, and a refused try does not spend the 30 minutes. clearAllRefusal refuses for
+Struggle and Can't. lastRemovalTry is stored, so a reload does not reset the wait. Planted tab button reads
+Try (Struggle) or greys (Can't); popup chip likewise; its Forget All chip only in Legacy.
+test/trigger-removal.mjs 35; 9 mutations, all killed. Two older checks updated (the "no trigger" wording
+kept; the keyholder choices' last two).
+
+### Fixed 2026-11-28 (v1.28.2) — the safeword switch on the popup's Access tab
+
+DW: "I dont see a "ME" tab in the popup window". availableTabs shows Me only while subjectSide() is set
+(being asked, inducing, under), so v1.27.0's "turn my safeword off…" was out of reach the rest of the
+time. popup.ts renderKeys: a folded "Your safeword: on/off" group at the end, the same chip (types
+/echs safewordoff) or, while off, the line saying so and no button. Kept on Me too. test/popup.mjs +3.
+
+### Added 2026-11-28 (v1.28.1) — the safeword on the General tab
+
+DW: "Can you add the safeword to the general tab as well". menu.ts: a "Your safeword" block between the
+dropdowns and "Your data" (safewordBlockHeight / drawSafewordBlock / clickSafewordBlock): on, with
+"Turn my safeword off…" (offerSafewordOff, the same two warnings); off, in red, with
+safeword-off.ts safewordStatusLine (since when, who) and no button, since only her owner or a full
+keyholder turns it back on. Not held by the settings locks, as /echs safewordoff is not.
+test/menu-layout.mjs +3 (the off-state check killed a mutation that kept the button).
+
+### Added 2026-11-28 (v1.28.0) — trigger sets, part 2 of 2: teaching, learning, the Sets tab
+
+As designed with DW 2026-11-28 (modelled on LSCG's spell teaching, but not automatic: "You do not
+automaticly learn everything"; "Both ways"; the settings tab "not ... a full editor"). trigger-sets.ts:
+set-offer / set-offer-answer (Teach: the learner's ask.ts box has Learn it / No thanks and a new third
+button, View lines, ask.ts `more`, which shows the lines without answering); set-list-ask / set-list
+(names and sizes only); set-request / set-give (Learn: the owner's box Teach / No; the asker keeps only a
+set they asked for in the last 5 minutes, once). All version-gated (TEACH_VERSION 1.28.0, canTrade). A set
+travels as its words only (wire), never who taught it; the learner keeps `from`, and a taken name gets
+"Name (from Kay)" (storage freeSetName). Storage: TriggerSet.from, renameTriggerSet. menu.ts: a Sets tab
+after Planted (General stays last, DW): rows as the Planted tab's, Lines (paged, {me} shown as [planter])
+with a rename box, Forget on two clicks; not held by the settings locks. Popup: teach… per set, and
+"<name>'s sets" for everyone here with a new enough ECHS. test/menu-layout.mjs tab indices moved one for
+the new tab. test/trigger-sets-trade.mjs 41; 7 mutations, all killed.
+
+### Added 2026-11-28 (v1.27.0) — the safeword can be turned off (changes rule 2 by her choice)
+
+A player's feedback (2026-11-26, GreeterBot feedback.log) asked for "an option to turn off safeword with
+a double warning". DW chose it (2026-11-28) over keeping it or only making it harder, and decided: who may
+turn it off "Player, full keyolder and BC owner"; consent "Owner without asking, keyholder asks"; back on
+"Owner or keyholders only"; Hypnosis Enabled "Held too". src/safeword-off.ts: two ask.ts boxes for her own
+(/echs safewordoff, typed from the popup's Me tab); session.ts safeword() refuses while off and says who
+turned it off and the ways out (rule 5); menu.ts fixedRowLocked holds unticking Hypnosis Enabled (said in
+chat); storage importSettings refuses (an import would bring it back); wizard applySetup keeps hypnosis on.
+keyholder.ts: safeword-off through handleAskedChange (her owner skips the ask, as with the keys lock),
+safeword-on for any full keyholder at once; snapshot carries safewordOff; popup Access tab buttons (two
+clicks), the pinned Safeword button reads "Safeword is off". /echs reset confirm wipes it with everything.
+Extreme's notices no longer promise the safeword when it is off. CLAUDE.md rule 2 records the exception.
+test/safeword-off.mjs 32; 7 mutations, all killed.
+
+### Added 2026-11-28 (v1.26.0) — trigger sets, part 1 of 2: recording, planting, her setting
+
+DW asked for trigger sets passed between players like LSCG spells ("look in LSCG at how spells are
+traded"); designed with DW 2026-11-28, all decided: record keeps "Anything that is a valid command,
+regardless if it landed on that person because it might work on someone else"; triggers and compulsions
+only; 4 s a line; 10 triggers a set; her setting Ask / Accept / Refuse, Extreme sets Accept, keyholders
+can change it; teaching and learning both ways with both people agreeing ("You do not automaticly learn
+everything") and a settings list, not an editor, come in part 2.
+trigger-sets.ts: the recorder reads this client's own outgoing chat (a ServerSend hook) said to the one
+being recorded from (her name in it, or a whisper to her), strips her name (storedLine; the planter's
+own becomes {me}), and runs voice.ts classifyPlantingLine (new, pure: parseTriggerControl plus
+isRecordableAction) to group lines by trigger from start to "remember trigger"; cancelled or action-less
+triggers are dropped. Planting: version-gated (badge.ts peerFor >= 1.26.0, because the two new hidden
+types would print as raw text on an older client), trigger-set-ask / trigger-set-answer; her client
+answers no unless under with the asker, Triggers allowed and deep enough (so 40 lines of refusals are not
+sent), then by her mode (Ask: the ask.ts box; with Trigger setup hidden it leaves out the set's name).
+Lines go 4 s apart through ServerSend, marked so the hook knows them from typed ones; it stops when she
+wakes or leaves or the hypnotist types, sending "cancel the trigger" if one was half-said. The summary
+compares her planted list (planted.ts) before (sent with her yes) and after. Storage: triggerSets (cleaned
+and capped, since they will travel), triggerSetMode. Menu: Triggers tab dropdown; keyholder choice
+appended last. Popup: a Trigger sets group on the Triggers tab (its own heading also when nobody is under;
+test/popup.mjs's folded-heading check updated). test/trigger-sets.mjs 63, test/trigger-sets-her.mjs 20
+(including end to end: a set's stored lines said to her plant the same triggers); 9 mutations, all killed.
+
+### Added 2026-11-28 (v1.25.0) — feel real poses her; imagined vibrators
+
+DW: "Feel real.. Yes. position the body", and "Yes add the vibrator modes in the bondage picker", then
+"a illusion bondage that has vibrator I would feel the vibration if in the feel real mode".
+feel-real.ts: ghostPoses (Asset.SetPose + Property.SetPose by group) applied with effects.ts
+setSuggestedPose under postureControl (ECHS's pose permission; first written as movementRestriction,
+switched when the spoken kneel in the test was refused for it), realPoses undone on letting go only while
+still that pose; a PoseCanChangeUnaidedStatus hook keeps her own buttons from changing a held group.
+Vibrators: popup-items pickChoices reads VibratorModeDataLookup (Off left out; TypeRecord {vibrating:i}).
+Under arousalControl, hooks: ActivityEggFactor (max with ghostEggFactor, BC's formula), ActivityProgress-
+Character (BC stops at !IsEgged; the egg step re-run after it only when BC would have reached it),
+CharacterIsEdged (BC's rule over real + imagined), VibratorModePublish (skipped for the shadow, so the
+room is never told). tickVibes runs BC's VibratorModeUpdate for the changing modes on the shadow with her
+Progress lent to it. Checked live R134 VibratorMode.js / Activity.js / Character.js; the shadow's
+MemberNumber is unset, so BC's own ScriptDraw never runs on it. Not done: vibrators nested in other
+items (Sybian, FuckMachine, ...), the Deny state's fake orgasm. test/feel-real-more.mjs 32 (7 mutations
+killed, one survived first and the test was tightened).
+
+### Fixed 2026-11-28 (v1.24.1) — hearing survives a reload
+
+A player's report via DW: "Deafen is not working between logins, but other effects are". recovery.ts
+SavedSession had speech, fade, suppression, numbness, illusions and effects, but never the hearing mode
+(suppression.ts hearing) or veiledFrom. Now saved as `hearing` / `veiled`, restored in
+restoreLocalState only while hearingControl is still ticked, cleared by releaseEverything, and shown in
+the "currently in force" readout. test/recovery.mjs +7 (mutation: dropping the restore fails 2).
+
+### Added 2026-11-26 (v1.24.0) — words that slip past her
+
+DW: "give suggestions with out the subject being able to read them on the screen. Something to the affect
+Missy you will react with out knowing what I said"; on what she sees, DW chose "a vague line".
+voice.ts words-veil / words-veil-release (hearingControl, in HEARING_IDS so not carried; the speaker is the
+one veiled, as hear-voice). suppression.ts veiledFrom (cleared by clearAllSuppression: wake, safeword,
+Hearing off), markVeiled, veilFilter at priority 89 (before the chat log at 110): a marked Chat/Whisper is
+hidden, its OOC kept, and onVeiled tells her "<name> murmurs something you can't quite catch." main.ts's
+ChatRoomMessage hook marks a heard line from that hypnotist that names her or is a whisper to her; it is
+read and lands as before (the display handler runs inside next(), so the murmur precedes her reaction).
+hear-release also ends it. test/words-veil.mjs 14 (a mutation caught). Also fixed on the way: an edit
+script had written \b as a backspace into this code's regexes; caught by the suite.
+
+### Fixed 2026-11-26 (v1.23.1) — "feel real" takes Freeze and BlockWardrobe from items
+
+DW, live: "Missy, you see Floor Shackles on you", "they feel real" → "Nothing they see can hold anyone".
+R134 FloorShackles carry Freeze, BlockWardrobe, MapImmobile (SetPose Spread), and v1.22.0 left the first
+two out on purpose (ECHS holds them for other things). real-effects.ts SHARED_REAL_EFFECTS (Freeze →
+movementRestriction, BlockWardrobe → clothingRestriction); MapImmobile joins the exclusive list.
+feel-real.ts applies a shared one only when not already held (ownedShared) and on letting go removes only
+those, unless voice.ts's setSharedHeldElsewhere says they are still wanted: isHypnotized(), or
+movement-block / movement-lock / clothing-block said or carried. recovery saves seeRealOwned so a reload
+keeps the ownership. test/feel-real.mjs 30 (three mutations caught).
+
+### Added 2026-11-26 (v1.23.0) — the bondage picker (any item, any option)
+
+DW: "Now we have to figure out how to build all the bondage and options. Most items have several options
+in them"; delivery chosen: "Sent to her ECHS + a line in chat". src/popup-items.ts reads the hypnotist's
+own BC tables (live R134): Asset (Group.Category "Item", Family, Visible; not ItemScript/ItemHidden),
+TypedItemDataLookup[key].options and ModularItemDataLookup[key].modules (one-option modules left out),
+each option's Property.TypeRecord combined into the see: id's ~record. popup.ts itemPicker (Clothes
+group): slot select, search + item select (the search refills the list without redrawing), one select per
+choice, "type it" types "Name, you see a X on you" (no other suggestion reads that) and sets a pending
+pick. main.ts hooks ServerSend: when a Chat/Whisper going out contains that line (5 min, once), a
+"see-item" hidden message follows it to her. voice.ts handlePickedItem: one ghost, an Item group, an asset
+her client knows (else the hypnotist is told), a session; then landSee, the spoken illusion's path
+(permission, recordAction, depth, showSee, reminder / feel real). describeSee names picked items by BC's
+Description. Vibrator modes aren't offered (drawn in the first). Not yet: a picked item inside a "when
+anyone …" line. test/item-picker.mjs (27, four mutations caught); the popup UI itself needs the live check
+(script_test.md Z15): the UI lab has no BC item tables.
+
+### Fixed 2026-11-26 (v1.22.1) — naked + tied together; carry keeps the newest
+
+DW, live: "Missy, you see yourself naked", "your wrists are bound in rope", "the ropes feel real", "all of
+this will stay with you", wake: "The rope did, I cannot move my arm, but my clothing reappeared". The
+cause was v1.21.0's one-at-a-time rule: the bind replaced the strip at once (the hypnotist was told
+"It replaces the illusion they had"), and the wake re-applied both in order, the bind replacing again.
+illusion.ts now keeps stripSlots and bindGhosts side by side (currentSee(kind), currentSees(), clearSee
+(kind)); only the freeze replaces, and is replaced. see.ts matchSeeRelease + voice handleSeeRelease end one
+kind ("the ropes are gone" / "you see yourself dressed"), before the table, and only when that kind is
+showing (else the table's freeze release still gets "you see you are dressed"). trackSee keeps one
+applied id per kind, so steps don't fill the carry list. Also found on the way: carryThese silently
+dropped the NEWEST past MAX_CARRIED (8), which a long trance makes the illusions; now 12, the oldest left
+out, and the hypnotist is told which (rule 5). Recovery saves `sees` (reads the old `see`).
+test/see-illusion.mjs 56 (DW's sequence through a wake; three mutations caught).
+
+### Added 2026-11-26 (v1.22.0) — "the ropes feel real"
+
+DW: "Can we look at the restrictions that the item applies and have a command something like they feel
+real to you", then "build they feel real and make that as the default message to remind the hypnotist
+that the bindings dont work by default". src/feel-real.ts: makeReal reads ghostEffects() (illusion.ts:
+the ghost items' Asset.Effect + option Property.Effect) and puts each effect listed in real-effects.ts
+(Block, Prone, Slow, Cuffed*, BlockMouth, Gag*, Blind*) on the Emoticon through effects.applyEffect,
+gated by kind: movementRestriction / speechRestriction / sightControl at that gate's depth (a trigger:
+its strength). Freeze and BlockWardrobe are never taken from items, since ECHS holds them for other
+suggestions, so every REAL effect is feel-real's alone and letting go removes them all. Ends on
+illusion.ts onSeeingDropped (released, replaced, safeword via clearIllusion), "…not real", trigger undo;
+recovery saves seeReal and re-makes it with the picture, and counts leftover REAL effects as orphans
+(releaseOurEffects takes them off). The allow-list (MANAGED_EFFECTS) gains them. Wording: "the ropes /
+cuffs / gag feel(s) real", "they feel real" (a bare one only while bindings are shown or planting), "you
+feel the ropes"; "…not real", "they don't feel real". Action id `see:real`. bindReminder(name) replaces
+the v1.21.0 reminder; a bind illusion added while real is made real too. Tested in test/feel-real.mjs
+(23, three mutations caught).
+
+### Added 2026-11-26 (v1.21.0) — seeing illusions (ideas doc #7, picture half)
+
+DW: "Lets try Illusions"; on the open question, "Picture, Hypnotist can add hold and remind the tist that
+the illusion does not restrict movement". src/see.ts parses (strip: naked/topless/bottomless/underwear/
+without your X, by undress.ts slots; bind: tied up / cuffed / chained / taped / gagged / blindfolded,
+"your wrists are bound in rope", "you see rope on your ankles", "you are tied up in rope" — the last only
+with a material, so "you are bound to obey" stays) into an action id `see:naked`, `see:off:Bra+Panties`,
+`see:bound:ItemArms/HempRope~typed=2+…` (the ~TypeRecord is for a future popup picker of any item and
+option; DW asked whether all items could be covered). illusion.ts gains a seeing mode beside the freeze:
+the shadow draws her live appearance minus the stripped slots, or plus ghost items built on the shadow
+(AssetGet + ExtendedItemInit(shadow, item, false, false) + ExtendedItemSetOptionByRecord, never pushed);
+a real item in a group wins. One illusion at a time (a new kind replaces, the hypnotist is told).
+suppression.ts hides clothing messages under strip and bondage messages under bind (illusionHides). Voice:
+handleSeeIllusion before phantom (Illusions permission, its earned depth, recordable, BIND_REMINDER to the
+hypnotist); triggers hold it (holding, undo clears); carry and wake keep it (session.ts checks carried
+see: ids); illusion-release / awareness-release end it and drop carried see: ids; recovery saves `see`.
+Assets checked in live R134 Female3DCG(.Extended).js. Permission label "Clothing Illusion" → "Illusions"
+(key unchanged). Next (DW chose): "they feel real", applying the ghost items' BC effects (Block,
+GagMedium, BlindNormal, option effects) through effects.ts under the matching permissions. Tested in
+test/see-illusion.mjs (50, mutations caught); the UI lab mock can't render items, so the picture itself
+needs the live check (script_test.md Z13).
+
+### Added 2026-11-26 (v1.20.0) — report playing without ECHS to her owner / full keyholders
+
+DW: "leave everything off by default and have an option somewhere to report you logging in without
+ECHS to your BC owner or BC full keyholders", then "We can beep the person if they are online and then
+again when you see them in person". src/without-echs.ts. ECHS can't see a session it isn't in, so it
+keeps a record on her account under its own ExtensionSettings key (`HypnosisAddonSeen`, plain JSON,
+written only when it changes, refreshed every 10 min, and on pagehide): time, LastChatRoom name, Item*
+groups as asset/lock (+ timer-lock RemoveTimer), a hash of Clothing groups. It is compared straight
+after LoginResponse (R134 Login.js: LoginSetupPlayer sets everything before LoginDone; ServerHandleRelog
+returns early). Checked in R134 ChatRoom.js: Leave and leaving the search set LastChatRoom null; a
+rejoin saves nothing new. So a quiet "rejoin, close tab" is not seen; an offline gap is never reported;
+an expired timer lock is skipped. Delivery: AccountBeep, IsSecret (server app.js: lands only if the
+recipient has her as a friend). Online = listed in the server's OnlineFriends answer (mutual friends),
+so it is known to land; in person = in ChatRoomCharacter (no second beep within 2 min of the online
+one). 7 days then dropped, she's told. Setting `reportWithout` off/owner/full/both (General tab
+dropdown, lockable; a full-keys remote choice). Owner = fully owned (Stage 1), not a trial. Off clears
+the record. Not done: other players' ECHS noticing her in a room without ECHS (the live sighting).
+Tested in test/without-echs.mjs (29, three mutations).
+
+### Added 2026-11-26 (v1.19.8) — a pose compulsion that holds while she stays in the pose
+
+DW: "Yes, add holds while you kneel". The whileWorn machinery with a pose: `wornHold.pose` is the state
+the event named (`pose:kneel`), group and asset "" (so heldOnBy never matches it), and wornStillOn reads
+currentPoseStates() from the new pure pose-states.ts (moved out of pose-watch.ts so voice.ts can read it
+without an import loop). pose-watch.ts runs checkWornHolds after every look, adopted ones included, so it
+lets go at once rather than at the 5 s poll, and ECHS moving her out of the pose ends it too. The option
+wording (whileWorn) gains "while you kneel / stay like that / are on your knees / keep your arms up",
+"until you stand up / move". Refused, with a reason, on "you move" (no state to stay in). Repeats as for
+any worn hold.
+
+### Added 2026-11-26 (v1.19.7) — pose compulsions
+
+DW: "Is there any compulsion that can trigger on a motion. When you kneel for example", then "Movment
+all movments. Arms. kneeling. What ever", and "I dont think a echs action should trigger it". Eleven
+pose acts in compulsion-acts.ts (`pose: {states, self}`), first in the table so "pulls your arms behind
+your back" is not the hair pull. pose-watch.ts reads what BC draws (Player.PoseMapping, R134 PoseRefresh,
+which folds in poses items force) into states (kneel / stand / allfours / hogtied / legs-spread /
+legs-closed / arms-up / arms-out / arms-back / arms-down) and sends each state newly come into as
+`pose:<state>` (or `pose:changed`) to noteActivity. It looks after PoseSetActive / CharacterSetActivePose
+on her (hers, or an add-on's: read as hers), ChatRoomSyncSingle / SyncCharacter / SyncItem about her (by
+SourceMemberNumber / Source; ChatRoomKneelStandAssist syncs her this way), and her own
+ChatRoomCharacterUpdate. The look is a microtask later, so effects.ts's hold (the outer hook) has already
+put a refused change back. ECHS's own posing is setSuggestedPose only; its new `echsPoseDepth` (not
+ownPoseChange, which also covers another player's change let through the hold) makes the coming look an
+adopt, never an event. Self-moves pass compulsionsFor's self gate for "*" as clothing does. Not done:
+"holds while you kneel" (whileWorn) for poses. Tested in test/pose-compulsion.mjs (24, two mutations)
+and the UI lab mock (her own kneel fires, standing doesn't, the word trigger's kneel doesn't); the mock
+has no PoseMapping or remote pose sync, so those paths are covered by the suite only.
+
+### Added 2026-11-26 (v1.19.6) — release or forget one compulsion by its number
+
+DW: two blindfold compulsions both went off, "and there is currently not a way to remove one without
+removing them all". DW chose numbers. `compulsionsNumberedFor(hypnotist)` is the speaker's compulsions
+in the order of the planted list they are sent (`plantedTriggersOf`, the planted source's own list),
+and `compulsionNumbers` in planted.ts numbers the received entries the same way for the popup, the
+profile page and /echs planted. Spoken as an ordinal ("forget the second compulsion") so an older
+subject's ECHS, whose all-of-them pattern takes "forget compulsion …", ignores the line rather than
+forgetting everything; a digit works on this version (read from the raw line, since normalize drops
+digits). Both are checked before the all-of-them wording. The planter only; whoever set one off keeps
+the release-all wording. A forget answers with the fresh list, since the numbers after it move up.
+
+### Fixed 2026-11-26 (v1.19.5) — two phantom-touch wording misses
+
+DW wanted "if a player's underwear is removed they can feel phantom touches until it is put back on".
+That already works from parts that exist (an off-panties compulsion, a phantom touch as its action, "this
+trigger holds while you are undressed", and the phantom repeating with the hold's arousal), but trying it
+found two misses in `matchPhantomTouch`: "between your legs" read as the legs (now the crotch zone,
+ItemVulva), and a later clause on the same line ("… and you cannot speak") made the whole line negated, so
+the touch was dropped. The negation and the part are now read from the touch's own clause.
+
+### Added 2026-11-26 (v1.19.4) — self-bondage counts; "you cannot take it off"
+
+DW: "Can we make the bondage compulsions work if someone self binds themself. Maybe make a way that
+they cannot remove that object." BC echoes her own ActionUse back to her, so the first part is
+compulsionsFor letting her own member number through for an item act watched as "*", as v1.18.0 did
+for clothing. A named watch still needs that person.
+
+The second (DW chose "an option the hypnotist adds"): the recording option `noRemove`, spoken as "you
+cannot take it off" and its kin, on an item compulsion only; it switches on whileWorn too. Every way
+she takes an item off herself in R134 starts at `DialogStruggleStart` on her own client (Dialog.js:
+Remove, Struggle, Dismount, Escape, UnlockAndRemove, and DialogItemClick's Swap), so `installNoRemove`
+refuses those for the slot a holding no-remove compulsion watches (`heldOnBy`). Someone else's removal
+runs on their client and is not ours to stop, and it ends the hold as any removal does. Only while it
+holds: the release words and the safeword let it go (rule 2). Not offered for clothing: the wardrobe is
+BC's whole-outfit screen, with nothing comparable to hook per garment.
+
+### Changed 2026-11-26 (v1.19.3) — the nickname, everywhere
+
+DW, seeing an induction line name a player by account name while the room's line used her nickname:
+"Can we make sure to use the nickname all the time". BC shows the nickname
+everywhere and the account name only in brackets on entering. Every name ECHS shows or sends now goes
+through `displayNameOf` (moved from trust.ts into the leaf `src/names.ts`): /echs command targets and
+replies and the room lists in them, the remote's title and pages, the hypnotist name sent with an
+induction, trust and planted-list names, and recording/carry names. Matching still takes either name
+(resolveTarget, the watch names, trust's stored account name). Names already saved keep what was saved.
+
+### Added 2026-11-26 (v1.19.2) — the touch picker, and the carry lines in the popup
+
+DW: "Phantom touch is not in the pop up window ... make sure ALL commands are in the popup. If you are
+not sure if it makes sense ask me before you add it." The audit: the Commands tab is built from the
+command list itself, so it can't miss one; every voice.ts suggestion is generated into the Suggestions
+tab; the hand-listed extras covered the rest except carrying ("that will stay with you", "all of this",
+"nothing stays") and touches aimed at a third person. Phantom touch was there, last under Touch (DW: "It
+was my issue", leave it).
+
+- **Carry lines** (DW: in Trance): three lines before *wake up*. Greyed when finishing a trigger, which
+  already lasts. "that will stay when you wake" was not offered: it would start a wake compulsion.
+- **Touch picker** (DW: "Can the hypnotist pick who from a list? I would like to get ALL the touch areas
+  in the list.. Same with Phantom ... Or even just make Phantom a modifier for touch"). `popup-touch.ts`:
+  who, real or phantom, 17 touches, 22 areas; the click types a line in the grammars already read
+  ("kiss your neck", "kiss my neck", "kiss Rei's neck", "you feel lips on your neck"). DW's worry, a busy
+  room: five people as buttons, the rest in a list. Areas are faded from BC's own table (R134
+  ActivityFemale3DCG Target / TargetSelf, read with AssetGetActivity), not hidden, since her client
+  decides. "suck … cock" on someone else is SuckPenetrateItem, as the grammar reads it (v1.16.31).
+  `test/popup-touch.mjs` runs all 1,633 lines it can type through the matchers. Doing so found a phantom
+  bug, fixed here: "a hand on your lips" read as a kiss (the part word was taken as the toucher).
+
+### Changed 2026-11-26 (v1.19.1) — `/echs induce` says one line
+
+DW: "During induction I do not like the new [Sent. Watch for what happens next.] Can we maybe combine
+that with the message above and only give a second message if something goes wrong. To me the message
+showing that the subject is listening is enough." The second line (v1.16.34, review F10) is gone; the
+known-off warning joins the first line. What comes back from her client is unchanged, and still says
+when something goes wrong.
+
+### Added 2026-11-26 (v1.19.0) — phantom touch: a touch only she feels, with a real touch's effect
+
+Idea 2 of DW's feature list. DW: "I do want the touch to have the same effect as real touch would have
+and I am the only one that sees the touch." So `src/phantom.ts` calls BC's own `ActivityEffect(Player,
+Player, activity, zone)`, the call R134's "Arousal processing" handler (ChatRoom.js, priority 210) makes
+for a real touch aimed at her. Her activity and zone factors, fetishes, the zone's orgasm setting and the
+activity's expression all apply as they would, and nothing is sent as an activity: a fake one would read
+to the room as someone really touching her. Her face can change, which BC syncs, as with any touch. She
+is the source, so BC's lover bonus (another random 0 to 7) never applies: nobody is there.
+
+- **The room, DW's choice:** "A reaction, no place", plus "But room would not see it every time. Just
+  some times." A reaction line one time in three, never two within 3 minutes, never naming the spot,
+  through `tellRoom` (so *Others see your reactions* still decides).
+- **Grammar:** "you feel <something> <place or action>". A noun picks the activity (hand / fingers /
+  touch = Caress, lips = Kiss, tongue = Lick, teeth = Bite, a smack = Spank …), a hand's verb can change
+  it (squeeze = Grope, pinch, spank, slap, tickle, scratch, tug + hair = Pull), and "your <part>" uses
+  selftouch.ts's BODY_PARTS plus a few words nothing blocks (back, skin, cheek). It must reach her (a
+  place, "all over you", or a stroke), so "you can feel my hands" stays the numbness release and "you feel
+  someone watching you" is nothing. Checked before the self-touch commands in `landCommand`, or "you feel
+  fingers stroke your thighs" would have her stroke her own thighs.
+- **Decided, not asked:** under Arousal & Orgasm at its depth, as the doc said. Numbness wins (it is "you
+  feel nothing when I touch you", and an imagined touch is still a touch). In a trigger it is a one-off
+  action, `feel:<Activity>:<part>`, and a hold-while-worn compulsion repeats it with the arousal, as the
+  doc's "repeating while held" asked.
+
+### Added 2026-11-26 (v1.18.0) — clothing compulsions: garments off or on, by anyone, her included
+
+Idea 1 of DW's feature list ("ECHS feature ideas.md", 2026-11-24). Its open question was which message
+BC sends when someone else takes one garment off her. Checked against the live R134 client: **none can.**
+The item menu focuses only "Item" groups (Dialog.js, `Group.IsItem()`), so other people change her
+clothes only in the wardrobe (ChatRoom.js `ChatRoomAppearanceLoadCharacter`), which sends her whole
+appearance and then one `ChangeClothes` line naming nobody's garment. But that appearance reaches her as
+`ChatRoomSyncSingle` carrying `SourceMemberNumber`, so `outfit-watch.ts` reads her outfit just before and
+after BC applies it, and compares. That turned "only the broad *undresses you* can work" into per-garment
+acts. Another add-on's single-item change (`ChatRoomSyncItem`, with `Source`) is read the same way.
+
+DW's answers:
+
+- **Both directions** ("Both"): off and on, any garment or one of six (top, skirt, bra, panties, shoes,
+  socks; undress.ts's slots, Echo's copies counting as theirs).
+- **"It would not matter who took the clothing on or off me. Unless the hypnotist says something
+  specific."** So, unlike every other act, her own changes count for *anyone*: `compulsionsFor` lets her
+  own member number through for a clothing act watched as "*" only, and a named watch still needs that
+  person. Her own changes are read from `ChatRoomCharacterUpdate(Player)` on the way out. Wordings with
+  no doer ("whenever you take your top off", "whenever your bra comes off") read as anyone. She is never
+  recorded as the one who set it off, so she can't release it with the release words.
+- ECHS's own strip goes out the same way and counts as her taking it off. Decided rather than asked:
+  it is her client doing it. In practice the commanded strip happens only while she is under, when
+  compulsions don't fire; a wake compulsion that strips her does count. There is no loop: nothing in
+  ECHS dresses her, and each compulsion rests 15 s after it fires.
+- **The hold.** The v1.16.20 hold-while-worn option covers clothing: "while you wear it" for a garment
+  put on; for one taken off, "holds while you are undressed / until you are dressed again / while it
+  stays off" holds while that slot stays empty (`wornHold.off`).
+
+Taken as they are, never as a change: a room join (`ChatRoomSync`), anything outside a room, and the
+outfit before login. A swap in one slot is a garment put on, not one taken off. Single-garment acts
+sit before *undresses you* / *dresses you* in the table so "dress you in a skirt" is the skirt, and
+all of them before *pulls your hair*, which would otherwise claim "pulls your top off".
+
+### Added 2026-11-26 (v1.17.0) — per-person access: Blocked / Normal / Toy, and the Access tab
+
+"ECHS's own blacklist" from DW's feature ideas (2026-11-24), which DW widened on 2026-11-26: "can we
+give the ability to choose what level each individual gets. Example I could give jax toy access to me
+and turn off by default". DW's answers, one question at a time:
+
+- **Levels: Blocked / Normal / Toy.** Normal is everyone not listed. A fourth, auto-Agree, was offered
+  and not chosen.
+- **The popup's Keys tab is renamed Access.** "Who can hypnotize you" sits between *Your keyholders*
+  and *Ask for keys*: everyone here running ECHS (icon hidden or not, since a hidden icon can still
+  hypnotize), then a folded **Not here** for listed people who left. Buttons type `/echs access`, like
+  Give keys. DW also wanted it on the **Stats** tab ("Both Access and stats tab"): three canvas buttons
+  per row, Blocked on two clicks as [x] is.
+- **Blocked mid-trance: "Ends, and their triggers go too."** `endSessionWith()` ends it as an ordinary
+  end (reason "you blocked them"), `forgetEverythingFrom()` lets go of whatever of theirs is holding her
+  (`undoTrigger`) and forgets every trigger with their `installedBy` (compulsions and reactions are
+  triggers too), and their carried suggestions are released.
+- **Keys stay separate, but she is asked** (DW, after a side note pointed out a blocked full keyholder
+  could still change her settings): blocking someone who holds her keys opens the ask.ts popup, "Take
+  their keys back too?"; no answer keeps them. The keys lock and the settings-lock holder's keys are
+  respected, checked again on Accept. Owner keys are offered only when the owner is in the room
+  (`keyModeFor` needs them there to know they're the owner).
+
+Decided earlier (2026-11-24) and kept: Blocked wins over every setting, toy mode and Extreme
+included; the blocked person is refused with "They aren't open to hypnosis." (the hypnosis-off words),
+so the list stays private; she is told they tried. Keyholders see the list (names and levels only, in
+the settings snapshot, capped at 40) and never edit it. Frozen under the Extreme lock, the keyholder
+lock and the session lock (`accessLockRefusal`).
+
+**Where the gates are.** One stored list (`settings.access`, storage.ts, max 40) read through the leaf
+`accessLevelOf()`, so session.ts and voice.ts import nothing new: `session-attempt` (refused before the
+roster check), `toyModeFor` (Toy first, Blocked never), `handleSpokenLine` (first line: commands,
+planting, trigger words, release words, "when Rei speaks"), `noteActivity` and `noteArrival` (activity,
+item and arrival compulsions). Everything that changes a level goes through access.ts
+`changeAccess()`, which the command, both tabs and the tests share. Keys, trust and the old remote
+buttons are untouched.
+
+**Stats layout.** The buttons left the detail column ~150px, which cut "12.0 interactions · last Nov
+23". The name column gave 40px (max 400), value and detail moved left (value +420, detail +500), the
+buttons are 72px, and the Experience line keeps its full width. The "value" heading is fitted to its
+column. menu-layout.mjs checks the three buttons sit between the detail and the [x] and the detail is
+not cut. test/access.mjs (34 checks) covers the list, every gate, mid-trance blocking (holding and not),
+Toy, the locks, the keys popup both ways, the command and the snapshot; with the gates disabled it fails
+4 checks. Live test: script_test.md Z8.
+
+### Added 2026-11-26 (v1.16.44) — each player's version on the People tab, for DW's accounts only
+
+DW wanted to see at a glance which build people run, from the popup, "just for me and Missys Helper,
+not everyone". Each People row now ends with the player's version (`v1.16.43`) in 10px grey, after
+the status tag. Shown only when our own member number is in `VERSION_VIEWERS` (popup.ts): Missy
+(208543) and WinnersDice (252905, nicknamed Missys Helper). The version is not new information: every
+ECHS client in a room already receives it in `presenceFields()` (badge.ts) and keeps it in `peerFor`;
+the list only decides who is shown it, so it is not a permission and nobody else's build changes
+behaviour. A player who hides their icon is still left off the list, version and all. Its class is
+`echs-pop-peer-ver` because `echs-pop-ver` is the popup header's own version label. test/popup.mjs:
+hidden for member 1, shown for a listed number, gone again after.
+
+### Changed 2026-11-26 (v1.16.43) — Give keys / Request keys: three level buttons, not a cycling one
+
+UI lab review F6 polish, the last open item of the review. The v1.16.0 button (job6.md §2, DW)
+cycled minimal → moderate → full on repeat clicks; the tester clicked twice to give minimal and got
+moderate typed. DW chose three buttons over the review's dropdown + one button: popup.ts
+levelChips(row, title, held, tip, onPick) draws "Give keys:" / "Request keys:" and a chip per
+KEY_LEVELS entry, the held level marked echs-pop-chip-on. cycleLevel / clickCycle / keyCycle and
+keyholder.mjs's cycle checks are gone; popup.mjs checks the three buttons per row, that a repeat
+click types the same level, and each row types its own person. Mutation (a level button
+mislabelled) caught. Still typed, never sent on click.
+
+### Changed 2026-11-26 (v1.16.42) — F11 6–8 (DW's answers): "Time to go under (after you answer)", Triggers tab order, under-trance button names
+
+UI lab review F11 items 6–9, asked one at a time.
+
+6. DW: both. The box's countdown reads "58s to answer. No answer counts as Ignore." and the chat
+   line "(60 seconds to answer.)". The setting (Inductions dropdown and the keyholder remote
+   label) is "Time to go under (after you answer)". I suggested "after you agree"; session.ts
+   showPrompt / beginInductionWindow show the window opens after ANY answer, or after the
+   60-second prompt times out as Ignore, and toy mode runs it too, so "answer" it is (told DW).
+   Caption: "Starts once you answer: how long they have before it lands or misses." help.ts and
+   the wiki (How Inductions Work, Settings Reference, Consent and Safety) follow.
+7. DW: own first, fold, hide empty. renderTriggers draws "Triggers in you" first when any are
+   planted (drawMine closure, the old section 3), and not at all when none (the fade-speed chips go
+   with it; the setting is still on the Triggers settings tab and /echs triggerdecay). With nobody
+   under you, the greyed PLANT_GROUPS sit inside one triggerGroup "plant-preview", closed by default.
+8. DW: clearer names, no extra line. Under: Fight it / Let it / Drift (tips unchanged), typing
+   /echs fight / agree / ignore. The induction box and the before-the-roll Me tab keep
+   Agree / Ignore / Fight, where those words are the question being asked.
+9. DW: leave as is (the safeword releases control, not the pose).
+
+Tests: prompt-box.mjs checks the countdown text; menu-layout.mjs the new label; popup.mjs the
+fold, no empty group, own-first order, the new names and the commands they type. Mutations: empty
+group drawn, fold open, "Let it" typing ignore — all caught.
+
+### Changed 2026-11-26 (v1.16.41) — F11 polish 1–5: induction box text, popup size, Commands order, remote planted hint, Stats headings
+
+UI lab review F11, the five items DW approved without questions ("Do 1 - 5 and then we will come
+back to the rest"). Items 6–9 (induction time vs the 60s box, the popup Triggers tab order, the Me
+tab hints while under, the pose after the safeword) wait for DW's answers.
+
+1. prompt.ts: DrawTextFit shrank the instinct line (skillDescriptor, ~75 characters) to one line,
+   about a third the size of the rest. Now drawCentred draws every line at a fixed size (title 36,
+   the rest 30; a line too long is squeezed by fillText's maxWidth, not shrunk), and
+   descriptorLines wraps the instinct line (wrapToWidth) onto up to two lines. The panel is taller
+   (top 200, height 350; the buttons did not move, still clear of BC's orgasm buttons at 532). The
+   Stay-under box uses the same helper. New suite prompt-box.mjs records fillText: one size under
+   the title, none shrunk, the line whole on two lines at most, lines 30px apart, the countdown
+   last and clear of the buttons.
+2. menu.ts Stats: no "value" / "detail" over "Nobody yet". menu-layout.mjs now records BC's
+   DrawText (drawLeftText) as well, at 36px.
+3. remote.ts: PLANTED_HINT under the list when there is anything on it.
+4. popup.ts: WINDOW_WIDTH 340 → 440, WINDOW_HEIGHT 540 (CSS min(540px, 80vh); place() clamps to the
+   view). Measured in the lab with the popup's own CSS: all six tabs on one row at 440.
+5. popupGroups(testing, asSubject = subjectSide() !== null): /echs induce moved to the front of
+   Session unless one is on you (asked, inducing, under), when agree/ignore/fight stay first.
+
+Mutations: instinct line one line, a different size, Stats headings back, hint gone, induce order —
+all caught.
+
+### Changed 2026-11-25 (v1.16.40) — one verb for removing triggers ("forget"); Depth uses the Permissions names
+
+UI lab review F9 items 1 and 2. DW chose **"forget" everywhere** over "remove" (my suggestion): the
+spoken phrase and `/echs forgettrigger` already said forget, so the buttons follow them rather than
+the other way round. Planted tab: Purge → Forget, Clear All → Forget All, with their tips, notes and
+results ("Trigger 2 forgotten.", "Forgot 2 triggers."). Popup: the hypnotist's chips and lines
+(remove → forget, "forget everything I planted"), the subject's typed status, the keyholder's
+"made you forget a trigger … planted in you" and its refusals. Hypnotist notices: "They forgot
+"X". It will not fire again." / "They forgot all N triggers…". Also /echs forgettrigger's help and
+confirm text, the Extreme warning, the fade captions ("until they are forgotten"), help.ts. Internal
+ids (remove-trigger, removeRefusal, purgePlanted) stay, so an older ECHS on either side still works.
+
+DW chose **the Permissions names** for the Depth tab (DEPTH_GATES labels): Movement Restriction,
+Speech Restriction, Clothing Restriction, Self-Touch Control, Made to Act, Follow / Leash, Made to
+Speak, Hearing, Arousal & Orgasm, Clothing Illusion — the Permissions label without its bracketed
+detail. The Awareness and Triggers rows on Depth keep their descriptive names (not part of the
+question). chemical-reach.mjs checks every Depth row that is also a Permissions row against the
+Permissions label. Trance Defaults' "Cannot Move" is a different setting and is unchanged.
+
+Tests: popup.mjs tells the subject's own forget chips from the hypnotist's (they share the word
+now). Mutations: Forget All label, popup chip, hypnotist notice, a Depth name — all caught.
+
+### Changed 2026-11-25 (v1.16.39) — hypnotist notices in words; no "[[trigger]"; lower-case refusal reason
+
+UI lab review F9, items 3 and 4; DW: "OK. Do 3 and 4". (Items 1, the removal verb, and 2, names
+that change between tabs, wait on DW's words.)
+
+The double bracket: every trigger notice is sent as "[trigger] …" (and two session ones as
+"[trance] …"), and the hypnotist's trigger-status handler showed it through tellPlayer, which
+brackets the line again. The handler now drops a leading [trigger]/[trance] tag before showing it,
+so an older subject's notices read the same; senders keep the tag (it is what the suites, and an
+older hypnotist build, expect).
+
+Wording (triggers.ts): "Recording <label>: say what it does, then \"remember trigger\" (or …)";
+"Recorded for <label>: <describeAction>." (was the id and a running count); "Saved <label>: <each
+action described, ; joined>. Planted at <tier> depth." (was "SAVED … — n action(s): ids. Planted at
+80 (Blank)"); "Renamed …; its n suggestions are kept" and "Reinforced n triggers" (no "(s)").
+describeAction is voice.ts's, the words the hypnotist's own planted list already uses; triggers.ts
+imports it (a module cycle, used only at call time).
+
+session.ts reportRefusalToHypnotist lower-cases the reason's first letter after the colon (the
+subject's client writes it as a sentence: "They aren't open to hypnosis."), older senders too.
+
+Wiki: Sample-Session's notices; the Troubleshooting limitation "confirmations name actions by their
+internal IDs" removed (no longer true). Tests: wording in activity, miss, planted (the shown line
+starts "[Saved "), reactions, notice-once, popup-finish. Mutations: tag kept 1, capital kept 2.
+
+### Changed 2026-11-25 (v1.16.38) — Stats list scrolls; Export / Import / Reset on General
+
+DW: "can we do scroll bars on the stats tab. And maybe we can move the Export, import and reset to
+General." (And confirmed: v1.16.37 already dropped the Advanced button; Stats is always shown.)
+
+Stats: the trust list uses the shared rowScroll (layoutStats: 352 to 800, a 40px step; layoutRows
+now resets the step to a row's 78). Rows and their [x] are drawn under its clip at statRowY(slot),
+scroll applied; a click on an [x] needs the pointer in the list, and the bar is clicked first. The
+wheel works because drawStats stamps rowsDrawnAt. A new search scrolls back to the top. The count
+("Trust · 15 people") replaces "page 1 / 3". [x] sits left of the scroll bar now. Trust fading is a
+dropdown row under the list (label 28px, as elsewhere). statPage, STAT_ROWS_PER_PAGE and
+PAGE_BUTTON_TOP gone (Planted keeps its own Prev/Next).
+
+General: "Your data:" heading, the three buttons and a caption, after the two dropdowns, inside its
+scrollExtra. scrollExtra.click runs before the lock check in the click handler, so Export and Reset
+stay live under the Extreme lock (Reset is its documented way out); Import still refuses itself.
+
+Tests (menu-layout.mjs): 15 people, so the list scrolls: no page buttons, bar shown, the count, [x]
+clear of the detail and the bar, wheel to the last person, the down arrow, a search from the
+bottom starts at the top, an [x] on a scrolled row deletes the person beside it. Reset on General
+works under the Extreme lock; Import refuses. Mutations: bar click 1, wheel 3, rows ignoring scroll
+4, General data click 2, search not resetting 1.
+
+### Changed 2026-11-25 (v1.16.37) — settings screen: General tab, dropdowns, scrolling Triggers and Depth, wrapped blurbs, row tips, help paragraphs
+
+UI lab review F8 (cramped settings screen); DW: "That sounds good.. Ask questions to work out the
+details". DW's answers: the new tab is **General**, **last** in the column; keyholders reach it with
+**full keys only** (switching off included); cycle buttons become **dropdowns** (over arrows or
+right-click).
+
+Tabs (menu.ts TABS): General = releaseOnDisconnect, commandPulse, showEchsIcon + two dropdowns (icon
+spot, popup on/off; `lockable: false`, as the cycles were drawn unlocked). Trance Defaults keeps the
+trance rows and its dropdowns, with pulse colour now a dropdown (the hex box under it for Custom).
+The Advanced button, showAdvanced, STATS_TAB/BASE_TABS are gone: nine tabs fill the column exactly
+(tabTop(8) + 72 = 902, the panel floor). REMOTE_TABS gains General.
+
+Dropdowns: DropdownRow (the v1.9.1 trance one) is the one control for every choice, laid out label
+(600, all at 28px via drawLeftTextFit's new startSize) | select (520) | caption under it.
+dropdownsExtra/drawDropdowns/removeDropdowns. Inductions: seven (attempts, induction time, default
+stance, away stance, toy mode, toy scope, sink deeper). Triggers: scope, lifespan, [minutes box],
+fading, drop, my list. Depth: chemical scope, skill (SKILL_HONOUR_OFFERED), and per earned-only row
+an Earned only / Arousal ok dropdown (carry-forward's disabled). Captions are the old cycle
+captions. Every select exists only while its row is wholly in the scroll area (DOM ignores the
+canvas clip), as the toy-scope one did.
+
+Triggers: no rowsBottom and no fixed DOM band; the rows and then the controls scroll together.
+Depth: rows: [] + scrollExtra (rows of 56, then Reset + "You are …", then the two dropdowns);
+paging and its constants gone; clicks inside the scroll area, the lock still consumes them.
+DOM bookkeeping: tabDomIds(tab) lists each tab's controls; ownedControlIds/removeScopeControl/
+syncTabControls read it (they were three hand-kept lists).
+
+Keyholders: FULL_ONLY_TABS = ["General"]; keyLevelAllows(level, turnsOff, moderateOk, fullOnly)
+returns false below full when fullOnly, before the off check. The subject's refusal names the
+General tab; the popup fades the boxes and says so. KEY_LEVEL_WORDS and the popup hints mention it.
+
+Blurbs: drawLeftTextWrap at 26px down to 20, two lines in 62px above the rows at 270 (they were
+drawLeftTextFit, which cut "…(that is Clothing Illu…"). Row tips: Row.tip (Permissions list and the
+two fixed rows, from the Settings Reference), drawn through panel.ts's new tipArea, the same wrapping
+tip tipButton queues; only while the pointer is in the list.
+
+Help: the text was hand-wrapped at ~70 characters for the old two-column layout. panel.ts
+joinHelpParagraphs rejoins a line onto the one before when it continues the sentence (same style;
+the previous does not end a sentence or this one starts lower case; not a numbered/bulleted item,
+nor a line starting with a quote or a slash). HelpLine.keep (help.ts item()) for generated lines:
+suggestions, the depth ladder, commands. paginateHelp moves a paragraph whole to the next page when
+it fits one, and a heading with all of the next paragraph when that fits (else its first two
+lines). Text fixes: the popup is on General; trust fading is on the Stats tab; two lines that broke
+before a /echs command made one. help.ts helpLinesFor(name) for the suite.
+
+Checked in the UI lab (uilab/sessions/f8.mjs): it showed captions shrinking to different sizes
+(now all 22px; four shortened to fit one line), long options cut in 520px dropdowns (630 now, labels
+520; "Who else can fire triggers planted in you:" became "Who else can fire your triggers:" on the
+screen, the keyholder popup keeps the long name), and the Depth tab's Earned only boxes cut (230).
+
+Tests: menu-layout.mjs rewritten for dropdowns (a shared dropdownTab check: reachable, labels one
+size and in order, present exactly while in view, each changes only its own setting, locked = greyed
+and inert except General's two), Triggers scrolling, Depth scrolling (every row reachable, boxes
+only in view, +5 where drawn, locked inert, chem dropdowns), General, nine tabs, blurbs, row tips.
+help-layout.mjs: joining, full width, no paragraph split across a page, no orphan heading on the
+real help. keyholder.mjs: General refused to minimal/moderate (off too), works for full.
+trance-spiral.mjs's source check follows tabDomIds. Mutations: General locked 1, full-only 2,
+blurb 2, tips 3, keep 1, orphan 1, depth box 1.
+
+### Fixed 2026-11-25 (v1.16.36) — Keys tab: requests answered, faded clicks explained, new keys announced
+
+UI lab review F6; DW: "F6 it is". Seen in the lab: a faded box (moderate keys, Hearing) still sent a
+set request, and the status line said "Asked Sena's ECHS to switch on…" for good; an allowed click
+worked but the status also stayed "Asked…"; Mira got no word when Sena gave her keys; and "Settings
+you hold keys to" sat under her own keyholders and Ask for keys.
+
+The subject's ECHS already answers every set/choose with a settingsResult; the popup only showed it
+as a hint inside the list. Now popup.ts keeps `awaiting` (whom, when) for the held-keys requests that
+use keyholder.ts ask() (set, choose, remove trigger, unlock, unlock keys, end Extreme), and
+renderHeld replaces the status with the result once one at or after that time arrives ("Refused: "
+in front of a refusal), or with "<name>'s ECHS did not answer" once askState goes silent. keysKey
+now also carries the result's text and `awaiting`, since two answers in one millisecond did not
+redraw. The requests their player must accept (lock, Extreme, take someone's keys back) keep their
+"They have 30 seconds to accept" line.
+
+A faded box no longer sends: it says "Your <level> keys can't switch "<label>" on: that needs
+<moderate|full> keys." Faded choice and step chips were already disabled.
+
+announceKeysTo adds `keysChanged: true`; receiveKeyholderFields tells the player in chat when that
+flag comes with a different level than they held: gave you / changed your keys to / took their keys
+back. The same fields on an ordinary answer (joining a room, reading settings) say nothing. An older
+subject sends no flag, so nothing is said.
+
+Section 3 of renderKeys became renderHeld, drawn first when heldKeys() is non-empty.
+
+Not done: the review's polish note on "Give keys (level)" cycling. DW chose the cycling button
+(job6.md §2), so a level picker is DW's call.
+
+popup.mjs: answer replaces Asked; refusal; faded sends nothing and says why; held group first; the
+chat lines (given, repeat silent, unflagged silent, changed, taken back). Mutations: no status
+update fails 2; faded sends fails 2; held group not drawn fails 3; no chat line fails 1; chat on
+every flagged answer fails 1.
+
+### Fixed 2026-11-25 (v1.16.35) — People tab says who is open to hypnosis
+
+UI lab review F10; DW: "Lets do F10". A brand-new subject (hypnosis off) was listed exactly like an
+available one; inducing printed "Attempting an induction" and "They decide how to respond, on their
+own client" before her client's instant refusal.
+
+badge.ts: hypnoEnabled moves into presenceFields, so it rides on the room-wide state-query as well
+as every state-response (remote.ts and keyholder.ts dropped their own copy of the field, which the
+spread now supplies). notePeer keeps it as Peer.open; a message without the flag keeps what was
+known, so an older build or an older answer doesn't erase it. announceIfChanged re-asks the room
+when showIcon OR hypnoEnabled changed since the last ask. It runs on our own character's frame (as
+the icon check did) and now also on leaving the settings screen, since BC skips the icon hook while
+icons are hidden.
+
+popup.ts: personTag = personStatus (a session says more) else "open to hypnosis" / "not open to
+hypnosis" / nothing for an older build. The People rows use it.
+
+commands.ts startInduction: the second line is "Sent. Watch for what happens next." or, when the
+peer is known closed, "<name> has hypnosis switched off in ECHS, so this will most likely be
+refused." Still sent in that case: what we know can be a minute old, and her client's refusal
+follows. Not done: the review's optional private notice to the subject; a brand-new player gets the
+setup wizard anyway, and a Hypnotist-only player chose it.
+
+Tests: popup.mjs (7 checks: tags, keeping the flag, session wins, rows, presenceFields), miss.mjs
+(4: still sent, the off line, never "They decide", the on line). Mutations: notePeer ignoring the
+flag fails 4; rows on personStatus fails 1; the off branch removed fails 1.
+
+### Fixed 2026-11-25 (v1.16.34) — the wizard summary shows the whole "Allowed" list
+
+UI lab review F7; DW: "Lets do F7 1st." The summary drew each describeConfig line with
+drawLeftTextFit, which shrinks to 22px and then clips with "…". "Allowed: a; b; c; d; e; f." was
+far wider than the column, so the one list of what is being consented to was the smallest text on
+the screen and lost its end, while the shorter lines below stayed at 36px.
+
+describeConfig now returns "Allowed:" and one "• Group" line per allowed group (capitalised).
+drawSummary lays every line out at one size with wrapToWidth (now exported from panel.ts):
+bullets indented, wrapped bullet text aligned under the text, a small gap before each non-bullet
+line. It starts at 28px and steps down by 2 (floor 20) until the last row is above the nav bar.
+The fullest answers (6 groups, toy mode) fit at 28px in both the Arial-like and the monospace model.
+
+Polish from the same finding: Apply and the one-click templates now tell the player in chat that
+the setup was applied ("The Balanced setup was applied. You can change any of it on the tabs.").
+Extreme already said so through confirmExtreme.
+
+wizard.mjs: a new block draws the summary for the fullest answers under both font models and
+checks no "…", "Allowed:" on its own line, 6 bullets, key words present, one size >= 20px, all
+above the Apply button, no overlapping rows; and the chat line for Apply and for a template.
+Mutations: the old one-line "Allowed:" fails 6 checks; removing the Apply note fails 2.
+
+### Fixed 2026-11-25 (v1.16.33) — one answer for a failed compulsion; "remember trigger" always answered
+
+UI lab review F2's two side notes; DW: "Do A and B". Reproduced in the harness first: "Missy,
+whenever anyone gags you, your arms go limp" sent six notices (RECORDING, Noted, Nothing after that
+could be kept, then all three again), and "remember trigger" / the options with nothing recording
+sent none.
+
+Why twice: handleConditionStart returns false on failure so the line falls through, and
+handleSpokenLine's second handleTriggerControl pass (on the addressee-scoped line) parsed the same
+clause and ran it all again. Now a per-line flag (conditionFailedOnLine, reset when a line is not a
+re-read) stops the second try. Why contradictory: beginRecording and applyRecordingOption tell the
+hypnotist as they go, before the rest of the line is known to be keepable. triggers.ts now holds
+hypnotist notices (holdHypnotistNotes / takeHeldNotes / sendHeldNotes; tellHypnotist and
+tellHypnotistWithList push while held). handleConditionStart holds around the attempt and sends
+everything on success, in order. On failure it drops RECORDING/Noted and sends what the re-read of
+the rest said (a refusal saying why) and one closing line. With no refusal that line names the
+words: '"your arms go limp" isn't something ECHS knows how to do ... Suggestions ... /echs match'.
+A refused rest now ends the line (returns true): read again live it was only refused a second
+time. An unknown rest still falls through, as before, for patter and deepeners. The wake form keeps
+"They are still under".
+
+B: commit with nothing recording answers "Nothing is being recorded right now" and returns true
+("remember trigger" can't be anything else). An option still falls through as before, and is
+answered only when the line names a trigger ("this/that/the trigger"), since OPT_SUBJ includes
+"it" and "it will last ten minutes" may be patter. Once per line (toldNotRecordingOnLine). "forget
+the trigger" with nothing open stays silent.
+
+New test/notice-once.mjs (13). compulsion.mjs's wake check reads the new wording. Mutations: the
+per-line guard removed, and the commit reply removed, each fail a check.
+
+### Added 2026-11-25 (v1.16.32) — "whenever anyone sucks you"
+
+Second of the two suck items on the 2026-11-23 list; DW said go after v1.16.31. New
+COMPULSION_ACTS entry key "sucked" (label "sucks you"), activities ["Suck"], default object, so
+"sucks your nipples / fingers / toes" reads as it. R134 Female3DCG: Suck targets only ItemBoots,
+ItemHands, ItemNipples, so the part is not checked, as for every act. Placed after "suck"
+(SuckPenetrateItem): parseCondition takes the first entry that matches, so "sucks your strap-on /
+cock" stays that act. item-compulsion.mjs: the old "sucks your nipples is nothing" check now reads
+"sucked", plus activity and wording checks; mutation (the two entries swapped) fails 2 checks.
+The popup's act list and the help screen read the table, so both pick it up.
+
+### Fixed 2026-11-25 (v1.16.31) — "suck my cock" lands
+
+From the 2026-11-23 to-do list, confirmed against the live R134 Female3DCG.js: plain Suck targets only
+ItemBoots/ItemHands/ItemNipples, so v1.16.18's "suck my cock stays plain Suck" never landed on
+anyone. The penis (Pussy > Penis) has AllowActivity PenetrateItem, so SuckPenetrateItem (with its
+TargetNeeds-PenetrateItem) reaches it exactly as it reaches a strap-on. DW: "make it like the other
+one". cock/dick/penis added to SuckPenetrateItem's part list in ACTIVITY_VERBS (their ACT_PARTS
+zones include ItemVulva); the compulsion object for "suck" takes them too; the popup gets "suck my
+cock" as a wording. The label stays "sucks your strap-on": the popup plants the label's words, and
+"or cock" made the planted line unreadable (popup suite caught it). "suck my nipples" stays plain
+Suck. fuck-command.mjs: the old "still plain Suck" check flipped, plus a landing check; mutation
+(the three words removed) fails 2 checks.
+
+### Changed 2026-11-24 (v1.16.30) — trigger rows say what each one is; "My triggers list" can say less
+
+UI lab review F5: every row in /echs triggers, Settings > Planted and the popup's "Triggers in you"
+read "by Mira (#1001), full strength (80, Blank)", so three triggers were three identical lines and
+telling them apart took a command each. DW chose the shape, name first ("the name of the tist
+should still be 1st"): voice.ts triggerRow(), one function for all three lists, "<who>: <what sets
+it off> → <what it does> · tags". The word follows Show trigger words as before ("a word
+(hidden)"); a compulsion shows describeCondition; two actions then "+N more"; tags used up / works
+once / holds while worn / fading / holding you now. The planter's number only when two planters in
+the list share a name. Strength is in the detail view now. This replaces the v0.88.0 decision that
+the plain list say nothing about what a trigger does.
+
+Then DW: "let people choose if they want to make it harder to see what triggers you have. Even to
+the point of turning off that tab". storage triggerView, TRIGGER_VIEWS full / who / hidden, default
+full. who is the v0.88.0 row with the name first; hidden makes the list and the detail a count line
+(triggersHiddenLine), drops the Planted tab (visibleTabs), and leaves the popup a count and "forget
+all". Asked whether she can always switch it back under the Extreme lock, DW chose "Locked by
+Extreme": it is read-only there like every setting, and her keyholders (a full-keys Triggers
+choice in remoteChoices) can change it. The old rule "nothing may happen to the subject that they
+cannot see" now holds by her own choice: she can still learn that triggers exist and how many,
+the safeword clears everything, and forgettrigger all still works.
+
+New test/trigger-rows.mjs (26): the rows, the twin-name number, no strength in rows, every mode,
+the Planted tab, the keyholder choice. triggers.mjs, trigger-inspector.mjs and popup.mjs updated
+from the old rows. Seen in the uilab: the three lists, and the control cycling to Hidden with the
+Planted tab gone.
+
+### Fixed 2026-11-24 (v1.16.29) — the remote's endless "Checking…", and the popup over the induction box
+
+UI lab review F3 and F4, done together at DW's request ("They seem related"): both are the induction
+as the two players see it.
+
+F3. The remote waits for two answers: state-response (do they run ECHS) and session-update. With
+the first and not the second, presenceOf said "present" and the panel drew "Checking…" with a dead
+button for good; there was no timeout for that half. The reviewer blamed a holding trigger, but on
+v1.16.28 the subject answered session-query in every state tried (harness: idle, under, a word
+trigger fired; lab: a gag hold active), and the reviewer's trace script itself loses the reply (it
+replaces window.ChatRoomMessage on the subject). So the cause on v1.16.24 is not pinned down, and the
+fix makes the hang impossible from either end: remote.ts sessionLate() turns "Checking…" into "No
+answer about their session yet." with Check again after PROBE_TIMEOUT_MS; the session-query handler
+falls back to the bare phase (refuse) if pushUpdate throws; messaging.ts catches a throwing handler
+and warns, where before it took the hook down with it and the sender got nothing.
+
+F4. The popup folds to header + note + Safeword and moves to top 8px while getPendingPrompt or
+getPendingExtend is set (className, not classList: the test DOM has none), restoring its top after;
+the box has the Me tab's buttons. The Me tab's "inducing" view showed Wake, which /echs wake refuses
+outside a trance; it now shows her choice and the other two (inductionStanding, new in session.ts,
+never sent), or "missed (n of m)". The wiki has long said she can change her answer at any time,
+but answerPrompt refused in AttemptFailed ("Nobody is attempting"), and a retry reuses the choice
+without asking; it now accepts the change there for the next try. The "Typed. Press Enter…" status
+resets once the chat box empties after a click typed into it.
+
+New test/induction-view.mjs (22): fold and restore, Me lines and buttons, no Wake, change between
+attempts kept by session-continue, status reset, session-query answered, a throwing handler
+contained, sessionLate. Mutation-checked: without the popup/remote half 5+ fail, without the
+messaging catch 1. Seen in the uilab: the folded window sits above the box; after Agree the Me tab
+reads "You chose Agree. Change it: Ignore / Fight".
+
+### Fixed 2026-11-24 (v1.16.28) — a "when …" after a suggestion no longer starts a compulsion
+
+The parser trap noted under v1.16.27, confirmed outside a recording too (a side agent's heads-up,
+tested in the harness): "Missy, you feel nothing when I touch you", the numbing's own example
+wording and a popup Arousal entry, matched COND_ACTS' "when I touch you" anywhere in the line. It
+started recording a compulsion, never numbed her, and the next line ("Missy, kneel") was recorded
+into it; "remember trigger" then saved a real "kneel when you touch them". None of the condition
+patterns (wake, arrive, speak, acts) were anchored.
+
+DW chose the parser fix over dropping the wording. parseCondition now refuses a match when the text
+before the clause would land on its own (isRecordableAction or isDeepeningLine), not merely when
+anything precedes it, so the name and fillers ("Missy, listen, when anyone kisses you, …") still
+start one. A side effect: "Missy, kneel when I touch you" is now a plain kneel; before, it started
+an empty compulsion and lost the kneel, so it was broken either way. TRIGGER_START ("when you hear
+X") is not changed: no popup wording reaches it.
+
+test/popup-finish.mjs +10: every Suggestions wording said outside a trigger must not parse as a
+condition or start, nor print RECORDING; numbing and "kneel when I touch you" are not conditions;
+seven real condition lines still are. The wording now plants in a trigger as well, so it is no
+longer greyed. Mutation-checked: without the guard popup-finish fails 4.
+
+### Changed 2026-11-24 (v1.16.27) — the popup finishes a compulsion instead of replacing it
+
+From the UI lab review (F2, its second-worst finding): the Triggers tab typed the start of a
+compulsion ("Sena, when anyone kisses you, ") and said to finish it, but a click on Suggestions
+replaced the line, so the popup could never supply the half that needs a phrase. DW: "Gray out any
+activities that dont fit and once someone clicks on it the command it added to". Now a Triggers
+line or choice that ends in ", " and has a `finish` remembers the start (`finishing`) and switches
+to Suggestions. While the chat box still holds exactly that start, a banner says what is being
+finished; a click appends the wording; `notInTrigger` (popup-suggest.ts) greys what a recording
+refuses and the click says why without touching the line. Sending, editing the line, or "start
+over" ends it, and clicks type their own lines again.
+
+What a trigger can't hold was found, not guessed: every Suggestions wording (about 215) was planted
+as a compulsion's action in the harness with every permission granted. The refusals are the trance
+moves (deepen: "A trigger cannot hold a deepening"; walk, still and wake are not kept), the four
+commands aimed at the hypnotist ("a trigger can't aim at a person yet"), and three single wordings:
+"on your feet", a bare "moan", and "you feel nothing when I touch you", which a recording reads as
+the start of a "when I touch you" compulsion of its own (a parser trap worth fixing on its own). The
+new `test/popup-finish.mjs` plants them all again on every run, so the list cannot drift from
+voice.ts; `test/popup.mjs` +10 for the tab behaviour. Mutation-checked: emptying the aimed-at-you
+list fails popup-finish 3 checks, greying a working wording fails 2, and replacing instead of
+appending fails popup 2. Numbered 1.16.27: 1.16.26 is the stable hotfix.
+
 ### Fixed 2026-11-24 (v1.16.26, stable hotfix) — "undefined days" in the Extreme warning
 
 The fix from v1.16.25 on dev, applied to main on its own (DW: fix it on stable too, as a hotfix,
@@ -25,6 +1002,315 @@ not a full release). Numbered 1.16.26 because 1.16.8 to 1.16.25 are dev builds. 
 was built at module load, before `storage.ts` (which `extreme.ts` imports, and which imports it
 back) set `EXTREME_TRIAL_DAYS`, so it said "undefined days". `extremeWarning()` builds it when shown.
 UPDATE_NOTE set for 1.16.26.
+
+### Fixed 2026-11-24 (v1.16.25) — "undefined days" in the Extreme warning
+
+Found by a usability pass in a local mock room running the real script (a headless browser, two
+clients). `EXTREME_WARNING` was a module-level array of template strings in `extreme.ts`, built when
+the module ran. `extreme.ts` and `storage.ts` import each other, and the bundle evaluated
+`extreme.ts` first, so `EXTREME_TRIAL_DAYS` and `EXTREME_MONTH_DAYS` were still undefined and the
+text said "read-only for undefined days" and "commit to undefined days at a time". It shipped this
+way on stable as well as dev; it affected the setup wizard and the keyholder's Extreme request.
+Now `extremeWarning()` builds the list when it is shown. `test/keyholder-extreme.mjs` +1: the test
+bundle has the same order, so the check failed on the old array (the harness printed "undefined").
+
+### Changed 2026-11-23 (v1.16.24) — toys before the penis when nothing is named
+
+DW, on a male subject wearing a dildo gag: "if someone put a dildo gag on someone they want it to be
+used... only use Penis if requested." With no tool named, runCommandedActivity now sorts BC's
+ItemActivities by `toolRank`: dildo gag 0, strap-on 1, dildo in hand 2, anything else 3, penis 9
+(stable sort, so BC's order holds within a rank). A named tool still filters exactly as in v1.16.23.
+`test/fuck-command.mjs` +4, mutation-checked (taking BC's first fails 2).
+
+### Added 2026-11-23 (v1.16.23) — "fuck me" in the popup; choosing the dildo
+
+DW: "Where are the fuck with dildo options." The v1.16.17/18 commands were only typed; the Suggestions
+tab had no entry. Added x-fuck-me (alternates hard, with your dildo / strap-on / dildo gag, my ass,
+my mouth) and x-suck-strapon, both checked against the matcher in test/popup.mjs.
+
+Live R134 Female3DCG, AllowActivity "PenetrateItem": StraponPanties (ItemPelvis), StrapOnSmooth/Studs
+(ItemDevices), DoubleEndDildo (ItemVulva), LargeDildo/SmallDildo/GrilledSausage (ItemHandheld),
+DildoGag (ItemMouth), Penis (Pussy), and UnicornHorn/DildocornHorn/Tentacles. BC offers one
+ItemActivity per such item (Activity.js ActivityGenerateItemActivitiesFromNeed; ItemHandheld only
+when her hands are usable), and runCommandedActivity took the first. Now "with your dildo / strap-on /
+gag / cock" sets `tool`, which filters both the ItemActivity chosen and the no-tool refusal by item
+group (TOOL_GROUPS); no tool said keeps the old first-found behaviour. A tool she lacks is refused
+naming it. `test/fuck-command.mjs` +6, mutation-checked (dropping the filter uses the strap-on for
+"with your dildo").
+
+### Fixed 2026-11-23 (v1.16.22) — the item compulsions in the popup
+
+DW: "I want to test the bondage item related triggers, but I don't see them in the window." They were
+the last ten chips of the "when anyone … you" list, and with nobody under, the greyed lines did not
+open at all, so they could not be read. The item acts now have their own line (`item`, "whenever
+anyone puts an item on you", filtered by `items`); the activity line lists activities only. A
+greyed line with a list now opens it, with greyed chips that say why they type nothing.
+`test/popup.mjs` +3.
+
+### Changed 2026-11-23 (v1.16.21) — held-while-worn repeats slow down
+
+A review of v1.16.20 pointed out that every 2 minutes for as long as the item is worn would be
+spammy, an orgasm most of all (it shows in the room). DW chose, one question at a time: arousal 2, 2,
+2, 5, then every 10 minutes; orgasm 5, 10, then every 20. `WORN_REPEAT_MINUTES` holds both
+schedules (the last gap repeats), `wornRepeatGapMs(kind, n)` reads them, and each held trigger keeps
+a clock and count per kind, so a trigger with both runs them independently. In memory only: a reload
+starts the slow-down again from the top. `test/worn-hold.mjs` +4 (the gaps, and arousal landing at
+minutes 2, 4, 6, 11, 21 of a held gag).
+
+### Added 2026-11-23 (v1.16.20) — item compulsions that hold while the item is on
+
+DW asked whether an item compulsion could keep her in its state until the item comes off, rather
+than fire once. Decided (one question at a time): an option line, not the default; instant effects
+repeat every 2 minutes; only arousal levels and orgasm repeat, not undressing.
+
+- Option `whileWorn` ("this trigger holds while you wear it", "it lasts until it comes off"), applied
+  only when the recording is an item compulsion; otherwise the hypnotist is told it's ignored (rule 5).
+- Firing: `fireEventCompulsions` records `wornHold` (slot, the asset now worn there, and `lock` for a
+  lock compulsion) on the stored trigger, so a reload keeps it. fireTrigger then marks it active
+  with NO auto-release, even when it has only instant actions, and markSpent treats it as holding.
+  Kind events now carry their slot (`item:@chaste|ItemPelvis`, `eventSlot()`) so a chastity hold
+  knows which slot to watch. A second event while it holds (a gag swapped) updates the watch
+  instead of firing on top of itself.
+- `checkWornHolds`, on the existing 5-second compulsion poll: an item no longer in the slot (or a
+  different one, or the lock gone) lets go via undoTrigger and tells her; a hold released some other
+  way (the words, the safeword) just drops its watch; otherwise arousal-* and orgasm-force repeat
+  every WORN_REPEAT_MS, gated by her permission now and the trigger's strength, as a firing is.
+  Polled rather than read from BC's removal message, so struggling out, keys and other add-ons count.
+- Restore: a worn hold has no deadline, so recovery restores it with no clock and the poll resumes.
+
+`test/worn-hold.mjs` (27), mutation-checked five ways (timer kept, never lets go, everything repeats,
+no spacing, swap re-fires). Live test: script_test.md Z6.
+
+### Added 2026-11-23 (v1.16.19) — chastity, plug and vibe compulsions
+
+DW, item 3 of the strap-on suggestion: chastity = any chaste item; plugs and vibes separate. Live R134
+Female3DCG: Chaste / BreastChaste / ButtChaste sit on belts and panties (ItemPelvis), cages and
+shields (ItemVulva, ItemVulvaPiercings), bras and nipple shields (ItemBreast, ItemNipplesPiercings),
+and also diapers and the vacbeds (ItemDevices), which count since DW said any. ItemVulva mixes toys
+with cages and cockrings: dildos carry FillVulva, eggs and vibes UseRemote, Ben Wa balls and wands
+nothing; cages Chaste (one also UseRemote), cockrings CanEdge. So a vibe is an ItemVulva item, not
+chaste, that fills, is remote-run, or is named as a toy. A plug is anything in ItemButt.
+
+`voice.itemEventsOf` now returns the slot's event plus a kind (`item:@chaste`, `item:@vibe`), each
+passed to noteActivity; a kind never starts with "Item", so "ties you up" is never counted twice.
+Effects are read off the asset and off the item now worn in that slot (InventoryItemHasEffect, which
+sees an option's effects), since BC sends the item update before the chat line. "locks you in
+chastity" sits above "lock" in the list, whose "locks you" would otherwise claim it.
+`test/item-compulsion.mjs` +15, mutation-checked (dropping "not chaste" lets a remote cage read as a
+vibe). Live test: script_test.md Z5.
+
+### Added 2026-11-23 (v1.16.18) — "suck my strap-on", both ways
+
+DW, item 2 of the strap-on suggestion, both halves, wording as offered. Live R134 Female3DCG
+SuckPenetrateItem: Target ItemVulva; ZoneAccessible, UseTongue, ZoneNaked, TargetNeeds-PenetrateItem
+(the one sucked wears the strap-on); dictionary "SourceCharacter sucks on TargetCharacter's
+ActivityAsset". Compulsion act `suck` ("sucks your strap-on", object limited to strap-on / dildo so
+"sucks your nipples" is not claimed). Command: an ACTIVITY_VERBS entry for SuckPenetrateItem with
+parts strap / strapon / dildo only (added to ACT_PARTS as ItemVulva), above the plain Suck, so
+"suck my cock" is still BC's Suck as before. A refusal on the hypnotist's own body says what to
+check. `test/fuck-command.mjs` +5, `test/item-compulsion.mjs` +2. Live test: script_test.md Z4.
+
+### Added 2026-11-23 (v1.16.17) — "Missy, fuck me"; "rides you" taken out
+
+DW, the commanded half of a player's strap-on suggestion: slow by default, "hard" for fast, the
+pussy by default, declined without a strap-on, and asked whether bondage stops it. Live R134
+Female3DCG: PenetrateSlow/Fast need ZoneAccessible, TargetMouthOpen, VulvaEmpty, AssEmpty,
+Needs-PenetrateItem and ZoneNaked, no UseHands. Activity.js ActivityGenerateItemActivitiesFromNeed
+drops only ItemHandheld penetrators when the actor can't use her hands, so a worn strap-on works
+while bound (DW's guess was right). A new ACTIVITY_VERBS entry (PenetrateSlow, othersOnly, parts
+pussy/ass/mouth and synonyms, default pussy); matchTargetedActivityCommand swaps in PenetrateFast
+when hard/rough/fast is on the line; the default-part tail now takes "with your <thing>" and more
+adverbs, and "<verb> me in the <part>" is read like "on the". No strap-on (R134 Character.js
+CharacterItemsForActivity(Player, "PenetrateItem") empty) is refused with the reason, for any target,
+since it is her own state; a refusal on the hypnotist's own body names what to check.
+
+Found on the way: addressee scoping cut "Missy, fuck Rei" to "Missy, fuck", because "fuck" was not
+in OBJECT_VERBS (the list of verbs whose following name is an object, not a new addressee). Added
+fuck/penetrate/screw/pound.
+
+"rides you" (v1.16.16) is removed: ActivityDictionary.csv still carries ReversePenetratePussy/Ass
+text, but R134 Female3DCG defines no such activity, so it could never fire (rule 5). It was on dev
+for under an hour; a saved one loses its act in normalise and never fires. "Ride me" as a command
+is impossible for the same reason. `test/fuck-command.mjs` (17), item-compulsion updated.
+
+### Added 2026-11-23 (v1.16.16) — "fucks you" and "rides you"
+
+DW chose reading (a) of a player's strap-on suggestion first: a compulsion when someone does it to
+her. Two activity acts on the v1.16.9 list, checked against live R134 ActivityDictionary.csv:
+`fuck` = PenetrateSlow / PenetrateFast ("SourceCharacter slowly / roughly penetrates
+TargetCharacter's vagina / butt / mouth with PronounPossessive ActivityAsset"); `ride` =
+ReversePenetratePussy / ReversePenetrateAss ("SourceCharacter fucks TargetCharacter's ActivityAsset
+with PronounPossessive pussy / ass"), where the target is the one wearing it. The activity message
+carries ActivityName and TargetMemberNumber the same way as the others (R134 Activity.js), so the
+v1.16.9 handler needed nothing. The body part is not checked, as for the rest ("fucks your mouth"
+waits for any penetration). Not done: SuckPenetrateItem ("sucks your strap-on"; its hyphen spoils the
+generic object pattern), and the commanded "fuck me with your strap-on" (reading b).
+`test/item-compulsion.mjs` +4.
+
+### Added 2026-11-23 (v1.16.15) — compulsions that wait for an item put on her
+
+DW, from a player's suggestion (item-based actions): "add a trigger to an item placed on you. So if
+someone puts a gag on you, you get aroused", open to any bondage slot. Built on the v1.16.9 act list
+rather than beside it: `CompulsionAct` gains `items` (BC group names; empty = any `Item…` group),
+`lock`, and `object` (the regex after the verb, so "ties your arms" and "ties your legs" are
+different acts). New keys: gag, blindfold, collar, arms, legs, bind, lock. The parser, popup picker,
+help hint and condition text all read the list, so they came for free.
+
+Seen from BC's own message, verified in live R134: `ChatRoomPublishAction` sends Type "Action",
+Content "ActionUse" / "ActionSwap" / "ActionAddLock", with DestinationCharacter/TargetCharacter, the
+new asset as NextAsset and the focus group; the default metadata extractor gives
+`TargetMemberNumber`, `Assets.NextAsset` and `GroupName`. `voice.itemEventOf` turns that into
+`item:<Group>` / `lock:<Group>` and the existing activity handler passes it to `noteActivity`, so the
+15-second rest, the trance rule, reactions and "never her own" all apply unchanged. "ActionUse" is also
+sent for an item only used (Dialog.js, `!ClickItem.Asset.Wear`: a feather, a remote); `Wear === false`
+is left out. Item events never match activity acts ("does anything to you" stays activities), and
+activities never match item acts.
+
+Not covered: clothing (the wardrobe screen sends no such message; the item menu's clothing would, but
+DW asked for bondage slots first), removals, and items put on by add-ons that skip the message.
+`test/item-compulsion.mjs` (24), mutation-checked (dropping the Wear check or letting item events
+reach activity acts fails 2). Live test: script_test.md section Z.
+
+### Fixed 2026-11-23 (v1.16.14) — the Stats tab's "last interacted" date
+
+DW: after a restart, people on the Stats tab showed "0 min" whom DW had not just interacted with.
+The row read the trust entry's `lastUpdated`, which is decay's clock: `applyDecay` charges on read
+and sets it to now, so opening the tab with decay on reset everyone owed at least one step. That bug
+dates from trust decay itself; the v1.15.1 `lastTogether` attempt (reverted in v1.15.2) also counted
+ambient room chat and fell back to the polluted `lastUpdated`.
+
+DW decided: directed only, and blank the old dates. Trust entries gain `lastInteracted`, set by
+`addInteractions(..., direct = true)`: a directed conversation line (whisper or her name) and the
+induction accelerator. Ambient chat, decay, `/echs trust` adjustments and `setTrustValue` never move
+it. No fallback to `lastUpdated`: entries saved before it read "last —" until the next direct
+interaction. The row shows a date ("last today", "last Nov 20", "last Jan 5 2025"), not "N ago".
+Keyholder lock timeouts are unaffected: they use their own `seenAt`. `test/last-interacted.mjs`
+(16), mutation-checked (showing `lastUpdated` and counting ambient chat fails 4).
+
+### Added 2026-11-22 (v1.16.13) — reactions: a word that switches compulsions on
+
+DW: a trigger "sensitive" that, once set off, adds a reaction to groping. My first design (a
+compulsion "only while you are sensitive" plus a separate word) DW called clunky; agreed instead:
+the reaction is part of the word, planted in the same three steps.
+- A person condition said while a WORD is recording (isRecordingWord) is a reaction, not "finish
+  the one you are setting up first". Its rest is recorded through the ordinary paths and the new
+  actions moved out of the word into `recording.reactions` (one line per reaction; options in it
+  are dropped). Wake conditions are not reactions.
+- Commit: each reaction is saved as its own compulsion (`gate` = the word's key, same installer,
+  key react-<installer>-<installedAt>-<i>, expiry copied); the word carries `react:<key>` per
+  reaction. That id counts as HOLDING in fireTrigger (so the word has a time to be on, the trigger
+  duration, 0 = until released) and applies nothing; she is told "Something in you switches on".
+- compulsionsFor takes an isOn callback: a gated compulsion fires only while its word is in effect.
+  Reactions fire in trance too (DW wasn't asked twice; chosen because the word itself fires in or
+  out of trance); plain compulsions still wait for her to be awake. The 15 s act rest applies.
+- undoTrigger of the word undoes whatever its reactions are holding. storage: forgetTrigger and a
+  replacing saveTrigger take the word's reactions with them (isReactionOf).
+- Shown as "…, while "sensitive" is on" to the planter and "…, while one of your triggers is on" to
+  her (her list never shows the word). Popup: a reaction line with the act pick-list in Shape it.
+- test/reactions.mjs (23). Mutation-checked: no gate check (5), reactions not in trance (1), no
+  cascade on forget (2) or replace (1), reaction line not a reaction (6).
+
+### Fixed 2026-11-22 (v1.16.12) — "whenever" compulsions; options on the same line
+
+DW's compulsion "wasn't staying": it was her own 15-minute lifespan cap, working as designed and
+reported at save. Probing other wordings then found two real gaps, fixed at DW's go:
+- COND_LEAD lacked "whenever / every time / each time / any time", so "Missy, whenever anyone gropes
+  you, come for me" was read as a live command (she came at once, nothing planted). Added to the
+  lead for every person and wake condition; those leads set `every`, applied as the once:false
+  option at the start of the recording. Plain "when" stays one-time, as specified.
+- "…, this trigger works every time" on the condition line: parseTriggerControl checked OPTIONS
+  before CONDITIONS, so the line was an option with nothing recording, and the rest ran live. Now a
+  condition is checked first; option clauses are taken out of the rest (and out of the raw line,
+  so a "say" doesn't swallow them) and applied, the hypnotist told each.
+- act-compulsion.mjs +13. Mutation-checked: no every lead (4), options left in the rest (4), raw
+  line not cleaned (3).
+
+### Changed 2026-11-22 (v1.16.11) — instant actions arm no expiry timer
+
+A player's suggestion via DW: "some commands like orgasm command should be marked as instant
+command and would not cause the need for a expire timer ... others would still need a timer like
+you cannot move." DW: yes.
+- Compels (act:) and say: were already one-off. But every SUGGESTION counted as `holding` in
+  fireTrigger, including the seven with no undo at all: orgasm-force, undress, undress-all,
+  arousal-none/light/high/full. A trigger of only those was marked active, armed the auto-release,
+  kept a spent one-time trigger until it ran out, refused /echs forgettrigger, and said "loosens on
+  its own" minutes after an orgasm.
+- `instant?: boolean` on Suggestion, set on those seven. Releases (release: true) are counted as
+  instant too (a release in a trigger holds nothing), but not marked in the help: obviously over.
+- fireTrigger counts instant suggestions with the compels. A mixed trigger still holds and times
+  out for its lasting part; undoTrigger already no-ops the instant ones.
+- Shown: SuggestionHelp.instant → help gate "(…, instant)"; popup items get an "instant" tag beside
+  the button (like "deeper"), made-to-act extras too. Wiki: Triggers 10b, Settings, Popup.
+- test/instant.mjs (15). Mutation-checked: the old every-suggestion-holds rule (4 fail), nothing
+  holds (2 fail).
+
+### Added 2026-11-22 (v1.16.10) — releasing and removing compulsions
+
+DW: "Is there a way to be released from compulsion like there is from a normal trigger", then
+"Build 1 and 2, and 3 too" (release wording, popup buttons, remove-compulsions-only).
+- Before: release-by-name was word triggers only (a compulsion has none, and v1.2.2 kept the empty
+  phrase from matching). A compulsion holding her let go only by its timer, the safeword, or
+  "forget every trigger I gave you", which deleted the planter's word triggers too.
+- "you are released from the compulsion" / "I release you from your compulsions" / "release the
+  compulsion": every compulsion the SPEAKER planted that is holding her lets go. Installer only,
+  unlike the word release (which the scope opens): there is no secret word, so nothing else
+  narrows who can say it. Checked before the word release, which would read "the compulsion" as a
+  word and answer "Nothing called…". Counted as a release line, so it never fires anything.
+- Then (DW: "for a compulsion that is say triggered when someone gropes you.. Then who can free you
+  of it"): the person who SET IT OFF may release it too, that compulsion only and only while it
+  holds. Recorded in memory per compulsion key when an arrival / speech / activity fires it (the
+  last one to set it off wins); after a reload only the planter can. Removal stays planter-only.
+  Tests: Rei releases what Rei set off; a bystander can't; Rei can't once it has let go, nor after
+  someone else set it off again, nor remove it. Mutation-checked (no holding check, not recorded).
+- A one-time compulsion that has gone off is used up once it lets go (undoTrigger, as for a word
+  trigger); the planter is told "still planted" or "used up", so neither is a surprise.
+- "forget your compulsions": removal kind "compulsions", the planter's compulsions only; their words
+  stay and the message says so. Refused under the Extreme lock like every removal.
+- Popup: compulsion rows in "What you planted" get release / remove chips typing those lines (DW:
+  someone else clicks it, and it types the words). No "say it": nothing to say.
+- act-compulsion.mjs +24, popup.mjs +5. Mutation-checked: anyone may release, removal taking words
+  too, no compulsion release: each fails.
+
+### Added 2026-11-22 (v1.16.9) — "when anyone X you" compulsions; planting lines always shown
+
+DW: "I don't think that the Trigger compulsions are in the Window", then "can we do 'When anyone X'
+and make a list that X can be".
+- The compulsions WERE on the popup's Triggers tab, but only while someone was under you, inside a
+  closed group. With nobody under, the planting groups now show greyed (a click types nothing and
+  says why). "this trigger works every time" added to Shape and Compulsions: the hint promised it
+  and no line typed it.
+- New condition `fireOn: "act"` with `act` (a compulsion-acts.ts key). The list lives in one pure
+  file that voice.ts (parser), help, the popup hint and the wiki read. Read on the subject's
+  client from BC's activity message (ActivityName, TargetMemberNumber = her), via a
+  ChatRoomRegisterMessageHandler that never stops the message, as the drinks handler does (rule 1;
+  no new hidden message).
+- Who: anyone, a name, or I, through resolveWatch as arrival and speech do. "you" as the doer is
+  refused by the regex ("when you kiss me" is not a condition). The body part after "your" is not
+  checked; said so in the wiki rather than half-supported.
+- Rests 15 s after firing (in memory): an every-time "when anyone kisses you, kiss me" on two
+  subjects could otherwise ping-pong between clients, and a run of clicks would fire it per click.
+- Safeword keeps them, as it keeps arrival and speech compulsions.
+- Popup: the "when anyone … you" line opens the list as chips (DW: "can I also get this list to
+  help build it"); a chip types "Name, when anyone spanks you, " to finish. TriggerLine.choices,
+  built from the same list; popup.mjs checks every choice parses as its act.
+- Watched names now read capitalised ("when Rei comes in", was "when rei comes in"), all kinds.
+- test/act-compulsion.mjs (34), popup.mjs (+7). Mutation-checked: no activity filter, no rest,
+  handler ignoring the target, planting groups hidden again: each fails.
+
+### Added 2026-11-22 (v1.16.8) — "using ECHS since" on the Stats tab
+
+A player asked to track how long someone has had ECHS active (as BCX does). DW: "just the date and
+just the player using it", only since a reset.
+- `usingSince` in the settings: set by defaultSettings (so a reset starts it again), dropped by
+  normalise if not a number or more than a day in the future. A save from before this has none;
+  `getUsingSince` sets it on first read and saves it, so it doesn't move on every load. Synced with
+  the account like the rest. An import keeps the imported date.
+- Shown on the Experience row's detail ("… · using ECHS since 3 Nov 2026"), not a row of its own:
+  the trust list's rows and the page buttons leave no room. Month names fixed, not the locale's.
+- Not shown to others, not sent anywhere. The other half of the request (spotting BC started
+  without ECHS) is not built.
+- test/using-since.mjs (11), mutation-checked (not saved, future kept, reset keeps the date, wrong
+  month: all fail).
 
 ### Changed 2026-11-22 (v1.16.7) — UPDATE_NOTE for the stable release
 

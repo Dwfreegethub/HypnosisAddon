@@ -1,4 +1,8 @@
 import { log, warn } from "./log";
+import { slotOf } from "./undress";
+import type { SeeIllusion, Ghost } from "./see";
+import { isSuppressed } from "./suppression";
+import { getFeatures } from "./storage";
 
 // The clothing illusion: a freeze-frame of how the subject looked when it was applied,
 // drawn only on their own screen.
@@ -81,9 +85,133 @@ let shadow: any = null;
 let frozen: any[] | null = null;
 /** Change-detector for the LIVE half — see rebuildIfStale. */
 let lastSignature = "";
+/** Whether the last draw hid her restraints, so the moment it stops her own canvas is redrawn. */
+let wasHiding = false;
+
+/** The seeing illusions (v1.21.0, see.ts): her own view with clothes left off, and/or with items
+ * added that are not there. The two kinds run together (v1.22.1, DW: naked and then tied, "my clothing
+ * reappeared"); the frozen-outfit illusion above replaces both, and either replaces it. */
+let stripSlots: string[] | "all" | null = null;
+let bindGhosts: Ghost[] | null = null;
+/** The added items, built once per change (buildGhosts). */
+let ghostItems: any[] = [];
+const seeingOn = (): boolean => stripSlots !== null || bindGhosts !== null;
+
+/** Not seeing her restraints (v1.29.5, a player's report, DW: "Hide on her screen", a tick box, off
+ * by default). While "you do not notice the bondage" holds and Awareness > "Hide bondage from your own
+ * screen" is ticked, her own view leaves out every restraint she really wears, but keeps the pose they
+ * force: a frogtie still kneels her, an armbinder still holds her arms back. BC still holds her too;
+ * only the drawing changes, and everyone else sees the ropes. */
+export function restraintsHidden(): boolean {
+	try {
+		return isSuppressed("bondage") && getFeatures().hideBondageSight === true;
+	} catch {
+		return false;
+	}
+}
+
+/** A restraint she really wears (an ItemXxx group), as hidden by restraintsHidden. */
+function isRestraint(item: any): boolean {
+	return item?.Asset?.Group?.Category === "Item";
+}
+
+/** The poses she is drawn in now, restraints' included (Player.PoseMapping is what BC drew, items'
+ * SetPose and her ActivePose together; Pose.js PoseRefresh). Given to the shadow as its ActivePose,
+ * so with the restraint gone the pose it forced is still drawn. The neutral Base poses are left out. */
+function drawnPoses(): string[] {
+	const mapped = Player?.PoseMapping && typeof Player.PoseMapping === "object" ? Object.values(Player.PoseMapping) : [];
+	const poses = mapped.filter((p): p is string => typeof p === "string" && p !== "BaseUpper" && p !== "BaseLower");
+	return poses.length ? [...new Set(poses)] : [...(Array.isArray(Player?.ActivePose) ? Player.ActivePose : [])];
+}
 
 export function isIllusionActive(): boolean {
-	return frozen !== null;
+	return frozen !== null || seeingOn() || restraintsHidden();
+}
+
+/** Told when a bondage illusion ends or is replaced (feel-real.ts lets its hold go). */
+const droppedListeners: (() => void)[] = [];
+export function onSeeingDropped(fn: () => void): void {
+	droppedListeners.push(fn);
+}
+function dropped(): void {
+	for (const fn of droppedListeners) {
+		try {
+			fn();
+		} catch (err) {
+			warn("illusion listener failed:", err);
+		}
+	}
+}
+
+/** The BC effects the imagined items carry: the asset's own and its chosen option's. */
+export function ghostEffects(): string[] {
+	const out = new Set<string>();
+	for (const g of bindGhosts ? ghostItems : []) {
+		for (const e of [...(Array.isArray(g?.Asset?.Effect) ? g.Asset.Effect : []), ...(Array.isArray(g?.Property?.Effect) ? g.Property.Effect : [])]) {
+			if (typeof e === "string") out.add(e);
+		}
+	}
+	return [...out];
+}
+
+/** The imagined items themselves (v1.25.0: feel-real reads their poses and drives their vibrators).
+ * The live objects drawn on the shadow: a vibrator's mode changes them in place. */
+export function ghostItemList(): any[] {
+	return bindGhosts ? ghostItems : [];
+}
+
+/** The shadow character the illusion is drawn on, or null before the first illusion. */
+export function illusionCharacter(): any {
+	return shadow;
+}
+
+/** The seeing illusion of that kind running now, or null. */
+export function currentSee(kind: "strip" | "bind"): SeeIllusion | null {
+	if (kind === "strip") return stripSlots ? { kind: "strip", slots: stripSlots === "all" ? "all" : [...stripSlots] } : null;
+	return bindGhosts ? { kind: "bind", ghosts: bindGhosts.map((g) => ({ ...g })) } : null;
+}
+
+/** Both, strip first: what a save or a describe needs. */
+export function currentSees(): SeeIllusion[] {
+	return [currentSee("strip"), currentSee("bind")].filter((x): x is SeeIllusion => !!x);
+}
+
+/** Which chat messages it hides (suppression.ts), so nothing in her log contradicts it: being
+ * dressed while she sees herself naked, being untied while she sees rope. The freeze hides none. */
+export function illusionHides(category: string): boolean {
+	return (category === "clothing" && stripSlots !== null) || (category === "bondage" && bindGhosts !== null);
+}
+
+/** Is this worn item left off her view by a strip illusion? */
+function strippedAway(item: any): boolean {
+	if (!stripSlots) return false;
+	const group = item?.Asset?.Group;
+	if (!group || group.Category === "Item" || COSMETIC_GROUPS.has(group.Name)) return false;
+	if (stripSlots === "all") return group.Clothing === true;
+	const slot = slotOf(group.Name);
+	return !!slot && stripSlots.includes(slot);
+}
+
+function buildGhosts(target: any, ghosts: Ghost[]): any[] {
+	const family = Player?.AssetFamily ?? "Female3DCG";
+	const out: any[] = [];
+	for (const g of ghosts) {
+		try {
+			const asset = typeof AssetGet === "function" ? AssetGet(family, g.group, g.asset) : null;
+			if (!asset) {
+				warn(`illusion: no asset ${g.group}/${g.asset}`);
+				continue;
+			}
+			const item: any = { Asset: asset, Property: {} };
+			// Its first option, as BC sets a newly worn item up, but on the shadow and never sent.
+			if (typeof ExtendedItemInit === "function") ExtendedItemInit(target, item, false, false);
+			if (g.record && typeof ExtendedItemSetOptionByRecord === "function") ExtendedItemSetOptionByRecord(target, item, g.record, { push: false, refresh: false });
+			out.push(item);
+		} catch (err) {
+			warn(`illusion: could not build ${g.group}/${g.asset}:`, err);
+		}
+	}
+	return out;
 }
 
 /** Copy an item deeply enough that later changes to the real one cannot reach through.
@@ -116,9 +244,12 @@ function ensureShadow(): any {
 /** What the shadow's live half depends on. Rebuilding is expensive — CharacterLoadCanvas
  * redraws the entire body — so it happens only when this string changes, not per frame. */
 function liveSignature(): string {
-	const parts: string[] = [String(Player?.ActivePose ?? "")];
+	const hiding = restraintsHidden();
+	const parts: string[] = [String(Player?.ActivePose ?? ""), hiding ? `hide:${JSON.stringify(Player?.PoseMapping ?? {})}` : ""];
 	for (const item of Player?.Appearance ?? []) {
-		if (isWornGroup(item?.Asset?.Group)) continue;
+		// A seeing illusion draws everything live (only some of it left off, or some added).
+		// Hidden restraints still change the pose drawn, so they count too.
+		if (!seeingOn() && isWornGroup(item?.Asset?.Group) && !(hiding && isRestraint(item))) continue;
 		parts.push(
 			`${item?.Asset?.Group?.Name}:${item?.Asset?.Name}:${item?.Property?.Expression ?? ""}:${String(item?.Color ?? "")}`,
 		);
@@ -128,14 +259,26 @@ function liveSignature(): string {
 
 function rebuild(): void {
 	const target = ensureShadow();
-	if (!target || !frozen) return;
+	const hiding = restraintsHidden();
+	if (!target || (!frozen && !seeingOn() && !hiding)) return;
 	target.AssetFamily = Player?.AssetFamily ?? "Female3DCG";
-	target.ActivePose = Player?.ActivePose ?? [];
+	target.ActivePose = hiding ? drawnPoses() : (Player?.ActivePose ?? []);
+	if (seeingOn() || (hiding && !frozen)) {
+		const live = (Player?.Appearance ?? []).filter((i: any) => !strippedAway(i) && !(hiding && isRestraint(i)));
+		// What she really wears in a group wins over what she imagines there.
+		const taken = new Set(live.map((i: any) => i?.Asset?.Group?.Name));
+		target.Appearance = [...live, ...ghostItems.filter((g) => !taken.has(g?.Asset?.Group?.Name))];
+		CharacterRefresh(target, false, false);
+		lastSignature = liveSignature();
+		return;
+	}
 	// Live body + remembered clothes. Anything worn since the freeze simply isn't here, and
 	// anything removed since is still here — which is the whole illusion, in one line.
+	// Not null here: the early return above leaves only the frozen case.
+	const remembered = frozen ?? [];
 	target.Appearance = [
 		...(Player?.Appearance ?? []).filter((i: any) => !isWornGroup(i?.Asset?.Group)),
-		...frozen,
+		...(hiding ? remembered.filter((i: any) => !isRestraint(i)) : remembered),
 	];
 	// Push = false: never write this to the server. RefreshDialog = false: it isn't a
 	// character anyone has a dialog open on.
@@ -161,17 +304,82 @@ export function freezeAppearance(): boolean {
 		log("clothing illusion already running — keeping the original snapshot");
 		return true;
 	}
-	frozen = Player.Appearance.filter((i: any) => isWornGroup(i?.Asset?.Group)).map(cloneItem);
+	// The freeze takes over from the seeing illusions.
+	const hadBind = bindGhosts !== null;
+	stripSlots = null;
+	bindGhosts = null;
+	ghostItems = [];
+	if (hadBind) dropped();
+	const worn = Player.Appearance.filter((i: any) => isWornGroup(i?.Asset?.Group)).map(cloneItem);
+	frozen = worn;
 	rebuild();
-	log(`clothing illusion applied — ${frozen.length} worn item(s) frozen`);
+	log(`clothing illusion applied — ${worn.length} worn item(s) frozen`);
+	return true;
+}
+
+/** Start (or add to) a seeing illusion. A second one of the same kind adds to it ("without your
+ * bra", then "without your panties"; rope, then a gag); the other kind runs beside it. Only the
+ * frozen-outfit illusion is replaced: then "replaced". False if there is nothing to draw from. */
+export function showSee(s: SeeIllusion): "ok" | "replaced" | false {
+	if (!Array.isArray(Player?.Appearance)) {
+		warn("cannot start an illusion — no player appearance yet");
+		return false;
+	}
+	const target = ensureShadow();
+	if (!target) return false;
+	if (s.kind === "bind") {
+		const ghosts = [...(bindGhosts ?? []).filter((g) => !s.ghosts.some((n) => n.group === g.group)), ...s.ghosts];
+		const built = buildGhosts(target, ghosts);
+		if (!built.length) return false;
+		bindGhosts = ghosts;
+		ghostItems = built;
+	} else {
+		stripSlots = s.slots === "all" || stripSlots === "all" ? "all" : [...new Set([...(stripSlots ?? []), ...s.slots])];
+	}
+	const replaced = !!frozen;
+	frozen = null;
+	lastSignature = "";
+	rebuild();
+	log(`seeing illusion: strip ${JSON.stringify(stripSlots)}, bind ${JSON.stringify(bindGhosts)}`);
+	return replaced ? "replaced" : "ok";
+}
+
+/** End one kind only: "the ropes are gone" (bind), "you see yourself dressed" (strip). True if it was on. */
+export function clearSee(kind: "strip" | "bind"): boolean {
+	if (kind === "bind" ? !bindGhosts : !stripSlots) return false;
+	if (kind === "bind") {
+		bindGhosts = null;
+		ghostItems = [];
+		dropped();
+	} else stripSlots = null;
+	if (!seeingOn() && !frozen) {
+		lastSignature = "";
+		try {
+			if (typeof CharacterRefresh === "function") CharacterRefresh(Player, false, false);
+		} catch (err) {
+			warn("could not refresh after releasing the illusion:", err);
+		}
+	} else {
+		lastSignature = "";
+		rebuild();
+	}
+	log(`seeing illusion: ${kind} released`);
 	return true;
 }
 
 /** Stop lying. The snapshot is dropped rather than kept, so a later freeze always takes a
  * fresh one — a stale snapshot re-applied hours later would be a different feature. */
 export function clearIllusion(): void {
-	if (!frozen) return;
+	if (!frozen && !seeingOn()) {
+		dropped();
+		return;
+	}
 	frozen = null;
+	const hadBind = bindGhosts !== null;
+	stripSlots = null;
+	bindGhosts = null;
+	if (hadBind) dropped();
+	ghostItems = [];
 	lastSignature = "";
 	// Force the player's own canvas to rebuild. In theory unnecessary — while the illusion
 	// was running it was the shadow being passed to DrawCharacter, so Player's MustDraw flag
@@ -231,6 +439,9 @@ export function restoreIllusion(items: FrozenItem[] | null): boolean {
 		}
 		rebuilt.push({ Asset: asset, Color: item.color, Property: item.property });
 	}
+	stripSlots = null;
+	bindGhosts = null;
+	ghostItems = [];
 	frozen = rebuilt;
 	lastSignature = "";
 	rebuild();
@@ -239,6 +450,13 @@ export function restoreIllusion(items: FrozenItem[] | null): boolean {
 }
 
 export function describeIllusion(): string {
+	const hidden = restraintsHidden() ? "; her restraints hidden from her own view" : "";
+	return describeIllusionOnly() + hidden;
+}
+
+function describeIllusionOnly(): string {
+	if (seeingOn())
+		return `clothing illusion: ON, ${[stripSlots && `sees herself without ${stripSlots === "all" ? "any clothes" : stripSlots.join(", ")}`, bindGhosts && `sees ${bindGhosts.map((g) => `${g.group}/${g.asset}`).join(", ")}`].filter(Boolean).join("; ")}`;
 	if (!frozen) return "clothing illusion: off";
 	const names = frozen.map((i: any) => i?.Asset?.Group?.Name).filter(Boolean);
 	return `clothing illusion: ON, frozen groups: ${names.join(", ") || "(nothing worn)"}`;
@@ -250,7 +468,14 @@ export function installIllusion(modApi: any): void {
 		10,
 		((args: any[], next: (args: any[]) => any) => {
 			try {
-				if (!frozen || args[0] !== Player) return next(args);
+				if (args[0] !== Player) return next(args);
+				const hiding = restraintsHidden();
+				if (hiding !== wasHiding) {
+					wasHiding = hiding;
+					lastSignature = "";
+					if (!hiding && !frozen && !seeingOn() && typeof CharacterRefresh === "function") CharacterRefresh(Player, false, false);
+				}
+				if (!frozen && !seeingOn() && !hiding) return next(args);
 				const target = ensureShadow();
 				if (!target) return next(args);
 				rebuildIfStale();

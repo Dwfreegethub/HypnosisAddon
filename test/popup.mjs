@@ -141,6 +141,11 @@ const listed = popup.popupGroups(true).flatMap((g) => g.commands.map((x) => x.ta
 const missing = all.filter((x) => !listed.includes(x.tag)).map((x) => `${x.group}/${x.tag}`);
 check("every command listed", missing.length === 0, `every command in a group, missing ${missing.join(", ")}`);
 check("each once", new Set(listed).size === listed.length, "no command listed twice");
+// v1.16.41 (review F11). Failure: a hypnotist's list opens with the subject's agree / ignore / fight.
+const sessionTags = (asSubject) => popup.popupGroups(false, asSubject).find((g) => g.group === "Session").commands.map((x) => x.tag);
+check("nobody on you: /echs induce first", sessionTags(false)[0] === "induce", `induce first, got ${sessionTags(false).slice(0, 3).join(", ")}`);
+check("  being hypnotized: agree first, as before", sessionTags(true)[0] === "agree" && sessionTags(true).includes("induce"), `agree first, got ${sessionTags(true).slice(0, 3).join(", ")}`);
+check("  the window, with nothing on you, opens on induce", popup.popupGroups(false)[0].commands[0].tag === "induce", "induce first by default");
 check("Testing hidden outside the testing room", !popup.popupGroups(false).some((g) => g.group === "Testing"), "no Testing group outside the testing room");
 check("Session open, others shut", byText("−  Hypnosis").length === 1 && byText("+  Your data").length === 1, "Hypnosis expanded and Your data collapsed at first");
 byText("+  Your data")[0].click();
@@ -199,6 +204,19 @@ update(B, { phase: "Hypnotized", attempts: 1 });
 check("status: resting", popup.personStatus(A) === "resting: 3 min", `"resting: 3 min" for a 2.5 min cooldown, got "${popup.personStatus(A)}"`);
 check("status: under you", popup.personStatus(B) === "under you", `"under you", got "${popup.personStatus(B)}"`);
 check("status: nothing known", popup.personStatus(F) === "", `no status for someone we never tried, got "${popup.personStatus(F)}"`);
+// v1.16.34 (review F10): whether they are open to hypnosis, from what their client already told us.
+// Failure looked like: someone who never set up listed exactly like a subject.
+check("tag: an older build says nothing", popup.personTag(F) === "", `no tag without hypnoEnabled, got "${popup.personTag(F)}"`);
+badge.notePeer(F, { type: "state-response", version: "1.16.34", hypnoEnabled: false });
+check("tag: hypnosis off", popup.personTag(F) === "not open to hypnosis", `"not open to hypnosis", got "${popup.personTag(F)}"`);
+badge.notePeer(F, { type: "state-response", version: "1.16.34" });
+check("tag: a message without the flag keeps what we knew", popup.personTag(F) === "not open to hypnosis", `still "not open to hypnosis", got "${popup.personTag(F)}"`);
+badge.notePeer(E, { type: "state-query", presence: true, version: "1.16.34", hypnoEnabled: true });
+check("tag: hypnosis on (from their room-wide ask)", popup.personTag(E) === "open to hypnosis", `"open to hypnosis", got "${popup.personTag(E)}"`);
+badge.notePeer(B, { type: "state-response", version: "1.16.34", hypnoEnabled: true });
+check("tag: a session says more, and wins", popup.personTag(B) === "under you", `"under you", got "${popup.personTag(B)}"`);
+check("the People rows carry the tag", popup.popupPeople().find((p) => p.id === F)?.status === "not open to hypnosis", "Fs row says not open");
+check("our own ask and answers say whether we are open", typeof badge.presenceFields().hypnoEnabled === "boolean", "presenceFields carries hypnoEnabled");
 popup.popupTick();
 // 7. Suggestions (stage 3). Bea going under switches the window to them by itself.
 check("someone under you: Suggestions, chosen by itself", popup.getPopupTab() === "suggest" && byText("Suggestions").length === 1, `the Suggestions tab chosen once Bea is under, got "${popup.getPopupTab()}"`);
@@ -239,10 +257,18 @@ for (const c of cats) for (const it of c.items) for (const phrase of [it.phrase,
 		: it.id === "x-walk" ? voice.walkingLineKind(line) === "enter"
 		: it.id === "x-still" ? voice.walkingLineKind(line) === "leave"
 		: it.id.startsWith("x-touch-block") || it.id.startsWith("x-touch-release") ? !!voice.matchBodyPartCommand(line)
+		: it.id === "x-carry" ? voice.carryLineKind(line) === "last"
+		: it.id === "x-carry-all" ? voice.carryLineKind(line) === "all"
+		: it.id === "x-carry-none" ? voice.carryLineKind(line) === "cancel"
+		: it.id === "x-phantom" ? !!(await import("./harness-bundle.mjs")).phantom.matchPhantomTouch(line)
+		: it.id === "x-see-real" ? (await import("./harness-bundle.mjs")).feelReal.matchFeelReal(line) === "real"
+		: it.id.startsWith("x-see-") ? !!(await import("./harness-bundle.mjs")).see.matchSeeIllusion(line)
 		: it.id === "x-touch-self" ? !!voice.matchActivityCommand(line)
 		: it.id === "x-sip" ? voice.matchActivityCommand(line)?.kind === "sip"
 		: it.id === "x-kiss-me" ? voice.matchTargetedActivityCommand(line, ["Bea"])?.target === "me"
 		: it.id === "x-hug-me" ? voice.matchTargetedActivityCommand(line, ["Bea"])?.target === "me"
+		: it.id === "x-fuck-me" ? /^Penetrate/.test(voice.matchTargetedActivityCommand(line, ["Bea"])?.activity ?? "")
+		: it.id === "x-suck-strapon" ? voice.matchTargetedActivityCommand(line, ["Bea"])?.activity === "SuckPenetrateItem"
 		: ["x-wiggle", "x-nod", "x-struggle", "x-cover-mouth", "x-gag-moan"].includes(it.id) ? !!voice.matchActivityCommand(line)
 		: voice.matchSuggestion(line) === it.id;
 	if (!ok) wrong.push(`${it.id}: "${line}" -> ${voice.matchSuggestion(line)}`);
@@ -334,7 +360,12 @@ beat();
 const latest = reports().at(-1);
 check("permission ticked mid-trance: re-sent", reports().length === before + 1 && latest.gates.ok.includes("sightControl"), `one new report with sightControl ok, got ${reports().length - before} / ${JSON.stringify(latest?.gates)}`);
 const meBtn = (label) => findAll(win(), (n) => n.className.startsWith("echs-pop-chip") && n.textContent === label)[0];
-check("its buttons", ["Wake", "Fight", "Agree", "Ignore", "What is on me"].every((l) => meBtn(l)), "Wake, Fight, Agree, Ignore and What is on me");
+check("its buttons", ["Wake", "Fight it", "Let it", "Drift", "What is on me"].every((l) => meBtn(l)), "Wake, Fight it, Let it, Drift and What is on me");
+// v1.16.42 (review F11, DW). Failure: the under-trance names leak back, or the new ones type the wrong command.
+check("  not the box's Agree / Ignore / Fight", !["Fight", "Agree", "Ignore"].some((l) => meBtn(l)), "none of Fight, Agree, Ignore while under");
+const typedBy = (l) => { meBtn(l).click(); return chatBox.value; };
+const typedNow = ["Fight it", "Let it", "Drift"].map(typedBy);
+check("  each still types its command", JSON.stringify(typedNow) === JSON.stringify(["/echs fight", "/echs agree", "/echs ignore"]), `fight, agree, ignore, got ${JSON.stringify(typedNow)}`);
 meBtn("Wake").click();
 check("Wake types, not sends", chatBox.value === "/echs wake" && popup.subjectSide() === "under", `"/echs wake" typed and still under, got "${chatBox.value}"`);
 byText("Safeword")[0].click();
@@ -345,19 +376,25 @@ check("safeword ends it: Me gone", popup.subjectSide() === null && popup.getPopu
 const T = (await import("./harness-bundle.mjs")).popupTriggers;
 // Every planting line, name in front (finished with its sample where it needs finishing), is read
 // by the parsers as what it says it is.
-const expectKind = { start: "start", commit: "commit", cancel: "cancel", drop: "drop", say: "say" };
+const expectKind = { start: "start", commit: "commit", cancel: "cancel", drop: "drop", say: "say", react: "condition", pose: "condition" };
 const plantWrong = [];
 for (const g of T.PLANT_GROUPS) for (const l of g.lines) {
 	const line = `Bea, ${l.sample ?? l.phrase}`;
 	const ctl = voice.parseTriggerControl(line);
 	const ok =
-		g.key === "shape" && !expectKind[l.id] ? ctl?.kind === "option"
+		(g.key === "shape" || l.id === "every" || l.id === "worn" || l.id === "bare" || l.id === "posehold" || l.id === "noremove") && !expectKind[l.id] ? ctl?.kind === "option"
 		: g.key === "compel" ? ctl?.kind === "condition" && voice.parseCondition(line)?.rest === "you will kneel"
 		: g.key === "keep" ? voice.isReinforceLine(line)
 		: ctl?.kind === expectKind[l.id];
 	if (!ok) plantWrong.push(`${l.id}: "${line}" -> ${JSON.stringify(ctl)}`);
 	if (!!l.finish !== !!l.sample) plantWrong.push(`${l.id}: a line to finish needs a sample, and only then`);
+	// Each choice in a list, finished, is the condition it names (v1.16.9).
+	for (const ch of l.choices ?? []) {
+		const p = voice.parseCondition(`Bea, ${ch.phrase}you will kneel`);
+		if (p?.fireOn !== "act" || p.rest !== "you will kneel" || !ch.phrase.includes(ch.label)) plantWrong.push(`${l.id} choice "${ch.label}": ${JSON.stringify(p)}`);
+	}
 }
+check("the 'when anyone' list has every act", (T.PLANT_GROUPS.find((g) => g.key === "compel")?.lines.find((l) => l.id === "act")?.choices ?? []).length, 14);
 check("every planting line parses", plantWrong.length === 0, `each line read as intended, wrong: ${plantWrong.join("; ")}`);
 const plantedWrong = [];
 const [fire, rel, rem] = T.plantedLines("sleepy time").map((l) => `Bea, ${l.phrase}`);
@@ -365,15 +402,55 @@ if (!fire.includes("sleepy time")) plantedWrong.push("say it");
 if (!voice.isTriggerReleaseLine(rel)) plantedWrong.push(`release "${rel}"`);
 if (voice.parseTriggerRemoval(rem)?.phrase !== "sleepy time") plantedWrong.push(`remove "${rem}"`);
 if (voice.parseTriggerRemoval(`Bea, ${T.FORGET_ALL.phrase}`)?.kind !== "all") plantedWrong.push("remove everything");
+const [cRel, cRem] = T.COMPULSION_LINES.map((l) => `Bea, ${l.phrase}`);
+if (!voice.isCompulsionReleaseLine(cRel) || !voice.isTriggerReleaseLine(cRel)) plantedWrong.push(`compulsion release "${cRel}"`);
+if (voice.parseTriggerRemoval(cRem)?.kind !== "compulsions") plantedWrong.push(`compulsion remove "${cRem}"`);
 if (voice.isTriggerRemovalLine(rel) || voice.isTriggerReleaseLine(rem)) plantedWrong.push("release and remove overlap");
 check("release / remove / remove all parse", plantedWrong.length === 0, `each read as intended, wrong: ${plantedWrong.join("; ")}`);
 
+const COMPULSION_ACT_ITEMS_IN_ACT_LINE = () => (T.PLANT_GROUPS.find((g) => g.key === "compel")?.lines.find((l) => l.id === "act")?.choices ?? []).filter((c) => /gags you|ties your arms|chastity/.test(c.label)).length;
 // The tab: always there; planting lines only while someone is under you.
 ChatRoomCharacter = [Player, { MemberNumber: A, Name: "Alice", Nickname: "Ali" }, { MemberNumber: B, Name: "Bea" }];
 check("Triggers tab always offered", popup.availableTabs().includes("triggers"), "a Triggers tab with nobody under you");
 popup.setPopupTab("triggers");
 const hint = (start) => findAll(win(), (n) => n.className === "echs-pop-hint" && n.textContent.startsWith(start)).length === 1;
+// v1.16.42 (review F11, DW). Failure: the greyed planting lines are open, or "Triggers in you (0)"
+// is drawn with nothing in it.
+const groupTitles = () => findAll(win(), (n) => n.className?.startsWith?.("echs-pop-group")).map((n) => n.textContent);
+check("nobody under: the planting lines folded under one heading", JSON.stringify(groupTitles()) === JSON.stringify(["+  Planting triggers (put someone under first)"]), `one folded heading, got ${JSON.stringify(groupTitles())}`);
+// Trigger sets on their own tab (v1.29.1, DW). Failure: no Sets tab, or not after Triggers; the sets
+// still drawn on Triggers; the tab empty with nobody under (your sets are yours to see).
+{
+	const tabs = popup.availableTabs();
+	check("a Sets tab, after Triggers", tabs.indexOf("sets") === tabs.indexOf("triggers") + 1, `sets after triggers, got ${tabs}`);
+	check("  the sets are not on Triggers any more", !findAll(win(), (n) => /Trigger sets|Your trigger sets/.test(n.textContent ?? "") && n.className?.startsWith?.("echs-pop-group")).length, "no sets group on Triggers");
+	popup.setPopupTab("sets");
+	check("  the Sets tab lists them, with nobody under", findAll(win(), (n) => n.className === "echs-pop-person" && n.textContent === "Your trigger sets (0)").length === 1, "Your trigger sets (0)");
+	check("  and can name one to record", findAll(win(), (n) => n.tagName === "INPUT" && n.placeholder === "new set name").length === 1, "the name box");
+	popup.setPopupTab("triggers");
+}
+check("  nothing planted in you: no Triggers in you group", !groupTitles().some((t) => /Triggers in you/.test(t)), "no empty Triggers in you");
+byText("+  Planting triggers (put someone under first)")[0].click();
 check("nobody under: says how to start", hint("To plant a trigger, put someone under first"), "the put-someone-under-first line");
+// v1.16.9: the planting groups show, greyed, with nobody under (DW: the compulsions seemed missing).
+const grpBtn = (t) => findAll(win(), (n) => n.className?.startsWith?.("echs-pop-group") && n.textContent.endsWith(t))[0];
+check("nobody under: Compulsions group still listed", !!grpBtn("Compulsions (waiting for something, not a word)"), "the Compulsions group");
+grpBtn("Compulsions (waiting for something, not a word)")?.click();
+const greyed = findAll(win(), (n) => n.className === "echs-pop-item echs-pop-off" && n.textContent === "+ when anyone … you, … (pick what they do)")[0];
+check("  greyed, with the new 'when anyone' line", !!greyed, "a greyed 'when anyone' line");
+// v1.16.22 (DW: the item triggers weren't to be seen): a greyed list still opens, to read.
+const itemLine = findAll(win(), (n) => n.className === "echs-pop-item echs-pop-off" && n.textContent.startsWith("+ whenever anyone puts an item on you"))[0];
+check("  the items have their own greyed line", !!itemLine, "a greyed 'puts an item on you' line");
+itemLine?.click();
+const gagChip = findAll(win(), (n) => n.className === "echs-pop-chip echs-pop-off" && n.textContent === "gags you")[0];
+check("  it opens with nobody under, listing the items", !!gagChip && findAll(win(), (n) => n.className === "echs-pop-chip echs-pop-off" && n.textContent === "locks you in chastity").length === 1, "greyed item chips");
+check("  and the activity list has no items in it", COMPULSION_ACT_ITEMS_IN_ACT_LINE() === 0, "no item acts in the activity list");
+chatBox.value = "";
+gagChip?.click();
+check("  a click types nothing and says why", chatBox.value === "" && status().includes("Nobody is under you"), `nothing typed, got "${chatBox.value}" / "${status()}"`);
+itemLine?.click();
+check("  the hint lists what 'anyone' can do", hint("Then the suggestion") && findAll(win(), (n) => n.className === "echs-pop-hint" && n.textContent.includes("kisses you, touches you, hugs you")).length === 1, "the act list in the hint");
+grpBtn("Compulsions (waiting for something, not a word)")?.click();
 update(B, { phase: "Hypnotized", attempts: 1 });
 popup.setPopupTab("triggers");
 popup.popupTick();
@@ -381,6 +458,44 @@ check("someone under: planting for them", popup.getPopupTab() === "triggers" || 
 popup.setPopupTab("triggers");
 check("planting names them", hint("Planting in Bea."), "the Planting in Bea line");
 const trigBtn = (label) => findAll(win(), (n) => n.className.startsWith("echs-pop-item") && n.textContent.replace(/^↺ /, "") === label)[0];
+// v1.16.9: "when anyone …" opens its list; a choice types the start of the line.
+grpBtn("Compulsions (waiting for something, not a word)")?.click();
+trigBtn("+ when anyone … you, … (pick what they do)")?.click();
+const spankChip = findAll(win(), (n) => n.className === "echs-pop-chip" && n.textContent === "spanks you")[0];
+check("'when anyone' opens the list", !!spankChip && !!trigBtn("− when anyone … you, … (pick what they do)"), "a spanks-you chip under an open line");
+spankChip?.click();
+check("  a choice types the start, to finish", chatBox.value === "Bea, when anyone spanks you, " && status().includes("Now click what they will do"), `"Bea, when anyone spanks you, ", got "${chatBox.value}" / "${status()}"`);
+// v1.16.27 (UI lab review F2; DW: grey what doesn't fit, and a click adds to the line): finishing it
+// from Suggestions adds to the line instead of replacing it.
+const finishBanner = () => findAll(win(), (n) => n.className === "echs-pop-finish")[0];
+const sugBy = (end) => findAll(win(), (n) => n.className?.startsWith?.("echs-pop-item") && String(n.title ?? "").endsWith(end))[0];
+check("  …and goes to Suggestions, saying what it is finishing", popup.getPopupTab() === "suggest" && !!finishBanner() && finishBanner().textContent.includes('"Bea, when anyone spanks you, …"'), `the Suggestions tab with a finishing banner, got ${popup.getPopupTab()} / ${finishBanner()?.textContent}`);
+const deeperBtn = sugBy("sink deeper");
+check("  what a trigger can't hold is greyed", deeperBtn?.className.includes("echs-pop-off") && deeperBtn.title.startsWith("A trigger can't hold a trance move"), `sink deeper greyed with its reason, got ${deeperBtn?.className} / ${deeperBtn?.title}`);
+deeperBtn?.click();
+check("  a greyed click adds nothing and says why", chatBox.value === "Bea, when anyone spanks you, " && status().startsWith("Not added."), `the line untouched, got "${chatBox.value}" / "${status()}"`);
+check("  what fits is not greyed", !sugBy("spanks you, kneel")?.className.includes("echs-pop-off"), "kneel not greyed");
+sugBy("spanks you, kneel")?.click();
+check("  a click adds it to the line", chatBox.value === "Bea, when anyone spanks you, kneel" && status().startsWith("Added.") && status().includes("remember trigger"), `"Bea, when anyone spanks you, kneel", got "${chatBox.value}" / "${status()}"`);
+check("  and the finishing ends", !finishBanner() && hint("Speaking to Bea"), "no banner once added");
+sayBtn("kneel").click();
+check("  the next click types its own line again", chatBox.value === "Bea, kneel", `"Bea, kneel", got "${chatBox.value}"`);
+// Typing over the start ends it: a click then types its own line, as before.
+popup.setPopupTab("triggers");
+spankChip?.click();
+chatBox.value = "Bea, when anyone spanks you, you will";
+popup.popupTick();
+check("  editing the line ends the finishing", !finishBanner(), "no banner once the chat box holds something else");
+sayBtn("kneel").click();
+check("  …so a click replaces it as before", chatBox.value === "Bea, kneel", `"Bea, kneel", got "${chatBox.value}"`);
+// "start over" leaves the chat box alone and stops adding.
+popup.setPopupTab("triggers");
+spankChip?.click();
+findAll(win(), (n) => n.className === "echs-pop-chip" && n.textContent === "start over")[0]?.click();
+check("  start over: the line stays, clicks type their own lines", chatBox.value === "Bea, when anyone spanks you, " && !finishBanner(), `line kept and no banner, got "${chatBox.value}"`);
+popup.setPopupTab("triggers");
+trigBtn("− when anyone … you, … (pick what they do)")?.click();
+grpBtn("Compulsions (waiting for something, not a word)")?.click();
 trigBtn("your trigger word is …").click();
 check("start: typed to finish", chatBox.value === "Bea, your trigger word is " && status().includes("Finish it (the word or phrase)"), `"Bea, your trigger word is " and a finish-it status, got "${chatBox.value}" / "${status()}"`);
 trigBtn("remember trigger").click();
@@ -402,25 +517,34 @@ check("asked once, not per redraw", asks() - asksBefore <= 1, `at most one ask o
 popup.setPopupTab("people"); popup.setPopupTab("triggers"); popup.popupTick();
 check("not asked again within 30s", asks() - asksBefore <= 1, `still at most one ask after reopening, got ${asks() - asksBefore}`);
 const chipIn = (label) => findAll(win(), (n) => n.className.startsWith("echs-pop-chip") && n.textContent === label);
-check("a row per planted trigger", findAll(win(), (n) => n.className === "echs-pop-person" && n.textContent === '"sleepy time"').length === 1 && findAll(win(), (n) => n.className === "echs-pop-person" && n.textContent === "when Rei comes in").length === 1, "rows for sleepy time and the compulsion");
-check("one set of chips (the compulsion has none)", chipIn("release").length === 1 && chipIn("remove").length === 1 && chipIn("say it").length === 1, `say it / release / remove once, got ${chipIn("release").length}`);
+check("a row per planted trigger", findAll(win(), (n) => n.className === "echs-pop-person" && n.textContent === '"sleepy time"').length === 1 && findAll(win(), (n) => n.className === "echs-pop-person" && n.textContent === "Compulsion 1: when Rei comes in").length === 1, "rows for sleepy time and the compulsion");
+// v1.16.10: the compulsion row has release / remove too (no "say it": it has no word). v1.19.6: by its number.
+check("chips on both rows, say it only on the word", chipIn("release").length === 2 && chipIn("forget").length === 2 && chipIn("say it").length === 1, `release / forget twice, say it once, got ${chipIn("release").length} / ${chipIn("say it").length}`);
+chipIn("release")[1].click();
+check("compulsion release typed", chatBox.value === "Bea, you are released from the first compulsion", `got "${chatBox.value}"`);
+chipIn("forget")[1].click();
+check("compulsion remove typed", chatBox.value === "Bea, forget the first compulsion", `got "${chatBox.value}"`);
 chipIn("release")[0].click();
 check("release typed", chatBox.value === "Bea, you are released from sleepy time", `got "${chatBox.value}"`);
-chipIn("remove")[0].click();
+chipIn("forget")[0].click();
 check("remove typed", chatBox.value === "Bea, forget the trigger sleepy time", `got "${chatBox.value}"`);
-trigBtn("remove everything I planted").click();
+trigBtn("forget everything I planted").click();
 check("remove all typed", chatBox.value === "Bea, forget every trigger I gave you", `got "${chatBox.value}"`);
-check("compulsion says how to remove it", findAll(win(), (n) => n.className === "echs-pop-desc" && n.textContent.startsWith("No word")).length === 1, "the no-word note on the compulsion");
+check("one compulsion: no all-at-once row", findAll(win(), (n) => n.className === "echs-pop-person" && n.textContent.startsWith("All ")).length === 0, "no All row for a single compulsion");
 
 // Triggers in you: numbered as /echs triggers numbers them; refused things say so.
 const plantIn = (phrase) => storage.saveTrigger({ phrase, actions: ["movement-block"], installedBy: A, installedByName: "Alice", installedAt: Date.now(), plantedDepth: 60, plantedChemical: false, reinforcedAt: Date.now(), firings: 0 });
 plantIn("bluebell");
 plantIn("snowdrop");
 popup.popupTick();
+check("own triggers first", groupTitles()[0] === "−  Triggers in you (2)", `Triggers in you first, got ${JSON.stringify(groupTitles())}`);
 check("own triggers listed", byText("−  Triggers in you (2)").length === 1, `a Triggers in you (2) group, got ${findAll(win(), (n) => n.className.startsWith("echs-pop-group")).map((n) => n.textContent).join(" | ")}`);
-check("words hidden by default", findAll(win(), (n) => n.className === "echs-pop-person" && n.textContent === "1. word hidden").length === 1, "row 1 reads word hidden");
-chipIn("forget")[1].click();
-check("forget types its number", chatBox.value === "/echs forgettrigger 2" && status() === "Typed. Press Enter to remove it.", `"/echs forgettrigger 2", got "${chatBox.value}" / "${status()}"`);
+check("words hidden by default", findAll(win(), (n) => n.className === "echs-pop-desc" && /^1\. .+: a word \(hidden\) → /.test(n.textContent)).length === 1, "row 1 reads \"<who>: a word (hidden) → …\"");
+// The subject's own forget chips (their tip is the command or why not), apart from the hypnotist's
+// "forget" lines for what they planted in Bea, which share the word since v1.16.40.
+const ownForget = () => chipIn("forget").filter((n) => /forgettrigger|lock|holding/.test(n.title));
+ownForget()[1].click();
+check("forget types its number", chatBox.value === "/echs forgettrigger 2" && status() === "Typed. Press Enter to forget it.", `"/echs forgettrigger 2", got "${chatBox.value}" / "${status()}"`);
 chipIn("details")[0].click();
 check("details types its number", chatBox.value === "/echs triggers 1", `got "${chatBox.value}"`);
 chipIn("Fast")[0].click();
@@ -428,8 +552,8 @@ check("fade speed typed", chatBox.value === "/echs triggerdecay fast", `got "${c
 check("current fade speed marked", chipIn("Never")[0].className.includes("echs-pop-chip-on"), "Never marked as the current speed");
 storage.startExtremeLock("trial", Date.now());
 popup.popupTick();
-check("Extreme lock: forget faded", chipIn("forget")[0].className.includes("echs-pop-off") && chipIn("Fast")[0].className.includes("echs-pop-off"), "forget and the fade speeds faded under the lock");
-chipIn("forget")[0].click();
+check("Extreme lock: forget faded", ownForget()[0].className.includes("echs-pop-off") && chipIn("Fast")[0].className.includes("echs-pop-off"), "forget and the fade speeds faded under the lock");
+ownForget()[0].click();
 check("Extreme lock: still types, says refused", chatBox.value === "/echs forgettrigger 1" && status().includes("will be refused") && status().includes("Extreme lock"), `typed with a refused status, got "${status()}"`);
 check("never mentions the way out", !JSON.stringify(findAll(win(), () => true).map((n) => n.title + n._text)).includes("exit_extreme"), "no exit_extreme anywhere in the window");
 storage.clearExtremeLock();
@@ -510,16 +634,41 @@ ChatRoomCharacter = [Player, { MemberNumber: A, Name: "Alice", Nickname: "Ali" }
 check("Keys tab always offered", popup.availableTabs().includes("keys"), "a Keys tab");
 popup.setPopupTab("keys");
 check("your keyholders shown", byText("−  Your keyholders").length === 1, "the Your keyholders group, open");
+// v1.28.2: the safeword switch is on Access too (Me shows only while being hypnotized; DW could not find it).
+// Failure: no heading; its button types something else; a way to turn it back on while it is off.
+{
+	const sw = findAll(win(), (n) => n.className?.startsWith?.("echs-pop-group") && n.textContent === "+  Your safeword: on")[0];
+	check("Access: your safeword, folded, says it is on", !!sw, "a Your safeword: on heading");
+	sw?.click();
+	const offChip = findAll(win(), (n) => n.className?.startsWith?.("echs-pop-chip") && n.textContent === "turn my safeword off…")[0];
+	offChip?.click();
+	check("  its button types /echs safewordoff, nothing sent", chatBox.value === "/echs safewordoff" && chatSent.length === 0, `typed, got "${chatBox.value}"`);
+	storage.setSafewordOff(77, "Olga");
+	popup.setPopupTab("people");
+	popup.setPopupTab("keys");
+	check("  off: it says so, with no button", byText("−  Your safeword: off").length === 1 && !findAll(win(), (n) => n.textContent === "turn my safeword off…" && n.className?.startsWith?.("echs-pop-chip")).length, "off, no button");
+	storage.clearSafewordOff();
+	chatBox.value = "";
+	popup.setPopupTab("people");
+	popup.setPopupTab("keys");
+}
 const keyChip = (label) => findAll(win(), (n) => n.className.startsWith("echs-pop-chip") && n.textContent === label)[0];
 // v1.16.0 (job6.md §2): one "Give keys" button per person, cycling; the owner's comes first.
 check("no take/grant buttons any more", !keyChip("grant") && !keyChip("add (take)") && !keyChip("make take"), "the old labels gone");
-keyChip("Give keys (minimal)").click();
-check("owner's Give keys types minimal first", chatBox.value === "/echs keyholder owner minimal" && chatSent.length === 0, `"/echs keyholder owner minimal" typed, got "${chatBox.value}"`);
-keyChip("Give keys (minimal)").click(); // the owner's again: its label is what was typed
-check("  a second click on it moves on", chatBox.value === "/echs keyholder owner moderate", `owner moderate, got "${chatBox.value}"`);
-keyChip("Give keys (minimal)").click(); // now the first minimal button is Alice's
-check("another person's button types its own label first", /^.echs keyholder add .+ minimal$/.test(chatBox.value), `an add at minimal, got "${chatBox.value}"`);
-check("  and the button now says so", !!keyChip("Give keys (moderate)"), "a moderate label");
+// v1.16.43 (review F6, DW): three buttons per person, one per level. Failure: a second click on the
+// same button types the next level (the old cycling button), or a row lacks a level.
+const levelRow = (title, i) => findAll(win(), (n) => n.className === "echs-pop-keys-label" && n.textContent === title)[i]?.parent;
+const levelBtn = (title, i, level) => levelRow(title, i)?.children.find((c) => c.className?.startsWith?.("echs-pop-chip") && c.textContent === level);
+check("no cycling button any more", !findAll(win(), (n) => /^Give keys \(/.test(n.textContent ?? "") && n.className?.startsWith?.("echs-pop-chip")).length, "no Give keys (level) chip");
+check("the owner's row: Give keys: minimal moderate full", ["minimal", "moderate", "full"].every((l) => levelBtn("Give keys:", 0, l)), "three level buttons");
+levelBtn("Give keys:", 0, "minimal").click();
+check("owner's minimal types minimal", chatBox.value === "/echs keyholder owner minimal" && chatSent.length === 0, `"/echs keyholder owner minimal" typed, got "${chatBox.value}"`);
+levelBtn("Give keys:", 0, "minimal").click();
+check("  a second click types the same again", chatBox.value === "/echs keyholder owner minimal", `still minimal, got "${chatBox.value}"`);
+levelBtn("Give keys:", 0, "full").click();
+check("  full types full", chatBox.value === "/echs keyholder owner full", `owner full, got "${chatBox.value}"`);
+levelBtn("Give keys:", 1, "moderate").click();
+check("someone else's row types theirs", /^.echs keyholder add .+ moderate$/.test(chatBox.value), `an add at moderate, got "${chatBox.value}"`);
 check("no held-keys group while we hold none", byText("−  Settings you hold keys to").length === 0, "no held-keys group");
 // Bea says we hold her keys, take only, and sends her settings.
 // As remote.ts's state-response handler passes it on (remote.ts is not installed here).
@@ -536,6 +685,37 @@ box("☑ Sight").click();
 const sentReq = hidden.find((m) => m.to === B && m.type === "remote-request");
 check("a box click sends, does not type", sentReq?.action === "set" && sentReq.key === "sightControl" && sentReq.value === false && chatBox.value === typedBefore, `a set request to Bea and the chat box untouched, got ${JSON.stringify(sentReq)}`);
 check("  status says it asked", status().startsWith("Asked Bea's ECHS to switch off"), `the asked status, got "${status()}"`);
+// v1.16.36 (review F6): the answer replaces "Asked…"; failure looked like "Asked…" staying for good.
+KH.receiveKeyholderFields(B, { type: "state-response", version: "1.16.36", settingsResult: { ok: true, text: "Done: Sight is now off." } });
+popup.popupTick();
+check("  the answer replaces it", status() === "Done: Sight is now off.", `"Done: Sight is now off.", got "${status()}"`);
+box("☑ Sight").click();
+KH.receiveKeyholderFields(B, { type: "state-response", version: "1.16.36", settingsResult: { ok: false, text: "Their settings are locked." } });
+popup.popupTick();
+check("  a refusal says so", status() === "Refused: Their settings are locked.", `"Refused: …", got "${status()}"`);
+// A faded box says why and sends nothing (it used to send and hear nothing back).
+hidden = [];
+box("☐ Posture Control").click();
+check("faded box: sends nothing", hidden.filter((m) => m.type === "remote-request").length === 0, `no request, got ${JSON.stringify(hidden)}`);
+check("  and says why", /^Your minimal keys can't switch "Posture Control" on: that needs (moderate|full) keys\.$/.test(status()), `why, got "${status()}"`);
+// What you hold comes first on the tab.
+const groupOrder = () => findAll(win(), (n) => n.className === "echs-pop-group").map((n) => n.textContent.replace(/^[−+]\s+/, ""));
+check("held keys: first group on the tab", groupOrder()[0] === "Settings you hold keys to", `held first, got ${JSON.stringify(groupOrder())}`);
+// The new keyholder is told in chat, once per change; an ordinary answer with the same fields says nothing.
+local = [];
+KH.receiveKeyholderFields(A, { type: "state-response", version: "1.16.36", keyholder: "grant", keyLevel: "moderate", keysChanged: true });
+KH.receiveKeyholderFields(A, { type: "state-response", version: "1.16.36", keyholder: "grant", keyLevel: "moderate", keysChanged: true });
+KH.receiveKeyholderFields(A, { type: "state-response", version: "1.16.36", keyholder: "grant", keyLevel: "full" });
+KH.receiveKeyholderFields(A, { type: "state-response", version: "1.16.36", keyholder: "grant", keyLevel: "moderate", keysChanged: true });
+KH.receiveKeyholderFields(A, { type: "state-response", version: "1.16.36", keyholder: "none", keyLevel: "none", keysChanged: true });
+const keyNews = local.map((l) => l.replace(/^\[|\]$/g, "").replace(/^\S+ /, ""));
+const keyNewsWant = [
+	"gave you moderate keys to their ECHS settings. They're on the popup's Access tab.",
+	"changed your keys to moderate.",
+	"took their keys back.",
+];
+check("keys given, changed, taken back: each said once", JSON.stringify(keyNews) === JSON.stringify(keyNewsWant), `got ${JSON.stringify(local)}`);
+popup.popupTick();
 hidden = [];
 keyChip("end their Extreme lock").click();
 check("end Extreme: first click only arms", !hidden.some((m) => m.action === "end-extreme") && status().startsWith("Click again"), "no request yet, and a click-again status");
@@ -562,15 +742,15 @@ KH.receiveKeyholderFields(B, { type: "state-response", version: "1.16.2", keyhol
 	{ id: "0000000b", word: "glow", when: "", does: ["sleeps"], strength: "full strength", once: true, holding: false, by: "themselves", removable: false, why: "They planted this in themselves: only they can remove it." },
 ] } });
 popup.popupTick();
-check("planted list starts folded, with a count", byText("+ Planted in them (2)").length === 1 && !keyChip("remove"), "folded, no remove buttons");
+check("planted list starts folded, with a count", byText("+ Planted in them (2)").length === 1 && !keyChip("forget"), "folded, no remove buttons");
 byText("+ Planted in them (2)")[0].click();
 check("  unfolded: hidden word and planter", findAll(win(), (n) => n.className === "echs-pop-person" && n.textContent === "A trigger word you can't see · planted by Hyp").length === 1 && findAll(win(), (n) => n.className === "echs-pop-person" && n.textContent === '"glow" · planted by themselves').length === 1, "both headlines");
-const removes = () => findAll(win(), (n) => n.className.startsWith("echs-pop-chip") && (n.textContent === "remove" || n.textContent === "click again to remove it"));
+const removes = () => findAll(win(), (n) => n.className.startsWith("echs-pop-chip") && (n.textContent === "forget" || n.textContent === "click again to forget it"));
 hidden = [];
 removes()[1].click();
 check("not removable: says why, sends nothing", status() === "They planted this in themselves: only they can remove it." && !hidden.some((m) => m.action === "remove-trigger") && removes()[1].className.includes("echs-pop-off"), `the reason, got "${status()}"`);
 removes()[0].click();
-check("removable: first click only arms", !hidden.some((m) => m.action === "remove-trigger") && removes()[0].textContent === "click again to remove it", "armed, nothing sent");
+check("removable: first click only arms", !hidden.some((m) => m.action === "remove-trigger") && removes()[0].textContent === "click again to forget it", "armed, nothing sent");
 removes()[0].click();
 check("  second click sends it", hidden.some((m) => m.to === B && m.action === "remove-trigger" && m.id === "0000000a"), `a remove-trigger for 0000000a, got ${JSON.stringify(hidden)}`);
 // v1.16.2 (job6.md §5): lock asks her (one click; she must accept), unlock takes two clicks.
@@ -623,6 +803,20 @@ delete beaChar.IsOwnedByPlayer;
 KH.resetKeyholderViews();
 popup.setPopupTab("people");
 popup.popupTick();
+
+// v1.16.44 (DW): each player's version on the People rows, for DW's own accounts only.
+const verSpans = () => findAll(win(), (n) => n.className === "echs-pop-peer-ver");
+badge.notePeer(B, { type: "state-response", version: "1.16.34", hypnoEnabled: true });
+popup.popupTick();
+check("versions hidden from everyone else", popup.popupPeople().every((p) => p.version === "") && verSpans().length === 0, `no version for member ${Player.MemberNumber}, got ${verSpans().length} spans`);
+const realMember = Player.MemberNumber;
+Player.MemberNumber = popup.VERSION_VIEWERS[1];
+popup.popupTick();
+check("versions shown to a listed account", popup.popupPeople().find((p) => p.id === B)?.version === "1.16.34", `Bea's row carries 1.16.34, got ${JSON.stringify(popup.popupPeople().find((p) => p.id === B))}`);
+check("  drawn small after the name", verSpans().some((n) => n.textContent === "v1.16.34"), `a v1.16.34 span, got ${verSpans().map((n) => n.textContent).join(",")}`);
+Player.MemberNumber = realMember;
+popup.popupTick();
+check("  gone again for anyone else", verSpans().length === 0, "no version spans once the viewer is not listed");
 
 ChatRoomCharacter = [Player];
 popup.popupTick();

@@ -78,7 +78,7 @@ Both must pass at the exact moment a line is spoken. Ticking a permission only g
 ## 4. The High-Impact Stuff
 
 These features alter perception, outlive the session, or simulate involuntary action:
-* **Clothing Illusion:** Your screen continues rendering your original outfit while the room sees what you are actually wearing.
+* **Illusions** (called *Clothing Illusion* before v1.21.0): Your screen keeps showing your original outfit while the room sees what you are actually wearing, or shows you naked, or tied up, when you aren't. Only you see it, and an imagined rope never holds you.
 * **Planted Triggers:** Phrases that remain armed in your client to fire later. You never see your own trigger words unless enabled.
 * **Compulsions:** Triggers with no word, waiting for a time after waking or for a person to arrive/speak. They never go off while you are in a trance.
 * **Carry-Forward Suggestions:** Effects set to stay active after waking.
@@ -98,19 +98,51 @@ Being worked up lowers resistance: it helps an induction land and takes you some
 ### Answering Ahead of Time & Toy Mode
 On the **Inductions** tab you can answer every induction ahead of time, decide what happens while you are away from the keyboard, and let chosen people put you under with no roll (**toy mode**, which counts as earned depth). All of it is explained on [How an Induction Works](How-Inductions-Work#7-answering-ahead-of-time-being-away-and-toy-mode).
 
+### Blocking someone, or giving one person toy access
+Since v1.17.0 you can give anyone a level of their own, separate from Bondage Club's blacklist (which blocks far more than hypnosis):
+
+* **Blocked:** they can never hypnotize you, command you, plant in you or set off anything planted in you, whatever else your settings say, toy mode and Extreme included. If they try to hypnotize you, they're only told *They aren't open to hypnosis*, so they can't tell you blocked them; you're told they tried.
+* **Normal:** your usual settings decide. Everyone starts here.
+* **Toy:** toy mode for them, even when your toy mode is off or *Toy mode is for* doesn't include them.
+
+**Blocking someone who has you under** wakes you, and **every trigger and compulsion they planted in you is forgotten** (anything holding you lets go first). What others planted stays. If they hold your **keys**, a popup asks whether to take their keys back too; no answer keeps them.
+
+Set it on the popup's **Access** tab, on the **Stats** tab of the settings (the **Blocked · Normal · Toy** buttons on each row; Blocked takes two clicks), or with `/echs access <name or number> blocked|normal|toy`. `/echs access` lists who has a level. Your keyholders can see the list but not change it, and it can't change while your Extreme lock, a keyholder's lock or a session lock is on.
+
 ---
+
+### Playing without ECHS
+
+Off by default, and while it is off ECHS keeps nothing about it. Turn it on (Settings → **General** → **Played without ECHS, tell:**) and ECHS keeps a small note on your account of when it last ran, the room Bondage Club would put you back in, what restraints and locks you wear, and a fingerprint of your clothes. When you next log in with ECHS it compares that note with what Bondage Club loaded. If something changed, you were on without ECHS, and the people you chose get a **BC beep** saying roughly when and what changed. They get one beep when they are online and another the first time they are in a room with you. You are told each time one goes out.
+
+* **Being offline is never reported.** A gap on its own changes nothing, so it shows nothing.
+* **What shows it:** leaving a room (pressing *Leave*), being in a different room, restraints or locks put on or taken off, clothes changed. A timer lock that simply ran out doesn't count.
+* **What it can't see:** logging in, sitting in the room you were already in, and closing the tab, with nothing changed. Nor anything you said or did.
+* **Who it reaches:** a beep only reaches someone who has **you on their friend list**. A report nobody received within 7 days is dropped, and you are told.
+* It can be fooled (a second account, editing your own account data). It's a deterrent, not proof.
+* The settings locks hold it like your other settings, so a keyholder lock keeps it on. `/echs safeword` is untouched by it.
+
+### Turning your safeword off
+
+Since v1.27.0 you can choose to turn your safeword off. Nothing else can: no trigger, suggestion, trance or lock.
+
+* **You:** `/echs safewordoff`, **turn my safeword off…** on the popup's **Access** tab (under *Your safeword*; also on the Me tab while you are being hypnotized), or **Turn my safeword off…** on the settings screen's **General** tab (since v1.28.1). Two warnings follow, and both must be answered yes. The General tab also says whether your safeword is on, and when it is off, since when and who turned it off.
+* **Your BC owner**, if they hold your full keys, can turn it off at once from their popup. **A full keyholder** can ask: you get the full warning and must Accept.
+* **While it is off:** `/echs safeword` and the popup's Safeword button only tell you it is off. You also can't untick **Hypnosis Enabled**, import settings, or apply a setup that switches hypnosis off.
+* **Back on:** only your BC owner or a full keyholder can turn it back on. You can't.
+* **Still ways out:** `/echs reset confirm` (erases all your ECHS trust, triggers and settings, and with them the safeword setting) and switching ECHS off in your userscript manager. Your keyholders can still untick Hypnosis Enabled for you.
 
 ## 6. Every Way Out
 
-These exits cannot be disabled, locked, or overridden by any hypnotic command, trigger, or active session:
+These exits cannot be disabled, locked, or overridden by any hypnotic command, trigger, or active session (the safeword only if you turned it off yourself, or agreed to):
 
 | Exit Method | Command / Action | How It Works |
 |---|---|---|
 | **Emergency Safeword** | **`/echs safeword`** | Universal hard stop. Bypasses all mutes and freezes. Purges trance, active triggers, and waking compulsions. |
 | **Self-Waking** | **`/echs wake`** | Pulls yourself out of a *shallow* trance. Refuses if deep. |
 | **Hypnotist Wake** | Spoken (*"wake up"*, *"you are awake"*, *"come back to me"*) or the **Wake Up** button | Hypnotist commands wake immediately without gates. A trigger that was holding you before the trance keeps holding until its time is up; the safeword clears it. |
-| **Targeted Release** | *"Missy, you are released from [trigger]"* | Hypnotist clears a specific trigger's hold. |
-| **Hypnotist Removal** | *"Missy, forget the trigger [trigger]"* or *"Missy, forget every trigger I gave you"* | The hypnotist who planted it deletes it for good. Only theirs; works outside trance. Refused during Extreme lock. |
+| **Targeted Release** | *"Missy, you are released from [trigger]"* · *"…from the compulsion"* | Hypnotist clears a specific trigger's hold, or the hold of their compulsions. |
+| **Hypnotist Removal** | *"Missy, forget the trigger [trigger]"*, *"Missy, forget your compulsions"*, *"Missy, forget the second compulsion"* or *"Missy, forget every trigger I gave you"* | The hypnotist who planted it deletes it for good. Only theirs; works outside trance. Refused during Extreme lock. |
 | **Master Toggle** | Untick **Hypnosis Enabled** | Completely disables the add-on from preferences (except during Extreme lock). |
 | **Early Extreme Exit** | **`/echs reset confirm`** | Breaks the Extreme progressive lock early; wipes all ECHS data back to factory defaults. |
 | **Session Timers** | 30-Minute Timeout | After 30 minutes (60 under an Extreme lock) you are asked whether to stay under for as long again. Only a yes from you extends it; no answer within a minute ends the trance. |
@@ -118,7 +150,7 @@ These exits cannot be disabled, locked, or overridden by any hypnotic command, t
 | **Trigger Timers** | Automatic | A fired trigger's effects wear off on their own countdown. |
 | **Induction Window** | 60 seconds | An unanswered induction prompt closes on its own. |
 
-> ⚠️ **Purge / Clear Refusal:** `/echs forgettrigger` and **Purge** on the Planted tab **refuse to delete a trigger while that specific trigger is actively holding you**. **Clear All** (and `/echs forgettrigger all`) will not run while any trigger is holding you or a session is running, and asks you to confirm before removing anything. Use `/echs safeword` instead for an immediate clean break.
+> ⚠️ **Forget refusal:** `/echs forgettrigger` and **Forget** on the Planted tab **refuse to delete a trigger while that specific trigger is actively holding you**. **Forget All** (and `/echs forgettrigger all`) will not run while any trigger is holding you or a session is running, and asks you to confirm before removing anything. Use `/echs safeword` instead for an immediate clean break.
 
 ### The one lock you can choose: Extreme
 Choosing the **Extreme** setup template, and confirming its warning, makes your settings read-only for 7 days, then 30 days at a time if you choose to renew. It is never permanent, and it is the only thing that can stop you unticking Hypnosis Enabled or removing a planted trigger. While it is on, new triggers can still be planted, but neither you nor the person who planted one can remove it. `/echs safeword` still works exactly as above, `/echs reset confirm` ends the lock early (erasing all your trust, triggers and stats along with your settings), and you can always switch ECHS off in your userscript manager. See [Settings Reference](Settings-Reference#the-extreme-lock). Your [keyholders](#keyholders-someone-who-can-change-your-settings-for-you), if you have chosen any, can still change your settings and can end the lock.
@@ -127,15 +159,15 @@ Choosing the **Extreme** setup template, and confirming its warning, makes your 
 
 Since v1.14.0 you can give someone your **keys**: they can then change your ECHS settings from their side, while you're both in the same room.
 
-* **Who:** anyone you name with `/echs keyholder add <name> <level>`, and your **BC owner** if you allow it with `/echs keyholder owner <level>`. Nobody holds your keys until you choose. The popup's **Keys** tab does the same with **Give keys** buttons.
-* **Being asked:** someone can ask for your keys (`/echs keyholder request`, or **Request keys** on their Keys tab). You get a popup saying who and at what level, with **Give … keys** and **Decline**. **No answer in 30 seconds is a no**, and nothing changes unless you click to give. The same person can ask again only after 3 minutes. While your Extreme lock (or a session lock) is on you can't give keys, so the request is turned down and you're told it came.
+* **Who:** anyone you name with `/echs keyholder add <name> <level>`, and your **BC owner** if you allow it with `/echs keyholder owner <level>`. Nobody holds your keys until you choose. The popup's **Access** tab (called **Keys** before v1.17.0) does the same with **Give keys: minimal · moderate · full** buttons.
+* **Being asked:** someone can ask for your keys (`/echs keyholder request`, or **Request keys** on their Access tab). You get a popup saying who and at what level, with **Give … keys** and **Decline**. **No answer in 30 seconds is a no**, and nothing changes unless you click to give. The same person can ask again only after 3 minutes. While your Extreme lock (or a session lock) is on you can't give keys, so the request is turned down and you're told it came.
 * **How far, per keyholder** (since v1.16.0; before it, *take* and *grant*):
-  * **minimal**: they can only switch things **off**, and set a choice to its off option. Nothing new can be opened.
-  * **moderate**: as minimal, and they can also **shape your trance**: switch your **Trance Defaults** and **Awareness** boxes on and off, and pick any screen effect, eyes, eye colour, pulse colour, induction time, attempts and how deep "sink deeper" goes. They still can't switch **Permissions** or **Triggers** on, or turn on toy mode, auto-answer or who toy mode is for.
-  * **full**: everything they can reach, on and off. Since v1.16.2 that also includes your **Triggers** tab's choices (who else can fire your triggers, how long a new trigger lasts, minutes a fired trigger lasts, how fast triggers fade, drop triggers), **how fast trust fades** (on Stats), and your whole **Depth** tab: how deep each thing needs you, whether arousal may reach clothing illusions and planting triggers, what chemicals count, how much a hypnotist's skill counts (never *skill can beat my resistance*), and **reset to defaults**. Minimal and moderate keys can't change any of these.
-  * **full** keys also **see what is planted in you**: who planted each trigger, what it does and how strong it is. The trigger word only if they planted it, or if you've ticked *Show trigger words* yourself. They can **remove** one only if **you trust them more than whoever planted it**. Never one you planted in yourself, never one holding you right now, and **never while your Extreme lock is on**. Their own triggers they can always take back.
+  * **minimal**: they can only switch things **off**, and set a choice to its off option. Nothing new can be opened, and nothing on your **General** tab (since v1.16.37).
+  * **moderate**: as minimal, and they can also **shape your trance**: switch your **Trance Defaults** and **Awareness** boxes on and off, and pick any screen effect, eyes, eye colour, pulse colour, time to go under, attempts and how deep "sink deeper" goes. They still can't switch **Permissions** or **Triggers** on, or turn on toy mode, auto-answer or who toy mode is for.
+  * **full**: everything they can reach, on and off, including (since v1.16.37) your **General** tab: release on disconnect, the pulse, and the spiral that shows others you run ECHS. Since v1.16.2 that also includes your **Triggers** tab's choices (who else can fire your triggers, how long a new trigger lasts, minutes a fired trigger lasts, how fast triggers fade, drop triggers), **how fast trust fades** (on Stats), and your whole **Depth** tab: how deep each thing needs you, whether arousal may reach clothing illusions and planting triggers, what chemicals count, how much a hypnotist's skill counts (never *skill can beat my resistance*), and **reset to defaults**. Minimal and moderate keys can't change any of these.
+  * **full** keys also **see what is planted in you**: who planted each trigger, what it does and how strong it is. The trigger word only if they planted it, or if you've ticked *Show trigger words* yourself. They can make you **forget** one only if **you trust them more than whoever planted it**. Never one you planted in yourself, never one holding you right now, and **never while your Extreme lock is on**. Their own triggers they can always take back.
   * Keyholders from before v1.16.0 became **minimal** (was *take*) or **moderate** (was *grant*). Give **full** again if you want it.
-* **What they can reach:** the tick boxes on the **Permissions, Trance Defaults, Awareness and Triggers** tabs, and (since v1.14.1) everything on your **Inductions** tab and the Trance Defaults choices: your **screen effect** (none, grey fade or the spiral), your **eyes** and **eye colour** while under, and the **pulse colour**. With **minimal** keys they can only switch those off: None, Unchanged, Ask me, Refuse, toy mode Off or Never deeper. Nothing else. With **full** keys, also the Triggers and Depth choices above. Never your safeword, `/echs reset`, export or import, or who holds your keys.
+* **What they can reach:** the tick boxes on the **Permissions, Trance Defaults, Awareness and Triggers** tabs (and **General**, with full keys only), and (since v1.14.1) everything on your **Inductions** tab and the Trance Defaults choices: your **screen effect** (none, grey fade or the spiral), your **eyes** and **eye colour** while under, and the **pulse colour**. With **minimal** keys they can only switch those off: None, Unchanged, Ask me, Refuse, toy mode Off or Never deeper. Nothing else. With **full** keys, also the Triggers and Depth choices above. Never `/echs reset`, export or import, or who holds your keys. Your safeword only with full keys: your owner can turn it off, anyone else only if you accept, and any full keyholder can turn it back on (since v1.27.0, see [Turning your safeword off](#turning-your-safeword-off)).
 * **The keyholder lock** (since v1.16.2). Someone with your **full** keys can ask to lock your settings. You get a popup, and **nothing locks unless you click *Lock my settings*** (no answer in 30 seconds is a no). While it holds:
   * You can't change your own ECHS settings; your keyholders still can. A banner on the settings screen says who locked them.
   * **Any** of your full keyholders can unlock them, not only the one who locked them.
@@ -145,6 +177,7 @@ Since v1.14.0 you can give someone your **keys**: they can then change your ECHS
 * **The keys lock** (since v1.16.3). Locks **who holds your keys**: while it holds you can't give anyone your keys or take anyone's back, and nobody can ask you for them. Your keyholders keep what they have.
   * Your **BC owner**, if they hold your **full** keys, can set it **without asking you**. Anyone else with your full keys has to ask, and you get a popup like the keyholder lock's.
   * Any of your full keyholders can lift it. It ends on its own if whoever set it hasn't been in a room with you for **7 days**. `/echs safeword` and `/echs reset confirm` always work.
+* **Playing without ECHS** (since v1.20.0). Off unless you choose it: Settings → **General** → **Played without ECHS, tell:** your **BC owner**, your **full keyholders**, or both. See below.
 * **Taking back other keyholders' keys** (since v1.16.3; anyone with full keys since v1.16.4). Anyone with your **full** keys sees who else holds your keys and can ask to **take someone's keys back**: you get a popup, and nothing changes unless you accept. Your **BC owner**, if they hold your full keys, doesn't need to ask. You're told each time. Exceptions: whoever locked your settings keeps their keys until that lock is lifted, and while your keys lock holds only your owner can do this.
 * **Extreme from a keyholder** (since v1.16.3). Someone with your **full** keys can ask to put you under Extreme, or to extend it by 30 days. You get a popup with the whole Extreme warning, and **nothing happens unless you accept**. It is the same lock as choosing Extreme in setup: 7 days first, then 30 days at a time.
 * **Even under Extreme.** Your keyholders can still change your settings while your Extreme lock is on, and **they can end the lock for you**. That is the point of it. Under the lock, your own list of keyholders is read-only, like your other settings.
@@ -159,7 +192,7 @@ Since v1.14.0 you can give someone your **keys**: they can then change your ECHS
 * **Public Emotes:** Noticeable physical reactions (freezing, failing to speak) emit as standard room emotes.
 * **Perception Effects:** Purely mental effects (failing to notice an item or seeing a clothing illusion) never emit room emotes.
 * **Hiding Emotes:** Disable **Trance Defaults → Others See Your Reactions** to keep all reactions private.
-* **The popup:** other ECHS players' **[popup](The-ECHS-Popup)** lists who in the room runs ECHS; untick **Trance Defaults → Show others that I run ECHS** to stay off it. While you are under, your ECHS tells **only the person who has you under** which kinds of suggestion you allow and whether you are deep enough for each (never your depth itself), so their list can fade what won't land. Your ECHS still checks every line by your own settings.
+* **The popup:** other ECHS players' **[popup](The-ECHS-Popup)** lists who in the room runs ECHS; untick **General → Show others that I run ECHS** to stay off it. While you are under, your ECHS tells **only the person who has you under** which kinds of suggestion you allow and whether you are deep enough for each (never your depth itself), so their list can fade what won't land. Your ECHS still checks every line by your own settings.
 
 ---
 

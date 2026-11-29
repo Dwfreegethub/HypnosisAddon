@@ -74,6 +74,17 @@ for (const [line, want] of [
 	["Missy, you will obey it for the next two hours", life(2 * HOUR)],
 	["Missy, it lasts forever", life(0)],
 	["Missy, this trigger will never fade", life(0)],
+	// Filler words and an unsaid "it" (v1.29.4, a player's report).
+	["Missy, it will also last forever", life(0)],
+	["Missy, it also lasts forever", life(0)],
+	["Missy, it will still work every time", every],
+	["Missy, it will always work every time", every],
+	["Missy, will work every time, you hear me?", every],
+	["Missy, will last forever", life(0)],
+	["Missy, will only work once", once],
+	["Missy, will last 2 hours", life(2 * HOUR)],
+	["Will work every time.", every],
+	["Missy, this trigger will also never fade", life(0)],
 	["Missy, anyone can use it", scope("everyone")],
 	["Missy, whoever says the words", scope("everyone")],
 	["Missy, no matter who says it", scope("everyone")],
@@ -103,6 +114,10 @@ for (const line of [
 	"Missy, only I can see you",
 	"Missy, anyone can see you",
 	"Missy, you will obey",
+	"Missy, you will stay for 2 hours",
+	"Missy, i will last forever",
+	"Missy, she will work every time",
+	"Missy, kneel and you will work every time",
 ]) check(`not an option: "${line}"`, o(line), null);
 
 // The control parser: options come before the start patterns. Failure: "only when I say it

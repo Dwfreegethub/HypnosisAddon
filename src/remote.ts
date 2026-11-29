@@ -1,11 +1,11 @@
 import { log } from "./log";
+import { displayNameOf, roomName } from "./names";
 import { SPIRAL_ICON } from "./icon";
 import { sendHiddenMessage, registerHiddenHandler } from "./messaging";
 import { notePeer, presenceFields } from "./badge";
-import { getFeatures } from "./storage";
 import { isHelpOpen, openHelp, closeHelp, drawHelp, clickHelp } from "./help";
 import { drawLeftTextFit } from "./panel";
-import { askPlanted, receivePlanted, plantedEntriesFor, plantedNote, plantedHeading, plantedTitle, plantedState } from "./planted";
+import { askPlanted, receivePlanted, plantedEntriesFor, plantedNote, plantedHeading, plantedTitle, plantedState, compulsionNumbers } from "./planted";
 import { keyholderFields, receiveKeyholderFields, handleSettingsRequest } from "./keyholder";
 import {
 	getSessionView,
@@ -79,6 +79,9 @@ const PLANTED_FIRST_ROW_Y = 320;
 const PLANTED_ROW_HEIGHT = 105;
 const PLANTED_ROWS_PER_PAGE = 5;
 const PLANTED_NAV_TOP = 860;
+/** Where to act on them, under the list (v1.16.41, review F11: the page is read-only and said nothing). */
+const PLANTED_HINT_Y = 820;
+export const PLANTED_HINT = "To say, release or forget one, use the Triggers tab in the ECHS popup.";
 const PLANTED_NAV_WIDTH = 160;
 const PLANTED_NAV_HEIGHT = 60;
 const PLANTED_PREV_LEFT = 700;
@@ -131,14 +134,19 @@ export function presenceOf(memberNumber: number): Presence {
 	return Date.now() - asked < PROBE_TIMEOUT_MS ? "waiting" : "absent";
 }
 
+/** They run ECHS (they answered) but their session report has not come (v1.16.29, UI lab review
+ * F3): the remote sat on "Checking…" for good. After the same wait as the presence probe it says
+ * so and offers to ask again. A late report replaces it on the next frame. */
+export function sessionLate(memberNumber: number): boolean {
+	if (getSessionView(memberNumber)) return false;
+	const asked = probedAt.get(memberNumber);
+	return asked != null && Date.now() - asked >= PROBE_TIMEOUT_MS;
+}
+
 function getViewedOtherCharacter(): any {
 	const C = InformationSheetSelection;
 	if (!C || (typeof C.IsPlayer === "function" && C.IsPlayer())) return null;
 	return C;
-}
-
-function findCharacterName(member: number): string {
-	return (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find((c: any) => c?.MemberNumber === member)?.Name ?? `#${member}`;
 }
 
 function seconds(ms: number): number {
@@ -148,8 +156,8 @@ function seconds(ms: number): number {
 /** The one contextual button that drives the whole session state machine — label and
  * action both follow the subject's reported phase, so there's never more than one
  * meaningful session action on screen at a time. */
-function sessionButton(view: SessionView | undefined): { label: string; enabled: boolean; tooltip: string } {
-	if (!view) return { label: "Checking…", enabled: false, tooltip: "Waiting for their status" };
+function sessionButton(view: SessionView | undefined, late = false): { label: string; enabled: boolean; tooltip: string } {
+	if (!view) return late ? { label: "Check again", enabled: true, tooltip: "Ask them again" } : { label: "Checking…", enabled: false, tooltip: "Waiting for their status" };
 	switch (view.phase) {
 		case "AttemptMade":
 			return { label: "Waiting for them…", enabled: false, tooltip: "They're deciding how to respond" };
@@ -182,8 +190,8 @@ function sessionButton(view: SessionView | undefined): { label: string; enabled:
 	}
 }
 
-function statusLine(view: SessionView | undefined): string {
-	if (!view) return "Checking their status…";
+function statusLine(view: SessionView | undefined, late = false): string {
+	if (!view) return late ? "No answer about their session yet." : "Checking their status…";
 	if (view.refusedReason) return view.refusedReason;
 	switch (view.phase) {
 		case "AttemptMade":
@@ -217,9 +225,10 @@ function drawSubscreen(target: any): void {
 		return;
 	}
 	const view = getSessionView(target.MemberNumber);
-	DrawText(`Hypnosis Remote — ${target?.Name ?? "?"}`, MainCanvasWidth / 2, 170, "Black");
-	DrawText(statusLine(view), MainCanvasWidth / 2, STATUS_LINE_Y, "Black");
-	const session = sessionButton(view);
+	DrawText(`Hypnosis Remote — ${displayNameOf(target) || "?"}`, MainCanvasWidth / 2, 170, "Black");
+	const late = sessionLate(target.MemberNumber);
+	DrawText(statusLine(view, late), MainCanvasWidth / 2, STATUS_LINE_Y, "Black");
+	const session = sessionButton(view, late);
 	DrawButton(
 		FEATURE_BUTTON_LEFT,
 		SESSION_BUTTON_TOP,
@@ -248,7 +257,7 @@ function drawSubscreen(target: any): void {
 /** Shown instead of the controls, rather than alongside them. A row of permanently
  * disabled buttons under an explanation would only invite clicking them. */
 function drawAbsent(target: any): void {
-	const name = target?.Name ?? "They";
+	const name = displayNameOf(target) || "They";
 	DrawText(`Hypnosis Remote — ${name}`, MainCanvasWidth / 2, 170, "Black");
 	DrawText(`${name} doesn't appear to be running ECHS.`, MainCanvasWidth / 2, ABSENT_LINE_Y, "Black");
 	DrawText("Nothing on this panel would reach them.", MainCanvasWidth / 2, ABSENT_LINE_Y + 55, "Gray");
@@ -260,8 +269,12 @@ function drawAbsent(target: any): void {
 function clickSessionButton(target: any): boolean {
 	if (!MouseIn(FEATURE_BUTTON_LEFT, SESSION_BUTTON_TOP, FEATURE_BUTTON_WIDTH, FEATURE_BUTTON_HEIGHT)) return false;
 	const view = getSessionView(target.MemberNumber);
-	const { enabled } = sessionButton(view);
+	const { enabled } = sessionButton(view, sessionLate(target.MemberNumber));
 	if (!enabled) return true;
+	if (!view) {
+		probeRemote(target);
+		return true;
+	}
 	if (view?.phase === "Hypnotized") requestWake(target.MemberNumber);
 	// attempt vs continue is requestInduction's call, not ours — the chat command routes
 	// through the same helper so the two entry points cannot drift apart.
@@ -306,7 +319,7 @@ function plantedPageCount(target: any): number {
 /** The list a hypnotist opens from the panel: one trigger to a row, its word or condition first,
  * how it stands beside that, and what it does under it. */
 function drawPlantedPage(target: any): void {
-	const name = target?.Name ?? "them";
+	const name = displayNameOf(target) || "them";
 	const note = plantedNote(target.MemberNumber);
 	const triggers = note?.triggers ?? [];
 	DrawText(`What you planted in ${name}`, MainCanvasWidth / 2, 170, "Black");
@@ -314,12 +327,14 @@ function drawPlantedPage(target: any): void {
 	const pages = plantedPageCount(target);
 	if (plantedPage >= pages) plantedPage = pages - 1;
 	const start = plantedPage * PLANTED_ROWS_PER_PAGE;
+	const numbers = compulsionNumbers(triggers);
 	triggers.slice(start, start + PLANTED_ROWS_PER_PAGE).forEach((t, i) => {
 		const top = PLANTED_FIRST_ROW_Y + i * PLANTED_ROW_HEIGHT;
-		drawLeftTextFit(`${start + i + 1}. ${plantedTitle(t)}`, PLANTED_LEFT, top, PLANTED_TITLE_WIDTH, "Black");
+		drawLeftTextFit(`${start + i + 1}. ${plantedTitle(t, numbers[start + i])}`, PLANTED_LEFT, top, PLANTED_TITLE_WIDTH, "Black");
 		drawLeftTextFit(plantedState(t), PLANTED_LEFT + PLANTED_TITLE_WIDTH + 30, top, PLANTED_WIDTH - PLANTED_TITLE_WIDTH - 30, "#555");
 		drawLeftTextFit(t.does.join("; "), PLANTED_LEFT + 40, top + 44, PLANTED_WIDTH - 40, "#555");
 	});
+	if (triggers.length) DrawText(PLANTED_HINT, MainCanvasWidth / 2, PLANTED_HINT_Y, "Gray");
 	if (pages > 1) {
 		DrawButton(PLANTED_PREV_LEFT, PLANTED_NAV_TOP, PLANTED_NAV_WIDTH, PLANTED_NAV_HEIGHT, "Prev", plantedPage === 0 ? "#ddd" : "White", "", "", plantedPage === 0);
 		DrawButton(PLANTED_NEXT_LEFT, PLANTED_NAV_TOP, PLANTED_NAV_WIDTH, PLANTED_NAV_HEIGHT, "Next", plantedPage >= pages - 1 ? "#ddd" : "White", "", "", plantedPage >= pages - 1);
@@ -403,7 +418,6 @@ export function installRemote(modApi: any): void {
 		sendHiddenMessage(
 			{
 				type: "state-response",
-				hypnoEnabled: getFeatures().hypnoEnabled,
 				...presenceFields(),
 				// Theirs only, and only if they asked. See planted.ts.
 				...(message.planted ? { planted: plantedEntriesFor(sender) } : {}),
@@ -417,7 +431,7 @@ export function installRemote(modApi: any): void {
 	registerHiddenHandler("state-response", (sender, message) => {
 		repliedToProbe.add(sender);
 		notePeer(sender, message);
-		if (message.planted !== undefined) receivePlanted(sender, findCharacterName(sender), message.planted);
+		if (message.planted !== undefined) receivePlanted(sender, roomName(sender), message.planted);
 		receiveKeyholderFields(sender, message);
 	});
 

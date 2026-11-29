@@ -220,7 +220,7 @@ under();
 say("Missy, when you wake up you will feel refreshed");
 check("nothing kept: no recording left open", triggers.isRecording(), false);
 check("  no compulsion stored", compulsions().length, 0);
-check("  the hypnotist told, and told she is still under", /none was set up\. They are still under/.test(toHyp.join(" ")), true);
+check("  the hypnotist told, and told she is still under", /no compulsion was set up\. They are still under/.test(toHyp.join(" ")), true);
 check("  she is NOT woken by it", session.isHypnotized(), true);
 // The same line that ALSO says to wake up is a wake-up. Failure: she stays under.
 reset();
@@ -272,7 +272,7 @@ check("the list shows no empty word", /""/.test(voice.describeTriggerList(false)
 storage.setFeature("showTriggerWords", false);
 check("the detail names the condition", /When: when Rei comes in/i.test(voice.describeTriggerDetail(1, false).join(" ")), true);
 session.wakeByHypnotist(HYP);
-check("Purge removes a compulsion", menu.purgePlanted(1), "Trigger 1 removed.");
+check("Forget forgets a compulsion", menu.purgePlanted(1), "Trigger 1 forgotten.");
 check("  gone", compulsions().length, 0);
 
 // --- normalise ---------------------------------------------------------------------------------------------

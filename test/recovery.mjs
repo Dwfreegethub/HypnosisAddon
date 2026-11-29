@@ -350,6 +350,34 @@ check("  comes off", effects.hasOwnEffect("Freeze"), false);
 check("  and she is told why", said.some((m) => /ran its course while you were away/.test(m)), true);
 check("  and the stale copy goes", store[KEY], undefined);
 
+// --- hearing (v1.24.1, a player's report: "deafen is not working between logins, but other effects
+// are"). Only one voice, only her name, and "my words slip past you" were never saved, so a reload let
+// her hear everything while the rest held. Failure: any of these false after the resume, or one coming
+// back after she unticked Hearing while away, or the readout not showing it.
+storage.setFeature("hearingControl", true);
+clearAll();
+suppression.setHearing({ kind: "voice", member: HYP });
+suppression.setVeiled(HYP);
+const snap = recovery.snapshotLocalState();
+check("hearing is in the snapshot", [snap.hearing, snap.veiled], [{ kind: "voice", member: HYP }, HYP]);
+check("  and the readout", /ON  hearing only one voice/.test(recovery.describeCurrentState().join("\n")), true);
+clearAll();
+check("released by letting go", [suppression.hearingMode(), suppression.veiledBy()], [null, null]);
+saveTrance(30_000, { hearing: { kind: "voice", member: HYP }, veiled: HYP });
+recovery.attemptRecovery();
+check("only one voice survives a reload", suppression.hearingMode(), { kind: "voice", member: HYP });
+check("  so does words slipping past her", suppression.veiledBy(), HYP);
+clearAll();
+saveTrance(30_000, { hearing: { kind: "name" } });
+recovery.attemptRecovery();
+check("only her name survives a reload", suppression.hearingMode(), { kind: "name" });
+clearAll();
+storage.setFeature("hearingControl", false);
+saveTrance(30_000, { hearing: { kind: "name" }, veiled: HYP });
+recovery.attemptRecovery();
+check("not when she unticked Hearing while away", [suppression.hearingMode(), suppression.veiledBy()], [null, null]);
+clearAll();
+
 // Nothing at all is still nothing.
 clearAll();
 saveTrance(30_000, { sessionLive: false });

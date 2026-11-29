@@ -53,6 +53,7 @@ Punctuation, capitalization, and standard contractions (*can't* vs. *cannot*) ar
 * **Missing Name:** A line said out loud must include the subject's character name. (Whispered to them, it doesn't need it.)
 * **First-Person Lines ("I" or "We"):** Lines starting with *"I"* or *"we"* without a following *"you"* are discarded on purpose, so descriptive emotes like *"I kneel beside you"* do not force the subject to kneel.
 * **Parentheses:** Any text enclosed in parentheses, single `(like this)` or double `((like this))`, is treated as OOC dialogue and discarded before the parser evaluates the message.
+* **A compulsion that wasn't set up:** If what comes after *"when anyone ... you,"* isn't something ECHS knows, the hypnotist is told once, naming it: *"'your arms go limp' isn't something ECHS knows how to do, so no compulsion was set up."* Pick what they do from Suggestions in the popup, or check the line with `/echs match`. *"remember trigger"* or *"this trigger works once"* said with nothing being recorded gets *"Nothing is being recorded right now"*.
 * **Unrecognized Phrasing:** The parser matches specific structures. Check the in-game **What to Say** tab (generated directly from the engine) or [What to Say](What-to-Say) on the wiki for valid sentence patterns.
 
 ---
@@ -97,6 +98,8 @@ If an effect or restriction persists unexpectedly, escalate in this order:
 
 The spiral icon appears on every player's profile card because client-side scripts cannot detect third-party add-ons without sending a query. When clicked, your client waits approximately three seconds for a handshake response. If no response arrives, the panel displays that the player does not have the extension installed, along with a *Check again* button.
 
+If they answer that they run ECHS but their session status never comes, the panel says *No answer about their session yet* after the same wait, and its button becomes *Check again*, instead of staying on *Checking…*.
+
 The icon is intentionally visible for all players rather than hidden for non-users, preventing the profile card from turning into a public directory of who is running the script.
 
 ---
@@ -128,7 +131,6 @@ The icon is intentionally visible for all players rather than hidden for non-use
 * **Held Restraints & Poses:** If bondage items prevent a pose, the room sees the character struggle and fail rather than a false confirmation. Real restraints always win over hypnotic commands.
 * **Whole-Body Poses:** *"On all fours"* and *"lie down"* use Bondage Club's whole-body poses, so they replace any arm pose rather than combining with it. *"Lie down"* may need a supporting item worn before the game allows it; if it does, it reports as not landing rather than failing silently.
 * **Trigger Phrase Collisions in Commands:** If a planted trigger phrase appears inside a spoken command line, the trigger handler may take precedence and swallow the command.
-* **Internal Action IDs:** The hypnotist's private `[trigger]` confirmations still name actions by their internal IDs (e.g., `movement-block`, `act:genital`). Your own `/echs triggers <number>` shows them in plain words.
 * **Trigger Decay Balancing:** Live trigger decay curves are actively being calibrated across real play sessions and remain disabled by default.
 
 ---

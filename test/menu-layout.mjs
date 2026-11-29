@@ -44,6 +44,8 @@ globalThis.CommonGetFont = (size) => `${size}px arial`;
 globalThis.DrawCheckbox = (left, top, width, height, _t, checked, disabled) => boxes.push({ left, top, width, height, checked, disabled, clip });
 globalThis.DrawButton = (left, top, width, height, label, _c, _i, hover) => buttons.push({ left, top, width, height, label, hover, clip });
 for (const n of ["DrawText", "DrawTextFit", "DrawRect", "DrawEmptyRect", "DrawImage", "DrawImageResize", "DrawTextWrap"]) globalThis[n] = () => {};
+// BC's DrawText (drawLeftText's) recorded too, at its fixed 36px (v1.16.41: the Stats headings).
+globalThis.DrawText = (text, x, y) => texts.push({ text: String(text), left: x, width: String(text).length * 18, top: y - 18, height: 36, clip, drawText: true });
 globalThis.MouseX = 0;
 globalThis.MouseY = 0;
 globalThis.MouseIn = (l, t, w, h) => MouseX >= l && MouseX <= l + w && MouseY >= t && MouseY <= t + h;
@@ -69,7 +71,7 @@ globalThis.ChatRoomData = null;
 let localLines = [];
 globalThis.ChatRoomSendLocal = (m) => localLines.push(String(m));
 const lastLocal = () => localLines[localLines.length - 1] ?? "";
-const { menu, storage, panel, session } = await import("./harness-bundle.mjs");
+const { menu, storage, panel, session, triggers, depth } = await import("./harness-bundle.mjs");
 
 let pass = 0, fail = 0;
 const check = (label, got, want) => {
@@ -136,7 +138,7 @@ const ORDER = [
 	"Voice & senses", "Speech Restriction", "Made to Speak (a trigger says words for you)",
 	"Hearing (hear only one voice, or only your name)", "Sight (dimmed, very dark, or blind)",
 	"Touch & arousal", "Self-Touch Control", "Made to Act (touch yourself on command)", "Made to Touch Others", "Arousal & Orgasm",
-	"Mind", "Clothing Illusion (you see old clothes)",
+	"Mind", "Illusions (you see yourself otherwise)",
 ];
 {
 	const seen = [];
@@ -182,7 +184,7 @@ const ROWS = [
 	["speechRestriction", "Speech Restriction"], ["forcedSpeech", "Made to Speak (a trigger says words for you)"],
 	["hearingControl", "Hearing (hear only one voice, or only your name)"], ["sightControl", "Sight (dimmed, very dark, or blind)"],
 	["selfTouchControl", "Self-Touch Control"], ["compelActivity", "Made to Act (touch yourself on command)"],
-	["arousalControl", "Arousal & Orgasm"], ["illusionControl", "Clothing Illusion (you see old clothes)"],
+	["arousalControl", "Arousal & Orgasm"], ["illusionControl", "Illusions (you see yourself otherwise)"],
 ];
 /** The list checkbox drawn level with this label, if it is wholly in view. */
 const boxFor = (label) => {
@@ -254,127 +256,146 @@ check("  and the down arrow did the scrolling", arrowClicks > 0, true);
 	for (let i = 0; i < 30; i++) wheel(-100);
 }
 
-// --- Inductions (v0.100.0, job3.md §2A): attempts, answering for you, toy mode, sink deeper ------
-openTab(1); frame();
-{
-	// No checkboxes: the controls scroll in their own area, which has to be reached by the wheel.
-	const attempt0 = buttons.find((b) => b.label.startsWith("Attempts before they must wait"));
-	check("Inductions: the attempt control comes first", !!attempt0, true);
-	const iarea = attempt0.clip;
-	check("  under a clip inside the panel", !!iarea && inside(iarea, { left: panel.PANEL_LEFT, top: BODY_TOP - 10, width: panel.PANEL_WIDTH, height: panel.PANEL_HEIGHT }), true);
-	check("  no checkboxes on this tab", boxes.length, 0);
-	const caption = texts.filter((t) => /run out|ten minutes/.test(t.text));
-	check("  its caption is whole", caption.map((t) => t.text).join(" "), "When they run out, they cannot try you again for ten minutes.");
-	const before = storage.getMaxAttempts();
-	clickAt(attempt0.left + attempt0.width / 2, attempt0.top + attempt0.height / 2);
-	check("  the attempt button cycles where it is drawn", storage.getMaxAttempts() !== before, true);
-	clickAt(attempt0.left + attempt0.width / 2, attempt0.top + attempt0.height / 2);
-
-	MouseX = iarea.left + 200; MouseY = iarea.top + 100;
-	for (let i = 0; i < 40; i++) { wheel(100); frame(); }
-	const starts = ["Induction time:", "When someone tries to hypnotize me:", "When I'm away:", "Toy mode:", '"Sink deeper" stops at:'];
-	// Five rows and a dropdown no longer fit the area at once (v1.6.0), so each button is scrolled
-	// into view before it is checked and clicked. Failure: a button that can never be wholly seen.
-	const buttonFor = (start) => buttons.find((b) => b.label.startsWith(start));
-	const scrollToButton = (start) => {
-		for (let i = 0; i < 40; i++) wheel(-100);
-		frame();
-		for (let i = 0; i < 40 && !(buttonFor(start) && inside(buttonFor(start), iarea)); i++) { wheel(50); frame(); }
-		return buttonFor(start);
-	};
-	const read = () => [storage.getInductionSeconds(), storage.getDefaultStance(), storage.getAwayStance(), storage.getToyMode(), storage.getDeepestTier(), storage.getToyScope()];
-	const seen = [];
-	const changed = starts.map((start) => {
-		const b = scrollToButton(start);
-		seen.push(!!b && inside(b, iarea));
+// --- Dropdown tabs (v1.16.37, review F8): every choice is a dropdown, scrolling with the tab ---------
+// Failure looked like: a cycle button that only went forward; labels shrunk to different sizes; a
+// dropdown (DOM, which the canvas clip cannot hide) floating while its row is scrolled out.
+const toTop = () => { MouseX = panel.CONTENT_LEFT + 200; MouseY = 400; for (let i = 0; i < 40; i++) wheel(-100); frame(); };
+const toEnd = () => { MouseX = panel.CONTENT_LEFT + 200; MouseY = 400; for (let i = 0; i < 40; i++) { wheel(100); frame(); } };
+/** Scroll from the top until the dropdown exists (it does only while wholly in view). */
+const scrollTo = (id) => { toTop(); for (let i = 0; i < 40 && !elements[id]; i++) { wheel(50); frame(); } return elements[id]; };
+const choose = (id, index) => { const el = elements[id]; el.selectedIndex = index; el.onChange.call(el); frame(); };
+/** The dropdown tabs' shared checks: each reachable, labels one size and in order, each present
+ * exactly while its row is in view, each changing its own setting and nothing else, and none
+ * changing anything under the lock (unless it is a preference the lock does not hold). */
+function dropdownTab(name, rows, read, unlocked = []) {
+	frame();
+	const ids = rows.map((r) => r.id);
+	const reached = ids.map((id) => !!scrollTo(id));
+	check(`${name}: every dropdown can be scrolled into view`, reached, ids.map(() => true));
+	const labels = rows.map((r) => texts.find((t) => t.text === r.label));
+	check(`${name}: every label drawn`, labels.map((l, i) => (l ? true : rows[i].label)), ids.map(() => true));
+	check(`${name}:   at one size`, new Set(labels.filter(Boolean).map((l) => l.height)).size, 1);
+	// The captions under them: one size (the lab showed them shrinking to different sizes).
+	const captions = texts.filter((t) => t.clip && t.height < 28 && /\.$/.test(t.text) && !rows.some((r) => r.label === t.text));
+	check(`${name}: captions one size`, [...new Set(captions.map((t) => t.height))], captions.length ? [22] : []);
+	check(`${name}:   in order, a row apart`, labels.every((l, i) => i === 0 || (l && labels[i - 1] && l.top - labels[i - 1].top >= 90)), true);
+	toTop();
+	const area = texts.find((t) => t.text === rows[0].label)?.clip;
+	const inView = (r) => { const l = texts.find((t) => t.text === r.label); const top = l.top + l.height / 2 - 22; return top >= area.top && top + 44 <= area.top + area.height; };
+	check(`${name}: at the top, each present exactly when its row is in view`, rows.map((r) => !!elements[r.id] === inView(r)), ids.map(() => true));
+	const changed = rows.map((r) => {
+		const el = scrollTo(r.id);
 		const was = read();
-		if (b) clickAt(b.left + b.width / 2, b.top + b.height / 2);
-		return read().map((v, i) => v !== was[i]);
+		choose(r.id, (el.selectedIndex + 1) % r.count);
+		const now = read();
+		choose(r.id, (el.selectedIndex + r.count - 1) % r.count); // back
+		return Object.keys(was).filter((k) => JSON.stringify(was[k]) !== JSON.stringify(now[k]));
 	});
-	check("  the five cycle buttons can each be scrolled wholly into view", seen, [true, true, true, true, true]);
-	for (let i = 0; i < 40; i++) { wheel(100); frame(); }
-	const found = starts.map((s) => buttons.find((b) => b.label.startsWith(s)));
-	check("  in order, none overlapping", found.every((b, i) => i === 0 || b.top >= found[i - 1].top + found[i - 1].height), true);
-	check("  each changes its own setting and no other", changed, [
-		[true, false, false, false, false, false],
-		[false, true, false, false, false, false],
-		[false, false, true, false, false, false],
-		[false, false, false, true, false, false],
-		[false, false, false, false, true, false],
-	]);
-	// Failure: the induction time button stepped somewhere other than 60 -> 45.
-	check("  the induction time steps down from 60 to 45", storage.getInductionSeconds(), 45);
-	const toy = elements.HypnosisAddonToyScope;
-	const at = placed.HypnosisAddonToyScope;
-	check("who toy mode is for is a dropdown", !!toy, true);
-	check("  labelled", texts.some((t) => t.text === "Toy mode is for:" && inside(t, iarea)), true);
-	check("  between the toy mode and sink deeper buttons", !!at && at.y - at.h / 2 >= found[3].top + found[3].height && at.y + at.h / 2 <= found[4].top, true);
-	check("  showing the default, Owner and Lovers", toy.selectedIndex, 1);
-	toy.selectedIndex = storage.TOY_SCOPES.length - 1; // the last rung: Everyone
-	toy.onChange.call(toy);
-	check("  choosing saves it", storage.getToyScope(), "everyone");
-	// The tab is short, so at the top the dropdown may still be in view. The rule is that it exists
-	// exactly when its row is wholly inside the area (DOM cannot be clipped). Failure: present while
-	// its row is cut or hidden, or missing while its row is in view.
-	for (let i = 0; i < 40; i++) wheel(-100);
-	frame();
-	const label = texts.find((t) => t.text === "Toy mode is for:");
-	// The row is the dropdown's own 44px, centred on the label, not the label text's height.
-	const rowTop = label ? label.top + label.height / 2 - 22 : 0;
-	const rowInView = !!label && rowTop >= iarea.top && rowTop + 44 <= iarea.top + iarea.height;
-	check("  at the top, present exactly when its row is in view", !!elements.HypnosisAddonToyScope, rowInView);
-	for (let i = 0; i < 40; i++) { wheel(100); frame(); }
-	check("  and present at the end, where it is in view", !!elements.HypnosisAddonToyScope, true);
-	// The hover tip (v0.97.4). Failure: shrunk onto one line, cut by the clip, or under other text.
-	const away = buttons.find((b) => b.label.startsWith("When I'm away:"));
-	MouseX = away.left + 40; MouseY = away.top + away.height / 2;
-	frame();
-	const tipBox = rects.at(-1);
-	const tipLines = texts.filter((t) => tipBox && inside(t, tipBox));
-	check("a long hover tip gets a box of its own", !!tipBox && tipBox.clip === null, true);
-	check("  wrapped onto more than one line", tipLines.length > 1, true);
-	check("  at a readable size, every line", tipLines.every((t) => t.height >= 26), true);
-	check("  drawn last, over everything", texts.slice(-tipLines.length).every((t) => tipLines.includes(t)), true);
-	check("  and BC's own one-line tip not drawn under it", buttons.find((b) => b.label.startsWith("When I'm away:")).hover, "");
-	MouseX = 5; MouseY = 5;
-	frame();
-	check("  gone when the pointer leaves", rects.some((r) => r.width === 450), false);
-	storage.setDefaultStance("prompt");
-	storage.setAwayStance("refuse");
-	storage.setToyMode(false);
-	storage.setToyScope("lovers");
-	storage.setDeepestTier("entranced");
+	check(`${name}: each changes its own setting and no other`, changed, rows.map((r) => [r.key]));
+	storage.startExtremeLock("trial");
+	const lockedChanged = rows.map((r) => {
+		const el = scrollTo(r.id);
+		const was = JSON.stringify(read());
+		const disabled = el.disabled;
+		choose(r.id, (el.selectedIndex + 1) % r.count);
+		const moved = JSON.stringify(read()) !== was;
+		if (moved) choose(r.id, (el.selectedIndex + r.count - 1) % r.count);
+		return [disabled, moved];
+	});
+	storage.clearExtremeLock();
+	check(`${name}: locked, greyed and inert (but not what you see)`, lockedChanged, rows.map((r) => (unlocked.includes(r.id) ? [false, true] : [true, false])));
+	toTop();
 }
-// "Sink deeper" left the Depth tab. Failure: it is drawn in both places.
-openTab(6); frame();
-check("Depth no longer draws the sink deeper button", buttons.some((b) => /Sink deeper/.test(b.label)), false);
-check("  the skill button stays on Depth (DW)", buttons.some((b) => b.label.startsWith("A hypnotist's skill:")), true);
-// v0.100.2 (Veronica, 09-19): a locked player can still turn the Depth pages; paging only reads.
-// Failure: Next does nothing while locked (the v0.100.1 bug), or a locked click changes a depth.
+
+openTab(1); frame();
+check("Inductions: no checkboxes and no buttons in the list", [boxes.length, buttons.filter((b) => b.clip).length], [0, 0]);
+dropdownTab("Inductions", [
+	{ id: "HypnosisAddonAttempts", label: "Attempts before they must wait:", key: "attempts", count: storage.ATTEMPT_LIMITS.length },
+	{ id: "HypnosisAddonInductionTime", label: "Time to go under (after you answer):", key: "seconds", count: storage.INDUCTION_TIMES.length },
+	{ id: "HypnosisAddonDefaultStance", label: "When someone tries to hypnotize me:", key: "stance", count: storage.DEFAULT_STANCES.length },
+	{ id: "HypnosisAddonAwayStance", label: "When I'm away:", key: "away", count: storage.AWAY_STANCES.length },
+	{ id: "HypnosisAddonToyMode", label: "Toy mode:", key: "toy", count: 2 },
+	{ id: "HypnosisAddonToyScope", label: "Toy mode is for:", key: "toyScope", count: storage.TOY_SCOPES.length },
+	{ id: "HypnosisAddonDeepest", label: '"Sink deeper" stops at:', key: "deepest", count: storage.DEEPEST_TIERS.length },
+], () => ({ attempts: storage.getMaxAttempts(), seconds: storage.getInductionSeconds(), stance: storage.getDefaultStance(), away: storage.getAwayStance(), toy: storage.getToyMode(), toyScope: storage.getToyScope(), deepest: storage.getDeepestTier() }));
 {
-	const firstGate = () => texts.find((t) => t.top > 260 && t.top < 320 && t.left < panel.CONTENT_LEFT + 100)?.text;
+	// Captions follow the choice (the attempt one says what running out costs).
+	scrollTo("HypnosisAddonAttempts");
+	check("Inductions: the attempts caption is whole", texts.some((t) => t.text === "When they run out, they cannot try you again for ten minutes."), true);
+	// The induction time: any of the five, not only the next one down.
+	const times = storage.INDUCTION_TIMES;
+	scrollTo("HypnosisAddonInductionTime");
+	choose("HypnosisAddonInductionTime", times.indexOf(10));
+	check("  induction time: straight to 10 seconds, no cycling round", storage.getInductionSeconds(), 10);
+	choose("HypnosisAddonInductionTime", times.indexOf(60));
+}
+// --- Depth (v1.16.37, review F8): one scrolling page, not Prev/Next pages --------------------------
+// Failure looked like: a page control; a row that can never be scrolled into view; a number box (DOM)
+// floating over a row scrolled out; a step that works under the lock.
+openTab(7); frame();
+check("Depth: no page buttons", buttons.some((b) => b.label === "Next" || b.label === "Prev"), false);
+check("  and no sink deeper (it is on Inductions)", buttons.some((b) => /Sink deeper/.test(b.label)), false);
+{
+	const gates = depth.DEPTH_GATES;
+	const rowSeen = new Set();
+	const boxPresentOnlyInView = [];
+	toTop();
+	for (let i = 0; i < 60; i++) {
+		const area = buttons.find((b) => b.label === "-5")?.clip;
+		for (const g of gates) {
+			const label = texts.find((t) => t.text === g.label);
+			if (!label || !area) continue;
+			const top = label.top + label.height / 2 - 22;
+			const inView = top >= area.top && top + 44 <= area.top + area.height;
+			if (inView) rowSeen.add(g.key);
+			boxPresentOnlyInView.push(!!elements[`HypnosisAddonDepth-${g.key}`] === inView);
+		}
+		wheel(50); frame();
+	}
+	check("Depth: every gate's row can be scrolled wholly into view", gates.filter((g) => !rowSeen.has(g.key)).map((g) => g.key), []);
+	check("  each number box present exactly while its row is in view", boxPresentOnlyInView.every(Boolean), true);
+	// +5 on the first row, where it is drawn; locked, nothing.
+	toTop();
+	const first = gates[0].key;
+	const plus = () => buttons.filter((b) => b.label === "+5")[0];
+	const was = storage.getDepthOverride(first) ?? null;
+	clickAt(plus().left + 5, plus().top + 5); frame();
+	check("  +5 steps the first row where it is drawn", storage.getDepthOverride(first) !== was, true);
+	const now = storage.getDepthOverride(first);
 	storage.startExtremeLock("trial");
 	frame();
-	const page1 = firstGate();
-	const next = buttons.find((b) => b.label === "Next");
-	clickAt(next.left + 5, next.top + 5); frame();
-	check("locked: Next still turns the Depth page", firstGate() !== page1, true);
-	const prev = buttons.find((b) => b.label === "Prev");
-	clickAt(prev.left + 5, prev.top + 5); frame();
-	check("  and Prev turns it back", firstGate(), page1);
-	const minus = buttons.find((b) => b.label === "-5");
-	const before = storage.getDepthOverride("suppressBondage");
-	clickAt(minus.left + 5, minus.top + 5); frame();
-	const plus = buttons.find((b) => b.label === "+5");
-	clickAt(plus.left + 5, plus.top + 5); frame();
-	check("  but -5 / +5 still change nothing while locked", storage.getDepthOverride("suppressBondage"), before);
+	clickAt(plus().left + 5, plus().top + 5); frame();
+	check("  locked: +5 changes nothing", storage.getDepthOverride(first), now);
 	storage.clearExtremeLock();
-	frame();
+	// The earned-only rows' "may arousal reach it", as dropdowns: one opens, carry-forward can't.
+	const earned = gates.filter((g) => g.earnedOnly);
+	const openable = earned.find((g) => depth.isChemicalToggleable(g.key));
+	const shut = earned.find((g) => !depth.isChemicalToggleable(g.key));
+	const chem = (g) => `HypnosisAddonChem-${g.key}`;
+	scrollTo(chem(openable));
+	choose(chem(openable), 1);
+	check("  arousal ok on an earned-only row saves it", storage.getChemicalReach(openable.key), true);
+	choose(chem(openable), 0);
+	check("    and back", storage.getChemicalReach(openable.key), false);
+	if (shut) {
+		scrollTo(chem(shut));
+		check("  carry-forward's is greyed", elements[chem(shut)]?.disabled, true);
+	}
+	// Reset, then the two dropdowns, last on the page.
+	toEnd();
+	check("  Reset to defaults reachable at the end", buttons.some((b) => b.label === "Reset to defaults" && inside(b, b.clip)), true);
+	dropdownTab("Depth", [
+		{ id: "HypnosisAddonChemicalScope", label: "Chemicals count:", key: "scope", count: depth.CHEMICAL_SCOPES.length },
+		{ id: "HypnosisAddonSkillHonour", label: "A hypnotist's skill:", key: "honour", count: storage.SKILL_HONOUR_OFFERED.length },
+	], () => ({ scope: storage.getChemicalScope(), honour: storage.getSkillHonour() }));
+	storage.clearDepthOverrides();
+	openTab(0); frame();
+	check("  another tab: its boxes and dropdowns go", Object.keys(elements).filter((id) => /Depth-|Chem-|ChemicalScope|SkillHonour/.test(id)), []);
 }
 
 // --- tabs that fit, and the tab with DOM controls under its rows -----------------------------
 openTab(3); frame(); // Awareness: four rows
-check("another tab: the toy mode dropdown goes", !!elements.HypnosisAddonToyScope, false);
+check("another tab: the Inductions dropdowns go", Object.keys(elements).filter((id) => /Attempts|InductionTime|Stance|ToyMode|ToyScope|Deepest/.test(id)), []);
 check("a tab that fits has no scroll bar", [!!up(), !!down()], [false, false]);
 check("  and its rows start at the top again", rowLabels()[0].text, "Clothing Changes");
 openTab(2); frame(); // Trance Defaults: eight rows and the pulse colour, once two columns
@@ -386,54 +407,36 @@ openTab(2); frame(); // Trance Defaults: eight rows and the pulse colour, once t
 	check("  and the hold's sub-option is indented under Cannot Move", boxes.filter((b) => b.left !== lefts[0]).length, 1);
 }
 {
-	// v1.9.0 added the spiral row, so the pulse row may be below the fold: scroll to it as a player would.
-	const pulseRow = () => rowLabels().some((t) => /Pulse when a command lands/.test(t.text));
-	for (let i = 0; i < 30 && !pulseRow() && down(); i++) { clickAt(down().left + 5, down().top + 5); frame(); }
-	check("  the pulse has its tick box", pulseRow(), true);
-	// v1.9.1: the screen effect is a dropdown under the rows. Failure: it never appears, or picking does not save.
-	let effectSeen = false;
-	for (let i = 0; i < 30 && !effectSeen; i++) { frame(); effectSeen = !!elements.HypnosisAddonScreenEffect; if (!effectSeen && down()) { clickAt(down().left + 5, down().top + 5); } }
-	check("  the screen effect dropdown shows", effectSeen, true);
-	if (effectSeen) {
-		const sel = elements.HypnosisAddonScreenEffect;
-		check("    showing the grey fade", sel.selectedIndex, 1);
-		sel.selectedIndex = 3;
-		sel.onChange.call(sel);
-		check("    and picking saves it", storage.getScreenEffect(), "medium");
-		storage.setScreenEffect("fade");
-	}
-	// Failure: it can't be reached, or clicks where it isn't. Scrolled to the end, as a player would.
-	for (let i = 0; i < 30 && down(); i++) { clickAt(down().left + 5, down().top + 5); frame(); }
-	const colour = () => buttons.find((b) => /^Pulse colour:/.test(b.label));
-	check("  its colour button is reachable", colour()?.label, "Pulse colour: Pink");
-	check("  and inside the panel", colour().top + colour().height <= PANEL_BOTTOM, true);
-	clickAt(colour().left + 5, colour().top + 5); frame();
-	check("  a click moves to the next colour", [colour().label, storage.getPulseColor()], ["Pulse colour: Purple", "purple"]);
-	storage.startExtremeLock("trial");
-	frame();
-	clickAt(colour().left + 5, colour().top + 5); frame();
-	// Failure: a read-only screen changed a setting.
-	check("  locked, it does not cycle", storage.getPulseColor(), "purple");
-	storage.clearExtremeLock();
+	// v1.16.37: what is not about the trance moved to General. Failure: still listed here.
+	toEnd();
+	const all = () => rowLabels().map((t) => t.text);
+	toTop();
+	const seenLabels = new Set();
+	for (let i = 0; i < 40; i++) { all().forEach((t) => seenLabels.add(t)); wheel(50); frame(); }
+	check("Trance Defaults: the pulse, release and spiral-over-you boxes moved to General", ["Pulse when a command lands or a trigger fires", "Release everything if you disconnect", "Show others that I run ECHS (a spiral over you in rooms)"].filter((l) => seenLabels.has(l)), []);
+	check("  and the icon and popup choices with them", ["ECHS icons over others:", "ECHS popup in rooms:"].filter((l) => seenLabels.has(l)), []);
+	dropdownTab("Trance Defaults", [
+		{ id: "HypnosisAddonScreenEffect", label: "Screen effect:", key: "effect", count: storage.SCREEN_EFFECTS.length },
+		{ id: "HypnosisAddonTranceEyes", label: "Eyes while under:", key: "eyes", count: storage.TRANCE_EYES.length },
+		{ id: "HypnosisAddonTranceEyeColor", label: "Eye colour while under:", key: "eyeColor", count: storage.TRANCE_EYE_COLORS.length },
+		// Pink -> Purple and back; never onto Custom here (the hex box is checked below).
+		{ id: "HypnosisAddonPulseColor", label: "Pulse colour:", key: "pulse", count: storage.PULSE_COLORS.length },
+	], () => ({ effect: storage.getScreenEffect(), eyes: storage.getTranceEyes(), eyeColor: storage.getTranceEyeColor(), pulse: storage.getPulseColor() }));
 
 	// Custom: a typed hex code, in a real DOM box, which only exists while it is wanted.
 	const HEX = "HypnosisAddonPulseHex";
+	const PULSE = "HypnosisAddonPulseColor";
 	const blur = () => elements[HEX].listeners.blur.call(elements[HEX]);
-	const toEnd = () => { for (let i = 0; i < 30 && down(); i++) { clickAt(down().left + 5, down().top + 5); frame(); } };
-	frame();
-	check("  no hex box for a named colour", !!elements[HEX], false);
-	storage.setPulseColor("white");
-	frame();
-	clickAt(colour().left + 5, colour().top + 5); frame();
-	check("  Custom comes after White", [colour().label, storage.getPulseColor()], ["Pulse colour: Custom", "custom"]);
 	toEnd();
-	// Failure: the box is missing, or drawn outside the panel where it can't be used.
-	check("  the hex box appears, with her colour in it", elements[HEX]?.value, storage.DEFAULT_PULSE_CUSTOM);
+	check("  no hex box for a named colour", !!elements[HEX], false);
+	choose(PULSE, storage.PULSE_COLORS.findIndex((c) => c.key === "custom"));
+	toEnd();
+	check("  Custom: the hex box appears, with her colour in it", elements[HEX]?.value, storage.DEFAULT_PULSE_CUSTOM);
 	const box = placed[HEX];
 	check("  and sits inside the panel", box && box.y + box.h / 2 <= PANEL_BOTTOM && box.x + box.w / 2 <= PANEL_RIGHT, true);
-	// Failure: the box, which is DOM and ignores the canvas clip, overlaps the colour button.
-	check("  clear of the colour button", box && box.y - box.h / 2 >= colour().top + colour().height, true);
-	check("  and fits under the button with its caption", texts.some((t) => /For example #FF69B4/.test(t.text)), true);
+	// Failure: the box, which is DOM and ignores the canvas clip, overlaps the colour dropdown.
+	check("  under the colour dropdown, clear of it", box && placed[PULSE] && box.y - box.h / 2 >= placed[PULSE].y + placed[PULSE].h / 2, true);
+	check("  with its caption", texts.some((t) => /For example #FF69B4/.test(t.text)), true);
 	elements[HEX].value = "#00ff80";
 	blur();
 	check("  a good code is saved, tidied", [storage.getPulseCustom(), elements[HEX].value], ["#00FF80", "#00FF80"]);
@@ -460,30 +463,47 @@ openTab(2); frame(); // Trance Defaults: eight rows and the pulse colour, once t
 	check("  back from the lock, it shows what is saved", elements[HEX].value, "#123456");
 	openTab(0); frame();
 	// Failure: the box floats over the next tab.
-	check("  another tab: the box goes", !!elements[HEX], false);
+	check("  another tab: the box goes", [!!elements[HEX], !!elements[PULSE]], [false, false]);
 	openTab(2); frame();
 	toEnd();
-	clickAt(colour().left + 5, colour().top + 5); frame();
-	check("  past Custom, back to Pink, and the box goes", [storage.getPulseColor(), !!elements[HEX]], ["pink", false]);
+	choose(PULSE, 0);
+	check("  back to Pink, and the box goes", [storage.getPulseColor(), !!elements[HEX]], ["pink", false]);
 	storage.setPulseCustom(storage.DEFAULT_PULSE_CUSTOM);
 	storage.setPulseColor("pink");
 }
 openTab(4); frame(); // Triggers
-check("Triggers' rows stop above its dropdowns at 630", boxes[0].clip.top + boxes[0].clip.height <= 630, true);
-// Five rows since v0.87.0 (whole-words matching): four fit above the dropdowns, and the list
-// scrolls to the fifth rather than running under them.
-check("  four fit wholly in view", boxes.filter((b) => inside(b, b.clip)).length, 4);
-check("  and a scroll bar reaches the fifth", !!down(), true);
-// v0.90.0: the drop-trigger control scrolls in after the rows, as the attempt control does on
-// Inductions. Failure: it cannot be reached, or clicking it does not cycle the setting.
+// v1.16.37 (review F8): one scrolling page. Failure looked like: the rows in a box about four tall,
+// the fifth cut through by a label of the dropdowns fixed under it.
 {
-	for (let i = 0; i < 10; i++) { const d = down(); if (d) clickAt(d.left + 5, d.top + 5); frame(); }
-	const drop = buttons.find((b) => /^Drop triggers: /.test(b.label));
-	check("  the Drop triggers control scrolls into view", !!drop && inside(drop, drop.clip), true);
-	check("    and reads Off by default", drop?.label, "Drop triggers: Off");
-	clickAt(drop.left + 5, drop.top + 5); frame();
-	check("    a click cycles it to One time", storage.getDropMode(), "once");
-	storage.setDropMode("off");
+	check("Triggers: the list runs to the panel floor", boxes[0].clip.top + boxes[0].clip.height >= PANEL_BOTTOM - 30, true);
+	const seenRows = new Set();
+	toTop();
+	for (let i = 0; i < 40; i++) { boxes.filter((b) => inside(b, b.clip)).forEach((b) => seenRows.add(b.top + 1000 * 0)); rowLabels().forEach((t) => seenRows.add(t.text)); wheel(50); frame(); }
+	check("  all five tick boxes can be seen", ["Allow triggers to be planted in you", "Suggestions that outlive the trance", "You can fire your own triggers", "Show trigger words when you list them", "Triggers fire only on whole words"].filter((l) => !seenRows.has(l)), []);
+	dropdownTab("Triggers", [
+		{ id: "HypnosisAddonTriggerScope", label: "Who else can fire your triggers:", key: "scope", count: triggers.TRIGGER_SCOPES.length },
+		{ id: "HypnosisAddonTriggerLifespan", label: "Longest a new trigger lasts:", key: "lifespan", count: storage.TRIGGER_LIFESPANS.length },
+		{ id: "HypnosisAddonTriggerDecay", label: "Triggers fade without reinforcement:", key: "decay", count: storage.DECAY_RATES.length },
+		{ id: "HypnosisAddonDropMode", label: "Drop triggers:", key: "drop", count: storage.DROP_MODES.length },
+		{ id: "HypnosisAddonTriggerView", label: "My triggers list:", key: "view", count: storage.TRIGGER_VIEWS.length },
+	], () => ({ scope: storage.getTriggerScope(), lifespan: storage.getTriggerLifespan(), decay: storage.getTriggerDecayRate(), drop: storage.getDropMode(), view: storage.getTriggerView() }));
+	// The minutes box, between the lifespan and fading dropdowns.
+	const DUR = "HypnosisAddonTriggerDuration";
+	const dur = scrollTo(DUR);
+	check("  the minutes box scrolls into view", !!dur, true);
+	check("  between the lifespan and fading dropdowns", placed[DUR] && placed.HypnosisAddonTriggerLifespan && placed[DUR].y > placed.HypnosisAddonTriggerLifespan.y && (!placed.HypnosisAddonTriggerDecay || placed[DUR].y < placed.HypnosisAddonTriggerDecay.y || !elements.HypnosisAddonTriggerDecay), true);
+	globalThis.ElementNumberInputBlur = function () {};
+	dur.value = "30";
+	dur.listeners.blur.call(dur, {});
+	check("  typing 30 saves it", storage.getTriggerDuration(), 30);
+	storage.startExtremeLock("trial");
+	frame();
+	dur.value = "45";
+	dur.listeners.blur.call(dur, {});
+	check("  locked: disabled, and a blur saves nothing", [dur.disabled, storage.getTriggerDuration()], [true, 30]);
+	storage.clearExtremeLock();
+	storage.setTriggerDuration(0);
+	toTop();
 }
 
 // --- Planted (v0.88.0): the trigger inspector -------------------------------------------------
@@ -493,14 +513,14 @@ check("  and a scroll bar reaches the fifth", !!down(), true);
 	storage.forgetAllTriggers();
 	openTab(plantedTab); frame();
 	check("Planted: empty says so", texts.some((x) => /No triggers are planted/.test(x.text)), true);
-	check("  and draws no Clear All", buttons.some((b) => b.label === "Clear All"), false);
+	check("  and draws no Clear All", buttons.some((b) => b.label === "Forget All"), false);
 	for (let i = 1; i <= 8; i++) storage.saveTrigger(t(`word number ${i}`, 1000 + i));
 	frame();
-	const purges = () => buttons.filter((b) => b.label === "Purge");
+	const purges = () => buttons.filter((b) => b.label === "Forget");
 	check("Planted: six rows on the first page", purges().length, 6);
 	check("  each with Details", buttons.filter((b) => b.label === "Details").length, 6);
 	check("  paging shows (8 triggers)", ["Prev", "Next"].every((l) => buttons.some((b) => b.label === l)), true);
-	check("  Clear All shows", buttons.some((b) => b.label === "Clear All"), true);
+	check("  Clear All shows", buttons.some((b) => b.label === "Forget All"), true);
 	check("  the phrase is not drawn", texts.some((x) => /word number/.test(x.text)), false);
 	const drawn = [...buttons.filter((b) => b.left >= panel.PANEL_LEFT && b.top > panel.BLURB_Y).map((b) => ({ name: b.label, ...b })), ...texts.filter((x) => x.top > panel.BLURB_Y + 20).map((x) => ({ name: x.text, ...x }))];
 	const hits = [];
@@ -524,7 +544,7 @@ check("  and a scroll bar reaches the fifth", !!down(), true);
 	clickAt(back.left + 5, back.top + 5); frame();
 	check("  Back returns to the list", buttons.some((b) => b.label === "Details"), true);
 	// Clear All asks first. Failure: one click clears.
-	const clear = () => buttons.find((b) => b.label === "Clear All" || b.label === "Confirm?");
+	const clear = () => buttons.find((b) => b.label === "Forget All" || b.label === "Confirm?");
 	clickAt(clear().left + 5, clear().top + 5); frame();
 	check("  Clear All: first click only arms it", [storage.listTriggers().length, clear().label], [7, "Confirm?"]);
 	clickAt(clear().left + 5, clear().top + 5); frame();
@@ -542,19 +562,29 @@ check("  and a scroll bar reaches the fifth", !!down(), true);
 {
 	storage.addInteractions(2001, "Ella", 10);
 	frame();
-	const adv = buttons.find((b) => b.label.startsWith("Advanced"));
-	clickAt(adv.left + 5, adv.top + 5); frame();
-	const statsTab = buttons.find((b) => b.label === "Stats");
-	check("Stats: the tab is offered", !!statsTab, true);
-	clickAt(statsTab.left + 5, statsTab.top + 5); frame();
+	// v1.16.37: always offered; the Advanced button that hid it is gone (room for General).
+	check("Stats: no Advanced button", buttons.some((b) => /advanced/i.test(b.label)), false);
+	openTab(8); frame();
+	check("Stats: always offered, its own tab", texts.some((x) => x.text === "Experience"), true);
 	check("Stats: unlocked, trust and experience show", [texts.some((x) => /Ella/.test(x.text)), texts.some((x) => x.text === "Experience")], [true, true]);
 	storage.startExtremeLock("trial");
 	frame();
 	// Failure: the numbers are still on screen under the lock.
 	check("Stats: locked, trust and experience are gone", [texts.some((x) => /Ella/.test(x.text)), texts.some((x) => x.text === "Experience")], [false, false]);
 	check("  and it says why", texts.some((x) => /Extreme lock hides/.test(x.text)), true);
-	// Failure: hiding the numbers took the documented way out with it.
-	check("  Reset is still there", buttons.some((b) => /^Reset/.test(b.label)), true);
+	// v1.16.38 (DW): Export / Import / Reset moved to General. Failure: they are still drawn here.
+	check("  no data buttons on Stats any more", buttons.some((b) => /^(Export|Import|Reset)$/.test(b.label)), false);
+	// Failure: the documented way out, now on General, is gone or dead under the lock.
+	openTab(9); frame();
+	toEnd();
+	const reset = buttons.find((b) => b.label === "Reset");
+	check("General: Reset is there under the Extreme lock", !!reset && inside(reset, reset.clip), true);
+	clickAt(reset.left + 5, reset.top + 5); frame();
+	check("  and works: the first click asks", /Click Reset again/.test(lastLocal()), true);
+	const imp = buttons.find((b) => b.label === "Import");
+	clickAt(imp.left + 5, imp.top + 5); frame();
+	check("  Import refuses itself, out loud", /Extreme|locked/i.test(lastLocal()) && !/Imported/.test(lastLocal()), true);
+	openTab(8); frame();
 	storage.clearExtremeLock();
 	storage.forgetTrust(2001);
 
@@ -562,35 +592,59 @@ check("  and a scroll bar reaches the fifth", !!down(), true);
 	const SEARCH = "HypnosisAddonTrustSearch";
 	frame();
 	check("nobody at all: no search box", !!elements[SEARCH], false);
-	// Nine people, so two pages. Interactions set the order: Person 1 first.
-	for (let i = 1; i <= 9; i++) storage.addInteractions(3000 + i, `Person ${i}`, 100 - i, `Account${i}`);
+	// v1.16.41 (review F11). Failure: "value" and "detail" headings over "Nobody yet…".
+	check("  and no column headings over nothing", [texts.some((t) => t.text === "value" || t.text === "detail"), texts.some((t) => /^Nobody yet/.test(t.text))], [false, true]);
+	// Fifteen people, more than the list shows, so it scrolls (v1.16.38, DW: scroll bars, not pages).
+	// Interactions set the order: Person 1 first.
+	for (let i = 1; i <= 15; i++) storage.addInteractions(3000 + i, `Person ${i}`, 100 - i, `Account${i}`);
 	const type = (text) => { elements[SEARCH].value = text; elements[SEARCH].listeners.input.call(elements[SEARCH]); frame(); };
-	const shown = () => texts.map((t) => t.text).filter((t) => /\(#\d+\)$/.test(t));
-	const xs = () => buttons.filter((b) => b.label === "[x]" || b.label === "Sure?");
+	// What is wholly in view, which is what can be read and clicked.
+	const shown = () => texts.filter((t) => /\(#\d+\)$/.test(t.text) && t.clip && inside(t, t.clip)).map((t) => t.text);
+	const xs = () => buttons.filter((b) => (b.label === "[x]" || b.label === "Sure?") && b.clip && inside(b, b.clip));
 	const clickX = (i) => { const b = xs()[i]; clickAt(b.left + 5, b.top + 5); frame(); };
 	const held = () => storage.listTrust().map((t) => t.memberId - 3000).sort((a, b) => a - b);
+	const listTop = () => { MouseX = panel.CONTENT_LEFT + 200; MouseY = 500; for (let i = 0; i < 40; i++) wheel(-100); frame(); };
+	const listEnd = () => { MouseX = panel.CONTENT_LEFT + 200; MouseY = 500; for (let i = 0; i < 40; i++) wheel(100); frame(); };
 	frame();
 	check("search: the box appears", !!elements[SEARCH], true);
 	const searchBox = placed[SEARCH];
 	check("  inside the panel", searchBox.x + searchBox.w / 2 <= PANEL_RIGHT && searchBox.x - searchBox.w / 2 >= panel.PANEL_LEFT, true);
 	check("  and clear of the first row and the experience line", [searchBox.y - searchBox.h / 2 >= 290 + 18, searchBox.y + searchBox.h / 2 <= 370 - 17], [true, true]);
-	check("  the whole first page shows", shown().length, 7);
-	check("  every row has a [x]", xs().length, 7);
-	// Failure: the detail text runs under the button.
+	check("Stats: no page buttons", buttons.some((b) => b.label === "Next" || b.label === "Prev"), false);
+	check("  the list starts at the top, and does not all fit", [shown()[0], shown().length >= 8 && shown().length < 15], ["Person 1 (#3001)", true]);
+	check("  so it has a scroll bar", [!!up(), !!down()], [true, true]);
+	check("  and says how many", texts.some((t) => t.text === "Trust · 15 people"), true);
+	check("  with its column headings", [texts.some((t) => t.text === "value"), texts.some((t) => t.text === "detail")], [true, true]);
+	check("  every row in view has a [x]", xs().length, shown().length);
+	// Failure: the detail text runs under the button, or the button sits on the scroll bar.
 	const firstX = xs()[0];
 	const detail = texts.find((t) => /interactions/.test(t.text) && Math.abs(t.top + t.height / 2 - (firstX.top + firstX.height / 2)) < 2);
 	check("  the [x] is clear of the row's detail", !!detail && detail.left + detail.width <= firstX.left, true);
-	check("  and inside the panel", firstX.left + firstX.width <= PANEL_RIGHT, true);
+	// v1.17.0: Blocked / Normal / Toy on each row, between the detail and the [x].
+	const levels = buttons.filter((b) => ["Blocked", "Normal", "Toy"].includes(b.label) && b.clip && inside(b, b.clip) && Math.abs(b.top - firstX.top) < 2).sort((a, b) => a.left - b.left);
+	check("  each row has the three access levels", levels.map((b) => b.label), ["Blocked", "Normal", "Toy"]);
+	check("  clear of the detail", !!detail && levels.length === 3 && detail.left + detail.width <= levels[0].left, true);
+	check("  and of the [x], without touching each other", levels.length === 3 && levels[0].left + levels[0].width <= levels[1].left && levels[1].left + levels[1].width <= levels[2].left && levels[2].left + levels[2].width <= firstX.left, true);
+	check("  the detail still has room to be read", !!detail && !detail.text.endsWith("…"), true, detail?.text);
+	check("  and of the scroll bar", firstX.left + firstX.width <= up().left, true);
 	check("  the rows of [x]s do not touch", xs()[0].top + xs()[0].height <= xs()[1].top, true);
+	listEnd();
+	check("the wheel scrolls to the last person", [shown().at(-1), shown().includes("Person 1 (#3001)")], ["Person 15 (#3015)", false]);
+	listTop();
+	clickAt(down().left + 5, down().top + 5); frame();
+	check("  and the down arrow moves it", shown()[0] !== "Person 1 (#3001)", true);
 	type("person 8");
-	// Failure: the list ignores the box, or case matters.
-	check("by the name they go by, any case", shown(), ["Person 8 (#3008)"]);
+	// Failure: the list ignores the box, or case matters; or a search leaves it scrolled past its matches.
+	check("by the name they go by, any case, from the top", shown(), ["Person 8 (#3008)"]);
 	type("account3");
 	check("by account name, though they left", shown(), ["Person 3 (#3003)"]);
 	type("3005");
 	check("by member number", shown(), ["Person 5 (#3005)"]);
 	type("erso");
-	check("part of a name will do, and pages", shown().length, 7);
+	check("part of a name will do", shown().length >= 8, true);
+	listEnd();
+	type("person");
+	check("  a new search starts at the top of its matches", shown()[0], "Person 1 (#3001)");
 	globalThis.ChatRoomCharacter = [Player, { MemberNumber: 3002, Name: "LiveAccount", Nickname: "LiveNick" }];
 	type("liveaccount");
 	check("someone in the room by their live account name", shown(), ["LiveNick (#3002)"]);
@@ -602,49 +656,40 @@ check("  and a scroll bar reaches the fifth", !!down(), true);
 	check("  and keeps the box to fix it", !!elements[SEARCH], true);
 	check("  and no [x]", xs().length, 0);
 	type("");
-	check("cleared: everyone again", shown().length, 7);
-
-	// Paged, and the search resets to page 1. Failure: stuck on an empty page 2.
-	const next = () => buttons.find((b) => b.label === "Next");
-	clickAt(next().left + 5, next().top + 5); frame();
-	check("page 2 shows the rest", shown(), ["Person 8 (#3008)", "Person 9 (#3009)"]);
-	type("person 1");
-	check("searching from page 2 goes back to the first", shown(), ["Person 1 (#3001)"]);
-	type("");
+	check("cleared: everyone again, from the top", shown()[0], "Person 1 (#3001)");
 
 	// The [x]. Failure: one click deletes, or it deletes someone other than the row it is on.
-	const before = held();
+	const everyone = held();
 	clickX(1);
-	check("[x]: the first click deletes nothing", held(), before);
+	check("[x]: the first click deletes nothing", held(), everyone);
 	check("  and asks", xs().map((b) => b.label).slice(0, 3), ["[x]", "Sure?", "[x]"]);
 	clickX(2);
 	check("clicking another row moves the question", xs().map((b) => b.label).slice(0, 3), ["[x]", "[x]", "Sure?"]);
-	check("  and still deletes nothing", held(), before);
+	check("  and still deletes nothing", held(), everyone);
 	const realNow = Date.now;
 	const later = realNow() + 6000;
 	Date.now = () => later;
 	frame();
 	check("after five seconds it stops asking", xs()[2].label, "[x]");
 	clickX(2);
-	check("  and a late second click only asks again", [held(), xs()[2].label], [before, "Sure?"]);
+	check("  and a late second click only asks again", [held(), xs()[2].label], [everyone, "Sure?"]);
 	Date.now = realNow;
 	clickX(1);
 	clickX(1);
-	check("two clicks delete that person, and only them", held(), [1, 3, 4, 5, 6, 7, 8, 9]);
+	check("two clicks delete that person, and only them", held(), everyone.filter((n) => n !== 2));
 	check("  and it is said", /Forgot Person 2 \(#3002\)/.test(lastLocal()), true);
-	// The dangerous case: a filtered list on a later page, where the slot and the person differ.
-	type("person");
-	clickAt(next().left + 5, next().top + 5); frame();
-	check("setup: page 2 of a search, one person", shown(), ["Person 9 (#3009)"]);
-	clickX(0);
-	clickX(0);
-	check("page 2 of a search deletes the person drawn there", held(), [1, 3, 4, 5, 6, 7, 8]);
+	// The dangerous case: a scrolled list, where the slot and the person differ.
+	listEnd();
+	const lastShown = shown().at(-1);
+	clickX(xs().length - 1);
+	clickX(xs().length - 1);
+	check("scrolled: the [x] deletes the person drawn beside it", [lastShown, held().includes(15)], ["Person 15 (#3015)", false]);
 	type("person 6");
 	clickX(0);
 	clickX(0);
-	check("a filtered row deletes the person drawn there", held(), [1, 3, 4, 5, 7, 8]);
+	check("a filtered row deletes the person drawn there", held(), everyone.filter((n) => ![2, 15, 6].includes(n)));
 	type("");
-	check("the list closes up after", shown().length, 6);
+	check("the list closes up after", texts.some((t) => t.text === "Trust · 12 people"), true);
 
 	// Locked. Failure: a read-only screen deletes someone, or search stops working.
 	const lockedAt = held();
@@ -678,15 +723,87 @@ check("  and a scroll bar reaches the fifth", !!down(), true);
 	storage.clearExtremeLock();
 	frame();
 	check("the box goes off the tab", (() => { openTab(0); frame(); return !!elements[SEARCH]; })(), false);
-	const adv2 = buttons.find((b) => b.label === "Hide advanced");
-	check("setup: still in advanced", !!adv2, true);
-	const statsAgain = buttons.find((b) => b.label === "Stats");
-	clickAt(statsAgain.left + 5, statsAgain.top + 5); frame();
+	openTab(8); frame();
 	check("  and comes back on it", !!elements[SEARCH], true);
 	for (const id of lockedAt) storage.forgetTrust(3000 + id);
 	frame();
-	const hide = buttons.find((b) => b.label === "Hide advanced");
-	clickAt(hide.left + 5, hide.top + 5);
+}
+
+// --- Tab blurbs wrap, never cut (v1.16.37, review F8) ----------------------------------------------
+// Failure looked like: "…(that is Clothing Illu…", cut exactly where the blurb said something.
+{
+	const cut = [], tooLow = [], tooMany = [];
+	const names = menu.visibleTabNames();
+	for (let i = 0; i < names.length; i++) {
+		openTab(i); frame();
+		const lines = texts.filter((t) => !t.clip && t.left === panel.CONTENT_LEFT && t.top + t.height / 2 > panel.PANEL_TOP && t.top + t.height / 2 < 265);
+		if (lines.some((t) => t.text.endsWith("…"))) cut.push(names[i]);
+		if (lines.some((t) => t.top + t.height > 270)) tooLow.push(names[i]);
+		if (lines.length > 2) tooMany.push(names[i]);
+	}
+	check("tab blurbs: none cut with …", cut, []);
+	check("  none reaching the rows at 270", tooLow, []);
+	check("  two lines at most", tooMany, []);
+	openTab(3); frame();
+	const awareness = texts.filter((t) => !t.clip && t.left === panel.CONTENT_LEFT && t.top < 265).map((t) => t.text).join(" ");
+	check("  Awareness's whole blurb is there", /that is Illusions\), and arousal still applies\.$/.test(awareness), true);
+}
+
+// --- Hover text on the permission rows (v1.16.37, review F8) -----------------------------------------
+// Failure looked like: "Movement Restriction" with nothing to say what it allows.
+openTab(0); frame();
+{
+	const label = rowLabels().find((t) => t.text === "Movement Restriction");
+	MouseX = label.left + 40; MouseY = label.top + label.height / 2;
+	frame();
+	const tipBox = rects.find((r) => r.width === 450);
+	const tipLines = texts.filter((t) => tipBox && inside(t, tipBox));
+	check("hover a permission: a tip box of its own, outside the clip", !!tipBox && tipBox.clip === null, true);
+	check("  saying what it allows, wrapped", tipLines.length > 1 && /held still/.test(tipLines.map((t) => t.text).join(" ")), true);
+	check("  at a readable size", tipLines.every((t) => t.height >= 26), true);
+	check("  drawn last, over everything", texts.slice(-tipLines.length).every((t) => tipLines.includes(t)), true);
+	const fixed = texts.find((t) => t.text === "Hypnosis Enabled");
+	MouseX = fixed.left + 20; MouseY = fixed.top + fixed.height / 2;
+	frame();
+	check("  the fixed rows have one too", texts.some((t) => /The master switch/.test(t.text)), true);
+	MouseX = 5; MouseY = 5;
+	frame();
+	check("  gone when the pointer leaves", rects.some((r) => r.width === 450), false);
+}
+
+// --- General (v1.16.37, review F8, DW): how ECHS behaves for you, last in the column ---------------
+check("ten tabs, Sets after Planted, General last", menu.visibleTabNames(), ["Permissions", "Inductions", "Trance Defaults", "Awareness", "Triggers", "Planted", "Sets", "Depth", "Stats", "General"]);
+// The LAST tab, however many there are (v1.29.2: this read tabTop(8), the ninth, so the tenth fell
+// below the panel unseen).
+check("  the last tab sits inside the panel", panel.tabTop(menu.visibleTabNames().length - 1) + panel.TAB_HEIGHT <= PANEL_BOTTOM, true);
+check("  and every tab fits", menu.visibleTabNames().length <= panel.MAX_TABS, true);
+openTab(9); frame();
+{
+	check("General: its three tick boxes", rowLabels().map((t) => t.text).filter((t) => /Release everything|Pulse when|Show others that I run ECHS/.test(t)), ["Release everything if you disconnect", "Pulse when a command lands or a trigger fires", "Show others that I run ECHS (a spiral over you in rooms)"]);
+	dropdownTab("General", [
+		{ id: "HypnosisAddonIconSpot", label: "ECHS icons over others:", key: "spot", count: storage.ECHS_ICON_SPOTS.length },
+		{ id: "HypnosisAddonPopupEnabled", label: "ECHS popup in rooms:", key: "popup", count: 2 },
+	], () => ({ spot: storage.getEchsIconSpot(), popup: storage.getPopupEnabled() }), ["HypnosisAddonIconSpot", "HypnosisAddonPopupEnabled"]);
+	// The tick boxes are held by the lock like every other.
+	storage.startExtremeLock("trial");
+	frame();
+	check("General: locked, its tick boxes are greyed", boxes.filter((b) => b.clip).every((b) => b.disabled), true);
+	storage.clearExtremeLock();
+	// The safeword (v1.28.1, DW). Failure: no line saying whether it is on; no button to turn it off;
+	// the button not reaching the two warnings; a button to turn it back on while it is off.
+	toEnd(); frame();
+	const swOff = buttons.find((b) => b.label === "Turn my safeword off…");
+	check("General: the safeword says it is on, with a button to turn it off", [texts.some((t) => t.text === "Your safeword: on"), !!swOff && inside(swOff, swOff.clip)], [true, true]);
+	clickAt(swOff.left + 5, swOff.top + 5); frame();
+	for (let i = 0; i < 5; i++) await Promise.resolve();
+	check("  the button goes to the warnings (no page to show them here, so it says so)", /Could not show the warning|Answer the question/.test(lastLocal()), true);
+	storage.setSafewordOff(77, "Olga", Date.now());
+	frame();
+	check("  off: it says so and who, with no button to turn it back on", [texts.some((t) => t.text === "Your safeword: OFF"), texts.some((t) => /^Off since .*\(Olga turned it off\)/.test(t.text)), buttons.some((b) => b.label === "Turn my safeword off…")], [true, true, false]);
+	storage.clearSafewordOff();
+	toTop(); frame();
+	openTab(0); frame();
+	check("  another tab: its dropdowns go", [!!elements.HypnosisAddonIconSpot, !!elements.HypnosisAddonPopupEnabled], [false, false]);
 }
 // The wheel listener outlives the list: it must not scroll it while something else is drawn.
 // Probed through the help page, because closing help (unlike changing tab) keeps the offset.

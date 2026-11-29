@@ -1,4 +1,5 @@
 import { log } from "./log";
+import { displayNameOf, roomCharacter } from "./names";
 import {
 	addInteractions,
 	addExperience,
@@ -67,7 +68,7 @@ export function noteConversation(sender: number, senderName: string, directed: b
 	if (now - last < RATE_LIMIT_MS) return;
 	lastCounted.set(sender, now);
 	const gain = directed ? DIRECTED_MULTIPLIER : 1;
-	const entry = addInteractions(sender, senderName, gain, characterFor(sender)?.Name);
+	const entry = addInteractions(sender, senderName, gain, roomCharacter(sender)?.Name, directed);
 	log(
 		`trust +${gain} with ${trustEntryLabel(entry)} (${directed ? "directed" : "ambient"}) → ` +
 			`${entry.interactions.toFixed(1)} interactions = ${valueFromCount(entry.interactions, H_TRUST).toFixed(1)}`,
@@ -84,7 +85,7 @@ export function noteInductionAttempt(): void {
 /** Called additionally when an induction succeeds. Both halves of the accelerator: trust
  * with that specific hypnotist, and the deeper practice of actually going under. */
 export function noteInductionSuccess(hypnotistId: number, hypnotistName: string): void {
-	const entry = addInteractions(hypnotistId, hypnotistName, INDUCTION_INTERACTIONS, characterFor(hypnotistId)?.Name);
+	const entry = addInteractions(hypnotistId, hypnotistName, INDUCTION_INTERACTIONS, roomCharacter(hypnotistId)?.Name, true);
 	const exp = addExperience(INDUCTION_EXPERIENCE);
 	log(
 		`induction accelerator: +${INDUCTION_INTERACTIONS} interactions with ${trustEntryLabel(entry)} → ` +
@@ -107,14 +108,20 @@ export interface TrustStatRow {
 	detail: string;
 }
 
-function agoText(timestamp: number): string {
-	if (!timestamp) return "never";
-	const mins = Math.floor((Date.now() - timestamp) / 60_000);
-	if (mins < 1) return "just now";
-	if (mins < 60) return `${mins}m ago`;
-	const hours = Math.floor(mins / 60);
-	if (hours < 24) return `${hours}h ago`;
-	return `${Math.floor(hours / 24)}d ago`;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** The Stats tab's "last interacted" (v1.16.14, DW): a date, not "N ago". Today reads "last today";
+ * this year "Nov 20"; older "Nov 20 2025". No date (an entry from before v1.16.14, or someone
+ * who has only chatted nearby) reads "—". Exported for the tests. */
+export function interactedText(timestamp: number | undefined, now: number = Date.now()): string {
+	if (!timestamp) return "last —";
+	const d = new Date(timestamp);
+	const n = new Date(now);
+	if (d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate()) {
+		return "last today";
+	}
+	const day = `${MONTHS[d.getMonth()]} ${d.getDate()}`;
+	return `last ${d.getFullYear() === n.getFullYear() ? day : `${day} ${d.getFullYear()}`}`;
 }
 
 /** Per-person rows for the settings screen's Stats tab, strongest first. Shows the
@@ -160,25 +167,13 @@ const RELATIONS: Record<Exclude<RelationKind, "none">, Relation> = {
 	owner: { kind: "owner", floor: 65, reaches: ["session", "arousal", "deceptive", "persistent"] },
 };
 
-function characterFor(memberId: number): any {
-	return (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find(
-		(c: any) => c?.MemberNumber === memberId,
-	);
-}
-
-/** The name a player goes by: their nickname, else their account name, else "" when there is no
- * character to read. Read straight off the character rather than through BC's CharacterNickname,
- * which returns a GGTS stand-in inside the asylum — a name worth showing, not storing. */
-export function displayNameOf(C: any): string {
-	const nick = typeof C?.Nickname === "string" ? C.Nickname.trim() : "";
-	return nick || (typeof C?.Name === "string" ? C.Name : "");
-}
+export { displayNameOf };
 
 /** The name to store against a trust entry for someone in the room, or "" if they are not here.
  * "" leaves an existing stored name alone (addInteractions keeps it); the old `#123456` fallback
  * overwrote a real name with a bare number whenever the character could not be found. */
 export function trustNameFor(memberId: number): string {
-	return displayNameOf(characterFor(memberId));
+	return displayNameOf(roomCharacter(memberId));
 }
 
 /** How a trust entry is shown (v0.98.0, job.md): the name they go by now if they are in the room,
@@ -196,7 +191,7 @@ export function trustEntryLabel(t: { memberId: number; memberName?: string }): s
 export function relationshipWith(memberId: number): RelationKind {
 	const override = getRelationshipOverride(memberId);
 	if (override) return override;
-	const C = characterFor(memberId);
+	const C = roomCharacter(memberId);
 	try {
 		if (C && Player?.IsOwnedByCharacter?.(C)) return "owner";
 		if (C && C.IsLoverOfCharacter?.(Player)) return "lover";
@@ -238,7 +233,7 @@ export function describeRelationship(memberId: number): string {
 export function trustEntryMatches(t: TrustEntry, query: string): boolean {
 	const q = query.trim().toLowerCase();
 	if (!q) return true;
-	const C = characterFor(t.memberId);
+	const C = roomCharacter(t.memberId);
 	return [C?.Nickname, C?.Name, t.memberName, t.accountName, String(t.memberId)].some(
 		(field) => typeof field === "string" && field.toLowerCase().includes(q),
 	);
@@ -252,7 +247,7 @@ export function trustStatRows(query: string = ""): TrustStatRow[] {
 			memberId: t.memberId,
 			name: trustEntryLabel(t),
 			trust: trustWith(t.memberId).toFixed(1),
-			detail: `${t.interactions.toFixed(1)} interactions · ${agoText(t.lastUpdated)}`,
+			detail: `${t.interactions.toFixed(1)} interactions · ${interactedText(t.lastInteracted)}`,
 		}));
 }
 

@@ -16,6 +16,8 @@ declare const ChatRoomData: { Name?: string } | null;
 // BC's shared asset definitions. Item.Asset points into this array, so mutating an entry
 // affects that asset on every character at once (see effects.ts's ensureEffectsAllowed).
 declare const Asset: any[];
+declare const TypedItemDataLookup: Record<string, any> | undefined;
+declare const ModularItemDataLookup: Record<string, any> | undefined;
 declare function ServerSend(message: string, data: any): void;
 declare function ChatRoomCharacterUpdate(character: any): void;
 declare function ServerPlayerIsInChatRoom(): boolean;
@@ -121,11 +123,15 @@ declare function ActivityGetGroupOrMirror(family: string, groupName: string): an
 // distance, chastity, access, gag/bondage prerequisites and BC's own permissions. We ask this
 // so "impossible while bound" costs us nothing. Returns ItemActivity[] ({ Activity, Group }).
 declare function ActivityAllowedForGroup(character: any, groupName: string): any[];
+declare function ActivityEffect(source: any, target: any, activity: any, group: string, count?: number, asset?: any): void;
 // Activity.js — PERFORM an activity: runs arousal + progress and sends the room's Type:"Activity"
 // message, so a commanded touch renders exactly like the subject clicking it.
+// R134 Character.js: the worn items whose AllowActivity includes `activity` (a strap-on for "PenetrateItem").
+declare function CharacterItemsForActivity(C: any, activity: string): any[];
 declare function ActivityRun(actor: any, acted: any, targetGroup: any, itemActivity: any, sendMessage?: boolean): void;
 // Assets — resolve a group name to its group object (for ActivityRun's targetGroup arg).
 declare function AssetGroupGet(family: string, groupName: string): any;
+declare function AssetGetActivity(family: string, name: string): any;
 // Server.js — may `source` use items on `target` (item permission, white/blacklists, owner and
 // lover). UNVERIFIED against source; only ever read behind a typeof check. See voice.ts
 // itemPermissionBlocks().
@@ -218,6 +224,8 @@ declare function ChatRoomSendEmote(message: string): void;
 // leaving orphans; pass Refresh=false while looping and refresh once at the end.
 declare function InventoryRemove(character: any, assetGroup: string, refresh?: boolean): void;
 declare function InventoryGet(character: any, assetGroup: string): any;
+// R134 Inventory.js: does the item (with its current option) carry this effect.
+declare function InventoryItemHasEffect(item: any, effect?: string, checkProperties?: boolean): boolean;
 // R133 Character.js: "Eyes" sets both eyes (it recurses into Eyes2); refuses an expression the group
 // does not allow. See eyes.ts.
 // R133 Inventory.js / Appearance.js, for taking an eye shadow off and putting it back (eyes.ts).
@@ -230,6 +238,8 @@ declare const CraftingDescription: { Decode(description: string): string };
 // AssetMap keyed `Group/Name`). Needed to rebuild an appearance item from stored identity,
 // since the live Asset reference itself cannot be serialised. See illusion.ts.
 declare function AssetGet(family: string, group: string, name: string): any;
+declare function ExtendedItemInit(C: any, item: any, push?: boolean, refresh?: boolean): boolean;
+declare function ExtendedItemSetOptionByRecord(C: any, item: any, record: Record<string, number> | null, options?: { push?: boolean; refresh?: boolean }): void;
 
 // Leashing (ChatRoom.js, R133). ChatRoomLeashPlayer is the MemberNumber of whoever currently
 // holds OUR leash, or null — a mutable page global BC sets from the HoldLeash handshake and
@@ -240,3 +250,15 @@ declare function AssetGet(family: string, group: string, name: string): any;
 declare let ChatRoomLeashPlayer: number | null;
 declare let ChatRoomLeashList: number[];
 declare function CharacterRefreshLeash(character: any): void;
+
+// Vibrators (v1.25.0, feel-real.ts): BC's own vibrator tables and arousal steps, read behind typeof
+// checks. Live R134 VibratorMode.js / Activity.js / Preference.js.
+declare const VibratorModeDataLookup: Record<string, any> | undefined;
+declare const VibratorModeUpdate: Record<string, (data: any, C: any, item: any, persistentData: any) => void> | undefined;
+declare function ActivityFetishFactor(C: any): number;
+declare function ActivityApplyEggFactor(C: any, factor: number): void;
+declare function PreferenceGetZoneFactor(C: any, zone: string): number;
+declare function PreferenceGetZoneOrgasm(C: any, zone: string): boolean;
+declare function PreferenceArousalAtLeast(C: any, level: string): boolean;
+declare const AssetGroup: any[] | undefined;
+declare function ActivityEggFactor(C: any): number;

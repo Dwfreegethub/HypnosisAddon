@@ -1,5 +1,6 @@
 import { log, warn, isDebugLogging } from "./log";
 import { tellPlayer, tellRoom, fillTokens } from "./notify";
+import { REAL_EFFECT_NAMES } from "./real-effects";
 
 // Same technique LSCG uses (verified in their src/utils.ts): piggyback the always-worn,
 // invisible "Emoticon" appearance item's Property.Effect array rather than depending on
@@ -12,7 +13,8 @@ const EMOTICON_ASSET_NAME = "Emoticon";
 // "Leash" is no longer put on (v1.1.0): follow.ts now answers BC's leash checks itself, since
 // a client without ECHS strips an injected Leash. It stays listed so a Leash left on the item by
 // v1.0.1 or earlier is still recognised as ours and can be taken off.
-const MANAGED_EFFECTS = ["Freeze", "BlockWardrobe", "DenialMode", "Leash"];
+// v1.22.0: and the ones "the ropes feel real" takes from imagined items (real-effects.ts).
+const MANAGED_EFFECTS = ["Freeze", "BlockWardrobe", "DenialMode", "Leash", ...REAL_EFFECT_NAMES];
 
 function findEmoticonItem(character: any): any {
 	return character?.Appearance?.find((a: any) => a?.Asset?.Name === EMOTICON_ASSET_NAME);
@@ -66,7 +68,7 @@ export function installEffectAllowList(): void {
 			log(`Emoticon effect allow-list patched after ${tries} retries`);
 		} else if (tries >= 60) {
 			clearInterval(timer);
-			log("gave up patching Emoticon effect allow-list — BC assets never appeared");
+			warn("gave up patching Emoticon effect allow-list — BC assets never appeared");
 		}
 	}, 500);
 }
@@ -154,6 +156,7 @@ export function setSuggestedPose(pose: string | null, group: PoseGroup = poseGro
 	const liftOwnFreeze = ownPoseChange === 0 && OWN_EFFECTS.has("Freeze");
 	markOwnAction();
 	ownPoseChange++;
+	echsPoseDepth++;
 	if (liftOwnFreeze) refreshOwnEffects();
 	try {
 		if (pose !== null) {
@@ -165,6 +168,7 @@ export function setSuggestedPose(pose: string | null, group: PoseGroup = poseGro
 		}
 	} finally {
 		ownPoseChange--;
+		echsPoseDepth--;
 		if (liftOwnFreeze) refreshOwnEffects();
 	}
 	const after = currentPoses();
@@ -619,6 +623,18 @@ function reassertItemEffects(): boolean {
 // Items are NOT blocked: an item that forces a pose is applied by BC's item system under her item
 // permissions, and refusing it would stop anyone restraining a held-still subject. Flagged to DW.
 let ownPoseChange = 0;
+/** Inside ECHS's own pose change (setSuggestedPose) only, unlike ownPoseChange, which also covers
+ * another player's change let through the hold. Read by pose-watch.ts: ECHS moving her never sets off
+ * a pose compulsion (v1.19.7, DW: "I dont think a echs action should trigger it"). */
+let echsPoseDepth = 0;
+export function isEchsPosing(): boolean {
+	return echsPoseDepth > 0;
+}
+/** Whose pose change is this: her own click or key ("hers"), a socket message ("someone"), or
+ * neither ("auto"). See changeSource. */
+export function poseChangeSource(): "hers" | "someone" | "auto" {
+	return changeSource();
+}
 let lastHeldNotice = 0;
 /** The pose she is being held in, or null when she is not held. Set when the hold starts, and
  * after each of OUR pose changes; the ServerSend guard compares against it. */
@@ -665,12 +681,6 @@ const OWN_INPUT_EVENTS = new Set([
 	"click", "dblclick", "auxclick", "contextmenu", "mousedown", "mouseup", "pointerdown", "pointerup",
 	"touchstart", "touchend", "keydown", "keyup", "keypress", "input", "change", "submit", "wheel",
 ]);
-
-/** Is this pose change her own doing? See the block comment above: window.event names the event
- * the browser is dispatching right now, if any. */
-function fromHerOwnInput(): boolean {
-	return changeSource() === "hers";
-}
 
 // --- Whose change, in three (v1.12.2, DW's live run of v1.12.1, 2026-11-14) ---------------------
 // v1.12.1 called every change that was not her own input "someone", and the room was told "does not

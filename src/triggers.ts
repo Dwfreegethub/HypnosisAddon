@@ -1,11 +1,15 @@
 import { log, isTestingMode } from "./log";
+import { displayNameOf, nameOrNumber, roomCharacter } from "./names";
+import { describeAction } from "./voice";
 import { tellPlayer } from "./notify";
+import { compulsionAct, actMatches } from "./compulsion-acts";
 import {
 	getFeatures,
 	listTriggers,
 	saveTrigger,
 	forgetTrigger,
 	updateTriggers,
+	isReactionOf,
 	getTriggerDecayRate,
 	getTriggerScope,
 	getTriggerLifespan,
@@ -29,21 +33,47 @@ import { plantedEntriesFor, receivePlanted } from "./planted";
  * words can be hidden from the subject entirely"). A subject who can read their own
  * trigger word can simply avoid reacting to it. */
 export function tellHypnotist(hypnotistId: number, text: string): void {
-	sendHiddenMessage({ type: "trigger-status", text }, hypnotistId);
+	if (heldNotes) heldNotes.push({ id: hypnotistId, text });
+	else sendHiddenMessage({ type: "trigger-status", text }, hypnotistId);
 }
 
 /** The same, when what they planted just changed: their list goes along, for their notes
  * (planted.ts says why it rides on this message). */
 export function tellHypnotistWithList(hypnotistId: number, text: string): void {
-	sendHiddenMessage({ type: "trigger-status", text, planted: plantedEntriesFor(hypnotistId) }, hypnotistId);
+	if (heldNotes) heldNotes.push({ id: hypnotistId, text, list: true });
+	else sendHiddenMessage({ type: "trigger-status", text, planted: plantedEntriesFor(hypnotistId) }, hypnotistId);
+}
+
+// Held notices (v1.16.33, UI lab review F2). A compulsion line begins recording before it knows
+// whether what follows can be kept, so "RECORDING..." and "Noted..." went out and were then
+// contradicted by "Nothing after that could be kept". The condition handler holds the notices while
+// it tries and sends them only if it worked. The handler that holds always releases (try/finally).
+export type HeldNote = { id: number; text: string; list?: true };
+let heldNotes: HeldNote[] | null = null;
+/** Start holding hypnotist notices instead of sending them. */
+export function holdHypnotistNotes(): void {
+	heldNotes = [];
+}
+/** Stop holding, and hand back what was held (unsent). */
+export function takeHeldNotes(): HeldNote[] {
+	const held = heldNotes ?? [];
+	heldNotes = null;
+	return held;
+}
+/** Send held notices, in order. */
+export function sendHeldNotes(notes: HeldNote[]): void {
+	for (const n of notes) (n.list ? tellHypnotistWithList : tellHypnotist)(n.id, n.text);
 }
 
 /** The hypnotist's side: show status their subject sent us. */
 export function installTriggers(): void {
 	registerHiddenHandler("trigger-status", (sender, message) => {
 		const text = typeof message.text === "string" ? message.text : "";
-		if (text) tellPlayer(text);
-		if (message.planted !== undefined) receivePlanted(sender, characterFor(sender)?.Name ?? `#${sender}`, message.planted);
+		// v1.16.39 (review F9): the "[trigger] " / "[trance] " tag came out as "[[trigger] …]", since
+		// tellPlayer brackets the line itself. Dropped here, so an older subject's notices read the same.
+		const shown = text.replace(/^\[(?:trigger|trance)\]\s*/, "");
+		if (shown) tellPlayer(shown);
+		if (message.planted !== undefined) receivePlanted(sender, nameOrNumber(roomCharacter(sender), sender), message.planted);
 	});
 
 	// TESTING ONLY. Registered unconditionally — it has to already exist when you enter the
@@ -71,7 +101,7 @@ export function installTriggers(): void {
 		);
 		// The subject is told too. Nothing may happen to their triggers unseen, and a
 		// testing affordance is not an exception to that.
-		const who = characterFor(sender)?.Name ?? `#${sender}`;
+		const who = nameOrNumber(roomCharacter(sender), sender);
 		tellPlayer(`TESTING: ${who} aged ${result.aged} trigger(s) by ${days} day(s).`);
 		result.lines.forEach(tellPlayer);
 	});
@@ -106,9 +136,6 @@ export function installTriggers(): void {
 // 3. A trigger fires only for the person who installed it. The doc lists wider scopes
 //    (per-list, trust-threshold, anyone) as future work; installer-only is the safe start.
 
-/** Kept only for the tests and the help text that still name a number. The GATE is the depth
- * tier for `triggerControl`; this is the trust that historically bought it. */
-export const TRIGGER_TRUST_THRESHOLD = 65;
 /** Shortest phrase we'll accept. Went 3 → 6 with the uniqueness decision, then 6 → 5
  * (DW, 2026-09-17: six felt too restrictive in play — trying five to see how it wears). A
  * phrase blocks anything it is contained by, so a short one poisons too much ordinary speech:
@@ -276,14 +303,14 @@ function describeDuration(days: number): string {
  * labels alone ("Very fast") told nobody that they meant three weeks. */
 export function describeDecayPace(rate: string = getTriggerDecayRate()): string {
 	const perDay = (TRIGGER_DECAY_PER_DAY[rate] ?? 0) * TIER_HOLD.deep;
-	if (perDay <= 0) return "never — planted triggers stay until something else removes them";
+	if (perDay <= 0) return "never — planted triggers stay until they are forgotten";
 	return `a Deep planting fades away in about ${describeDuration(lifeDays(60, perDay))}, unused and unreinforced`;
 }
 
 /** The same fact in the few words a canvas caption has room for. */
 export function decayLifetimeText(rate: string = getTriggerDecayRate()): string {
 	const perDay = (TRIGGER_DECAY_PER_DAY[rate] ?? 0) * TIER_HOLD.deep;
-	if (perDay <= 0) return "A planted trigger stays until it is removed.";
+	if (perDay <= 0) return "A planted trigger stays until it is forgotten.";
 	return `A Deep planting lasts about ${describeDuration(lifeDays(60, perDay))} if it is never used.`;
 }
 
@@ -501,19 +528,30 @@ interface Recording {
 	lifespanMs?: number;
 	scope?: TriggerScope;
 	strict?: boolean;
+	/** v1.16.20: hold while the item is worn (an item compulsion only). */
+	whileWorn?: boolean;
+	/** v1.19.4: and she can't take it off herself meanwhile. */
+	noRemove?: boolean;
 	/** A delayed compulsion: fires on a condition rather than a phrase (Build 6). */
 	condition?: TriggerCondition;
+	/** Reactions recorded into a WORD trigger (v1.16.13): each becomes a compulsion switched on only
+	 * while the word holds her ("sensitive": whenever anyone gropes you, come for me). */
+	reactions?: { condition: TriggerCondition; actions: string[] }[];
 }
 
 /** What a delayed compulsion waits for (trigger overhaul Build 6). Parsed in voice.ts. */
 export interface TriggerCondition {
-	fireOn: "wake" | "arrive" | "speak";
+	fireOn: "wake" | "arrive" | "speak" | "act";
 	/** wake: how long after. 0 = the moment they wake. */
 	delayMs?: number;
 	/** arrive/speak: who, as a normalised name, or "*" for anyone. */
 	watchName?: string;
 	/** arrive/speak: their member number, when known. */
 	watchMember?: number;
+	/** act (v1.16.9): what they do to her, a compulsion-acts.ts key. */
+	act?: string;
+	/** A reaction (v1.16.13): the key of the word trigger that switches it on. */
+	gate?: string;
 }
 
 /** The longest "after you wake" an installer may ask for. */
@@ -528,8 +566,24 @@ export function describeConditionFor(c: TriggerCondition, installerId: number, s
 			? "anyone"
 			: c.watchMember === installerId
 				? subject === "they" ? "you" : "the one who set it"
-				: (c.watchName ?? "someone");
-	return c.fireOn === "arrive" ? `when ${who} comes in` : `when ${who} speaks`;
+				: c.watchName
+					? c.watchName.replace(/(^|\s)([a-z])/g, (_m: string, sp: string, ch: string) => sp + ch.toUpperCase()) // "rei" reads "Rei" (v1.16.9)
+					: "someone";
+	if (c.fireOn === "act") {
+		const act = compulsionAct(c.act);
+		// A pose (v1.19.7) by anyone reads as hers: "when you kneel", "when they kneel".
+		if (act?.pose && c.watchName === "*") {
+			const gatedPose = c.gate ? (subject === "they" ? `, while "${c.gate}" is on` : ", while one of your triggers is on") : "";
+			const self = subject === "they" ? act.pose.self.replace(/\byou\b/g, "they").replace(/\byour\b/g, "their") : act.pose.self;
+			return `when ${self}${gatedPose}`;
+		}
+		const plural = c.watchName !== "*" && c.watchMember === installerId && subject === "they";
+		const words = act ? (plural ? act.base : act.label) : "does something to you";
+		const gated = c.gate ? (subject === "they" ? `, while "${c.gate}" is on` : ", while one of your triggers is on") : "";
+		return `when ${who} ${subject === "they" ? words.replace(/\byou\b/, "them").replace(/\byour\b/, "their") : words}${gated}`;
+	}
+	const gated = c.gate ? (subject === "they" ? `, while "${c.gate}" is on` : ", while one of your triggers is on") : "";
+	return (c.fireOn === "arrive" ? `when ${who} comes in` : `when ${who} speaks`) + gated;
 }
 
 /** A stored trigger's condition in the SUBJECT's words, or null for a phrase trigger. Includes
@@ -558,7 +612,11 @@ export type TriggerOption =
 	| { kind: "once"; value: boolean }
 	| { kind: "lifespan"; ms: number }
 	| { kind: "scope"; scope: TriggerScope }
-	| { kind: "strict"; value: boolean };
+	| { kind: "strict"; value: boolean }
+	/** v1.16.20: an item compulsion holds while the item stays on. */
+	| { kind: "whileWorn" }
+	/** v1.19.4 (DW): and she can't take it off herself. */
+	| { kind: "noRemove" };
 
 /** Longest lifespan an installer may ask for. Past a month the ask means nothing next to decay,
  * and an absurd number ("lasts 99999 days") should land somewhere sane rather than overflow. */
@@ -647,13 +705,30 @@ function nameKey(s: unknown): string {
 		.trim();
 }
 
-/** Arrival or speech compulsions this member sets off. Never the subject themself. */
-export function compulsionsFor(event: "arrive" | "speak", member: number): Trigger[] {
-	if (member === Player?.MemberNumber) return [];
-	const C = characterFor(member);
+/** Arrival, speech or activity compulsions this member sets off. Never the subject themself, except
+ * a clothing compulsion for anyone (v1.18.0, DW: who took it off doesn't matter unless the hypnotist
+ * names someone) and, since v1.19.4, an item one (DW: "make the bondage compulsions work if someone
+ * self binds themself"). `activity` is the BC activity name, for "act" (v1.16.9). */
+export function compulsionsFor(
+	event: "arrive" | "speak" | "act",
+	member: number,
+	activity = "",
+	isOn: (t: Trigger) => boolean = () => false,
+): Trigger[] {
+	const self = member === Player?.MemberNumber;
+	if (self && event !== "act") return [];
+	const C = roomCharacter(member);
 	const names = [nameKey(C?.Name), nameKey(C?.Nickname)].filter(Boolean);
-	return listTriggers().filter((t) => {
+	const all = listTriggers();
+	return all.filter((t) => {
 		if (t.fireOn !== event || !triggerCanFire(t)) return false;
+		if (self && !(t.watchName === "*" && (compulsionAct(t.act)?.clothes || compulsionAct(t.act)?.items || compulsionAct(t.act)?.pose))) return false;
+		// A reaction (v1.16.13): only while its word holds her.
+		if (t.gate) {
+			const word = all.find((p) => isReactionOf(t, p));
+			if (!word || !isOn(word)) return false;
+		}
+		if (event === "act" && !actMatches(t.act, activity)) return false;
 		if (t.watchName === "*") return true;
 		if (t.watchMember === member) return true;
 		return !!t.watchName && names.includes(t.watchName);
@@ -666,7 +741,7 @@ export function resolveWatch(said: string, installerId: number): { watchName: st
 	if (!word) return null;
 	if (["anyone", "anybody", "someone", "somebody", "everyone", "everybody"].includes(word)) return { watchName: "*" };
 	if (word === "i" || word === "me") {
-		return { watchName: nameKey(characterFor(installerId)?.Name) || "the hypnotist", watchMember: installerId };
+		return { watchName: nameKey(displayNameOf(roomCharacter(installerId))) || "the hypnotist", watchMember: installerId };
 	}
 	// Pronouns name nobody we can watch for.
 	if (["you", "he", "she", "they", "it", "that", "this", "we", "him", "her", "them", "the", "a"].includes(word)) return null;
@@ -678,7 +753,42 @@ export function resolveWatch(said: string, installerId: number): { watchName: st
 
 export function describeRecording(): string {
 	if (!recording) return "not recording a trigger";
-	return `recording ${recordingLabel()} — ${recording.actions.length} action(s): ${recording.actions.join(", ") || "none yet"}`;
+	const reactions = recording.reactions?.length ? `; ${recording.reactions.length} reaction(s)` : "";
+	return `recording ${recordingLabel()} — ${recording.actions.length} action(s): ${recording.actions.join(", ") || "none yet"}${reactions}`;
+}
+
+// --- reactions (v1.16.13; DW 2026-11-22, "sensitive") ------------------------------------------------
+// "Missy, your trigger word is sensitive" · "Missy, whenever anyone gropes you, come for me" ·
+// "remember trigger": the condition line, said while a WORD trigger is being recorded, becomes a
+// reaction of that word. Each reaction is stored as its own compulsion with `gate` = the word's key;
+// it fires only while the word holds her, in or out of trance, every time (with the 15 s rest).
+
+/** The id a word trigger carries for each of its reactions: it makes the word HOLD (so the reactions
+ * have a time to be on in) and names the reaction's own key. */
+export const REACT_PREFIX = "react:";
+
+/** Is a WORD trigger (not a compulsion) being recorded? Reactions belong only to one. */
+export function isRecordingWord(): boolean {
+	return !!recording && !recording.condition;
+}
+
+/** How many actions are recorded so far, so the caller can take the ones a reaction line added. */
+export function recordedActionCount(): number {
+	return recording?.actions.length ?? 0;
+}
+
+/** Move the actions recorded since `from` out of the word and into a new reaction. Returns the
+ * subject's line, or null when there was nothing to move (the caller tells the hypnotist). */
+export function addReaction(condition: TriggerCondition, from: number): string | null {
+	if (!recording || recording.condition) return null;
+	const actions = recording.actions.splice(from);
+	if (!actions.length) return null;
+	(recording.reactions ??= []).push({ condition, actions });
+	tellHypnotist(
+		recording.hypnotistId,
+		`[trigger] Added a reaction to "${recording.phrase}": ${describeConditionFor(condition, recording.hypnotistId, "they")}, ${actions.join(", ")}. It works every time, but only while "${recording.phrase}" holds them.`,
+	);
+	return "Something in you waits to be switched on.";
 }
 
 /** Apply an option the installer spoke while recording. Returns the message for the SUBJECT, or
@@ -711,6 +821,39 @@ export function applyRecordingOption(option: TriggerOption): string | null {
 			recording.strict = option.value || undefined;
 			noted = option.value ? "only the whole words will fire it" : "it fires anywhere in a line";
 			break;
+		case "whileWorn": {
+			// Only an item or clothing compulsion has something to wear (rule 5: say so rather than keep it silently).
+			const act = compulsionAct(recording.condition?.act);
+			// A pose (v1.19.8) holds while she stays in it; "you move" has no pose to stay in.
+			if (act?.pose) {
+				if (!act.pose.states.length) {
+					noted = "\"whenever you move\" has no pose to stay in, so holding while it lasts is ignored; name the pose (kneel, raise your arms…)";
+					break;
+				}
+				recording.whileWorn = true;
+				noted = `it holds while they stay that way (${act.pose.self.replace(/^you /, "").replace(/\byour\b/g, "their")}) and lets go when they move out of it; arousal repeats meanwhile (after 2, 2, 2, 5, then every 10 minutes) and orgasm too (5, 10, then every 20)`;
+				break;
+			}
+			if (!act?.items && !act?.clothes) {
+				noted = "holding while worn only works on an item, clothing or pose compulsion (gags you, takes your top off, you kneel…), so it's ignored";
+				break;
+			}
+			recording.whileWorn = true;
+			const until = act.clothes?.dir === "off" ? "until that garment goes back on" : act.clothes ? "for as long as they wear that garment and lets go when it comes off" : "for as long as they wear the item and lets go when it comes off";
+			noted = `it holds ${until}; arousal repeats meanwhile (after 2, 2, 2, 5, then every 10 minutes) and orgasm too (5, 10, then every 20)`;
+			break;
+		}
+		case "noRemove": {
+			// An item only: a garment can't be held on her by her own client (the wardrobe is BC's).
+			if (!compulsionAct(recording.condition?.act)?.items) {
+				noted = "they can be kept from taking off only an item a compulsion is about (gags you, ties your arms, plugs you…), so it's ignored";
+				break;
+			}
+			recording.whileWorn = true;
+			recording.noRemove = true;
+			noted = "they can't take the item off themselves while it holds (no removing, struggling out or swapping it); anyone else still can, and that lets it go. It holds while they wear it, as \"holds while you wear it\" does";
+			break;
+		}
 	}
 	log(`trigger ${recordingLabel()} option: ${noted}`);
 	tellHypnotist(recording.hypnotistId, `[trigger] Noted for ${recordingLabel()}: ${noted}.`);
@@ -832,7 +975,8 @@ export function renameRecording(sender: number, phrase: string, isHolding: (t: T
 	const old = recording.phrase;
 	recording.phrase = phrase;
 	log(`trigger recording renamed "${old}" -> "${phrase}"`);
-	tellHypnotist(recording.hypnotistId, `[trigger] Renamed to "${phrase}" — ${recording.actions.length} suggestion(s) kept.`);
+	const kept = recording.actions.length;
+	tellHypnotist(recording.hypnotistId, `[trigger] Renamed to "${phrase}"; ${kept === 1 ? "its 1 suggestion is" : `its ${kept} suggestions are`} kept.`);
 }
 
 /** Begin recording. Returns a message to show the subject, or "" if not allowed. */
@@ -914,7 +1058,7 @@ export function beginRecording(
 	log(`recording ${recordingLabel()} for ${hypnotistName}`);
 	tellHypnotist(
 		hypnotistId,
-		`[trigger] RECORDING ${recordingLabel()}. Say each suggestion, then "remember trigger" to save (or "forget the trigger" to cancel).`,
+		`[trigger] Recording ${recordingLabel()}: say what it does, then "remember trigger" (or "forget the trigger" to cancel).`,
 	);
 	// The subject gets atmosphere with no phrase in it — see tellHypnotist.
 	return "Something is being set aside in you. You let it happen.";
@@ -988,7 +1132,7 @@ export function recordAction(id: string): string | null {
 	log(`trigger ${recordingLabel()} now has ${recording.actions.length} action(s)`);
 	tellHypnotist(
 		recording.hypnotistId,
-		`[trigger] Recorded ${id} into ${recordingLabel()} (${recording.actions.length} so far).`,
+		`[trigger] Recorded for ${recordingLabel()}: ${describeAction(id)}.`,
 	);
 	return "That settles into place, waiting.";
 }
@@ -996,7 +1140,7 @@ export function recordAction(id: string): string | null {
 /** Commit. Returns a message for the subject. */
 export function commitRecording(isHolding: (t: Trigger) => boolean = () => false): string {
 	if (!recording) return "";
-	if (!recording.actions.length) {
+	if (!recording.actions.length && !recording.reactions?.length) {
 		tellHypnotist(recording.hypnotistId, `[trigger] Nothing was recorded for ${recordingLabel()}, so nothing was saved.`);
 		recording = null;
 		return "Whatever it was, it comes to nothing.";
@@ -1038,6 +1182,7 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 		if (condition.fireOn === "wake") trigger.delayMs = condition.delayMs ?? 0;
 		if (condition.watchName !== undefined) trigger.watchName = condition.watchName;
 		if (condition.watchMember !== undefined) trigger.watchMember = condition.watchMember;
+		if (condition.act !== undefined) trigger.act = condition.act;
 	}
 	// A drop trigger is one-time unless its installer said "every time" AND she allows more than
 	// once (decision 10: unspecified means one-time, and her setting is the ceiling).
@@ -1052,6 +1197,9 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 		trigger.oneShot = true;
 	}
 	if (recording.strict) trigger.strict = true;
+	const heldAct = compulsionAct(trigger.act);
+	if (recording.whileWorn && (heldAct?.items || heldAct?.clothes || heldAct?.pose?.states.length)) trigger.whileWorn = true;
+	if (recording.noRemove && compulsionAct(trigger.act)?.items) trigger.noRemove = true;
 	if (recording.scope) trigger.scope = recording.scope;
 	// Her lifespan ceiling clamps whatever was asked for, and applies even when nothing was: a
 	// subject who caps triggers at an hour gets that on every trigger planted from now on.
@@ -1074,14 +1222,41 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 	if (getFeatures().strictTriggerMatch && !trigger.strict) {
 		notes.push("Her settings make every trigger fire on the whole words only.");
 	}
+	// Reactions (v1.16.13): each its own compulsion, gated on this word. The word carries one
+	// react: id per reaction, which is what makes it hold while they are on.
+	const reactions = recording.condition ? [] : (recording.reactions ?? []);
+	const children: Trigger[] = reactions.map((r, i) => {
+		const child: Trigger = {
+			phrase: "",
+			actions: r.actions.slice(),
+			installedBy: trigger.installedBy,
+			installedByName: trigger.installedByName,
+			installedAt: trigger.installedAt,
+			plantedDepth: trigger.plantedDepth,
+			plantedChemical: trigger.plantedChemical,
+			reinforcedAt: trigger.reinforcedAt,
+			firings: 0,
+			key: `react-${trigger.installedBy}-${trigger.installedAt}-${i}`,
+			fireOn: r.condition.fireOn,
+			gate: trigger.key,
+		};
+		if (r.condition.watchName !== undefined) child.watchName = r.condition.watchName;
+		if (r.condition.watchMember !== undefined) child.watchMember = r.condition.watchMember;
+		if (r.condition.act !== undefined) child.act = r.condition.act;
+		if (trigger.expiresAt) child.expiresAt = trigger.expiresAt;
+		trigger.actions.push(`${REACT_PREFIX}${child.key}`);
+		return child;
+	});
 	saveTrigger(trigger);
+	for (const child of children) saveTrigger(child);
 	const count = trigger.actions.length;
 	const options = describeOptions(trigger);
 	log(`trigger committed: ${recordingLabel()} (${count} actions${options ? `; ${options}` : ""}) by ${trigger.installedByName}`);
 	tellHypnotistWithList(
 		trigger.installedBy,
-		`[trigger] SAVED ${recordingLabel()} — ${count} action(s): ${trigger.actions.join(", ")}. ` +
-			`Planted at ${trigger.plantedDepth} (${tierLabel(tierOf(trigger.plantedDepth))}). ` +
+		// v1.16.39 (review F9): in words, not ids and a number ("SAVED … 1 action(s): kneel. Planted at 80").
+		`[trigger] Saved ${recordingLabel()}: ${trigger.actions.map(describeAction).join("; ")}. ` +
+			`Planted at ${tierLabel(tierOf(trigger.plantedDepth))} depth. ` +
 			(options ? `Options: ${options}. ` : "") +
 			(condition ? `It fires ${describeConditionFor(condition, trigger.installedBy, "they")}.` : `Saying it will now fire them, in or out of trance.`) +
 			(notes.length ? ` ${notes.join(" ")}` : ""),
@@ -1114,12 +1289,6 @@ export const TRIGGER_SCOPES: { key: TriggerScope; label: string }[] = [
 	{ key: "notblack", label: "Hypnotist and everyone, except blacklist" },
 	{ key: "everyone", label: "Hypnotist and everyone, no exceptions" },
 ];
-
-function characterFor(memberNumber: number): any {
-	return (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find(
-		(c: any) => c?.MemberNumber === memberNumber,
-	);
-}
 
 function scopeLabel(scope: TriggerScope): string {
 	return TRIGGER_SCOPES.find((s) => s.key === scope)?.label ?? scope;
@@ -1170,11 +1339,6 @@ export function triggersReleasableBy(speaker: number, normalisedText: string): T
 		.sort((a, b) => b.phrase.length - a.phrase.length);
 	if (speaker === Player?.MemberNumber) return matching;
 	return matching.filter((t) => t.installedBy === speaker || speakerAllowedByScope(speaker, effectiveScope(t)));
-}
-
-/** For the settings screen and /echs triggers. */
-export function describeScope(): string {
-	return TRIGGER_SCOPES.find((s) => s.key === getTriggerScope())?.label ?? "Hypnotist only";
 }
 
 /** Can this hypnotist still reach us at all? Firing needs Hypnosis Enabled and the trigger

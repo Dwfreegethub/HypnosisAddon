@@ -1,18 +1,21 @@
 import { log, warn, RELEASE_SUFFIX } from "./log";
 import { SPIRAL_ICON } from "./icon";
+import { announceIfChanged } from "./badge";
 import { tellPlayer } from "./notify";
-import { removeEffect, clearSuggestedPose, setSpeechBlocked, setScreenFade, getScreenFade, clearTranceStates, setSight, setHoldFully } from "./effects";
+import { safewordIsOff, safewordOffRefusal, safewordStatusLine, offerSafewordOff } from "./safeword-off";
+import { tryForgetTrigger } from "./removal";
+import { removeEffect, clearSuggestedPose, setSpeechBlocked, setScreenFade, getScreenFade, setSight, setHoldFully } from "./effects";
 import {
 	getFeatures,
 	setFeature,
 	FeatureToggles,
 	experienceValue,
+	getUsingSince,
 	rawExperience,
 	exportSettings,
 	importSettings,
 	resetSettings,
 	getTriggerScope,
-	forgetTrigger,
 	forgetTrust,
 	forgetAllTriggers,
 	setTriggerScope,
@@ -22,6 +25,15 @@ import {
 	getDropMode,
 	setDropMode,
 	DROP_MODES,
+	getTriggerView,
+	setTriggerView,
+	TRIGGER_VIEWS,
+	getTriggerSetMode,
+	setTriggerSetMode,
+	TRIGGER_SET_MODES,
+	getTriggerRemoval,
+	setTriggerRemoval,
+	TRIGGER_REMOVALS,
 	getTriggerDuration,
 	setTriggerDuration,
 	getDecayRate,
@@ -35,27 +47,21 @@ import {
 	setChemicalScope,
 	getMaxAttempts,
 	setMaxAttempts,
-	nextAttemptLimit,
 	getSkillHonour,
 	setSkillHonour,
-	nextSkillHonour,
-	SKILL_HONOUR_RUNGS,
 	SKILL_HONOUR_OFFERED,
 	getDepthOverride,
 	DEEPEST_TIERS,
 	getDeepestTier,
 	setDeepestTier,
-	nextDeepestTier,
 	getChemicalReach,
 	setChemicalReach,
 	DEFAULT_STANCES,
 	getDefaultStance,
 	setDefaultStance,
-	nextDefaultStance,
 	AWAY_STANCES,
 	getAwayStance,
 	setAwayStance,
-	nextAwayStance,
 	getPulseColor,
 	setPulseColor,
 	getPulseCustom,
@@ -81,14 +87,17 @@ import {
 	setToyMode,
 	getInductionSeconds,
 	setInductionSeconds,
-	nextInductionSeconds,
 	getToyScope,
 	setToyScope,
 	ATTEMPT_LIMITS,
 	INDUCTION_TIMES,
+	accessLevelOf, ACCESS_LEVELS, AccessLevel,
 } from "./storage";
-import type { TriggerScope, DecayRate, DropMode } from "./storage";
-import { setSuppressed, setNumb, clearAllSuppression, setHearing } from "./suppression";
+import { changeAccess, ACCESS_LABELS, ACCESS_WORDS } from "./access";
+import type { TriggerScope, DecayRate, DropMode, TriggerView, ReportWithout, TriggerSetMode, TriggerRemoval } from "./storage";
+import { REPORT_WITHOUT, getReportWithout, setReportWithout } from "./storage";
+import { listTriggerSets, forgetTriggerSet, renameTriggerSet, MAX_SET_NAME_LENGTH, type TriggerSet } from "./storage";
+import { setSuppressed, setNumb, setHearing, setVeiled } from "./suppression";
 import { clearSelfTouchBlocks } from "./selftouch";
 import { clearOrgasmDenial } from "./arousal";
 import { clearIllusion } from "./illusion";
@@ -96,7 +105,7 @@ import { trustStatRows } from "./trust";
 import { TRIGGER_SCOPES, decayLifetimeText } from "./triggers";
 import {
 	sweptTriggers,
-	triggerSummary,
+	triggerRow,
 	triggerPhrasesVisible,
 	describeTriggerDetail,
 	isTriggerInEffect,
@@ -114,7 +123,6 @@ import {
 	depthLabel,
 	currentDepth,
 	MAX_GATE_DEPTH,
-	nextScope,
 	ChemicalScope,
 	isChemicalToggleable,
 } from "./depth";
@@ -138,7 +146,6 @@ import {
 	drawLeftTextFit,
 	drawLeftTextWrap,
 	drawTabsAndPanel,
-	tabTop,
 	type ScrollArea,
 	drawScrollArea,
 	clickScrollBar,
@@ -149,9 +156,8 @@ import {
 	scrollNeeded,
 	scrollContentWidth,
 	mouseInScroll,
-	TAB_LEFT,
-	TAB_WIDTH,
 	tipButton,
+	tipArea,
 	flushTip,
 	clearTipOverlap,
 } from "./panel";
@@ -173,6 +179,9 @@ interface Row {
 	/** Drawn indented under the row it depends on, and greyed and inert while that one is off
 	 * (job3.md: Made to Touch Others under Made to Act). */
 	needs?: keyof FeatureToggles;
+	/** What it allows, shown when the pointer rests on the row (v1.16.37, review F8: the names alone
+	 * did not say). From the Settings Reference wiki page. */
+	tip?: string;
 }
 
 /** A group heading inside a checkbox list (job3.md §2B). Text only; it cannot be clicked. */
@@ -222,28 +231,28 @@ const TABS: Tab[] = [
 		// v0.100.0 (job3.md): the master switch and the lock held at the top, always in view, and the
 		// rest grouped under headings. How inductions reach you moved to its own tab.
 		fixedRows: [
-			{ key: "hypnoEnabled", label: "Hypnosis Enabled" },
-			{ key: "lockedWhileHypnotized", label: "Lock settings while a session is on you" },
+			{ key: "hypnoEnabled", label: "Hypnosis Enabled", tip: "The master switch. Off: nobody can hypnotize you, and a trance on you now ends, the same as the safeword." },
+			{ key: "lockedWhileHypnotized", label: "Lock settings while a session is on you", tip: "While a session is on you, this screen is read-only until it ends. /echs safeword always works." },
 		],
 		rows: [
 			{ heading: "Body" },
-			{ key: "movementRestriction", label: "Movement Restriction" },
-			{ key: "postureControl", label: "Posture Control" },
-			{ key: "followControl", label: "Follow / Leash" },
-			{ key: "clothingRestriction", label: "Clothing Restriction" },
-			{ key: "undressControl", label: "Undressing" },
+			{ key: "movementRestriction", label: "Movement Restriction", tip: "Lets you be held still: you cannot change your own pose, leave the room or walk on a map. Others can still adjust you." },
+			{ key: "postureControl", label: "Posture Control", tip: "Lets them pose you: kneel, stand, all fours, lie down, arm poses. Also your face: eyes closed, mouth open, a smile, a blush." },
+			{ key: "followControl", label: "Follow / Leash", tip: "\"Follow me\": you stay at their side, across room changes, on Bondage Club's own leash. Needs your BC setting that lets others leash you." },
+			{ key: "clothingRestriction", label: "Clothing Restriction", tip: "Locks you out of the wardrobe while you are under." },
+			{ key: "undressControl", label: "Undressing", tip: "Lets them have you take clothes off (\"take something off\", \"strip\")." },
 			{ heading: "Voice & senses" },
-			{ key: "speechRestriction", label: "Speech Restriction" },
-			{ key: "forcedSpeech", label: "Made to Speak (a trigger says words for you)" },
-			{ key: "hearingControl", label: "Hearing (hear only one voice, or only your name)" },
-			{ key: "sightControl", label: "Sight (dimmed, very dark, or blind)" },
+			{ key: "speechRestriction", label: "Speech Restriction", tip: "\"You cannot speak\": mutes your room chat. Slash commands always get through." },
+			{ key: "forcedSpeech", label: "Made to Speak (a trigger says words for you)", tip: "A planted trigger can make you say words aloud in the room (\"you will say 'I obey'\"). A gag still garbles them." },
+			{ key: "hearingControl", label: "Hearing (hear only one voice, or only your name)", tip: "\"You hear only my voice\", or only lines with your name in them. Emotes and (out of character) text still get through." },
+			{ key: "sightControl", label: "Sight (dimmed, very dark, or blind)", tip: "Dimmed, very dark, or blind: Bondage Club's own blindness, capped by your BC sensory settings. Nobody else sees a change." },
 			{ heading: "Touch & arousal" },
-			{ key: "selfTouchControl", label: "Self-Touch Control" },
-			{ key: "compelActivity", label: "Made to Act (touch yourself on command)" },
-			{ key: "compelTouchOthers", label: "Made to Touch Others", needs: "compelActivity" },
-			{ key: "arousalControl", label: "Arousal & Orgasm" },
+			{ key: "selfTouchControl", label: "Self-Touch Control", tip: "\"You cannot touch yourself\": blocks your own touches on yourself." },
+			{ key: "compelActivity", label: "Made to Act (touch yourself on command)", tip: "Lets them have you act on yourself on command (\"touch your breasts\")." },
+			{ key: "compelTouchOthers", label: "Made to Touch Others", needs: "compelActivity", tip: "Lets them aim those commands at someone else in the room (\"kiss Rei\"). Not needed for the hypnotist themselves." },
+			{ key: "arousalControl", label: "Arousal & Orgasm", tip: "Arousal raised or lowered, orgasm denied or forced, and numbness." },
 			{ heading: "Mind" },
-			{ key: "illusionControl", label: "Clothing Illusion (you see old clothes)" },
+			{ key: "illusionControl", label: "Illusions (you see yourself otherwise)", tip: "Your own screen shows you otherwise than you are: still in clothes you were stripped of, naked while dressed, or tied up while free. Nobody else sees it." },
 		],
 	},
 	{
@@ -252,14 +261,7 @@ const TABS: Tab[] = [
 		name: "Inductions",
 		blurb: "How someone gets you under: how many tries they get, whether you are asked, and how deep they can take you.",
 		rows: [],
-		scrollExtra: {
-			height: inductionsHeight,
-			draw: drawInductions,
-			click: clickInductions,
-			hide: () => {
-				if (document.getElementById(TOY_SCOPE_ID)) ElementRemove(TOY_SCOPE_ID);
-			},
-		},
+		scrollExtra: dropdownsExtra(() => INDUCTION_DROPDOWNS),
 	},
 	{
 		name: "Trance Defaults",
@@ -271,55 +273,29 @@ const TABS: Tab[] = [
 			{ key: "blockOOC", label: "Silence OOC too (text in parentheses)" },
 			{ key: "tranceClothingFreeze", label: "Clothes Look Unchanged" },
 			{ key: "roomSeesReactions", label: "Others See Your Reactions" },
-			{ key: "releaseOnDisconnect", label: "Release everything if you disconnect" },
-			{ key: "commandPulse", label: "Pulse when a command lands or a trigger fires" },
-			{ key: "showEchsIcon", label: "Show others that I run ECHS (a spiral over you in rooms)" },
 		],
 		scrollExtra: {
-			// The screen effect and the eyes first (v1.9.1, v1.10.0), then the pulse colour, then
-			// where others' icons go, then the ECHS popup (job4.md).
-			height: () => tranceDropdownsHeight() + pulseControlsHeight() + 2 * (CYCLE_GAP + attemptControlHeight()),
+			// The screen effect and the eyes (v1.9.1, v1.10.0), then the pulse colour. Where others'
+			// icons go and the popup moved to General (v1.16.37).
+			height: () => tranceDropdownsHeight() + pulseControlsHeight(),
 			draw: (top, width) => {
-				drawTranceDropdowns(top, width, settingsLocked());
-				const pulseTop = top + tranceDropdownsHeight();
-				drawPulseControls(pulseTop, width);
-				// The viewer's own display choices, so not greyed by a lock: they change nothing about her.
-				const iconTop = pulseTop + pulseControlsHeight() + CYCLE_GAP;
-				drawCycle(ICON_SPOT_CONTROL, iconTop, width, false);
-				drawCycle(POPUP_CONTROL, iconTop + attemptControlHeight() + CYCLE_GAP, width, false);
+				drawDropdowns(TRANCE_DROPDOWNS, top, width);
+				drawPulseControls(top + tranceDropdownsHeight(), width);
 			},
-			click: (top) => {
-				const pulseTop = top + tranceDropdownsHeight();
-				if (MouseIn(BOX_LEFT, pulseTop, ATTEMPT_BUTTON_WIDTH + 200, ATTEMPT_BUTTON_HEIGHT)) {
-					// Consumed either way: a locked button must not cycle.
-					if (!settingsLocked()) PULSE_COLOR_CONTROL.cycle();
-					return true;
-				}
-				if (MouseIn(BOX_LEFT, pulseTop + pulseControlsHeight() + CYCLE_GAP, ATTEMPT_BUTTON_WIDTH + 200, ATTEMPT_BUTTON_HEIGHT)) {
-					ICON_SPOT_CONTROL.cycle();
-					log(`setting now: ${ICON_SPOT_CONTROL.label()}`);
-					return true;
-				}
-				const popupTop = pulseTop + pulseControlsHeight() + CYCLE_GAP + attemptControlHeight() + CYCLE_GAP;
-				if (MouseIn(BOX_LEFT, popupTop, ATTEMPT_BUTTON_WIDTH + 200, ATTEMPT_BUTTON_HEIGHT)) {
-					POPUP_CONTROL.cycle();
-					log(`setting now: ${POPUP_CONTROL.label()}`);
-					return true;
-				}
-				return false;
-			},
+			click: () => false,
 			hide: () => {
 				removePulseHexInput();
-				removeTranceDropdowns();
+				removeDropdowns(TRANCE_DROPDOWNS);
 			},
 		},
 	},
 	{
 		name: "Awareness",
-		blurb: "What you can be made unaware of. Hides the chat message only: your own screen still shows the truth (that is Clothing Illusion), and arousal still applies.",
+		blurb: "What you can be made unaware of. Hides the chat message only, unless you tick the screen box: your own screen still shows the truth (that is Illusions), and arousal still applies.",
 		rows: [
 			{ key: "suppressClothing", label: "Clothing Changes" },
 			{ key: "suppressBondage", label: "Bondage Changes" },
+			{ key: "hideBondageSight", label: "...and hide the bondage on your own screen" },
 			{ key: "suppressActivities", label: "Touches / Activities" },
 			{ key: "suppressTriggerSetup", label: "Trigger setup (hide what is planted)" },
 		],
@@ -337,19 +313,40 @@ const TABS: Tab[] = [
 			{ key: "showTriggerWords", label: "Show trigger words when you list them" },
 			{ key: "strictTriggerMatch", label: "Triggers fire only on whole words" },
 		],
-		extra: drawTriggerControls,
-		scrollExtra: { height: attemptControlHeight, draw: drawDropControl, click: clickDropControl },
-		// The scope, duration and decay dropdowns are DOM elements from y 630 down, and DOM does
-		// not clip to a canvas area, so the rows stop above them rather than scrolling under.
-		rowsBottom: 610,
+		// v1.16.37 (review F8): one scrolling page. The tick boxes had a box about four rows tall, the
+		// fifth cut through by the label of the dropdowns fixed under it. Who else may fire them, the
+		// longest a new one lasts, how long a fired one lasts, fading, drops, and her own list.
+		scrollExtra: {
+			height: () => (TRIGGER_DROPDOWNS.length + 1) * dropdownSlot(),
+			draw: (top, width) => {
+				drawDropdowns(TRIGGER_DROPDOWNS.slice(0, 2), top, width);
+				drawDurationControl(top + 2 * dropdownSlot(), width);
+				drawDropdowns(TRIGGER_DROPDOWNS.slice(2), top + 3 * dropdownSlot(), width);
+			},
+			click: () => false,
+			hide: () => {
+				removeDropdowns(TRIGGER_DROPDOWNS);
+				if (document.getElementById(DURATION_ID)) ElementRemove(DURATION_ID);
+			},
+		},
 	},
 	{
 		// The trigger inspector (v0.88.0, design.md "Trigger Overhaul", decisions 7-9). A tab of its
 		// own because it is a LIST, which grows, and the Triggers tab is already full of controls.
 		name: "Planted",
-		blurb: "Triggers planted in you. Details shows what one does; Purge removes it.",
+		blurb: "Triggers planted in you. Details shows what one does; Forget gets rid of it for good.",
 		render: drawPlanted,
 		clickExtra: clickPlanted,
+	},
+	{
+		// Trigger sets (v1.28.0, DW: "a tab in settings ... where you can keep and track your sets", and
+		// "I was not thinking of the settings to be a full editor"): a list, each set's lines to read,
+		// rename and forget. Recording, planting and teaching are in the popup. Not under the settings
+		// locks: a set is the hypnotist's own words, not something that may be done to her.
+		name: "Sets",
+		blurb: "Your trigger sets. Record, plant and teach them from the popup's Sets tab.",
+		render: drawSets,
+		clickExtra: clickSets,
 	},
 	{
 		// Depth earned its own tab rather than a column beside the permissions: thirteen
@@ -358,28 +355,55 @@ const TABS: Tab[] = [
 		// this asks "how far under do I have to be first".
 		name: "Depth",
 		blurb: "How deep you must be before each thing can reach you. The checkbox still has to be on.",
-		render: drawDepthGates,
-		clickExtra: clickDepthGates,
+		// v1.16.37 (review F8): scrolls like every other tab; it used Prev/Next pages.
+		rows: [],
+		scrollExtra: {
+			height: depthHeight,
+			draw: drawDepthGates,
+			click: clickDepthGates,
+			hide: () => {
+				removeDepthInputs();
+				removeDropdowns([...DEPTH_DROPDOWNS, ...chemDropdowns()]);
+			},
+		},
 	},
 	{
 		name: "Stats",
 		blurb: "Trust and experience. Counts are shown because they are what is actually stored.",
 		render: drawStats,
 	},
+	// v1.16.37 (review F8, DW): how ECHS behaves for you, moved off Trance Defaults, which is about
+	// the trance. Last in the column (DW). Keyholders reach it with full keys only (DW).
+	{
+		name: "General",
+		blurb: "How ECHS behaves for you: a safety net, what you see, and what others see of you. Only a full keyholder can change these.",
+		rows: [
+			{ key: "releaseOnDisconnect", label: "Release everything if you disconnect" },
+			{ key: "commandPulse", label: "Pulse when a command lands or a trigger fires" },
+			{ key: "showEchsIcon", label: "Show others that I run ECHS (a spiral over you in rooms)" },
+		],
+		// The two dropdowns, then the safeword (v1.28.1, DW), then Export / Import / Reset (v1.16.38, DW;
+		// on Stats before).
+		scrollExtra: {
+			height: () => GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight() + dataBlockHeight(),
+			draw: (top, width) => {
+				drawDropdowns(GENERAL_DROPDOWNS, top, width);
+				drawSafewordBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot(), width);
+				drawDataBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight(), width);
+			},
+			click: (top) =>
+				clickSafewordBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot()) ||
+				clickDataBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight()),
+			hide: () => removeDropdowns(GENERAL_DROPDOWNS),
+		},
+	},
 ];
 
-// The Stats tab is DEMOTED behind an Advanced button (declared-skill-proposal §5a): it lists
-// every hypnotist's trust and interaction counts plus the player's own experience, which was
-// DW's debugging visibility and reads as noise on the main screen. It is sought out, not shown.
-// The five everyday tabs are always visible; Stats is appended only while `showAdvanced` is on.
-const STATS_TAB = TABS[TABS.length - 1];
-const BASE_TABS = TABS.slice(0, TABS.length - 1);
-let showAdvanced = false;
 
 /** The tabs a keyholder can reach (v1.14.0, job5.md; DW): their tick boxes, and (v1.14.1)
  * remoteChoices() on Inductions and Trance Defaults; (v1.16.2, job6.md stage 3) for full keys the
  * Triggers tab's choices, the Depth tab, and trust fading from Stats. In screen order. */
-export const REMOTE_TABS = ["Permissions", "Inductions", "Trance Defaults", "Awareness", "Triggers", "Depth", "Stats"];
+export const REMOTE_TABS = ["Permissions", "Inductions", "Trance Defaults", "Awareness", "Triggers", "Depth", "Stats", "General"];
 
 export type RemoteRow = { key: keyof FeatureToggles; label: string; tab: string; heading: string; needs?: keyof FeatureToggles };
 
@@ -399,14 +423,17 @@ export function remoteRows(): RemoteRow[] {
 }
 
 function visibleTabs(): Tab[] {
-	return showAdvanced ? [...BASE_TABS, STATS_TAB] : BASE_TABS;
+	// Every tab, Stats included (v1.16.37: the Advanced button that hid it went to make room for General).
+	const tabs = TABS;
+	// "My triggers list: Hidden" turns the Planted tab off (v1.16.30, DW).
+	return getTriggerView() === "hidden" ? tabs.filter((t) => t.name !== "Planted") : tabs;
 }
 
-/** Y of the Advanced button — one tab-slot below the last visible tab, in the tab column. */
-function advancedButtonTop(): number {
-	return tabTop(visibleTabs().length) + 4;
+/** The settings tabs shown now, by name. For the suite. */
+export function visibleTabNames(): string[] {
+	return visibleTabs().map((t) => t.name);
 }
-const ADVANCED_BUTTON_HEIGHT = 52;
+
 
 let activeTab = 0;
 
@@ -430,30 +457,28 @@ const STAT_NAME_X = BOX_LEFT;
 // 460 rather than 640. The widest thing in this column is a name and a member number —
 // "WinnersDice [252905]" is about 340px — so 640 left a hand's width of nothing between the
 // name and its value, and pushed the detail column out to where it had least room.
-const STAT_VALUE_X = BOX_LEFT + 460;
-const STAT_DETAIL_X = BOX_LEFT + 620;
+const STAT_VALUE_X = BOX_LEFT + 420;
+const STAT_DETAIL_X = BOX_LEFT + 500;
 /** What a name may use before it reaches the value column. BC names can run to 20 characters
  * and the member number adds nine more, so this one does need a cap now that the column is
  * only as wide as it has to be. */
-const STAT_NAME_MAX = 440;
+const STAT_NAME_MAX = 400;
 const STAT_LINE_HEIGHT = 40;
 const STAT_EXPERIENCE_Y = 290;
 const STAT_HEADER_Y = 330;
-const STAT_FIRST_ROW_Y = 370;
-/** Rows that fit above the page control. Everything past this pages rather than being
- * summarised away — a list that ends in "…and 30 more" is not a list. */
-const STAT_ROWS_PER_PAGE = 7;
+/** Where the trust list's scroll area runs (v1.16.38, DW: scroll bars, not pages). */
+const STAT_LIST_TOP = 352;
+const STAT_LIST_BOTTOM = 800;
+/** The first row's centre, used for the lines shown in the list's place (nobody yet, the lock). */
+const STAT_FIRST_ROW_Y = STAT_LIST_TOP + 20;
+/** Trust fading, under the list. */
+const STAT_DECAY_Y = 848;
 
-// Paging sits on the left, under the rows; the decay control is on the right, on the same
-// band. They used to overlap the trust list entirely: the dropdown was positioned for a
-// short list and the list grew past it.
-const PAGE_BUTTON_TOP = 635;
+// Prev / Next, for the Planted tab's pages.
 const PAGE_BUTTON_WIDTH = 110;
 const PAGE_BUTTON_HEIGHT = 46;
 const PAGE_PREV_LEFT = BOX_LEFT;
 const PAGE_NEXT_LEFT = BOX_LEFT + 130;
-/** Which page of the trust list is showing. Reset whenever the screen opens. */
-let statPage = 0;
 
 // The search box, beside the list's header, clear of its short "detail" (Senge, Eri). And a [x] at the
 // end of each row (Valerie), which is why the detail column now has an edge to fit inside.
@@ -464,16 +489,24 @@ const TRUST_SEARCH_WIDTH = 380;
 const TRUST_SEARCH_HEIGHT = 40;
 const STAT_FORGET_WIDTH = 90;
 const STAT_FORGET_HEIGHT = 34;
-const STAT_FORGET_LEFT = PANEL_LEFT + PANEL_WIDTH - STAT_FORGET_WIDTH - 10;
-const STAT_DETAIL_MAX = STAT_FORGET_LEFT - STAT_DETAIL_X - 12;
+// Left of the list's scroll bar (panel.ts SCROLLBAR_WIDTH, at the right of the scroll area).
+const STAT_FORGET_LEFT = PANEL_LEFT + PANEL_WIDTH - 20 - 44 - STAT_FORGET_WIDTH - 12;
+// Each person's access level (v1.17.0, DW): Blocked / Normal / Toy, just left of the [x].
+const STAT_ACCESS_WIDTH = 72;
+const STAT_ACCESS_GAP = 6;
+const STAT_ACCESS_LEFT = STAT_FORGET_LEFT - ACCESS_LEVELS.length * (STAT_ACCESS_WIDTH + STAT_ACCESS_GAP) - 4;
+const STAT_ACCESS_COLORS: Record<AccessLevel, string> = { blocked: "#ffb3b3", normal: "#cfe8cf", toy: "#d8c7ff" };
+const STAT_DETAIL_MAX = STAT_ACCESS_LEFT - STAT_DETAIL_X - 12;
+/** Blocked takes two clicks, as [x] does: it forgets everything they planted. */
+let statBlockArmed = 0;
+let statBlockArmedUntil = 0;
 /** What is typed in the search. Reset whenever the screen opens. */
 let trustSearch = "";
 /** The member number whose [x] has been clicked once, and until when that counts. */
 let statForgetArmed = 0;
 let statForgetArmedUntil = 0;
 
-// Export / Import / Reset, along the bottom of the Stats tab.
-const DATA_BUTTON_TOP = 740;
+// Export / Import / Reset, at the end of the General tab (v1.16.38, DW; on Stats before).
 const DATA_BUTTON_WIDTH = 200;
 const DATA_BUTTON_HEIGHT = 60;
 const DATA_BUTTON_GAP = 20;
@@ -530,16 +563,27 @@ function plantedRowTop(slot: number): number {
 }
 
 function drawPurgeButton(left: number, top: number, height: number, holding: boolean): void {
+	// v1.29.0: by her removal setting. Struggle is a try, not a sure thing; Can't is greyed.
+	const mode = getTriggerRemoval();
+	const off = holding || extremeLocked() || mode === "cant";
 	tipButton(
 		left,
 		top,
 		PLANTED_BUTTON_WIDTH,
 		height,
-		holding ? "Holding" : "Purge",
-		holding || extremeLocked() ? "#ddd" : "#ffe0e0",
+		holding ? "Holding" : mode === "struggle" ? "Try" : "Forget",
+		off ? "#ddd" : "#ffe0e0",
 		"",
-		extremeLocked() ? lockedTip() : holding ? "It is holding you. /echs safeword clears it" : "Remove this trigger",
-		holding || extremeLocked(),
+		extremeLocked()
+			? lockedTip()
+			: holding
+				? "It is holding you. /echs safeword clears it"
+				: mode === "cant"
+					? "You can't remove triggers (Triggers tab). Its planter or a full keyholder can"
+					: mode === "struggle"
+						? "Try to pull it out: it may go, weaken, go off or dig in. One try every 30 minutes"
+						: "Forget this trigger",
+		off,
 	);
 }
 
@@ -559,7 +603,7 @@ function drawPlanted(): void {
 		const top = plantedRowTop(slot);
 		const holding = isTriggerInEffect(t);
 		drawLeftTextFit(
-			`${start + slot + 1}. ${reveal && t.phrase ? `"${t.phrase}" — ` : ""}${triggerSummary(t)}`,
+			`${start + slot + 1}. ${triggerRow(t, reveal, all)}`,
 			CONTENT_LEFT,
 			top + PLANTED_ROW_HEIGHT / 2,
 			PLANTED_TEXT_MAX,
@@ -587,17 +631,17 @@ function drawClearAll(count: number): void {
 		CLEAR_ALL_TOP,
 		CLEAR_ALL_WIDTH,
 		CLEAR_ALL_HEIGHT,
-		armed ? "Confirm?" : "Clear All",
+		armed ? "Confirm?" : "Forget All",
 		refusal ? "#ddd" : armed ? "#ffb3b3" : "#ffe0e0",
 		"",
-		refusal ? "Not while anything has hold of you" : "Removes every trigger, asks once first",
+		refusal ? "Not while anything has hold of you" : "Forgets every trigger, asks once first",
 		!!refusal,
 	);
 	drawLeftTextWrap(
 		refusal ??
 			(armed
-				? `Click again to remove all ${count}, including any you cannot see. This cannot be undone.`
-				: `Removes all ${count} trigger(s), including any you cannot see.`),
+				? `Click again to forget ${count === 1 ? "it" : `all ${count}`}, including any you cannot see. This cannot be undone.`
+				: `Forgets ${count === 1 ? "the 1 trigger" : `all ${count} triggers`}, including any you cannot see.`),
 		CLEAR_ALL_NOTE_X,
 		CLEAR_ALL_TOP + CLEAR_ALL_HEIGHT / 2,
 		CLEAR_ALL_NOTE_WIDTH,
@@ -618,18 +662,8 @@ function drawPlantedDetail(holding: boolean): void {
 
 /** Remove one trigger, or say why not. Exported for the suite, which drives it without a canvas. */
 export function purgePlanted(index: number): string {
-	const t = sweptTriggers()[index - 1];
-	if (!t) return `There is no trigger ${index}.`;
-	if (extremeLocked()) return extremeRefusal();
-	if (isTriggerInEffect(t)) {
-		return (
-			`Trigger ${index} is holding you right now, so it can't be removed. ` +
-			"Wait for it to wear off, have whoever set it release you, or use /echs safeword."
-		);
-	}
-	forgetTrigger(t.key);
-	log(`purged trigger ${index} (by ${t.installedByName}) from the settings screen`);
-	return `Trigger ${index} removed.`;
+	// v1.29.0: her setting decides what a try does (removal.ts). A struggle says its own outcome.
+	return tryForgetTrigger(index);
 }
 
 /** Clear All's click: refuse with the reason, arm, or clear. Exported for the suite. */
@@ -641,10 +675,11 @@ export function clickClearAll(): string {
 	}
 	if (Date.now() > clearAllArmedUntil) {
 		clearAllArmedUntil = Date.now() + CLEAR_ALL_ARM_MS;
-		return "Click Clear All again within 5 seconds to remove every trigger planted in you.";
+		return "Click Forget All again within 5 seconds to forget every trigger planted in you.";
 	}
 	clearAllArmedUntil = 0;
-	return `Removed ${forgetAllTriggers()} trigger(s).`;
+	const n = forgetAllTriggers();
+	return `Forgot ${n === 1 ? "1 trigger" : `${n} triggers`}.`;
 }
 
 /** Every click on this tab is consumed, hit or miss: one falling through would reach the Stats
@@ -656,7 +691,8 @@ function clickPlanted(): boolean {
 			plantedDetail = 0;
 		} else if (MouseIn(DETAIL_PURGE_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT)) {
 			const before = all.length;
-			notifyLocal(purgePlanted(plantedDetail));
+			const said = purgePlanted(plantedDetail);
+			if (said) notifyLocal(said);
 			if (sweptTriggers().length < before) plantedDetail = 0;
 		}
 		return true;
@@ -681,7 +717,8 @@ function clickPlanted(): boolean {
 			return true;
 		}
 		if (MouseIn(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
-			notifyLocal(purgePlanted(start + slot + 1));
+			const said = purgePlanted(start + slot + 1);
+			if (said) notifyLocal(said);
 			return true;
 		}
 	}
@@ -691,19 +728,157 @@ function clickPlanted(): boolean {
 	return true;
 }
 
+// --- Sets tab (v1.28.0) -------------------------------------------------------------------------
+// The same rows, buttons and pages as the Planted tab. A set's detail shows its lines, a page at a
+// time, with a box to rename it.
+const SET_RENAME_ID = "HypnosisAddonSetRename";
+const SET_LINES_PER_PAGE = 8;
+const SET_LINE_STEP = 46;
+let setsPage = 0;
+/** 1-based index of the set shown in full, or 0 for the list. */
+let setDetail = 0;
+let setLinesPage = 0;
+let setForgetArmed = { index: 0, until: 0 };
+
+/** A set's lines, {me} as whoever plants it. */
+export function setDetailLines(set: TriggerSet): string[] {
+	const out: string[] = [];
+	set.triggers.forEach((t, i) => {
+		out.push(`${i + 1}. ${t.label.split("{me}").join("[planter]")}`);
+		for (const l of t.lines) out.push(`      ${l.split("{me}").join("[planter]")}`);
+	});
+	return out;
+}
+
+/** One set's row: its name, size and where it came from. Exported for the suite. */
+export function setRowText(set: TriggerSet, n: number): string {
+	const size = `${set.triggers.length} trigger${set.triggers.length === 1 ? "" : "s"}`;
+	return `${n}. ${set.name} · ${size} · ${set.from ? `learned from ${set.from}` : "recorded by you"}`;
+}
+
+function removeSetRename(): void {
+	if (document.getElementById(SET_RENAME_ID)) ElementRemove(SET_RENAME_ID);
+}
+
+function drawSets(): void {
+	const all = listTriggerSets();
+	if (setDetail > all.length) setDetail = 0;
+	if (setDetail) return drawSetDetail(all[setDetail - 1]);
+	removeSetRename();
+	const pages = plantedPageCount(all.length);
+	if (setsPage >= pages) setsPage = pages - 1;
+	if (!all.length) drawLeftTextWrap("No sets yet. On the popup's Sets tab, name a set and press record while someone is under you, or learn one from someone.", CONTENT_LEFT, PLANTED_ROW_TOP + 24, PANEL_WIDTH - 120, 80, "Gray");
+	const start = setsPage * PLANTED_ROWS_PER_PAGE;
+	all.slice(start, start + PLANTED_ROWS_PER_PAGE).forEach((s, slot) => {
+		const top = plantedRowTop(slot);
+		const armed = setForgetArmed.index === start + slot + 1 && Date.now() < setForgetArmed.until;
+		drawLeftTextFit(setRowText(s, start + slot + 1), CONTENT_LEFT, top + PLANTED_ROW_HEIGHT / 2, PLANTED_TEXT_MAX, "Black");
+		tipButton(PLANTED_DETAILS_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT, "Lines", "White", "", "What it says, and rename it");
+		tipButton(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT, armed ? "Sure?" : "Forget", armed ? "#ffb3b3" : "#ffe0e0", "", "Forget this set (click twice)");
+	});
+	if (pages > 1) {
+		tipButton(PAGE_PREV_LEFT, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT, "Prev", "White", "", "", setsPage === 0);
+		tipButton(PAGE_NEXT_LEFT, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT, "Next", "White", "", "", setsPage >= pages - 1);
+		drawLeftText(`${setsPage + 1} / ${pages}`, PAGE_NEXT_LEFT + PAGE_BUTTON_WIDTH + 20, PLANTED_PAGE_TOP + PAGE_BUTTON_HEIGHT / 2, "Gray");
+	}
+}
+
+const RENAME_LEFT = DETAIL_PURGE_LEFT + PLANTED_BUTTON_WIDTH + 40;
+const RENAME_WIDTH = 360;
+const RENAME_BUTTON_LEFT = RENAME_LEFT + RENAME_WIDTH + 20;
+
+function drawSetDetail(set: TriggerSet): void {
+	const lines = setDetailLines(set);
+	const pages = Math.max(1, Math.ceil(lines.length / SET_LINES_PER_PAGE));
+	if (setLinesPage >= pages) setLinesPage = pages - 1;
+	drawLeftTextFit(`${set.name} · ${set.from ? `learned from ${set.from}` : "recorded by you"}`, CONTENT_LEFT, PLANTED_ROW_TOP - 10, PANEL_WIDTH - 120, "Black");
+	lines.slice(setLinesPage * SET_LINES_PER_PAGE, (setLinesPage + 1) * SET_LINES_PER_PAGE).forEach((l, i) => {
+		drawLeftTextFit(l, CONTENT_LEFT, PLANTED_ROW_TOP + 40 + i * SET_LINE_STEP, PANEL_WIDTH - 120, l.startsWith(" ") ? "#444" : "Black");
+	});
+	if (pages > 1) {
+		tipButton(PAGE_PREV_LEFT, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT, "Prev", "White", "", "", setLinesPage === 0);
+		tipButton(PAGE_NEXT_LEFT, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT, "Next", "White", "", "", setLinesPage >= pages - 1);
+		drawLeftText(`${setLinesPage + 1} / ${pages}`, PAGE_NEXT_LEFT + PAGE_BUTTON_WIDTH + 20, PLANTED_PAGE_TOP + PAGE_BUTTON_HEIGHT / 2, "Gray");
+	}
+	tipButton(CONTENT_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT, "Back", "White", "", "Back to the list");
+	let element = document.getElementById(SET_RENAME_ID) as HTMLInputElement | null;
+	if (!element) {
+		element = ElementCreateInput(SET_RENAME_ID, "text", set.name, MAX_SET_NAME_LENGTH);
+		element.placeholder = "new name";
+	}
+	ElementPosition(SET_RENAME_ID, RENAME_LEFT + RENAME_WIDTH / 2, CLEAR_ALL_TOP + CLEAR_ALL_HEIGHT / 2, RENAME_WIDTH, CLEAR_ALL_HEIGHT);
+	tipButton(RENAME_BUTTON_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT, "Rename", "White", "", "Give it the name in the box");
+}
+
+/** Forget's click: arm, then forget. Exported for the suite. */
+export function clickForgetSet(index: number, now: number = Date.now()): string {
+	const set = listTriggerSets()[index - 1];
+	if (!set) return `There is no set ${index}.`;
+	if (setForgetArmed.index !== index || now > setForgetArmed.until) {
+		setForgetArmed = { index, until: now + CLEAR_ALL_ARM_MS };
+		return `Click Forget again within 5 seconds to forget "${set.name}".`;
+	}
+	setForgetArmed = { index: 0, until: 0 };
+	forgetTriggerSet(set.name);
+	return `Forgot the set "${set.name}".`;
+}
+
+/** Rename's click. Exported for the suite. */
+export function renameSetAt(index: number, to: string): string {
+	const set = listTriggerSets()[index - 1];
+	if (!set) return `There is no set ${index}.`;
+	return renameTriggerSet(set.name, to) ?? `Renamed to "${to.trim()}".`;
+}
+
+function clickSets(): boolean {
+	const all = listTriggerSets();
+	if (setDetail) {
+		const set = all[setDetail - 1];
+		const lines = set ? setDetailLines(set) : [];
+		const pages = Math.max(1, Math.ceil(lines.length / SET_LINES_PER_PAGE));
+		if (pages > 1 && MouseIn(PAGE_PREV_LEFT, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT)) setLinesPage = Math.max(0, setLinesPage - 1);
+		else if (pages > 1 && MouseIn(PAGE_NEXT_LEFT, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT)) setLinesPage = Math.min(pages - 1, setLinesPage + 1);
+		else if (MouseIn(CONTENT_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT)) {
+			setDetail = 0;
+			removeSetRename();
+		} else if (set && MouseIn(RENAME_BUTTON_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT)) {
+			const to = String((document.getElementById(SET_RENAME_ID) as HTMLInputElement | null)?.value ?? "");
+			notifyLocal(renameSetAt(setDetail, to));
+		}
+		return true;
+	}
+	const pages = plantedPageCount(all.length);
+	if (pages > 1) {
+		if (MouseIn(PAGE_PREV_LEFT, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT)) {
+			setsPage = Math.max(0, setsPage - 1);
+			return true;
+		}
+		if (MouseIn(PAGE_NEXT_LEFT, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT)) {
+			setsPage = Math.min(pages - 1, setsPage + 1);
+			return true;
+		}
+	}
+	const start = setsPage * PLANTED_ROWS_PER_PAGE;
+	const onPage = Math.min(PLANTED_ROWS_PER_PAGE, all.length - start);
+	for (let slot = 0; slot < onPage; slot++) {
+		const top = plantedRowTop(slot);
+		if (MouseIn(PLANTED_DETAILS_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
+			setDetail = start + slot + 1;
+			setLinesPage = 0;
+			removeSetRename();
+			return true;
+		}
+		if (MouseIn(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
+			notifyLocal(clickForgetSet(start + slot + 1));
+			return true;
+		}
+	}
+	return true;
+}
+
 // --- Permissions tab: the attempt limit ------------------------------------------------
-// The one control on this tab that is not a checkbox. It belongs here rather than on a tab
-// of its own because it answers the same question the checkboxes do — how far someone else
-// may go with you — and a tab holding a single button would be worse than the button.
-//
-// Click-to-cycle for the same reason the depth tiers are: a DOM control has to be created,
-// positioned in canvas coordinates and explicitly removed on every exit path, which is a
-// great deal of machinery for a choice between two numbers.
-//
-// The last item in the Permissions list, scrolling with the rows (v0.86.0). v0.85.4 had moved
-// it to the one free slot in a two-column layout; the list scrolls now, so it goes back to where
-// it reads naturally, after the last checkbox, with the whole width for its caption.
-const ATTEMPT_BUTTON_WIDTH = 560;
+// One row of the settings screen that is not a checkbox: a dropdown with its label (left), and what
+// the current choice MEANS written under it. The sizes are the old attempt button's.
 const ATTEMPT_BUTTON_HEIGHT = 44;
 const ATTEMPT_CAPTION_HEIGHT = 44;
 const ATTEMPT_CAPTION_GAP = 8;
@@ -711,46 +886,6 @@ const ATTEMPT_CAPTION_GAP = 8;
 function attemptControlHeight(): number {
 	return ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT;
 }
-
-function drawAttemptControl(top: number, width: number): void {
-	const locked = settingsLocked();
-	tipButton(
-		BOX_LEFT,
-		top,
-		ATTEMPT_BUTTON_WIDTH,
-		ATTEMPT_BUTTON_HEIGHT,
-		`Attempts before they must wait: ${getMaxAttempts()}`,
-		locked ? "#ddd" : "White",
-		"",
-		// No tooltip while the pointer is outside the scroll area: the button may be half
-		// scrolled out, and BC would raise it from the clipped half.
-		!mouseInScroll(rowScroll) ? "" : locked ? lockedTip() : "How many tries one hypnotist gets in a row",
-		locked,
-	);
-	// What the setting COSTS, under the control that sets it — the same shape as the trigger
-	// decay caption. A count on its own does not say what happens when it runs out, and the
-	// ten minutes is the half a player is actually choosing between.
-	drawLeftTextWrap(
-		"When they run out, they cannot try you again for ten minutes.",
-		BOX_LEFT,
-		top + ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
-		width,
-		ATTEMPT_CAPTION_HEIGHT,
-		locked ? "Gray" : "#555",
-	);
-}
-
-// --- Permissions tab: answering without being asked (v0.97.0, trust.md §12) ---------------------
-// Four more click-to-cycle controls after the attempt limit, the same shape: a button, and what the
-// current choice MEANS written under it. They answer the same question the tab does, how far
-// someone else may go with you.
-interface CycleControl {
-	label: () => string;
-	caption: () => string;
-	tooltip: string;
-	cycle: () => void;
-}
-const labelOf = (list: { key: string; label: string }[], key: string) => list.find((r) => r.key === key)?.label ?? key;
 
 // The dropdowns under the Trance Defaults rows (v1.9.1, v1.10.0). DOM <select>s, shown only while
 // wholly in view, as the toy mode dropdown is, and removed off their tab and on every exit.
@@ -765,13 +900,20 @@ interface DropdownRow {
 	get: () => string;
 	set: (key: string) => void;
 	caption: () => string;
+	/** False for a preference the settings lock does not hold (where you see spirals, the popup). */
+	lockable?: boolean;
 }
 const SCREEN_EFFECT_ID = "HypnosisAddonScreenEffect";
 const TRANCE_EYES_ID = "HypnosisAddonTranceEyes";
 const TRANCE_EYE_COLOR_ID = "HypnosisAddonTranceEyeColor";
-const TRANCE_DROPDOWN_IDS = [SCREEN_EFFECT_ID, TRANCE_EYES_ID, TRANCE_EYE_COLOR_ID];
-const DROPDOWN_LABEL_WIDTH = 250;
-const DROPDOWN_WIDTH = 400;
+// v1.16.37 (review F8): every choice on the screen is one of these now, the click-to-cycle buttons
+// gone (DW: dropdowns). One label size for all of them; the labels used to shrink to fit, so
+// "Screen effect:" was large and "Eye colour while under:" tiny.
+const DROPDOWN_LABEL_WIDTH = 520;
+const DROPDOWN_WIDTH = 630;
+const DROPDOWN_LABEL_SIZE = 28;
+/** Every caption under a choice, one size (the lab showed them shrinking to different sizes). */
+const CAPTION_SIZE = 22;
 /** One dropdown, its caption and the gap under it. A function: CYCLE_GAP is declared further down. */
 function dropdownSlot(): number {
 	return attemptControlHeight() + CYCLE_GAP;
@@ -805,7 +947,7 @@ const TRANCE_DROPDOWNS: DropdownRow[] = [
 			const e = getScreenEffect();
 			if (e === "none") return "Nothing over your screen while you are under.";
 			if (e === "fade") return "A soft grey veil over the room while you are under. Only you see it.";
-			return "A spiral in your pulse colour turns over the room while you are under, and flashes when a command lands. Only you see it.";
+			return "A spiral in your pulse colour turns over the room while you are under. Only you see it.";
 		},
 	},
 	{
@@ -842,12 +984,26 @@ const TRANCE_DROPDOWNS: DropdownRow[] = [
 	},
 ];
 
-function removeTranceDropdowns(): void {
-	for (const id of TRANCE_DROPDOWN_IDS) if (document.getElementById(id)) ElementRemove(id);
+function removeDropdowns(rows: DropdownRow[]): void {
+	for (const r of rows) if (document.getElementById(r.id)) ElementRemove(r.id);
+}
+
+/** A list of dropdowns as a tab's scrolling extra. */
+function dropdownsExtra(rows: () => DropdownRow[]): NonNullable<Tab["scrollExtra"]> {
+	return {
+		height: () => rows().length * dropdownSlot(),
+		draw: (top, width) => drawDropdowns(rows(), top, width),
+		click: () => false,
+		hide: () => removeDropdowns(rows()),
+	};
+}
+
+function drawDropdowns(rows: DropdownRow[], top: number, width: number): void {
+	rows.forEach((row, i) => drawDropdownRow(row, top + i * dropdownSlot(), width, row.lockable === false ? false : settingsLocked()));
 }
 
 function drawDropdownRow(row: DropdownRow, top: number, width: number, locked: boolean): void {
-	drawLeftTextFit(row.label, BOX_LEFT, top + ATTEMPT_BUTTON_HEIGHT / 2, DROPDOWN_LABEL_WIDTH, locked ? "Gray" : "Black");
+	drawLeftTextFit(row.label, BOX_LEFT, top + ATTEMPT_BUTTON_HEIGHT / 2, DROPDOWN_LABEL_WIDTH, locked ? "Gray" : "Black", DROPDOWN_LABEL_SIZE);
 	drawLeftTextWrap(
 		row.caption(),
 		BOX_LEFT,
@@ -855,6 +1011,8 @@ function drawDropdownRow(row: DropdownRow, top: number, width: number, locked: b
 		width,
 		ATTEMPT_CAPTION_HEIGHT,
 		locked ? "Gray" : "#555",
+		CAPTION_SIZE,
+		18,
 	);
 	const inView = top >= rowScroll.top && top + ATTEMPT_BUTTON_HEIGHT <= rowScroll.top + rowScroll.height;
 	let element = document.getElementById(row.id) as HTMLSelectElement | null;
@@ -868,9 +1026,12 @@ function drawDropdownRow(row: DropdownRow, top: number, width: number, locked: b
 			row.options.map((o) => o.label),
 			function () {
 				// Again here, not only through `disabled`: a lock can begin while it is open.
-				if (settingsLocked()) return;
+				if (row.lockable !== false && settingsLocked()) return;
 				const picked = row.options[this.selectedIndex];
-				if (picked) row.set(picked.key);
+				if (picked) {
+					row.set(picked.key);
+					log(`setting now: ${row.label} ${picked.label}`);
+				}
 			},
 		);
 	}
@@ -882,29 +1043,27 @@ function drawDropdownRow(row: DropdownRow, top: number, width: number, locked: b
 	ElementPosition(row.id, left + DROPDOWN_WIDTH / 2, top + ATTEMPT_BUTTON_HEIGHT / 2, DROPDOWN_WIDTH, ATTEMPT_BUTTON_HEIGHT);
 }
 
-function drawTranceDropdowns(top: number, width: number, locked: boolean): void {
-	TRANCE_DROPDOWNS.forEach((row, i) => drawDropdownRow(row, top + i * dropdownSlot(), width, locked));
-}
-
 function tranceDropdownsHeight(): number {
 	return TRANCE_DROPDOWNS.length * dropdownSlot();
 }
 
-/** On the Trance Defaults tab, under the pulse's tick box. */
-const PULSE_COLOR_CONTROL: CycleControl = {
-	label: () => `Pulse colour: ${labelOf(PULSE_COLORS, getPulseColor())}`,
+/** On the Trance Defaults tab, under the other dropdowns. */
+const PULSE_COLOR_ID = "HypnosisAddonPulseColor";
+const PULSE_COLOR_DROPDOWN: DropdownRow = {
+	id: PULSE_COLOR_ID,
+	label: "Pulse colour:",
+	options: PULSE_COLORS.map((c) => ({ key: c.key, label: c.label })),
+	get: getPulseColor,
+	set: (key) => {
+		setPulseColor(key);
+		pulseHexError = "";
+	},
 	caption: () =>
 		!getFeatures().commandPulse && !getSpiralStrength()
 			? "The pulse is off and there is no spiral, so this does nothing until you choose one."
 			: getPulseColor() === "custom"
 				? "Your own colour: type a hex code below, the kind BC's colour picker uses."
-				: "The pulse, and the trance spiral if it is on. Only you see them.",
-	tooltip: "The colour of the pulse and the trance spiral",
-	cycle: () => {
-		const at = PULSE_COLORS.findIndex((c) => c.key === getPulseColor());
-		setPulseColor(PULSE_COLORS[(at + 1) % PULSE_COLORS.length].key);
-		pulseHexError = "";
-	},
+				: "The pulse (on the General tab) and the trance spiral, if on. Only you see them.",
 };
 
 /** A choice (not a tick box) a keyholder may set (v1.14.1, DW 2026-11-21): every control on the
@@ -938,6 +1097,10 @@ export function remoteChoiceLabel(c: RemoteChoice, value: string): string {
  * trance is, not what may be done to her. Permissions and Triggers stay off-only below full. */
 export const MODERATE_TABS = ["Trance Defaults", "Awareness"];
 
+/** Tabs whose tick boxes only a full keyholder may switch at all, off included (v1.16.37, DW): the
+ * General tab, which moved off Trance Defaults. A safety net, and what others see of her. */
+export const FULL_ONLY_TABS = ["General"];
+
 /** The choices, through the same setters as her own dropdowns, so their side effects (the fade
  * coming off, her eyes redone mid-trance) happen as they would for her. Custom pulse colour is left
  * out: it needs a hex code typed on her screen. */
@@ -951,7 +1114,7 @@ export function remoteChoices(): RemoteChoice[] {
 	return [
 		// The Inductions tab, in its screen order.
 		inductions("maxAttempts", "Attempts before they must wait", ATTEMPT_LIMITS.map((n) => ({ key: String(n), label: String(n) })), () => String(getMaxAttempts()), (v) => setMaxAttempts(Number(v)), undefined, true),
-		inductions("inductionSeconds", "Induction time", INDUCTION_TIMES.map((n) => ({ key: String(n), label: `${n} seconds` })), () => String(getInductionSeconds()), (v) => setInductionSeconds(Number(v)), undefined, true),
+		inductions("inductionSeconds", "Time to go under (after you answer)", INDUCTION_TIMES.map((n) => ({ key: String(n), label: `${n} seconds` })), () => String(getInductionSeconds()), (v) => setInductionSeconds(Number(v)), undefined, true),
 		inductions("defaultStance", "When someone tries to hypnotize me", DEFAULT_STANCES, getDefaultStance, setDefaultStance, "prompt"),
 		inductions("awayStance", "When I'm away", AWAY_STANCES, getAwayStance, setAwayStance, "refuse"),
 		inductions("toyMode", "Toy mode", [{ key: "off", label: "Off" }, { key: "on", label: "On" }], () => (getToyMode() ? "on" : "off"), (v) => setToyMode(v === "on"), "off"),
@@ -999,6 +1162,8 @@ function fullOnlyChoices(): RemoteChoice[] {
 		},
 		full("Triggers", "triggerDecay", "Triggers fade without reinforcement", DECAY_RATES, getTriggerDecayRate, (v) => setTriggerDecayRate(v as DecayRate)),
 		full("Triggers", "dropTriggers", "Drop triggers", DROP_MODES, getDropMode, (v) => setDropMode(v as DropMode)),
+		full("Triggers", "triggerView", "My triggers list", TRIGGER_VIEWS, getTriggerView, (v) => setTriggerView(v as TriggerView)),
+		full("General", "reportWithout", "Played without ECHS, tell", REPORT_WITHOUT, getReportWithout, (v) => setReportWithout(v as ReportWithout)),
 		full("Stats", "trustDecay", "Trust fades when you don't see someone", DECAY_RATES, getDecayRate, (v) => setDecayRate(v as DecayRate)),
 	];
 	for (const gate of DEPTH_GATES) {
@@ -1032,34 +1197,56 @@ function fullOnlyChoices(): RemoteChoice[] {
 			get: () => (DEPTH_GATES.some((g) => getDepthOverride(g.key) !== undefined) ? "changed" : "defaults"),
 			set: () => clearDepthOverrides(),
 		},
+		// v1.26.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
+		full("Triggers", "triggerSetMode", "Trigger sets", TRIGGER_SET_MODES, getTriggerSetMode, (v) => setTriggerSetMode(v as TriggerSetMode)),
+		// v1.29.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
+		full("Triggers", "triggerRemoval", "When I try to remove a trigger", TRIGGER_REMOVALS, getTriggerRemoval, (v) => setTriggerRemoval(v as TriggerRemoval)),
 	);
 	return out;
 }
 
-/** Where other players' ECHS icons are drawn (v1.7.0). Last on the Trance Defaults tab. */
-const ICON_SPOT_CONTROL: CycleControl = {
-	label: () => `ECHS icons over others: ${labelOf(ECHS_ICON_SPOTS, getEchsIconSpot())}`,
-	caption: () =>
-		getEchsIconSpot() === "off"
-			? "You see no spiral over anyone. Others still see yours, if the box above is ticked."
-			: "A spiral over each player who runs ECHS. If another add-on's icon covers it, move it here.",
-	tooltip: "Where the spiral over other ECHS players goes, or none",
-	cycle: () => {
-		const at = ECHS_ICON_SPOTS.findIndex((s) => s.key === getEchsIconSpot());
-		setEchsIconSpot(ECHS_ICON_SPOTS[(at + 1) % ECHS_ICON_SPOTS.length].key);
+/** The General tab's two choices (v1.16.37; on Trance Defaults before). Neither is held by the
+ * settings lock: they are what you see, not what may be done to you. */
+const GENERAL_DROPDOWNS: DropdownRow[] = [
+	{
+		// Playing without ECHS (v1.20.0, DW): off by default. Held by the settings locks, unlike the two below.
+		id: "HypnosisAddonReportWithout",
+		label: "Played without ECHS, tell:",
+		options: REPORT_WITHOUT,
+		get: getReportWithout,
+		set: (key) => setReportWithout(key as ReportWithout),
+		caption: () =>
+			getReportWithout() === "off"
+				? "Nobody is told and nothing is kept. Pick someone and ECHS beeps them if you play without it."
+				: "If BC shows something changed while ECHS was off, they get a beep. They need you as a friend.",
 	},
-};
-
-/** The floating ECHS window in chat rooms (job4.md). On by default. Last on the Trance Defaults tab. */
-const POPUP_CONTROL: CycleControl = {
-	label: () => `ECHS popup in rooms: ${getPopupEnabled() ? "On" : "Off"}`,
-	caption: () =>
-		getPopupEnabled()
-			? "A spiral button in chat rooms opens a window listing the commands. Drag either to move it."
-			: "No spiral button in rooms. The /echs commands still work as typed.",
-	tooltip: "Show or hide the ECHS popup and its button in chat rooms",
-	cycle: () => setPopupEnabled(!getPopupEnabled()),
-};
+	{
+		// Where other players' ECHS icons are drawn (v1.7.0).
+		id: "HypnosisAddonIconSpot",
+		label: "ECHS icons over others:",
+		options: ECHS_ICON_SPOTS.map((s) => ({ key: s.key, label: s.label })),
+		get: getEchsIconSpot,
+		set: (key) => setEchsIconSpot(key as Parameters<typeof setEchsIconSpot>[0]),
+		caption: () =>
+			getEchsIconSpot() === "off"
+				? "You see no spiral over anyone. Others still see yours, if the box above is ticked."
+				: "A spiral over each player who runs ECHS. If another add-on's icon covers it, move it here.",
+		lockable: false,
+	},
+	{
+		// The floating ECHS window in chat rooms (job4.md). On by default.
+		id: "HypnosisAddonPopupEnabled",
+		label: "ECHS popup in rooms:",
+		options: [{ key: "on", label: "On" }, { key: "off", label: "Off" }],
+		get: () => (getPopupEnabled() ? "on" : "off"),
+		set: (key) => setPopupEnabled(key === "on"),
+		caption: () =>
+			getPopupEnabled()
+				? "A spiral button in chat rooms opens a window listing the commands. Drag either to move it."
+				: "No spiral button in rooms. The /echs commands still work as typed.",
+		lockable: false,
+	},
+];
 
 // The hex box under it, only while the colour is Custom (DW, 2026-11-05). Saves as the Depth boxes
 // do, when it loses focus or on Enter, and refuses out loud rather than quietly keeping the old colour.
@@ -1075,17 +1262,17 @@ function removePulseHexInput(): void {
 }
 
 function pulseControlsHeight(): number {
-	return attemptControlHeight() + (getPulseColor() === "custom" ? CYCLE_GAP + attemptControlHeight() : 0);
+	return dropdownSlot() * (getPulseColor() === "custom" ? 2 : 1);
 }
 
 function drawPulseControls(top: number, width: number): void {
 	const locked = settingsLocked();
-	drawCycle(PULSE_COLOR_CONTROL, top, width, locked);
+	drawDropdownRow(PULSE_COLOR_DROPDOWN, top, width, locked);
 	if (getPulseColor() !== "custom") {
 		removePulseHexInput();
 		return;
 	}
-	const at = top + attemptControlHeight() + CYCLE_GAP;
+	const at = top + dropdownSlot();
 	const inputLeft = BOX_LEFT + PULSE_HEX_LABEL_WIDTH + 20;
 	drawLeftTextFit("Colour code:", BOX_LEFT, at + ATTEMPT_BUTTON_HEIGHT / 2, PULSE_HEX_LABEL_WIDTH, locked ? "Gray" : "Black");
 	DrawRect(inputLeft + PULSE_HEX_WIDTH + 20, at + (ATTEMPT_BUTTON_HEIGHT - PULSE_SWATCH_SIZE) / 2, PULSE_SWATCH_SIZE, PULSE_SWATCH_SIZE, getPulseCustom());
@@ -1096,6 +1283,8 @@ function drawPulseControls(top: number, width: number): void {
 		width,
 		ATTEMPT_CAPTION_HEIGHT,
 		pulseHexError ? "#a00000" : locked ? "Gray" : "#555",
+		CAPTION_SIZE,
+		18,
 	);
 	// A DOM element, which the scroll area's clip cannot hide. As the toy mode dropdown.
 	if (at < rowScroll.top || at + ATTEMPT_BUTTON_HEIGHT > rowScroll.top + rowScroll.height) {
@@ -1125,178 +1314,98 @@ function drawPulseControls(top: number, width: number): void {
 	ElementPosition(PULSE_HEX_ID, inputLeft + PULSE_HEX_WIDTH / 2, at + ATTEMPT_BUTTON_HEIGHT / 2, PULSE_HEX_WIDTH, ATTEMPT_BUTTON_HEIGHT);
 }
 
-const PERMISSION_CYCLES: CycleControl[] = [
+// --- Inductions tab (v1.16.37, review F8): seven dropdowns -------------------------------------------
+const CYCLE_GAP = 16;
+const TOY_SCOPE_ID = "HypnosisAddonToyScope";
+
+// Click-to-cycle buttons before, which only went forward (DW: dropdowns). Each says under it what the
+// current choice MEANS, as the buttons did.
+const INDUCTION_DROPDOWNS: DropdownRow[] = [
 	{
-		// v1.6.0 (DW, 2026-11-08). First, since everything below answers or skips part of it.
-		label: () => `Induction time: ${getInductionSeconds()} seconds`,
-		caption: () =>
-			getInductionSeconds() >= 60
-				? "How long someone has to put you under before it lands or misses. Toy mode waits it too."
-				: "Shorter than the usual minute: less time for their roleplay to count. Toy mode waits it too.",
-		tooltip: "How long an induction runs before it lands: 60, 45, 30, 20 or 10 seconds",
-		cycle: () => setInductionSeconds(nextInductionSeconds(getInductionSeconds())),
+		id: "HypnosisAddonAttempts",
+		label: "Attempts before they must wait:",
+		options: ATTEMPT_LIMITS.map((n) => ({ key: String(n), label: String(n) })),
+		get: () => String(getMaxAttempts()),
+		set: (key) => setMaxAttempts(Number(key)),
+		// What the setting COSTS: a count on its own does not say what happens when it runs out.
+		caption: () => "When they run out, they cannot try you again for ten minutes.",
 	},
 	{
-		label: () => `When someone tries to hypnotize me: ${labelOf(DEFAULT_STANCES, getDefaultStance())}`,
+		// v1.6.0 (DW, 2026-11-08). Before the answers, since they answer or skip part of it.
+		id: "HypnosisAddonInductionTime",
+		// Renamed v1.16.42 (review F11, DW): it starts after you answer, or after the minute to answer.
+		label: "Time to go under (after you answer):",
+		options: INDUCTION_TIMES.map((n) => ({ key: String(n), label: `${n} seconds` })),
+		get: () => String(getInductionSeconds()),
+		set: (key) => setInductionSeconds(Number(key)),
+		caption: () =>
+			getInductionSeconds() >= 60
+				? "Starts once you answer: how long they have before it lands or misses. Toy mode waits it too."
+				: "Shorter than the usual minute: less time for their roleplay to count. Toy mode waits it too.",
+	},
+	{
+		id: "HypnosisAddonDefaultStance",
+		label: "When someone tries to hypnotize me:",
+		options: DEFAULT_STANCES,
+		get: getDefaultStance,
+		set: (key) => setDefaultStance(key as Parameters<typeof setDefaultStance>[0]),
 		caption: () =>
 			getDefaultStance() === "prompt"
 				? "You choose Agree, Ignore or Fight each time."
 				: `No box: you ${getDefaultStance() === "agree" ? "go along with it" : getDefaultStance() === "fight" ? "fight it" : "neither help nor resist"}. They are not told which.`,
-		tooltip: "Answer the induction box for you, every time",
-		cycle: () => setDefaultStance(nextDefaultStance(getDefaultStance())),
 	},
 	{
-		label: () => `When I'm away: ${labelOf(AWAY_STANCES, getAwayStance())}`,
+		id: "HypnosisAddonAwayStance",
+		label: "When I'm away:",
+		options: AWAY_STANCES,
+		get: getAwayStance,
+		set: (key) => setAwayStance(key as Parameters<typeof setAwayStance>[0]),
 		caption: () =>
 			getAwayStance() === "refuse"
 				? "After 10 minutes with no input, the answer above and toy mode turn them away."
 				: getAwayStance() === "ignore"
 					? "After 10 minutes with no input, you are treated as Ignore, and toy mode is off."
 					: "Being away changes nothing: the answer above and toy mode still apply.",
-		tooltip: "What your automatic answer and toy mode do while you are away from the keyboard",
-		cycle: () => setAwayStance(nextAwayStance(getAwayStance())),
 	},
 	{
-		label: () => `Toy mode: ${getToyMode() ? "On" : "Off"}`,
+		id: "HypnosisAddonToyMode",
+		label: "Toy mode:",
+		options: [{ key: "off", label: "Off" }, { key: "on", label: "On" }],
+		get: () => (getToyMode() ? "on" : "off"),
+		set: (key) => setToyMode(key === "on"),
 		caption: () =>
 			getToyMode()
-				? "No roll: when your induction time is up, you go under to your \"sink deeper\" limit, triggers included."
+				? "No roll: when your time to go under is up, you go under to your \"sink deeper\" limit, triggers too."
 				: "Every induction rolls as usual.",
-		tooltip: "Let the people below put you under with no roll and no limit on tries",
-		cycle: () => setToyMode(!getToyMode()),
+	},
+	{
+		// v0.97.3: the Triggers tab's choices (DW: "use the same format as the one used on the triggers tab").
+		id: TOY_SCOPE_ID,
+		label: "Toy mode is for:",
+		options: TOY_SCOPES,
+		get: getToyScope,
+		set: (key) => setToyScope(key as Parameters<typeof setToyScope>[0]),
+		caption: () =>
+			getToyScope() === "everyone" || getToyScope() === "notblack"
+				? "Anyone in the room, strangers too. Read from your BC relationships and lists."
+				: "Read from your BC relationships and lists, the same as for triggers.",
+	},
+	{
+		// Moved from the Depth tab (job3.md).
+		id: "HypnosisAddonDeepest",
+		label: '"Sink deeper" stops at:',
+		options: DEEPEST_TIERS,
+		get: getDeepestTier,
+		set: (key) => setDeepestTier(key as Parameters<typeof setDeepestTier>[0]),
+		caption: () =>
+			getDeepestTier() === "never"
+				? "A hypnotist cannot talk you deeper once you are under."
+				: "How far a hypnotist can talk you down mid-trance. Toy mode puts you straight here.",
 	},
 ];
 
-const CYCLE_GAP = 16;
-
-// "Toy mode is for" is a dropdown with the Triggers tab's choices (v0.97.3, DW: "use the same format
-// as the one used on the triggers tab"). A DOM <select> cannot be clipped by the scroll area the way
-// canvas drawing is, so it is shown only while it is wholly in view and removed otherwise, and on
-// every tab change and exit like the Triggers tab's own (syncTabControls, removeScopeControl).
-const TOY_SCOPE_ID = "HypnosisAddonToyScope";
-const TOY_SCOPE_LABEL_WIDTH = 250;
-const TOY_SCOPE_WIDTH = 560;
-
-/** "Sink deeper" stops at — moved from the Depth tab (job3.md), drawn after the toy mode dropdown. */
-const DEEPEST_CONTROL: CycleControl = {
-	label: () => `"Sink deeper" stops at: ${labelOf(DEEPEST_TIERS, getDeepestTier())}`,
-	caption: () =>
-		getDeepestTier() === "never"
-			? "A hypnotist cannot talk you deeper once you are under."
-			: "How far a hypnotist can talk you down mid-trance. Toy mode puts you straight here.",
-	tooltip:
-		"The deepest a hypnotist can talk you down mid-trance. An ordinary induction lands where your " +
-		"trust puts it; toy mode puts you straight here. Never reaches the three that need earned depth.",
-	cycle: () => setDeepestTier(nextDeepestTier(getDeepestTier())),
-};
-
-/** Attempts, the three answer-for-me cycles, the toy mode dropdown, then "sink deeper". */
-function inductionsHeight(): number {
-	return attemptControlHeight() + (PERMISSION_CYCLES.length + 2) * (CYCLE_GAP + attemptControlHeight());
-}
-
-function drawToyScopeControl(top: number, width: number, locked: boolean): void {
-	drawLeftTextFit("Toy mode is for:", BOX_LEFT, top + ATTEMPT_BUTTON_HEIGHT / 2, TOY_SCOPE_LABEL_WIDTH, locked ? "Gray" : "Black");
-	drawLeftTextWrap(
-		getToyScope() === "everyone" || getToyScope() === "notblack"
-			? "Anyone in the room, strangers too. Read from your BC relationships and lists."
-			: "Read from your BC relationships and lists, the same as for triggers.",
-		BOX_LEFT,
-		top + ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
-		width,
-		ATTEMPT_CAPTION_HEIGHT,
-		locked ? "Gray" : "#555",
-	);
-	const inView = top >= rowScroll.top && top + ATTEMPT_BUTTON_HEIGHT <= rowScroll.top + rowScroll.height;
-	let element = document.getElementById(TOY_SCOPE_ID) as HTMLSelectElement | null;
-	if (!inView) {
-		if (element) ElementRemove(TOY_SCOPE_ID);
-		return;
-	}
-	if (!element) {
-		element = ElementCreateDropdown(
-			TOY_SCOPE_ID,
-			TOY_SCOPES.map((s) => s.label),
-			function () {
-				setToyScope(TOY_SCOPES[this.selectedIndex]?.key ?? "lovers");
-				log(`toy mode is for: ${getToyScope()}`);
-			},
-		);
-	}
-	// Re-synced every frame, like the Triggers tab's: an import or a reset changes it underneath us.
-	const index = TOY_SCOPES.findIndex((s) => s.key === getToyScope());
-	if (index >= 0 && element.selectedIndex !== index) element.selectedIndex = index;
-	element.disabled = locked;
-	const left = BOX_LEFT + TOY_SCOPE_LABEL_WIDTH + 20;
-	ElementPosition(TOY_SCOPE_ID, left + TOY_SCOPE_WIDTH / 2, top + ATTEMPT_BUTTON_HEIGHT / 2, TOY_SCOPE_WIDTH, ATTEMPT_BUTTON_HEIGHT);
-}
-
-function cycleTop(top: number, i: number): number {
-	return top + attemptControlHeight() + CYCLE_GAP + i * (CYCLE_GAP + attemptControlHeight());
-}
-
-function drawInductions(top: number, width: number): void {
-	drawAttemptControl(top, width);
-	const locked = settingsLocked();
-	PERMISSION_CYCLES.forEach((c, i) => {
-		const at = cycleTop(top, i);
-		tipButton(
-			BOX_LEFT, at, ATTEMPT_BUTTON_WIDTH + 200, ATTEMPT_BUTTON_HEIGHT, c.label(), locked ? "#ddd" : "White", "",
-			!mouseInScroll(rowScroll) ? "" : locked ? lockedTip() : c.tooltip,
-			locked,
-		);
-		drawLeftTextWrap(
-			c.caption(),
-			BOX_LEFT,
-			at + ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
-			width,
-			ATTEMPT_CAPTION_HEIGHT,
-			locked ? "Gray" : "#555",
-		);
-	});
-	drawToyScopeControl(cycleTop(top, PERMISSION_CYCLES.length), width, locked);
-	drawCycle(DEEPEST_CONTROL, cycleTop(top, PERMISSION_CYCLES.length + 1), width, locked);
-}
-
-function drawCycle(c: CycleControl, at: number, width: number, locked: boolean): void {
-	tipButton(
-		BOX_LEFT, at, ATTEMPT_BUTTON_WIDTH + 200, ATTEMPT_BUTTON_HEIGHT, c.label(), locked ? "#ddd" : "White", "",
-		!mouseInScroll(rowScroll) ? "" : locked ? lockedTip() : c.tooltip,
-		locked,
-	);
-	drawLeftTextWrap(
-		c.caption(),
-		BOX_LEFT,
-		at + ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
-		width,
-		ATTEMPT_CAPTION_HEIGHT,
-		locked ? "Gray" : "#555",
-	);
-}
-
-function clickInductions(top: number): boolean {
-	if (clickAttemptControl(top)) return true;
-	// The three cycles, then (one slot further down, past the toy mode dropdown) "sink deeper".
-	const slots: [CycleControl, number][] = [
-		...PERMISSION_CYCLES.map((c, i): [CycleControl, number] => [c, i]),
-		[DEEPEST_CONTROL, PERMISSION_CYCLES.length + 1],
-	];
-	for (const [c, slot] of slots) {
-		if (!MouseIn(BOX_LEFT, cycleTop(top, slot), ATTEMPT_BUTTON_WIDTH + 200, ATTEMPT_BUTTON_HEIGHT)) continue;
-		// Consumed either way, as the attempt control is: a locked button must not cycle.
-		if (settingsLocked()) return true;
-		c.cycle();
-		log(`setting now: ${c.label()}`);
-		return true;
-	}
-	return false;
-}
-
-// --- Triggers tab: drop triggers ---------------------------------------------------------
-// Off / One time / Unlimited (v0.90.0, design.md "Trigger Overhaul", decision 10). The last item in
-// the Triggers list, scrolling with its rows, for the reason the attempt control is on the
-// Permissions tab: the fixed band under the rows is full of DOM dropdowns. Click-to-cycle, same as
-// that control, with what the current choice MEANS written under it.
+// --- Triggers tab (v1.16.37, review F8): its choices, all dropdowns, scrolling with the tick boxes -----
+// Drop triggers: Off / One time / Unlimited (v0.90.0, design.md "Trigger Overhaul", decision 10).
 function dropCaption(): string {
 	const mode = getDropMode();
 	if (mode === "off") return "A trigger cannot drop you straight into trance.";
@@ -1304,192 +1413,273 @@ function dropCaption(): string {
 	return "A trigger may drop you into trance each time, until it fades — if its hypnotist asked.";
 }
 
-function drawDropControl(top: number, width: number): void {
+const SCOPE_ID = "HypnosisAddonTriggerScope";
+const LIFESPAN_ID = "HypnosisAddonTriggerLifespan";
+const TRIGGER_DECAY_ID = "HypnosisAddonTriggerDecay";
+const DURATION_ID = "HypnosisAddonTriggerDuration";
+const DURATION_WIDTH = 160;
+
+/** In screen order; the minutes box (drawDurationControl) goes between the second and third. */
+const TRIGGER_DROPDOWNS: DropdownRow[] = [
+	{
+		id: SCOPE_ID,
+		label: "Who else can fire your triggers:",
+		options: TRIGGER_SCOPES,
+		get: getTriggerScope,
+		set: (key) => setTriggerScope(key as TriggerScope),
+		caption: () => "Whoever planted a trigger can always fire it. This is who else can.",
+	},
+	{
+		// Applies at planting: a hypnotist asking for longer is clamped to it and told so.
+		id: LIFESPAN_ID,
+		label: "Longest a new trigger lasts:",
+		options: TRIGGER_LIFESPANS.map((l) => ({ key: String(l.minutes), label: l.label })),
+		get: () => String(getTriggerLifespan()),
+		set: (key) => setTriggerLifespan(Number(key)),
+		caption: () => "Someone asking for longer gets this. Lowering it doesn't shorten triggers already planted.",
+	},
+	{
+		// Its own setting, apart from trust fading on Stats: trust is what someone built with you, a
+		// trigger is a thing they left inside you.
+		id: TRIGGER_DECAY_ID,
+		label: "Triggers fade without reinforcement:",
+		options: DECAY_RATES,
+		get: getTriggerDecayRate,
+		set: (key) => setTriggerDecayRate(key as DecayRate),
+		// What the setting COSTS: before v0.62.0 "Very fast" meant three weeks.
+		caption: () => decayLifetimeText(),
+	},
+	{
+		id: "HypnosisAddonDropMode",
+		label: "Drop triggers:",
+		options: DROP_MODES,
+		get: getDropMode,
+		set: (key) => setDropMode(key as DropMode),
+		caption: dropCaption,
+	},
+	{
+		// How much of her own triggers she sees (v1.16.30, DW). Under the lock it is read-only like the rest.
+		id: "HypnosisAddonTriggerView",
+		label: "My triggers list:",
+		options: TRIGGER_VIEWS,
+		get: getTriggerView,
+		set: (key) => setTriggerView(key as TriggerView),
+		caption: () =>
+			getTriggerView() === "full"
+				? "Lists show who planted each trigger, what sets it off and what it does."
+				: getTriggerView() === "who"
+					? "Lists show only who planted each and how strong it is. Details shows the rest."
+					: "Only how many. No Planted tab and no details. The safeword still clears everything.",
+	},
+	{
+		// Trigger sets (v1.26.0, DW): a hypnotist planting a saved set in one go. Extreme holds it at Accept.
+		id: "HypnosisAddonTriggerSets",
+		label: "Trigger sets:",
+		options: TRIGGER_SET_MODES,
+		get: getTriggerSetMode,
+		set: (key) => setTriggerSetMode(key as TriggerSetMode),
+		caption: () =>
+			getTriggerSetMode() === "ask"
+				? "A hypnotist planting a saved set of triggers asks you first. Each trigger still needs your settings."
+				: getTriggerSetMode() === "accept"
+					? "A saved set of triggers goes in without asking. Each trigger still needs your settings."
+					: "Saved sets are refused. Triggers planted one at a time are not affected.",
+	},
+	{
+		// Removing her own triggers (v1.29.0, DW; removal.ts). Extreme sets Can't.
+		id: "HypnosisAddonTriggerRemoval",
+		label: "When I try to remove a trigger:",
+		options: TRIGGER_REMOVALS,
+		get: getTriggerRemoval,
+		set: (key) => setTriggerRemoval(key as TriggerRemoval),
+		caption: () =>
+			getTriggerRemoval() === "legacy"
+				? "Forget removes it. Not while it holds you, or under Extreme."
+				: getTriggerRemoval() === "struggle"
+					? "A try may remove it, weaken it, set it off or make it stronger. One try every 30 minutes; strong ones fight back."
+					: "You can't remove them. Whoever planted one can, by saying so, and so can a full keyholder.",
+	},
+];
+
+/** How long a fired trigger holds before letting go by itself. A number box rather than a dropdown,
+ * so any value can be typed; BC's own blur handler clamps it to min/max. Laid out as a dropdown row. */
+function drawDurationControl(top: number, width: number): void {
 	const locked = settingsLocked();
-	const label = DROP_MODES.find((m) => m.key === getDropMode())?.label ?? "Off";
-	tipButton(
-		BOX_LEFT,
-		top,
-		ATTEMPT_BUTTON_WIDTH,
-		ATTEMPT_BUTTON_HEIGHT,
-		`Drop triggers: ${label}`,
-		locked ? "#ddd" : "White",
-		"",
-		!mouseInScroll(rowScroll) ? "" : locked ? lockedTip() : "Whether a trigger can put you straight under",
-		locked,
-	);
+	drawLeftTextFit("Minutes a fired trigger lasts:", BOX_LEFT, top + ATTEMPT_BUTTON_HEIGHT / 2, DROPDOWN_LABEL_WIDTH, locked ? "Gray" : "Black", DROPDOWN_LABEL_SIZE);
 	drawLeftTextWrap(
-		dropCaption(),
+		"0 keeps it until it is released, or until the safeword. Up to 1440 (a day).",
 		BOX_LEFT,
 		top + ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
 		width,
 		ATTEMPT_CAPTION_HEIGHT,
 		locked ? "Gray" : "#555",
+		CAPTION_SIZE,
+		18,
 	);
-}
-
-function clickDropControl(top: number): boolean {
-	if (!MouseIn(BOX_LEFT, top, ATTEMPT_BUTTON_WIDTH, ATTEMPT_BUTTON_HEIGHT)) return false;
-	if (settingsLocked()) return true;
-	const index = DROP_MODES.findIndex((m) => m.key === getDropMode());
-	const next = setDropMode(DROP_MODES[(index + 1) % DROP_MODES.length].key);
-	log(`drop triggers set to ${next}`);
-	return true;
-}
-
-function clickAttemptControl(top: number): boolean {
-	if (!MouseIn(BOX_LEFT, top, ATTEMPT_BUTTON_WIDTH, ATTEMPT_BUTTON_HEIGHT)) return false;
-	// Consumed either way: a greyed button that still cycles when clicked is the lock being
-	// decorative, which is the bug the checkboxes' own second check exists to stop.
-	if (settingsLocked()) return true;
-	const next = setMaxAttempts(nextAttemptLimit(getMaxAttempts()));
-	log(`induction attempt limit set to ${next}`);
-	return true;
+	// A DOM element, which the scroll area's clip cannot hide: only while wholly in view.
+	if (top < rowScroll.top || top + ATTEMPT_BUTTON_HEIGHT > rowScroll.top + rowScroll.height) {
+		if (document.getElementById(DURATION_ID)) ElementRemove(DURATION_ID);
+		return;
+	}
+	let element = document.getElementById(DURATION_ID) as HTMLInputElement | null;
+	if (!element) {
+		element = ElementCreateInput(DURATION_ID, "number", String(getTriggerDuration()), 4);
+		element.min = "0";
+		element.max = "1440";
+		element.inputMode = "numeric";
+		// Commit on blur, not on every keystroke — otherwise typing "15" saves 1 on the way
+		// to 15. ElementNumberInputBlur clamps to min/max first.
+		element.addEventListener("blur", function (this: HTMLInputElement, event: Event) {
+			ElementNumberInputBlur.call(this, event);
+			if (settingsLocked()) return;
+			const saved = setTriggerDuration(Number(this.value));
+			this.value = String(saved);
+			log(`trigger duration set to ${saved} min`);
+		});
+		// No wheel listener of our own: ElementCreateInput (R132) already adds BC's, and a second
+		// one stepped two at a time.
+	}
+	if (document.activeElement !== element) element.value = element.defaultValue = String(getTriggerDuration());
+	element.disabled = locked;
+	const left = BOX_LEFT + DROPDOWN_LABEL_WIDTH + 20;
+	ElementPosition(DURATION_ID, left + DURATION_WIDTH / 2, top + ATTEMPT_BUTTON_HEIGHT / 2, DURATION_WIDTH, ATTEMPT_BUTTON_HEIGHT);
 }
 
 // --- Depth tab ------------------------------------------------------------------------
 // Each gate is a number 0-99 since v0.98.0 (job.md): a typed box between -5 and +5 steps, with the
-// tier it falls in beside it. The box is a DOM input, so it is made only for the rows on the page
-// showing and removed with the tab's other DOM controls (syncTabControls, removeScopeControl) —
-// the cost that kept this tab on click-to-cycle buttons while the choice had only five values.
-const DEPTH_ROW_TOP = 270;
-const DEPTH_ROW_HEIGHT = 52;
-const DEPTH_ROWS_PER_PAGE = 7;
+// tier it falls in beside it. v1.16.37 (review F8): one scrolling page, not Prev/Next pages; the
+// rows, then where you are now with Reset, then two dropdowns (what may push you deeper, and a
+// hypnotist's skill). The boxes and dropdowns are DOM, so each exists only while its row is wholly
+// in view, and goes off the tab with the rest (tabDomIds).
+const DEPTH_ROW_HEIGHT = 56;
 /** Where a row's controls start: -5, the number box, +5, then the tier name. */
-const DEPTH_CTRL_LEFT = BOX_LEFT + 600;
+const DEPTH_CTRL_LEFT = BOX_LEFT + 520;
 /** Room for the gate name before it reaches the -5 button. Fitted, so a long name shrinks. */
-const DEPTH_LABEL_MAX = 600 - 30;
+const DEPTH_LABEL_MAX = 520 - 30;
 const DEPTH_STEP_WIDTH = 64;
 const DEPTH_STEP = 5;
 const DEPTH_INPUT_LEFT = DEPTH_CTRL_LEFT + DEPTH_STEP_WIDTH + 8;
 const DEPTH_INPUT_WIDTH = 96;
 const DEPTH_PLUS_LEFT = DEPTH_INPUT_LEFT + DEPTH_INPUT_WIDTH + 8;
 const DEPTH_TIER_TEXT_LEFT = DEPTH_PLUS_LEFT + DEPTH_STEP_WIDTH + 14;
-const DEPTH_TIER_TEXT_MAX = 240;
+const DEPTH_TIER_TEXT_MAX = 150;
 const DEPTH_BUTTON_HEIGHT = 44;
-/** The per-row "arousal may reach this" control, on the earned-only rows only. Ends a hair
- * inside the panel edge, where it sat before the numbers came. */
-const CHEM_TOGGLE_LEFT = BOX_LEFT + 1112;
+/** The per-row "may arousal reach this" dropdown, on the earned-only rows only. */
+const CHEM_LEFT = BOX_LEFT + 940;
+const CHEM_WIDTH = 230;
+const CHEM_PREFIX = "HypnosisAddonChem-";
 const DEPTH_INPUT_PREFIX = "HypnosisAddonDepth-";
 const DEPTH_INPUT_IDS = DEPTH_GATES.map((g) => DEPTH_INPUT_PREFIX + g.key);
-const CHEM_TOGGLE_WIDTH = 136;
-const SCOPE_BUTTON_LEFT = BOX_LEFT;
-const SCOPE_BUTTON_TOP = 740;
-const SCOPE_BUTTON_WIDTH = 430;
-const DEFAULTS_BUTTON_LEFT = BOX_LEFT + 470;
+/** The band under the rows: where you are now, and Reset to defaults. */
+const DEPTH_SUMMARY_GAP = 16;
+const DEPTH_SUMMARY_HEIGHT = 70;
 const DEFAULTS_BUTTON_WIDTH = 240;
-/** The skill-honour control sits a row below the chemical-scope one. Both are Depth-tab
- * controls: chemical scope is what pushes you deeper besides trust, and this is how much of a
- * hypnotist's claimed practice you let push at all. A wide button because the rung labels are
- * sentences ("Only from people I trust"). */
-const HONOUR_BUTTON_TOP = SCOPE_BUTTON_TOP + 58;
-const HONOUR_BUTTON_WIDTH = 720;
-let depthPage = 0;
 
-function depthPageCount(): number {
-	return Math.max(1, Math.ceil(DEPTH_GATES.length / DEPTH_ROWS_PER_PAGE));
+/** What may push you deeper besides trust, and how much a hypnotist's own practice counts. */
+const DEPTH_DROPDOWNS: DropdownRow[] = [
+	{
+		id: "HypnosisAddonChemicalScope",
+		label: "Chemicals count:",
+		options: CHEMICAL_SCOPES,
+		get: getChemicalScope,
+		set: (key) => setChemicalScope(key as ChemicalScope),
+		caption: () => "What may push you deeper besides trust. Never the rows above marked earned only.",
+	},
+	{
+		id: "HypnosisAddonSkillHonour",
+		label: "A hypnotist's skill:",
+		options: SKILL_HONOUR_OFFERED,
+		get: getSkillHonour,
+		set: (key) => setSkillHonour(key as Parameters<typeof setSkillHonour>[0]),
+		caption: () => "How much their own practice helps them put you under. Never past the earned-only rows.",
+	},
+];
+
+/** The earned-only rows' "may arousal reach it" choice, as dropdowns. Carry-forward is shown, but
+ * cannot be opened: it has no decay clock yet to price the shortcut with. */
+function chemDropdowns(): DropdownRow[] {
+	return DEPTH_GATES.filter((g) => g.earnedOnly).map((g) => ({
+		id: CHEM_PREFIX + g.key,
+		label: "",
+		options: [{ key: "earned", label: "Earned only" }, { key: "arousal", label: "Arousal ok" }],
+		get: () => (isChemicalToggleable(g.key) && getChemicalReach(g.key) ? "arousal" : "earned"),
+		set: (key) => {
+			if (!isChemicalToggleable(g.key)) return;
+			const now = key === "arousal";
+			if (now === getChemicalReach(g.key)) return;
+			setChemicalReach(g.key, now);
+			notifyLocal(now ? `${g.label}: arousal may reach this now — anything seeded this way fades fast.` : `${g.label}: back to trust only.`);
+		},
+		caption: () => "",
+	}));
 }
 
-function visibleGates(): typeof DEPTH_GATES {
-	const from = depthPage * DEPTH_ROWS_PER_PAGE;
-	return DEPTH_GATES.slice(from, from + DEPTH_ROWS_PER_PAGE);
+function depthRowsHeight(): number {
+	return DEPTH_GATES.length * DEPTH_ROW_HEIGHT;
 }
 
-function drawDepthGates(): void {
+function depthHeight(): number {
+	return depthRowsHeight() + DEPTH_SUMMARY_GAP + DEPTH_SUMMARY_HEIGHT + DEPTH_DROPDOWNS.length * dropdownSlot();
+}
+
+/** Is this band wholly inside the scroll area? A DOM control is shown only then. */
+function wholeInView(top: number, height: number): boolean {
+	return top >= rowScroll.top && top + height <= rowScroll.top + rowScroll.height;
+}
+
+function drawDepthGates(top0: number, width: number): void {
 	const locked = settingsLocked();
 	const features = getFeatures();
-	removeDepthInputs(visibleGates().map((g) => DEPTH_INPUT_PREFIX + g.key));
-	visibleGates().forEach((gate, i) => {
-		const top = DEPTH_ROW_TOP + i * DEPTH_ROW_HEIGHT;
+	const tip = (text: string) => (mouseInScroll(rowScroll) ? text : "");
+	const chems = new Map(chemDropdowns().map((d) => [d.id, d]));
+	DEPTH_GATES.forEach((gate, i) => {
+		const top = top0 + i * DEPTH_ROW_HEIGHT;
 		// A feature whose permission is off can never happen whatever the tier says, and
 		// showing that plainly stops the tier reading as the only thing standing in the way.
 		const granted = !!features[gate.key];
-		drawLeftTextFit(
-			gate.label,
-			BOX_LEFT,
-			top + 30,
-			DEPTH_LABEL_MAX,
-			granted ? "Black" : "Gray",
-		);
+		drawLeftTextFit(gate.label, BOX_LEFT, top + DEPTH_BUTTON_HEIGHT / 2, DEPTH_LABEL_MAX, granted ? "Black" : "Gray", DROPDOWN_LABEL_SIZE);
 		const need = requiredDepth(gate.key);
 		const stepColor = locked ? "#ddd" : granted ? "White" : "#eee";
-		tipButton(
-			DEPTH_CTRL_LEFT, top, DEPTH_STEP_WIDTH, DEPTH_BUTTON_HEIGHT, `-${DEPTH_STEP}`, stepColor, "", "",
-			locked || need <= 0,
-		);
-		drawDepthInput(gate.key, top, need, locked);
-		tipButton(
-			DEPTH_PLUS_LEFT, top, DEPTH_STEP_WIDTH, DEPTH_BUTTON_HEIGHT, `+${DEPTH_STEP}`, stepColor, "", "",
-			locked || need >= MAX_GATE_DEPTH,
-		);
-		drawLeftTextFit(
-			`[${tierLabel(tierOf(need))}]`,
-			DEPTH_TIER_TEXT_LEFT,
-			top + 30,
-			DEPTH_TIER_TEXT_MAX,
-			granted ? "Black" : "Gray",
-		);
-		// The earned-only rows carry a second control: whether arousal may reach the feature at
-		// all. Two of the three are the subject's to open (illusion, triggers); carry-forward is
-		// shown locked, because it has no decay clock yet to price the shortcut with.
-		if (gate.earnedOnly) {
-			const toggleable = isChemicalToggleable(gate.key);
-			const open = toggleable && getChemicalReach(gate.key);
-			tipButton(
-				CHEM_TOGGLE_LEFT,
-				top,
-				CHEM_TOGGLE_WIDTH,
-				DEPTH_BUTTON_HEIGHT,
-				open ? "arousal ok" : "earned only",
-				locked || !toggleable ? "#eee" : open ? "#e7efe7" : "White",
-				"",
-				!toggleable
-					? "Waiting on carry-forward decay before arousal can be allowed here."
-					: open
-						? "Arousal can reach this — but anything seeded that way fades fast. Click for trust only."
-						: "Only trust reaches this. Click to let arousal too — it fades fast.",
-				locked || !toggleable,
-			);
-		}
+		tipButton(DEPTH_CTRL_LEFT, top, DEPTH_STEP_WIDTH, DEPTH_BUTTON_HEIGHT, `-${DEPTH_STEP}`, stepColor, "", "", locked || need <= 0);
+		const id = DEPTH_INPUT_PREFIX + gate.key;
+		if (wholeInView(top, DEPTH_BUTTON_HEIGHT)) drawDepthInput(gate.key, top, need, locked);
+		else if (document.getElementById(id)) ElementRemove(id);
+		tipButton(DEPTH_PLUS_LEFT, top, DEPTH_STEP_WIDTH, DEPTH_BUTTON_HEIGHT, `+${DEPTH_STEP}`, stepColor, "", "", locked || need >= MAX_GATE_DEPTH);
+		drawLeftTextFit(`[${tierLabel(tierOf(need))}]`, DEPTH_TIER_TEXT_LEFT, top + DEPTH_BUTTON_HEIGHT / 2, DEPTH_TIER_TEXT_MAX, granted ? "Black" : "Gray", DROPDOWN_LABEL_SIZE);
+		const chem = chems.get(CHEM_PREFIX + gate.key);
+		if (chem) drawChemDropdown(chem, top, locked || !isChemicalToggleable(gate.key));
 	});
 
-	if (depthPageCount() > 1) {
-		tipButton(PAGE_PREV_LEFT, PAGE_BUTTON_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT, "Prev", "White", "", "", depthPage === 0);
-		tipButton(
-			PAGE_NEXT_LEFT, PAGE_BUTTON_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT, "Next", "White", "", "",
-			depthPage >= depthPageCount() - 1,
-		);
-		drawLeftText(`page ${depthPage + 1} of ${depthPageCount()}`, PAGE_NEXT_LEFT + 130, PAGE_BUTTON_TOP + 30, "Gray");
-	}
-
-	const scope = CHEMICAL_SCOPES.find((c) => c.key === getChemicalScope())?.label ?? "Arousal only";
-	tipButton(
-		SCOPE_BUTTON_LEFT, SCOPE_BUTTON_TOP, SCOPE_BUTTON_WIDTH, DEPTH_BUTTON_HEIGHT,
-		`Chemicals count: ${scope}`, locked ? "#ddd" : "White", "",
-		"What may push you deeper besides trust. Never applies to the three above that say otherwise.",
-		locked,
-	);
-	tipButton(
-		DEFAULTS_BUTTON_LEFT, SCOPE_BUTTON_TOP, DEFAULTS_BUTTON_WIDTH, DEPTH_BUTTON_HEIGHT,
-		"Reset to defaults", locked ? "#ddd" : "White", "", "Forget every depth you have changed", locked,
-	);
-	const honour = SKILL_HONOUR_RUNGS.find((r) => r.key === getSkillHonour())?.label ?? "Only from people I trust";
-	tipButton(
-		SCOPE_BUTTON_LEFT, HONOUR_BUTTON_TOP, HONOUR_BUTTON_WIDTH, DEPTH_BUTTON_HEIGHT,
-		`A hypnotist's skill: ${honour}`, locked ? "#ddd" : "White", "",
-		"How much of another hypnotist's own practice is allowed to help them put you under. " +
-			"Never reaches the three above that say otherwise, and their word for it is never taken on trust.",
-		locked,
-	);
-
-	// Where they are RIGHT NOW, so the numbers above mean something while reading the list.
-	//
-	// Beside the buttons rather than above the rows: it used to be drawn at DEPTH_ROW_TOP - 34,
-	// which is exactly where the generic tab renderer puts the blurb, so the two printed on top
-	// of each other and neither could be read. This row is the only band on the tab with space
-	// to spare, and the status belongs with the summary controls anyway.
+	// Where they are RIGHT NOW, so the numbers above mean something, beside Reset.
+	const summary = top0 + depthRowsHeight() + DEPTH_SUMMARY_GAP;
+	tipButton(BOX_LEFT, summary, DEFAULTS_BUTTON_WIDTH, DEPTH_BUTTON_HEIGHT, "Reset to defaults", locked ? "#ddd" : "White", "", tip("Forget every depth you have changed"), locked);
 	const here = isHypnotized() ? `You are ${depthLabel(Math.floor(currentDepth()))} right now.` : "You are not under.";
-	drawLeftText(here, DEFAULTS_BUTTON_LEFT + DEFAULTS_BUTTON_WIDTH + 40, SCOPE_BUTTON_TOP + 30, "Gray");
+	drawLeftTextFit(here, BOX_LEFT + DEFAULTS_BUTTON_WIDTH + 40, summary + DEPTH_BUTTON_HEIGHT / 2, width - DEFAULTS_BUTTON_WIDTH - 40, "Gray", DROPDOWN_LABEL_SIZE);
+	drawDropdowns(DEPTH_DROPDOWNS, summary + DEPTH_SUMMARY_HEIGHT, width);
+}
+
+/** One earned-only row's dropdown, right of its tier, only while wholly in view. */
+function drawChemDropdown(row: DropdownRow, top: number, locked: boolean): void {
+	let element = document.getElementById(row.id) as HTMLSelectElement | null;
+	if (!wholeInView(top, DEPTH_BUTTON_HEIGHT)) {
+		if (element) ElementRemove(row.id);
+		return;
+	}
+	if (!element) {
+		element = ElementCreateDropdown(
+			row.id,
+			row.options.map((o) => o.label),
+			function () {
+				if (settingsLocked()) return;
+				const picked = row.options[this.selectedIndex];
+				if (picked) row.set(picked.key);
+			},
+		);
+	}
+	const index = row.options.findIndex((o) => o.key === row.get());
+	if (index >= 0 && element.selectedIndex !== index) element.selectedIndex = index;
+	element.disabled = locked;
+	ElementPosition(row.id, CHEM_LEFT + CHEM_WIDTH / 2, top + DEPTH_BUTTON_HEIGHT / 2, CHEM_WIDTH, DEPTH_BUTTON_HEIGHT);
 }
 
 /** One row's number box. Commits on blur or Enter, not per keystroke, so typing "45" never saves
@@ -1525,68 +1715,35 @@ function drawDepthInput(key: keyof FeatureToggles, top: number, need: number, lo
 	ElementPosition(id, DEPTH_INPUT_LEFT + DEPTH_INPUT_WIDTH / 2, top + DEPTH_BUTTON_HEIGHT / 2, DEPTH_INPUT_WIDTH, DEPTH_BUTTON_HEIGHT);
 }
 
-/** Take away the number boxes of rows not on the page showing — all of them, off this tab. */
-function removeDepthInputs(keep: string[] = []): void {
-	for (const id of DEPTH_INPUT_IDS) {
-		if (!keep.includes(id) && document.getElementById(id)) ElementRemove(id);
-	}
+/** Take away every depth number box. */
+function removeDepthInputs(): void {
+	for (const id of DEPTH_INPUT_IDS) if (document.getElementById(id)) ElementRemove(id);
 }
 
-function clickDepthGates(): boolean {
-	// Paging first, and NOT under the lock: turning a page only reads, the same reason the scroll
-	// bar works while locked. It used to sit below the lock check, so a locked player could see
-	// page 1 and nothing else (Veronica's feedback, 2026-09-19; fixed v0.100.2).
-	if (depthPageCount() > 1) {
-		if (MouseIn(PAGE_PREV_LEFT, PAGE_BUTTON_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT)) {
-			depthPage = Math.max(0, depthPage - 1);
-			return true;
-		}
-		if (MouseIn(PAGE_NEXT_LEFT, PAGE_BUTTON_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT)) {
-			depthPage = Math.min(depthPageCount() - 1, depthPage + 1);
-			return true;
-		}
-	}
-	if (settingsLocked()) return true; // consume, so a locked screen cannot be edited by touch
-	if (MouseIn(SCOPE_BUTTON_LEFT, SCOPE_BUTTON_TOP, SCOPE_BUTTON_WIDTH, DEPTH_BUTTON_HEIGHT)) {
-		const next: ChemicalScope = nextScope(getChemicalScope());
-		setChemicalScope(next);
-		log(`chemical scope set to ${next}`);
-		return true;
-	}
-	if (MouseIn(DEFAULTS_BUTTON_LEFT, SCOPE_BUTTON_TOP, DEFAULTS_BUTTON_WIDTH, DEPTH_BUTTON_HEIGHT)) {
-		clearDepthOverrides();
-		notifyLocal("Depth requirements reset to their defaults.");
-		return true;
-	}
-	if (MouseIn(SCOPE_BUTTON_LEFT, HONOUR_BUTTON_TOP, HONOUR_BUTTON_WIDTH, DEPTH_BUTTON_HEIGHT)) {
-		const next = nextSkillHonour(getSkillHonour());
-		setSkillHonour(next);
-		log(`skill honour set to ${next}`);
-		return true;
-	}
-	const gates = visibleGates();
-	for (let i = 0; i < gates.length; i++) {
-		const top = DEPTH_ROW_TOP + i * DEPTH_ROW_HEIGHT;
+/** A click inside the Depth list (the scroll area already checked the pointer is in view). */
+function clickDepthGates(top0: number): boolean {
+	const summary = top0 + depthRowsHeight() + DEPTH_SUMMARY_GAP;
+	const onReset = MouseIn(BOX_LEFT, summary, DEFAULTS_BUTTON_WIDTH, DEPTH_BUTTON_HEIGHT);
+	for (let i = 0; i < DEPTH_GATES.length; i++) {
+		const top = top0 + i * DEPTH_ROW_HEIGHT;
 		const step = MouseIn(DEPTH_CTRL_LEFT, top, DEPTH_STEP_WIDTH, DEPTH_BUTTON_HEIGHT)
 			? -DEPTH_STEP
 			: MouseIn(DEPTH_PLUS_LEFT, top, DEPTH_STEP_WIDTH, DEPTH_BUTTON_HEIGHT)
 				? DEPTH_STEP
 				: 0;
-		if (step) {
-			const saved = setDepthOverride(gates[i].key, requiredDepth(gates[i].key) + step);
-			log(`${gates[i].key} now needs ${saved}`);
-			return true;
-		}
-		if (MouseIn(CHEM_TOGGLE_LEFT, top, CHEM_TOGGLE_WIDTH, DEPTH_BUTTON_HEIGHT) && isChemicalToggleable(gates[i].key)) {
-			const now = !getChemicalReach(gates[i].key);
-			setChemicalReach(gates[i].key, now);
-			notifyLocal(
-				now
-					? `${gates[i].label}: arousal may reach this now — anything seeded this way fades fast.`
-					: `${gates[i].label}: back to trust only.`,
-			);
-			return true;
-		}
+		if (!step) continue;
+		// Consumed either way: a locked screen cannot be edited by touch.
+		if (settingsLocked()) return true;
+		const gate = DEPTH_GATES[i];
+		const saved = setDepthOverride(gate.key, requiredDepth(gate.key) + step);
+		log(`${gate.key} now needs ${saved}`);
+		return true;
+	}
+	if (onReset) {
+		if (settingsLocked()) return true;
+		clearDepthOverrides();
+		notifyLocal("Depth requirements reset to their defaults.");
+		return true;
 	}
 	return false;
 }
@@ -1652,7 +1809,67 @@ export function clickDataButton(index: number): void {
 	notifyLocal(resetSettings());
 }
 
-function drawDataButtons(): void {
+/** "Your safeword" (v1.28.1, DW: "add the safeword to the general tab as well"): whether it is on,
+ * and, while it is, the button that turns it off after the same two warnings as /echs safewordoff.
+ * While off there is no button: only her owner or a full keyholder turns it back on (safeword-off.ts).
+ * Not held by the settings locks, as the command is not. */
+const SAFEWORD_BUTTON_WIDTH = 360;
+function safewordBlockHeight(): number {
+	return DATA_HEADING_HEIGHT + (safewordIsOff() ? 0 : DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP) + ATTEMPT_CAPTION_HEIGHT + 10;
+}
+
+function drawSafewordBlock(top: number, width: number): void {
+	const off = safewordIsOff();
+	drawLeftTextFit(off ? "Your safeword: OFF" : "Your safeword: on", BOX_LEFT, top + DATA_HEADING_HEIGHT / 2, DROPDOWN_LABEL_WIDTH + 200, off ? "#a00000" : "Black", DROPDOWN_LABEL_SIZE);
+	let y = top + DATA_HEADING_HEIGHT;
+	if (!off) {
+		tipButton(BOX_LEFT, y, SAFEWORD_BUTTON_WIDTH, DATA_BUTTON_HEIGHT, "Turn my safeword off…", "#ffe0e0", "", !mouseInScroll(rowScroll) ? "" : "Two warnings first. Only your BC owner or a full keyholder can turn it back on.");
+		y += DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP;
+	}
+	drawLeftTextWrap(safewordStatusLine(), BOX_LEFT, y + ATTEMPT_CAPTION_HEIGHT / 2, width, ATTEMPT_CAPTION_HEIGHT, off ? "#a00000" : "#555", CAPTION_SIZE, 18);
+}
+
+function clickSafewordBlock(top: number): boolean {
+	if (safewordIsOff()) return false;
+	if (!MouseIn(BOX_LEFT, top + DATA_HEADING_HEIGHT, SAFEWORD_BUTTON_WIDTH, DATA_BUTTON_HEIGHT)) return false;
+	offerSafewordOff();
+	return true;
+}
+
+/** "Your data": a heading, the three buttons, and what they do. Scrolls with the General tab. */
+const DATA_HEADING_HEIGHT = 44;
+function dataBlockHeight(): number {
+	return DATA_HEADING_HEIGHT + DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT + 10;
+}
+
+function drawDataBlock(top: number, width: number): void {
+	drawLeftTextFit("Your data:", BOX_LEFT, top + DATA_HEADING_HEIGHT / 2, DROPDOWN_LABEL_WIDTH, "Black", DROPDOWN_LABEL_SIZE);
+	drawDataButtons(top + DATA_HEADING_HEIGHT);
+	drawLeftTextWrap(
+		"Export copies your settings to the clipboard; Import puts them back. Reset erases everything.",
+		BOX_LEFT,
+		top + DATA_HEADING_HEIGHT + DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
+		width,
+		ATTEMPT_CAPTION_HEIGHT,
+		"#555",
+		CAPTION_SIZE,
+		18,
+	);
+}
+
+/** A click on one of the three. Not under the settings lock: Export and Reset stay live (Reset is a
+ * documented way out of the Extreme lock); Import refuses itself, out loud. */
+function clickDataBlock(top: number): boolean {
+	for (let i = 0; i < DATA_BUTTONS.length; i++) {
+		if (MouseIn(dataButtonLeft(i), top + DATA_HEADING_HEIGHT, DATA_BUTTON_WIDTH, DATA_BUTTON_HEIGHT)) {
+			clickDataButton(i);
+			return true;
+		}
+	}
+	return false;
+}
+
+function drawDataButtons(top: number): void {
 	const armed = Date.now() < resetArmedUntil;
 	// Only Import greys out under the lock — see IMPORT_LOCKED_MESSAGE for why the other two
 	// stay live.
@@ -1662,108 +1879,59 @@ function drawDataButtons(): void {
 		const locked = name === "Import" && importLocked;
 		tipButton(
 			dataButtonLeft(i),
-			DATA_BUTTON_TOP,
+			top,
 			DATA_BUTTON_WIDTH,
 			DATA_BUTTON_HEIGHT,
 			isReset && armed ? "Confirm?" : name,
 			isReset ? (armed ? "#ffb3b3" : "#ffe0e0") : locked ? "#ddd" : "White",
 			"",
-			isReset ? "Erases everything — asks once first" : locked ? lockedTip() : `${name} via clipboard`,
+			!mouseInScroll(rowScroll) ? "" : isReset ? "Erases everything — asks once first" : locked ? lockedTip() : `${name} via clipboard`,
 			locked,
 		);
 	});
 }
 
-// --- Trigger scope dropdown ----------------------------------------------------------
-// The first control here that isn't a canvas checkbox. It's a real DOM <select> layered
-// over the canvas, which means a lifecycle the canvas widgets don't have: create it once,
-// reposition it every frame (so it survives window resizes), and REMOVE it whenever it
-// shouldn't be visible. Forget the removal and it hangs over whatever screen comes next.
-
-const SCOPE_ID = "HypnosisAddonTriggerScope";
-const SCOPE_LABEL_Y = 630;
-const SCOPE_CENTRE_X = CONTENT_LEFT + 380;
-const SCOPE_CENTRE_Y = 675;
-const SCOPE_WIDTH = 760;
-const SCOPE_HEIGHT = 56;
-
 const DECAY_ID = "HypnosisAddonDecayRate";
-const DECAY_LABEL_X = CONTENT_LEFT + 560;
-// The last trust row sits at y=610 and 36px text reaches ~18px either side of its centre,
-// so 635 would leave the label resting on top of it. 660 clears the row; the dropdown then
-// has to fit between there and the data buttons at 740, hence 46 tall rather than 52.
-const DECAY_LABEL_Y = 660;
-const DECAY_CENTRE_X = CONTENT_LEFT + 940;
-const DECAY_CENTRE_Y = 705;
-// 520 rather than 640: the panel gave up 280px to the tab column, and this dropdown was the
-// one control that could not simply move right — at its old width it would have ended at
-// x=1970, past both the panel and the canvas.
-const DECAY_WIDTH = 520;
-const DECAY_HEIGHT = 46;
+const DECAY_HEIGHT = 44;
 
-const TRIGGER_DECAY_ID = "HypnosisAddonTriggerDecay";
-// Shares the duration row rather than claiming one of its own: the Triggers tab is already
-// four toggles, a scope dropdown and a number box, and the next free band below runs into the
-// bottom of the screen. Both labels go through drawLeftTextFit with a hard width, so a long
-// translation shrinks instead of colliding — the duration box sits at 260-400 and this
-// dropdown to its right, which is the whole reason they can share the line.
-// Left-aligned with the dropdown it labels rather than floating between the two controls:
-// +680 is the dropdown's own left edge (centre 930, width 500). It was 180px to the left of
-// it, which read as a label belonging to neither box.
-const TRIGGER_DECAY_LABEL_X = CONTENT_LEFT + 680;
-const TRIGGER_DECAY_LABEL_MAX = 500;
-const TRIGGER_DECAY_CENTRE_X = CONTENT_LEFT + 930;
-const TRIGGER_DECAY_WIDTH = 500;
 
-// The lifespan ceiling shares the scope row, to its right: the scope dropdown ends at +760 and
-// the decay dropdown below ends at +1180, so this spans +800 to +1180 and lines up with it.
-const LIFESPAN_ID = "HypnosisAddonTriggerLifespan";
-const LIFESPAN_LABEL_X = CONTENT_LEFT + 800;
-const LIFESPAN_CENTRE_X = CONTENT_LEFT + 990;
-const LIFESPAN_WIDTH = 380;
-
-const DURATION_ID = "HypnosisAddonTriggerDuration";
-const DURATION_LABEL_Y = 760;
-const DURATION_CENTRE_X = CONTENT_LEFT + 70;
-const DURATION_CENTRE_Y = 802;
-const DURATION_WIDTH = 140;
-const DURATION_HEIGHT = 56;
-/** Under the decay dropdown, which ends at 830, and clear of the panel floor at 902. */
-const DECAY_CAPTION_Y = 858;
+/** The DOM controls each tab owns (v1.16.37: one list, read from the tabs' own dropdowns). */
+function tabDomIds(tabName: string): string[] {
+	switch (tabName) {
+		case "Inductions":
+			return INDUCTION_DROPDOWNS.map((d) => d.id);
+		case "Trance Defaults":
+			return [...TRANCE_DROPDOWNS.map((d) => d.id), PULSE_COLOR_ID, PULSE_HEX_ID];
+		case "Triggers":
+			return [...TRIGGER_DROPDOWNS.map((d) => d.id), DURATION_ID];
+		case "General":
+			return GENERAL_DROPDOWNS.map((d) => d.id);
+		case "Stats":
+			return [DECAY_ID, TRUST_SEARCH_ID];
+		case "Sets":
+			return [SET_RENAME_ID];
+		case "Depth":
+			return [...DEPTH_INPUT_IDS, ...chemDropdowns().map((d) => d.id), ...DEPTH_DROPDOWNS.map((d) => d.id)];
+		default:
+			return [];
+	}
+}
 
 /** Every DOM control this screen can own. */
 function ownedControlIds(): string[] {
-	return [SCOPE_ID, LIFESPAN_ID, DURATION_ID, DECAY_ID, TRIGGER_DECAY_ID, TOY_SCOPE_ID, PULSE_HEX_ID, ...TRANCE_DROPDOWN_IDS, TRUST_SEARCH_ID, ...DEPTH_INPUT_IDS];
+	return [...new Set(TABS.flatMap((t) => tabDomIds(t.name)))];
 }
 
 /** Remove every DOM control this screen owns. Called from all three exits. */
 function removeScopeControl(): void {
-	for (const id of [SCOPE_ID, LIFESPAN_ID, DURATION_ID, DECAY_ID, TRIGGER_DECAY_ID, TOY_SCOPE_ID, PULSE_HEX_ID, ...TRANCE_DROPDOWN_IDS, TRUST_SEARCH_ID]) {
-		if (document.getElementById(id)) ElementRemove(id);
-	}
-	removeDepthInputs();
+	for (const id of ownedControlIds()) if (document.getElementById(id)) ElementRemove(id);
 }
 
-/** DOM controls are real elements over the canvas, so each one has to be taken away the
- * moment its own tab stops showing — otherwise it floats on top of whatever is drawn next.
- * Two tabs own controls now, which is why this is per-tab rather than a single "not the
- * Triggers tab" check: switching from Triggers to Stats left the scope dropdown sitting
- * over the stats table. */
+/** DOM controls are real elements over the canvas, so each one has to be taken away the moment its
+ * own tab stops showing, or it floats on top of whatever is drawn next. */
 function syncTabControls(tabName: string): void {
-	if (tabName !== "Triggers") {
-		if (document.getElementById(SCOPE_ID)) ElementRemove(SCOPE_ID);
-		if (document.getElementById(LIFESPAN_ID)) ElementRemove(LIFESPAN_ID);
-		if (document.getElementById(DURATION_ID)) ElementRemove(DURATION_ID);
-		if (document.getElementById(TRIGGER_DECAY_ID)) ElementRemove(TRIGGER_DECAY_ID);
-	}
-	if (tabName !== "Stats" && document.getElementById(DECAY_ID)) ElementRemove(DECAY_ID);
-	if (tabName !== "Stats") removeTrustSearch();
-	if (tabName !== "Inductions" && document.getElementById(TOY_SCOPE_ID)) ElementRemove(TOY_SCOPE_ID);
-	if (tabName !== "Trance Defaults") {
-		removePulseHexInput();
-		removeTranceDropdowns();
-	}
-	if (tabName !== "Depth") removeDepthInputs();
+	const keep = new Set(tabDomIds(tabName));
+	for (const id of ownedControlIds()) if (!keep.has(id) && document.getElementById(id)) ElementRemove(id);
 }
 
 /** How fast trust fades without contact.
@@ -1774,7 +1942,7 @@ function syncTabControls(tabName: string): void {
  * changes what those numbers do. */
 function drawDecayControl(): void {
 	const locked = settingsLocked();
-	drawLeftText("Trust fades when you don't see someone:", DECAY_LABEL_X, DECAY_LABEL_Y, locked ? "Gray" : "Black");
+	drawLeftTextFit("Trust fades when you don't see someone:", BOX_LEFT, STAT_DECAY_Y, DROPDOWN_LABEL_WIDTH, locked ? "Gray" : "Black", DROPDOWN_LABEL_SIZE);
 	let element = document.getElementById(DECAY_ID) as HTMLSelectElement | null;
 	if (!element) {
 		element = ElementCreateDropdown(
@@ -1789,158 +1957,63 @@ function drawDecayControl(): void {
 	const index = DECAY_RATES.findIndex((r) => r.key === getDecayRate());
 	if (index >= 0 && element.selectedIndex !== index) element.selectedIndex = index;
 	element.disabled = locked;
-	ElementPosition(DECAY_ID, DECAY_CENTRE_X, DECAY_CENTRE_Y, DECAY_WIDTH, DECAY_HEIGHT);
+	ElementPosition(DECAY_ID, BOX_LEFT + DROPDOWN_LABEL_WIDTH + 20 + DROPDOWN_WIDTH / 2, STAT_DECAY_Y, DROPDOWN_WIDTH, DECAY_HEIGHT);
 }
 
-/** The trigger tab's two DOM controls: scope and duration. */
-function drawTriggerControls(): void {
-	const locked = settingsLocked();
-	drawScopeControl(locked);
-	drawLifespanControl(locked);
-	drawDurationControl(locked);
-	drawTriggerDecayControl(locked);
+/** The trust list in the shared scroll area: from under the header to above trust fading. */
+function layoutStats(count: number): void {
+	rowScroll.top = STAT_LIST_TOP;
+	rowScroll.height = STAT_LIST_BOTTOM - STAT_LIST_TOP;
+	rowScroll.content = count * STAT_LINE_HEIGHT + 8;
+	rowScroll.step = STAT_LINE_HEIGHT;
+	clampScroll(rowScroll);
 }
 
-/** How fast planted triggers fade without reinforcement.
- *
- * A separate control from the trust one on the Stats tab, and separate on purpose: trust is
- * what someone has built with you and a trigger is a thing they left inside you. Wanting one
- * to persist says nothing about the other, and the doc calls for two settings. */
-function drawTriggerDecayControl(locked: boolean): void {
-	drawLeftTextFit(
-		"Triggers fade without reinforcement:",
-		TRIGGER_DECAY_LABEL_X,
-		DURATION_LABEL_Y,
-		TRIGGER_DECAY_LABEL_MAX,
-		locked ? "Gray" : "Black",
-	);
-	let element = document.getElementById(TRIGGER_DECAY_ID) as HTMLSelectElement | null;
-	if (!element) {
-		element = ElementCreateDropdown(
-			TRIGGER_DECAY_ID,
-			DECAY_RATES.map((r) => r.label),
-			function () {
-				setTriggerDecayRate(DECAY_RATES[this.selectedIndex]?.key ?? "never");
-				log(`trigger decay set to ${getTriggerDecayRate()}`);
-			},
-		);
-	}
-	// Re-synced every frame like the scope control, for the same reason: an import or a reset
-	// changes the stored value underneath us and the control must not keep showing the old one.
-	const index = DECAY_RATES.findIndex((r) => r.key === getTriggerDecayRate());
-	if (index >= 0 && element.selectedIndex !== index) element.selectedIndex = index;
-	element.disabled = locked;
-	ElementPosition(TRIGGER_DECAY_ID, TRIGGER_DECAY_CENTRE_X, DURATION_CENTRE_Y, TRIGGER_DECAY_WIDTH, DURATION_HEIGHT);
-	// What the setting COSTS, under the control that sets it. The names alone were actively
-	// misleading before v0.62.0 — "Very fast" meant three weeks — and a name is not something a
-	// player can check. A duration is.
-	drawLeftTextFit(
-		decayLifetimeText(),
-		TRIGGER_DECAY_LABEL_X,
-		DECAY_CAPTION_Y,
-		TRIGGER_DECAY_WIDTH,
-		locked ? "Gray" : "#555",
-	);
-}
-
-/** How long a fired trigger holds before letting go by itself. A number box rather than a
- * dropdown so any value can be typed; BC's own blur handler does the clamping, using the
- * min/max attributes below. */
-function drawDurationControl(locked: boolean): void {
-	// Shortened and width-capped now that the decay dropdown shares this row. The long form
-	// ran past x=900 and would have sat under the label beside it.
-	drawLeftTextFit(
-		"Minutes a fired trigger lasts (0 = until released):",
-		CONTENT_LEFT,
-		DURATION_LABEL_Y,
-		460,
-		locked ? "Gray" : "Black",
-	);
-	let element = document.getElementById(DURATION_ID) as HTMLInputElement | null;
-	if (!element) {
-		element = ElementCreateInput(DURATION_ID, "number", String(getTriggerDuration()), 4);
-		element.min = "0";
-		element.max = "1440";
-		element.inputMode = "numeric";
-		// Commit on blur, not on every keystroke — otherwise typing "15" saves 1 on the way
-		// to 15. ElementNumberInputBlur clamps to min/max first.
-		element.addEventListener("blur", function (this: HTMLInputElement, event: Event) {
-			ElementNumberInputBlur.call(this, event);
-			const saved = setTriggerDuration(Number(this.value));
-			this.value = String(saved);
-			log(`trigger duration set to ${saved} min`);
-		});
-		// No wheel listener of our own: ElementCreateInput (R132) already adds BC's, and a second
-		// one stepped two at a time.
-	}
-	if (document.activeElement !== element) element.value = element.defaultValue = String(getTriggerDuration());
-	element.disabled = locked;
-	ElementPosition(DURATION_ID, DURATION_CENTRE_X, DURATION_CENTRE_Y, DURATION_WIDTH, DURATION_HEIGHT);
-}
-
-/** The longest a newly planted trigger may live. Applies at planting: a hypnotist asking for
- * longer is clamped to it and told so, and lowering it does not shorten triggers already there. */
-function drawLifespanControl(locked: boolean): void {
-	drawLeftTextFit("Longest a new trigger lasts:", LIFESPAN_LABEL_X, SCOPE_LABEL_Y, LIFESPAN_WIDTH, locked ? "Gray" : "Black");
-	let element = document.getElementById(LIFESPAN_ID) as HTMLSelectElement | null;
-	if (!element) {
-		element = ElementCreateDropdown(
-			LIFESPAN_ID,
-			TRIGGER_LIFESPANS.map((l) => l.label),
-			function () {
-				const saved = setTriggerLifespan(TRIGGER_LIFESPANS[this.selectedIndex]?.minutes ?? 0);
-				log(`trigger lifespan ceiling set to ${saved} min`);
-			},
-		);
-	}
-	// Re-synced every frame, like the scope control: an import or reset changes it underneath us.
-	const index = TRIGGER_LIFESPANS.findIndex((l) => l.minutes === getTriggerLifespan());
-	if (index >= 0 && element.selectedIndex !== index) element.selectedIndex = index;
-	element.disabled = locked;
-	ElementPosition(LIFESPAN_ID, LIFESPAN_CENTRE_X, SCOPE_CENTRE_Y, LIFESPAN_WIDTH, SCOPE_HEIGHT);
-}
-
-function drawScopeControl(locked: boolean): void {
-	// Width-capped now that the lifespan control shares this row from +800.
-	drawLeftTextFit("Who else can fire triggers planted in you:", CONTENT_LEFT, SCOPE_LABEL_Y, SCOPE_WIDTH, locked ? "Gray" : "Black");
-	let element = document.getElementById(SCOPE_ID) as HTMLSelectElement | null;
-	if (!element) {
-		element = ElementCreateDropdown(
-			SCOPE_ID,
-			TRIGGER_SCOPES.map((s) => s.label),
-			function () {
-				setTriggerScope(TRIGGER_SCOPES[this.selectedIndex]?.key ?? "hypnotist");
-				log(`trigger scope set to ${getTriggerScope()}`);
-			},
-		);
-	}
-	// Re-sync each frame rather than only on create: an import or a reset changes the
-	// stored value underneath us, and the control must not keep showing the old one.
-	const index = TRIGGER_SCOPES.findIndex((s) => s.key === getTriggerScope());
-	if (index >= 0 && element.selectedIndex !== index) element.selectedIndex = index;
-	element.disabled = locked;
-	ElementPosition(SCOPE_ID, SCOPE_CENTRE_X, SCOPE_CENTRE_Y, SCOPE_WIDTH, SCOPE_HEIGHT);
-}
-
-function statPageCount(): number {
-	return Math.max(1, Math.ceil(trustStatRows(trustSearch).length / STAT_ROWS_PER_PAGE));
-}
-
-/** The rows showing on this page of the list, as filtered. Draw and click both read this, so the
- * [x] on a row can never act on someone other than the person drawn beside it. */
-function statRowsOnPage(): ReturnType<typeof trustStatRows> {
-	const start = statPage * STAT_ROWS_PER_PAGE;
-	return trustStatRows(trustSearch).slice(start, start + STAT_ROWS_PER_PAGE);
+/** Screen centre of list row `slot`, scroll applied. */
+function statRowY(slot: number): number {
+	return scrollY(rowScroll, 4 + slot * STAT_LINE_HEIGHT + STAT_LINE_HEIGHT / 2);
 }
 
 function statForgetTop(slot: number): number {
-	return STAT_FIRST_ROW_Y + slot * STAT_LINE_HEIGHT - STAT_FORGET_HEIGHT / 2;
+	return statRowY(slot) - STAT_FORGET_HEIGHT / 2;
+}
+
+function statAccessLeft(index: number): number {
+	return STAT_ACCESS_LEFT + index * (STAT_ACCESS_WIDTH + STAT_ACCESS_GAP);
+}
+
+/** A click on one of a row's level buttons. Normal and Toy at once; Blocked needs a second click
+ * within 5 seconds. What she is told comes from access.ts changeAccess, as the command's does.
+ * Exported for the suite. */
+export function clickStatAccess(): boolean {
+	if (!mouseInScroll(rowScroll)) return false;
+	const rows = trustStatRows(trustSearch);
+	layoutStats(rows.length);
+	for (let i = 0; i < rows.length; i++) {
+		const li = ACCESS_LEVELS.findIndex((_, j) => MouseIn(statAccessLeft(j), statForgetTop(i), STAT_ACCESS_WIDTH, STAT_FORGET_HEIGHT));
+		if (li < 0) continue;
+		if (settingsLocked()) return true;
+		const row = rows[i];
+		const level = ACCESS_LEVELS[li];
+		if (level === "blocked" && accessLevelOf(row.memberId) !== "blocked" && !(statBlockArmed === row.memberId && Date.now() < statBlockArmedUntil)) {
+			statBlockArmed = row.memberId;
+			statBlockArmedUntil = Date.now() + CLEAR_ALL_ARM_MS;
+			return true;
+		}
+		statBlockArmed = 0;
+		notifyLocal(changeAccess(row.memberId, row.name.replace(/\s*\(#\d+\)$/, ""), level));
+		return true;
+	}
+	return false;
 }
 
 /** A click on a row's [x], if that is where it landed: the first arms it, a second within 5 seconds
  * deletes. Two clicks because this cannot be undone, and the buttons sit one above the other. */
 function clickStatForget(): boolean {
-	const rows = statRowsOnPage();
+	// Only inside the list: a row scrolled out of view still has coordinates.
+	if (!mouseInScroll(rowScroll)) return false;
+	const rows = trustStatRows(trustSearch);
+	layoutStats(rows.length);
 	const slot = rows.findIndex((_, i) => MouseIn(STAT_FORGET_LEFT, statForgetTop(i), STAT_FORGET_WIDTH, STAT_FORGET_HEIGHT));
 	if (slot < 0) return false;
 	if (settingsLocked()) return true;
@@ -1970,78 +2043,101 @@ function drawTrustSearch(): void {
 		element.placeholder = "Name or number";
 		element.addEventListener("input", function (this: HTMLInputElement) {
 			trustSearch = this.value;
-			statPage = 0;
+			rowScroll.offset = 0;
 			statForgetArmed = 0;
 		});
 	}
 	ElementPosition(TRUST_SEARCH_ID, TRUST_SEARCH_LEFT + TRUST_SEARCH_WIDTH / 2, STAT_HEADER_Y, TRUST_SEARCH_WIDTH, TRUST_SEARCH_HEIGHT);
 }
 
-/** Paged rather than a pick-one dropdown, deliberately. The ranking IS the information —
- * who you are closest to, and how far ahead of everyone else they are — and a dropdown
- * showing one person at a time throws that away while also being a worse way to find
- * anyone in a list of forty. */
+/** A list rather than a pick-one dropdown, deliberately: the ranking IS the information — who you
+ * are closest to, and how far ahead of everyone else. Scrolls since v1.16.38 (DW); paged before. */
+/** "3 Nov 2026", the same on every browser. */
+export function usingSinceText(at: number): string {
+	const d = new Date(at);
+	const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+	return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+
 function drawStats(): void {
-	const line = (y: number, name: string, value: string, detail: string, color = "Black") => {
+	const line = (y: number, name: string, value: string, detail: string, color = "Black", detailMax = STAT_DETAIL_MAX) => {
 		drawLeftTextFit(name, STAT_NAME_X, y, STAT_NAME_MAX, color);
 		if (value) drawLeftText(value, STAT_VALUE_X, y, color);
-		if (detail) drawLeftTextFit(detail, STAT_DETAIL_X, y, STAT_DETAIL_MAX, "Gray");
+		if (detail) drawLeftTextFit(detail, STAT_DETAIL_X, y, detailMax, "Gray");
 	};
 
 	drawDecayControl();
-	// The Extreme lock hides the numbers (DW, 2026-11-05). The tab stays, because it holds Export
-	// and Reset, and Reset is a documented way out of the lock.
+	// The Extreme lock hides the numbers (DW, 2026-11-05). Export and Reset, the documented way out,
+	// are on the General tab since v1.16.38.
 	if (extremeLocked()) {
 		removeTrustSearch();
 		drawLeftTextFit("Your Extreme lock hides these numbers until it ends.", STAT_NAME_X, STAT_FIRST_ROW_Y, PANEL_LEFT + PANEL_WIDTH - STAT_NAME_X - 40, "Gray");
-		drawDataButtons();
 		return;
 	}
-	line(STAT_EXPERIENCE_Y, "Experience", experienceValue().toFixed(1), `${rawExperience().toFixed(2)} from inductions`);
-	line(STAT_HEADER_Y, "Trust", "value", "detail", "Gray");
+	// Since when she has used ECHS (v1.16.8): on the Experience row, so the trust list keeps its room.
+	line(STAT_EXPERIENCE_Y, "Experience", experienceValue().toFixed(1), `${rawExperience().toFixed(2)} from inductions · using ECHS since ${usingSinceText(getUsingSince())}`, "Black", STAT_FORGET_LEFT + STAT_FORGET_WIDTH - STAT_DETAIL_X);
+	// How many, in the header (v1.16.38): the list no longer says "page 1 / 3".
+	const listed = trustStatRows(trustSearch).length;
+	// No "value" / "detail" over an empty list (v1.16.41, review F11): headings for nothing.
+	const anyone = trustStatRows().length > 0;
+	line(STAT_HEADER_Y, anyone ? `Trust · ${listed} ${listed === 1 ? "person" : "people"}` : "Trust", "", "", "Gray");
+	// The headings fitted to their columns (v1.17.0: the value column is narrower for the level buttons).
+	if (anyone) {
+		drawLeftTextFit("value", STAT_VALUE_X, STAT_HEADER_Y, STAT_DETAIL_X - STAT_VALUE_X - 8, "Gray");
+		drawLeftTextFit("detail", STAT_DETAIL_X, STAT_HEADER_Y, STAT_DETAIL_MAX, "Gray");
+	}
 
 	// Nobody at all, and there is nothing to search. A search with no matches keeps its box.
 	if (!trustStatRows().length) {
 		removeTrustSearch();
 		drawLeftText("Nobody yet — trust builds from conversation in the same room.", STAT_NAME_X, STAT_FIRST_ROW_Y, "Gray");
-		drawDataButtons();
 		return;
 	}
 	drawTrustSearch();
 	const rows = trustStatRows(trustSearch);
 	if (!rows.length) {
 		drawLeftTextFit(`Nobody here matches "${trustSearch.trim()}".`, STAT_NAME_X, STAT_FIRST_ROW_Y, PANEL_LEFT + PANEL_WIDTH - STAT_NAME_X - 40, "Gray");
-		drawDataButtons();
 		return;
 	}
 
-	const pages = statPageCount();
-	if (statPage >= pages) statPage = pages - 1;
 	const locked = settingsLocked();
-	statRowsOnPage().forEach((row, i) => {
-		line(STAT_FIRST_ROW_Y + i * STAT_LINE_HEIGHT, row.name, row.trust, row.detail);
-		const armed = statForgetArmed === row.memberId && Date.now() < statForgetArmedUntil;
-		tipButton(
-			STAT_FORGET_LEFT, statForgetTop(i), STAT_FORGET_WIDTH, STAT_FORGET_HEIGHT,
-			armed ? "Sure?" : "[x]",
-			locked ? "#ddd" : armed ? "#ffb3b3" : "White",
-			"",
-			locked ? lockedTip() : armed ? "Click again to delete this person's trust. It cannot be undone." : "Forget this person: deletes their trust",
-			locked,
-		);
+	layoutStats(rows.length);
+	drawScrollArea(rowScroll, () => {
+		rows.forEach((row, i) => {
+			const y = statRowY(i);
+			if (!scrollShows(rowScroll, y - STAT_LINE_HEIGHT / 2, STAT_LINE_HEIGHT)) return;
+			line(y, row.name, row.trust, row.detail);
+			const level = accessLevelOf(row.memberId);
+			ACCESS_LEVELS.forEach((l, j) => {
+				const blockArmed = l === "blocked" && statBlockArmed === row.memberId && Date.now() < statBlockArmedUntil;
+				tipButton(
+					statAccessLeft(j), statForgetTop(i), STAT_ACCESS_WIDTH, STAT_FORGET_HEIGHT,
+					blockArmed ? "Sure?" : ACCESS_LABELS[l],
+					locked ? "#ddd" : blockArmed ? "#ffb3b3" : level === l ? STAT_ACCESS_COLORS[l] : "White",
+					"",
+					!mouseInScroll(rowScroll)
+						? ""
+						: locked
+							? lockedTip()
+							: blockArmed
+								? "Click again to block them. Anything they planted in you is forgotten."
+								: `${ACCESS_LABELS[l]}${level === l ? " (now)" : ""}: they ${l === "normal" ? "get what your usual settings allow" : ACCESS_WORDS[l]}`,
+					locked,
+				);
+			});
+			const armed = statForgetArmed === row.memberId && Date.now() < statForgetArmedUntil;
+			tipButton(
+				STAT_FORGET_LEFT, statForgetTop(i), STAT_FORGET_WIDTH, STAT_FORGET_HEIGHT,
+				armed ? "Sure?" : "[x]",
+				locked ? "#ddd" : armed ? "#ffb3b3" : "White",
+				"",
+				!mouseInScroll(rowScroll) ? "" : locked ? lockedTip() : armed ? "Click again to delete this person's trust. It cannot be undone." : "Forget this person: deletes their trust",
+				locked,
+			);
+		});
 	});
-
-	if (pages > 1) {
-		tipButton(PAGE_PREV_LEFT, PAGE_BUTTON_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT, "Prev", "White", "", "", statPage === 0);
-		tipButton(PAGE_NEXT_LEFT, PAGE_BUTTON_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT, "Next", "White", "", "", statPage >= pages - 1);
-		drawLeftText(
-			`${statPage + 1} / ${pages}  ·  ${rows.length} people`,
-			PAGE_NEXT_LEFT + PAGE_BUTTON_WIDTH + 24,
-			PAGE_BUTTON_TOP + PAGE_BUTTON_HEIGHT / 2,
-			"Gray",
-		);
-	}
-	drawDataButtons();
+	// The wheel scrolls it, as it does the other tabs' lists.
+	rowsDrawnAt = Date.now();
 }
 
 // Same verified coordinate the remote subscreen uses — BC's own Information Sheet Back
@@ -2053,6 +2149,8 @@ function drawStats(): void {
 // (panel.ts), so a list can grow without re-laying out the screen, and a label never has to
 // squeeze into half the panel.
 const ROWS_TOP = 270;
+/** The tab's blurb: up to two lines, centred just above the rows. */
+const BLURB_HEIGHT = 62;
 /** A group heading's slot: shorter than a checkbox row. */
 const HEADING_SPACING = 50;
 /** The fixed rows' band above the list: one row of checkboxes, and a gap under it. */
@@ -2085,6 +2183,7 @@ let rowsDrawnAt = 0;
 const ROWS_ON_SCREEN_MS = 500;
 
 function layoutRows(tab: Tab): void {
+	rowScroll.step = ROW_SPACING;
 	rowScroll.top = ROWS_TOP + (tab.fixedRows?.length ? FIXED_BAND : 0);
 	rowScroll.height = (tab.rowsBottom ?? PANEL_TOP + PANEL_HEIGHT - ROWS_FLOOR_GAP) - rowScroll.top;
 	rowScroll.content = ROWS_PAD + itemsHeight(tab.rows ?? [], (tab.rows ?? []).length) + (tab.scrollExtra?.height() ?? 0);
@@ -2169,6 +2268,8 @@ export function ownLocked(): boolean {
 /** May she not click this top-of-tab box to `next`? Locked as the rest of the screen is, except that
  * switching ECHS off always works under the keyholder lock (job6.md §5). */
 export function fixedRowLocked(key: keyof FeatureToggles, next: boolean): boolean {
+	// v1.27.0 (DW, "Held too"): with her safeword off, switching hypnosis off is held as well.
+	if (key === "hypnoEnabled" && !next && safewordIsOff()) return true;
 	if (!settingsLocked()) return false;
 	return !(key === "hypnoEnabled" && !next && !ownLocked());
 }
@@ -2317,16 +2418,6 @@ function runSettings(): void {
 	const tabs = visibleTabs();
 	if (activeTab >= tabs.length) activeTab = 0;
 	drawTabsAndPanel(tabs.map((t) => t.name), activeTab);
-	tipButton(
-		TAB_LEFT,
-		advancedButtonTop(),
-		TAB_WIDTH,
-		ADVANCED_BUTTON_HEIGHT,
-		showAdvanced ? "Hide advanced" : "Advanced \u25B8",
-		"White",
-		"",
-		showAdvanced ? "Hide the stats view" : "Trust and experience counts, sought out",
-	);
 
 	const tab = tabs[activeTab];
 	const locked = settingsLocked();
@@ -2348,7 +2439,9 @@ function runSettings(): void {
 			LOCK_BANNER_TEXT,
 		);
 	} else {
-		drawLeftTextFit(tab.blurb, BOX_LEFT, BLURB_Y, PANEL_LEFT + PANEL_WIDTH - BOX_LEFT - 40, "Gray");
+		// Wrapped onto two lines, not cut with "…" (v1.16.37, review F8): the cut fell exactly where the
+		// blurb said something ("…(that is Clothing Illu…"). Above the rows, which start at 270.
+		drawLeftTextWrap(tab.blurb, BOX_LEFT, BLURB_Y - 3, PANEL_LEFT + PANEL_WIDTH - BOX_LEFT - 40, BLURB_HEIGHT, "Gray", 26, 20);
 	}
 
 	syncTabControls(tab.name);
@@ -2365,6 +2458,7 @@ function runSettings(): void {
 	(tab.fixedRows ?? []).forEach((row, i) => {
 		const left = fixedLeft(i);
 		DrawCheckbox(left, ROWS_TOP, BOX_SIZE, BOX_SIZE, "", features[row.key], locked);
+		if (row.tip) tipArea(left, ROWS_TOP, FIXED_COLUMN - 20, BOX_SIZE, row.tip);
 		drawLeftTextFit(row.label, left + BOX_SIZE + 20, ROWS_TOP + 26, FIXED_COLUMN - BOX_SIZE - 40, locked ? "Gray" : "Black");
 	});
 	drawScrollArea(rowScroll, () => {
@@ -2384,6 +2478,8 @@ function runSettings(): void {
 			// Width, which overlaps the box for anything but very short text. Draw the
 			// label ourselves, left-aligned and clear of the box.
 			DrawCheckbox(left, top, BOX_SIZE, BOX_SIZE, "", features[item.key], inert);
+			// Only while the pointer is in the list: a row half scrolled out would raise it from its clipped half.
+			if (item.tip && mouseInScroll(rowScroll)) tipArea(left, top, Math.min(contentWidth - (left - BOX_LEFT), BOX_SIZE + 20 + 640), BOX_SIZE, item.tip);
 			drawLeftTextFit(item.label, left + BOX_SIZE + 20, top + 26, contentWidth - (left - BOX_LEFT) - BOX_SIZE - 20, inert ? "Gray" : "Black");
 		});
 		const extra = tab.scrollExtra;
@@ -2408,7 +2504,6 @@ export function installMenu(): void {
 		// previous visit's navigation is disorienting.
 		load: () => {
 			activeTab = 0;
-			statPage = 0;
 			trustSearch = "";
 			statForgetArmed = 0;
 			plantedPage = 0;
@@ -2459,19 +2554,10 @@ export function installMenu(): void {
 				PreferenceSubscreenExtensionsClear();
 				return;
 			}
-			if (MouseIn(TAB_LEFT, advancedButtonTop(), TAB_WIDTH, ADVANCED_BUTTON_HEIGHT)) {
-				showAdvanced = !showAdvanced;
-				// Leaving Stats behind when it is hidden, so a stale index cannot point past the
-				// visible list.
-				if (!showAdvanced && activeTab >= BASE_TABS.length) activeTab = 0;
-				removeScopeControl();
-				return;
-			}
 			const tabs = visibleTabs();
 			const hitTab = tabHitIndex(tabs.length);
 			if (hitTab !== null) {
 				activeTab = hitTab;
-				depthPage = 0;
 				plantedDetail = 0;
 				clearAllArmedUntil = 0;
 				rowScroll.offset = 0;
@@ -2489,7 +2575,10 @@ export function installMenu(): void {
 			const fixed = (tab.fixedRows ?? []).find((_, i) => MouseIn(fixedLeft(i), ROWS_TOP, BOX_SIZE, BOX_SIZE));
 			if (fixed) {
 				const next = !getFeatures()[fixed.key];
-				if (fixedRowLocked(fixed.key, next)) return;
+				if (fixedRowLocked(fixed.key, next)) {
+					if (fixed.key === "hypnoEnabled" && !next && safewordIsOff()) tellPlayer(safewordOffRefusal());
+					return;
+				}
 				setFeature(fixed.key, next);
 				onToggle(fixed.key, next);
 				log(`${fixed.key} set to ${next}`);
@@ -2498,26 +2587,13 @@ export function installMenu(): void {
 			// A self-drawing tab handles its own clicks first. Stats predates this and keeps
 			// its handling inline below; Depth uses the hook.
 			if (tab.clickExtra?.()) return;
-			// Data buttons live on the Stats tab, which has no rows.
+			// Stats draws itself: its list's scroll bar, then a row's [x].
 			if (tabs[activeTab].render) {
-				// Not under the Extreme lock, where the rows are not drawn: an invisible button still
-				// has coordinates.
-				if (!extremeLocked() && clickStatForget()) return;
-				if (MouseIn(PAGE_PREV_LEFT, PAGE_BUTTON_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT)) {
-					statPage = Math.max(0, statPage - 1);
-					statForgetArmed = 0;
-					return;
-				}
-				if (MouseIn(PAGE_NEXT_LEFT, PAGE_BUTTON_TOP, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT)) {
-					statPage = Math.min(statPageCount() - 1, statPage + 1);
-					statForgetArmed = 0;
-					return;
-				}
-				for (let i = 0; i < DATA_BUTTONS.length; i++) {
-					if (MouseIn(dataButtonLeft(i), DATA_BUTTON_TOP, DATA_BUTTON_WIDTH, DATA_BUTTON_HEIGHT)) {
-						clickDataButton(i);
-						return;
-					}
+				if (tab.name === "Stats" && !extremeLocked()) {
+					layoutStats(trustStatRows(trustSearch).length);
+					if (clickScrollBar(rowScroll)) return;
+					if (clickStatAccess()) return;
+					if (clickStatForget()) return;
 				}
 				return;
 			}
@@ -2557,6 +2633,8 @@ export function installMenu(): void {
 			removeScopeControl();
 			closeHelp();
 			detachWheel();
+			// Hypnosis switched on or off here: the room hears at once (People tab, review F10).
+			announceIfChanged();
 			return true;
 		},
 	});
@@ -2616,7 +2694,10 @@ export function onToggle(key: keyof FeatureToggles, enabled: boolean): void {
 			if (!enabled) clearSelfTouchBlocks();
 			break;
 		case "hearingControl":
-			if (!enabled) setHearing(null);
+			if (!enabled) {
+				setHearing(null);
+				setVeiled(null);
+			}
 			break;
 		case "sightControl":
 			if (!enabled) setSight(0);

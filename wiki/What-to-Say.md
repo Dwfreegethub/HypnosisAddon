@@ -195,6 +195,15 @@ Now anyone allowed to use it saying *"ember glow"* in the room makes Missy say *
 | *"you only hear what is said to you"* · *"you only hear your name"* | Only lines that use **her name**, and whispers to her, from anyone. |
 | *"you can hear everyone again"* · *"your hearing comes back"* | — *release* |
 
+**Words that slip past her** (since v1.24.0, same permission):
+
+| Say | What she sees |
+|---|---|
+| *"my words slip past you"* · *"you will obey without knowing what I said"* · *"my words are a murmur to you"* | From then on, what **you** say to her (her name, or a whisper) still lands, but her screen shows only *"[Your name] murmurs something you can't quite catch."* The room sees your real words. Her own reaction lines still show, so she feels it land without knowing why. |
+| *"you can understand my words again"* · *"my words are clear to you again"* · *"you can hear everyone again"* | — *release* |
+
+It ends when she wakes, and with the safeword; it isn't carried past waking. Out-of-character text stays readable.
+
 **Out-of-character text in (parentheses) always gets through**, and so does everything she can see. While it is on, other people's commands and trigger words don't reach her. It lasts until the trance ends; as a trigger, "my voice" means whoever says the trigger word. What else gets through, and how long it lasts: **[Sensory Modulation](Sensory-Modulation#hearing-only-one-voice)**.
 
 ### Sight — Sight · Entranced (40)
@@ -237,6 +246,9 @@ Undressing takes clothes off from the outside in: jacket, top, accessories, skir
 | *"come for me"* / *"cum for me"* · *"you will come now"* | Triggers forced climax |
 | *"you cannot feel my touch"* · *"you feel nothing when I touch you"* | Sexual numbness |
 | *“you can feel my touch again”* · *“you can feel again”* | — *release* |
+| *"you feel a hand on your thigh"* · *"you feel lips on your neck"* · *"you feel hands all over you"* · *"you feel a hand squeeze your breasts"* | Phantom touch (since v1.19.0) |
+
+**Phantom touch:** she feels a touch nobody is giving her. Only she sees the line. It does what a real touch would: the game's own arousal for that kind of touch on that spot, by her own likes and dislikes, and her face may react as it would. The room sees nothing in the chat most of the time; now and then a short reaction such as *"Missy shivers, though nobody is touching her"*, never saying where, and only with *Others see your reactions* on. What touches her comes from the words: a hand, fingers or a touch is a caress, unless it squeezes (grope), pinches, spanks, slaps, tickles, scratches or tugs her hair; lips are a kiss, a tongue a lick, teeth a bite. Name a part with *your …* (around 40 words, plus *your back*), *between your legs*, or *all over you*. Numbness stops it, as it stops real touches. It can go in a trigger, and a compulsion held while worn brings it back with the arousal.
 
 **Held at the edge:** while denied, reaching the top is said to you and the room the first time. If it keeps happening (a toy, say), only you are told again, less and less often: after 2 minutes, then 4, 8, and at most every 15 minutes. Five minutes without reaching the top starts it over.
 
@@ -254,7 +266,7 @@ Awareness hides the **chat messages** about what is done to you. It does not cha
 |---|---|
 | *"you will not notice being undressed"* · *"you will not notice when I strip you"* | Clothing Changes · **Drifting (0)** |
 | *"you notice being undressed again"* · *"clothing changes register again"* | — *release* |
-| *"you will not notice the ropes"* · *"you do not notice being tied"* | Bondage Changes · **Drifting (0)** |
+| *"you will not notice the ropes"* · *"you do not notice being tied"* | Bondage Changes · **Drifting (0)**. With *...and hide the bondage on your own screen* ticked, she also stops seeing them, but keeps the pose they force (v1.29.5) |
 | *"you notice the ropes again"* | — *release* |
 | *"you will ignore my touches"* | Touches / Activities · **Drifting (0)** |
 | *"you notice my touches again"* · *"you register my touch"* | — *release* |
@@ -273,6 +285,31 @@ Awareness hides the **chat messages** about what is done to you. It does not cha
 | *“look at yourself”* · *“you notice your clothes”* · *“you can see yourself again”* | — *release* |
 
 The rest of the room sees actual wardrobe changes in real-time. Only the subject's local screen remains locked on the illusion. It changes **what the subject sees**, not what they read: the chat messages about a clothing change still appear unless Clothing Changes awareness (above) is on as well.
+
+**Seeing yourself otherwise** (since v1.21.0, same permission, now called **Illusions**). Her own screen shows her differently from how she is; everyone else sees her as she really is.
+
+| Say | She sees |
+|---|---|
+| *"you see yourself naked"* · *"…nude"* · *"you look naked to yourself"* | no clothes at all (makeup, body and restraints stay) |
+| *"you see yourself topless"* · *"…bottomless"* · *"…in your underwear"* | those clothes gone |
+| *"you see yourself without your bra"* (*panties, top, skirt, shoes, socks, gloves…*, several with *and*) | those gone; say another and it adds to it |
+| *"you see yourself tied up"* · *"you are tied up in rope"* | rope on her arms, legs and ankles |
+| *"your wrists are bound in rope"* · *"your ankles are cuffed"* · *"your arms and legs are chained"* · *"you see tape on your wrists"* | that, there (rope, cuffs, chains, tape) |
+| *"you see yourself gagged"* (*with tape*, *with cloth*) · *"you see yourself blindfolded"* · *"you see yourself cuffed and gagged"* | a gag or blindfold |
+| *"the ropes are gone"* · *"you see yourself untied"* | — *release* (the bindings only) |
+| *"you see yourself dressed"* · *"your clothes are back"* | — *release* (the undressing only) |
+| *"you can see yourself again"* · *"look at yourself"* | — *release* (everything she sees) |
+
+* **On its own it doesn't hold her.** The rope is a picture; she can still move and use her hands, and the room sees her free. The hypnotist is told so, and how to make it hold.
+* **"The ropes feel real"** (since v1.22.0; also *"they feel real"*, *"the cuffs / gag / blindfold feel real"*). The imagined items' own Bondage Club restrictions then hold her, as the real item would: arm rope, cuffs, chains or tape stop her using her hands; a gag garbles her speech; a blindfold blinds her (as far as her own sensory settings allow); some leg and ankle ties slow her; floor shackles and the like freeze her where she stands (since v1.23.1). Each kind needs her permission for it: **Movement Restriction** for her body, **Speech Restriction** for a gag, **Sight** for a blindfold, **Clothing Restriction** for an item that keeps her out of her wardrobe, at that permission's depth. What she hasn't allowed is left out and the hypnotist is told. Anything added to the picture while it is real holds too. *"The ropes are not real"* (*"they don't feel real"*) makes it a picture again; *"the ropes are gone"*, any release of the illusion and the safeword end both. It never takes away a *"you cannot move"* that was given separately.
+  * **It poses her too** (since v1.25.0): an item that holds a pose (floor shackles spread the legs, many arm ties put the arms behind the back) puts her in that pose for real, so the room sees it, as far as her own real items allow. Needs **Posture Control**. Her own pose buttons can't take her out of it while it feels real; a spoken *"kneel"* still moves her. Letting go puts back only a pose that is still the one it set.
+  * **A vibrator she can feel** (since v1.25.0): pick a vibrator in the bondage picker and choose its **mode** (Low, Medium, High, Maximum, or the changing ones: Random, Escalate, Tease, Deny, Edge). As a picture she only sees it. Once it feels real she feels it the way the real one would: her arousal climbs at its intensity, by her own arousal-zone settings (a zone she has off feels nothing), the changing modes change on their own, and Deny and Edge hold her at the edge. The room is never told about a vibrator changing, though they can see her arousal meter. Needs **Arousal & Orgasm**, and her Bondage Club arousal set to automatic or hybrid.
+* Something she really wears in a spot wins over what she imagines there.
+* While she sees herself naked, chat messages about her clothes being changed are hidden from her; while she sees rope, messages about her restraints are. So her log doesn't contradict what she sees.
+* **Any item, any option: the bondage picker** (since v1.23.0). In the [popup](The-ECHS-Popup)'s Suggestions tab, under **Clothes**: pick a **slot** (arms, legs, mouth, head…), an **item** (with a search box) and its **options** (one list for a simple item, one per part for items like the straitjacket, the **mode** for a vibrator), then **type it**. It types *"Missy, you see a Leather Armbinder on you"*; when you press Enter, her ECHS is sent the exact item and options privately, so it works even if you play Bondage Club in different languages. It is a bondage illusion like the spoken ones: only she sees it, *"the ropes feel real"* makes its own restrictions hold (including what its options add), *"the ropes are gone"* ends it, and it can be planted into a trigger (*"your trigger word is …"*, the picker, *"remember trigger"*). It can't go into a *"when anyone …"* line yet.
+* **Naked and tied together** (since v1.22.1): seeing herself undressed and seeing herself tied run side by side, and each is ended by its own release above. The frozen-outfit illusion is the one that doesn't mix: starting it ends both, and starting either of these ends it (the hypnotist is told).
+* *"All of this will stay with you"* keeps up to 12 suggestions; past that the oldest are left out and the hypnotist is told which.
+* Works in triggers (*"Missy, your trigger word is ribbon"*, *"you see yourself tied up"*, *"remember trigger"*) and can stay after waking (*"that will stay with you"*). The safeword ends it.
 
 ---
 
@@ -309,7 +346,7 @@ To configure subconscious triggers that activate days later or suggestions that 
 | *"you will say 'I obey' three times"* | Words said aloud (needs **Made to Speak**). |
 | *"touch your breasts three times"* | A touch, repeated (up to five; one action slot). |
 | *"take a sip"* · *"drink up"* | She sips the drink in her hand ([Taking a Sip](Commanded-Activities#taking-a-sip)). |
-| *"five minutes after you wake, …"* · *"when Rei comes in, …"* · *"when Rei speaks, …"* | A compulsion: no word, waits for that instead. |
+| *"five minutes after you wake, …"* · *"when Rei comes in, …"* · *"when Rei speaks, …"* · *"when anyone kisses you, …"* | A compulsion: no word, waits for that instead. [What *anyone* can do](Triggers-and-Lasting-Effects#5-compulsions-waiting-for-something-not-a-word). |
 
 Every trigger, including a compulsion or one named and filled on a single line (*"Missy, when you hear ember glow, kneel"*), is saved only by *"Missy, remember trigger"*. *"Missy, forget the trigger"* cancels it.
 

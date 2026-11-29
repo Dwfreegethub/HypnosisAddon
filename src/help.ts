@@ -1,9 +1,8 @@
-import { suggestionHelp, ILLUSION_TRUST_THRESHOLD } from "./voice";
+import { suggestionHelp } from "./voice";
 import { commandHelp } from "./commands";
 import { getTriggerDuration, getTriggerScope, getMaxAttempts } from "./storage";
-import { TRIGGER_SCOPES, TRIGGER_TRUST_THRESHOLD } from "./triggers";
-import { CARRY_TRUST_THRESHOLD } from "./carry";
-import { DEPTH_GATES, DEPTH_TIERS, tierLabel, tierOf } from "./depth";
+import { TRIGGER_SCOPES } from "./triggers";
+import { DEPTH_GATES, DEPTH_TIERS, tierOf } from "./depth";
 import { isTestingMode } from "./log";
 import {
 	TITLE_Y,
@@ -58,6 +57,8 @@ const head = (text: string): HelpLine => ({ text, style: "head" });
 const body = (text: string): HelpLine => ({ text });
 const dim = (text: string): HelpLine => ({ text, style: "dim" });
 const gap = (): HelpLine => ({ text: "", style: "gap" });
+/** A generated line: always a line of its own (panel.ts joinHelpParagraphs). */
+const item = (text: string, style?: "dim"): HelpLine => ({ text, style, keep: true });
 
 function startedLines(): HelpLine[] {
 	return [
@@ -70,8 +71,7 @@ function startedLines(): HelpLine[] {
 		body("In a chat room, the round spiral button on the left opens a window"),
 		body("that TYPES for you: who you can hypnotize, what to say to someone"),
 		body("under you, your own answers, triggers, and every command. Nothing"),
-		body("is sent until you press Enter. Drag it anywhere; switch it off at"),
-		dim("Trance Defaults > ECHS popup in rooms."),
+		body("is sent until you press Enter. Drag it anywhere; switch it off on the General tab (ECHS popup in rooms)."),
 		gap(),
 		head("As the subject"),
 		body("1. Tick the permissions you want to allow. Everything is off until"),
@@ -79,7 +79,8 @@ function startedLines(): HelpLine[] {
 		body("2. Someone attempts hypnosis; you privately choose Agree, Ignore or"),
 		body("   Fight. They are never told which."),
 		body("3. If it lands, they can suggest things simply by talking to you."),
-		body("4. /echs safeword ends everything, from any state, always."),
+		body("4. /echs safeword ends everything, from any state, always (unless you"),
+		body("   chose to turn it off with /echs safewordoff)."),
 		gap(),
 		head("As the hypnotist"),
 		body("1. Open their profile, click the spiral icon, Attempt Hypnosis"),
@@ -111,10 +112,7 @@ function startedLines(): HelpLine[] {
 		dim("the emotes off entirely."),
 		gap(),
 		head("Getting out"),
-		body("The Wake Up button · a spoken wake word · /echs wake while the"),
-		body("trance is still shallow · the timeout (30 minutes, 60 under an Extreme"),
-		body("lock), which asks whether to stay under (/echs stay) · and"),
-		body("/echs safeword, which no setting and no suggestion can ever take away."),
+		body("The Wake Up button · a spoken wake word · /echs wake while the trance is still shallow · the timeout (30 minutes, 60 under an Extreme lock), which asks whether to stay under (/echs stay) · and /echs safeword, which no setting and no suggestion can ever take away."),
 	];
 }
 
@@ -131,10 +129,12 @@ function vocabularyLines(): HelpLine[] {
 		const gateBits: string[] = [];
 		if (!sug.release) gateBits.push(sug.permission);
 		if (sug.depthTier) gateBits.push(`${sug.depthTier}+`);
+		if (sug.instant) gateBits.push("instant");
 		const gate = gateBits.length ? `   (${gateBits.join(", ")})` : "";
 		lines.push({
 			text: `${sug.display.map((e) => `"${e}"`).join("  ·  ")}${gate}`,
 			style: sug.release ? "dim" : "body",
+			keep: true,
 		});
 	}
 	lines.push(gap());
@@ -160,6 +160,18 @@ function vocabularyLines(): HelpLine[] {
 	lines.push(dim("   aimed at someone. Exact name or nickname. Kiss, spank, pet need no part."));
 	lines.push(dim(`   Also "hug Rei" · "nuzzle me" · "kick Rei" · "grab Rei by the collar" ·`));
 	lines.push(dim(`   "cover my mouth" · "hand gag Rei" · "peck my hand".`));
+	lines.push(dim(`   "fuck me" · "fuck Rei's ass" · "fuck me hard" (fast) — her strap-on, a dildo`));
+	lines.push(dim(`   in hand or a dildo gag; pick with "with your dildo" / "strap-on" / "gag".`));
+	lines.push(dim(`   On yours: "suck my strap-on" / "suck my cock".`));
+	lines.push(body(`"you feel a hand on your thigh" · "you feel lips on your neck"`));
+	lines.push(dim("   (Arousal & Orgasm) — a touch only she feels, with a real touch's arousal."));
+	lines.push(dim(`   Also "hands all over you", "a hand squeeze your breasts". The room sees`));
+	lines.push(dim("   a reaction now and then, never where. Numbness stops it too."));
+	lines.push(body(`"you see yourself naked" · "your wrists are bound in rope"`));
+	lines.push(dim("   (Illusions) — only her own screen changes. Also topless, without your bra,"));
+	lines.push(dim("   in your underwear; tied up, cuffed, chained, taped, gagged, blindfolded."));
+	lines.push(dim(`   Only a picture until "the ropes feel real": then the items' own restrictions`));
+	lines.push(dim(`   hold (body, gag, sight, by her permissions). "the ropes are gone" ends it.`));
 	return lines;
 }
 
@@ -167,7 +179,7 @@ function vocabularyLines(): HelpLine[] {
  * cannot drift from the gates the code actually checks. */
 function depthLadder(): HelpLine[] {
 	const lines: HelpLine[] = [head("The five depths")];
-	for (const t of DEPTH_TIERS) lines.push(body(`${t.label} (${t.min}+) — ${t.blurb}`));
+	for (const t of DEPTH_TIERS) lines.push(item(`${t.label} (${t.min}+) — ${t.blurb}`));
 	lines.push(gap());
 	lines.push(head("What each depth reaches"));
 	let anyEarned = false;
@@ -180,7 +192,7 @@ function depthLadder(): HelpLine[] {
 				return g.earnedOnly ? `${g.label}*` : g.label;
 			})
 			.join(" · ");
-		lines.push(body(`${t.label}: ${names}`));
+		lines.push(item(`${t.label}: ${names}`));
 	}
 	if (anyEarned) {
 		lines.push(dim("* earned depth only — arousal cannot reach these by default (below)."));
@@ -213,7 +225,7 @@ function depthTrustLines(): HelpLine[] {
 		body("session-only things — and nothing deeper, ever."),
 		gap(),
 		head("The earned-only three"),
-		body("The clothing illusion, planting triggers, and carrying a suggestion"),
+		body("Illusions, planting triggers, and carrying a suggestion"),
 		body("past waking need EARNED depth — trust, not arousal — because they"),
 		body("outlive the session or lie to you about your own body."),
 		dim("The Depth tab can open the illusion and triggers to arousal for you,"),
@@ -226,8 +238,7 @@ function depthTrustLines(): HelpLine[] {
 		dim("Read from BC's own friend list, lovership and ownership."),
 		gap(),
 		head("Trust fades without contact"),
-		body("In the Advanced view (button under the tabs): Never · Very slowly ·"),
-		body("Slowly · Typical · Fast · Very fast. Off unless you choose."),
+		body("On the Stats tab: Never · Very slowly · Slowly · Typical · Fast · Very fast. Off unless you choose."),
 		dim("A casual acquaintance fades far faster than a deep bond, and a"),
 		dim("relationship floor is what decay can never take."),
 		gap(),
@@ -252,10 +263,11 @@ function depthTrustLines(): HelpLine[] {
 		body("with no key, click or touch you count as away, and your away"),
 		body("setting decides: turn them away (the default), Ignore, or keep it."),
 		body("Toy mode, for who you choose (Owner and Lovers by default), puts"),
-		body('you under to your "sink deeper" limit when the induction time is up:'),
-		body("no roll, no tries. Induction time (60 seconds, or as low as 10) is"),
-		body("how long every induction runs, toy mode's too."),
+		body('you under to your "sink deeper" limit when the time to go under is up:'),
+		body("no roll, no tries. Time to go under (60 seconds, or as low as 10) is"),
+		body("how long every induction runs once you answer, toy mode's too."),
 		dim("Toy mode reaches triggers too. The safeword always works."),
+		dim("One person Blocked, or Toy even with toy mode off: popup Access tab."),
 		gap(),
 		head("Their skill, and whether you believe it"),
 		body("Practised hypnotists are better at it. Their client tells yours how"),
@@ -318,6 +330,8 @@ function lastingLines(): HelpLine[] {
 		body(`"Missy, only I can use it"    "your owner / lovers / friends can use it"`),
 		body(`"Missy, only when you hear it exactly"   ← whole words only`),
 		dim("Their own settings still cap how long it lasts and who may fire it."),
+		dim("Lines marked instant (cum, undress, arousal, made to act, say) are over"),
+		dim("when they land: no timer. A trigger of only those is done once it fires."),
 		body(`"Missy, you will drop into trance"   ← an instant drop`),
 		dim("Drops need Drop triggers on (Triggers tab); each works once unless they allow more."),
 		body(`"Missy, you will say 'I obey' three times"   ← words, aloud`),
@@ -327,16 +341,59 @@ function lastingLines(): HelpLine[] {
 		body(`"Missy, five minutes after you wake, you will kneel"`),
 		body(`"Missy, after you wake up, ..."   "Missy, when you open your eyes, ..."`),
 		body(`"Missy, when Rei comes in, ..."   "Missy, when I speak, ..."`),
-		dim("Then \"remember trigger\". Once, unless you say it works every time;"),
+		body(`"Missy, when anyone kisses you, ..."   "when Rei spanks you, ..."`),
+		dim("Or touches, hugs, pets, slaps, tickles, pinches, gropes, licks, bites,"),
+		dim("kicks you, pulls your hair, fucks you, sucks you, sucks your strap-on or cock,"),
+		dim("or does anything to you (any activity)."),
+		body(`"Missy, whenever anyone gags you, ..."   "when Rei ties your arms, ..."`),
+		dim("Or blindfolds, collars, ties your legs, ties you up (any restraint), locks"),
+		dim("you in chastity, plugs you, puts a vibrator in you, or locks something on you:"),
+		dim(`items put on through the game's item menu. Add "this trigger holds while you`),
+		dim(`wear it" and it holds until the item comes off; arousal repeats (2, 2, 2,`),
+		dim("5, then every 10 minutes) and orgasm too (5, 10, then every 20)."),
+		dim(`Anyone includes them binding themselves. Add "you cannot take it off" and they`),
+		dim("can't remove, struggle out of or swap it while it holds; others still can."),
+		body(`"Missy, whenever anyone undresses you, ..."   "whenever you take your bra off"`),
+		dim("Or takes your top, skirt, panties, shoes or socks off; or dresses you, puts"),
+		dim("a top, skirt, bra, panties, shoes or socks on you. Anyone includes them, unless"),
+		dim(`a name is said. "this trigger holds while you are undressed" holds until it`),
+		dim("goes back on; for one put on, \"while you wear it\" holds until it comes off."),
+		body(`"Missy, whenever you kneel, ..."   "whenever you raise your arms, ..."`),
+		dim("Or stand up, get on all fours, are hogtied, spread or close your legs, put"),
+		dim("your arms behind your back, hold them out, lower them, or just move. Whoever"),
+		dim("moves them counts, them too; ECHS's own posing never does. Add \"this trigger"),
+		dim("holds while you stay like that\" and it holds until they move out of it."),
+		dim("Then \"remember trigger\". Once, unless you say it works every time"),
+		dim("(on its own line or the same one), or start with \"whenever\" / \"every time\";"),
 		dim("never while they are under. Waking from anyone's trance sets off the"),
 		dim("after-waking ones; their safeword clears them."),
+		gap(),
+		head("Reactions: a word that switches something on"),
+		body(`"Missy, your trigger word is sensitive"`),
+		body(`"Missy, whenever anyone gropes you, come for me"   "...remember trigger"`),
+		dim("Said while planting a word, a \"whenever\" line becomes part of it: once"),
+		dim("the word is said, every grope sets it off, in or out of trance, until"),
+		dim("the word lets go (their trigger duration, a release, or the safeword)."),
+		gap(),
+		head("Trigger sets: plant several at once"),
+		dim("Popup > Sets: name a set, press record, plant triggers"),
+		dim("the usual way, then stop and save. Plant it in someone under you later:"),
+		dim("their ECHS asks them first (their Trigger sets setting), then the lines go"),
+		dim("one every 4 seconds. Their settings still decide each trigger."),
+		dim("teach... offers a set to someone here; their sets asks what they know, to"),
+		dim("ask for one. Both always agree. Settings > Sets: read, rename, forget."),
 		gap(),
 		head("Firing, releasing and removing one"),
 		body(`Say the phrase — it works with no session, which is the point.`),
 		body(`"Missy, you are released from sleepy time" releases that one by name.`),
 		dim("General release wording does nothing outside a trance."),
-		body(`"Missy, forget the trigger sleepy time" removes it for good.`),
-		body(`"Missy, forget every trigger I gave you" removes all of yours.`),
+		body(`"Missy, forget the trigger sleepy time": she forgets it for good.`),
+		body(`"Missy, forget every trigger I gave you": she forgets all of yours.`),
+		body(`"Missy, you are released from the compulsion" lets yours go; they stay.`),
+		dim("Whoever set one off (the kiss, the grope) can say it too, while it holds."),
+		body(`"Missy, forget your compulsions": she forgets them; your words stay.`),
+		body(`"Missy, forget the second compulsion": just that one (or release it).`),
+		dim("Numbered as /echs planted and the popup list yours."),
 		dim("Only the one who planted it; no trance needed. One holding them lets go first."),
 		dim("Refused while they are under an Extreme lock: triggers can only be added then."),
 		body("/echs planted [name], or Planted triggers on the panel, lists what you planted."),
@@ -361,15 +418,16 @@ function lastingLines(): HelpLine[] {
 		head("Keyholders"),
 		body("/echs keyholder add <name> [minimal|moderate|full] gives someone your keys:"),
 		body("they can change your settings while you share a room, even under Extreme,"),
-		body("and end the lock. minimal = only switch off; moderate = also shape your"),
-		dim("trance; full = everything. Your BC owner: /echs keyholder owner <level>."),
+		body("and end the lock. minimal = only switch off; moderate = also shape your trance; full = everything."),
+		dim("Their General tab needs full keys. Your BC owner: /echs keyholder owner <level>."),
 		dim("Ask someone for theirs: /echs keyholder request <name> <level>."),
 		dim("Full keys can ask to lock your settings, or who holds your keys, or to start"),
 		dim("Extreme; you must accept (your BC owner locks your keys without asking)."),
+		dim("General tab, Played without ECHS, tell: (off unless you pick) beeps your BC owner"),
+		dim("or full keyholders if BC shows something changed while ECHS was off."),
 		gap(),
 		head("If something is holding you"),
-		body("Wait for it to wear off · have whoever set it release you ·"),
-		body("/echs safeword, which always works from any state."),
+		body("Wait for it to wear off · have whoever set it release you · /echs safeword, which always works from any state."),
 		dim("/echs forgettrigger REFUSES while a trigger has hold of you —"),
 		dim("deleting it would be too quiet an escape. Chat commands survive"),
 		dim("being silenced, so the safeword stays reachable when speech does not."),
@@ -406,7 +464,7 @@ function commandLines(): HelpLine[] {
 		lines.push(head(group));
 		if (NOTE[group]) lines.push(dim(NOTE[group]));
 		for (const c of inGroup) {
-			lines.push(body(`/echs ${c.tag}${c.args ? ` ${c.args}` : ""} — ${c.description}`));
+			lines.push(item(`/echs ${c.tag}${c.args ? ` ${c.args}` : ""} — ${c.description}`));
 		}
 		lines.push(gap());
 	}
@@ -499,4 +557,9 @@ export function clickHelp(): boolean {
  * each one must be a phrase the pattern library actually matches. */
 export function helpTabNames(): string[] {
 	return TABS.map((t) => t.name);
+}
+
+/** A help tab's authored lines, by name. For the suite. */
+export function helpLinesFor(name: string): HelpLine[] {
+	return TABS.find((t) => t.name === name)?.lines() ?? [];
 }

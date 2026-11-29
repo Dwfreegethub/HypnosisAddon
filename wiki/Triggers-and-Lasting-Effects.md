@@ -45,6 +45,8 @@ Between naming the trigger and saying *"remember trigger"*, the hypnotist can sh
 | *"Missy, anyone can use it"* · *"your owner can use it too"* · *"your lovers can use it"* · *"your friends can use it"* · *"only I can use it"* | Asks for who may fire it. The subject's own setting is the ceiling (see [Trigger Scope](#6-trigger-scope-who-can-fire-your-triggers)). |
 | *"Missy, only when you hear it exactly"* | The trigger fires only on the whole words, never inside a longer word. |
 
+Small words around these are fine (*"it will **also** last forever"*, *"it **still** works every time"*), and the *"it"* can be left out when the line starts with *"will"*: *"Missy, will work every time, you hear me?"* (since v1.29.4).
+
 The subject's settings always win. If they cap how long a trigger may last, or who may fire it, the hypnotist is told what changed when the trigger is saved.
 
 ### An Instant Drop
@@ -138,18 +140,120 @@ A compulsion is a trigger with no word. It waits for a condition instead. The hy
 | *"Missy, when Rei comes in, …"* | When Rei next enters the room. |
 | *"Missy, when I come back, …"* | When the hypnotist returns to the room. |
 | *"Missy, when Rei speaks, …"* · *"when you hear Rei's voice, …"* | When Rei next says anything in chat. |
+| *"Missy, when anyone kisses you, …"* · *"when Rei spanks you, …"* · *"when I tickle you, …"* | When someone does that to you with one of the game's activities (since v1.16.9). The list is below. |
+
+**What "when anyone … you" can wait for** (since v1.16.9). *Anyone* can be a name or *I* instead:
+
+| Say | Which of the game's activities count |
+|---|---|
+| *kisses you* (or *pecks you*) | Kiss, French kiss, polite kiss |
+| *touches you* (or *caresses*, *strokes*, *rubs*, *massages you*) | Any touch by hand: caress, massage, grope, pinch, tickle, pet, scratch, pull, cuddle and the like |
+| *hugs you* (or *cuddles*, *snuggles*, *nuzzles you*) | Cuddle |
+| *pets you* (or *pats you*) | Pet |
+| *spanks you* (or *smacks you*) | Spank |
+| *slaps you* | Slap |
+| *tickles you* | Tickle |
+| *pinches you* | Pinch |
+| *gropes you* (or *fondles*, *squeezes you*) | Grope |
+| *licks you* | Lick |
+| *bites you* (or *nibbles you*) | Bite, nibble |
+| *pulls your hair* (or *tugs*) | Pull |
+| *kicks you* | Kick |
+| *fucks you* (or *penetrates*, *screws you*; since v1.16.16) | Slow or fast penetration, with a strap-on, a dildo or anything else the game allows; pussy, butt or mouth |
+| *sucks your strap-on* (or *sucks on your strap-on*, *your dildo*; since v1.16.18; *your cock*, *dick*, *penis* since v1.16.31) | Someone sucking the strap-on you're wearing, or your penis |
+| *sucks you* (or *sucks your nipples*, *fingers*, *toes*; since v1.16.32) | Suck, on your nipples, fingers or toes (the only places the game lets anyone suck) |
+| *does anything to you* | Any activity at all |
+
+**Items put on you** (since v1.16.15). The same kind of compulsion can wait for someone putting a restraint on you, or locking one, through the game's item menu. *Anyone* can be a name or *I* here too: *"Missy, whenever anyone gags you, you are very aroused"*. Since v1.19.4, *anyone* includes her: gagging or tying herself sets it off too. A name still means only that person.
+
+| Say | Which slots count |
+|---|---|
+| *gags you* (or *puts a gag on you*, *puts a gag in your mouth*) | Any of the three mouth slots |
+| *blindfolds you* (or *hoods you*) | Head (blindfolds and hoods) |
+| *collars you* (or *puts a collar on you*) | Neck |
+| *ties your arms* (or *cuffs*, *binds* *your wrists* / *your hands*) | Arms, hands |
+| *ties your legs* (or *your ankles*, *your feet*, *your thighs*) | Legs, feet, boots |
+| *ties you up* (or *binds*, *cuffs*, *restrains you*, *puts something on you*) | Any restraint slot |
+| *locks you in chastity* (or *puts you in a chastity belt*; since v1.16.19) | Any item the game marks as chastity, in any slot: belts, cages, bras, shields, and also diapers and the vacbed |
+| *plugs you* (or *puts a plug in your ass*; since v1.16.19) | Anything in the butt slot: plugs, tails, beads |
+| *puts a vibrator in you* (or *a vibe*, *a dildo*, *an egg*, *in your pussy*; since v1.16.19) | A vibrator, egg, dildo or Ben Wa balls in the vulva slot, not a cage or cockring |
+| *locks something on you* (or *locks your gag*, *locks you up*) | A lock added to any item |
+
+**Holding while worn** (since v1.16.20). Add *"Missy, this trigger holds while you wear it"* (or *"it lasts until it comes off"*) before *remember trigger*, and an item compulsion holds for as long as the item stays on instead of for the usual number of minutes. It lets go when the item comes off, however it comes off (taken off, struggled out of, swapped for something else); for *locks something on you*, when the lock comes off. Meanwhile its arousal comes back, slowing down so it doesn't flood the chat: 2, 2 and 2 minutes apart, then 5, then every 10 minutes (since v1.16.21); an orgasm is slower still: after 5 minutes, then 10, then every 20. So *"whenever anyone gags you, you are very aroused"* keeps her aroused while gagged; undressing and the like happen once. The release words and the safeword still end it at any time. On a word trigger it means nothing, and the hypnotist is told so.
+
+**She can't take it off** (since v1.19.4). Add *"Missy, you cannot take it off"* (or *"you can't remove it"*, *"you won't struggle out of it"*) to an item compulsion, and it also holds while worn, and while it holds she can't take that item off herself: removing it, struggling out of it, escaping it and swapping it for another are all refused, with a line saying so. Anyone else can still take it off her, which lets the compulsion go. The release words and the safeword end it, and then she can take it off as usual. On a word trigger or a clothing compulsion it means nothing, and the hypnotist is told so.
+
+An item swapped for another counts; taking one off doesn't. Clothing has its own list (below), and an item only used on you (a feather, a remote) isn't an item put on. Items put on by other add-ons without the game's message (BCX rules, for example) aren't seen. "Does anything to you" stays activities only.
+
+**Clothes taken off or put on** (since v1.18.0). A compulsion can also wait for her clothes changing: *"Missy, whenever anyone undresses you, you are very aroused"*. Here **anyone includes her**: it fires whoever takes the garment off, her too, unless a name or *I* is said (*"whenever Rei takes your bra off"* waits for Rei only). It can be said without anyone at all: *"whenever you take your top off"*, *"whenever your bra comes off"*, *"whenever you get dressed"*.
+
+| Say | What counts |
+|---|---|
+| *undresses you* (or *strips you*, *takes your clothes off*; *you get undressed*, *you undress*) | Any garment coming off |
+| *takes your top off* (or *your shirt*, *dress*, *jacket*, *coat*) | Top or jacket |
+| *takes your skirt off* (or *pants*, *shorts*, *jeans*, *leggings*) | Skirt, pants, leggings |
+| *takes your bra off* | Bra |
+| *takes your panties off* (or *underwear*, *knickers*) | Panties |
+| *takes your shoes off* (or *heels*, *boots*) | Shoes |
+| *takes your socks off* (or *stockings*, *tights*) | Socks, either sock |
+| *dresses you* (or *puts clothes on you*; *you get dressed*) | Any garment going on |
+| *puts a top on you* (or *a skirt*, *a bra*, *panties*, *shoes*, *socks*; *dresses you in a skirt*; *you put your shoes on*) | That garment going on |
+
+Changes made in the wardrobe count, by anyone: the game doesn't say what changed, so ECHS compares what she wore before and after. A garment swapped for another counts as one put on, not one taken off. ECHS's own *"take your top off"* counts as her taking it off, though like every compulsion these wait until she is awake. Hats, glasses, jewelry and the like don't count, nor does anything outside a chat room.
+
+*Example (until her underwear is back on):* *"Missy, whenever anyone takes your panties off, you feel a hand between your legs"*, then *"Missy, this trigger holds while you are undressed"*, then *"Missy, remember trigger"*. The touch is felt when the panties come off, comes back now and then while they stay off, and stops when they go back on. Any lasting suggestion works the same way (*"you cannot speak"*, *"you cannot move"*), one per line.
+
+**Holding while undressed.** Add *"Missy, this trigger holds while you are undressed"* (or *"until you are dressed again"*, *"while it stays off"*) and a compulsion for a garment taken off holds until something is back in that slot, with the same repeating arousal as holding while worn. For one put on, *"this trigger holds while you wear it"* holds until it comes off.
+
+**Poses** (since v1.19.7). A compulsion can wait for you to move: *"Missy, whenever you kneel, …"*.
+
+| Say | Goes off when |
+| --- | --- |
+| *whenever you kneel* (*get on your knees*, *drop to your knees*) | you go down on your knees |
+| *whenever you stand up* (*get up*, *get to your feet*) | you stand up again |
+| *whenever you get on all fours* (*crawl*) | you go on all fours |
+| *whenever you are hogtied* | you end up hogtied |
+| *whenever you spread your legs* / *close your legs* | your legs spread or close |
+| *whenever you put your arms behind your back* | your arms go behind your back |
+| *whenever you raise your arms* / *hold your arms out* / *lower your arms* | your arms go up, out, or down |
+| *whenever you move* | any change of pose at all |
+
+Whoever moves you counts, you yourself included: your own kneel button or pose menu, another player helping you kneel or stand, another add-on posing you, or an item that forces the pose. **ECHS moving you never counts**: a spoken *"kneel"*, a trigger that kneels you, a release or the safeword putting you back. With a doer, only they count: *"whenever Rei makes you kneel"*, *"whenever anyone puts your arms behind your back"*, *"when I put you on all fours"*. A pose change that *"you cannot move"* refuses never happened, so it sets nothing off. Like every compulsion, never while you are under.
+
+**Holding while you stay that way** (since v1.19.8). Add *"Missy, this trigger holds while you kneel"* (or *"while you stay like that"*, *"until you stand up"*, *"as long as you stay on your knees"*) and a pose compulsion holds for as long as you stay in the pose that set it off, then lets go the moment you move out of it, whoever moves you, ECHS included. Kneeling spread still counts as kneeling; raised arms stay raised when you kneel. Arousal and orgasm repeat meanwhile as for holding while worn. *"Whenever you move"* has no pose to stay in, so the hypnotist is told it's ignored there.
+
+The body part isn't checked: *"when anyone kisses your hand"* waits for any kiss. Your own activities on yourself never count. After it goes off, one that works every time rests for 15 seconds, so a run of clicks sets it off once.
 
 Whatever follows the condition on the same line is recorded, just as on its own line: a suggestion, words to say, or a drop. The hypnotist can also end the line at the condition and give the suggestions on the lines that follow.
 
 * **Never while you are under:** a compulsion only goes off after the trance is over.
-* **Once by default:** it is used up when it fires, unless the hypnotist says *"it works every time"*.
+* **Once by default:** it is used up when it fires, unless the hypnotist says *"this trigger works every time"*, either on its own line before *"remember trigger"* or at the end of the same line (*"Missy, when anyone gropes you, come for me, this trigger works every time"*). Starting with **whenever** or **every time** means every time by itself: *"Missy, whenever anyone gropes you, …"*, *"Missy, every time Rei comes in, …"* (since v1.16.12).
+* **Her lifespan limit still applies:** if the subject's **Longest a new trigger lasts** setting is, say, 15 minutes, an every-time compulsion works every time for 15 minutes and is then gone. The hypnotist is told when they save it.
 * **If you are bound and can't take the pose:** the room is told nothing, however often it goes off. You are told privately, once, and how to remove it.
 * **The clock keeps running:** a compulsion timed from waking keeps counting while you are logged off, and goes off soon after you are back in a room if its time has passed.
 * **Any trance starts the clock:** waking from anyone's trance sets it off, not only the trance of whoever planted it (since v1.13.1). It still goes off as theirs.
-* **Your safeword clears them:** any compulsion waiting for you to wake is discarded by `/echs safeword`. Compulsions waiting for a person are kept, as ordinary triggers are.
+* **Your safeword clears them:** any compulsion waiting for you to wake is discarded by `/echs safeword`. Compulsions waiting for a person (coming in, speaking, or doing something to you) are kept, as ordinary triggers are.
 * A line such as *"Missy, when you wake up you will feel refreshed"*, with nothing that can be kept after the condition, is not stored. You stay in trance and the hypnotist is told. If the same line also says *"wake up"*, it wakes you as usual.
 
 Compulsions otherwise work like any trigger: the same permissions, strength, fading and options, and they show in your trigger list with the condition in place of a word.
+
+### Reactions: A Word That Switches Something On
+
+Since v1.16.13, a trigger word can carry **reactions**: things that happen every time someone does something to you, but only while that word is holding you. The hypnotist plants it like any trigger, with a *whenever* line in the middle:
+
+1. *"Missy, your trigger word is sensitive"*
+2. *"Missy, whenever anyone gropes you, come for me"* (as many of these as they like: *"whenever anyone kisses you, moan"*, *"whenever Rei speaks, kneel"*; normal suggestions such as *"you are very aroused"* can go in too)
+3. *"Missy, remember trigger"*
+
+Then:
+
+* **Before the word is said,** groping does nothing.
+* **Once someone says "sensitive",** it holds you like *you cannot move* does, and every grope sets the reaction off, from anyone, in or out of trance (with a 15-second rest between).
+* **It switches off** when the word lets go: after your trigger duration (*Minutes a fired trigger lasts*; 0 = until released), when the hypnotist says *"Missy, you are released from sensitive"*, or with your safeword. Anything a reaction is holding you in lets go with it.
+* **Saying the word again** starts the time over.
+* **Removing the word** (*"forget the trigger sensitive"*) removes its reactions too, and planting the same word again replaces them.
+
+Each reaction is said on one line: the *whenever* part and what you will do. What anyone can do to set one off is the same list as for compulsions (above). In your trigger list, a reaction shows as a compulsion *"…, while one of your triggers is on"*.
 
 ---
 
@@ -176,8 +280,8 @@ A hypnotist can ask for a narrower or wider scope for one trigger while planting
 
 ## 7. Releasing a Trigger
 
-* **Specific Release by Name:** Saying *"Missy, you are released from sleepy time"* releases that specific trigger immediately, working inside or outside of trance. The hypnotist is told whether it let go, whether it was not holding them, or that nothing by that name is planted, which usually means a typo. A "when someone comes in" or "after you wake" trigger has no word, so it cannot be released this way: the hypnotist who planted it can remove it with *"forget every trigger I gave you"*, or the subject with `/echs forgettrigger <number>`.
-* **Removing a Trigger for Good:** The hypnotist who planted a trigger can delete it, so it never fires again: *"Missy, forget the trigger sleepy time"* (or *"the trigger sleepy time is gone"*, or *"I take back sleepy time"*). *"Missy, forget every trigger I gave you"* removes all of theirs at once, including "when someone comes in" and "after you wake" triggers, which have no word to name. Only the person who planted it can do this, and no trance is needed. If the trigger is holding you at the time, it lets go first. The subject is told something set in them is gone, never the word. While the subject's [Extreme lock](Settings-Reference#the-extreme-lock) is on, this is refused and the hypnotist is told why: triggers can be added then, but not removed.
+* **Specific Release by Name:** Saying *"Missy, you are released from sleepy time"* releases that specific trigger immediately, working inside or outside of trance. The hypnotist is told whether it let go, whether it was not holding them, or that nothing by that name is planted, which usually means a typo. A compulsion ("when someone comes in", "after you wake", "when anyone kisses you") has no word, so it is released as *"Missy, you are released from the compulsion"* (or *"I release you from your compulsions"*) instead (since v1.16.10). Every compulsion the speaker planted that is holding you lets go. One that works every time stays planted; a one-time one that has already gone off is used up, as a word trigger is. The one who planted it can say this, and so can **the person who set it off**, while it is holding you because of them: if Zed gropes you and a "when anyone gropes you" compulsion freezes you, Zed can release you even if the planter isn't there. Zed can't release any other compulsion, and only the planter can remove one. Whoever releases it is told what happened.
+* **Removing a Trigger for Good:** The hypnotist who planted a trigger can delete it, so it never fires again: *"Missy, forget the trigger sleepy time"* (or *"the trigger sleepy time is gone"*, or *"I take back sleepy time"*). *"Missy, forget every trigger I gave you"* removes all of theirs at once, compulsions included. *"Missy, forget your compulsions"* removes only their compulsions and keeps their trigger words (since v1.16.10). *"Missy, forget the second compulsion"* (or *"forget compulsion 2"*) removes just that one, and *"Missy, you are released from the second compulsion"* lets just that one go (since v1.19.6). The number is the compulsion's place among the hypnotist's own compulsions, as */echs planted*, the profile's planted list and the popup show it; after one is forgotten the ones after it move up a number. Only the person who planted it can do this, and no trance is needed. If the trigger is holding you at the time, it lets go first. The subject is told something set in them is gone, never the word. While the subject's [Extreme lock](Settings-Reference#the-extreme-lock) is on, this is refused and the hypnotist is told why: triggers can be added then, but not removed.
 * **Your List of What You Planted:** `/echs planted <name>`, or **Planted triggers** on their spiral panel, lists the triggers you planted in someone, how they stand and what they do. See [Commands](Commands).
 * **A Trance Doesn't End It:** A trigger holding you when you go under carries on through the trance. When you wake, it still holds and finishes the time it had left. One fired during the trance ends when you wake. The safeword clears both.
 * **Trance-Only General Releases:** Broad release phrasing (*"you are awake"*, *"wake up"*) applies only to active trance sessions and does not release dormant or fired triggers outside of a session.
@@ -205,21 +309,59 @@ A faded trigger does not switch off abruptly: **its current remaining strength d
 
 ## 9. Checking and Removing Your Triggers
 
-The list is in two steps, so seeing what a trigger does is something you choose to do:
+* `/echs triggers` lists your triggers, one line each: who planted it, what sets it off and what it does, with *used up*, *works once*, *holds while worn* or *holding you now* where they apply.
+* `/echs triggers <number>` shows that one trigger in full: how strong it still is, what it does, in plain words, any options such as *works once* or *ends in 2 hours*, the condition for a compulsion, and whether it is holding you now.
 
-* `/echs triggers` says how many triggers you have, who planted each one (name and member number), and how strong it still is. It does not say what they do.
-* `/echs triggers <number>` shows that one trigger in full: what it does, in plain words, any options such as *works once* or *ends in 2 hours*, the condition for a compulsion, and whether it is holding you now.
+If you would rather not know, *My triggers list* on your Triggers tab decides how much your own lists show:
+  * **Full** (the default): who planted each trigger, what sets it off and what it does, for example *Mira: when anyone kisses you → kneel · works once*.
+  * **Who only:** who planted each and how strong it still is. What a trigger does is one more step, `/echs triggers <number>`.
+  * **Hidden:** only how many. No Planted tab, no details, and the popup shows the count alone. `/echs forgettrigger all` and the safeword still work.
 
 The trigger word stays hidden in both unless you have ticked **Show trigger words**.
 
 The **Planted** tab in your settings shows the same list, with two buttons on each trigger:
 
 * **Details** shows the same full view as `/echs triggers <number>`.
-* **Purge** removes that trigger. A trigger that is holding you shows **Holding** instead and cannot be removed until it lets go.
+* **Forget** gets rid of that trigger for good. A trigger that is holding you shows **Holding** instead and cannot be forgotten until it lets go.
 
-**Clear All**, at the bottom of the Planted tab, removes every trigger at once, including any you cannot see. It will not run while a trigger is holding you or a hypnosis session is running: clear that first. When it may run, it asks you to click twice. `/echs forgettrigger all` follows the same rules, and removes everything only when you type `/echs forgettrigger all confirm`.
+**Forget All**, at the bottom of the Planted tab, gets rid of every trigger at once, including any you cannot see. It will not run while a trigger is holding you or a hypnosis session is running: clear that first. When it may run, it asks you to click twice. `/echs forgettrigger all` follows the same rules, and removes everything only when you type `/echs forgettrigger all confirm`.
+
+### When removing is a struggle
+
+Since v1.29.0, **When I try to remove a trigger** on your Triggers tab decides what removing one of your own triggers does (with `/echs forgettrigger`, the Planted tab or the popup):
+
+* **It is removed** (the default): as above.
+* **Struggle (it may not go):** each try does one of four things. It **comes out**, it **weakens** a step (Blank → Deep → Entranced → Yielding → Drifting; weakened past Drifting, it is gone), it **goes off** as if whoever planted it had said it, or it **digs in** a step stronger (never past Blank). A weak trigger mostly gives way and a strong one mostly fights back:
+
+  | Its strength | Comes out | Weakens | Goes off | Digs in |
+  |---|---|---|---|---|
+  | Drifting | 40% | 35% | 15% | 10% |
+  | Yielding | 33% | 33% | 20% | 15% |
+  | Entranced | 25% | 30% | 25% | 20% |
+  | Deep | 18% | 28% | 30% | 25% |
+  | Blank | 10% | 25% | 35% | 30% |
+
+  You get **one try every 30 minutes**, whichever trigger you try. Forget All isn't offered: they come out one at a time. If whoever planted it is in the room, they are told privately what your try did.
+* **I can't remove them:** you can't remove them yourself. Whoever planted one can, by saying so, and so can a full keyholder.
+
+The **Extreme** template sets *I can't remove them*. Your keyholders with full keys can change this setting. In every mode, a trigger holding you can't be removed, and the Extreme lock still refuses removal.
 
 ---
+
+## 9b. Trigger Sets: Several at Once
+
+Since v1.26.0 a hypnotist can save the triggers they plant as a **set** with a name, and later plant the whole set in someone under them in one go. Both sides need ECHS v1.26.0 or newer. The buttons are on the [popup](The-ECHS-Popup#sets)'s **Sets** tab.
+
+* **Recording:** name the set, press record, and plant triggers in the person under you the usual way. Every line ECHS reads as planting is kept, whether or not it took on them (it may take on someone else). Their name is taken out, and your own name in a line (*"when Rei speaks"*) is kept as *you*, whoever later plants the set. Up to 10 triggers.
+* **Planting:** their ECHS asks first, by their own **Trigger sets** setting (*Ask me each time · Accept them · Refuse them*, on their Triggers tab). Then the lines are said one every 4 seconds, exactly as if you typed them, so their trust, depth and permissions decide each trigger as always. A set can't do anything typing the lines couldn't. It stops if they wake or leave, or if you type something yourself.
+* **Afterwards** you are told how many triggers took, from their own list of what you planted.
+
+* **Passing sets on** (since v1.28.0), both ways, and both people always agree. Nothing is ever learned without choosing to:
+  * **Teach:** press **teach…** on one of your sets and pick someone here. They get **Learn it**, **View lines** (read every line first) or **No thanks**.
+  * **Learn:** press **Kay's sets** to see the names of the sets Kay knows, then click one to ask for it. Kay gets **Teach** or **No**.
+  * A set you learn keeps who taught it to you. If you already have a set by that name, the new one is kept beside it as *"Name (from Kay)"*. Learning a set plants nothing in you: it is only words, for you to plant in someone later.
+  * Both ECHS must be v1.28.0 or newer.
+* **Your sets on the settings screen** (since v1.28.0): the **Sets** tab lists them with how many triggers each has and where it came from (*recorded by you* or *learned from …*). **Lines** shows what one says, with a box to **Rename** it; **Forget** takes two clicks.
 
 ## 10. Carrying Suggestions Past Waking
 
@@ -237,6 +379,17 @@ Carry-forward suggestions allow active trance commands to persist after waking:
 
 ---
 
+## 10b. Instant Actions and Lasting Ones
+
+Since v1.16.11, what a trigger does is one of two kinds:
+
+* **Instant:** over the moment it lands. Making you cum, taking clothes off, setting your arousal, anything you are made to do (*touch yourself*, *kiss me*, *take a sip*, *wiggle*), words you are made to say, a drop into trance, and any release. The popup and the help screen mark these **instant**.
+* **Lasting:** holds you until it is released or wears off. *You cannot move*, *you cannot see*, *you cannot speak*, *kneel*, faces, *you cannot touch yourself*, and the like.
+
+A trigger made only of instant actions starts no timer: it fires, and it is done. A one-time one is gone at once, and it never counts as holding you, so `/echs forgettrigger` works on it straight away. A trigger with anything lasting in it holds you for your trigger duration, as before, and lets go of the lasting part when that runs out.
+
+---
+
 ## 11. Commanded Activities in Triggers
 
 Physical self-actions can be stored in triggers (e.g., *"Missy, touch your breasts"* recorded under *"good girl"*). See [Commanded Activities](Commanded-Activities). When triggered, game activities execute one by one with a short delay between each action.
@@ -245,9 +398,9 @@ Physical self-actions can be stored in triggers (e.g., *"Missy, touch your breas
 
 ## 12. What to Do If You Are Held
 
-If a trigger or lasting suggestion is holding your character:
+If a trigger or lasting suggestion is holding your character (an instant one never does; see [Instant Actions](#10b-instant-actions-and-lasting-ones)):
 * Wait for the trigger duration timer to expire.
 * Have the hypnotist release you by name (*"Missy, you are released from sleepy time"*).
 * **Use your safeword:** Type `/echs safeword` to immediately purge all active holds, trances, and lingering effects. It also discards any compulsion waiting for you to wake.
 
-`/echs forgettrigger`, and **Purge** on the Planted tab, **refuse while that trigger is actively holding you.** Deleting a trigger while under its direct influence is blocked to preserve scene tension; the safeword remains the universal exit. Because Bondage Club parses client slash commands before speech-restriction hooks evaluate text, your safeword remains fully accessible even while muted.
+`/echs forgettrigger`, and **Forget** on the Planted tab, **refuse while that trigger is actively holding you.** Deleting a trigger while under its direct influence is blocked to preserve scene tension; the safeword remains the universal exit. Because Bondage Club parses client slash commands before speech-restriction hooks evaluate text, your safeword remains fully accessible even while muted.

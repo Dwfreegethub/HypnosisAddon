@@ -1,5 +1,6 @@
 import { compressToBase64, decompressFromBase64 } from "lz-string";
 import { log, warn } from "./log";
+import { COMPULSION_ACT_KEYS } from "./compulsion-acts";
 import { valueFromCount, countFromValue, H_TRUST, H_EXPERIENCE } from "./curve";
 // A deliberate cycle: session.ts imports this module, and this module imports it back. DW's
 // call, made 2026-09-12 with the cost stated — see the Known Bug #4 note in design.md. It is
@@ -163,7 +164,12 @@ export interface TrustEntry {
 	/** Interaction COUNT, not a 0-100 value — see curve.ts for why. Derive the trust
 	 * value with `trustWith()`; never store one. */
 	interactions: number;
+	/** Decay's clock: when the count last moved, decay included. Never shown (v1.16.14). */
 	lastUpdated: number;
+	/** When this person last interacted with her directly: a whisper, a line with her name, an
+	 * induction (v1.16.14, DW). Ambient room chat and decay never move it. The Stats tab shows it
+	 * as a date. Missing on entries saved before it existed: they show a dash until next time. */
+	lastInteracted?: number;
 }
 
 /** A planted trigger. Persistent — this is the first thing the add-on stores that outlives
@@ -223,19 +229,36 @@ export interface Trigger {
 	 * `wake`: `delayMs` after the subject wakes from a trance with its installer.
 	 * `arrive`: when the watched person enters the room. `speak`: when they speak.
 	 * These have `phrase: ""` and a synthetic `key` — design.md, "Trigger Storage". */
-	fireOn?: "wake" | "arrive" | "speak";
+	fireOn?: "wake" | "arrive" | "speak" | "act";
 	/** `wake` only: how long after waking. */
 	delayMs?: number;
 	/** `wake` only: wall-clock time it is due, set when the trance ends. Absent = dormant. */
 	dueAt?: number;
 	/** `arrive`/`speak`: whose arrival or voice. "*" = anyone but the subject. */
 	watchName?: string;
-	/** `arrive`/`speak`: their member number, when they could be identified at planting. */
+	/** `arrive`/`speak`/`act`: their member number, when they could be identified at planting. */
 	watchMember?: number;
+	/** `act` (v1.16.9): what they do to her, a compulsion-acts.ts key ("kiss", "spank", "any"). */
+	act?: string;
+	/** A REACTION (v1.16.13; DW 2026-11-22, "sensitive"): this compulsion belongs to the word trigger
+	 * whose key this is (same installer), and is switched on only while that trigger holds her. */
+	gate?: string;
+	/** v1.16.20 (DW): an item compulsion that holds while the item stays on ("this trigger holds
+	 * while you wear it"): no duration timer; it lets go when the item comes off, and its arousal
+	 * and orgasm repeat meanwhile, slowing down (voice.ts WORN_REPEAT_MINUTES). */
+	whileWorn?: true;
+	/** v1.19.4 (DW): with whileWorn, she can't take the item off herself while it holds (remove,
+	 * struggle, escape, swap). Others still can; the release words and the safeword end it. */
+	noRemove?: true;
+	/** While a whileWorn trigger holds: the slot and item it is waiting on (and, for a lock compulsion,
+	 * that the lock stays on). Saved, so a reload keeps waiting. Cleared when it lets go. `off`
+	 * (v1.18.0): a garment taken off, held while the slot stays empty. `pose` (v1.19.8): a pose state
+	 * (pose-states.ts), held while she stays in it; group and asset are "" then. */
+	wornHold?: { group: string; asset: string; lock?: true; off?: true; pose?: string };
 }
 
 /** The non-phrase conditions a trigger can fire on. */
-export const TRIGGER_CONDITIONS = ["wake", "arrive", "speak"] as const;
+export const TRIGGER_CONDITIONS = ["wake", "arrive", "speak", "act"] as const;
 
 export type TriggerScope =
 	| "hypnotist"
@@ -385,6 +408,9 @@ export interface FeatureToggles {
 	suppressClothing: boolean;
 	/** Permission to hide messages about restraints applied to or removed from you. */
 	suppressBondage: boolean;
+	/** v1.29.5: while she does not notice bondage, her own screen leaves her restraints out too
+	 * (keeping the pose they force). Off by default. illusion.ts restraintsHidden. */
+	hideBondageSight: boolean;
 	/** Hide the hypnotist's trigger-setup lines while a trigger is being planted, so the
 	 * subject knows something is being given but not what, and never sees the phrase.
 	 * Lives with the other awareness settings because it is the same kind of thing:
@@ -477,6 +503,8 @@ interface HypnoAddonSettings {
 	 * trigger works one time and is gone), or unlimited (it works until it fades, if its installer
 	 * asked for that). One of DROP_MODES. */
 	dropTriggers: DropMode;
+	/** How much of her own triggers she sees (v1.16.30, DW): one of TRIGGER_VIEWS. */
+	triggerView?: TriggerView;
 	/** How many induction attempts one hypnotist gets before a cooldown. One of
 	 * ATTEMPT_LIMITS; anything else is normalised back to the default on load. */
 	maxAttempts: number;
@@ -530,6 +558,14 @@ interface HypnoAddonSettings {
 	/** Her face before a spoken face command changed it (v1.11.0, face.ts), kept until it is put
 	 * back. Here, not in memory, for the same reason as eyesSaved. */
 	faceSaved?: FaceSaved;
+	/** When this save began (v1.16.8; a player's request, DW 2026-11-22: just the date, just for
+	 * the player, only since a reset). Shown on her own Stats tab. A reset makes a fresh save, so it
+	 * starts again; a save from before this has none and starts the first time it is read. */
+	usingSince?: number;
+	/** Who hears that she played without ECHS (v1.20.0, DW): one of REPORT_WITHOUT. Off by default. */
+	reportWithout?: ReportWithout;
+	/** Reports waiting to reach someone (without-echs.ts). */
+	withoutReports?: WithoutReport[];
 	/** Set once the v1.8.0 Friends rung has been applied to this save. Before it, "whitelist" did
 	 * not include friends; from it, it does. So a save without this mark that says "whitelist" is
 	 * moved down to "friends" once, and nobody's circle widens without their choosing (DW,
@@ -555,6 +591,8 @@ interface HypnoAddonSettings {
 	popupLauncherPos?: { x: number; y: number };
 	/** The popup window's size once the player has resized it (v1.13.2). Absent means the default. */
 	popupSize?: { w: number; h: number };
+	/** Per-person hypnosis access (v1.17.0, DW 2026-11-26): Blocked or Toy. Absent = Normal for all. */
+	access?: AccessEntry[];
 	/** Who may change her settings remotely (v1.14.0, job5.md). Absent = nobody. */
 	keyholders?: { owner?: KeyMode; named?: NamedKeyholder[] };
 	/** The last remote changes made to her settings, newest last, for the Stats tab and the popup. */
@@ -571,6 +609,16 @@ interface HypnoAddonSettings {
 	/** A hypnotist's own notes on the triggers they planted, by subject's member number (v1.4.0).
 	 * Only ever displayed: the subject's client alone decides what is really planted (rule 1). */
 	plantedNotes?: Record<string, PlantedNote>;
+	/** A hypnotist's trigger sets (v1.26.0, trigger-sets.ts): named lists of planting lines. */
+	triggerSets?: TriggerSet[];
+	/** Hers: what happens when someone plants a set in her (v1.26.0). Absent = "ask". */
+	triggerSetMode?: TriggerSetMode;
+	/** Her safeword is off (v1.27.0, safeword-off.ts): who turned it off and when. Absent = it works. */
+	safewordOff?: SafewordOff;
+	/** What happens when she tries to remove a trigger planted in her (v1.29.0, removal.ts). Absent = legacy. */
+	triggerRemoval?: TriggerRemoval;
+	/** When she last tried, in Struggle mode: one try every 30 minutes, whichever trigger. */
+	lastRemovalTry?: number;
 	/** Which period is running: the first-week "trial", or a 30-day "month". */
 	extremeLockStage?: "trial" | "month";
 	/** First-launch starter offer: absent = new (show it), "applied" = show the undo, "done" =
@@ -579,7 +627,7 @@ interface HypnoAddonSettings {
 	/** First-run notice shown once per install (the discovery notice, distinct from the starter
 	 * offer above — that asks "have they configured?", this asks "have we told them the add-on is
 	 * here and silent by default?"). Absent = not yet shown; set true the first time it fires, so
-	 * it can never nag. `normalise()` back-fills it true for anyone already configured, so an
+	 * it can never nag. `normaliseSettings()` back-fills it true for anyone already configured, so an
 	 * upgrade does not greet every existing user. Sparse, like the other reversible defaults. */
 	welcomeShown?: boolean;
 	/** The last ECHS version this account loaded (v1.15.0, update.ts): a newer stable one gets the
@@ -630,6 +678,7 @@ function defaultFeatures(): FeatureToggles {
 		triggerControl: false,
 		suppressClothing: false,
 		suppressBondage: false,
+		hideBondageSight: false,
 		suppressActivities: false,
 		suppressTriggerSetup: false,
 		lockedWhileHypnotized: false,
@@ -657,6 +706,7 @@ function defaultSettings(): HypnoAddonSettings {
 		triggerScope: "hypnotist",
 		// A new or reset save already has the Friends rung, so nothing it later chooses is moved.
 		friendsRung: true,
+		usingSince: Date.now(),
 		triggerDurationMinutes: 5,
 		triggerLifespanMinutes: 0,
 		dropTriggers: "off",
@@ -694,7 +744,7 @@ let lastLoadError = "";
  * from an older schema are dropped rather than riding along forever. A plain spread of
  * stored-over-defaults kept dead keys, which then surfaced as granted permissions in
  * diagnostics — confusing in exactly the place you go to read the truth. */
-function normalise(settings: HypnoAddonSettings | null): HypnoAddonSettings {
+function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSettings {
 	const s = settings ?? defaultSettings();
 	const stored = (s.features ?? {}) as Partial<FeatureToggles>;
 	const merged = defaultFeatures();
@@ -724,6 +774,7 @@ function normalise(settings: HypnoAddonSettings | null): HypnoAddonSettings {
 	if (!ATTEMPT_LIMITS.includes(s.maxAttempts)) s.maxAttempts = DEFAULT_MAX_ATTEMPTS;
 	if (!TRIGGER_LIFESPANS.some((l) => l.minutes === s.triggerLifespanMinutes)) s.triggerLifespanMinutes = 0;
 	if (!DROP_MODES.some((m) => m.key === s.dropTriggers)) s.dropTriggers = "off";
+	if (s.triggerView !== undefined && !TRIGGER_VIEWS.some((m) => m.key === s.triggerView)) delete s.triggerView;
 	if (typeof s.skill !== "number" || !(s.skill >= 0)) s.skill = 0;
 	// An invalid rung is DELETED, not defaulted, so the code default keeps governing it — a
 	// stored "trusted" would freeze today's default into that install forever.
@@ -737,6 +788,15 @@ function normalise(settings: HypnoAddonSettings | null): HypnoAddonSettings {
 	if (s.inductionSeconds !== undefined && (typeof s.inductionSeconds !== "number" || !Number.isFinite(s.inductionSeconds))) delete s.inductionSeconds;
 	if (s.toyScope !== undefined && OLD_TOY_SCOPES[s.toyScope]) s.toyScope = OLD_TOY_SCOPES[s.toyScope];
 	if (s.toyScope !== undefined && !TOY_SCOPES.some((r) => r.key === s.toyScope)) delete s.toyScope;
+	// Not a time, or in the future: dropped, and it starts again from when it is next read.
+	if (s.reportWithout !== undefined && !REPORT_WITHOUT.some((m) => m.key === s.reportWithout)) delete s.reportWithout;
+	if (s.withoutReports !== undefined) {
+		s.withoutReports = Array.isArray(s.withoutReports)
+			? s.withoutReports.filter((r: any) => r && Number.isInteger(r.to) && r.to > 0 && typeof r.text === "string" && typeof r.at === "number" && typeof r.name === "string").slice(-20)
+			: [];
+		if (!s.withoutReports.length) delete s.withoutReports;
+	}
+	if (s.usingSince !== undefined && (typeof s.usingSince !== "number" || !Number.isFinite(s.usingSince) || s.usingSince > Date.now() + 86_400_000)) delete s.usingSince;
 	if (s.friendsRung !== true) {
 		if (s.triggerScope === "whitelist") s.triggerScope = "friends";
 		if (s.toyScope === "whitelist") s.toyScope = "friends";
@@ -752,6 +812,19 @@ function normalise(settings: HypnoAddonSettings | null): HypnoAddonSettings {
 	}
 	if (s.plantedNotes !== undefined && (typeof s.plantedNotes !== "object" || s.plantedNotes === null || Array.isArray(s.plantedNotes))) {
 		delete s.plantedNotes;
+	}
+	if (s.triggerSets !== undefined) {
+		const sets = cleanTriggerSets(s.triggerSets);
+		if (sets.length) s.triggerSets = sets;
+		else delete s.triggerSets;
+	}
+	if (s.triggerSetMode !== undefined && !TRIGGER_SET_MODES.some((m) => m.key === s.triggerSetMode)) delete s.triggerSetMode;
+	if (s.triggerRemoval !== undefined && !TRIGGER_REMOVALS.some((m) => m.key === s.triggerRemoval)) delete s.triggerRemoval;
+	if (s.lastRemovalTry !== undefined && !(typeof s.lastRemovalTry === "number" && s.lastRemovalTry > 0)) delete s.lastRemovalTry;
+	if (s.safewordOff !== undefined) {
+		const o: any = s.safewordOff;
+		if (o && typeof o === "object" && typeof o.by === "number" && typeof o.at === "number") s.safewordOff = { by: o.by, byName: typeof o.byName === "string" ? o.byName.slice(0, 60) : "", at: o.at };
+		else delete s.safewordOff;
 	}
 	if (s.extremeLockUntil !== undefined && !(typeof s.extremeLockUntil === "number" && s.extremeLockUntil > 0)) {
 		delete s.extremeLockUntil;
@@ -786,6 +859,12 @@ function normalise(settings: HypnoAddonSettings | null): HypnoAddonSettings {
 			if (t.dueAt !== undefined && !(typeof t.dueAt === "number" && t.dueAt > 0)) delete t.dueAt;
 			if (t.watchName !== undefined && typeof t.watchName !== "string") delete t.watchName;
 			if (t.watchMember !== undefined && typeof t.watchMember !== "number") delete t.watchMember;
+			if (t.act !== undefined && !COMPULSION_ACT_KEYS.includes(t.act)) delete t.act;
+			if (t.gate !== undefined && typeof t.gate !== "string") delete t.gate;
+			if (t.whileWorn !== undefined && t.whileWorn !== true) delete t.whileWorn;
+			if (t.noRemove !== undefined && t.noRemove !== true) delete t.noRemove;
+			if (t.wornHold !== undefined && (typeof t.wornHold?.group !== "string" || typeof t.wornHold?.asset !== "string")) delete t.wornHold;
+			if (t.wornHold?.pose !== undefined && typeof t.wornHold.pose !== "string") delete t.wornHold;
 		}
 	}
 	// Anyone with evidence of having been through setup has already met the add-on, so mark the
@@ -822,6 +901,7 @@ function normalise(settings: HypnoAddonSettings | null): HypnoAddonSettings {
 			log(`migrated trust for ${entry.memberName}: value ${legacy} → ${entry.interactions.toFixed(1)} interactions`);
 		}
 		entry.interactions ??= 0;
+		if (entry.lastInteracted !== undefined && typeof entry.lastInteracted !== "number") delete entry.lastInteracted;
 	}
 	return s;
 }
@@ -862,7 +942,7 @@ function loadSettings(): HypnoAddonSettings {
 		warn("failed to parse stored settings, resetting", err);
 		cached = defaultSettings();
 	}
-	cached = normalise(cached);
+	cached = normaliseSettings(cached);
 	return cached;
 }
 
@@ -909,6 +989,58 @@ export function flushAccountSync(): void {
 	} catch (err) {
 		warn("could not send ECHS settings to the server; they are kept on this device and go with the next save", err);
 	}
+}
+
+/** Telling her BC owner and/or full keyholders that she played without ECHS (v1.20.0, DW 2026-11-26:
+ * "leave everything off by default"). Read-only under the settings locks like her other settings;
+ * full keyholders can change it. See without-echs.ts. */
+export type ReportWithout = "off" | "owner" | "full" | "both";
+export const REPORT_WITHOUT: { key: ReportWithout; label: string }[] = [
+	{ key: "off", label: "Nobody (off)" },
+	{ key: "owner", label: "My BC owner" },
+	{ key: "full", label: "My full keyholders" },
+	{ key: "both", label: "Owner and full keyholders" },
+];
+export type WithoutReport = { to: number; name: string; text: string; at: number; beeped?: number };
+
+export function getReportWithout(): ReportWithout {
+	return loadSettings().reportWithout ?? "off";
+}
+/** Hooks run on a change (without-echs.ts starts or ends its record); set by main so storage stays a leaf. */
+let reportWithoutListener: ((v: ReportWithout) => void) | null = null;
+export function onReportWithoutChange(fn: (v: ReportWithout) => void): void {
+	reportWithoutListener = fn;
+}
+export function setReportWithout(mode: ReportWithout): ReportWithout {
+	const value = REPORT_WITHOUT.some((m) => m.key === mode) ? mode : "off";
+	const s = loadSettings();
+	const was = s.reportWithout ?? "off";
+	if (value === "off") delete s.reportWithout;
+	else s.reportWithout = value;
+	saveSettings();
+	if (was !== value) reportWithoutListener?.(value);
+	return value;
+}
+export function getWithoutReports(): WithoutReport[] {
+	const list = loadSettings().withoutReports;
+	return Array.isArray(list) ? list.map((r) => ({ ...r })) : [];
+}
+export function setWithoutReports(list: WithoutReport[]): void {
+	const s = loadSettings();
+	if (list.length) s.withoutReports = list.slice(-20);
+	else delete s.withoutReports;
+	saveSettings();
+}
+
+/** Since when she has used ECHS, counted from her last reset (v1.16.8). A save from before this
+ * version has no date: it starts now, and is saved so it stays put. */
+export function getUsingSince(): number {
+	const s = loadSettings();
+	if (typeof s.usingSince !== "number") {
+		s.usingSince = Date.now();
+		saveSettings();
+	}
+	return s.usingSince;
 }
 
 export function getTrust(memberId: number): TrustEntry | undefined {
@@ -1061,17 +1193,31 @@ function isRealName(name: string): boolean {
 
 /** Add (or with a negative delta, remove) interactions. The only way trust moves —
  * conversation, the induction accelerator and decay all come through here. */
-export function addInteractions(memberId: number, memberName: string, delta: number, accountName?: string): TrustEntry {
+/** The stored trust entry for this member, made (at zero) if there is none yet. */
+function trustEntryFor(memberId: number, memberName: string): TrustEntry {
 	const settings = loadSettings();
 	let entry = settings.trust.find((t) => t.memberId === memberId);
 	if (!entry) {
 		entry = { memberId, memberName, interactions: 0, lastUpdated: Date.now() };
 		settings.trust.push(entry);
 	}
+	return entry;
+}
+
+export function addInteractions(
+	memberId: number,
+	memberName: string,
+	delta: number,
+	accountName?: string,
+	/** True for a direct interaction (whisper, her name, induction): moves `lastInteracted`. */
+	direct: boolean = false,
+): TrustEntry {
+	const entry = trustEntryFor(memberId, memberName);
 	entry.interactions = Math.max(0, entry.interactions + delta);
 	if (isRealName(memberName)) entry.memberName = memberName;
 	if (accountName) entry.accountName = accountName;
 	entry.lastUpdated = Date.now();
+	if (direct) entry.lastInteracted = entry.lastUpdated;
 	saveSettings();
 	return entry;
 }
@@ -1079,12 +1225,7 @@ export function addInteractions(memberId: number, memberName: string, delta: num
 /** Set trust to an absolute 0-100 VALUE by back-solving the count it implies. Kept for
  * testing — it's how you get to a given trust level without playing to it. */
 export function setTrustValue(memberId: number, memberName: string, value: number): TrustEntry {
-	const settings = loadSettings();
-	let entry = settings.trust.find((t) => t.memberId === memberId);
-	if (!entry) {
-		entry = { memberId, memberName, interactions: 0, lastUpdated: Date.now() };
-		settings.trust.push(entry);
-	}
+	const entry = trustEntryFor(memberId, memberName);
 	entry.interactions = countFromValue(value, H_TRUST);
 	if (isRealName(memberName)) entry.memberName = memberName;
 	entry.lastUpdated = Date.now();
@@ -1208,6 +1349,9 @@ export function exportSettings(): string {
 export function importSettings(blob: string): { ok: boolean; message: string } {
 	const trimmed = (blob ?? "").trim();
 	if (!trimmed) return { ok: false, message: "nothing to import" };
+	// v1.27.0 (DW): with her safeword off, only her owner or a full keyholder brings it back. An import
+	// would replace it, so it is refused. /echs reset confirm still works.
+	if (loadSettings().safewordOff) return { ok: false, message: "your safeword is off, and an import would turn it back on. Only your BC owner or a full keyholder can do that (or /echs reset confirm)" };
 	let parsed: any;
 	try {
 		const json = decompressFromBase64(trimmed);
@@ -1219,7 +1363,7 @@ export function importSettings(blob: string): { ok: boolean; message: string } {
 	if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.trust)) {
 		return { ok: false, message: "not a valid export (missing trust data)" };
 	}
-	cached = normalise(parsed as HypnoAddonSettings);
+	cached = normaliseSettings(parsed as HypnoAddonSettings);
 	cachedFromAccount = true;
 	saveSettings();
 	return {
@@ -1290,16 +1434,25 @@ export function saveTrigger(trigger: Trigger): void {
 	// A record built without a key is a phrase trigger; say so here too, not only in normalise,
 	// or a key-less save would match every other key-less record and delete them all.
 	if (!trigger.key) trigger.key = trigger.phrase;
-	settings.triggers = settings.triggers.filter((t) => t.key !== trigger.key);
+	// A replaced trigger takes its reactions with it (v1.16.13): they belonged to the old one.
+	const replaced = settings.triggers.find((t) => t.key === trigger.key);
+	settings.triggers = settings.triggers.filter((t) => t.key !== trigger.key && !(replaced && isReactionOf(t, replaced)));
 	settings.triggers.push(trigger);
 	saveSettings();
 }
 
 /** Remove by key. Returns how many went. */
+/** Is `t` a reaction belonging to `parent` (v1.16.13)? */
+export function isReactionOf(t: Trigger, parent: Trigger): boolean {
+	return !!t.gate && t.gate === parent.key && t.installedBy === parent.installedBy && t.key !== parent.key;
+}
+
 export function forgetTrigger(key: string): number {
 	const settings = loadSettings();
 	const before = settings.triggers.length;
-	settings.triggers = settings.triggers.filter((t) => t.key !== key);
+	// Its reactions go with it (v1.16.13).
+	const gone = settings.triggers.filter((t) => t.key === key);
+	settings.triggers = settings.triggers.filter((t) => t.key !== key && !gone.some((g) => isReactionOf(t, g)));
 	saveSettings();
 	return before - settings.triggers.length;
 }
@@ -1764,6 +1917,43 @@ export function removeKeyholder(id: number): boolean {
 	saveSettings();
 	return true;
 }
+// --- Per-person access (v1.17.0, DW 2026-11-26) ---------------------------------------------------
+// ECHS's own list, beside BC's blacklist (which blocks far more than hypnosis). Blocked: nobody on it
+// may hypnotize her, command her, plant in her or set off anything planted; it wins over every other
+// setting, toy mode and Extreme included. Toy: toy mode for them even when her toy mode is off or
+// "Toy mode is for" leaves them out. Everyone not listed is Normal: her other settings decide.
+
+export type AccessLevel = "blocked" | "normal" | "toy";
+export type AccessEntry = { id: number; name: string; level: "blocked" | "toy"; at: number };
+export const ACCESS_LEVELS: readonly AccessLevel[] = ["blocked", "normal", "toy"];
+/** Kept small: settings sync to the server, and a keyholder's snapshot carries the list. */
+export const MAX_ACCESS = 40;
+
+export function toAccessLevel(v: unknown): AccessLevel | null {
+	return v === "blocked" || v === "normal" || v === "toy" ? v : null;
+}
+export function listAccess(): AccessEntry[] {
+	const list = loadSettings().access;
+	if (!Array.isArray(list)) return [];
+	return list
+		.filter((e: any) => e && Number.isInteger(e.id) && e.id > 0 && (e.level === "blocked" || e.level === "toy"))
+		.slice(0, MAX_ACCESS)
+		.map((e: any) => ({ id: e.id, name: typeof e.name === "string" ? e.name.slice(0, 40) : `#${e.id}`, level: e.level, at: Number.isFinite(e.at) ? e.at : 0 }));
+}
+/** This member's level: Normal unless she has listed them. */
+export function accessLevelOf(id: number): AccessLevel {
+	return listAccess().find((e) => e.id === id)?.level ?? "normal";
+}
+/** Sets one; Normal takes them off the list. Returns false when the list is full. */
+export function setAccessLevel(id: number, name: string, level: AccessLevel, now: number = Date.now()): boolean {
+	const rest = listAccess().filter((e) => e.id !== id);
+	if (level !== "normal" && rest.length >= MAX_ACCESS) return false;
+	const s = loadSettings();
+	s.access = level === "normal" ? rest : [...rest, { id, name: name.slice(0, 40), level, at: now }];
+	saveSettings();
+	return true;
+}
+
 export function listRemoteChanges(): RemoteChange[] {
 	const log = loadSettings().remoteLog;
 	return Array.isArray(log) ? log.filter((e: any) => e && Number.isFinite(e.at) && typeof e.what === "string").slice(-MAX_REMOTE_LOG) : [];
@@ -1980,6 +2170,30 @@ export function setDropMode(mode: DropMode): DropMode {
 	return value;
 }
 
+/** How much of her own triggers the subject sees (v1.16.30, DW 2026-11-24: "let people choose if
+ * they want to make it harder to see what triggers you have. Even to the point of turning off that
+ * tab"). full: who, what sets it off and what it does. who: who planted each and how strong, the
+ * rest one step away in the detail view (the v0.88.0 list). hidden: a count only, no Planted tab,
+ * no detail. Her own choice; read-only under the Extreme lock like every setting (DW), where her
+ * keyholders can still change it. The safeword and forgettrigger work in every mode. */
+export type TriggerView = "full" | "who" | "hidden";
+export const TRIGGER_VIEWS: { key: TriggerView; label: string }[] = [
+	{ key: "full", label: "Full" },
+	{ key: "who", label: "Who only" },
+	{ key: "hidden", label: "Hidden" },
+];
+
+export function getTriggerView(): TriggerView {
+	return loadSettings().triggerView ?? "full";
+}
+
+export function setTriggerView(mode: TriggerView): TriggerView {
+	const value = TRIGGER_VIEWS.some((m) => m.key === mode) ? mode : "full";
+	loadSettings().triggerView = value;
+	saveSettings();
+	return value;
+}
+
 export function getTriggerLifespan(): number {
 	return loadSettings().triggerLifespanMinutes;
 }
@@ -2002,4 +2216,197 @@ export function setTriggerDuration(minutes: number): number {
 	loadSettings().triggerDurationMinutes = value;
 	saveSettings();
 	return value;
+}
+
+// --- Trigger sets (v1.26.0, trigger-sets.ts) ------------------------------------------------------
+// A hypnotist's named lists of planting lines, and the subject's choice of what happens when someone
+// plants one in her. The lines are words only: planting a set is the same as typing them (rule 1).
+
+/** One trigger in a set: its planting lines, her name taken out, "{me}" for the planter's own. */
+export interface SetTrigger {
+	label: string;
+	lines: string[];
+}
+export interface TriggerSet {
+	name: string;
+	triggers: SetTrigger[];
+	madeAt: number;
+	/** Who taught it (v1.28.0), by name; absent for one she recorded herself. */
+	from?: string;
+}
+/** DW 2026-11-28: ten triggers a set, about 40 lines. */
+export const MAX_SET_TRIGGERS = 10;
+export const MAX_SET_TRIGGER_LINES = 16;
+export const MAX_SET_LINE_LENGTH = 400;
+export const MAX_SET_NAME_LENGTH = 40;
+export const MAX_TRIGGER_SETS = 30;
+
+const setText = (v: unknown, max: number): string => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+
+/** Cleaned and capped: sets travel between players (PR 2) and come back from imports. */
+export function cleanTriggerSets(raw: unknown): TriggerSet[] {
+	if (!Array.isArray(raw)) return [];
+	const out: TriggerSet[] = [];
+	for (const s of raw) {
+		const set = cleanTriggerSet(s);
+		if (set && !out.some((o) => o.name.toLowerCase() === set.name.toLowerCase())) out.push(set);
+		if (out.length >= MAX_TRIGGER_SETS) break;
+	}
+	return out;
+}
+
+export function cleanTriggerSet(s: any): TriggerSet | null {
+	if (!s || typeof s !== "object") return null;
+	const name = setText(s.name, MAX_SET_NAME_LENGTH);
+	if (!name) return null;
+	const triggers: SetTrigger[] = (Array.isArray(s.triggers) ? s.triggers : [])
+		.slice(0, MAX_SET_TRIGGERS)
+		.map((t: any) => ({
+			label: setText(t?.label, 100),
+			lines: (Array.isArray(t?.lines) ? t.lines : []).map((l: unknown) => setText(l, MAX_SET_LINE_LENGTH)).filter(Boolean).slice(0, MAX_SET_TRIGGER_LINES),
+		}))
+		.filter((t: SetTrigger) => t.lines.length > 0);
+	if (!triggers.length) return null;
+	const from = setText(s.from, 60);
+	return { name, triggers, madeAt: typeof s.madeAt === "number" && s.madeAt > 0 ? s.madeAt : Date.now(), ...(from ? { from } : {}) };
+}
+
+export function listTriggerSets(): TriggerSet[] {
+	return loadSettings().triggerSets ?? [];
+}
+
+export function findTriggerSet(name: string): TriggerSet | undefined {
+	const n = name.trim().toLowerCase();
+	return listTriggerSets().find((s) => s.name.toLowerCase() === n);
+}
+
+/** Saved, or why not. A set with the same name is replaced only when `replace`. */
+export function saveTriggerSet(set: TriggerSet, replace = false): string | null {
+	const clean = cleanTriggerSet(set);
+	if (!clean) return "There is nothing in it to keep.";
+	const settings = loadSettings();
+	const sets = [...(settings.triggerSets ?? [])];
+	const at = sets.findIndex((s) => s.name.toLowerCase() === clean.name.toLowerCase());
+	if (at >= 0 && !replace) return `You already have a set called "${sets[at].name}".`;
+	if (at < 0 && sets.length >= MAX_TRIGGER_SETS) return `You have ${MAX_TRIGGER_SETS} sets, the most there can be. Forget one first.`;
+	if (at >= 0) sets[at] = clean;
+	else sets.push(clean);
+	settings.triggerSets = sets;
+	saveSettings();
+	return null;
+}
+
+/** Renamed, or why not. */
+export function renameTriggerSet(name: string, to: string): string | null {
+	const settings = loadSettings();
+	const sets = settings.triggerSets ?? [];
+	const set = sets.find((s) => s.name.toLowerCase() === name.trim().toLowerCase());
+	if (!set) return `You have no set called "${name}".`;
+	const clean = setText(to, MAX_SET_NAME_LENGTH);
+	if (!clean) return "Give it a name.";
+	const clash = sets.find((s) => s !== set && s.name.toLowerCase() === clean.toLowerCase());
+	if (clash) return `You already have a set called "${clash.name}".`;
+	set.name = clean;
+	saveSettings();
+	return null;
+}
+
+/** A free name for a set being learned: its own, or "Name (from Kay)", or numbered after that. */
+export function freeSetName(name: string, from: string): string {
+	const taken = (n: string) => listTriggerSets().some((s) => s.name.toLowerCase() === n.toLowerCase());
+	if (!taken(name)) return name;
+	const base = `${name} (from ${from})`.slice(0, MAX_SET_NAME_LENGTH);
+	if (!taken(base)) return base;
+	for (let i = 2; i < 100; i++) {
+		const n = `${name.slice(0, MAX_SET_NAME_LENGTH - 5)} (${i})`;
+		if (!taken(n)) return n;
+	}
+	return name;
+}
+
+export function forgetTriggerSet(name: string): boolean {
+	const settings = loadSettings();
+	const n = name.trim().toLowerCase();
+	const sets = (settings.triggerSets ?? []).filter((s) => s.name.toLowerCase() !== n);
+	if (sets.length === (settings.triggerSets ?? []).length) return false;
+	if (sets.length) settings.triggerSets = sets;
+	else delete settings.triggerSets;
+	saveSettings();
+	return true;
+}
+
+/** Hers (DW 2026-11-28): "Trigger sets: Ask me each time / Accept them / Refuse them". Extreme sets
+ * Accept and its lock holds it there; her keyholders can change it. */
+export type TriggerSetMode = "ask" | "accept" | "refuse";
+export const TRIGGER_SET_MODES: { key: TriggerSetMode; label: string }[] = [
+	{ key: "ask", label: "Ask me each time" },
+	{ key: "accept", label: "Accept them" },
+	{ key: "refuse", label: "Refuse them" },
+];
+
+export function getTriggerSetMode(): TriggerSetMode {
+	return loadSettings().triggerSetMode ?? "ask";
+}
+
+export function setTriggerSetMode(mode: TriggerSetMode): TriggerSetMode {
+	const value = TRIGGER_SET_MODES.some((m) => m.key === mode) ? mode : "ask";
+	loadSettings().triggerSetMode = value;
+	saveSettings();
+	return value;
+}
+
+// --- Safeword off (v1.27.0, safeword-off.ts) ---------------------------------------------------------
+export interface SafewordOff {
+	/** Who turned it off: her own member number, or her owner's or a full keyholder's. */
+	by: number;
+	byName: string;
+	at: number;
+}
+
+export function getSafewordOff(): SafewordOff | null {
+	return loadSettings().safewordOff ?? null;
+}
+
+export function setSafewordOff(by: number, byName: string, at: number = Date.now()): SafewordOff {
+	const value = { by, byName: byName.slice(0, 60), at };
+	loadSettings().safewordOff = value;
+	saveSettings();
+	return value;
+}
+
+export function clearSafewordOff(): void {
+	const s = loadSettings();
+	if (!s.safewordOff) return;
+	delete s.safewordOff;
+	saveSettings();
+}
+
+// --- Removing her own triggers (v1.29.0, removal.ts) ---------------------------------------------------
+/** DW 2026-11-28: Legacy (it is removed, as before; the default) / Struggle (one of four things
+ * happens) / Can't (only its planter or a full keyholder can). Extreme sets Can't. */
+export type TriggerRemoval = "legacy" | "struggle" | "cant";
+export const TRIGGER_REMOVALS: { key: TriggerRemoval; label: string }[] = [
+	{ key: "legacy", label: "It is removed" },
+	{ key: "struggle", label: "Struggle (it may not go)" },
+	{ key: "cant", label: "I can't remove them" },
+];
+
+export function getTriggerRemoval(): TriggerRemoval {
+	return loadSettings().triggerRemoval ?? "legacy";
+}
+
+export function setTriggerRemoval(mode: TriggerRemoval): TriggerRemoval {
+	const value = TRIGGER_REMOVALS.some((m) => m.key === mode) ? mode : "legacy";
+	loadSettings().triggerRemoval = value;
+	saveSettings();
+	return value;
+}
+
+export function getLastRemovalTry(): number {
+	return loadSettings().lastRemovalTry ?? 0;
+}
+
+export function setLastRemovalTry(at: number): void {
+	loadSettings().lastRemovalTry = at;
+	saveSettings();
 }

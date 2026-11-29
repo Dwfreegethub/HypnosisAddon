@@ -52,9 +52,10 @@ plant("amber light");
 plant("velvet dark", 555, "Rei");
 const summary = run("triggers");
 check("summary counts them", /You have 2 triggers planted/.test(summary), true);
-check("  names each installer with their number", /GameBot \(#246108\).*Rei \(#555\)/.test(summary), true);
-check("  gives each one's level", (summary.match(/full strength/g) ?? []).length, 2);
-check("  says nothing of what they do", /cannot move|movement/.test(summary), false);
+// v1.16.30 (DW, UI lab review F5): who first, then what each does; the level is in the detail.
+check("  names each installer first", /GameBot: .*Rei: /.test(summary), true);
+check("  says what each does", (summary.match(/→ /g) ?? []).length, 2);
+check("  leaves the level to the detail", /full strength/.test(summary), false);
 check("  nor the words", /amber|velvet/.test(summary), false);
 check("  and points at the detail", /triggers <number>/.test(summary), true);
 
@@ -95,7 +96,7 @@ const held = storage.listTriggers().find((t) => t.phrase === "iron grip");
 check("the fired trigger is holding", voice.isTriggerInEffect(held), true);
 check("Purge refuses while it holds", /holding you right now/.test(menu.purgePlanted(1)), true);
 check("  and it is still there", storage.listTriggers().length, 2);
-check("Purge removes a free one", menu.purgePlanted(2), "Trigger 2 removed.");
+check("Purge removes a free one", menu.purgePlanted(2), "Trigger 2 forgotten.");
 check("  and only that one", storage.listTriggers().map((t) => t.phrase), ["iron grip"]);
 check("Purge of a number that is not there says so", menu.purgePlanted(5), "There is no trigger 5.");
 
@@ -124,7 +125,7 @@ check("after the safeword, no refusal", voice.clearAllRefusal(), null);
 // Failure: one click, or one command, clears everything.
 check("first click arms", /again within 5 seconds/.test(menu.clickClearAll()), true);
 check("  nothing removed yet", storage.listTriggers().length, 2);
-check("second click clears", menu.clickClearAll(), "Removed 2 trigger(s).");
+check("second click clears", menu.clickClearAll(), "Forgot 2 triggers.");
 check("  all gone", storage.listTriggers().length, 0);
 plant("one more");
 plant("and another");

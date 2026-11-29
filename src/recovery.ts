@@ -14,7 +14,18 @@ import {
 	clearSuggestedPose,
 	isWalkingTrance,
 } from "./effects";
-import { isSuppressed, setSuppressed, isNumb, setNumb, SuppressionCategory } from "./suppression";
+import {
+	isSuppressed,
+	setSuppressed,
+	isNumb,
+	setNumb,
+	SuppressionCategory,
+	HearingMode,
+	hearingMode,
+	setHearing,
+	veiledBy,
+	setVeiled,
+} from "./suppression";
 import {
 	selfTouchSnapshot,
 	restoreSelfTouch,
@@ -25,10 +36,15 @@ import {
 	clearIllusion,
 	isIllusionActive,
 	illusionSnapshot,
+	currentSees,
+	showSee,
 	restoreIllusion,
 	describeIllusion,
 	FrozenItem,
 } from "./illusion";
+import { seeActionId, parseSeeId } from "./see";
+import { REAL_EFFECT_NAMES } from "./real-effects";
+import { isReal, makeReal, ownedSharedList, adoptOwnedShared } from "./feel-real";
 import { clearOrgasmDenial } from "./arousal";
 import { applyFollow, releaseFollow, isFollowActive, followTargetId } from "./follow";
 import { restoreTranceEyes } from "./eyes";
@@ -124,10 +140,23 @@ export interface SavedSession {
 	screenFade: number;
 	suppressed: SuppressionCategory[];
 	numb: boolean;
-	selfTouch: { all: boolean; groups: [string, string][] };
+	/** Hearing only one voice or only her name (v1.24.1: a player's report, it was not saved, so a
+	 * reload let her hear everyone while everything else held). Absent when off. */
+	hearing?: HearingMode;
+	/** "My words slip past you" (v1.24.1), as the member number whose words she can't catch. */
+	veiled?: number;
+	selfTouch:{ all: boolean; groups: [string, string][] };
 	/** The frozen garments themselves, so the ORIGINAL lie comes back rather than a fresh
 	 * snapshot of the truth. Null when no illusion was running. */
 	illusion: FrozenItem[] | null;
+	/** A seeing illusion (v1.21.0), as its action id ("see:naked"). Read only: v1.22.1 saves `sees`. */
+	see?: string;
+	/** The seeing illusions (v1.22.1: strip and bind can run together), as action ids. */
+	sees?: string[];
+	/** "The ropes feel real" was on (v1.22.0). */
+	seeReal?: true;
+	/** Which of Freeze / BlockWardrobe it put on itself (v1.23.1), so letting go still takes them off. */
+	seeRealOwned?: string[];
 	/** Which of OUR BC effects were applied. These ride on the Emoticon item and usually
 	 * survive a reload on their own — but an appearance sync that lands before the
 	 * AllowEffect patch strips them, so re-asserting is the difference between usually and
@@ -211,8 +240,12 @@ export function snapshotLocalState(): Omit<
 		screenFade: getScreenFade(),
 		suppressed,
 		numb: isNumb(),
+		...(hearingMode() ? { hearing: hearingMode()! } : {}),
+		...(veiledBy() !== null ? { veiled: veiledBy()! } : {}),
 		selfTouch: selfTouchSnapshot(),
 		illusion: illusionSnapshot(),
+		...(currentSees().length ? { sees: currentSees().map(seeActionId) } : {}),
+		...(isReal() ? { seeReal: true as const, seeRealOwned: ownedSharedList() } : {}),
 		// Our record, not the shared item (v0.100.4): the restore re-adopts whatever is saved here as
 		// ours, so saving another add-on's Freeze would make it ours after a reload.
 		effects: OUR_EFFECTS.filter((e) => heldByUs(e)),
@@ -233,6 +266,8 @@ export function releaseEverything(reason: string): void {
 	setSuppressed("bondage", false);
 	setSuppressed("activity", false);
 	setNumb(false);
+	setHearing(null);
+	setVeiled(null);
 	clearSelfTouchBlocks();
 	clearIllusion();
 	clearSuggestedPose();
@@ -246,6 +281,7 @@ export function releaseEverything(reason: string): void {
 function releaseOurEffects(): void {
 	removeEffect("Freeze");
 	removeEffect("BlockWardrobe");
+	for (const e of REAL_EFFECT_NAMES) removeEffect(e);
 	releaseFollow();
 	clearOrgasmDenial();
 }
@@ -259,7 +295,8 @@ export function hasOrphanedEffects(): boolean {
 		hasOwnEffect("Freeze") ||
 		hasOwnEffect("BlockWardrobe") ||
 		hasOwnEffect("DenialMode") ||
-		hasOwnEffect("Leash")
+		hasOwnEffect("Leash") ||
+		REAL_EFFECT_NAMES.some((e) => hasOwnEffect(e))
 	);
 }
 
@@ -289,6 +326,9 @@ export function describeCurrentState(): string[] {
 		on("cannot speak", st.speechBlocked),
 		on("screen faded", st.screenFade > 0, `${Math.round(st.screenFade * 100)}%${isWalkingTrance() ? ", walking trance" : ""}`),
 		on("numb to touch", st.numb),
+		on("hearing only one voice", st.hearing?.kind === "voice"),
+		on("hearing only your name", st.hearing?.kind === "name"),
+		on("someone's words slip past you", typeof st.veiled === "number"),
 		// "Unaware of clothing" read as "cannot see her own clothes", which is the ILLUSION,
 		// a different feature on the line below. These three hide the chat MESSAGE and nothing
 		// else — she is not told her shirt came off, but she can still look down. DW read the
@@ -421,6 +461,11 @@ function restoreLocalState(saved: SavedSession): void {
 	setScreenFade(Number(saved.screenFade) || 0);
 	for (const c of saved.suppressed ?? []) setSuppressed(c, true);
 	setNumb(!!saved.numb);
+	// Only while Hearing is still allowed: she may have unticked it while away.
+	const hearingOk = !!getFeatures().hearingControl;
+	const h = saved.hearing;
+	if (hearingOk && h && (h.kind === "name" || (h.kind === "voice" && typeof h.member === "number"))) setHearing(h);
+	if (hearingOk && typeof saved.veiled === "number") setVeiled(saved.veiled);
 	restoreSelfTouch(saved.selfTouch ?? { all: false, groups: [] });
 	// Re-assert our BC effects rather than trusting them to have survived. They ride on the
 	// Emoticon item and usually do come back, but a sync landing before the AllowEffect patch
@@ -450,6 +495,17 @@ function restoreLocalState(saved: SavedSession): void {
 	// Only if the assets still resolve. They normally will; a BC release that removed one is
 	// the case that would not, and there the honest thing is to say so rather than to show
 	// something other than what was frozen.
+	const sees = (Array.isArray(saved.sees) ? saved.sees : typeof saved.see === "string" ? [saved.see] : [])
+		.map((id) => (typeof id === "string" ? parseSeeId(id) : null))
+		.filter((x): x is NonNullable<typeof x> => !!x);
+	let lost = false;
+	for (const see of sees) if (!showSee(see)) lost = true;
+	if (lost) tellPlayer("Coming back, you catch sight of yourself as you actually are.");
+	// The hold comes back with the picture, under her permissions as they are now.
+	if (saved.seeReal && sees.some((x) => x.kind === "bind")) {
+		makeReal((k) => (getFeatures()[k] ? null : "not enabled"));
+		adoptOwnedShared(saved.seeRealOwned);
+	}
 	if (saved.illusion?.length) {
 		if (!restoreIllusion(saved.illusion)) {
 			tellPlayer("Coming back, you catch sight of yourself as you actually are.");

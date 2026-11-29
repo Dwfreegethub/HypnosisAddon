@@ -113,16 +113,16 @@ check("  and that it works once", compulsion?.once, true);
 // --- 2. notes kept up on a message every build knows --------------------------------------------
 reset();
 plant("ember glow");
-const saved = sent.find((m) => m.type === "trigger-status" && /SAVED/.test(m.text));
+const saved = sent.find((m) => m.type === "trigger-status" && /^\[trigger\] Saved /.test(m.text));
 // Failure: a new message type, which an older build prints on screen as raw text.
 check("saving sends the list on trigger-status", saved?.planted?.map((e) => e.word), ["ember glow"]);
 deliver(SUBJECT, saved);
 check("the hypnotist's client keeps it", planted.plantedNote(SUBJECT)?.triggers.map((e) => e.word), ["ember glow"]);
 check("  under the subject's name", planted.plantedNote(SUBJECT)?.name, "Ella");
-check("  and shows the status line too", local.some((l) => /SAVED/.test(l)), true);
+check("  and shows the status line too", local.some((l) => /^\[Saved /.test(l)), true);
 sent = [];
 voice.handleSpokenLine(HYP, "Missy, forget the trigger ember glow");
-const removed = sent.find((m) => m.type === "trigger-status" && /Removed/.test(m.text));
+const removed = sent.find((m) => m.type === "trigger-status" && /They forgot/.test(m.text));
 check("removing one sends the list too", removed?.planted, []);
 deliver(SUBJECT, removed);
 check("  and nothing left means no note", planted.plantedNote(SUBJECT), null);
@@ -221,6 +221,8 @@ check("  says how it stands", texts.includes("full strength"), true);
 check("  says what it does", texts.includes("kneel"), true);
 check("  a page at a time", texts.some((t) => /"word 6"/.test(t)), false);
 check("  says which page", texts.includes("1 / 2"), true);
+// v1.16.41 (review F11). Failure: a read-only list that doesn't say where to act on it.
+check("  says where to say, release or forget one", texts.includes("To say, release or forget one, use the Triggers tab in the ECHS popup."), true);
 clickButton("Next");
 frame();
 check("Next shows the rest", texts.some((t) => /^6\. "word 6"$/.test(t)), true);

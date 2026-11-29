@@ -86,9 +86,3 @@ export function clearFace(group?: FaceGroup, only?: string): boolean {
 	return changed;
 }
 
-/** Is any part of her face held by a command right now? */
-export function faceHeld(group?: FaceGroup): boolean {
-	const saved = getFaceSaved();
-	if (!saved) return false;
-	return group ? !!saved.groups[group] : Object.keys(saved.groups).length > 0;
-}

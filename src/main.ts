@@ -1,16 +1,24 @@
 import bcModSdk from "bondage-club-mod-sdk";
+import { displayNameOf, roomCharacter } from "./names";
 import { log, warn, info } from "./log";
-import { handleIncomingHidden } from "./messaging";
+import { handleIncomingHidden, sendHiddenMessage } from "./messaging";
+import { takePendingFor } from "./popup-items";
 import { installCommands, consumeSuppressFlag } from "./commands";
 import { installEffectAllowList, installEffectHooks, isSpeechBlocked, isForcedSpeech, drawTranceVeil, drawCommandPulse, heldByUs, SPIRAL_ALPHAS } from "./effects";
 import { announce, announceOthersFade } from "./flavor";
 import { installMenu } from "./menu";
 import { installIllusion } from "./illusion";
+import { installFeelRealHooks } from "./feel-real";
+import { installTriggerSets } from "./trigger-sets";
+import { installOutfitWatch } from "./outfit-watch";
+import { installPoseWatch } from "./pose-watch";
+import { installWithoutEchs, onSettingChanged } from "./without-echs";
+import { onReportWithoutChange } from "./storage";
 import { installPrompt } from "./prompt";
 import { installRemote } from "./remote";
 import { installSession, noteInductionLine, noticeTrustLine } from "./session";
 import { installAwayWatch } from "./away";
-import { installSuppression, installHearingFilter, hearsLine, markUnheard } from "./suppression";
+import { installSuppression, installHearingFilter, hearsLine, markUnheard, veiledBy, markVeiled, installVeilFilter } from "./suppression";
 import { installConcealment } from "./conceal";
 import { installFollow } from "./follow";
 import { installBadge } from "./badge";
@@ -28,9 +36,10 @@ import {
 	unstutter,
 	noteArrival,
 	installCompulsions,
+	installNoRemove,
 	asAddressed,
 } from "./voice";
-import { noteConversation, displayNameOf } from "./trust";
+import { noteConversation } from "./trust";
 import { getFeatures, getPulseRgb, getSpiralStrength } from "./storage";
 import { setRoomVoice, installRoomLineGuard, tellPlayer } from "./notify";
 import { startStartupBanner, showLoadedToast } from "./welcome";
@@ -82,18 +91,9 @@ safely("ChatRoomMessage hook", () => {
 			if (handleIncomingHidden(data)) {
 				return next(args);
 			}
-			// Suppression has to come BEFORE next() — it works by never calling it.
-			//
-			// Deliberately NOT tied to the clothingRestriction permission any more. It used
-			// to be, on the reasoning that the design doc groups message suppression with
-			// wardrobe blocking under "Clothing Confusion" — but that was wrong twice over:
-			// it fired with no session active (so granting the permission silently ate
-			// messages during ordinary play, with no setting that admitted to doing it), and
-			// it swallowed EVERY Action message rather than only clothing ones.
-			//
-			// Until the three-way split exists (ignore clothing / ignore bondage / ignore
-			// activities done to me), the only thing that suppresses anything is the explicit
-			// /echs suppress test command. Nothing suppresses by default.
+			// The /echs suppress test command: the next Action message is never shown. It has to
+			// come BEFORE next(), since it works by never calling it. Suggested unawareness (not
+			// noticing clothing, bondage or activities) is suppression.ts, in BC's own handler chain.
 			if (data?.Type === "Action" && consumeSuppressFlag()) {
 				log("suppressed Action message:", JSON.stringify(data));
 				return undefined;
@@ -122,6 +122,15 @@ safely("ChatRoomMessage hook", () => {
 				(data?.Type !== "Chat" && data?.Type !== "Whisper") ||
 				hearsLine(data.Sender, !!commandLine && mentionsAnyName(commandLine, playerOwnNames()));
 			if (!heard) markUnheard(data);
+			// Words that slip past her (v1.24.0): a line from that hypnotist to her lands as usual below,
+			// and is shown to her as a murmur (suppression.ts veilFilter).
+			else if (
+				commandLine &&
+				veiledBy() !== null &&
+				data.Sender === veiledBy() &&
+				(whisperedToMe || mentionsAnyName(commandLine, playerOwnNames()))
+			)
+				markVeiled(data);
 
 			// Trigger setup, hidden from the subject when they've asked for that. The line
 			// still has to be PROCESSED — it's how the trigger gets built — so react to it
@@ -188,7 +197,7 @@ safely("ChatRoomMessage hook", () => {
 				// Trust accrual, independent of any session — this is the slow path that
 				// runs during ordinary conversation, long before anyone tries anything.
 				try {
-					const sender = ChatRoomCharacter?.find((c: any) => c?.MemberNumber === data.Sender);
+					const sender = roomCharacter(data.Sender);
 					// A whisper is aimed at us by definition; otherwise it counts as directed
 					// if they used our name. Same check the suggestion name-gate uses.
 					const directed = data.Type === "Whisper" || mentionsAnyName(inCharacter, playerOwnNames());
@@ -300,6 +309,12 @@ safely("trigger status channel", installTriggers);
 // applies — see suppression.ts for why 320 specifically.
 safely("message suppression", installSuppression);
 safely("hearing filter", () => installHearingFilter((mode) => announceOthersFade(mode.kind)));
+// Words that slip past her (v1.24.0, DW chose "a vague line").
+safely("words that slip past her", () =>
+	installVeilFilter((sender) => {
+		tellPlayer(`${displayNameOf(roomCharacter(sender)) || "Someone"} murmurs something you can't quite catch.`);
+	}),
+);
 
 // Trigger words shown as "..." on the subject's own screen, at priority 50 in the same chain —
 // see conceal.ts for why there.
@@ -338,3 +353,30 @@ safely("induction prompt box", () => installPrompt(modApi));
 // Draws the subject's own body from a frozen snapshot. Hooks DrawCharacter, the single
 // funnel every screen uses — see illusion.ts for why Player itself is never touched.
 safely("clothing illusion", () => installIllusion(modApi));
+safely("feel real hooks", () => installFeelRealHooks(modApi as any));
+// Trigger sets (v1.26.0): records the planting lines this client sends, plants a set, and answers
+// someone planting one in her.
+safely("trigger sets", () => installTriggerSets(modApi));
+
+// Clothing compulsions (v1.18.0): hears garments coming off or going on, read only.
+safely("clothing compulsions", () => installOutfitWatch(modApi));
+// Pose compulsions (v1.19.7): hears her pose changing, read only; ECHS's own posing never counts.
+safely("pose compulsions", () => installPoseWatch(modApi));
+// Telling her owner or full keyholders she played without ECHS (v1.20.0), only if she turned it on.
+// The bondage picker (v1.23.0): when the line it typed is said, her ECHS gets the exact item.
+// After the line, so she hears the words first.
+safely("bondage picker send", () => {
+	modApi.hookFunction("ServerSend", 0, ((args: any[], next: (a: any[]) => any) => {
+		const [type, data] = args;
+		const pick = type === "ChatRoomChat" && (data?.Type === "Chat" || data?.Type === "Whisper") ? takePendingFor(data?.Content) : null;
+		const out = next(args);
+		if (pick) sendHiddenMessage({ type: "see-item", id: pick.id }, pick.to);
+		return out;
+	}) as any);
+});
+safely("without-ECHS report", () => {
+	onReportWithoutChange(onSettingChanged);
+	installWithoutEchs(modApi);
+});
+// "You cannot take it off" (v1.19.4): her own removal of a held item, refused on her client.
+safely("held items stay on", () => installNoRemove(modApi));
