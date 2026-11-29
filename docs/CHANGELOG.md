@@ -18,6 +18,13 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Release 2026-11-28 (v1.29.8) — dev to main, the first weekly stable
+
+DW: "I want to be clear that there may still be bugs and stable to me means I am not changing it
+daily". UPDATE_NOTE (the beep every stable player gets) and the root changelog say so. Stable was
+v1.16.26; this carries v1.16.27 to v1.29.7. GreeterBot posts a hand-written room note for it
+(release_note.txt), since its automatic one folds in only the newest five versions' headlines.
+
 ### Changed 2026-11-28 (v1.29.7) — voice.ts split in three
 
 DW asked to break voice.ts up a little, "if there is risk of breaking it just leave it". Moved verbatim:
