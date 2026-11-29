@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.29.8 · 28 November 2026
+
+- **This week's stable release.** Everything from v1.16.27 to v1.29.7 below is now on the stable
+  version. "Stable" means ECHS is no longer changing every day, not that it is free of bugs: there
+  may still be some, so please report anything that seems wrong and say which version your chat
+  line shows. From here, stable gets an update about once a week.
+
 ## v1.29.7 · 28 November 2026
 
 - **Behind the scenes only.** The part of ECHS that reads the hypnotist's chat was split into three
