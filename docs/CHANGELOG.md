@@ -18,6 +18,13 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-11-28 (v1.29.2) — ten settings tabs fit the panel
+
+DW: v1.28.0's Sets tab made ten, and General hung under the panel. panel.ts TAB_HEIGHT 72 -> 64: 10 x
+(64 + 8) - 8 = 712 = PANEL_HEIGHT, so MAX_TABS is 10. test/menu-layout.mjs checked tabTop(8), the ninth
+tab, so the tenth went unseen; it now checks the last visible tab and that the count fits MAX_TABS (both
+fail at 72).
+
 ### Changed 2026-11-28 (v1.29.1) — trigger sets on their own popup tab
 
 DW: "move trigger sets to it's own tab in the Window". popup.ts: PopupTab "sets" (always offered, after
