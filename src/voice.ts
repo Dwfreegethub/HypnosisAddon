@@ -2063,6 +2063,13 @@ export function isTriggerSetupLine(sender: number, content: string): boolean {
 // move" has to stay a suggestion, not quietly become a lifespan. Checked BEFORE the start patterns,
 // because "only when I say it exactly" contains TRIGGER_START's "when I say (.+)".
 const OPT_SUBJ = String.raw`(?:this trigger|that trigger|the trigger|this word|that word|this phrase|that phrase|it)`;
+/** What goes in front of an option's verb (v1.29.4, a player's report). Filler words may sit around
+ * "will": "it will also last forever", "it still works every time", "it will always work every time".
+ * And the trigger may go unsaid when "will" opens the line, with at most the name before it: "Missy, will
+ * work every time, you hear me?". Not after you/I/we/she/he/they, so "you will stay for 2 hours" stays a
+ * suggestion. The lookbehind keeps the name out of the match, so takeOptions does not cut it out. */
+const OPT_FILL = String.raw`(?:(?:also|still|always|now|just|really|even|then|truly|definitely|surely) )*`;
+const OPT_HEAD = String.raw`(?:\b${OPT_SUBJ} ${OPT_FILL}(?:will )?${OPT_FILL}|(?<=^(?!(?:you|i|we|she|he|they) )(?:[a-z]+ )?)${OPT_FILL}will ${OPT_FILL})`;
 const OPT_YOU = String.raw`(?:you will|you ll|you)`;
 const OPT_OBEY = String.raw`(?:obey|respond to|answer|react to)`;
 const OPT_NUM = String.raw`(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty five|forty|fifty|sixty|ninety|half an?)`;
@@ -2086,25 +2093,25 @@ const OPTION_PATTERNS: { pattern: RegExp; option: (m: RegExpExecArray) => Trigge
 	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "strict", value: true }) })),
 	// Works once / every time.
 	...[
-		String.raw`\b${OPT_SUBJ} (?:will )?(?:only )?works? (?:only )?(?:once|one time)\b`,
+		String.raw`${OPT_HEAD}(?:only )?works? (?:only )?(?:once|one time)\b`,
 		String.raw`\b${OPT_YOU} (?:only )?${OPT_OBEY} (?:it|this|that|this trigger|that trigger) (?:only )?(?:once|one time)\b`,
 		String.raw`\b(?:it is|it s|this is) (?:a )?one (?:time|shot|use)(?: only| trigger| thing)?\b`,
 		String.raw`\bonce and then (?:it is |it s |it will be )?(?:gone|done|forgotten)\b`,
 	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "once", value: true }) })),
 	...[
-		String.raw`\b${OPT_SUBJ} (?:will )?works? every (?:single )?time\b`,
+		String.raw`${OPT_HEAD}works? every (?:single )?time\b`,
 		String.raw`\b${OPT_YOU} ${OPT_OBEY} (?:it|this|that|this trigger|that trigger) every (?:single )?time\b`,
 	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "once", value: false }) })),
 	// Holds while the item is on (v1.16.20, DW): an item compulsion only; applyRecordingOption says so
 	// otherwise. "this trigger holds while you wear it", "it lasts until it comes off".
 	...[
-		String.raw`\b${OPT_SUBJ} (?:will )?(?:holds?|lasts?|stays?|works?|keeps? you)(?: on)? (?:for )?(?:as long as|while|until) (?:you (?:wear|have) (?:it|them|that|the item)(?: on)?|(?:it|they|that|the item) (?:is|s|are|re|comes?|come|gets?|get) (?:off|removed|taken off)|(?:it|they|that|the item) (?:is|s|are|re|stays?|stay) on)\b`,
+		String.raw`${OPT_HEAD}(?:holds?|lasts?|stays?|works?|keeps? you)(?: on)? (?:for )?(?:as long as|while|until) (?:you (?:wear|have) (?:it|them|that|the item)(?: on)?|(?:it|they|that|the item) (?:is|s|are|re|comes?|come|gets?|get) (?:off|removed|taken off)|(?:it|they|that|the item) (?:is|s|are|re|stays?|stay) on)\b`,
 		// A garment taken off (v1.18.0): "this trigger holds while you are naked", "until you are
 		// dressed again", "while it stays off", "until it goes back on".
-		String.raw`\b${OPT_SUBJ} (?:will )?(?:holds?|lasts?|stays?|works?|keeps? you)(?: on)? (?:for )?(?:as long as|while|until) (?:you (?:are|re|stay|remain) (?:naked|undressed|bare|stripped|nude|topless|bottomless|barefoot)|you (?:are|re|get) dressed(?: again)?|(?:it|they|that) (?:is|s|are|re|stays?|stay) off|(?:it|they|that) (?:goes?|go|is put|are put|comes?|come) back on)\b`,
+		String.raw`${OPT_HEAD}(?:holds?|lasts?|stays?|works?|keeps? you)(?: on)? (?:for )?(?:as long as|while|until) (?:you (?:are|re|stay|remain) (?:naked|undressed|bare|stripped|nude|topless|bottomless|barefoot)|you (?:are|re|get) dressed(?: again)?|(?:it|they|that) (?:is|s|are|re|stays?|stay) off|(?:it|they|that) (?:goes?|go|is put|are put|comes?|come) back on)\b`,
 		// A pose (v1.19.8, DW): "this trigger holds while you kneel", "while you stay like that",
 		// "until you stand up", "as long as you stay on your knees".
-		String.raw`\b${OPT_SUBJ} (?:will )?(?:holds?|lasts?|stays?|works?|keeps? you)(?: on)? (?:for )?(?:as long as|while|until) (?:you (?:stay |remain |are |keep )?(?:kneel(?:ing)?|on your knees|on all fours|hogtied|like that|that way|like this|in that (?:pose|position)|in this (?:pose|position)|(?:with )?your (?:arms|hands|legs) (?:up|out|down|behind your back|spread|open|closed|together))|you (?:stand|get) up|you move(?: again)?|you change (?:your )?(?:pose|position))\b`,
+		String.raw`${OPT_HEAD}(?:holds?|lasts?|stays?|works?|keeps? you)(?: on)? (?:for )?(?:as long as|while|until) (?:you (?:stay |remain |are |keep )?(?:kneel(?:ing)?|on your knees|on all fours|hogtied|like that|that way|like this|in that (?:pose|position)|in this (?:pose|position)|(?:with )?your (?:arms|hands|legs) (?:up|out|down|behind your back|spread|open|closed|together))|you (?:stand|get) up|you move(?: again)?|you change (?:your )?(?:pose|position))\b`,
 	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "whileWorn" }) })),
 	// v1.19.4 (DW): "you cannot take it off", "you can't remove it", "you are unable to take it off".
 	...[
@@ -2112,13 +2119,13 @@ const OPTION_PATTERNS: { pattern: RegExp; option: (m: RegExpExecArray) => Trigge
 	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "noRemove" }) })),
 	// Lifespan.
 	...[
-		String.raw`\b${OPT_SUBJ} (?:will )?(?:only )?(?:lasts?|holds?|stays?|works?) (?:for )?(?:the next )?(?:about )?${OPT_NUM} ${OPT_UNIT}\b`,
-		String.raw`\b${OPT_SUBJ} (?:will )?(?:fades?|wears? off|goes away|disappears?|ends?|expires?) (?:in|after) (?:about )?${OPT_NUM} ${OPT_UNIT}\b`,
+		String.raw`${OPT_HEAD}(?:only )?(?:lasts?|holds?|stays?|works?) (?:for )?(?:the next )?(?:about )?${OPT_NUM} ${OPT_UNIT}\b`,
+		String.raw`${OPT_HEAD}(?:fades?|wears? off|goes away|disappears?|ends?|expires?) (?:in|after) (?:about )?${OPT_NUM} ${OPT_UNIT}\b`,
 		String.raw`\b${OPT_YOU} (?:only )?${OPT_OBEY} (?:it|this|that|this trigger|that trigger) for (?:the next )?(?:about )?${OPT_NUM} ${OPT_UNIT}\b`,
 	].map((src) => ({ pattern: new RegExp(src), option: lifespanOption })),
 	...[
-		String.raw`\b${OPT_SUBJ} (?:will )?(?:lasts?|stays?|holds?) forever\b`,
-		String.raw`\b${OPT_SUBJ} (?:will )?never (?:fades?|wears? off|goes away|ends?|expires?)\b`,
+		String.raw`${OPT_HEAD}(?:lasts?|stays?|holds?) forever\b`,
+		String.raw`${OPT_HEAD}never (?:fades?|wears? off|goes away|ends?|expires?)\b`,
 	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "lifespan", ms: 0 }) })),
 	// Who may fire it. The subject's own setting still caps whatever is asked for here.
 	...[

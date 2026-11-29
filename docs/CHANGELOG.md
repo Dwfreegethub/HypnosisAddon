@@ -18,6 +18,15 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-11-28 (v1.29.4) — trigger options: filler words and an unsaid "it"
+
+Two player reports: "<name>, it will also last forever" and "<name>, will work every time, you hear me?"
+set no option. voice.ts OPT_HEAD replaces the nine `\b${OPT_SUBJ} (?:will )?` heads in OPTION_PATTERNS:
+OPT_FILL (also/still/always/now/just/really/even/then/truly/definitely/surely) either side of "will", or
+no subject when "will" opens the line with at most one word (the name) before it, not you/i/we/she/he/
+they. That word sits in a lookbehind, so takeOptions never cuts the name out of the line.
+test/trigger-options.mjs: 10 new options, 4 new non-options.
+
 ### Fixed 2026-11-28 (v1.29.3) — a negated stand no longer wins over kneel
 
 A player's report: "<name>, i want you to kneel for your miss~. you dont have to stand for a little
