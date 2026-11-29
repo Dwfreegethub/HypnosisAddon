@@ -136,6 +136,8 @@ reasoning, and the evidence it was checked rather than assumed, is under Known B
 | `main.ts` | Installs every hook, wires the modules, runs load-time recovery. Started by `index.ts` |
 | `session.ts` | The induction state machine — attempt → private prompt → RP window → roll → trance → wake. Resolves both depths and pushes them into `depth.ts`. Owns `safeword()` / `hardFloorStop()` |
 | `voice.ts` | Parses the hypnotist's chat: the suggestion pattern library, the name gate, trigger firing |
+| `voice-activities.ts` | Compelled activities: "touch your breasts" on herself, "kiss me" / "fuck me" on someone else (split from voice.ts, v1.29.7) |
+| `voice-common.ts` | Shared by both: normalize, unstutter, stripOOC, her names, the command pulse, the step timings. Imports nothing from voice.ts |
 | `depth.ts` | Tiers, per-feature gates, the current depths, chemical scope. **Leaf** — imports only storage |
 | `triggers.ts` | Recording, planting, scope, strength, reinforcement and decay |
 | `storage.ts` | `ExtensionSettings` persistence, per-account keys, every setting, trust counts, triggers, migrations |
@@ -173,7 +175,7 @@ npm run typecheck  # tsc --noEmit
 npm test           # bundles the modules, then runs every suite in test/
 ```
 
-**Run `npm test` after any change to `voice.ts`.** A new suggestion whose wording overlaps an
+**Run `npm test` after any change to `voice.ts`, `voice-activities.ts` or `voice-common.ts`.** A new suggestion whose wording overlaps an
 existing one is the easiest mistake in this codebase to make and the hardest to see by hand.
 
 In the browser: install from a `file://` URL pointing at `dist/HypnosisAddon.user.js` (Tampermonkey

@@ -18,6 +18,19 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-11-28 (v1.29.7) — voice.ts split in three
+
+DW asked to break voice.ts up a little, "if there is risk of breaking it just leave it". Moved verbatim:
+voice-activities.ts (compelled activities, on herself and on others; ~970 lines) and voice-common.ts
+(normalize, unstutter, stripOOC, NOT_HERS/bare, isSelfReferential, mentionsAnyName, playerOwnNames,
+asAddressed, pulse, noteLanded, SAY_TIME_WORDS, TRIGGER_STEP_BASE/JITTER_MS). voice.ts 5,795 → 4,606
+lines. Neither new file imports voice.ts, so neither can run while voice.ts is half-loaded; the only
+values used at load (BODY_PARTS, NOT_HERS) come from modules the built bundle places before them
+(checked in dist/HypnosisAddon.js). voice.ts re-exports everything that moved, so other modules and
+the test bundles are unchanged. Left in voice.ts on purpose: trigger parsing, which calls
+matchSuggestion and would make a cycle, and the SUGGESTIONS table, whose first-match order is the
+easiest thing here to break. The orphaned doc comment of handleSpokenLine is back above it.
+
 ### Changed 2026-11-28 (v1.29.6) — code review: dead code, shared helpers, strict types
 
 DW asked for a full review (redundancy, consistent names, efficiency). No behaviour meant to change

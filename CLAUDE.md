@@ -120,7 +120,7 @@ are committed in the same PR.** `npm run build` only writes `dist/`, which is no
 loader players install and the bundle it fetches are the two root copies. v0.85.2 and v0.85.3 were
 merged without it and sat unpublished until DW noticed the manager still said 0.85.1.
 
-Run `npm test` after any change to `src/voice.ts` — overlapping suggestion wording is the easiest
+Run `npm test` after any change to `src/voice.ts`, `src/voice-activities.ts` or `src/voice-common.ts` — overlapping suggestion wording is the easiest
 mistake in this codebase to make and the hardest to see by hand. Read the check count off the test
 output, not off any document.
 

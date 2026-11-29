@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.29.7 · 28 November 2026
+
+- **Behind the scenes only.** The part of ECHS that reads the hypnotist's chat was split into three
+  smaller pieces. Nothing should look or behave differently; if something does, please report it.
+
 ## v1.29.6 · 28 November 2026
 
 - **Tidier code, nothing new to learn.** A code review cleaned up how ECHS works inside. Two small
