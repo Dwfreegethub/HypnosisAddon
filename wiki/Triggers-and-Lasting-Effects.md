@@ -45,6 +45,8 @@ Between naming the trigger and saying *"remember trigger"*, the hypnotist can sh
 | *"Missy, anyone can use it"* · *"your owner can use it too"* · *"your lovers can use it"* · *"your friends can use it"* · *"only I can use it"* | Asks for who may fire it. The subject's own setting is the ceiling (see [Trigger Scope](#6-trigger-scope-who-can-fire-your-triggers)). |
 | *"Missy, only when you hear it exactly"* | The trigger fires only on the whole words, never inside a longer word. |
 
+Small words around these are fine (*"it will **also** last forever"*, *"it **still** works every time"*), and the *"it"* can be left out when the line starts with *"will"*: *"Missy, will work every time, you hear me?"* (since v1.29.4).
+
 The subject's settings always win. If they cap how long a trigger may last, or who may fire it, the hypnotist is told what changed when the trigger is saved.
 
 ### An Instant Drop

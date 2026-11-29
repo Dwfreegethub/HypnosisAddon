@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.29.4 · 28 November 2026
+
+- **Trigger options understand more ways of saying them.** "It will *also* last forever", "it *still*
+  works every time" and "it will *always* work every time" now count, and so does leaving out the "it":
+  "Missy, will work every time, you hear me?"
+
 ## v1.29.3 · 28 November 2026
 
 - **"You don't have to stand" no longer stands her up.** A line like "kneel for me. You don't have to
