@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.29.4. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.29.5. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 (() => {
   var __create = Object.create;
@@ -3777,8 +3777,23 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (COSMETIC_GROUPS.has(group.Name)) return false;
     return group.Clothing === true || group.Category === "Item";
   }
+  function restraintsHidden() {
+    try {
+      return isSuppressed("bondage") && getFeatures().hideBondageSight === true;
+    } catch {
+      return false;
+    }
+  }
+  function isRestraint(item2) {
+    return item2?.Asset?.Group?.Category === "Item";
+  }
+  function drawnPoses2() {
+    const mapped = Player?.PoseMapping && typeof Player.PoseMapping === "object" ? Object.values(Player.PoseMapping) : [];
+    const poses = mapped.filter((p) => typeof p === "string" && p !== "BaseUpper" && p !== "BaseLower");
+    return poses.length ? [...new Set(poses)] : [...Array.isArray(Player?.ActivePose) ? Player.ActivePose : []];
+  }
   function isIllusionActive() {
-    return frozen !== null || seeingOn();
+    return frozen !== null || seeingOn() || restraintsHidden();
   }
   function onSeeingDropped(fn) {
     droppedListeners.push(fn);
@@ -3863,9 +3878,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return shadow;
   }
   function liveSignature() {
-    const parts = [String(Player?.ActivePose ?? "")];
+    const hiding = restraintsHidden();
+    const parts = [String(Player?.ActivePose ?? ""), hiding ? `hide:${JSON.stringify(Player?.PoseMapping ?? {})}` : ""];
     for (const item2 of Player?.Appearance ?? []) {
-      if (!seeingOn() && isWornGroup(item2?.Asset?.Group)) continue;
+      if (!seeingOn() && isWornGroup(item2?.Asset?.Group) && !(hiding && isRestraint(item2))) continue;
       parts.push(
         `${item2?.Asset?.Group?.Name}:${item2?.Asset?.Name}:${item2?.Property?.Expression ?? ""}:${String(item2?.Color ?? "")}`
       );
@@ -3874,11 +3890,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function rebuild() {
     const target = ensureShadow();
-    if (!target || !frozen && !seeingOn()) return;
+    const hiding = restraintsHidden();
+    if (!target || !frozen && !seeingOn() && !hiding) return;
     target.AssetFamily = Player?.AssetFamily ?? "Female3DCG";
-    target.ActivePose = Player?.ActivePose ?? [];
-    if (seeingOn()) {
-      const live = (Player?.Appearance ?? []).filter((i) => !strippedAway(i));
+    target.ActivePose = hiding ? drawnPoses2() : Player?.ActivePose ?? [];
+    if (seeingOn() || hiding && !frozen) {
+      const live = (Player?.Appearance ?? []).filter((i) => !strippedAway(i) && !(hiding && isRestraint(i)));
       const taken = new Set(live.map((i) => i?.Asset?.Group?.Name));
       target.Appearance = [...live, ...ghostItems.filter((g) => !taken.has(g?.Asset?.Group?.Name))];
       CharacterRefresh(target, false, false);
@@ -3887,7 +3904,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     target.Appearance = [
       ...(Player?.Appearance ?? []).filter((i) => !isWornGroup(i?.Asset?.Group)),
-      ...frozen
+      ...hiding ? frozen.filter((i) => !isRestraint(i)) : frozen
     ];
     CharacterRefresh(target, false, false);
     lastSignature = liveSignature();
@@ -4009,6 +4026,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return true;
   }
   function describeIllusion() {
+    const hidden = restraintsHidden() ? "; her restraints hidden from her own view" : "";
+    return describeIllusionOnly() + hidden;
+  }
+  function describeIllusionOnly() {
     if (seeingOn())
       return `clothing illusion: ON, ${[stripSlots && `sees herself without ${stripSlots === "all" ? "any clothes" : stripSlots.join(", ")}`, bindGhosts && `sees ${bindGhosts.map((g) => `${g.group}/${g.asset}`).join(", ")}`].filter(Boolean).join("; ")}`;
     if (!frozen) return "clothing illusion: off";
@@ -4021,7 +4042,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       10,
       ((args, next) => {
         try {
-          if (!frozen && !seeingOn() || args[0] !== Player) return next(args);
+          if (args[0] !== Player) return next(args);
+          const hiding = restraintsHidden();
+          if (hiding !== wasHiding) {
+            wasHiding = hiding;
+            lastSignature = "";
+            if (!hiding && !frozen && !seeingOn() && typeof CharacterRefresh === "function") CharacterRefresh(Player, false, false);
+          }
+          if (!frozen && !seeingOn() && !hiding) return next(args);
           const target = ensureShadow();
           if (!target) return next(args);
           rebuildIfStale();
@@ -4043,17 +4071,20 @@ One of mods you are using is using an old version of SDK. It will work for now b
     );
     log("clothing illusion hook installed on DrawCharacter");
   }
-  var SHADOW_ID, NAME_FIELDS, COSMETIC_GROUPS, shadow, frozen, lastSignature, stripSlots, bindGhosts, ghostItems, seeingOn, droppedListeners;
+  var SHADOW_ID, NAME_FIELDS, COSMETIC_GROUPS, shadow, frozen, lastSignature, wasHiding, stripSlots, bindGhosts, ghostItems, seeingOn, droppedListeners;
   var init_illusion = __esm({
     "src/illusion.ts"() {
       init_log();
       init_undress();
+      init_suppression();
+      init_storage();
       SHADOW_ID = "HypnosisAddonIllusion";
       NAME_FIELDS = ["Name", "Nickname", "LabelColor"];
       COSMETIC_GROUPS = /* @__PURE__ */ new Set(["EyeShadow", "Decals"]);
       shadow = null;
       frozen = null;
       lastSignature = "";
+      wasHiding = false;
       stripSlots = null;
       bindGhosts = null;
       ghostItems = [];
@@ -4181,8 +4212,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (metadata?.TargetMemberNumber != null) return metadata.TargetMemberNumber === Player.MemberNumber;
     return data?.Sender !== Player.MemberNumber && !!ChatRoomMessageInvolvesPlayer?.(data);
   }
-  function isItemSlot(group, isRestraint) {
-    return group?.Category === "Item" || !!isRestraint || !!group?.IsRestraint;
+  function isItemSlot(group, isRestraint2) {
+    return group?.Category === "Item" || !!isRestraint2 || !!group?.IsRestraint;
   }
   function classify(data, metadata) {
     if (data?.Type === "Activity" || metadata?.ActivityName) return "activity";
@@ -7071,6 +7102,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       triggerControl: false,
       suppressClothing: false,
       suppressBondage: false,
+      hideBondageSight: false,
       suppressActivities: false,
       suppressTriggerSetup: false,
       lockedWhileHypnotized: false,
@@ -13531,7 +13563,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.29.4", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.29.5", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -13580,7 +13612,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.29.4", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.29.5", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -16306,7 +16338,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.29.4"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.29.5"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -16379,7 +16411,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.29.4"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.29.5"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -16738,10 +16770,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
         },
         {
           name: "Awareness",
-          blurb: "What you can be made unaware of. Hides the chat message only: your own screen still shows the truth (that is Illusions), and arousal still applies.",
+          blurb: "What you can be made unaware of. Hides the chat message only, unless you tick the screen box: your own screen still shows the truth (that is Illusions), and arousal still applies.",
           rows: [
             { key: "suppressClothing", label: "Clothing Changes" },
             { key: "suppressBondage", label: "Bondage Changes" },
+            { key: "hideBondageSight", label: "...and hide the bondage on your own screen" },
             { key: "suppressActivities", label: "Touches / Activities" },
             { key: "suppressTriggerSetup", label: "Trigger setup (hide what is planted)" }
           ]
@@ -17253,7 +17286,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current2, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current2 = "1.29.4", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current2 = "1.29.5", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current2)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current2, lastSeen, freshInstall, dev);
@@ -21648,7 +21681,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el2("div", "echs-pop-head");
     head2.appendChild(el2("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.29.4"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.29.5"}${RELEASE_SUFFIX}`));
     const gear = el2("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -23250,7 +23283,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.29.4"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.29.5"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -23277,7 +23310,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el3 = document.createElement("div");
-    el3.textContent = `ECHS v${"1.29.4"}${RELEASE_SUFFIX} loaded`;
+    el3.textContent = `ECHS v${"1.29.5"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el3.style, {
       position: "fixed",
       bottom: "4px",
@@ -23359,14 +23392,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.29.4"})`);
+      info(`script loaded (v${"1.29.5"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.29.4",
+          version: "1.29.5",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -23535,10 +23568,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.29.4"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.29.5"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.29.4";
+    page2.__ECHS_LOADED__ = "1.29.5";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

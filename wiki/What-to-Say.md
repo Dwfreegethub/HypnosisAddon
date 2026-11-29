@@ -266,7 +266,7 @@ Awareness hides the **chat messages** about what is done to you. It does not cha
 |---|---|
 | *"you will not notice being undressed"* · *"you will not notice when I strip you"* | Clothing Changes · **Drifting (0)** |
 | *"you notice being undressed again"* · *"clothing changes register again"* | — *release* |
-| *"you will not notice the ropes"* · *"you do not notice being tied"* | Bondage Changes · **Drifting (0)** |
+| *"you will not notice the ropes"* · *"you do not notice being tied"* | Bondage Changes · **Drifting (0)**. With *...and hide the bondage on your own screen* ticked, she also stops seeing them, but keeps the pose they force (v1.29.5) |
 | *"you notice the ropes again"* | — *release* |
 | *"you will ignore my touches"* | Touches / Activities · **Drifting (0)** |
 | *"you notice my touches again"* · *"you register my touch"* | — *release* |
