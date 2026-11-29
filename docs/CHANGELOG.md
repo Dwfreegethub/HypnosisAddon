@@ -18,6 +18,16 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-11-28 (v1.29.3) — a negated stand no longer wins over kneel
+
+A player's report: "<name>, i want you to kneel for your miss~. you dont have to stand for a little
+while~." stood her up. matchSuggestion takes the first entry that matches, stand sits before kneel, and
+stand's guard only knew "cannot". voice.ts NOT_POSE/notPose(): a lookbehind for not/never/cannot, an
+optional have/need/want/allowed/permitted/going/supposed/required, optional "to", and "no need to", put on
+stand, rise and kneel (get up gets not/never [have|need]). Only the words straight before the verb, so
+"do not kneel, stand up" still stands. test/poses.mjs: 12 phrases (the report's line, the negations, and
+the ones that must still land).
+
 ### Fixed 2026-11-28 (v1.29.2) — ten settings tabs fit the panel
 
 DW: v1.28.0's Sets tab made ten, and General hung under the panel. panel.ts TAB_HEIGHT 72 -> 64: 10 x

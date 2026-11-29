@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.29.3 · 28 November 2026
+
+- **"You don't have to stand" no longer stands her up.** A line like "kneel for me. You don't have to
+  stand for a while" now kneels her. Stand, rise, get up and kneel are skipped when said with *don't*,
+  *don't have to*, *not allowed to*, *never* or *no need to* in front.
+
 ## v1.29.2 · 28 November 2026
 
 - **All ten settings tabs fit again.** The new Sets tab had pushed General below the box; the tabs are a
