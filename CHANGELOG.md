@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.29.2 · 28 November 2026
+
+- **All ten settings tabs fit again.** The new Sets tab had pushed General below the box; the tabs are a
+  little shorter now.
+
 ## v1.29.1 · 28 November 2026
 
 - **Trigger sets have their own tab** in the popup, **Sets**, next to Triggers.

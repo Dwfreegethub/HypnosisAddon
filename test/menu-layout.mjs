@@ -773,7 +773,10 @@ openTab(0); frame();
 
 // --- General (v1.16.37, review F8, DW): how ECHS behaves for you, last in the column ---------------
 check("ten tabs, Sets after Planted, General last", menu.visibleTabNames(), ["Permissions", "Inductions", "Trance Defaults", "Awareness", "Triggers", "Planted", "Sets", "Depth", "Stats", "General"]);
-check("  the last tab sits inside the panel", panel.tabTop(8) + panel.TAB_HEIGHT <= PANEL_BOTTOM, true);
+// The LAST tab, however many there are (v1.29.2: this read tabTop(8), the ninth, so the tenth fell
+// below the panel unseen).
+check("  the last tab sits inside the panel", panel.tabTop(menu.visibleTabNames().length - 1) + panel.TAB_HEIGHT <= PANEL_BOTTOM, true);
+check("  and every tab fits", menu.visibleTabNames().length <= panel.MAX_TABS, true);
 openTab(9); frame();
 {
 	check("General: its three tick boxes", rowLabels().map((t) => t.text).filter((t) => /Release everything|Pulse when|Show others that I run ECHS/.test(t)), ["Release everything if you disconnect", "Pulse when a command lands or a trigger fires", "Show others that I run ECHS (a spiral over you in rooms)"]);

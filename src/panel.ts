@@ -19,7 +19,9 @@ export const TITLE_Y = 110;
 // simply starts where the panel now does.
 export const TAB_LEFT = 200;
 export const TAB_WIDTH = 280;
-export const TAB_HEIGHT = 72;
+// 64 since v1.29.2 (DW): 72 fitted nine, and the Sets tab made ten, which put General under the
+// panel. 10 x (64 + 8) - 8 = 712, the panel height exactly. 64 is BC's own button height.
+export const TAB_HEIGHT = 64;
 export const TAB_GAP = 8;
 
 export const PANEL_LEFT = TAB_LEFT + TAB_WIDTH;
