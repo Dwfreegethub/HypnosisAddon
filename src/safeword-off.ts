@@ -7,6 +7,7 @@
 //   - Back on: "Owner or keyholders only". She can never turn it back on herself.
 //   - "Held too": while it is off she can't untick Hypnosis Enabled either (the same teardown as the
 //     safeword), nor import settings or apply a setup that would switch hypnosis off.
+import { displayNameOf } from "./names";
 //   - The ways out that stay: /echs reset confirm (erases everything, so the safeword is back) and
 //     switching ECHS off in the userscript manager. Her keyholders can still untick Hypnosis Enabled.
 //
@@ -86,7 +87,7 @@ export async function turnOwnSafewordOff(): Promise<string> {
 	});
 	if (!second) return "Could not show the second warning, so nothing changed.";
 	if ((await second) !== "accept") return "Your safeword is still on.";
-	setSafewordOff(Player?.MemberNumber ?? 0, String(Player?.Nickname || Player?.Name || "you"));
+	setSafewordOff(Player?.MemberNumber ?? 0, displayNameOf(Player) || "you");
 	log("safeword turned off by the player");
 	return "Your safeword is off. Only your BC owner or a full keyholder can turn it back on.";
 }

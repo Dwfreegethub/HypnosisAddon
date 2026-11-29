@@ -68,7 +68,7 @@ export function installEffectAllowList(): void {
 			log(`Emoticon effect allow-list patched after ${tries} retries`);
 		} else if (tries >= 60) {
 			clearInterval(timer);
-			log("gave up patching Emoticon effect allow-list — BC assets never appeared");
+			warn("gave up patching Emoticon effect allow-list — BC assets never appeared");
 		}
 	}, 500);
 }
@@ -681,12 +681,6 @@ const OWN_INPUT_EVENTS = new Set([
 	"click", "dblclick", "auxclick", "contextmenu", "mousedown", "mouseup", "pointerdown", "pointerup",
 	"touchstart", "touchend", "keydown", "keyup", "keypress", "input", "change", "submit", "wheel",
 ]);
-
-/** Is this pose change her own doing? See the block comment above: window.event names the event
- * the browser is dispatching right now, if any. */
-function fromHerOwnInput(): boolean {
-	return changeSource() === "hers";
-}
 
 // --- Whose change, in three (v1.12.2, DW's live run of v1.12.1, 2026-11-14) ---------------------
 // v1.12.1 called every change that was not her own input "someone", and the room was told "does not

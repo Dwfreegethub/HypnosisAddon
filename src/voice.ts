@@ -1,5 +1,5 @@
 import { log, warn, isTestingMode, isUnitTestBundle } from "./log";
-import { displayNameOf, nameOrNumber } from "./names";
+import { nameOrNumber, roomCharacter, displayNameOf, escapeRegExp } from "./names";
 import { COMPULSION_ACTS, DEFAULT_ACT_OBJECT, itemEvent, lockEvent, KIND_CHASTE, KIND_VIBE, kindEvent, eventSlot, compulsionAct } from "./compulsion-acts";
 import { registerPlantedSource, registerPlantedDescriber, MAX_PLANTED_ENTRIES, ORDINALS } from "./planted";
 import { currentPoseStates } from "./pose-states";
@@ -24,7 +24,6 @@ import {
 import { setSuppressed, setNumb, setHearing, hearingMode, hearsLine, resetOthersFade, setVeiled } from "./suppression";
 import { BODY_PARTS, setBodyPartBlocked, setAllSelfTouchBlocked, beginCommandedActivity, endCommandedActivity } from "./selftouch";
 import { getFeatures, getTriggerDuration, getDropMode, getTriggerView, getTriggerRemoval, listTriggers, saveTrigger, updateTriggers, forgetTrigger, getPulseRgb, accessLevelOf, FeatureToggles, PlantedEntry, Trigger } from "./storage";
-import { accessFor, AccessCategory } from "./trust";
 import {
 	isSessionActiveWith,
 	hasLiveSessionWith,
@@ -44,7 +43,7 @@ import {
 import { applyFollow, releaseFollow } from "./follow";
 import { depthAllows, depthRefusal, requiredDepth, tierOf, tierLabel } from "./depth";
 import { setFace, clearFace, FaceGroup } from "./face";
-import { flavor, bodyPartFlavor, announce, announceBodyPart, announceBodyPartApplied, FlavorKey } from "./flavor";
+import { flavor, announce, announceBodyPartApplied, FlavorKey } from "./flavor";
 import { tellPlayer } from "./notify";
 import { setArousalLevel, forceOrgasm, setOrgasmDenied, orgasmDeniedByUs, ArousalLevel } from "./arousal";
 import { freezeAppearance, clearIllusion, showSee, clearSee, currentSee } from "./illusion";
@@ -386,7 +385,7 @@ function permissionReason(suggestion: Suggestion, features: FeatureToggles): str
 	return null;
 }
 
-function blockedReason(suggestion: Suggestion, speaker: number, features: FeatureToggles): string | null {
+function blockedReason(suggestion: Suggestion, features: FeatureToggles): string | null {
 	const permission = permissionReason(suggestion, features);
 	if (permission) return permission;
 	if (suggestion.release) return null;
@@ -451,23 +450,6 @@ function permitted(suggestion: Suggestion, features: FeatureToggles): boolean {
 // ORDER MATTERS: releases are listed before their matching restrictions, because a release
 // phrase usually contains the same verb ("you can move again" vs "you cannot move") and the
 // first match wins.
-/** What the clothing illusion costs, from the design doc's feature-threshold table.
- *
- * Was 70; DW lowered it to 65 so that ownership alone reaches it — the owner floor is 65,
- * and the doc's rule is that an owner reaches everything. At 70 an owner cleared triggers
- * and carry-forward but stopped one rung short of the illusion, which was an accident of
- * two numbers rather than a decision.
- *
- * Named and exported so the help screen can read it rather than repeat it; the same
- * duplicated-source-of-truth rule that made the /echs summary generated. */
-export const ILLUSION_TRUST_THRESHOLD = 65;
-
-/** What undressing costs, from the design doc's feature-threshold table ("Remove clothes,
- * 60%"). Lower than the illusion's 65 deliberately: being undressed is a real, visible thing
- * that everyone including the subject can see, where the illusion is a lie told to her about
- * her own body. Session-scoped, so the arousal floor DOES reach it — the doc lists it among
- * the rows the chemical floor may lift. */
-export const UNDRESS_TRUST_THRESHOLD = 60;
 
 /** What a release lets go of, as a list — "stand" undoes every leg pose, not only kneeling. */
 function releasesOf(suggestion: Suggestion): FlavorKey[] {
@@ -945,10 +927,8 @@ const SUGGESTIONS: Suggestion[] = [
 		id: "illusion-block",
 		examples: ["you cannot tell what you are wearing", "your clothes look the same to you"],
 		permission: "illusionControl",
-		// The first suggestion to carry a trust threshold, and still the only one. Checked
-		// against relationship trust alone — the arousal floor must never reach a feature
-		// that lies to someone about their own state. See ILLUSION_TRUST_THRESHOLD above for
-		// why the number is 65 rather than the 70 this table originally called for.
+		// Gated like every suggestion by its permission and depth tier (see blockedReason); the
+		// arousal floor must never reach a feature that lies to someone about their own state.
 		patterns: [
 			/\byou cannot (?:tell|see|remember) (?:what|how) you are (?:wearing|dressed)\b/,
 			/\byou (?:do not|will not|cannot) notice (?:what|how) you are (?:wearing|dressed)\b/,
@@ -1606,7 +1586,7 @@ export function mentionsAnyName(content: string, names: string[]): boolean {
 	// No usable name to check against → refuse rather than fall open. A name gate that
 	// silently stops gating is worse than one that stops working.
 	if (cleaned.length === 0) return false;
-	return cleaned.some((n) => new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(text));
+	return cleaned.some((n) => new RegExp(`\\b${escapeRegExp(n)}\\b`).test(text));
 }
 
 /** The names the subject answers to. Nickname included because that's what BC shows other
@@ -1930,7 +1910,7 @@ export function matchBodyPartCommand(content: string): BodyPartCommand | null {
 			const word = m?.[1];
 			const groups = word ? BODY_PARTS[word] : undefined;
 			// Unknown word (e.g. "clothes") — not a body part, let the main table have it.
-			if (groups) return { word, groups, block, all: false };
+			if (word && groups) return { word, groups, block, all: false };
 		}
 	}
 	return null;
@@ -2020,7 +2000,7 @@ function cleanPhrase(raw: string): string {
 	for (const name of playerOwnNames()) {
 		const n = normalize(String(name));
 		if (!n) continue;
-		phrase = phrase.replace(new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "g"), " ");
+		phrase = phrase.replace(new RegExp(`\\b${escapeRegExp(n)}\\b`, "g"), " ");
 	}
 	return phrase.replace(/\s+/g, " ").trim();
 }
@@ -2202,7 +2182,7 @@ export function parseSayClause(raw: string): { text: string; times: number } | n
 	for (const name of playerOwnNames()) {
 		const n = String(name).trim();
 		if (!n) continue;
-		text = text.replace(new RegExp(`[,\\s]+${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[.!?]*$`, "i"), "");
+		text = text.replace(new RegExp(`[,\\s]+${escapeRegExp(n)}[.!?]*$`, "i"), "");
 	}
 	text = text.trim().replace(/^["“'‘]\s*(.*?)\s*["”'’]$/s, "$1").trim();
 	if (!text || NOT_WORDS.test(text)) return null;
@@ -2538,7 +2518,7 @@ function conditionStartHeld(
 	condition: TriggerCondition,
 	decide: (notes: HeldNote[]) => void,
 ): boolean {
-	const character = ChatRoomCharacter?.find((c: any) => c?.MemberNumber === sender);
+	const character = roomCharacter(sender);
 	const line = beginRecording(sender, nameOrNumber(character, sender), "", isTriggerInEffect, condition);
 	if (!isRecording()) return true; // refused; the refusal is sent by the caller
 	// Options said on the same line ("…, this trigger works every time") are applied and taken out of
@@ -2684,7 +2664,7 @@ function handleTriggerControl(sender: number, content: string): boolean {
 	// A start phrase while already recording RENAMES in place, keeping the actions; otherwise it
 	// begins a new recording. Both re-check phrase uniqueness, and both are handed isTriggerInEffect
 	// so a colliding trigger that is currently holding her can be refused — that check lives here.
-	const character = ChatRoomCharacter?.find((c: any) => c?.MemberNumber === sender);
+	const character = roomCharacter(sender);
 	if (isRecording()) {
 		renameRecording(sender, parsed.phrase, isTriggerInEffect);
 	} else {
@@ -4314,7 +4294,7 @@ function plantedEntryOf(t: Trigger): PlantedEntry {
 	const now = triggerStrength(t);
 	return {
 		word: t.phrase,
-		when: t.fireOn ? describeCondition(t) : "",
+		when: (t.fireOn && describeCondition(t)) || "",
 		does: t.actions.map(describeAction),
 		strength:
 			now < TRIGGER_GHOST_THRESHOLD
@@ -4359,7 +4339,7 @@ function handleCarryControl(sender: number, content: string): boolean {
 
 	const wanted = all ? appliedSuggestions() : lastApplied();
 
-	const character = ChatRoomCharacter?.find((c: any) => c?.MemberNumber === sender);
+	const character = roomCharacter(sender);
 	const result = carryThese(sender, nameOrNumber(character, sender), wanted);
 	// The refusal goes to the HYPNOTIST, not the subject — same split as trigger setup, and
 	// for the same reason: the subject learning "they aren't trusted enough yet" breaks the
@@ -4602,6 +4582,10 @@ export const ACTIVITY_VERBS: ActivityVerb[] = [
 	{ activity: "Caress", re: /\b(?:caress|stroke|touch|feel|rub)\b/ },
 ];
 /** Part words for activities: the self-touch dictionary plus two only the new verbs need (v1.16.5). */
+/** ACT_PARTS' words, longest first, so "clitoris" is not shadowed by "clit". Built once, after it. */
+let actPartWordsSorted: string[] | null = null;
+const actPartWords = (): string[] => (actPartWordsSorted ??= Object.keys(ACT_PARTS).sort((a, b) => b.length - a.length));
+
 export const ACT_PARTS: Record<string, string[]> = {
 	...BODY_PARTS,
 	hand: ["ItemHands"],
@@ -4722,8 +4706,7 @@ export function matchActivityCommand(content: string): ActivityCommand | null {
 	if (SIP_SELF.some((p) => p.test(text))) return withTimes({ kind: "sip" as const });
 	if (GENITAL_SELF.test(text)) return withTimes({ kind: "genital" as const });
 	if (VAGUE_SELF.test(text)) return withTimes({ kind: "vague" as const });
-	// Longest part word first, so "clitoris" is not shadowed by "clit" etc.
-	const words = Object.keys(ACT_PARTS).sort((a, b) => b.length - a.length);
+	const words = actPartWords();
 	for (const v of ACTIVITY_VERBS) {
 		if (v.othersOnly || !v.re.test(text)) continue;
 		for (const word of v.parts ? words.filter((w) => v.parts!.includes(w)) : words) {
@@ -5013,7 +4996,7 @@ function landSee(sender: number, see: SeeIllusion): void {
 	if (see.kind === "bind") {
 		// Already real (v1.22.0): what was just added holds too. Otherwise the reminder that it doesn't.
 		if (isReal()) tellHypnotist(sender, realReport(makeReal(realAllowedNow)));
-		else tellHypnotist(sender, bindReminder((Player?.Nickname || Player?.Name || "Missy") as string));
+		else tellHypnotist(sender, bindReminder(displayNameOf(Player) || "Missy"));
 	}
 	return;
 }
@@ -5273,7 +5256,7 @@ function matchTargetedRaw(content: string, roster: string[]): TargetedActivityCo
 	if (!text || isSelfReferential(text) || COMMAND_NEGATION.test(text)) return null;
 	const names = [...new Set(roster.map((n) => normalize(String(n ?? ""))).filter((n) => n && n !== "me" && n !== "my"))]
 		.sort((a, b) => b.length - a.length);
-	const allWords = Object.keys(ACT_PARTS).sort((a, b) => b.length - a.length);
+	const allWords = actPartWords();
 	for (const v of ACTIVITY_VERBS) {
 		if (v.selfOnly) continue;
 		const part = `(${(v.parts ? allWords.filter((w) => v.parts!.includes(w)) : allWords).join("|")})`;
@@ -5737,7 +5720,7 @@ function landCommand(sender: number, line: string): void {
 	const features = getFeatures();
 	// Permission and trust gate restrictions, not releases — a revoked permission should
 	// never leave an already-applied effect stuck on.
-	const blocked = blockedReason(suggestion, sender, features);
+	const blocked = blockedReason(suggestion, features);
 	if (blocked) {
 		log(`heard "${id}" from ${sender} but ${blocked}`);
 		// TELL THE HYPNOTIST. This was console-only, and the silence cost a whole test run:

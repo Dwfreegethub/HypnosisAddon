@@ -1,5 +1,6 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.29.5. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.29.6. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
+"use strict";
 (() => {
   var __create = Object.create;
   var __defProp = Object.defineProperty;
@@ -100,6 +101,7 @@
   var TAG, DEBUG_KEY, debugFlag, TESTING_ROOM, FORCE_TESTING, DEV_CHANNEL_PATH, RELEASE_SUFFIX;
   var init_log = __esm({
     "src/log.ts"() {
+      "use strict";
       TAG = "[HypnosisAddon]";
       DEBUG_KEY = "ECHS_DEBUG";
       debugFlag = readDebugFlag();
@@ -273,6 +275,30 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/names.ts
+  function displayNameOf(C) {
+    const nick = typeof C?.Nickname === "string" ? C.Nickname.trim() : "";
+    return nick || (typeof C?.Name === "string" ? C.Name : "");
+  }
+  function nameOrNumber(C, member, fallback) {
+    return displayNameOf(C) || fallback || (member != null ? `#${member}` : "");
+  }
+  function roomCharacter(member) {
+    if (member == null || typeof ChatRoomCharacter === "undefined" || !Array.isArray(ChatRoomCharacter)) return null;
+    return ChatRoomCharacter.find((c) => c?.MemberNumber === member) ?? null;
+  }
+  function roomName(member) {
+    return nameOrNumber(roomCharacter(member), member);
+  }
+  function escapeRegExp(text2) {
+    return text2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+  var init_names = __esm({
+    "src/names.ts"() {
+      "use strict";
+    }
+  });
+
   // src/notify.ts
   function setRoomVoice(fn) {
     roomVoice = fn;
@@ -320,12 +346,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function fillTokens(template) {
     const p = pronouns();
-    return template.replace(/\{name\}/g, String(Player?.Nickname || Player?.Name || "Someone")).replace(/\{their\}/g, p.their).replace(/\{them\}/g, p.them).replace(/\{themselves\}/g, p.themselves);
+    return template.replace(/\{name\}/g, displayNameOf(Player) || "Someone").replace(/\{their\}/g, p.their).replace(/\{them\}/g, p.them).replace(/\{themselves\}/g, p.themselves);
   }
   var roomVoice, pendingLines, PENDING_MS, PRONOUNS;
   var init_notify = __esm({
     "src/notify.ts"() {
+      "use strict";
       init_log();
+      init_names();
       roomVoice = () => true;
       pendingLines = [];
       PENDING_MS = 1e4;
@@ -372,6 +400,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var HIDDEN_TAG, handlers;
   var init_messaging = __esm({
     "src/messaging.ts"() {
+      "use strict";
       init_log();
       init_notify();
       HIDDEN_TAG = "HypnoMsg";
@@ -566,6 +595,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var SEE_PREFIX, TOP, BOTTOM, GARMENTS, SEE_LEAD, LOOK_LEAD, MATERIAL_ASSETS, MATERIAL_WORDS, PART_WORDS, VERB_MATERIAL, SLOT_WORDS, GROUP_WORDS, ASSET_WORDS;
   var init_see = __esm({
     "src/see.ts"() {
+      "use strict";
       SEE_PREFIX = "see:";
       TOP = ["ClothOuter", "Cloth", "ClothAccessory", "Suit", "Corset"];
       BOTTOM = ["ClothLower", "SuitLower"];
@@ -724,6 +754,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var SKIP_GROUPS, pretty, pending, PENDING_MS2, squash;
   var init_popup_items = __esm({
     "src/popup-items.ts"() {
+      "use strict";
       init_see();
       SKIP_GROUPS = /* @__PURE__ */ new Set(["ItemScript", "ItemHidden"]);
       pretty = (name) => String(name).replace(/([a-z])([A-Z])/g, "$1 $2");
@@ -733,23 +764,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
-  // src/names.ts
-  function displayNameOf(C) {
-    const nick = typeof C?.Nickname === "string" ? C.Nickname.trim() : "";
-    return nick || (typeof C?.Name === "string" ? C.Name : "");
-  }
-  function nameOrNumber(C, member, fallback) {
-    return displayNameOf(C) || fallback || (member != null ? `#${member}` : "");
-  }
-  var init_names = __esm({
-    "src/names.ts"() {
-    }
-  });
-
   // src/real-effects.ts
   var GAGS, BLINDS, BODY, REAL_EFFECTS, REAL_EFFECT_NAMES, SHARED_REAL_EFFECTS;
   var init_real_effects = __esm({
     "src/real-effects.ts"() {
+      "use strict";
       GAGS = ["GagVeryLight", "GagEasy", "GagLight", "GagNormal", "GagMedium", "GagHeavy", "GagVeryHeavy", "GagTotal", "GagTotal2", "GagTotal3", "GagTotal4"];
       BLINDS = ["BlindLight", "BlindNormal", "BlindHeavy", "BlindTotal"];
       BODY = ["Block", "Prone", "Slow", "CuffedArms", "CuffedLegs", "CuffedFeet", "MapImmobile"];
@@ -793,7 +812,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         log(`Emoticon effect allow-list patched after ${tries} retries`);
       } else if (tries >= 60) {
         clearInterval(timer2);
-        log("gave up patching Emoticon effect allow-list \u2014 BC assets never appeared");
+        warn("gave up patching Emoticon effect allow-list \u2014 BC assets never appeared");
       }
     }, 500);
   }
@@ -1336,6 +1355,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var EMOTICON_ASSET_NAME, MANAGED_EFFECTS, POSE_GROUPS, FULL_BODY_POSES, ours, speechBlocked, screenFade, TRANCE_FADE_OPACITY, WALKING_FADE_OPACITY, walkingTrance, forcedSpeaking, VEIL_WIDTH, SPIRAL_TURN_MS, SPIRAL_ALPHAS, SPIRAL_FLASH_BOOST, SPIRAL_FLASH_RISE_MS, SPIRAL_FLASH_FALL_MS, spiralFlashAt, SPIRAL_SPRITE_SIZE, SPIRAL_ARMS, SPIRAL_TURNS, SPIRAL_RADIUS, spiralCache, spiralFailNoted, PULSE_MS, PULSE_PEAK, PULSE_TINT_PEAK, PULSE_BANDS, PULSE_BAND_WIDTH, pulseStartedAt, pulseRgb, BLIND_EFFECTS, BLIND_GROUPS, sightLevel, OWN_EFFECTS, effectsHooked, ownPoseChange, echsPoseDepth, lastHeldNotice, heldPose, HOLD_PRIORITY, HELD_NOTICE_GAP_MS, holdFully, OWN_INPUT_EVENTS, REMOTE_EVENTS, ownActionEvent, OWN_TRY_LINE, OTHERS_TRY_LINE, ROOM_REFUSAL_LINE, ROOM_REFUSAL_GAP_MS, lastRoomRefusal, resyncPending, RESYNC_GAP_MS, lastResync, REPEAT_QUIET_MS, toldPoses;
   var init_effects = __esm({
     "src/effects.ts"() {
+      "use strict";
       init_log();
       init_notify();
       init_real_effects();
@@ -1457,6 +1477,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var DEFAULT_ACT_OBJECT, itemEvent, lockEvent, KIND_CHASTE, kindEvent, KIND_VIBE, clothEvent, poseEvent, ARMS, POSE_ACTS, DET, GARMENTS2, OFF_VERB, OFF_VERB_YOU, CLOTHING_ACTS, COMPULSION_ACTS, COMPULSION_ACT_KEYS;
   var init_compulsion_acts = __esm({
     "src/compulsion-acts.ts"() {
+      "use strict";
       DEFAULT_ACT_OBJECT = String.raw`you(?:r [a-z]+)?`;
       itemEvent = (group) => `item:${group}`;
       lockEvent = (group) => `lock:${group}`;
@@ -2163,6 +2184,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var H_TRUST, H_EXPERIENCE;
   var init_curve = __esm({
     "src/curve.ts"() {
+      "use strict";
       H_TRUST = 25;
       H_EXPERIENCE = 25;
     }
@@ -2229,6 +2251,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var EXTREME_SESSION_MINUTES;
   var init_extreme = __esm({
     "src/extreme.ts"() {
+      "use strict";
       init_log();
       init_storage();
       EXTREME_SESSION_MINUTES = 60;
@@ -2325,6 +2348,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var ASK_ID, ASK_TIMEOUT_MS, pending2;
   var init_ask = __esm({
     "src/ask.ts"() {
+      "use strict";
       init_log();
       ASK_ID = "echs-ask";
       ASK_TIMEOUT_MS = 3e4;
@@ -2386,7 +2410,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     });
     if (!second) return "Could not show the second warning, so nothing changed.";
     if (await second !== "accept") return "Your safeword is still on.";
-    setSafewordOff(Player?.MemberNumber ?? 0, String(Player?.Nickname || Player?.Name || "you"));
+    setSafewordOff(Player?.MemberNumber ?? 0, displayNameOf(Player) || "you");
     log("safeword turned off by the player");
     return "Your safeword is off. Only your BC owner or a full keyholder can turn it back on.";
   }
@@ -2395,6 +2419,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   var init_safeword_off = __esm({
     "src/safeword-off.ts"() {
+      "use strict";
+      init_names();
       init_log();
       init_notify();
       init_ask();
@@ -2552,6 +2578,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var PUBLIC_LINES, LINES;
   var init_flavor = __esm({
     "src/flavor.ts"() {
+      "use strict";
       init_notify();
       PUBLIC_LINES = {
         "movement-block": [
@@ -3076,6 +3103,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var AWAY_AFTER_MS, lastActivity;
   var init_away = __esm({
     "src/away.ts"() {
+      "use strict";
       init_log();
       AWAY_AFTER_MS = 10 * 6e4;
       lastActivity = Date.now();
@@ -3083,15 +3111,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   });
 
   // src/ladder.ts
-  function characterFor(memberNumber) {
-    return (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find(
-      (c) => c?.MemberNumber === memberNumber
-    );
-  }
   function allowedByLadder(memberId, scope) {
     if (scope === "hypnotist") return false;
     if (memberId === Player?.MemberNumber) return false;
-    const C = characterFor(memberId);
+    const C = roomCharacter(memberId);
     if (!C) return false;
     if (Player?.IsOwnedByCharacter?.(C)) return true;
     if (scope === "everyone") return true;
@@ -3113,6 +3136,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   var init_ladder = __esm({
     "src/ladder.ts"() {
+      "use strict";
+      init_names();
     }
   });
 
@@ -3124,7 +3149,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (now - last < RATE_LIMIT_MS) return;
     lastCounted.set(sender, now);
     const gain = directed ? DIRECTED_MULTIPLIER : 1;
-    const entry = addInteractions(sender, senderName, gain, characterFor2(sender)?.Name, directed);
+    const entry = addInteractions(sender, senderName, gain, roomCharacter(sender)?.Name, directed);
     log(
       `trust +${gain} with ${trustEntryLabel(entry)} (${directed ? "directed" : "ambient"}) \u2192 ${entry.interactions.toFixed(1)} interactions = ${valueFromCount(entry.interactions, H_TRUST).toFixed(1)}`
     );
@@ -3134,7 +3159,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     log(`attempt experience +${ATTEMPT_EXPERIENCE} \u2192 ${exp.toFixed(1)}`);
   }
   function noteInductionSuccess(hypnotistId, hypnotistName2) {
-    const entry = addInteractions(hypnotistId, hypnotistName2, INDUCTION_INTERACTIONS, characterFor2(hypnotistId)?.Name, true);
+    const entry = addInteractions(hypnotistId, hypnotistName2, INDUCTION_INTERACTIONS, roomCharacter(hypnotistId)?.Name, true);
     const exp = addExperience(INDUCTION_EXPERIENCE);
     log(
       `induction accelerator: +${INDUCTION_INTERACTIONS} interactions with ${trustEntryLabel(entry)} \u2192 trust ${trustWith(hypnotistId).toFixed(1)}; experience \u2192 ${exp.toFixed(1)}`
@@ -3154,13 +3179,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const day = `${MONTHS[d.getMonth()]} ${d.getDate()}`;
     return `last ${d.getFullYear() === n.getFullYear() ? day : `${day} ${d.getFullYear()}`}`;
   }
-  function characterFor2(memberId) {
-    return (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find(
-      (c) => c?.MemberNumber === memberId
-    );
-  }
   function trustNameFor(memberId) {
-    return displayNameOf(characterFor2(memberId));
+    return displayNameOf(roomCharacter(memberId));
   }
   function trustEntryLabel(t) {
     const name = trustNameFor(t.memberId) || t.memberName || "";
@@ -3169,7 +3189,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function relationshipWith(memberId) {
     const override = getRelationshipOverride(memberId);
     if (override) return override;
-    const C = characterFor2(memberId);
+    const C = roomCharacter(memberId);
     try {
       if (C && Player?.IsOwnedByCharacter?.(C)) return "owner";
       if (C && C.IsLoverOfCharacter?.(Player)) return "lover";
@@ -3196,7 +3216,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function trustEntryMatches(t, query) {
     const q = query.trim().toLowerCase();
     if (!q) return true;
-    const C = characterFor2(t.memberId);
+    const C = roomCharacter(t.memberId);
     return [C?.Nickname, C?.Name, t.memberName, t.accountName, String(t.memberId)].some(
       (field) => typeof field === "string" && field.toLowerCase().includes(q)
     );
@@ -3225,10 +3245,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var RATE_LIMIT_MS, DIRECTED_MULTIPLIER, INDUCTION_INTERACTIONS, ATTEMPT_EXPERIENCE, INDUCTION_EXPERIENCE, DEEPEN_EXPERIENCE, lastCounted, MONTHS, RELATIONS;
   var init_trust = __esm({
     "src/trust.ts"() {
+      "use strict";
       init_log();
+      init_names();
       init_storage();
       init_curve();
-      init_names();
       RATE_LIMIT_MS = 5 * 6e4;
       DIRECTED_MULTIPLIER = 2;
       INDUCTION_INTERACTIONS = 5;
@@ -3287,6 +3308,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var timers, deadlines, activeKeys;
   var init_timers = __esm({
     "src/timers.ts"() {
+      "use strict";
       timers = /* @__PURE__ */ new Map();
       deadlines = /* @__PURE__ */ new Map();
       activeKeys = /* @__PURE__ */ new Set();
@@ -3344,6 +3366,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var cleanups, wakeListeners, totalStopListeners, wakeKeepers;
   var init_teardown = __esm({
     "src/teardown.ts"() {
+      "use strict";
       cleanups = /* @__PURE__ */ new Set();
       wakeListeners = /* @__PURE__ */ new Set();
       totalStopListeners = /* @__PURE__ */ new Set();
@@ -3464,6 +3487,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var DEPTH_TIERS, MAX_GATE_DEPTH, CHEMICAL_SCOPES, depthFull, depthEarned, DEPTH_GATES, CHEMICAL_TOGGLEABLE, SUGGESTION_GATE_KEYS;
   var init_depth = __esm({
     "src/depth.ts"() {
+      "use strict";
       init_storage();
       DEPTH_TIERS = [
         { key: "drifting", label: "Drifting", min: 0, blurb: "barely under, still mostly present" },
@@ -3656,6 +3680,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var DIRECTION, DRINK_DOSE, DRINK_CAP, SMOKE_DOSE, SMOKE_CAP, DECAY_PER_MINUTE, SMOKE_TICK_MS, TAG2, level, settledAt, smoking, stubbedOut, FEEL;
   var init_drugs = __esm({
     "src/drugs.ts"() {
+      "use strict";
       init_log();
       init_notify();
       init_storage();
@@ -3748,6 +3773,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var UNDRESS_ORDER, ECHO_EXTRA_SLOTS;
   var init_undress = __esm({
     "src/undress.ts"() {
+      "use strict";
       init_log();
       init_effects();
       UNDRESS_ORDER = [
@@ -3902,9 +3928,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       lastSignature = liveSignature();
       return;
     }
+    const remembered = frozen ?? [];
     target.Appearance = [
       ...(Player?.Appearance ?? []).filter((i) => !isWornGroup(i?.Asset?.Group)),
-      ...hiding ? frozen.filter((i) => !isRestraint(i)) : frozen
+      ...hiding ? remembered.filter((i) => !isRestraint(i)) : remembered
     ];
     CharacterRefresh(target, false, false);
     lastSignature = liveSignature();
@@ -3926,9 +3953,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     bindGhosts = null;
     ghostItems = [];
     if (hadBind) dropped();
-    frozen = Player.Appearance.filter((i) => isWornGroup(i?.Asset?.Group)).map(cloneItem);
+    const worn = Player.Appearance.filter((i) => isWornGroup(i?.Asset?.Group)).map(cloneItem);
+    frozen = worn;
     rebuild();
-    log(`clothing illusion applied \u2014 ${frozen.length} worn item(s) frozen`);
+    log(`clothing illusion applied \u2014 ${worn.length} worn item(s) frozen`);
     return true;
   }
   function showSee(s) {
@@ -4074,6 +4102,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var SHADOW_ID, NAME_FIELDS, COSMETIC_GROUPS, shadow, frozen, lastSignature, wasHiding, stripSlots, bindGhosts, ghostItems, seeingOn, droppedListeners;
   var init_illusion = __esm({
     "src/illusion.ts"() {
+      "use strict";
       init_log();
       init_undress();
       init_suppression();
@@ -4255,7 +4284,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     ChatRoomRegisterMessageHandler({
       Description: "HypnosisAddon: numbness (skip arousal, leave the message alone)",
       Priority: 205,
-      Callback: (data, sender, _msg, metadata) => {
+      Callback: (_data, sender, _msg, metadata) => {
         try {
           if (!numb) return false;
           if (!metadata?.ActivityName) return false;
@@ -4278,6 +4307,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var active, numb, veiledFrom, veiled, hearing, unheard, OTHERS_FADE_GAP_MS, lastOthersFade, ACTION_TAGS, AROUSAL_HANDLER;
   var init_suppression = __esm({
     "src/suppression.ts"() {
+      "use strict";
       init_log();
       init_illusion();
       active = /* @__PURE__ */ new Set();
@@ -4376,6 +4406,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var BODY_PARTS, blockedGroups, blockAllSelfTouch, commandInProgress;
   var init_selftouch = __esm({
     "src/selftouch.ts"() {
+      "use strict";
       init_log();
       init_flavor();
       init_effects();
@@ -4684,6 +4715,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var ownedShared, heldElsewhere, real, realPoses, vibeReal, vibeTimer, vibeData, itemEffects, zoneOf, publishGuarded, THINGS, REAL_LINES, UNREAL_LINES, REAL_ACTION, KIND_WORDS, KIND_PERMISSION, prettyPose;
   var init_feel_real = __esm({
     "src/feel-real.ts"() {
+      "use strict";
       init_log();
       init_effects();
       init_illusion();
@@ -4777,6 +4809,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var AROUSAL_LEVELS, deniedByUs;
   var init_arousal = __esm({
     "src/arousal.ts"() {
+      "use strict";
       init_log();
       init_effects();
       AROUSAL_LEVELS = {
@@ -4796,14 +4829,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function followTargetId() {
     return followTarget;
   }
-  function characterFor3(member) {
-    if (member == null || typeof ChatRoomCharacter === "undefined" || !Array.isArray(ChatRoomCharacter)) return null;
-    return ChatRoomCharacter.find((c) => c?.MemberNumber === member) ?? null;
-  }
   function nameOf(member) {
-    const C = characterFor3(member);
-    const nick = typeof C?.Nickname === "string" ? C.Nickname.trim() : "";
-    return nick || typeof C?.Name === "string" && C.Name || (member != null ? `#${member}` : "them");
+    return roomName(member) || "them";
   }
   function roomAllowsLeashing() {
     const data = typeof ChatRoomData !== "undefined" ? ChatRoomData : null;
@@ -4879,7 +4906,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (had) log("follow compulsion off");
   }
   function reannounceIfLeaderHere() {
-    if (!followActive || followTarget == null || !characterFor3(followTarget)) return;
+    if (!followActive || followTarget == null || !roomCharacter(followTarget)) return;
     sendHiddenMessage({ type: "follow-on", again: true }, followTarget);
   }
   function installFollow(modApi2) {
@@ -4942,7 +4969,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       });
     });
     modApi2.hookFunction("ChatRoomCanLeave", 10, (args, next) => {
-      if (followActive && followTarget != null && characterFor3(followTarget) && roomAllowsLeashing()) return false;
+      if (followActive && followTarget != null && roomCharacter(followTarget) && roomAllowsLeashing()) return false;
       return next(args);
     });
     modApi2.hookFunction("ChatRoomSync", 10, (args, next) => {
@@ -4960,7 +4987,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var ACK_TIMEOUT_MS, followActive, followTarget, ackTimer, followingTo, TRAPPING_EFFECTS, clearFollow, followers;
   var init_follow = __esm({
     "src/follow.ts"() {
+      "use strict";
       init_log();
+      init_names();
       init_notify();
       init_effects();
       init_messaging();
@@ -5103,6 +5132,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var EYE_GROUPS, SHADOW_GROUP, HIDES_SHADOW, same, clone;
   var init_eyes = __esm({
     "src/eyes.ts"() {
+      "use strict";
       init_log();
       init_storage();
       EYE_GROUPS = ["Eyes", "Eyes2"];
@@ -5167,6 +5197,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   var init_face = __esm({
     "src/face.ts"() {
+      "use strict";
       init_log();
       init_storage();
     }
@@ -5493,6 +5524,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var RECOVERY_WINDOW_MS, WAIT_POLL_MS, STARTUP_POLL_MS, NO_ROOM_FALLBACK_MS, GIVE_UP_MS, OUR_EFFECTS, handlers2, waitTimer, triggerSnapshot, triggerRestore;
   var init_recovery = __esm({
     "src/recovery.ts"() {
+      "use strict";
       init_log();
       init_notify();
       init_storage();
@@ -5664,6 +5696,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var MAX_CARRIED, TIMER_KEY, carrier, carrierName, ids, reapplyOne, undoOne, applied;
   var init_carry = __esm({
     "src/carry.ts"() {
+      "use strict";
       init_log();
       init_notify();
       init_storage();
@@ -5762,7 +5795,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       ...snapshotLocalState(),
       sessionLive: live,
       hypnotistId: session.hypnotistId,
-      hypnotistName: findCharacterName(session.hypnotistId),
+      hypnotistName: roomName(session.hypnotistId),
       depth: session.depth,
       depthEarned: session.depthEarned,
       sessionEndsAt,
@@ -5887,11 +5920,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       when2
     );
   }
-  function endSession(reason, quiet = false, expiry) {
-    clearTimers();
-    const had = session.phase === "Hypnotized";
-    const hypnotist = session.hypnotistId;
-    const keptThroughWake = had ? captureWakeKeeps(session.hypnotizedAt) : [];
+  function clearSessionEffects() {
     removeEffect("Freeze");
     removeEffect("BlockWardrobe");
     clearFollow();
@@ -5902,6 +5931,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     clearAllSuppression();
     clearSelfTouchBlocks();
     clearActiveSuggestions();
+  }
+  function endSession(reason, quiet = false, expiry) {
+    clearTimers();
+    const had = session.phase === "Hypnotized";
+    const hypnotist = session.hypnotistId;
+    const keptThroughWake = had ? captureWakeKeeps(session.hypnotizedAt) : [];
+    clearSessionEffects();
     clearCurrentDepths();
     stopWaiting();
     clearOrgasmDenial();
@@ -5988,7 +6024,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const c = others2.find((o) => o.MemberNumber === whisperTo);
       return giveTrust(whisperTo, nameOrNumber(c, whisperTo));
     }
-    const esc = (n) => n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const esc = (n) => escapeRegExp(n.toLowerCase());
     const named = others2.filter(
       (c) => [c.Name, c.Nickname].filter(Boolean).some((n) => new RegExp(`(^|[^\\w])${esc(n)}($|[^\\w])`).test(t))
     );
@@ -6392,12 +6428,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const fought = struggle(sender);
     return fought.kind === "held" || fought.kind === "resting" ? { kind: "failed" } : fought;
   }
-  function findCharacterName(memberId) {
-    const c = (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find(
-      (x) => x?.MemberNumber === memberId
-    );
-    return nameOrNumber(c, memberId);
-  }
   function applyTranceState() {
     const f = getFeatures();
     if (!f.hypnoEnabled) return;
@@ -6416,7 +6446,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     removeEffect("Freeze");
     if (getFeatures().tranceScreenFade) setScreenFade(WALKING_FADE_OPACITY);
     setWalkingTrance(true);
-    notify("You are on your feet, moving \u2014 and still his. Nothing about that feels strange to you.");
+    notify("You are on your feet, moving \u2014 and still theirs. Nothing about that feels strange to you.");
     log("walking trance entered");
     return true;
   }
@@ -6433,7 +6463,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function hypnotistLabel() {
     const id = session.hypnotistId;
     if (id == null) return "They";
-    const resolved = findCharacterName(id);
+    const resolved = roomName(id);
     return resolved.startsWith("#") ? session.promptName || "They" : resolved;
   }
   function lapseInduction(reason) {
@@ -6625,16 +6655,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     stopPersistHeartbeat();
     clearSaved();
     const hypnotist = session.hypnotistId;
-    removeEffect("Freeze");
-    removeEffect("BlockWardrobe");
-    clearFollow();
-    clearSuggestedPose();
-    clearTranceStates();
-    clearFace();
-    restoreTranceEyes();
-    clearAllSuppression();
-    clearSelfTouchBlocks();
-    clearActiveSuggestions();
+    clearSessionEffects();
     clearOrgasmDenial();
     clearIllusion();
     releaseCarried("total stop");
@@ -6718,7 +6739,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (prev?.phase === phase) return;
     const attempts = Number(message.attempts ?? 0);
     if (phase === "CooldownRequired" && attempts <= 0) return;
-    const name = findCharacterName(sender);
+    const name = roomName(sender);
     const max = Number(message.maxAttempts ?? DEFAULT_MAX_ATTEMPTS);
     const flavour = hypnotistMissFlavor(name);
     if (phase === "CooldownRequired") {
@@ -6733,12 +6754,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const minutes2 = Math.ceil(Number(message.cooldownRemaining ?? 0) / 6e4);
     const wait = /^Not yet/.test(reason) && minutes2 > 0 ? ` (about ${minutes2} more minute${minutes2 === 1 ? "" : "s"})` : "";
     const said = reason.charAt(0).toLowerCase() + reason.slice(1);
-    tellPlayer(`${findCharacterName(sender)} can't be hypnotized right now: ${said}${wait}`);
+    tellPlayer(`${roomName(sender)} can't be hypnotized right now: ${said}${wait}`);
   }
   function reportExpiryToHypnotist(sender, message) {
     if (message.refusedReason) return;
     if (message.ended !== "timeout" || message.phase !== "Idle") return;
-    const name = findCharacterName(sender);
+    const name = roomName(sender);
     tellPlayer(`${hypnotistExpiryFlavor(name)} The trance reached its time limit and has ended.`);
   }
   function requestAttempt(memberNumber) {
@@ -6760,7 +6781,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     for (const [member, view] of views) {
       if (view.phase !== "AttemptMade" && view.phase !== "InductionInProgress") continue;
       sendHiddenMessage({ type: "session-wake", inductionOnly: true }, member);
-      notify(`${byName} is reaching for you, so your induction on ${findCharacterName(member)} ends.`);
+      notify(`${byName} is reaching for you, so your induction on ${roomName(member)} ends.`);
       log(`dropped our induction on ${member}: being hypnotized by ${byName}`);
     }
   }
@@ -6895,7 +6916,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         refuse(sender, refused);
         return;
       }
-      notify(`TESTING: forced under by ${findCharacterName(sender)} at depth ${full}/${earned}.`);
+      notify(`TESTING: forced under by ${roomName(sender)} at depth ${full}/${earned}.`);
     });
     registerHiddenHandler("session-continue", (sender) => {
       if (session.hypnotistId !== sender) return;
@@ -6952,6 +6973,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var PROMPT_TIMEOUT_MS, maxAttempts, COOLDOWN_MS, timeoutMinutes, sessionTimeoutMs, EXTEND_ASK_MS, RESISTANCE_FLOOR, CHANCE_CEILING, EXPERIENCE_WEIGHT, STRANGER_CEILING, AROUSAL_ACCESS_WEIGHT, SKILL_ATTEMPT_CREDIT, SKILL_SUCCESS_CREDIT, SELF_WAKE_MAX_DEPTH, CHOICE_MODIFIER, TRANCE_ABSENCE_GRACE_MS, INDUCTION_ABSENCE_GRACE_MS, PRESENCE_POLL_MS, RELATION_DEPTH_FLOOR, STANCE_DEPTH, DEPTH_TRUST_WEIGHT, DEPTH_RELATION_WEIGHT, DEPTH_SKILL_WEIGHT, DEPTH_AROUSAL_WEIGHT, TRUST_DEPTH_FLOOR_WEIGHT, LANDED_DEPTH_MAX, RP_BONUS_PER_LINE, RP_BONUS_CAP, RP_MIN_LENGTH, session, promptTimer, windowTimer, sessionTimer, cooldownTimer, extendAskUntil, extendTimer, hypnotistGoneSince, presenceTimer, sessionEndsAt, PERSIST_HEARTBEAT_MS, persistTimer, sentGates, TRUST_GIFT_MS, TRUST_GIFT_FLOOR, trustGift, TRUST_LINE, NO_SKILL, SKILL_ADDITIVE_WEIGHT, SKILL_FIGHT_FLOOR_WEIGHT, DEEPEN_COOLDOWN_MS, DEEPEN_TIME_PER_MINUTE, DEEPEN_TIME_MAX, DEEPEN_MIN, DEEPEN_MAX, TIER_ORDER, DEEPEN_BASE, DEEPEN_TRUST_WEIGHT, DEEPEN_SKILL_WEIGHT, DEEPEN_AROUSAL_WEIGHT, DEEPEN_EXPERIENCE_WEIGHT, DEEPEN_DEPTH_WEIGHT, STANCE_DEEPEN, DEEPEN_STEPS, DEEPEN_TRUST_SYNERGY_AT, DEEPEN_TRUST_SYNERGY, struggleReporter, SURFACE_BASE, SURFACE_EXPERIENCE_WEIGHT, SURFACE_SKILL_WEIGHT, SURFACE_TRUST_WEIGHT, SURFACE_AROUSAL_WEIGHT, SURFACE_MIN, SURFACE_MAX, SURFACE_DROPS, STRUGGLE_COOLDOWN_MS, views;
   var init_session = __esm({
     "src/session.ts"() {
+      "use strict";
       init_log();
       init_names();
       init_extreme();
@@ -7149,7 +7171,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       features: defaultFeatures()
     };
   }
-  function normalise(settings) {
+  function normaliseSettings(settings) {
     const s = settings ?? defaultSettings();
     const stored = s.features ?? {};
     const merged = defaultFeatures();
@@ -7295,7 +7317,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       warn("failed to parse stored settings, resetting", err);
       cached = defaultSettings();
     }
-    cached = normalise(cached);
+    cached = normaliseSettings(cached);
     return cached;
   }
   function saveSettings() {
@@ -7445,13 +7467,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function isRealName(name) {
     return !!name && !/^#\d+$/.test(name);
   }
-  function addInteractions(memberId, memberName, delta, accountName, direct = false) {
+  function trustEntryFor(memberId, memberName) {
     const settings = loadSettings();
     let entry = settings.trust.find((t) => t.memberId === memberId);
     if (!entry) {
       entry = { memberId, memberName, interactions: 0, lastUpdated: Date.now() };
       settings.trust.push(entry);
     }
+    return entry;
+  }
+  function addInteractions(memberId, memberName, delta, accountName, direct = false) {
+    const entry = trustEntryFor(memberId, memberName);
     entry.interactions = Math.max(0, entry.interactions + delta);
     if (isRealName(memberName)) entry.memberName = memberName;
     if (accountName) entry.accountName = accountName;
@@ -7461,12 +7487,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return entry;
   }
   function setTrustValue(memberId, memberName, value) {
-    const settings = loadSettings();
-    let entry = settings.trust.find((t) => t.memberId === memberId);
-    if (!entry) {
-      entry = { memberId, memberName, interactions: 0, lastUpdated: Date.now() };
-      settings.trust.push(entry);
-    }
+    const entry = trustEntryFor(memberId, memberName);
     entry.interactions = countFromValue(value, H_TRUST);
     if (isRealName(memberName)) entry.memberName = memberName;
     entry.lastUpdated = Date.now();
@@ -7566,7 +7587,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.trust)) {
       return { ok: false, message: "not a valid export (missing trust data)" };
     }
-    cached = normalise(parsed);
+    cached = normaliseSettings(parsed);
     cachedFromAccount = true;
     saveSettings();
     return {
@@ -8152,6 +8173,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, DECAY_RATES, ATTEMPT_LIMITS, SKILL_HONOUR_RUNGS, SKILL_HONOUR_OFFERED, DEFAULT_SKILL_HONOUR, DEFAULT_MAX_ATTEMPTS, TRIGGER_CONDITIONS, TRIGGER_SCOPE_KEYS, cached, cachedFromAccount, lastLoadError, accountSyncPending, REPORT_WITHOUT, reportWithoutListener, LEGACY_GATE_TIERS, decaySavePending, PERMISSION_KEYS, DEEPEST_TIERS, DEFAULT_DEEPEST, DEFAULT_STANCES, DEFAULT_DEFAULT_STANCE, AWAY_STANCES, DEFAULT_AWAY_STANCE, TOY_SCOPES, DEFAULT_TOY_SCOPE, OLD_TOY_SCOPES, INDUCTION_TIMES, DEFAULT_INDUCTION_SECONDS, MIN_INDUCTION_SECONDS, PULSE_COLORS, DEFAULT_PULSE_CUSTOM, TRANCE_EYES, OLD_TRANCE_EYES, TRANCE_EYE_COLORS, SPIRAL_STRENGTHS, SCREEN_EFFECTS, ECHS_ICON_SPOTS, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, TRIGGER_LIFESPANS, DROP_MODES, TRIGGER_VIEWS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText, TRIGGER_SET_MODES, TRIGGER_REMOVALS;
   var init_storage = __esm({
     "src/storage.ts"() {
+      "use strict";
       import_lz_string = __toESM(require_lz_string());
       init_log();
       init_compulsion_acts();
@@ -8434,6 +8456,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var PLANTED_ASK_MS, MAX_PLANTED_ENTRIES, source, describer, askedAt, answered, text, ORDINAL_UNITS, ORDINAL_TEENS, ORDINALS;
   var init_planted = __esm({
     "src/planted.ts"() {
+      "use strict";
       init_log();
       init_messaging();
       init_storage();
@@ -8488,6 +8511,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var CATEGORY;
   var init_pose_states = __esm({
     "src/pose-states.ts"() {
+      "use strict";
       CATEGORY = {
         BaseUpper: "BodyUpper",
         Yoked: "BodyUpper",
@@ -8610,6 +8634,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var PHANTOM_PREFIX, NOUNS, VERBS, LEAD, NEGATED, PLACE, STROKE, ALL_OVER, DEFAULT_PART, EXTRA_ZONES, ALL_ZONES, VERB_WORDS, pick2, ROOM_LINES, ROOM_CHANCE, ROOM_GAP_MS, lastRoomAt;
   var init_phantom = __esm({
     "src/phantom.ts"() {
+      "use strict";
       init_log();
       init_selftouch();
       init_suppression();
@@ -8708,7 +8733,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const text2 = typeof message.text === "string" ? message.text : "";
       const shown2 = text2.replace(/^\[(?:trigger|trance)\]\s*/, "");
       if (shown2) tellPlayer(shown2);
-      if (message.planted !== void 0) receivePlanted(sender, nameOrNumber(characterFor4(sender), sender), message.planted);
+      if (message.planted !== void 0) receivePlanted(sender, nameOrNumber(roomCharacter(sender), sender), message.planted);
     });
     registerHiddenHandler("test-age", (sender, message) => {
       const days = Number(message.days ?? 1);
@@ -8722,7 +8747,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         sender,
         `[trigger] Aged ${result.aged} trigger(s) by ${days} day(s). ${result.lines.join("  |  ")}`
       );
-      const who = nameOrNumber(characterFor4(sender), sender);
+      const who = nameOrNumber(roomCharacter(sender), sender);
       tellPlayer(`TESTING: ${who} aged ${result.aged} trigger(s) by ${days} day(s).`);
       result.lines.forEach(tellPlayer);
     });
@@ -8918,7 +8943,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function compulsionsFor(event, member, activity = "", isOn = () => false) {
     const self = member === Player?.MemberNumber;
     if (self && event !== "act") return [];
-    const C = characterFor4(member);
+    const C = roomCharacter(member);
     const names = [nameKey(C?.Name), nameKey(C?.Nickname)].filter(Boolean);
     const all = listTriggers();
     return all.filter((t) => {
@@ -8939,7 +8964,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!word) return null;
     if (["anyone", "anybody", "someone", "somebody", "everyone", "everybody"].includes(word)) return { watchName: "*" };
     if (word === "i" || word === "me") {
-      return { watchName: nameKey(displayNameOf(characterFor4(installerId))) || "the hypnotist", watchMember: installerId };
+      return { watchName: nameKey(displayNameOf(roomCharacter(installerId))) || "the hypnotist", watchMember: installerId };
     }
     if (["you", "he", "she", "they", "it", "that", "this", "we", "him", "her", "them", "the", "a"].includes(word)) return null;
     const inRoom3 = (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find(
@@ -9292,11 +9317,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     recording = null;
     return displaced ? "Something already set aside in you comes loose \u2014 and something new settles into the space it leaves." : "It settles somewhere you won't think to look for it.";
   }
-  function characterFor4(memberNumber) {
-    return (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find(
-      (c) => c?.MemberNumber === memberNumber
-    );
-  }
   function scopeLabel2(scope) {
     return TRIGGER_SCOPES.find((s) => s.key === scope)?.label ?? scope;
   }
@@ -9333,6 +9353,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var heldNotes, MIN_PHRASE_LENGTH, MAX_ACTIONS, TRIGGER_DECAY_PER_DAY, DECAY_GRACE_DAYS, TIER_HOLD, CHEMICAL_DECAY_PER_DAY, FIRING_CREDIT_FRACTION, MAX_FIRING_CREDIT_FRACTION, TRIGGER_GHOST_THRESHOLD, MAX_WAKE_DELAY_MS, MAX_REQUESTED_LIFESPAN_MS, recording, REACT_PREFIX, COLLISION_REFUSAL_CAP, COLLISION_WINDOW_MS, collisionRefusalCount, collisionWindowStart, COLLISION_FLAT, COLLISION_VAGUE, DROP_ACTION, SAY_PREFIX, MAX_SAY_TIMES, MAX_SAY_LENGTH, TRIGGER_SCOPES;
   var init_triggers = __esm({
     "src/triggers.ts"() {
+      "use strict";
       init_log();
       init_names();
       init_voice();
@@ -9496,7 +9517,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!permitted(suggestion, features)) return `${suggestion.permission} isn't granted`;
     return null;
   }
-  function blockedReason(suggestion, speaker, features) {
+  function blockedReason(suggestion, features) {
     const permission = permissionReason(suggestion, features);
     if (permission) return permission;
     if (suggestion.release) return null;
@@ -9590,7 +9611,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const text2 = normalize(content);
     const cleaned = names.map((n) => normalize(String(n ?? ""))).filter((n) => n.length > 0);
     if (cleaned.length === 0) return false;
-    return cleaned.some((n) => new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(text2));
+    return cleaned.some((n) => new RegExp(`\\b${escapeRegExp(n)}\\b`).test(text2));
   }
   function playerOwnNames() {
     return [Player?.Name, Player?.Nickname].filter(Boolean);
@@ -9715,7 +9736,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         const m = re.exec(text2);
         const word = m?.[1];
         const groups = word ? BODY_PARTS[word] : void 0;
-        if (groups) return { word, groups, block, all: false };
+        if (word && groups) return { word, groups, block, all: false };
       }
     }
     return null;
@@ -9748,7 +9769,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     for (const name of playerOwnNames()) {
       const n = normalize(String(name));
       if (!n) continue;
-      phrase = phrase.replace(new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "g"), " ");
+      phrase = phrase.replace(new RegExp(`\\b${escapeRegExp(n)}\\b`, "g"), " ");
     }
     return phrase.replace(/\s+/g, " ").trim();
   }
@@ -9791,7 +9812,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     for (const name of playerOwnNames()) {
       const n = String(name).trim();
       if (!n) continue;
-      text2 = text2.replace(new RegExp(`[,\\s]+${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[.!?]*$`, "i"), "");
+      text2 = text2.replace(new RegExp(`[,\\s]+${escapeRegExp(n)}[.!?]*$`, "i"), "");
     }
     text2 = text2.trim().replace(/^["“'‘]\s*(.*?)\s*["”'’]$/s, "$1").trim();
     if (!text2 || NOT_WORDS.test(text2)) return null;
@@ -9973,7 +9994,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   }
   function conditionStartHeld(sender, content, parsed, condition, decide2) {
-    const character = ChatRoomCharacter?.find((c) => c?.MemberNumber === sender);
+    const character = roomCharacter(sender);
     const line = beginRecording(sender, nameOrNumber(character, sender), "", isTriggerInEffect, condition);
     if (!isRecording()) return true;
     const optionNotes = [];
@@ -10084,7 +10105,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (message) tellPlayer(message);
       return true;
     }
-    const character = ChatRoomCharacter?.find((c) => c?.MemberNumber === sender);
+    const character = roomCharacter(sender);
     if (isRecording()) {
       renameRecording(sender, parsed.phrase, isTriggerInEffect);
     } else {
@@ -11114,7 +11135,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const now = triggerStrength(t);
     return {
       word: t.phrase,
-      when: t.fireOn ? describeCondition(t) : "",
+      when: t.fireOn && describeCondition(t) || "",
       does: t.actions.map(describeAction),
       strength: now < TRIGGER_GHOST_THRESHOLD ? "a vague pull only" : now >= t.plantedDepth ? "full strength" : `fading, reaches ${tierLabel(tierOf(now))}`,
       once: !!t.oneShot,
@@ -11138,7 +11159,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!all && !CARRY_LAST.some((p) => p.test(text2))) return false;
     if (!isSessionActiveWith(sender) || !mentionsAnyName(content, playerOwnNames())) return false;
     const wanted = all ? appliedSuggestions() : lastApplied();
-    const character = ChatRoomCharacter?.find((c) => c?.MemberNumber === sender);
+    const character = roomCharacter(sender);
     const result = carryThese(sender, nameOrNumber(character, sender), wanted);
     if (result.refusal) tellHypnotist(sender, `[carry] Refused \u2014 ${result.refusal}`);
     if (result.subject) tellPlayer(result.subject);
@@ -11245,7 +11266,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (SIP_SELF.some((p) => p.test(text2))) return withTimes({ kind: "sip" });
     if (GENITAL_SELF.test(text2)) return withTimes({ kind: "genital" });
     if (VAGUE_SELF.test(text2)) return withTimes({ kind: "vague" });
-    const words = Object.keys(ACT_PARTS).sort((a, b2) => b2.length - a.length);
+    const words = actPartWords();
     for (const v of ACTIVITY_VERBS) {
       if (v.othersOnly || !v.re.test(text2)) continue;
       for (const word of v.parts ? words.filter((w) => v.parts.includes(w)) : words) {
@@ -11469,7 +11490,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (result === "replaced") tellHypnotist(sender, "[suggestion] It replaces the frozen-outfit illusion they had.");
     if (see.kind === "bind") {
       if (isReal()) tellHypnotist(sender, realReport(makeReal(realAllowedNow)));
-      else tellHypnotist(sender, bindReminder(Player?.Nickname || Player?.Name || "Missy"));
+      else tellHypnotist(sender, bindReminder(displayNameOf(Player) || "Missy"));
     }
     return;
   }
@@ -11635,7 +11656,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const text2 = normalize(content);
     if (!text2 || isSelfReferential(text2) || COMMAND_NEGATION.test(text2)) return null;
     const names = [...new Set(roster.map((n) => normalize(String(n ?? ""))).filter((n) => n && n !== "me" && n !== "my"))].sort((a, b) => b.length - a.length);
-    const allWords = Object.keys(ACT_PARTS).sort((a, b) => b.length - a.length);
+    const allWords = actPartWords();
     for (const v of ACTIVITY_VERBS) {
       if (v.selfOnly) continue;
       const part = `(${(v.parts ? allWords.filter((w) => v.parts.includes(w)) : allWords).join("|")})`;
@@ -11908,7 +11929,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return;
     }
     const features = getFeatures();
-    const blocked = blockedReason(suggestion, sender, features);
+    const blocked = blockedReason(suggestion, features);
     if (blocked) {
       log(`heard "${id}" from ${sender} but ${blocked}`);
       tellHypnotist(sender, `[suggestion] Refused \u2014 "${suggestion.id}" ${blocked}.`);
@@ -11950,9 +11971,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       noteApplied(id);
     }
   }
-  var ORGASM_DENIED_UNTIL, UNDRESS_IS_THE_OBJECT, CATEGORY_WORDS, HEARING_IDS, SIGHT_IDS, NOT_POSE, notPose, STANCE_IDS, ARM_IDS, POSE_SUGGESTIONS, EYE_FACE_IDS, MOUTH_FACE_IDS, BROW_FACE_IDS, FLUID_FACE_IDS, FACE_IDS, NOT_HERS, bare, NEGATED2, FACE_SUGGESTIONS, SUGGESTIONS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, PART_BLOCK, PART_RELEASE, SELF_BLOCK, SELF_RELEASE, TRIGGER_START, TRIGGER_COMMIT, TRIGGER_CANCEL, DROP_INTO, TRIGGER_DROP, OPT_SUBJ, OPT_FILL, OPT_HEAD, OPT_YOU, OPT_OBEY, OPT_NUM, OPT_UNIT, NUMBER_WORDS, UNIT_MS, OPTION_PATTERNS, SAY_RAW, SAY_NORM, SAY_TIMES, SAY_TIME_WORDS, NOT_WORDS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, COND_ARRIVE, COND_SPEAK, COND_ACTS, PAUSE, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, TRIGGER_STEP_BASE_MS, TRIGGER_STEP_JITTER_MS, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, ACT_REST_MS, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, TRIGGER_RELEASE, COMPULSION_WORDS, COMPULSION_RELEASE, ORDINAL_RE, COMPULSION_NO_SPOKEN, COMPULSION_NO_DIGIT, TRIGGER_REMOVE_ALL, TRIGGER_REMOVE_COMPULSIONS, TRIGGER_REMOVE, TRIGGER_TAKE_BACK, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, REINFORCE, DEEPEN, DEEPEN_NEGATED, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, MOUTH_WORDS, PENETRATE_WORDS, PENETRATE_FAST, ACTIVITY_VERBS, ACT_PARTS, ACT_WORD, bareNot, BARE_ACTS, COMMAND_NEGATION, GENITAL_SELF, VAGUE_SELF, SIP_SELF, MAX_TOUCH_TIMES, REPEAT_RAW, VAGUE_ZONES, DEFAULT_PART2, TOOL_WORDS, TOOL_GROUPS, TOOL_NAME, namesOf, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, commandQueue, commandPacing;
+  var ORGASM_DENIED_UNTIL, UNDRESS_IS_THE_OBJECT, CATEGORY_WORDS, HEARING_IDS, SIGHT_IDS, NOT_POSE, notPose, STANCE_IDS, ARM_IDS, POSE_SUGGESTIONS, EYE_FACE_IDS, MOUTH_FACE_IDS, BROW_FACE_IDS, FLUID_FACE_IDS, FACE_IDS, NOT_HERS, bare, NEGATED2, FACE_SUGGESTIONS, SUGGESTIONS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, PART_BLOCK, PART_RELEASE, SELF_BLOCK, SELF_RELEASE, TRIGGER_START, TRIGGER_COMMIT, TRIGGER_CANCEL, DROP_INTO, TRIGGER_DROP, OPT_SUBJ, OPT_FILL, OPT_HEAD, OPT_YOU, OPT_OBEY, OPT_NUM, OPT_UNIT, NUMBER_WORDS, UNIT_MS, OPTION_PATTERNS, SAY_RAW, SAY_NORM, SAY_TIMES, SAY_TIME_WORDS, NOT_WORDS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, COND_ARRIVE, COND_SPEAK, COND_ACTS, PAUSE, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, TRIGGER_STEP_BASE_MS, TRIGGER_STEP_JITTER_MS, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, ACT_REST_MS, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, TRIGGER_RELEASE, COMPULSION_WORDS, COMPULSION_RELEASE, ORDINAL_RE, COMPULSION_NO_SPOKEN, COMPULSION_NO_DIGIT, TRIGGER_REMOVE_ALL, TRIGGER_REMOVE_COMPULSIONS, TRIGGER_REMOVE, TRIGGER_TAKE_BACK, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, REINFORCE, DEEPEN, DEEPEN_NEGATED, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, MOUTH_WORDS, PENETRATE_WORDS, PENETRATE_FAST, ACTIVITY_VERBS, actPartWordsSorted, actPartWords, ACT_PARTS, ACT_WORD, bareNot, BARE_ACTS, COMMAND_NEGATION, GENITAL_SELF, VAGUE_SELF, SIP_SELF, MAX_TOUCH_TIMES, REPEAT_RAW, VAGUE_ZONES, DEFAULT_PART2, TOOL_WORDS, TOOL_GROUPS, TOOL_NAME, namesOf, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, commandQueue, commandPacing;
   var init_voice = __esm({
     "src/voice.ts"() {
+      "use strict";
       init_log();
       init_names();
       init_compulsion_acts();
@@ -12360,10 +12382,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
           id: "illusion-block",
           examples: ["you cannot tell what you are wearing", "your clothes look the same to you"],
           permission: "illusionControl",
-          // The first suggestion to carry a trust threshold, and still the only one. Checked
-          // against relationship trust alone — the arousal floor must never reach a feature
-          // that lies to someone about their own state. See ILLUSION_TRUST_THRESHOLD above for
-          // why the number is 65 rather than the 70 this table originally called for.
+          // Gated like every suggestion by its permission and depth tier (see blockedReason); the
+          // arousal floor must never reach a feature that lies to someone about their own state.
           patterns: [
             /\byou cannot (?:tell|see|remember) (?:what|how) you are (?:wearing|dressed)\b/,
             /\byou (?:do not|will not|cannot) notice (?:what|how) you are (?:wearing|dressed)\b/,
@@ -13426,6 +13446,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         // The universal — Caress reaches almost every zone, so "touch your <anything>" lands.
         { activity: "Caress", re: /\b(?:caress|stroke|touch|feel|rub)\b/ }
       ];
+      actPartWordsSorted = null;
+      actPartWords = () => actPartWordsSorted ?? (actPartWordsSorted = Object.keys(ACT_PARTS).sort((a, b) => b.length - a.length));
       ACT_PARTS = {
         ...BODY_PARTS,
         hand: ["ItemHands"],
@@ -13550,6 +13572,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var INK, TURNS, R_MAX, STROKE2, SPIRAL_ICON;
   var init_icon = __esm({
     "src/icon.ts"() {
+      "use strict";
       INK = "#2c2352";
       TURNS = 3;
       R_MAX = 44;
@@ -13563,7 +13586,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.29.5", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.29.6", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -13612,7 +13635,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.29.5", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.29.6", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -13673,7 +13696,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!here.length) lines.push("Nobody else is in the room.");
     for (const c of here) {
       const p = peers.get(c.MemberNumber);
-      lines.push(`  ${c.Nickname || c.Name} (#${c.MemberNumber}): ${p ? `ECHS ${p.version ? `v${p.version}` : "(older)"}${p.show ? "" : ", chose to hide it"}` : "not heard from (no ECHS, or not answered yet)"}`);
+      lines.push(`  ${displayNameOf(c)} (#${c.MemberNumber}): ${p ? `ECHS ${p.version ? `v${p.version}` : "(older)"}${p.show ? "" : ", chose to hide it"}` : "not heard from (no ECHS, or not answered yet)"}`);
     }
     return lines;
   }
@@ -13709,7 +13732,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var ICON_SPOTS, ICON_SIZE, HOVER_FONT_SIZE, peers, roomKey, lastAnnounceAt, announcedShow, announcedOpen, askedAfterJoin, REANNOUNCE_MS, diag, ARRIVAL_ASK_MS;
   var init_badge = __esm({
     "src/badge.ts"() {
+      "use strict";
       init_log();
+      init_names();
       init_messaging();
       init_storage();
       init_icon();
@@ -13760,7 +13785,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return t.phrase ? `"${t.phrase}"` : describeCondition(t) ?? "a compulsion";
   }
   function herName() {
-    return String(Player?.Nickname || Player?.Name || "They");
+    return displayNameOf(Player) || "They";
   }
   function tryForgetTrigger(index, now = Date.now(), roll = Math.random()) {
     const all = sweptTriggers();
@@ -13819,7 +13844,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var STRUGGLE_GAP_MS, TIER_STEP, WEAK, STRONG, OUTCOMES;
   var init_removal = __esm({
     "src/removal.ts"() {
+      "use strict";
       init_log();
+      init_names();
       init_notify();
       init_extreme();
       init_triggers();
@@ -13880,6 +13907,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var KEY_LOCK_IDLE_MS, SEEN_SAVE_MS;
   var init_keylock = __esm({
     "src/keylock.ts"() {
+      "use strict";
       init_log();
       init_notify();
       init_storage();
@@ -13972,6 +14000,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var ACCESS_LABELS, ACCESS_WORDS;
   var init_access = __esm({
     "src/access.ts"() {
+      "use strict";
       init_log();
       init_storage();
       init_extreme();
@@ -14307,6 +14336,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var TITLE_Y, TAB_LEFT, TAB_WIDTH, TAB_HEIGHT, TAB_GAP, PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, BORDER, MAX_TABS, BLURB_Y, CONTENT_LEFT, BACK_LEFT, BACK_TOP, BACK_SIZE, HELP_LEFT, HELP_WIDTH, HELP_TOP, HELP_BOTTOM, BODY_SIZE, HEAD_SIZE, HEAD_LEAD, GAP_SIZE, SCROLLBAR_WIDTH, THUMB_MIN, TIP_WIDTH, TIP_FONT, TIP_PAD, pendingTip;
   var init_panel = __esm({
     "src/panel.ts"() {
+      "use strict";
       TITLE_Y = 110;
       TAB_LEFT = 200;
       TAB_WIDTH = 280;
@@ -14796,6 +14826,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var open, activeTab, page, head, body, dim, gap, item, TABS, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT, PAGE_BUTTON_TOP, PAGE_PREV_LEFT, PAGE_NEXT_LEFT;
   var init_help = __esm({
     "src/help.ts"() {
+      "use strict";
       init_voice();
       init_commands();
       init_storage();
@@ -15108,6 +15139,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var MANAGED_FEATURES, TRANCE_DEFAULTS, PRESETS, QUESTIONS, forced, stage, answers, WZ_LEFT, WZ_WIDTH, WZ_TOP, WZ_HEIGHT, CONTENT_X, CONTENT_MAX, OPT_TOP, OPT_HEIGHT, OPT_GAP, OPT_WIDTH, NAV_TOP, NAV_HEIGHT, NAV_FORWARD_WIDTH, FORWARD_WAITING, NAV_FORWARD_LEFT, CONFIRM_WIDTH, CONFIRM_LEFT, NAV_CANCEL_WIDTH, NAV_CANCEL_LEFT, CONFIRM_CANCEL_LEFT, PRESET_ROW, PRESET_TOP, PRESET_BUTTON_WIDTH, PRESET_BUTTON_HEIGHT, QUESTIONS_BUTTON_WIDTH, SKIP_BUTTON_WIDTH, SUMMARY_TOP, SUMMARY_BOTTOM, SUMMARY_INDENT, SUMMARY_GAP;
   var init_wizard = __esm({
     "src/wizard.ts"() {
+      "use strict";
       init_storage();
       init_depth();
       init_extreme();
@@ -16338,7 +16370,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.29.5"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.29.6"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -16411,7 +16443,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.29.5"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.29.6"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -16676,6 +16708,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var TABS2, REMOTE_TABS, activeTab2, HELP_LEFT2, SETUP_WIDTH, SETUP_LEFT, HELP_TOP2, HELP_SIZE, BOX_LEFT, BOX_SIZE, ROW_SPACING, STAT_NAME_X, STAT_VALUE_X, STAT_DETAIL_X, STAT_NAME_MAX, STAT_LINE_HEIGHT, STAT_EXPERIENCE_Y, STAT_HEADER_Y, STAT_LIST_TOP, STAT_LIST_BOTTOM, STAT_FIRST_ROW_Y, STAT_DECAY_Y, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2, PAGE_PREV_LEFT2, PAGE_NEXT_LEFT2, TRUST_SEARCH_ID, TRUST_SEARCH_LABEL_X, TRUST_SEARCH_LEFT, TRUST_SEARCH_WIDTH, TRUST_SEARCH_HEIGHT, STAT_FORGET_WIDTH, STAT_FORGET_HEIGHT, STAT_FORGET_LEFT, STAT_ACCESS_WIDTH, STAT_ACCESS_GAP, STAT_ACCESS_LEFT, STAT_ACCESS_COLORS, STAT_DETAIL_MAX, statBlockArmed, statBlockArmedUntil, trustSearch, statForgetArmed, statForgetArmedUntil, DATA_BUTTON_WIDTH, DATA_BUTTON_HEIGHT, DATA_BUTTON_GAP, DATA_BUTTONS, resetArmedUntil, RESET_ARM_MS, PLANTED_ROW_TOP, PLANTED_ROW_STEP, PLANTED_ROW_HEIGHT, PLANTED_ROWS_PER_PAGE, PLANTED_BUTTON_WIDTH, PLANTED_PURGE_LEFT, PLANTED_DETAILS_LEFT, PLANTED_TEXT_MAX, PLANTED_PAGE_TOP, CLEAR_ALL_TOP, CLEAR_ALL_WIDTH, CLEAR_ALL_HEIGHT, CLEAR_ALL_NOTE_X, CLEAR_ALL_NOTE_WIDTH, DETAIL_PURGE_LEFT, plantedPage, plantedDetail, clearAllArmedUntil, CLEAR_ALL_ARM_MS, SET_RENAME_ID, SET_LINES_PER_PAGE, SET_LINE_STEP, setsPage, setDetail, setLinesPage, setForgetArmed, RENAME_LEFT, RENAME_WIDTH, RENAME_BUTTON_LEFT, ATTEMPT_BUTTON_HEIGHT, ATTEMPT_CAPTION_HEIGHT, ATTEMPT_CAPTION_GAP, SCREEN_EFFECT_ID, TRANCE_EYES_ID, TRANCE_EYE_COLOR_ID, DROPDOWN_LABEL_WIDTH, DROPDOWN_WIDTH, DROPDOWN_LABEL_SIZE, CAPTION_SIZE, TRANCE_DROPDOWNS, PULSE_COLOR_ID, PULSE_COLOR_DROPDOWN, MODERATE_TABS, FULL_ONLY_TABS, GENERAL_DROPDOWNS, PULSE_HEX_ID, PULSE_HEX_LABEL_WIDTH, PULSE_HEX_WIDTH, PULSE_SWATCH_SIZE, pulseHexError, CYCLE_GAP, TOY_SCOPE_ID, INDUCTION_DROPDOWNS, SCOPE_ID, LIFESPAN_ID, TRIGGER_DECAY_ID, DURATION_ID, DURATION_WIDTH, TRIGGER_DROPDOWNS, DEPTH_ROW_HEIGHT, DEPTH_CTRL_LEFT, DEPTH_LABEL_MAX, DEPTH_STEP_WIDTH, DEPTH_STEP, DEPTH_INPUT_LEFT, DEPTH_INPUT_WIDTH, DEPTH_PLUS_LEFT, DEPTH_TIER_TEXT_LEFT, DEPTH_TIER_TEXT_MAX, DEPTH_BUTTON_HEIGHT, CHEM_LEFT, CHEM_WIDTH, CHEM_PREFIX, DEPTH_INPUT_PREFIX, DEPTH_INPUT_IDS, DEPTH_SUMMARY_GAP, DEPTH_SUMMARY_HEIGHT, DEFAULTS_BUTTON_WIDTH, DEPTH_DROPDOWNS, IMPORT_LOCKED_MESSAGE, SAFEWORD_BUTTON_WIDTH, DATA_HEADING_HEIGHT, DECAY_ID, DECAY_HEIGHT, ROWS_TOP, BLURB_HEIGHT, HEADING_SPACING, FIXED_BAND, FIXED_COLUMN, INDENT, ROWS_PAD, ROWS_FLOOR_GAP, rowScroll, rowsDrawnAt, ROWS_ON_SCREEN_MS, LOCK_BANNER_BACK, LOCK_BANNER_TEXT, RENEW_LEFT, RENEW_TOP, RENEW_WIDTH, RENEW_HEIGHT, RENEW_GAP, EXTENSION_ID, EXTENSION_BUTTON_TEXT;
   var init_menu = __esm({
     "src/menu.ts"() {
+      "use strict";
       init_log();
       init_icon();
       init_badge();
@@ -17286,7 +17319,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current2, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current2 = "1.29.5", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current2 = "1.29.6", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current2)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current2, lastSeen, freshInstall, dev);
@@ -17306,6 +17339,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var UPDATE_NOTE, CHANGELOG_URL, UPDATE_BEEP_MS;
   var init_update = __esm({
     "src/update.ts"() {
+      "use strict";
       init_notify();
       init_log();
       init_storage();
@@ -17319,15 +17353,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   });
 
   // src/keyholder.ts
-  function characterFor5(member) {
-    return (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find((c) => c?.MemberNumber === member) ?? null;
-  }
-  function nameOf2(member) {
-    const c = characterFor5(member);
-    return c?.Nickname || c?.Name || `#${member}`;
-  }
   function isBcOwner(member) {
-    const C = characterFor5(member);
+    const C = roomCharacter(member);
     try {
       return !!C && Player?.IsOwnedByCharacter?.(C) === true;
     } catch {
@@ -17427,14 +17454,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
     );
   }
   function herName2() {
-    return Player?.Nickname || Player?.Name || "They";
+    return displayNameOf(Player) || "They";
   }
   function handleKeyRequest(sender, message) {
-    const who = nameOf2(sender);
+    const who = roomName(sender);
     const current2 = keyModeFor(sender);
     const result = (ok, text2) => sendHiddenMessage({ type: "state-response", ...presenceFields(), keyRequestResult: { ok, text: text2 } }, sender);
     const level2 = KEY_LEVELS.find((l) => l === message?.level) ?? null;
-    if (!level2 || !characterFor5(sender)) {
+    if (!level2 || !roomCharacter(sender)) {
       result(false, "That request did not make sense to their ECHS.");
       return "bad";
     }
@@ -17608,7 +17635,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
     };
   }
-  function extremeChange(sender, who) {
+  function extremeChange(who) {
     const extending = extremeLocked();
     return {
       kind: "extreme",
@@ -17717,7 +17744,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function handleSettingsRequest(sender, message) {
     if (message?.action === "request-keys") return handleKeyRequest(sender, message);
     const mode = keyModeFor(sender);
-    const who = nameOf2(sender);
+    const who = roomName(sender);
     if (!mode) {
       const text2 = "They have not made you their keyholder, so you cannot change their settings.";
       reply(sender, null, { ok: false, text: text2 });
@@ -17802,7 +17829,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (action === "unlock") return handleUnlock(sender, mode, who, "settings");
     if (action === "lock-keys") return handleAskedChange(sender, mode, who, keysLockChange(sender, who, isBcOwner(sender)), isBcOwner(sender));
     if (action === "unlock-keys") return handleUnlock(sender, mode, who, "keys");
-    if (action === "extreme") return handleAskedChange(sender, mode, who, extremeChange(sender, who));
+    if (action === "extreme") return handleAskedChange(sender, mode, who, extremeChange(who));
     if (action === "safeword-off") return handleAskedChange(sender, mode, who, safewordOffChange(sender, who, isBcOwner(sender)), isBcOwner(sender));
     if (action === "safeword-on") return handleSafewordOn(sender, mode, who);
     if (action === "remove-keyholder") {
@@ -17853,7 +17880,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return "unknown";
   }
   function announceKeysTo(member) {
-    if (!characterFor5(member)) return;
+    if (!roomCharacter(member)) return;
     const mode = keyModeFor(member);
     sendHiddenMessage(
       // keysChanged (v1.16.36, review F6): this answer is news, so their ECHS says so in chat. The
@@ -17877,7 +17904,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     } else if (held) holds.set(sender, held);
     const after = holds.get(sender);
     if (message?.keysChanged === true && after !== before) {
-      const name = nameOf2(sender);
+      const name = roomName(sender);
       tellPlayer(
         !after ? `${name} took their keys back.` : !before ? `${name} gave you ${after} keys to their ECHS settings. They're on the popup's Access tab.` : `${name} changed your keys to ${after}.`
       );
@@ -17910,7 +17937,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (kr && typeof kr.text === "string") {
       const text2 = kr.text.slice(0, 200);
       results.set(sender, { ok: kr.ok === true, text: text2, at: Date.now() });
-      tellPlayer(`${nameOf2(sender)}: ${text2}`);
+      tellPlayer(`${roomName(sender)}: ${text2}`);
     }
     const r = message?.settingsResult;
     if (r && typeof r.text === "string") {
@@ -17919,7 +17946,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   }
   function heldKeys() {
-    return [...holds.entries()].filter(([id]) => characterFor5(id)).map(([id, mode]) => ({ id, name: nameOf2(id), mode }));
+    return [...holds.entries()].filter(([id]) => roomCharacter(id)).map(([id, mode]) => ({ id, name: roomName(id), mode }));
   }
   function settingsOf(member) {
     return snapshots.get(member)?.snap ?? null;
@@ -17950,8 +17977,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return /^\d+(\.\d+)*$/.test(v) && compareVersions(v, KEY_REQUEST_SINCE) >= 0;
   }
   function requestKeys(member, level2, now = Date.now()) {
-    const name = nameOf2(member);
-    if (!characterFor5(member)) return `${name} is not in this room.`;
+    const name = roomName(member);
+    if (!roomCharacter(member)) return `${name} is not in this room.`;
     if (!canRequestKeys(member)) return `${name}'s ECHS can't answer a request for keys (they need v${KEY_REQUEST_SINCE} or newer).`;
     const since = now - (keysAskedOf.get(member) ?? -Infinity);
     if (since < KEY_REQUEST_GAP_MS) return `You asked ${name} recently. Try again in ${Math.ceil((KEY_REQUEST_GAP_MS - since) / 6e4)} min.`;
@@ -17992,7 +18019,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var KEY_LEVEL_WORDS, KEY_REQUEST_GAP_MS, KEY_REQUEST_SINCE, requestedFrom, lockAskedBy, holds, snapshots, results, askedAt2, SETTINGS_ASK_MS, keysAskedOf;
   var init_keyholder = __esm({
     "src/keyholder.ts"() {
+      "use strict";
       init_log();
+      init_names();
       init_notify();
       init_messaging();
       init_storage();
@@ -18032,9 +18061,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     suppressNextAction = false;
     return true;
   }
-  function findCharacter(memberId) {
-    return (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find((c) => c?.MemberNumber === memberId);
-  }
   function others() {
     return (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).filter(
       (c) => c?.MemberNumber && c.MemberNumber !== Player?.MemberNumber
@@ -18045,7 +18071,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!t) return null;
     if (/^\d+$/.test(t)) {
       const id = Number(t);
-      return { id, name: nameOrNumber(findCharacter(id), id) };
+      return { id, name: nameOrNumber(roomCharacter(id), id) };
     }
     const lower = t.toLowerCase();
     const names = (c) => [c?.Name, c?.Nickname].filter(Boolean).map((n) => n.toLowerCase());
@@ -18209,7 +18235,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return;
     }
     sendHiddenMessage({ type: "test-command", text: text2 }, target);
-    const name = nameOrNumber(findCharacter(target), target);
+    const name = nameOrNumber(roomCharacter(target), target);
     reply2(`Sent "${text2}" to ${name} (${target})${hypnotist ? " \u2014 your hypnotist" : ""}.`);
     log(`/echs bot -> ${target}: ${text2}`);
   }
@@ -18224,6 +18250,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var suppressNextAction, lastInduced, isNumber, COMMAND_TAGS, KEY_MODE_WORDS, KEY_LEVEL_ARGS, GUIDE_LOCATION, COMMANDS;
   var init_commands = __esm({
     "src/commands.ts"() {
+      "use strict";
       init_log();
       init_names();
       init_notify();
@@ -18432,7 +18459,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
             if (!parts.length) {
               const all = listRelationshipOverrides();
               reply2(all.length ? "test overrides:" : "no relationship overrides set");
-              all.forEach((o) => reply2(`  ${nameOrNumber(findCharacter(o.memberId), o.memberId)} \u2192 ${o.kind}`));
+              all.forEach((o) => reply2(`  ${nameOrNumber(roomCharacter(o.memberId), o.memberId)} \u2192 ${o.kind}`));
               reply2(usage);
               return;
             }
@@ -18805,8 +18832,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
                 return;
               }
             }
-            const nameOf3 = (id) => resolveTarget(String(id))?.name ?? `#${id}`;
-            const print = () => subjects.forEach((id) => describePlanted(id, nameOf3(id)).forEach(reply2));
+            const nameOf2 = (id) => resolveTarget(String(id))?.name ?? `#${id}`;
+            const print = () => subjects.forEach((id) => describePlanted(id, nameOf2(id)).forEach(reply2));
             const asking = subjects.filter((id) => here.has(id));
             subjects.filter((id) => !here.has(id)).forEach(forgetAsked);
             if (!asking.length) {
@@ -19240,7 +19267,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function charFor(member) {
     return roomChars().find((c) => c?.MemberNumber === member);
   }
-  function roomName() {
+  function roomName2() {
     return typeof ChatRoomData === "object" && ChatRoomData ? String(ChatRoomData.Name ?? "") : "";
   }
   function versionAtLeast(version2, min) {
@@ -19252,7 +19279,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return true;
   }
   function wordRe(names) {
-    const list = names.map((n) => String(n ?? "").trim()).filter((n) => n.length > 0).map(escapeRe);
+    const list = names.map((n) => String(n ?? "").trim()).filter((n) => n.length > 0).map(escapeRegExp);
     return list.length ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${list.join("|")})(?![\\p{L}\\p{N}])`, "giu") : null;
   }
   function namesIn(line, names) {
@@ -19438,8 +19465,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const peer = peerFor(subject);
     if (!versionAtLeast(peer?.version, SETS_VERSION))
       return `${herName3}'s ECHS is ${peer?.version ? `v${peer.version}` : "an older version"}; trigger sets need v${SETS_VERSION} or newer on both sides.`;
-    const myName2 = String(Player?.Nickname || Player?.Name || "");
-    playing = { set, subject, subjectName: herName3, room: roomName(), phase: "asking", steps: setSteps(set, herName3, myName2), next: 0, timer: null, before: null };
+    const myName2 = displayNameOf(Player);
+    playing = { set, subject, subjectName: herName3, room: roomName2(), phase: "asking", steps: setSteps(set, herName3, myName2), next: 0, timer: null, before: null };
     lastSummary = "";
     sendHiddenMessage({ type: "trigger-set-ask", name: set.name, count: set.triggers.length }, subject);
     playing.timer = setTimeout(() => finishPlaying(`No answer from ${herName3}'s ECHS, so nothing was planted.`), SET_ANSWER_WAIT_MS);
@@ -19450,7 +19477,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function stopSet(reason = "You stopped the set.") {
     if (!playing) return;
     const p = playing;
-    if (p.phase === "sending" && p.next > 0 && !p.steps[p.next - 1].last && underMe(p.subject) && charFor(p.subject) && roomName() === p.room) {
+    if (p.phase === "sending" && p.next > 0 && !p.steps[p.next - 1].last && underMe(p.subject) && charFor(p.subject) && roomName2() === p.room) {
       sendOwn(`${p.subjectName}, cancel the trigger`);
     }
     finishPlaying(`${reason} ${p.next} of ${p.steps.length} lines of "${p.set.name}" were said.`);
@@ -19473,7 +19500,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function sendNext() {
     const p = playing;
     if (!p || p.phase !== "sending") return;
-    if (roomName() !== p.room || !charFor(p.subject)) return stopSet(`${p.subjectName} is not in the room any more.`);
+    if (roomName2() !== p.room || !charFor(p.subject)) return stopSet(`${p.subjectName} is not in the room any more.`);
     if (!underMe(p.subject)) return stopSet(`${p.subjectName} is not under with you any more.`);
     sendOwn(p.steps[p.next].text);
     p.next++;
@@ -19594,7 +19621,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return out;
   }
   function myName() {
-    return String(Player?.Nickname || Player?.Name || "");
+    return displayNameOf(Player);
   }
   function teachSet(name, to) {
     const set = findTriggerSet(name);
@@ -19745,9 +19772,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return next(args);
     }));
   }
-  var SETS_VERSION, SET_LINE_GAP_MS, SET_ANSWER_WAIT_MS, ME_TOKEN, me2, shown, escapeRe, recording2, MAX_NOTES, playing, ownLines, lastSummary, version, entryKey, TEACH_VERSION, REQUEST_WAIT_MS, BOX_MS, plural, wire, OFFER_WORDS, theirSets, requested, reqKey;
+  var SETS_VERSION, SET_LINE_GAP_MS, SET_ANSWER_WAIT_MS, ME_TOKEN, me2, shown, recording2, MAX_NOTES, playing, ownLines, lastSummary, version, entryKey, TEACH_VERSION, REQUEST_WAIT_MS, BOX_MS, plural, wire, OFFER_WORDS, theirSets, requested, reqKey;
   var init_trigger_sets = __esm({
     "src/trigger-sets.ts"() {
+      "use strict";
       init_log();
       init_messaging();
       init_notify();
@@ -19764,8 +19792,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       SET_ANSWER_WAIT_MS = 4e4;
       ME_TOKEN = "{me}";
       me2 = () => typeof Player === "object" ? Player?.MemberNumber : void 0;
-      shown = (c, member) => c ? String(c.Nickname || c.Name) : `#${member}`;
-      escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      shown = (c, member) => nameOrNumber(c, member);
       recording2 = null;
       MAX_NOTES = 12;
       playing = null;
@@ -19875,6 +19902,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var seen, isMe;
   var init_outfit_watch = __esm({
     "src/outfit-watch.ts"() {
+      "use strict";
       init_log();
       init_undress();
       init_compulsion_acts();
@@ -19977,6 +20005,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var keyOf, seen2, pending3, isMe2, isPlayer;
   var init_pose_watch = __esm({
     "src/pose-watch.ts"() {
+      "use strict";
       init_log();
       init_compulsion_acts();
       init_voice();
@@ -20148,7 +20177,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return found;
   }
   function report(choice, from, to, what) {
-    const name = Player?.Nickname || Player?.Name || "You";
+    const name = displayNameOf(Player) || "You";
     const text2 = reportText(name, Player.MemberNumber, from, to, what);
     const who = recipientsFor(choice);
     log(`without-ECHS: ${what.join("; ")}; telling ${who.map((w) => w.id).join(", ") || "nobody"}`);
@@ -20287,7 +20316,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var SEEN_KEY, SEEN_POLL_MS, SEEN_REFRESH_MS, ONLINE_ASK_MS, REPORT_KEEP_MS, SAME_BEEP_MS, MAX_REPORTS, checkedFor, lastWritten, lastWrittenAt, lastAsked, toTell;
   var init_without_echs = __esm({
     "src/without-echs.ts"() {
+      "use strict";
       init_log();
+      init_names();
       init_notify();
       init_storage();
       SEEN_KEY = "HypnosisAddonSeen";
@@ -20398,6 +20429,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var PANEL_LEFT2, PANEL_TOP2, PANEL_WIDTH2, PANEL_HEIGHT2, TITLE_SIZE, LINE_SIZE, BUTTON_TOP, BUTTON_WIDTH, BUTTON_HEIGHT, BUTTON_GAP, FIRST_BUTTON_LEFT, CHOICES, font, EXTEND_BUTTONS;
   var init_prompt = __esm({
     "src/prompt.ts"() {
+      "use strict";
       init_log();
       init_panel();
       init_session();
@@ -20447,9 +20479,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const C = InformationSheetSelection;
     if (!C || typeof C.IsPlayer === "function" && C.IsPlayer()) return null;
     return C;
-  }
-  function findCharacterName2(member) {
-    return nameOrNumber((typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find((c) => c?.MemberNumber === member), member);
   }
   function seconds(ms) {
     return Math.ceil(ms / 1e3);
@@ -20689,7 +20718,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     registerHiddenHandler("state-response", (sender, message) => {
       repliedToProbe.add(sender);
       notePeer(sender, message);
-      if (message.planted !== void 0) receivePlanted(sender, findCharacterName2(sender), message.planted);
+      if (message.planted !== void 0) receivePlanted(sender, roomName(sender), message.planted);
       receiveKeyholderFields(sender, message);
     });
     registerHiddenHandler("remote-request", (sender, message) => {
@@ -20785,6 +20814,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var SHEET_SCREEN_ID, ECHS_SHEET_BUTTON_ID, ICON_LEFT, ICON_TOP, ICON_SIZE2, ICON_INSET, SUB_EXIT_LEFT, SUB_EXIT_TOP, SUB_EXIT_SIZE, SUB_HELP_LEFT, FEATURE_BUTTON_LEFT, FEATURE_BUTTON_WIDTH, FEATURE_BUTTON_HEIGHT, SESSION_BUTTON_TOP, PLANTED_BUTTON_TOP, STATUS_LINE_Y, PLANTED_LEFT, PLANTED_WIDTH, PLANTED_TITLE_WIDTH, PLANTED_FIRST_ROW_Y, PLANTED_ROW_HEIGHT2, PLANTED_ROWS_PER_PAGE2, PLANTED_NAV_TOP, PLANTED_HINT_Y, PLANTED_HINT, PLANTED_NAV_WIDTH, PLANTED_NAV_HEIGHT, PLANTED_PREV_LEFT, PLANTED_NEXT_LEFT, ABSENT_LINE_Y, RETRY_LEFT, RETRY_TOP, RETRY_WIDTH, RETRY_HEIGHT, activeTarget, repliedToProbe, plantedOpen, plantedPage2, PROBE_TIMEOUT_MS, probedAt;
   var init_remote = __esm({
     "src/remote.ts"() {
+      "use strict";
       init_log();
       init_names();
       init_icon();
@@ -20942,6 +20972,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var WORD_SPELLINGS, PAIR_SPELLINGS;
   var init_conceal = __esm({
     "src/conceal.ts"() {
+      "use strict";
       init_log();
       init_storage();
       init_triggers();
@@ -21021,6 +21052,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var CATEGORY_TITLES, BY_PERMISSION, FACE_ID, EXTRA_ITEMS, TRANCE_MOVES, AIMED_AT_YOU, WORDINGS_NOT_KEPT, LEADS;
   var init_popup_suggest = __esm({
     "src/popup-suggest.ts"() {
+      "use strict";
       init_voice();
       CATEGORY_TITLES = [
         ["trance", "Trance"],
@@ -21118,6 +21150,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var TOUCH_VERBS, TOUCH_AREAS, PICKER_CHIPS;
   var init_popup_touch = __esm({
     "src/popup-touch.ts"() {
+      "use strict";
       TOUCH_VERBS = [
         { activity: "Caress", word: "touch", phantom: "a hand on" },
         { activity: "Caress", word: "caress", phantom: "fingers caress" },
@@ -21183,6 +21216,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var PLANT_GROUPS, COMPULSION_LINES, FORGET_ALL;
   var init_popup_triggers = __esm({
     "src/popup-triggers.ts"() {
+      "use strict";
       init_compulsion_acts();
       init_planted();
       PLANT_GROUPS = [
@@ -21681,7 +21715,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el2("div", "echs-pop-head");
     head2.appendChild(el2("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.29.5"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.29.6"}${RELEASE_SUFFIX}`));
     const gear = el2("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -23018,7 +23052,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var POPUP_ID, LAUNCHER_ID, STYLE_ID, TICK_MS, DRAG_SLOP, LAUNCHER_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT, KEEP_VISIBLE, MIN_WIDTH, MIN_HEIGHT, SIZE_SAVE_MS, GROUP_ORDER, GROUP_TITLES, open2, timer, expanded, STATUS_START, statusText, lastTyped, tab, suggestOpen, altOpen, chosenSubject, pickWho, pickPhantom, pickVerb, itemSlot, itemAsset, itemFilter, itemChosen, wasSubjectSide, hadSubjects, drawnTab, bodyEl, statusEl, tabsEl, shownKey, VERSION_VIEWERS, shownName, finishing, sizeWatch, sizeTimer, TAB_LABELS, safewordBtn, triggerOpen, plantedAskedAt, PLANTED_REASK_MS, setNameDraft, setShown, setForgetArmed2, setTeachOpen, TEACH_VERSION_SHOWN, keysOpen, heldTabsShut, removeArmed, unlockArmedAt, unlockKeysArmedAt, ownerRemoveArmed, chosenHolder, keysAskedAt, KEYS_REASK_MS, END_EXTREME_ARM_MS, endExtremeArmedAt, safewordArmedAt, awaiting, LEVEL_HINT, POPUP_CSS;
   var init_popup = __esm({
     "src/popup.ts"() {
+      "use strict";
       init_log();
+      init_names();
       init_commands();
       init_menu();
       init_keylock();
@@ -23085,7 +23121,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       tabsEl = null;
       shownKey = "";
       VERSION_VIEWERS = [208543, 252905];
-      shownName = (c) => c?.Nickname || c?.Name || `#${c?.MemberNumber}`;
+      shownName = (c) => nameOrNumber(c, c?.MemberNumber);
       finishing = null;
       sizeWatch = null;
       sizeTimer = null;
@@ -23254,6 +23290,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var DENIAL_HOLD, ORGASM_HAPPENING, DENIAL_FIRST_REPEAT_MS, DENIAL_MAX_REPEAT_MS, DENIAL_EPISODE_GAP_MS, lastHoldAt, nextSayAt, repeatGap;
   var init_denial = __esm({
     "src/denial.ts"() {
+      "use strict";
       init_log();
       init_flavor();
       init_notify();
@@ -23283,7 +23320,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.29.5"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.29.6"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -23310,7 +23347,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el3 = document.createElement("div");
-    el3.textContent = `ECHS v${"1.29.5"}${RELEASE_SUFFIX} loaded`;
+    el3.textContent = `ECHS v${"1.29.6"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el3.style, {
       position: "fixed",
       bottom: "4px",
@@ -23335,6 +23372,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var BANNER_POLL_MS, BANNER_GIVE_UP_MS, bannerShown, LOADED_TOAST_HOLD_MS, LOADED_TOAST_FADE_MS;
   var init_welcome = __esm({
     "src/welcome.ts"() {
+      "use strict";
       init_notify();
       init_log();
       init_update();
@@ -23359,7 +23397,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var import_bondage_club_mod_sdk, modApi;
   var init_main = __esm({
     "src/main.ts"() {
+      "use strict";
       import_bondage_club_mod_sdk = __toESM(require_bcmodsdk());
+      init_names();
       init_log();
       init_messaging();
       init_popup_items();
@@ -23392,14 +23432,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.29.5"})`);
+      info(`script loaded (v${"1.29.6"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.29.5",
+          version: "1.29.6",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -23462,7 +23502,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
                 warn("induction RP counting failed:", err);
               }
               try {
-                const sender = ChatRoomCharacter?.find((c) => c?.MemberNumber === data.Sender);
+                const sender = roomCharacter(data.Sender);
                 const directed = data.Type === "Whisper" || mentionsAnyName(inCharacter, playerOwnNames());
                 noteConversation(data.Sender, displayNameOf(sender), directed);
               } catch (err) {
@@ -23525,8 +23565,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       safely(
         "words that slip past her",
         () => installVeilFilter((sender) => {
-          const c = Array.isArray(ChatRoomCharacter) ? ChatRoomCharacter.find((x) => x?.MemberNumber === sender) : null;
-          tellPlayer(`${c?.Nickname || c?.Name || "Someone"} murmurs something you can't quite catch.`);
+          tellPlayer(`${displayNameOf(roomCharacter(sender)) || "Someone"} murmurs something you can't quite catch.`);
         })
       );
       safely("trigger word concealment", installConcealment);
@@ -23568,10 +23607,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.29.5"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.29.6"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.29.5";
+    page2.__ECHS_LOADED__ = "1.29.6";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

@@ -1,4 +1,5 @@
 import { log } from "./log";
+import { displayNameOf, roomCharacter } from "./names";
 import {
 	addInteractions,
 	addExperience,
@@ -67,7 +68,7 @@ export function noteConversation(sender: number, senderName: string, directed: b
 	if (now - last < RATE_LIMIT_MS) return;
 	lastCounted.set(sender, now);
 	const gain = directed ? DIRECTED_MULTIPLIER : 1;
-	const entry = addInteractions(sender, senderName, gain, characterFor(sender)?.Name, directed);
+	const entry = addInteractions(sender, senderName, gain, roomCharacter(sender)?.Name, directed);
 	log(
 		`trust +${gain} with ${trustEntryLabel(entry)} (${directed ? "directed" : "ambient"}) → ` +
 			`${entry.interactions.toFixed(1)} interactions = ${valueFromCount(entry.interactions, H_TRUST).toFixed(1)}`,
@@ -84,7 +85,7 @@ export function noteInductionAttempt(): void {
 /** Called additionally when an induction succeeds. Both halves of the accelerator: trust
  * with that specific hypnotist, and the deeper practice of actually going under. */
 export function noteInductionSuccess(hypnotistId: number, hypnotistName: string): void {
-	const entry = addInteractions(hypnotistId, hypnotistName, INDUCTION_INTERACTIONS, characterFor(hypnotistId)?.Name, true);
+	const entry = addInteractions(hypnotistId, hypnotistName, INDUCTION_INTERACTIONS, roomCharacter(hypnotistId)?.Name, true);
 	const exp = addExperience(INDUCTION_EXPERIENCE);
 	log(
 		`induction accelerator: +${INDUCTION_INTERACTIONS} interactions with ${trustEntryLabel(entry)} → ` +
@@ -166,23 +167,13 @@ const RELATIONS: Record<Exclude<RelationKind, "none">, Relation> = {
 	owner: { kind: "owner", floor: 65, reaches: ["session", "arousal", "deceptive", "persistent"] },
 };
 
-function characterFor(memberId: number): any {
-	return (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find(
-		(c: any) => c?.MemberNumber === memberId,
-	);
-}
-
-/** The name a player goes by: their nickname, else their account name, else "" when there is no
- * character to read. Read straight off the character rather than through BC's CharacterNickname,
- * which returns a GGTS stand-in inside the asylum — a name worth showing, not storing. */
-import { displayNameOf } from "./names";
 export { displayNameOf };
 
 /** The name to store against a trust entry for someone in the room, or "" if they are not here.
  * "" leaves an existing stored name alone (addInteractions keeps it); the old `#123456` fallback
  * overwrote a real name with a bare number whenever the character could not be found. */
 export function trustNameFor(memberId: number): string {
-	return displayNameOf(characterFor(memberId));
+	return displayNameOf(roomCharacter(memberId));
 }
 
 /** How a trust entry is shown (v0.98.0, job.md): the name they go by now if they are in the room,
@@ -200,7 +191,7 @@ export function trustEntryLabel(t: { memberId: number; memberName?: string }): s
 export function relationshipWith(memberId: number): RelationKind {
 	const override = getRelationshipOverride(memberId);
 	if (override) return override;
-	const C = characterFor(memberId);
+	const C = roomCharacter(memberId);
 	try {
 		if (C && Player?.IsOwnedByCharacter?.(C)) return "owner";
 		if (C && C.IsLoverOfCharacter?.(Player)) return "lover";
@@ -242,7 +233,7 @@ export function describeRelationship(memberId: number): string {
 export function trustEntryMatches(t: TrustEntry, query: string): boolean {
 	const q = query.trim().toLowerCase();
 	if (!q) return true;
-	const C = characterFor(t.memberId);
+	const C = roomCharacter(t.memberId);
 	return [C?.Nickname, C?.Name, t.memberName, t.accountName, String(t.memberId)].some(
 		(field) => typeof field === "string" && field.toLowerCase().includes(q),
 	);

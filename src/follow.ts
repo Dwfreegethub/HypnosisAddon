@@ -1,4 +1,5 @@
 import { log, warn } from "./log";
+import { roomCharacter, roomName } from "./names";
 import { tellPlayer } from "./notify";
 import { removeEffect, hasOwnEffect } from "./effects";
 import { sendHiddenMessage, registerHiddenHandler } from "./messaging";
@@ -57,16 +58,9 @@ export function followTargetId(): number | null {
 	return followTarget;
 }
 
-function characterFor(member: number | null): any {
-	if (member == null || typeof ChatRoomCharacter === "undefined" || !Array.isArray(ChatRoomCharacter)) return null;
-	return ChatRoomCharacter.find((c: any) => c?.MemberNumber === member) ?? null;
-}
-
 /** Nickname, else account name, else the number. Read off the character, as trust.ts does. */
 function nameOf(member: number | null): string {
-	const C = characterFor(member);
-	const nick = typeof C?.Nickname === "string" ? C.Nickname.trim() : "";
-	return nick || (typeof C?.Name === "string" && C.Name) || (member != null ? `#${member}` : "them");
+	return roomName(member) || "them";
 }
 
 /** Does the room we are in let anyone be led out of it? BC's own test (ChatRoomCanBeLeashedBy). */
@@ -177,7 +171,7 @@ export const clearFollow = releaseFollow;
 /** The leader is in our room again (they reloaded, or we were just brought in after them): tell
  * their ECHS once more, since a reload of theirs forgets who follows them. Quiet and untimed. */
 function reannounceIfLeaderHere(): void {
-	if (!followActive || followTarget == null || !characterFor(followTarget)) return;
+	if (!followActive || followTarget == null || !roomCharacter(followTarget)) return;
 	sendHiddenMessage({ type: "follow-on", again: true }, followTarget);
 }
 
@@ -187,12 +181,8 @@ function reannounceIfLeaderHere(): void {
  * of its own; each subject's client decides again when the beep arrives. */
 const followers = new Set<number>();
 
-export function followersOf(): number[] {
-	return [...followers];
-}
-
 type ModApi = {
-	hookFunction: (name: string, priority: number, fn: (args: any[], next: (args: any[]) => any) => any) => void;
+	hookFunction: (name: any, priority: number, fn: (args: any[], next: (args: any[]) => any) => any) => any;
 };
 
 export function installFollow(modApi: ModApi): void {
@@ -276,7 +266,7 @@ export function installFollow(modApi: ModApi): void {
 	// SUBJECT: no walking out on the leader. Only while they are here: once they have gone, a
 	// follow that failed (a locked or full room) must not strand us.
 	modApi.hookFunction("ChatRoomCanLeave", 10, (args, next) => {
-		if (followActive && followTarget != null && characterFor(followTarget) && roomAllowsLeashing()) return false;
+		if (followActive && followTarget != null && roomCharacter(followTarget) && roomAllowsLeashing()) return false;
 		return next(args);
 	});
 

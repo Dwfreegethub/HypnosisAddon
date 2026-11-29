@@ -19,6 +19,7 @@
 // removed by a light timer: it shows only on the chat room screen, only while the setting is on.
 
 import { log, isTestingMode, RELEASE_SUFFIX } from "./log";
+import { nameOrNumber } from "./names";
 import { commandHelp } from "./commands";
 import { openSettingsScreen, EXTENSION_BUTTON_TEXT, remoteRows, remoteChoices, remoteChoiceLabel, REMOTE_TABS, MODERATE_TABS, FULL_ONLY_TABS, settingsLocked, ownLocked } from "./menu";
 import { keyLockHolder, keysLockHolder } from "./keylock";
@@ -43,7 +44,7 @@ import { TOUCH_VERBS, TOUCH_AREAS, PICKER_CHIPS, touchLine, areaAllowed, verbAct
 import { PLANT_GROUPS, plantedLines, FORGET_ALL, COMPULSION_LINES, compulsionLines, TriggerLine } from "./popup-triggers";
 import { askPlanted, plantedNote, plantedStatus, plantedHeading, plantedTitle, plantedState, compulsionNumbers } from "./planted";
 import { sweptTriggers, triggerRow, triggersHiddenLine, triggerPhrasesVisible, isTriggerInEffect } from "./voice";
-import { listTriggers, getTriggerView, getTriggerDecayRate, DECAY_RATES, getOwnerKeyMode, listKeyholders, listRemoteChanges, KeyMode, KEY_LEVELS, keyRank, listAccess, accessLevelOf, ACCESS_LEVELS, AccessLevel } from "./storage";
+import { listTriggers, getTriggerView, getTriggerDecayRate, DECAY_RATES, getOwnerKeyMode, listKeyholders, listRemoteChanges, KeyMode, KEY_LEVELS, listAccess, accessLevelOf, ACCESS_LEVELS, AccessLevel } from "./storage";
 import { getPopupEnabled, getPopupPos, setPopupPos, PopupSpot, getPopupSize, setPopupSize } from "./storage";
 import { SPIRAL_ICON } from "./icon";
 import { peerFor } from "./badge";
@@ -151,7 +152,7 @@ function roomOthers(): any[] {
 	return (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).filter((c: any) => c?.MemberNumber && c.MemberNumber !== me);
 }
 
-const shownName = (c: any): string => (c?.Nickname || c?.Name || `#${c?.MemberNumber}`) as string;
+const shownName = (c: any): string => nameOrNumber(c, c?.MemberNumber);
 
 /** What `/echs induce` should be given so it means exactly this person (commands.ts resolveTarget:
  * Name or Nickname, case-insensitive, exact match first). */

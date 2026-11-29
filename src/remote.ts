@@ -1,9 +1,8 @@
 import { log } from "./log";
-import { displayNameOf, nameOrNumber } from "./names";
+import { displayNameOf, roomName } from "./names";
 import { SPIRAL_ICON } from "./icon";
 import { sendHiddenMessage, registerHiddenHandler } from "./messaging";
 import { notePeer, presenceFields } from "./badge";
-import { getFeatures } from "./storage";
 import { isHelpOpen, openHelp, closeHelp, drawHelp, clickHelp } from "./help";
 import { drawLeftTextFit } from "./panel";
 import { askPlanted, receivePlanted, plantedEntriesFor, plantedNote, plantedHeading, plantedTitle, plantedState, compulsionNumbers } from "./planted";
@@ -148,10 +147,6 @@ function getViewedOtherCharacter(): any {
 	const C = InformationSheetSelection;
 	if (!C || (typeof C.IsPlayer === "function" && C.IsPlayer())) return null;
 	return C;
-}
-
-function findCharacterName(member: number): string {
-	return nameOrNumber((typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find((c: any) => c?.MemberNumber === member), member);
 }
 
 function seconds(ms: number): number {
@@ -436,7 +431,7 @@ export function installRemote(modApi: any): void {
 	registerHiddenHandler("state-response", (sender, message) => {
 		repliedToProbe.add(sender);
 		notePeer(sender, message);
-		if (message.planted !== undefined) receivePlanted(sender, findCharacterName(sender), message.planted);
+		if (message.planted !== undefined) receivePlanted(sender, roomName(sender), message.planted);
 		receiveKeyholderFields(sender, message);
 	});
 

@@ -1,9 +1,8 @@
-import { suggestionHelp, ILLUSION_TRUST_THRESHOLD } from "./voice";
+import { suggestionHelp } from "./voice";
 import { commandHelp } from "./commands";
 import { getTriggerDuration, getTriggerScope, getMaxAttempts } from "./storage";
-import { TRIGGER_SCOPES, TRIGGER_TRUST_THRESHOLD } from "./triggers";
-import { CARRY_TRUST_THRESHOLD } from "./carry";
-import { DEPTH_GATES, DEPTH_TIERS, tierLabel, tierOf } from "./depth";
+import { TRIGGER_SCOPES } from "./triggers";
+import { DEPTH_GATES, DEPTH_TIERS, tierOf } from "./depth";
 import { isTestingMode } from "./log";
 import {
 	TITLE_Y,

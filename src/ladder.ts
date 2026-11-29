@@ -1,4 +1,5 @@
 import type { TriggerScope } from "./storage";
+import { roomCharacter } from "./names";
 
 // Who counts, on BC's own permission ladder. Shared by trigger scope (triggers.ts) and, since
 // v0.97.3, by who toy mode is for (session.ts; DW: "use the same format as the one used on the
@@ -8,12 +9,6 @@ import type { TriggerScope } from "./storage";
 // Deliberately mirrors BC's own item-permission ladder (AllowedInteractions in Character.js) so it
 // reads familiar and behaves the way players already expect, and uses BC's own helper methods
 // rather than reimplementing what "owner" or "lover" means.
-
-function characterFor(memberNumber: number): any {
-	return (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find(
-		(c: any) => c?.MemberNumber === memberNumber,
-	);
-}
 
 /** Does this person clear `scope`? Never yourself, and never at "hypnotist", which means nobody
  * but the one who planted it (the caller decides that).
@@ -28,7 +23,7 @@ export function allowedByLadder(memberId: number, scope: TriggerScope): boolean 
 	// asks whether your own reputation plus 25 beats your own reputation, which it always
 	// does.
 	if (memberId === Player?.MemberNumber) return false;
-	const C = characterFor(memberId);
+	const C = roomCharacter(memberId);
 	if (!C) return false;
 	if (Player?.IsOwnedByCharacter?.(C)) return true;
 	if (scope === "everyone") return true;

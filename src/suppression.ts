@@ -343,7 +343,7 @@ function installNumbness(): void {
 	ChatRoomRegisterMessageHandler({
 		Description: "HypnosisAddon: numbness (skip arousal, leave the message alone)",
 		Priority: 205,
-		Callback: (data: any, sender: any, _msg: string, metadata: any) => {
+		Callback: (_data: any, sender: any, _msg: string, metadata: any) => {
 			try {
 				if (!numb) return false;
 				if (!metadata?.ActivityName) return false;

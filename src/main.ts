@@ -1,4 +1,5 @@
 import bcModSdk from "bondage-club-mod-sdk";
+import { displayNameOf, roomCharacter } from "./names";
 import { log, warn, info } from "./log";
 import { handleIncomingHidden, sendHiddenMessage } from "./messaging";
 import { takePendingFor } from "./popup-items";
@@ -38,7 +39,7 @@ import {
 	installNoRemove,
 	asAddressed,
 } from "./voice";
-import { noteConversation, displayNameOf } from "./trust";
+import { noteConversation } from "./trust";
 import { getFeatures, getPulseRgb, getSpiralStrength } from "./storage";
 import { setRoomVoice, installRoomLineGuard, tellPlayer } from "./notify";
 import { startStartupBanner, showLoadedToast } from "./welcome";
@@ -90,18 +91,9 @@ safely("ChatRoomMessage hook", () => {
 			if (handleIncomingHidden(data)) {
 				return next(args);
 			}
-			// Suppression has to come BEFORE next() — it works by never calling it.
-			//
-			// Deliberately NOT tied to the clothingRestriction permission any more. It used
-			// to be, on the reasoning that the design doc groups message suppression with
-			// wardrobe blocking under "Clothing Confusion" — but that was wrong twice over:
-			// it fired with no session active (so granting the permission silently ate
-			// messages during ordinary play, with no setting that admitted to doing it), and
-			// it swallowed EVERY Action message rather than only clothing ones.
-			//
-			// Until the three-way split exists (ignore clothing / ignore bondage / ignore
-			// activities done to me), the only thing that suppresses anything is the explicit
-			// /echs suppress test command. Nothing suppresses by default.
+			// The /echs suppress test command: the next Action message is never shown. It has to
+			// come BEFORE next(), since it works by never calling it. Suggested unawareness (not
+			// noticing clothing, bondage or activities) is suppression.ts, in BC's own handler chain.
 			if (data?.Type === "Action" && consumeSuppressFlag()) {
 				log("suppressed Action message:", JSON.stringify(data));
 				return undefined;
@@ -205,7 +197,7 @@ safely("ChatRoomMessage hook", () => {
 				// Trust accrual, independent of any session — this is the slow path that
 				// runs during ordinary conversation, long before anyone tries anything.
 				try {
-					const sender = ChatRoomCharacter?.find((c: any) => c?.MemberNumber === data.Sender);
+					const sender = roomCharacter(data.Sender);
 					// A whisper is aimed at us by definition; otherwise it counts as directed
 					// if they used our name. Same check the suggestion name-gate uses.
 					const directed = data.Type === "Whisper" || mentionsAnyName(inCharacter, playerOwnNames());
@@ -320,8 +312,7 @@ safely("hearing filter", () => installHearingFilter((mode) => announceOthersFade
 // Words that slip past her (v1.24.0, DW chose "a vague line").
 safely("words that slip past her", () =>
 	installVeilFilter((sender) => {
-		const c = Array.isArray(ChatRoomCharacter) ? ChatRoomCharacter.find((x: any) => x?.MemberNumber === sender) : null;
-		tellPlayer(`${(c?.Nickname || c?.Name || "Someone") as string} murmurs something you can't quite catch.`);
+		tellPlayer(`${displayNameOf(roomCharacter(sender)) || "Someone"} murmurs something you can't quite catch.`);
 	}),
 );
 

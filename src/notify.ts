@@ -1,4 +1,5 @@
 import { log, warn } from "./log";
+import { displayNameOf } from "./names";
 
 // Where our text goes, and who can read it.
 //
@@ -138,7 +139,7 @@ function pronouns(): Pronouns {
 export function fillTokens(template: string): string {
 	const p = pronouns();
 	return template
-		.replace(/\{name\}/g, String(Player?.Nickname || Player?.Name || "Someone"))
+		.replace(/\{name\}/g, displayNameOf(Player) || "Someone")
 		.replace(/\{their\}/g, p.their)
 		.replace(/\{them\}/g, p.them)
 		.replace(/\{themselves\}/g, p.themselves);

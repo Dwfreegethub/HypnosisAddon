@@ -18,6 +18,38 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-11-28 (v1.29.6) — code review: dead code, shared helpers, strict types
+
+DW asked for a full review (redundancy, consistent names, efficiency). No behaviour meant to change
+beyond the two player-visible fixes in the root changelog.
+
+- **Dead code removed:** 29 unused imports, locals and parameters; the never-read trust thresholds
+  (ILLUSION/UNDRESS/TRIGGER/CARRY_TRUST_THRESHOLD, superseded by depth tiers and access categories,
+  and a comment that still called the illusion's the only one); effects.ts fromHerOwnInput;
+  exports nothing called, tests included: describeScope, faceHeld, followersOf, resetOutfitWatch,
+  resetPoseWatch, resetBadgeForTests.
+- **One copy of each helper** (names.ts, still a leaf): roomCharacter(member) replaces six local
+  characterFor/findCharacter copies and five inline ChatRoomCharacter finds; roomName(member)
+  replaces two findCharacterName copies and keyholder's nameOf; escapeRegExp replaces five copies of
+  the escape. Every "Nickname || Name || x" now goes through displayNameOf, which trims (a blank
+  nickname no longer wins). session.ts clearSessionEffects holds the eleven lines endSession and
+  totalStop both ran, so they cannot drift (the drift totalStop's own comment warns of). storage.ts
+  trustEntryFor is the find-or-create addInteractions and setTrustValue both had. trust.ts's import
+  that sat mid-file under names.ts's doc comment moved to the top.
+- **Names:** storage.ts normalise() → normaliseSettings(), so it no longer reads as voice.ts's text
+  normalize().
+- **Efficiency:** voice.ts sorted ACT_PARTS' keys on every chat line, twice; now once (actPartWords).
+- **Rule 5:** the Emoticon allow-list give-up is a warn, not a debug log.
+- **Stale comment:** main.ts's ChatRoomMessage hook still said suppression waited on a "three-way
+  split" that suppression.ts has been for weeks.
+- **tsconfig:** strict, noUnusedLocals and noUnusedParameters on. Strict found six spots, none a live
+  bug (each guarded before it), now typed so: illusion.ts frozen, voice.ts part word and planted
+  condition, follow.ts ModApi name.
+
+Reviewed and left as is: settings saves compress the whole blob each time (moving that into the
+deferred account sync would risk losing a local save on an immediate reload); the JSON.stringify
+inside log() calls sits on rare paths only; 355 exports used only in their own file or by tests.
+
 ### Added 2026-11-28 (v1.29.5) — hide her restraints from her own view, keeping their pose
 
 A player's report: unaware of bondage, she should still see the pose a restraint forces, just not the

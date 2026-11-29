@@ -1,9 +1,9 @@
 import { log, isTestingMode, isDebugFlagOn, setDebugFlag, isDebugLogging } from "./log";
-import { displayNameOf, nameOrNumber } from "./names";
+import { displayNameOf, nameOrNumber, roomCharacter } from "./names";
 import { tellPlayer } from "./notify";
 import { applyEffect, removeEffect, setSuggestedPose } from "./effects";
 import { describeMatch, isTriggerInEffect, describeTriggerList, describeTriggerDetail, clearAllRefusal } from "./voice";
-import { freezeAppearance, clearIllusion, isIllusionActive, describeIllusion } from "./illusion";
+import { freezeAppearance, clearIllusion, describeIllusion } from "./illusion";
 import { AROUSAL_LEVELS, ArousalLevel, arousalAvailable, setArousalLevel, forceOrgasm, setOrgasmDenied } from "./arousal";
 import { describeDrugs } from "./drugs";
 import {
@@ -14,7 +14,6 @@ import {
 	describeStorage,
 	listTriggers,
 	getTriggerView,
-	forgetTrigger,
 	forgetAllTriggers,
 	forgetTrust,
 	listTrustRaw,
@@ -44,9 +43,9 @@ import { announceKeysTo, KEY_LEVEL_WORDS, requestKeys } from "./keyholder";
 import { offerSafewordOff } from "./safeword-off";
 import { tryForgetTrigger } from "./removal";
 import { changeAccess, describeAccess, accessList } from "./access";
-import { describeTrust, describeRelationship, relationshipWith, accessFor, trustEntryLabel } from "./trust";
+import { describeTrust, describeRelationship, accessFor, trustEntryLabel } from "./trust";
 import { skillValue, skillCount, getSkillHonour, SKILL_HONOUR_RUNGS } from "./storage";
-import { describeRecording, describeDecayPace, ageTriggers } from "./triggers";
+import { describeDecayPace, ageTriggers } from "./triggers";
 import { describeCarry, releaseCarried } from "./carry";
 import { sendHiddenMessage } from "./messaging";
 import {
@@ -90,12 +89,6 @@ export function consumeSuppressFlag(): boolean {
 	return true;
 }
 
-function findCharacter(memberId: number): any {
-	return (
-		typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []
-	).find((c: any) => c?.MemberNumber === memberId);
-}
-
 // --- Target resolution ---------------------------------------------------------------
 // Commands take a name OR a member number, and ask when they get neither. Typing
 // "/echs chance Missy" beats looking up a six-digit number, and the number stays valid
@@ -121,7 +114,7 @@ function resolveTarget(token: string): Target | null {
 	if (!t) return null;
 	if (/^\d+$/.test(t)) {
 		const id = Number(t);
-		return { id, name: nameOrNumber(findCharacter(id), id) };
+		return { id, name: nameOrNumber(roomCharacter(id), id) };
 	}
 	const lower = t.toLowerCase();
 	const names = (c: any) => [c?.Name, c?.Nickname].filter(Boolean).map((n: string) => n.toLowerCase());
@@ -432,7 +425,7 @@ function sendToBot(args: string): void {
 		return;
 	}
 	sendHiddenMessage({ type: "test-command", text }, target);
-	const name = nameOrNumber(findCharacter(target), target);
+	const name = nameOrNumber(roomCharacter(target), target);
 	// Naming the target matters as much as confirming the send: if it went to the wrong person
 	// — a second bot instance, someone else in the room — that is invisible otherwise.
 	reply(`Sent "${text}" to ${name} (${target})${hypnotist ? " — your hypnotist" : ""}.`);
@@ -636,7 +629,7 @@ const COMMANDS: HypnoCommand[] = [
 			if (!parts.length) {
 				const all = listRelationshipOverrides();
 				reply(all.length ? "test overrides:" : "no relationship overrides set");
-				all.forEach((o) => reply(`  ${nameOrNumber(findCharacter(o.memberId), o.memberId)} → ${o.kind}`));
+				all.forEach((o) => reply(`  ${nameOrNumber(roomCharacter(o.memberId), o.memberId)} → ${o.kind}`));
 				reply(usage);
 				return;
 			}

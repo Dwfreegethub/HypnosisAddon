@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.29.6 · 28 November 2026
+
+- **Tidier code, nothing new to learn.** A code review cleaned up how ECHS works inside. Two small
+  things you might notice: a nickname that is only spaces no longer shows as a blank name in a few
+  messages (the account name is used instead), and the walking-trance line no longer assumes your
+  hypnotist is a man ("still theirs").
+
 ## v1.29.5 · 28 November 2026
 
 - **Not noticing bondage can hide it from your own screen.** A new tick box on the Awareness tab,

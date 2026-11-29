@@ -90,12 +90,6 @@ function settleSoon(by: number | "adopt"): void {
 	});
 }
 
-/** For the tests: forget what was seen. */
-export function resetPoseWatch(): void {
-	seen = null;
-	pending = null;
-}
-
 const isMe = (n: unknown) => typeof n === "number" && n === Player?.MemberNumber;
 const isPlayer = (C: any) => !!C && (C === Player || C?.IsPlayer?.());
 

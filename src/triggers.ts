@@ -1,5 +1,5 @@
 import { log, isTestingMode } from "./log";
-import { displayNameOf, nameOrNumber } from "./names";
+import { displayNameOf, nameOrNumber, roomCharacter } from "./names";
 import { describeAction } from "./voice";
 import { tellPlayer } from "./notify";
 import { compulsionAct, actMatches } from "./compulsion-acts";
@@ -73,7 +73,7 @@ export function installTriggers(): void {
 		// tellPlayer brackets the line itself. Dropped here, so an older subject's notices read the same.
 		const shown = text.replace(/^\[(?:trigger|trance)\]\s*/, "");
 		if (shown) tellPlayer(shown);
-		if (message.planted !== undefined) receivePlanted(sender, nameOrNumber(characterFor(sender), sender), message.planted);
+		if (message.planted !== undefined) receivePlanted(sender, nameOrNumber(roomCharacter(sender), sender), message.planted);
 	});
 
 	// TESTING ONLY. Registered unconditionally — it has to already exist when you enter the
@@ -101,7 +101,7 @@ export function installTriggers(): void {
 		);
 		// The subject is told too. Nothing may happen to their triggers unseen, and a
 		// testing affordance is not an exception to that.
-		const who = nameOrNumber(characterFor(sender), sender);
+		const who = nameOrNumber(roomCharacter(sender), sender);
 		tellPlayer(`TESTING: ${who} aged ${result.aged} trigger(s) by ${days} day(s).`);
 		result.lines.forEach(tellPlayer);
 	});
@@ -136,9 +136,6 @@ export function installTriggers(): void {
 // 3. A trigger fires only for the person who installed it. The doc lists wider scopes
 //    (per-list, trust-threshold, anyone) as future work; installer-only is the safe start.
 
-/** Kept only for the tests and the help text that still name a number. The GATE is the depth
- * tier for `triggerControl`; this is the trust that historically bought it. */
-export const TRIGGER_TRUST_THRESHOLD = 65;
 /** Shortest phrase we'll accept. Went 3 → 6 with the uniqueness decision, then 6 → 5
  * (DW, 2026-09-17: six felt too restrictive in play — trying five to see how it wears). A
  * phrase blocks anything it is contained by, so a short one poisons too much ordinary speech:
@@ -720,7 +717,7 @@ export function compulsionsFor(
 ): Trigger[] {
 	const self = member === Player?.MemberNumber;
 	if (self && event !== "act") return [];
-	const C = characterFor(member);
+	const C = roomCharacter(member);
 	const names = [nameKey(C?.Name), nameKey(C?.Nickname)].filter(Boolean);
 	const all = listTriggers();
 	return all.filter((t) => {
@@ -744,7 +741,7 @@ export function resolveWatch(said: string, installerId: number): { watchName: st
 	if (!word) return null;
 	if (["anyone", "anybody", "someone", "somebody", "everyone", "everybody"].includes(word)) return { watchName: "*" };
 	if (word === "i" || word === "me") {
-		return { watchName: nameKey(displayNameOf(characterFor(installerId))) || "the hypnotist", watchMember: installerId };
+		return { watchName: nameKey(displayNameOf(roomCharacter(installerId))) || "the hypnotist", watchMember: installerId };
 	}
 	// Pronouns name nobody we can watch for.
 	if (["you", "he", "she", "they", "it", "that", "this", "we", "him", "her", "them", "the", "a"].includes(word)) return null;
@@ -1293,12 +1290,6 @@ export const TRIGGER_SCOPES: { key: TriggerScope; label: string }[] = [
 	{ key: "everyone", label: "Hypnotist and everyone, no exceptions" },
 ];
 
-function characterFor(memberNumber: number): any {
-	return (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find(
-		(c: any) => c?.MemberNumber === memberNumber,
-	);
-}
-
 function scopeLabel(scope: TriggerScope): string {
 	return TRIGGER_SCOPES.find((s) => s.key === scope)?.label ?? scope;
 }
@@ -1348,11 +1339,6 @@ export function triggersReleasableBy(speaker: number, normalisedText: string): T
 		.sort((a, b) => b.phrase.length - a.phrase.length);
 	if (speaker === Player?.MemberNumber) return matching;
 	return matching.filter((t) => t.installedBy === speaker || speakerAllowedByScope(speaker, effectiveScope(t)));
-}
-
-/** For the settings screen and /echs triggers. */
-export function describeScope(): string {
-	return TRIGGER_SCOPES.find((s) => s.key === getTriggerScope())?.label ?? "Hypnotist only";
 }
 
 /** Can this hypnotist still reach us at all? Firing needs Hypnosis Enabled and the trigger

@@ -24,6 +24,7 @@
 // 7 days is dropped and she is told so.
 
 import { log, warn } from "./log";
+import { displayNameOf } from "./names";
 import { tellPlayer } from "./notify";
 import { getReportWithout, getWithoutReports, setWithoutReports, getOwnerKeyMode, listKeyholders, type ReportWithout, type WithoutReport } from "./storage";
 
@@ -234,7 +235,7 @@ export function checkAtLogin(now: number = Date.now()): string[] {
 }
 
 function report(choice: ReportWithout, from: number, to: number, what: string[]): void {
-	const name = (Player?.Nickname || Player?.Name || "You") as string;
+	const name = displayNameOf(Player) || "You";
 	const text = reportText(name, Player.MemberNumber, from, to, what);
 	const who = recipientsFor(choice);
 	log(`without-ECHS: ${what.join("; ")}; telling ${who.map((w) => w.id).join(", ") || "nobody"}`);

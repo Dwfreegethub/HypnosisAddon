@@ -37,10 +37,6 @@ import { scheduleTimer, cancelTimer } from "./timers";
 // have something carried, which is what keeps ordinary hypnosis phrasing inert on someone
 // who is not under.
 
-/** Kept only for the tests and help text that still name a number. The GATE is the depth tier
- * for `carryForward`, Deep by default, measured against the EARNED depth — carrying outlives
- * the session exactly as a trigger does, and must be no more buyable with arousal. */
-export const CARRY_TRUST_THRESHOLD = 65;
 /** Same cap as a trigger's action list, for the same reason: a bundle this size is already
  * more than anyone can keep track of, and a runaway one is harder to undo than to make. */
 // v1.22.1 (DW: "everything stays with you" kept the movement restriction but not the illusion):
