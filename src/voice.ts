@@ -529,6 +529,14 @@ function sightSuggestion(id: FlavorKey, level: SightLevel, examples: string[], p
 
 const SIGHT_IDS: FlavorKey[] = ["sight-dim", "sight-dark", "sight-blind"];
 
+/** A pose word said NOT to do (v1.29.3, a player's report): "kneel for me. you don't have to stand for a
+ * while" stood her up, since stand is read before kneel and the negation was not seen. Put in front of
+ * stand/rise/get up/kneel: "do not stand", "you do not have to stand", "you are not to stand", "you are not
+ * allowed to stand", "never kneel", "no need to stand", "cannot stand". Only the words straight before the
+ * verb, so "do not kneel, stand up" still stands her. */
+const NOT_POSE = String.raw`(?<!\b(?:not|never|cannot)(?: (?:have|need|want|allowed|permitted|going|supposed|required))?(?: to)? )(?<!\bno need to )`;
+const notPose = (verb: string): RegExp => new RegExp(`${NOT_POSE}(?<!\\bi )(?<!\\bwe )\\b${verb}\\b`);
+
 const STANCE_IDS: FlavorKey[] = ["kneel", "kneel-spread", "legs-spread", "legs-closed", "all-fours", "lie-down"];
 const ARM_IDS: FlavorKey[] = ["hands-behind", "arms-behind", "elbows-behind", "arms-up", "arms-out"];
 
@@ -1549,9 +1557,9 @@ const SUGGESTIONS: Suggestion[] = [
 		// doesn't: "I can't stand it, Missy" (normalised to "cannot stand") and the
 		// hypnotist narrating themselves ("I stand beside you, Missy").
 		patterns: [
-			/(?<!cannot )(?<!\bi )(?<!\bwe )\bstand\b/,
-			/(?<!\bi )(?<!\bwe )\brise\b/,
-			/(?<!\bto )(?<!\bi )(?<!\bwe )\bget up\b/,
+			notPose("stand"),
+			notPose("rise"),
+			/(?<!\bto )(?<!\bi )(?<!\bwe )(?<!\b(?:not|never)(?: (?:have|need))? )\bget up\b/,
 			/\b(get|rise) to your feet\b/,
 			/\bon your feet\b/,
 		],
@@ -1566,7 +1574,7 @@ const SUGGESTIONS: Suggestion[] = [
 		// put the subject on the floor. "I want you to kneel" still lands — the guard is on
 		// the pronoun immediately before the verb, not anywhere in the line.
 		patterns: [
-			/(?<!\bi )(?<!\bwe )\bkneel\b/,
+			notPose("kneel"),
 			/\b(get|down|drop) on your knees\b/,
 			/\bon your knees\b/,
 			/\bdrop to your knees\b/,
