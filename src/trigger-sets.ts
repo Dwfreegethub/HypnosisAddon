@@ -41,7 +41,7 @@ import { peerFor } from "./badge";
 import { askPlanted, plantedEntriesFor, plantedNote, receivePlanted, PLANTED_ASK_MS } from "./planted";
 import { askPlayer } from "./ask";
 import { depthRefusal } from "./depth";
-import { nameOrNumber } from "./names";
+import { nameOrNumber, displayNameOf, escapeRegExp } from "./names";
 import {
 	getFeatures,
 	getTriggerSetMode,
@@ -78,7 +78,7 @@ function charFor(member: number): any {
 function roomName(): string {
 	return typeof ChatRoomData === "object" && ChatRoomData ? String(ChatRoomData.Name ?? "") : "";
 }
-const shown = (c: any, member: number): string => (c ? String(c.Nickname || c.Name) : `#${member}`);
+const shown = (c: any, member: number): string => nameOrNumber(c, member);
 
 /** "1.26.0" >= "1.25.3"? Anything unreadable is too old. */
 export function versionAtLeast(version: string | undefined, min: string): boolean {
@@ -90,9 +90,8 @@ export function versionAtLeast(version: string | undefined, min: string): boolea
 	return true;
 }
 
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function wordRe(names: string[]): RegExp | null {
-	const list = names.map((n) => String(n ?? "").trim()).filter((n) => n.length > 0).map(escapeRe);
+	const list = names.map((n) => String(n ?? "").trim()).filter((n) => n.length > 0).map(escapeRegExp);
 	return list.length ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${list.join("|")})(?![\\p{L}\\p{N}])`, "giu") : null;
 }
 
@@ -349,7 +348,7 @@ export function plantSet(name: string, subject: number): string | null {
 	const peer = peerFor(subject);
 	if (!versionAtLeast(peer?.version, SETS_VERSION))
 		return `${herName}'s ECHS is ${peer?.version ? `v${peer.version}` : "an older version"}; trigger sets need v${SETS_VERSION} or newer on both sides.`;
-	const myName = String(Player?.Nickname || Player?.Name || "");
+	const myName = displayNameOf(Player);
 	playing = { set, subject, subjectName: herName, room: roomName(), phase: "asking", steps: setSteps(set, herName, myName), next: 0, timer: null, before: null };
 	lastSummary = "";
 	sendHiddenMessage({ type: "trigger-set-ask", name: set.name, count: set.triggers.length }, subject);
@@ -544,7 +543,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 /** What goes out with a set: its words, never who taught it to us. */
 const wire = (set: TriggerSet) => ({ name: set.name, triggers: set.triggers, madeAt: set.madeAt });
 function myName(): string {
-	return String(Player?.Nickname || Player?.Name || "");
+	return displayNameOf(Player);
 }
 
 /** Offer one of ours. Null when offered, else why not. */

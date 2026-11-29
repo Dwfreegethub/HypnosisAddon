@@ -274,9 +274,11 @@ function rebuild(): void {
 	}
 	// Live body + remembered clothes. Anything worn since the freeze simply isn't here, and
 	// anything removed since is still here — which is the whole illusion, in one line.
+	// Not null here: the early return above leaves only the frozen case.
+	const remembered = frozen ?? [];
 	target.Appearance = [
 		...(Player?.Appearance ?? []).filter((i: any) => !isWornGroup(i?.Asset?.Group)),
-		...(hiding ? frozen.filter((i: any) => !isRestraint(i)) : frozen),
+		...(hiding ? remembered.filter((i: any) => !isRestraint(i)) : remembered),
 	];
 	// Push = false: never write this to the server. RefreshDialog = false: it isn't a
 	// character anyone has a dialog open on.
@@ -308,9 +310,10 @@ export function freezeAppearance(): boolean {
 	bindGhosts = null;
 	ghostItems = [];
 	if (hadBind) dropped();
-	frozen = Player.Appearance.filter((i: any) => isWornGroup(i?.Asset?.Group)).map(cloneItem);
+	const worn = Player.Appearance.filter((i: any) => isWornGroup(i?.Asset?.Group)).map(cloneItem);
+	frozen = worn;
 	rebuild();
-	log(`clothing illusion applied — ${frozen.length} worn item(s) frozen`);
+	log(`clothing illusion applied — ${worn.length} worn item(s) frozen`);
 	return true;
 }
 

@@ -14,6 +14,7 @@
 // what a Struggle try did (DW).
 
 import { log } from "./log";
+import { displayNameOf } from "./names";
 import { tellPlayer } from "./notify";
 import { extremeLocked, extremeRefusal } from "./extreme";
 import { tellHypnotist, describeCondition, triggerStrength, TRIGGER_GHOST_THRESHOLD } from "./triggers";
@@ -67,7 +68,7 @@ function plantersName(t: Trigger): string {
 }
 
 function herName(): string {
-	return String(Player?.Nickname || Player?.Name || "They");
+	return displayNameOf(Player) || "They";
 }
 
 /** Her try at trigger `index` (as /echs triggers numbers them). Returns what she is told. */

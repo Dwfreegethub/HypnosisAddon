@@ -33,6 +33,7 @@
 // holds without asking anyone extra.
 
 import { log } from "./log";
+import { roomCharacter, roomName, displayNameOf } from "./names";
 import { tellPlayer } from "./notify";
 import { sendHiddenMessage } from "./messaging";
 import {
@@ -75,18 +76,9 @@ import { presenceFields } from "./badge";
 
 // --- Subject side ----------------------------------------------------------------------------------
 
-function characterFor(member: number): any {
-	return (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find((c: any) => c?.MemberNumber === member) ?? null;
-}
-
-function nameOf(member: number): string {
-	const c = characterFor(member);
-	return (c?.Nickname || c?.Name || `#${member}`) as string;
-}
-
 /** Is this member her BC owner? BC's own check (R134 Character.js IsOwnedByCharacter), on someone here. */
 function isBcOwner(member: number): boolean {
-	const C = characterFor(member);
+	const C = roomCharacter(member);
 	try {
 		return !!C && Player?.IsOwnedByCharacter?.(C) === true;
 	} catch {
@@ -240,17 +232,17 @@ export const KEY_REQUEST_SINCE = "1.16.1";
 const requestedFrom = new Map<number, number>();
 
 function herName(): string {
-	return (Player?.Nickname || Player?.Name || "They") as string;
+	return displayNameOf(Player) || "They";
 }
 
 /** Answer one request on her side. Returns what happened, for the suite. */
 function handleKeyRequest(sender: number, message: any): string {
-	const who = nameOf(sender);
+	const who = roomName(sender);
 	const current = keyModeFor(sender);
 	const result = (ok: boolean, text: string) =>
 		sendHiddenMessage({ type: "state-response", ...presenceFields(), keyRequestResult: { ok, text } }, sender);
 	const level = KEY_LEVELS.find((l) => l === message?.level) ?? null;
-	if (!level || !characterFor(sender)) {
+	if (!level || !roomCharacter(sender)) {
 		result(false, "That request did not make sense to their ECHS.");
 		return "bad";
 	}
@@ -453,7 +445,7 @@ function keysLockChange(sender: number, who: string, byOwner: boolean): AskedCha
 
 /** Start or extend her Extreme lock (job6.md §6, DW: "Yes, with your acceptance"): the wizard's
  * warning in the popup; the same lock as the wizard's (a trial first, then 30 days at a time). */
-function extremeChange(sender: number, who: string): AskedChange {
+function extremeChange(who: string): AskedChange {
 	const extending = extremeLocked();
 	return {
 		kind: "extreme",
@@ -586,7 +578,7 @@ export function handleSettingsRequest(sender: number, message: any): string {
 	// A request for her keys comes from someone who does not hold them yet, so before the check below.
 	if (message?.action === "request-keys") return handleKeyRequest(sender, message);
 	const mode = keyModeFor(sender);
-	const who = nameOf(sender);
+	const who = roomName(sender);
 	if (!mode) {
 		const text = "They have not made you their keyholder, so you cannot change their settings.";
 		reply(sender, null, { ok: false, text });
@@ -680,7 +672,7 @@ export function handleSettingsRequest(sender: number, message: any): string {
 	// Her BC owner holding full keys locks who holds her keys without asking (DW 2026-11-22).
 	if (action === "lock-keys") return handleAskedChange(sender, mode, who, keysLockChange(sender, who, isBcOwner(sender)), isBcOwner(sender));
 	if (action === "unlock-keys") return handleUnlock(sender, mode, who, "keys");
-	if (action === "extreme") return handleAskedChange(sender, mode, who, extremeChange(sender, who));
+	if (action === "extreme") return handleAskedChange(sender, mode, who, extremeChange(who));
 	if (action === "safeword-off") return handleAskedChange(sender, mode, who, safewordOffChange(sender, who, isBcOwner(sender)), isBcOwner(sender));
 	if (action === "safeword-on") return handleSafewordOn(sender, mode, who);
 	if (action === "remove-keyholder") {
@@ -733,7 +725,7 @@ export function handleSettingsRequest(sender: number, message: any): string {
 
 /** Tell one person, now, whether they hold her keys: after she adds, changes or removes them. */
 export function announceKeysTo(member: number): void {
-	if (!characterFor(member)) return;
+	if (!roomCharacter(member)) return;
 	const mode = keyModeFor(member);
 	sendHiddenMessage(
 		// keysChanged (v1.16.36, review F6): this answer is news, so their ECHS says so in chat. The
@@ -775,7 +767,7 @@ export function receiveKeyholderFields(sender: number, message: any): void {
 	// just grew a section, below everything else, and nobody said so.
 	const after = holds.get(sender);
 	if (message?.keysChanged === true && after !== before) {
-		const name = nameOf(sender);
+		const name = roomName(sender);
 		tellPlayer(
 			!after
 				? `${name} took their keys back.`
@@ -835,7 +827,7 @@ export function receiveKeyholderFields(sender: number, message: any): void {
 	if (kr && typeof kr.text === "string") {
 		const text = kr.text.slice(0, 200);
 		results.set(sender, { ok: kr.ok === true, text, at: Date.now() });
-		tellPlayer(`${nameOf(sender)}: ${text}`);
+		tellPlayer(`${roomName(sender)}: ${text}`);
 	}
 	const r = message?.settingsResult;
 	if (r && typeof r.text === "string") {
@@ -846,7 +838,7 @@ export function receiveKeyholderFields(sender: number, message: any): void {
 
 /** Everyone here whose keys this client holds. */
 export function heldKeys(): { id: number; name: string; mode: KeyMode }[] {
-	return [...holds.entries()].filter(([id]) => characterFor(id)).map(([id, mode]) => ({ id, name: nameOf(id), mode }));
+	return [...holds.entries()].filter(([id]) => roomCharacter(id)).map(([id, mode]) => ({ id, name: roomName(id), mode }));
 }
 
 export function settingsOf(member: number): SettingsSnapshot | null {
@@ -889,8 +881,8 @@ const keysAskedOf = new Map<number, number>();
 
 /** Ask someone for their keys. Returns what to tell the player. */
 export function requestKeys(member: number, level: KeyMode, now: number = Date.now()): string {
-	const name = nameOf(member);
-	if (!characterFor(member)) return `${name} is not in this room.`;
+	const name = roomName(member);
+	if (!roomCharacter(member)) return `${name} is not in this room.`;
 	if (!canRequestKeys(member)) return `${name}'s ECHS can't answer a request for keys (they need v${KEY_REQUEST_SINCE} or newer).`;
 	const since = now - (keysAskedOf.get(member) ?? -Infinity);
 	if (since < KEY_REQUEST_GAP_MS) return `You asked ${name} recently. Try again in ${Math.ceil((KEY_REQUEST_GAP_MS - since) / 60_000)} min.`;

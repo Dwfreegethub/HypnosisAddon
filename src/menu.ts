@@ -4,7 +4,7 @@ import { announceIfChanged } from "./badge";
 import { tellPlayer } from "./notify";
 import { safewordIsOff, safewordOffRefusal, safewordStatusLine, offerSafewordOff } from "./safeword-off";
 import { tryForgetTrigger } from "./removal";
-import { removeEffect, clearSuggestedPose, setSpeechBlocked, setScreenFade, getScreenFade, clearTranceStates, setSight, setHoldFully } from "./effects";
+import { removeEffect, clearSuggestedPose, setSpeechBlocked, setScreenFade, getScreenFade, setSight, setHoldFully } from "./effects";
 import {
 	getFeatures,
 	setFeature,
@@ -16,7 +16,6 @@ import {
 	importSettings,
 	resetSettings,
 	getTriggerScope,
-	forgetTrigger,
 	forgetTrust,
 	forgetAllTriggers,
 	setTriggerScope,
@@ -48,7 +47,6 @@ import {
 	setChemicalScope,
 	getMaxAttempts,
 	setMaxAttempts,
-	nextAttemptLimit,
 	getSkillHonour,
 	setSkillHonour,
 	SKILL_HONOUR_OFFERED,
@@ -56,17 +54,14 @@ import {
 	DEEPEST_TIERS,
 	getDeepestTier,
 	setDeepestTier,
-	nextDeepestTier,
 	getChemicalReach,
 	setChemicalReach,
 	DEFAULT_STANCES,
 	getDefaultStance,
 	setDefaultStance,
-	nextDefaultStance,
 	AWAY_STANCES,
 	getAwayStance,
 	setAwayStance,
-	nextAwayStance,
 	getPulseColor,
 	setPulseColor,
 	getPulseCustom,
@@ -92,7 +87,6 @@ import {
 	setToyMode,
 	getInductionSeconds,
 	setInductionSeconds,
-	nextInductionSeconds,
 	getToyScope,
 	setToyScope,
 	ATTEMPT_LIMITS,
@@ -103,7 +97,7 @@ import { changeAccess, ACCESS_LABELS, ACCESS_WORDS } from "./access";
 import type { TriggerScope, DecayRate, DropMode, TriggerView, ReportWithout, TriggerSetMode, TriggerRemoval } from "./storage";
 import { REPORT_WITHOUT, getReportWithout, setReportWithout } from "./storage";
 import { listTriggerSets, forgetTriggerSet, renameTriggerSet, MAX_SET_NAME_LENGTH, type TriggerSet } from "./storage";
-import { setSuppressed, setNumb, clearAllSuppression, setHearing, setVeiled } from "./suppression";
+import { setSuppressed, setNumb, setHearing, setVeiled } from "./suppression";
 import { clearSelfTouchBlocks } from "./selftouch";
 import { clearOrgasmDenial } from "./arousal";
 import { clearIllusion } from "./illusion";
@@ -152,7 +146,6 @@ import {
 	drawLeftTextFit,
 	drawLeftTextWrap,
 	drawTabsAndPanel,
-	tabTop,
 	type ScrollArea,
 	drawScrollArea,
 	clickScrollBar,
@@ -163,8 +156,6 @@ import {
 	scrollNeeded,
 	scrollContentWidth,
 	mouseInScroll,
-	TAB_LEFT,
-	TAB_WIDTH,
 	tipButton,
 	tipArea,
 	flushTip,

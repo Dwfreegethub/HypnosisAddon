@@ -71,11 +71,6 @@ export function settleOutfit(by: number | null): string[] {
 	return events;
 }
 
-/** For the tests: forget what was seen. */
-export function resetOutfitWatch(): void {
-	seen = null;
-}
-
 const isMe = (n: unknown) => typeof n === "number" && n === Player?.MemberNumber;
 
 /** Around BC applying someone's change to her: anything of hers not yet seen first, then theirs. */

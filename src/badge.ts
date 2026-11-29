@@ -1,4 +1,5 @@
 import { log } from "./log";
+import { displayNameOf } from "./names";
 import { sendHiddenMessage, HypnoMessage } from "./messaging";
 import { getFeatures, getEchsIconSpot } from "./storage";
 import { SPIRAL_ICON } from "./icon";
@@ -200,7 +201,7 @@ export function describeIcons(): string[] {
 	if (!here.length) lines.push("Nobody else is in the room.");
 	for (const c of here) {
 		const p = peers.get(c.MemberNumber);
-		lines.push(`  ${c.Nickname || c.Name} (#${c.MemberNumber}): ${p ? `ECHS ${p.version ? `v${p.version}` : "(older)"}${p.show ? "" : ", chose to hide it"}` : "not heard from (no ECHS, or not answered yet)"}`);
+		lines.push(`  ${displayNameOf(c)} (#${c.MemberNumber}): ${p ? `ECHS ${p.version ? `v${p.version}` : "(older)"}${p.show ? "" : ", chose to hide it"}` : "not heard from (no ECHS, or not answered yet)"}`);
 	}
 	return lines;
 }
@@ -237,11 +238,3 @@ export function installBadge(modApi: any): void {
 	});
 }
 
-/** Tests only. */
-export function resetBadgeForTests(): void {
-	peers.clear();
-	askedAfterJoin.clear();
-	roomKey = "";
-	lastAnnounceAt = 0;
-	announcedShow = null;
-}

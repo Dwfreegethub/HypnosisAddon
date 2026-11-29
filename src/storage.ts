@@ -627,7 +627,7 @@ interface HypnoAddonSettings {
 	/** First-run notice shown once per install (the discovery notice, distinct from the starter
 	 * offer above — that asks "have they configured?", this asks "have we told them the add-on is
 	 * here and silent by default?"). Absent = not yet shown; set true the first time it fires, so
-	 * it can never nag. `normalise()` back-fills it true for anyone already configured, so an
+	 * it can never nag. `normaliseSettings()` back-fills it true for anyone already configured, so an
 	 * upgrade does not greet every existing user. Sparse, like the other reversible defaults. */
 	welcomeShown?: boolean;
 	/** The last ECHS version this account loaded (v1.15.0, update.ts): a newer stable one gets the
@@ -744,7 +744,7 @@ let lastLoadError = "";
  * from an older schema are dropped rather than riding along forever. A plain spread of
  * stored-over-defaults kept dead keys, which then surfaced as granted permissions in
  * diagnostics — confusing in exactly the place you go to read the truth. */
-function normalise(settings: HypnoAddonSettings | null): HypnoAddonSettings {
+function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSettings {
 	const s = settings ?? defaultSettings();
 	const stored = (s.features ?? {}) as Partial<FeatureToggles>;
 	const merged = defaultFeatures();
@@ -942,7 +942,7 @@ function loadSettings(): HypnoAddonSettings {
 		warn("failed to parse stored settings, resetting", err);
 		cached = defaultSettings();
 	}
-	cached = normalise(cached);
+	cached = normaliseSettings(cached);
 	return cached;
 }
 
@@ -1193,6 +1193,17 @@ function isRealName(name: string): boolean {
 
 /** Add (or with a negative delta, remove) interactions. The only way trust moves —
  * conversation, the induction accelerator and decay all come through here. */
+/** The stored trust entry for this member, made (at zero) if there is none yet. */
+function trustEntryFor(memberId: number, memberName: string): TrustEntry {
+	const settings = loadSettings();
+	let entry = settings.trust.find((t) => t.memberId === memberId);
+	if (!entry) {
+		entry = { memberId, memberName, interactions: 0, lastUpdated: Date.now() };
+		settings.trust.push(entry);
+	}
+	return entry;
+}
+
 export function addInteractions(
 	memberId: number,
 	memberName: string,
@@ -1201,12 +1212,7 @@ export function addInteractions(
 	/** True for a direct interaction (whisper, her name, induction): moves `lastInteracted`. */
 	direct: boolean = false,
 ): TrustEntry {
-	const settings = loadSettings();
-	let entry = settings.trust.find((t) => t.memberId === memberId);
-	if (!entry) {
-		entry = { memberId, memberName, interactions: 0, lastUpdated: Date.now() };
-		settings.trust.push(entry);
-	}
+	const entry = trustEntryFor(memberId, memberName);
 	entry.interactions = Math.max(0, entry.interactions + delta);
 	if (isRealName(memberName)) entry.memberName = memberName;
 	if (accountName) entry.accountName = accountName;
@@ -1219,12 +1225,7 @@ export function addInteractions(
 /** Set trust to an absolute 0-100 VALUE by back-solving the count it implies. Kept for
  * testing — it's how you get to a given trust level without playing to it. */
 export function setTrustValue(memberId: number, memberName: string, value: number): TrustEntry {
-	const settings = loadSettings();
-	let entry = settings.trust.find((t) => t.memberId === memberId);
-	if (!entry) {
-		entry = { memberId, memberName, interactions: 0, lastUpdated: Date.now() };
-		settings.trust.push(entry);
-	}
+	const entry = trustEntryFor(memberId, memberName);
 	entry.interactions = countFromValue(value, H_TRUST);
 	if (isRealName(memberName)) entry.memberName = memberName;
 	entry.lastUpdated = Date.now();
@@ -1362,7 +1363,7 @@ export function importSettings(blob: string): { ok: boolean; message: string } {
 	if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.trust)) {
 		return { ok: false, message: "not a valid export (missing trust data)" };
 	}
-	cached = normalise(parsed as HypnoAddonSettings);
+	cached = normaliseSettings(parsed as HypnoAddonSettings);
 	cachedFromAccount = true;
 	saveSettings();
 	return {
