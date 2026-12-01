@@ -369,6 +369,28 @@ A compulsion has no word: at Blank what sets it off can slip out instead. A hint
 
 You are told that something slipped out, but not what, if your *My triggers list* is *Hidden* or *Show trigger words* is off. **Hypnotists can find my triggers** on your Triggers tab turns it off (default *Yes*; the Extreme template sets *Yes*; keyholders with full keys can change it).
 
+### Removing or taking someone else's trigger
+
+Since v1.31.0, a hypnotist who has you under can try to **remove** a trigger someone else planted, or **take it over** so it answers only to them. They need its word: from a search, a hint they worked out, or having seen it used. Compulsions have no word, so they can't be reached this way.
+
+* Remove: *"Missy, forget the trigger velvet"*
+* Take over: *"Missy, the trigger velvet is mine now"* (also *velvet is my trigger now*, *I take over the trigger velvet*)
+
+It depends on how deep you are compared with how deep you were when it was planted, and it is never certain:
+
+| | At its level | One level deeper | Two or more deeper |
+|---|---|---|---|
+| Remove | 60% | 80% | 90% |
+| Take over | can't | 50% | 70% |
+
+Shallower than it was planted, neither works. One planted at Blank can be taken over only at Blank, 30%. If a search did not give them that word during this trance, take 15 off.
+
+* A miss **sets the trigger off** one time in three, as if whoever planted it had said it.
+* **One try every 10 minutes**, whatever the word. A miss, a word you don't have, and being too shallow all get the same answer, so guessing at words tells them nothing.
+* Whoever planted it is **not told**. A taken trigger is theirs no longer: it fires for its new owner, and only they can remove it.
+
+**Other hypnotists can remove or take my triggers** on your Triggers tab turns it off (default *Yes*; the Extreme template sets *Yes*; keyholders with full keys can change it). Your Extreme lock refuses both while it holds.
+
 ---
 
 ## 9b. Trigger Sets: Several at Once

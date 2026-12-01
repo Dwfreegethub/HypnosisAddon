@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.30.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.31.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -5740,7 +5740,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       honouredSkill: 0,
       lastProbeAt: 0,
       probeFound: false,
-      probesSinceFind: 0
+      probesSinceFind: 0,
+      revealedIds: [],
+      lastClaimAt: 0
     };
   }
   function clearTimers() {
@@ -6713,10 +6715,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function probeRecord() {
     return { lastProbeAt: session.lastProbeAt, found: session.probeFound, sinceFind: session.probesSinceFind };
   }
-  function noteProbe(at, found) {
+  function noteProbe(at, found, words = []) {
     if (session.probeFound) session.probesSinceFind++;
     session.lastProbeAt = at;
     if (found) session.probeFound = true;
+    for (const id of words) if (!session.revealedIds.includes(id)) session.revealedIds.push(id);
+  }
+  function claimRecord() {
+    return { lastClaimAt: session.lastClaimAt, revealed: [...session.revealedIds] };
+  }
+  function noteClaim(at) {
+    session.lastClaimAt = at;
   }
   function liftOneTier() {
     const at = TIER_ORDER.indexOf(tierOf(session.depth));
@@ -7254,6 +7263,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (s.triggerRemoval !== void 0 && !TRIGGER_REMOVALS.some((m) => m.key === s.triggerRemoval)) delete s.triggerRemoval;
     if (s.lastRemovalTry !== void 0 && !(typeof s.lastRemovalTry === "number" && s.lastRemovalTry > 0)) delete s.lastRemovalTry;
     if (s.triggerProbe !== void 0 && !TRIGGER_PROBES.some((m) => m.key === s.triggerProbe)) delete s.triggerProbe;
+    if (s.triggerClaim !== void 0 && !TRIGGER_PROBES.some((m) => m.key === s.triggerClaim)) delete s.triggerClaim;
     if (s.foundNotes !== void 0 && (typeof s.foundNotes !== "object" || s.foundNotes === null || Array.isArray(s.foundNotes))) delete s.foundNotes;
     if (s.safewordOff !== void 0) {
       const o = s.safewordOff;
@@ -8198,6 +8208,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function setTriggerProbe(mode) {
     const value = TRIGGER_PROBES.some((m) => m.key === mode) ? mode : "yes";
     loadSettings().triggerProbe = value;
+    saveSettings();
+    return value;
+  }
+  function getTriggerClaim() {
+    return loadSettings().triggerClaim ?? "yes";
+  }
+  function setTriggerClaim(mode) {
+    const value = TRIGGER_PROBES.some((m) => m.key === mode) ? mode : "yes";
+    loadSettings().triggerClaim = value;
     saveSettings();
     return value;
   }
@@ -10366,7 +10385,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const lift = record.found && record.sinceFind >= 1;
     const result = rollProbe(others2(), tier, factor, roll);
     const found = probeFoundSomething(result);
-    noteProbe(now, found);
+    noteProbe(
+      now,
+      found,
+      result.found.filter((f) => f.word).map((f) => f.id)
+    );
     log(`probe from ${sender} at ${tier}${factor < 1 ? " (halved)" : ""}: count ${result.count}, sensed ${result.sensed}, ${result.found.length} found`);
     const lines = describeProbe(result, her);
     tell(sender, lines[0], result);
@@ -10387,7 +10410,78 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return true;
   }
-  var PROBE_GAP_MS, AFTER_FIND_FACTOR, MAX_FOUND, ODDS, NUMBER_WORDS, COMPULSION_HINT, PROBE_LINE, PROBE;
+  function claimChance(kind, her, planted, revealed) {
+    const d = TIER_KEYS.indexOf(her) - TIER_KEYS.indexOf(planted);
+    let pct;
+    if (kind === "remove") pct = d < 0 ? 0 : d === 0 ? 60 : d === 1 ? 80 : 90;
+    else if (planted === "blank") pct = her === "blank" ? 30 : 0;
+    else pct = d < 1 ? 0 : d === 1 ? 50 : 70;
+    if (pct > 0 && !revealed) pct -= UNREVEALED_PENALTY;
+    return Math.max(0, pct);
+  }
+  function parseTakeover(content) {
+    const text2 = normalize(content);
+    for (const p of TAKE) {
+      const m = p.exec(text2);
+      if (m?.[1]?.trim()) return m[1].trim();
+    }
+    return null;
+  }
+  function tryClaim(sender, phrase, kind, candidates, ops, now = Date.now(), roll = Math.random) {
+    if (!isSessionActiveWith(sender) || !isHypnotized()) return false;
+    const her = displayNameOf(Player) || "They";
+    const say2 = normalize(phrase);
+    if (getTriggerClaim() === "no") {
+      tell(sender, `${her} does not let anyone else remove or take what was planted in them.`);
+      return true;
+    }
+    if (extremeLocked()) {
+      tell(sender, `${her}'s Extreme lock holds: what was planted in them can't be removed or taken until it ends.`);
+      return true;
+    }
+    const record = claimRecord();
+    const wait = record.lastClaimAt + CLAIM_GAP_MS - now;
+    if (record.lastClaimAt && wait > 0) {
+      tell(sender, `${her} is still settling from the last try. Try again in ${minutes(wait)}.`);
+      return true;
+    }
+    noteClaim(now);
+    const t = candidates.filter((c) => !!c.phrase && (say2 === c.phrase || say2.includes(c.phrase))).sort((a, b) => b.phrase.length - a.phrase.length)[0];
+    const names = new Set(playerOwnNames().map((n) => normalize(String(n))).filter(Boolean));
+    const shown2 = say2.split(" ").filter((w, i) => !(i === 0 && names.has(w))).join(" ");
+    const nothing = () => tell(sender, `Nothing called "${shown2}" gives way.`);
+    if (!t) {
+      log(`claim (${kind}) from ${sender}: no such trigger`);
+      nothing();
+      return true;
+    }
+    const chance = claimChance(kind, currentTier(), tierOf(t.plantedDepth), record.revealed.includes(foundId(t)));
+    const r = roll() * 100;
+    log(`claim (${kind}) from ${sender} on a trigger by ${t.installedBy}: chance ${chance}, roll ${r.toFixed(1)}`);
+    if (r >= chance) {
+      if (chance > 0 && roll() < 1 / MISS_FIRES_ONE_IN) {
+        tell(sender, `Reaching for "${t.phrase}" sets it off.`);
+        ops.fire(t);
+      } else nothing();
+      return true;
+    }
+    if (kind === "remove") {
+      const held = ops.remove(t);
+      tell(sender, `${her} lets go of "${t.phrase}". It is gone.${held ? " What it was holding lets go." : ""}`);
+      tellPlayer(held ? "Whatever was holding you lets go, and something set in you is gone." : "Something that was set in you is gone.");
+      return true;
+    }
+    t.installedBy = sender;
+    t.installedByName = nameOrNumber(roomCharacter(sender), sender).slice(0, 60);
+    updateTriggers();
+    sendHiddenMessage(
+      { type: "trigger-status", text: `[trigger] "${t.phrase}" answers to you now, and only to you.`, planted: plantedEntriesFor(sender) },
+      sender
+    );
+    tellPlayer("Something set in you shifts, and settles around a different voice.");
+    return true;
+  }
+  var PROBE_GAP_MS, AFTER_FIND_FACTOR, MAX_FOUND, ODDS, NUMBER_WORDS, COMPULSION_HINT, PROBE_LINE, PROBE, CLAIM_GAP_MS, UNREVEALED_PENALTY, MISS_FIRES_ONE_IN, TIER_KEYS, TAKE;
   var init_discovery = __esm({
     "src/discovery.ts"() {
       "use strict";
@@ -10400,6 +10494,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_depth();
       init_session();
       init_storage();
+      init_extreme();
       PROBE_GAP_MS = 10 * 6e4;
       AFTER_FIND_FACTOR = 0.5;
       MAX_FOUND = 30;
@@ -10418,6 +10513,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
         /\bwhat triggers (?:do you have|are (?:planted )?in you|have been planted|were planted)\b/,
         /\b(?:tell|show) me (?:about )?(?:your|the) triggers\b/,
         /\bwhat (?:is|has been) hidden in (?:you|your mind)\b/
+      ];
+      CLAIM_GAP_MS = 10 * 6e4;
+      UNREVEALED_PENALTY = 15;
+      MISS_FIRES_ONE_IN = 3;
+      TIER_KEYS = DEPTH_TIERS.map((t) => t.key);
+      TAKE = [
+        /\b(?:the )?trigger (?:word |phrase )?(.+?) (?:is mine|belongs to me|answers (?:only )?to me)(?: now)?$/,
+        // Always with "trigger" in it: "your mind belongs to me now" is ordinary hypnosis talk.
+        /^(.+?) is my trigger now$/,
+        /\bi take (?:over )?(?:the )?trigger (?:word |phrase )?(.+)$/
       ];
     }
   });
@@ -11718,6 +11823,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!trigger) {
       if (parsed.soft) return false;
       if (isRecording()) return false;
+      if (claimOthers(sender, parsed.phrase, "remove")) return true;
       tellHypnotist(
         sender,
         `[trigger] Nothing of yours called "${parsed.phrase}" is planted in them. For one with no word ("when someone comes in"), say "forget your compulsions".`
@@ -11731,6 +11837,25 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const held = removeTrigger(trigger);
     tellHypnotistWithList(sender, `[trigger] They forgot "${trigger.phrase}". It will not fire again.${held ? " What it was holding lets go." : ""}`);
     tellPlayer(held ? "Whatever was holding you lets go, and something set in you is gone." : "Something that was set in you is gone.");
+    return true;
+  }
+  function othersWordTriggers(sender) {
+    return sweptTriggers().filter((t) => t.installedBy !== sender && !t.fireOn && !!t.phrase && !t.spent);
+  }
+  function claimOthers(sender, phrase, kind) {
+    return tryClaim(sender, phrase, kind, othersWordTriggers(sender), { remove: removeTrigger, fire: fireTriggerAsPlanter });
+  }
+  function handleTriggerTakeover(sender, line) {
+    const phrase = parseTakeover(line);
+    if (!phrase) return false;
+    if (sender === Player?.MemberNumber) return false;
+    if (!mentionsAnyName(line, playerOwnNames())) return true;
+    const say2 = normalize(phrase);
+    if (listTriggers().some((t) => t.installedBy === sender && !!t.phrase && say2.includes(t.phrase))) {
+      tellHypnotist(sender, "[trigger] That one is yours already.");
+      return true;
+    }
+    if (!claimOthers(sender, phrase, "take")) log(`take-over line from ${sender}, but she is not under with them`);
     return true;
   }
   function isTriggerRemovalLine(content) {
@@ -12246,11 +12371,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const line = scope.text;
     if (line !== null) {
       if (handleTriggerRemoval(sender, line)) return;
+      if (handleTriggerTakeover(sender, line)) return;
       if (handleTriggerControl(sender, line)) return;
       if (handleCarryControl(sender, line)) return;
       if (handleTriggerRelease(sender, line)) return;
       if (handleReinforcement(sender, line)) return;
-    } else if (isTriggerRemovalLine(content)) {
+    } else if (isTriggerRemovalLine(content) || parseTakeover(content)) {
       return;
     } else if (isTriggerReleaseLine(content)) {
       if (scope.ambiguous) handleTriggerRelease(sender, content);
@@ -13863,7 +13989,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.30.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.31.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -13912,7 +14038,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.30.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.31.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -14882,6 +15008,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body("what others planted slips out, more the deeper she is, never for"),
       body("certain. Only you hear it. Once every 10 minutes; after a find each"),
       body("search is harder and brings her up a level. Her setting can refuse it."),
+      body('Knowing a word, deep enough, you may try "forget the trigger velvet" or'),
+      body('"the trigger velvet is mine now". Never certain; a miss may set it off.'),
       gap(),
       head("Fighting it, once under"),
       body("/echs fight while under means you resist from then on (/echs agree"),
@@ -15170,6 +15298,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     setTriggerSetMode(cfg.triggerSets ?? "ask");
     setTriggerRemoval(cfg.removal ?? "legacy");
     setTriggerProbe(cfg.probe ?? "yes");
+    setTriggerClaim(cfg.claim ?? "yes");
     setTriggerLifespan(0);
     setTriggerDecayRate(cfg.triggerDecay ?? "never");
     setStarterState("done");
@@ -15541,6 +15670,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
             removal: "cant",
             // DW 2026-11-30: Extreme holds "Hypnotists can find my triggers" at Yes.
             probe: "yes",
+            // DW 2026-11-30: and "Other hypnotists can remove or take my triggers" at Yes.
+            claim: "yes",
             away: "keep",
             triggerScope: "notblack",
             // DW, 2026-09-29: kept on purpose. The default is "never", so Extreme's triggers DO fade,
@@ -16083,7 +16214,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       // v1.29.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
       full("Triggers", "triggerRemoval", "When I try to remove a trigger", TRIGGER_REMOVALS, getTriggerRemoval, (v) => setTriggerRemoval(v)),
       // v1.30.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
-      full("Triggers", "triggerProbe", "Hypnotists can find my triggers", TRIGGER_PROBES, getTriggerProbe, (v) => setTriggerProbe(v))
+      full("Triggers", "triggerProbe", "Hypnotists can find my triggers", TRIGGER_PROBES, getTriggerProbe, (v) => setTriggerProbe(v)),
+      // v1.31.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
+      full("Triggers", "triggerClaim", "Other hypnotists can remove or take my triggers", TRIGGER_PROBES, getTriggerClaim, (v) => setTriggerClaim(v))
     );
     return out;
   }
@@ -16658,7 +16791,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.30.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.31.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -16731,7 +16864,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.30.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.31.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -17523,6 +17656,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
           get: getTriggerProbe,
           set: (key) => setTriggerProbe(key),
           caption: () => getTriggerProbe() === "yes" ? "Whoever has you under can ask what others planted. The deeper you are, the more slips out." : "Nobody can search you for what others planted."
+        },
+        {
+          // Removing or taking over someone else's trigger (v1.31.0, DW; discovery.ts). Extreme sets Yes.
+          id: "HypnosisAddonTriggerClaim",
+          label: "Other hypnotists can remove or take my triggers:",
+          options: TRIGGER_PROBES,
+          get: getTriggerClaim,
+          set: (key) => setTriggerClaim(key),
+          caption: () => getTriggerClaim() === "yes" ? "Whoever has you deep enough can try, by its word. A miss may set it off." : "Only whoever planted a trigger, or a full keyholder, can remove it."
         }
       ];
       DEPTH_ROW_HEIGHT = 56;
@@ -17616,7 +17758,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current2, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current2 = "1.30.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current2 = "1.31.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current2)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current2, lastSeen, freshInstall, dev);
@@ -22012,7 +22154,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el2("div", "echs-pop-head");
     head2.appendChild(el2("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.30.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.31.0"}${RELEASE_SUFFIX}`));
     const gear = el2("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -23644,7 +23786,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.30.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.31.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -23671,7 +23813,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el3 = document.createElement("div");
-    el3.textContent = `ECHS v${"1.30.0"}${RELEASE_SUFFIX} loaded`;
+    el3.textContent = `ECHS v${"1.31.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el3.style, {
       position: "fixed",
       bottom: "4px",
@@ -23756,14 +23898,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.30.0"})`);
+      info(`script loaded (v${"1.31.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.30.0",
+          version: "1.31.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -23931,10 +24073,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.30.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.31.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.30.0";
+    page2.__ECHS_LOADED__ = "1.31.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

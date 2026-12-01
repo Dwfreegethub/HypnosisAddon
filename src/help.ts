@@ -290,6 +290,8 @@ function depthTrustLines(): HelpLine[] {
 		body("what others planted slips out, more the deeper she is, never for"),
 		body("certain. Only you hear it. Once every 10 minutes; after a find each"),
 		body("search is harder and brings her up a level. Her setting can refuse it."),
+		body('Knowing a word, deep enough, you may try "forget the trigger velvet" or'),
+		body('"the trigger velvet is mine now". Never certain; a miss may set it off.'),
 		gap(),
 		head("Fighting it, once under"),
 		body("/echs fight while under means you resist from then on (/echs agree"),

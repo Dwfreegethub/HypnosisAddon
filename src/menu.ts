@@ -37,6 +37,8 @@ import {
 	getTriggerProbe,
 	setTriggerProbe,
 	TRIGGER_PROBES,
+	getTriggerClaim,
+	setTriggerClaim,
 	getTriggerDuration,
 	setTriggerDuration,
 	getDecayRate,
@@ -1206,6 +1208,8 @@ function fullOnlyChoices(): RemoteChoice[] {
 		full("Triggers", "triggerRemoval", "When I try to remove a trigger", TRIGGER_REMOVALS, getTriggerRemoval, (v) => setTriggerRemoval(v as TriggerRemoval)),
 		// v1.30.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
 		full("Triggers", "triggerProbe", "Hypnotists can find my triggers", TRIGGER_PROBES, getTriggerProbe, (v) => setTriggerProbe(v as TriggerProbe)),
+		// v1.31.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
+		full("Triggers", "triggerClaim", "Other hypnotists can remove or take my triggers", TRIGGER_PROBES, getTriggerClaim, (v) => setTriggerClaim(v as TriggerProbe)),
 	);
 	return out;
 }
@@ -1515,6 +1519,18 @@ const TRIGGER_DROPDOWNS: DropdownRow[] = [
 			getTriggerProbe() === "yes"
 				? "Whoever has you under can ask what others planted. The deeper you are, the more slips out."
 				: "Nobody can search you for what others planted.",
+	},
+	{
+		// Removing or taking over someone else's trigger (v1.31.0, DW; discovery.ts). Extreme sets Yes.
+		id: "HypnosisAddonTriggerClaim",
+		label: "Other hypnotists can remove or take my triggers:",
+		options: TRIGGER_PROBES,
+		get: getTriggerClaim,
+		set: (key) => setTriggerClaim(key as TriggerProbe),
+		caption: () =>
+			getTriggerClaim() === "yes"
+				? "Whoever has you deep enough can try, by its word. A miss may set it off."
+				: "Only whoever planted a trigger, or a full keyholder, can remove it.",
 	},
 ];
 

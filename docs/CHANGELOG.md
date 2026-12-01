@@ -18,6 +18,22 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-11-30 (v1.31.0) — removing or taking over someone else's trigger
+
+DW: "Lets allow for removal. or the ability to become the only owner of the trigger, taking it away
+from the orginal owner." Decided one question at a time: depth plus a chance (remove at the planted
+tier 60 / +1 80 / +2 90, shallower impossible; take +1 50 / +2 70, Blank-planted 30 at Blank); ANY
+trigger by its word, not only found ones (DW: "If they are able to figure it out via hint or seeing it
+in chat they can possibly use that. But slightly lower chance if it was not geven out in the
+session": -15 unless a probe revealed that word this trance, kept as ids on the session); a miss sets
+it off 1 in 3; one try per 10 minutes; her setting "Other hypnotists can remove or take my triggers"
+(Yes default, Extreme Yes, keyholder choice last); the original planter is NEVER told (DW). A miss,
+too shallow, and a word she doesn't have all answer the same and all cost the 10 minutes, keeping
+design.md's "collision message is an information leak" rule. Take-over lines must say "trigger"
+("your mind belongs to me now" is ordinary hypnosis talk). Compulsions have no word, so they are out
+of reach. Code in discovery.ts (tryClaim), wired from voice.ts's removal handler and a new take-over
+handler that, like removal, keeps the named word from firing.
+
 ### Added 2026-11-30 (v1.30.0) — trigger discovery
 
 design.md "Trigger Discovery", feature idea 5, decided with DW one question at a time. Answer to the

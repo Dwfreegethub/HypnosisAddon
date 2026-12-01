@@ -58,7 +58,7 @@ import {
 	compulsionAct,
 } from "./compulsion-acts";
 import { registerPlantedSource, registerPlantedDescriber, MAX_PLANTED_ENTRIES, ORDINALS } from "./planted";
-import { handleProbe } from "./discovery";
+import { handleProbe, tryClaim, parseTakeover, type ClaimKind } from "./discovery";
 import { currentPoseStates } from "./pose-states";
 import { onTeardown, onWakeKeep } from "./teardown";
 import {
@@ -3574,6 +3574,9 @@ function handleTriggerRemoval(sender: number, line: string): boolean {
 		if (parsed.soft) return false;
 		// "Forget the trigger <the one being set up>" still means cancel it: let the line through.
 		if (isRecording()) return false;
+		// Someone else's, and she is under with them: they may try to take it out (v1.31.0,
+		// discovery.ts), with the same answer for a miss as for no such word.
+		if (claimOthers(sender, parsed.phrase, "remove")) return true;
 		// Same words whether it is someone else's trigger or none at all, so another hypnotist's
 		// word is never confirmed. Still claimed: a removal line must not go on to FIRE the word.
 		// Her name was said, so this is no stranger's passing remark; told always.
@@ -3590,6 +3593,31 @@ function handleTriggerRemoval(sender: number, line: string): boolean {
 	const held = removeTrigger(trigger);
 	tellHypnotistWithList(sender, `[trigger] They forgot "${trigger.phrase}". It will not fire again.${held ? " What it was holding lets go." : ""}`);
 	tellPlayer(held ? "Whatever was holding you lets go, and something set in you is gone." : "Something that was set in you is gone.");
+	return true;
+}
+
+/** Her word triggers that someone other than `sender` planted: what they may try to remove or take. */
+function othersWordTriggers(sender: number): Trigger[] {
+	return sweptTriggers().filter((t) => t.installedBy !== sender && !t.fireOn && !!t.phrase && !t.spent);
+}
+
+function claimOthers(sender: number, phrase: string, kind: ClaimKind): boolean {
+	return tryClaim(sender, phrase, kind, othersWordTriggers(sender), { remove: removeTrigger, fire: fireTriggerAsPlanter });
+}
+
+/** "Missy, velvet belongs to me now" (v1.31.0): taking over someone else's trigger. Claimed whatever
+ * happens, so the word it names never fires. */
+function handleTriggerTakeover(sender: number, line: string): boolean {
+	const phrase = parseTakeover(line);
+	if (!phrase) return false;
+	if (sender === Player?.MemberNumber) return false;
+	if (!mentionsAnyName(line, playerOwnNames())) return true;
+	const say = normalize(phrase);
+	if (listTriggers().some((t) => t.installedBy === sender && !!t.phrase && say.includes(t.phrase))) {
+		tellHypnotist(sender, "[trigger] That one is yours already.");
+		return true;
+	}
+	if (!claimOthers(sender, phrase, "take")) log(`take-over line from ${sender}, but she is not under with them`);
 	return true;
 }
 
@@ -4460,6 +4488,7 @@ export function handleSpokenLine(sender: number, content: string): void {
 		// Removing one of theirs (v1.3.0) before trigger control, whose "forget the trigger" cancel
 		// would otherwise swallow "forget the trigger sleepy time".
 		if (handleTriggerRemoval(sender, line)) return;
+		if (handleTriggerTakeover(sender, line)) return;
 		// Trigger control first, so "remember trigger" can't be read as anything else.
 		if (handleTriggerControl(sender, line)) return;
 		// Then carry control, before anything that could read "this will stay with you" as a
@@ -4471,7 +4500,7 @@ export function handleSpokenLine(sender: number, content: string): void {
 		// Reinforcement before firing: "let that trigger settle deeper" could otherwise contain a
 		// planted word and set the thing off in the middle of maintaining it.
 		if (handleReinforcement(sender, line)) return;
-	} else if (isTriggerRemovalLine(content)) {
+	} else if (isTriggerRemovalLine(content) || parseTakeover(content)) {
 		// v1.3.0: the same rule for removal. Not addressed to her, so it removes nothing of hers,
 		// and the word it names must not fire either.
 		return;

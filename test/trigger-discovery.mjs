@@ -168,6 +168,6 @@ storage.setTriggerProbe("no");
 wizard.applyPreset("extreme");
 storage.clearExtremeLock();
 check("Extreme sets Yes", storage.getTriggerProbe(), "yes");
-check("a keyholder has the choice, last", menu.remoteChoices().at(-1)?.key, "triggerProbe");
+check("a keyholder has the choice, after removal", menu.remoteChoices().at(-2)?.key, "triggerProbe");
 
 console.log(`trigger-discovery: ${pass} passed, ${fail} failed`);

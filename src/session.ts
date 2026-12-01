@@ -321,6 +321,11 @@ interface SubjectSession {
 	lastProbeAt: number;
 	probeFound: boolean;
 	probesSinceFind: number;
+	/** Her triggers whose word a probe let slip to this hypnotist in this trance (discovery.ts ids):
+	 * removing or taking one of those is a little likelier (v1.31.0). */
+	revealedIds: string[];
+	/** When this hypnotist last tried to remove or take one of someone else's triggers (v1.31.0). */
+	lastClaimAt: number;
 }
 
 function freshSession(): SubjectSession {
@@ -347,6 +352,8 @@ function freshSession(): SubjectSession {
 		lastProbeAt: 0,
 		probeFound: false,
 		probesSinceFind: 0,
+		revealedIds: [],
+		lastClaimAt: 0,
 	};
 }
 
@@ -2193,11 +2200,23 @@ export function probeRecord(): { lastProbeAt: number; found: boolean; sinceFind:
 	return { lastProbeAt: session.lastProbeAt, found: session.probeFound, sinceFind: session.probesSinceFind };
 }
 
-/** A probe ran at `at`; `found` is whether it turned anything up. */
-export function noteProbe(at: number, found: boolean): void {
+/** A probe ran at `at`; `found` is whether it turned anything up; `words` are the ids of the
+ * triggers whose word it let slip. */
+export function noteProbe(at: number, found: boolean, words: string[] = []): void {
 	if (session.probeFound) session.probesSinceFind++;
 	session.lastProbeAt = at;
 	if (found) session.probeFound = true;
+	for (const id of words) if (!session.revealedIds.includes(id)) session.revealedIds.push(id);
+}
+
+/** Removing or taking someone else's trigger (v1.31.0): when this trance's last try was, and which
+ * words a probe gave away in it. */
+export function claimRecord(): { lastClaimAt: number; revealed: string[] } {
+	return { lastClaimAt: session.lastClaimAt, revealed: [...session.revealedIds] };
+}
+
+export function noteClaim(at: number): void {
+	session.lastClaimAt = at;
 }
 
 /** Being searched brings her up one level (DW 2026-11-30: "brings her up a level each other time.
