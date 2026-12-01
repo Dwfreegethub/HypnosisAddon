@@ -138,6 +138,7 @@ reasoning, and the evidence it was checked rather than assumed, is under Known B
 | `voice.ts` | Parses the hypnotist's chat: the suggestion pattern library, the name gate, trigger firing |
 | `voice-activities.ts` | Compelled activities: "touch your breasts" on herself, "kiss me" / "fuck me" on someone else (split from voice.ts, v1.29.7) |
 | `voice-common.ts` | Shared by both: normalize, unstutter, stripOOC, her names, the command pulse, the step timings. Imports nothing from voice.ts |
+| `discovery.ts` | Trigger discovery (v1.30.0): "what has been planted in you?", the odds by depth, hints, the 10-minute gap, halving and lifting. Imports nothing from voice.ts |
 | `depth.ts` | Tiers, per-feature gates, the current depths, chemical scope. **Leaf** — imports only storage |
 | `triggers.ts` | Recording, planting, scope, strength, reinforcement and decay |
 | `storage.ts` | `ExtensionSettings` persistence, per-account keys, every setting, trust counts, triggers, migrations |
@@ -1571,7 +1572,7 @@ Actions: add trigger · reinforce · test fire · remove
 - Architect can override and change the level as part of their configuration
 - Trust-based automatic progression is a future consideration
 
-### Trigger Discovery (probe mechanic)
+### Trigger Discovery (probe mechanic) — **built v1.30.0** (`discovery.ts`; the odds, cost and privacy DW settled are in its header and the wiki; the table below was the starting point)
 
 A hypnotist who didn't plant a trigger has no automatic knowledge of it. Discovery happens through a **probe** during an active session — the subject "answers" involuntarily as an emote, not consciously. The trigger word never appears in the response; only the effect or a vague sensation surfaces.
 

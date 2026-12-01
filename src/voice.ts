@@ -58,6 +58,7 @@ import {
 	compulsionAct,
 } from "./compulsion-acts";
 import { registerPlantedSource, registerPlantedDescriber, MAX_PLANTED_ENTRIES, ORDINALS } from "./planted";
+import { handleProbe } from "./discovery";
 import { currentPoseStates } from "./pose-states";
 import { onTeardown, onWakeKeep } from "./teardown";
 import {
@@ -4629,6 +4630,9 @@ function landCommand(sender: number, line: string): void {
 	if (handleWalkingTrance(sender, line)) return;
 	// "Sink deeper" (v0.95.0). Before the matcher, so "go deeper" is never read as movement.
 	if (handleDeepening(sender, line)) return;
+	// "What has been planted in you?" (v1.30.0, discovery.ts): what someone else planted, as far as
+	// her depth lets it slip. Before the matcher, so the question is never read as a command.
+	if (handleProbe(sender, line, () => sweptTriggers().filter((t) => t.installedBy !== sender && !t.spent && triggerStrength(t) > 0))) return;
 	// A seeing illusion (v1.21.0): "you see yourself naked", "your wrists are bound in rope". Before
 	// the table, whose release "you see yourself as you are" it leaves alone.
 	if (handleSeeRelease(sender, line)) return;

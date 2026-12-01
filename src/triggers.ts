@@ -23,7 +23,7 @@ import { allowedByLadder } from "./ladder";
 import { depthRefusal, deeperHint, depthAllows, currentDepth, currentDepthEarned, tierOf, tierLabel } from "./depth";
 import { sendHiddenMessage, registerHiddenHandler } from "./messaging";
 import { onTeardown, onWake, onTotalStop } from "./teardown";
-import { plantedEntriesFor, receivePlanted } from "./planted";
+import { plantedEntriesFor, receivePlanted, receiveFound } from "./planted";
 
 /** Setup feedback goes to the HYPNOTIST, not the subject.
  *
@@ -74,6 +74,9 @@ export function installTriggers(): void {
 		const shown = text.replace(/^\[(?:trigger|trance)\]\s*/, "");
 		if (shown) tellPlayer(shown);
 		if (message.planted !== undefined) receivePlanted(sender, nameOrNumber(roomCharacter(sender), sender), message.planted);
+		// What a probe found (v1.30.0). Rides on this message too, so an older ECHS shows the words
+		// and ignores the rest (planted.ts says why there are no new message types for this).
+		if (message.found !== undefined) receiveFound(sender, nameOrNumber(roomCharacter(sender), sender), message.found);
 	});
 
 	// TESTING ONLY. Registered unconditionally — it has to already exist when you enter the

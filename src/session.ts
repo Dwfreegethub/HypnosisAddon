@@ -315,6 +315,12 @@ interface SubjectSession {
 	 * them" (rung Ignore, or a stranger on rung Trusted). Drives the roll and the prompt
 	 * descriptor; never transmitted, never shown as a number. */
 	honouredSkill: number;
+	/** Trigger discovery (v1.30.0, discovery.ts): when this hypnotist last probed her, whether a probe
+	 * has turned anything up yet, and how many probes have run since it did. A new session starts
+	 * fresh, which is the point: searching her costs this trance, not the next one. */
+	lastProbeAt: number;
+	probeFound: boolean;
+	probesSinceFind: number;
 }
 
 function freshSession(): SubjectSession {
@@ -338,6 +344,9 @@ function freshSession(): SubjectSession {
 		windowEndsAt: 0,
 		toy: false,
 		honouredSkill: 0,
+		lastProbeAt: 0,
+		probeFound: false,
+		probesSinceFind: 0,
 	};
 }
 
@@ -2177,6 +2186,31 @@ export function inductionStanding(): { phase: "AttemptMade" | "InductionInProgre
 	const p = session.phase;
 	if (p !== "AttemptMade" && p !== "InductionInProgress" && p !== "AttemptFailed") return null;
 	return { phase: p, choice: session.choice, attempts: session.attempts, maxAttempts: maxAttempts(), toy: !!session.toy };
+}
+
+/** Trigger discovery's bookkeeping for this trance (discovery.ts decides; this only keeps it). */
+export function probeRecord(): { lastProbeAt: number; found: boolean; sinceFind: number } {
+	return { lastProbeAt: session.lastProbeAt, found: session.probeFound, sinceFind: session.probesSinceFind };
+}
+
+/** A probe ran at `at`; `found` is whether it turned anything up. */
+export function noteProbe(at: number, found: boolean): void {
+	if (session.probeFound) session.probesSinceFind++;
+	session.lastProbeAt = at;
+	if (found) session.probeFound = true;
+}
+
+/** Being searched brings her up one level (DW 2026-11-30: "brings her up a level each other time.
+ * Even in toy mode it can bring the subject up and eventualy awake"). Blank goes to the top of Deep,
+ * and so on; from Drifting she wakes. */
+export function liftOneTier(): { kind: "lifted"; tier: DepthTier } | { kind: "woke" } {
+	const at = TIER_ORDER.indexOf(tierOf(session.depth));
+	if (at <= 0) {
+		endSession("being searched brought you up and out");
+		return { kind: "woke" };
+	}
+	moveTo(tierMinimum(TIER_ORDER[at]) - 1);
+	return { kind: "lifted", tier: tierOf(session.depth) };
 }
 
 export function isHypnotized(): boolean {

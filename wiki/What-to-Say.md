@@ -66,6 +66,8 @@ Once she is under with you, you can take her deeper:
 * **Quick Rules:** Each success takes her a noticeable step down when shallow, but only nudges her once she is deep. A miss does nothing unless she is actively fighting, which can bring her back up.
 * *For the full math, formulas, and fighting chances, see **[How an Induction Works](How-Inductions-Work#5-going-deeper-once-under)**.*
 
+**Finding what others planted** (since v1.30.0): *"Missy, what has been planted in you?"* (or *what triggers do you have*, *tell me your triggers*). Only you hear the answer, and the deeper she is the more slips out. Once every 10 minutes; after something is found, each search is harder and brings her up a level. See [Finding what someone else planted](Triggers-and-Lasting-Effects#finding-what-someone-else-planted).
+
 ---
 
 ## Ending a Trance — Never Gated

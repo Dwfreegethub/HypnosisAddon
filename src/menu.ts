@@ -34,6 +34,9 @@ import {
 	getTriggerRemoval,
 	setTriggerRemoval,
 	TRIGGER_REMOVALS,
+	getTriggerProbe,
+	setTriggerProbe,
+	TRIGGER_PROBES,
 	getTriggerDuration,
 	setTriggerDuration,
 	getDecayRate,
@@ -94,7 +97,7 @@ import {
 	accessLevelOf, ACCESS_LEVELS, AccessLevel,
 } from "./storage";
 import { changeAccess, ACCESS_LABELS, ACCESS_WORDS } from "./access";
-import type { TriggerScope, DecayRate, DropMode, TriggerView, ReportWithout, TriggerSetMode, TriggerRemoval } from "./storage";
+import type { TriggerScope, DecayRate, DropMode, TriggerView, ReportWithout, TriggerSetMode, TriggerRemoval, TriggerProbe } from "./storage";
 import { REPORT_WITHOUT, getReportWithout, setReportWithout } from "./storage";
 import { listTriggerSets, forgetTriggerSet, renameTriggerSet, MAX_SET_NAME_LENGTH, type TriggerSet } from "./storage";
 import { setSuppressed, setNumb, setHearing, setVeiled } from "./suppression";
@@ -1201,6 +1204,8 @@ function fullOnlyChoices(): RemoteChoice[] {
 		full("Triggers", "triggerSetMode", "Trigger sets", TRIGGER_SET_MODES, getTriggerSetMode, (v) => setTriggerSetMode(v as TriggerSetMode)),
 		// v1.29.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
 		full("Triggers", "triggerRemoval", "When I try to remove a trigger", TRIGGER_REMOVALS, getTriggerRemoval, (v) => setTriggerRemoval(v as TriggerRemoval)),
+		// v1.30.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
+		full("Triggers", "triggerProbe", "Hypnotists can find my triggers", TRIGGER_PROBES, getTriggerProbe, (v) => setTriggerProbe(v as TriggerProbe)),
 	);
 	return out;
 }
@@ -1498,6 +1503,18 @@ const TRIGGER_DROPDOWNS: DropdownRow[] = [
 				: getTriggerRemoval() === "struggle"
 					? "A try may remove it, weaken it, set it off or make it stronger. One try every 30 minutes; strong ones fight back."
 					: "You can't remove them. Whoever planted one can, by saying so, and so can a full keyholder.",
+	},
+	{
+		// Trigger discovery (v1.30.0, DW; discovery.ts). Extreme sets Yes.
+		id: "HypnosisAddonTriggerProbe",
+		label: "Hypnotists can find my triggers:",
+		options: TRIGGER_PROBES,
+		get: getTriggerProbe,
+		set: (key) => setTriggerProbe(key as TriggerProbe),
+		caption: () =>
+			getTriggerProbe() === "yes"
+				? "Whoever has you under can ask what others planted. The deeper you are, the more slips out."
+				: "Nobody can search you for what others planted.",
 	},
 ];
 
