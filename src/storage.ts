@@ -622,6 +622,9 @@ interface HypnoAddonSettings {
 	/** Hers: may a hypnotist who has her under find out what is planted in her (v1.30.0,
 	 * discovery.ts)? Absent = yes. */
 	triggerProbe?: TriggerProbe;
+	/** Hers: may a hypnotist who has her under remove, or take over, a trigger someone else planted
+	 * (v1.31.0)? Absent = yes. */
+	triggerClaim?: TriggerProbe;
 	/** A hypnotist's notes on what they found in others by asking (v1.30.0), by subject. Only ever
 	 * displayed, like plantedNotes. */
 	foundNotes?: Record<string, FoundNote>;
@@ -828,6 +831,7 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 	if (s.triggerRemoval !== undefined && !TRIGGER_REMOVALS.some((m) => m.key === s.triggerRemoval)) delete s.triggerRemoval;
 	if (s.lastRemovalTry !== undefined && !(typeof s.lastRemovalTry === "number" && s.lastRemovalTry > 0)) delete s.lastRemovalTry;
 	if (s.triggerProbe !== undefined && !TRIGGER_PROBES.some((m) => m.key === s.triggerProbe)) delete s.triggerProbe;
+	if (s.triggerClaim !== undefined && !TRIGGER_PROBES.some((m) => m.key === s.triggerClaim)) delete s.triggerClaim;
 	if (s.foundNotes !== undefined && (typeof s.foundNotes !== "object" || s.foundNotes === null || Array.isArray(s.foundNotes))) delete s.foundNotes;
 	if (s.safewordOff !== undefined) {
 		const o: any = s.safewordOff;
@@ -2435,6 +2439,19 @@ export function getTriggerProbe(): TriggerProbe {
 export function setTriggerProbe(mode: TriggerProbe): TriggerProbe {
 	const value = TRIGGER_PROBES.some((m) => m.key === mode) ? mode : "yes";
 	loadSettings().triggerProbe = value;
+	saveSettings();
+	return value;
+}
+
+/** DW 2026-11-30: "Other hypnotists can remove or take my triggers", Yes by default; Extreme sets
+ * Yes; her keyholders can change it. Same Yes / No as finding them. */
+export function getTriggerClaim(): TriggerProbe {
+	return loadSettings().triggerClaim ?? "yes";
+}
+
+export function setTriggerClaim(mode: TriggerProbe): TriggerProbe {
+	const value = TRIGGER_PROBES.some((m) => m.key === mode) ? mode : "yes";
+	loadSettings().triggerClaim = value;
 	saveSettings();
 	return value;
 }

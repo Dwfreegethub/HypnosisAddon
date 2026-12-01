@@ -13,6 +13,16 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.31.0 · 30 November 2026
+
+- **Removing or taking someone else's trigger.** A hypnotist who has you under can try to remove a
+  trigger someone else planted (*"Missy, forget the trigger velvet"*) or make it theirs alone
+  (*"Missy, the trigger velvet is mine now"*). They need its word, and you need to be deep enough:
+  removing needs you at least as deep as it was planted, taking it over a level deeper. Even then
+  it is a chance, a little better if a search gave them the word this trance, and a miss may set the
+  trigger off. One try every 10 minutes. Whoever planted it is not told. Turn it off on your
+  Triggers tab with **Other hypnotists can remove or take my triggers** (on by default).
+
 ## v1.30.0 · 30 November 2026
 
 - **Finding what someone else planted.** A hypnotist who has you under can ask *"Missy, what has been

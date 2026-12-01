@@ -138,7 +138,7 @@ reasoning, and the evidence it was checked rather than assumed, is under Known B
 | `voice.ts` | Parses the hypnotist's chat: the suggestion pattern library, the name gate, trigger firing |
 | `voice-activities.ts` | Compelled activities: "touch your breasts" on herself, "kiss me" / "fuck me" on someone else (split from voice.ts, v1.29.7) |
 | `voice-common.ts` | Shared by both: normalize, unstutter, stripOOC, her names, the command pulse, the step timings. Imports nothing from voice.ts |
-| `discovery.ts` | Trigger discovery (v1.30.0): "what has been planted in you?", the odds by depth, hints, the 10-minute gap, halving and lifting. Imports nothing from voice.ts |
+| `discovery.ts` | Trigger discovery (v1.30.0): "what has been planted in you?", the odds by depth, hints, the 10-minute gap, halving and lifting; removing or taking over another's trigger (v1.31.0). Imports nothing from voice.ts |
 | `depth.ts` | Tiers, per-feature gates, the current depths, chemical scope. **Leaf** — imports only storage |
 | `triggers.ts` | Recording, planting, scope, strength, reinforcement and decay |
 | `storage.ts` | `ExtensionSettings` persistence, per-account keys, every setting, trust counts, triggers, migrations |
@@ -1588,7 +1588,7 @@ Gated by trance depth at time of probe:
 
 Subject's visibility level also applies: on Restricted, the subject is unaware they just revealed anything.
 
-### Trigger Removal by Another Hypnotist
+### Trigger Removal by Another Hypnotist — **built v1.31.0** (`discovery.ts` tryClaim; DW added chance, a take-over that makes it theirs alone, and any trigger by word; odds in the wiki)
 
 A trigger can only be removed by the hypnotist who planted it, or by someone who achieves a depth **at or above the level the trigger was planted at**. To *override* (replace rather than remove), the new hypnotist needs a depth level *above* the planting depth.
 
