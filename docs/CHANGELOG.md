@@ -18,6 +18,21 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-11-30 (v1.30.0) — trigger discovery
+
+design.md "Trigger Discovery", feature idea 5, decided with DW one question at a time. Answer to the
+asker only (hidden trigger-status, the room gets a murmur emote); Blank reveals the word; Deep's hint
+is first letter + size, deterministic so re-asking can't narrow it. DW then added chance at every
+level ("not a guarntee that you will be able to figure out the word or get a letter"; Blank 85%,
+the rest stepping down: Yielding sense 50, Entranced count + effect 60, Deep effect 80 + hint 65) and
+the cost of digging: one probe per 10 minutes, half odds after the first find, and every probe after
+that lifts her a tier until she wakes, toy mode included ("Half once. Then brings her up a level each
+other time"). Her setting "Hypnotists can find my triggers" (Yes default, Extreme sets Yes, keyholder
+choice appended last). Depth is her full depth: it reveals, it plants nothing. Each trigger travels
+under a djb2 id of key|installedAt, so the word goes only when it surfaced. The found list rides on
+trigger-status as an extra field (planted.ts's reason: no new message types), merged on the
+hypnotist's side, word beats hint. Removal by another hypnotist is the next PR.
+
 ### Release 2026-11-28 (v1.29.8) — dev to main, the first weekly stable
 
 DW: "I want to be clear that there may still be bugs and stable to me means I am not changing it

@@ -13,6 +13,17 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.30.0 · 30 November 2026
+
+- **Finding what someone else planted.** A hypnotist who has you under can ask *"Missy, what has been
+  planted in you?"* (or use **Ask what is planted** on the popup's Triggers tab). Only they hear the
+  answer, and the room sees you murmur. How much slips out depends on how deep you are, and nothing
+  is certain: from a vague sense that something is there, to how many and what they do, to a hint
+  at the word (its first letter and size), to the word itself at Blank. One search every 10
+  minutes. Once one has found something, the rest of that trance's searches are half as likely to
+  find anything, and each one after that brings you up a level, until you wake. Turn it off on
+  your Triggers tab with **Hypnotists can find my triggers** (on by default).
+
 ## v1.29.8 · 28 November 2026
 
 - **This week's stable release.** Everything from v1.16.27 to v1.29.7 below is now on the stable

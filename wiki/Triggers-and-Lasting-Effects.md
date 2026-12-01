@@ -346,6 +346,29 @@ Since v1.29.0, **When I try to remove a trigger** on your Triggers tab decides w
 
 The **Extreme** template sets *I can't remove them*. Your keyholders with full keys can change this setting. In every mode, a trigger holding you can't be removed, and the Extreme lock still refuses removal.
 
+### Finding what someone else planted
+
+Since v1.30.0, a hypnotist who has you under can ask what others have planted in you: **"Missy, what has been planted in you?"** (also *what triggers do you have*, *tell me your triggers*). The popup's Triggers tab has an **Ask what is planted** button under *What you found in …*. Their own triggers are left out: they already know those.
+
+Only the hypnotist who asked hears the answer. The room sees you murmur something only they can hear. How much slips out depends on how deep you are, and nothing is certain: each trigger is rolled on its own.
+
+| Your depth | What can slip out |
+|---|---|
+| Drifting | Nothing |
+| Yielding | That something is there (50%) |
+| Entranced | How many (always), and what each one does (60%) |
+| Deep | What it does (80%), and a hint at the word (65%): its first letter and size, like *a short word starting with S* |
+| Blank | What it does (always), and the word itself (85%, otherwise the hint) |
+
+A compulsion has no word: at Blank what sets it off can slip out instead. A hint is always the same for the same word, so asking again later can't narrow it down.
+
+* **One search every 10 minutes.**
+* Once a search has found something, **every chance is halved** for the rest of that trance.
+* Every search after that one also **brings you up a level** (Blank → Deep → … → awake), even in toy mode.
+* A new trance starts fresh.
+
+You are told that something slipped out, but not what, if your *My triggers list* is *Hidden* or *Show trigger words* is off. **Hypnotists can find my triggers** on your Triggers tab turns it off (default *Yes*; the Extreme template sets *Yes*; keyholders with full keys can change it).
+
 ---
 
 ## 9b. Trigger Sets: Several at Once

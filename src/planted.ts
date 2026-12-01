@@ -1,6 +1,6 @@
 import { log } from "./log";
 import { sendHiddenMessage } from "./messaging";
-import { listPlantedNotes, savePlantedNote, PlantedEntry, PlantedNote, Trigger } from "./storage";
+import { listPlantedNotes, savePlantedNote, listFoundNotes, saveFoundNote, PlantedEntry, PlantedNote, Trigger, FoundEntry, FoundNote } from "./storage";
 
 // A hypnotist's list of the triggers they planted (v1.4.0; Eri, 2026-10-04; DW 2026-11-05).
 //
@@ -75,6 +75,50 @@ export function receivePlanted(subject: number, name: string, raw: unknown, now:
 		}));
 	savePlantedNote(subject, triggers.length ? { name, updatedAt: now, triggers } : null);
 	log(`planted list from ${subject}: ${triggers.length} trigger(s)`);
+}
+
+/** Hypnotist side: what a probe of ours found (v1.30.0, discovery.ts). It came over the wire, so it is
+ * cleaned, then added to what earlier probes found: a word beats a hint, and what it does is kept
+ * once known. Rows are matched by her scrambled id, never by the word. */
+export function receiveFound(subject: number, name: string, raw: unknown, now: number = Date.now()): void {
+	if (!raw || typeof raw !== "object") return;
+	const r: any = raw;
+	const incoming: FoundEntry[] = (Array.isArray(r.found) ? r.found : [])
+		.slice(0, MAX_PLANTED_ENTRIES)
+		.filter((e: any) => e && typeof e === "object" && typeof e.id === "string")
+		.map((e: any) => ({
+			id: text(e.id, 20),
+			word: text(e.word, 100),
+			hint: text(e.hint, 100),
+			does: (Array.isArray(e.does) ? e.does : []).slice(0, 8).map((d: unknown) => text(d, 120)),
+		}));
+	const count = typeof r.count === "number" && r.count >= 0 ? Math.min(r.count, 99) : -1;
+	const before = foundNote(subject);
+	const rows = new Map((before?.found ?? []).map((f) => [f.id, f]));
+	for (const f of incoming) {
+		const old = rows.get(f.id);
+		rows.set(f.id, {
+			id: f.id,
+			word: f.word || old?.word || "",
+			hint: f.word || old?.word ? "" : f.hint || old?.hint || "",
+			does: f.does.length ? f.does : (old?.does ?? []),
+		});
+	}
+	// Nothing besides ours any more: the old rows were removed since.
+	if (count === 0) rows.clear();
+	const note: FoundNote = {
+		name,
+		updatedAt: now,
+		count: count >= 0 ? count : (before?.count ?? -1),
+		sensed: !!r.sensed || !!before?.sensed,
+		found: [...rows.values()].slice(0, MAX_PLANTED_ENTRIES),
+	};
+	saveFoundNote(subject, note.found.length || note.sensed || note.count > 0 ? note : null);
+	log(`found list from ${subject}: ${incoming.length} new, ${note.found.length} known`);
+}
+
+export function foundNote(subject: number): FoundNote | null {
+	return listFoundNotes()[subject] ?? null;
 }
 
 export type PlantedStatus = "asking" | "live" | "last-known";
