@@ -186,5 +186,20 @@ check("locked: held, watching the lock", only()?.wornHold, { group: "ItemArms", 
 delete wearing.ItemArms.Property.LockedBy;
 check("unlocked, rope still on: lets go", voice.checkWornHolds(clock), 1);
 
+// --- two triggers held by the same gag: one line when it comes off (a player's report, 2026-12-01) -------------
+reset();
+plant(["Missy, whenever anyone gags you, you are very aroused", "Missy, this trigger holds while you wear it"]);
+// A second hypnotist (one hypnotist planting the same act again replaces their first).
+session.forceTrance(OTHER_HYP, 80, 80);
+for (const l of ["Missy, whenever anyone gags you, you cannot move", "Missy, this trigger holds while you wear it", "Missy, remember trigger"]) say(l, OTHER_HYP);
+session.wakeByHypnotist(OTHER_HYP);
+drainPaced();
+putOn("ItemMouth", "BallGag");
+check("two held by one gag", storage.listTriggers().filter((t) => t.wornHold).length, 2);
+delete wearing.ItemMouth;
+said = [];
+check("  gag off: both let go", voice.checkWornHolds(clock), 2);
+check("  and she is told once", said.filter((l) => /As it comes off/.test(l)).length, 1);
+
 console.log(`worn-hold: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);
