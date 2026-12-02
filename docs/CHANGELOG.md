@@ -18,6 +18,16 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-01 (v1.35.1) — the subject can no longer release herself
+
+DW live: Missy said the release line for her own "helper" trigger and it let go. That was by design
+(triggersReleasableBy returned every match for the subject: "undoing can never harm the subject");
+DW reversed it: "Never works". triggersReleasableBy now returns nothing for her; handleTriggerRelease
+refuses her own release lines up front (named, compulsion, numbered compulsion, which also closes
+releasing a compulsion she set off herself) and tells her: "You can't release yourself...". Her ways
+out: safeword, the trigger duration, the planter. scope.mjs's old "self may still RELEASE" check flips;
+trigger-release.mjs +5 (4 fail on v1.35.0). Wiki Triggers-and-Lasting-Effects.
+
 ### Added 2026-12-01 (v1.35.0) — a picked item in a "when anyone" compulsion
 
 Open since v1.23.0 (the popup refused it). The picker's line ("you see a X on you") means nothing to
