@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.33.2 · 1 December 2026
+
+- **Numbers count in trigger words.** A word like *test1* used to lose its number, so it was refused
+  as too short, and a longer one with a number was saved without it and went off on the word alone.
+  Numbers are now part of the word: *test1* works, and it does not go off on *test* or *test2*.
+
 ## v1.33.1 · 1 December 2026
 
 - **Hand-over is its own choice.** **Others can command me when my hypnotist allows** now has three

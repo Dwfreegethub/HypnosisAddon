@@ -38,7 +38,9 @@ export function normalize(text: string): string {
 		.replace(/\byou'?re\b/g, "you are")
 		.replace(/\byou'?ve\b/g, "you have")
 		.replace(/\bur\b/g, "your")
-		.replace(/[^a-z\s]/g, " ") // punctuation → space, so "move!" == "move"
+		// Punctuation → space, so "move!" == "move". Digits stay (v1.33.2): they used to go too, so
+		// "your trigger word is test1" planted "test" and a "test1" trigger fired on "test2".
+		.replace(/[^a-z0-9\s]/g, " ")
 		.replace(/\s+/g, " ")
 		.trim();
 }
