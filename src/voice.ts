@@ -1596,6 +1596,8 @@ export const OBJECT_VERBS = new Set([
 	"wiggle", "wriggle", "shake", "sway", "jiggle", "bounce", "shimmy",
 	// v1.16.17: "Missy, fuck Rei".
 	"fuck", "penetrate", "screw", "pound",
+	// v1.34.0: "trample Rei", "sit in Rei's lap", "rest your head against Rei's chest".
+	"trample", "in", "against",
 ]);
 
 const bareWord = (w: string) => w.replace(/[^A-Za-z]/g, "").toLowerCase();

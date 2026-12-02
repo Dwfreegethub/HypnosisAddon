@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.33.2. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.34.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -9903,6 +9903,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   });
 
   // src/voice-activities.ts
+  function verbParts(v) {
+    const words = actPartWords();
+    return v.parts ? words.filter((w) => v.parts.includes(w)) : words.filter((w) => !LISTED_ONLY.has(w));
+  }
   function partGroups(word) {
     return word ? ACT_PARTS[word] ?? [] : [];
   }
@@ -9924,10 +9928,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (SIP_SELF.some((p) => p.test(text2))) return withTimes({ kind: "sip" });
     if (GENITAL_SELF.test(text2)) return withTimes({ kind: "genital" });
     if (VAGUE_SELF.test(text2)) return withTimes({ kind: "vague" });
-    const words = actPartWords();
     for (const v of ACTIVITY_VERBS) {
       if (v.othersOnly || !v.re.test(text2)) continue;
-      for (const word of v.parts ? words.filter((w) => v.parts.includes(w)) : words) {
+      for (const word of verbParts(v)) {
         const at = v.adjacent ? new RegExp(`${v.re.source} your ${word}\\b`) : new RegExp(`\\byour ${word}\\b`);
         if (at.test(text2)) return withTimes({ kind: "part", activity: v.activity, word });
       }
@@ -10314,10 +10317,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const text2 = normalize(content);
     if (!text2 || isSelfReferential(text2) || COMMAND_NEGATION.test(text2)) return null;
     const names = [...new Set(roster.map((n) => normalize(String(n ?? ""))).filter((n) => n && n !== "me" && n !== "my"))].sort((a, b) => b.length - a.length);
-    const allWords = actPartWords();
     for (const v of ACTIVITY_VERBS) {
       if (v.selfOnly) continue;
-      const part = `(${(v.parts ? allWords.filter((w) => v.parts.includes(w)) : allWords).join("|")})`;
+      const part = `(${verbParts(v).join("|")})`;
       const hit = (rest, lead) => {
         const m = new RegExp(`^${lead}(?: s)? ${part}\\b`).exec(rest) ?? new RegExp(`^${lead} (?:on|by|in) (?:the|her|his|their|my) ${part}\\b`).exec(rest);
         if (m) return { word: m[1] };
@@ -10460,6 +10462,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
         tellHypnotist(sender, `[command] "${verb}" didn't land on you \u2014 your ${word} has to be bare and empty (no clothing, belt or toy in the way, and an open mouth for a mouth), and your BC settings have to allow it there. A dildo in hand needs their hands free; a dildo gag needs nothing else over their mouth.`);
         return true;
       }
+      if (NEEDS_KNEELING.has(cmd.activity) && typeof target.IsKneeling === "function" && !target.IsKneeling()) {
+        tellHypnotist(sender, `[command] "${verb}" didn't land \u2014 ${onHypnotist ? "you have" : `${displayNameOf(target)} has`} to be kneeling first.`);
+        return true;
+      }
+      if (NEEDS_FEET.has(cmd.activity) && typeof Player?.CanWalk === "function" && !Player.CanWalk()) {
+        tellHypnotist(sender, `[command] "${verb}" didn't land \u2014 their legs are bound, so they can't get up to do it.`);
+        return true;
+      }
       if (onHypnotist) tellHypnotist(sender, `[command] "${verb}" didn't land on you \u2014 ${ownRefusalReason(target, word, groups)}.`);
       else tellHypnotist(sender, `[command] "${verb}" didn't land.`);
       return true;
@@ -10469,7 +10479,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     pulse();
     return true;
   }
-  var MOUTH_WORDS, PENETRATE_WORDS, PENETRATE_FAST, ACTIVITY_VERBS, actPartWordsSorted, actPartWords, ACT_PARTS, ACT_WORD, bareNot, BARE_ACTS, COMMAND_NEGATION, GENITAL_SELF, VAGUE_SELF, SIP_SELF, MAX_TOUCH_TIMES, REPEAT_RAW, VAGUE_ZONES, DEFAULT_PART2, TOOL_WORDS, TOOL_GROUPS, TOOL_NAME, namesOf;
+  var MOUTH_WORDS, PENETRATE_WORDS, PENETRATE_FAST, STEP_WORDS, LAP_WORDS, NEEDS_KNEELING, NEEDS_FEET, ACTIVITY_VERBS, actPartWordsSorted, actPartWords, ACT_PARTS, LISTED_ONLY, ACT_WORD, bareNot, BARE_ACTS, COMMAND_NEGATION, GENITAL_SELF, VAGUE_SELF, SIP_SELF, MAX_TOUCH_TIMES, REPEAT_RAW, VAGUE_ZONES, DEFAULT_PART2, TOOL_WORDS, TOOL_GROUPS, TOOL_NAME, namesOf;
   var init_voice_activities = __esm({
     "src/voice-activities.ts"() {
       "use strict";
@@ -10493,6 +10503,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       MOUTH_WORDS = ["mouth", "lips"];
       PENETRATE_WORDS = ["pussy", "vulva", "cunt", "ass", "butt", "bottom", "mouth"];
       PENETRATE_FAST = /\b(?:hard|harder|rough|roughly|fast|faster)\b/;
+      STEP_WORDS = ["back", "breasts", "breast", "chest", "butt", "ass", "bottom", "head", "face", "hair", "neck", "nose", "hips", "belly", "stomach", "tummy", "waist", "ribs"];
+      LAP_WORDS = ["lap", "thighs", "legs"];
+      NEEDS_KNEELING = /* @__PURE__ */ new Set(["Step", "Sit", "RestHead"]);
+      NEEDS_FEET = /* @__PURE__ */ new Set(["Step", "Sit"]);
       ACTIVITY_VERBS = [
         // v1.16.5 (DW 2026-11-22): BC's own movements. Wiggle is BC's self-only "wiggle" on most of the
         // body (R134 Female3DCG TargetSelf); "wiggle your hips", "shake your breasts", "sway your hips".
@@ -10506,6 +10520,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
         { activity: "Cuddle", re: /\b(?:cuddle|hug|snuggle)\b/, othersOnly: true, parts: ["arms", "shoulders"], defaultPart: "arms" },
         { activity: "Cuddle", re: /\bnuzzle\b/, othersOnly: true, parts: ["nose"], defaultPart: "nose" },
         { activity: "Kick", re: /\bkick\b/, othersOnly: true, defaultPart: "legs" },
+        // v1.34.0 (DW): BC's Step, Sit and RestHead, done to someone KNEELING (see NEEDS_KNEELING). BC
+        // has no TargetSelf for them. Every alternative is two words or more, so a bare "stand" or
+        // "sit" never becomes an object verb (touch-others checks the single words).
+        { activity: "Step", re: /\b(?:step on|stand on|walk on|trample)\b/, othersOnly: true, parts: STEP_WORDS, defaultPart: "back" },
+        { activity: "Sit", re: /\b(?:sit on|sit in|sit down on|sit down in)\b/, othersOnly: true, parts: LAP_WORDS, defaultPart: "lap" },
+        {
+          activity: "RestHead",
+          re: /\b(?:rest your head|lay your head|put your head|lean your head) (?:on|in|against)\b/,
+          othersOnly: true,
+          parts: [...LAP_WORDS, "breasts", "breast", "chest"],
+          defaultPart: "lap"
+        },
         // A polite kiss: hands, feet, lips. "kiss my hand" stays an ordinary kiss.
         { activity: "PoliteKiss", re: /\b(?:peck|politely kiss)\b/, parts: ["hand", "hands", "feet", "toes", "lips", "mouth"], defaultPart: "hand" },
         // v1.16.17 (DW, from a player's suggestion): "Missy, fuck me", "fuck Rei's ass", "fuck me hard".
@@ -10548,8 +10574,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
         // A strap-on is worn over the vulva; BC's SuckPenetrateItem targets ItemVulva (v1.16.18).
         strap: ["ItemVulva"],
         strapon: ["ItemVulva"],
-        dildo: ["ItemVulva"]
+        dildo: ["ItemVulva"],
+        // v1.34.0: only for the verbs that list them (LISTED_ONLY), so "rub my back" still falls
+        // through to the suggestion table as it always has.
+        back: ["ItemTorso"],
+        lap: ["ItemLegs"]
       };
+      LISTED_ONLY = /* @__PURE__ */ new Set(["back", "lap"]);
       ACT_WORD = {
         MasturbateHand: "finger",
         PenetrateSlow: "fuck",
@@ -10559,7 +10590,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
         HandGag: "put a hand over",
         CollarGrab: "grab",
         PoliteKiss: "kiss",
-        Cuddle: "cuddle"
+        Cuddle: "cuddle",
+        Step: "step on",
+        Sit: "sit on",
+        RestHead: "rest your head on"
       };
       bareNot = (word, after = "") => new RegExp(String.raw`${NOT_HERS}\b(?:${word})\b${after}`);
       BARE_ACTS = [
@@ -14028,7 +14062,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "fuck",
         "penetrate",
         "screw",
-        "pound"
+        "pound",
+        // v1.34.0: "trample Rei", "sit in Rei's lap", "rest your head against Rei's chest".
+        "trample",
+        "in",
+        "against"
       ]);
       bareWord = (w) => w.replace(/[^A-Za-z]/g, "").toLowerCase();
       PART_BLOCK = [
@@ -14373,7 +14411,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.33.2", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.34.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -14422,7 +14460,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.33.2", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.34.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -15268,6 +15306,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     lines.push(dim("   aimed at someone. Exact name or nickname. Kiss, spank, pet need no part."));
     lines.push(dim(`   Also "hug Rei" \xB7 "nuzzle me" \xB7 "kick Rei" \xB7 "grab Rei by the collar" \xB7`));
     lines.push(dim(`   "cover my mouth" \xB7 "hand gag Rei" \xB7 "peck my hand".`));
+    lines.push(dim(`   On someone kneeling: "step on Rei" \xB7 "sit on my lap" \xB7 "rest your head on my lap".`));
     lines.push(dim(`   "fuck me" \xB7 "fuck Rei's ass" \xB7 "fuck me hard" (fast) \u2014 her strap-on, a dildo`));
     lines.push(dim(`   in hand or a dildo gag; pick with "with your dildo" / "strap-on" / "gag".`));
     lines.push(dim(`   On yours: "suck my strap-on" / "suck my cock".`));
@@ -17189,7 +17228,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.33.2"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.34.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -17262,7 +17301,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.33.2"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.34.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -18165,7 +18204,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current2, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current2 = "1.33.2", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current2 = "1.34.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current2)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current2, lastSeen, freshInstall, dev);
@@ -21949,7 +21988,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         // v1.16.23: the strap-on commands (v1.16.17/18) in the window too (DW: "where are the fuck with dildo options").
         { cat: "touch", item: { id: "x-fuck-me", instant: true, label: "fuck me (her strap-on, a dildo in hand, or a dildo gag)", phrase: "fuck me", release: false, permission: "compelActivity", alternates: ["fuck me hard", "fuck me with your dildo", "fuck me with your strap-on", "fuck me with your dildo gag", "fuck my ass", "fuck my mouth"] } },
         { cat: "touch", item: { id: "x-suck-strapon", instant: true, label: "suck my strap-on (the one you wear)", phrase: "suck my strap-on", release: false, permission: "compelActivity", alternates: ["suck my dildo", "suck my cock"] } },
-        { cat: "touch", item: { id: "x-hug-me", instant: true, label: "hug me", phrase: "hug me", release: false, permission: "compelActivity", alternates: ["nuzzle me", "kick me", "grab my collar", "cover my mouth", "peck my hand"] } },
+        { cat: "touch", item: { id: "x-hug-me", instant: true, label: "hug me", phrase: "hug me", release: false, permission: "compelActivity", alternates: ["nuzzle me", "kick me", "grab my collar", "cover my mouth", "peck my hand", "sit on my lap", "rest your head on my lap", "step on me"] } },
         { cat: "touch", item: { id: "x-cover-mouth", instant: true, label: "cover your mouth", phrase: "cover your mouth", release: false, permission: "compelActivity", alternates: ["grab your collar"] } },
         // v1.19.0: a phantom touch, felt only by them, under Arousal & Orgasm.
         { cat: "touch", item: { id: "x-phantom", instant: true, label: "you feel a hand on your thigh (a touch only they feel)", phrase: "you feel a hand on your thigh", release: false, permission: "arousalControl", alternates: ["you feel lips on your neck", "you feel hands all over you", "you feel a hand squeeze your breasts", "you feel a hand spank your butt"] } },
@@ -22561,7 +22600,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el2("div", "echs-pop-head");
     head2.appendChild(el2("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.33.2"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.34.0"}${RELEASE_SUFFIX}`));
     const gear = el2("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -24193,7 +24232,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.33.2"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.34.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -24220,7 +24259,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el3 = document.createElement("div");
-    el3.textContent = `ECHS v${"1.33.2"}${RELEASE_SUFFIX} loaded`;
+    el3.textContent = `ECHS v${"1.34.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el3.style, {
       position: "fixed",
       bottom: "4px",
@@ -24305,14 +24344,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.33.2"})`);
+      info(`script loaded (v${"1.34.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.33.2",
+          version: "1.34.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -24480,10 +24519,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.33.2"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.34.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.33.2";
+    page2.__ECHS_LOADED__ = "1.34.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();
