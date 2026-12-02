@@ -332,6 +332,9 @@ interface SubjectSession {
 	openTo: number[];
 	/** Shut out by name while she is open to everyone ("Rei no longer commands you"). */
 	openExcept: number[];
+	/** Her hypnotist has offered her to someone (v1.33.0, others.ts): who, and when. They have
+	 * HAND_OFFER_MS to accept; until then nothing changes. */
+	handOffer: { to: number; at: number } | null;
 }
 
 function freshSession(): SubjectSession {
@@ -363,6 +366,7 @@ function freshSession(): SubjectSession {
 		openToEveryone: false,
 		openTo: [],
 		openExcept: [],
+		handOffer: null,
 	};
 }
 
@@ -379,6 +383,9 @@ let extendTimer: ReturnType<typeof setTimeout> | null = null;
  * rather than a countdown so a missed poll (a backgrounded tab throttles timers to once a
  * minute) cannot quietly extend the grace. */
 let hypnotistGoneSince = 0;
+/** Set while handOver() sends the new hypnotist their first update: they did not put her under, so
+ * their client must not credit it as a success (v1.33.0). */
+let handingOver = false;
 let presenceTimer: ReturnType<typeof setInterval> | null = null;
 
 function clearTimers(): void {
@@ -572,6 +579,7 @@ function pushUpdate(refusedReason?: string, ended?: EndedHow): void {
 			// Which suggestions would land, for the hypnotist's popup only (job4.md stage 4). Additive:
 			// an older client ignores it. Permission names and "deeper" — never the depth itself.
 			gates,
+			...(handingOver ? { handedOver: true } : {}),
 		},
 		session.hypnotistId,
 	);
@@ -2216,6 +2224,59 @@ export function closeToOthers(who: "all" | number): void {
 	if (!session.openExcept.includes(who)) session.openExcept.push(who);
 }
 
+/** The hand-over on offer (v1.33.0, others.ts), or null. */
+export function handOffer(): { to: number; at: number } | null {
+	return session.handOffer ? { ...session.handOffer } : null;
+}
+
+export function setHandOffer(offer: { to: number; at: number } | null): void {
+	session.handOffer = offer;
+}
+
+/** Hand the trance to `to` (v1.33.0, DW 2026-12-01): they are her only hypnotist from now on, and
+ * whoever had her keeps nothing. Her depth and the trance's clock carry over; what was this
+ * hypnotist's alone (whom they opened her to, their searches and claims) starts fresh. The old
+ * hypnotist's client is told the session is over for them; the new one's learns it has her. Returns
+ * who had her, or null when she is not under. */
+export function handOver(to: number): number | null {
+	if (session.phase !== "Hypnotized" || session.hypnotistId == null) return null;
+	const from = session.hypnotistId;
+	sendHiddenMessage(
+		{
+			type: "session-update",
+			phase: "Idle",
+			attempts: 0,
+			maxAttempts: maxAttempts(),
+			progressBand: null,
+			depthBand: null,
+			cooldownRemaining: 0,
+			windowRemaining: 0,
+			refusedReason: null,
+			handedOver: true,
+		},
+		from,
+	);
+	session.hypnotistId = to;
+	session.handOffer = null;
+	session.openToEveryone = false;
+	session.openTo = [];
+	session.openExcept = [];
+	session.lastProbeAt = 0;
+	session.probeFound = false;
+	session.probesSinceFind = 0;
+	session.revealedIds = [];
+	session.lastClaimAt = 0;
+	hypnotistGoneSince = 0;
+	handingOver = true;
+	try {
+		pushUpdate();
+	} finally {
+		handingOver = false;
+	}
+	log(`handed over from ${from} to ${to}`);
+	return from;
+}
+
 /** Who currently has us, or null. Exists for the `/bot` test command, which needs somewhere
  * to send a message from inside a trance — the one moment when the answer is not "ask them",
  * because being unable to speak is exactly the state it is there to work around. */
@@ -2722,7 +2783,8 @@ export function installSession(): void {
 		const newAttempts = Number(message.attempts ?? 0);
 		const gained = newAttempts - (prev?.attempts ?? 0);
 		if (gained > 0) addSkill(SKILL_ATTEMPT_CREDIT * gained);
-		if (message.phase === "Hypnotized" && prev?.phase !== "Hypnotized") addSkill(SKILL_SUCCESS_CREDIT);
+		// Handed someone (v1.33.0) is not putting them under: no credit for it.
+		if (message.phase === "Hypnotized" && prev?.phase !== "Hypnotized" && !message.handedOver) addSkill(SKILL_SUCCESS_CREDIT);
 		reportMissToHypnotist(sender, message, prev);
 		reportExpiryToHypnotist(sender, message);
 		reportRefusalToHypnotist(sender, message);

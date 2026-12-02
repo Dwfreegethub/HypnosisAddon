@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.32.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.33.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -5745,7 +5745,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       lastClaimAt: 0,
       openToEveryone: false,
       openTo: [],
-      openExcept: []
+      openExcept: [],
+      handOffer: null
     };
   }
   function clearTimers() {
@@ -5846,7 +5847,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         ended: ended ?? null,
         // Which suggestions would land, for the hypnotist's popup only (job4.md stage 4). Additive:
         // an older client ignores it. Permission names and "deeper" — never the depth itself.
-        gates
+        gates,
+        ...handingOver ? { handedOver: true } : {}
       },
       session.hypnotistId
     );
@@ -6728,6 +6730,50 @@ One of mods you are using is using an old version of SDK. It will work for now b
     session.openTo = session.openTo.filter((m) => m !== who);
     if (!session.openExcept.includes(who)) session.openExcept.push(who);
   }
+  function handOffer() {
+    return session.handOffer ? { ...session.handOffer } : null;
+  }
+  function setHandOffer(offer) {
+    session.handOffer = offer;
+  }
+  function handOver(to) {
+    if (session.phase !== "Hypnotized" || session.hypnotistId == null) return null;
+    const from = session.hypnotistId;
+    sendHiddenMessage(
+      {
+        type: "session-update",
+        phase: "Idle",
+        attempts: 0,
+        maxAttempts: maxAttempts(),
+        progressBand: null,
+        depthBand: null,
+        cooldownRemaining: 0,
+        windowRemaining: 0,
+        refusedReason: null,
+        handedOver: true
+      },
+      from
+    );
+    session.hypnotistId = to;
+    session.handOffer = null;
+    session.openToEveryone = false;
+    session.openTo = [];
+    session.openExcept = [];
+    session.lastProbeAt = 0;
+    session.probeFound = false;
+    session.probesSinceFind = 0;
+    session.revealedIds = [];
+    session.lastClaimAt = 0;
+    hypnotistGoneSince = 0;
+    handingOver = true;
+    try {
+      pushUpdate();
+    } finally {
+      handingOver = false;
+    }
+    log(`handed over from ${from} to ${to}`);
+    return from;
+  }
   function currentHypnotistId() {
     return session.phase === "Idle" ? null : session.hypnotistId;
   }
@@ -7001,7 +7047,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const newAttempts = Number(message.attempts ?? 0);
       const gained = newAttempts - (prev?.attempts ?? 0);
       if (gained > 0) addSkill(SKILL_ATTEMPT_CREDIT * gained);
-      if (message.phase === "Hypnotized" && prev?.phase !== "Hypnotized") addSkill(SKILL_SUCCESS_CREDIT);
+      if (message.phase === "Hypnotized" && prev?.phase !== "Hypnotized" && !message.handedOver) addSkill(SKILL_SUCCESS_CREDIT);
       reportMissToHypnotist(sender, message, prev);
       reportExpiryToHypnotist(sender, message);
       reportRefusalToHypnotist(sender, message);
@@ -7023,7 +7069,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       });
     });
   }
-  var PROMPT_TIMEOUT_MS, maxAttempts, COOLDOWN_MS, timeoutMinutes, sessionTimeoutMs, EXTEND_ASK_MS, RESISTANCE_FLOOR, CHANCE_CEILING, EXPERIENCE_WEIGHT, STRANGER_CEILING, AROUSAL_ACCESS_WEIGHT, SKILL_ATTEMPT_CREDIT, SKILL_SUCCESS_CREDIT, SELF_WAKE_MAX_DEPTH, CHOICE_MODIFIER, TRANCE_ABSENCE_GRACE_MS, INDUCTION_ABSENCE_GRACE_MS, PRESENCE_POLL_MS, RELATION_DEPTH_FLOOR, STANCE_DEPTH, DEPTH_TRUST_WEIGHT, DEPTH_RELATION_WEIGHT, DEPTH_SKILL_WEIGHT, DEPTH_AROUSAL_WEIGHT, TRUST_DEPTH_FLOOR_WEIGHT, LANDED_DEPTH_MAX, RP_BONUS_PER_LINE, RP_BONUS_CAP, RP_MIN_LENGTH, session, promptTimer, windowTimer, sessionTimer, cooldownTimer, extendAskUntil, extendTimer, hypnotistGoneSince, presenceTimer, sessionEndsAt, PERSIST_HEARTBEAT_MS, persistTimer, sentGates, TRUST_GIFT_MS, TRUST_GIFT_FLOOR, trustGift, TRUST_LINE, NO_SKILL, SKILL_ADDITIVE_WEIGHT, SKILL_FIGHT_FLOOR_WEIGHT, DEEPEN_COOLDOWN_MS, DEEPEN_TIME_PER_MINUTE, DEEPEN_TIME_MAX, DEEPEN_MIN, DEEPEN_MAX, TIER_ORDER, DEEPEN_BASE, DEEPEN_TRUST_WEIGHT, DEEPEN_SKILL_WEIGHT, DEEPEN_AROUSAL_WEIGHT, DEEPEN_EXPERIENCE_WEIGHT, DEEPEN_DEPTH_WEIGHT, STANCE_DEEPEN, DEEPEN_STEPS, DEEPEN_TRUST_SYNERGY_AT, DEEPEN_TRUST_SYNERGY, struggleReporter, SURFACE_BASE, SURFACE_EXPERIENCE_WEIGHT, SURFACE_SKILL_WEIGHT, SURFACE_TRUST_WEIGHT, SURFACE_AROUSAL_WEIGHT, SURFACE_MIN, SURFACE_MAX, SURFACE_DROPS, STRUGGLE_COOLDOWN_MS, views;
+  var PROMPT_TIMEOUT_MS, maxAttempts, COOLDOWN_MS, timeoutMinutes, sessionTimeoutMs, EXTEND_ASK_MS, RESISTANCE_FLOOR, CHANCE_CEILING, EXPERIENCE_WEIGHT, STRANGER_CEILING, AROUSAL_ACCESS_WEIGHT, SKILL_ATTEMPT_CREDIT, SKILL_SUCCESS_CREDIT, SELF_WAKE_MAX_DEPTH, CHOICE_MODIFIER, TRANCE_ABSENCE_GRACE_MS, INDUCTION_ABSENCE_GRACE_MS, PRESENCE_POLL_MS, RELATION_DEPTH_FLOOR, STANCE_DEPTH, DEPTH_TRUST_WEIGHT, DEPTH_RELATION_WEIGHT, DEPTH_SKILL_WEIGHT, DEPTH_AROUSAL_WEIGHT, TRUST_DEPTH_FLOOR_WEIGHT, LANDED_DEPTH_MAX, RP_BONUS_PER_LINE, RP_BONUS_CAP, RP_MIN_LENGTH, session, promptTimer, windowTimer, sessionTimer, cooldownTimer, extendAskUntil, extendTimer, hypnotistGoneSince, handingOver, presenceTimer, sessionEndsAt, PERSIST_HEARTBEAT_MS, persistTimer, sentGates, TRUST_GIFT_MS, TRUST_GIFT_FLOOR, trustGift, TRUST_LINE, NO_SKILL, SKILL_ADDITIVE_WEIGHT, SKILL_FIGHT_FLOOR_WEIGHT, DEEPEN_COOLDOWN_MS, DEEPEN_TIME_PER_MINUTE, DEEPEN_TIME_MAX, DEEPEN_MIN, DEEPEN_MAX, TIER_ORDER, DEEPEN_BASE, DEEPEN_TRUST_WEIGHT, DEEPEN_SKILL_WEIGHT, DEEPEN_AROUSAL_WEIGHT, DEEPEN_EXPERIENCE_WEIGHT, DEEPEN_DEPTH_WEIGHT, STANCE_DEEPEN, DEEPEN_STEPS, DEEPEN_TRUST_SYNERGY_AT, DEEPEN_TRUST_SYNERGY, struggleReporter, SURFACE_BASE, SURFACE_EXPERIENCE_WEIGHT, SURFACE_SKILL_WEIGHT, SURFACE_TRUST_WEIGHT, SURFACE_AROUSAL_WEIGHT, SURFACE_MIN, SURFACE_MAX, SURFACE_DROPS, STRUGGLE_COOLDOWN_MS, views;
   var init_session = __esm({
     "src/session.ts"() {
       "use strict";
@@ -7095,6 +7141,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       extendAskUntil = 0;
       extendTimer = null;
       hypnotistGoneSince = 0;
+      handingOver = false;
       presenceTimer = null;
       sessionEndsAt = 0;
       PERSIST_HEARTBEAT_MS = 5e3;
@@ -8668,7 +8715,88 @@ One of mods you are using is using an old version of SDK. It will work for now b
     log(`open to others: ${member}`);
     return true;
   }
-  var WHO, OBEY, OPEN_ALL, OPEN_ONE, CLOSE_ALL, CLOSE_ONE, NOT_A_NAME;
+  function parseHandLine(content) {
+    const text2 = withoutOwnName(normalize(content));
+    if (!text2) return null;
+    if (HAND_KEEP.some((p) => p.test(text2))) return { kind: "keep" };
+    for (const p of HAND_GIVE) {
+      const who = p.exec(text2)?.[1]?.trim();
+      if (who && !NOT_A_NAME.test(who)) return { kind: "give", who };
+    }
+    const own = new Set(playerOwnNames().map((n) => normalize(n)));
+    const rest = normalize(content).split(" ").filter((w) => !own.has(w)).join(" ");
+    return HAND_TAKE.test(rest) ? { kind: "take" } : null;
+  }
+  function handleHandLine(sender, content, now = Date.now()) {
+    const parsed = parseHandLine(content);
+    if (!parsed || !mentionsAnyName(content, playerOwnNames())) return false;
+    const her = displayNameOf(Player);
+    if (parsed.kind === "take") {
+      const offer = handOffer();
+      if (!offer || offer.to !== sender) return false;
+      if (!isHypnotized() || now - offer.at > HAND_OFFER_MS) {
+        setHandOffer(null);
+        tellSender(sender, `The offer of ${her} has lapsed.`);
+        return true;
+      }
+      if (getOpenToOthers() !== "yes" || !admissible(sender)) {
+        setHandOffer(null);
+        tellSender(sender, `Refused \u2014 ${her} cannot be handed to you now.`);
+        return true;
+      }
+      const from = handOver(sender);
+      if (from == null) return true;
+      const name2 = roomName(sender);
+      const was = roomName(from);
+      const hearing2 = hearingMode();
+      if (hearing2?.kind === "voice" && hearing2.member === from) setHearing({ kind: "voice", member: sender });
+      if (followTargetId() === from) releaseFollow();
+      tellSender(sender, `${her} is yours now. You are her only hypnotist.`);
+      sendHiddenMessage({ type: "trigger-status", text: `[command] ${her} is ${name2}'s now. She no longer answers to you.` }, from);
+      tellRoom(`${was} hands ${her} over to ${name2}. ${her} answers to ${name2} now.`);
+      tellPlayer(`${name2}'s voice is the one you follow now.`);
+      return true;
+    }
+    if (!isSessionActiveWith(sender) || !isHypnotized()) {
+      log(`heard a hand-over line from ${sender} but she is not under with them`);
+      return true;
+    }
+    if (parsed.kind === "keep") {
+      const offer = handOffer();
+      if (!offer) return false;
+      setHandOffer(null);
+      tellSender(sender, `You keep ${her}. The offer to ${roomName(offer.to)} is gone.`);
+      tellRoom(`${roomName(sender)} keeps ${her} after all.`);
+      return true;
+    }
+    if (getOpenToOthers() !== "yes") {
+      tellSender(sender, `Refused \u2014 ${her} does not let a hypnotist hand her to someone else.`);
+      return true;
+    }
+    const member = memberNamed(parsed.who);
+    if (!member) {
+      tellSender(sender, `I can't find just one person here called "${parsed.who}".`);
+      return true;
+    }
+    const name = roomName(member);
+    if (member === sender) {
+      tellSender(sender, `${her} is already yours.`);
+      return true;
+    }
+    if (!admissible(member)) {
+      tellSender(sender, `Refused \u2014 ${her} cannot be handed to ${name}.`);
+      return true;
+    }
+    setHandOffer({ to: member, at: now });
+    const minutes3 = Math.round(HAND_OFFER_MS / 6e4);
+    tellSender(sender, `${name} is offered ${her}. Nothing changes until they take her ("I take ${her}"), within ${minutes3} minutes. "${her}, I keep you" takes it back.`);
+    tellSender(member, `${roomName(sender)} offers you ${her}. Say "I take ${her}" within ${minutes3} minutes and you are her only hypnotist.`);
+    tellRoom(`${roomName(sender)} offers ${her} to ${name}. "I take ${her}" accepts.`);
+    tellPlayer(`${roomName(sender)} offers you to ${name}.`);
+    log(`hand-over offered to ${member}`);
+    return true;
+  }
+  var WHO, OBEY, OPEN_ALL, OPEN_ONE, CLOSE_ALL, CLOSE_ONE, NOT_A_NAME, HAND_OFFER_MS, HAND_GIVE, HAND_KEEP, HAND_TAKE;
   var init_others = __esm({
     "src/others.ts"() {
       "use strict";
@@ -8678,6 +8806,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_names();
       init_voice_common();
       init_session();
+      init_suppression();
+      init_follow();
       init_storage();
       init_ladder();
       WHO = "(?:everyone|everybody|anyone|anybody)(?: else)?(?: (?:here|in (?:this|the) room))?";
@@ -8700,6 +8830,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
         /^(.+?) (?:no longer|cannot|can no longer) (?:command|control)s? you(?: now| any more| anymore)?$/
       ];
       NOT_A_NAME = /^(?:i|me|my|you|your|yourself|it|this|that)\b/;
+      HAND_OFFER_MS = 2 * 6e4;
+      HAND_GIVE = [/^i (?:give|hand) you (?:over )?to (.+?)(?: now)?$/, /^i (?:am |m )?(?:giving|handing) you (?:over )?to (.+?)(?: now)?$/, /^you (?:belong|are given) to (.+?) now$/];
+      HAND_KEEP = [/^i (?:keep|am keeping) you(?: after all)?$/, /^i take (?:that|it) back$/];
+      HAND_TAKE = /^(?:i (?:will |ll )?(?:take|accept)(?: you)?(?: now)?|(?:you are|is) mine(?: now)?|i take over)$/;
     }
   });
 
@@ -12563,6 +12697,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       log(`ignored a line from ${sender}: blocked`);
       return;
     }
+    if (!rereadingRest && handleHandLine(sender, content)) return;
     if (!hearsLine(sender, mentionsAnyName(content, playerOwnNames()))) {
       log(`did not hear ${sender}: hearing only ${hearingMode()?.kind === "voice" ? "one voice" : "her name"}`);
       return;
@@ -12697,6 +12832,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!id) return;
     const suggestion = SUGGESTIONS.find((s) => s.id === id);
     if (!suggestion) return;
+    if (id === "hear-voice" && isOtherVoice(sender)) {
+      tellHypnotist(sender, "[suggestion] Refused \u2014 only her hypnotist can take her hearing for their own voice.");
+      return;
+    }
     const carriedRelease = !!suggestion.release && !!suggestion.releaseOf && isCarrierOf(sender) && (releasesOf(suggestion).some(isCarried) || suggestion.id === "illusion-release" && carriedIds().some((c) => c.startsWith(SEE_PREFIX)));
     if (!canCommand(sender, "suggestion") && !carriedRelease) {
       log(`heard "${id}" from ${sender} but no active session with them \u2014 ignoring`);
@@ -14229,7 +14368,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.32.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.33.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -14278,7 +14417,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.32.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.33.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -15257,6 +15396,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body("commands wait their turn, a few seconds apart; yours go first."),
       body('"Missy, Rei no longer commands you" or "only I command you" ends it,'),
       body("and so does the trance ending. Her setting decides; No by default."),
+      body('"Missy, I give you to Ella" offers her; "I take Missy" from Ella within'),
+      body('2 minutes makes Ella her only hypnotist. "I keep you" takes it back.'),
       gap(),
       head("Fighting it, once under"),
       body("/echs fight while under means you resist from then on (/echs agree"),
@@ -17042,7 +17183,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.32.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.33.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -17115,7 +17256,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.32.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.33.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -17836,7 +17977,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           options: TRIGGER_PROBES,
           get: getOpenToOthers,
           set: (key) => setOpenToOthers(key),
-          caption: () => getOpenToOthers() === "yes" ? "Your hypnotist can let others in the room give you suggestions. Never anyone you blocked." : "Only whoever has you under can command you."
+          caption: () => getOpenToOthers() === "yes" ? "Your hypnotist can let others give you suggestions, or hand you over. Never anyone you blocked." : "Only whoever has you under can command you."
         }
       ];
       SCOPE_ID = "HypnosisAddonTriggerScope";
@@ -18018,7 +18159,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current2, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current2 = "1.32.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current2 = "1.33.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current2)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current2, lastSeen, freshInstall, dev);
@@ -22414,7 +22555,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el2("div", "echs-pop-head");
     head2.appendChild(el2("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.32.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.33.0"}${RELEASE_SUFFIX}`));
     const gear = el2("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -24046,7 +24187,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.32.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.33.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -24073,7 +24214,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el3 = document.createElement("div");
-    el3.textContent = `ECHS v${"1.32.0"}${RELEASE_SUFFIX} loaded`;
+    el3.textContent = `ECHS v${"1.33.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el3.style, {
       position: "fixed",
       bottom: "4px",
@@ -24158,14 +24299,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.32.0"})`);
+      info(`script loaded (v${"1.33.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.32.0",
+          version: "1.33.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -24333,10 +24474,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.32.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.33.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.32.0";
+    page2.__ECHS_LOADED__ = "1.33.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

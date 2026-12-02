@@ -59,7 +59,7 @@ import {
 } from "./compulsion-acts";
 import { registerPlantedSource, registerPlantedDescriber, MAX_PLANTED_ENTRIES, ORDINALS } from "./planted";
 import { handleProbe, tryClaim, parseTakeover, type ClaimKind } from "./discovery";
-import { canCommand, handleOpenLine, isOtherVoice } from "./others";
+import { canCommand, handleOpenLine, handleHandLine, isOtherVoice } from "./others";
 import { currentPoseStates } from "./pose-states";
 import { onTeardown, onWakeKeep } from "./teardown";
 import {
@@ -4458,6 +4458,10 @@ export function handleSpokenLine(sender: number, content: string): void {
 		log(`ignored a line from ${sender}: blocked`);
 		return;
 	}
+	// Handing her over (v1.33.0, others.ts), before what she can hear: the one she is offered to must
+	// be heard taking her even while she hears only her hypnotist's voice. Nothing else gets past
+	// this way: a "take" line only counts from the one person on offer.
+	if (!rereadingRest && handleHandLine(sender, content)) return;
 	// WHAT SHE CANNOT HEAR CANNOT ACT ON HER (v0.93.0, DW). While she hears only one voice, or only
 	// lines with her name, anything else said in the room is not read at all: no command, no
 	// trigger word, no "when Rei speaks". Before everything, so no path below can reach round it.
@@ -4744,6 +4748,12 @@ function landCommand(sender: number, line: string): void {
 	if (!id) return;
 	const suggestion = SUGGESTIONS.find((s) => s.id === id);
 	if (!suggestion) return;
+	// "You hear only my voice" from someone she was opened to (v1.33.0) would leave her unable to hear
+	// her own hypnotist. Theirs alone.
+	if (id === "hear-voice" && isOtherVoice(sender)) {
+		tellHypnotist(sender, "[suggestion] Refused — only her hypnotist can take her hearing for their own voice.");
+		return;
+	}
 
 	// EVERY suggestion needs a live trance, releases included. Letting releases through
 	// outside one was too broad a fix for a narrow problem: it meant ordinary hypnosis

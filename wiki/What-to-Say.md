@@ -88,6 +88,20 @@ Since v1.32.0. While she is under with you, you can let other people in the room
 * **It ends** with the trance, when you shut them out, when they leave the room, or when she turns her setting off.
 * The room sees who said what.
 
+### Handing her over
+
+Since v1.33.0, under the same setting.
+
+| Say | Who | Effect |
+|---|---|---|
+| *"Missy, I give you to Ella"* · *"I'm handing you over to Ella"* · *"you belong to Ella now"* | You | Ella is offered her. Nothing changes until Ella takes her. |
+| *"I take Missy"* · *"I'll take Missy"* · *"Missy is mine now"* | Ella, within 2 minutes | Ella is her only hypnotist from now on. You have no control left at all. |
+| *"Missy, I keep you"* | You | The offer is taken back. |
+
+* Her depth and the trance carry over. Whom you had opened her to does not: that was yours to give.
+* If she hears only your voice, she hears only Ella's from then on. If she was following you, she stops.
+* Never to someone she blocked or blacklisted.
+
 ---
 
 ## Ending a Trance — Never Gated
