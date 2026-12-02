@@ -18,6 +18,17 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-01 (v1.33.2) — digits stay in normalized text
+
+DW's live test: "Missy, your trigger word is test1" was refused as '"test" is too short'. normalize()
+(voice-common.ts) turned every character outside a-z into a space, digits included, so the phrase lost
+its number before the 5-character floor, a longer word with a number was stored without it, and since
+firing normalizes the spoken line the same way, a "tester1" trigger went off on "tester" or "tester2".
+normalize now keeps 0-9. Every pattern reads normalized text, so the whole suite was run with the change
+before anything else: all passed unchanged. The time options ("lasts 2 hours") already read their own
+digit-keeping normalization. Saved triggers hold no digits, so none change meaning. test/trigger-digits.mjs
+(parse, plant, fire on test1 but not test/test2; 4 of its 8 checks fail on v1.33.1).
+
 ### Changed 2026-12-01 (v1.33.1) — hand-over is its own answer
 
 A review note: the setting's caption and wiki said "suggestions only", yet the same Yes allowed a
