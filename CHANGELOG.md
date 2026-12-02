@@ -13,6 +13,14 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.35.0 · 1 December 2026
+
+- **A picked item can finish a compulsion.** In the popup, start a *"whenever anyone …"* line from
+  the Triggers tab, then pick any item and its options in the bondage picker: **type it** now adds it
+  to the line (*"whenever anyone gags you, you see a Leather Armbinder on you"*). Press Enter and say
+  *remember trigger*. From then on she sees that exact item whenever it happens. Her ECHS needs to be
+  this version or newer; the popup tells the hypnotist if it isn't.
+
 ## v1.34.0 · 1 December 2026
 
 - **Step on, sit on, rest your head on.** A hypnotist can now have her *"step on Rei"* (on the

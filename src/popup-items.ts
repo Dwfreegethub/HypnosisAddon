@@ -103,24 +103,28 @@ export function pickLine(label: string): string {
 // --- sending -------------------------------------------------------------------------------------
 // The line is typed; the item goes when the hypnotist presses Enter on it. Held here until then.
 
-let pending: { line: string; id: string; to: number; at: number } | null = null;
+let pending: { line: string; id: string; to: number; at: number; compulsion?: boolean } | null = null;
 export const PENDING_MS = 5 * 60_000;
+/** Her ECHS from this version keeps a picked item sent ahead of a compulsion line (v1.35.0). */
+export const PICK_IN_COMPULSION_VERSION = "1.35.0";
 
-export function setPendingPick(line: string, id: string, to: number, now: number = Date.now()): void {
-	pending = { line, id, to, at: now };
+/** `compulsion`: the line finishes a "whenever anyone …" compulsion, so the item goes AHEAD of it
+ * (v1.35.0): her client reads that line at once and needs the item already in hand. */
+export function setPendingPick(line: string, id: string, to: number, now: number = Date.now(), compulsion = false): void {
+	pending = { line, id, to, at: now, ...(compulsion ? { compulsion: true } : {}) };
 }
 
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 /** The chat line being sent: if it is the typed pick, what to send her, once. */
-export function takePendingFor(content: unknown, now: number = Date.now()): { id: string; to: number } | null {
+export function takePendingFor(content: unknown, now: number = Date.now()): { id: string; to: number; compulsion?: boolean } | null {
 	if (!pending || typeof content !== "string") return null;
 	if (now - pending.at > PENDING_MS) {
 		pending = null;
 		return null;
 	}
 	if (!squash(content).includes(squash(pending.line))) return null;
-	const out = { id: pending.id, to: pending.to };
+	const out = { id: pending.id, to: pending.to, ...(pending.compulsion ? { compulsion: true } : {}) };
 	pending = null;
 	return out;
 }

@@ -136,5 +136,34 @@ say("Missy, remember trigger");
 check("recorded into a trigger, not shown", [illusion.isIllusionActive(), storage.listTriggers().find((t) => t.phrase === "ribbon")?.actions], [false, ["see:bound:ItemArms/LeatherArmbinder~s=1,l=1"]]);
 check("  listed by BC's own name", voice.triggerRow(storage.listTriggers().find((t) => t.phrase === "ribbon"), false).includes("Leather Armbinder"), true);
 
+// --- into a compulsion (v1.35.0): the item goes AHEAD of the line and is held for it ---
+// Failure: the flag is lost on the sending side; a held item shows at once; the compulsion line
+// refuses or records nothing; a stale or someone else's held item is used.
+P.setPendingPick("Missy, whenever anyone gags you, you see Hemp Rope on you", "see:bound:ItemArms/HempRope~typed=1", 1, clock, true);
+check("sending: the compulsion flag comes back", P.takePendingFor("Missy, whenever anyone gags you, you see Hemp Rope on you", clock), { id: "see:bound:ItemArms/HempRope~typed=1", to: 1, compulsion: true });
+const compulsions = () => storage.listTriggers().filter((t) => t.fireOn);
+storage.forgetAllTriggers();
+toHyp = [];
+voice.handlePickedItem(HYP, { type: "see-item", id: "see:bound:ItemArms/HempRope~typed=1", compulsion: true });
+check("held: not shown on arrival", illusion.isIllusionActive(), false);
+say("Missy, whenever anyone gags you, you see Hemp Rope on you");
+say("Missy, remember trigger");
+const c = compulsions()[0];
+check("the compulsion keeps the exact item", [c?.fireOn, c?.actions], ["act", ["see:bound:ItemArms/HempRope~typed=1"]]);
+check("  and nothing was shown while planting it", illusion.isIllusionActive(), false);
+check("  nor refused", toHyp.some((t) => /isn't something ECHS knows/.test(t)), false);
+storage.forgetAllTriggers();
+toHyp = [];
+say("Missy, whenever anyone gags you, you see Hemp Rope on you");
+check("no held item: refused as before", [compulsions().length, toHyp.some((t) => /isn't something ECHS knows/.test(t))], [0, true]);
+voice.handlePickedItem(777, { type: "see-item", id: "see:bound:ItemArms/HempRope", compulsion: true });
+say("Missy, whenever anyone gags you, you see Hemp Rope on you");
+check("someone else's held item: not used", compulsions().length, 0);
+voice.handlePickedItem(HYP, { type: "see-item", id: "see:bound:ItemArms/HempRope", compulsion: true });
+clock += 31_000;
+say("Missy, whenever anyone gags you, you see Hemp Rope on you");
+check("held over 30 s: not used", compulsions().length, 0);
+check("held items never show by themselves", illusion.isIllusionActive(), false);
+
 console.log(`item-picker: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

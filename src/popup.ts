@@ -39,7 +39,7 @@ import {
 import { tierLabel } from "./depth";
 import { extremeLocked } from "./extreme";
 import { suggestCategories, suggestionText, SuggestItem, notInTrigger } from "./popup-suggest";
-import { pickSlots, pickItems, pickChoices, pickActionId, pickLine, setPendingPick } from "./popup-items";
+import { pickSlots, pickItems, pickChoices, pickActionId, pickLine, setPendingPick, PICK_IN_COMPULSION_VERSION } from "./popup-items";
 import { TOUCH_VERBS, TOUCH_AREAS, PICKER_CHIPS, touchLine, areaAllowed, verbActivity, TouchWho } from "./popup-touch";
 import { PLANT_GROUPS, plantedLines, FORGET_ALL, COMPULSION_LINES, compulsionLines, TriggerLine } from "./popup-triggers";
 import { askPlanted, plantedNote, plantedStatus, plantedHeading, plantedTitle, plantedState, compulsionNumbers, foundNote } from "./planted";
@@ -1049,9 +1049,26 @@ function itemPicker(subject: { id: number; name: string }, status: any, gates: {
 	const go = row("");
 	go.appendChild(
 		chip("type it", suggestionText(subject.name, line), () => {
-			if (finishingStart()) return setStatus(status, "Not added. A picked item can't go into a compulsion yet; plant it with \"your trigger word is …\" instead.");
+			const id = pickActionId(itemSlot, itemAsset, itemChosen, choices);
+			// Finishing a compulsion (v1.35.0): added to the line, and the item goes ahead of it.
+			const start = finishingStart();
+			if (start) {
+				if (!versionAtLeast(peerFor(subject.id)?.version, PICK_IN_COMPULSION_VERSION)) {
+					return setStatus(status, `Not added. ${subject.name}'s ECHS is too old for a picked item in a compulsion (needs v${PICK_IN_COMPULSION_VERSION}). Plant it with "your trigger word is …" instead.`);
+				}
+				const added = `${start}${line}`;
+				setPendingPick(added, id, subject.id, Date.now(), true);
+				finishing = null;
+				typeIt(
+					status,
+					added,
+					`${gate === "deeper" ? `Added, but ${subject.name} isn't deep enough for this yet. ` : "Added. "}Press Enter: ${subject.name}'s ECHS gets the exact item with the line. Then "remember trigger" (Triggers tab) keeps it.`,
+				);
+				renderBody();
+				return;
+			}
 			const text = suggestionText(subject.name, line);
-			setPendingPick(text, pickActionId(itemSlot, itemAsset, itemChosen, choices), subject.id);
+			setPendingPick(text, id, subject.id);
 			typeIt(
 				status,
 				text,

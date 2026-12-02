@@ -364,13 +364,15 @@ safely("clothing compulsions", () => installOutfitWatch(modApi));
 safely("pose compulsions", () => installPoseWatch(modApi));
 // Telling her owner or full keyholders she played without ECHS (v1.20.0), only if she turned it on.
 // The bondage picker (v1.23.0): when the line it typed is said, her ECHS gets the exact item.
-// After the line, so she hears the words first.
+// After the line, so she hears the words first. Ahead of it when the line finishes a compulsion
+// (v1.35.0): her client reads that line at once and keeps the item for it (voice-activities.ts).
 safely("bondage picker send", () => {
 	modApi.hookFunction("ServerSend", 0, ((args: any[], next: (a: any[]) => any) => {
 		const [type, data] = args;
 		const pick = type === "ChatRoomChat" && (data?.Type === "Chat" || data?.Type === "Whisper") ? takePendingFor(data?.Content) : null;
+		if (pick?.compulsion) sendHiddenMessage({ type: "see-item", id: pick.id, compulsion: true }, pick.to);
 		const out = next(args);
-		if (pick) sendHiddenMessage({ type: "see-item", id: pick.id }, pick.to);
+		if (pick && !pick.compulsion) sendHiddenMessage({ type: "see-item", id: pick.id }, pick.to);
 		return out;
 	}) as any);
 });
