@@ -26,6 +26,7 @@ import {
 	handlePhantomTouch,
 	handleActivityCommand,
 	handleTargetedActivityCommand,
+	recordHeldPick,
 } from "./voice-activities";
 export {
 	type ActivityVerb,
@@ -2485,6 +2486,9 @@ function conditionStartHeld(
 	rereadingRest = true;
 	try {
 		handleSpokenLine(sender, `${playerOwnNames()[0] ?? ""}, ${parsed.rest}`);
+		// The bondage picker's item, sent just ahead of this line (v1.35.0): its words alone mean
+		// nothing here, so the held item is what gets recorded.
+		recordHeldPick(sender, parsed.rest);
 	} finally {
 		rereadingRest = false;
 	}

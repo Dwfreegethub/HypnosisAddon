@@ -18,6 +18,23 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-01 (v1.35.0) — a picked item in a "when anyone" compulsion
+
+Open since v1.23.0 (the popup refused it). The picker's line ("you see a X on you") means nothing to
+her parser on purpose; the exact item rides a "see-item" hidden message sent AFTER the line, which
+works for a word trigger (the recording stays open) but not for a compulsion: conditionStartHeld
+re-reads the rest at once, finds nothing, cancels, and the late item would then land live.
+- So for a compulsion the item goes AHEAD of the line (`compulsion: true` on the pending pick and the
+  hidden message). Her handlePickedItem runs every usual check, then holds it (not shown) for 30 s.
+  conditionStartHeld calls recordHeldPick(sender, rest) after the re-read: the same sender, fresh, and
+  the rest carrying the picker's words → landSee records it into the open compulsion (permission,
+  depth). The ordinary after-the-line send is unchanged.
+- Version gate: an older client would show a held item at once, so the popup refuses unless the
+  subject's ECHS is >= 1.35.0 (PICK_IN_COMPULSION_VERSION, peerFor/versionAtLeast as for sets).
+- Not covered: a trigger set recording the line (its parser check on the hypnotist's side drops it as
+  unknown, as before).
+- test/item-picker.mjs +9 (36). Wiki What-to-Say. Not live-tested.
+
 ### Added 2026-12-01 (v1.34.0) — Step, Sit and RestHead
 
 Left out of v1.16.5 because they need the target kneeling; DW asked for them now. Checked in live

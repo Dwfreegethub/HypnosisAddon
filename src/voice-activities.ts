@@ -519,7 +519,36 @@ export function handlePickedItem(sender: number, message: any): void {
 		log(`see-item from ${sender} but no active session with them`);
 		return;
 	}
+	// Ahead of a compulsion line (v1.35.0): kept for that line, not shown now.
+	if (message?.compulsion === true) {
+		heldPick = { sender, see, at: Date.now() };
+		log(`see-item from ${sender} held for the compulsion line that follows`);
+		return;
+	}
 	landSee(sender, see);
+}
+
+/** A picked item sent ahead of the compulsion line it finishes (v1.35.0), until that line is read. */
+let heldPick: { sender: number; see: SeeIllusion; at: number } | null = null;
+/** How long a held pick waits for its line. The two are sent back to back. */
+export const HELD_PICK_MS = 30_000;
+/** The words the picker types: "you see a Leather Armbinder on you" (popup-items.ts pickLine). */
+const PICK_LINE = /\byou see (?:an? )?.+ on you\b/;
+
+/** The rest of a compulsion line just read: if it carries the picker's words and this sender's item
+ * is held, record that item into the open compulsion, with the checks an illusion always has.
+ * Returns whether it was used. */
+export function recordHeldPick(sender: number, rest: string, now: number = Date.now()): boolean {
+	const held = heldPick;
+	if (!held || held.sender !== sender) return false;
+	if (now - held.at > HELD_PICK_MS) {
+		heldPick = null;
+		return false;
+	}
+	if (!PICK_LINE.test(normalize(rest))) return false;
+	heldPick = null;
+	landSee(sender, held.see);
+	return true;
 }
 
 /** Lands an illusion: permission, recording, depth, then drawn, with what the hypnotist is told. */
