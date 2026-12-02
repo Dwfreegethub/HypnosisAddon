@@ -13,6 +13,14 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.34.0 · 1 December 2026
+
+- **Step on, sit on, rest your head on.** A hypnotist can now have her *"step on Rei"* (on the
+  back, or a part you name), *"sit on my lap"* and *"rest your head on Rei's chest"*. These only work
+  on someone who is kneeling, as in the game itself, and stepping or sitting needs her legs free. If
+  the person isn't kneeling, the hypnotist is told so. Like the other commands aimed at someone,
+  it needs *Made to Act*, plus *Made to Touch Others* for anyone but the hypnotist.
+
 ## v1.33.2 · 1 December 2026
 
 - **Numbers count in trigger words.** A word like *test1* used to lose its number, so it was refused

@@ -62,6 +62,14 @@ const MOUTH_WORDS = ["mouth", "lips"];
 const PENETRATE_WORDS = ["pussy", "vulva", "cunt", "ass", "butt", "bottom", "mouth"];
 /** Said anywhere on a "fuck me" line, it is the fast one. */
 const PENETRATE_FAST = /\b(?:hard|harder|rough|roughly|fast|faster)\b/;
+/** Where Step lands (v1.34.0): R134 targets breast, butt, head, neck, nose, pelvis and torso. */
+const STEP_WORDS = ["back", "breasts", "breast", "chest", "butt", "ass", "bottom", "head", "face", "hair", "neck", "nose", "hips", "belly", "stomach", "tummy", "waist", "ribs"];
+/** A lap: BC's ItemLegs, for Sit and RestHead. */
+const LAP_WORDS = ["lap", "thighs", "legs"];
+/** Activities BC allows only on someone kneeling (R134 Prerequisite TargetKneeling). */
+export const NEEDS_KNEELING = new Set(["Step", "Sit", "RestHead"]);
+/** Of those, the ones that also need her feet (UseFeet, which is BC's CanWalk). */
+const NEEDS_FEET = new Set(["Step", "Sit"]);
 export const ACTIVITY_VERBS: ActivityVerb[] = [
 	// v1.16.5 (DW 2026-11-22): BC's own movements. Wiggle is BC's self-only "wiggle" on most of the
 	// body (R134 Female3DCG TargetSelf); "wiggle your hips", "shake your breasts", "sway your hips".
@@ -75,6 +83,18 @@ export const ACTIVITY_VERBS: ActivityVerb[] = [
 	{ activity: "Cuddle", re: /\b(?:cuddle|hug|snuggle)\b/, othersOnly: true, parts: ["arms", "shoulders"], defaultPart: "arms" },
 	{ activity: "Cuddle", re: /\bnuzzle\b/, othersOnly: true, parts: ["nose"], defaultPart: "nose" },
 	{ activity: "Kick", re: /\bkick\b/, othersOnly: true, defaultPart: "legs" },
+	// v1.34.0 (DW): BC's Step, Sit and RestHead, done to someone KNEELING (see NEEDS_KNEELING). BC
+	// has no TargetSelf for them. Every alternative is two words or more, so a bare "stand" or
+	// "sit" never becomes an object verb (touch-others checks the single words).
+	{ activity: "Step", re: /\b(?:step on|stand on|walk on|trample)\b/, othersOnly: true, parts: STEP_WORDS, defaultPart: "back" },
+	{ activity: "Sit", re: /\b(?:sit on|sit in|sit down on|sit down in)\b/, othersOnly: true, parts: LAP_WORDS, defaultPart: "lap" },
+	{
+		activity: "RestHead",
+		re: /\b(?:rest your head|lay your head|put your head|lean your head) (?:on|in|against)\b/,
+		othersOnly: true,
+		parts: [...LAP_WORDS, "breasts", "breast", "chest"],
+		defaultPart: "lap",
+	},
 	// A polite kiss: hands, feet, lips. "kiss my hand" stays an ordinary kiss.
 	{ activity: "PoliteKiss", re: /\b(?:peck|politely kiss)\b/, parts: ["hand", "hands", "feet", "toes", "lips", "mouth"], defaultPart: "hand" },
 	// v1.16.17 (DW, from a player's suggestion): "Missy, fuck me", "fuck Rei's ass", "fuck me hard".
@@ -121,7 +141,18 @@ export const ACT_PARTS: Record<string, string[]> = {
 	strap: ["ItemVulva"],
 	strapon: ["ItemVulva"],
 	dildo: ["ItemVulva"],
+	// v1.34.0: only for the verbs that list them (LISTED_ONLY), so "rub my back" still falls
+	// through to the suggestion table as it always has.
+	back: ["ItemTorso"],
+	lap: ["ItemLegs"],
 };
+/** Part words a verb reaches only by listing them in its own `parts`. */
+const LISTED_ONLY = new Set(["back", "lap"]);
+/** The part words a verb can take. */
+function verbParts(v: ActivityVerb): string[] {
+	const words = actPartWords();
+	return v.parts ? words.filter((w) => v.parts!.includes(w)) : words.filter((w) => !LISTED_ONLY.has(w));
+}
 /** The zones a part word names, or none. */
 export function partGroups(word: string | null | undefined): string[] {
 	return word ? ACT_PARTS[word] ?? [] : [];
@@ -137,6 +168,9 @@ const ACT_WORD: Record<string, string> = {
 	CollarGrab: "grab",
 	PoliteKiss: "kiss",
 	Cuddle: "cuddle",
+	Step: "step on",
+	Sit: "sit on",
+	RestHead: "rest your head on",
 };
 export function activityWord(activity: string): string {
 	return ACT_WORD[activity] ?? activity.toLowerCase();
@@ -233,10 +267,9 @@ export function matchActivityCommand(content: string): ActivityCommand | null {
 	if (SIP_SELF.some((p) => p.test(text))) return withTimes({ kind: "sip" as const });
 	if (GENITAL_SELF.test(text)) return withTimes({ kind: "genital" as const });
 	if (VAGUE_SELF.test(text)) return withTimes({ kind: "vague" as const });
-	const words = actPartWords();
 	for (const v of ACTIVITY_VERBS) {
 		if (v.othersOnly || !v.re.test(text)) continue;
-		for (const word of v.parts ? words.filter((w) => v.parts!.includes(w)) : words) {
+		for (const word of verbParts(v)) {
 			const at = v.adjacent ? new RegExp(`${v.re.source} your ${word}\\b`) : new RegExp(`\\byour ${word}\\b`);
 			if (at.test(text)) return withTimes({ kind: "part" as const, activity: v.activity, word });
 		}
@@ -783,10 +816,9 @@ function matchTargetedRaw(content: string, roster: string[]): TargetedActivityCo
 	if (!text || isSelfReferential(text) || COMMAND_NEGATION.test(text)) return null;
 	const names = [...new Set(roster.map((n) => normalize(String(n ?? ""))).filter((n) => n && n !== "me" && n !== "my"))]
 		.sort((a, b) => b.length - a.length);
-	const allWords = actPartWords();
 	for (const v of ACTIVITY_VERBS) {
 		if (v.selfOnly) continue;
-		const part = `(${(v.parts ? allWords.filter((w) => v.parts!.includes(w)) : allWords).join("|")})`;
+		const part = `(${verbParts(v).join("|")})`;
 		const hit = (rest: string, lead: string): { word: string | null; unknownPart?: string } | null => {
 			// normalize() turns "Rei's" into "rei s", so the possessive is a bare "s" token.
 			const m =
@@ -975,6 +1007,15 @@ export function handleTargetedActivityCommand(sender: number, content: string): 
 		}
 		if (onHypnotist && cmd.activity.startsWith("Penetrate")) {
 			tellHypnotist(sender, `[command] "${verb}" didn't land on you — your ${word} has to be bare and empty (no clothing, belt or toy in the way, and an open mouth for a mouth), and your BC settings have to allow it there. A dildo in hand needs their hands free; a dildo gag needs nothing else over their mouth.`);
+			return true;
+		}
+		// Kneeling is a pose everyone in the room can see, so naming it tells nobody's settings.
+		if (NEEDS_KNEELING.has(cmd.activity) && typeof target.IsKneeling === "function" && !target.IsKneeling()) {
+			tellHypnotist(sender, `[command] "${verb}" didn't land — ${onHypnotist ? "you have" : `${displayNameOf(target)} has`} to be kneeling first.`);
+			return true;
+		}
+		if (NEEDS_FEET.has(cmd.activity) && typeof Player?.CanWalk === "function" && !Player.CanWalk()) {
+			tellHypnotist(sender, `[command] "${verb}" didn't land — their legs are bound, so they can't get up to do it.`);
 			return true;
 		}
 		if (onHypnotist) tellHypnotist(sender, `[command] "${verb}" didn't land on you — ${ownRefusalReason(target, word, groups)}.`);

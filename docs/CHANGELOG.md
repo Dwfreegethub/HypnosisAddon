@@ -18,6 +18,24 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-01 (v1.34.0) — Step, Sit and RestHead
+
+Left out of v1.16.5 because they need the target kneeling; DW asked for them now. Checked in live
+R134 Female3DCG.js (the local clone is still R132): Step (UseFeet + TargetKneeling; breast, butt,
+head, neck, nose, pelvis, torso), Sit (UseFeet + TargetKneeling; legs), RestHead (TargetKneeling;
+breast, legs); none has TargetSelf. Activity.js: TargetKneeling = acted.IsKneeling(), UseFeet =
+acting.CanWalk().
+- ACTIVITY_VERBS: "step on / stand on / walk on / trample" (default back), "sit on / sit in / sit down
+  on|in" (default lap), "rest / lay / put / lean your head on|in|against" (default lap; chest too).
+  All othersOnly. Every alternative is two words or more, so bare "stand"/"sit" never become object
+  verbs ("stand Missy" still splits); OBJECT_VERBS gained trample, in, against.
+- ACT_PARTS gained back (ItemTorso) and lap (ItemLegs), reachable only by verbs that list them
+  (LISTED_ONLY / verbParts), so "rub my back" still falls through as touch-others expects.
+- When BC refuses: if the target isn't kneeling the hypnotist is told so, by name. That is a pose
+  the whole room can see, so it doesn't break the "never say why on someone else" rule. Bound legs
+  (no CanWalk) for Step/Sit are her own state and are said too.
+- Help, wiki table, popup "hug me" alternates. test/kneel-acts.mjs (30). Not live-tested.
+
 ### Fixed 2026-12-01 (v1.33.2) — digits stay in normalized text
 
 DW's live test: "Missy, your trigger word is test1" was refused as '"test" is too short'. normalize()
