@@ -204,10 +204,14 @@ check("the trance ends: nothing waits", voice.waitingCommands().length, 0);
 voice.setCommandPacing(false);
 
 // --- the setting ---
+storage.setOpenToOthers("handover");
+check("at Suggestions and hand-over, people can be let in too", (session.forceTrance(HYP, 85, 85), say(HYP, "Missy, you obey Ella too"), O.isOpenTo(ELLA)), true);
+session.safeword();
 storage.setOpenToOthers("no");
 wizard.applyPreset("extreme");
 storage.clearExtremeLock();
-check("Extreme sets Yes", storage.getOpenToOthers(), "yes");
+check("Extreme sets Suggestions and hand-over", storage.getOpenToOthers(), "handover");
+check("three choices", menu.remoteChoices().at(-1)?.options.map((o) => o.key), ["no", "yes", "handover"]);
 check("a keyholder has the choice, last", menu.remoteChoices().at(-1)?.key, "openToOthers");
 
 console.log(`open-to-others: ${pass} passed, ${fail} failed`);

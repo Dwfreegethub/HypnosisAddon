@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.33.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.33.1. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -7335,7 +7335,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (s.lastRemovalTry !== void 0 && !(typeof s.lastRemovalTry === "number" && s.lastRemovalTry > 0)) delete s.lastRemovalTry;
     if (s.triggerProbe !== void 0 && !TRIGGER_PROBES.some((m) => m.key === s.triggerProbe)) delete s.triggerProbe;
     if (s.triggerClaim !== void 0 && !TRIGGER_PROBES.some((m) => m.key === s.triggerClaim)) delete s.triggerClaim;
-    if (s.openToOthers !== void 0 && !TRIGGER_PROBES.some((m) => m.key === s.openToOthers)) delete s.openToOthers;
+    if (s.openToOthers !== void 0 && !OPEN_TO_OTHERS.some((m) => m.key === s.openToOthers)) delete s.openToOthers;
     if (s.foundNotes !== void 0 && (typeof s.foundNotes !== "object" || s.foundNotes === null || Array.isArray(s.foundNotes))) delete s.foundNotes;
     if (s.safewordOff !== void 0) {
       const o = s.safewordOff;
@@ -8296,7 +8296,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return loadSettings().openToOthers ?? "no";
   }
   function setOpenToOthers(mode) {
-    const value = TRIGGER_PROBES.some((m) => m.key === mode) ? mode : "no";
+    const value = OPEN_TO_OTHERS.some((m) => m.key === mode) ? mode : "no";
     loadSettings().openToOthers = value;
     saveSettings();
     return value;
@@ -8314,7 +8314,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     settings.foundNotes = notes;
     saveSettings();
   }
-  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, DECAY_RATES, ATTEMPT_LIMITS, SKILL_HONOUR_RUNGS, SKILL_HONOUR_OFFERED, DEFAULT_SKILL_HONOUR, DEFAULT_MAX_ATTEMPTS, TRIGGER_CONDITIONS, TRIGGER_SCOPE_KEYS, cached, cachedFromAccount, lastLoadError, accountSyncPending, REPORT_WITHOUT, reportWithoutListener, LEGACY_GATE_TIERS, decaySavePending, PERMISSION_KEYS, DEEPEST_TIERS, DEFAULT_DEEPEST, DEFAULT_STANCES, DEFAULT_DEFAULT_STANCE, AWAY_STANCES, DEFAULT_AWAY_STANCE, TOY_SCOPES, DEFAULT_TOY_SCOPE, OLD_TOY_SCOPES, INDUCTION_TIMES, DEFAULT_INDUCTION_SECONDS, MIN_INDUCTION_SECONDS, PULSE_COLORS, DEFAULT_PULSE_CUSTOM, TRANCE_EYES, OLD_TRANCE_EYES, TRANCE_EYE_COLORS, SPIRAL_STRENGTHS, SCREEN_EFFECTS, ECHS_ICON_SPOTS, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, TRIGGER_LIFESPANS, DROP_MODES, TRIGGER_VIEWS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText, TRIGGER_SET_MODES, TRIGGER_REMOVALS, TRIGGER_PROBES;
+  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, DECAY_RATES, ATTEMPT_LIMITS, SKILL_HONOUR_RUNGS, SKILL_HONOUR_OFFERED, DEFAULT_SKILL_HONOUR, DEFAULT_MAX_ATTEMPTS, TRIGGER_CONDITIONS, TRIGGER_SCOPE_KEYS, cached, cachedFromAccount, lastLoadError, accountSyncPending, REPORT_WITHOUT, reportWithoutListener, LEGACY_GATE_TIERS, decaySavePending, PERMISSION_KEYS, DEEPEST_TIERS, DEFAULT_DEEPEST, DEFAULT_STANCES, DEFAULT_DEFAULT_STANCE, AWAY_STANCES, DEFAULT_AWAY_STANCE, TOY_SCOPES, DEFAULT_TOY_SCOPE, OLD_TOY_SCOPES, INDUCTION_TIMES, DEFAULT_INDUCTION_SECONDS, MIN_INDUCTION_SECONDS, PULSE_COLORS, DEFAULT_PULSE_CUSTOM, TRANCE_EYES, OLD_TRANCE_EYES, TRANCE_EYE_COLORS, SPIRAL_STRENGTHS, SCREEN_EFFECTS, ECHS_ICON_SPOTS, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, TRIGGER_LIFESPANS, DROP_MODES, TRIGGER_VIEWS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText, TRIGGER_SET_MODES, TRIGGER_REMOVALS, TRIGGER_PROBES, OPEN_TO_OTHERS;
   var init_storage = __esm({
     "src/storage.ts"() {
       "use strict";
@@ -8512,6 +8512,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
         { key: "yes", label: "Yes" },
         { key: "no", label: "No" }
       ];
+      OPEN_TO_OTHERS = [
+        { key: "no", label: "No" },
+        { key: "yes", label: "Suggestions only" },
+        { key: "handover", label: "Suggestions and hand-over" }
+      ];
     }
   });
 
@@ -8589,7 +8594,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!isHypnotized() || !sender || sender === Player?.MemberNumber) return false;
     const hypnotist = currentHypnotistId();
     if (sender === hypnotist) return false;
-    if (getOpenToOthers() !== "yes") return false;
+    if (getOpenToOthers() === "no") return false;
     const open3 = openRecord();
     if (!open3.everyone && !open3.members.includes(sender)) return false;
     if (open3.except.includes(sender)) return false;
@@ -8682,7 +8687,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       log(`open to others: closed to ${member2}`);
       return true;
     }
-    if (getOpenToOthers() !== "yes") {
+    if (getOpenToOthers() === "no") {
       tellSender(sender, `Refused \u2014 ${her} does not let a hypnotist open her to others' commands.`);
       return true;
     }
@@ -8739,7 +8744,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         tellSender(sender, `The offer of ${her} has lapsed.`);
         return true;
       }
-      if (getOpenToOthers() !== "yes" || !admissible(sender)) {
+      if (getOpenToOthers() !== "handover" || !admissible(sender)) {
         setHandOffer(null);
         tellSender(sender, `Refused \u2014 ${her} cannot be handed to you now.`);
         return true;
@@ -8769,7 +8774,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       tellRoom(`${roomName(sender)} keeps ${her} after all.`);
       return true;
     }
-    if (getOpenToOthers() !== "yes") {
+    if (getOpenToOthers() !== "handover") {
       tellSender(sender, `Refused \u2014 ${her} does not let a hypnotist hand her to someone else.`);
       return true;
     }
@@ -14368,7 +14373,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.33.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.33.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -14417,7 +14422,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.33.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.33.1", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -15398,6 +15403,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body("and so does the trance ending. Her setting decides; No by default."),
       body('"Missy, I give you to Ella" offers her; "I take Missy" from Ella within'),
       body('2 minutes makes Ella her only hypnotist. "I keep you" takes it back.'),
+      body("Hand-over needs her setting at Suggestions and hand-over."),
       gap(),
       head("Fighting it, once under"),
       body("/echs fight while under means you resist from then on (/echs agree"),
@@ -16061,7 +16067,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
             probe: "yes",
             // DW 2026-11-30: and "Other hypnotists can remove or take my triggers" at Yes.
             claim: "yes",
-            others: "yes",
+            others: "handover",
             away: "keep",
             triggerScope: "notblack",
             // DW, 2026-09-29: kept on purpose. The default is "never", so Extreme's triggers DO fade,
@@ -16608,7 +16614,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       // v1.31.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
       full("Triggers", "triggerClaim", "Other hypnotists can remove or take my triggers", TRIGGER_PROBES, getTriggerClaim, (v) => setTriggerClaim(v)),
       // v1.32.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
-      full("Inductions", "openToOthers", "Others can command me when my hypnotist allows", TRIGGER_PROBES, getOpenToOthers, (v) => setOpenToOthers(v))
+      full("Inductions", "openToOthers", "Others can command me when my hypnotist allows", OPEN_TO_OTHERS, getOpenToOthers, (v) => setOpenToOthers(v))
     );
     return out;
   }
@@ -17183,7 +17189,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.33.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.33.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -17256,7 +17262,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.33.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.33.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -17974,10 +17980,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
           // Open to others (v1.32.0, DW; others.ts). No by default; Extreme sets Yes.
           id: "HypnosisAddonOpenToOthers",
           label: "Others can command me when my hypnotist allows:",
-          options: TRIGGER_PROBES,
+          options: OPEN_TO_OTHERS,
           get: getOpenToOthers,
           set: (key) => setOpenToOthers(key),
-          caption: () => getOpenToOthers() === "yes" ? "Your hypnotist can let others give you suggestions, or hand you over. Never anyone you blocked." : "Only whoever has you under can command you."
+          caption: () => getOpenToOthers() === "handover" ? "Others can give you suggestions, and you can be handed to someone who then has full control." : getOpenToOthers() === "yes" ? "Your hypnotist can let others give you suggestions, never more. Never anyone you blocked." : "Only whoever has you under can command you."
         }
       ];
       SCOPE_ID = "HypnosisAddonTriggerScope";
@@ -18159,7 +18165,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current2, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current2 = "1.33.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current2 = "1.33.1", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current2)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current2, lastSeen, freshInstall, dev);
@@ -22555,7 +22561,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el2("div", "echs-pop-head");
     head2.appendChild(el2("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.33.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.33.1"}${RELEASE_SUFFIX}`));
     const gear = el2("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -24187,7 +24193,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.33.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.33.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -24214,7 +24220,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el3 = document.createElement("div");
-    el3.textContent = `ECHS v${"1.33.0"}${RELEASE_SUFFIX} loaded`;
+    el3.textContent = `ECHS v${"1.33.1"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el3.style, {
       position: "fixed",
       bottom: "4px",
@@ -24299,14 +24305,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.33.0"})`);
+      info(`script loaded (v${"1.33.1"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.33.0",
+          version: "1.33.1",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -24474,10 +24480,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.33.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.33.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.33.0";
+    page2.__ECHS_LOADED__ = "1.33.1";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

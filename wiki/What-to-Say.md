@@ -73,7 +73,7 @@ Once she is under with you, you can take her deeper:
 
 ## Letting Others Command Her
 
-Since v1.32.0. While she is under with you, you can let other people in the room give her suggestions too. Only if her setting **Others can command me when my hypnotist allows** (Inductions tab) is *Yes*; it is *No* unless she changes it.
+Since v1.32.0. While she is under with you, you can let other people in the room give her suggestions too. Only if her setting **Others can command me when my hypnotist allows** (Inductions tab) is *Suggestions only* or *Suggestions and hand-over*; it is *No* unless she changes it.
 
 | Say | Effect |
 |---|---|
@@ -90,7 +90,7 @@ Since v1.32.0. While she is under with you, you can let other people in the room
 
 ### Handing her over
 
-Since v1.33.0, under the same setting.
+Since v1.33.0. Only if her setting is *Suggestions and hand-over* (since v1.33.1; at *Suggestions only* you can let others in but not hand her over).
 
 | Say | Who | Effect |
 |---|---|---|

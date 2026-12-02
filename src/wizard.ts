@@ -42,6 +42,7 @@ import {
 	setTriggerProbe,
 	setTriggerClaim,
 	setOpenToOthers,
+	type OpenToOthers,
 	TriggerProbe,
 } from "./storage";
 import { DEPTH_GATES } from "./depth";
@@ -113,7 +114,7 @@ export interface SetupConfig {
 	/** Removing or taking others' triggers (v1.31.0): Yes unless the template says otherwise. */
 	claim?: TriggerProbe;
 	/** Others can command me when my hypnotist allows (v1.32.0). Absent = No. */
-	others?: TriggerProbe;
+	others?: OpenToOthers;
 	triggerDecay?: DecayRate;
 	/** Let arousal reach the illusion and planting triggers (the earned-only shortcut). */
 	openChemical?: boolean;
@@ -252,7 +253,7 @@ export const PRESETS: Preset[] = [
 			probe: "yes",
 			// DW 2026-11-30: and "Other hypnotists can remove or take my triggers" at Yes.
 			claim: "yes",
-			others: "yes",
+			others: "handover",
 			away: "keep",
 			triggerScope: "notblack",
 			// DW, 2026-09-29: kept on purpose. The default is "never", so Extreme's triggers DO fade,

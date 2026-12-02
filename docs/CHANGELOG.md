@@ -18,6 +18,15 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-01 (v1.33.1) — hand-over is its own answer
+
+A review note: the setting's caption and wiki said "suggestions only", yet the same Yes allowed a
+hand-over, which gives the new hypnotist full control at her depth, planting included. DW: give it a
+hand-over option. Three answers now: no / yes (= Suggestions only; the v1.32.0 key kept, so a saved
+Yes keeps meaning exactly what it meant) / handover. Opening needs anything but no; offering and
+taking need handover (checked again at the take, so turning it down mid-offer stops it). Extreme
+sets handover. Tests: hand-over.mjs (29), open-to-others.mjs (44).
+
 ### Added 2026-12-01 (v1.33.0) — handing her over (co-hypnotist, part 2)
 
 DW: the hypnotist can hand her over; the new one must accept; then they alone have control. Built
