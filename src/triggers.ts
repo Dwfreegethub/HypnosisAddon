@@ -1326,11 +1326,9 @@ export function triggersFiredBy(speaker: number, normalisedText: string): Trigge
 	return matching.filter((t) => t.installedBy === speaker || speakerAllowedByScope(speaker, effectiveScope(t)));
 }
 
-/** Triggers this speaker may RELEASE by name. Deliberately looser than firing: undoing can
- * never harm the subject, so it does not answer to the self-trigger setting the way firing
- * does. That matters most for the case it was written for — a subject who has been silenced
- * cannot say a release phrase at all, so the ways out that remain (this, `/echs release`,
- * the duration timer, the safeword) must not be narrowed further than they already are. */
+/** Triggers this speaker may RELEASE by name: the planter, or whoever the trigger's scope lets
+ * use it. Never the subject herself (v1.35.1, DW: a player releasing her own "helper" by saying
+ * the line was a bug); her ways out are the safeword and the trigger's own time limit. */
 export function triggersReleasableBy(speaker: number, normalisedText: string): Trigger[] {
 	if (!normalisedText) return [];
 	// v1.2.2 (DW 2026-11-02, "not stopping triggers always"): a compulsion has NO phrase, and
@@ -1340,7 +1338,7 @@ export function triggersReleasableBy(speaker: number, normalisedText: string): T
 	const matching = listTriggers()
 		.filter((t) => !t.fireOn && !!t.phrase && normalisedText.includes(t.phrase))
 		.sort((a, b) => b.phrase.length - a.phrase.length);
-	if (speaker === Player?.MemberNumber) return matching;
+	if (speaker === Player?.MemberNumber) return [];
 	return matching.filter((t) => t.installedBy === speaker || speakerAllowedByScope(speaker, effectiveScope(t)));
 }
 

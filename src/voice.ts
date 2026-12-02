@@ -3881,12 +3881,21 @@ function scheduleAutoRelease(trigger: Trigger): void {
 	log(`trigger "${trigger.phrase}" will release itself in ${minutes} min`);
 }
 
-/** Undo everything a named trigger applied. Ungated beyond installer-only: undoing can
- * never harm the subject, and the safeword is the only other way out. */
+/** Undo everything a named trigger applied: the planter, whoever the trigger's scope lets use it,
+ * or whoever set off a holding compulsion. Never the subject herself (v1.35.1, DW: a player
+ * releasing her own "helper" by saying the line was a bug). Her ways out are the safeword and the
+ * trigger's own time limit. */
 function handleTriggerRelease(sender: number, content: string): boolean {
 	const text = normalize(content);
 	if (!text || isSelfReferential(text)) return false;
 	const numbered = parseNumberedCompulsion(content);
+	if (sender === Player?.MemberNumber) {
+		const isRelease = numbered?.verb === "release" || COMPULSION_RELEASE.some((p) => p.test(text)) || TRIGGER_RELEASE.some((p) => p.test(text));
+		if (!isRelease) return false;
+		log("a release said by the subject herself: not taken");
+		tellPlayer("You can't release yourself. Only whoever planted it can, or it lets go on its own in time. Your safeword always works.");
+		return true;
+	}
 	if (numbered?.verb === "release") {
 		releaseNumberedCompulsion(sender, numbered.n);
 		return true;

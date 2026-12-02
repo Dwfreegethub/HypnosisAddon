@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.35.1 · 1 December 2026
+
+- **You can't release yourself any more.** Saying *"you are released from …"* about your own
+  trigger used to let it go. Now only the hypnotist who planted it (or someone the trigger lets use
+  it) can. You are told when you try. The safeword and the trigger's own time limit still work.
+
 ## v1.35.0 · 1 December 2026
 
 - **A picked item can finish a compulsion.** In the popup, start a *"whenever anyone …"* line from

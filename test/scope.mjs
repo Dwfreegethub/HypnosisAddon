@@ -102,13 +102,18 @@ for (const scope of ["hypnotist", "owner", "lovers", "friends", "whitelist", "do
 	check(`${scope}: self, setting on`, fires(SELF), true);
 }
 
-// Releasing is looser than firing on purpose: undoing can never harm the subject, and a
-// silenced subject has few enough ways out already.
+// v1.35.1 (DW): the subject never releases herself by speaking, whatever her settings. Her ways
+// out are the safeword and the trigger's own time limit. Failure: she releases "sleepy" herself.
 const canRelease = (who) => triggers.triggersReleasableBy(who, "sleepy").length > 0;
 storage.setFeature("selfTrigger", false);
 storage.setTriggerScope("hypnotist");
-check("self may still RELEASE with the setting off", canRelease(SELF), true);
-check("  but still cannot fire", fires(SELF), false);
+check("self cannot RELEASE with the setting off", canRelease(SELF), false);
+check("  and cannot fire", fires(SELF), false);
+storage.setFeature("selfTrigger", true);
+storage.setTriggerScope("everyone");
+check("self cannot RELEASE even with self-trigger on and scope everyone", canRelease(SELF), false);
+storage.setFeature("selfTrigger", false);
+storage.setTriggerScope("hypnotist");
 check("a stranger still cannot release", canRelease(RANDOM), false);
 
 // --- the one-time move (v1.8.0) -------------------------------------------------------
