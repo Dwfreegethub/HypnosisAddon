@@ -18,6 +18,25 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-01 (v1.32.0) — open to others (co-hypnotist, part 1)
+
+DW's design, one question at a time: the hypnotist opens her to named people or everyone; the others
+give spoken suggestions only (handing her over is part 2, Rei must accept); a queue, 8 s apart, one
+waiting per person, five at most, the hypnotist's at the top but still paced; the others borrow the
+hypnotist's trust (depth is the gate anyway, since v0.50.0); her setting, No by default. Hiding who
+spoke is a separate later feature (BC's own name hiding is per viewer, so it needs its own design).
+
+`others.ts` holds the state checks and the lines; the state lives in the session so it ends with the
+trance. `canCommand(sender, kind)` replaces `isSessionActiveWith` only in the suggestion-side
+handlers (11 call sites), so planting, deepening, waking, carry and probing keep refusing the others
+without a change. Every kind passes through `mayGive()`, the one place a skill gate goes later.
+
+Two traps found while building: a queued command from someone else landing while the hypnotist
+records a trigger would have been recorded INTO that trigger, so the others' commands always queue
+and wait out a recording; and "kiss me" from one of the others matched the hypnotist's own-target
+exemption from *Made to touch others*. The hypnotist's flush (a release, "that will stay with you")
+now lands only the hypnotist's own waiting commands. Test: open-to-others.mjs (42).
+
 ### Fixed 2026-12-01 (v1.31.1) — one let-go line per item
 
 A player's report: a sleep mask holding several triggers printed the let-go line once per trigger.

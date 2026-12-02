@@ -15,6 +15,7 @@ For a worked example of these phrases used in a live scene, see [A Sample Sessio
 * **[The Three Rules](#the-three-rules)**
 * **[Induction and Deepening](#induction-and-deepening--say-anything-you-like)**
 * **[Going Deeper Mid-Trance](#going-deeper-mid-trance)**
+* **[Letting Others Command Her](#letting-others-command-her)**
 * **[Ending a Trance](#ending-a-trance--never-gated)**
 * **[Movement and Posture](#movement-and-posture)**
 * **[Face](#face--posture-control--yielding-20)**
@@ -67,6 +68,25 @@ Once she is under with you, you can take her deeper:
 * *For the full math, formulas, and fighting chances, see **[How an Induction Works](How-Inductions-Work#5-going-deeper-once-under)**.*
 
 **Finding what others planted** (since v1.30.0): *"Missy, what has been planted in you?"* (or *what triggers do you have*, *tell me your triggers*). Only you hear the answer, and the deeper she is the more slips out. Once every 10 minutes; after something is found, each search is harder and brings her up a level. See [Finding what someone else planted](Triggers-and-Lasting-Effects#finding-what-someone-else-planted).
+
+---
+
+## Letting Others Command Her
+
+Since v1.32.0. While she is under with you, you can let other people in the room give her suggestions too. Only if her setting **Others can command me when my hypnotist allows** (Inductions tab) is *Yes*; it is *No* unless she changes it.
+
+| Say | Effect |
+|---|---|
+| *"Missy, you obey Ella too"* · *"you listen to Ella as well"* · *"Ella can command you too"* | Ella can give her suggestions. |
+| *"Missy, you obey everyone in the room"* · *"anyone here can command you"* | Everyone in the room can. |
+| *"Missy, Ella no longer commands you"* · *"you no longer obey Ella"* · *"stop listening to Ella"* | Ella is shut out again, even while everyone else stays in. |
+| *"Missy, only I command you"* · *"you obey only me again"* | Nobody but you, again. |
+
+* **Suggestions only.** The others can give any suggestion or command you could, as deep as she is now. They cannot plant triggers, take her deeper, carry anything past waking, wake her, or let anyone else in.
+* **Never someone she blocked**, on her own list or her Bondage Club blacklist, even with *everyone*.
+* **One at a time.** Their commands wait their turn and land at least 8 seconds apart. Each person has one waiting at most (a newer one replaces it), and at most five wait. Yours go to the front, and still keep a short pause.
+* **It ends** with the trance, when you shut them out, when they leave the room, or when she turns her setting off.
+* The room sees who said what.
 
 ---
 

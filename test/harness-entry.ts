@@ -58,3 +58,4 @@ export * as triggerSets from "../src/trigger-sets";
 export * as safewordOff from "../src/safeword-off";
 export * as removal from "../src/removal";
 export * as discovery from "../src/discovery";
+export * as others from "../src/others";

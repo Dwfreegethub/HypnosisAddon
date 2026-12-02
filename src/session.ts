@@ -326,6 +326,12 @@ interface SubjectSession {
 	revealedIds: string[];
 	/** When this hypnotist last tried to remove or take one of someone else's triggers (v1.31.0). */
 	lastClaimAt: number;
+	/** Who else her hypnotist has opened her to this trance (v1.32.0, others.ts): everyone in the
+	 * room, or these people. Suggestions only; it ends with the trance. */
+	openToEveryone: boolean;
+	openTo: number[];
+	/** Shut out by name while she is open to everyone ("Rei no longer commands you"). */
+	openExcept: number[];
 }
 
 function freshSession(): SubjectSession {
@@ -354,6 +360,9 @@ function freshSession(): SubjectSession {
 		probesSinceFind: 0,
 		revealedIds: [],
 		lastClaimAt: 0,
+		openToEveryone: false,
+		openTo: [],
+		openExcept: [],
 	};
 }
 
@@ -2177,6 +2186,34 @@ export function wakeByHypnotist(sender: number): boolean {
  * which is the correct answer since every gated feature needs a trance. */
 export function currentTier(): DepthTier {
 	return tierOf(session.phase === "Hypnotized" ? session.depth : 0);
+}
+
+/** Who else her hypnotist has opened her to (v1.32.0, others.ts). A copy. */
+export function openRecord(): { everyone: boolean; members: number[]; except: number[] } {
+	return { everyone: session.openToEveryone, members: [...session.openTo], except: [...session.openExcept] };
+}
+
+/** Open her to everyone in the room, or to one more person (others.ts decides who may). */
+export function openToOthers(who: "everyone" | number): void {
+	if (who === "everyone") {
+		session.openToEveryone = true;
+		return;
+	}
+	if (!session.openTo.includes(who)) session.openTo.push(who);
+	session.openExcept = session.openExcept.filter((m) => m !== who);
+}
+
+/** Close her again: to everyone but the hypnotist, or to one person. One person closed while she
+ * is open to everyone stays shut out until named again. */
+export function closeToOthers(who: "all" | number): void {
+	if (who === "all") {
+		session.openToEveryone = false;
+		session.openTo = [];
+		session.openExcept = [];
+		return;
+	}
+	session.openTo = session.openTo.filter((m) => m !== who);
+	if (!session.openExcept.includes(who)) session.openExcept.push(who);
 }
 
 /** Who currently has us, or null. Exists for the `/bot` test command, which needs somewhere

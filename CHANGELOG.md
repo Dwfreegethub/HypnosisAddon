@@ -13,6 +13,16 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.32.0 · 1 December 2026
+
+- **Letting others command her.** A hypnotist who has you under can let someone else in the room
+  give you suggestions too (*"Missy, you obey Ella too"*), or everyone (*"Missy, you obey everyone
+  in the room"*). Suggestions only: they cannot plant triggers, take you deeper or wake you. Their
+  commands wait their turn, a few seconds apart, and the hypnotist's go first. Nobody you blocked or
+  blacklisted is ever let in. *"Missy, only I command you"* ends it, and so does the trance ending.
+  It needs your new setting **Others can command me when my hypnotist allows** on the Inductions
+  tab, which is **No** unless you change it. See [What to Say](https://github.com/Dwfreegethub/HypnosisAddon/wiki/What-to-Say#letting-others-command-her).
+
 ## v1.31.1 · 1 December 2026
 
 - **One line when an item lets go.** When an item held more than one compulsion, taking it off
