@@ -13,6 +13,16 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.33.0 · 1 December 2026
+
+- **Handing her over.** A hypnotist can give the person they have under to someone else
+  (*"Missy, I give you to Ella"*). Ella has 2 minutes to take her (*"I take Missy"*); then Ella is her
+  only hypnotist and the first one has no control left. Nothing changes until Ella accepts, and
+  *"Missy, I keep you"* takes the offer back. Uses the same setting as letting others command her.
+  See [What to Say](https://github.com/Dwfreegethub/HypnosisAddon/wiki/What-to-Say#handing-her-over).
+- Someone she was opened to can no longer say *"you hear only my voice"*: it would have shut out her
+  own hypnotist.
+
 ## v1.32.0 · 1 December 2026
 
 - **Letting others command her.** A hypnotist who has you under can let someone else in the room

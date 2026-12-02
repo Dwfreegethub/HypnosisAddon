@@ -6,7 +6,7 @@
 // DW's answers:
 //   - Named people or everyone; both can be used in one trance.
 //   - The others give SPOKEN SUGGESTIONS ONLY. Planting, deepening, waking, carrying past waking and
-//     opening her to anyone else stay with her hypnotist. (Handing her over is part 2.)
+//     opening her to anyone else stay with her hypnotist. Handing her over (v1.33.0) is at the end.
 //   - Blocked on her own list, or on her BC blacklist: never, whoever opens her.
 //   - Commands from several people queue and land a little apart (voice.ts, enqueueCommand); her
 //     hypnotist's go to the top of the queue but still keep the pause.
@@ -24,7 +24,9 @@ import { tellPlayer, tellRoom } from "./notify";
 import { sendHiddenMessage } from "./messaging";
 import { displayNameOf, roomCharacter, roomName } from "./names";
 import { normalize, mentionsAnyName, playerOwnNames } from "./voice-common";
-import { isSessionActiveWith, isHypnotized, currentHypnotistId, openRecord, openToOthers as openSession, closeToOthers } from "./session";
+import { isSessionActiveWith, isHypnotized, currentHypnotistId, openRecord, openToOthers as openSession, closeToOthers, handOffer, setHandOffer, handOver } from "./session";
+import { hearingMode, setHearing } from "./suppression";
+import { followTargetId, releaseFollow } from "./follow";
 import { getOpenToOthers, accessLevelOf } from "./storage";
 import { allowedByLadder } from "./ladder";
 
@@ -214,5 +216,112 @@ export function handleOpenLine(sender: number, content: string): boolean {
 	tellRoom(`${her} will obey ${name} too now.`);
 	tellPlayer(`${name}'s voice can reach you now too.`);
 	log(`open to others: ${member}`);
+	return true;
+}
+
+// --- Handing her over (v1.33.0; DW 2026-12-01, part 2) ----------------------------------------------
+// "Missy, I give you to Rei": Rei is offered her and must take her ("I take Missy") within
+// HAND_OFFER_MS. Until then nothing changes. Taken, Rei is her only hypnotist and whoever handed her
+// over has no control left at all. The same setting as opening her to others covers it, and the same
+// people can never be handed her (blocked, blacklisted). Her depth and the trance carry over.
+export const HAND_OFFER_MS = 2 * 60_000;
+
+const HAND_GIVE = [/^i (?:give|hand) you (?:over )?to (.+?)(?: now)?$/, /^i (?:am |m )?(?:giving|handing) you (?:over )?to (.+?)(?: now)?$/, /^you (?:belong|are given) to (.+?) now$/];
+const HAND_KEEP = [/^i (?:keep|am keeping) you(?: after all)?$/, /^i take (?:that|it) back$/];
+const HAND_TAKE = /^(?:i (?:will |ll )?(?:take|accept)(?: you)?(?: now)?|(?:you are|is) mine(?: now)?|i take over)$/;
+
+export type HandLine = { kind: "give"; who: string } | { kind: "keep" } | { kind: "take" };
+
+/** Pure: a hand-over line, as her hypnotist ("give", "keep") or as the one offered her ("take").
+ * Taking needs her name somewhere in the line ("I take Missy"), which is then left out. */
+export function parseHandLine(content: string): HandLine | null {
+	const text = withoutOwnName(normalize(content));
+	if (!text) return null;
+	if (HAND_KEEP.some((p) => p.test(text))) return { kind: "keep" };
+	for (const p of HAND_GIVE) {
+		const who = p.exec(text)?.[1]?.trim();
+		if (who && !NOT_A_NAME.test(who)) return { kind: "give", who };
+	}
+	const own = new Set(playerOwnNames().map((n) => normalize(n)));
+	const rest = normalize(content)
+		.split(" ")
+		.filter((w) => !own.has(w))
+		.join(" ");
+	return HAND_TAKE.test(rest) ? { kind: "take" } : null;
+}
+
+/** Subject side: offering her, taking the offer back, or taking her. Read BEFORE her hearing filter
+ * (voice.ts): the one offered her has to be heard accepting even if she hears only her hypnotist.
+ * True when the line was one of these and nothing else should read it. */
+export function handleHandLine(sender: number, content: string, now: number = Date.now()): boolean {
+	const parsed = parseHandLine(content);
+	if (!parsed || !mentionsAnyName(content, playerOwnNames())) return false;
+	const her = displayNameOf(Player);
+	if (parsed.kind === "take") {
+		const offer = handOffer();
+		// Not offered to them: an ordinary line ("Missy is mine now"), for anything else to read.
+		if (!offer || offer.to !== sender) return false;
+		if (!isHypnotized() || now - offer.at > HAND_OFFER_MS) {
+			setHandOffer(null);
+			tellSender(sender, `The offer of ${her} has lapsed.`);
+			return true;
+		}
+		if (getOpenToOthers() !== "yes" || !admissible(sender)) {
+			setHandOffer(null);
+			tellSender(sender, `Refused — ${her} cannot be handed to you now.`);
+			return true;
+		}
+		const from = handOver(sender);
+		if (from == null) return true;
+		const name = roomName(sender);
+		const was = roomName(from);
+		// What pointed at whoever had her: her one voice moves to the new one; following lets go,
+		// since that was the old hypnotist's command, not the new one's.
+		const hearing = hearingMode();
+		if (hearing?.kind === "voice" && hearing.member === from) setHearing({ kind: "voice", member: sender });
+		if (followTargetId() === from) releaseFollow();
+		tellSender(sender, `${her} is yours now. You are her only hypnotist.`);
+		sendHiddenMessage({ type: "trigger-status", text: `[command] ${her} is ${name}'s now. She no longer answers to you.` }, from);
+		tellRoom(`${was} hands ${her} over to ${name}. ${her} answers to ${name} now.`);
+		tellPlayer(`${name}'s voice is the one you follow now.`);
+		return true;
+	}
+	if (!isSessionActiveWith(sender) || !isHypnotized()) {
+		log(`heard a hand-over line from ${sender} but she is not under with them`);
+		return true;
+	}
+	if (parsed.kind === "keep") {
+		const offer = handOffer();
+		if (!offer) return false;
+		setHandOffer(null);
+		tellSender(sender, `You keep ${her}. The offer to ${roomName(offer.to)} is gone.`);
+		tellRoom(`${roomName(sender)} keeps ${her} after all.`);
+		return true;
+	}
+	if (getOpenToOthers() !== "yes") {
+		tellSender(sender, `Refused — ${her} does not let a hypnotist hand her to someone else.`);
+		return true;
+	}
+	const member = memberNamed(parsed.who);
+	if (!member) {
+		tellSender(sender, `I can't find just one person here called "${parsed.who}".`);
+		return true;
+	}
+	const name = roomName(member);
+	if (member === sender) {
+		tellSender(sender, `${her} is already yours.`);
+		return true;
+	}
+	if (!admissible(member)) {
+		tellSender(sender, `Refused — ${her} cannot be handed to ${name}.`);
+		return true;
+	}
+	setHandOffer({ to: member, at: now });
+	const minutes = Math.round(HAND_OFFER_MS / 60_000);
+	tellSender(sender, `${name} is offered ${her}. Nothing changes until they take her ("I take ${her}"), within ${minutes} minutes. "${her}, I keep you" takes it back.`);
+	tellSender(member, `${roomName(sender)} offers you ${her}. Say "I take ${her}" within ${minutes} minutes and you are her only hypnotist.`);
+	tellRoom(`${roomName(sender)} offers ${her} to ${name}. "I take ${her}" accepts.`);
+	tellPlayer(`${roomName(sender)} offers you to ${name}.`);
+	log(`hand-over offered to ${member}`);
 	return true;
 }

@@ -18,6 +18,21 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-01 (v1.33.0) — handing her over (co-hypnotist, part 2)
+
+DW: the hypnotist can hand her over; the new one must accept; then they alone have control. Built
+in `others.ts` (lines, offer) and `session.ts` handOver(): the offer lives in the session (2 minutes,
+gone with the trance); taking it swaps `hypnotistId`, clears what was the old hypnotist's alone
+(whom they opened her to, probe and claim records), resets the presence clock, sends the old client
+an Idle update and the new one a Hypnotized update flagged `handedOver`, so the new hypnotist's
+client does not credit it as a successful induction. Depth and the trance clock carry over.
+
+The accept line is read BEFORE her hearing filter: with "you hear only my voice" on, the one offered
+her would otherwise never be heard taking her. Only the one person on offer gets through that way.
+Her one voice then moves to the new hypnotist; a follow on the old one is released (that command
+was theirs). Found while building: one of the others saying "you hear only my voice" would have cut
+her off from her own hypnotist, so hear-voice is the hypnotist's alone. Test: hand-over.mjs (26).
+
 ### Added 2026-12-01 (v1.32.0) — open to others (co-hypnotist, part 1)
 
 DW's design, one question at a time: the hypnotist opens her to named people or everyone; the others

@@ -1424,7 +1424,7 @@ const INDUCTION_DROPDOWNS: DropdownRow[] = [
 		set: (key) => setOpenToOthers(key as TriggerProbe),
 		caption: () =>
 			getOpenToOthers() === "yes"
-				? "Your hypnotist can let others in the room give you suggestions. Never anyone you blocked."
+				? "Your hypnotist can let others give you suggestions, or hand you over. Never anyone you blocked."
 				: "Only whoever has you under can command you.",
 	},
 ];
