@@ -69,7 +69,15 @@ say(HYP, "Missy, I give you to Ella");
 check("No: refused", /does not let a hypnotist hand her/.test(toWho(HYP)), true);
 say(ELLA, "I take Missy");
 check("  and Ella cannot take her", holder(), HYP);
+// Suggestions only (v1.33.1, DW): others may be let in, but she is never handed over.
 storage.setOpenToOthers("yes");
+hidden = [];
+say(HYP, "Missy, I give you to Ella");
+check("Suggestions only: no hand-over", /does not let a hypnotist hand her/.test(toWho(HYP)), true);
+say(HYP, "Missy, you obey Ella too");
+check("  but Ella can still be let in", O.isOpenTo(ELLA), true);
+say(HYP, "Missy, only I command you");
+storage.setOpenToOthers("handover");
 
 // --- the offer changes nothing until taken ---
 say(HYP, "Missy, you obey Zed too");
@@ -109,6 +117,7 @@ check("Ella takes her, heard although she hears only Rei", holder(), ELLA);
 check("  her depth carries over", session.currentTier(), tierBefore);
 check("  her one voice is Ella's now", suppression.hearingMode(), { kind: "voice", member: ELLA });
 check("  whom Rei opened her to does not carry over", O.isOpenTo(ZED), false);
+check("  taking needs the setting still at hand-over", storage.getOpenToOthers(), "handover");
 check("  Ella is told", /Missy is yours now/.test(toWho(ELLA)), true);
 check("  Rei is told, and their client ends the session", [/no longer answers to you/.test(toWho(HYP)), hidden.some((m) => m.to === HYP && m.type === "session-update" && m.phase === "Idle")], [true, true]);
 check("  Ella's client learns it has her, as a hand-over", hidden.some((m) => m.to === ELLA && m.type === "session-update" && m.phase === "Hypnotized" && m.handedOver), true);

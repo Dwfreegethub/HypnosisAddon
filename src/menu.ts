@@ -41,6 +41,8 @@ import {
 	setTriggerClaim,
 	getOpenToOthers,
 	setOpenToOthers,
+	OPEN_TO_OTHERS,
+	type OpenToOthers,
 	getTriggerDuration,
 	setTriggerDuration,
 	getDecayRate,
@@ -1213,7 +1215,7 @@ function fullOnlyChoices(): RemoteChoice[] {
 		// v1.31.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
 		full("Triggers", "triggerClaim", "Other hypnotists can remove or take my triggers", TRIGGER_PROBES, getTriggerClaim, (v) => setTriggerClaim(v as TriggerProbe)),
 		// v1.32.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
-		full("Inductions", "openToOthers", "Others can command me when my hypnotist allows", TRIGGER_PROBES, getOpenToOthers, (v) => setOpenToOthers(v as TriggerProbe)),
+		full("Inductions", "openToOthers", "Others can command me when my hypnotist allows", OPEN_TO_OTHERS, getOpenToOthers, (v) => setOpenToOthers(v as OpenToOthers)),
 	);
 	return out;
 }
@@ -1419,13 +1421,15 @@ const INDUCTION_DROPDOWNS: DropdownRow[] = [
 		// Open to others (v1.32.0, DW; others.ts). No by default; Extreme sets Yes.
 		id: "HypnosisAddonOpenToOthers",
 		label: "Others can command me when my hypnotist allows:",
-		options: TRIGGER_PROBES,
+		options: OPEN_TO_OTHERS,
 		get: getOpenToOthers,
-		set: (key) => setOpenToOthers(key as TriggerProbe),
+		set: (key) => setOpenToOthers(key as OpenToOthers),
 		caption: () =>
-			getOpenToOthers() === "yes"
-				? "Your hypnotist can let others give you suggestions, or hand you over. Never anyone you blocked."
-				: "Only whoever has you under can command you.",
+			getOpenToOthers() === "handover"
+				? "Others can give you suggestions, and you can be handed to someone who then has full control."
+				: getOpenToOthers() === "yes"
+					? "Your hypnotist can let others give you suggestions, never more. Never anyone you blocked."
+					: "Only whoever has you under can command you.",
 	},
 ];
 

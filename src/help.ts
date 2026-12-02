@@ -301,6 +301,7 @@ function depthTrustLines(): HelpLine[] {
 		body("and so does the trance ending. Her setting decides; No by default."),
 		body('"Missy, I give you to Ella" offers her; "I take Missy" from Ella within'),
 		body("2 minutes makes Ella her only hypnotist. \"I keep you\" takes it back."),
+		body("Hand-over needs her setting at Suggestions and hand-over."),
 		gap(),
 		head("Fighting it, once under"),
 		body("/echs fight while under means you resist from then on (/echs agree"),

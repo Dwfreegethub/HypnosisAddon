@@ -46,7 +46,7 @@ export function isOpenTo(sender: number): boolean {
 	if (!isHypnotized() || !sender || sender === Player?.MemberNumber) return false;
 	const hypnotist = currentHypnotistId();
 	if (sender === hypnotist) return false;
-	if (getOpenToOthers() !== "yes") return false;
+	if (getOpenToOthers() === "no") return false;
 	const open = openRecord();
 	if (!open.everyone && !open.members.includes(sender)) return false;
 	if (open.except.includes(sender)) return false;
@@ -184,7 +184,7 @@ export function handleOpenLine(sender: number, content: string): boolean {
 		log(`open to others: closed to ${member}`);
 		return true;
 	}
-	if (getOpenToOthers() !== "yes") {
+	if (getOpenToOthers() === "no") {
 		tellSender(sender, `Refused — ${her} does not let a hypnotist open her to others' commands.`);
 		return true;
 	}
@@ -266,7 +266,7 @@ export function handleHandLine(sender: number, content: string, now: number = Da
 			tellSender(sender, `The offer of ${her} has lapsed.`);
 			return true;
 		}
-		if (getOpenToOthers() !== "yes" || !admissible(sender)) {
+		if (getOpenToOthers() !== "handover" || !admissible(sender)) {
 			setHandOffer(null);
 			tellSender(sender, `Refused — ${her} cannot be handed to you now.`);
 			return true;
@@ -298,7 +298,7 @@ export function handleHandLine(sender: number, content: string, now: number = Da
 		tellRoom(`${roomName(sender)} keeps ${her} after all.`);
 		return true;
 	}
-	if (getOpenToOthers() !== "yes") {
+	if (getOpenToOthers() !== "handover") {
 		tellSender(sender, `Refused — ${her} does not let a hypnotist hand her to someone else.`);
 		return true;
 	}

@@ -13,6 +13,14 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.33.1 · 1 December 2026
+
+- **Hand-over is its own choice.** **Others can command me when my hypnotist allows** now has three
+  answers: *No*, *Suggestions only*, and *Suggestions and hand-over*. Being handed over gives the new
+  hypnotist everything, planting triggers included, so it is no longer allowed by the same answer as
+  letting others give suggestions. If you had it at *Yes*, you are on *Suggestions only*. The
+  Extreme template sets *Suggestions and hand-over*.
+
 ## v1.33.0 · 1 December 2026
 
 - **Handing her over.** A hypnotist can give the person they have under to someone else
