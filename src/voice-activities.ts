@@ -8,6 +8,7 @@ import { heldByUs } from "./effects";
 import { BODY_PARTS, beginCommandedActivity, endCommandedActivity } from "./selftouch";
 import { getFeatures, FeatureToggles } from "./storage";
 import { isSessionActiveWith } from "./session";
+import { canCommand } from "./others";
 import { depthRefusal } from "./depth";
 import { tellPlayer } from "./notify";
 import { showSee, clearSee, currentSee } from "./illusion";
@@ -378,7 +379,7 @@ export function handleFeelReal(sender: number, content: string): boolean {
 	if (!kind) return false;
 	const generic = !/\b(?:ropes?|cuffs|handcuffs|chains?|tape|gag|blindfold|bonds|bindings|restraints|knots)\b/.test(content.toLowerCase());
 	if (generic && !bindingsShown() && !isRecording() && !isReal()) return false;
-	if (!isSessionActiveWith(sender)) {
+	if (!canCommand(sender, "feel-real")) {
 		log(`heard "feel real" from ${sender} but no active session with them`);
 		return true;
 	}
@@ -433,7 +434,7 @@ export function handleSeeRelease(sender: number, content: string): boolean {
 	const kind = matchSeeRelease(content);
 	if (!kind || !currentSee(kind)) return false;
 	const carriedKind = carriedIds().some((c) => seeKindOf(c) === kind);
-	if (!isSessionActiveWith(sender) && !(isCarrierOf(sender) && carriedKind)) {
+	if (!canCommand(sender, "illusion") && !(isCarrierOf(sender) && carriedKind)) {
 		log(`heard an illusion release from ${sender} but no active session with them`);
 		return true;
 	}
@@ -454,7 +455,7 @@ export function handleSeeRelease(sender: number, content: string): boolean {
 export function handleSeeIllusion(sender: number, content: string): boolean {
 	const see: SeeIllusion | null = matchSeeIllusion(content);
 	if (!see) return false;
-	if (!isSessionActiveWith(sender)) {
+	if (!canCommand(sender, "illusion")) {
 		log(`heard an illusion from ${sender} but no active session with them`);
 		return true;
 	}
@@ -481,7 +482,7 @@ export function handlePickedItem(sender: number, message: any): void {
 		tellHypnotist(sender, `[suggestion] Their client doesn't know that item (${g.group}/${g.asset}).`);
 		return;
 	}
-	if (!isSessionActiveWith(sender)) {
+	if (!canCommand(sender, "picked-item")) {
 		log(`see-item from ${sender} but no active session with them`);
 		return;
 	}
@@ -533,7 +534,7 @@ function landSee(sender: number, see: SeeIllusion): void {
 export function handlePhantomTouch(sender: number, content: string): boolean {
 	const touch = matchPhantomTouch(content);
 	if (!touch) return false;
-	if (!isSessionActiveWith(sender)) {
+	if (!canCommand(sender, "phantom")) {
 		log(`heard a phantom touch from ${sender} but no active session with them`);
 		return true;
 	}
@@ -574,7 +575,7 @@ export function handleActivityCommand(sender: number, content: string): boolean 
 		const act = BARE_ACTS.find((a) => a.key === "moan");
 		if (act && !bareActPossible(act)) return false;
 	}
-	if (!isSessionActiveWith(sender)) {
+	if (!canCommand(sender, "activity")) {
 		log(`heard an activity command from ${sender} but no active session with them`);
 		return true;
 	}
@@ -668,7 +669,7 @@ function repeatTouch(sender: number, times: number | undefined, touch: () => boo
 	let left = (times ?? 1) - 1;
 	if (left <= 0) return;
 	const tick = () => {
-		if (!isSessionActiveWith(sender) || !getFeatures().compelActivity || (Player?.HasEffect?.("Freeze") && !heldByUs("Freeze"))) {
+		if (!canCommand(sender, "activity") || !getFeatures().compelActivity || (Player?.HasEffect?.("Freeze") && !heldByUs("Freeze"))) {
 			log(`repeated touch stopped with ${left} to go — no longer allowed`);
 			return;
 		}
@@ -895,7 +896,7 @@ export function handleTargetedActivityCommand(sender: number, content: string): 
 	const roster = roomOthers();
 	const cmd = matchTargetedActivityCommand(content, roster.flatMap(namesOf));
 	if (!cmd) return false;
-	if (!isSessionActiveWith(sender)) {
+	if (!canCommand(sender, "touch-other")) {
 		log(`heard a targeted activity command from ${sender} but no active session with them`);
 		return true;
 	}
@@ -923,9 +924,11 @@ export function handleTargetedActivityCommand(sender: number, content: string): 
 		tellHypnotist(sender, "[command] Refused — I can't find who that's aimed at in the room.");
 		return true;
 	}
+	// "Kiss me" from someone she was opened to (v1.32.0) is touching someone else: only her
+	// hypnotist is spared "Made to touch others".
 	const onHypnotist = target.MemberNumber === sender;
 	const verb = activityWord(cmd.activity);
-	if (!onHypnotist && !f.compelTouchOthers) {
+	if (!(onHypnotist && isSessionActiveWith(sender)) && !f.compelTouchOthers) {
 		tellHypnotist(sender, '[command] Refused — they have not enabled "Made to touch others".');
 		return true;
 	}

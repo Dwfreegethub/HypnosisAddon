@@ -138,6 +138,7 @@ reasoning, and the evidence it was checked rather than assumed, is under Known B
 | `voice.ts` | Parses the hypnotist's chat: the suggestion pattern library, the name gate, trigger firing |
 | `voice-activities.ts` | Compelled activities: "touch your breasts" on herself, "kiss me" / "fuck me" on someone else (split from voice.ts, v1.29.7) |
 | `voice-common.ts` | Shared by both: normalize, unstutter, stripOOC, her names, the command pulse, the step timings. Imports nothing from voice.ts |
+| `others.ts` | Open to others (v1.32.0): "Missy, you obey Rei too" / everyone / "only I command you", who she takes suggestions from (canCommand), the skill-gate hook mayGive(). The queue for the others is in voice.ts. Imports nothing from voice.ts |
 | `discovery.ts` | Trigger discovery (v1.30.0): "what has been planted in you?", the odds by depth, hints, the 10-minute gap, halving and lifting; removing or taking over another's trigger (v1.31.0). Imports nothing from voice.ts |
 | `depth.ts` | Tiers, per-feature gates, the current depths, chemical scope. **Leaf** — imports only storage |
 | `triggers.ts` | Recording, planting, scope, strength, reinforcement and decay |
