@@ -2962,6 +2962,8 @@ function wornStillOn(hold: NonNullable<Trigger["wornHold"]>): boolean {
  * orgasm of the rest when due. Returns how many let go. Exported for the tests. */
 export function checkWornHolds(now: number = Date.now()): number {
 	let released = 0;
+	// One item can hold several triggers: say each kind of letting go once, not once per trigger.
+	const lines = new Set<string>();
 	for (const t of listTriggers()) {
 		if (!t.wornHold) continue;
 		if (!isTriggerInEffect(t)) {
@@ -2978,7 +2980,7 @@ export function checkWornHolds(now: number = Date.now()): number {
 			wornRepeats.delete(t.key);
 			updateTriggers();
 			undoTrigger(t);
-			tellPlayer(moved ? "As you move out of it, whatever it was holding in you lets go." : dressed ? "As you're dressed again, whatever it was holding in you lets go." : "As it comes off, whatever it was holding in you lets go.");
+			lines.add(moved ? "As you move out of it, whatever it was holding in you lets go." : dressed ? "As you're dressed again, whatever it was holding in you lets go." : "As it comes off, whatever it was holding in you lets go.");
 			log(`worn hold on ${t.key} let go: ${moved ? "out of the pose" : dressed ? "dressed again" : "the item came off"}`);
 			released++;
 			continue;
@@ -2997,6 +2999,7 @@ export function checkWornHolds(now: number = Date.now()): number {
 			repeatWornActions(t, kind);
 		}
 	}
+	for (const line of lines) tellPlayer(line);
 	return released;
 }
 

@@ -18,6 +18,13 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-01 (v1.31.1) — one let-go line per item
+
+A player's report: a sleep mask holding several triggers printed the let-go line once per trigger.
+`checkWornHolds` now gathers the lines during the pass and says each distinct one once (a Set);
+every trigger still lets go and is logged on its own. Test: worn-hold.mjs, two hypnotists' triggers
+held by one gag.
+
 ### Added 2026-11-30 (v1.31.0) — removing or taking over someone else's trigger
 
 DW: "Lets allow for removal. or the ability to become the only owner of the trigger, taking it away

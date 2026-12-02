@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.31.1 · 1 December 2026
+
+- **One line when an item lets go.** When an item held more than one compulsion, taking it off
+  printed *"As it comes off, whatever it was holding in you lets go."* once for each. It now says it once.
+
 ## v1.31.0 · 30 November 2026
 
 - **Removing or taking someone else's trigger.** A hypnotist who has you under can try to remove a
