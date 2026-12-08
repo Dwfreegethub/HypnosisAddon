@@ -13,6 +13,15 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.35.2 · 7 December 2026
+
+- **This week's stable release.** Everything from v1.30.0 to v1.35.1 below is now on the stable
+  version: searching for triggers someone else planted, removing or taking them over, letting
+  others command you, handing you over, step on / sit on / rest your head on, a picked item
+  finishing a compulsion, numbers in trigger words, and no more releasing yourself. Each one is
+  described below, and your settings decide which of them are allowed. Please report anything that
+  seems wrong and say which version your chat line shows.
+
 ## v1.35.1 · 1 December 2026
 
 - **You can't release yourself any more.** Saying *"you are released from …"* about your own

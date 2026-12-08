@@ -18,6 +18,15 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Release 2026-12-07 (v1.35.2) — dev to main, weekly stable
+
+DW asked for the weekly update, with the bot greeting changed so people see what changed and a link
+to the changelog. UPDATE_NOTE (the beep and chat line every stable player gets on their first load,
+which links CHANGELOG.md) names this release's headlines. Stable was v1.29.8; this carries v1.30.0
+to v1.35.1. GreeterBot's welcome whisper drops its old FUSAM, v1.1 and popup news for a pointer to
+the changelog, and its release_note.txt (posted in the room, then whispered once to each person who
+arrives) is this week's list with the changelog link.
+
 ### Fixed 2026-12-01 (v1.35.1) — the subject can no longer release herself
 
 DW live: Missy said the release line for her own "helper" trigger and it let go. That was by design
