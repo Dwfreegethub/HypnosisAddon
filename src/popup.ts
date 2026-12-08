@@ -39,10 +39,11 @@ import {
 import { tierLabel } from "./depth";
 import { extremeLocked } from "./extreme";
 import { suggestCategories, suggestionText, SuggestItem, notInTrigger } from "./popup-suggest";
-import { pickSlots, pickItems, pickChoices, pickActionId, pickLine, setPendingPick } from "./popup-items";
+import { pickSlots, pickItems, pickChoices, pickActionId, pickLine, setPendingPick, PICK_IN_COMPULSION_VERSION } from "./popup-items";
 import { TOUCH_VERBS, TOUCH_AREAS, PICKER_CHIPS, touchLine, areaAllowed, verbActivity, TouchWho } from "./popup-touch";
 import { PLANT_GROUPS, plantedLines, FORGET_ALL, COMPULSION_LINES, compulsionLines, TriggerLine } from "./popup-triggers";
-import { askPlanted, plantedNote, plantedStatus, plantedHeading, plantedTitle, plantedState, compulsionNumbers } from "./planted";
+import { askPlanted, plantedNote, plantedStatus, plantedHeading, plantedTitle, plantedState, compulsionNumbers, foundNote } from "./planted";
+import { foundLine, PROBE_LINE } from "./discovery";
 import { sweptTriggers, triggerRow, triggersHiddenLine, triggerPhrasesVisible, isTriggerInEffect } from "./voice";
 import { listTriggers, getTriggerView, getTriggerDecayRate, DECAY_RATES, getOwnerKeyMode, listKeyholders, listRemoteChanges, KeyMode, KEY_LEVELS, listAccess, accessLevelOf, ACCESS_LEVELS, AccessLevel } from "./storage";
 import { getPopupEnabled, getPopupPos, setPopupPos, PopupSpot, getPopupSize, setPopupSize } from "./storage";
@@ -1048,9 +1049,26 @@ function itemPicker(subject: { id: number; name: string }, status: any, gates: {
 	const go = row("");
 	go.appendChild(
 		chip("type it", suggestionText(subject.name, line), () => {
-			if (finishingStart()) return setStatus(status, "Not added. A picked item can't go into a compulsion yet; plant it with \"your trigger word is …\" instead.");
+			const id = pickActionId(itemSlot, itemAsset, itemChosen, choices);
+			// Finishing a compulsion (v1.35.0): added to the line, and the item goes ahead of it.
+			const start = finishingStart();
+			if (start) {
+				if (!versionAtLeast(peerFor(subject.id)?.version, PICK_IN_COMPULSION_VERSION)) {
+					return setStatus(status, `Not added. ${subject.name}'s ECHS is too old for a picked item in a compulsion (needs v${PICK_IN_COMPULSION_VERSION}). Plant it with "your trigger word is …" instead.`);
+				}
+				const added = `${start}${line}`;
+				setPendingPick(added, id, subject.id, Date.now(), true);
+				finishing = null;
+				typeIt(
+					status,
+					added,
+					`${gate === "deeper" ? `Added, but ${subject.name} isn't deep enough for this yet. ` : "Added. "}Press Enter: ${subject.name}'s ECHS gets the exact item with the line. Then "remember trigger" (Triggers tab) keeps it.`,
+				);
+				renderBody();
+				return;
+			}
 			const text = suggestionText(subject.name, line);
-			setPendingPick(text, pickActionId(itemSlot, itemAsset, itemChosen, choices), subject.id);
+			setPendingPick(text, id, subject.id);
 			typeIt(
 				status,
 				text,
@@ -1148,6 +1166,14 @@ export function plantedPeople(): { id: number; name: string }[] {
 		.map((c) => ({ id: c.MemberNumber, name: shownName(c) }));
 }
 
+/** Whose "What you found" group shows (v1.30.0): here, and under you or already searched. */
+export function foundPeople(): { id: number; name: string }[] {
+	const under = new Set(popupSubjects().map((s) => s.id));
+	return roomOthers()
+		.filter((c) => under.has(c.MemberNumber) || foundNote(c.MemberNumber))
+		.map((c) => ({ id: c.MemberNumber, name: shownName(c) }));
+}
+
 /** Ask each of them, at most once every PLANTED_REASK_MS. One message per person, never per row. */
 function askPlantedLists(now: number = Date.now()): void {
 	for (const p of plantedPeople()) {
@@ -1161,7 +1187,8 @@ function triggersKey(): string {
 	const who = currentSubject();
 	const planted = plantedPeople().map((p) => `${p.id}:${plantedStatus(p.id)}:${plantedNote(p.id)?.updatedAt ?? 0}`);
 	const mine = listTriggers().map((t) => `${t.key}:${isTriggerInEffect(t) ? 1 : 0}`);
-	return [who?.id ?? "", planted.join(","), mine.join(","), getTriggerDecayRate(), getTriggerView(), extremeLocked() ? "x" : "", getTriggerRemoval()].join("|");
+	const found = foundPeople().map((p) => `${p.id}:${foundNote(p.id)?.updatedAt ?? 0}`);
+	return [who?.id ?? "", planted.join(","), mine.join(","), getTriggerDecayRate(), getTriggerView(), extremeLocked() ? "x" : "", getTriggerRemoval(), found.join(",")].join("|");
 }
 
 function triggerGroup(body: any, key: string, title: string, fill: (list: any) => void): void {
@@ -1548,6 +1575,36 @@ function renderTriggers(body: any, status: any): void {
 				list.appendChild(row);
 			}
 			if (entries.length) list.appendChild(triggerLineButton(FORGET_ALL, p.name, status));
+		});
+	}
+	// 3. What you found in them by asking (v1.30.0, discovery.ts): others' triggers, as far as it is known.
+	for (const p of foundPeople()) {
+		triggerGroup(body, `found-${p.id}`, `What you found in ${p.name}`, (list) => {
+			const note = foundNote(p.id);
+			list.appendChild(
+				el(
+					"div",
+					"echs-pop-hint",
+					!note
+						? "Ask while they are under: the deeper they are, the more slips out. Once every 10 minutes; after something is found, each search is harder and brings them up."
+						: note.count === 0
+							? "Nothing besides yours, when last asked."
+							: note.count > 0
+								? `${note.count} trigger${note.count === 1 ? "" : "s"} besides yours, when last asked.`
+								: note.sensed
+									? "Something is there. Ask when they are deeper."
+									: "",
+				),
+			);
+			for (const f of note?.found ?? []) {
+				const row = el("div", "echs-pop-entry");
+				row.appendChild(el("div", "echs-pop-desc", foundLine(f)));
+				list.appendChild(row);
+			}
+			const text = suggestionText(p.name, PROBE_LINE);
+			const chips = el("div", "echs-pop-buttons");
+			chips.appendChild(chip("Ask what is planted", text, () => typeIt(status, text, `Typed. Press Enter to ask ${p.name}.`)));
+			list.appendChild(chips);
 		});
 	}
 }

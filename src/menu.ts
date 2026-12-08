@@ -34,6 +34,15 @@ import {
 	getTriggerRemoval,
 	setTriggerRemoval,
 	TRIGGER_REMOVALS,
+	getTriggerProbe,
+	setTriggerProbe,
+	TRIGGER_PROBES,
+	getTriggerClaim,
+	setTriggerClaim,
+	getOpenToOthers,
+	setOpenToOthers,
+	OPEN_TO_OTHERS,
+	type OpenToOthers,
 	getTriggerDuration,
 	setTriggerDuration,
 	getDecayRate,
@@ -94,7 +103,7 @@ import {
 	accessLevelOf, ACCESS_LEVELS, AccessLevel,
 } from "./storage";
 import { changeAccess, ACCESS_LABELS, ACCESS_WORDS } from "./access";
-import type { TriggerScope, DecayRate, DropMode, TriggerView, ReportWithout, TriggerSetMode, TriggerRemoval } from "./storage";
+import type { TriggerScope, DecayRate, DropMode, TriggerView, ReportWithout, TriggerSetMode, TriggerRemoval, TriggerProbe } from "./storage";
 import { REPORT_WITHOUT, getReportWithout, setReportWithout } from "./storage";
 import { listTriggerSets, forgetTriggerSet, renameTriggerSet, MAX_SET_NAME_LENGTH, type TriggerSet } from "./storage";
 import { setSuppressed, setNumb, setHearing, setVeiled } from "./suppression";
@@ -1201,6 +1210,12 @@ function fullOnlyChoices(): RemoteChoice[] {
 		full("Triggers", "triggerSetMode", "Trigger sets", TRIGGER_SET_MODES, getTriggerSetMode, (v) => setTriggerSetMode(v as TriggerSetMode)),
 		// v1.29.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
 		full("Triggers", "triggerRemoval", "When I try to remove a trigger", TRIGGER_REMOVALS, getTriggerRemoval, (v) => setTriggerRemoval(v as TriggerRemoval)),
+		// v1.30.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
+		full("Triggers", "triggerProbe", "Hypnotists can find my triggers", TRIGGER_PROBES, getTriggerProbe, (v) => setTriggerProbe(v as TriggerProbe)),
+		// v1.31.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
+		full("Triggers", "triggerClaim", "Other hypnotists can remove or take my triggers", TRIGGER_PROBES, getTriggerClaim, (v) => setTriggerClaim(v as TriggerProbe)),
+		// v1.32.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
+		full("Inductions", "openToOthers", "Others can command me when my hypnotist allows", OPEN_TO_OTHERS, getOpenToOthers, (v) => setOpenToOthers(v as OpenToOthers)),
 	);
 	return out;
 }
@@ -1402,6 +1417,20 @@ const INDUCTION_DROPDOWNS: DropdownRow[] = [
 				? "A hypnotist cannot talk you deeper once you are under."
 				: "How far a hypnotist can talk you down mid-trance. Toy mode puts you straight here.",
 	},
+	{
+		// Open to others (v1.32.0, DW; others.ts). No by default; Extreme sets Yes.
+		id: "HypnosisAddonOpenToOthers",
+		label: "Others can command me when my hypnotist allows:",
+		options: OPEN_TO_OTHERS,
+		get: getOpenToOthers,
+		set: (key) => setOpenToOthers(key as OpenToOthers),
+		caption: () =>
+			getOpenToOthers() === "handover"
+				? "Others can give you suggestions, and you can be handed to someone who then has full control."
+				: getOpenToOthers() === "yes"
+					? "Your hypnotist can let others give you suggestions, never more. Never anyone you blocked."
+					: "Only whoever has you under can command you.",
+	},
 ];
 
 // --- Triggers tab (v1.16.37, review F8): its choices, all dropdowns, scrolling with the tick boxes -----
@@ -1498,6 +1527,30 @@ const TRIGGER_DROPDOWNS: DropdownRow[] = [
 				: getTriggerRemoval() === "struggle"
 					? "A try may remove it, weaken it, set it off or make it stronger. One try every 30 minutes; strong ones fight back."
 					: "You can't remove them. Whoever planted one can, by saying so, and so can a full keyholder.",
+	},
+	{
+		// Trigger discovery (v1.30.0, DW; discovery.ts). Extreme sets Yes.
+		id: "HypnosisAddonTriggerProbe",
+		label: "Hypnotists can find my triggers:",
+		options: TRIGGER_PROBES,
+		get: getTriggerProbe,
+		set: (key) => setTriggerProbe(key as TriggerProbe),
+		caption: () =>
+			getTriggerProbe() === "yes"
+				? "Whoever has you under can ask what others planted. The deeper you are, the more slips out."
+				: "Nobody can search you for what others planted.",
+	},
+	{
+		// Removing or taking over someone else's trigger (v1.31.0, DW; discovery.ts). Extreme sets Yes.
+		id: "HypnosisAddonTriggerClaim",
+		label: "Other hypnotists can remove or take my triggers:",
+		options: TRIGGER_PROBES,
+		get: getTriggerClaim,
+		set: (key) => setTriggerClaim(key as TriggerProbe),
+		caption: () =>
+			getTriggerClaim() === "yes"
+				? "Whoever has you deep enough can try, by its word. A miss may set it off."
+				: "Only whoever planted a trigger, or a full keyholder, can remove it.",
 	},
 ];
 

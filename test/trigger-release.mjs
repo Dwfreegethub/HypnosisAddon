@@ -176,6 +176,32 @@ toHyp = [];
 voice.handleSpokenLine(ELLA, "Missy, you are released from homework");
 check("a bystander with nothing planted is not messaged", toHyp.length, 0);
 
+// --- she cannot release herself (v1.35.1, DW: a player's "helper" let go when she said the line) ---
+// Failure: her own release line lets go of the word or of a compulsion, or she is told nothing.
+reset();
+const ME = Player.MemberNumber;
+storage.setFeature("selfTrigger", true);
+storage.setTriggerScope("everyone");
+plant("helper", "movement-block");
+voice.handleSpokenLine(HYP, "helper");
+drainPaced();
+check("setup: helper holds her", holding("helper"), true);
+said = [];
+voice.handleSpokenLine(ME, "Missy, you are released from helper");
+drainPaced();
+check("her own release line: helper still holds", holding("helper"), true);
+check("  and she is told she can't", said.some((s) => /can't release yourself/.test(s)), true);
+voice.handleSpokenLine(ME, "you are released from helper");
+check("  without her name either", holding("helper"), true);
+said = [];
+voice.handleSpokenLine(ME, "Missy, you are released from the compulsion");
+voice.handleSpokenLine(ME, "Missy, you are released from the first compulsion");
+check("the compulsion wordings are refused to her too", said.filter((s) => /can't release yourself/.test(s)).length, 2);
+voice.handleSpokenLine(HYP, "Missy, you are released from helper");
+check("the planter still can", holding("helper"), false);
+storage.setFeature("selfTrigger", false);
+storage.setTriggerScope("hypnotist");
+
 reset();
 console.log(`trigger-release: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

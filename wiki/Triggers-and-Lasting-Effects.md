@@ -280,7 +280,7 @@ A hypnotist can ask for a narrower or wider scope for one trigger while planting
 
 ## 7. Releasing a Trigger
 
-* **Specific Release by Name:** Saying *"Missy, you are released from sleepy time"* releases that specific trigger immediately, working inside or outside of trance. The hypnotist is told whether it let go, whether it was not holding them, or that nothing by that name is planted, which usually means a typo. A compulsion ("when someone comes in", "after you wake", "when anyone kisses you") has no word, so it is released as *"Missy, you are released from the compulsion"* (or *"I release you from your compulsions"*) instead (since v1.16.10). Every compulsion the speaker planted that is holding you lets go. One that works every time stays planted; a one-time one that has already gone off is used up, as a word trigger is. The one who planted it can say this, and so can **the person who set it off**, while it is holding you because of them: if Zed gropes you and a "when anyone gropes you" compulsion freezes you, Zed can release you even if the planter isn't there. Zed can't release any other compulsion, and only the planter can remove one. Whoever releases it is told what happened.
+* **Specific Release by Name:** Saying *"Missy, you are released from sleepy time"* releases that specific trigger immediately, working inside or outside of trance. The hypnotist is told whether it let go, whether it was not holding them, or that nothing by that name is planted, which usually means a typo. A compulsion ("when someone comes in", "after you wake", "when anyone kisses you") has no word, so it is released as *"Missy, you are released from the compulsion"* (or *"I release you from your compulsions"*) instead (since v1.16.10). Every compulsion the speaker planted that is holding you lets go. One that works every time stays planted; a one-time one that has already gone off is used up, as a word trigger is. The one who planted it can say this, and so can **the person who set it off**, while it is holding you because of them: if Zed gropes you and a "when anyone gropes you" compulsion freezes you, Zed can release you even if the planter isn't there. Zed can't release any other compulsion, and only the planter can remove one. Whoever releases it is told what happened. **You can't release yourself** by saying the line (since v1.35.1): your own *"you are released from …"* is refused, and you are told so. Your ways out are the hypnotist, the trigger's own time limit and your safeword.
 * **Removing a Trigger for Good:** The hypnotist who planted a trigger can delete it, so it never fires again: *"Missy, forget the trigger sleepy time"* (or *"the trigger sleepy time is gone"*, or *"I take back sleepy time"*). *"Missy, forget every trigger I gave you"* removes all of theirs at once, compulsions included. *"Missy, forget your compulsions"* removes only their compulsions and keeps their trigger words (since v1.16.10). *"Missy, forget the second compulsion"* (or *"forget compulsion 2"*) removes just that one, and *"Missy, you are released from the second compulsion"* lets just that one go (since v1.19.6). The number is the compulsion's place among the hypnotist's own compulsions, as */echs planted*, the profile's planted list and the popup show it; after one is forgotten the ones after it move up a number. Only the person who planted it can do this, and no trance is needed. If the trigger is holding you at the time, it lets go first. The subject is told something set in them is gone, never the word. While the subject's [Extreme lock](Settings-Reference#the-extreme-lock) is on, this is refused and the hypnotist is told why: triggers can be added then, but not removed.
 * **Your List of What You Planted:** `/echs planted <name>`, or **Planted triggers** on their spiral panel, lists the triggers you planted in someone, how they stand and what they do. See [Commands](Commands).
 * **A Trance Doesn't End It:** A trigger holding you when you go under carries on through the trance. When you wake, it still holds and finishes the time it had left. One fired during the trance ends when you wake. The safeword clears both.
@@ -345,6 +345,51 @@ Since v1.29.0, **When I try to remove a trigger** on your Triggers tab decides w
 * **I can't remove them:** you can't remove them yourself. Whoever planted one can, by saying so, and so can a full keyholder.
 
 The **Extreme** template sets *I can't remove them*. Your keyholders with full keys can change this setting. In every mode, a trigger holding you can't be removed, and the Extreme lock still refuses removal.
+
+### Finding what someone else planted
+
+Since v1.30.0, a hypnotist who has you under can ask what others have planted in you: **"Missy, what has been planted in you?"** (also *what triggers do you have*, *tell me your triggers*). The popup's Triggers tab has an **Ask what is planted** button under *What you found in …*. Their own triggers are left out: they already know those.
+
+Only the hypnotist who asked hears the answer. The room sees you murmur something only they can hear. How much slips out depends on how deep you are, and nothing is certain: each trigger is rolled on its own.
+
+| Your depth | What can slip out |
+|---|---|
+| Drifting | Nothing |
+| Yielding | That something is there (50%) |
+| Entranced | How many (always), and what each one does (60%) |
+| Deep | What it does (80%), and a hint at the word (65%): its first letter and size, like *a short word starting with S* |
+| Blank | What it does (always), and the word itself (85%, otherwise the hint) |
+
+A compulsion has no word: at Blank what sets it off can slip out instead. A hint is always the same for the same word, so asking again later can't narrow it down.
+
+* **One search every 10 minutes.**
+* Once a search has found something, **every chance is halved** for the rest of that trance.
+* Every search after that one also **brings you up a level** (Blank → Deep → … → awake), even in toy mode.
+* A new trance starts fresh.
+
+You are told that something slipped out, but not what, if your *My triggers list* is *Hidden* or *Show trigger words* is off. **Hypnotists can find my triggers** on your Triggers tab turns it off (default *Yes*; the Extreme template sets *Yes*; keyholders with full keys can change it).
+
+### Removing or taking someone else's trigger
+
+Since v1.31.0, a hypnotist who has you under can try to **remove** a trigger someone else planted, or **take it over** so it answers only to them. They need its word: from a search, a hint they worked out, or having seen it used. Compulsions have no word, so they can't be reached this way.
+
+* Remove: *"Missy, forget the trigger velvet"*
+* Take over: *"Missy, the trigger velvet is mine now"* (also *velvet is my trigger now*, *I take over the trigger velvet*)
+
+It depends on how deep you are compared with how deep you were when it was planted, and it is never certain:
+
+| | At its level | One level deeper | Two or more deeper |
+|---|---|---|---|
+| Remove | 60% | 80% | 90% |
+| Take over | can't | 50% | 70% |
+
+Shallower than it was planted, neither works. One planted at Blank can be taken over only at Blank, 30%. If a search did not give them that word during this trance, take 15 off.
+
+* A miss **sets the trigger off** one time in three, as if whoever planted it had said it.
+* **One try every 10 minutes**, whatever the word. A miss, a word you don't have, and being too shallow all get the same answer, so guessing at words tells them nothing.
+* Whoever planted it is **not told**. A taken trigger is theirs no longer: it fires for its new owner, and only they can remove it.
+
+**Other hypnotists can remove or take my triggers** on your Triggers tab turns it off (default *Yes*; the Extreme template sets *Yes*; keyholders with full keys can change it). Your Extreme lock refuses both while it holds.
 
 ---
 

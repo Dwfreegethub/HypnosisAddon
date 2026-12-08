@@ -163,6 +163,9 @@ The same verbs, aimed at a person instead of `your <part>`:
 | *"Missy, peck my hand"* · *"politely kiss Rei"* | A polite kiss, on the hand unless you name a part (feet, lips). |
 | *"Missy, fuck me"* · *"fuck me with your strap-on"* · *"fuck Rei"* | With her strap-on (since v1.16.17): slow penetration, the pussy unless you name a part. |
 | *"Missy, fuck me hard"* · *"fuck my ass roughly"* · *"fuck Rei's mouth"* | *Hard*, *rough* or *fast* anywhere on the line makes it fast. Parts: pussy, ass (or butt), mouth. *"Penetrate"*, *"screw"* and *"pound"* work too. |
+| *"Missy, step on Rei"* · *"step on my back"* · *"trample Rei"* | Since v1.34.0. Only on someone **kneeling**, and her legs must be free. On the back unless you name a part (chest, bottom, head, neck, nose, hips, belly). *"Stand on"* and *"walk on"* work too. |
+| *"Missy, sit on my lap"* · *"sit in Rei's lap"* · *"sit on Rei"* | Since v1.34.0. Only on someone **kneeling**, and her legs must be free. |
+| *"Missy, rest your head on my lap"* · *"lay your head on Rei's chest"* | Since v1.34.0. Only on someone **kneeling**. On the lap unless you name the chest. *"Put"* or *"lean your head"*, and *in* or *against*, work too. |
 
 * **Names are exact.** Use the person's full name or their nickname as shown in the room. A partial or misspelled name does nothing. If two people answer to the same name, nothing happens and the hypnotist is told why.
 * **Permission:** the subject needs *Made to Act*. For anyone other than the hypnotist, she also needs **Made to Touch Others**, which is off by default.

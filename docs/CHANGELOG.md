@@ -18,6 +18,152 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Release 2026-12-07 (v1.35.2) — dev to main, weekly stable
+
+DW asked for the weekly update, with the bot greeting changed so people see what changed and a link
+to the changelog. UPDATE_NOTE (the beep and chat line every stable player gets on their first load,
+which links CHANGELOG.md) names this release's headlines. Stable was v1.29.8; this carries v1.30.0
+to v1.35.1. GreeterBot's welcome whisper drops its old FUSAM, v1.1 and popup news for a pointer to
+the changelog, and its release_note.txt (posted in the room, then whispered once to each person who
+arrives) is this week's list with the changelog link.
+
+### Fixed 2026-12-01 (v1.35.1) — the subject can no longer release herself
+
+DW live: Missy said the release line for her own "helper" trigger and it let go. That was by design
+(triggersReleasableBy returned every match for the subject: "undoing can never harm the subject");
+DW reversed it: "Never works". triggersReleasableBy now returns nothing for her; handleTriggerRelease
+refuses her own release lines up front (named, compulsion, numbered compulsion, which also closes
+releasing a compulsion she set off herself) and tells her: "You can't release yourself...". Her ways
+out: safeword, the trigger duration, the planter. scope.mjs's old "self may still RELEASE" check flips;
+trigger-release.mjs +5 (4 fail on v1.35.0). Wiki Triggers-and-Lasting-Effects.
+
+### Added 2026-12-01 (v1.35.0) — a picked item in a "when anyone" compulsion
+
+Open since v1.23.0 (the popup refused it). The picker's line ("you see a X on you") means nothing to
+her parser on purpose; the exact item rides a "see-item" hidden message sent AFTER the line, which
+works for a word trigger (the recording stays open) but not for a compulsion: conditionStartHeld
+re-reads the rest at once, finds nothing, cancels, and the late item would then land live.
+- So for a compulsion the item goes AHEAD of the line (`compulsion: true` on the pending pick and the
+  hidden message). Her handlePickedItem runs every usual check, then holds it (not shown) for 30 s.
+  conditionStartHeld calls recordHeldPick(sender, rest) after the re-read: the same sender, fresh, and
+  the rest carrying the picker's words → landSee records it into the open compulsion (permission,
+  depth). The ordinary after-the-line send is unchanged.
+- Version gate: an older client would show a held item at once, so the popup refuses unless the
+  subject's ECHS is >= 1.35.0 (PICK_IN_COMPULSION_VERSION, peerFor/versionAtLeast as for sets).
+- Not covered: a trigger set recording the line (its parser check on the hypnotist's side drops it as
+  unknown, as before).
+- test/item-picker.mjs +9 (36). Wiki What-to-Say. Not live-tested.
+
+### Added 2026-12-01 (v1.34.0) — Step, Sit and RestHead
+
+Left out of v1.16.5 because they need the target kneeling; DW asked for them now. Checked in live
+R134 Female3DCG.js (the local clone is still R132): Step (UseFeet + TargetKneeling; breast, butt,
+head, neck, nose, pelvis, torso), Sit (UseFeet + TargetKneeling; legs), RestHead (TargetKneeling;
+breast, legs); none has TargetSelf. Activity.js: TargetKneeling = acted.IsKneeling(), UseFeet =
+acting.CanWalk().
+- ACTIVITY_VERBS: "step on / stand on / walk on / trample" (default back), "sit on / sit in / sit down
+  on|in" (default lap), "rest / lay / put / lean your head on|in|against" (default lap; chest too).
+  All othersOnly. Every alternative is two words or more, so bare "stand"/"sit" never become object
+  verbs ("stand Missy" still splits); OBJECT_VERBS gained trample, in, against.
+- ACT_PARTS gained back (ItemTorso) and lap (ItemLegs), reachable only by verbs that list them
+  (LISTED_ONLY / verbParts), so "rub my back" still falls through as touch-others expects.
+- When BC refuses: if the target isn't kneeling the hypnotist is told so, by name. That is a pose
+  the whole room can see, so it doesn't break the "never say why on someone else" rule. Bound legs
+  (no CanWalk) for Step/Sit are her own state and are said too.
+- Help, wiki table, popup "hug me" alternates. test/kneel-acts.mjs (30). Not live-tested.
+
+### Fixed 2026-12-01 (v1.33.2) — digits stay in normalized text
+
+DW's live test: "Missy, your trigger word is test1" was refused as '"test" is too short'. normalize()
+(voice-common.ts) turned every character outside a-z into a space, digits included, so the phrase lost
+its number before the 5-character floor, a longer word with a number was stored without it, and since
+firing normalizes the spoken line the same way, a "tester1" trigger went off on "tester" or "tester2".
+normalize now keeps 0-9. Every pattern reads normalized text, so the whole suite was run with the change
+before anything else: all passed unchanged. The time options ("lasts 2 hours") already read their own
+digit-keeping normalization. Saved triggers hold no digits, so none change meaning. test/trigger-digits.mjs
+(parse, plant, fire on test1 but not test/test2; 4 of its 8 checks fail on v1.33.1).
+
+### Changed 2026-12-01 (v1.33.1) — hand-over is its own answer
+
+A review note: the setting's caption and wiki said "suggestions only", yet the same Yes allowed a
+hand-over, which gives the new hypnotist full control at her depth, planting included. DW: give it a
+hand-over option. Three answers now: no / yes (= Suggestions only; the v1.32.0 key kept, so a saved
+Yes keeps meaning exactly what it meant) / handover. Opening needs anything but no; offering and
+taking need handover (checked again at the take, so turning it down mid-offer stops it). Extreme
+sets handover. Tests: hand-over.mjs (29), open-to-others.mjs (44).
+
+### Added 2026-12-01 (v1.33.0) — handing her over (co-hypnotist, part 2)
+
+DW: the hypnotist can hand her over; the new one must accept; then they alone have control. Built
+in `others.ts` (lines, offer) and `session.ts` handOver(): the offer lives in the session (2 minutes,
+gone with the trance); taking it swaps `hypnotistId`, clears what was the old hypnotist's alone
+(whom they opened her to, probe and claim records), resets the presence clock, sends the old client
+an Idle update and the new one a Hypnotized update flagged `handedOver`, so the new hypnotist's
+client does not credit it as a successful induction. Depth and the trance clock carry over.
+
+The accept line is read BEFORE her hearing filter: with "you hear only my voice" on, the one offered
+her would otherwise never be heard taking her. Only the one person on offer gets through that way.
+Her one voice then moves to the new hypnotist; a follow on the old one is released (that command
+was theirs). Found while building: one of the others saying "you hear only my voice" would have cut
+her off from her own hypnotist, so hear-voice is the hypnotist's alone. Test: hand-over.mjs (26).
+
+### Added 2026-12-01 (v1.32.0) — open to others (co-hypnotist, part 1)
+
+DW's design, one question at a time: the hypnotist opens her to named people or everyone; the others
+give spoken suggestions only (handing her over is part 2, Rei must accept); a queue, 8 s apart, one
+waiting per person, five at most, the hypnotist's at the top but still paced; the others borrow the
+hypnotist's trust (depth is the gate anyway, since v0.50.0); her setting, No by default. Hiding who
+spoke is a separate later feature (BC's own name hiding is per viewer, so it needs its own design).
+
+`others.ts` holds the state checks and the lines; the state lives in the session so it ends with the
+trance. `canCommand(sender, kind)` replaces `isSessionActiveWith` only in the suggestion-side
+handlers (11 call sites), so planting, deepening, waking, carry and probing keep refusing the others
+without a change. Every kind passes through `mayGive()`, the one place a skill gate goes later.
+
+Two traps found while building: a queued command from someone else landing while the hypnotist
+records a trigger would have been recorded INTO that trigger, so the others' commands always queue
+and wait out a recording; and "kiss me" from one of the others matched the hypnotist's own-target
+exemption from *Made to touch others*. The hypnotist's flush (a release, "that will stay with you")
+now lands only the hypnotist's own waiting commands. Test: open-to-others.mjs (42).
+
+### Fixed 2026-12-01 (v1.31.1) — one let-go line per item
+
+A player's report: a sleep mask holding several triggers printed the let-go line once per trigger.
+`checkWornHolds` now gathers the lines during the pass and says each distinct one once (a Set);
+every trigger still lets go and is logged on its own. Test: worn-hold.mjs, two hypnotists' triggers
+held by one gag.
+
+### Added 2026-11-30 (v1.31.0) — removing or taking over someone else's trigger
+
+DW: "Lets allow for removal. or the ability to become the only owner of the trigger, taking it away
+from the orginal owner." Decided one question at a time: depth plus a chance (remove at the planted
+tier 60 / +1 80 / +2 90, shallower impossible; take +1 50 / +2 70, Blank-planted 30 at Blank); ANY
+trigger by its word, not only found ones (DW: "If they are able to figure it out via hint or seeing it
+in chat they can possibly use that. But slightly lower chance if it was not geven out in the
+session": -15 unless a probe revealed that word this trance, kept as ids on the session); a miss sets
+it off 1 in 3; one try per 10 minutes; her setting "Other hypnotists can remove or take my triggers"
+(Yes default, Extreme Yes, keyholder choice last); the original planter is NEVER told (DW). A miss,
+too shallow, and a word she doesn't have all answer the same and all cost the 10 minutes, keeping
+design.md's "collision message is an information leak" rule. Take-over lines must say "trigger"
+("your mind belongs to me now" is ordinary hypnosis talk). Compulsions have no word, so they are out
+of reach. Code in discovery.ts (tryClaim), wired from voice.ts's removal handler and a new take-over
+handler that, like removal, keeps the named word from firing.
+
+### Added 2026-11-30 (v1.30.0) — trigger discovery
+
+design.md "Trigger Discovery", feature idea 5, decided with DW one question at a time. Answer to the
+asker only (hidden trigger-status, the room gets a murmur emote); Blank reveals the word; Deep's hint
+is first letter + size, deterministic so re-asking can't narrow it. DW then added chance at every
+level ("not a guarntee that you will be able to figure out the word or get a letter"; Blank 85%,
+the rest stepping down: Yielding sense 50, Entranced count + effect 60, Deep effect 80 + hint 65) and
+the cost of digging: one probe per 10 minutes, half odds after the first find, and every probe after
+that lifts her a tier until she wakes, toy mode included ("Half once. Then brings her up a level each
+other time"). Her setting "Hypnotists can find my triggers" (Yes default, Extreme sets Yes, keyholder
+choice appended last). Depth is her full depth: it reveals, it plants nothing. Each trigger travels
+under a djb2 id of key|installedAt, so the word goes only when it surfaced. The found list rides on
+trigger-status as an extra field (planted.ts's reason: no new message types), merged on the
+hypnotist's side, word beats hint. Removal by another hypnotist is the next PR.
+
 ### Release 2026-11-28 (v1.29.8) — dev to main, the first weekly stable
 
 DW: "I want to be clear that there may still be bugs and stable to me means I am not changing it

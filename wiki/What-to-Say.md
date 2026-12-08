@@ -15,6 +15,7 @@ For a worked example of these phrases used in a live scene, see [A Sample Sessio
 * **[The Three Rules](#the-three-rules)**
 * **[Induction and Deepening](#induction-and-deepening--say-anything-you-like)**
 * **[Going Deeper Mid-Trance](#going-deeper-mid-trance)**
+* **[Letting Others Command Her](#letting-others-command-her)**
 * **[Ending a Trance](#ending-a-trance--never-gated)**
 * **[Movement and Posture](#movement-and-posture)**
 * **[Face](#face--posture-control--yielding-20)**
@@ -65,6 +66,41 @@ Once she is under with you, you can take her deeper:
 
 * **Quick Rules:** Each success takes her a noticeable step down when shallow, but only nudges her once she is deep. A miss does nothing unless she is actively fighting, which can bring her back up.
 * *For the full math, formulas, and fighting chances, see **[How an Induction Works](How-Inductions-Work#5-going-deeper-once-under)**.*
+
+**Finding what others planted** (since v1.30.0): *"Missy, what has been planted in you?"* (or *what triggers do you have*, *tell me your triggers*). Only you hear the answer, and the deeper she is the more slips out. Once every 10 minutes; after something is found, each search is harder and brings her up a level. See [Finding what someone else planted](Triggers-and-Lasting-Effects#finding-what-someone-else-planted).
+
+---
+
+## Letting Others Command Her
+
+Since v1.32.0. While she is under with you, you can let other people in the room give her suggestions too. Only if her setting **Others can command me when my hypnotist allows** (Inductions tab) is *Suggestions only* or *Suggestions and hand-over*; it is *No* unless she changes it.
+
+| Say | Effect |
+|---|---|
+| *"Missy, you obey Ella too"* · *"you listen to Ella as well"* · *"Ella can command you too"* | Ella can give her suggestions. |
+| *"Missy, you obey everyone in the room"* · *"anyone here can command you"* | Everyone in the room can. |
+| *"Missy, Ella no longer commands you"* · *"you no longer obey Ella"* · *"stop listening to Ella"* | Ella is shut out again, even while everyone else stays in. |
+| *"Missy, only I command you"* · *"you obey only me again"* | Nobody but you, again. |
+
+* **Suggestions only.** The others can give any suggestion or command you could, as deep as she is now. They cannot plant triggers, take her deeper, carry anything past waking, wake her, or let anyone else in.
+* **Never someone she blocked**, on her own list or her Bondage Club blacklist, even with *everyone*.
+* **One at a time.** Their commands wait their turn and land at least 8 seconds apart. Each person has one waiting at most (a newer one replaces it), and at most five wait. Yours go to the front, and still keep a short pause.
+* **It ends** with the trance, when you shut them out, when they leave the room, or when she turns her setting off.
+* The room sees who said what.
+
+### Handing her over
+
+Since v1.33.0. Only if her setting is *Suggestions and hand-over* (since v1.33.1; at *Suggestions only* you can let others in but not hand her over).
+
+| Say | Who | Effect |
+|---|---|---|
+| *"Missy, I give you to Ella"* · *"I'm handing you over to Ella"* · *"you belong to Ella now"* | You | Ella is offered her. Nothing changes until Ella takes her. |
+| *"I take Missy"* · *"I'll take Missy"* · *"Missy is mine now"* | Ella, within 2 minutes | Ella is her only hypnotist from now on. You have no control left at all. |
+| *"Missy, I keep you"* | You | The offer is taken back. |
+
+* Her depth and the trance carry over. Whom you had opened her to does not: that was yours to give.
+* If she hears only your voice, she hears only Ella's from then on. If she was following you, she stops.
+* Never to someone she blocked or blacklisted.
 
 ---
 
@@ -306,7 +342,7 @@ The rest of the room sees actual wardrobe changes in real-time. Only the subject
   * **A vibrator she can feel** (since v1.25.0): pick a vibrator in the bondage picker and choose its **mode** (Low, Medium, High, Maximum, or the changing ones: Random, Escalate, Tease, Deny, Edge). As a picture she only sees it. Once it feels real she feels it the way the real one would: her arousal climbs at its intensity, by her own arousal-zone settings (a zone she has off feels nothing), the changing modes change on their own, and Deny and Edge hold her at the edge. The room is never told about a vibrator changing, though they can see her arousal meter. Needs **Arousal & Orgasm**, and her Bondage Club arousal set to automatic or hybrid.
 * Something she really wears in a spot wins over what she imagines there.
 * While she sees herself naked, chat messages about her clothes being changed are hidden from her; while she sees rope, messages about her restraints are. So her log doesn't contradict what she sees.
-* **Any item, any option: the bondage picker** (since v1.23.0). In the [popup](The-ECHS-Popup)'s Suggestions tab, under **Clothes**: pick a **slot** (arms, legs, mouth, head…), an **item** (with a search box) and its **options** (one list for a simple item, one per part for items like the straitjacket, the **mode** for a vibrator), then **type it**. It types *"Missy, you see a Leather Armbinder on you"*; when you press Enter, her ECHS is sent the exact item and options privately, so it works even if you play Bondage Club in different languages. It is a bondage illusion like the spoken ones: only she sees it, *"the ropes feel real"* makes its own restrictions hold (including what its options add), *"the ropes are gone"* ends it, and it can be planted into a trigger (*"your trigger word is …"*, the picker, *"remember trigger"*). It can't go into a *"when anyone …"* line yet.
+* **Any item, any option: the bondage picker** (since v1.23.0). In the [popup](The-ECHS-Popup)'s Suggestions tab, under **Clothes**: pick a **slot** (arms, legs, mouth, head…), an **item** (with a search box) and its **options** (one list for a simple item, one per part for items like the straitjacket, the **mode** for a vibrator), then **type it**. It types *"Missy, you see a Leather Armbinder on you"*; when you press Enter, her ECHS is sent the exact item and options privately, so it works even if you play Bondage Club in different languages. It is a bondage illusion like the spoken ones: only she sees it, *"the ropes feel real"* makes its own restrictions hold (including what its options add), *"the ropes are gone"* ends it, and it can be planted into a trigger (*"your trigger word is …"*, the picker, *"remember trigger"*). It can also finish a *"when anyone …"* compulsion (since v1.35.0): start the line from the Triggers tab, pick the item, **type it** adds it to the line, then Enter and *remember trigger*. The item goes to her ECHS just ahead of the line, so she needs v1.35.0 or newer; the popup tells you if hers is older.
 * **Naked and tied together** (since v1.22.1): seeing herself undressed and seeing herself tied run side by side, and each is ended by its own release above. The frozen-outfit illusion is the one that doesn't mix: starting it ends both, and starting either of these ends it (the hypnotist is told).
 * *"All of this will stay with you"* keeps up to 12 suggestions; past that the oldest are left out and the hypnotist is told which.
 * Works in triggers (*"Missy, your trigger word is ribbon"*, *"you see yourself tied up"*, *"remember trigger"*) and can stay after waking (*"that will stay with you"*). The safeword ends it.

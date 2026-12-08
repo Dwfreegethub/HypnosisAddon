@@ -160,6 +160,7 @@ function vocabularyLines(): HelpLine[] {
 	lines.push(dim("   aimed at someone. Exact name or nickname. Kiss, spank, pet need no part."));
 	lines.push(dim(`   Also "hug Rei" · "nuzzle me" · "kick Rei" · "grab Rei by the collar" ·`));
 	lines.push(dim(`   "cover my mouth" · "hand gag Rei" · "peck my hand".`));
+	lines.push(dim(`   On someone kneeling: "step on Rei" · "sit on my lap" · "rest your head on my lap".`));
 	lines.push(dim(`   "fuck me" · "fuck Rei's ass" · "fuck me hard" (fast) — her strap-on, a dildo`));
 	lines.push(dim(`   in hand or a dildo gag; pick with "with your dildo" / "strap-on" / "gag".`));
 	lines.push(dim(`   On yours: "suck my strap-on" / "suck my cock".`));
@@ -284,6 +285,24 @@ function depthTrustLines(): HelpLine[] {
 		body("Your trust, their skill, arousal, how long you have been under and"),
 		body("your answer all count; the deeper you are, the harder."),
 		body("A minute apart, with a suggestion that landed in between."),
+		gap(),
+		head("Finding what others planted"),
+		body('"Missy, what has been planted in you?" while she is under with you:'),
+		body("what others planted slips out, more the deeper she is, never for"),
+		body("certain. Only you hear it. Once every 10 minutes; after a find each"),
+		body("search is harder and brings her up a level. Her setting can refuse it."),
+		body('Knowing a word, deep enough, you may try "forget the trigger velvet" or'),
+		body('"the trigger velvet is mine now". Never certain; a miss may set it off.'),
+		gap(),
+		head("Letting others command her"),
+		body('"Missy, you obey Rei too", or "you obey everyone in the room": they can'),
+		body("give her suggestions too, never plant, deepen or wake her. Their"),
+		body("commands wait their turn, a few seconds apart; yours go first."),
+		body('"Missy, Rei no longer commands you" or "only I command you" ends it,'),
+		body("and so does the trance ending. Her setting decides; No by default."),
+		body('"Missy, I give you to Ella" offers her; "I take Missy" from Ella within'),
+		body("2 minutes makes Ella her only hypnotist. \"I keep you\" takes it back."),
+		body("Hand-over needs her setting at Suggestions and hand-over."),
 		gap(),
 		head("Fighting it, once under"),
 		body("/echs fight while under means you resist from then on (/echs agree"),

@@ -619,6 +619,18 @@ interface HypnoAddonSettings {
 	triggerRemoval?: TriggerRemoval;
 	/** When she last tried, in Struggle mode: one try every 30 minutes, whichever trigger. */
 	lastRemovalTry?: number;
+	/** Hers: may a hypnotist who has her under find out what is planted in her (v1.30.0,
+	 * discovery.ts)? Absent = yes. */
+	triggerProbe?: TriggerProbe;
+	/** Hers: may a hypnotist who has her under remove, or take over, a trigger someone else planted
+	 * (v1.31.0)? Absent = yes. */
+	triggerClaim?: TriggerProbe;
+	/** Hers: may her hypnotist open her to commands from others in the room (v1.32.0, others.ts)?
+	 * Absent = no. */
+	openToOthers?: OpenToOthers;
+	/** A hypnotist's notes on what they found in others by asking (v1.30.0), by subject. Only ever
+	 * displayed, like plantedNotes. */
+	foundNotes?: Record<string, FoundNote>;
 	/** Which period is running: the first-week "trial", or a 30-day "month". */
 	extremeLockStage?: "trial" | "month";
 	/** First-launch starter offer: absent = new (show it), "applied" = show the undo, "done" =
@@ -821,6 +833,10 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 	if (s.triggerSetMode !== undefined && !TRIGGER_SET_MODES.some((m) => m.key === s.triggerSetMode)) delete s.triggerSetMode;
 	if (s.triggerRemoval !== undefined && !TRIGGER_REMOVALS.some((m) => m.key === s.triggerRemoval)) delete s.triggerRemoval;
 	if (s.lastRemovalTry !== undefined && !(typeof s.lastRemovalTry === "number" && s.lastRemovalTry > 0)) delete s.lastRemovalTry;
+	if (s.triggerProbe !== undefined && !TRIGGER_PROBES.some((m) => m.key === s.triggerProbe)) delete s.triggerProbe;
+	if (s.triggerClaim !== undefined && !TRIGGER_PROBES.some((m) => m.key === s.triggerClaim)) delete s.triggerClaim;
+	if (s.openToOthers !== undefined && !OPEN_TO_OTHERS.some((m) => m.key === s.openToOthers)) delete s.openToOthers;
+	if (s.foundNotes !== undefined && (typeof s.foundNotes !== "object" || s.foundNotes === null || Array.isArray(s.foundNotes))) delete s.foundNotes;
 	if (s.safewordOff !== undefined) {
 		const o: any = s.safewordOff;
 		if (o && typeof o === "object" && typeof o.by === "number" && typeof o.at === "number") s.safewordOff = { by: o.by, byName: typeof o.byName === "string" ? o.byName.slice(0, 60) : "", at: o.at };
@@ -2408,5 +2424,96 @@ export function getLastRemovalTry(): number {
 
 export function setLastRemovalTry(at: number): void {
 	loadSettings().lastRemovalTry = at;
+	saveSettings();
+}
+
+// --- Trigger discovery (v1.30.0, discovery.ts) ------------------------------------------------------
+/** DW 2026-11-30: "Hypnotists can find my triggers", Yes by default; Extreme sets Yes and its lock
+ * holds it there; her keyholders can change it. */
+export type TriggerProbe = "yes" | "no";
+export const TRIGGER_PROBES: { key: TriggerProbe; label: string }[] = [
+	{ key: "yes", label: "Yes" },
+	{ key: "no", label: "No" },
+];
+
+export function getTriggerProbe(): TriggerProbe {
+	return loadSettings().triggerProbe ?? "yes";
+}
+
+export function setTriggerProbe(mode: TriggerProbe): TriggerProbe {
+	const value = TRIGGER_PROBES.some((m) => m.key === mode) ? mode : "yes";
+	loadSettings().triggerProbe = value;
+	saveSettings();
+	return value;
+}
+
+/** DW 2026-11-30: "Other hypnotists can remove or take my triggers", Yes by default; Extreme sets
+ * Yes; her keyholders can change it. Same Yes / No as finding them. */
+export function getTriggerClaim(): TriggerProbe {
+	return loadSettings().triggerClaim ?? "yes";
+}
+
+export function setTriggerClaim(mode: TriggerProbe): TriggerProbe {
+	const value = TRIGGER_PROBES.some((m) => m.key === mode) ? mode : "yes";
+	loadSettings().triggerClaim = value;
+	saveSettings();
+	return value;
+}
+
+/** DW 2026-12-01: "Others can command me when my hypnotist allows", No by default (it lets strangers
+ * in); her keyholders can change it. Three ways since v1.33.1 (DW, after a review note that a
+ * hand-over goes far past "suggestions only"): No, suggestions only ("yes", the v1.32.0 key, so a
+ * saved Yes keeps meaning what it meant), or suggestions and hand-over. Extreme sets the last. */
+export type OpenToOthers = "no" | "yes" | "handover";
+export const OPEN_TO_OTHERS: { key: OpenToOthers; label: string }[] = [
+	{ key: "no", label: "No" },
+	{ key: "yes", label: "Suggestions only" },
+	{ key: "handover", label: "Suggestions and hand-over" },
+];
+
+export function getOpenToOthers(): OpenToOthers {
+	return loadSettings().openToOthers ?? "no";
+}
+
+export function setOpenToOthers(mode: OpenToOthers): OpenToOthers {
+	const value = OPEN_TO_OTHERS.some((m) => m.key === mode) ? mode : "no";
+	loadSettings().openToOthers = value;
+	saveSettings();
+	return value;
+}
+
+/** One trigger a hypnotist has found in someone, as far as they know it. `id` is the subject's
+ * scrambled name for it, so later finds add to the same row and the word itself never travels. */
+export interface FoundEntry {
+	id: string;
+	/** The word, once she has let it slip (Blank); else "". */
+	word: string;
+	/** The hint ("a short word starting with S"), or "". */
+	hint: string;
+	/** What it does, once that has surfaced; else empty. */
+	does: string[];
+}
+export interface FoundNote {
+	name: string;
+	updatedAt: number;
+	/** How many triggers she has that are not this hypnotist's, when last counted; -1 = not known. */
+	count: number;
+	/** "Something is there" surfaced, with nothing more. */
+	sensed: boolean;
+	found: FoundEntry[];
+}
+
+export function listFoundNotes(): Record<string, FoundNote> {
+	return loadSettings().foundNotes ?? {};
+}
+
+export function saveFoundNote(subject: number, note: FoundNote | null): void {
+	const settings = loadSettings();
+	const notes = { ...(settings.foundNotes ?? {}) };
+	if (note) notes[subject] = note;
+	else delete notes[subject];
+	const oldestFirst = Object.keys(notes).sort((a, b) => notes[a].updatedAt - notes[b].updatedAt);
+	while (oldestFirst.length > MAX_PLANTED_SUBJECTS) delete notes[oldestFirst.shift()!];
+	settings.foundNotes = notes;
 	saveSettings();
 }

@@ -315,6 +315,26 @@ interface SubjectSession {
 	 * them" (rung Ignore, or a stranger on rung Trusted). Drives the roll and the prompt
 	 * descriptor; never transmitted, never shown as a number. */
 	honouredSkill: number;
+	/** Trigger discovery (v1.30.0, discovery.ts): when this hypnotist last probed her, whether a probe
+	 * has turned anything up yet, and how many probes have run since it did. A new session starts
+	 * fresh, which is the point: searching her costs this trance, not the next one. */
+	lastProbeAt: number;
+	probeFound: boolean;
+	probesSinceFind: number;
+	/** Her triggers whose word a probe let slip to this hypnotist in this trance (discovery.ts ids):
+	 * removing or taking one of those is a little likelier (v1.31.0). */
+	revealedIds: string[];
+	/** When this hypnotist last tried to remove or take one of someone else's triggers (v1.31.0). */
+	lastClaimAt: number;
+	/** Who else her hypnotist has opened her to this trance (v1.32.0, others.ts): everyone in the
+	 * room, or these people. Suggestions only; it ends with the trance. */
+	openToEveryone: boolean;
+	openTo: number[];
+	/** Shut out by name while she is open to everyone ("Rei no longer commands you"). */
+	openExcept: number[];
+	/** Her hypnotist has offered her to someone (v1.33.0, others.ts): who, and when. They have
+	 * HAND_OFFER_MS to accept; until then nothing changes. */
+	handOffer: { to: number; at: number } | null;
 }
 
 function freshSession(): SubjectSession {
@@ -338,6 +358,15 @@ function freshSession(): SubjectSession {
 		windowEndsAt: 0,
 		toy: false,
 		honouredSkill: 0,
+		lastProbeAt: 0,
+		probeFound: false,
+		probesSinceFind: 0,
+		revealedIds: [],
+		lastClaimAt: 0,
+		openToEveryone: false,
+		openTo: [],
+		openExcept: [],
+		handOffer: null,
 	};
 }
 
@@ -354,6 +383,9 @@ let extendTimer: ReturnType<typeof setTimeout> | null = null;
  * rather than a countdown so a missed poll (a backgrounded tab throttles timers to once a
  * minute) cannot quietly extend the grace. */
 let hypnotistGoneSince = 0;
+/** Set while handOver() sends the new hypnotist their first update: they did not put her under, so
+ * their client must not credit it as a success (v1.33.0). */
+let handingOver = false;
 let presenceTimer: ReturnType<typeof setInterval> | null = null;
 
 function clearTimers(): void {
@@ -547,6 +579,7 @@ function pushUpdate(refusedReason?: string, ended?: EndedHow): void {
 			// Which suggestions would land, for the hypnotist's popup only (job4.md stage 4). Additive:
 			// an older client ignores it. Permission names and "deeper" — never the depth itself.
 			gates,
+			...(handingOver ? { handedOver: true } : {}),
 		},
 		session.hypnotistId,
 	);
@@ -2163,6 +2196,87 @@ export function currentTier(): DepthTier {
 	return tierOf(session.phase === "Hypnotized" ? session.depth : 0);
 }
 
+/** Who else her hypnotist has opened her to (v1.32.0, others.ts). A copy. */
+export function openRecord(): { everyone: boolean; members: number[]; except: number[] } {
+	return { everyone: session.openToEveryone, members: [...session.openTo], except: [...session.openExcept] };
+}
+
+/** Open her to everyone in the room, or to one more person (others.ts decides who may). */
+export function openToOthers(who: "everyone" | number): void {
+	if (who === "everyone") {
+		session.openToEveryone = true;
+		return;
+	}
+	if (!session.openTo.includes(who)) session.openTo.push(who);
+	session.openExcept = session.openExcept.filter((m) => m !== who);
+}
+
+/** Close her again: to everyone but the hypnotist, or to one person. One person closed while she
+ * is open to everyone stays shut out until named again. */
+export function closeToOthers(who: "all" | number): void {
+	if (who === "all") {
+		session.openToEveryone = false;
+		session.openTo = [];
+		session.openExcept = [];
+		return;
+	}
+	session.openTo = session.openTo.filter((m) => m !== who);
+	if (!session.openExcept.includes(who)) session.openExcept.push(who);
+}
+
+/** The hand-over on offer (v1.33.0, others.ts), or null. */
+export function handOffer(): { to: number; at: number } | null {
+	return session.handOffer ? { ...session.handOffer } : null;
+}
+
+export function setHandOffer(offer: { to: number; at: number } | null): void {
+	session.handOffer = offer;
+}
+
+/** Hand the trance to `to` (v1.33.0, DW 2026-12-01): they are her only hypnotist from now on, and
+ * whoever had her keeps nothing. Her depth and the trance's clock carry over; what was this
+ * hypnotist's alone (whom they opened her to, their searches and claims) starts fresh. The old
+ * hypnotist's client is told the session is over for them; the new one's learns it has her. Returns
+ * who had her, or null when she is not under. */
+export function handOver(to: number): number | null {
+	if (session.phase !== "Hypnotized" || session.hypnotistId == null) return null;
+	const from = session.hypnotistId;
+	sendHiddenMessage(
+		{
+			type: "session-update",
+			phase: "Idle",
+			attempts: 0,
+			maxAttempts: maxAttempts(),
+			progressBand: null,
+			depthBand: null,
+			cooldownRemaining: 0,
+			windowRemaining: 0,
+			refusedReason: null,
+			handedOver: true,
+		},
+		from,
+	);
+	session.hypnotistId = to;
+	session.handOffer = null;
+	session.openToEveryone = false;
+	session.openTo = [];
+	session.openExcept = [];
+	session.lastProbeAt = 0;
+	session.probeFound = false;
+	session.probesSinceFind = 0;
+	session.revealedIds = [];
+	session.lastClaimAt = 0;
+	hypnotistGoneSince = 0;
+	handingOver = true;
+	try {
+		pushUpdate();
+	} finally {
+		handingOver = false;
+	}
+	log(`handed over from ${from} to ${to}`);
+	return from;
+}
+
 /** Who currently has us, or null. Exists for the `/bot` test command, which needs somewhere
  * to send a message from inside a trance — the one moment when the answer is not "ask them",
  * because being unable to speak is exactly the state it is there to work around. */
@@ -2177,6 +2291,43 @@ export function inductionStanding(): { phase: "AttemptMade" | "InductionInProgre
 	const p = session.phase;
 	if (p !== "AttemptMade" && p !== "InductionInProgress" && p !== "AttemptFailed") return null;
 	return { phase: p, choice: session.choice, attempts: session.attempts, maxAttempts: maxAttempts(), toy: !!session.toy };
+}
+
+/** Trigger discovery's bookkeeping for this trance (discovery.ts decides; this only keeps it). */
+export function probeRecord(): { lastProbeAt: number; found: boolean; sinceFind: number } {
+	return { lastProbeAt: session.lastProbeAt, found: session.probeFound, sinceFind: session.probesSinceFind };
+}
+
+/** A probe ran at `at`; `found` is whether it turned anything up; `words` are the ids of the
+ * triggers whose word it let slip. */
+export function noteProbe(at: number, found: boolean, words: string[] = []): void {
+	if (session.probeFound) session.probesSinceFind++;
+	session.lastProbeAt = at;
+	if (found) session.probeFound = true;
+	for (const id of words) if (!session.revealedIds.includes(id)) session.revealedIds.push(id);
+}
+
+/** Removing or taking someone else's trigger (v1.31.0): when this trance's last try was, and which
+ * words a probe gave away in it. */
+export function claimRecord(): { lastClaimAt: number; revealed: string[] } {
+	return { lastClaimAt: session.lastClaimAt, revealed: [...session.revealedIds] };
+}
+
+export function noteClaim(at: number): void {
+	session.lastClaimAt = at;
+}
+
+/** Being searched brings her up one level (DW 2026-11-30: "brings her up a level each other time.
+ * Even in toy mode it can bring the subject up and eventualy awake"). Blank goes to the top of Deep,
+ * and so on; from Drifting she wakes. */
+export function liftOneTier(): { kind: "lifted"; tier: DepthTier } | { kind: "woke" } {
+	const at = TIER_ORDER.indexOf(tierOf(session.depth));
+	if (at <= 0) {
+		endSession("being searched brought you up and out");
+		return { kind: "woke" };
+	}
+	moveTo(tierMinimum(TIER_ORDER[at]) - 1);
+	return { kind: "lifted", tier: tierOf(session.depth) };
 }
 
 export function isHypnotized(): boolean {
@@ -2632,7 +2783,8 @@ export function installSession(): void {
 		const newAttempts = Number(message.attempts ?? 0);
 		const gained = newAttempts - (prev?.attempts ?? 0);
 		if (gained > 0) addSkill(SKILL_ATTEMPT_CREDIT * gained);
-		if (message.phase === "Hypnotized" && prev?.phase !== "Hypnotized") addSkill(SKILL_SUCCESS_CREDIT);
+		// Handed someone (v1.33.0) is not putting them under: no credit for it.
+		if (message.phase === "Hypnotized" && prev?.phase !== "Hypnotized" && !message.handedOver) addSkill(SKILL_SUCCESS_CREDIT);
 		reportMissToHypnotist(sender, message, prev);
 		reportExpiryToHypnotist(sender, message);
 		reportRefusalToHypnotist(sender, message);

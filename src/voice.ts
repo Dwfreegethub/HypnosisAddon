@@ -26,6 +26,7 @@ import {
 	handlePhantomTouch,
 	handleActivityCommand,
 	handleTargetedActivityCommand,
+	recordHeldPick,
 } from "./voice-activities";
 export {
 	type ActivityVerb,
@@ -58,6 +59,8 @@ import {
 	compulsionAct,
 } from "./compulsion-acts";
 import { registerPlantedSource, registerPlantedDescriber, MAX_PLANTED_ENTRIES, ORDINALS } from "./planted";
+import { handleProbe, tryClaim, parseTakeover, type ClaimKind } from "./discovery";
+import { canCommand, handleOpenLine, handleHandLine, isOtherVoice } from "./others";
 import { currentPoseStates } from "./pose-states";
 import { onTeardown, onWakeKeep } from "./teardown";
 import {
@@ -1594,6 +1597,8 @@ export const OBJECT_VERBS = new Set([
 	"wiggle", "wriggle", "shake", "sway", "jiggle", "bounce", "shimmy",
 	// v1.16.17: "Missy, fuck Rei".
 	"fuck", "penetrate", "screw", "pound",
+	// v1.34.0: "trample Rei", "sit in Rei's lap", "rest your head against Rei's chest".
+	"trample", "in", "against",
 ]);
 
 const bareWord = (w: string) => w.replace(/[^A-Za-z]/g, "").toLowerCase();
@@ -2481,6 +2486,9 @@ function conditionStartHeld(
 	rereadingRest = true;
 	try {
 		handleSpokenLine(sender, `${playerOwnNames()[0] ?? ""}, ${parsed.rest}`);
+		// The bondage picker's item, sent just ahead of this line (v1.35.0): its words alone mean
+		// nothing here, so the held item is what gets recorded.
+		recordHeldPick(sender, parsed.rest);
 	} finally {
 		rereadingRest = false;
 	}
@@ -2961,6 +2969,8 @@ function wornStillOn(hold: NonNullable<Trigger["wornHold"]>): boolean {
  * orgasm of the rest when due. Returns how many let go. Exported for the tests. */
 export function checkWornHolds(now: number = Date.now()): number {
 	let released = 0;
+	// One item can hold several triggers: say each kind of letting go once, not once per trigger.
+	const lines = new Set<string>();
 	for (const t of listTriggers()) {
 		if (!t.wornHold) continue;
 		if (!isTriggerInEffect(t)) {
@@ -2977,7 +2987,7 @@ export function checkWornHolds(now: number = Date.now()): number {
 			wornRepeats.delete(t.key);
 			updateTriggers();
 			undoTrigger(t);
-			tellPlayer(moved ? "As you move out of it, whatever it was holding in you lets go." : dressed ? "As you're dressed again, whatever it was holding in you lets go." : "As it comes off, whatever it was holding in you lets go.");
+			lines.add(moved ? "As you move out of it, whatever it was holding in you lets go." : dressed ? "As you're dressed again, whatever it was holding in you lets go." : "As it comes off, whatever it was holding in you lets go.");
 			log(`worn hold on ${t.key} let go: ${moved ? "out of the pose" : dressed ? "dressed again" : "the item came off"}`);
 			released++;
 			continue;
@@ -2996,6 +3006,7 @@ export function checkWornHolds(now: number = Date.now()): number {
 			repeatWornActions(t, kind);
 		}
 	}
+	for (const line of lines) tellPlayer(line);
 	return released;
 }
 
@@ -3573,6 +3584,9 @@ function handleTriggerRemoval(sender: number, line: string): boolean {
 		if (parsed.soft) return false;
 		// "Forget the trigger <the one being set up>" still means cancel it: let the line through.
 		if (isRecording()) return false;
+		// Someone else's, and she is under with them: they may try to take it out (v1.31.0,
+		// discovery.ts), with the same answer for a miss as for no such word.
+		if (claimOthers(sender, parsed.phrase, "remove")) return true;
 		// Same words whether it is someone else's trigger or none at all, so another hypnotist's
 		// word is never confirmed. Still claimed: a removal line must not go on to FIRE the word.
 		// Her name was said, so this is no stranger's passing remark; told always.
@@ -3589,6 +3603,31 @@ function handleTriggerRemoval(sender: number, line: string): boolean {
 	const held = removeTrigger(trigger);
 	tellHypnotistWithList(sender, `[trigger] They forgot "${trigger.phrase}". It will not fire again.${held ? " What it was holding lets go." : ""}`);
 	tellPlayer(held ? "Whatever was holding you lets go, and something set in you is gone." : "Something that was set in you is gone.");
+	return true;
+}
+
+/** Her word triggers that someone other than `sender` planted: what they may try to remove or take. */
+function othersWordTriggers(sender: number): Trigger[] {
+	return sweptTriggers().filter((t) => t.installedBy !== sender && !t.fireOn && !!t.phrase && !t.spent);
+}
+
+function claimOthers(sender: number, phrase: string, kind: ClaimKind): boolean {
+	return tryClaim(sender, phrase, kind, othersWordTriggers(sender), { remove: removeTrigger, fire: fireTriggerAsPlanter });
+}
+
+/** "Missy, velvet belongs to me now" (v1.31.0): taking over someone else's trigger. Claimed whatever
+ * happens, so the word it names never fires. */
+function handleTriggerTakeover(sender: number, line: string): boolean {
+	const phrase = parseTakeover(line);
+	if (!phrase) return false;
+	if (sender === Player?.MemberNumber) return false;
+	if (!mentionsAnyName(line, playerOwnNames())) return true;
+	const say = normalize(phrase);
+	if (listTriggers().some((t) => t.installedBy === sender && !!t.phrase && say.includes(t.phrase))) {
+		tellHypnotist(sender, "[trigger] That one is yours already.");
+		return true;
+	}
+	if (!claimOthers(sender, phrase, "take")) log(`take-over line from ${sender}, but she is not under with them`);
 	return true;
 }
 
@@ -3842,12 +3881,21 @@ function scheduleAutoRelease(trigger: Trigger): void {
 	log(`trigger "${trigger.phrase}" will release itself in ${minutes} min`);
 }
 
-/** Undo everything a named trigger applied. Ungated beyond installer-only: undoing can
- * never harm the subject, and the safeword is the only other way out. */
+/** Undo everything a named trigger applied: the planter, whoever the trigger's scope lets use it,
+ * or whoever set off a holding compulsion. Never the subject herself (v1.35.1, DW: a player
+ * releasing her own "helper" by saying the line was a bug). Her ways out are the safeword and the
+ * trigger's own time limit. */
 function handleTriggerRelease(sender: number, content: string): boolean {
 	const text = normalize(content);
 	if (!text || isSelfReferential(text)) return false;
 	const numbered = parseNumberedCompulsion(content);
+	if (sender === Player?.MemberNumber) {
+		const isRelease = numbered?.verb === "release" || COMPULSION_RELEASE.some((p) => p.test(text)) || TRIGGER_RELEASE.some((p) => p.test(text));
+		if (!isRelease) return false;
+		log("a release said by the subject herself: not taken");
+		tellPlayer("You can't release yourself. Only whoever planted it can, or it lets go on its own in time. Your safeword always works.");
+		return true;
+	}
 	if (numbered?.verb === "release") {
 		releaseNumberedCompulsion(sender, numbered.n);
 		return true;
@@ -4378,7 +4426,7 @@ function handleBodyPartLine(sender: number, content: string): boolean {
 	const cmd = matchBodyPartCommand(content);
 	if (!cmd) return false;
 	const label = cmd.all ? "self-touch" : `touch:${cmd.word}`;
-	if (!isSessionActiveWith(sender)) {
+	if (!canCommand(sender, "body-part")) {
 		log(`heard "${label}" from ${sender} but no active session with them — ignoring`);
 		return true;
 	}
@@ -4425,6 +4473,10 @@ export function handleSpokenLine(sender: number, content: string): void {
 		log(`ignored a line from ${sender}: blocked`);
 		return;
 	}
+	// Handing her over (v1.33.0, others.ts), before what she can hear: the one she is offered to must
+	// be heard taking her even while she hears only her hypnotist's voice. Nothing else gets past
+	// this way: a "take" line only counts from the one person on offer.
+	if (!rereadingRest && handleHandLine(sender, content)) return;
 	// WHAT SHE CANNOT HEAR CANNOT ACT ON HER (v0.93.0, DW). While she hears only one voice, or only
 	// lines with her name, anything else said in the room is not read at all: no command, no
 	// trigger word, no "when Rei speaks". Before everything, so no path below can reach round it.
@@ -4436,7 +4488,7 @@ export function handleSpokenLine(sender: number, content: string): void {
 		conditionFailedOnLine = false;
 		toldNotRecordingOnLine = false;
 	}
-	if (commandQueue.length && !rereadingRest && isControlLine(content)) flushCommands();
+	if (commandQueue.length && !rereadingRest && !isOtherVoice(sender) && isControlLine(content)) flushCommands();
 	// ADDRESSEE SCOPING, BEFORE ANY MATCHER READS THE LINE. "Missy, cum. Ella, kneel." used to
 	// reach both clients whole: each saw its own name, each matched the whole line, and both
 	// ran whichever suggestion sits earlier in SUGGESTIONS — so one command was lost and the
@@ -4451,6 +4503,9 @@ export function handleSpokenLine(sender: number, content: string): void {
 	// so such a line is taken whole, still behind the same trance-and-name gate handleTriggerControl
 	// applies to everything it plants.
 	if (!rereadingRest && personCondition(content) && handleTriggerControl(sender, content)) return;
+	// Opening her to others (v1.32.0, others.ts), whole for the same reason: "Missy, Rei can command
+	// you too" names Rei where the scoping would read her as a second person spoken to.
+	if (!rereadingRest && handleOpenLine(sender, content)) return;
 
 	const scope = scopeToAddressee(content, playerOwnNames(), otherRoomNames(sender));
 	const line = scope.text;
@@ -4459,6 +4514,7 @@ export function handleSpokenLine(sender: number, content: string): void {
 		// Removing one of theirs (v1.3.0) before trigger control, whose "forget the trigger" cancel
 		// would otherwise swallow "forget the trigger sleepy time".
 		if (handleTriggerRemoval(sender, line)) return;
+		if (handleTriggerTakeover(sender, line)) return;
 		// Trigger control first, so "remember trigger" can't be read as anything else.
 		if (handleTriggerControl(sender, line)) return;
 		// Then carry control, before anything that could read "this will stay with you" as a
@@ -4470,7 +4526,7 @@ export function handleSpokenLine(sender: number, content: string): void {
 		// Reinforcement before firing: "let that trigger settle deeper" could otherwise contain a
 		// planted word and set the thing off in the middle of maintaining it.
 		if (handleReinforcement(sender, line)) return;
-	} else if (isTriggerRemovalLine(content)) {
+	} else if (isTriggerRemovalLine(content) || parseTakeover(content)) {
 		// v1.3.0: the same rule for removal. Not addressed to her, so it removes nothing of hers,
 		// and the word it names must not fire either.
 		return;
@@ -4513,7 +4569,7 @@ export function handleSpokenLine(sender: number, content: string): void {
 		return;
 	}
 	// A release never waits, and lands after whatever was said before it, not before.
-	if (commandQueue.length && isReleaseLine(line)) flushCommands();
+	if (commandQueue.length && !isOtherVoice(sender) && isReleaseLine(line)) flushCommands();
 	landCommand(sender, line);
 }
 
@@ -4541,8 +4597,20 @@ const COMMAND_PACE_TIMER = "command-pace";
 const COMMAND_MIN_MS = 2000;
 const COMMAND_SPREAD_MS = 3000;
 
-let commandQueue: { sender: number; line: string; due: number }[] = [];
+// OTHERS IN THE QUEUE (v1.32.0, DW 2026-12-01; others.ts). Once her hypnotist opens her to others,
+// several people can speak at once. Their commands line up and land at least OPEN_GAP_MS apart, each
+// person has at most one waiting (a newer one replaces it), and past OTHERS_WAITING_MAX more are
+// dropped quietly. Her hypnotist's go to the top, ahead of everyone else's, and still keep the pause.
+// Theirs always wait, releases too, and never land while a trigger is being recorded: a command from
+// someone else must not end up planted in her hypnotist's trigger.
+const OPEN_GAP_MS = 8000;
+const OTHERS_WAITING_MAX = 5;
+
+type WaitingCommand = { sender: number; line: string; other: boolean };
+let commandQueue: WaitingCommand[] = [];
 let commandPacing = !isUnitTestBundle();
+let lastLandedAt = 0;
+let lastLandedOther = false;
 
 /** The suites run with no beat, or every one of them would have to wait on it. */
 export function setCommandPacing(on: boolean): void {
@@ -4562,24 +4630,54 @@ function isReleaseLine(line: string): boolean {
 }
 
 function shouldPace(sender: number, line: string): boolean {
-	if (!commandPacing || rereadingRest || isRecording()) return false;
+	if (rereadingRest) return false;
+	// Someone she was opened to: always waits its turn (see above), with no beat in the suites
+	// unless a trigger is being recorded.
+	if (isOtherVoice(sender)) return mentionsAnyName(line, playerOwnNames()) && (commandPacing || isRecording());
+	if (!commandPacing || isRecording()) return false;
 	// No session and no name both end in a log line. Nothing to wait for.
-	if (!isSessionActiveWith(sender) || !mentionsAnyName(line, playerOwnNames())) return false;
+	if (!canCommand(sender, "suggestion") || !mentionsAnyName(line, playerOwnNames())) return false;
 	return !isReleaseLine(line);
 }
 
 function enqueueCommand(sender: number, line: string): void {
-	const now = Date.now();
-	// From when the one still waiting lands, or from now if nothing is waiting.
-	const from = Math.max(now, commandQueue[commandQueue.length - 1]?.due ?? 0);
-	commandQueue.push({ sender, line, due: from + commandDelayMs() });
+	const other = isOtherVoice(sender);
+	if (other) {
+		const mine = commandQueue.find((c) => c.other && c.sender === sender);
+		if (mine) {
+			mine.line = line;
+			log(`a newer command from ${sender} replaces their waiting one`);
+			return;
+		}
+		if (commandQueue.filter((c) => c.other).length >= OTHERS_WAITING_MAX) {
+			log(`dropped a command from ${sender}: ${OTHERS_WAITING_MAX} others already waiting`);
+			return;
+		}
+		commandQueue.push({ sender, line, other });
+	} else {
+		// Her hypnotist's: after their own still waiting, ahead of everyone else's.
+		const firstOther = commandQueue.findIndex((c) => c.other);
+		if (firstOther < 0) commandQueue.push({ sender, line, other });
+		else commandQueue.splice(firstOther, 0, { sender, line, other });
+	}
 	if (commandQueue.length === 1) scheduleNextCommand();
 }
 
+/** Each beat starts when the one before lands: 2 to 5 seconds, and at least OPEN_GAP_MS after the
+ * last landing when someone other than her hypnotist is either side of it. */
 function scheduleNextCommand(): void {
 	const next = commandQueue[0];
 	if (!next) return;
-	scheduleTimer(COMMAND_PACE_TIMER, Math.max(0, next.due - Date.now()), () => {
+	const now = Date.now();
+	let wait = commandDelayMs();
+	if (next.other || lastLandedOther) wait = Math.max(wait, lastLandedAt + OPEN_GAP_MS - now);
+	scheduleTimer(COMMAND_PACE_TIMER, Math.max(0, wait), () => {
+		const head = commandQueue[0];
+		// Someone else's never lands into a trigger being recorded: it waits for the recording to end.
+		if (head?.other && isRecording()) {
+			scheduleTimer(COMMAND_PACE_TIMER, OPEN_GAP_MS, () => scheduleNextCommand());
+			return;
+		}
 		landNextCommand();
 		scheduleNextCommand();
 	});
@@ -4588,6 +4686,8 @@ function scheduleNextCommand(): void {
 function landNextCommand(): void {
 	const next = commandQueue.shift();
 	if (!next) return;
+	lastLandedAt = Date.now();
+	lastLandedOther = next.other;
 	try {
 		landCommand(next.sender, next.line);
 	} catch (err) {
@@ -4595,10 +4695,17 @@ function landNextCommand(): void {
 	}
 }
 
-/** Land everything waiting, in order, now. */
+/** Land her hypnotist's waiting commands, in order, now. Everyone else's keep their place and their
+ * pause. */
 function flushCommands(): void {
 	cancelTimer(COMMAND_PACE_TIMER);
-	while (commandQueue.length) landNextCommand();
+	while (commandQueue.length && !commandQueue[0].other) landNextCommand();
+	if (commandQueue.length) scheduleNextCommand();
+}
+
+/** What is waiting, for the tests: who, in order. */
+export function waitingCommands(): { sender: number; line: string }[] {
+	return commandQueue.map((c) => ({ sender: c.sender, line: c.line }));
 }
 
 /** Which carry line this is, if any, the way handleCarryControl reads it (cancel first, then all).
@@ -4629,6 +4736,9 @@ function landCommand(sender: number, line: string): void {
 	if (handleWalkingTrance(sender, line)) return;
 	// "Sink deeper" (v0.95.0). Before the matcher, so "go deeper" is never read as movement.
 	if (handleDeepening(sender, line)) return;
+	// "What has been planted in you?" (v1.30.0, discovery.ts): what someone else planted, as far as
+	// her depth lets it slip. Before the matcher, so the question is never read as a command.
+	if (handleProbe(sender, line, () => sweptTriggers().filter((t) => t.installedBy !== sender && !t.spent && triggerStrength(t) > 0))) return;
 	// A seeing illusion (v1.21.0): "you see yourself naked", "your wrists are bound in rope". Before
 	// the table, whose release "you see yourself as you are" it leaves alone.
 	if (handleSeeRelease(sender, line)) return;
@@ -4653,6 +4763,12 @@ function landCommand(sender: number, line: string): void {
 	if (!id) return;
 	const suggestion = SUGGESTIONS.find((s) => s.id === id);
 	if (!suggestion) return;
+	// "You hear only my voice" from someone she was opened to (v1.33.0) would leave her unable to hear
+	// her own hypnotist. Theirs alone.
+	if (id === "hear-voice" && isOtherVoice(sender)) {
+		tellHypnotist(sender, "[suggestion] Refused — only her hypnotist can take her hearing for their own voice.");
+		return;
+	}
 
 	// EVERY suggestion needs a live trance, releases included. Letting releases through
 	// outside one was too broad a fix for a narrow problem: it meant ordinary hypnosis
@@ -4667,7 +4783,7 @@ function landCommand(sender: number, line: string): void {
 		!!suggestion.releaseOf &&
 		isCarrierOf(sender) &&
 		(releasesOf(suggestion).some(isCarried) || (suggestion.id === "illusion-release" && carriedIds().some((c) => c.startsWith(SEE_PREFIX))));
-	if (!isSessionActiveWith(sender) && !carriedRelease) {
+	if (!canCommand(sender, "suggestion") && !carriedRelease) {
 		log(`heard "${id}" from ${sender} but no active session with them — ignoring`);
 		return;
 	}

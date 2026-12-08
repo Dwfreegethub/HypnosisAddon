@@ -13,6 +13,97 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.35.2 · 7 December 2026
+
+- **This week's stable release.** Everything from v1.30.0 to v1.35.1 below is now on the stable
+  version: searching for triggers someone else planted, removing or taking them over, letting
+  others command you, handing you over, step on / sit on / rest your head on, a picked item
+  finishing a compulsion, numbers in trigger words, and no more releasing yourself. Each one is
+  described below, and your settings decide which of them are allowed. Please report anything that
+  seems wrong and say which version your chat line shows.
+
+## v1.35.1 · 1 December 2026
+
+- **You can't release yourself any more.** Saying *"you are released from …"* about your own
+  trigger used to let it go. Now only the hypnotist who planted it (or someone the trigger lets use
+  it) can. You are told when you try. The safeword and the trigger's own time limit still work.
+
+## v1.35.0 · 1 December 2026
+
+- **A picked item can finish a compulsion.** In the popup, start a *"whenever anyone …"* line from
+  the Triggers tab, then pick any item and its options in the bondage picker: **type it** now adds it
+  to the line (*"whenever anyone gags you, you see a Leather Armbinder on you"*). Press Enter and say
+  *remember trigger*. From then on she sees that exact item whenever it happens. Her ECHS needs to be
+  this version or newer; the popup tells the hypnotist if it isn't.
+
+## v1.34.0 · 1 December 2026
+
+- **Step on, sit on, rest your head on.** A hypnotist can now have her *"step on Rei"* (on the
+  back, or a part you name), *"sit on my lap"* and *"rest your head on Rei's chest"*. These only work
+  on someone who is kneeling, as in the game itself, and stepping or sitting needs her legs free. If
+  the person isn't kneeling, the hypnotist is told so. Like the other commands aimed at someone,
+  it needs *Made to Act*, plus *Made to Touch Others* for anyone but the hypnotist.
+
+## v1.33.2 · 1 December 2026
+
+- **Numbers count in trigger words.** A word like *test1* used to lose its number, so it was refused
+  as too short, and a longer one with a number was saved without it and went off on the word alone.
+  Numbers are now part of the word: *test1* works, and it does not go off on *test* or *test2*.
+
+## v1.33.1 · 1 December 2026
+
+- **Hand-over is its own choice.** **Others can command me when my hypnotist allows** now has three
+  answers: *No*, *Suggestions only*, and *Suggestions and hand-over*. Being handed over gives the new
+  hypnotist everything, planting triggers included, so it is no longer allowed by the same answer as
+  letting others give suggestions. If you had it at *Yes*, you are on *Suggestions only*. The
+  Extreme template sets *Suggestions and hand-over*.
+
+## v1.33.0 · 1 December 2026
+
+- **Handing her over.** A hypnotist can give the person they have under to someone else
+  (*"Missy, I give you to Ella"*). Ella has 2 minutes to take her (*"I take Missy"*); then Ella is her
+  only hypnotist and the first one has no control left. Nothing changes until Ella accepts, and
+  *"Missy, I keep you"* takes the offer back. Uses the same setting as letting others command her.
+  See [What to Say](https://github.com/Dwfreegethub/HypnosisAddon/wiki/What-to-Say#handing-her-over).
+- Someone she was opened to can no longer say *"you hear only my voice"*: it would have shut out her
+  own hypnotist.
+
+## v1.32.0 · 1 December 2026
+
+- **Letting others command her.** A hypnotist who has you under can let someone else in the room
+  give you suggestions too (*"Missy, you obey Ella too"*), or everyone (*"Missy, you obey everyone
+  in the room"*). Suggestions only: they cannot plant triggers, take you deeper or wake you. Their
+  commands wait their turn, a few seconds apart, and the hypnotist's go first. Nobody you blocked or
+  blacklisted is ever let in. *"Missy, only I command you"* ends it, and so does the trance ending.
+  It needs your new setting **Others can command me when my hypnotist allows** on the Inductions
+  tab, which is **No** unless you change it. See [What to Say](https://github.com/Dwfreegethub/HypnosisAddon/wiki/What-to-Say#letting-others-command-her).
+
+## v1.31.1 · 1 December 2026
+
+- **One line when an item lets go.** When an item held more than one compulsion, taking it off
+  printed *"As it comes off, whatever it was holding in you lets go."* once for each. It now says it once.
+
+## v1.31.0 · 30 November 2026
+
+- **Removing or taking someone else's trigger.** A hypnotist who has you under can try to remove a
+  trigger someone else planted (*"Missy, forget the trigger velvet"*) or make it theirs alone
+  (*"Missy, the trigger velvet is mine now"*). They need its word, and you need to be deep enough:
+  removing needs you at least as deep as it was planted, taking it over a level deeper. Even then
+  it is a chance, a little better if a search gave them the word this trance, and a miss may set the
+  trigger off. One try every 10 minutes. Whoever planted it is not told. Turn it off on your
+  Triggers tab with **Other hypnotists can remove or take my triggers** (on by default).
+
+## v1.30.0 · 30 November 2026
+
+- **Finding what someone else planted.** A hypnotist who has you under can ask *"Missy, what has been
+  planted in you?"* (or use **Ask what is planted** on the popup's Triggers tab). Only they hear the
+  answer, and the room sees you murmur. How much slips out depends on how deep you are, and nothing
+  is certain: from a vague sense that something is there, to how many and what they do, to a hint
+  at the word (its first letter and size), to the word itself at Blank. One search every 10
+  minutes. Once one has found something, the rest of that trance's searches are half as likely to
+  find anything, and each one after that brings you up a level, until you wake. Turn it off on
+  your Triggers tab with **Hypnotists can find my triggers** (on by default).
+
 ## v1.29.8 · 28 November 2026
 
 - **This week's stable release.** Everything from v1.16.27 to v1.29.7 below is now on the stable
