@@ -27,8 +27,8 @@ import { getLastSeenVersion, setLastSeenVersion } from "./storage";
 
 /** The note for the release this build belongs to. Plain words: it goes into chat as HTML. */
 export const UPDATE_NOTE: { version: string; text: string } = {
-	version: "1.29.8",
-	text: "This week's stable update. Stable means ECHS is not changing every day, not that it is bug-free, so please report anything that seems wrong. New: trigger sets, phantom touch, illusions you see and feel, pose and clothing compulsions, choosing who can hypnotize you, and a safeword you can turn off.",
+	version: "1.35.2",
+	text: "This week's stable update. New: a hypnotist can search for triggers someone else planted, and remove or take them over; your hypnotist can let others command you, or hand you over to someone else; step on, sit on and rest your head on someone kneeling; numbers count in trigger words; and you can no longer release your own triggers. Your settings decide what is allowed.",
 };
 
 export const CHANGELOG_URL = "https://github.com/Dwfreegethub/HypnosisAddon/blob/main/CHANGELOG.md";
