@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.41.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.42.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -51,10 +51,10 @@
   function isDebugFlagOn() {
     return debugFlag;
   }
-  function setDebugFlag(on) {
-    debugFlag = on;
+  function setDebugFlag(on2) {
+    debugFlag = on2;
     try {
-      localStorage.setItem(DEBUG_KEY, on ? "true" : "false");
+      localStorage.setItem(DEBUG_KEY, on2 ? "true" : "false");
       return true;
     } catch {
       return false;
@@ -908,8 +908,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (p && now.includes(p)) setSuggestedPose(null, g);
     }
   }
-  function setWalkingTrance(on) {
-    walkingTrance = on;
+  function setWalkingTrance(on2) {
+    walkingTrance = on2;
   }
   function isWalkingTrance() {
     return walkingTrance;
@@ -1092,9 +1092,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function isHeldFully() {
     return holdFully && isHeldStill();
   }
-  function setHoldFully(on) {
-    if (holdFully !== on) log(`hold level: ${on ? "no one can move her" : "others may still move her"}`);
-    holdFully = on;
+  function setHoldFully(on2) {
+    if (holdFully !== on2) log(`hold level: ${on2 ? "no one can move her" : "others may still move her"}`);
+    holdFully = on2;
     markOwnAction();
   }
   function markOwnAction() {
@@ -1131,7 +1131,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const list = Array.isArray(asked) ? [...asked] : typeof asked === "string" ? [asked] : [];
     const key = JSON.stringify(list.sort());
     const now = Date.now();
-    for (const [k, at] of toldPoses) if (now - at >= REPEAT_QUIET_MS) toldPoses.delete(k);
+    for (const [k, at2] of toldPoses) if (now - at2 >= REPEAT_QUIET_MS) toldPoses.delete(k);
     if (toldPoses.has(key)) {
       log(`held fully: refused ${key} again; already told, so quietly`);
     } else {
@@ -1317,9 +1317,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       warn(`${effectName} applied but BC does not report it \u2014 ${effectsHooked ? "hook installed" : "hook NOT installed"}`);
       OWN_EFFECTS.delete(effectName);
       const effects = findEmoticonItem(Player)?.Property?.Effect;
-      const at = Array.isArray(effects) ? effects.indexOf(effectName) : -1;
-      if (at !== -1) {
-        effects.splice(at, 1);
+      const at2 = Array.isArray(effects) ? effects.indexOf(effectName) : -1;
+      if (at2 !== -1) {
+        effects.splice(at2, 1);
         if (ServerPlayerIsInChatRoom() && typeof ChatRoomCharacterUpdate === "function") ChatRoomCharacterUpdate(Player);
       }
       return false;
@@ -3432,6 +3432,63 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/fractionation.ts
+  function on() {
+    return getFractionation() !== "off";
+  }
+  function fractionCycleFor(hypnotist) {
+    if (!on() || !chain || hypnotist == null || chain.hypnotist !== hypnotist) return 0;
+    if (Date.now() - chain.wokeAt > FRACTION_WINDOW_MS) return 0;
+    return Math.min(chain.cycles + 1, FRACTION_MAX);
+  }
+  function fractionFightPenalty() {
+    return on() ? at(FIGHT_PENALTY, live) : 0;
+  }
+  function fractionLanded(hypnotist, cycle) {
+    chain = null;
+    live = on() ? Math.max(0, Math.min(FRACTION_MAX, cycle)) : 0;
+    if (!live) return;
+    tellPlayer(FRACTION_HER_LINE);
+    if (hypnotist != null) sendHiddenMessage({ type: "trigger-status", text: FRACTION_HYPNOTIST_LINE }, hypnotist);
+    log(`fractionation: cycle ${live} with ${hypnotist}`);
+  }
+  function fractionTranceEnded(hypnotist, counts) {
+    const cycles = live;
+    live = 0;
+    chain = counts && on() && hypnotist != null ? { hypnotist, cycles, wokeAt: Date.now() } : null;
+    if (chain) log(`fractionation: chain open with ${hypnotist} after ${cycles} cycle(s)`);
+  }
+  function resetFractionation() {
+    chain = null;
+    live = 0;
+  }
+  var FRACTION_WINDOW_MS, FRACTION_MAX, ROLL_BONUS, LAND_BONUS, FIGHT_PENALTY, WINDOW_SHARE, FRACTION_HER_LINE, FRACTION_HYPNOTIST_LINE, chain, live, at, fractionRollBonus, fractionLandBonus, fractionWindowShare;
+  var init_fractionation = __esm({
+    "src/fractionation.ts"() {
+      "use strict";
+      init_storage();
+      init_messaging();
+      init_notify();
+      init_teardown();
+      init_log();
+      FRACTION_WINDOW_MS = 5 * 6e4;
+      FRACTION_MAX = 3;
+      ROLL_BONUS = [0, 12, 20, 24];
+      LAND_BONUS = [0, 6, 10, 12];
+      FIGHT_PENALTY = [0, 10, 17, 20];
+      WINDOW_SHARE = [1, 0.75, 0.6, 0.5];
+      FRACTION_HER_LINE = "It's easier to go back down this time.";
+      FRACTION_HYPNOTIST_LINE = "[trance] They slip back under more easily than before.";
+      chain = null;
+      live = 0;
+      at = (table, cycle) => table[Math.max(0, Math.min(FRACTION_MAX, cycle))];
+      fractionRollBonus = (cycle) => at(ROLL_BONUS, cycle);
+      fractionLandBonus = (cycle) => at(LAND_BONUS, cycle);
+      fractionWindowShare = (cycle) => at(WINDOW_SHARE, cycle);
+      onTotalStop(resetFractionation);
+    }
+  });
+
   // src/depth.ts
   function tierOf(depth) {
     let found = "drifting";
@@ -3985,9 +4042,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     target.AssetFamily = Player?.AssetFamily ?? "Female3DCG";
     target.ActivePose = hiding ? drawnPoses2() : Player?.ActivePose ?? [];
     if (seeingOn() || hiding && !frozen) {
-      const live = (Player?.Appearance ?? []).filter((i) => !strippedAway(i) && !(hiding && isRestraint(i)));
-      const taken = new Set(live.map((i) => i?.Asset?.Group?.Name));
-      target.Appearance = [...live, ...ghostItems.filter((g) => !taken.has(g?.Asset?.Group?.Name))];
+      const live2 = (Player?.Appearance ?? []).filter((i) => !strippedAway(i) && !(hiding && isRestraint(i)));
+      const taken = new Set(live2.map((i) => i?.Asset?.Group?.Name));
+      target.Appearance = [...live2, ...ghostItems.filter((g) => !taken.has(g?.Asset?.Group?.Name))];
       CharacterRefresh(target, false, false);
       lastSignature = liveSignature();
       return;
@@ -4187,15 +4244,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
   });
 
   // src/suppression.ts
-  function setSuppressed(category, on) {
-    if (on) active.add(category);
+  function setSuppressed(category, on2) {
+    if (on2) active.add(category);
     else active.delete(category);
   }
   function isSuppressed(category) {
     return active.has(category);
   }
-  function setNumb(on) {
-    numb = on;
+  function setNumb(on2) {
+    numb = on2;
   }
   function isNumb() {
     return numb;
@@ -4429,14 +4486,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function endCommandedActivity() {
     commandInProgress = false;
   }
-  function setBodyPartBlocked(word, groups, on) {
+  function setBodyPartBlocked(word, groups, on2) {
     for (const g of groups) {
-      if (on) blockedGroups.set(g, word);
+      if (on2) blockedGroups.set(g, word);
       else blockedGroups.delete(g);
     }
   }
-  function setAllSelfTouchBlocked(on) {
-    blockAllSelfTouch = on;
+  function setAllSelfTouchBlocked(on2) {
+    blockAllSelfTouch = on2;
   }
   function clearSelfTouchBlocks() {
     blockedGroups.clear();
@@ -5288,11 +5345,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function hasClass(div, c) {
     return !!div?.classList?.contains?.(c);
   }
-  function noteLine(div, data = drawing, at = Date.now()) {
+  function noteLine(div, data = drawing, at2 = Date.now()) {
     if (!div) return;
     const type = data?.Type;
     const keep2 = hasClass(div, "ChatMessageLocalMessage") || hasClass(div, "chat-room-sep") || hasClass(div, GAP_CLASS) || (type === "Chat" || type === "Whisper") && isOOC2(data?.Content);
-    lines.push({ div, at, keep: keep2 });
+    lines.push({ div, at: at2, keep: keep2 });
     if (lines.length > MAX_LINES) lines = lines.slice(-MAX_LINES);
   }
   function startForget(hypnotist, from) {
@@ -6023,35 +6080,35 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function describeCurrentState() {
     const st = snapshotLocalState();
-    const on = (label, active3, detail = "") => `  ${active3 ? "ON " : "-  "} ${label}${detail && active3 ? ` (${detail})` : ""}`;
+    const on2 = (label, active3, detail = "") => `  ${active3 ? "ON " : "-  "} ${label}${detail && active3 ? ` (${detail})` : ""}`;
     const body2 = [
-      on("frozen", hasOwnEffect("Freeze")),
-      on("wardrobe blocked", hasOwnEffect("BlockWardrobe")),
-      on("orgasm denied", hasOwnEffect("DenialMode")),
-      on("compelled to follow", isFollowActive() || hasOwnEffect("Leash")),
-      on("cannot leave the room", isStayActive(), stayRoom() ?? ""),
-      on("nobody has a name (anonymous)", isAnonymousActive()),
-      on("will forget this trance on waking", isForgetPending()),
-      on("pet speech", !!currentPet(), currentPet() ? describePet(currentPet()) : ""),
-      on("words you must say", !!currentMustSay(), currentMustSay() ? `"${currentMustSay().text}"` : ""),
-      on("posed by suggestion", !!st.pose, String(st.pose)),
-      on("self-touch blocked", st.selfTouch.all || st.selfTouch.groups.length > 0, describeSelfTouchBlocks())
+      on2("frozen", hasOwnEffect("Freeze")),
+      on2("wardrobe blocked", hasOwnEffect("BlockWardrobe")),
+      on2("orgasm denied", hasOwnEffect("DenialMode")),
+      on2("compelled to follow", isFollowActive() || hasOwnEffect("Leash")),
+      on2("cannot leave the room", isStayActive(), stayRoom() ?? ""),
+      on2("nobody has a name (anonymous)", isAnonymousActive()),
+      on2("will forget this trance on waking", isForgetPending()),
+      on2("pet speech", !!currentPet(), currentPet() ? describePet(currentPet()) : ""),
+      on2("words you must say", !!currentMustSay(), currentMustSay() ? `"${currentMustSay().text}"` : ""),
+      on2("posed by suggestion", !!st.pose, String(st.pose)),
+      on2("self-touch blocked", st.selfTouch.all || st.selfTouch.groups.length > 0, describeSelfTouchBlocks())
     ];
     const senses = [
-      on("cannot speak", st.speechBlocked),
-      on("screen faded", st.screenFade > 0, `${Math.round(st.screenFade * 100)}%${isWalkingTrance() ? ", walking trance" : ""}`),
-      on("numb to touch", st.numb),
-      on("hearing only one voice", st.hearing?.kind === "voice"),
-      on("hearing only your name", st.hearing?.kind === "name"),
-      on("someone's words slip past you", typeof st.veiled === "number"),
+      on2("cannot speak", st.speechBlocked),
+      on2("screen faded", st.screenFade > 0, `${Math.round(st.screenFade * 100)}%${isWalkingTrance() ? ", walking trance" : ""}`),
+      on2("numb to touch", st.numb),
+      on2("hearing only one voice", st.hearing?.kind === "voice"),
+      on2("hearing only your name", st.hearing?.kind === "name"),
+      on2("someone's words slip past you", typeof st.veiled === "number"),
       // "Unaware of clothing" read as "cannot see her own clothes", which is the ILLUSION,
       // a different feature on the line below. These three hide the chat MESSAGE and nothing
       // else — she is not told her shirt came off, but she can still look down. DW read the
       // old wording the other way, which is the wording's fault rather than DW's.
-      on("not told about clothing changes", st.suppressed.includes("clothing")),
-      on("not told about bondage changes", st.suppressed.includes("bondage")),
-      on("not told about touches", st.suppressed.includes("activity")),
-      on("clothing illusion (cannot SEE the change)", isIllusionActive(), describeIllusion().replace(/^clothing illusion: (ON, )?/, ""))
+      on2("not told about clothing changes", st.suppressed.includes("clothing")),
+      on2("not told about bondage changes", st.suppressed.includes("bondage")),
+      on2("not told about touches", st.suppressed.includes("activity")),
+      on2("clothing illusion (cannot SEE the change)", isIllusionActive(), describeIllusion().replace(/^clothing illusion: (ON, )?/, ""))
     ];
     const anything = [...body2, ...senses].some((l) => l.startsWith("  ON"));
     return [
@@ -6223,15 +6280,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const resume = () => {
       restoreLocalState(saved);
       restoreTriggers(saved);
-      let live = true;
+      let live2 = true;
       try {
-        live = handlers2?.restoreSession(saved) !== false;
+        live2 = handlers2?.restoreSession(saved) !== false;
         handlers2?.restoreCarried(saved);
       } catch (err) {
         warn("could not restore the session:", err);
       }
-      if (live) tellPlayer("You were gone for a moment. You are still under, and it is as though you never left.");
-      log(live ? "recovery: resumed" : "recovery: the trance had run out while away");
+      if (live2) tellPlayer("You were gone for a moment. You are still under, and it is as though you never left.");
+      log(live2 ? "recovery: resumed" : "recovery: the trance had run out while away");
     };
     if (saved.hypnotistId && handlers2?.inRoom(saved.hypnotistId)) {
       resume();
@@ -6307,13 +6364,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     undoOne = undo;
   }
   function noteApplied(id) {
-    const at = applied.indexOf(id);
-    if (at !== -1) applied.splice(at, 1);
+    const at2 = applied.indexOf(id);
+    if (at2 !== -1) applied.splice(at2, 1);
     applied.push(id);
   }
   function noteReleased(id) {
-    const at = applied.indexOf(id);
-    if (at !== -1) applied.splice(at, 1);
+    const at2 = applied.indexOf(id);
+    if (at2 !== -1) applied.splice(at2, 1);
   }
   function appliedSuggestions() {
     return [...applied];
@@ -6486,6 +6543,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       lastRpLine: "",
       windowEndsAt: 0,
       toy: false,
+      fraction: 0,
       honouredSkill: 0,
       lastProbeAt: 0,
       probeFound: false,
@@ -6541,10 +6599,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     persistTimer = null;
   }
   function persistState() {
-    const live = session.phase === "Hypnotized";
+    const live2 = session.phase === "Hypnotized";
     const carried = carriedIds();
     const triggers = snapshotTriggers();
-    if (!live && !carried.length && !triggers.length) {
+    if (!live2 && !carried.length && !triggers.length) {
       stopPersistHeartbeat();
       clearSaved();
       return;
@@ -6552,7 +6610,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!persistTimer) persistTimer = setInterval(heartbeat, PERSIST_HEARTBEAT_MS);
     persist({
       ...snapshotLocalState(),
-      sessionLive: live,
+      sessionLive: live2,
       hypnotistId: session.hypnotistId,
       hypnotistName: roomName(session.hypnotistId),
       depth: session.depth,
@@ -6702,7 +6760,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (i <= 0) {
       const hypnotist = session.hypnotistId;
       if (hypnotist != null) sendHiddenMessage({ type: "trigger-status", text: "[trance] They have drifted all the way up. They are awake." }, hypnotist);
-      endSession("you came up slowly, in your own time");
+      endSession("you came up slowly, in your own time", false, void 0, true);
       announceTranceExpiry();
       return;
     }
@@ -6741,10 +6799,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     clearSelfTouchBlocks();
     clearActiveSuggestions();
   }
-  function endSession(reason, quiet = false, expiry) {
+  function endSession(reason, quiet = false, expiry, fraction = false) {
     clearTimers();
     const had = session.phase === "Hypnotized";
     const hypnotist = session.hypnotistId;
+    if (had) fractionTranceEnded(hypnotist, fraction);
     const keptThroughWake = had ? captureWakeKeeps(session.hypnotizedAt) : [];
     clearSessionEffects();
     clearCurrentDepths();
@@ -6856,9 +6915,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function resolveDepths(hypnotistId, choice) {
     const b = depthBases(hypnotistId, choice);
     const spread = depthSpread();
-    const at = (base) => Math.min(LANDED_DEPTH_MAX, Math.max(b.floor, Math.round(base + spread)));
-    const full = at(b.full);
-    return { full, earned: Math.max(0, Math.min(full, at(b.earned))) };
+    const at2 = (base) => Math.min(LANDED_DEPTH_MAX, Math.max(b.floor, Math.round(base + spread)));
+    const full = at2(b.full);
+    return { full, earned: Math.max(0, Math.min(full, at2(b.earned))) };
   }
   function currentSkillTerms(earnedOnly) {
     if (earnedOnly) return NO_SKILL;
@@ -6927,9 +6986,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const perSession = (c) => 100 * (1 - Math.pow(1 - c / 100, maxAttempts()));
     const landsAt = (choice) => {
       const b = depthBases(memberId, choice);
-      const at = (base, spread) => Math.min(LANDED_DEPTH_MAX, Math.max(b.floor, Math.round(base + spread)));
-      const lo = at(b.full, -9), hi = at(b.full, 9);
-      const elo = Math.min(lo, at(b.earned, -9)), ehi = Math.min(hi, at(b.earned, 9));
+      const at2 = (base, spread) => Math.min(LANDED_DEPTH_MAX, Math.max(b.floor, Math.round(base + spread)));
+      const lo = at2(b.full, -9), hi = at2(b.full, 9);
+      const elo = Math.min(lo, at2(b.earned, -9)), ehi = Math.min(hi, at2(b.earned, 9));
       if (hi <= 0) return "it would always slip away";
       return `lands ${Math.max(0, lo)}\u2013${hi} (earned ${Math.max(0, elo)}\u2013${ehi})${lo <= 0 ? ", or slips away" : ""}`;
     };
@@ -6976,7 +7035,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return;
     }
     const choice = session.choice ?? "ignore";
-    const chance = inductionChance(session.hypnotistId, choice);
+    const base = inductionChance(session.hypnotistId, choice);
+    const chance = Math.max(base, Math.min(CHANCE_CEILING, base + fractionRollBonus(session.fraction)));
     const roll = Math.random() * 100;
     session.attempts += 1;
     noteInductionAttempt();
@@ -6985,9 +7045,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const slipped = depths !== null && depths.full <= 0;
     if (slipped) notify("For a moment it nearly takes you, and then it slips away.");
     if (depths && !slipped) {
-      enterTrance(depths.full, depths.earned);
+      enterTrance(fractionLanding(depths.full, session.fraction), depths.earned);
       noteInductionSuccess(session.hypnotistId, trustNameFor(session.hypnotistId));
       notify(`You slip under. (${tierLabel(tierOf(session.depth)).toLowerCase()})`);
+      fractionLanded(session.hypnotistId, session.fraction);
       announceTranceEnter();
       log(`induction SUCCEEDED: ${detail} depth=${session.depth}/${session.depthEarned}`);
     } else if (session.attempts >= maxAttempts()) {
@@ -7006,6 +7067,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
       log(`induction failed: ${detail} attempt=${session.attempts}${slipped ? " (landed, slipped away)" : ""}`);
     }
     pushUpdate();
+  }
+  function fractionLanding(full, cycle) {
+    const bonus = fractionLandBonus(cycle);
+    const key = getDeepestTier();
+    if (!bonus || key === "never") return full;
+    const cap = Math.min(LANDED_DEPTH_MAX, ceilingDepth(TIER_ORDER.indexOf(key)));
+    return Math.max(full, Math.min(cap, full + bonus));
   }
   function enterTrance(full, earned) {
     session.phase = "Hypnotized";
@@ -7043,9 +7111,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function toyInduction(who) {
     session.choice = "agree";
     session.toy = true;
-    notify(`${who} reaches for you, and you let it take you: toy mode. You go under in ${getInductionSeconds()} seconds. /echs safeword stops it.`);
+    const seconds2 = Math.round(getInductionSeconds() * fractionWindowShare(fractionCycleFor(session.hypnotistId)));
+    notify(`${who} reaches for you, and you let it take you: toy mode. You go under in ${seconds2} seconds. /echs safeword stops it.`);
     beginInductionWindow();
-    log(`toy mode: ${who} [${session.hypnotistId}] started, landing in ${getInductionSeconds()}s`);
+    log(`toy mode: ${who} [${session.hypnotistId}] started, landing in ${seconds2}s`);
   }
   function toyLand() {
     const who = hypnotistLabel();
@@ -7060,6 +7129,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     enterTrance(full, earned);
     notify(`You are theirs. (${tierLabel(tierOf(session.depth)).toLowerCase()}, toy mode)`);
+    fractionLanded(session.hypnotistId, session.fraction);
     announceTranceEnter();
     pushUpdate();
     persistState();
@@ -7127,10 +7197,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return "someone else is already working on them";
     }
     clearTimers();
+    const cycle = fractionCycleFor(hypnotistId);
     session = freshSession();
     session.hypnotistId = hypnotistId;
     session.phase = "Hypnotized";
-    session.depth = Math.max(0, Math.min(100, Math.round(full)));
+    session.depth = Math.max(0, Math.min(100, Math.round(fractionLanding(full, cycle))));
     session.depthEarned = Math.max(0, Math.min(session.depth, Math.round(earned)));
     setCurrentDepths(session.depth, session.depthEarned);
     session.hypnotizedAt = Date.now();
@@ -7138,6 +7209,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     applyTranceState();
     startPresenceWatch();
     notify(`You drop straight under. (${tierLabel(tierOf(session.depth)).toLowerCase()})`);
+    fractionLanded(hypnotistId, cycle);
     announceTranceEnter();
     pushUpdate();
     persistState();
@@ -7164,7 +7236,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return lo + Math.floor(Math.random() * (hi - lo + 1));
   }
   function surfaceChance(hypnotistId) {
-    const raw = SURFACE_BASE[tierOf(session.depth)] + experienceValue() * SURFACE_EXPERIENCE_WEIGHT - session.honouredSkill * SURFACE_SKILL_WEIGHT - accessFor(hypnotistId, "session") * SURFACE_TRUST_WEIGHT - chemicalLevel() * SURFACE_AROUSAL_WEIGHT;
+    const raw = SURFACE_BASE[tierOf(session.depth)] + experienceValue() * SURFACE_EXPERIENCE_WEIGHT - session.honouredSkill * SURFACE_SKILL_WEIGHT - accessFor(hypnotistId, "session") * SURFACE_TRUST_WEIGHT - chemicalLevel() * SURFACE_AROUSAL_WEIGHT - fractionFightPenalty();
     return Math.max(SURFACE_MIN, Math.min(SURFACE_MAX, raw));
   }
   function surfaceDrop(depth) {
@@ -7360,7 +7432,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     session.rpLines = 0;
     session.lastRpLine = "";
     if (windowTimer) clearTimeout(windowTimer);
-    const windowMs = inductionWindowMs();
+    session.fraction = fractionCycleFor(session.hypnotistId);
+    const windowMs = Math.round(inductionWindowMs() * fractionWindowShare(session.fraction));
     session.windowEndsAt = Date.now() + windowMs;
     windowTimer = setTimeout(runInductionRoll, windowMs);
     startPresenceWatch();
@@ -7511,7 +7584,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function wakeByHypnotist(sender) {
     if (session.hypnotistId !== sender || session.phase === "Idle") return false;
-    endSession("they woke you");
+    endSession("they woke you", false, void 0, true);
     return true;
   }
   function currentTier() {
@@ -7547,6 +7620,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function handOver(to) {
     if (session.phase !== "Hypnotized" || session.hypnotistId == null) return null;
     const from = session.hypnotistId;
+    resetFractionation();
     sendHiddenMessage(
       {
         type: "session-update",
@@ -7593,25 +7667,25 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function probeRecord() {
     return { lastProbeAt: session.lastProbeAt, found: session.probeFound, sinceFind: session.probesSinceFind };
   }
-  function noteProbe(at, found, words = []) {
+  function noteProbe(at2, found, words = []) {
     if (session.probeFound) session.probesSinceFind++;
-    session.lastProbeAt = at;
+    session.lastProbeAt = at2;
     if (found) session.probeFound = true;
     for (const id of words) if (!session.revealedIds.includes(id)) session.revealedIds.push(id);
   }
   function claimRecord() {
     return { lastClaimAt: session.lastClaimAt, revealed: [...session.revealedIds] };
   }
-  function noteClaim(at) {
-    session.lastClaimAt = at;
+  function noteClaim(at2) {
+    session.lastClaimAt = at2;
   }
   function liftOneTier() {
-    const at = TIER_ORDER.indexOf(tierOf(session.depth));
-    if (at <= 0) {
+    const at2 = TIER_ORDER.indexOf(tierOf(session.depth));
+    if (at2 <= 0) {
       endSession("being searched brought you up and out");
       return { kind: "woke" };
     }
-    moveTo(tierMinimum(TIER_ORDER[at]) - 1);
+    moveTo(tierMinimum(TIER_ORDER[at2]) - 1);
     return { kind: "lifted", tier: tierOf(session.depth) };
   }
   function tranceStartedAt() {
@@ -7851,7 +7925,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         if (session.phase === "AttemptMade" || session.phase === "InductionInProgress") lapseInduction("is being hypnotized themselves, and lets go of you");
         return;
       }
-      endSession("they woke you");
+      endSession("they woke you", false, void 0, true);
     });
     registerHiddenHandler("session-update", (sender, message) => {
       const prev = views.get(sender);
@@ -7897,6 +7971,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_trust();
       init_timers();
       init_teardown();
+      init_fractionation();
       init_drugs();
       init_depth();
       init_recovery();
@@ -8162,6 +8237,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (s.triggerProbe !== void 0 && !TRIGGER_PROBES.some((m) => m.key === s.triggerProbe)) delete s.triggerProbe;
     if (s.triggerClaim !== void 0 && !TRIGGER_PROBES.some((m) => m.key === s.triggerClaim)) delete s.triggerClaim;
     if (s.openToOthers !== void 0 && !OPEN_TO_OTHERS.some((m) => m.key === s.openToOthers)) delete s.openToOthers;
+    if (s.fractionation !== void 0 && !ON_OFF.some((m) => m.key === s.fractionation)) delete s.fractionation;
     if (s.foundNotes !== void 0 && (typeof s.foundNotes !== "object" || s.foundNotes === null || Array.isArray(s.foundNotes))) delete s.foundNotes;
     if (s.safewordOff !== void 0) {
       const o = s.safewordOff;
@@ -8660,8 +8736,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function getToyMode() {
     return loadSettings().toyMode === true;
   }
-  function setToyMode(on) {
-    loadSettings().toyMode = on;
+  function setToyMode(on2) {
+    loadSettings().toyMode = on2;
     saveSettings();
   }
   function getToyScope() {
@@ -8743,9 +8819,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function getPopupEnabled() {
     return loadSettings().popupOff !== true;
   }
-  function setPopupEnabled(on) {
+  function setPopupEnabled(on2) {
     const s = loadSettings();
-    if (on) delete s.popupOff;
+    if (on2) delete s.popupOff;
     else s.popupOff = true;
     saveSettings();
   }
@@ -8866,7 +8942,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const key = getPulseColor();
     if (key !== "custom") return (PULSE_COLORS.find((c) => c.key === key) ?? PULSE_COLORS[0]).rgb;
     const hex = getPulseCustom().slice(1);
-    return [0, 2, 4].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(", ");
+    return [0, 2, 4].map((at2) => parseInt(hex.slice(at2, at2 + 2), 16)).join(", ");
   }
   function listPlantedNotes() {
     return loadSettings().plantedNotes ?? {};
@@ -9017,10 +9093,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!clean) return "There is nothing in it to keep.";
     const settings = loadSettings();
     const sets = [...settings.triggerSets ?? []];
-    const at = sets.findIndex((s) => s.name.toLowerCase() === clean.name.toLowerCase());
-    if (at >= 0 && !replace) return `You already have a set called "${sets[at].name}".`;
-    if (at < 0 && sets.length >= MAX_TRIGGER_SETS) return `You have ${MAX_TRIGGER_SETS} sets, the most there can be. Forget one first.`;
-    if (at >= 0) sets[at] = clean;
+    const at2 = sets.findIndex((s) => s.name.toLowerCase() === clean.name.toLowerCase());
+    if (at2 >= 0 && !replace) return `You already have a set called "${sets[at2].name}".`;
+    if (at2 < 0 && sets.length >= MAX_TRIGGER_SETS) return `You have ${MAX_TRIGGER_SETS} sets, the most there can be. Forget one first.`;
+    if (at2 >= 0) sets[at2] = clean;
     else sets.push(clean);
     settings.triggerSets = sets;
     saveSettings();
@@ -9072,8 +9148,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function getSafewordOff() {
     return loadSettings().safewordOff ?? null;
   }
-  function setSafewordOff(by, byName, at = Date.now()) {
-    const value = { by, byName: byName.slice(0, 60), at };
+  function setSafewordOff(by, byName, at2 = Date.now()) {
+    const value = { by, byName: byName.slice(0, 60), at: at2 };
     loadSettings().safewordOff = value;
     saveSettings();
     return value;
@@ -9096,8 +9172,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function getLastRemovalTry() {
     return loadSettings().lastRemovalTry ?? 0;
   }
-  function setLastRemovalTry(at) {
-    loadSettings().lastRemovalTry = at;
+  function setLastRemovalTry(at2) {
+    loadSettings().lastRemovalTry = at2;
     saveSettings();
   }
   function getTriggerProbe() {
@@ -9127,6 +9203,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
     saveSettings();
     return value;
   }
+  function getFractionation() {
+    return loadSettings().fractionation ?? "on";
+  }
+  function setFractionation(mode) {
+    const value = ON_OFF.some((m) => m.key === mode) ? mode : "on";
+    loadSettings().fractionation = value;
+    saveSettings();
+    return value;
+  }
   function listFoundNotes() {
     return loadSettings().foundNotes ?? {};
   }
@@ -9140,7 +9225,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     settings.foundNotes = notes;
     saveSettings();
   }
-  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, DECAY_RATES, ATTEMPT_LIMITS, SKILL_HONOUR_RUNGS, SKILL_HONOUR_OFFERED, DEFAULT_SKILL_HONOUR, DEFAULT_MAX_ATTEMPTS, TRIGGER_CONDITIONS, TRIGGER_SCOPE_KEYS, cached, cachedFromAccount, lastLoadError, accountSyncPending, REPORT_WITHOUT, reportWithoutListener, LEGACY_GATE_TIERS, decaySavePending, PERMISSION_KEYS, DEEPEST_TIERS, DEFAULT_DEEPEST, DEFAULT_STANCES, DEFAULT_DEFAULT_STANCE, AWAY_STANCES, DEFAULT_AWAY_STANCE, TOY_SCOPES, DEFAULT_TOY_SCOPE, OLD_TOY_SCOPES, INDUCTION_TIMES, DEFAULT_INDUCTION_SECONDS, MIN_INDUCTION_SECONDS, PULSE_COLORS, DEFAULT_PULSE_CUSTOM, TRANCE_EYES, OLD_TRANCE_EYES, TRANCE_EYE_COLORS, SPIRAL_STRENGTHS, SCREEN_EFFECTS, ECHS_ICON_SPOTS, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, TRIGGER_LIFESPANS, DROP_MODES, TRIGGER_VIEWS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText, TRIGGER_SET_MODES, TRIGGER_REMOVALS, TRIGGER_PROBES, OPEN_TO_OTHERS;
+  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, DECAY_RATES, ATTEMPT_LIMITS, SKILL_HONOUR_RUNGS, SKILL_HONOUR_OFFERED, DEFAULT_SKILL_HONOUR, DEFAULT_MAX_ATTEMPTS, TRIGGER_CONDITIONS, TRIGGER_SCOPE_KEYS, cached, cachedFromAccount, lastLoadError, accountSyncPending, REPORT_WITHOUT, reportWithoutListener, LEGACY_GATE_TIERS, decaySavePending, PERMISSION_KEYS, DEEPEST_TIERS, DEFAULT_DEEPEST, DEFAULT_STANCES, DEFAULT_DEFAULT_STANCE, AWAY_STANCES, DEFAULT_AWAY_STANCE, TOY_SCOPES, DEFAULT_TOY_SCOPE, OLD_TOY_SCOPES, INDUCTION_TIMES, DEFAULT_INDUCTION_SECONDS, MIN_INDUCTION_SECONDS, PULSE_COLORS, DEFAULT_PULSE_CUSTOM, TRANCE_EYES, OLD_TRANCE_EYES, TRANCE_EYE_COLORS, SPIRAL_STRENGTHS, SCREEN_EFFECTS, ECHS_ICON_SPOTS, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, TRIGGER_LIFESPANS, DROP_MODES, TRIGGER_VIEWS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText, TRIGGER_SET_MODES, TRIGGER_REMOVALS, TRIGGER_PROBES, OPEN_TO_OTHERS, ON_OFF;
   var init_storage = __esm({
     "src/storage.ts"() {
       "use strict";
@@ -9345,6 +9430,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
         { key: "no", label: "No" },
         { key: "yes", label: "Suggestions only" },
         { key: "handover", label: "Suggestions and hand-over" }
+      ];
+      ON_OFF = [
+        { key: "on", label: "On" },
+        { key: "off", label: "Off" }
       ];
     }
   });
@@ -10760,8 +10849,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     for (const v of ACTIVITY_VERBS) {
       if (v.othersOnly || !v.re.test(text2)) continue;
       for (const word of verbParts(v)) {
-        const at = v.adjacent ? new RegExp(`${v.re.source} your ${word}\\b`) : new RegExp(`\\byour ${word}\\b`);
-        if (at.test(text2)) return withTimes({ kind: "part", activity: v.activity, word });
+        const at2 = v.adjacent ? new RegExp(`${v.re.source} your ${word}\\b`) : new RegExp(`\\byour ${word}\\b`);
+        if (at2.test(text2)) return withTimes({ kind: "part", activity: v.activity, word });
       }
     }
     const b = BARE_ACTS.find((a) => a.patterns.some((p) => p.test(text2)));
@@ -15577,7 +15666,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.41.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.42.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -15626,7 +15715,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.41.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.42.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -15756,10 +15845,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function pickOutcome(strength, roll) {
     const odds = struggleOdds(strength);
     const total = odds.reduce((a, b) => a + b, 0);
-    let at = roll * total;
+    let at2 = roll * total;
     for (let k = 0; k < odds.length; k++) {
-      if (at < odds[k]) return OUTCOMES[k];
-      at -= odds[k];
+      if (at2 < odds[k]) return OUTCOMES[k];
+      at2 -= odds[k];
     }
     return OUTCOMES[OUTCOMES.length - 1];
   }
@@ -16873,11 +16962,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/wizard.ts
   function applySetup(cfg) {
-    const on = new Set(cfg.features);
+    const on2 = new Set(cfg.features);
     const held = !cfg.hypnoEnabled && safewordIsOff() && getFeatures().hypnoEnabled;
     setFeature("hypnoEnabled", cfg.hypnoEnabled || held);
     if (held) tellPlayer("Hypnosis stays on: your safeword is off, so it can't be switched off. Only your BC owner or a full keyholder can.");
-    for (const key of MANAGED_FEATURES) setFeature(key, on.has(key));
+    for (const key of MANAGED_FEATURES) setFeature(key, on2.has(key));
     for (const [key, value] of Object.entries({ ...TRANCE_DEFAULTS, ...cfg.trance ?? {} })) {
       setFeature(key, value);
     }
@@ -16899,6 +16988,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     setTriggerProbe(cfg.probe ?? "yes");
     setTriggerClaim(cfg.claim ?? "yes");
     setOpenToOthers(cfg.others ?? "no");
+    setFractionation(cfg.fractionation ?? "on");
     setTriggerLifespan(0);
     setTriggerDecayRate(cfg.triggerDecay ?? "never");
     setStarterState("done");
@@ -16984,8 +17074,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     drawLeftText(q.title, CONTENT_X, WZ_TOP + 70, "Black");
     drawLeftText("Choose one.", CONTENT_X, WZ_TOP + 110, "Gray");
     q.options.forEach((opt, i) => {
-      const on = answers[q.key] === opt.value;
-      DrawButton(CONTENT_X, optionTop(i), OPT_WIDTH, OPT_HEIGHT, `${on ? "\u2713  " : ""}${opt.label}`, on ? "#dfe9df" : "White", "", "");
+      const on2 = answers[q.key] === opt.value;
+      DrawButton(CONTENT_X, optionTop(i), OPT_WIDTH, OPT_HEIGHT, `${on2 ? "\u2713  " : ""}${opt.label}`, on2 ? "#dfe9df" : "White", "", "");
     });
     drawNav(stage > 0, "Next", !answers[q.key]);
     DrawText(`${stage + 1} of ${QUESTIONS.length}`, WZ_LEFT + WZ_WIDTH / 2, NAV_TOP + NAV_HEIGHT / 2, "Gray");
@@ -17279,6 +17369,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
             // DW 2026-11-30: and "Other hypnotists can remove or take my triggers" at Yes.
             claim: "yes",
             others: "handover",
+            // DW 2026-12-11: Extreme holds fractionation on (the lock keeps it there).
+            fractionation: "on",
             away: "keep",
             triggerScope: "notblack",
             // DW, 2026-09-29: kept on purpose. The default is "never", so Extreme's triggers DO fade,
@@ -17825,7 +17917,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       // v1.31.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
       full("Triggers", "triggerClaim", "Other hypnotists can remove or take my triggers", TRIGGER_PROBES, getTriggerClaim, (v) => setTriggerClaim(v)),
       // v1.32.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
-      full("Inductions", "openToOthers", "Others can command me when my hypnotist allows", OPEN_TO_OTHERS, getOpenToOthers, (v) => setOpenToOthers(v))
+      full("Inductions", "openToOthers", "Others can command me when my hypnotist allows", OPEN_TO_OTHERS, getOpenToOthers, (v) => setOpenToOthers(v)),
+      // v1.42.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
+      full("Inductions", "fractionation", "Fractionation", ON_OFF, getFractionation, (v) => setFractionation(v))
     );
     return out;
   }
@@ -17842,21 +17936,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
       removePulseHexInput();
       return;
     }
-    const at = top + dropdownSlot();
+    const at2 = top + dropdownSlot();
     const inputLeft = BOX_LEFT + PULSE_HEX_LABEL_WIDTH + 20;
-    drawLeftTextFit("Colour code:", BOX_LEFT, at + ATTEMPT_BUTTON_HEIGHT / 2, PULSE_HEX_LABEL_WIDTH, locked ? "Gray" : "Black");
-    DrawRect(inputLeft + PULSE_HEX_WIDTH + 20, at + (ATTEMPT_BUTTON_HEIGHT - PULSE_SWATCH_SIZE) / 2, PULSE_SWATCH_SIZE, PULSE_SWATCH_SIZE, getPulseCustom());
+    drawLeftTextFit("Colour code:", BOX_LEFT, at2 + ATTEMPT_BUTTON_HEIGHT / 2, PULSE_HEX_LABEL_WIDTH, locked ? "Gray" : "Black");
+    DrawRect(inputLeft + PULSE_HEX_WIDTH + 20, at2 + (ATTEMPT_BUTTON_HEIGHT - PULSE_SWATCH_SIZE) / 2, PULSE_SWATCH_SIZE, PULSE_SWATCH_SIZE, getPulseCustom());
     drawLeftTextWrap(
       pulseHexError || "For example #FF69B4. Saves when you click away or press Enter.",
       BOX_LEFT,
-      at + ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
+      at2 + ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
       width,
       ATTEMPT_CAPTION_HEIGHT,
       pulseHexError ? "#a00000" : locked ? "Gray" : "#555",
       CAPTION_SIZE,
       18
     );
-    if (at < rowScroll.top || at + ATTEMPT_BUTTON_HEIGHT > rowScroll.top + rowScroll.height) {
+    if (at2 < rowScroll.top || at2 + ATTEMPT_BUTTON_HEIGHT > rowScroll.top + rowScroll.height) {
       removePulseHexInput();
       return;
     }
@@ -17878,7 +17972,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     if (document.activeElement !== element && !pulseHexError) element.value = getPulseCustom();
     element.disabled = locked;
-    ElementPosition(PULSE_HEX_ID, inputLeft + PULSE_HEX_WIDTH / 2, at + ATTEMPT_BUTTON_HEIGHT / 2, PULSE_HEX_WIDTH, ATTEMPT_BUTTON_HEIGHT);
+    ElementPosition(PULSE_HEX_ID, inputLeft + PULSE_HEX_WIDTH / 2, at2 + ATTEMPT_BUTTON_HEIGHT / 2, PULSE_HEX_WIDTH, ATTEMPT_BUTTON_HEIGHT);
   }
   function dropCaption() {
     const mode = getDropMode();
@@ -18270,8 +18364,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     ElementPosition(TRUST_SEARCH_ID, TRUST_SEARCH_LEFT + TRUST_SEARCH_WIDTH / 2, STAT_HEADER_Y, TRUST_SEARCH_WIDTH, TRUST_SEARCH_HEIGHT);
   }
-  function usingSinceText(at) {
-    const d = new Date(at);
+  function usingSinceText(at2) {
+    const d = new Date(at2);
     const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
   }
@@ -18400,7 +18494,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.41.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.42.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -18473,7 +18567,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.41.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.42.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -19214,6 +19308,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
           get: getOpenToOthers,
           set: (key) => setOpenToOthers(key),
           caption: () => getOpenToOthers() === "handover" ? "Others can give you suggestions, and you can be handed to someone who then has full control." : getOpenToOthers() === "yes" ? "Your hypnotist can let others give you suggestions, never more. Never anyone you blocked." : "Only whoever has you under can command you."
+        },
+        {
+          // Fractionation (v1.42.0, DW; fractionation.ts, job13.md). On by default; Extreme holds it.
+          id: "HypnosisAddonFractionation",
+          label: "Fractionation (each quick re-drop takes hold harder):",
+          options: ON_OFF,
+          get: getFractionation,
+          set: (key) => setFractionation(key),
+          caption: () => getFractionation() === "off" ? "Going back under soon after waking is like any other time." : "Woken and dropped again within 5 minutes, it takes you faster, deeper and harder to fight."
         }
       ];
       SCOPE_ID = "HypnosisAddonTriggerScope";
@@ -19395,7 +19498,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.41.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.42.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -20031,9 +20134,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return results.get(member) ?? null;
   }
   function askState(member, now = Date.now()) {
-    const at = askedAt2.get(member);
-    if (at == null) return null;
-    return now - at < SETTINGS_ASK_MS ? "asking" : "silent";
+    const at2 = askedAt2.get(member);
+    if (at2 == null) return null;
+    return now - at2 < SETTINGS_ASK_MS ? "asking" : "silent";
   }
   function ask(member, body2) {
     askedAt2.set(member, Date.now());
@@ -20951,10 +21054,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
               reply2("usage: /echs debug [on|off] \u2014 with nothing, it switches to the other setting.");
               return;
             }
-            const on = word ? word === "on" : !isDebugFlagOn();
-            const saved = setDebugFlag(on);
-            reply2(`Console debug lines are now ${on ? "ON" : "OFF"} for this browser.${saved ? "" : " (Couldn't save that \u2014 it lasts until you reload.)"}`);
-            if (on) reply2("They are filed under the console's Verbose (Chrome) or Debug (Firefox) level \u2014 switch that on to see them.");
+            const on2 = word ? word === "on" : !isDebugFlagOn();
+            const saved = setDebugFlag(on2);
+            reply2(`Console debug lines are now ${on2 ? "ON" : "OFF"} for this browser.${saved ? "" : " (Couldn't save that \u2014 it lasts until you reload.)"}`);
+            if (on2) reply2("They are filed under the console's Verbose (Chrome) or Debug (Firefox) level \u2014 switch that on to see them.");
             else if (isDebugLogging()) reply2("They stay on while you're in the Hypno Testing room.");
           }
         },
@@ -21117,10 +21220,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
           args: "<on|off>",
           Description: "Toggle the BlockWardrobe effect on yourself",
           Action: (args) => {
-            const on = firstWord(args).toLowerCase() !== "off";
-            const ok = on ? applyEffect("BlockWardrobe") : removeEffect("BlockWardrobe");
+            const on2 = firstWord(args).toLowerCase() !== "off";
+            const ok = on2 ? applyEffect("BlockWardrobe") : removeEffect("BlockWardrobe");
             reply2(
-              ok ? `wardrobe block ${on ? "ON" : "OFF"}` : "wardrobe block failed \u2014 no Emoticon item found"
+              ok ? `wardrobe block ${on2 ? "ON" : "OFF"}` : "wardrobe block failed \u2014 no Emoticon item found"
             );
           }
         },
@@ -21805,8 +21908,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function onGive(sender, message, now = Date.now()) {
     const name = typeof message.name === "string" ? message.name.slice(0, MAX_SET_NAME_LENGTH) : "";
     const key = reqKey(sender, name);
-    const at = requested.get(key);
-    if (at === void 0 || now - at > REQUEST_WAIT_MS) {
+    const at2 = requested.get(key);
+    if (at2 === void 0 || now - at2 > REQUEST_WAIT_MS) {
       log(`trigger set: ignored a set from ${sender} nobody asked for`);
       return;
     }
@@ -21914,10 +22017,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function outfitChanges(before, after) {
     const off2 = [];
-    const on = [];
+    const on2 = [];
     for (const group of Object.keys(before)) if (!(group in after)) off2.push(clothEvent("off", slotOf(group) ?? group, group));
-    for (const group of Object.keys(after)) if (before[group] !== after[group]) on.push(clothEvent("on", slotOf(group) ?? group, group));
-    return [...off2, ...on];
+    for (const group of Object.keys(after)) if (before[group] !== after[group]) on2.push(clothEvent("on", slotOf(group) ?? group, group));
+    return [...off2, ...on2];
   }
   function inRoom() {
     return typeof ServerPlayerIsInChatRoom === "function" && !!ServerPlayerIsInChatRoom();
@@ -23116,16 +23219,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const out = base.filter((i) => !i.release);
     for (const r of base.filter((i) => i.release)) {
       const undoes = new Set(r.releaseOf ?? []);
-      let at = -1;
+      let at2 = -1;
       out.forEach((it, n) => {
-        if (undoes.has(it.id)) at = n;
+        if (undoes.has(it.id)) at2 = n;
       });
-      if (at < 0) {
+      if (at2 < 0) {
         out.push(r);
         continue;
       }
-      while (at + 1 < out.length && out[at + 1].release) at++;
-      out.splice(at + 1, 0, r);
+      while (at2 + 1 < out.length && out[at2 + 1].release) at2++;
+      out.splice(at2 + 1, 0, r);
     }
     return out;
   }
@@ -23807,7 +23910,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el2("div", "echs-pop-head");
     head2.appendChild(el2("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.41.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.42.0"}${RELEASE_SUFFIX}`));
     const gear = el2("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -23979,16 +24082,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
       box.appendChild(r);
       return r;
     };
-    const on = (b, yes) => {
+    const on2 = (b, yes) => {
       if (yes) b.className += " echs-pop-chip-on";
       return b;
     };
     const whoRow = row("Who");
-    whoRow.appendChild(on(chip("themselves", `On ${subject.name}`, set(() => pickWho = "self")), pickWho === "self"));
-    whoRow.appendChild(on(chip("me", "On you", set(() => pickWho = "me")), pickWho === "me"));
+    whoRow.appendChild(on2(chip("themselves", `On ${subject.name}`, set(() => pickWho = "self")), pickWho === "self"));
+    whoRow.appendChild(on2(chip("me", "On you", set(() => pickWho = "me")), pickWho === "me"));
     for (const c of others2.slice(0, PICKER_CHIPS)) {
       const tip = pickPhantom ? "A phantom touch is only ever on them" : `On ${shownName(c)} (needs their Made to Touch Others)`;
-      whoRow.appendChild(on(chip(shownName(c), tip, set(() => pickWho = c.MemberNumber), pickPhantom), pickWho === c.MemberNumber));
+      whoRow.appendChild(on2(chip(shownName(c), tip, set(() => pickWho = c.MemberNumber), pickPhantom), pickWho === c.MemberNumber));
     }
     if (others2.length > PICKER_CHIPS) {
       const sel = el2("select", "echs-pop-select");
@@ -24011,12 +24114,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       whoRow.appendChild(sel);
     }
     const kindRow = row("Kind");
-    kindRow.appendChild(on(chip("real", "A real touch, done by them in the room", set(() => pickPhantom = false)), !pickPhantom));
-    kindRow.appendChild(on(chip("phantom", "Only they feel it; nobody touches them (needs their Arousal & Orgasm)", set(() => pickPhantom = true)), pickPhantom));
+    kindRow.appendChild(on2(chip("real", "A real touch, done by them in the room", set(() => pickPhantom = false)), !pickPhantom));
+    kindRow.appendChild(on2(chip("phantom", "Only they feel it; nobody touches them (needs their Arousal & Orgasm)", set(() => pickPhantom = true)), pickPhantom));
     const verbRow = row("Touch");
     TOUCH_VERBS.forEach((v, i) => {
       const can = !pickPhantom || !!v.phantom;
-      verbRow.appendChild(on(chip(v.word, can ? v.word : "There's no phantom version of this touch", set(() => pickVerb = i), !can), pickVerb === i));
+      verbRow.appendChild(on2(chip(v.word, can ? v.word : "There's no phantom version of this touch", set(() => pickVerb = i), !can), pickVerb === i));
     });
     const verb = TOUCH_VERBS[pickVerb] ?? TOUCH_VERBS[0];
     const other = typeof pickWho === "number" ? others2.find((c) => c.MemberNumber === pickWho) : null;
@@ -24839,10 +24942,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
           awaiting = null;
         }
       }
-      const on = new Map(snap.boxes.map((b) => [b.key, b.on]));
+      const on2 = new Map(snap.boxes.map((b) => [b.key, b.on]));
       const chosen = new Map(snap.choices.map((c) => [c.key, c.value]));
       for (const tab2 of REMOTE_TABS) {
-        const rows = remoteRows().filter((r) => r.tab === tab2 && on.has(r.key));
+        const rows = remoteRows().filter((r) => r.tab === tab2 && on2.has(r.key));
         const choices = remoteChoices().filter((c) => c.tab === tab2 && chosen.has(c.key));
         if (!rows.length && !choices.length) continue;
         const shut = heldTabsShut.has(tab2);
@@ -24857,7 +24960,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         list.appendChild(head2);
         if (shut) continue;
         for (const r of rows) {
-          const isOn = on.get(r.key) === true;
+          const isOn = on2.get(r.key) === true;
           const fullOnly = FULL_ONLY_TABS.includes(r.tab);
           const blocked = !keyLevelAllows(who.mode, isOn, MODERATE_TABS.includes(r.tab), fullOnly);
           const b = el2("button", `echs-pop-item echs-pop-say${blocked ? " echs-pop-off" : ""}`, `${isOn ? "\u2611" : "\u2610"} ${r.label}`);
@@ -24883,9 +24986,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
           if (c.range) {
             const r = c.range;
             const blocked = !keyLevelAllows(who.mode, false, !!c.moderate);
-            const at = Number(value);
+            const at2 = Number(value);
             for (const step of r.steps) {
-              const next = String(Math.min(r.max, Math.max(r.min, (Number.isFinite(at) ? at : r.min) + step)));
+              const next = String(Math.min(r.max, Math.max(r.min, (Number.isFinite(at2) ? at2 : r.min) + step)));
               const label = step > 0 ? `+${step}` : String(step);
               row.appendChild(
                 chip(label, blocked ? `Your ${who.mode} keys can't change this.` : `Set ${c.label} to ${remoteChoiceLabel(c, next)}`, () => {
@@ -25455,7 +25558,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.41.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.42.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -25482,7 +25585,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el3 = document.createElement("div");
-    el3.textContent = `ECHS v${"1.41.0"}${RELEASE_SUFFIX} loaded`;
+    el3.textContent = `ECHS v${"1.42.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el3.style, {
       position: "fixed",
       bottom: "4px",
@@ -25572,14 +25675,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.41.0"})`);
+      info(`script loaded (v${"1.42.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.41.0",
+          version: "1.42.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -25753,10 +25856,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.41.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.42.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.41.0";
+    page2.__ECHS_LOADED__ = "1.42.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

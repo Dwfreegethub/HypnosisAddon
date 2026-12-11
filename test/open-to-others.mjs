@@ -211,7 +211,7 @@ storage.setOpenToOthers("no");
 wizard.applyPreset("extreme");
 storage.clearExtremeLock();
 check("Extreme sets Suggestions and hand-over", storage.getOpenToOthers(), "handover");
-check("three choices", menu.remoteChoices().at(-1)?.options.map((o) => o.key), ["no", "yes", "handover"]);
-check("a keyholder has the choice, last", menu.remoteChoices().at(-1)?.key, "openToOthers");
+check("three choices", menu.remoteChoices().at(-2)?.options.map((o) => o.key), ["no", "yes", "handover"]);
+check("a keyholder has the choice, before fractionation", menu.remoteChoices().at(-2)?.key, "openToOthers");
 
 console.log(`open-to-others: ${pass} passed, ${fail} failed`);

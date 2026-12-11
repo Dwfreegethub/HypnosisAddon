@@ -36,6 +36,7 @@ import {
 } from "./trust";
 import { clearAllTimers, timerDeadline } from "./timers";
 import { runTeardown, runWake, runTotalStop, captureWakeKeeps } from "./teardown";
+import { fractionCycleFor, fractionRollBonus, fractionLandBonus, fractionWindowShare, fractionFightPenalty, fractionLanded, fractionTranceEnded, resetFractionation } from "./fractionation";
 import { countedDrugLevel } from "./drugs";
 import {
 	tierOf,
@@ -328,6 +329,9 @@ interface SubjectSession {
 	windowEndsAt: number;
 	/** This induction is toy mode's (v1.6.0): it runs the same window, then lands with no roll. */
 	toy: boolean;
+	/** The fractionation cycle this attempt would be (v1.42.0, fractionation.ts), 0 for none. Read
+	 * when its window opens. */
+	fraction: number;
 	/** The hypnotist's skill AS THIS SUBJECT'S CLIENT CHOSE TO HONOUR IT — claimed value run
 	 * through the honour rung, 0-100, fixed when the attempt arrives. Zero means "no read on
 	 * them" (rung Ignore, or a stranger on rung Trusted). Drives the roll and the prompt
@@ -375,6 +379,7 @@ function freshSession(): SubjectSession {
 		lastRpLine: "",
 		windowEndsAt: 0,
 		toy: false,
+		fraction: 0,
 		honouredSkill: 0,
 		lastProbeAt: 0,
 		probeFound: false,
@@ -740,7 +745,7 @@ function riseStep(every: number): void {
 	if (i <= 0) {
 		const hypnotist = session.hypnotistId;
 		if (hypnotist != null) sendHiddenMessage({ type: "trigger-status", text: "[trance] They have drifted all the way up. They are awake." }, hypnotist);
-		endSession("you came up slowly, in your own time");
+		endSession("you came up slowly, in your own time", false, undefined, true);
 		announceTranceExpiry();
 		return;
 	}
@@ -791,10 +796,13 @@ function clearSessionEffects(): void {
 	clearActiveSuggestions();
 }
 
-function endSession(reason: string, quiet = false, expiry?: Expiry): void {
+/** `fraction`: her hypnotist woke her, or Wake gently finished, which opens a fractionation chain
+ * (v1.42.0). Every other end of a trance closes it. */
+function endSession(reason: string, quiet = false, expiry?: Expiry, fraction = false): void {
 	clearTimers();
 	const had = session.phase === "Hypnotized";
 	const hypnotist = session.hypnotistId;
+	if (had) fractionTranceEnded(hypnotist, fraction);
 	// Read now, while what is holding her still can be. Put back at the end, after the clear.
 	const keptThroughWake = had ? captureWakeKeeps(session.hypnotizedAt) : [];
 	// Everything a session could have applied comes off together — a session ending must
@@ -1325,7 +1333,9 @@ function runInductionRoll(): void {
 	}
 
 	const choice = session.choice ?? "ignore";
-	const chance = inductionChance(session.hypnotistId, choice);
+	const base = inductionChance(session.hypnotistId, choice);
+	// Fractionation (v1.42.0): a quick re-drop by the hypnotist who woke her takes more easily.
+	const chance = Math.max(base, Math.min(CHANCE_CEILING, base + fractionRollBonus(session.fraction)));
 	const roll = Math.random() * 100;
 	session.attempts += 1;
 	// Every attempt is practice, whichever way it goes — see trust.ts. Called before the
@@ -1342,10 +1352,11 @@ function runInductionRoll(): void {
 	if (slipped) notify("For a moment it nearly takes you, and then it slips away.");
 
 	if (depths && !slipped) {
-		enterTrance(depths.full, depths.earned);
+		enterTrance(fractionLanding(depths.full, session.fraction), depths.earned);
 		// The accelerator, and the practice. Both halves only on success.
 		noteInductionSuccess(session.hypnotistId, trustNameFor(session.hypnotistId));
 		notify(`You slip under. (${tierLabel(tierOf(session.depth)).toLowerCase()})`);
+		fractionLanded(session.hypnotistId, session.fraction);
 		// The room's cue that it landed — the only signal the hypnotist gets, since the line
 		// above is the subject's alone. Here rather than in applyTranceState so a reconnect,
 		// which reuses that path, does not re-announce the drop.
@@ -1370,6 +1381,16 @@ function runInductionRoll(): void {
 		log(`induction failed: ${detail} attempt=${session.attempts}${slipped ? " (landed, slipped away)" : ""}`);
 	}
 	pushUpdate();
+}
+
+/** Where a fractionation cycle lands her (v1.42.0): a little deeper, never past her "sink deeper"
+ * limit, and never shallower than she would have landed anyway. Full depth only. */
+function fractionLanding(full: number, cycle: number): number {
+	const bonus = fractionLandBonus(cycle);
+	const key = getDeepestTier();
+	if (!bonus || key === "never") return full;
+	const cap = Math.min(LANDED_DEPTH_MAX, ceilingDepth(TIER_ORDER.indexOf(key as DepthTier)));
+	return Math.max(full, Math.min(cap, full + bonus));
 }
 
 /** Put her under at these depths, with everything a trance starts with. The induction, toy mode
@@ -1444,9 +1465,10 @@ function answerWithoutAsking(memberId: number): Answer {
 function toyInduction(who: string): void {
 	session.choice = "agree";
 	session.toy = true;
-	notify(`${who} reaches for you, and you let it take you: toy mode. You go under in ${getInductionSeconds()} seconds. /echs safeword stops it.`);
+	const seconds = Math.round(getInductionSeconds() * fractionWindowShare(fractionCycleFor(session.hypnotistId)));
+	notify(`${who} reaches for you, and you let it take you: toy mode. You go under in ${seconds} seconds. /echs safeword stops it.`);
 	beginInductionWindow();
-	log(`toy mode: ${who} [${session.hypnotistId}] started, landing in ${getInductionSeconds()}s`);
+	log(`toy mode: ${who} [${session.hypnotistId}] started, landing in ${seconds}s`);
 }
 
 function toyLand(): void {
@@ -1462,6 +1484,7 @@ function toyLand(): void {
 	}
 	enterTrance(full, earned);
 	notify(`You are theirs. (${tierLabel(tierOf(session.depth)).toLowerCase()}, toy mode)`);
+	fractionLanded(session.hypnotistId, session.fraction);
 	announceTranceEnter();
 	pushUpdate();
 	persistState();
@@ -1588,10 +1611,11 @@ export function dropIntoTrance(hypnotistId: number, full: number, earned: number
 		return "someone else is already working on them";
 	}
 	clearTimers();
+	const cycle = fractionCycleFor(hypnotistId);
 	session = freshSession();
 	session.hypnotistId = hypnotistId;
 	session.phase = "Hypnotized";
-	session.depth = Math.max(0, Math.min(100, Math.round(full)));
+	session.depth = Math.max(0, Math.min(100, Math.round(fractionLanding(full, cycle))));
 	session.depthEarned = Math.max(0, Math.min(session.depth, Math.round(earned)));
 	setCurrentDepths(session.depth, session.depthEarned);
 	session.hypnotizedAt = Date.now();
@@ -1601,6 +1625,7 @@ export function dropIntoTrance(hypnotistId: number, full: number, earned: number
 	applyTranceState();
 	startPresenceWatch();
 	notify(`You drop straight under. (${tierLabel(tierOf(session.depth)).toLowerCase()})`);
+	fractionLanded(hypnotistId, cycle);
 	announceTranceEnter();
 	pushUpdate();
 	persistState();
@@ -1740,7 +1765,8 @@ export function surfaceChance(hypnotistId: number): number {
 		experienceValue() * SURFACE_EXPERIENCE_WEIGHT -
 		session.honouredSkill * SURFACE_SKILL_WEIGHT -
 		accessFor(hypnotistId, "session") * SURFACE_TRUST_WEIGHT -
-		chemicalLevel() * SURFACE_AROUSAL_WEIGHT;
+		chemicalLevel() * SURFACE_AROUSAL_WEIGHT -
+		fractionFightPenalty();
 	return Math.max(SURFACE_MIN, Math.min(SURFACE_MAX, raw));
 }
 
@@ -2043,7 +2069,9 @@ function beginInductionWindow(): void {
 	session.rpLines = 0;
 	session.lastRpLine = "";
 	if (windowTimer) clearTimeout(windowTimer);
-	const windowMs = inductionWindowMs();
+	// A quick re-drop by the hypnotist who just woke her runs a shorter window (v1.42.0).
+	session.fraction = fractionCycleFor(session.hypnotistId);
+	const windowMs = Math.round(inductionWindowMs() * fractionWindowShare(session.fraction));
 	session.windowEndsAt = Date.now() + windowMs;
 	windowTimer = setTimeout(runInductionRoll, windowMs);
 	startPresenceWatch();
@@ -2291,7 +2319,7 @@ export function endSessionWith(member: number): boolean {
 
 export function wakeByHypnotist(sender: number): boolean {
 	if (session.hypnotistId !== sender || session.phase === "Idle") return false;
-	endSession("they woke you");
+	endSession("they woke you", false, undefined, true);
 	return true;
 }
 
@@ -2348,6 +2376,8 @@ export function setHandOffer(offer: { to: number; at: number } | null): void {
 export function handOver(to: number): number | null {
 	if (session.phase !== "Hypnotized" || session.hypnotistId == null) return null;
 	const from = session.hypnotistId;
+	// A new hypnotist starts no chain of their own from the old one's cycles (v1.42.0).
+	resetFractionation();
 	sendHiddenMessage(
 		{
 			type: "session-update",
@@ -2880,7 +2910,7 @@ export function installSession(): void {
 			if (session.phase === "AttemptMade" || session.phase === "InductionInProgress") lapseInduction("is being hypnotized themselves, and lets go of you");
 			return;
 		}
-		endSession("they woke you");
+		endSession("they woke you", false, undefined, true);
 	});
 
 	// Incoming, as the HYPNOTIST.

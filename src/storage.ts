@@ -637,6 +637,9 @@ interface HypnoAddonSettings {
 	/** Hers: may her hypnotist open her to commands from others in the room (v1.32.0, others.ts)?
 	 * Absent = no. */
 	openToOthers?: OpenToOthers;
+	/** Hers: does a quick re-drop by the hypnotist who woke her take hold harder (v1.42.0,
+	 * fractionation.ts)? Absent = on. */
+	fractionation?: OnOff;
 	/** A hypnotist's notes on what they found in others by asking (v1.30.0), by subject. Only ever
 	 * displayed, like plantedNotes. */
 	foundNotes?: Record<string, FoundNote>;
@@ -848,6 +851,7 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 	if (s.triggerProbe !== undefined && !TRIGGER_PROBES.some((m) => m.key === s.triggerProbe)) delete s.triggerProbe;
 	if (s.triggerClaim !== undefined && !TRIGGER_PROBES.some((m) => m.key === s.triggerClaim)) delete s.triggerClaim;
 	if (s.openToOthers !== undefined && !OPEN_TO_OTHERS.some((m) => m.key === s.openToOthers)) delete s.openToOthers;
+	if (s.fractionation !== undefined && !ON_OFF.some((m) => m.key === s.fractionation)) delete s.fractionation;
 	if (s.foundNotes !== undefined && (typeof s.foundNotes !== "object" || s.foundNotes === null || Array.isArray(s.foundNotes))) delete s.foundNotes;
 	if (s.safewordOff !== undefined) {
 		const o: any = s.safewordOff;
@@ -2493,6 +2497,25 @@ export function getOpenToOthers(): OpenToOthers {
 export function setOpenToOthers(mode: OpenToOthers): OpenToOthers {
 	const value = OPEN_TO_OTHERS.some((m) => m.key === mode) ? mode : "no";
 	loadSettings().openToOthers = value;
+	saveSettings();
+	return value;
+}
+
+/** DW 2026-12-11 (job13.md): fractionation, on by default; Extreme holds it on (the lock), keyholders
+ * can change it. */
+export type OnOff = "on" | "off";
+export const ON_OFF: { key: OnOff; label: string }[] = [
+	{ key: "on", label: "On" },
+	{ key: "off", label: "Off" },
+];
+
+export function getFractionation(): OnOff {
+	return loadSettings().fractionation ?? "on";
+}
+
+export function setFractionation(mode: OnOff): OnOff {
+	const value = ON_OFF.some((m) => m.key === mode) ? mode : "on";
+	loadSettings().fractionation = value;
 	saveSettings();
 	return value;
 }

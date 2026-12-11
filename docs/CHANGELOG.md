@@ -18,6 +18,37 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-11 (v1.42.0) — Fractionation
+
+design.md had planned it since the depth system ("a bonus on the induction roll if re-induction
+follows a wake within a short window"), and DW had held it back because so many players use toy
+mode. Toy mode lands straight at her "sink deeper" limit with no roll, so a roll or landing bonus
+does nothing for them. DW chose **"Deeper + harder to fight"**: normal inductions get the roll and
+landing bonus, and everyone, toy mode included, gets a shorter induction window and a harder fight
+up. The window share is what lets a toy-mode player feel the cycle at all.
+
+- **What opens a chain:** the hypnotist's wake (spoken or the hidden session-wake), and, DW's
+  addition, Wake gently finishing ("Let's add gentle"). endSession gained a `fraction` flag, passed
+  only by those three calls; every other end of a trance (her wake, fighting out, timeout, Wake now,
+  being searched up) closes the chain. The safeword clears it through onTotalStop, and a hand-over
+  clears it so the new hypnotist inherits no cycles.
+- **What continues it:** an induction or a drop trigger by the same hypnotist within 5 minutes.
+  Any landing closes the open chain; only a cycle carries on into the trance.
+- **Sizes (DW: "3 cycles, 5-min gap"):** roll +12/+8/+4, landing +6/+4/+2, fight −10/−7/−3,
+  window 75/60/50%, cumulative, capped at three. The landing bonus is full depth only and capped at
+  her "sink deeper" ceiling, and never lowers a landing that was already past it (an ordinary
+  landing is not capped by that setting). With "Never deeper" there is no landing bonus. Earned
+  depth is untouched, the same rule as sink deeper, so fractionation can't unlock triggers.
+- **Told (DW: "Both, in feel words"):** her line and a trigger-status line to the hypnotist, no
+  numbers or count; nothing to the room.
+- **Setting (DW: "Setting, default On"):** Inductions tab dropdown plus a keyholder choice appended
+  last (after openToOthers, so older keyholder lists keep their order). Extreme's preset sets On and
+  its lock holds it.
+- Not saved across a reload: the window is 5 minutes, and a reload mid-trance only loses the harder
+  fight for the rest of that trance.
+
+test/fractionation.mjs (58). Plan in job13.md (local).
+
 ### Added 2026-12-11 (v1.41.0) — "Repeat after me" (she says it herself) + live "you will say"
 
 Players reported other add-ons make you type the line yourself instead of saying it for you. DW:

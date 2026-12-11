@@ -13,6 +13,17 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.42.0 · 11 December 2026
+
+- **New: fractionation.** If your hypnotist wakes you (or you come up with *Wake gently*) and puts
+  you back under within 5 minutes, by an induction or a drop trigger, it takes hold harder each
+  time, up to three times. It takes you faster and more easily, a little deeper, and it is harder
+  to fight your way back up. It never takes you past your *"sink deeper"* limit. In toy mode, where
+  you already go straight to that limit, you get the faster time and the harder fight. You and the
+  hypnotist feel it in words, never numbers. Waking yourself, someone else hypnotizing you, waiting
+  more than 5 minutes or the safeword breaks the chain. A new **Fractionation** setting on the
+  Inductions tab turns it off (on by default).
+
 ## v1.41.0 · 11 December 2026
 
 - **New: "repeat after me".** A hypnotist can make you say words yourself: *"repeat after me: I

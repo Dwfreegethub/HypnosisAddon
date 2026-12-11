@@ -45,6 +45,10 @@ import {
 	setTriggerClaim,
 	getOpenToOthers,
 	setOpenToOthers,
+	getFractionation,
+	setFractionation,
+	ON_OFF,
+	type OnOff,
 	OPEN_TO_OTHERS,
 	type OpenToOthers,
 	getTriggerDuration,
@@ -1223,6 +1227,8 @@ function fullOnlyChoices(): RemoteChoice[] {
 		full("Triggers", "triggerClaim", "Other hypnotists can remove or take my triggers", TRIGGER_PROBES, getTriggerClaim, (v) => setTriggerClaim(v as TriggerProbe)),
 		// v1.32.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
 		full("Inductions", "openToOthers", "Others can command me when my hypnotist allows", OPEN_TO_OTHERS, getOpenToOthers, (v) => setOpenToOthers(v as OpenToOthers)),
+		// v1.42.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
+		full("Inductions", "fractionation", "Fractionation", ON_OFF, getFractionation, (v) => setFractionation(v as OnOff)),
 	);
 	return out;
 }
@@ -1437,6 +1443,18 @@ const INDUCTION_DROPDOWNS: DropdownRow[] = [
 				: getOpenToOthers() === "yes"
 					? "Your hypnotist can let others give you suggestions, never more. Never anyone you blocked."
 					: "Only whoever has you under can command you.",
+	},
+	{
+		// Fractionation (v1.42.0, DW; fractionation.ts, job13.md). On by default; Extreme holds it.
+		id: "HypnosisAddonFractionation",
+		label: "Fractionation (each quick re-drop takes hold harder):",
+		options: ON_OFF,
+		get: getFractionation,
+		set: (key) => setFractionation(key as OnOff),
+		caption: () =>
+			getFractionation() === "off"
+				? "Going back under soon after waking is like any other time."
+				: "Woken and dropped again within 5 minutes, it takes you faster, deeper and harder to fight.",
 	},
 ];
 
