@@ -37,6 +37,7 @@ Every feature needs both its permission ticked **and** your trance at least as d
 | Arousal, orgasm, denial | Arousal & Orgasm | Permissions | 40 | Entranced |
 | Hearing only one voice | Hearing | Permissions | 40 | Entranced |
 | Blindness | Sight | Permissions | 40 | Entranced |
+| Anonymous | Anonymous | Permissions | 40 | Entranced |
 | Words said aloud by a trigger | Made to Speak | Permissions | 40 (and the trigger itself needs 60, earned) | Entranced |
 | Illusions | Illusions | Permissions | 60, earned | Deep |
 | Planting triggers | Allow triggers to be planted in you | Triggers | 60, earned | Deep |
@@ -78,6 +79,7 @@ What others may do to you. Everything here is off until you turn it on.
 | **Made to Speak (a trigger says words for you)** | Allows a planted trigger to make you say words aloud in the room (*"you will say 'I obey'"*). A gag still garbles them. Off by default; of the setup templates only Extreme turns it on, as does the strongest trigger answer in the setup questions. See [Triggers and Lasting Effects](Triggers-and-Lasting-Effects#words-to-say). |
 | **Hearing (hear only one voice, or only your name)** | Allows *"you hear only my voice"* (you hear only that person) and *"you only hear what is said to you"* (only lines with your name). Everything else said in the room is hidden from you; emotes, activities and out-of-character text in (parentheses) still get through, and what you cannot hear cannot command you. Off by default; of the setup templates only Extreme turns it on, as does the strongest senses answer in the setup questions. See [What to Say](What-to-Say#hearing--hearing--entranced-40). |
 | **Sight (dimmed, very dark, or blind)** | Allows *"your vision is dimming"*, *"you can barely see"* and *"you cannot see"*. This is Bondage Club's own blindness, so your own BC settings cap it: with *Sensory Deprivation* on Light it never goes past very dark. Nobody else sees a change. Off by default; of the setup templates only Extreme turns it on, as does the strongest senses answer in the setup questions. See [Sensory Modulation](Sensory-Modulation#sight). |
+| **Anonymous (everyone is Someone)** | Allows *"you don't know who anyone is"* and similar. On your own screen everyone else in the room becomes *Someone*: chat, whispers, emotes, actions, join and leave lines, and the names under the avatars; names can't be clicked and profiles won't open. Anything said out of character, in brackets, keeps its name, and you can answer an OOC whisper. Nobody else sees a change. Ends on waking, release words (*"you know who everyone is again"*), a trigger's time or the safeword. Off by default; Extreme and the strongest senses answer in the setup questions turn it on. |
 
 *Touch & arousal*
 

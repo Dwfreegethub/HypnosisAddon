@@ -332,6 +332,9 @@ export interface FeatureToggles {
 	/** May a hypnotist take the subject's sight: dim, very dark, or blind (v0.93.0). BC's own
 	 * blindness levels, capped by her own Sensory Deprivation setting exactly as BC caps a blindfold. */
 	sightControl: boolean;
+	/** Anonymous (v1.37.0, DW): "you don't know who anyone is". Everyone else in the room is
+	 * "Someone" on her own screen; OOC keeps names. See anonymous.ts. */
+	anonymousControl: boolean;
 	/** The clothing illusion: the subject's own screen keeps showing how they looked when
 	 * it was applied, while everyone else sees the truth. Carries a trust threshold of 65
 	 * on top of this permission — the same number as triggers and carry-forward, and the
@@ -681,6 +684,7 @@ function defaultFeatures(): FeatureToggles {
 		forcedSpeech: false,
 		hearingControl: false,
 		sightControl: false,
+		anonymousControl: false,
 		arousalControl: false,
 		illusionControl: false,
 		undressControl: false,
@@ -1556,6 +1560,7 @@ const PERMISSION_KEYS: (keyof FeatureToggles)[] = [
 	"forcedSpeech",
 	"hearingControl",
 	"sightControl",
+	"anonymousControl",
 	"arousalControl",
 	"illusionControl",
 	"undressControl",

@@ -113,6 +113,7 @@ import {
 } from "./session";
 import { applyFollow, releaseFollow } from "./follow";
 import { applyStay, releaseStay } from "./stay";
+import { applyAnonymous, releaseAnonymous } from "./anonymous";
 import { depthAllows, depthRefusal, requiredDepth, tierOf, tierLabel } from "./depth";
 import { setFace, clearFace, FaceGroup } from "./face";
 import { flavor, announce, announceBodyPartApplied, FlavorKey } from "./flavor";
@@ -1030,6 +1031,36 @@ const SUGGESTIONS: Suggestion[] = [
 			if (!applyStay()) return "effect-failed";
 		},
 		undo: () => releaseStay(),
+	},
+	// Anonymous (v1.37.0, DW): "you don't know who anyone is". Everyone else in the room is
+	// "Someone" on her screen. See anonymous.ts. Release first, as everywhere.
+	{
+		id: "anonymous-release",
+		examples: ["you know who everyone is again", "you recognize everyone again"],
+		release: true,
+		releaseOf: "anonymous-block",
+		permission: "anonymousControl",
+		patterns: [
+			/\byou (?:know|remember|can tell|can see) who (?:everyone|everybody|anyone|anybody|people) (?:is|are)(?: again| now)\b/,
+			/\byou (?:recognize|recognise|know) (?:everyone|everybody|everyone here|people) again\b/,
+			/\byou remember (?:everyone s|everybody s|all the|their) names again\b/,
+			/\b(?:names|faces) (?:come|comes) back to you\b/,
+		],
+		run: () => { releaseAnonymous(); },
+	},
+	{
+		id: "anonymous-block",
+		examples: ["you do not know who anyone is", "everyone is just someone to you", "you don't recognize anyone"],
+		permission: "anonymousControl",
+		patterns: [
+			/\byou (?:do not|will not|cannot|can no longer|no longer) (?:know|tell|remember|recall|see) who (?:anyone|anybody|everyone|everybody|people|they) (?:is|are)\b/,
+			/\byou (?:do not|will not|cannot|can no longer|no longer) (?:recognize|recognise) (?:anyone|anybody|people|a single face)\b/,
+			/\b(?:everyone|everybody) (?:here |in this room |in the room )?is (?:just |only |simply )?(?:someone|a stranger|strangers)(?: to you)?\b/,
+			/\b(?:nobody|no one) (?:here |in this room |in the room )?has a name(?: to you| for you)?\b/,
+			/\byou (?:do not|will not|cannot|can no longer|no longer) (?:know|remember|recall) (?:anyone s|anybody s|their|any) names?\b/,
+		],
+		run: () => { applyAnonymous(); },
+		undo: () => releaseAnonymous(),
 	},
 	// Follow / leash. Release listed first, as everywhere: "you may leave" must win over the
 	// block's verbs before the block gets a look. Deliberately no "come with me" — that would

@@ -5,6 +5,7 @@ import { tellPlayer } from "./notify";
 import { safewordIsOff, safewordOffRefusal, safewordStatusLine, offerSafewordOff } from "./safeword-off";
 import { tryForgetTrigger } from "./removal";
 import { removeEffect, clearSuggestedPose, setSpeechBlocked, setScreenFade, getScreenFade, setSight, setHoldFully } from "./effects";
+import { releaseAnonymous } from "./anonymous";
 import {
 	getFeatures,
 	setFeature,
@@ -256,6 +257,7 @@ const TABS: Tab[] = [
 			{ key: "forcedSpeech", label: "Made to Speak (a trigger says words for you)", tip: "A planted trigger can make you say words aloud in the room (\"you will say 'I obey'\"). A gag still garbles them." },
 			{ key: "hearingControl", label: "Hearing (hear only one voice, or only your name)", tip: "\"You hear only my voice\", or only lines with your name in them. Emotes and (out of character) text still get through." },
 			{ key: "sightControl", label: "Sight (dimmed, very dark, or blind)", tip: "Dimmed, very dark, or blind: Bondage Club's own blindness, capped by your BC sensory settings. Nobody else sees a change." },
+			{ key: "anonymousControl", label: "Anonymous (everyone is Someone)", tip: "\"You don't know who anyone is\": on your screen everyone else is Someone, in chat, actions and over their heads. Anything said OOC, in brackets, keeps its name. Nobody else sees a change." },
 			{ heading: "Touch & arousal" },
 			{ key: "selfTouchControl", label: "Self-Touch Control", tip: "\"You cannot touch yourself\": blocks your own touches on yourself." },
 			{ key: "compelActivity", label: "Made to Act (touch yourself on command)", tip: "Lets them have you act on yourself on command (\"touch your breasts\")." },
@@ -2755,6 +2757,9 @@ export function onToggle(key: keyof FeatureToggles, enabled: boolean): void {
 			break;
 		case "sightControl":
 			if (!enabled) setSight(0);
+			break;
+		case "anonymousControl":
+			if (!enabled) releaseAnonymous();
 			break;
 		case "suppressClothing":
 			if (!enabled) setSuppressed("clothing", false);

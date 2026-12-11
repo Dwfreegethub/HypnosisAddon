@@ -13,6 +13,16 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.37.0 · 11 December 2026
+
+- **New: Anonymous.** A hypnotist can say *"you don't know who anyone is"* (or *"nobody has a
+  name"*, *"everyone is just someone to you"*), and on your screen everyone else in the room becomes
+  *Someone*: in chat, whispers, emotes, actions and touches, join and leave lines, and under their
+  avatars. You can still see and hear everything, just not who. Anything out of character, in
+  brackets, keeps its name, and you can answer an OOC whisper as usual. Nobody else's screen
+  changes. *"You know who everyone is again"*, waking, a trigger's time or the safeword ends it. It
+  is a new tick box on the Permissions tab, off until you turn it on, and it works in triggers too.
+
 ## v1.36.2 · 11 December 2026
 
 - **Fixed: changing an item's setting showed through "you do not notice being tied".** While you
