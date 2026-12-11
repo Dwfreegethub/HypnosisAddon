@@ -2433,6 +2433,12 @@ export function liftOneTier(): { kind: "lifted"; tier: DepthTier } | { kind: "wo
 	return { kind: "lifted", tier: tierOf(session.depth) };
 }
 
+/** When the running trance began, or 0 with none: "you will forget all of this" reaches back to here
+ * (forget.ts, v1.39.0). */
+export function tranceStartedAt(): number {
+	return session.phase === "Hypnotized" ? session.hypnotizedAt || Date.now() : 0;
+}
+
 export function isHypnotized(): boolean {
 	return session.phase === "Hypnotized";
 }

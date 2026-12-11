@@ -266,6 +266,16 @@ It ends when she wakes, and with the safeword; it isn't carried past waking. Out
 
 **She still sees and hears everything, just not who.** Chat, whispers, emotes, actions and touches read *"Someone…"*, the names under the avatars are gone, a name can't be clicked, and someone's profile won't open. Join and leave lines say *Someone* too. **Anything out of character, in (parentheses), keeps its name**, and an OOC whisper can be answered as usual. Only her own screen changes. It ends when she wakes, with the release words or a trigger's time, and with the safeword; *"that will stay with you"* can carry it, and it can be planted in a trigger.
 
+### Forgetting — Forgetting · Entranced (40)
+
+| Say | What changes for her |
+|---|---|
+| *"you will forget this"* · *"you'll forget what happens next"* · *"you won't remember this"* | From now until she wakes is forgotten |
+| *"you will forget all of this"* · *"you will forget everything"* · *"you will remember nothing"* · *"you won't remember any of this"* | The whole trance is forgotten, from when she went under |
+| *"you remember everything now"* · *"it all comes back to you"* | — *release*, works after she wakes too |
+
+**She takes in everything while it happens.** Nothing changes until she wakes. Then that stretch of her chat folds away into one grey line, *"…there is a gap here you can't quite recall…"*. Her own lines go with it. **Anything out of character, in (parentheses), and ECHS's own notices stay readable.** The hypnotist who said it can give it all back, in or out of trance, by saying *"you remember everything now"* with her name, and the safeword always does. Only her own screen changes. Reloading the page starts a fresh chat anyway, and other add-ons that save chat history keep their own copy.
+
 ---
 
 ### Clothing

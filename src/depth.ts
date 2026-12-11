@@ -190,6 +190,7 @@ export const DEPTH_GATES: DepthGate[] = [
 	{ key: "hearingControl", label: "Hearing", depth: 40, earnedOnly: false },
 	{ key: "sightControl", label: "Sight", depth: 40, earnedOnly: false },
 	{ key: "anonymousControl", label: "Anonymous", depth: 40, earnedOnly: false },
+	{ key: "forgetControl", label: "Forgetting", depth: 40, earnedOnly: false },
 	{ key: "undressControl", label: "Undressing", depth: 40, earnedOnly: false },
 	{ key: "arousalControl", label: "Arousal & Orgasm", depth: 40, earnedOnly: false },
 	// The earned-only three: two outlive the session, one lies to the subject.
@@ -287,6 +288,7 @@ export const SUGGESTION_GATE_KEYS: (keyof FeatureToggles)[] = [
 	"hearingControl",
 	"sightControl",
 	"anonymousControl",
+	"forgetControl",
 	"clothingRestriction",
 	"undressControl",
 	"illusionControl",

@@ -23,6 +23,8 @@ export type FlavorKey =
 	| "stay-release"
 	/** Anonymous (v1.37.0): everyone else is "Someone" to her. */
 	| "anonymous-block"
+	| "forget-this"
+	| "forget-all"
 	| "anonymous-release"
 	| "clothing-block"
 	/** Tried to open the wardrobe while blocked. */
@@ -201,6 +203,8 @@ const PUBLIC_LINES: Partial<Record<FlavorKey, string[]>> = {
 		"{name} looks around the room as though at a crowd of strangers.",
 	],
 	"anonymous-release": ["{name} looks around, and the faces seem to come back into focus for {them}."],
+	"forget-this": ["{name}'s eyes go soft and unfocused for a moment, as if something had been quietly set aside."],
+	"forget-all": ["{name}'s eyes go soft and unfocused for a moment, as if something had been quietly set aside."],
 	"deepen-surface": [
 		"{name} stirs, surfacing a little.",
 		"{name}'s eyes flicker, a little more awake than before.",
@@ -339,6 +343,15 @@ const LINES: Record<FlavorKey, string[]> = {
 	"stay-release": [
 		"The door is there again, as if it had never gone. You could leave, if you wanted to.",
 		"A door takes shape where there was only wall. The way out is yours again.",
+	],
+	// "You will forget this" (v1.39.0, DW): she keeps everything now; it slips when she wakes.
+	"forget-this": [
+		"The words settle somewhere deep. Whatever happens now will not stay with you.",
+		"Something in you lets go of keeping track. This part is not yours to remember.",
+	],
+	"forget-all": [
+		"The words settle somewhere deep. When you wake, this whole trance will be gone from you.",
+		"Something in you lets go of all of it. None of this is yours to keep.",
 	],
 	// Anonymous (v1.37.0, DW): she sees people, hears them, feels them, but cannot say who.
 	"anonymous-block": [

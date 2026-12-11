@@ -335,6 +335,9 @@ export interface FeatureToggles {
 	/** Anonymous (v1.37.0, DW): "you don't know who anyone is". Everyone else in the room is
 	 * "Someone" on her own screen; OOC keeps names. See anonymous.ts. */
 	anonymousControl: boolean;
+	/** "You will forget this" (v1.39.0, DW): when she wakes, that stretch of her chat folds into one
+	 * gap line on her own screen; OOC stays. See forget.ts. */
+	forgetControl: boolean;
 	/** The clothing illusion: the subject's own screen keeps showing how they looked when
 	 * it was applied, while everyone else sees the truth. Carries a trust threshold of 65
 	 * on top of this permission — the same number as triggers and carry-forward, and the
@@ -685,6 +688,7 @@ function defaultFeatures(): FeatureToggles {
 		hearingControl: false,
 		sightControl: false,
 		anonymousControl: false,
+		forgetControl: false,
 		arousalControl: false,
 		illusionControl: false,
 		undressControl: false,
@@ -1561,6 +1565,7 @@ const PERMISSION_KEYS: (keyof FeatureToggles)[] = [
 	"hearingControl",
 	"sightControl",
 	"anonymousControl",
+	"forgetControl",
 	"arousalControl",
 	"illusionControl",
 	"undressControl",

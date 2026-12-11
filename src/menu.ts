@@ -6,6 +6,7 @@ import { safewordIsOff, safewordOffRefusal, safewordStatusLine, offerSafewordOff
 import { tryForgetTrigger } from "./removal";
 import { removeEffect, clearSuggestedPose, setSpeechBlocked, setScreenFade, getScreenFade, setSight, setHoldFully } from "./effects";
 import { releaseAnonymous } from "./anonymous";
+import { rememberAll } from "./forget";
 import {
 	getFeatures,
 	setFeature,
@@ -258,6 +259,7 @@ const TABS: Tab[] = [
 			{ key: "hearingControl", label: "Hearing (hear only one voice, or only your name)", tip: "\"You hear only my voice\", or only lines with your name in them. Emotes and (out of character) text still get through." },
 			{ key: "sightControl", label: "Sight (dimmed, very dark, or blind)", tip: "Dimmed, very dark, or blind: Bondage Club's own blindness, capped by your BC sensory settings. Nobody else sees a change." },
 			{ key: "anonymousControl", label: "Anonymous (everyone is Someone)", tip: "\"You don't know who anyone is\": on your screen everyone else is Someone, in chat, actions and over their heads. Anything said OOC, in brackets, keeps its name. Nobody else sees a change." },
+			{ key: "forgetControl", label: "Forgetting (the trance is gone when you wake)", tip: "When you wake, that part of the trance folds away in your chat into one gap line. OOC lines stay. Your hypnotist can give it back; the safeword always does. Only your screen changes." },
 			{ heading: "Touch & arousal" },
 			{ key: "selfTouchControl", label: "Self-Touch Control", tip: "\"You cannot touch yourself\": blocks your own touches on yourself." },
 			{ key: "compelActivity", label: "Made to Act (touch yourself on command)", tip: "Lets them have you act on yourself on command (\"touch your breasts\")." },
@@ -2760,6 +2762,9 @@ export function onToggle(key: keyof FeatureToggles, enabled: boolean): void {
 			break;
 		case "anonymousControl":
 			if (!enabled) releaseAnonymous();
+			break;
+		case "forgetControl":
+			if (!enabled) rememberAll();
 			break;
 		case "suppressClothing":
 			if (!enabled) setSuppressed("clothing", false);

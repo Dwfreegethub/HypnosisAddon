@@ -18,6 +18,25 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-11 (v1.39.0) — Forgetting ("you will forget this")
+
+From the 2026-11-22 idea list. DW asked how it differs from blind/deafen/Anonymous: those act in
+the moment; this acts afterwards (she experiences everything, then the stretch is gone). DW asked
+whether chat text can be changed once written: yes, BC's chat log is HTML (#TextAreaChatLog), so a
+line can be hidden and shown again, on her screen only. Decided with DW, one question at a time:
+both wordings ("this" = from now, "all of this" = from the trance's start), folded into ONE gap line
+on waking, everything but OOC (her own lines included; local notices kept), remembered by the
+hypnotist's word (in or out of trance) or the safeword.
+
+forget.ts hooks ChatRoomAppendChat (every line passes through it in live R134, checked) to note each
+div and when it came, and ChatRoomMessageDisplay to hold the message data for the OOC test. Folding
+adds a class (display:none !important, injected style) rather than the hidden attribute, because
+BC's room separators toggle `hidden` when collapsed and uncollapsed. Folds on teardown's onWake (any
+ordinary end: wake, check-in, gentle wake, timeout); onTotalStop (safeword) gives everything back.
+A trigger carrying it fired while she is awake does not land (nothing to forget). Not carried, not
+saved for a reload (a reload starts a fresh log). New permission forgetControl, depth 40, off by
+default, wizard/presets as Anonymous. test/forget.mjs (42).
+
 ### Added 2026-12-11 (v1.38.0) — Check-ins and Wake gently
 
 DW asked for a "still OK?" check-in during long trances, built "to work along with the current

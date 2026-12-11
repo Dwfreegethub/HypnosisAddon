@@ -106,6 +106,7 @@ import {
 	saveForReconnect,
 	isSessionLive,
 	isHypnotized,
+	tranceStartedAt,
 	dropIntoTrance,
 	tryDeepen,
 	registerStruggleReporter,
@@ -114,6 +115,7 @@ import {
 import { applyFollow, releaseFollow } from "./follow";
 import { applyStay, releaseStay } from "./stay";
 import { applyAnonymous, releaseAnonymous } from "./anonymous";
+import { startForget, rememberFrom, hasForgottenFor } from "./forget";
 import { depthAllows, depthRefusal, requiredDepth, tierOf, tierLabel } from "./depth";
 import { setFace, clearFace, FaceGroup } from "./face";
 import { flavor, announce, announceBodyPartApplied, FlavorKey } from "./flavor";
@@ -457,6 +459,46 @@ function poseSuggestion(id: FlavorKey, pose: string, examples: string[], pattern
 /** The two hearing modes (v0.93.0). Not carried by "that will stay with you": a carried re-apply has
  * no speaker, and "only my voice" means nothing without one. */
 const HEARING_IDS: FlavorKey[] = ["hear-voice", "hear-name", "words-veil"];
+/** Forgetting is not a hold: nothing to carry, nothing for a wake to undo (it folds AT the wake). */
+const FORGET_IDS: FlavorKey[] = ["forget-this", "forget-all"];
+
+/** "You will forget (all of) this". Only in a trance: a trigger that carries it, fired while she is
+ * awake, has no trance to forget, and the hypnotist is told it did not land. */
+function forgetFrom(speaker: number | undefined, all: boolean): FlavorKey | void {
+	if (speaker == null || !isHypnotized()) return "effect-failed";
+	startForget(speaker, all ? tranceStartedAt() : Date.now());
+	tellHypnotist(
+		speaker,
+		all
+			? "[forget] When they wake, this whole trance so far, and what follows, will be a gap for them. \"You remember everything now\" gives it back."
+			: "[forget] From here on, until they wake, will be a gap for them. \"You remember everything now\" gives it back.",
+	);
+}
+
+const REMEMBER_PATTERNS: RegExp[] = [
+	/\byou (?:can )?(?:remember|recall) (?:everything|it all|all of it|all of this|what happened)(?: again| now)?\b/,
+	/\b(?:it all|everything|your memor(?:y|ies)) (?:comes?|floods?) back(?: to you)?\b/,
+	/\bremember everything\b/,
+];
+
+/** "You remember everything now", from the one who made her forget: in or out of trance (v1.39.0).
+ * Not claimed from anyone with nothing of hers to give back, so the line carries on as usual. */
+function handleRemember(sender: number, line: string): boolean {
+	const text = normalize(line);
+	if (!REMEMBER_PATTERNS.some((p) => p.test(text))) return false;
+	if (!hasForgottenFor(sender)) return false;
+	if (!mentionsAnyName(line, playerOwnNames())) return false;
+	const r = rememberFrom(sender);
+	if (!r) return false;
+	if (r.restored) {
+		tellPlayer("It all comes back to you, every moment of it, clear again.");
+		tellHypnotist(sender, `[forget] They remember it all again (${r.restored} line${r.restored === 1 ? "" : "s"} back).`);
+	} else {
+		tellPlayer("Whatever was going to slip away stays with you after all.");
+		tellHypnotist(sender, "[forget] They will remember this after all.");
+	}
+	return true;
+}
 
 /** Sight (v0.93.0): BC's own blindness level, which her settings may cap lower (rule 5: said). */
 function applySight(level: SightLevel): FlavorKey | void {
@@ -1061,6 +1103,31 @@ const SUGGESTIONS: Suggestion[] = [
 		],
 		run: () => { applyAnonymous(); },
 		undo: () => releaseAnonymous(),
+	},
+	// "You will forget this" (v1.39.0, DW): when she wakes, that stretch of her chat folds into one
+	// gap line. "All of this" reaches back to the start of the trance. See forget.ts. The release,
+	// "you remember everything now", is its own handler (handleRemember): it has to work after she
+	// wakes, from the one who said it, which the table's trance gate would refuse.
+	{
+		id: "forget-all",
+		examples: ["you will forget all of this", "you will remember nothing", "you won't remember any of this"],
+		permission: "forgetControl",
+		patterns: [
+			/\byou (?:will|ll|are going to) forget (?:all of (?:this|it)|everything|all (?:this|that happened|that happens)|this whole (?:trance|session|time))\b/,
+			/\byou (?:will|ll) remember nothing\b/,
+			/\byou (?:will not|won t|are not going to) remember (?:any of (?:this|it)|anything)\b/,
+		],
+		run: (speaker) => forgetFrom(speaker, true),
+	},
+	{
+		id: "forget-this",
+		examples: ["you will forget this", "you will forget what happens next", "you won't remember this"],
+		permission: "forgetControl",
+		patterns: [
+			/\byou (?:will|ll|are going to) forget (?:this|what happens (?:next|now|from now on)|what comes next|what i do next|what happens here)\b/,
+			/\byou (?:will not|won t|are not going to) remember (?:this|what happens (?:next|now))\b/,
+		],
+		run: (speaker) => forgetFrom(speaker, false),
 	},
 	// Follow / leash. Release listed first, as everywhere: "you may leave" must win over the
 	// block's verbs before the block gets a look. Deliberately no "come with me" — that would
@@ -4603,6 +4670,9 @@ export function handleSpokenLine(sender: number, content: string): void {
 		// Reinforcement before firing: "let that trigger settle deeper" could otherwise contain a
 		// planted word and set the thing off in the middle of maintaining it.
 		if (handleReinforcement(sender, line)) return;
+		// "You remember everything now" (v1.39.0): before firing and before the trance gate, since
+		// it works after she wakes.
+		if (handleRemember(sender, line)) return;
 	} else if (isTriggerRemovalLine(content) || parseTakeover(content)) {
 		// v1.3.0: the same rule for removal. Not addressed to her, so it removes nothing of hers,
 		// and the word it names must not fire either.
@@ -4944,7 +5014,7 @@ function landCommand(sender: number, line: string): void {
 				dropCarried(c);
 			}
 		}
-	} else if (!HEARING_IDS.includes(id) && !FACE_IDS.includes(id)) {
+	} else if (!HEARING_IDS.includes(id) && !FACE_IDS.includes(id) && !FORGET_IDS.includes(id)) {
 		noteApplied(id);
 	}
 }
