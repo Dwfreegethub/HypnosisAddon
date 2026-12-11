@@ -18,6 +18,33 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-11 (v1.38.0) — Check-ins and Wake gently
+
+DW asked for a "still OK?" check-in during long trances, built "to work along with the current
+message that you get if you are close to your max session time... merge it to make the max session
+limit be less obvious". Decided with DW, one question at a time:
+
+- **Wording:** the v1.2.0 "Your trance has run its 30 minutes. Stay under for another 30?" box
+  becomes "You've been under a while. Still OK?" with no minutes anywhere (box, chat, hypnotist,
+  the expiry reason, the hypnotist's expiry line). Three buttons: Stay under / Wake gently / Wake
+  now. No answer still wakes her (silence is never a yes).
+- **Timing:** each stretch is the base +- a sixth, picked fresh (25-35 min, 50-70 under Extreme),
+  so the check-in no longer lands on the half hour. Same average length.
+- **Wake gently:** DW, "count her up over several minutes with an option at disadvantage for the
+  hypnotist to bring her back under". About 3 minutes (DW's pick), one depth tier per step, the
+  steps spread over GENTLE_WAKE_MS whatever tier she starts at; still in trance, so commands land
+  if her depth allows them.
+- **Pull-back:** DW, "Deepen for now, but I might want to change it later". A deepening line from
+  her hypnotist while she rises rolls at -25 (floor 5), skips the needs-a-suggestion-first rule and
+  her ceiling (a hit at the ceiling holds her where she is, never lower); the usual 60 s deepen
+  cooldown stays. A hit stops the count and arms a fresh stretch.
+
+Not saved across a reload: the stretch's deadline has already passed, so a reload mid-count wakes
+her, which is where she was going. `/echs wake` answers "Wake now" on the box and cuts a count
+short at any depth (she already chose to wake). New command `/echs gentle`. test/extend.mjs
+rewritten (71 checks); test/expiry.mjs finds the stretch by range now and checks no minutes are
+named.
+
 ### Added 2026-12-11 (v1.37.0) — Anonymous
 
 DW: "you would be able to see people were talking or doing something to you, but you don't know

@@ -22,7 +22,6 @@
 //   5. Nothing is left running: every section ends with the safeword.
 const HYP = 246108;
 const KEY = "HypnosisAddon_Session_1";
-const THIRTY = 30 * 60_000;
 
 globalThis.Player = {
 	MemberNumber: 1, Name: "Missy", ExtensionSettings: {},
@@ -72,10 +71,13 @@ globalThis.setInterval = (fn, ms = 0) => { pending.push({ fn, ms, live: true, ev
 globalThis.clearInterval = globalThis.clearTimeout;
 /** Fire the trance's own timeout — the one live thirty-minute one-shot. Throws if there is none,
  * so a trance that never armed its clock fails loudly instead of passing quietly. */
-const runTimeout = (ms = THIRTY) => {
-	const t = pending.filter((t) => t.live && !t.every && t.ms === ms);
-	if (t.length !== 1) throw new Error(`expected one live ${ms}ms timer, found ${t.length}`);
-	now += ms;
+// Since v1.38.0 a stretch is 25 to 35 minutes, picked by Math.random (pinned to 0 here, so 25):
+// with no ms given, the one live one-shot in that range is the trance's.
+const isStretch = (ms) => ms >= 25 * 60_000 && ms <= 35 * 60_000;
+const runTimeout = (ms) => {
+	const t = pending.filter((t) => t.live && !t.every && (ms ? t.ms === ms : isStretch(t.ms)));
+	if (t.length !== 1) throw new Error(`expected one live ${ms ?? "stretch"} timer, found ${t.length}`);
+	now += t[0].ms;
 	t[0].live = false;
 	t[0].fn();
 };
@@ -170,7 +172,10 @@ const agreed = byChoice.agree;
 check("the timeout ends the trance", phase(), "Idle");
 check("  the subject is told exactly once", agreed.local.length, 1);
 check("  from the expiry pool", subjectLines.some((l) => unbracket(agreed.local[0]).startsWith(l)), true);
-check("  and that it was the time limit", /30 minutes/.test(agreed.local[0] ?? ""), true);
+// Without minutes since v1.38.0 (DW: the limit should not read as a clock), but still plainly the
+// trance ending on its own rather than a wake.
+check("  and that it ended on its own", /time to come back up/.test(agreed.local[0] ?? ""), true);
+check("  with no minutes named", /minutes/.test(agreed.local[0] ?? ""), false);
 check("  not the old status-code line", /session timed out/.test(agreed.local[0] ?? ""), false);
 check("the room sees exactly one line", agreed.room.length, 1);
 check("  from the expiry pool", roomLines.includes(agreed.room[0]), true);
@@ -216,14 +221,14 @@ let out = update({ phase: "Idle", ended: "timeout" });
 check("a timeout reaches the hypnotist's log", out.length, 1);
 check("  naming the subject", /GameBot/.test(out[0] ?? ""), true);
 check("  from the hypnotist's pool", drain(() => flavor.hypnotistExpiryFlavor("GameBot")).some((l) => unbracket(out[0]).startsWith(l)), true);
-check("  saying it was the time limit", /reached its time limit/.test(out[0] ?? ""), true);
+check("  saying it ran its course (no limit named since v1.38.0)", /run its course/.test(out[0] ?? ""), true);
 check("  and nothing about the choice", CHOICE_WORDS.test(out[0] ?? ""), false);
 check("  nor how deep they were", /deep|light|under\b/i.test((out[0] ?? "").replace(/^.*?(The trance reached)/, "$1")), false);
 check("a later re-query says nothing", update({ phase: "Idle" }).length, 0);
 update({ phase: "Hypnotized", depthBand: "deeply under" });
 check("any other ending says nothing here", update({ phase: "Idle" }).length, 0);
 // A refusal is said (v0.96.3), but as a refusal, never as the time limit.
-check("a refusal never reads as a timeout", update({ phase: "Idle", ended: "timeout", refusedReason: "no" }).some((l) => /limit|has ended/.test(l)), false);
+check("a refusal never reads as a timeout", update({ phase: "Idle", ended: "timeout", refusedReason: "no" }).some((l) => /limit|course|ended/.test(l)), false);
 check("a marker on a live phase is ignored", update({ phase: "Hypnotized", ended: "timeout" }).length, 0);
 
 // --- 5. run out while logged out -----------------------------------------------------------------

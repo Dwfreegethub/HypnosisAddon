@@ -925,6 +925,25 @@ export function tranceExpiryLine(): string {
 	]);
 }
 
+/** "Wake me gently" on the check-in (v1.38.0): the start of the slow count up, then one line per
+ * tier she rises. Hers only; the room sees the expiry line when she is all the way up. */
+export function gentleWakeStartLine(): string {
+	return pick([
+		"You let go of the calm a little at a time, and begin to drift slowly upward.",
+		"Slowly, gently, you start to rise. There is no hurry.",
+		"You start the long, soft climb back up, one breath at a time.",
+	]);
+}
+
+export function gentleRiseLine(): string {
+	return pick([
+		"Rising... a little lighter now.",
+		"Lighter. The room is a little clearer than it was.",
+		"Drifting up. Your thoughts are coming back to you, slowly.",
+		"A little closer to the surface.",
+	]);
+}
+
 /** The room-visible half: onlookers watched the subject go under (announceTranceEnter) and
  * should see them come back. Gated by "Others see your reactions" through tellRoom, like every
  * other public line. Tokens: only {name}, {their}, {them}, {themselves} are filled. */

@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.37.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.38.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -2556,6 +2556,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
       "The trance thins out on its own, and you surface slowly.",
       "Whatever was holding you under loosens by itself, and the room comes back.",
       "The calm drains away of its own accord, and your head is your own again."
+    ]);
+  }
+  function gentleWakeStartLine() {
+    return pick([
+      "You let go of the calm a little at a time, and begin to drift slowly upward.",
+      "Slowly, gently, you start to rise. There is no hurry.",
+      "You start the long, soft climb back up, one breath at a time."
+    ]);
+  }
+  function gentleRiseLine() {
+    return pick([
+      "Rising... a little lighter now.",
+      "Lighter. The room is a little clearer than it was.",
+      "Drifting up. Your thoughts are coming back to you, slowly.",
+      "A little closer to the surface."
     ]);
   }
   function announceTranceExpiry() {
@@ -6009,9 +6024,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     };
   }
   function clearTimers() {
-    for (const t of [promptTimer, windowTimer, sessionTimer, cooldownTimer, extendTimer]) if (t) clearTimeout(t);
-    promptTimer = windowTimer = sessionTimer = cooldownTimer = extendTimer = null;
+    for (const t of [promptTimer, windowTimer, sessionTimer, cooldownTimer, extendTimer, risingTimer]) if (t) clearTimeout(t);
+    promptTimer = windowTimer = sessionTimer = cooldownTimer = extendTimer = risingTimer = null;
     extendAskUntil = 0;
+    rising = false;
     stopPresenceWatch();
   }
   function stopPresenceWatch() {
@@ -6145,21 +6161,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (session.phase === "Hypnotized") expireSession("here");
     }, EXTEND_ASK_MS);
     notify(
-      `Your trance has run its ${timeoutMinutes()} minutes. Stay under for another ${timeoutMinutes()}? Choose on the box, or type /echs stay. If you don't answer, you wake. (${Math.round(EXTEND_ASK_MS / 1e3)}s)`
+      `You've been under a while. Still OK? Stay under, wake gently or wake now: choose on the box, or type /echs stay. If you don't answer, you wake. (${Math.round(EXTEND_ASK_MS / 1e3)}s)`
     );
     if (session.hypnotistId != null) {
       sendHiddenMessage(
-        { type: "trigger-status", text: `[trance] ${timeoutMinutes()} minutes are up. They are being asked whether to stay under.` },
+        { type: "trigger-status", text: "[trance] Checking in on them: they are being asked whether they are still OK." },
         session.hypnotistId
       );
     }
-    log("session: time up, asking whether to extend");
+    log("session: check-in, asking whether to stay under");
   }
   function getPendingExtend() {
     if (!extendAskUntil || session.phase !== "Hypnotized") return null;
     return { remainingMs: Math.max(0, extendAskUntil - Date.now()), minutes: timeoutMinutes() };
   }
-  function answerExtend(stay) {
+  function answerExtend(answer) {
     if (!getPendingExtend()) {
       notify("Nothing is asking whether you want to stay under right now.");
       return;
@@ -6167,24 +6183,69 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (extendTimer) clearTimeout(extendTimer);
     extendTimer = null;
     extendAskUntil = 0;
-    if (!stay) {
+    if (answer === "wake") {
       expireSession("here");
       return;
     }
+    if (answer === "gentle") {
+      startGentleWake();
+      return;
+    }
     armSessionTimer(sessionTimeoutMs());
-    notify(`You let it keep you. Another ${timeoutMinutes()} minutes.`);
+    notify("You let it keep you, and sink back into the calm.");
     if (session.hypnotistId != null) {
-      sendHiddenMessage(
-        { type: "trigger-status", text: `[trance] They chose to stay under for another ${timeoutMinutes()} minutes.` },
-        session.hypnotistId
-      );
+      sendHiddenMessage({ type: "trigger-status", text: "[trance] They chose to stay under." }, session.hypnotistId);
     }
     pushUpdate();
     log("session: extended by the subject");
   }
+  function isRisingGently() {
+    return rising && session.phase === "Hypnotized";
+  }
+  function startGentleWake() {
+    rising = true;
+    const steps = TIER_ORDER.indexOf(tierOf(session.depth)) + 1;
+    const every = Math.round(GENTLE_WAKE_MS / Math.max(1, steps));
+    notify(gentleWakeStartLine());
+    if (session.hypnotistId != null) {
+      sendHiddenMessage(
+        {
+          type: "trigger-status",
+          text: "[trance] They chose to wake slowly, and are drifting up over the next few minutes. Drawing them back down with a deepening line is harder now."
+        },
+        session.hypnotistId
+      );
+    }
+    pushUpdate();
+    log(`session: gentle wake, ${steps} step(s) every ${every} ms`);
+    risingTimer = setTimeout(() => riseStep(every), every);
+  }
+  function riseStep(every) {
+    risingTimer = null;
+    if (!isRisingGently()) return;
+    const i = TIER_ORDER.indexOf(tierOf(session.depth));
+    if (i <= 0) {
+      const hypnotist = session.hypnotistId;
+      if (hypnotist != null) sendHiddenMessage({ type: "trigger-status", text: "[trance] They have drifted all the way up. They are awake." }, hypnotist);
+      endSession("you came up slowly, in your own time");
+      announceTranceExpiry();
+      return;
+    }
+    moveTo(tierMinimum(TIER_ORDER[i]) - 1);
+    tellPlayer(gentleRiseLine());
+    risingTimer = setTimeout(() => riseStep(every), every);
+  }
+  function stopRising() {
+    rising = false;
+    if (risingTimer) clearTimeout(risingTimer);
+    risingTimer = null;
+    armSessionTimer(sessionTimeoutMs());
+    log("session: gentle wake stopped, drawn back under");
+  }
   function expireSession(when2) {
     endSession(
-      when2 === "away" ? "the trance ran out while you were away" : `the trance ran its full ${timeoutMinutes()} minutes`,
+      // No minutes (v1.38.0, DW): the limit should not read as a clock.
+      when2 === "away" ? "the trance ran out while you were away" : "it was time to come back up",
       false,
       when2
     );
@@ -6679,11 +6740,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const ceilingKey = getDeepestTier();
     if (ceilingKey === "never") return { kind: "never" };
     const cap = ceilingDepth(TIER_ORDER.indexOf(ceilingKey));
-    if (session.depth >= cap) return { kind: "ceiling" };
+    const pulling = isRisingGently();
+    if (session.depth >= cap && !pulling) return { kind: "ceiling" };
     const wait = session.lastDeepenAt + DEEPEN_COOLDOWN_MS - Date.now();
     if (session.lastDeepenAt && wait > 0) return { kind: "cooldown", seconds: Math.ceil(wait / 1e3) };
-    if (!session.landedSinceDeepen) return { kind: "needs-command" };
-    const chance = deepenChance(sender);
+    if (!session.landedSinceDeepen && !pulling) return { kind: "needs-command" };
+    const chance = pulling ? Math.max(PULLBACK_FLOOR, deepenChance(sender) - PULLBACK_PENALTY) : deepenChance(sender);
     const roll = Math.random() * 100;
     session.lastDeepenAt = Date.now();
     session.landedSinceDeepen = false;
@@ -6691,8 +6753,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (roll < chance) {
       const [, lo, hi] = deepenStep(session.depth);
       const bonus = accessFor(sender, "session") > DEEPEN_TRUST_SYNERGY_AT ? DEEPEN_TRUST_SYNERGY : 0;
-      moveTo(Math.min(cap, session.depth + between(lo, hi) + bonus));
+      moveTo(Math.max(pulling ? session.depth : 0, Math.min(cap, session.depth + between(lo, hi) + bonus)));
       noteDeepenSuccess();
+      if (pulling) {
+        stopRising();
+        return { kind: "deeper", band: depthBand(session.depth), pulledBack: true };
+      }
       return { kind: "deeper", band: depthBand(session.depth) };
     }
     if (session.choice !== "fight") return { kind: "failed" };
@@ -6887,7 +6953,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       notify("You aren't in a trance.");
       return;
     }
-    if (session.depth > SELF_WAKE_MAX_DEPTH) {
+    if (getPendingExtend()) {
+      answerExtend("wake");
+      return;
+    }
+    if (session.depth > SELF_WAKE_MAX_DEPTH && !rising) {
       notify("You're too far under to surface on your own. (/echs safeword always works.)");
       return;
     }
@@ -7120,7 +7190,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (message.refusedReason) return;
     if (message.ended !== "timeout" || message.phase !== "Idle") return;
     const name = roomName(sender);
-    tellPlayer(`${hypnotistExpiryFlavor(name)} The trance reached its time limit and has ended.`);
+    tellPlayer(`${hypnotistExpiryFlavor(name)} The trance has run its course and ended.`);
   }
   function requestAttempt(memberNumber) {
     sendHiddenMessage(
@@ -7330,7 +7400,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       });
     });
   }
-  var PROMPT_TIMEOUT_MS, maxAttempts, COOLDOWN_MS, timeoutMinutes, sessionTimeoutMs, EXTEND_ASK_MS, RESISTANCE_FLOOR, CHANCE_CEILING, EXPERIENCE_WEIGHT, STRANGER_CEILING, AROUSAL_ACCESS_WEIGHT, SKILL_ATTEMPT_CREDIT, SKILL_SUCCESS_CREDIT, SELF_WAKE_MAX_DEPTH, CHOICE_MODIFIER, TRANCE_ABSENCE_GRACE_MS, INDUCTION_ABSENCE_GRACE_MS, PRESENCE_POLL_MS, RELATION_DEPTH_FLOOR, STANCE_DEPTH, DEPTH_TRUST_WEIGHT, DEPTH_RELATION_WEIGHT, DEPTH_SKILL_WEIGHT, DEPTH_AROUSAL_WEIGHT, TRUST_DEPTH_FLOOR_WEIGHT, LANDED_DEPTH_MAX, RP_BONUS_PER_LINE, RP_BONUS_CAP, RP_MIN_LENGTH, session, promptTimer, windowTimer, sessionTimer, cooldownTimer, extendAskUntil, extendTimer, hypnotistGoneSince, handingOver, presenceTimer, sessionEndsAt, PERSIST_HEARTBEAT_MS, persistTimer, sentGates, TRUST_GIFT_MS, TRUST_GIFT_FLOOR, trustGift, TRUST_LINE, NO_SKILL, SKILL_ADDITIVE_WEIGHT, SKILL_FIGHT_FLOOR_WEIGHT, DEEPEN_COOLDOWN_MS, DEEPEN_TIME_PER_MINUTE, DEEPEN_TIME_MAX, DEEPEN_MIN, DEEPEN_MAX, TIER_ORDER, DEEPEN_BASE, DEEPEN_TRUST_WEIGHT, DEEPEN_SKILL_WEIGHT, DEEPEN_AROUSAL_WEIGHT, DEEPEN_EXPERIENCE_WEIGHT, DEEPEN_DEPTH_WEIGHT, STANCE_DEEPEN, DEEPEN_STEPS, DEEPEN_TRUST_SYNERGY_AT, DEEPEN_TRUST_SYNERGY, struggleReporter, SURFACE_BASE, SURFACE_EXPERIENCE_WEIGHT, SURFACE_SKILL_WEIGHT, SURFACE_TRUST_WEIGHT, SURFACE_AROUSAL_WEIGHT, SURFACE_MIN, SURFACE_MAX, SURFACE_DROPS, STRUGGLE_COOLDOWN_MS, views;
+  var PROMPT_TIMEOUT_MS, maxAttempts, COOLDOWN_MS, timeoutMinutes, sessionTimeoutMs, GENTLE_WAKE_MS, PULLBACK_PENALTY, PULLBACK_FLOOR, EXTEND_ASK_MS, RESISTANCE_FLOOR, CHANCE_CEILING, EXPERIENCE_WEIGHT, STRANGER_CEILING, AROUSAL_ACCESS_WEIGHT, SKILL_ATTEMPT_CREDIT, SKILL_SUCCESS_CREDIT, SELF_WAKE_MAX_DEPTH, CHOICE_MODIFIER, TRANCE_ABSENCE_GRACE_MS, INDUCTION_ABSENCE_GRACE_MS, PRESENCE_POLL_MS, RELATION_DEPTH_FLOOR, STANCE_DEPTH, DEPTH_TRUST_WEIGHT, DEPTH_RELATION_WEIGHT, DEPTH_SKILL_WEIGHT, DEPTH_AROUSAL_WEIGHT, TRUST_DEPTH_FLOOR_WEIGHT, LANDED_DEPTH_MAX, RP_BONUS_PER_LINE, RP_BONUS_CAP, RP_MIN_LENGTH, session, promptTimer, windowTimer, sessionTimer, cooldownTimer, extendAskUntil, extendTimer, risingTimer, rising, hypnotistGoneSince, handingOver, presenceTimer, sessionEndsAt, PERSIST_HEARTBEAT_MS, persistTimer, sentGates, TRUST_GIFT_MS, TRUST_GIFT_FLOOR, trustGift, TRUST_LINE, NO_SKILL, SKILL_ADDITIVE_WEIGHT, SKILL_FIGHT_FLOOR_WEIGHT, DEEPEN_COOLDOWN_MS, DEEPEN_TIME_PER_MINUTE, DEEPEN_TIME_MAX, DEEPEN_MIN, DEEPEN_MAX, TIER_ORDER, DEEPEN_BASE, DEEPEN_TRUST_WEIGHT, DEEPEN_SKILL_WEIGHT, DEEPEN_AROUSAL_WEIGHT, DEEPEN_EXPERIENCE_WEIGHT, DEEPEN_DEPTH_WEIGHT, STANCE_DEEPEN, DEEPEN_STEPS, DEEPEN_TRUST_SYNERGY_AT, DEEPEN_TRUST_SYNERGY, struggleReporter, SURFACE_BASE, SURFACE_EXPERIENCE_WEIGHT, SURFACE_SKILL_WEIGHT, SURFACE_TRUST_WEIGHT, SURFACE_AROUSAL_WEIGHT, SURFACE_MIN, SURFACE_MAX, SURFACE_DROPS, STRUGGLE_COOLDOWN_MS, views;
   var init_session = __esm({
     "src/session.ts"() {
       "use strict";
@@ -7365,7 +7435,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
       maxAttempts = () => getMaxAttempts();
       COOLDOWN_MS = 10 * 6e4;
       timeoutMinutes = () => extremeLocked() ? EXTREME_SESSION_MINUTES : 30;
-      sessionTimeoutMs = () => timeoutMinutes() * 6e4;
+      sessionTimeoutMs = () => {
+        const base = timeoutMinutes() * 6e4;
+        return Math.round(base + (Math.random() * 2 - 1) * (base / 6));
+      };
+      GENTLE_WAKE_MS = 18e4;
+      PULLBACK_PENALTY = 25;
+      PULLBACK_FLOOR = 5;
       EXTEND_ASK_MS = 6e4;
       RESISTANCE_FLOOR = 5;
       CHANCE_CEILING = 95;
@@ -7403,6 +7479,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       cooldownTimer = null;
       extendAskUntil = 0;
       extendTimer = null;
+      risingTimer = null;
+      rising = false;
       hypnotistGoneSince = 0;
       handingOver = false;
       presenceTimer = null;
@@ -12791,7 +12869,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       case "deeper":
         pulse();
         announce("deepen");
-        tellHypnotist(sender, `[deepen] It takes. They are ${r.band}.`);
+        if (r.pulledBack) {
+          tellPlayer("Their voice reaches you on the way up, and you sink back under.");
+          tellHypnotist(sender, `[deepen] It takes: you draw them back down before they surface. They are ${r.band}, and the trance goes on.`);
+        } else tellHypnotist(sender, `[deepen] It takes. They are ${r.band}.`);
         break;
       case "failed":
         tellPlayer(flavor("deepen-failed"));
@@ -14784,7 +14865,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.37.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.38.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -14833,7 +14914,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.37.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.38.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -15632,7 +15713,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("the emotes off entirely."),
       gap(),
       head("Getting out"),
-      body("The Wake Up button \xB7 a spoken wake word \xB7 /echs wake while the trance is still shallow \xB7 the timeout (30 minutes, 60 under an Extreme lock), which asks whether to stay under (/echs stay) \xB7 and /echs safeword, which no setting and no suggestion can ever take away.")
+      body("The Wake Up button \xB7 a spoken wake word \xB7 /echs wake while the trance is still shallow \xB7 the check-in about every half hour (every hour under an Extreme lock), which asks whether you are still OK: stay under (/echs stay), wake gently (/echs gentle) or wake now \xB7 and /echs safeword, which no setting and no suggestion can ever take away.")
     ];
   }
   function vocabularyLines() {
@@ -17605,7 +17686,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.37.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.38.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -17678,7 +17759,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.37.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.38.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -18587,7 +18668,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current2, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current2 = "1.37.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current2 = "1.38.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current2)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current2, lastSeen, freshInstall, dev);
@@ -19593,8 +19674,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
         {
           Tag: "stay",
           group: "Session",
-          Description: "When your trance's time is up and you are asked, stay under for as long again",
-          Action: () => answerExtend(true)
+          Description: "When you are checked on during a trance, stay under for another stretch",
+          Action: () => answerExtend("stay")
+        },
+        {
+          Tag: "gentle",
+          group: "Session",
+          Description: "When you are checked on during a trance, drift up slowly over a few minutes",
+          Action: () => answerExtend("gentle")
         },
         {
           Tag: "safeword",
@@ -21653,19 +21740,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return MouseIn(PANEL_LEFT2, PANEL_TOP2, PANEL_WIDTH2, PANEL_HEIGHT2);
   }
-  function drawExtend(remainingMs, minutes3) {
+  function drawExtend(remainingMs) {
     DrawRect(PANEL_LEFT2, PANEL_TOP2, PANEL_WIDTH2, PANEL_HEIGHT2, "White");
     DrawEmptyRect(PANEL_LEFT2, PANEL_TOP2, PANEL_WIDTH2, PANEL_HEIGHT2, "Black", 4);
-    drawCentred(`Your trance has run its ${minutes3} minutes.`, PANEL_TOP2 + 70, TITLE_SIZE, "Black");
-    drawCentred(`Stay under for another ${minutes3}?`, PANEL_TOP2 + 125, TITLE_SIZE, "Black");
+    drawCentred("You've been under a while.", PANEL_TOP2 + 70, TITLE_SIZE, "Black");
+    drawCentred("Still OK?", PANEL_TOP2 + 125, TITLE_SIZE, "Black");
     drawCentred(`${Math.ceil(remainingMs / 1e3)}s \u2014 no answer wakes you.`, PANEL_TOP2 + 190, LINE_SIZE, "Gray");
-    for (const b of EXTEND_BUTTONS) DrawButton(b.left, BUTTON_TOP, BUTTON_WIDTH, BUTTON_HEIGHT, b.label, "White", "", b.hover);
+    EXTEND_BUTTONS.forEach((b, i) => DrawButton(buttonLeft(i), BUTTON_TOP, BUTTON_WIDTH, BUTTON_HEIGHT, b.label, "White", "", b.hover));
   }
   function clickExtend() {
-    for (const b of EXTEND_BUTTONS) {
-      if (MouseIn(b.left, BUTTON_TOP, BUTTON_WIDTH, BUTTON_HEIGHT)) {
-        log(`extend box answered: ${b.stay ? "stay" : "wake"}`);
-        answerExtend(b.stay);
+    for (let i = 0; i < EXTEND_BUTTONS.length; i++) {
+      if (MouseIn(buttonLeft(i), BUTTON_TOP, BUTTON_WIDTH, BUTTON_HEIGHT)) {
+        log(`check-in box answered: ${EXTEND_BUTTONS[i].answer}`);
+        answerExtend(EXTEND_BUTTONS[i].answer);
         return true;
       }
     }
@@ -21680,7 +21767,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         const pending4 = getPendingPrompt();
         if (pending4) drawPrompt(pending4.hypnotistName, pending4.remainingMs, pending4.descriptor);
         const extend = getPendingExtend();
-        if (extend) drawExtend(extend.remainingMs, extend.minutes);
+        if (extend) drawExtend(extend.remainingMs);
         return result;
       })
     );
@@ -21719,8 +21806,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       ];
       font = (n) => typeof CommonGetFont === "function" ? CommonGetFont(n) : `${n}px arial`;
       EXTEND_BUTTONS = [
-        { stay: true, label: "Stay under", hover: "Another stretch of trance. You will be asked again when it is up.", left: 260 },
-        { stay: false, label: "Wake up", hover: "Let the trance end now.", left: 540 }
+        { answer: "stay", label: "Stay under", hover: "Another stretch of trance. You will be checked on again later." },
+        { answer: "gentle", label: "Wake gently", hover: "Drift up slowly over a few minutes. Your hypnotist may try to draw you back down." },
+        { answer: "wake", label: "Wake now", hover: "Let the trance end now." }
       ];
     }
   });
@@ -22775,7 +22863,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       parts.push(finishingStart() ?? "");
       parts.push(`${String(pickWho)}:${pickPhantom}:${pickVerb}`, roomOthers2().map((c) => `${c.MemberNumber}:${shownName(c)}`).join(","));
     }
-    if (tab === "me") parts.push(String(subjectSide()), getPendingExtend() ? "extend" : "", JSON.stringify(inductionStanding()));
+    if (tab === "me") parts.push(String(subjectSide()), getPendingExtend() ? "extend" : isRisingGently() ? "rising" : "", JSON.stringify(inductionStanding()));
     if (tab === "triggers") parts.push(triggersKey());
     if (tab === "sets") parts.push(setsKey(), String(currentSubject()?.id ?? ""), traders().map((t) => t.id).join(","));
     if (tab === "keys") parts.push(keysKey());
@@ -22827,7 +22915,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
         b("What is on me", "effects", "List the effects on you now")
       ];
       const ext = getPendingExtend();
-      if (ext) out.unshift(b(`Stay (${ext.minutes} min more)`, "stay", "Your time is up: stay under for as long again"));
+      if (ext)
+        out.unshift(
+          b("Stay under", "stay", "You are being checked on: stay under for another stretch"),
+          b("Wake gently", "gentle", "Drift up slowly over a few minutes"),
+          b("Wake now", "wake", "Let the trance end now")
+        );
+      else if (isRisingGently()) out.unshift(b("Wake now", "wake", "Stop drifting and wake now"));
       const lines = [`You are under ${hypnotistName()}.`];
       if (!extremeLocked()) lines.push(`Depth: ${tierLabel(currentTier())}`);
       return { lines, buttons: out };
@@ -22985,7 +23079,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el2("div", "echs-pop-head");
     head2.appendChild(el2("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.37.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.38.0"}${RELEASE_SUFFIX}`));
     const gear = el2("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -24633,7 +24727,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.37.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.38.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -24660,7 +24754,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el3 = document.createElement("div");
-    el3.textContent = `ECHS v${"1.37.0"}${RELEASE_SUFFIX} loaded`;
+    el3.textContent = `ECHS v${"1.38.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el3.style, {
       position: "fixed",
       bottom: "4px",
@@ -24747,14 +24841,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.37.0"})`);
+      info(`script loaded (v${"1.38.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.37.0",
+          version: "1.38.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -24925,10 +25019,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.37.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.38.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.37.0";
+    page2.__ECHS_LOADED__ = "1.38.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

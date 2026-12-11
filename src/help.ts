@@ -112,7 +112,7 @@ function startedLines(): HelpLine[] {
 		dim("the emotes off entirely."),
 		gap(),
 		head("Getting out"),
-		body("The Wake Up button · a spoken wake word · /echs wake while the trance is still shallow · the timeout (30 minutes, 60 under an Extreme lock), which asks whether to stay under (/echs stay) · and /echs safeword, which no setting and no suggestion can ever take away."),
+		body("The Wake Up button · a spoken wake word · /echs wake while the trance is still shallow · the check-in about every half hour (every hour under an Extreme lock), which asks whether you are still OK: stay under (/echs stay), wake gently (/echs gentle) or wake now · and /echs safeword, which no setting and no suggestion can ever take away."),
 	];
 }
 

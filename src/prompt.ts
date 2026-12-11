@@ -1,6 +1,6 @@
 import { log } from "./log";
 import { wrapToWidth } from "./panel";
-import { answerPrompt, getPendingPrompt, SessionChoice, getPendingExtend, answerExtend } from "./session";
+import { answerPrompt, getPendingPrompt, SessionChoice, getPendingExtend, answerExtend, type ExtendAnswer } from "./session";
 
 // The in-room choice box for an induction attempt.
 //
@@ -121,28 +121,30 @@ function clickPrompt(): boolean {
 	return MouseIn(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT);
 }
 
-// --- "Stay under?" (v1.2.0) -----------------------------------------------------------------
-// The same panel, asked when the trance's thirty minutes run out. Two buttons, centred.
+// --- The check-in (v1.2.0 "Stay under?", v1.38.0 check-in) ------------------------------------
+// The same panel, asked when a stretch of trance is up. Three buttons, laid out like the induction
+// box's. No minutes on it since v1.38.0 (DW: the limit should not read as a clock).
 
-const EXTEND_BUTTONS: { stay: boolean; label: string; hover: string; left: number }[] = [
-	{ stay: true, label: "Stay under", hover: "Another stretch of trance. You will be asked again when it is up.", left: 260 },
-	{ stay: false, label: "Wake up", hover: "Let the trance end now.", left: 540 },
+const EXTEND_BUTTONS: { answer: ExtendAnswer; label: string; hover: string }[] = [
+	{ answer: "stay", label: "Stay under", hover: "Another stretch of trance. You will be checked on again later." },
+	{ answer: "gentle", label: "Wake gently", hover: "Drift up slowly over a few minutes. Your hypnotist may try to draw you back down." },
+	{ answer: "wake", label: "Wake now", hover: "Let the trance end now." },
 ];
 
-function drawExtend(remainingMs: number, minutes: number): void {
+function drawExtend(remainingMs: number): void {
 	DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
 	DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 4);
-	drawCentred(`Your trance has run its ${minutes} minutes.`, PANEL_TOP + 70, TITLE_SIZE, "Black");
-	drawCentred(`Stay under for another ${minutes}?`, PANEL_TOP + 125, TITLE_SIZE, "Black");
+	drawCentred("You've been under a while.", PANEL_TOP + 70, TITLE_SIZE, "Black");
+	drawCentred("Still OK?", PANEL_TOP + 125, TITLE_SIZE, "Black");
 	drawCentred(`${Math.ceil(remainingMs / 1000)}s — no answer wakes you.`, PANEL_TOP + 190, LINE_SIZE, "Gray");
-	for (const b of EXTEND_BUTTONS) DrawButton(b.left, BUTTON_TOP, BUTTON_WIDTH, BUTTON_HEIGHT, b.label, "White", "", b.hover);
+	EXTEND_BUTTONS.forEach((b, i) => DrawButton(buttonLeft(i), BUTTON_TOP, BUTTON_WIDTH, BUTTON_HEIGHT, b.label, "White", "", b.hover));
 }
 
 function clickExtend(): boolean {
-	for (const b of EXTEND_BUTTONS) {
-		if (MouseIn(b.left, BUTTON_TOP, BUTTON_WIDTH, BUTTON_HEIGHT)) {
-			log(`extend box answered: ${b.stay ? "stay" : "wake"}`);
-			answerExtend(b.stay);
+	for (let i = 0; i < EXTEND_BUTTONS.length; i++) {
+		if (MouseIn(buttonLeft(i), BUTTON_TOP, BUTTON_WIDTH, BUTTON_HEIGHT)) {
+			log(`check-in box answered: ${EXTEND_BUTTONS[i].answer}`);
+			answerExtend(EXTEND_BUTTONS[i].answer);
 			return true;
 		}
 	}
@@ -159,7 +161,7 @@ export function installPrompt(modApi: any): void {
 			const pending = getPendingPrompt();
 			if (pending) drawPrompt(pending.hypnotistName, pending.remainingMs, pending.descriptor);
 			const extend = getPendingExtend();
-			if (extend) drawExtend(extend.remainingMs, extend.minutes);
+			if (extend) drawExtend(extend.remainingMs);
 			return result;
 		}) as any,
 	);
