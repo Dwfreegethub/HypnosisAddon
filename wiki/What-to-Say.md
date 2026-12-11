@@ -257,6 +257,15 @@ It ends when she wakes, and with the safeword; it isn't carried past waking. Out
 
 **This is Bondage Club's own blindness**, so her own BC settings cap it: on *Light* Sensory Deprivation it stops at very dark, and you are told. Nobody else sees a change. *"That will stay with you"* can carry it past the wake, and it can be planted in a trigger. More: **[Sensory Modulation](Sensory-Modulation#sight)**.
 
+### Anonymous — Anonymous · Entranced (40)
+
+| Say | What changes for her |
+|---|---|
+| *"you don't know who anyone is"* · *"you can't tell who anyone is"* · *"you don't recognize anyone"* · *"everyone is just someone to you"* · *"nobody has a name"* | Everyone else in the room is *Someone* |
+| *"you know who everyone is again"* · *"you recognize everyone again"* | — *release* |
+
+**She still sees and hears everything, just not who.** Chat, whispers, emotes, actions and touches read *"Someone…"*, the names under the avatars are gone, a name can't be clicked, and someone's profile won't open. Join and leave lines say *Someone* too. **Anything out of character, in (parentheses), keeps its name**, and an OOC whisper can be answered as usual. Only her own screen changes. It ends when she wakes, with the release words or a trigger's time, and with the safeword; *"that will stay with you"* can carry it, and it can be planted in a trigger.
+
 ---
 
 ### Clothing

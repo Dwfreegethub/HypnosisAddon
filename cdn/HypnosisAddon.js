@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.36.2. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.37.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -2605,6 +2605,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
           "{name} glances at the way out, and then simply doesn't think of it again."
         ],
         "stay-release": ["{name} glances toward the way out, free to go again."],
+        "anonymous-block": [
+          "{name}'s gaze slides over the faces in the room without catching on any of them.",
+          "{name} looks around the room as though at a crowd of strangers."
+        ],
+        "anonymous-release": ["{name} looks around, and the faces seem to come back into focus for {them}."],
         "deepen-surface": [
           "{name} stirs, surfacing a little.",
           "{name}'s eyes flicker, a little more awake than before."
@@ -2742,6 +2747,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "stay-release": [
           "The door is there again, as if it had never gone. You could leave, if you wanted to.",
           "A door takes shape where there was only wall. The way out is yours again."
+        ],
+        // Anonymous (v1.37.0, DW): she sees people, hears them, feels them, but cannot say who.
+        "anonymous-block": [
+          "The faces around you blur at the edges. You can see them, but you cannot say who any of them are.",
+          "Names slip away from you. Everyone here is simply someone now.",
+          "You look around the room and nobody is anybody. Just shapes, and voices, and hands."
+        ],
+        "anonymous-release": [
+          "The faces sharpen, and their names come back to you one by one.",
+          "Like a fog lifting, you know who everyone is again."
         ],
         // Apply-time: a possibility closing, with nothing reached for yet.
         "clothing-block": [
@@ -3541,6 +3556,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         { key: "forcedSpeech", label: "Made to Speak", depth: 40, earnedOnly: false },
         { key: "hearingControl", label: "Hearing", depth: 40, earnedOnly: false },
         { key: "sightControl", label: "Sight", depth: 40, earnedOnly: false },
+        { key: "anonymousControl", label: "Anonymous", depth: 40, earnedOnly: false },
         { key: "undressControl", label: "Undressing", depth: 40, earnedOnly: false },
         { key: "arousalControl", label: "Arousal & Orgasm", depth: 40, earnedOnly: false },
         // The earned-only three: two outlive the session, one lies to the subject.
@@ -3557,6 +3573,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "speechRestriction",
         "hearingControl",
         "sightControl",
+        "anonymousControl",
         "clothingRestriction",
         "undressControl",
         "illusionControl",
@@ -5114,6 +5131,128 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/anonymous.ts
+  function isAnonymousActive() {
+    return active2;
+  }
+  function applyAnonymous() {
+    if (active2) return;
+    active2 = true;
+    log("anonymous: on");
+  }
+  function releaseAnonymous() {
+    if (!active2) return;
+    active2 = false;
+    log("anonymous: off");
+  }
+  function playerNumber() {
+    return typeof Player !== "undefined" ? Player?.MemberNumber ?? null : null;
+  }
+  function isHiddenFromHer(C) {
+    if (!active2 || !C) return false;
+    const me3 = playerNumber();
+    return C.MemberNumber != null && C.MemberNumber !== me3;
+  }
+  function isOOC(text2) {
+    return typeof text2 === "string" && text2.trim().startsWith("(");
+  }
+  function anonymiseLine(div, data) {
+    if (!active2 || !div || !data) return;
+    const me3 = playerNumber();
+    const type = data.Type;
+    if (type === "Chat" || type === "Emote" || type === "Action" || type === "Activity") {
+      if (data.Sender === me3) return;
+    } else if (type === "Whisper") {
+      if (data.Sender === me3 && data.Target == null) return;
+    } else {
+      return;
+    }
+    if ((type === "Chat" || type === "Whisper") && isOOC(data.Content)) return;
+    div.classList?.add(ANON_CLASS);
+    div.style?.removeProperty?.("--label-color");
+    for (const el3 of Array.from(div.querySelectorAll?.(".ChatMessageName") ?? [])) {
+      const span = div.ownerDocument?.createElement?.("span");
+      if (span) {
+        span.className = "ChatMessageName";
+        span.textContent = SOMEONE;
+        el3.replaceWith(span);
+      } else {
+        el3.textContent = SOMEONE;
+      }
+    }
+    for (const el3 of Array.from(div.querySelectorAll?.(".ReplyButton, .chat-room-sender") ?? [])) el3.remove();
+  }
+  function installAnonymous(modApi2) {
+    modApi2.hookFunction("ChatRoomHideIdentity", 10, (args, next) => {
+      if (isHiddenFromHer(args[0])) return true;
+      return next(args);
+    });
+    modApi2.hookFunction("ChatRoomIsCharacterImpactedBySensoryDeprivation", 10, (args, next) => {
+      if (isHiddenFromHer(args[0])) return true;
+      return next(args);
+    });
+    modApi2.hookFunction("ChatRoomGetSourceCharacterSubstitutions", 10, (args, next) => {
+      const subs = next(args);
+      try {
+        if (isHiddenFromHer(args[1]) && Array.isArray(subs)) {
+          for (const s of subs) if (Array.isArray(s) && s[0] === "SourceCharacter") s[1] = SOMEONE;
+        }
+      } catch (err) {
+        warn("anonymous: source substitution failed:", err);
+      }
+      return subs;
+    });
+    modApi2.hookFunction("ChatRoomMessageDisplay", 10, (args, next) => {
+      const div = next(args);
+      try {
+        anonymiseLine(div, args[0]);
+      } catch (err) {
+        warn("anonymous: line rewrite failed:", err);
+      }
+      return div;
+    });
+    modApi2.hookFunction("ChatRoomMessageGetReplyName", 10, (args, next) => {
+      const name = next(args);
+      if (!active2) return name;
+      try {
+        const quoted = typeof ChatRoomMessageGetById === "function" ? ChatRoomMessageGetById(args[0]) : null;
+        if (quoted?.classList?.contains(ANON_CLASS)) return SOMEONE;
+      } catch (err) {
+        warn("anonymous: reply name failed:", err);
+      }
+      return name;
+    });
+    modApi2.hookFunction("DrawCharacterName", 10, (args, next) => {
+      if (isHiddenFromHer(args[0])) return;
+      return next(args);
+    });
+    modApi2.hookFunction("InformationSheetLoadCharacter", 10, (args, next) => {
+      if (isHiddenFromHer(args[0])) {
+        const now = Date.now();
+        if (now - lastToldAt2 >= TELL_EVERY_MS2) {
+          lastToldAt2 = now;
+          tellPlayer("You try to place them, but there is nothing there to know. They are just someone.");
+        }
+        return;
+      }
+      return next(args);
+    });
+    log("anonymous hooks installed");
+  }
+  var active2, lastToldAt2, TELL_EVERY_MS2, SOMEONE, ANON_CLASS;
+  var init_anonymous = __esm({
+    "src/anonymous.ts"() {
+      "use strict";
+      init_log();
+      init_notify();
+      active2 = false;
+      lastToldAt2 = 0;
+      TELL_EVERY_MS2 = 4e3;
+      SOMEONE = "Someone";
+      ANON_CLASS = "echs-anonymous";
+    }
+  });
+
   // src/eyes.ts
   function eyeItem(group) {
     return typeof InventoryGet === "function" && typeof Player === "object" ? InventoryGet(Player, group) : null;
@@ -5366,7 +5505,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       effects: OUR_EFFECTS.filter((e) => heldByUs(e)),
       pose: suggestedPose(),
       ...isFollowActive() ? { follow: { leader: followTargetId() } } : {},
-      ...isStayActive() && stayRoom() ? { stay: { room: stayRoom() } } : {}
+      ...isStayActive() && stayRoom() ? { stay: { room: stayRoom() } } : {},
+      ...isAnonymousActive() ? { anonymous: true } : {}
     };
   }
   function releaseEverything(reason) {
@@ -5393,6 +5533,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     for (const e of REAL_EFFECT_NAMES) removeEffect(e);
     releaseFollow();
     releaseStay();
+    releaseAnonymous();
     clearOrgasmDenial();
   }
   function hasOrphanedEffects() {
@@ -5400,13 +5541,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function describeCurrentState() {
     const st = snapshotLocalState();
-    const on = (label, active2, detail = "") => `  ${active2 ? "ON " : "-  "} ${label}${detail && active2 ? ` (${detail})` : ""}`;
+    const on = (label, active3, detail = "") => `  ${active3 ? "ON " : "-  "} ${label}${detail && active3 ? ` (${detail})` : ""}`;
     const body2 = [
       on("frozen", hasOwnEffect("Freeze")),
       on("wardrobe blocked", hasOwnEffect("BlockWardrobe")),
       on("orgasm denied", hasOwnEffect("DenialMode")),
       on("compelled to follow", isFollowActive() || hasOwnEffect("Leash")),
       on("cannot leave the room", isStayActive(), stayRoom() ?? ""),
+      on("nobody has a name (anonymous)", isAnonymousActive()),
       on("posed by suggestion", !!st.pose, String(st.pose)),
       on("self-touch blocked", st.selfTouch.all || st.selfTouch.groups.length > 0, describeSelfTouchBlocks())
     ];
@@ -5500,6 +5642,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (hasOwnEffect("Leash")) removeEffect("Leash");
     }
     if (saved.stay?.room) applyStay(saved.stay.room);
+    if (saved.anonymous) applyAnonymous();
     if (saved.pose) restoreSuggestedPose(saved.pose);
     const sees = (Array.isArray(saved.sees) ? saved.sees : typeof saved.see === "string" ? [saved.see] : []).map((id) => typeof id === "string" ? parseSeeId(id) : null).filter((x) => !!x);
     let lost = false;
@@ -5652,6 +5795,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_arousal();
       init_follow();
       init_stay();
+      init_anonymous();
       init_eyes();
       init_face();
       RECOVERY_WINDOW_MS = 5 * 6e4;
@@ -6050,6 +6194,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     removeEffect("BlockWardrobe");
     clearFollow();
     releaseStay();
+    releaseAnonymous();
     clearSuggestedPose();
     clearTranceStates();
     clearFace();
@@ -6086,8 +6231,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function arousalLevel() {
     if (!arousalCounts()) return 0;
     const settings = Player?.ArousalSettings;
-    const active2 = settings?.Active === "Hybrid" || settings?.Active === "Automatic";
-    if (!active2) return 0;
+    const active3 = settings?.Active === "Hybrid" || settings?.Active === "Automatic";
+    if (!active3) return 0;
     const progress = typeof settings?.Progress === "number" ? settings.Progress : 0;
     return Math.max(0, Math.min(100, progress));
   }
@@ -7213,6 +7358,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_effects();
       init_follow();
       init_stay();
+      init_anonymous();
       init_eyes();
       init_face();
       PROMPT_TIMEOUT_MS = 6e4;
@@ -7329,6 +7475,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       forcedSpeech: false,
       hearingControl: false,
       sightControl: false,
+      anonymousControl: false,
       arousalControl: false,
       illusionControl: false,
       undressControl: false,
@@ -8506,6 +8653,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "forcedSpeech",
         "hearingControl",
         "sightControl",
+        "anonymousControl",
         "arousalControl",
         "illusionControl",
         "undressControl",
@@ -9042,8 +9190,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     tellPlayer(phantomLine(t, rnd));
     const zones = t.part === "all" ? ALL_ZONES : [phantomZone(t.part || DEFAULT_PART[t.activity] || "") ?? "ItemTorso"];
-    const active2 = Player?.ArousalSettings?.Active;
-    const arousal = (active2 === "Hybrid" || active2 === "Automatic") && typeof ActivityEffect === "function";
+    const active3 = Player?.ArousalSettings?.Active;
+    const arousal = (active3 === "Hybrid" || active3 === "Automatic") && typeof ActivityEffect === "function";
     if (arousal) {
       for (const zone of t.part === "all" ? [pick2(zones, rnd), pick2(zones, rnd), pick2(zones, rnd)] : zones) {
         try {
@@ -13097,6 +13245,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_session();
       init_follow();
       init_stay();
+      init_anonymous();
       init_depth();
       init_face();
       init_flavor();
@@ -13628,6 +13777,40 @@ One of mods you are using is using an old version of SDK. It will work for now b
             if (!applyStay()) return "effect-failed";
           },
           undo: () => releaseStay()
+        },
+        // Anonymous (v1.37.0, DW): "you don't know who anyone is". Everyone else in the room is
+        // "Someone" on her screen. See anonymous.ts. Release first, as everywhere.
+        {
+          id: "anonymous-release",
+          examples: ["you know who everyone is again", "you recognize everyone again"],
+          release: true,
+          releaseOf: "anonymous-block",
+          permission: "anonymousControl",
+          patterns: [
+            /\byou (?:know|remember|can tell|can see) who (?:everyone|everybody|anyone|anybody|people) (?:is|are)(?: again| now)\b/,
+            /\byou (?:recognize|recognise|know) (?:everyone|everybody|everyone here|people) again\b/,
+            /\byou remember (?:everyone s|everybody s|all the|their) names again\b/,
+            /\b(?:names|faces) (?:come|comes) back to you\b/
+          ],
+          run: () => {
+            releaseAnonymous();
+          }
+        },
+        {
+          id: "anonymous-block",
+          examples: ["you do not know who anyone is", "everyone is just someone to you", "you don't recognize anyone"],
+          permission: "anonymousControl",
+          patterns: [
+            /\byou (?:do not|will not|cannot|can no longer|no longer) (?:know|tell|remember|recall|see) who (?:anyone|anybody|everyone|everybody|people|they) (?:is|are)\b/,
+            /\byou (?:do not|will not|cannot|can no longer|no longer) (?:recognize|recognise) (?:anyone|anybody|people|a single face)\b/,
+            /\b(?:everyone|everybody) (?:here |in this room |in the room )?is (?:just |only |simply )?(?:someone|a stranger|strangers)(?: to you)?\b/,
+            /\b(?:nobody|no one) (?:here |in this room |in the room )?has a name(?: to you| for you)?\b/,
+            /\byou (?:do not|will not|cannot|can no longer|no longer) (?:know|remember|recall) (?:anyone s|anybody s|their|any) names?\b/
+          ],
+          run: () => {
+            applyAnonymous();
+          },
+          undo: () => releaseAnonymous()
         },
         // Follow / leash. Release listed first, as everywhere: "you may leave" must win over the
         // block's verbs before the block gets a look. Deliberately no "come with me" — that would
@@ -14601,7 +14784,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.36.2", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.37.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -14650,7 +14833,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.36.2", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.37.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -15962,7 +16145,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     if (answers2.senses === "veil" || answers2.senses === "full") features.push("illusionControl");
     if (answers2.senses === "full") {
-      features.push("sightControl", "hearingControl", "suppressClothing", "suppressBondage", "suppressActivities");
+      features.push("sightControl", "hearingControl", "anonymousControl", "suppressClothing", "suppressBondage", "suppressActivities");
     }
     if (answers2.triggers === "standard") {
       features.push("triggerControl");
@@ -16196,6 +16379,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "forcedSpeech",
         "hearingControl",
         "sightControl",
+        "anonymousControl",
         "arousalControl",
         "illusionControl",
         "undressControl",
@@ -16273,6 +16457,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
               "forcedSpeech",
               "hearingControl",
               "sightControl",
+              "anonymousControl",
               "illusionControl",
               "suppressClothing",
               "suppressBondage",
@@ -17420,7 +17605,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.36.2"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.37.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -17493,7 +17678,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.36.2"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.37.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -17733,6 +17918,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       case "sightControl":
         if (!enabled) setSight(0);
         break;
+      case "anonymousControl":
+        if (!enabled) releaseAnonymous();
+        break;
       case "suppressClothing":
         if (!enabled) setSuppressed("clothing", false);
         break;
@@ -17766,6 +17954,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_safeword_off();
       init_removal();
       init_effects();
+      init_anonymous();
       init_storage();
       init_access();
       init_storage();
@@ -17809,6 +17998,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
             { key: "forcedSpeech", label: "Made to Speak (a trigger says words for you)", tip: `A planted trigger can make you say words aloud in the room ("you will say 'I obey'"). A gag still garbles them.` },
             { key: "hearingControl", label: "Hearing (hear only one voice, or only your name)", tip: '"You hear only my voice", or only lines with your name in them. Emotes and (out of character) text still get through.' },
             { key: "sightControl", label: "Sight (dimmed, very dark, or blind)", tip: "Dimmed, very dark, or blind: Bondage Club's own blindness, capped by your BC sensory settings. Nobody else sees a change." },
+            { key: "anonymousControl", label: "Anonymous (everyone is Someone)", tip: `"You don't know who anyone is": on your screen everyone else is Someone, in chat, actions and over their heads. Anything said OOC, in brackets, keeps its name. Nobody else sees a change.` },
             { heading: "Touch & arousal" },
             { key: "selfTouchControl", label: "Self-Touch Control", tip: '"You cannot touch yourself": blocks your own touches on yourself.' },
             { key: "compelActivity", label: "Made to Act (touch yourself on command)", tip: 'Lets them have you act on yourself on command ("touch your breasts").' },
@@ -18397,7 +18587,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current2, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current2 = "1.36.2", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current2 = "1.37.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current2)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current2, lastSeen, freshInstall, dev);
@@ -22152,6 +22342,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         speechRestriction: "senses",
         hearingControl: "senses",
         sightControl: "senses",
+        anonymousControl: "senses",
         clothingRestriction: "clothes",
         undressControl: "clothes",
         illusionControl: "clothes",
@@ -22794,7 +22985,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el2("div", "echs-pop-head");
     head2.appendChild(el2("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.36.2"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.37.0"}${RELEASE_SUFFIX}`));
     const gear = el2("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -24442,7 +24633,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.36.2"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.37.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -24469,7 +24660,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el3 = document.createElement("div");
-    el3.textContent = `ECHS v${"1.36.2"}${RELEASE_SUFFIX} loaded`;
+    el3.textContent = `ECHS v${"1.37.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el3.style, {
       position: "fixed",
       bottom: "4px",
@@ -24544,6 +24735,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_conceal();
       init_follow();
       init_stay();
+      init_anonymous();
       init_badge();
       init_popup();
       init_triggers();
@@ -24555,14 +24747,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.36.2"})`);
+      info(`script loaded (v${"1.37.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.36.2",
+          version: "1.37.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -24698,6 +24890,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       safely("orgasm denial hooks", () => installDenial(modApi));
       safely("follow-leash hook", () => installFollow(modApi));
       safely("stay-in-room hook", () => installStay(modApi));
+      safely("anonymous hooks", () => installAnonymous(modApi));
       safely("ECHS icon over players", () => installBadge(modApi));
       safely("/echs command registration", installCommands);
       safely("preference menu registration", installMenu);
@@ -24732,10 +24925,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.36.2"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.37.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.36.2";
+    page2.__ECHS_LOADED__ = "1.37.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

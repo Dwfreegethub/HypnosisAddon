@@ -4452,6 +4452,11 @@ hypnotist) remains a separate, larger idea and is not planned.
 
 ## Needs Testing
 
+**Open, v1.37.0 (2026-12-11): Anonymous has had no live run.** Unit-tested (test/anonymous.mjs) against
+BC R135's code, not yet in a real room: chat/whisper/emote/action names, OOC whispers and replying
+to them, join/leave lines, names under avatars, profiles, and what other mods (WCE, BCX) do to chat
+lines after ours. Steps in `script_test.md` (local).
+
 **Open, v1.36.0 (2026-12-11): Stay in the Room has had no live run.** Unit-tested (test/stay.mjs),
 not yet in a real room: the Leave button's blocked look, the line on clicking it, the hold after the
 hypnotist leaves, a reload restoring it, and the release words. Steps in `script_test.md` (local).

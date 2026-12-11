@@ -266,3 +266,6 @@ declare function PreferenceGetZoneOrgasm(C: any, zone: string): boolean;
 declare function PreferenceArousalAtLeast(C: any, level: string): boolean;
 declare const AssetGroup: any[] | undefined;
 declare function ActivityEggFactor(C: any): number;
+
+// Anonymous (v1.37.0, anonymous.ts): the chat line a reply quotes. ChatRoom.js.
+declare function ChatRoomMessageGetById(id: string): HTMLElement | null;

@@ -18,6 +18,29 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-11 (v1.37.0) — Anonymous
+
+DW: "you would be able to see people were talking or doing something to you, but you don't know
+who", the effect blindfold + deafness + BC's "Hide names" sensory-deprivation option give together.
+Decided with DW: everyone (not just the hypnotist) is Someone; names under avatars and profiles
+hidden, avatars still seen; whispers anonymous unless OOC, and OOC whispers can be replied to
+(DW's own addition); join/leave read Someone; OOC out loud keeps names.
+
+anonymous.ts reuses BC's own name hiding by hooking ChatRoomHideIdentity and
+ChatRoomIsCharacterImpactedBySensoryDeprivation for everyone but her (action/activity
+substitution, they/them pronouns, notifications, SpeechAnonymize on emotes). Not
+PreferenceIsPlayerInSensDep: that also hides join/leave, timestamps and colours and is what other
+mods read as "she is deprived". Three gaps BC leaves, because it assumes she is blind: Chat and
+Whisper lines draw the name straight from CharacterNickname in ChatRoomMessageDisplay (so the
+finished line is rewritten: Someone, no label colour, no member number, no reply button, name not
+clickable); join/leave skip HideIdentity in ChatRoomGetSourceCharacterSubstitutions; and
+DrawCharacterName / InformationSheetLoadCharacter. Replies quoting a hidden line are caught by a
+class on the line. OOC = the text starts with "(". Names spoken inside a chat line are left alone:
+it is what was said, and "Mira, kneel" from Someone still doesn't say who spoke. ECHS's own private
+notices (keys, follow, access) keep names on purpose: they are about consent. Own permission
+anonymousControl (Permissions, senses group, depth 40), off by default; Extreme and the full senses
+answer turn it on. test/anonymous.mjs (54).
+
 ### Fixed 2026-12-11 (v1.36.2) — item setting changes leaked through bondage suppression
 
 An old report DW asked to recheck: while not noticing bondage, the "X changes the setting of your

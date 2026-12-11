@@ -21,6 +21,9 @@ export type FlavorKey =
 	/** Stay in the room (v1.36.0): she cannot walk out of it. */
 	| "stay-block"
 	| "stay-release"
+	/** Anonymous (v1.37.0): everyone else is "Someone" to her. */
+	| "anonymous-block"
+	| "anonymous-release"
 	| "clothing-block"
 	/** Tried to open the wardrobe while blocked. */
 	| "clothing-blocked-attempt"
@@ -193,6 +196,11 @@ const PUBLIC_LINES: Partial<Record<FlavorKey, string[]>> = {
 		"{name} glances at the way out, and then simply doesn't think of it again.",
 	],
 	"stay-release": ["{name} glances toward the way out, free to go again."],
+	"anonymous-block": [
+		"{name}'s gaze slides over the faces in the room without catching on any of them.",
+		"{name} looks around the room as though at a crowd of strangers.",
+	],
+	"anonymous-release": ["{name} looks around, and the faces seem to come back into focus for {them}."],
 	"deepen-surface": [
 		"{name} stirs, surfacing a little.",
 		"{name}'s eyes flicker, a little more awake than before.",
@@ -331,6 +339,16 @@ const LINES: Record<FlavorKey, string[]> = {
 	"stay-release": [
 		"The door is there again, as if it had never gone. You could leave, if you wanted to.",
 		"A door takes shape where there was only wall. The way out is yours again.",
+	],
+	// Anonymous (v1.37.0, DW): she sees people, hears them, feels them, but cannot say who.
+	"anonymous-block": [
+		"The faces around you blur at the edges. You can see them, but you cannot say who any of them are.",
+		"Names slip away from you. Everyone here is simply someone now.",
+		"You look around the room and nobody is anybody. Just shapes, and voices, and hands.",
+	],
+	"anonymous-release": [
+		"The faces sharpen, and their names come back to you one by one.",
+		"Like a fog lifting, you know who everyone is again.",
 	],
 	// Apply-time: a possibility closing, with nothing reached for yet.
 	"clothing-block": [

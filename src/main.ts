@@ -22,6 +22,7 @@ import { installSuppression, installHearingFilter, hearsLine, markUnheard, veile
 import { installConcealment } from "./conceal";
 import { installFollow } from "./follow";
 import { installStay } from "./stay";
+import { installAnonymous } from "./anonymous";
 import { installBadge } from "./badge";
 import { installPopup } from "./popup";
 import { installTriggers } from "./triggers";
@@ -341,6 +342,7 @@ safely("orgasm denial hooks", () => installDenial(modApi));
 // change. Both halves live in follow.ts.
 safely("follow-leash hook", () => installFollow(modApi));
 safely("stay-in-room hook", () => installStay(modApi));
+safely("anonymous hooks", () => installAnonymous(modApi));
 safely("ECHS icon over players", () => installBadge(modApi));
 
 safely("/echs command registration", installCommands);
