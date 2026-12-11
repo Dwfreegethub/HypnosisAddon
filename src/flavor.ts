@@ -16,7 +16,11 @@ export type FlavorKey =
 	/** The full hold (v1.12.0): no one else can move her either. */
 	| "movement-lock"
 	| "follow-block"
+	/** Since v1.36.0 also ends the stay-in-the-room hold, so its lines speak of either. */
 	| "follow-release"
+	/** Stay in the room (v1.36.0): she cannot walk out of it. */
+	| "stay-block"
+	| "stay-release"
 	| "clothing-block"
 	/** Tried to open the wardrobe while blocked. */
 	| "clothing-blocked-attempt"
@@ -182,7 +186,13 @@ const PUBLIC_LINES: Partial<Record<FlavorKey, string[]>> = {
 		"{name} stays close, unwilling to let any distance open.",
 		"{name} keeps near, as though on an invisible leash.",
 	],
-	"follow-release": ["{name} steps back, {their} own distance to keep again."],
+	"follow-release": ["{name} relaxes, free to come and go again."],
+	// Nobody sees a door refuse her, only that she settles in and stays.
+	"stay-block": [
+		"{name} settles in, as though the room had closed gently around {them}.",
+		"{name} glances at the way out, and then simply doesn't think of it again.",
+	],
+	"stay-release": ["{name} glances toward the way out, free to go again."],
 	"deepen-surface": [
 		"{name} stirs, surfacing a little.",
 		"{name}'s eyes flicker, a little more awake than before.",
@@ -309,8 +319,17 @@ const LINES: Record<FlavorKey, string[]> = {
 		"An invisible tether draws you to their side, and staying there is the only comfortable place to be.",
 	],
 	"follow-release": [
-		"The tether loosens. You can be your own distance from them again.",
-		"The pull to stay near fades, and where you stand is your own choice once more.",
+		"Whatever was holding you loosens. Where you go is your own choice again.",
+		"The pull fades, and where you stand is your own choice once more.",
+	],
+	"stay-block": [
+		"This room is where you are, and the thought of leaving it simply doesn't come.",
+		"The way out is right there. Somehow it is not a way you can take.",
+		"You could move anywhere in here. Out is the one direction that isn't there.",
+	],
+	"stay-release": [
+		"The room loosens its hold. The way out is a way out again.",
+		"Leaving becomes a thing you could do again, if you wanted to.",
 	],
 	// Apply-time: a possibility closing, with nothing reached for yet.
 	"clothing-block": [

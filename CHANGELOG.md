@@ -13,6 +13,18 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.36.0 · 11 December 2026
+
+- **New: Stay in the Room.** A hypnotist can say *"you cannot leave this room"* or *"you will stay
+  in this room"*, and Bondage Club's Leave button stays blocked while you are in that room. You are
+  not frozen: you can still move, pose and act. It works like a held leash, without anyone having
+  to tie you up. It keeps holding even after the hypnotist leaves. It ends when you wake, when a
+  trigger's time runs out, when someone says *"you can leave"* or *"you can leave the room"*, or
+  with the safeword. It is a new tick box on the Permissions tab, off until you turn it on, and it
+  works in triggers too.
+- **Fixed: "can't" in a compulsion.** Typing a compulsion with a short form, like *"when anyone
+  kisses you, you can't move"*, used to be refused. It now works the same as *"you cannot move"*.
+
 ## v1.35.2 · 7 December 2026
 
 - **This week's stable release.** Everything from v1.30.0 to v1.35.1 below is now on the stable

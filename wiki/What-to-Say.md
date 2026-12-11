@@ -153,11 +153,15 @@ The trance can hold her either way on its own: **Cannot Move** and **...and no o
 | *"relax your arms"* · *"arms at your sides"* | — *release* (arms only) |
 | *“you can move again”* · *“your body is your own”* | — *release* |
 | *"follow me"* · *"stay close"* · *"heel"* | Follow / Leash · **Entranced (40)** |
-| *“you can leave”* · *“stop following me”* · *“don't follow me”* · *“you don't have to follow me”* · *“you are free to go”* | — *release* |
+| *“you can leave”* · *“stop following me”* · *“don't follow me”* · *“you don't have to follow me”* · *“you are free to go”* | — *release* (also ends Stay in the Room) |
+| *"you cannot leave this room"* · *"you will stay in this room"* · *"you can't leave"* | Stay in the Room · **Entranced (40)** |
+| *"you can leave the room"* · *"you are free to leave this room"* | — *release* (Stay in the Room only) |
 
 **Poses come in two groups, legs and arms,** and one never undoes the other: *"kneel"* then *"hands behind your back"* leaves the subject kneeling with hands clasped. A pose that bondage prevents does not happen, and the room sees the subject try and fail rather than a line claiming it worked. *"On all fours"* and *"lie down"* are whole-body poses, so they take the arms with them. Bondage Club has no sitting or crossed-arms pose, so *"sit"* and *"cross your arms"* do nothing.
 
 **Follow / Leash** uses Bondage Club's own leash, with no leash or collar needed and nothing to click. Once the phrase lands, the hypnotist is told the subject will follow. When the hypnotist leaves the room, the game brings the subject along, and the subject cannot walk out on their own while the hypnotist is in the room. *"You can leave"*, waking, or the safeword ends it.
+
+**Stay in the Room** keeps the subject from walking out of the room they are in: Bondage Club's Leave button stays blocked, but they are not frozen. Unlike follow, it holds even after the hypnotist leaves. *"You can leave"* or *"you can leave the room"*, waking, a trigger's time running out, or the safeword ends it. In a trigger it lasts as long as the trigger does.
 
 It needs three things. **Both players must run ECHS:** without it on the hypnotist's side, the subject feels the pull but nothing can take them to another room, and the subject is told so. **The subject's own Bondage Club setting that lets others leash them must be on** (Preferences, Immersion). **The room must not block leashing.** If either setting stops it, the phrase does not land and the hypnotist is told why. Being tied to furniture or shut in a cage also stops it, as it does a real leash. Only the person who said the phrase can lead the subject.
 

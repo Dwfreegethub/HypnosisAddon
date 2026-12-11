@@ -61,6 +61,7 @@ const MANAGED_FEATURES: (keyof FeatureToggles)[] = [
 	"clothingRestriction",
 	"postureControl",
 	"followControl",
+	"stayControl",
 	"speechRestriction",
 	"selfTouchControl",
 	"compelActivity",
@@ -223,6 +224,7 @@ export const PRESETS: Preset[] = [
 				"undressControl",
 				"clothingRestriction",
 				"followControl",
+				"stayControl",
 				"compelActivity",
 				"compelTouchOthers",
 				"forcedSpeech",
@@ -358,7 +360,7 @@ export function wizardConfig(answers: Record<string, string>): SetupConfig {
 		cfg.deepest = "entranced";
 	}
 	if (answers.physical === "deep") {
-		features.push("compelActivity", "compelTouchOthers", "followControl");
+		features.push("compelActivity", "compelTouchOthers", "followControl", "stayControl");
 		cfg.deepest = "deep";
 	}
 
