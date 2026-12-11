@@ -136,7 +136,7 @@ check("the list starts with the Body heading", rowLabels()[0]?.text, "Body");
 const ORDER = [
 	"Body", "Movement Restriction", "Posture Control", "Follow / Leash", "Stay in the Room", "Clothing Restriction", "Undressing",
 	"Voice & senses", "Speech Restriction", "Made to Speak (a trigger says words for you)",
-	"Hearing (hear only one voice, or only your name)", "Sight (dimmed, very dark, or blind)", "Anonymous (everyone is Someone)",
+	"Hearing (hear only one voice, or only your name)", "Sight (dimmed, very dark, or blind)", "Anonymous (everyone is Someone)", "Forgetting (the trance is gone when you wake)",
 	"Touch & arousal", "Self-Touch Control", "Made to Act (touch yourself on command)", "Made to Touch Others", "Arousal & Orgasm",
 	"Mind", "Illusions (you see yourself otherwise)",
 ];
@@ -194,7 +194,7 @@ const ROWS = [
 	["movementRestriction", "Movement Restriction"], ["postureControl", "Posture Control"],
 	["followControl", "Follow / Leash"], ["stayControl", "Stay in the Room"], ["clothingRestriction", "Clothing Restriction"], ["undressControl", "Undressing"],
 	["speechRestriction", "Speech Restriction"], ["forcedSpeech", "Made to Speak (a trigger says words for you)"],
-	["hearingControl", "Hearing (hear only one voice, or only your name)"], ["sightControl", "Sight (dimmed, very dark, or blind)"], ["anonymousControl", "Anonymous (everyone is Someone)"],
+	["hearingControl", "Hearing (hear only one voice, or only your name)"], ["sightControl", "Sight (dimmed, very dark, or blind)"], ["anonymousControl", "Anonymous (everyone is Someone)"], ["forgetControl", "Forgetting (the trance is gone when you wake)"],
 	["selfTouchControl", "Self-Touch Control"], ["compelActivity", "Made to Act (touch yourself on command)"],
 	["arousalControl", "Arousal & Orgasm"], ["illusionControl", "Illusions (you see yourself otherwise)"],
 ];

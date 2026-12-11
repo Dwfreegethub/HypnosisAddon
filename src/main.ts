@@ -23,6 +23,7 @@ import { installConcealment } from "./conceal";
 import { installFollow } from "./follow";
 import { installStay } from "./stay";
 import { installAnonymous } from "./anonymous";
+import { installForget } from "./forget";
 import { installBadge } from "./badge";
 import { installPopup } from "./popup";
 import { installTriggers } from "./triggers";
@@ -343,6 +344,7 @@ safely("orgasm denial hooks", () => installDenial(modApi));
 safely("follow-leash hook", () => installFollow(modApi));
 safely("stay-in-room hook", () => installStay(modApi));
 safely("anonymous hooks", () => installAnonymous(modApi));
+safely("forget hooks", () => installForget(modApi));
 safely("ECHS icon over players", () => installBadge(modApi));
 
 safely("/echs command registration", installCommands);

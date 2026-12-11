@@ -49,6 +49,7 @@ import { clearOrgasmDenial } from "./arousal";
 import { applyFollow, releaseFollow, isFollowActive, followTargetId } from "./follow";
 import { applyStay, releaseStay, isStayActive, stayRoom } from "./stay";
 import { applyAnonymous, releaseAnonymous, isAnonymousActive } from "./anonymous";
+import { isForgetPending } from "./forget";
 import { restoreTranceEyes } from "./eyes";
 import { clearFace } from "./face";
 
@@ -331,6 +332,7 @@ export function describeCurrentState(): string[] {
 		on("compelled to follow", isFollowActive() || hasOwnEffect("Leash")),
 		on("cannot leave the room", isStayActive(), stayRoom() ?? ""),
 		on("nobody has a name (anonymous)", isAnonymousActive()),
+		on("will forget this trance on waking", isForgetPending()),
 		on("posed by suggestion", !!st.pose, String(st.pose)),
 		on("self-touch blocked", st.selfTouch.all || st.selfTouch.groups.length > 0, describeSelfTouchBlocks()),
 	];

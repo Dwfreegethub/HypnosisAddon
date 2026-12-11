@@ -13,6 +13,16 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.39.0 · 11 December 2026
+
+- **New: Forgetting.** A hypnotist can say *"you will forget this"* (from now until you wake) or
+  *"you will forget all of this"* (the whole trance). You see and hear everything as it happens, but
+  when you wake, that part of your chat folds away into one grey line, *"…there is a gap here you
+  can't quite recall…"*. Anything out of character, in brackets, and ECHS's own notices stay
+  readable. The hypnotist who said it can give it back with *"you remember everything now"*, even
+  after you woke, and the safeword always does. Only your screen changes. It is a new tick box on
+  the Permissions tab, off until you turn it on.
+
 ## v1.38.0 · 11 December 2026
 
 - **Changed: the "stay under?" box is now a check-in.** Instead of telling you your 30 minutes are

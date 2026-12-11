@@ -56,6 +56,7 @@ const BY_PERMISSION: Record<string, string> = {
 	hearingControl: "senses",
 	sightControl: "senses",
 	anonymousControl: "senses",
+	forgetControl: "awareness",
 	clothingRestriction: "clothes",
 	undressControl: "clothes",
 	illusionControl: "clothes",

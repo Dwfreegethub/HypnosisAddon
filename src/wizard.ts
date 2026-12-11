@@ -70,6 +70,7 @@ const MANAGED_FEATURES: (keyof FeatureToggles)[] = [
 	"hearingControl",
 	"sightControl",
 	"anonymousControl",
+	"forgetControl",
 	"arousalControl",
 	"illusionControl",
 	"undressControl",
@@ -232,6 +233,7 @@ export const PRESETS: Preset[] = [
 				"hearingControl",
 				"sightControl",
 				"anonymousControl",
+				"forgetControl",
 				"illusionControl",
 				"suppressClothing",
 				"suppressBondage",
@@ -368,7 +370,7 @@ export function wizardConfig(answers: Record<string, string>): SetupConfig {
 
 	if (answers.senses === "veil" || answers.senses === "full") features.push("illusionControl");
 	if (answers.senses === "full") {
-		features.push("sightControl", "hearingControl", "anonymousControl", "suppressClothing", "suppressBondage", "suppressActivities");
+		features.push("sightControl", "hearingControl", "anonymousControl", "forgetControl", "suppressClothing", "suppressBondage", "suppressActivities");
 	}
 
 	if (answers.triggers === "standard") {
