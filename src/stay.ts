@@ -80,7 +80,7 @@ export function installStay(modApi: ModApi): void {
 			const now = Date.now();
 			if (now - lastToldAt >= TELL_EVERY_MS) {
 				lastToldAt = now;
-				tellPlayer("You turn toward the way out, and somehow you never get there. You can't make yourself leave this room.");
+				tellPlayer("You look for the door, but there is no door. There is nowhere else to go.");
 			}
 			log("stay: leaving refused");
 			return;
