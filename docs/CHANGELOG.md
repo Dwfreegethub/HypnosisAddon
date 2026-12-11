@@ -18,6 +18,12 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-11 (v1.36.1) — Stay in the Room flavour: the door fades
+
+DW: "The door fades and disappears to you and there is no where else". Her stay-block lines, the
+line on clicking Leave, and her stay-release lines (the door returning) now use the door image. The
+room's lines and follow's shared release lines are unchanged. stay.mjs checks the new wording.
+
 ### Added 2026-12-11 (v1.36.0) — Stay in the Room, and contractions in compulsions
 
 DW asked for a "can't leave the room" command, like a held leash, so a subject can be kept in the

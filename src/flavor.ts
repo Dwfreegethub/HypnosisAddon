@@ -322,14 +322,15 @@ const LINES: Record<FlavorKey, string[]> = {
 		"Whatever was holding you loosens. Where you go is your own choice again.",
 		"The pull fades, and where you stand is your own choice once more.",
 	],
+	// The door fades from her sight (DW, v1.36.1): nowhere else to go.
 	"stay-block": [
-		"This room is where you are, and the thought of leaving it simply doesn't come.",
-		"The way out is right there. Somehow it is not a way you can take.",
-		"You could move anywhere in here. Out is the one direction that isn't there.",
+		"The door fades, and then it is simply gone. There is nowhere else to go.",
+		"You glance toward the door, and it isn't there any more. This room is all there is.",
+		"The door blurs at the edges and disappears. There is nowhere else to be but here.",
 	],
 	"stay-release": [
-		"The room loosens its hold. The way out is a way out again.",
-		"Leaving becomes a thing you could do again, if you wanted to.",
+		"The door is there again, as if it had never gone. You could leave, if you wanted to.",
+		"A door takes shape where there was only wall. The way out is yours again.",
 	],
 	// Apply-time: a possibility closing, with nothing reached for yet.
 	"clothing-block": [

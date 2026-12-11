@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.36.1 · 11 December 2026
+
+- **Stay in the Room reads differently.** When it takes hold, the door fades from your sight and
+  there is nowhere else to go; when it lets go, the door is there again.
+
 ## v1.36.0 · 11 December 2026
 
 - **New: Stay in the Room.** A hypnotist can say *"you cannot leave this room"* or *"you will stay
