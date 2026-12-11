@@ -42,7 +42,9 @@ import {
 	setTriggerProbe,
 	setTriggerClaim,
 	setOpenToOthers,
+	setFractionation,
 	type OpenToOthers,
+	type OnOff,
 	TriggerProbe,
 } from "./storage";
 import { DEPTH_GATES } from "./depth";
@@ -118,6 +120,8 @@ export interface SetupConfig {
 	claim?: TriggerProbe;
 	/** Others can command me when my hypnotist allows (v1.32.0). Absent = No. */
 	others?: OpenToOthers;
+	/** Fractionation (v1.42.0). Absent = on. */
+	fractionation?: OnOff;
 	triggerDecay?: DecayRate;
 	/** Let arousal reach the illusion and planting triggers (the earned-only shortcut). */
 	openChemical?: boolean;
@@ -158,6 +162,7 @@ export function applySetup(cfg: SetupConfig): void {
 	setTriggerProbe(cfg.probe ?? "yes");
 	setTriggerClaim(cfg.claim ?? "yes");
 	setOpenToOthers(cfg.others ?? "no");
+	setFractionation(cfg.fractionation ?? "on");
 	setTriggerLifespan(0);
 	setTriggerDecayRate(cfg.triggerDecay ?? "never");
 
@@ -260,6 +265,8 @@ export const PRESETS: Preset[] = [
 			// DW 2026-11-30: and "Other hypnotists can remove or take my triggers" at Yes.
 			claim: "yes",
 			others: "handover",
+			// DW 2026-12-11: Extreme holds fractionation on (the lock keeps it there).
+			fractionation: "on",
 			away: "keep",
 			triggerScope: "notblack",
 			// DW, 2026-09-29: kept on purpose. The default is "never", so Extreme's triggers DO fade,

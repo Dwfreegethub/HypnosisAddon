@@ -126,6 +126,21 @@ If you answered Fight, or type `/echs fight` while under:
 
 `/echs agree` or `/echs ignore` stops fighting. `/echs safeword` always ends everything at once.
 
+### Going back under again (fractionation)
+
+Since v1.42.0. When your hypnotist wakes you (*"wake up"*), or you come all the way up with **Wake gently**, and **the same hypnotist puts you back under within 5 minutes**, it takes hold harder. That works by an induction or by a drop trigger they planted. Each time:
+
+* **The induction runs shorter:** 75% of your time to go under, then 60%, then 50%.
+* **It takes more easily:** the roll gets +12, then +20, then +24 in all.
+* **You land a little deeper:** +6, then +10, then +12 (full depth only; earned depth, which gates triggers, does not move). Never past your *"sink deeper"* limit, and never shallower than you would have landed anyway. With *Never deeper*, you don't land any deeper.
+* **It is harder to fight your way up:** −10, then −17, then −20 for the rest of that trance.
+
+After three times it stops growing. In **toy mode** you already go straight to your limit, so for you only the shorter time and the harder fight apply.
+
+You are told *"It's easier to go back down this time."* The hypnotist is told *"They slip back under more easily than before."* Neither of you sees numbers, and the room sees nothing extra.
+
+**The chain breaks** if more than 5 minutes pass, if someone else puts you under, if you wake yourself, fight your way out or the trance runs out, or on the safeword. Your Inductions tab's **Fractionation** setting turns it off (on by default).
+
 ---
 
 ## 7. Answering Ahead of Time, Being Away, and Toy Mode
