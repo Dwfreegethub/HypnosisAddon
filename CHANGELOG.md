@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.36.2 · 11 December 2026
+
+- **Fixed: changing an item's setting showed through "you do not notice being tied".** While you
+  weren't noticing bondage, you still saw the line when someone changed how an item on you was
+  set, such as cuffs moved from your wrists to your elbows or a gag's option changed. Those lines
+  are now hidden too, the same as putting the item on.
+
 ## v1.36.1 · 11 December 2026
 
 - **Stay in the Room reads differently.** When it takes hold, the door fades from your sight and

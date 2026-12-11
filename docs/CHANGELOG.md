@@ -18,6 +18,22 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-11 (v1.36.2) — item setting changes leaked through bondage suppression
+
+An old report DW asked to recheck: while not noticing bondage, the "X changes the setting of your
+cuffs" line still showed. Cause, from the BC source: TypedItemPublishAction and
+ModularItemPublishAction build their dictionary from the item's chatTags, which default to
+SOURCE_CHAR + DEST_CHAR only, so the message carries no asset and no FocusGroup, and classify()
+returned null. (Vibrator modes, text, variable-height and no-arch items default to ASSET_NAME too,
+which is why those were already hidden.) The only thing in the message is its label: the item's
+dialogPrefix.chat plus the option name. Many items use a custom label that does not start with the
+group ("MetalCuffsRestrain", "SuspensionChange"), so a "starts with Item" test would miss them;
+instead suppression.ts builds a label → category table from BC's own extended-item lookups (lazily,
+once they are filled), longest label first. A label shared by a bondage item and a garment decides
+nothing and is left visible. Function labels cannot be matched ahead of time and still leak; they
+are rare. Checked the 104 custom string labels in R135: none can prefix a leash, safeword or other
+room message. sup.mjs: 8 new classification checks.
+
 ### Changed 2026-12-11 (v1.36.1) — Stay in the Room flavour: the door fades
 
 DW: "The door fades and disappears to you and there is no where else". Her stay-block lines, the

@@ -18,6 +18,10 @@ declare const ChatRoomData: { Name?: string } | null;
 declare const Asset: any[];
 declare const TypedItemDataLookup: Record<string, any> | undefined;
 declare const ModularItemDataLookup: Record<string, any> | undefined;
+// v1.36.2 (suppression.ts): the other extended-item tables, read only for their chat labels.
+declare const VariableHeightDataLookup: Record<string, any> | undefined;
+declare const TextItemDataLookup: Record<string, any> | undefined;
+declare const NoArchItemDataLookup: Record<string, any> | undefined;
 declare function ServerSend(message: string, data: any): void;
 declare function ChatRoomCharacterUpdate(character: any): void;
 declare function ServerPlayerIsInChatRoom(): boolean;
