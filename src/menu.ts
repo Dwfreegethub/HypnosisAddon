@@ -7,6 +7,7 @@ import { tryForgetTrigger } from "./removal";
 import { removeEffect, clearSuggestedPose, setSpeechBlocked, setScreenFade, getScreenFade, setSight, setHoldFully } from "./effects";
 import { releaseAnonymous } from "./anonymous";
 import { rememberAll } from "./forget";
+import { releasePet } from "./pet-speech";
 import {
 	getFeatures,
 	setFeature,
@@ -2735,6 +2736,9 @@ export function onToggle(key: keyof FeatureToggles, enabled: boolean): void {
 			}
 			break;
 		case "speechRestriction":
+			if (!enabled) releasePet();
+			if (!enabled) setSpeechBlocked(false);
+			break;
 		case "tranceCannotSpeak":
 			if (!enabled) setSpeechBlocked(false);
 			break;

@@ -92,6 +92,7 @@ import {
 import { clearFollow } from "./follow";
 import { releaseStay } from "./stay";
 import { releaseAnonymous } from "./anonymous";
+import { releasePet } from "./pet-speech";
 import { applyTranceEyes, restoreTranceEyes } from "./eyes";
 import { clearFace } from "./face";
 
@@ -777,6 +778,7 @@ function clearSessionEffects(): void {
 	clearFollow();
 	releaseStay();
 	releaseAnonymous();
+	releasePet();
 	clearSuggestedPose();
 	clearTranceStates();
 	// The face first: what it puts back may be her trance eyes, which restoreTranceEyes then takes off.

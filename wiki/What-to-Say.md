@@ -208,6 +208,19 @@ The subject's face changes the way they are told, and everyone in the room sees 
 
 This blocks regular public room chat. It cannot touch slash commands, so emergency releases remain available. **Out-of-character (OOC) text enclosed in parentheses passes through by default** — a silenced player can always type *"(brb)"* or *"((brb))"*. OOC speech is only suppressed if the subject explicitly toggled **Silence OOC too** under their Trance Defaults tab.
 
+#### Pet speech — Speech Restriction · Yielding (20)
+
+Three levels, picked by how you say it. Each works for a cat (meow, mew, purr), dog (bark, woof, arf), cow (moo), pig (oink), bunny, pony (neigh, whinny), mouse (squeak), fox (yip) or *animal noises* in general.
+
+| Say | What changes for her |
+|---|---|
+| *"your words come out as meows"* · *"everything you say turns into barks"* · *"your words come out as bunny noises"* | **Translated:** every word she says becomes a sound, punctuation kept: *"Please let me go!"* goes out as *"Mew mrrp meow purr!"* |
+| *"you meow when you speak"* · *"you can't speak without barking"* | **Mixed:** she talks normally, but a line with no sound of that animal in it won't go out |
+| *"you can only meow"* · *"meowing is all you can do"* · *"you can only make puppy noises"* | **Only:** nothing but the sounds will go out (stretched ones count: *"meeeow"*) |
+| *"you can speak normally again"* · *"your words are your own again"* | — *release* |
+
+It covers room speech and whispers. **Emotes, anything out of character in (parentheses) and `/echs` commands are never touched.** A line that is held back stays in her chat box, and she is told why. It ends when she wakes, with the release words, a trigger's time or the safeword; *"that will stay with you"* can carry it, and it can be planted in a trigger.
+
 #### Making Them Say Words — Made to Speak · planted as a trigger
 
 **There is no "say this now" command.** Making the subject speak is done with a **trigger**: you plant the words, and they say them aloud in the room every time the trigger word is spoken afterwards. It needs the **Made to Speak** permission (off by default) and, like every trigger, a trance deep enough to plant one (**Deep (60)** on earned depth by default).
