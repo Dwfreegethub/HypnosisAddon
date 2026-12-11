@@ -13,6 +13,19 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.40.0 · 11 December 2026
+
+- **New: pet speech.** A hypnotist can make you talk like an animal: a cat, dog, cow, pig, bunny,
+  pony, mouse, fox, or just *animal noises*. There are three levels, chosen by how they say it:
+  - *"your words come out as meows"*: whatever you say turns into meows.
+  - *"you can't speak without meowing"*: you talk normally, but a line without a meow won't go out.
+  - *"you can only meow"*: nothing but meows will go out.
+
+  It covers room speech and whispers. Emotes, anything out of character in brackets and `/echs`
+  commands are never touched. A line that's held back stays in your chat box, and you're told why.
+  *"You can speak normally again"*, waking or the safeword ends it. It comes under the Speech
+  Restriction tick box.
+
 ## v1.39.0 · 11 December 2026
 
 - **New: Forgetting.** A hypnotist can say *"you will forget this"* (from now until you wake) or

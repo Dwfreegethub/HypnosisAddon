@@ -50,6 +50,7 @@ import { applyFollow, releaseFollow, isFollowActive, followTargetId } from "./fo
 import { applyStay, releaseStay, isStayActive, stayRoom } from "./stay";
 import { applyAnonymous, releaseAnonymous, isAnonymousActive } from "./anonymous";
 import { isForgetPending } from "./forget";
+import { currentPet, applyPet, describePet, petActionId, parsePetId } from "./pet-speech";
 import { restoreTranceEyes } from "./eyes";
 import { clearFace } from "./face";
 
@@ -173,6 +174,8 @@ export interface SavedSession {
 	stay?: { room: string };
 	/** Anonymous (v1.37.0): everyone else is "Someone" to her. Absent when off. */
 	anonymous?: boolean;
+	/** Pet speech (v1.40.0), as its action id "pet:<animal>:<level>". */
+	pet?: string;
 	/** Poses a suggestion put them in, so waking still knows to undo them. A single string in
 	 * saves written before v0.85.0. */
 	pose: string[] | string | null;
@@ -260,6 +263,7 @@ export function snapshotLocalState(): Omit<
 		...(isFollowActive() ? { follow: { leader: followTargetId() } } : {}),
 		...(isStayActive() && stayRoom() ? { stay: { room: stayRoom() as string } } : {}),
 		...(isAnonymousActive() ? { anonymous: true } : {}),
+		...(currentPet() ? { pet: petActionId(currentPet()!.animal, currentPet()!.level) } : {}),
 	};
 }
 
@@ -333,6 +337,7 @@ export function describeCurrentState(): string[] {
 		on("cannot leave the room", isStayActive(), stayRoom() ?? ""),
 		on("nobody has a name (anonymous)", isAnonymousActive()),
 		on("will forget this trance on waking", isForgetPending()),
+		on("pet speech", !!currentPet(), currentPet() ? describePet(currentPet()!) : ""),
 		on("posed by suggestion", !!st.pose, String(st.pose)),
 		on("self-touch blocked", st.selfTouch.all || st.selfTouch.groups.length > 0, describeSelfTouchBlocks()),
 	];
@@ -504,6 +509,8 @@ function restoreLocalState(saved: SavedSession): void {
 	// is usually the room the reload rejoins; anywhere else it waits, as it does when she is led out.
 	if (saved.stay?.room) applyStay(saved.stay.room);
 	if (saved.anonymous) applyAnonymous();
+	const pet = typeof saved.pet === "string" ? parsePetId(saved.pet) : null;
+	if (pet) applyPet(pet.animal, pet.level);
 	if (saved.pose) restoreSuggestedPose(saved.pose);
 	// The illusion comes back as the ORIGINAL frozen clothes, rebuilt from their stored
 	// identities. Re-freezing instead would snapshot whatever is worn at this moment — the

@@ -18,6 +18,22 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-11 (v1.40.0) — Pet speech
+
+The "animal speech" idea from 2026-11-22. Decided with DW (job12.md): the animal set (cat, dog, cow,
+pig, bunny, pony, mouse, fox, plus "animal noises"); THREE LEVELS (DW's addition) picked by wording:
+translated (each word becomes a sound), mixed (a line must contain the sound), only (nothing but
+sounds); room speech + whispers, emotes/OOC/commands untouched; under Speech Restriction.
+
+pet-speech.ts hooks ChatRoomSendChatMessage and ChatRoomSendWhisper (live R134: ChatRoomSendChat
+tries the whisper first, and a false return there sends the same text on to ChatRoomSendChatMessage,
+so a held whisper is held twice; the notice is de-duplicated). Held = return false, so BC keeps the
+text in her box. A trigger's forced speech passes untouched. Stored and planted as a parameterised
+action "pet:<animal>:<level>" like the see: illusions: fireTrigger (a hold, Speech Restriction at the
+trigger's strength), undoTrigger, describeAction, carry apply/undo, reload snapshot, /echs effects.
+Release words are their own handler so they work after the wake for whoever carried it. Sounds
+match with stretched letters ("meeeow"). test/pet-speech.mjs (56).
+
 ### Added 2026-12-11 (v1.39.0) — Forgetting ("you will forget this")
 
 From the 2026-11-22 idea list. DW asked how it differs from blind/deafen/Anonymous: those act in

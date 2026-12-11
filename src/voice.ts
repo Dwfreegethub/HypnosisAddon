@@ -116,6 +116,7 @@ import { applyFollow, releaseFollow } from "./follow";
 import { applyStay, releaseStay } from "./stay";
 import { applyAnonymous, releaseAnonymous } from "./anonymous";
 import { startForget, rememberFrom, hasForgottenFor } from "./forget";
+import { matchPet, isPetRelease, petActionId, parsePetId, describePet, petLine, applyPet, releasePet, currentPet, PET_PREFIX } from "./pet-speech";
 import { depthAllows, depthRefusal, requiredDepth, tierOf, tierLabel } from "./depth";
 import { setFace, clearFace, FaceGroup } from "./face";
 import { flavor, announce, announceBodyPartApplied, FlavorKey } from "./flavor";
@@ -480,6 +481,64 @@ const REMEMBER_PATTERNS: RegExp[] = [
 	/\b(?:it all|everything|your memor(?:y|ies)) (?:comes?|floods?) back(?: to you)?\b/,
 	/\bremember everything\b/,
 ];
+
+/** Pet speech (v1.40.0): "you can only meow" and its levels. See pet-speech.ts. Under Speech
+ * Restriction, at its depth; planted and carried as a "pet:<animal>:<level>" action. */
+function handlePetSpeech(sender: number, line: string): boolean {
+	const pet = matchPet(normalize(line));
+	if (!pet) return false;
+	if (!canCommand(sender, "suggestion")) {
+		log(`heard pet speech from ${sender} but no active session with them`);
+		return true;
+	}
+	if (!mentionsAnyName(line, playerOwnNames())) return true;
+	const f = getFeatures();
+	if (!f.hypnoEnabled || !f.speechRestriction) {
+		tellHypnotist(sender, '[suggestion] Refused — they have not enabled "Speech Restriction".');
+		return true;
+	}
+	const id = petActionId(pet.animal, pet.level);
+	const recorded = recordAction(id);
+	if (recorded) {
+		tellPlayer(recorded);
+		return true;
+	}
+	const refusal = depthRefusal("speechRestriction");
+	if (refusal) {
+		tellHypnotist(sender, `[suggestion] Refused — pet speech ${refusal}.`);
+		return true;
+	}
+	landPet(pet.animal, pet.level);
+	noteLanded(sender);
+	tellHypnotist(sender, `[suggestion] It takes: ${describePet(pet)}.`);
+	return true;
+}
+
+/** Apply pet speech and remember it as what was said, replacing an earlier one. */
+function landPet(animal: string, level: Parameters<typeof applyPet>[1]): void {
+	for (const a of appliedSuggestions()) if (a.startsWith(PET_PREFIX)) noteReleased(a);
+	applyPet(animal, level);
+	noteApplied(petActionId(animal, level));
+	tellPlayer(petLine({ animal, level }));
+}
+
+/** "You can speak normally again": ends pet speech, from her hypnotist in a trance, or from whoever
+ * carried it past the wake. Not claimed while there is none, so the line carries on as usual. */
+function handlePetRelease(sender: number, line: string): boolean {
+	if (!currentPet() || !isPetRelease(normalize(line))) return false;
+	const carried = carriedIds().filter((c) => c.startsWith(PET_PREFIX));
+	if (!canCommand(sender, "suggestion") && !(carried.length && isCarrierOf(sender))) return false;
+	if (!mentionsAnyName(line, playerOwnNames())) return false;
+	releasePet();
+	for (const a of [...appliedSuggestions(), ...carried]) {
+		if (!a.startsWith(PET_PREFIX)) continue;
+		noteReleased(a);
+		dropCarried(a);
+	}
+	tellPlayer("Your words come back to you, your own again.");
+	tellHypnotist(sender, "[suggestion] They can speak normally again.");
+	return true;
+}
 
 /** "You remember everything now", from the one who made her forget: in or out of trance (v1.39.0).
  * Not claimed from anyone with nothing of hers to give back, so the line carries on as usual. */
@@ -3395,6 +3454,24 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 			});
 			continue;
 		}
+		// Pet speech (v1.40.0, "pet:cat:only"): a hold, under Speech Restriction, at its depth.
+		const pet = parsePetId(id);
+		if (pet) {
+			if (!features.speechRestriction) {
+				log(`trigger "${trigger.phrase}": ${id} skipped, speechRestriction not granted`);
+				continue;
+			}
+			if (!depthAllows("speechRestriction", strength, strength)) {
+				log(`trigger "${trigger.phrase}": ${id} too weak at ${strength}`);
+				tooWeak++;
+				continue;
+			}
+			holding++;
+			steps.push(() => {
+				if (getFeatures().speechRestriction && applyPet(pet.animal, pet.level)) tellPlayer(petLine(pet));
+			});
+			continue;
+		}
 		// A seeing illusion (v1.21.0, "see:naked"): a hold, under Illusions, at its depth.
 		const see = parseSeeId(id);
 		if (see) {
@@ -3815,6 +3892,10 @@ function undoTrigger(trigger: Trigger): void {
 			clearIllusion();
 			continue;
 		}
+		if (parsePetId(id)) {
+			releasePet();
+			continue;
+		}
 		SUGGESTIONS.find((s) => s.id === id)?.undo?.();
 	}
 	cancelTimer(timerKey(trigger));
@@ -3959,6 +4040,8 @@ export function describeAction(id: string): string {
 	if (say) return `you say "${say.text}"${say.times > 1 ? ` ${say.times} times` : ""}`;
 	const phantom = parsePhantomId(id);
 	if (phantom) return describePhantom(phantom);
+	const pet = parsePetId(id);
+	if (pet) return describePet(pet);
 	if (id === REAL_ACTION) return "the bindings feel real";
 	const seen = parseSeeId(id);
 	if (seen) return describeSee(seen);
@@ -4278,6 +4361,11 @@ const CARRY_CANCEL = [
 /** Apply one action by id, covering both the suggestion table and the parameterised
  * body-part ids. Shared by carry's re-apply and its undo so the two cannot drift. */
 function applyActionById(id: string): void {
+	const pet = parsePetId(id);
+	if (pet) {
+		if (getFeatures().speechRestriction) applyPet(pet.animal, pet.level);
+		return;
+	}
 	if (id === REAL_ACTION) {
 		const f = getFeatures();
 		if (bindingsShown()) makeReal((k) => (f[k] ? null : "not enabled"));
@@ -4298,6 +4386,10 @@ function applyActionById(id: string): void {
 }
 
 function undoActionById(id: string): void {
+	if (parsePetId(id)) {
+		releasePet();
+		return;
+	}
 	if (id === REAL_ACTION) {
 		unmakeReal();
 		return;
@@ -4673,6 +4765,7 @@ export function handleSpokenLine(sender: number, content: string): void {
 		// "You remember everything now" (v1.39.0): before firing and before the trance gate, since
 		// it works after she wakes.
 		if (handleRemember(sender, line)) return;
+		if (handlePetRelease(sender, line)) return;
 	} else if (isTriggerRemovalLine(content) || parseTakeover(content)) {
 		// v1.3.0: the same rule for removal. Not addressed to her, so it removes nothing of hers,
 		// and the word it names must not fire either.
@@ -4891,6 +4984,8 @@ function landCommand(sender: number, line: string): void {
 	if (handleSeeRelease(sender, line)) return;
 	if (handleFeelReal(sender, line)) return;
 	if (handleSeeIllusion(sender, line)) return;
+	// Pet speech (v1.40.0) before the table, whose speech lines ("you can only say…") it must win over.
+	if (handlePetSpeech(sender, line)) return;
 	// A phantom touch (v1.19.0) first: "you feel fingers stroke your thigh" must not read as an
 	// order to stroke her own thigh.
 	if (handlePhantomTouch(sender, line)) return;
