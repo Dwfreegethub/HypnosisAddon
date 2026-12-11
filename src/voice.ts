@@ -4106,7 +4106,11 @@ function handleDeepening(sender: number, line: string): boolean {
 		case "deeper":
 			pulse();
 			announce("deepen");
-			tellHypnotist(sender, `[deepen] It takes. They are ${r.band}.`);
+			if (r.pulledBack) {
+				// She had chosen to wake gently and was on her way up (v1.38.0).
+				tellPlayer("Their voice reaches you on the way up, and you sink back under.");
+				tellHypnotist(sender, `[deepen] It takes: you draw them back down before they surface. They are ${r.band}, and the trance goes on.`);
+			} else tellHypnotist(sender, `[deepen] It takes. They are ${r.band}.`);
 			break;
 		case "failed":
 			tellPlayer(flavor("deepen-failed"));

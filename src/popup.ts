@@ -30,6 +30,7 @@ import {
 	countdownRemaining,
 	getPendingPrompt,
 	getPendingExtend,
+	isRisingGently,
 	isHypnotized,
 	isSessionLive,
 	currentHypnotistId,
@@ -403,7 +404,7 @@ function viewKey(): string {
 		parts.push(finishingStart() ?? "");
 		parts.push(`${String(pickWho)}:${pickPhantom}:${pickVerb}`, roomOthers().map((c) => `${c.MemberNumber}:${shownName(c)}`).join(","));
 	}
-	if (tab === "me") parts.push(String(subjectSide()), getPendingExtend() ? "extend" : "", JSON.stringify(inductionStanding()));
+	if (tab === "me") parts.push(String(subjectSide()), getPendingExtend() ? "extend" : isRisingGently() ? "rising" : "", JSON.stringify(inductionStanding()));
 	if (tab === "triggers") parts.push(triggersKey());
 	if (tab === "sets") parts.push(setsKey(), String(currentSubject()?.id ?? ""), traders().map((t) => t.id).join(","));
 	if (tab === "keys") parts.push(keysKey());
@@ -470,7 +471,15 @@ export function meView(): { lines: string[]; buttons: { label: string; text: str
 			b("What is on me", "effects", "List the effects on you now"),
 		];
 		const ext = getPendingExtend();
-		if (ext) out.unshift(b(`Stay (${ext.minutes} min more)`, "stay", "Your time is up: stay under for as long again"));
+		// The check-in's three answers first while it is up (v1.38.0); "Wake now" alone while she is
+		// being counted up, for cutting the count short.
+		if (ext)
+			out.unshift(
+				b("Stay under", "stay", "You are being checked on: stay under for another stretch"),
+				b("Wake gently", "gentle", "Drift up slowly over a few minutes"),
+				b("Wake now", "wake", "Let the trance end now"),
+			);
+		else if (isRisingGently()) out.unshift(b("Wake now", "wake", "Stop drifting and wake now"));
 		// The tier names from the Depth tab, from full depth, so it never tells her she is shallower
 		// than she is (rule 4). Hidden under the Extreme lock, which hides her depth everywhere.
 		const lines = [`You are under ${hypnotistName()}.`];

@@ -145,7 +145,7 @@ These exits cannot be disabled, locked, or overridden by any hypnotic command, t
 | **Hypnotist Removal** | *"Missy, forget the trigger [trigger]"*, *"Missy, forget your compulsions"*, *"Missy, forget the second compulsion"* or *"Missy, forget every trigger I gave you"* | The hypnotist who planted it deletes it for good. Only theirs; works outside trance. Refused during Extreme lock. |
 | **Master Toggle** | Untick **Hypnosis Enabled** | Completely disables the add-on from preferences (except during Extreme lock). |
 | **Early Extreme Exit** | **`/echs reset confirm`** | Breaks the Extreme progressive lock early; wipes all ECHS data back to factory defaults. |
-| **Session Timers** | 30-Minute Timeout | After 30 minutes (60 under an Extreme lock) you are asked whether to stay under for as long again. Only a yes from you extends it; no answer within a minute ends the trance. |
+| **Session Timers** | Check-ins | About every half hour (it varies a little; about every hour under an Extreme lock) you are asked whether you are still OK: **Stay under**, **Wake gently** (drift up over a few minutes) or **Wake now**. Only a yes from you keeps you under; no answer within a minute ends the trance. While you drift up gently your hypnotist may try to draw you back down, at a disadvantage; `/echs wake` or the safeword ends it at once. |
 | **Abandonment Timer** | 5-Minute Room Timer | Trance ends if the hypnotist leaves the room for over 5 minutes. |
 | **Trigger Timers** | Automatic | A fired trigger's effects wear off on their own countdown. |
 | **Induction Window** | 60 seconds | An unanswered induction prompt closes on its own. |

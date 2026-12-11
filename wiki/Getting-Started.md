@@ -87,7 +87,7 @@ A trance holds them still by default. *"Missy, walk with me"* lets them move whi
 1. **Answer the box.** When someone starts an induction, a box asks you to **Agree** (it lands more easily and you go deeper), **Ignore**, or **Fight** (much harder to land, and you stay shallow). Nobody is told which you chose, and doing nothing counts as Ignore. If another screen is covering the box, type `/echs agree`, `/echs ignore` or `/echs fight`.
 2. **Going under.** The roll only decides whether it lands. How deep you go comes mostly from who they are to you: your trust in them and your BC relationship. The numbers are on **[How an Induction Works](How-Inductions-Work)**.
 3. **While you are under,** what lands is shown to you in [brackets], privately. You can change your answer at any time, and `/echs fight` while under pushes back up (see [Fighting your way up](How-Inductions-Work#6-fighting-your-way-up)).
-4. **Getting out.** The hypnotist wakes you, or the trance ends on its own after 30 minutes (you are asked if you want to stay under). In a shallow trance `/echs wake` works for you, and **`/echs safeword` always works**, from any state.
+4. **Getting out.** The hypnotist wakes you, or you are checked on about every half hour and choose to stay under, wake gently or wake now. In a shallow trance `/echs wake` works for you, and **`/echs safeword` always works**, from any state.
 
 **Skipping the box.** Say *"I trust you, Eri"* and Eri's next induction within 5 minutes goes ahead as Agree. On the **Inductions** tab you can answer every induction ahead of time, or turn on **toy mode** so the people you choose put you under with no roll. Both are explained on **[How an Induction Works](How-Inductions-Work#7-answering-ahead-of-time-being-away-and-toy-mode)**.
 

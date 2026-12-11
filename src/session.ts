@@ -13,6 +13,8 @@ import {
 	tranceExpiryLine,
 	announceTranceExpiry,
 	hypnotistExpiryFlavor,
+	gentleWakeStartLine,
+	gentleRiseLine,
 } from "./flavor";
 import { sendHiddenMessage, registerHiddenHandler } from "./messaging";
 import {
@@ -150,7 +152,19 @@ const COOLDOWN_MS = 10 * 60_000;
 /** How long a trance runs before she is asked whether to stay under. Longer under her own Extreme
  * lock (DW, 2026-11-05). Read from her settings on her client, so the hypnotist has no say in it. */
 const timeoutMinutes = (): number => (extremeLocked() ? EXTREME_SESSION_MINUTES : 30);
-const sessionTimeoutMs = (): number => timeoutMinutes() * 60_000;
+/** One stretch of trance before she is checked on. Since v1.38.0 (DW: "make the max session limit
+ * be less obvious") it is the base give or take a sixth, picked fresh each time: 25 to 35 minutes,
+ * 50 to 70 under Extreme. Same length on average, but it no longer lands on the half hour. */
+const sessionTimeoutMs = (): number => {
+	const base = timeoutMinutes() * 60_000;
+	return Math.round(base + (Math.random() * 2 - 1) * (base / 6));
+};
+/** "Wake me gently" (v1.38.0, DW): she is counted up one depth tier at a time over about this long,
+ * still in trance the whole way, so the hypnotist can try to draw her back down. */
+const GENTLE_WAKE_MS = 180_000;
+/** Taken off a deepening's chance while she is on her way up (DW: "at disadvantage"). */
+const PULLBACK_PENALTY = 25;
+const PULLBACK_FLOOR = 5;
 /** How long the "stay under?" box waits when the time runs out (v1.2.0, DW 2026-11-02).
  * No answer ends the trance, as the timeout always did: staying under is something she chooses,
  * never something that happens because she looked away. */
@@ -380,6 +394,9 @@ let cooldownTimer: ReturnType<typeof setTimeout> | null = null;
 /** The "stay under?" question: when it lapses, or 0 when nothing is being asked. */
 let extendAskUntil = 0;
 let extendTimer: ReturnType<typeof setTimeout> | null = null;
+/** The gentle wake's next step, and whether she is on her way up (v1.38.0). */
+let risingTimer: ReturnType<typeof setTimeout> | null = null;
+let rising = false;
 
 /** When the hypnotist was first noticed to be gone, or 0 while they are here. Wall-clock
  * rather than a countdown so a missed poll (a backgrounded tab throttles timers to once a
@@ -391,9 +408,10 @@ let handingOver = false;
 let presenceTimer: ReturnType<typeof setInterval> | null = null;
 
 function clearTimers(): void {
-	for (const t of [promptTimer, windowTimer, sessionTimer, cooldownTimer, extendTimer]) if (t) clearTimeout(t);
-	promptTimer = windowTimer = sessionTimer = cooldownTimer = extendTimer = null;
+	for (const t of [promptTimer, windowTimer, sessionTimer, cooldownTimer, extendTimer, risingTimer]) if (t) clearTimeout(t);
+	promptTimer = windowTimer = sessionTimer = cooldownTimer = extendTimer = risingTimer = null;
 	extendAskUntil = 0;
+	rising = false;
 	stopPresenceWatch();
 }
 
@@ -631,17 +649,19 @@ function askToExtend(): void {
 		extendAskUntil = 0;
 		if (session.phase === "Hypnotized") expireSession("here");
 	}, EXTEND_ASK_MS);
+	// v1.38.0 (DW): a check-in, not a clock. No minutes on either screen, so the limit reads as
+	// someone looking in on her rather than a timer running out.
 	notify(
-		`Your trance has run its ${timeoutMinutes()} minutes. Stay under for another ${timeoutMinutes()}? ` +
-			`Choose on the box, or type /echs stay. If you don't answer, you wake. (${Math.round(EXTEND_ASK_MS / 1000)}s)`,
+		`You've been under a while. Still OK? Stay under, wake gently or wake now: choose on the box, ` +
+			`or type /echs stay. If you don't answer, you wake. (${Math.round(EXTEND_ASK_MS / 1000)}s)`,
 	);
 	if (session.hypnotistId != null) {
 		sendHiddenMessage(
-			{ type: "trigger-status", text: `[trance] ${timeoutMinutes()} minutes are up. They are being asked whether to stay under.` },
+			{ type: "trigger-status", text: "[trance] Checking in on them: they are being asked whether they are still OK." },
 			session.hypnotistId,
 		);
 	}
-	log("session: time up, asking whether to extend");
+	log("session: check-in, asking whether to stay under");
 }
 
 /** The "stay under?" box, while it is up. Drives prompt.ts. */
@@ -650,8 +670,10 @@ export function getPendingExtend(): { remainingMs: number; minutes: number } | n
 	return { remainingMs: Math.max(0, extendAskUntil - Date.now()), minutes: timeoutMinutes() };
 }
 
-/** Her answer: the box, or /echs stay (true). False wakes her now, as the timeout would have. */
-export function answerExtend(stay: boolean): void {
+/** Her answer to the check-in: "stay" (the box or /echs stay), "gentle" (counted up over a few
+ * minutes, v1.38.0) or "wake" (now, as the timeout would have). */
+export type ExtendAnswer = "stay" | "gentle" | "wake";
+export function answerExtend(answer: ExtendAnswer): void {
 	if (!getPendingExtend()) {
 		notify("Nothing is asking whether you want to stay under right now.");
 		return;
@@ -659,26 +681,88 @@ export function answerExtend(stay: boolean): void {
 	if (extendTimer) clearTimeout(extendTimer);
 	extendTimer = null;
 	extendAskUntil = 0;
-	if (!stay) {
+	if (answer === "wake") {
 		expireSession("here");
 		return;
 	}
+	if (answer === "gentle") {
+		startGentleWake();
+		return;
+	}
 	armSessionTimer(sessionTimeoutMs());
-	notify(`You let it keep you. Another ${timeoutMinutes()} minutes.`);
+	notify("You let it keep you, and sink back into the calm.");
 	if (session.hypnotistId != null) {
-		sendHiddenMessage(
-			{ type: "trigger-status", text: `[trance] They chose to stay under for another ${timeoutMinutes()} minutes.` },
-			session.hypnotistId,
-		);
+		sendHiddenMessage({ type: "trigger-status", text: "[trance] They chose to stay under." }, session.hypnotistId);
 	}
 	pushUpdate();
 	log("session: extended by the subject");
 }
 
+// --- Wake me gently (v1.38.0, DW 2026-12-11) ----------------------------------------------------
+// "Count her up over several minutes with an option at disadvantage for the hypnotist to bring her
+// back under." She rises one depth tier per step, the steps spread over GENTLE_WAKE_MS whatever
+// tier she starts at, and stays in trance until the last one, so commands still land if her depth
+// allows them. A deepening line from her hypnotist is a try to draw her back down, at
+// -PULLBACK_PENALTY (tryDeepen); a hit stops the count and starts a new stretch. The safeword,
+// /echs wake and the hypnotist's wake all still end it at once. Not saved for a reload: the session
+// deadline has already passed, so a reload mid-count wakes her, which is where she was going.
+
+/** True while she is being counted up. */
+export function isRisingGently(): boolean {
+	return rising && session.phase === "Hypnotized";
+}
+
+function startGentleWake(): void {
+	rising = true;
+	const steps = TIER_ORDER.indexOf(tierOf(session.depth)) + 1;
+	const every = Math.round(GENTLE_WAKE_MS / Math.max(1, steps));
+	notify(gentleWakeStartLine());
+	if (session.hypnotistId != null) {
+		sendHiddenMessage(
+			{
+				type: "trigger-status",
+				text: "[trance] They chose to wake slowly, and are drifting up over the next few minutes. Drawing them back down with a deepening line is harder now.",
+			},
+			session.hypnotistId,
+		);
+	}
+	pushUpdate();
+	log(`session: gentle wake, ${steps} step(s) every ${every} ms`);
+	risingTimer = setTimeout(() => riseStep(every), every);
+}
+
+function riseStep(every: number): void {
+	risingTimer = null;
+	if (!isRisingGently()) return;
+	const i = TIER_ORDER.indexOf(tierOf(session.depth));
+	if (i <= 0) {
+		const hypnotist = session.hypnotistId;
+		if (hypnotist != null) sendHiddenMessage({ type: "trigger-status", text: "[trance] They have drifted all the way up. They are awake." }, hypnotist);
+		endSession("you came up slowly, in your own time");
+		announceTranceExpiry();
+		return;
+	}
+	// The top of the tier below: one tier per step, so the count is the same length from anywhere
+	// inside a tier.
+	moveTo(tierMinimum(TIER_ORDER[i]) - 1);
+	tellPlayer(gentleRiseLine());
+	risingTimer = setTimeout(() => riseStep(every), every);
+}
+
+/** A deepening drew her back down mid-count: the trance goes on, with a fresh stretch. */
+function stopRising(): void {
+	rising = false;
+	if (risingTimer) clearTimeout(risingTimer);
+	risingTimer = null;
+	armSessionTimer(sessionTimeoutMs());
+	log("session: gentle wake stopped, drawn back under");
+}
+
 /** The timeout, spoken on all three screens. See tranceExpiryLine() in flavor.ts. */
 function expireSession(when: Expiry): void {
 	endSession(
-		when === "away" ? "the trance ran out while you were away" : `the trance ran its full ${timeoutMinutes()} minutes`,
+		// No minutes (v1.38.0, DW): the limit should not read as a clock.
+		when === "away" ? "the trance ran out while you were away" : "it was time to come back up",
 		false,
 		when,
 	);
@@ -1566,7 +1650,7 @@ const DEEPEN_TRUST_SYNERGY_AT = 60;
 const DEEPEN_TRUST_SYNERGY = 5;
 
 export type DeepenOutcome =
-	| { kind: "deeper"; band: string }
+	| { kind: "deeper"; band: string; pulledBack?: boolean }
 	| { kind: "failed" }
 	/** She was fighting, it missed, and she came up. `crossed` when that took her up a tier. */
 	| { kind: "surfaced"; band: string; crossed: boolean }
@@ -1726,11 +1810,15 @@ export function tryDeepen(sender: number): DeepenOutcome {
 	const ceilingKey = getDeepestTier();
 	if (ceilingKey === "never") return { kind: "never" };
 	const cap = ceilingDepth(TIER_ORDER.indexOf(ceilingKey as DepthTier));
-	if (session.depth >= cap) return { kind: "ceiling" };
+	// On her way up (v1.38.0) the hypnotist has minutes, not a whole trance: no suggestion needed
+	// first, and her ceiling does not stop the try (a hit at the ceiling just holds her there), but
+	// the chance is lower.
+	const pulling = isRisingGently();
+	if (session.depth >= cap && !pulling) return { kind: "ceiling" };
 	const wait = session.lastDeepenAt + DEEPEN_COOLDOWN_MS - Date.now();
 	if (session.lastDeepenAt && wait > 0) return { kind: "cooldown", seconds: Math.ceil(wait / 1000) };
-	if (!session.landedSinceDeepen) return { kind: "needs-command" };
-	const chance = deepenChance(sender);
+	if (!session.landedSinceDeepen && !pulling) return { kind: "needs-command" };
+	const chance = pulling ? Math.max(PULLBACK_FLOOR, deepenChance(sender) - PULLBACK_PENALTY) : deepenChance(sender);
 	const roll = Math.random() * 100;
 	session.lastDeepenAt = Date.now();
 	session.landedSinceDeepen = false;
@@ -1738,8 +1826,13 @@ export function tryDeepen(sender: number): DeepenOutcome {
 	if (roll < chance) {
 		const [, lo, hi] = deepenStep(session.depth);
 		const bonus = accessFor(sender, "session") > DEEPEN_TRUST_SYNERGY_AT ? DEEPEN_TRUST_SYNERGY : 0;
-		moveTo(Math.min(cap, session.depth + between(lo, hi) + bonus));
+		// Never lower: a pull-back above her ceiling (forced there, or the ceiling changed) holds her.
+		moveTo(Math.max(pulling ? session.depth : 0, Math.min(cap, session.depth + between(lo, hi) + bonus)));
 		noteDeepenSuccess();
+		if (pulling) {
+			stopRising();
+			return { kind: "deeper", band: depthBand(session.depth), pulledBack: true };
+		}
 		return { kind: "deeper", band: depthBand(session.depth) };
 	}
 	if (session.choice !== "fight") return { kind: "failed" };
@@ -2045,7 +2138,13 @@ export function selfWake(): void {
 		notify("You aren't in a trance.");
 		return;
 	}
-	if (session.depth > SELF_WAKE_MAX_DEPTH) {
+	// "Wake now" on the check-in, typed or from the popup (v1.38.0): her answer, at any depth.
+	if (getPendingExtend()) {
+		answerExtend("wake");
+		return;
+	}
+	// She already chose to wake, so "wake now" mid-count needs no depth check (v1.38.0).
+	if (session.depth > SELF_WAKE_MAX_DEPTH && !rising) {
 		// Deliberately not a hard refusal: the safeword below is always available, and the
 		// player is told so, so "can't wake" is a game state and never an actual trap.
 		notify("You're too far under to surface on your own. (/echs safeword always works.)");
@@ -2484,7 +2583,7 @@ function reportExpiryToHypnotist(sender: number, message: Record<string, any>): 
 	if (message.ended !== "timeout" || message.phase !== "Idle") return;
 	const name = roomName(sender);
 	// No number: this runs on the hypnotist's client, and the length is set by the subject's lock.
-	tellPlayer(`${hypnotistExpiryFlavor(name)} The trance reached its time limit and has ended.`);
+	tellPlayer(`${hypnotistExpiryFlavor(name)} The trance has run its course and ended.`);
 }
 
 export function requestAttempt(memberNumber: number): void {

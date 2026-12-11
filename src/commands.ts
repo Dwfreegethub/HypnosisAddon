@@ -486,8 +486,14 @@ const COMMANDS: HypnoCommand[] = [
 	{
 		Tag: "stay",
 		group: "Session",
-		Description: "When your trance's time is up and you are asked, stay under for as long again",
-		Action: () => answerExtend(true),
+		Description: "When you are checked on during a trance, stay under for another stretch",
+		Action: () => answerExtend("stay"),
+	},
+	{
+		Tag: "gentle",
+		group: "Session",
+		Description: "When you are checked on during a trance, drift up slowly over a few minutes",
+		Action: () => answerExtend("gentle"),
 	},
 	{
 		Tag: "safeword",

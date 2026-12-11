@@ -13,6 +13,18 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.38.0 · 11 December 2026
+
+- **Changed: the "stay under?" box is now a check-in.** Instead of telling you your 30 minutes are
+  up, ECHS now asks *"You've been under a while. Still OK?"*, about every half hour but not on the
+  dot (about every hour under an Extreme lock). You choose **Stay under**, **Wake gently** or
+  **Wake now**, and no answer still wakes you. Your hypnotist is told you are being checked on, not
+  how long it has been.
+- **New: Wake gently.** You drift up slowly over a few minutes, one level at a time, still in trance
+  until you surface. Your hypnotist can try to draw you back down with a deepening line, but it is
+  harder than usual, and if it works the trance simply goes on. `/echs wake` or the safeword ends it
+  at once. You can also answer with `/echs gentle`.
+
 ## v1.37.0 · 11 December 2026
 
 - **New: Anonymous.** A hypnotist can say *"you don't know who anyone is"* (or *"nobody has a

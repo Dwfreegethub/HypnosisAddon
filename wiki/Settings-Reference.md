@@ -264,7 +264,7 @@ Choosing **Extreme** shows a warning first, with **Confirm 1-week lock** and **C
 * For **7 days** your settings are **read-only**. You can still open every tab and read them, under a yellow banner showing the end date. You cannot change anything — including switching Hypnosis Enabled off, re-running setup, importing a backup, or forgetting planted triggers (Forget and Forget All).
 * **Triggers can only be added.** New ones can still be planted, but nobody can remove one until the lock ends, not even the hypnotist who planted it. A hypnotist can still release one that is holding you, and it stays planted. Triggers still fade very slowly unless reinforced.
 * **Carried suggestions stay.** `/echs carry drop` is refused.
-* **Trances run longer.** A trance runs 60 minutes before you are asked whether to stay under, and each *Stay under* gives another 60. If you don't answer, you still wake.
+* **Trances run longer.** You are checked on about every hour instead of every half hour, and each *Stay under* gives about another hour. If you don't answer, you still wake.
 * **The numbers are hidden.** The Stats tab no longer shows trust and experience, `/echs chance`, `/echs skill` and `/echs gates` are refused, and `/echs session` says you are under without saying how deep. Export and Reset still work, on the General tab.
 * **You can't pose yourself out of it.** `/echs kneel` and `/echs stand` are refused.
 * When the 7 days end, opening the settings asks how it went: **Return to editable settings**, or **Commit to 30 days**. After that, every 30 days you are asked whether to **Renew** or **Unlock**. Until you answer, the settings stay read-only. Unlocking keeps every setting as it was.
