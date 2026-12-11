@@ -4452,6 +4452,10 @@ hypnotist) remains a separate, larger idea and is not planned.
 
 ## Needs Testing
 
+**Open, v1.36.0 (2026-12-11): Stay in the Room has had no live run.** Unit-tested (test/stay.mjs),
+not yet in a real room: the Leave button's blocked look, the line on clicking it, the hold after the
+hypnotist leaves, a reload restoring it, and the release words. Steps in `script_test.md` (local).
+
 **Open, v1.13.0 (2026-11-21): the ECHS popup has had no live run at all.** Every stage is unit-tested
 (test/popup.mjs) but none has been in a real room. The steps are `script_test.md` sections A–J
 (local): the launcher and drag, People, Suggestions and greying (two clients), Me, and Triggers.

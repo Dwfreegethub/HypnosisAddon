@@ -18,6 +18,34 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-11 (v1.36.0) — Stay in the Room, and contractions in compulsions
+
+DW asked for a "can't leave the room" command, like a held leash, so a subject can be kept in the
+room without being immobilised. New module stay.ts: it hooks ChatRoomCanLeave (BC's single check
+behind the Leave button, its blocked look, the leave hotkey, and a slow crawl out already under
+way, verified against the R135Beta1 client) and ChatRoomAttemptLeave, to tell her why a click did
+nothing (rule 5, at most once every 4 s). Its own permission, stayControl, at Entranced (40) beside
+Follow / Leash. DW's decisions, asked one at a time:
+- It holds after the hypnotist leaves, unlike follow, which lets go once its leader is gone. It ends
+  by its own end: the trance ending (clearSessionEffects), a trigger's time, a release, or the
+  safeword (totalStop goes through clearSessionEffects; recovery's releaseOurEffects also clears it).
+- Its own setting, not a corner of Follow / Leash.
+- Follow's plain release words ("you can leave", "you may go") end both. follow-release now
+  releases both, is reachable with either permission, and its flavour lines were reworded to fit
+  either. Room words ("you can leave the room") end only the stay, via a new stay-release listed
+  before follow's.
+The hold belongs to the room she was in, by name. Taken elsewhere (kicked, a disconnect, a real leash
+or follow) it does not block her there, and back in that room it holds again; recovery saves and
+restores the room. Block wordings all name the room or "leave": bare "stay" stays the freeze's and
+walking trance's word, and walking trance's bare-"stay" leave pattern now skips "stay in this room".
+
+Found while testing: parseCondition stripped punctuation without expanding contractions, so "when
+anyone kisses you, you can't move" handed "you can t move" to the matcher and every compulsion typed
+with "can't", "don't" or "won't" was refused. It now uses normalize(), like every live line.
+popup-finish caught it through the new "you can't leave" example. New suite stay.mjs (47 checks);
+menu-layout updated for the new row, and its cut-row check now scrolls a little to find one, since
+the extra row left a row ending exactly on the bottom edge.
+
 ### Release 2026-12-07 (v1.35.2) — dev to main, weekly stable
 
 DW asked for the weekly update, with the bot greeting changed so people see what changed and a link

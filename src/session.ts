@@ -88,6 +88,7 @@ import {
 	setHoldFully,
 } from "./effects";
 import { clearFollow } from "./follow";
+import { releaseStay } from "./stay";
 import { applyTranceEyes, restoreTranceEyes } from "./eyes";
 import { clearFace } from "./face";
 
@@ -689,6 +690,7 @@ function clearSessionEffects(): void {
 	removeEffect("Freeze");
 	removeEffect("BlockWardrobe");
 	clearFollow();
+	releaseStay();
 	clearSuggestedPose();
 	clearTranceStates();
 	// The face first: what it puts back may be her trance eyes, which restoreTranceEyes then takes off.

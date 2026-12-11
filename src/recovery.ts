@@ -47,6 +47,7 @@ import { REAL_EFFECT_NAMES } from "./real-effects";
 import { isReal, makeReal, ownedSharedList, adoptOwnedShared } from "./feel-real";
 import { clearOrgasmDenial } from "./arousal";
 import { applyFollow, releaseFollow, isFollowActive, followTargetId } from "./follow";
+import { applyStay, releaseStay, isStayActive, stayRoom } from "./stay";
 import { restoreTranceEyes } from "./eyes";
 import { clearFace } from "./face";
 
@@ -166,6 +167,8 @@ export interface SavedSession {
 	 * effect any more, so nothing on the appearance would bring it back. Saves from v1.0.1 and
 	 * earlier carry "Leash" in `effects` instead, which the restore converts. */
 	follow?: { leader: number | null };
+	/** The stay-in-the-room hold (v1.36.0), with the room it is for. Absent when none was on. */
+	stay?: { room: string };
 	/** Poses a suggestion put them in, so waking still knows to undo them. A single string in
 	 * saves written before v0.85.0. */
 	pose: string[] | string | null;
@@ -251,6 +254,7 @@ export function snapshotLocalState(): Omit<
 		effects: OUR_EFFECTS.filter((e) => heldByUs(e)),
 		pose: suggestedPose(),
 		...(isFollowActive() ? { follow: { leader: followTargetId() } } : {}),
+		...(isStayActive() && stayRoom() ? { stay: { room: stayRoom() as string } } : {}),
 	};
 }
 
@@ -283,6 +287,7 @@ function releaseOurEffects(): void {
 	removeEffect("BlockWardrobe");
 	for (const e of REAL_EFFECT_NAMES) removeEffect(e);
 	releaseFollow();
+	releaseStay();
 	clearOrgasmDenial();
 }
 
@@ -319,6 +324,7 @@ export function describeCurrentState(): string[] {
 		on("wardrobe blocked", hasOwnEffect("BlockWardrobe")),
 		on("orgasm denied", hasOwnEffect("DenialMode")),
 		on("compelled to follow", isFollowActive() || hasOwnEffect("Leash")),
+		on("cannot leave the room", isStayActive(), stayRoom() ?? ""),
 		on("posed by suggestion", !!st.pose, String(st.pose)),
 		on("self-touch blocked", st.selfTouch.all || st.selfTouch.groups.length > 0, describeSelfTouchBlocks()),
 	];
@@ -486,6 +492,9 @@ function restoreLocalState(saved: SavedSession): void {
 		if (why) log(`recovery: follow not restored, ${why}`);
 		if (hasOwnEffect("Leash")) removeEffect("Leash");
 	}
+	// The stay hold lives only in stay.ts's memory too. It comes back for the room it was for, which
+	// is usually the room the reload rejoins; anywhere else it waits, as it does when she is led out.
+	if (saved.stay?.room) applyStay(saved.stay.room);
 	if (saved.pose) restoreSuggestedPose(saved.pose);
 	// The illusion comes back as the ORIGINAL frozen clothes, rebuilt from their stored
 	// identities. Re-freezing instead would snapshot whatever is worn at this moment — the

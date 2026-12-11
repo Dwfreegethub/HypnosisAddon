@@ -32,6 +32,7 @@ Every feature needs both its permission ticked **and** your trance at least as d
 | Commanded touch (self, or the hypnotist) | Made to Act | Permissions | 20 | Yielding |
 | Commanded touch (someone else) | Made to Touch Others | Permissions | 20 (shares Made to Act's) | Yielding |
 | Leash & follow | Follow / Leash | Permissions | 40 | Entranced |
+| Stay in the room | Stay in the Room | Permissions | 40 | Entranced |
 | Undressing | Undressing | Permissions | 40 | Entranced |
 | Arousal, orgasm, denial | Arousal & Orgasm | Permissions | 40 | Entranced |
 | Hearing only one voice | Hearing | Permissions | 40 | Entranced |
@@ -65,6 +66,7 @@ What others may do to you. Everything here is off until you turn it on.
 | **Movement Restriction** | Allows being held still. *"You cannot move"*: you cannot change your own pose, leave the room or walk on a map, but others can still adjust you. *"No one can move you"*: nobody else can change your pose either. The hypnotist's spoken pose commands still move you, and items can still be put on you. See [Holding Still](What-to-Say#holding-still). |
 | **Posture Control** | Allows pose suggestions: kneeling, standing, spreading or closing the legs, all fours, lying down, and arm poses such as hands behind the back or raised. Also the face: closing the eyes, opening the mouth, the tongue out, a smile, a blush and the like. |
 | **Follow / Leash** | Allows following suggestions (*"follow me"* / *"stay close"*). Compels you to stay at the side of whoever said it, across room changes, using Bondage Club's own leash. No leash or collar is needed. Requires your own BC setting that lets others leash you, and the hypnotist must also run ECHS. |
+| **Stay in the Room** | Allows *"you cannot leave this room"* and *"you will stay in this room"*. Bondage Club's Leave button stays blocked while you are in that room, but you can still move, pose and act. It holds even after the hypnotist leaves, until it ends: the trance ending, a trigger's time running out, a release (*"you can leave"*, *"you can leave the room"*) or the safeword. It does not stop a room admin kicking you, a disconnect, or a real leash leading you out. |
 | **Clothing Restriction** | Locks out the wardrobe screen while in trance. |
 | **Undressing** | Allows spoken undress commands (*"take something off"* / *"strip"*). |
 

@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.35.2. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.36.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -2598,7 +2598,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
           "{name} stays close, unwilling to let any distance open.",
           "{name} keeps near, as though on an invisible leash."
         ],
-        "follow-release": ["{name} steps back, {their} own distance to keep again."],
+        "follow-release": ["{name} relaxes, free to come and go again."],
+        // Nobody sees a door refuse her, only that she settles in and stays.
+        "stay-block": [
+          "{name} settles in, as though the room had closed gently around {them}.",
+          "{name} glances at the way out, and then simply doesn't think of it again."
+        ],
+        "stay-release": ["{name} glances toward the way out, free to go again."],
         "deepen-surface": [
           "{name} stirs, surfacing a little.",
           "{name}'s eyes flicker, a little more awake than before."
@@ -2724,8 +2730,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
           "An invisible tether draws you to their side, and staying there is the only comfortable place to be."
         ],
         "follow-release": [
-          "The tether loosens. You can be your own distance from them again.",
-          "The pull to stay near fades, and where you stand is your own choice once more."
+          "Whatever was holding you loosens. Where you go is your own choice again.",
+          "The pull fades, and where you stand is your own choice once more."
+        ],
+        "stay-block": [
+          "This room is where you are, and the thought of leaving it simply doesn't come.",
+          "The way out is right there. Somehow it is not a way you can take.",
+          "You could move anywhere in here. Out is the one direction that isn't there."
+        ],
+        "stay-release": [
+          "The room loosens its hold. The way out is a way out again.",
+          "Leaving becomes a thing you could do again, if you wanted to."
         ],
         // Apply-time: a possibility closing, with nothing reached for yet.
         "clothing-block": [
@@ -3520,6 +3535,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         { key: "compelActivity", label: "Made to Act", depth: 20, earnedOnly: false },
         // Deeper, still session-only.
         { key: "followControl", label: "Follow / Leash", depth: 40, earnedOnly: false },
+        { key: "stayControl", label: "Stay in the Room", depth: 40, earnedOnly: false },
         // Words in the subject's mouth, said to the room: past a behavioural block, so a tier deeper.
         { key: "forcedSpeech", label: "Made to Speak", depth: 40, earnedOnly: false },
         { key: "hearingControl", label: "Hearing", depth: 40, earnedOnly: false },
@@ -3536,6 +3552,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "postureControl",
         "movementRestriction",
         "followControl",
+        "stayControl",
         "speechRestriction",
         "hearingControl",
         "sightControl",
@@ -5005,6 +5022,64 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/stay.ts
+  function currentRoom() {
+    const data = typeof ChatRoomData !== "undefined" ? ChatRoomData : null;
+    return typeof data?.Name === "string" && data.Name ? data.Name : null;
+  }
+  function isStayActive() {
+    return heldRoom !== null;
+  }
+  function stayRoom() {
+    return heldRoom;
+  }
+  function isHeldInThisRoom() {
+    return heldRoom !== null && heldRoom === currentRoom();
+  }
+  function applyStay(room = currentRoom()) {
+    if (!room) {
+      log("stay: not applied, not in a room");
+      return false;
+    }
+    heldRoom = room;
+    log(`stay: held in "${room}"`);
+    return true;
+  }
+  function releaseStay() {
+    if (heldRoom === null) return;
+    log(`stay: released from "${heldRoom}"`);
+    heldRoom = null;
+  }
+  function installStay(modApi2) {
+    modApi2.hookFunction("ChatRoomCanLeave", 10, (args, next) => {
+      if (isHeldInThisRoom()) return false;
+      return next(args);
+    });
+    modApi2.hookFunction("ChatRoomAttemptLeave", 10, (args, next) => {
+      if (isHeldInThisRoom()) {
+        const now = Date.now();
+        if (now - lastToldAt >= TELL_EVERY_MS) {
+          lastToldAt = now;
+          tellPlayer("You turn toward the way out, and somehow you never get there. You can't make yourself leave this room.");
+        }
+        log("stay: leaving refused");
+        return;
+      }
+      return next(args);
+    });
+  }
+  var heldRoom, lastToldAt, TELL_EVERY_MS;
+  var init_stay = __esm({
+    "src/stay.ts"() {
+      "use strict";
+      init_log();
+      init_notify();
+      heldRoom = null;
+      lastToldAt = 0;
+      TELL_EVERY_MS = 4e3;
+    }
+  });
+
   // src/eyes.ts
   function eyeItem(group) {
     return typeof InventoryGet === "function" && typeof Player === "object" ? InventoryGet(Player, group) : null;
@@ -5256,7 +5331,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       // ours, so saving another add-on's Freeze would make it ours after a reload.
       effects: OUR_EFFECTS.filter((e) => heldByUs(e)),
       pose: suggestedPose(),
-      ...isFollowActive() ? { follow: { leader: followTargetId() } } : {}
+      ...isFollowActive() ? { follow: { leader: followTargetId() } } : {},
+      ...isStayActive() && stayRoom() ? { stay: { room: stayRoom() } } : {}
     };
   }
   function releaseEverything(reason) {
@@ -5282,6 +5358,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     removeEffect("BlockWardrobe");
     for (const e of REAL_EFFECT_NAMES) removeEffect(e);
     releaseFollow();
+    releaseStay();
     clearOrgasmDenial();
   }
   function hasOrphanedEffects() {
@@ -5295,6 +5372,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       on("wardrobe blocked", hasOwnEffect("BlockWardrobe")),
       on("orgasm denied", hasOwnEffect("DenialMode")),
       on("compelled to follow", isFollowActive() || hasOwnEffect("Leash")),
+      on("cannot leave the room", isStayActive(), stayRoom() ?? ""),
       on("posed by suggestion", !!st.pose, String(st.pose)),
       on("self-touch blocked", st.selfTouch.all || st.selfTouch.groups.length > 0, describeSelfTouchBlocks())
     ];
@@ -5387,6 +5465,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (why) log(`recovery: follow not restored, ${why}`);
       if (hasOwnEffect("Leash")) removeEffect("Leash");
     }
+    if (saved.stay?.room) applyStay(saved.stay.room);
     if (saved.pose) restoreSuggestedPose(saved.pose);
     const sees = (Array.isArray(saved.sees) ? saved.sees : typeof saved.see === "string" ? [saved.see] : []).map((id) => typeof id === "string" ? parseSeeId(id) : null).filter((x) => !!x);
     let lost = false;
@@ -5538,6 +5617,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_feel_real();
       init_arousal();
       init_follow();
+      init_stay();
       init_eyes();
       init_face();
       RECOVERY_WINDOW_MS = 5 * 6e4;
@@ -5935,6 +6015,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     removeEffect("Freeze");
     removeEffect("BlockWardrobe");
     clearFollow();
+    releaseStay();
     clearSuggestedPose();
     clearTranceStates();
     clearFace();
@@ -7097,6 +7178,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_carry();
       init_effects();
       init_follow();
+      init_stay();
       init_eyes();
       init_face();
       PROMPT_TIMEOUT_MS = 6e4;
@@ -7205,6 +7287,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       clothingRestriction: false,
       postureControl: false,
       followControl: false,
+      stayControl: false,
       speechRestriction: false,
       selfTouchControl: false,
       compelActivity: false,
@@ -8381,6 +8464,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "clothingRestriction",
         "postureControl",
         "followControl",
+        "stayControl",
         "speechRestriction",
         "selfTouchControl",
         "compelActivity",
@@ -11308,7 +11392,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return !!c && c.fireOn !== "wake";
   }
   function parseCondition(content) {
-    const text2 = content.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+    const text2 = normalize(content);
     const afterSuggestion = (m2) => {
       const before = text2.slice(0, m2.index).trim();
       return !!before && (isRecordableAction(before) || isDeepeningLine(before));
@@ -12978,6 +13062,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_session();
       init_follow();
+      init_stay();
       init_depth();
       init_face();
       init_flavor();
@@ -13472,15 +13557,55 @@ One of mods you are using is using an old version of SDK. It will work for now b
             if (!isHeldFully()) removeEffect("Freeze");
           }
         },
+        // Stay in the room (v1.36.0, DW): she cannot walk out of this room. Its room words come before
+        // follow's, so "you can leave the room" ends only this; follow's plain "you can leave" / "you may
+        // go" end both (DW). See stay.ts. Every block wording names the room or "leave": a bare "stay" is
+        // the freeze's and walking trance's word, and "you cannot leave my side" is follow's.
+        {
+          id: "stay-release",
+          examples: ["you can leave the room", "you are free to leave this room"],
+          release: true,
+          releaseOf: "stay-block",
+          permission: "stayControl",
+          patterns: [
+            /\byou (?:can|may) (?:now )?leave (?:this|the) room\b/,
+            /\byou are (?:free|allowed|able) to leave (?:this|the) room\b/,
+            /\byou (?:do not|no longer) (?:have|need) to (?:stay|remain) (?:in|inside) (?:this|the) room\b/,
+            /\bthis room (?:no longer|does not) (?:holds?|keeps?) you\b/
+          ],
+          run: () => {
+            releaseStay();
+          }
+        },
+        {
+          id: "stay-block",
+          examples: ["you cannot leave this room", "you will stay in this room", "you can't leave"],
+          permission: "stayControl",
+          patterns: [
+            /\byou (?:cannot|will not|must not|may not|are not allowed to|are not able to|are unable to|will not be able to|will be unable to) (?:\w+ )?leave(?: (?:this|the) room| here)?\b(?! (?:my side|me|it|that|your)\b)/,
+            /\b(?:do not|never) (?:even )?(?:try to )?leave (?:this|the) room\b/,
+            /\byou (?:will|must|are going to) (?:stay|remain) (?:in|inside|within) (?:this|the) room\b/,
+            /\b(?:stay|remain) (?:in|inside|within) (?:this|the) room\b/,
+            /\byou (?:are|will be) (?:stuck|trapped|kept|held) (?:in|inside) (?:this|the) room\b/,
+            /\bthis room (?:holds|keeps) you\b/
+          ],
+          // Only in a room: there is nothing to hold her in otherwise (rule 5, the hypnotist is told).
+          run: () => {
+            if (!applyStay()) return "effect-failed";
+          },
+          undo: () => releaseStay()
+        },
         // Follow / leash. Release listed first, as everywhere: "you may leave" must win over the
         // block's verbs before the block gets a look. Deliberately no "come with me" — that would
         // collide with the orgasm "come" family, which is listed earlier and would swallow it.
+        // Since v1.36.0 its plain words end the stay-in-the-room hold too (DW), so either permission
+        // reaches it and its lines speak of either.
         {
           id: "follow-release",
           examples: ["you can leave", "stop following me", "you don't have to follow me", "you are free to go"],
           release: true,
-          releaseOf: "follow-block",
-          permission: "followControl",
+          releaseOf: ["follow-block", "stay-block"],
+          permission: ["followControl", "stayControl"],
           patterns: [
             /\byou (?:can|may) (?:leave|go)(?: now| freely)?\b/,
             /\byou are (?:free|allowed) to (?:leave|go|wander|walk away)\b/,
@@ -13496,6 +13621,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           ],
           run: () => {
             releaseFollow();
+            releaseStay();
           }
         },
         {
@@ -14385,7 +14511,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         /\bstay put\b/,
         /\bstillness\b/,
         /\bfreeze again\b/,
-        /\bstay\b/
+        // Not "stay in this room" (v1.36.0): that is the stay-in-the-room hold, not "be still".
+        /\bstay\b(?! (?:in|inside|within) (?:this|the) room\b)/
       ];
       COMMAND_PACE_TIMER = "command-pace";
       COMMAND_MIN_MS = 2e3;
@@ -14440,7 +14567,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.35.2", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.36.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -14489,7 +14616,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.35.2", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.36.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -15796,7 +15923,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       cfg.deepest = "entranced";
     }
     if (answers2.physical === "deep") {
-      features.push("compelActivity", "compelTouchOthers", "followControl");
+      features.push("compelActivity", "compelTouchOthers", "followControl", "stayControl");
       cfg.deepest = "deep";
     }
     if (answers2.senses === "veil" || answers2.senses === "full") features.push("illusionControl");
@@ -16027,6 +16154,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "clothingRestriction",
         "postureControl",
         "followControl",
+        "stayControl",
         "speechRestriction",
         "selfTouchControl",
         "compelActivity",
@@ -16105,6 +16233,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
               "undressControl",
               "clothingRestriction",
               "followControl",
+              "stayControl",
               "compelActivity",
               "compelTouchOthers",
               "forcedSpeech",
@@ -17257,7 +17386,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.35.2"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.36.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -17330,7 +17459,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.35.2"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.36.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -17638,6 +17767,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
             { key: "movementRestriction", label: "Movement Restriction", tip: "Lets you be held still: you cannot change your own pose, leave the room or walk on a map. Others can still adjust you." },
             { key: "postureControl", label: "Posture Control", tip: "Lets them pose you: kneel, stand, all fours, lie down, arm poses. Also your face: eyes closed, mouth open, a smile, a blush." },
             { key: "followControl", label: "Follow / Leash", tip: `"Follow me": you stay at their side, across room changes, on Bondage Club's own leash. Needs your BC setting that lets others leash you.` },
+            { key: "stayControl", label: "Stay in the Room", tip: '"You cannot leave this room": the Leave button stays blocked while you are in that room, but you can still move. It holds even after they leave.' },
             { key: "clothingRestriction", label: "Clothing Restriction", tip: "Locks you out of the wardrobe while you are under." },
             { key: "undressControl", label: "Undressing", tip: 'Lets them have you take clothes off ("take something off", "strip").' },
             { heading: "Voice & senses" },
@@ -18233,7 +18363,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current2, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current2 = "1.35.2", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current2 = "1.36.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current2)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current2, lastSeen, freshInstall, dev);
@@ -21984,6 +22114,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         postureControl: "body",
         movementRestriction: "moving",
         followControl: "moving",
+        stayControl: "moving",
         speechRestriction: "senses",
         hearingControl: "senses",
         sightControl: "senses",
@@ -22629,7 +22760,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el2("div", "echs-pop-head");
     head2.appendChild(el2("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.35.2"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.36.0"}${RELEASE_SUFFIX}`));
     const gear = el2("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -24277,7 +24408,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.35.2"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.36.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -24304,7 +24435,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el3 = document.createElement("div");
-    el3.textContent = `ECHS v${"1.35.2"}${RELEASE_SUFFIX} loaded`;
+    el3.textContent = `ECHS v${"1.36.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el3.style, {
       position: "fixed",
       bottom: "4px",
@@ -24378,6 +24509,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_suppression();
       init_conceal();
       init_follow();
+      init_stay();
       init_badge();
       init_popup();
       init_triggers();
@@ -24389,14 +24521,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.35.2"})`);
+      info(`script loaded (v${"1.36.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.35.2",
+          version: "1.36.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -24531,6 +24663,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       safely("self-touch hook", () => installSelfTouch(modApi));
       safely("orgasm denial hooks", () => installDenial(modApi));
       safely("follow-leash hook", () => installFollow(modApi));
+      safely("stay-in-room hook", () => installStay(modApi));
       safely("ECHS icon over players", () => installBadge(modApi));
       safely("/echs command registration", installCommands);
       safely("preference menu registration", installMenu);
@@ -24565,10 +24698,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.35.2"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.36.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.35.2";
+    page2.__ECHS_LOADED__ = "1.36.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

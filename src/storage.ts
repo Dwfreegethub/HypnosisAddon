@@ -306,6 +306,9 @@ export interface FeatureToggles {
 	 * makes the subject leashable via BC's own leash while entranced and cuts the leash on
 	 * waking. See follow.ts. */
 	followControl: boolean;
+	/** Stay in the room (v1.36.0): "you cannot leave this room" blocks BC's Leave button while she
+	 * is in that room, without freezing her. Its own permission beside followControl (DW). See stay.ts. */
+	stayControl: boolean;
 	/** Blocking the subject from touching themselves, or named body parts. */
 	selfTouchControl: boolean;
 	/** May a hypnotist make the subject PERFORM activities (touch themselves, on command).
@@ -670,6 +673,7 @@ function defaultFeatures(): FeatureToggles {
 		clothingRestriction: false,
 		postureControl: false,
 		followControl: false,
+		stayControl: false,
 		speechRestriction: false,
 		selfTouchControl: false,
 		compelActivity: false,
@@ -1544,6 +1548,7 @@ const PERMISSION_KEYS: (keyof FeatureToggles)[] = [
 	"clothingRestriction",
 	"postureControl",
 	"followControl",
+	"stayControl",
 	"speechRestriction",
 	"selfTouchControl",
 	"compelActivity",

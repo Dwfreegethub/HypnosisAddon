@@ -21,6 +21,7 @@ import { installAwayWatch } from "./away";
 import { installSuppression, installHearingFilter, hearsLine, markUnheard, veiledBy, markVeiled, installVeilFilter } from "./suppression";
 import { installConcealment } from "./conceal";
 import { installFollow } from "./follow";
+import { installStay } from "./stay";
 import { installBadge } from "./badge";
 import { installPopup } from "./popup";
 import { installTriggers } from "./triggers";
@@ -339,6 +340,7 @@ safely("orgasm denial hooks", () => installDenial(modApi));
 // "follow me", with no leash item, and has a hypnotist's ECHS call their followers on a room
 // change. Both halves live in follow.ts.
 safely("follow-leash hook", () => installFollow(modApi));
+safely("stay-in-room hook", () => installStay(modApi));
 safely("ECHS icon over players", () => installBadge(modApi));
 
 safely("/echs command registration", installCommands);

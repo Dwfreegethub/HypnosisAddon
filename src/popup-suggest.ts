@@ -51,6 +51,7 @@ const BY_PERMISSION: Record<string, string> = {
 	postureControl: "body",
 	movementRestriction: "moving",
 	followControl: "moving",
+	stayControl: "moving",
 	speechRestriction: "senses",
 	hearingControl: "senses",
 	sightControl: "senses",

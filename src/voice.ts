@@ -112,6 +112,7 @@ import {
 	StruggleOutcome,
 } from "./session";
 import { applyFollow, releaseFollow } from "./follow";
+import { applyStay, releaseStay } from "./stay";
 import { depthAllows, depthRefusal, requiredDepth, tierOf, tierLabel } from "./depth";
 import { setFace, clearFace, FaceGroup } from "./face";
 import { flavor, announce, announceBodyPartApplied, FlavorKey } from "./flavor";
@@ -994,15 +995,53 @@ const SUGGESTIONS: Suggestion[] = [
 			if (!isHeldFully()) removeEffect("Freeze");
 		},
 	},
+	// Stay in the room (v1.36.0, DW): she cannot walk out of this room. Its room words come before
+	// follow's, so "you can leave the room" ends only this; follow's plain "you can leave" / "you may
+	// go" end both (DW). See stay.ts. Every block wording names the room or "leave": a bare "stay" is
+	// the freeze's and walking trance's word, and "you cannot leave my side" is follow's.
+	{
+		id: "stay-release",
+		examples: ["you can leave the room", "you are free to leave this room"],
+		release: true,
+		releaseOf: "stay-block",
+		permission: "stayControl",
+		patterns: [
+			/\byou (?:can|may) (?:now )?leave (?:this|the) room\b/,
+			/\byou are (?:free|allowed|able) to leave (?:this|the) room\b/,
+			/\byou (?:do not|no longer) (?:have|need) to (?:stay|remain) (?:in|inside) (?:this|the) room\b/,
+			/\bthis room (?:no longer|does not) (?:holds?|keeps?) you\b/,
+		],
+		run: () => { releaseStay(); },
+	},
+	{
+		id: "stay-block",
+		examples: ["you cannot leave this room", "you will stay in this room", "you can't leave"],
+		permission: "stayControl",
+		patterns: [
+			/\byou (?:cannot|will not|must not|may not|are not allowed to|are not able to|are unable to|will not be able to|will be unable to) (?:\w+ )?leave(?: (?:this|the) room| here)?\b(?! (?:my side|me|it|that|your)\b)/,
+			/\b(?:do not|never) (?:even )?(?:try to )?leave (?:this|the) room\b/,
+			/\byou (?:will|must|are going to) (?:stay|remain) (?:in|inside|within) (?:this|the) room\b/,
+			/\b(?:stay|remain) (?:in|inside|within) (?:this|the) room\b/,
+			/\byou (?:are|will be) (?:stuck|trapped|kept|held) (?:in|inside) (?:this|the) room\b/,
+			/\bthis room (?:holds|keeps) you\b/,
+		],
+		// Only in a room: there is nothing to hold her in otherwise (rule 5, the hypnotist is told).
+		run: () => {
+			if (!applyStay()) return "effect-failed";
+		},
+		undo: () => releaseStay(),
+	},
 	// Follow / leash. Release listed first, as everywhere: "you may leave" must win over the
 	// block's verbs before the block gets a look. Deliberately no "come with me" — that would
 	// collide with the orgasm "come" family, which is listed earlier and would swallow it.
+	// Since v1.36.0 its plain words end the stay-in-the-room hold too (DW), so either permission
+	// reaches it and its lines speak of either.
 	{
 		id: "follow-release",
 		examples: ["you can leave", "stop following me", "you don't have to follow me", "you are free to go"],
 		release: true,
-		releaseOf: "follow-block",
-		permission: "followControl",
+		releaseOf: ["follow-block", "stay-block"],
+		permission: ["followControl", "stayControl"],
 		patterns: [
 			/\byou (?:can|may) (?:leave|go)(?: now| freely)?\b/,
 			/\byou are (?:free|allowed) to (?:leave|go|wander|walk away)\b/,
@@ -1016,7 +1055,10 @@ const SUGGESTIONS: Suggestion[] = [
 			/\byou no longer (?:have to|need to) (?:follow|stay near me|stay close)\b/,
 			/\bstay (?:wherever|where) you (?:like|want|please)\b/,
 		],
-		run: () => { releaseFollow(); },
+		run: () => {
+			releaseFollow();
+			releaseStay();
+		},
 	},
 	{
 		id: "follow-block",
@@ -2157,11 +2199,10 @@ function personCondition(content: string): boolean {
 
 /** The pure half, exported for the suite. */
 export function parseCondition(content: string): ParsedCondition | null {
-	const text = content
-		.toLowerCase()
-		.replace(/[^a-z0-9\s]/g, " ")
-		.replace(/\s+/g, " ")
-		.trim();
+	// normalize, not a bare punctuation strip (v1.36.0): the strip turned "you can't move" into
+	// "you can t move", which no suggestion matches, so every compulsion typed with a contraction
+	// was refused. normalize expands them first, as every live line already is.
+	const text = normalize(content);
 	// v1.16.28: the clause must not follow a suggestion on the same line. "you feel nothing when I
 	// touch you" is the numbing, not a "when I touch you" compulsion (it started one and swallowed
 	// the next lines; found by the UI lab review). Whatever comes before the clause may be a name or
@@ -4362,7 +4403,8 @@ const WALK_LEAVE_PATTERNS = [
 	/\bstay put\b/,
 	/\bstillness\b/,
 	/\bfreeze again\b/,
-	/\bstay\b/,
+	// Not "stay in this room" (v1.36.0): that is the stay-in-the-room hold, not "be still".
+	/\bstay\b(?! (?:in|inside|within) (?:this|the) room\b)/,
 ];
 
 /** Which walking-trance wording a line is, ignoring whether she is walking. Pure; for the popup's
