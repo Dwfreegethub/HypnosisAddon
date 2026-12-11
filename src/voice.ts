@@ -116,6 +116,7 @@ import { applyFollow, releaseFollow } from "./follow";
 import { applyStay, releaseStay } from "./stay";
 import { applyAnonymous, releaseAnonymous } from "./anonymous";
 import { startForget, rememberFrom, hasForgottenFor } from "./forget";
+import { parseMustSay, isSpeakFreely, mustSayActionId, parseMustSayAction, describeMustSay, requireSay, clearMustSay, currentMustSay } from "./must-say";
 import { matchPet, isPetRelease, petActionId, parsePetId, describePet, petLine, applyPet, releasePet, currentPet, PET_PREFIX } from "./pet-speech";
 import { depthAllows, depthRefusal, requiredDepth, tierOf, tierLabel } from "./depth";
 import { setFace, clearFace, FaceGroup } from "./face";
@@ -481,6 +482,81 @@ const REMEMBER_PATTERNS: RegExp[] = [
 	/\b(?:it all|everything|your memor(?:y|ies)) (?:comes?|floods?) back(?: to you)?\b/,
 	/\bremember everything\b/,
 ];
+
+/** Words she must say herself (v1.41.0): "repeat after me: I obey", "you must say 'I obey'". See
+ * must-say.ts. Under Made to Speak, at its depth; planted as a "mustsay:<n>:<text>" action. Before
+ * trigger control, whose "you will repeat" would otherwise say the words FOR her. */
+function handleMustSay(sender: number, line: string): boolean {
+	const m = parseMustSay(line);
+	if (!m) return false;
+	// A start line ("when you hear bell, you must say…") is trigger control's: never applied live here.
+	const control = parseTriggerControl(line);
+	if (control && (control.kind === "start" || control.kind === "condition")) return false;
+	const f = getFeatures();
+	if (isRecording()) {
+		if (!f.forcedSpeech) {
+			tellHypnotist(sender, '[trigger] Refused — they have not enabled "Made to Speak" in their settings.');
+			return true;
+		}
+		const r = recordAction(mustSayActionId(m.text, m.times));
+		if (r) tellPlayer(r);
+		return true;
+	}
+	if (!canCommand(sender, "suggestion")) {
+		log(`heard "must say" from ${sender} but no active session with them`);
+		return true;
+	}
+	if (!mentionsAnyName(line, playerOwnNames())) return true;
+	if (!f.hypnoEnabled || !f.forcedSpeech) {
+		tellHypnotist(sender, '[suggestion] Refused — they have not enabled "Made to Speak".');
+		return true;
+	}
+	const refusal = depthRefusal("forcedSpeech");
+	if (refusal) {
+		tellHypnotist(sender, `[suggestion] Refused — making them speak ${refusal}.`);
+		return true;
+	}
+	requireSay(sender, m.text, m.times);
+	noteLanded(sender);
+	tellHypnotist(sender, `[say] Nothing else will come out of them until they say "${m.text}"${m.times > 1 ? ` ${m.times} times` : ""}.`);
+	return true;
+}
+
+/** "You may speak freely": lets her off the words, from whoever set them or her hypnotist now. */
+function handleSpeakFreely(sender: number, line: string): boolean {
+	const cur = currentMustSay();
+	if (!cur || !isSpeakFreely(normalize(line))) return false;
+	if (cur.from !== sender && !canCommand(sender, "suggestion")) return false;
+	if (!mentionsAnyName(line, playerOwnNames())) return false;
+	clearMustSay();
+	tellPlayer("The words stop waiting on your tongue. You can say what you like.");
+	tellHypnotist(sender, "[say] They no longer have to say it.");
+	return true;
+}
+
+/** "You will say 'I obey'" in a trance (v1.41.0): said for her at once, as a trigger would. Before,
+ * this only worked inside a trigger recording. */
+function sayNowForSubject(sender: number, content: string, text: string, times: number): boolean {
+	if (!canCommand(sender, "suggestion") || !mentionsAnyName(content, playerOwnNames())) return false;
+	const f = getFeatures();
+	if (!f.hypnoEnabled || !f.forcedSpeech) {
+		tellHypnotist(sender, '[suggestion] Refused — they have not enabled "Made to Speak".');
+		return true;
+	}
+	const refusal = depthRefusal("forcedSpeech");
+	if (refusal) {
+		tellHypnotist(sender, `[suggestion] Refused — making them speak ${refusal}.`);
+		return true;
+	}
+	for (let i = 0; i < times; i++) {
+		if (i === 0) speakForSubject(text);
+		else setTimeout(() => speakForSubject(text), i * SAY_GAP_MS);
+	}
+	noteLanded(sender);
+	return true;
+}
+/** Between the repeats of a "say it three times", live. */
+const SAY_GAP_MS = 3000;
 
 /** Pet speech (v1.40.0): "you can only meow" and its levels. See pet-speech.ts. Under Speech
  * Restriction, at its depth; planted and carried as a "pet:<animal>:<level>" action. */
@@ -2759,9 +2835,9 @@ function handleTriggerControl(sender: number, content: string): boolean {
 	}
 	if (parsed.kind === "condition") return handleConditionStart(sender, content, parsed.condition);
 	if (parsed.kind === "say") {
-		// Only mid-recording. Outside one, "you will say ..." is not a thing this add-on does live —
-		// and falling through lets the line be read as whatever else it might be.
-		if (!isRecording()) return false;
+		// Outside a recording it is said for her now (v1.41.0), from her hypnotist in a trance; from
+		// anyone else the line falls through to be read as whatever else it might be.
+		if (!isRecording()) return sayNowForSubject(sender, content, parsed.text, parsed.times);
 		const line = recordAction(sayActionId(parsed.text, parsed.times));
 		if (line) tellPlayer(line);
 		return true;
@@ -3371,6 +3447,23 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 		}
 		// Words to say ("say:<n>:<text>"). A one-off event like a compel: nothing to hold, nothing
 		// to release. Each repetition is its own paced step, so a mantra is said, not pasted.
+		const must = parseMustSayAction(id);
+		if (must) {
+			if (!features.forcedSpeech) {
+				log(`trigger "${trigger.phrase}": must-say skipped, forcedSpeech not granted`);
+				continue;
+			}
+			if (!depthAllows("forcedSpeech", strength, strength)) {
+				log(`trigger "${trigger.phrase}": must-say too weak at ${strength}`);
+				tooWeak++;
+				continue;
+			}
+			compels++;
+			steps.push(() => {
+				if (getFeatures().forcedSpeech) requireSay(trigger.installedBy, must.text, must.times);
+			});
+			continue;
+		}
 		const say = parseSayAction(id);
 		if (say) {
 			if (!features.forcedSpeech) {
@@ -4042,6 +4135,8 @@ export function describeAction(id: string): string {
 	if (phantom) return describePhantom(phantom);
 	const pet = parsePetId(id);
 	if (pet) return describePet(pet);
+	const must = parseMustSayAction(id);
+	if (must) return describeMustSay(must);
 	if (id === REAL_ACTION) return "the bindings feel real";
 	const seen = parseSeeId(id);
 	if (seen) return describeSee(seen);
@@ -4751,6 +4846,9 @@ export function handleSpokenLine(sender: number, content: string): void {
 		// would otherwise swallow "forget the trigger sleepy time".
 		if (handleTriggerRemoval(sender, line)) return;
 		if (handleTriggerTakeover(sender, line)) return;
+		// Words she must say herself (v1.41.0), before trigger control, whose "you will repeat"
+		// would otherwise say them for her.
+		if (handleMustSay(sender, line)) return;
 		// Trigger control first, so "remember trigger" can't be read as anything else.
 		if (handleTriggerControl(sender, line)) return;
 		// Then carry control, before anything that could read "this will stay with you" as a
@@ -4766,6 +4864,7 @@ export function handleSpokenLine(sender: number, content: string): void {
 		// it works after she wakes.
 		if (handleRemember(sender, line)) return;
 		if (handlePetRelease(sender, line)) return;
+		if (handleSpeakFreely(sender, line)) return;
 	} else if (isTriggerRemovalLine(content) || parseTakeover(content)) {
 		// v1.3.0: the same rule for removal. Not addressed to her, so it removes nothing of hers,
 		// and the word it names must not fire either.

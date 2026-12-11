@@ -221,9 +221,19 @@ Three levels, picked by how you say it. Each works for a cat (meow, mew, purr), 
 
 It covers room speech and whispers. **Emotes, anything out of character in (parentheses) and `/echs` commands are never touched.** A line that is held back stays in her chat box, and she is told why. It ends when she wakes, with the release words, a trigger's time or the safeword; *"that will stay with you"* can carry it, and it can be planted in a trigger.
 
-#### Making Them Say Words — Made to Speak · planted as a trigger
+#### Making Them Say Words — Made to Speak · Entranced (40)
 
-**There is no "say this now" command.** Making the subject speak is done with a **trigger**: you plant the words, and they say them aloud in the room every time the trigger word is spoken afterwards. It needs the **Made to Speak** permission (off by default) and, like every trigger, a trance deep enough to plant one (**Deep (60)** on earned depth by default).
+There are two kinds, picked by how you say it. Both need the **Made to Speak** permission (off by default).
+
+| Say | What happens |
+|---|---|
+| *"you will say 'I obey'"* · *"you will say 'thank you' twice"* | **Said for her.** The words go out in her voice straight away, a few seconds apart if repeated. |
+| *"repeat after me: I obey"* · *"say it: 'I obey'"* · *"you must say 'I obey'"* · *"you need to say 'please'"* · *"tell me 'I belong to you'"* · *"you cannot speak until you say 'thank you'"* | **She says it herself.** Nothing else she tries to say aloud or whisper will go out until she says those words. Case and punctuation don't matter; the words do. *"three times"* means three separate lines. |
+| *"you may speak freely"* · *"you don't have to say it"* | — *release* for the second kind |
+
+While she has to say something, the line she tries stays in her chat box and she is told what she must say. **Emotes, anything out of character in (parentheses) and `/echs` commands still work.** The words themselves get past a silence or pet speech. It holds until she says them, wakes, is released, or uses the safeword. (*"Tell me"* and *"say it"* need the words in quotes or after a colon, so *"tell me how you feel"* is just a question.)
+
+Both kinds can also be **planted in a trigger**: you plant the words, and every time the trigger word is spoken afterwards they are said for her, or she has to say them. Like every trigger, planting needs a trance deep enough (**Deep (60)** on earned depth by default). Plant the second kind step by step (trigger word, then *"repeat after me: …"*, then *"remember trigger"*).
 
 In one line, then saved:
 

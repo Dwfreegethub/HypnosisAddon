@@ -13,6 +13,18 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.41.0 · 11 December 2026
+
+- **New: "repeat after me".** A hypnotist can make you say words yourself: *"repeat after me: I
+  obey"*, *"you must say 'I obey'"*, *"tell me 'I belong to you'"*, *"you cannot speak until you
+  say 'thank you'"*. Until you say them, nothing else you try to say aloud or whisper goes out. The
+  line stays in your chat box and you're reminded what to say. Emotes, anything out of character in
+  brackets and `/echs` commands still work. *"You may speak freely"*, waking or the safeword lets you
+  off. It can be planted in a trigger too.
+- **Changed: "you will say 'I obey'" now works in a trance**, not only inside a trigger: the words
+  are said for you straight away. Both come under the *Made to Speak* tick box, now named "Made to
+  Speak (words said for you, or that you must say)".
+
 ## v1.40.0 · 11 December 2026
 
 - **New: pet speech.** A hypnotist can make you talk like an animal: a cat, dog, cow, pig, bunny,

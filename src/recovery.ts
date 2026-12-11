@@ -50,6 +50,7 @@ import { applyFollow, releaseFollow, isFollowActive, followTargetId } from "./fo
 import { applyStay, releaseStay, isStayActive, stayRoom } from "./stay";
 import { applyAnonymous, releaseAnonymous, isAnonymousActive } from "./anonymous";
 import { isForgetPending } from "./forget";
+import { currentMustSay } from "./must-say";
 import { currentPet, applyPet, describePet, petActionId, parsePetId } from "./pet-speech";
 import { restoreTranceEyes } from "./eyes";
 import { clearFace } from "./face";
@@ -338,6 +339,7 @@ export function describeCurrentState(): string[] {
 		on("nobody has a name (anonymous)", isAnonymousActive()),
 		on("will forget this trance on waking", isForgetPending()),
 		on("pet speech", !!currentPet(), currentPet() ? describePet(currentPet()!) : ""),
+		on("words you must say", !!currentMustSay(), currentMustSay() ? `"${currentMustSay()!.text}"` : ""),
 		on("posed by suggestion", !!st.pose, String(st.pose)),
 		on("self-touch blocked", st.selfTouch.all || st.selfTouch.groups.length > 0, describeSelfTouchBlocks()),
 	];
