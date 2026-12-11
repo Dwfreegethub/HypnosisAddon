@@ -18,6 +18,24 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-11 (v1.41.0) — "Repeat after me" (she says it herself) + live "you will say"
+
+Players reported other add-ons make you type the line yourself instead of saying it for you. DW:
+"there is room for both", and no word "type" (immersion). Decided with DW (job12.md): picked by
+wording ("you will say" = said for her; "repeat after me / say it / you must say / you need to say /
+tell me / you cannot speak until you say" = she says it); room speech + whispers held, emotes/OOC/
+commands free; words exact (case/punctuation ignored), no timer; "N times" = N lines; released by
+"you may speak freely", waking or the safeword; both under Made to Speak (renamed), and both now work
+live as well as in triggers.
+
+must-say.ts hooks ChatRoomSendChatMessage and ChatRoomSendWhisper at priority 11, ahead of the
+silence (10) and pet speech (9): the required words go out through withForcedSpeech, so they pass
+both, as words said for her do. "Tell me" / "say it" need quotes or a colon. handleMustSay runs
+before trigger control (whose SAY_NORM reads "you will repeat" as said-for-her) and stands aside for
+a start line, so "when you hear X, you must say Y" is never applied live. Live "you will say" reuses
+speakForSubject (its loop cap still applies), repeats 3 s apart. Planted as "mustsay:<n>:<text>"
+(compel, Made to Speak at the trigger's strength); not saved across a reload. test/must-say.mjs (48).
+
 ### Added 2026-12-11 (v1.40.0) — Pet speech
 
 The "animal speech" idea from 2026-11-22. Decided with DW (job12.md): the animal set (cat, dog, cow,

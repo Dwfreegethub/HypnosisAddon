@@ -8,6 +8,7 @@ import { removeEffect, clearSuggestedPose, setSpeechBlocked, setScreenFade, getS
 import { releaseAnonymous } from "./anonymous";
 import { rememberAll } from "./forget";
 import { releasePet } from "./pet-speech";
+import { clearMustSay } from "./must-say";
 import {
 	getFeatures,
 	setFeature,
@@ -256,7 +257,7 @@ const TABS: Tab[] = [
 			{ key: "undressControl", label: "Undressing", tip: "Lets them have you take clothes off (\"take something off\", \"strip\")." },
 			{ heading: "Voice & senses" },
 			{ key: "speechRestriction", label: "Speech Restriction", tip: "\"You cannot speak\": mutes your room chat. Slash commands always get through." },
-			{ key: "forcedSpeech", label: "Made to Speak (a trigger says words for you)", tip: "A planted trigger can make you say words aloud in the room (\"you will say 'I obey'\"). A gag still garbles them." },
+			{ key: "forcedSpeech", label: "Made to Speak (words said for you, or that you must say)", tip: "\"You will say 'I obey'\" says the words for you, now or from a trigger. \"Repeat after me: I obey\" makes you say them yourself: nothing else comes out until you do (emotes, OOC and commands still work). A gag still garbles them." },
 			{ key: "hearingControl", label: "Hearing (hear only one voice, or only your name)", tip: "\"You hear only my voice\", or only lines with your name in them. Emotes and (out of character) text still get through." },
 			{ key: "sightControl", label: "Sight (dimmed, very dark, or blind)", tip: "Dimmed, very dark, or blind: Bondage Club's own blindness, capped by your BC sensory settings. Nobody else sees a change." },
 			{ key: "anonymousControl", label: "Anonymous (everyone is Someone)", tip: "\"You don't know who anyone is\": on your screen everyone else is Someone, in chat, actions and over their heads. Anything said OOC, in brackets, keeps its name. Nobody else sees a change." },
@@ -2734,6 +2735,9 @@ export function onToggle(key: keyof FeatureToggles, enabled: boolean): void {
 				clearSuggestedPose();
 				clearFace();
 			}
+			break;
+		case "forcedSpeech":
+			if (!enabled) clearMustSay();
 			break;
 		case "speechRestriction":
 			if (!enabled) releasePet();

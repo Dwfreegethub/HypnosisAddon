@@ -39,6 +39,7 @@ export * as stay from "../src/stay";
 export * as anonymous from "../src/anonymous";
 export * as forget from "../src/forget";
 export * as pet from "../src/pet-speech";
+export * as mustSay from "../src/must-say";
 export * as planted from "../src/planted";
 export * as badge from "../src/badge";
 export * as popup from "../src/popup";
