@@ -15,7 +15,18 @@ Harness* where nothing pointed at it — in two different chronological directio
 here in one order, unedited apart from a single wrong "see below" noted in the v0.72.0 entry.
 Nothing was dropped in the move.
 
-**Adding an entry:** newest at the top, `### Changed 2026-12-12 (tooling, no ECHS change) — Classes run inside GreeterBot
+**Adding an entry:** newest at the top, `### Added 2026-12-12 (tooling, no ECHS change) — The class subject goes back to her default outfit
+
+DW: at the end of any class the subject bot must be as she started, dressed and with any real
+bondage off. The classroom keeps a default outfit (saved the first time she walks in, or by an
+admin's `/bot outfit save`; file beside the classroom state) and replaces her whole appearance with
+it after every class and on each arrival between classes. client.mjs sends it as her own client
+would (BC ChatRoom.js: ChatRoomCharacterUpdate { ID, ActivePose, Appearance }, ID = LoginResponse.ID,
+the socket id; Bondage-Club-Server app.js relays it by ChatRoomSyncSingle) plus an AccountUpdate
+with AssetFamily so it is saved at once; receivers allow anything a character does to herself
+(Validation.js fromSelf), locks included. It keeps her appearance current from the syncs.
+
+### Changed 2026-12-12 (tooling, no ECHS change) — Classes run inside GreeterBot
 
 DW expected the classes inside the existing Missys Helper bot (GreeterBot, the same WinnersDiceBot
 account, so the standalone teacher could never have run beside it), and wanted the standalone kept

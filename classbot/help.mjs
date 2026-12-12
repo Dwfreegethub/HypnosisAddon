@@ -18,7 +18,8 @@ export const COMMANDS = [
 	{ word: "clear", usage: "clear", text: "Empty the queue.", admin: true },
 	{ word: "reload", usage: "reload", text: "Read the class files again.", admin: true },
 	{ word: "status", usage: "status", text: "Classroom open or closed, the class playing, the queue.", admin: true },
-	{ word: "join", usage: "join", text: "Both bots leave and rejoin the room.", admin: true },
+	{ word: "outfit", usage: "outfit save / outfit reset", text: "Keep what the subject bot wears now as her default, or put her back in it. Every class ends with her back in it.", admin: true },
+	{ word: "join", usage: "join", text: "The subject bot leaves and rejoins the room.", admin: true },
 ];
 
 export const HOW_TO_ASK = "Type /bot and a command in the chat box (only I see it), or whisper me the command.";

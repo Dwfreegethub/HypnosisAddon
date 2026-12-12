@@ -39,10 +39,19 @@ const teacher = {
 	whisper: (n, t) => whispers.push([n, t]),
 };
 let subjectMade = 0, subjectClosed = 0;
-const makeSubject = () => {
+const DRESSED = [{ Group: "Cloth", Name: "Dress" }, { Group: "Shoes", Name: "Heels" }];
+let fakeSubject = null;
+const makeSubject = (o) => {
 	subjectMade++;
 	here.add(SUBJECT);
-	const s = { me: SUBJECT, name: "Dolly Bot", joined: true, say: async () => {}, emote: async () => {}, pose: async (p) => room.push(["pose", p.join(",")]), item: async () => {}, removeItem: async () => {}, rejoin: () => {}, close: () => { subjectClosed++; here.delete(SUBJECT); } };
+	const s = {
+		me: SUBJECT, name: "Dolly Bot", joined: true, appearance: JSON.parse(JSON.stringify(DRESSED)),
+		say: async () => {}, emote: async () => {}, pose: async (p) => room.push(["pose", p.join(",")]), item: async (g, a) => void s.appearance.push({ Group: g, Name: a }), removeItem: async () => {},
+		setAppearance: async (b) => { s.appearance = JSON.parse(JSON.stringify(b)); room.push(["outfit", b.map((i) => i.Name).join(",")]); },
+		rejoin: () => {}, close: () => { subjectClosed++; here.delete(SUBJECT); },
+	};
+	fakeSubject = s;
+	setTimeout(() => o.onJoined?.(), 10);
 	return s;
 };
 const log = () => {};
@@ -70,6 +79,9 @@ check("players cannot open it", /Only the bot's admins/.test(lastTo(PLAYER).join
 cr.handle({ Sender: ADMIN, Type: "Whisper", Content: "classroom on" });
 await drain();
 check("admin opens it, subject logs in", cr.open && subjectMade === 1, String(subjectMade));
+check("first arrival saves her outfit", JSON.parse(fs.readFileSync(path.join(dir, "state_outfit.json"), "utf-8")).length === 2);
+// A player ties her up and takes her dress off between classes.
+fakeSubject.appearance = [{ Group: "Shoes", Name: "Heels" }, { Group: "ItemArms", Name: "Rope" }];
 check("open is saved", JSON.parse(fs.readFileSync(path.join(dir, "state.json"), "utf-8")).open === true);
 whispers.length = 0;
 cr.handle({ Sender: PLAYER, Type: "Chat", Content: "(!class quick" });
@@ -81,7 +93,7 @@ cr.handle(botCmd(ADMIN, "classroom off"));
 await drain();
 check("closing mid-class keeps the subject", subjectClosed === 0);
 await settle(12000);
-check("class ended, subject stood up", room.some((r) => r[0] === "pose" && r[1] === ""), JSON.stringify(room.slice(-3)));
+check("class ended in her default outfit", room.some((r) => r[0] === "outfit" && r[1] === "Dress,Heels") && JSON.stringify(fakeSubject.appearance) === JSON.stringify(DRESSED), JSON.stringify(room.slice(-3)));
 check("then the subject leaves", subjectClosed === 1);
 cr.close();
 

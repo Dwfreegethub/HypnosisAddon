@@ -31,6 +31,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
  *   onMessage(data)  every ChatRoomMessage, with the sender's name known in client.room
  *   onRoom()         the people in the room changed (sync, join, leave)
  *   exitOnLoginFail  end the process when the login is refused (standalone); otherwise log out
+ *   onJoined()       the account is standing in the room (after every join)
  */
 export function createClient(opts) {
 	const { label, username, password, origin, roomName, mayCreate = false, log } = opts;
@@ -39,6 +40,12 @@ export function createClient(opts) {
 		label,
 		me: 0,
 		name: label,
+		/** The id the server gave this login (the socket id, LoginResponse.ID): ChatRoomCharacterUpdate
+		 * names the character by it. */
+		loginId: "",
+		/** Her own appearance as the server last had it, in BC's bundle form ({ Group, Name, Color,
+		 * Difficulty, Property }), kept up to date from the room syncs. */
+		appearance: [],
 		/** memberNumber -> name */
 		room: new Map(),
 		roomName: "",
@@ -53,6 +60,18 @@ export function createClient(opts) {
 			emitPaced("ChatRoomCharacterItemUpdate", { Target: client.me, Group: group, Name: name, Color: "Default", Difficulty: 50, Property: {} }, "ITEM", `${group} ${name}`),
 		removeItem: (group) =>
 			emitPaced("ChatRoomCharacterItemUpdate", { Target: client.me, Group: group, Name: null, Color: null, Difficulty: 0, Property: {} }, "ITEM", `${group} off`),
+		/** Her whole appearance at once, as her own client would send it (BC ChatRoom.js
+		 * ChatRoomCharacterUpdate: { ID, ActivePose, Appearance }); the pose is cleared too. The server
+		 * (Bondage-Club-Server app.js) shows it to the room by ChatRoomSyncSingle, and receivers allow
+		 * any change a character makes to herself (Validation.js: fromSelf), locked items included.
+		 * The AccountUpdate saves it to her account at once (Appearance with other keys is written
+		 * straight away; alone it waits up to 5 minutes). */
+		setAppearance: (bundle) => {
+			const copy = JSON.parse(JSON.stringify(bundle ?? []));
+			client.appearance = copy;
+			socket.emit("AccountUpdate", { AssetFamily: "Female3DCG", Appearance: copy });
+			return emitPaced("ChatRoomCharacterUpdate", { ID: client.loginId, ActivePose: [], Appearance: copy }, "OUTFIT", `${copy.length} items`);
+		},
 		/** Log out for good: no reconnecting. */
 		close: () => {
 			client.joined = false;
@@ -117,6 +136,8 @@ export function createClient(opts) {
 			return;
 		}
 		client.me = data.MemberNumber;
+		client.loginId = String(data.ID ?? "");
+		client.appearance = Array.isArray(data.Appearance) ? data.Appearance : [];
 		// The nickname is what the room shows, when the account has one.
 		client.name = data.Nickname || data.Name || label;
 		log(tag("net"), `logged in as ${data.Name} (${client.me})`);
@@ -129,6 +150,7 @@ export function createClient(opts) {
 		if (data === "JoinedRoom" || data === "AlreadyInRoom") {
 			client.joined = true;
 			log(tag("net"), `in "${roomName}"`);
+			setTimeout(() => opts.onJoined?.(), 1500);
 			return;
 		}
 		if (client.joined) return;
@@ -144,6 +166,7 @@ export function createClient(opts) {
 		if (data === "ChatRoomCreated") {
 			client.joined = true;
 			log(tag("net"), `created and joined "${roomName}"`);
+			setTimeout(() => opts.onJoined?.(), 1500);
 			return;
 		}
 		if (data === "RoomAlreadyExist") return void setTimeout(tryJoin, 500);
@@ -160,7 +183,10 @@ export function createClient(opts) {
 	socket.on("ChatRoomSync", (data) => {
 		client.room.clear();
 		client.roomName = data?.Name ?? "";
-		for (const c of data?.Character ?? []) client.room.set(c.MemberNumber, c.Name);
+		for (const c of data?.Character ?? []) {
+			client.room.set(c.MemberNumber, c.Name);
+			if (c.MemberNumber === client.me && Array.isArray(c.Appearance)) client.appearance = c.Appearance;
+		}
 		opts.onRoom?.();
 	});
 	socket.on("ChatRoomSyncMemberJoin", (data) => {
@@ -176,6 +202,20 @@ export function createClient(opts) {
 		log(tag("room"), `${client.room.get(n) ?? n} left`);
 		client.room.delete(n);
 		opts.onRoom?.();
+	});
+	// Her own appearance, whoever changed it (a player tying her up, the wardrobe).
+	const selfSync = (data) => {
+		const c = data?.Character;
+		if (c?.MemberNumber === client.me && Array.isArray(c.Appearance)) client.appearance = c.Appearance;
+	};
+	socket.on("ChatRoomSyncSingle", selfSync);
+	socket.on("ChatRoomSyncCharacter", selfSync);
+	// Live R134 ChatRoomSyncItem(data): data.Item { Target, Group, Name?, Color?, Difficulty?, Property? }.
+	socket.on("ChatRoomSyncItem", (data) => {
+		const item = data?.Item;
+		if (!item || item.Target !== client.me || typeof item.Group !== "string") return;
+		const rest = client.appearance.filter((a) => a.Group !== item.Group);
+		client.appearance = item.Name ? [...rest, { Group: item.Group, Name: item.Name, Color: item.Color, Difficulty: item.Difficulty, Property: item.Property }] : rest;
 	});
 	socket.on("ChatRoomMessage", (data) => {
 		if (!data || data.Sender === client.me) return;
