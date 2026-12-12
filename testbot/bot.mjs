@@ -76,11 +76,14 @@ const {
 	roomName = "Hypno testing",
 	subjectName = "",
 	// Who may drive the bot: member numbers. Absent, only the subject may (the one other person in
-	// the test room, or subjectName). Nobody else's words ever reach the runner.
+	// the test room, or subjectName). Nobody else's words ever reach the runner. They are also the
+	// room's admins, which is how they get into the hidden room.
 	drivers = [],
 	// Which lobby the bot makes its room in when it is first there: "X" mixed (default), "" the
 	// female club, "M" male, "Asylum".
 	space = "X",
+	// The room is hidden and admins-only unless this is true (DW 2026-12-11).
+	publicRoom = false,
 	// THE ONE THAT MATTERS. Read app.js on the BC server:
 	//
 	//   function AccountGetEnvironment(socket) {
@@ -169,8 +172,16 @@ function tryJoin() {
 
 /** The room as BC R134 takes it, the same shape GreeterBot and SlaveParking use. The old
  * Private/Locked fields are gone from BC (live R134 ChatRoom.js knows only Visibility and Access),
- * and Space "" is the female-only club: a room made that way was one Missy could not get into
- * (2026-12-11). "X" is the mixed lobby; `space` in secrets.json changes it. */
+ * and Space "" is the female-only club: a room made that way was one the subject could not get
+ * into (2026-12-11). "X" is the mixed lobby; `space` in secrets.json changes it.
+ *
+ * HIDDEN AND ADMIN-ONLY (DW 2026-12-11: "so everyone does not come in"): only admins see it in the
+ * list and only admins may enter. The admins are the bot and everyone in `drivers` (secrets.json),
+ * so the subject must be listed there. `publicRoom: true` in secrets.json opens it to all. */
+const ROOM_ROLES = () => (publicRoom ? ["All"] : ["Admin"]);
+function roomAdmins() {
+	return [...new Set([me, ...(Array.isArray(drivers) ? drivers : [])])].filter((n) => Number.isInteger(n) && n > 0);
+}
 function roomConfig() {
 	return {
 		Name: roomName,
@@ -178,18 +189,18 @@ function roomConfig() {
 		Background: "IntroductionDark",
 		Space: space,
 		Game: "",
-		Admin: [me],
+		Admin: roomAdmins(),
 		Ban: [],
 		Limit: 10,
 		BlockCategory: [],
 		Language: "EN",
-		Visibility: ["All"],
-		Access: ["All"],
+		Visibility: ROOM_ROLES(),
+		Access: ROOM_ROLES(),
 	};
 }
 
 function createRoom() {
-	logLine("net", `creating "${roomName}" (space "${space}", public)`);
+	logLine("net", `creating "${roomName}" (space "${space}", ${publicRoom ? "public" : `hidden, admins only: ${roomAdmins().join(", ")}`})`);
 	socket.emit("ChatRoomCreate", roomConfig());
 }
 
@@ -291,15 +302,17 @@ socket.on("ChatRoomSync", (data) => {
 	}
 	if (!picked) subject = null;
 	readCharacter((data?.Character ?? []).find((c) => c.MemberNumber === subject?.id));
-	// A room we run that is hidden or locked gets opened, as GreeterBot does. Once per join, so a
-	// server that stores it differently cannot make us loop. MemberNumber 0, not our own: the
-	// server drops a self-targeted Update without a word.
-	const admin = Array.isArray(data?.Admin) && data.Admin.includes(me);
-	const open = (v) => Array.isArray(v) && v.includes("All");
-	if (admin && !openedThisJoin && (!open(data?.Visibility) || !open(data?.Access))) {
+	// A room we run whose settings are not what we want (visibility, access, or a driver missing
+	// from the admins) is put right, as GreeterBot does. Once per join, so a server that stores it
+	// differently cannot make us loop. MemberNumber 0, not our own: the server drops a
+	// self-targeted Update without a word.
+	const admins = Array.isArray(data?.Admin) ? data.Admin : [];
+	const same = (a, b) => Array.isArray(a) && a.length === b.length && b.every((x) => a.includes(x));
+	const wrong = !same(data?.Visibility, ROOM_ROLES()) || !same(data?.Access, ROOM_ROLES()) || roomAdmins().some((n) => !admins.includes(n));
+	if (admins.includes(me) && !openedThisJoin && wrong) {
 		openedThisJoin = true;
-		logLine("net", `room is not open (Visibility ${JSON.stringify(data?.Visibility)}, Access ${JSON.stringify(data?.Access)}) — opening it`);
-		socket.emit("ChatRoomAdmin", { MemberNumber: 0, Action: "Update", Room: { ...roomConfig(), Space: data?.Space ?? space } });
+		logLine("net", `room settings differ (Visibility ${JSON.stringify(data?.Visibility)}, Access ${JSON.stringify(data?.Access)}, ${admins.length} admin(s)) — updating`);
+		socket.emit("ChatRoomAdmin", { MemberNumber: 0, Action: "Update", Room: { ...roomConfig(), Space: data?.Space ?? space, Admin: [...new Set([...admins, ...roomAdmins()])] } });
 	}
 	if (lc(data?.Name) !== TESTING_ROOM) logLine("WARN", `room "${data?.Name}" is not ECHS's testing room ("Hypno testing"): forced trances and private notes will not work`);
 });
