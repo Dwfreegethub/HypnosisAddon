@@ -1,6 +1,6 @@
 title Depth: deep
 about A Deep trance allows what a shallow one refused
-needs 1.42.0
+needs 1.42.1
 setup Tick Illusions and Planting triggers. Afterwards remove the test trigger (/echs triggers).
 
 trance 80 80

@@ -18,6 +18,25 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-11 (v1.42.1) — The test bot can see ECHS's effects
+
+The first live run of the test bot failed `expect effect Freeze` while she was plainly frozen. The
+bot read effects from her Emoticon item in the room data, and that can never work: live R134
+`ItemPropertiesCompress` bundles `Effect` only for assets whose `AllowEffect` has `IsLeashed`, and
+the Emoticon's does not, so BC drops item effects from what other players receive. Her own client
+(OWN_EFFECTS and her local item) is the only place they exist.
+
+So ECHS answers a `state-query` carrying `effects: true` with `effects: [...]`: ECHS's own effects
+(OWN_EFFECTS plus managed ones still on her item), never another add-on's. Only in the testing
+room (isTestingMode), and only when asked, so every other state-query is unchanged. The bot asks
+about once a second while an effect check is running and no longer reads the Emoticon at all; an
+ECHS that never answers shows as "no effect report from ECHS (it needs 1.42.1 or newer)" rather
+than "effects none". The scripts now say `needs 1.42.1`. DW chose this over turning each effect
+check into a question.
+
+Side finding, not changed: the comments in effects.ts say other clients see the Emoticon's effects
+(a leasher, the hypnotist's panel). Under R134's bundling they do not. Worth checking those paths.
+
 ### Added 2026-12-11 (tooling, no ECHS change) — Scripted test bot
 
 job10.md. DW rarely ran live tests because playing a second client beside the subject is a chore.

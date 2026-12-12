@@ -1081,6 +1081,14 @@ export function itemCarriesEffect(effectName: string): boolean {
 // Our record OR the item: the item alone is not enough (other add-ons wipe it), and our record alone
 // is not enough either — after a reload the record starts empty while the server hands back an item
 // still carrying a Freeze we put on before, and recovery has to be able to see that.
+/** Every effect ECHS holds on her now, for the test bot (v1.42.1). BC leaves item effects out of
+ * what it sends other players (live R134 ItemPropertiesCompress bundles Effect only for assets that
+ * allow IsLeashed, and the Emoticon does not), so the bot cannot see them in the room and asks. */
+export function ownEffectNames(): string[] {
+	const item: string[] = findEmoticonItem(Player)?.Property?.Effect ?? [];
+	return [...new Set([...OWN_EFFECTS, ...item.filter((e) => MANAGED_EFFECTS.includes(e))])];
+}
+
 export function hasOwnEffect(effectName: string): boolean {
 	return OWN_EFFECTS.has(effectName) || !!findEmoticonItem(Player)?.Property?.Effect?.includes(effectName);
 }

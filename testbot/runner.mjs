@@ -393,7 +393,11 @@ export class Run {
 		const what = this.fill(step.what);
 		const since = () => io.events().slice(this.markAt);
 		const name = `${step.not ? "not " : ""}${step.kind}${what ? " " + what : ""}`;
-		const check = () => matches(step.kind, what, io.state(), since());
+		// ECHS's effects never reach the room (BC drops item effects from what other players get),
+		// so for an effect check the bot asks ECHS, about once a second (every 4th 250 ms poll).
+		let polls = 0;
+		const ask = () => step.kind === "effect" && io.refreshEffects && polls++ % 4 === 0 && io.refreshEffects();
+		const check = () => (ask(), matches(step.kind, what, io.state(), since()));
 		const ok = step.not ? await this.never(check, step.within ?? this.settle) : await this.until(check, step.within ?? DEFAULT_WITHIN);
 		if (this.stopped) return null;
 		if (ok) return { ok: true, text: `expect ${name}` };
@@ -445,7 +449,8 @@ export function describe(kind, state, events) {
 		case "item":
 			return `items in ${Object.keys(state.items ?? {}).length} groups`;
 		case "effect":
-			return `effects ${(state.effects ?? []).join(", ") || "none"}`;
+			if (state.effects == null) return "no effect report from ECHS (it needs 1.42.1 or newer)";
+			return `effects ${state.effects.join(", ") || "none"}`;
 		case "said":
 			return last("said");
 		case "whisper":

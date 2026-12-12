@@ -1,6 +1,6 @@
 title Made to act
 about The subject performs real activities on command
-needs 1.42.0
+needs 1.42.1
 setup Tick Made to Act, Self-Touch Control, Arousal & Orgasm and Planting triggers; turn your arousal meter on. Afterwards remove the test trigger.
 
 trance 80 80

@@ -1,6 +1,6 @@
 title OOC
 about Text in brackets must do nothing at all
-needs 1.42.0
+needs 1.42.1
 setup Tick Movement Restriction.
 
 trance 80 80

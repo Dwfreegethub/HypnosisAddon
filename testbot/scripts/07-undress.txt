@@ -1,6 +1,6 @@
 title Undress
 about Taking clothes off, one garment at a time
-needs 1.42.0
+needs 1.42.1
 setup Tick Undressing and Movement Restriction. Wear a top, a bottom, underwear and shoes.
 
 trance 60 60

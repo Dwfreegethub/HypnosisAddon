@@ -1,6 +1,6 @@
 title Depth: arousal
 about Arousal cannot buy the earned-only features
-needs 1.42.0
+needs 1.42.1
 setup Tick Illusions, Planting triggers and Movement Restriction.
 
 trance 80 20
