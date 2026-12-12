@@ -37,7 +37,10 @@ seconds) before the next. A pose or an item gets 3 seconds.
 Write `{subject}` for the subject bot's name, `{teacher}` for the teacher's and `{student}` for the
 person who started the class. Never a player's name: this repo is public.
 
-At the end of a class the subject bot is stood up and any item the class put on her comes off.
+At the end of every class the subject bot goes back to her default outfit: dressed, any bondage off
+(whoever put it on, locks included), standing. The default is saved the first time she walks in; an
+admin changes it with `/bot outfit save` (keep what she wears now) and puts it back with
+`/bot outfit reset`. She is also put back in it each time she walks in between classes.
 
 ## Writing a class
 

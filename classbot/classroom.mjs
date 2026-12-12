@@ -20,6 +20,7 @@
 //   origin, roomName                      for the subject's login and the room it joins
 //   admins: [member numbers]
 //   classesDir, stateFile, log(kind, text)
+//   outfitFile                            her default outfit (default: beside stateFile)
 //   extraHelp: [lines]                    the host's own commands, shown in /bot help
 //   answerUnknown                         say "I don't know X" (standalone) or stay quiet (GreeterBot)
 //   defaultOpen                           when stateFile has no answer yet
@@ -135,7 +136,7 @@ export function createClassroom(opts) {
 	const haveSubject = !!(subjectLogin?.username && subjectLogin?.password);
 	function subjectIn() {
 		if (subject || !haveSubject) return;
-		subject = (opts.makeSubject ?? createClient)({ label: "subject", ...subjectLogin, origin, roomName, mayCreate: false, log });
+		subject = (opts.makeSubject ?? createClient)({ label: "subject", ...subjectLogin, origin, roomName, mayCreate: false, log, onJoined: () => subjectArrived() });
 	}
 	function subjectOut() {
 		if (!subject) return;
@@ -143,6 +144,42 @@ export function createClassroom(opts) {
 		subject = null;
 	}
 	const subjectHere = () => !!subject?.joined && teacher.inRoom(subject.me);
+
+	// --- her default outfit (DW 2026-12-12): back to it after every class, dressed and untied --------
+	// Saved the first time she walks in, or by an admin's /bot outfit save. The whole appearance is
+	// replaced, so whatever a class or a player put on her or took off is put right.
+	const outfitFile = opts.outfitFile ?? stateFile.replace(/(\.json)?$/, "_outfit.json");
+	let outfit = null;
+	try {
+		const saved = JSON.parse(fs.readFileSync(outfitFile, "utf-8"));
+		if (Array.isArray(saved) && saved.length) outfit = saved;
+	} catch {
+		/* none saved yet */
+	}
+	function saveOutfit(bundle) {
+		outfit = JSON.parse(JSON.stringify(bundle));
+		try {
+			fs.writeFileSync(outfitFile, JSON.stringify(outfit, null, 1));
+		} catch (err) {
+			log("ERROR", `outfit not saved: ${err.message}`);
+		}
+	}
+	async function restoreOutfit(s = subject) {
+		if (!s || !outfit) return false;
+		await s.setAppearance(outfit);
+		log("classroom", "subject back in her default outfit");
+		return true;
+	}
+	function subjectArrived() {
+		if (!subject) return;
+		if (!outfit && subject.appearance?.length) {
+			saveOutfit(subject.appearance);
+			log("classroom", `saved her outfit as the default (${outfit.length} items); /bot outfit save changes it`);
+			return;
+		}
+		// Between classes she may have been tied up or undressed: she comes in as she should be.
+		if (!classroom.current) void restoreOutfit().catch((err) => log("ERROR", `outfit: ${err?.message ?? err}`));
+	}
 	const people = () => teacher.people().filter((n) => n !== subject?.me);
 
 	// --- playing ----------------------------------------------------------------------------------------
@@ -173,9 +210,12 @@ export function createClassroom(opts) {
 		}
 		try {
 			if (run.status === "stopped") await say(oocNote(`"${cls.title}" stopped (${run.stoppedBecause}).`));
-			// The subject is left as the class found her: standing, nothing the class put on.
-			if (cls.steps.some((st) => st.cmd === "subject" && st.act === "pose")) await s.pose([]);
-			for (const g of new Set(cls.steps.filter((st) => st.cmd === "subject" && st.act === "item").map((st) => st.group))) await s.removeItem(g);
+			// Back to her default (DW 2026-12-12): dressed, any bondage off, standing. With no default
+			// saved, at least undo what the class itself did.
+			if (!(await restoreOutfit(s))) {
+				if (cls.steps.some((st) => st.cmd === "subject" && st.act === "pose")) await s.pose([]);
+				for (const g of new Set(cls.steps.filter((st) => st.cmd === "subject" && st.act === "item").map((st) => st.group))) await s.removeItem(g);
+			}
 		} catch (err) {
 			log("ERROR", `after the class: ${err?.message ?? err}`);
 		}
@@ -271,6 +311,19 @@ export function createClassroom(opts) {
 					classroom.current ? `Playing "${classroom.current.cls.title}" (${classroom.current.run.status}), line ${classroom.current.run.at + 1} of ${classroom.current.cls.steps.length}.` : "Nothing playing.",
 					`${classroom.queue.length} in the queue.`,
 				]);
+			case "outfit": {
+				if (lc(arg) === "save") {
+					if (!subjectHere()) return tell(member, "The subject bot is not in the room.");
+					saveOutfit(subject.appearance);
+					return tell(member, `Saved what she is wearing now as her default (${outfit.length} items). Every class ends with her back in it.`);
+				}
+				if (lc(arg) === "reset") {
+					if (!subjectHere()) return tell(member, "The subject bot is not in the room.");
+					if (classroom.current) return tell(member, "A class is playing; she goes back to her default when it ends.");
+					return tell(member, (await restoreOutfit()) ? "She is back in her default outfit." : "No default outfit is saved yet. Dress her, then /bot outfit save.");
+				}
+				return tell(member, `${outfit ? `A default outfit is saved (${outfit.length} items).` : "No default outfit is saved yet."} /bot outfit save keeps what she wears now; /bot outfit reset puts it back on her.`);
+			}
 			case "join":
 				if (!subject) return tell(member, "The subject bot is not logged in (classes are closed).");
 				subject.rejoin();
