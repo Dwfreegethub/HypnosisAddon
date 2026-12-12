@@ -3,8 +3,10 @@
 title Runner smoke test
 about Proves the test bot works: each kind of check the bigger tests use
 needs 1.42.1
-setup Stand in "Hypno testing" with the bot. Tick "Movement Restriction" in ECHS settings.
-setup ECHS settings, Depth tab: "Movement Restriction" must need 30 or less (default 20), and "Planting triggers" more than 30 (default 60), because this test is at depth 30. ("Reset to defaults" at the bottom of that tab puts every depth back)
+setup Stand in "Hypno testing" with {bot}.
+setup Settings: tick "Movement Restriction".
+setup Depth tab: press "Reset to defaults" at the bottom (every test works at the defaults).
+setup Or keep your own depths if "Movement Restriction" needs 30 or less and "Planting triggers" more than 30.
 
 note This is the smoke test. Nothing here tests ECHS deeply.
 trance 30

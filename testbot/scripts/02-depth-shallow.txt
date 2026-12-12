@@ -1,8 +1,9 @@
 title Depth: shallow
 about A shallow trance must refuse the Deep-only features
 needs 1.42.1
-setup Tick Illusions, Planting triggers and Movement Restriction, so any refusal here is about depth.
-setup ECHS settings, Depth tab: "Illusions" and "Planting triggers" must need more than 30 (default 60), and "Movement Restriction" 30 or less (default 20), because this test is at depth 30. ("Reset to defaults" at the bottom of that tab puts every depth back)
+setup Settings: tick "Illusions", "Planting triggers" and "Movement Restriction".
+setup Depth tab: press "Reset to defaults" at the bottom (every test works at the defaults).
+setup Or keep your own depths if "Illusions" and "Planting triggers" need more than 30, and "Movement Restriction" 30 or less.
 
 trance 30 30
 say {name}, you cannot tell what you are wearing.

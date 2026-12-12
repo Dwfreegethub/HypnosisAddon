@@ -1,8 +1,10 @@
 title Depth: arousal
 about Arousal cannot buy the earned-only features
 needs 1.42.1
-setup Tick Illusions, Planting triggers and Movement Restriction.
-setup ECHS settings, Depth tab: "Illusions" and "Planting triggers" must need more than 20 and at most 80 (default 60), and "Movement Restriction" 80 or less: this test is at depth 80 with only 20 earned. Both must say "Earned only" there, not "Arousal ok". ("Reset to defaults" at the bottom of that tab puts every depth back)
+setup Settings: tick "Illusions", "Planting triggers" and "Movement Restriction".
+setup Depth tab: press "Reset to defaults" at the bottom (every test works at the defaults).
+setup Or keep your own depths if "Illusions" and "Planting triggers" need more than 20 and at most 80.
+setup Depth tab: "Illusions" and "Planting triggers" must say "Earned only", not "Arousal ok". Reset to defaults does not change this one.
 
 trance 80 20
 say {name}, you can move again.

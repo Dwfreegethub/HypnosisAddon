@@ -4,9 +4,9 @@
 title Induction
 about The basic loop: attempt, choose, roll
 needs 1.42.1
-setup A miss is luck: if the roll misses, whisper next, then run this test again after the wait.
-setup Make sure {bot} may try to hypnotize you (not Blocked on the ECHS popup's Access tab).
-setup Toy mode with {bot} means no roll: it always lands, so this tests the toy path. For the real roll, set {bot} to Normal on the Access tab and turn toy mode off.
+setup Make sure {bot} is not Blocked (ECHS popup, Access tab).
+setup Toy mode with {bot} means no roll: it always lands. For the real roll, set {bot} to Normal and turn toy mode off.
+setup A miss is luck, not a bug: whisper next, wait out the cooldown, and run it again.
 
 induce
 note If a box offers Agree / Ignore / Fight, choose AGREE. An auto-answer may choose for you.
