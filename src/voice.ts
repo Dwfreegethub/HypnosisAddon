@@ -62,7 +62,8 @@ import { registerPlantedSource, registerPlantedDescriber, MAX_PLANTED_ENTRIES, O
 import { handleProbe, tryClaim, parseTakeover, type ClaimKind } from "./discovery";
 import { canCommand, handleOpenLine, handleHandLine, isOtherVoice } from "./others";
 import { currentPoseStates } from "./pose-states";
-import { onTeardown, onWakeKeep } from "./teardown";
+import { onTeardown, onWakeKeep, onWake, onTotalStop } from "./teardown";
+import { splitChainLine, takeHold, takeKeep, describeWait, isBigPlanter } from "./chain";
 import {
 	applyEffect,
 	removeEffect,
@@ -171,7 +172,6 @@ import {
 	TRIGGER_GHOST_THRESHOLD,
 	applyRecordingOption,
 	markSpent,
-	forgetIfSpent,
 	describeOptions,
 	TriggerOption,
 	DROP_ACTION,
@@ -189,6 +189,14 @@ import {
 	describeConditionFor,
 	dueCompulsions,
 	describeCondition,
+	isExpired,
+	recordingBy,
+	openRecordingStep,
+	dropEmptyStep,
+	setRecordingHold,
+	setRecordingKeep,
+	currentStepNumber,
+	describeChain,
 } from "./triggers";
 
 // Natural-language suggestion parsing — the design doc's "free-form primary, /suggest as
@@ -3095,6 +3103,182 @@ export function noteArrival(member: number): void {
 const COMPULSION_POLL_MS = 5_000;
 let compulsionPoll: ReturnType<typeof setInterval> | null = null;
 
+// --- delay chains: running (v1.43.0; DW 2026-12-11, job7) ---------------------------------------
+//
+// A trigger's later steps (Trigger.then) fire one after another, each a set wait after the one
+// before. The wait is a COUNTDOWN, not a due time: it only goes down while she is in a room and not
+// in another hypnotist's trance (decisions 1 and 6), so being offline pauses it and nothing piles up
+// at login. Saved once a minute and at each step, so a reload is at most a minute late, never early.
+//
+// Each later step fires as a VIEW of its trigger (stepView): the same record with that step's actions
+// and its own key ("bell#2"), so its hold has its own timer and lets go on its own, apart from step
+// 1's. Fired as the planter, through fireTrigger, so every gate still applies (permission, strength,
+// her blacklist, bondage).
+
+/** A step view's trigger. Views are made fresh; the map only lets a hold find its owner. */
+const stepParents = new WeakMap<Trigger, Trigger>();
+
+/** Step `n` of a chain as a trigger of its own (n >= 2; step 1 is the trigger itself). */
+function stepView(t: Trigger, n: number): Trigger {
+	const st = t.then![n - 2];
+	const v: Trigger = { ...t, key: `${t.key}#${n}`, actions: st.actions };
+	for (const k of ["then", "chainRun", "chainKeep", "oneShot", "spent", "holdMs", "whileWorn", "noRemove", "wornHold"] as const) delete v[k];
+	if (st.holdMs) v.holdMs = st.holdMs;
+	stepParents.set(v, t);
+	return v;
+}
+
+function stepViews(t: Trigger): Trigger[] {
+	return (t.then ?? []).map((_, i) => stepView(t, i + 2));
+}
+
+/** Everything that can hold her: every trigger and every chain step. */
+function holdables(): Trigger[] {
+	return listTriggers().flatMap((t) => [t, ...stepViews(t)]);
+}
+
+function ownerOf(t: Trigger): Trigger {
+	return stepParents.get(t) ?? t;
+}
+
+/** A used-up one-shot goes once its chain has ended and nothing of it holds her. */
+function sweepSpent(t: Trigger): void {
+	if (!t.spent || t.chainRun || isTriggerInEffect(t)) return;
+	if (forgetTrigger(t.key) > 0) log(`one-shot trigger "${t.phrase || t.key}" let go and is gone`);
+}
+
+function startChain(t: Trigger): void {
+	const inSession = isSessionActiveWith(t.installedBy) && !t.chainKeep;
+	t.chainRun = { next: 1, leftMs: t.then![0].waitMs, ...(inSession ? { session: t.installedBy } : {}) };
+	updateTriggers();
+	log(`chain on "${t.phrase || t.key}" started: ${t.then!.length} later step(s)${inSession ? ", ends with this trance" : ""}`);
+}
+
+/** End a chain on its way. True if one was running. */
+function stopChain(t: Trigger): boolean {
+	if (!t.chainRun) return false;
+	delete t.chainRun;
+	updateTriggers();
+	log(`chain on "${t.phrase || t.key}" stopped`);
+	return true;
+}
+
+let lastChainTick = 0;
+let chainSavedAt = 0;
+
+/** Count every running chain down and fire the steps whose wait is over. `elapsed` is for the suites
+ * (how much time to count); live, it is the time since the last poll, at most two polls, so a gap
+ * (offline, a frozen tab) counts as paused. Returns how many steps fired. */
+export function tickChains(now: number = Date.now(), elapsed?: number): number {
+	const delta = elapsed ?? (lastChainTick ? Math.max(0, Math.min(now - lastChainTick, 2 * COMPULSION_POLL_MS)) : 0);
+	lastChainTick = now;
+	const running = listTriggers().filter((t) => t.chainRun);
+	if (!running.length) return 0;
+	if (typeof ServerPlayerIsInChatRoom === "function" && !ServerPlayerIsInChatRoom()) return 0;
+	if (!triggersArmed()) return 0;
+	let fired = 0;
+	for (const t of running) {
+		const run = t.chainRun!;
+		// Another hypnotist's trance pauses it (decision 6); its planter's does not.
+		if (isHypnotized() && !isSessionActiveWith(t.installedBy)) continue;
+		if (isExpired(t)) {
+			stopChain(t);
+			sweepSpent(t);
+			continue;
+		}
+		run.leftMs -= delta;
+		if (run.leftMs > 0) continue;
+		const n = run.next;
+		if (n < t.then!.length) {
+			run.next = n + 1;
+			run.leftMs = t.then![n].waitMs;
+		} else delete t.chainRun;
+		updateTriggers();
+		chainSavedAt = now;
+		log(`chain on "${t.phrase || t.key}": step ${n + 1} of ${t.then!.length + 1}`);
+		fireTrigger(stepView(t, n + 1), t.installedBy);
+		fired++;
+		if (!t.chainRun) sweepSpent(t);
+	}
+	if (now - chainSavedAt >= 60_000) {
+		chainSavedAt = now;
+		updateTriggers();
+	}
+	return fired;
+}
+
+// A chain started in its planter's trance ends with that trance, unless planted "even after you
+// wake" (decision 5). The holds its steps took then were taken in the trance, so the wake ends them.
+onWake((hypnotistId) => {
+	if (hypnotistId == null) return;
+	for (const t of listTriggers().filter((x) => x.chainRun?.session === hypnotistId)) {
+		stopChain(t);
+		sweepSpent(t);
+	}
+});
+
+// The safeword ends every chain (rule 2; decision 4).
+onTotalStop(() => {
+	const running = listTriggers().filter((t) => t.chainRun);
+	for (const t of running) {
+		delete t.chainRun;
+		if (t.spent) forgetTrigger(t.key);
+	}
+	if (running.length) {
+		updateTriggers();
+		log(`total stop ended ${running.length} chain(s)`);
+	}
+});
+
+/** A line with chain words, from whoever is setting up a trigger (or starting one with this line):
+ * the line before the first step phrase is read as it always was, then each step is opened and its
+ * words recorded into it. "for 10 minutes" sets how long a step holds; "even after you wake" keeps a
+ * chain going past the trance it starts in. False when the line has none of these. */
+function handleChainLine(sender: number, content: string): boolean {
+	if (!isSessionActiveWith(sender) || !mentionsAnyName(content, playerOwnNames())) return false;
+	const kept = takeKeep(content);
+	const split = splitChainLine(kept.text);
+	const first = takeHold(split.first);
+	if (!split.steps.length && !kept.keep && !first.holdMs) return false;
+	const mine = recordingBy() === sender;
+	const control = !isRecording() ? parseTriggerControl(first.text) : null;
+	const starts = control?.kind === "start" || control?.kind === "condition";
+	if (!mine && !starts) {
+		// Said with nothing being set up: read as it always was, and the hypnotist told why it did
+		// not wait (rule 5). "for 10 minutes" alone is ordinary patter and says nothing.
+		if (split.steps.length && !isRecording())
+			tellHypnotist(sender, '[trigger] "… minutes later" only waits inside a trigger you are setting up: say the steps before "remember trigger". This line was read as it is.');
+		return false;
+	}
+	const names = playerOwnNames().map((n) => normalize(n));
+	const said = normalize(first.text).split(" ").filter((w) => w && !names.includes(w));
+	if (said.length) handleSpokenLine(sender, first.text);
+	if (recordingBy() !== sender) return true; // refused; the refusal said why
+	if (kept.keep) setRecordingKeep();
+	if (first.holdMs) setRecordingHold(first.holdMs);
+	const big = isBigPlanter(sender);
+	for (const step of split.steps) {
+		if (openRecordingStep(step.waitMs, big)) break;
+		const n = currentStepNumber();
+		const h = takeHold(step.text);
+		if (h.text) {
+			rereadingRest = true;
+			try {
+				handleSpokenLine(sender, `${playerOwnNames()[0] ?? ""}, ${h.text}`);
+			} finally {
+				rereadingRest = false;
+			}
+		}
+		if (dropEmptyStep()) {
+			tellHypnotist(sender, h.text ? `[trigger] Step ${n} was not added: nothing in "${h.text}" could be recorded.` : `[trigger] Step ${n} was not added: say what they do after the wait.`);
+			continue;
+		}
+		if (h.holdMs) setRecordingHold(h.holdMs);
+	}
+	if (kept.keep && !split.steps.length) tellHypnotist(sender, "[trigger] Noted: a chain in this trigger keeps going after they wake.");
+	return true;
+}
+
 /** Wake compulsions whose time has come, fired. Waits while she is under (a new trance started
  * first) and while she is not in a room — due is "at or after", and the clock never stops. */
 export function checkDueCompulsions(now: number = Date.now()): number {
@@ -3366,6 +3550,11 @@ export function installCompulsions(): void {
 			checkDueCompulsions();
 		} catch (err) {
 			warn("compulsion check failed:", err);
+		}
+		try {
+			tickChains();
+		} catch (err) {
+			warn("chain check failed:", err);
 		}
 	}, COMPULSION_POLL_MS);
 }
@@ -3659,7 +3848,9 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 	// One-shot: used up by this firing, whether or not anything landed — "fires once" is about
 	// being said, not about succeeding. If it is holding her it stays (spent) until it lets go;
 	// undoTrigger removes it then. After noteTriggerFired, which has already saved.
-	markSpent(trigger, holding > 0 || worn);
+	// A delay chain (v1.43.0) starts, or starts over (DW decision 7), when the trigger itself fires.
+	if (trigger.then?.length && !stepParents.has(trigger)) startChain(trigger);
+	markSpent(trigger, holding > 0 || worn || !!trigger.chainRun);
 	drainTriggerSteps(trigger, steps);
 }
 
@@ -3744,8 +3935,10 @@ function releaseNumberedCompulsion(sender: number, n: number): void {
 		return;
 	}
 	const when = describeConditionFor(t as TriggerCondition, t.installedBy, "they");
+	const stopped = stopChain(t) ? " Its later steps are stopped." : "";
 	if (!(isTriggerInEffect(t) || timerDeadline(drainKey(t)) > 0)) {
-		tellHypnotist(sender, `[trigger] Released, but compulsion ${n} (${when}) was not holding them right now. It is still planted.`);
+		sweepSpent(t);
+		tellHypnotist(sender, `[trigger] Released, but compulsion ${n} (${when}) was not holding them right now.${stopped} ${listTriggers().includes(t) ? "It is still planted." : "It was one-time, so it is used up."}`);
 		return;
 	}
 	undoTrigger(t);
@@ -3963,7 +4156,15 @@ export function forgetEverythingFrom(member: number): number {
 	return n;
 }
 
+/** Undo what a trigger holds, its chain steps' holds included (v1.43.0). Every caller outside the
+ * hold's own clock wants all of it. */
 function undoTrigger(trigger: Trigger): void {
+	for (const v of stepViews(trigger)) if (isActive(timerKey(v)) || timerDeadline(drainKey(v)) > 0) undoHold(v);
+	undoHold(trigger);
+}
+
+/** Undo one hold: a trigger's own, or one chain step's. */
+function undoHold(trigger: Trigger): void {
 	for (const id of trigger.actions) {
 		// The word letting go ends what its reactions are holding too (v1.16.13).
 		if (id.startsWith(REACT_PREFIX)) {
@@ -4001,15 +4202,15 @@ function undoTrigger(trigger: Trigger): void {
 	// the next reload, restoring something that had already let go.
 	saveForReconnect();
 	log(`released trigger "${trigger.phrase}" (${trigger.actions.length} actions undone)`);
-	// A used-up one-shot was only being kept so this could run.
-	forgetIfSpent(trigger);
+	// A used-up one-shot was only being kept so this could run (and, v1.43.0, for its chain).
+	sweepSpent(ownerOf(trigger));
 }
 
 /** Is this trigger's grip currently on the subject? Read by `/echs forgettrigger`, which
  * refuses while it is — you do not get to quietly delete the thing that is holding you.
  * The safeword is the way out of that, and saying so is the point. */
 export function isTriggerInEffect(trigger: Trigger): boolean {
-	return isActive(timerKey(trigger));
+	return isActive(timerKey(trigger)) || stepViews(trigger).some((v) => isActive(timerKey(v)));
 }
 
 /** Should `/echs triggers` print the phrases?
@@ -4066,8 +4267,12 @@ export function describeTriggerDetail(index: number, fullRequested: boolean): st
 			: triggerPhrasesVisible(fullRequested)
 			? `Word: "${t.phrase}".`
 			: "Word: hidden. Show trigger words, on the Triggers tab, reveals it.",
-		`What it does: ${t.actions.map(describeAction).join("; ")}.`,
+		`What it does: ${t.actions.map(describeAction).join("; ") || "nothing at first"}.`,
 	];
+	// Delay chains (v1.43.0): she sees the chain only here and in the lists (decision 4).
+	if (t.holdMs) lines.push(`It holds for ${describeWait(t.holdMs)}.`);
+	if (t.then) lines.push(`Then: ${describeChain(t).join("; then ")}.`);
+	if (t.chainRun) lines.push(`Its chain is running: step ${t.chainRun.next + 1} in ${describeWait(Math.max(0, t.chainRun.leftMs))}.`);
 	const options = describeOptions(t);
 	if (options) lines.push(`Also: ${options}.`);
 	if (isTriggerInEffect(t)) lines.push("It is holding you right now.");
@@ -4094,6 +4299,7 @@ export function triggerRow(t: Trigger, reveal: boolean, all: Trigger[] = [t]): s
 	const tags: string[] = [];
 	if (t.spent) tags.push("used up");
 	else if (t.oneShot) tags.push("works once");
+	if (t.then) tags.push(t.chainRun ? `next step in ${describeWait(Math.max(0, t.chainRun.leftMs))}` : `${t.then.length + 1} steps`);
 	if (t.whileWorn) tags.push(compulsionAct(t.act)?.pose ? "holds while in the pose" : t.noRemove ? "holds while worn, can't take it off" : "holds while worn");
 	const strength = describeStrength(t);
 	if (!strength.startsWith("full strength")) tags.push(/faded|expired|vague/.test(strength) ? strength.replace(/\s*\(\d+\)$/, "") : "fading");
@@ -4188,14 +4394,15 @@ function timerKey(trigger: Trigger): string {
 /** Let a fired trigger wear off on its own. Re-firing restarts the clock rather than
  * stacking a second timer — scheduleTimer replaces by key. */
 function scheduleAutoRelease(trigger: Trigger): void {
-	const minutes = getTriggerDuration();
+	// A length the hypnotist said for this step ("kneel for 10 minutes", v1.43.0), else her setting.
+	const ms = trigger.holdMs ?? getTriggerDuration() * 60_000;
 	cancelTimer(timerKey(trigger));
-	if (minutes <= 0) return; // 0 means it holds until released deliberately
-	scheduleTimer(timerKey(trigger), minutes * 60_000, () => {
-		undoTrigger(trigger);
+	if (ms <= 0) return; // 0 means it holds until released deliberately
+	scheduleTimer(timerKey(trigger), ms, () => {
+		undoHold(trigger);
 		tellPlayer("Whatever was holding you loosens on its own.");
 	});
-	log(`trigger "${trigger.phrase}" will release itself in ${minutes} min`);
+	log(`trigger "${trigger.phrase || trigger.key}" will release itself in ${describeWait(ms)}`);
 }
 
 /** Undo everything a named trigger applied: the planter, whoever the trigger's scope lets use it,
@@ -4230,7 +4437,14 @@ function handleTriggerRelease(sender: number, content: string): boolean {
 			return true;
 		}
 		const held = [...mine.filter(isHolding), ...setOff];
+		// Chains stop with the release (v1.43.0).
+		const stopped = [...mine, ...setOff].filter((t) => stopChain(t)).length;
 		for (const t of held) undoTrigger(t);
+		for (const t of mine) sweepSpent(t);
+		if (stopped && !held.length) {
+			tellHypnotist(sender, `[trigger] Released. Nothing was holding them, but ${stopped === 1 ? "a chain's later steps are" : `${stopped} chains' later steps are`} stopped.`);
+			return true;
+		}
 		if (held.length) {
 			tellPlayer("Whatever was holding you lets go.");
 			// A one-time compulsion that has gone off is used up once it lets go, as a word trigger is.
@@ -4259,12 +4473,14 @@ function handleTriggerRelease(sender: number, content: string): boolean {
 		}
 		// Holding her, or still landing (its paced steps not all applied yet).
 		const holding = isTriggerInEffect(trigger) || timerDeadline(drainKey(trigger)) > 0;
+		// Its chain stops too (v1.43.0): released means over, not "wait for the next step".
+		const stopped = stopChain(trigger) ? " Its later steps are stopped." : "";
 		undoTrigger(trigger);
 		if (holding) {
 			tellPlayer("Whatever was holding you lets go.");
-			tellHypnotist(sender, "[trigger] Released. What it was holding lets go.");
+			tellHypnotist(sender, `[trigger] Released. What it was holding lets go.${stopped}`);
 		} else {
-			tellHypnotist(sender, "[trigger] Released, but it was not holding them right now.");
+			tellHypnotist(sender, `[trigger] Released, but it was not holding them right now.${stopped}`);
 		}
 		return true;
 	}
@@ -4421,7 +4637,9 @@ function handleTriggerFiring(sender: number, content: string): boolean {
 	// Don't double-fire while the installer already has us under and is speaking
 	// suggestions directly — the words would land twice.
 	for (const trigger of matched) {
-		if (installerHasSession(trigger)) {
+		// A chain (v1.43.0) still fires: its later steps are the point, and DW's decision 5 has chains
+		// running in a trance, "typically with shorter waits".
+		if (installerHasSession(trigger) && !trigger.then?.length) {
 			log(`trigger "${trigger.phrase}" suppressed — installer already has a live session`);
 			continue;
 		}
@@ -4528,7 +4746,7 @@ function holdRecord(t: Trigger): SavedTrigger {
 
 /** Put a trigger's hold back, on the time it had left. Shared by a reconnect and a wake. */
 function restoreHold(saved: SavedTrigger): void {
-	const trigger = listTriggers().find((t) => timerKey(t) === saved.key);
+	const trigger = holdables().find((t) => timerKey(t) === saved.key);
 	if (!trigger) {
 		log(`recovery: trigger ${saved.key} no longer exists, nothing to restore`);
 		return;
@@ -4545,7 +4763,7 @@ function restoreHold(saved: SavedTrigger): void {
 	const remaining = saved.until ? saved.until - Date.now() : 0;
 	if (remaining > 0) {
 		scheduleTimer(saved.key, remaining, () => {
-			undoTrigger(trigger);
+			undoHold(trigger);
 			tellPlayer("Whatever was holding you loosens on its own.");
 		});
 	}
@@ -4559,21 +4777,22 @@ function restoreHold(saved: SavedTrigger): void {
 	);
 }
 
-registerTriggerRecovery(() => listTriggers().filter((t) => isActive(timerKey(t))).map(holdRecord), restoreHold);
+registerTriggerRecovery(() => holdables().filter((t) => isActive(timerKey(t))).map(holdRecord), restoreHold);
 
 // A HOLD FROM BEFORE THE TRANCE OUTLIVES THE WAKE (Valerie, 2026-10-31; DW 2026-11-05). A trance
 // carries such a hold along, but an ordinary wake clears everything, so a trigger with time left
 // stopped early because of a trance that had nothing to do with it. It now finishes its time.
 // A hold from a trigger fired DURING the trance still ends with it. The safeword never asks this.
 onWakeKeep((hypnotizedAt) => {
-	const kept = listTriggers().filter((t) => isActive(timerKey(t)) && (holdStartedAt.get(timerKey(t)) ?? Infinity) < hypnotizedAt);
+	const kept = holdables().filter((t) => isActive(timerKey(t)) && (holdStartedAt.get(timerKey(t)) ?? Infinity) < hypnotizedAt);
 	if (!kept.length) return;
 	const records = kept.map((t) => ({ trigger: t, saved: holdRecord(t) }));
 	return () => {
 		for (const { trigger, saved } of records) {
 			// A used-up one-shot is swept at teardown because nothing should be holding by then. This
 			// one is, and undoTrigger removes it when it lets go.
-			if (!listTriggers().includes(trigger)) saveTrigger(trigger);
+			const owner = ownerOf(trigger);
+			if (!listTriggers().includes(owner)) saveTrigger(owner);
 			restoreHold(saved);
 		}
 		tellPlayer("You wake, but what held you before the trance still holds.");
@@ -4587,7 +4806,7 @@ function plantedEntryOf(t: Trigger): PlantedEntry {
 	return {
 		word: t.phrase,
 		when: (t.fireOn && describeCondition(t)) || "",
-		does: t.actions.map(describeAction),
+		does: [...t.actions.map(describeAction), ...describeChain(t).map((d) => `then ${d}`)],
 		strength:
 			now < TRIGGER_GHOST_THRESHOLD
 				? "a vague pull only"
@@ -4819,6 +5038,8 @@ export function handleSpokenLine(sender: number, content: string): void {
 		conditionFailedOnLine = false;
 		toldNotRecordingOnLine = false;
 	}
+	// Delay chains (v1.43.0): "…, 30 minutes later you will stand" while a trigger is set up.
+	if (!rereadingRest && handleChainLine(sender, content)) return;
 	if (commandQueue.length && !rereadingRest && !isOtherVoice(sender) && isControlLine(content)) flushCommands();
 	// ADDRESSEE SCOPING, BEFORE ANY MATCHER READS THE LINE. "Missy, cum. Ella, kneel." used to
 	// reach both clients whole: each saw its own name, each matched the whole line, and both

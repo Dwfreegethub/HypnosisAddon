@@ -73,6 +73,7 @@ import { getSafewordOff, setSafewordOff, clearSafewordOff } from "./storage";
 import { compareVersions } from "./update";
 import { peerFor } from "./badge";
 import { presenceFields } from "./badge";
+import { registerBigPlanter } from "./chain";
 
 // --- Subject side ----------------------------------------------------------------------------------
 
@@ -85,6 +86,9 @@ function isBcOwner(member: number): boolean {
 		return false;
 	}
 }
+
+// Delay chains (v1.43.0): her BC owner and full keyholders may plant longer chains (job7 decision 8).
+registerBigPlanter((member) => isBcOwner(member) || keyModeFor(member) === "full");
 
 /** What this member may do to her settings: null when they are not her keyholder. Named and owner
  * together give the wider of the two. */

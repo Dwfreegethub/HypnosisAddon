@@ -2,6 +2,7 @@ import { compressToBase64, decompressFromBase64 } from "lz-string";
 import { log, warn } from "./log";
 import { COMPULSION_ACT_KEYS } from "./compulsion-acts";
 import { valueFromCount, countFromValue, H_TRUST, H_EXPERIENCE } from "./curve";
+import type { ChainStep, ChainRun } from "./chain";
 // A deliberate cycle: session.ts imports this module, and this module imports it back. DW's
 // call, made 2026-09-12 with the cost stated — see the Known Bug #4 note in design.md. It is
 // safe because nothing here calls into session.ts at module-init time; stopForReset() is
@@ -255,6 +256,15 @@ export interface Trigger {
 	 * (v1.18.0): a garment taken off, held while the slot stays empty. `pose` (v1.19.8): a pose state
 	 * (pose-states.ts), held while she stays in it; group and asset are "" then. */
 	wornHold?: { group: string; asset: string; lock?: true; off?: true; pose?: string };
+	// --- delay chains (v1.43.0; DW 2026-12-11, job7) ------------------------------------------
+	/** Later steps, each a wait after the one before. The trigger's own `actions` are step 1. */
+	then?: ChainStep[];
+	/** How long step 1 holds, when the hypnotist said ("kneel for 10 minutes"). Absent = her setting. */
+	holdMs?: number;
+	/** "even after you wake": a chain started in its planter's trance keeps going after it. */
+	chainKeep?: true;
+	/** A chain on its way. Saved, so a reload carries on (at most a minute late, never early). */
+	chainRun?: ChainRun;
 }
 
 /** The non-phrase conditions a trigger can fire on. */
@@ -897,6 +907,27 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 			if (t.noRemove !== undefined && t.noRemove !== true) delete t.noRemove;
 			if (t.wornHold !== undefined && (typeof t.wornHold?.group !== "string" || typeof t.wornHold?.asset !== "string")) delete t.wornHold;
 			if (t.wornHold?.pose !== undefined && typeof t.wornHold.pose !== "string") delete t.wornHold;
+			// Delay chains (v1.43.0): a malformed step is dropped, and with it any run past the end.
+			if (t.then !== undefined) {
+				t.then = Array.isArray(t.then)
+					? t.then
+							.filter((st: any) => st && typeof st.waitMs === "number" && st.waitMs > 0 && Array.isArray(st.actions))
+							.map((st: any) => ({
+								waitMs: st.waitMs,
+								actions: st.actions.filter((a: unknown) => typeof a === "string"),
+								...(typeof st.holdMs === "number" && st.holdMs > 0 ? { holdMs: st.holdMs } : {}),
+							}))
+					: [];
+				if (!t.then.length) delete t.then;
+			}
+			if (t.holdMs !== undefined && !(typeof t.holdMs === "number" && t.holdMs > 0)) delete t.holdMs;
+			if (t.chainKeep !== undefined && t.chainKeep !== true) delete t.chainKeep;
+			if (t.chainRun !== undefined) {
+				const r: any = t.chainRun;
+				const ok = t.then && r && Number.isInteger(r.next) && r.next >= 1 && r.next <= t.then.length && typeof r.leftMs === "number";
+				if (!ok) delete t.chainRun;
+				else if (r.session !== undefined && typeof r.session !== "number") delete r.session;
+			}
 		}
 	}
 	// Anyone with evidence of having been through setup has already met the add-on, so mark the
@@ -1158,6 +1189,14 @@ export function setTriggerDecayRate(rate: DecayRate): void {
 export function updateTriggers(): void {
 	saveSettings();
 }
+
+/** The saved blob's size in characters, as it is sent to BC (v1.43.0). One message carries all of
+ * it, and BC's socket refuses any message past ~180 KB (Bondage-Club-Server maxHttpBufferSize), so
+ * a chain that would push it past SETTINGS_SAFE_SIZE is refused rather than risk a save BC drops. */
+export function settingsSize(): number {
+	return compressToBase64(JSON.stringify(loadSettings())).length;
+}
+export const SETTINGS_SAFE_SIZE = 120_000;
 
 export function getDecayRate(): DecayRate {
 	return loadSettings().decayRate;

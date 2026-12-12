@@ -13,6 +13,20 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.43.0 · 11 December 2026
+
+- **New: later steps (delay chains).** A trigger or compulsion can do one thing now and more later,
+  each step a set time after the one before: *"Missy, your trigger word is church bell, kneel,
+  30 minutes later you will stand, 20 minutes later you will kneel"*, then *"Missy, remember
+  trigger"*. Steps can also go on lines of their own (*"Missy, 30 minutes later, stand"*) before
+  *"remember trigger"*. *"kneel for 10 minutes"* sets how long a step holds.
+- The wait pauses while you are offline, out of a room or in another hypnotist's trance, so every
+  step still comes, spaced as planned. Firing the trigger again starts the chain over. A chain set
+  off in its planter's trance ends with that trance unless they said *"even after you wake"*.
+- Up to 10 later steps, at most 4 hours apart; your BC owner and full keyholders can plant up to 25,
+  with any wait. Releasing the trigger stops its chain, and your safeword ends every chain.
+  */echs triggers* shows the steps and when the next one is due, if your settings show your triggers.
+
 ## v1.42.2 · 11 December 2026
 
 - **Fixed: "you will forget this" now starts from when it was said.** ECHS waits a few seconds
