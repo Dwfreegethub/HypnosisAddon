@@ -1,7 +1,7 @@
 title Walking trance
 about Still under but on your feet, and back to stillness on command
 needs 1.42.1
-setup Leave "Cannot move during trance" and "Screen fade" ticked in Trance Defaults.
+setup Trance Defaults: leave "Cannot move during trance" and "Screen fade" ticked.
 
 trance 80 80
 expect effect Freeze

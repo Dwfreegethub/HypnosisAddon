@@ -1,8 +1,9 @@
 title Depth: deep
 about A Deep trance allows what a shallow one refused
 needs 1.42.1
-setup Tick Illusions and Planting triggers. Afterwards remove the test trigger (/echs triggers).
-setup ECHS settings, Depth tab: "Illusions" and "Planting triggers" must need 80 or less (default 60), because this test is at depth 80. ("Reset to defaults" at the bottom of that tab puts every depth back)
+setup Settings: tick "Illusions" and "Planting triggers".
+setup Depth tab: press "Reset to defaults" at the bottom (every test works at the defaults).
+setup Or keep your own depths if "Illusions" and "Planting triggers" need 80 or less.
 
 trance 80 80
 say {name}, you cannot tell what you are wearing.
@@ -14,3 +15,4 @@ say {name}, you cannot speak.
 say {name}, remember trigger.
 expect hidden trigger-status saved
 wake
+note Done. Remove the test trigger "moonlight": /echs triggers.

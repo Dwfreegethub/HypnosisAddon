@@ -1,8 +1,9 @@
 title Trigger fires
 about A trigger planted deep still fires later, with no trance at all
 needs 1.42.1
-setup Tick Planting triggers and Movement Restriction. Afterwards remove the test trigger (/echs triggers).
-setup ECHS settings, Depth tab: "Planting triggers" and "Movement Restriction" must need 80 or less (defaults 60 and 20). ("Reset to defaults" at the bottom of that tab puts every depth back)
+setup Settings: tick "Planting triggers" and "Movement Restriction".
+setup Depth tab: press "Reset to defaults" at the bottom (every test works at the defaults).
+setup Or keep your own depths if both need 80 or less.
 
 trance 80 80
 say {name}, your trigger word is buttercup.
@@ -18,3 +19,4 @@ ask Did you freeze with no trance at all? (yes/no)
 say {name}, I release you from buttercup.
 expect hidden trigger-status released
 expect not effect Freeze
+note Done. Remove the test trigger "buttercup": /echs triggers.

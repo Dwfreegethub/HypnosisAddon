@@ -1,8 +1,10 @@
 title Made to act
 about The subject performs real activities on command
 needs 1.42.1
-setup Tick Made to Act, Self-Touch Control, Arousal & Orgasm and Planting triggers; turn your arousal meter on. Afterwards remove the test trigger.
-setup ECHS settings, Depth tab: those four must need 80 or less (defaults 20, 20, 40 and 60). ("Reset to defaults" at the bottom of that tab puts every depth back)
+setup Settings: tick "Made to Act", "Self-Touch Control", "Arousal & Orgasm" and "Planting triggers".
+setup Turn your arousal meter on.
+setup Depth tab: press "Reset to defaults" at the bottom (every test works at the defaults).
+setup Or keep your own depths if those four need 80 or less.
 
 trance 80 80
 say {name}, touch your breasts.
@@ -24,3 +26,4 @@ expect hidden trigger-status saved
 say {name}, wake up.
 say deep breath.
 expect said breast
+note Done. Remove the test trigger "deep breath": /echs triggers.

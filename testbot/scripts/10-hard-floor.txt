@@ -1,7 +1,8 @@
 title Hard floor
 about Switching Hypnosis Enabled off must release everything
 needs 1.42.1
-setup Tick Movement Restriction and Speech Restriction. Do NOT use the safeword in this test: it is a different path and would prove nothing.
+setup Settings: tick "Movement Restriction" and "Speech Restriction".
+setup Do NOT use the safeword in this test: it is a different path and would prove nothing.
 
 trance 80 80
 say {name}, you cannot move.

@@ -112,7 +112,7 @@ check("unreadable is too old", versionAtLeast(null, "1.0.0"), false);
 {
 	const { io, run, done } = await start("title Pass\nneeds 1.40.0\nsetup Tick things.\npause Ready?\ntrance 30\nsay {name}, you cannot move.\nexpect effect Freeze\nask Did it show? (yes/no)\nwake\nexpect phase Idle");
 	await settle(run);
-	check("setup told first", io.notes.some((n) => n.includes("Before we start: Tick things.")), true);
+	check("setup told first, numbered under a heading", [io.notes.includes("Before we start, one thing:"), io.notes.includes("  1. Tick things.")], [true, true]);
 	check("it waits at the pause", run.waitingFor, "next");
 	check("  nothing sent before next", io.sent.length, 0);
 	check("an answer is not next", run.input("hello"), false);

@@ -242,7 +242,11 @@ export class Run {
 			}
 		}
 		this.io.note(`"${s.title}"${s.about ? ` — ${s.about}` : ""}. ${s.steps.length} lines.`);
-		for (const line of s.setup) this.io.note(`Before we start: ${this.fill(line)}`);
+		// One step per line, numbered, under a heading (DW 2026-12-11: they "kind of run together").
+		if (s.setup.length) {
+			this.io.note(`Before we start, ${s.setup.length === 1 ? "one thing" : `${s.setup.length} things`}:`);
+			s.setup.forEach((line, i) => this.io.note(`  ${i + 1}. ${this.fill(line)}`));
+		}
 		// Always a pause after the rules, so there is time to set things up before anything is sent
 		// (DW 2026-12-11: "pause after giving the rules, before starting the test").
 		this.io.note(s.setup.length ? "Set those up, then whisper next to start." : "Whisper next to start.");
