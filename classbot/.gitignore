@@ -1,0 +1,5 @@
+secrets.json
+session.log
+state.json
+node_modules/
+wrapper_*.log

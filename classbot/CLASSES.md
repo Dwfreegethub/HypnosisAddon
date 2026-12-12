@@ -1,0 +1,29 @@
+# ECHS classes
+
+<!-- Made by `npm run classes:page` from classbot/help.mjs and classbot/classes/*.txt. Do not edit by hand. -->
+
+Two bots act out how ECHS works: a teacher and a subject. The subject bot has no ECHS; it acts
+from the class script, so a class shows what ECHS does rather than proving it.
+
+Type /bot and a command in the chat box (only I see it), or whisper me the command.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/bot help` | This list. |
+| `/bot classes` | The classes, with their numbers and levels. |
+| `/bot class 1` | Start a class by its number (or name). If one is playing, you join the queue. |
+| `/bot queue` | What is playing and who is waiting. |
+| `/bot cancel` | Take your class out of the queue. |
+| `/bot pause` | Pause your class after the line being played. |
+| `/bot next` | Carry on after a pause, or skip the wait before the next line. |
+| `/bot stop` | End your class. |
+
+## Classes
+
+Levels: Novice, Apprentice, Practiced, Skilled, Expert, Master.
+
+| # | Class | Level | Points | About |
+|---|---|---|---|---|
+| 1 | A first induction | Novice | 1 | Starting an induction, the subject's choice, and a first suggestion |

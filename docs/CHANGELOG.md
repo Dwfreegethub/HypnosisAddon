@@ -15,7 +15,30 @@ Harness* where nothing pointed at it — in two different chronological directio
 here in one order, unedited apart from a single wrong "see below" noted in the v0.72.0 entry.
 Nothing was dropped in the move.
 
-**Adding an entry:** newest at the top, `### Added 2026-12-11 (v1.44.0) — Hands off others: the Freeze reaches others, and "you cannot touch others"
+**Adding an entry:** newest at the top, `### Added 2026-12-12 (tooling, no ECHS change) — Class bot, part 1
+
+job11.md. Two bots act out ECHS classes for whoever is in the room: a teacher (the test bot's
+account) and an acted subject with no ECHS, both logged in by one process (`classbot/`).
+- `classbot/client.mjs`: one BC account in a room, with what testbot/bot.mjs learned (the Origin
+  header, the three AccountUpdates before a join, every join answer on ChatRoomSearchResponse,
+  making the room when it is empty, sends paced 700 ms). The test bot keeps its own copy until the
+  class bot has been live-tested.
+- `classbot/classes.mjs` (pure, tested offline in `classbot/test-classes.mjs`): the class language
+  (`teacher say/emote`, `subject say/emote/pose/item/remove`, `explain` as a bracketed OOC note,
+  `wait`, `pause`; header `title`, `about`, `level`, `points`), a reading pace (about 150 words a
+  minute, 3-20 s), and the Classroom: one class at a time, at most 5 queued, one request a person,
+  the starter (or an admin) pauses, skips the wait and stops; a request from someone who left is
+  dropped; a class with nobody left watching stops. The subject is stood up and the class's items
+  come off at the end.
+- `classbot/help.mjs`: one command table for the whispered help and `classbot/CLASSES.md`;
+  `npm run check:classes` fails when the help and classbot.mjs's cases disagree, a class has errors
+  or a `<`/`>`, or the page is stale (`npm run classes:page`). Admin commands (classroom on/off,
+  clear, reload, status, join) for the member numbers in secrets.json.
+- One sample class (`classes/01-first-induction.txt`, from Sample-Session 2-4). Part 2 is class
+  credit (banked points, DW 2026-12-12), part 3 the real class list with an ECHS parser check.
+- `testbot/secrets.example.json` carried a real login since 58da661 (public repo); now placeholders.
+
+### Added 2026-12-11 (v1.44.0) — Hands off others: the Freeze reaches others, and "you cannot touch others"
 
 DW, live: a frozen subject ("you cannot move") could not touch herself but could still touch the
 hypnotist. Never decided: the self-touch hook only ever checked self activities ("reaching for
