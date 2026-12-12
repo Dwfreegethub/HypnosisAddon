@@ -268,6 +268,8 @@ const look = { phase: null, pose: [], items: {}, effects: null };
 /** Her messages since the bot started: { kind: said|whisper|hidden, text, type?, message? }. */
 const events = [];
 let lastUpdate = null;
+/** How many effect answers her ECHS has sent: the runner only trusts one newer than its check. */
+let effectAnswers = 0;
 let botName = "Test bot";
 
 function readCharacter(c) {
@@ -460,6 +462,7 @@ socket.on("ChatRoomMessage", (data) => {
 		events.push({ kind: "hidden", type: message.type, text: message.text ?? "", message });
 		if (message.type === "state-response" && Array.isArray(message.effects)) {
 			look.effects = message.effects.filter((e) => typeof e === "string");
+			effectAnswers++;
 			noteLook();
 		}
 		if (message.type === "state-response" && typeof message.version === "string") {
@@ -526,6 +529,7 @@ const runIo = {
 	state: () => look,
 	// Ask her ECHS what effects it holds. Skipped while one question is still queued, so a slow
 	// outbox never piles them up.
+	effectsSeq: () => effectAnswers,
 	refreshEffects: () => {
 		if (outbox.some((o) => o.payload?.Dictionary?.[0]?.message?.effects)) return;
 		hidden({ type: "state-query", effects: true });

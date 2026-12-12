@@ -41,7 +41,7 @@ seconds instead and fails if it ever appears (`settle <seconds>` changes the 3).
 | `expect phase <Phase>` | Her ECHS reports that phase: `Idle`, `AttemptMade`, `InductionInProgress`, `AttemptFailed`, `CooldownRequired`, `Hypnotized`. |
 | `expect pose <Pose>` | She is in that BC pose, e.g. `Kneel`. |
 | `expect item <Group> [Asset]` | She wears something in that group (and that asset, if named). |
-| `expect effect <Effect>` | ECHS's effects on her include it, e.g. `Freeze`, `BlockWardrobe`. |
+| `expect effect <Effect>` | ECHS's effects on her include it, e.g. `Freeze`, `BlockWardrobe`. The bot asks her ECHS (1.42.1+), since BC never shows these to others. With `not`, it waits the settle time first, then checks the effect is gone. |
 | `expect said <text>` | She said, emoted or did something containing the text (case does not matter). |
 | `expect whisper <text>` | She whispered the bot something containing it. |
 | `expect hidden <type> [text]` | An ECHS message of that type came from her, containing the text if given. E.g. `expect hidden trigger-status saved`. |
