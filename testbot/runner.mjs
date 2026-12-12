@@ -507,7 +507,10 @@ export function describe(kind, state, events) {
 		case "hidden":
 		case "refused": {
 			const h = events.filter((e) => e.kind === "hidden").slice(-3).map((e) => e.type + (e.message?.text ? `: ${e.message.text}` : ""));
-			return h.length ? h.join(" | ") : "no ECHS replies";
+			// No reply at all to a line that should be refused: ECHS let it through. Live 2026-12-11 the
+			// subject's Depth tab allowed it (her settings, not a bug), and "no ECHS replies" alone sent
+			// us looking in the wrong place.
+			return h.length ? h.join(" | ") : "no refusal: ECHS let it through. Check this test's setup lines (Depth tab) against your settings";
 		}
 		case "phase":
 			return `phase ${state.phase ?? "none"}`;
