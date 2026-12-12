@@ -87,6 +87,9 @@ subject changed something by hand.
 
 ## Asking her
 
+A question straight after a line waits the settle time (6 seconds) first, so what it asks about has
+happened: ECHS waits 2 to 5 seconds before acting on what it hears.
+
 | Line | Meaning |
 |---|---|
 | `ask <question>` | She answers by whisper. Put `(yes/no)` in the question and a "no" counts as a failed check; otherwise the answer is only recorded. |
