@@ -8,7 +8,6 @@ setup A miss is luck: if the roll misses, whisper next, then run this test again
 setup Make sure {bot} may try to hypnotize you (not Blocked on the ECHS popup's Access tab).
 setup Toy mode with {bot} means no roll: it always lands, so this tests the toy path. For the real roll, set {bot} to Normal on the Access tab and turn toy mode off.
 
-pause Get ready: the induction starts when you whisper next.
 induce
 note If a box offers Agree / Ignore / Fight, choose AGREE. An auto-answer may choose for you.
 expect phase InductionInProgress within 75

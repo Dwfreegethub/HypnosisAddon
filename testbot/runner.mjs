@@ -24,8 +24,11 @@ const EXPECTS = ["pose", "item", "effect", "said", "whisper", "hidden", "refused
 const EXPECT_NEEDS_ARG = new Set(["pose", "item", "effect", "said", "whisper", "hidden", "phase"]);
 const PHASES = ["Idle", "AttemptMade", "InductionInProgress", "AttemptFailed", "CooldownRequired", "Hypnotized"];
 
-export const DEFAULT_WITHIN = 10;
-export const DEFAULT_SETTLE = 3;
+// ECHS waits 2 to 5 s before acting on a spoken command (voice.ts commandDelayMs), and lines queue
+// behind each other: room for a few queued lines, and a settle longer than the longest wait, or an
+// `expect not` would pass before ECHS had even acted.
+export const DEFAULT_WITHIN = 20;
+export const DEFAULT_SETTLE = 6;
 
 /** Read a script. Never throws: problems come back in `errors`, with line numbers. */
 export function parseScript(text, file = "script") {
@@ -240,6 +243,13 @@ export class Run {
 		}
 		this.io.note(`"${s.title}"${s.about ? ` — ${s.about}` : ""}. ${s.steps.length} lines.`);
 		for (const line of s.setup) this.io.note(`Before we start: ${this.fill(line)}`);
+		// Always a pause after the rules, so there is time to set things up before anything is sent
+		// (DW 2026-12-11: "pause after giving the rules, before starting the test").
+		this.io.note(s.setup.length ? "Set those up, then whisper next to start." : "Whisper next to start.");
+		this.status = "waiting";
+		await this.waitFor("next");
+		if (this.stopped) return this.summary();
+		this.status = "running";
 		let lastAction = 0;
 		this.at = 0;
 		while (this.at < s.steps.length && !this.stopped) {

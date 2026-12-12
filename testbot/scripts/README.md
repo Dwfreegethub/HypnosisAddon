@@ -32,9 +32,18 @@ parser to flag a line that no longer does anything.
 
 ## Checking
 
+Every test shows its title and `setup` lines, then waits for `next` before it sends anything, so
+there is time to set things up. No need for a `pause` as the first line.
+
 Every `expect` looks only at what happened since the last line that did something, and waits up
-to 10 seconds for it (`within <seconds>` at the end changes that). `expect not ...` watches for 3
-seconds instead and fails if it ever appears (`settle <seconds>` changes the 3).
+to 20 seconds for it (`within <seconds>` at the end changes that). `expect not ...` watches for 6
+seconds instead and fails if it ever appears (`settle <seconds>` changes the 6). ECHS waits 2 to 5
+seconds before acting on a spoken command, so a shorter settle would pass before it had acted.
+
+`npm run check:scripts` (repo root) runs every script against ECHS's real code with no login: each
+`say` must get a reaction, and each `expect effect`, `expect refused` and `expect hidden` must match
+what ECHS really does, at its default depths. Checks after a `pause` are not judged there, since the
+subject changed something by hand.
 
 | Line | Passes when |
 |---|---|

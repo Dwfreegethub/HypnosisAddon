@@ -7,7 +7,6 @@ setup Stand in "Hypno testing" with the bot. Tick "Movement Restriction" in ECHS
 setup ECHS settings, Depth tab: "Movement Restriction" must need 30 or less (default 20), and "Planting triggers" more than 30 (default 60), because this test is at depth 30. ("Reset to defaults" at the bottom of that tab puts every depth back)
 
 note This is the smoke test. Nothing here tests ECHS deeply.
-pause First, a pause.
 trance 30
 expect phase Hypnotized
 say {name}, you can move again.

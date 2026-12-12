@@ -7,7 +7,8 @@
 //    suites use) with a pretend subject put under at the script's own depth, and the check fails
 //    if a line got no reaction at all: no reply to the hypnotist, no notice to her, nothing.
 //    That is how a phrase that stopped matching after a voice.ts change shows up before a live run.
-// 3. Every `expect refused` and `expect hidden` is checked against the hidden replies ECHS really
+// 3. Every `expect effect` (with or without `not`) against the effects ECHS really holds.
+// 4. Every `expect refused` and `expect hidden` is checked against the hidden replies ECHS really
 //    sent since the last action, with the bot's own matcher, at ECHS's default depths. Live, a
 //    refusal check written as "an illusion" failed against ECHS's real wording ('"illusion-block"
 //    needs ...', 2026-12-11); this is where such a line now fails first.
@@ -72,7 +73,7 @@ if (!fs.existsSync(bundle)) {
 	console.error("No test/harness-bundle.mjs: run `npm run check:scripts` from the repo root (it builds it first).");
 	process.exit(1);
 }
-const { voice, storage, session, depth, timers } = await import(pathToFileURL(bundle).href);
+const { voice, storage, session, depth, timers, effects } = await import(pathToFileURL(bundle).href);
 session.installSession();
 storage.setFeature("hypnoEnabled", true);
 for (const g of depth.DEPTH_GATES) storage.setFeature(g.key, true);
@@ -87,7 +88,9 @@ const say = (text) => {
 	const firesTrigger = storage.listTriggers().some((t) => t.phrase && said.includes(` ${t.phrase} `));
 	console.log = console.error = console.warn = () => {};
 	try {
-		voice.handleSpokenLine(BOT, text);
+		// main.ts strips OOC before the parser ever sees a line; a line all in brackets never reaches it.
+		const inCharacter = voice.stripOOC(text);
+		if (inCharacter !== null) voice.handleSpokenLine(BOT, inCharacter);
 		flushTimers();
 	} catch (err) {
 		return `threw ${err?.message ?? err}`;
@@ -110,14 +113,30 @@ for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".txt")).sort())
 	storage.forgetAllTriggers?.();
 	let inducing = false;
 	let checked = 0;
+	// After a `pause` the subject has done something by hand (unticked a setting, say) that this
+	// pretend room cannot copy, so the checks after it are not judged here.
+	let byHand = false;
 	script.steps.forEach((step, i) => {
 		const next = script.steps[i + 1];
 		if (["say", "trance", "wake", "induce"].includes(step.cmd)) sinceMark = [];
+		if (step.cmd === "pause") byHand = true;
+		if (byHand && step.cmd === "expect") return;
 		if (step.cmd === "expect" && !step.not && (step.kind === "refused" || step.kind === "hidden")) {
 			const what = String(step.what ?? "").replace(/\{name\}/gi, "Sam");
 			checked++;
 			if (!matches(step.kind, what, {}, sinceMark)) {
 				console.log(`  FAIL ${file}:${step.line}: expect ${step.kind} ${what} — ECHS sent ${describe(step.kind, {}, sinceMark)}`);
+				problems++;
+			}
+			return;
+		}
+		// Effect checks against the effects ECHS really holds (what it reports to the bot, v1.42.1).
+		if (step.cmd === "expect" && step.kind === "effect") {
+			flushTimers();
+			const held = effects.ownEffectNames();
+			checked++;
+			if (matches("effect", step.what, { effects: held }, []) === !!step.not) {
+				console.log(`  FAIL ${file}:${step.line}: expect ${step.not ? "not " : ""}effect ${step.what} — ECHS holds ${held.join(", ") || "none"}`);
 				problems++;
 			}
 			return;
