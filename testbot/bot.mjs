@@ -409,6 +409,10 @@ function hidden(message, target = subject?.id ?? null) {
  * the bot's own instructions (run 7). ECHS's test-note shows the text privately and never touches
  * the parser; it only works in the testing room. */
 function note(text) {
+	// ECHS shows it as "[text]" already, so no prefix of our own (it read "[...]"). BC reads
+	// the line as HTML, so an angle bracket would swallow words ("run <number>" lost "<number>"):
+	// any that slip in (a script's own text, say) are shown as look-alikes instead.
+	text = String(text).replace(/</g, "‹").replace(/>/g, "›");
 	logLine("NOTE", text);
 	if (subject?.id) hidden({ type: "test-note", text }, subject.id);
 }
@@ -527,7 +531,7 @@ const runIo = {
 };
 
 async function startRun(script) {
-	if (!subject) return note("[test] I can't see you in the room yet.");
+	if (!subject) return note("I can't see you in the room yet.");
 	const run = new Run(script, runIo);
 	const startedAt = new Date().toISOString();
 	active = { run, file: script.file, startedAt };
@@ -535,7 +539,7 @@ async function startRun(script) {
 		await run.start();
 	} catch (err) {
 		logLine("ERROR", `run threw: ${err?.stack ?? err}`);
-		note(`[test] The bot broke: ${err?.message ?? err}. See session.log.`);
+		note(`The bot broke: ${err?.message ?? err}. See session.log.`);
 	}
 	writeReport(run, script.file, startedAt);
 	if (active?.run === run) active = null;
@@ -563,15 +567,16 @@ function command(text) {
 	const arg = rest.join(" ");
 	switch (word.toLowerCase()) {
 		case "help":
-			return note("[test] list, run <n>, next, retry, stop, status. Tools: trance [depth], wake, say <text>, hidden <type>, skill <n>, age <days>, rooms, join.");
+			return note("Whisper: list, run 1 (or a test's name), next, retry, stop, status. Tools: trance 60, wake, say and words, hidden and a type, skill 50, age 1, rooms, join.");
 		case "list": {
 			const scripts = listScripts();
-			if (!scripts.length) return note("[test] No tests in testbot/scripts.");
-			scripts.forEach((s, i) => note(`[test] ${i + 1}. ${s.file.replace(/\.txt$/, "").replace(/^\d+-/, "")} — ${s.about || s.title}${s.errors.length ? " (HAS ERRORS)" : ""}`));
-			return note("[test] Whisper run <number or name> to start one.");
+			if (!scripts.length) return note("No tests in testbot/scripts.");
+			note("Tests you can run:");
+			scripts.forEach((s, i) => note(`${i + 1}. ${s.file.replace(/\.txt$/, "").replace(/^\d+-/, "")}: ${s.about || s.title}${s.errors.length ? " (HAS ERRORS)" : ""}`));
+			return note("Whisper run and a number or a name to start one, e.g. run 1.");
 		}
 		case "run": {
-			if (active) return note(`[test] "${active.run.script.title}" is still running. stop it first.`);
+			if (active) return note(`"${active.run.script.title}" is still running. stop it first.`);
 			const scripts = listScripts();
 			// By its number in `list` (1 = the first; 0 also means the first, the smoke test), or by
 			// name: "smoke", "00-smoke", or its title.
@@ -580,32 +585,32 @@ function command(text) {
 			const script = Number.isInteger(n)
 				? scripts[Math.max(0, n - 1)]
 				: scripts.find((s) => bare(s.file) === lc(arg) || bare(s.file).replace(/^\d+-/, "") === lc(arg) || lc(s.title) === lc(arg));
-			if (!script) return note(`[test] No test "${arg}". Whisper list.`);
+			if (!script) return note(`No test "${arg}". Whisper list.`);
 			return void startRun(script);
 		}
 		case "status":
-			if (!active) return note(`[test] No test running. Your last ECHS phase: ${look.phase ?? "unknown"}.`);
-			return note(`[test] "${active.run.script.title}" line ${active.run.script.steps[active.run.at]?.line ?? "end"}, ${active.run.waitingFor ? `waiting for your ${active.run.waitingFor}` : "running"}.`);
+			if (!active) return note(`No test running. Your last ECHS phase: ${look.phase ?? "unknown"}.`);
+			return note(`"${active.run.script.title}" line ${active.run.script.steps[active.run.at]?.line ?? "end"}, ${active.run.waitingFor ? `waiting for your ${active.run.waitingFor}` : "running"}.`);
 		case "next":
 		case "retry":
-			return note("[test] Nothing is waiting for that right now.");
+			return note("Nothing is waiting for that right now.");
 		case "trance": {
 			const nums = arg.split(/\s+/).filter(Boolean).map(Number);
 			const depth = Number.isFinite(nums[0]) ? nums[0] : 80;
 			const earned = Number.isFinite(nums[1]) ? nums[1] : depth;
 			hidden({ type: "test-trance", depth, earned });
-			return note(`[test] Forcing a trance at ${depth}/${earned}.`);
+			return note(`Forcing a trance at ${depth}/${earned}.`);
 		}
 		case "wake":
 			return hidden({ type: "session-wake" });
 		case "say":
 			return arg ? say(arg) : undefined;
 		case "hidden":
-			return arg ? hidden({ type: arg }) : note("[test] hidden <type>, e.g. hidden session-wake");
+			return arg ? hidden({ type: arg }) : note("Whisper hidden and a message type, e.g. hidden session-wake.");
 		case "skill": {
 			const n = Number(arg);
 			if (Number.isFinite(n)) botSkill = Math.max(0, Math.min(100, n));
-			return note(`[test] I claim skill ${botSkill} on the next induction.`);
+			return note(`I claim skill ${botSkill} on the next induction.`);
 		}
 		case "induce":
 			return hidden({ type: "session-attempt", hypnotistName: botName, skill: botSkill });
@@ -625,7 +630,7 @@ function command(text) {
 			tryJoin();
 			return;
 		default:
-			return note(`[test] Unknown: ${word}. Whisper help.`);
+			return note(`Unknown: ${word}. Whisper help.`);
 	}
 }
 

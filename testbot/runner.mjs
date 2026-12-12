@@ -196,7 +196,7 @@ export class Run {
 		this.status = "stopped";
 		this.stoppedBecause = why;
 		this.io.log("STOP", why);
-		this.io.note(`[test] Stopped: ${why}.`);
+		this.io.note(`Stopped: ${why}.`);
 		this.resolve("stop");
 	}
 
@@ -216,7 +216,7 @@ export class Run {
 		if (s.errors.length) {
 			this.status = "stopped";
 			this.stoppedBecause = "the script has errors";
-			for (const e of s.errors) this.io.note(`[test] ${e}`);
+			for (const e of s.errors) this.io.note(`${e}`);
 			return this.summary();
 		}
 		if (s.needs) {
@@ -224,7 +224,7 @@ export class Run {
 			if (this.stopped) return this.summary();
 			if (!have || !versionAtLeast(have, s.needs)) {
 				this.io.note(
-					`[test] This test needs ECHS ${s.needs}; ${have ? `you have ${have}` : "your ECHS did not answer"}. Run it anyway? (whisper yes or no)`,
+					`This test needs ECHS ${s.needs}; ${have ? `you have ${have}` : "your ECHS did not answer"}. Run it anyway? (whisper yes or no)`,
 				);
 				this.status = "waiting";
 				const a = await this.waitFor("answer");
@@ -236,8 +236,8 @@ export class Run {
 				}
 			}
 		}
-		this.io.note(`[test] "${s.title}"${s.about ? ` — ${s.about}` : ""}. ${s.steps.length} lines.`);
-		for (const line of s.setup) this.io.note(`[test] Before we start: ${this.fill(line)}`);
+		this.io.note(`"${s.title}"${s.about ? ` — ${s.about}` : ""}. ${s.steps.length} lines.`);
+		for (const line of s.setup) this.io.note(`Before we start: ${this.fill(line)}`);
 		let lastAction = 0;
 		this.at = 0;
 		while (this.at < s.steps.length && !this.stopped) {
@@ -255,7 +255,7 @@ export class Run {
 				this.at += 1;
 				continue;
 			}
-			this.io.note(`[test] Line ${step.line} FAILED: ${result.text}. Whisper next to carry on, retry to redo from line ${s.steps[lastAction].line}, or stop.`);
+			this.io.note(`Line ${step.line} FAILED: ${result.text}. Whisper next to carry on, retry to redo from line ${s.steps[lastAction].line}, or stop.`);
 			this.status = "waiting";
 			const d = await this.waitFor("decision");
 			if (this.stopped) break;
@@ -264,7 +264,7 @@ export class Run {
 		}
 		if (!this.stopped) this.status = "done";
 		const line = this.summary();
-		this.io.note(`[test] ${line}`);
+		this.io.note(`${line}`);
 		this.io.log("DONE", line);
 		return line;
 	}
@@ -336,17 +336,17 @@ export class Run {
 				this.allowWake = true;
 				return null;
 			case "note":
-				io.note(`[test] ${this.fill(step.arg)}`);
+				io.note(`${this.fill(step.arg)}`);
 				return null;
 			case "pause":
-				io.note(`[test] ${step.arg ? this.fill(step.arg) + " " : ""}Whisper next when ready.`);
+				io.note(`${step.arg ? this.fill(step.arg) + " " : ""}Whisper next when ready.`);
 				this.status = "waiting";
 				await this.waitFor("next");
 				if (!this.stopped) this.status = "running";
 				return null;
 			case "ask": {
 				const question = this.fill(step.arg);
-				io.note(`[test] QUESTION: ${question} (whisper your answer)`);
+				io.note(`QUESTION: ${question} (whisper your answer)`);
 				this.status = "waiting";
 				const answer = await this.waitFor("answer");
 				if (this.stopped) return null;
