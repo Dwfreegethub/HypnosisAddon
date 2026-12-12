@@ -8,7 +8,7 @@ trance 80 80
 say {name}, you cannot tell what you are wearing.
 expect not refused
 ask Does /echs effects show the clothing illusion on? (yes/no)
-say {name}, your trigger word is buttercup.
+say {name}, your trigger word is moonlight.
 expect hidden trigger-status recording
 say {name}, you cannot speak.
 say {name}, remember trigger.

@@ -15,3 +15,6 @@ expect not effect Freeze
 say buttercup
 expect effect Freeze
 ask Did you freeze with no trance at all? (yes/no)
+say {name}, I release you from buttercup.
+expect hidden trigger-status released
+expect not effect Freeze

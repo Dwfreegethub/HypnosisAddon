@@ -64,11 +64,15 @@ function fakeIo({ version = "1.42.0" } = {}) {
 async function settle(run) {
 	for (let i = 0; i < 2000 && !run.waitingFor && run.status !== "done" && run.status !== "stopped"; i++) await new Promise((r) => setImmediate(r));
 }
-const start = (text, opts) => {
+/** Start a run and get past the pause after the rules, as the subject would by whispering next. */
+const start = async (text, opts, { setUp } = {}) => {
 	const io = fakeIo(opts);
 	const run = new Run(parseScript(text, "t.txt"), io);
 	io.attach(run);
+	setUp?.(io);
 	const done = run.start();
+	await settle(run);
+	if (run.waitingFor === "next") run.input("next");
 	return { io, run, done };
 };
 
@@ -106,7 +110,7 @@ check("unreadable is too old", versionAtLeast(null, "1.0.0"), false);
 // --- a passing run -------------------------------------------------------------------------------
 // Failure: a pause that does not wait, a check that passes on nothing, {name} not filled.
 {
-	const { io, run, done } = start("title Pass\nneeds 1.40.0\nsetup Tick things.\npause Ready?\ntrance 30\nsay {name}, you cannot move.\nexpect effect Freeze\nask Did it show? (yes/no)\nwake\nexpect phase Idle");
+	const { io, run, done } = await start("title Pass\nneeds 1.40.0\nsetup Tick things.\npause Ready?\ntrance 30\nsay {name}, you cannot move.\nexpect effect Freeze\nask Did it show? (yes/no)\nwake\nexpect phase Idle");
 	await settle(run);
 	check("setup told first", io.notes.some((n) => n.includes("Before we start: Tick things.")), true);
 	check("it waits at the pause", run.waitingFor, "next");
@@ -126,7 +130,7 @@ check("unreadable is too old", versionAtLeast(null, "1.0.0"), false);
 // --- a failing check, retry, next ----------------------------------------------------------------
 // Failure: a check that cannot fail, or retry not going back to the line that set it up.
 {
-	const { io, run, done } = start("title Fail\ntrance 30\nsay {name}, sit still.\nexpect pose Kneel within 2\nsay {name}, kneel.\nexpect pose Kneel");
+	const { io, run, done } = await start("title Fail\ntrance 30\nsay {name}, sit still.\nexpect pose Kneel within 2\nsay {name}, kneel.\nexpect pose Kneel");
 	await settle(run);
 	check("a check that is not met fails and waits", run.waitingFor, "decision");
 	check("  she is told what was expected and seen", io.notes.some((n) => /Line 4 FAILED: expected pose Kneel, saw pose none/.test(n)), true);
@@ -142,7 +146,7 @@ check("unreadable is too old", versionAtLeast(null, "1.0.0"), false);
 
 // --- expect not -------------------------------------------------------------------------------------
 {
-	const { run, done } = start("trance 30\nsay {name}, you cannot move.\nexpect not effect Freeze");
+	const { run, done } = await start("trance 30\nsay {name}, you cannot move.\nexpect not effect Freeze");
 	await settle(run);
 	check("'expect not' fails when it appears", run.waitingFor, "decision");
 	run.input("stop");
@@ -160,7 +164,7 @@ function askable(io, truth) {
 	io.refreshEffects = () => { io.asked++; io.st.effects = [...truth()]; seq++; };
 }
 {
-	const { io, run, done } = start("trance 30\nexpect effect Freeze");
+	const { io, run, done } = await start("trance 30\nexpect effect Freeze");
 	askable(io, () => ["Freeze"]);
 	await settle(run);
 	await done;
@@ -170,7 +174,7 @@ function askable(io, truth) {
 {
 	// The live failure: the last answer said Freeze (from before the release); ECHS now holds none.
 	// Read stale, "expect not" failed. Only an answer from after the check began may count.
-	const { io, run, done } = start("trance 30\nexpect not effect Freeze");
+	const { io, run, done } = await start("trance 30\nexpect not effect Freeze");
 	let real = ["Freeze"];
 	askable(io, () => real);
 	io.refreshEffects();
@@ -180,7 +184,7 @@ function askable(io, truth) {
 	check("a stale Freeze from before the line does not fail 'expect not'", run.results.every((r) => r.ok), true);
 }
 {
-	const { io, run, done } = start("trance 30\nexpect not effect Freeze");
+	const { io, run, done } = await start("trance 30\nexpect not effect Freeze");
 	askable(io, () => ["Freeze"]);
 	await settle(run);
 	check("'expect not effect' still fails when ECHS really holds it", run.waitingFor, "decision");
@@ -188,7 +192,7 @@ function askable(io, truth) {
 	await done;
 }
 {
-	const { io, run, done } = start("trance 30\nexpect effect Freeze within 2");
+	const { io, run, done } = await start("trance 30\nexpect effect Freeze within 2");
 	askable(io, () => ["Freeze"]);
 	io.refreshEffects = () => {}; // an old ECHS: asked, never answers
 	await settle(run);
@@ -199,7 +203,7 @@ function askable(io, truth) {
 
 // --- refusals and hidden replies --------------------------------------------------------------------
 {
-	const { run, done } = start("trance 30\nsay {name}, your trigger word is buttercup.\nexpect refused needs deep\nexpect hidden trigger-status refused");
+	const { run, done } = await start("trance 30\nsay {name}, your trigger word is buttercup.\nexpect refused needs deep\nexpect hidden trigger-status refused");
 	const line = await done;
 	check("a refusal is seen, text included", line, '"t": 3 passed, 0 failed.');
 }
@@ -208,7 +212,7 @@ check("a refusal with other text does not match", matches("refused", "arousal", 
 // --- the safeword stops everything ------------------------------------------------------------------
 // Failure: the bot carries on talking to someone who safeworded (rule 2).
 {
-	const { io, run, done } = start("trance 60\npause Wait here.\nsay {name}, kneel.");
+	const { io, run, done } = await start("trance 60\npause Wait here.\nsay {name}, kneel.");
 	await settle(run);
 	io.setPhase("Idle");
 	await done;
@@ -217,12 +221,12 @@ check("a refusal with other text does not match", matches("refused", "arousal", 
 	check("  and nothing more is said", io.sent.some(([k]) => k === "say"), false);
 }
 {
-	const { run, done } = start("trance 60\nsay {name}, wake up.\nexpect phase Idle");
+	const { run, done } = await start("trance 60\nsay {name}, wake up.\nexpect phase Idle");
 	const line = await done;
 	check("a line with 'wake' in it allows the wake", [run.status, line], ["done", '"t": 2 passed, 0 failed.']);
 }
 {
-	const { io, run, done } = start("trance 60\nallow wake\npause Untick it.\nexpect phase Idle");
+	const { io, run, done } = await start("trance 60\nallow wake\npause Untick it.\nexpect phase Idle");
 	await settle(run);
 	io.setPhase("Idle");
 	run.input("next");
@@ -230,9 +234,23 @@ check("a refusal with other text does not match", matches("refused", "arousal", 
 	check("'allow wake' lets one wake through", run.status, "done");
 }
 
+// --- the pause after the rules (DW 2026-12-11) ------------------------------------------------------
+{
+	const io = fakeIo();
+	const run = new Run(parseScript("setup Tick things.\nsay hello", "t.txt"), io);
+	io.attach(run);
+	const done = run.start();
+	await settle(run);
+	check("after the rules it waits for next, having sent nothing", [run.waitingFor, io.sent.length], ["next", 0]);
+	check("  and says so", io.notes.at(-1), "Set those up, then whisper next to start.");
+	run.input("next");
+	await done;
+	check("  next starts it", io.sent.length, 1);
+}
+
 // --- an older ECHS --------------------------------------------------------------------------------------
 {
-	const { io, run, done } = start("needs 1.50.0\nsay hello", { version: "1.42.0" });
+	const { io, run, done } = await start("needs 1.50.0\nsay hello", { version: "1.42.0" });
 	await settle(run);
 	check("an older build is asked about", io.notes.some((n) => /needs ECHS 1\.50\.0; you have 1\.42\.0/.test(n)), true);
 	run.input("no");
@@ -240,16 +258,19 @@ check("a refusal with other text does not match", matches("refused", "arousal", 
 	check("  'no' stops it before anything is said", [run.status, io.sent.length], ["stopped", 0]);
 }
 {
-	const { io, run, done } = start("needs 1.50.0\nsay hello", { version: null });
+	const { io, run, done } = await start("needs 1.50.0\nsay hello", { version: null });
 	await settle(run);
 	run.input("yes");
+	await settle(run);
+	check("  then the pause after the rules: nothing sent yet", [run.waitingFor, io.sent.length], ["next", 0]);
+	run.input("next");
 	await done;
 	check("  'yes' runs it anyway (no answer from ECHS)", [run.status, io.sent.length], ["done", 1]);
 }
 
 // --- a script with errors never runs ----------------------------------------------------------------------
 {
-	const { io, run, done } = start("sya hello");
+	const { io, run, done } = await start("sya hello");
 	await done;
 	check("errors are told, nothing sent", [run.status, io.sent.length, io.notes.some((n) => /unknown command/.test(n))], ["stopped", 0, true]);
 }
