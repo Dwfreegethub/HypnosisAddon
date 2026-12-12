@@ -3,6 +3,7 @@ import { displayNameOf, nameOrNumber, roomCharacter } from "./names";
 import { describeAction } from "./voice";
 import { tellPlayer } from "./notify";
 import { compulsionAct, actMatches } from "./compulsion-acts";
+import { type ChainStep, stepRefusal, describeWait } from "./chain";
 import {
 	getFeatures,
 	listTriggers,
@@ -14,6 +15,8 @@ import {
 	getTriggerScope,
 	getTriggerLifespan,
 	getDropMode,
+	settingsSize,
+	SETTINGS_SAFE_SIZE,
 	Trigger,
 	TriggerScope,
 	TRIGGER_SCOPE_KEYS,
@@ -540,6 +543,12 @@ interface Recording {
 	/** Reactions recorded into a WORD trigger (v1.16.13): each becomes a compulsion switched on only
 	 * while the word holds her ("sensitive": whenever anyone gropes you, come for me). */
 	reactions?: { condition: TriggerCondition; actions: string[] }[];
+	/** Delay chains (v1.43.0): later steps recorded so far. What is recorded goes into the last one. */
+	steps?: ChainStep[];
+	/** "kneel for 10 minutes" on step 1. */
+	holdMs?: number;
+	/** "even after you wake". */
+	keep?: boolean;
 }
 
 /** What a delayed compulsion waits for (trigger overhaul Build 6). Parsed in voice.ts. */
@@ -640,6 +649,73 @@ export function cancelRecording(): void {
 	recording = null;
 }
 
+// --- delay chains (v1.43.0; DW 2026-12-11, job7) ------------------------------------------------
+// Steps are said while the trigger is being set up, before "remember trigger": on the planting line
+// itself ("…, kneel, 30 minutes later you will stand") or on lines of their own ("30 minutes later,
+// stand"). Whatever is recorded after a step phrase goes into that step.
+
+/** Who is recording right now, or null. */
+export function recordingBy(): number | null {
+	return recording?.hypnotistId ?? null;
+}
+
+/** The step what is recorded now goes into: 1 = the trigger's own actions. */
+export function currentStepNumber(): number {
+	return 1 + (recording?.steps?.length ?? 0);
+}
+
+function currentActions(): string[] {
+	if (!recording) return [];
+	return recording.steps?.length ? recording.steps[recording.steps.length - 1].actions : recording.actions;
+}
+
+/** Open a later step. Null when opened; otherwise why not, already told to the hypnotist. */
+export function openRecordingStep(waitMs: number, big: boolean): string | null {
+	if (!recording) return "nothing is being set up";
+	if (recording.reactions?.length) {
+		const why = "a trigger with reactions can't have later steps";
+		tellHypnotist(recording.hypnotistId, `[trigger] Step not added: ${why}.`);
+		return why;
+	}
+	const waits = (recording.steps ?? []).map((st) => st.waitMs);
+	const refusal = stepRefusal(waits, waitMs, big);
+	if (refusal) {
+		tellHypnotist(recording.hypnotistId, `[trigger] Step not added: ${refusal}.`);
+		return refusal;
+	}
+	(recording.steps ??= []).push({ waitMs, actions: [] });
+	return null;
+}
+
+/** Take back the last step if nothing went into it. True when one was taken back. */
+export function dropEmptyStep(): boolean {
+	const steps = recording?.steps;
+	if (!steps?.length || steps[steps.length - 1].actions.length) return false;
+	steps.pop();
+	return true;
+}
+
+/** "for 10 minutes" said on the step being recorded. */
+export function setRecordingHold(ms: number): void {
+	if (!recording || ms <= 0) return;
+	if (recording.steps?.length) recording.steps[recording.steps.length - 1].holdMs = ms;
+	else recording.holdMs = ms;
+	tellHypnotist(recording.hypnotistId, `[trigger] Step ${currentStepNumber()} holds for ${describeWait(ms)}.`);
+}
+
+/** "even after you wake" said while recording. */
+export function setRecordingKeep(): void {
+	if (!recording) return;
+	recording.keep = true;
+}
+
+/** A trigger's later steps in words: ["30 minutes later: stand", …]. */
+export function describeChain(t: { then?: ChainStep[]; holdMs?: number }): string[] {
+	return (t.then ?? []).map(
+		(st) => `${describeWait(st.waitMs)} later: ${st.actions.map(describeAction).join("; ") || "nothing"}${st.holdMs ? ` (for ${describeWait(st.holdMs)})` : ""}`,
+	);
+}
+
 // A recording only ever exists mid-trance — beginRecording requires a live session — so any way
 // the trance ends must abort it too. A safeword taken while a hypnotist is part-way through
 // planting used to leave the recording standing: isRecording() stayed true, and the body-part
@@ -656,7 +732,8 @@ onTeardown(() => {
 	// this runs) without going through undoTrigger, which left the spent record behind — still
 	// listed, and its word still hidden in chat — until something next read the list (DW,
 	// 2026-09-25, found live on v0.90.1). Nothing is holding by now, so every spent one goes.
-	const spent = listTriggers().filter((t) => t.spent);
+	// A spent one with a chain still on its way stays until the chain ends (v1.43.0).
+	const spent = listTriggers().filter((t) => t.spent && !t.chainRun);
 	for (const t of spent) forgetTrigger(t.key);
 	if (spent.length) log(`teardown removed ${spent.length} used-up trigger(s)`);
 });
@@ -1121,21 +1198,23 @@ export function recordAction(id: string): string | null {
 			tellHypnotist(recording.hypnotistId, '[trigger] Refused — they have not allowed "Drop triggers" on their Triggers tab.');
 			return "Something reaches for a door in you that stays shut.";
 		}
-		if (recording.actions.includes(DROP_ACTION)) {
+		if (currentActions().includes(DROP_ACTION)) {
 			tellHypnotist(recording.hypnotistId, "[trigger] Already recorded — this trigger drops them once per firing.");
 			return "That is already there.";
 		}
 	}
-	if (recording.actions.length >= MAX_ACTIONS) {
+	const into = currentActions();
+	if (into.length >= MAX_ACTIONS) {
 		log(`trigger action ignored — already at the ${MAX_ACTIONS} action cap`);
-		tellHypnotist(recording.hypnotistId, `[trigger] Ignored — already at the ${MAX_ACTIONS} action limit.`);
+		tellHypnotist(recording.hypnotistId, `[trigger] Ignored — already at the ${MAX_ACTIONS} action limit${recording.steps?.length ? " for this step" : ""}.`);
 		return "Nothing more will fit.";
 	}
-	recording.actions.push(id);
-	log(`trigger ${recordingLabel()} now has ${recording.actions.length} action(s)`);
+	into.push(id);
+	log(`trigger ${recordingLabel()} now has ${into.length} action(s) in step ${currentStepNumber()}`);
+	const step = recording.steps?.length ? ` (step ${currentStepNumber()}, ${describeWait(recording.steps[recording.steps.length - 1].waitMs)} after the one before)` : "";
 	tellHypnotist(
 		recording.hypnotistId,
-		`[trigger] Recorded for ${recordingLabel()}: ${describeAction(id)}.`,
+		`[trigger] Recorded for ${recordingLabel()}${step}: ${describeAction(id)}.`,
 	);
 	return "That settles into place, waiting.";
 }
@@ -1143,7 +1222,8 @@ export function recordAction(id: string): string | null {
 /** Commit. Returns a message for the subject. */
 export function commitRecording(isHolding: (t: Trigger) => boolean = () => false): string {
 	if (!recording) return "";
-	if (!recording.actions.length && !recording.reactions?.length) {
+	const steps = (recording.steps ?? []).filter((st) => st.actions.length);
+	if (!recording.actions.length && !recording.reactions?.length && !steps.length) {
 		tellHypnotist(recording.hypnotistId, `[trigger] Nothing was recorded for ${recordingLabel()}, so nothing was saved.`);
 		recording = null;
 		return "Whatever it was, it comes to nothing.";
@@ -1204,6 +1284,10 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 	if (recording.whileWorn && (heldAct?.items || heldAct?.clothes || heldAct?.pose?.states.length)) trigger.whileWorn = true;
 	if (recording.noRemove && compulsionAct(trigger.act)?.items) trigger.noRemove = true;
 	if (recording.scope) trigger.scope = recording.scope;
+	// Delay chains (v1.43.0).
+	if (steps.length) trigger.then = steps.map((st) => ({ ...st, actions: st.actions.slice() }));
+	if (recording.holdMs) trigger.holdMs = recording.holdMs;
+	if (recording.keep && steps.length) trigger.chainKeep = true;
 	// Her lifespan ceiling clamps whatever was asked for, and applies even when nothing was: a
 	// subject who caps triggers at an hour gets that on every trigger planted from now on.
 	const ceilingMs = getTriggerLifespan() * 60_000;
@@ -1252,6 +1336,16 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 	});
 	saveTrigger(trigger);
 	for (const child of children) saveTrigger(child);
+	// A chain as long as the blob can bear (v1.43.0, job7 8a): one message carries every setting, and
+	// BC drops one that is too big. Taken back, and the recording kept, so it can be made shorter.
+	if (trigger.then && settingsSize() > SETTINGS_SAFE_SIZE) {
+		forgetTrigger(trigger.key);
+		tellHypnotist(
+			trigger.installedBy,
+			`[trigger] Not saved: they have so much planted that this chain would make their ECHS settings too big for BC to save. Take some steps out, or forget older triggers, then say "remember trigger" again.`,
+		);
+		return "";
+	}
 	const count = trigger.actions.length;
 	const options = describeOptions(trigger);
 	log(`trigger committed: ${recordingLabel()} (${count} actions${options ? `; ${options}` : ""}) by ${trigger.installedByName}`);
@@ -1261,6 +1355,9 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 		`[trigger] Saved ${recordingLabel()}: ${trigger.actions.map(describeAction).join("; ")}. ` +
 			`Planted at ${tierLabel(tierOf(trigger.plantedDepth))} depth. ` +
 			(options ? `Options: ${options}. ` : "") +
+			(trigger.holdMs ? `It holds for ${describeWait(trigger.holdMs)}. ` : "") +
+			(trigger.then ? `Then ${describeChain(trigger).join("; then ")}. ` : "") +
+			(trigger.chainKeep ? "The chain keeps going after they wake. " : "") +
 			(condition ? `It fires ${describeConditionFor(condition, trigger.installedBy, "they")}.` : `Saying it will now fire them, in or out of trance.`) +
 			(notes.length ? ` ${notes.join(" ")}` : ""),
 	);

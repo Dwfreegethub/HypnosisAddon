@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.42.2. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.43.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -8278,6 +8278,22 @@ One of mods you are using is using an old version of SDK. It will work for now b
         if (t.noRemove !== void 0 && t.noRemove !== true) delete t.noRemove;
         if (t.wornHold !== void 0 && (typeof t.wornHold?.group !== "string" || typeof t.wornHold?.asset !== "string")) delete t.wornHold;
         if (t.wornHold?.pose !== void 0 && typeof t.wornHold.pose !== "string") delete t.wornHold;
+        if (t.then !== void 0) {
+          t.then = Array.isArray(t.then) ? t.then.filter((st) => st && typeof st.waitMs === "number" && st.waitMs > 0 && Array.isArray(st.actions)).map((st) => ({
+            waitMs: st.waitMs,
+            actions: st.actions.filter((a) => typeof a === "string"),
+            ...typeof st.holdMs === "number" && st.holdMs > 0 ? { holdMs: st.holdMs } : {}
+          })) : [];
+          if (!t.then.length) delete t.then;
+        }
+        if (t.holdMs !== void 0 && !(typeof t.holdMs === "number" && t.holdMs > 0)) delete t.holdMs;
+        if (t.chainKeep !== void 0 && t.chainKeep !== true) delete t.chainKeep;
+        if (t.chainRun !== void 0) {
+          const r = t.chainRun;
+          const ok = t.then && r && Number.isInteger(r.next) && r.next >= 1 && r.next <= t.then.length && typeof r.leftMs === "number";
+          if (!ok) delete t.chainRun;
+          else if (r.session !== void 0 && typeof r.session !== "number") delete r.session;
+        }
       }
     }
     if (s.starterState === "done" || s.starterState === "applied") s.welcomeShown = true;
@@ -8441,6 +8457,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function updateTriggers() {
     saveSettings();
+  }
+  function settingsSize() {
+    return (0, import_lz_string.compressToBase64)(JSON.stringify(loadSettings())).length;
   }
   function getDecayRate() {
     return loadSettings().decayRate;
@@ -9229,7 +9248,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     settings.foundNotes = notes;
     saveSettings();
   }
-  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, DECAY_RATES, ATTEMPT_LIMITS, SKILL_HONOUR_RUNGS, SKILL_HONOUR_OFFERED, DEFAULT_SKILL_HONOUR, DEFAULT_MAX_ATTEMPTS, TRIGGER_CONDITIONS, TRIGGER_SCOPE_KEYS, cached, cachedFromAccount, lastLoadError, accountSyncPending, REPORT_WITHOUT, reportWithoutListener, LEGACY_GATE_TIERS, decaySavePending, PERMISSION_KEYS, DEEPEST_TIERS, DEFAULT_DEEPEST, DEFAULT_STANCES, DEFAULT_DEFAULT_STANCE, AWAY_STANCES, DEFAULT_AWAY_STANCE, TOY_SCOPES, DEFAULT_TOY_SCOPE, OLD_TOY_SCOPES, INDUCTION_TIMES, DEFAULT_INDUCTION_SECONDS, MIN_INDUCTION_SECONDS, PULSE_COLORS, DEFAULT_PULSE_CUSTOM, TRANCE_EYES, OLD_TRANCE_EYES, TRANCE_EYE_COLORS, SPIRAL_STRENGTHS, SCREEN_EFFECTS, ECHS_ICON_SPOTS, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, TRIGGER_LIFESPANS, DROP_MODES, TRIGGER_VIEWS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText, TRIGGER_SET_MODES, TRIGGER_REMOVALS, TRIGGER_PROBES, OPEN_TO_OTHERS, ON_OFF;
+  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, DECAY_RATES, ATTEMPT_LIMITS, SKILL_HONOUR_RUNGS, SKILL_HONOUR_OFFERED, DEFAULT_SKILL_HONOUR, DEFAULT_MAX_ATTEMPTS, TRIGGER_CONDITIONS, TRIGGER_SCOPE_KEYS, cached, cachedFromAccount, lastLoadError, accountSyncPending, REPORT_WITHOUT, reportWithoutListener, LEGACY_GATE_TIERS, SETTINGS_SAFE_SIZE, decaySavePending, PERMISSION_KEYS, DEEPEST_TIERS, DEFAULT_DEEPEST, DEFAULT_STANCES, DEFAULT_DEFAULT_STANCE, AWAY_STANCES, DEFAULT_AWAY_STANCE, TOY_SCOPES, DEFAULT_TOY_SCOPE, OLD_TOY_SCOPES, INDUCTION_TIMES, DEFAULT_INDUCTION_SECONDS, MIN_INDUCTION_SECONDS, PULSE_COLORS, DEFAULT_PULSE_CUSTOM, TRANCE_EYES, OLD_TRANCE_EYES, TRANCE_EYE_COLORS, SPIRAL_STRENGTHS, SCREEN_EFFECTS, ECHS_ICON_SPOTS, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, TRIGGER_LIFESPANS, DROP_MODES, TRIGGER_VIEWS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText, TRIGGER_SET_MODES, TRIGGER_REMOVALS, TRIGGER_PROBES, OPEN_TO_OTHERS, ON_OFF;
   var init_storage = __esm({
     "src/storage.ts"() {
       "use strict";
@@ -9289,6 +9308,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       ];
       reportWithoutListener = null;
       LEGACY_GATE_TIERS = { drifting: 0, yielding: 20, entranced: 40, deep: 60, blank: 80 };
+      SETTINGS_SAFE_SIZE = 12e4;
       decaySavePending = false;
       PERMISSION_KEYS = [
         "movementRestriction",
@@ -9940,6 +9960,123 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/chain.ts
+  function registerBigPlanter(check) {
+    bigPlanter = check;
+  }
+  function isBigPlanter(member) {
+    return bigPlanter(member);
+  }
+  function spanMs(num, unit) {
+    const n = num.toLowerCase().replace(/\s+/g, " ");
+    const amount = /^\d+$/.test(n) ? Number(n) : WORDS[n];
+    const ms = UNIT_MS[unit.toLowerCase()[0]];
+    return amount && ms ? Math.round(amount * ms) : 0;
+  }
+  function splitChainLine(raw) {
+    const marks = [];
+    STEP_LEAD.lastIndex = 0;
+    let m;
+    while (m = STEP_LEAD.exec(raw)) {
+      const num = m[1] ?? m[3];
+      const unit = m[2] ?? m[4];
+      marks.push({ at: m.index, end: m.index + m[0].length, waitMs: spanMs(num, unit) });
+      if (m[0].length === 0) STEP_LEAD.lastIndex++;
+    }
+    if (!marks.length) return { first: raw, steps: [] };
+    const steps = marks.map((mk, i) => ({
+      waitMs: mk.waitMs,
+      text: raw.slice(mk.end, i + 1 < marks.length ? marks[i + 1].at : raw.length).replace(/^[\s,;:.]+|[\s,;.]+$/g, "")
+      // a closing full stop is the line's, not the words'
+    }));
+    return { first: raw.slice(0, marks[0].at).replace(/[\s,;]+$/, ""), steps: steps.filter((s) => s.waitMs > 0) };
+  }
+  function takeHold(raw) {
+    const m = HOLD.exec(raw);
+    if (!m) return { text: raw, holdMs: 0 };
+    const ms = spanMs(m[1], m[2]);
+    if (!ms) return { text: raw, holdMs: 0 };
+    return { text: (raw.slice(0, m.index) + raw.slice(m.index + m[0].length)).replace(/\s{2,}/g, " ").trim(), holdMs: Math.min(ms, HOLD_MAX_MS) };
+  }
+  function takeKeep(raw) {
+    const m = KEEP.exec(raw);
+    if (!m) return { text: raw, keep: false };
+    return { text: (raw.slice(0, m.index) + raw.slice(m.index + m[0].length)).replace(/\s{2,}/g, " ").trim(), keep: true };
+  }
+  function stepRefusal(waits, waitMs, big) {
+    const max = big ? CHAIN_STEPS_MAX_BIG : CHAIN_STEPS_MAX;
+    if (waits.length >= max) return `a chain can have at most ${max} later steps${big ? "" : " (her owner or a full keyholder can plant up to " + CHAIN_STEPS_MAX_BIG + ")"}`;
+    if (waitMs < CHAIN_WAIT_MIN_MS) return "a step needs a wait of at least 10 seconds";
+    if (!big && waitMs > CHAIN_WAIT_MAX_MS) return "a wait can be at most 4 hours (no limit for her owner or a full keyholder)";
+    const total = waits.reduce((a, b) => a + b, 0) + waitMs;
+    if (total > CHAIN_TOTAL_MAX_MS) return "a whole chain can last at most 30 days";
+    return null;
+  }
+  function describeWait(ms) {
+    const unit = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+    if (ms < 6e4) return unit(Math.round(ms / 1e3), "second");
+    if (ms < 36e5) return unit(Math.round(ms / 6e4), "minute");
+    if (ms < 864e5) {
+      const h2 = Math.floor(ms / 36e5);
+      const min = Math.round(ms % 36e5 / 6e4);
+      return min ? `${unit(h2, "hour")} ${unit(min, "minute")}` : unit(h2, "hour");
+    }
+    const d = Math.floor(ms / 864e5);
+    const h = Math.round(ms % 864e5 / 36e5);
+    return h ? `${unit(d, "day")} ${unit(h, "hour")}` : unit(d, "day");
+  }
+  var CHAIN_STEPS_MAX, CHAIN_WAIT_MAX_MS, CHAIN_STEPS_MAX_BIG, CHAIN_TOTAL_MAX_MS, CHAIN_WAIT_MIN_MS, HOLD_MAX_MS, NUM, UNIT, WORDS, UNIT_MS, bigPlanter, STEP_LEAD, HOLD, KEEP;
+  var init_chain = __esm({
+    "src/chain.ts"() {
+      "use strict";
+      CHAIN_STEPS_MAX = 10;
+      CHAIN_WAIT_MAX_MS = 4 * 36e5;
+      CHAIN_STEPS_MAX_BIG = 25;
+      CHAIN_TOTAL_MAX_MS = 30 * 864e5;
+      CHAIN_WAIT_MIN_MS = 1e4;
+      HOLD_MAX_MS = 864e5;
+      NUM = String.raw`(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty five|forty|fifty|sixty|ninety|half an?)`;
+      UNIT = String.raw`(seconds?|secs?|minutes?|mins?|hours?|hrs?|days?)`;
+      WORDS = {
+        a: 1,
+        an: 1,
+        one: 1,
+        two: 2,
+        three: 3,
+        four: 4,
+        five: 5,
+        six: 6,
+        seven: 7,
+        eight: 8,
+        nine: 9,
+        ten: 10,
+        eleven: 11,
+        twelve: 12,
+        fifteen: 15,
+        twenty: 20,
+        thirty: 30,
+        "forty five": 45,
+        forty: 40,
+        fifty: 50,
+        sixty: 60,
+        ninety: 90,
+        "half a": 0.5,
+        "half an": 0.5
+      };
+      UNIT_MS = { s: 1e3, m: 6e4, h: 36e5, d: 864e5 };
+      bigPlanter = () => false;
+      STEP_LEAD = new RegExp(
+        String.raw`(?:^|[,;.!?]+\s*|\s+[-–—]+\s*|\s+)(?:(?:and|so)\s+)?(?:then\s+)?(?:` + String.raw`(?:(?:about|exactly|some|another|roughly)\s+)?${NUM}\s+${UNIT}\s+later` + String.raw`|(?<!(?:fades?|wears? off|goes away|disappears?|ends?|expires?|lasts?)\s)after\s+(?:(?:another|about|exactly|roughly)\s+)?${NUM}\s+${UNIT}(?!\s+after\b)` + String.raw`)\b[,:]?\s*`,
+        "gi"
+      );
+      HOLD = new RegExp(
+        String.raw`[,]?\s*(?<!(?:lasts?|holds?|works?|it|this|that|trigger|obey|respond to|answer|react to)\s)\bfor\s+(?:(?:about|exactly|the next)\s+)?${NUM}\s+${UNIT}\b`,
+        "i"
+      );
+      KEEP = /[,]?\s*(?:and\s+)?\beven (?:after|when|once|if) you (?:wake(?: up)?|open your eyes|come (?:back|up|out of it))\b/i;
+    }
+  });
+
   // src/planted.ts
   function registerPlantedSource(fn) {
     source = fn;
@@ -10198,11 +10335,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     forgetTrigger(t.key);
     log(`one-shot trigger "${t.phrase}" is spent and gone`);
   }
-  function forgetIfSpent(t) {
-    if (!t.spent) return;
-    forgetTrigger(t.key);
-    log(`one-shot trigger "${t.phrase}" let go and is gone`);
-  }
   function phraseMatches(t, normalisedText) {
     if (!t.phrase) return false;
     if (!(t.strict || getFeatures().strictTriggerMatch)) return normalisedText.includes(t.phrase);
@@ -10313,6 +10445,53 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function cancelRecording() {
     recording = null;
+  }
+  function recordingBy() {
+    return recording?.hypnotistId ?? null;
+  }
+  function currentStepNumber() {
+    return 1 + (recording?.steps?.length ?? 0);
+  }
+  function currentActions() {
+    if (!recording) return [];
+    return recording.steps?.length ? recording.steps[recording.steps.length - 1].actions : recording.actions;
+  }
+  function openRecordingStep(waitMs, big) {
+    if (!recording) return "nothing is being set up";
+    if (recording.reactions?.length) {
+      const why = "a trigger with reactions can't have later steps";
+      tellHypnotist(recording.hypnotistId, `[trigger] Step not added: ${why}.`);
+      return why;
+    }
+    const waits = (recording.steps ?? []).map((st) => st.waitMs);
+    const refusal = stepRefusal(waits, waitMs, big);
+    if (refusal) {
+      tellHypnotist(recording.hypnotistId, `[trigger] Step not added: ${refusal}.`);
+      return refusal;
+    }
+    (recording.steps ?? (recording.steps = [])).push({ waitMs, actions: [] });
+    return null;
+  }
+  function dropEmptyStep() {
+    const steps = recording?.steps;
+    if (!steps?.length || steps[steps.length - 1].actions.length) return false;
+    steps.pop();
+    return true;
+  }
+  function setRecordingHold(ms) {
+    if (!recording || ms <= 0) return;
+    if (recording.steps?.length) recording.steps[recording.steps.length - 1].holdMs = ms;
+    else recording.holdMs = ms;
+    tellHypnotist(recording.hypnotistId, `[trigger] Step ${currentStepNumber()} holds for ${describeWait(ms)}.`);
+  }
+  function setRecordingKeep() {
+    if (!recording) return;
+    recording.keep = true;
+  }
+  function describeChain(t) {
+    return (t.then ?? []).map(
+      (st) => `${describeWait(st.waitMs)} later: ${st.actions.map(describeAction).join("; ") || "nothing"}${st.holdMs ? ` (for ${describeWait(st.holdMs)})` : ""}`
+    );
   }
   function dueCompulsions(now = Date.now()) {
     return listTriggers().filter((t) => t.fireOn === "wake" && !!t.dueAt && t.dueAt <= now && triggerCanFire(t));
@@ -10580,27 +10759,30 @@ One of mods you are using is using an old version of SDK. It will work for now b
         tellHypnotist(recording.hypnotistId, '[trigger] Refused \u2014 they have not allowed "Drop triggers" on their Triggers tab.');
         return "Something reaches for a door in you that stays shut.";
       }
-      if (recording.actions.includes(DROP_ACTION)) {
+      if (currentActions().includes(DROP_ACTION)) {
         tellHypnotist(recording.hypnotistId, "[trigger] Already recorded \u2014 this trigger drops them once per firing.");
         return "That is already there.";
       }
     }
-    if (recording.actions.length >= MAX_ACTIONS) {
+    const into = currentActions();
+    if (into.length >= MAX_ACTIONS) {
       log(`trigger action ignored \u2014 already at the ${MAX_ACTIONS} action cap`);
-      tellHypnotist(recording.hypnotistId, `[trigger] Ignored \u2014 already at the ${MAX_ACTIONS} action limit.`);
+      tellHypnotist(recording.hypnotistId, `[trigger] Ignored \u2014 already at the ${MAX_ACTIONS} action limit${recording.steps?.length ? " for this step" : ""}.`);
       return "Nothing more will fit.";
     }
-    recording.actions.push(id);
-    log(`trigger ${recordingLabel()} now has ${recording.actions.length} action(s)`);
+    into.push(id);
+    log(`trigger ${recordingLabel()} now has ${into.length} action(s) in step ${currentStepNumber()}`);
+    const step = recording.steps?.length ? ` (step ${currentStepNumber()}, ${describeWait(recording.steps[recording.steps.length - 1].waitMs)} after the one before)` : "";
     tellHypnotist(
       recording.hypnotistId,
-      `[trigger] Recorded for ${recordingLabel()}: ${describeAction(id)}.`
+      `[trigger] Recorded for ${recordingLabel()}${step}: ${describeAction(id)}.`
     );
     return "That settles into place, waiting.";
   }
   function commitRecording(isHolding = () => false) {
     if (!recording) return "";
-    if (!recording.actions.length && !recording.reactions?.length) {
+    const steps = (recording.steps ?? []).filter((st) => st.actions.length);
+    if (!recording.actions.length && !recording.reactions?.length && !steps.length) {
       tellHypnotist(recording.hypnotistId, `[trigger] Nothing was recorded for ${recordingLabel()}, so nothing was saved.`);
       recording = null;
       return "Whatever it was, it comes to nothing.";
@@ -10644,6 +10826,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (recording.whileWorn && (heldAct?.items || heldAct?.clothes || heldAct?.pose?.states.length)) trigger.whileWorn = true;
     if (recording.noRemove && compulsionAct(trigger.act)?.items) trigger.noRemove = true;
     if (recording.scope) trigger.scope = recording.scope;
+    if (steps.length) trigger.then = steps.map((st) => ({ ...st, actions: st.actions.slice() }));
+    if (recording.holdMs) trigger.holdMs = recording.holdMs;
+    if (recording.keep && steps.length) trigger.chainKeep = true;
     const ceilingMs = getTriggerLifespan() * 6e4;
     const asked = recording.lifespanMs;
     const lifespan = ceilingMs > 0 ? Math.min(asked ?? Infinity, ceilingMs) : asked;
@@ -10686,13 +10871,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
     });
     saveTrigger(trigger);
     for (const child of children) saveTrigger(child);
+    if (trigger.then && settingsSize() > SETTINGS_SAFE_SIZE) {
+      forgetTrigger(trigger.key);
+      tellHypnotist(
+        trigger.installedBy,
+        `[trigger] Not saved: they have so much planted that this chain would make their ECHS settings too big for BC to save. Take some steps out, or forget older triggers, then say "remember trigger" again.`
+      );
+      return "";
+    }
     const count = trigger.actions.length;
     const options = describeOptions(trigger);
     log(`trigger committed: ${recordingLabel()} (${count} actions${options ? `; ${options}` : ""}) by ${trigger.installedByName}`);
     tellHypnotistWithList(
       trigger.installedBy,
       // v1.16.39 (review F9): in words, not ids and a number ("SAVED … 1 action(s): kneel. Planted at 80").
-      `[trigger] Saved ${recordingLabel()}: ${trigger.actions.map(describeAction).join("; ")}. Planted at ${tierLabel(tierOf(trigger.plantedDepth))} depth. ` + (options ? `Options: ${options}. ` : "") + (condition ? `It fires ${describeConditionFor(condition, trigger.installedBy, "they")}.` : `Saying it will now fire them, in or out of trance.`) + (notes.length ? ` ${notes.join(" ")}` : "")
+      `[trigger] Saved ${recordingLabel()}: ${trigger.actions.map(describeAction).join("; ")}. Planted at ${tierLabel(tierOf(trigger.plantedDepth))} depth. ` + (options ? `Options: ${options}. ` : "") + (trigger.holdMs ? `It holds for ${describeWait(trigger.holdMs)}. ` : "") + (trigger.then ? `Then ${describeChain(trigger).join("; then ")}. ` : "") + (trigger.chainKeep ? "The chain keeps going after they wake. " : "") + (condition ? `It fires ${describeConditionFor(condition, trigger.installedBy, "they")}.` : `Saying it will now fire them, in or out of trance.`) + (notes.length ? ` ${notes.join(" ")}` : "")
     );
     recording = null;
     return displaced ? "Something already set aside in you comes loose \u2014 and something new settles into the space it leaves." : "It settles somewhere you won't think to look for it.";
@@ -10739,6 +10932,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_voice();
       init_notify();
       init_compulsion_acts();
+      init_chain();
       init_storage();
       init_session();
       init_ladder();
@@ -10777,7 +10971,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           log(`trance torn down mid-recording \u2014 abandoning ${recordingLabel()}`);
           recording = null;
         }
-        const spent = listTriggers().filter((t) => t.spent);
+        const spent = listTriggers().filter((t) => t.spent && !t.chainRun);
         for (const t of spent) forgetTrigger(t.key);
         if (spent.length) log(`teardown removed ${spent.length} used-up trigger(s)`);
       });
@@ -12328,7 +12522,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function lifespanOption(m) {
     const amount = /^\d+$/.test(m[1]) ? Number(m[1]) : NUMBER_WORDS2[m[1]];
-    const ms = UNIT_MS[m[2][0]];
+    const ms = UNIT_MS2[m[2][0]];
     if (!amount || !ms) return null;
     return { kind: "lifespan", ms: Math.round(amount * ms) };
   }
@@ -12784,6 +12978,118 @@ One of mods you are using is using an old version of SDK. It will work for now b
       warn("arrival compulsion failed:", err);
     }
   }
+  function stepView(t, n) {
+    const st = t.then[n - 2];
+    const v = { ...t, key: `${t.key}#${n}`, actions: st.actions };
+    for (const k of ["then", "chainRun", "chainKeep", "oneShot", "spent", "holdMs", "whileWorn", "noRemove", "wornHold"]) delete v[k];
+    if (st.holdMs) v.holdMs = st.holdMs;
+    stepParents.set(v, t);
+    return v;
+  }
+  function stepViews(t) {
+    return (t.then ?? []).map((_, i) => stepView(t, i + 2));
+  }
+  function holdables() {
+    return listTriggers().flatMap((t) => [t, ...stepViews(t)]);
+  }
+  function ownerOf(t) {
+    return stepParents.get(t) ?? t;
+  }
+  function sweepSpent(t) {
+    if (!t.spent || t.chainRun || isTriggerInEffect(t)) return;
+    if (forgetTrigger(t.key) > 0) log(`one-shot trigger "${t.phrase || t.key}" let go and is gone`);
+  }
+  function startChain(t) {
+    const inSession = isSessionActiveWith(t.installedBy) && !t.chainKeep;
+    t.chainRun = { next: 1, leftMs: t.then[0].waitMs, ...inSession ? { session: t.installedBy } : {} };
+    updateTriggers();
+    log(`chain on "${t.phrase || t.key}" started: ${t.then.length} later step(s)${inSession ? ", ends with this trance" : ""}`);
+  }
+  function stopChain(t) {
+    if (!t.chainRun) return false;
+    delete t.chainRun;
+    updateTriggers();
+    log(`chain on "${t.phrase || t.key}" stopped`);
+    return true;
+  }
+  function tickChains(now = Date.now(), elapsed) {
+    const delta = elapsed ?? (lastChainTick ? Math.max(0, Math.min(now - lastChainTick, 2 * COMPULSION_POLL_MS)) : 0);
+    lastChainTick = now;
+    const running = listTriggers().filter((t) => t.chainRun);
+    if (!running.length) return 0;
+    if (typeof ServerPlayerIsInChatRoom === "function" && !ServerPlayerIsInChatRoom()) return 0;
+    if (!triggersArmed()) return 0;
+    let fired = 0;
+    for (const t of running) {
+      const run = t.chainRun;
+      if (isHypnotized() && !isSessionActiveWith(t.installedBy)) continue;
+      if (isExpired(t)) {
+        stopChain(t);
+        sweepSpent(t);
+        continue;
+      }
+      run.leftMs -= delta;
+      if (run.leftMs > 0) continue;
+      const n = run.next;
+      if (n < t.then.length) {
+        run.next = n + 1;
+        run.leftMs = t.then[n].waitMs;
+      } else delete t.chainRun;
+      updateTriggers();
+      chainSavedAt = now;
+      log(`chain on "${t.phrase || t.key}": step ${n + 1} of ${t.then.length + 1}`);
+      fireTrigger(stepView(t, n + 1), t.installedBy);
+      fired++;
+      if (!t.chainRun) sweepSpent(t);
+    }
+    if (now - chainSavedAt >= 6e4) {
+      chainSavedAt = now;
+      updateTriggers();
+    }
+    return fired;
+  }
+  function handleChainLine(sender, content) {
+    if (!isSessionActiveWith(sender) || !mentionsAnyName(content, playerOwnNames())) return false;
+    const kept = takeKeep(content);
+    const split = splitChainLine(kept.text);
+    const first = takeHold(split.first);
+    if (!split.steps.length && !kept.keep && !first.holdMs) return false;
+    const mine = recordingBy() === sender;
+    const control = !isRecording() ? parseTriggerControl(first.text) : null;
+    const starts = control?.kind === "start" || control?.kind === "condition";
+    if (!mine && !starts) {
+      if (split.steps.length && !isRecording())
+        tellHypnotist(sender, '[trigger] "\u2026 minutes later" only waits inside a trigger you are setting up: say the steps before "remember trigger". This line was read as it is.');
+      return false;
+    }
+    const names = playerOwnNames().map((n) => normalize(n));
+    const said = normalize(first.text).split(" ").filter((w) => w && !names.includes(w));
+    if (said.length) handleSpokenLine(sender, first.text);
+    if (recordingBy() !== sender) return true;
+    if (kept.keep) setRecordingKeep();
+    if (first.holdMs) setRecordingHold(first.holdMs);
+    const big = isBigPlanter(sender);
+    for (const step of split.steps) {
+      if (openRecordingStep(step.waitMs, big)) break;
+      const n = currentStepNumber();
+      const h = takeHold(step.text);
+      if (h.text) {
+        rereadingRest = true;
+        try {
+          handleSpokenLine(sender, `${playerOwnNames()[0] ?? ""}, ${h.text}`);
+        } finally {
+          rereadingRest = false;
+        }
+      }
+      if (dropEmptyStep()) {
+        tellHypnotist(sender, h.text ? `[trigger] Step ${n} was not added: nothing in "${h.text}" could be recorded.` : `[trigger] Step ${n} was not added: say what they do after the wait.`);
+        continue;
+      }
+      if (h.holdMs) setRecordingHold(h.holdMs);
+    }
+    if (kept.keep && !split.steps.length) tellHypnotist(sender, "[trigger] Noted: a chain in this trigger keeps going after they wake.");
+    return true;
+  }
   function checkDueCompulsions(now = Date.now()) {
     if (isHypnotized()) return 0;
     if (typeof ServerPlayerIsInChatRoom === "function" && !ServerPlayerIsInChatRoom()) return 0;
@@ -12976,6 +13282,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
         checkDueCompulsions();
       } catch (err) {
         warn("compulsion check failed:", err);
+      }
+      try {
+        tickChains();
+      } catch (err) {
+        warn("chain check failed:", err);
       }
     }, COMPULSION_POLL_MS);
   }
@@ -13183,7 +13494,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (!worn) scheduleAutoRelease(trigger);
       saveForReconnect();
     }
-    markSpent(trigger, holding > 0 || worn);
+    if (trigger.then?.length && !stepParents.has(trigger)) startChain(trigger);
+    markSpent(trigger, holding > 0 || worn || !!trigger.chainRun);
     drainTriggerSteps(trigger, steps);
   }
   function keyFor(suggestion, features) {
@@ -13217,8 +13529,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return;
     }
     const when2 = describeConditionFor(t, t.installedBy, "they");
+    const stopped = stopChain(t) ? " Its later steps are stopped." : "";
     if (!(isTriggerInEffect(t) || timerDeadline(drainKey(t)) > 0)) {
-      tellHypnotist(sender, `[trigger] Released, but compulsion ${n} (${when2}) was not holding them right now. It is still planted.`);
+      sweepSpent(t);
+      tellHypnotist(sender, `[trigger] Released, but compulsion ${n} (${when2}) was not holding them right now.${stopped} ${listTriggers().includes(t) ? "It is still planted." : "It was one-time, so it is used up."}`);
       return;
     }
     undoTrigger(t);
@@ -13365,6 +13679,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return n;
   }
   function undoTrigger(trigger) {
+    for (const v of stepViews(trigger)) if (isActive(timerKey(v)) || timerDeadline(drainKey(v)) > 0) undoHold(v);
+    undoHold(trigger);
+  }
+  function undoHold(trigger) {
     for (const id of trigger.actions) {
       if (id.startsWith(REACT_PREFIX)) {
         const r = listTriggers().find((t) => t.key === id.slice(REACT_PREFIX.length));
@@ -13396,10 +13714,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     clearActive(timerKey(trigger));
     saveForReconnect();
     log(`released trigger "${trigger.phrase}" (${trigger.actions.length} actions undone)`);
-    forgetIfSpent(trigger);
+    sweepSpent(ownerOf(trigger));
   }
   function isTriggerInEffect(trigger) {
-    return isActive(timerKey(trigger));
+    return isActive(timerKey(trigger)) || stepViews(trigger).some((v) => isActive(timerKey(v)));
   }
   function triggerPhrasesVisible(fullRequested) {
     if (getFeatures().showTriggerWords) return true;
@@ -13426,8 +13744,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       `Trigger ${index}, planted by ${t.installedByName} (#${t.installedBy}) at ${tierLabel(tierOf(t.plantedDepth))}.`,
       `Strength now: ${describeStrength(t)}.`,
       t.fireOn ? `When: ${describeCondition(t)}.` : triggerPhrasesVisible(fullRequested) ? `Word: "${t.phrase}".` : "Word: hidden. Show trigger words, on the Triggers tab, reveals it.",
-      `What it does: ${t.actions.map(describeAction).join("; ")}.`
+      `What it does: ${t.actions.map(describeAction).join("; ") || "nothing at first"}.`
     ];
+    if (t.holdMs) lines2.push(`It holds for ${describeWait(t.holdMs)}.`);
+    if (t.then) lines2.push(`Then: ${describeChain(t).join("; then ")}.`);
+    if (t.chainRun) lines2.push(`Its chain is running: step ${t.chainRun.next + 1} in ${describeWait(Math.max(0, t.chainRun.leftMs))}.`);
     const options = describeOptions(t);
     if (options) lines2.push(`Also: ${options}.`);
     if (isTriggerInEffect(t)) lines2.push("It is holding you right now.");
@@ -13444,6 +13765,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const tags = [];
     if (t.spent) tags.push("used up");
     else if (t.oneShot) tags.push("works once");
+    if (t.then) tags.push(t.chainRun ? `next step in ${describeWait(Math.max(0, t.chainRun.leftMs))}` : `${t.then.length + 1} steps`);
     if (t.whileWorn) tags.push(compulsionAct(t.act)?.pose ? "holds while in the pose" : t.noRemove ? "holds while worn, can't take it off" : "holds while worn");
     const strength = describeStrength(t);
     if (!strength.startsWith("full strength")) tags.push(/faded|expired|vague/.test(strength) ? strength.replace(/\s*\(\d+\)$/, "") : "fading");
@@ -13513,14 +13835,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return `trigger:${trigger.installedBy}:${trigger.key}`;
   }
   function scheduleAutoRelease(trigger) {
-    const minutes3 = getTriggerDuration();
+    const ms = trigger.holdMs ?? getTriggerDuration() * 6e4;
     cancelTimer(timerKey(trigger));
-    if (minutes3 <= 0) return;
-    scheduleTimer(timerKey(trigger), minutes3 * 6e4, () => {
-      undoTrigger(trigger);
+    if (ms <= 0) return;
+    scheduleTimer(timerKey(trigger), ms, () => {
+      undoHold(trigger);
       tellPlayer("Whatever was holding you loosens on its own.");
     });
-    log(`trigger "${trigger.phrase}" will release itself in ${minutes3} min`);
+    log(`trigger "${trigger.phrase || trigger.key}" will release itself in ${describeWait(ms)}`);
   }
   function handleTriggerRelease(sender, content) {
     const text2 = normalize(content);
@@ -13547,7 +13869,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
         return true;
       }
       const held = [...mine.filter(isHolding), ...setOff];
+      const stopped = [...mine, ...setOff].filter((t) => stopChain(t)).length;
       for (const t of held) undoTrigger(t);
+      for (const t of mine) sweepSpent(t);
+      if (stopped && !held.length) {
+        tellHypnotist(sender, `[trigger] Released. Nothing was holding them, but ${stopped === 1 ? "a chain's later steps are" : `${stopped} chains' later steps are`} stopped.`);
+        return true;
+      }
       if (held.length) {
         tellPlayer("Whatever was holding you lets go.");
         const kept = held.filter((t) => listTriggers().some((x) => x.key === t.key)).length;
@@ -13571,12 +13899,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
         return true;
       }
       const holding = isTriggerInEffect(trigger) || timerDeadline(drainKey(trigger)) > 0;
+      const stopped = stopChain(trigger) ? " Its later steps are stopped." : "";
       undoTrigger(trigger);
       if (holding) {
         tellPlayer("Whatever was holding you lets go.");
-        tellHypnotist(sender, "[trigger] Released. What it was holding lets go.");
+        tellHypnotist(sender, `[trigger] Released. What it was holding lets go.${stopped}`);
       } else {
-        tellHypnotist(sender, "[trigger] Released, but it was not holding them right now.");
+        tellHypnotist(sender, `[trigger] Released, but it was not holding them right now.${stopped}`);
       }
       return true;
     }
@@ -13676,7 +14005,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const matched = triggersFiredBy(sender, text2);
     if (!matched.length) return false;
     for (const trigger of matched) {
-      if (installerHasSession(trigger)) {
+      if (installerHasSession(trigger) && !trigger.then?.length) {
         log(`trigger "${trigger.phrase}" suppressed \u2014 installer already has a live session`);
         continue;
       }
@@ -13733,7 +14062,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return { key: timerKey(t), actions: t.actions, until: timerDeadline(timerKey(t)) };
   }
   function restoreHold(saved) {
-    const trigger = listTriggers().find((t) => timerKey(t) === saved.key);
+    const trigger = holdables().find((t) => timerKey(t) === saved.key);
     if (!trigger) {
       log(`recovery: trigger ${saved.key} no longer exists, nothing to restore`);
       return;
@@ -13749,7 +14078,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const remaining = saved.until ? saved.until - Date.now() : 0;
     if (remaining > 0) {
       scheduleTimer(saved.key, remaining, () => {
-        undoTrigger(trigger);
+        undoHold(trigger);
         tellPlayer("Whatever was holding you loosens on its own.");
       });
     }
@@ -13763,7 +14092,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return {
       word: t.phrase,
       when: t.fireOn && describeCondition(t) || "",
-      does: t.actions.map(describeAction),
+      does: [...t.actions.map(describeAction), ...describeChain(t).map((d) => `then ${d}`)],
       strength: now < TRIGGER_GHOST_THRESHOLD ? "a vague pull only" : now >= t.plantedDepth ? "full strength" : `fading, reaches ${tierLabel(tierOf(now))}`,
       once: !!t.oneShot,
       holding: isTriggerInEffect(t)
@@ -13886,6 +14215,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       conditionFailedOnLine = false;
       toldNotRecordingOnLine = false;
     }
+    if (!rereadingRest && handleChainLine(sender, content)) return;
     if (commandQueue.length && !rereadingRest && !isOtherVoice(sender) && isControlLine(content)) flushCommands();
     if (!rereadingRest && personCondition(content) && handleTriggerControl(sender, content)) return;
     if (!rereadingRest && handleOpenLine(sender, content)) return;
@@ -14080,7 +14410,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       noteApplied(id);
     }
   }
-  var ORGASM_DENIED_UNTIL, UNDRESS_IS_THE_OBJECT, CATEGORY_WORDS, HEARING_IDS, FORGET_IDS, REMEMBER_PATTERNS, SAY_GAP_MS, SIGHT_IDS, NOT_POSE, notPose, STANCE_IDS, ARM_IDS, POSE_SUGGESTIONS, EYE_FACE_IDS, MOUTH_FACE_IDS, BROW_FACE_IDS, FLUID_FACE_IDS, FACE_IDS, NEGATED2, FACE_SUGGESTIONS, SUGGESTIONS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, PART_BLOCK, PART_RELEASE, SELF_BLOCK, SELF_RELEASE, TRIGGER_START, TRIGGER_COMMIT, TRIGGER_CANCEL, DROP_INTO, TRIGGER_DROP, OPT_SUBJ, OPT_FILL, OPT_HEAD, OPT_YOU, OPT_OBEY, OPT_NUM, OPT_UNIT, NUMBER_WORDS2, UNIT_MS, OPTION_PATTERNS, SAY_RAW, SAY_NORM, SAY_TIMES, NOT_WORDS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, COND_ARRIVE, COND_SPEAK, COND_ACTS, PAUSE, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, ACT_REST_MS, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, TRIGGER_RELEASE, COMPULSION_WORDS, COMPULSION_RELEASE, ORDINAL_RE, COMPULSION_NO_SPOKEN, COMPULSION_NO_DIGIT, TRIGGER_REMOVE_ALL, TRIGGER_REMOVE_COMPULSIONS, TRIGGER_REMOVE, TRIGGER_TAKE_BACK, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, REINFORCE, DEEPEN, DEEPEN_NEGATED, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther, landingHeardAt;
+  var ORGASM_DENIED_UNTIL, UNDRESS_IS_THE_OBJECT, CATEGORY_WORDS, HEARING_IDS, FORGET_IDS, REMEMBER_PATTERNS, SAY_GAP_MS, SIGHT_IDS, NOT_POSE, notPose, STANCE_IDS, ARM_IDS, POSE_SUGGESTIONS, EYE_FACE_IDS, MOUTH_FACE_IDS, BROW_FACE_IDS, FLUID_FACE_IDS, FACE_IDS, NEGATED2, FACE_SUGGESTIONS, SUGGESTIONS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, PART_BLOCK, PART_RELEASE, SELF_BLOCK, SELF_RELEASE, TRIGGER_START, TRIGGER_COMMIT, TRIGGER_CANCEL, DROP_INTO, TRIGGER_DROP, OPT_SUBJ, OPT_FILL, OPT_HEAD, OPT_YOU, OPT_OBEY, OPT_NUM, OPT_UNIT, NUMBER_WORDS2, UNIT_MS2, OPTION_PATTERNS, SAY_RAW, SAY_NORM, SAY_TIMES, NOT_WORDS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, COND_ARRIVE, COND_SPEAK, COND_ACTS, PAUSE, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, ACT_REST_MS, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, stepParents, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, TRIGGER_RELEASE, COMPULSION_WORDS, COMPULSION_RELEASE, ORDINAL_RE, COMPULSION_NO_SPOKEN, COMPULSION_NO_DIGIT, TRIGGER_REMOVE_ALL, TRIGGER_REMOVE_COMPULSIONS, TRIGGER_REMOVE, TRIGGER_TAKE_BACK, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, REINFORCE, DEEPEN, DEEPEN_NEGATED, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther, landingHeardAt;
   var init_voice = __esm({
     "src/voice.ts"() {
       "use strict";
@@ -14096,6 +14426,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_others();
       init_pose_states();
       init_teardown();
+      init_chain();
       init_effects();
       init_suppression();
       init_selftouch();
@@ -15398,7 +15729,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "half a": 0.5,
         "half an": 0.5
       };
-      UNIT_MS = { m: 6e4, h: 36e5, d: 864e5 };
+      UNIT_MS2 = { m: 6e4, h: 36e5, d: 864e5 };
       OPTION_PATTERNS = [
         // Whole words only. First: the "only when I say it ..." family below would read these as
         // "only me" if they came later.
@@ -15503,6 +15834,27 @@ One of mods you are using is using an old version of SDK. It will work for now b
       compulsionSetOffBy = /* @__PURE__ */ new Map();
       COMPULSION_POLL_MS = 5e3;
       compulsionPoll = null;
+      stepParents = /* @__PURE__ */ new WeakMap();
+      lastChainTick = 0;
+      chainSavedAt = 0;
+      onWake((hypnotistId) => {
+        if (hypnotistId == null) return;
+        for (const t of listTriggers().filter((x) => x.chainRun?.session === hypnotistId)) {
+          stopChain(t);
+          sweepSpent(t);
+        }
+      });
+      onTotalStop(() => {
+        const running = listTriggers().filter((t) => t.chainRun);
+        for (const t of running) {
+          delete t.chainRun;
+          if (t.spent) forgetTrigger(t.key);
+        }
+        if (running.length) {
+          updateTriggers();
+          log(`total stop ended ${running.length} chain(s)`);
+        }
+      });
       WORN_REPEAT_MINUTES = { arousal: [2, 2, 2, 5, 10], orgasm: [5, 10, 20] };
       wornRepeats = /* @__PURE__ */ new Map();
       holdStartedAt = /* @__PURE__ */ new Map();
@@ -15576,14 +15928,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
         if (e === "BlockWardrobe") return said.includes("clothing-block") || carriedIds().includes("clothing-block");
         return false;
       });
-      registerTriggerRecovery(() => listTriggers().filter((t) => isActive(timerKey(t))).map(holdRecord), restoreHold);
+      registerTriggerRecovery(() => holdables().filter((t) => isActive(timerKey(t))).map(holdRecord), restoreHold);
       onWakeKeep((hypnotizedAt) => {
-        const kept = listTriggers().filter((t) => isActive(timerKey(t)) && (holdStartedAt.get(timerKey(t)) ?? Infinity) < hypnotizedAt);
+        const kept = holdables().filter((t) => isActive(timerKey(t)) && (holdStartedAt.get(timerKey(t)) ?? Infinity) < hypnotizedAt);
         if (!kept.length) return;
         const records = kept.map((t) => ({ trigger: t, saved: holdRecord(t) }));
         return () => {
           for (const { trigger, saved } of records) {
-            if (!listTriggers().includes(trigger)) saveTrigger(trigger);
+            const owner = ownerOf(trigger);
+            if (!listTriggers().includes(owner)) saveTrigger(owner);
             restoreHold(saved);
           }
           tellPlayer("You wake, but what held you before the trance still holds.");
@@ -15678,7 +16031,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.42.2", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.43.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -15727,7 +16080,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.42.2", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.43.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -16761,6 +17114,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("Drops need Drop triggers on (Triggers tab); each works once unless they allow more."),
       body(`"Missy, you will say 'I obey' three times"   \u2190 words, aloud`),
       dim("Words need Made to Speak on; a gag still garbles them."),
+      body(`"Missy, kneel, 30 minutes later you will stand"   \u2190 a later step`),
+      dim(`Or a line of its own: "Missy, 30 minutes later, stand". Up to 10 steps,`),
+      dim("4 hours apart (no limit for their owner or a full keyholder). Offline"),
+      dim(`time doesn't count. "kneel for 10 minutes" sets how long a step holds.`),
       gap(),
       head("Compulsions \u2014 waiting for something, not a word"),
       body(`"Missy, five minutes after you wake, you will kneel"`),
@@ -18506,7 +18863,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.42.2"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.43.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -18579,7 +18936,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.42.2"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.43.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -19510,7 +19867,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.42.2", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.43.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -20228,6 +20585,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_update();
       init_badge();
       init_badge();
+      init_chain();
+      registerBigPlanter((member) => isBcOwner(member) || keyModeFor(member) === "full");
       KEY_LEVEL_WORDS = {
         minimal: "minimal keys: they can only switch your settings OFF (not on your General tab)",
         moderate: "moderate keys: they can switch things off (not on your General tab), and shape your trance (Trance Defaults, Awareness, how it looks and its pace)",
@@ -23926,7 +24285,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el2("div", "echs-pop-head");
     head2.appendChild(el2("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.42.2"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.43.0"}${RELEASE_SUFFIX}`));
     const gear = el2("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -25574,7 +25933,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.42.2"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.43.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -25601,7 +25960,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el3 = document.createElement("div");
-    el3.textContent = `ECHS v${"1.42.2"}${RELEASE_SUFFIX} loaded`;
+    el3.textContent = `ECHS v${"1.43.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el3.style, {
       position: "fixed",
       bottom: "4px",
@@ -25691,14 +26050,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.42.2"})`);
+      info(`script loaded (v${"1.43.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.42.2",
+          version: "1.43.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -25872,10 +26231,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.42.2"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.43.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.42.2";
+    page2.__ECHS_LOADED__ = "1.43.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

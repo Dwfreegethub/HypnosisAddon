@@ -426,6 +426,7 @@ To configure subconscious triggers that activate days later or suggestions that 
 | *"only when you hear it exactly"* | Whole words only. |
 | *"you will drop into trance"* | An instant drop (needs **Drop triggers**). |
 | *"you will say 'I obey' three times"* | Words said aloud (needs **Made to Speak**). |
+| *"…, 30 minutes later you will stand"* · *"kneel for 10 minutes"* | A later step (a delay chain), and how long a step holds. [Later steps](Triggers-and-Lasting-Effects#later-steps-a-delay-chain). |
 | *"touch your breasts three times"* | A touch, repeated (up to five; one action slot). |
 | *"take a sip"* · *"drink up"* | She sips the drink in her hand ([Taking a Sip](Commanded-Activities#taking-a-sip)). |
 | *"five minutes after you wake, …"* · *"when Rei comes in, …"* · *"when Rei speaks, …"* · *"when anyone kisses you, …"* | A compulsion: no word, waits for that instead. [What *anyone* can do](Triggers-and-Lasting-Effects#5-compulsions-waiting-for-something-not-a-word). |

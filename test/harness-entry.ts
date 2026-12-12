@@ -65,3 +65,4 @@ export * as removal from "../src/removal";
 export * as discovery from "../src/discovery";
 export * as others from "../src/others";
 export * as fraction from "../src/fractionation";
+export * as chain from "../src/chain";

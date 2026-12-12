@@ -87,6 +87,33 @@ Put the words in quotes. *"three times"* makes it a mantra (up to five times).
 * At most six such lines go out a minute, and a line said this way never fires the subject's own triggers. This keeps two triggers from setting each other off forever.
 * *"Missy, you will say nothing"* is still a silence, not words to say.
 
+### Later Steps: a Delay Chain
+
+*(Since v1.43.0.)* A trigger or compulsion can do one thing now and more later: each later step comes a set time after the one before. In between, the subject is free, and may not notice the chain is still running.
+
+**In one line:**
+
+> *"Missy, your trigger word is church bell, kneel, 30 minutes later you will stand, 20 minutes later you will kneel"*  
+> *"Missy, remember trigger"*
+
+**Or step by step**, before *"remember trigger"*: everything said after a step line goes into that step.
+
+> *"Missy, your trigger word is church bell"*  
+> *"Missy, kneel"*  
+> *"Missy, 30 minutes later, stand"*  
+> *"Missy, you will say 'I'm up'"* ← also step 2  
+> *"Missy, remember trigger"*
+
+The wait can be said as *"30 minutes later"*, *"an hour later"*, *"half an hour later"*, *"after 20 minutes"* or *"45 seconds later"* (10 seconds at least). Compulsions take steps too: *"Missy, when Rei comes in, kneel, 10 minutes later you will stand"*.
+
+* **How long each step holds:** the subject's usual *Minutes a fired trigger lasts*, or what you say: *"kneel for 10 minutes"*. A step can let go before the next one comes.
+* **The clock stops while the subject is offline,** out of a room, or in another hypnotist's trance, and goes on when they are back. Every step still happens, spaced as planned; nothing piles up at login.
+* **Fired again mid-chain:** it starts over from the beginning. Only one copy ever runs.
+* **In a trance:** a chain set off during its planter's trance ends when that trance does. Add *"even after you wake"* to the planting line to keep it going: *"…, 20 minutes later you will kneel, even after you wake"*.
+* **Limits:** up to 10 later steps and 4 hours between steps. The subject's BC owner and their full keyholders can plant up to 25 steps with any wait. A whole chain lasts at most 30 days.
+* **Seeing it:** the subject gets no notice or countdown. */echs triggers* shows the steps and when the next one is due, if their settings let them see their triggers.
+* **Ending it:** *"I release you from church bell"* lets go and stops the later steps. Forgetting the trigger ends it, and the safeword ends every chain.
+
 ---
 
 ## 2. Uniqueness, Overrides, and Clashes

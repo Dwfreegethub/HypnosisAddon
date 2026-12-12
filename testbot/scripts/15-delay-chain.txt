@@ -1,0 +1,27 @@
+# v1.43.0: a trigger's later steps, each a set wait after the one before (delay chains).
+title Delay chain
+about A trigger says one thing now and two more by itself, 20 seconds apart
+needs 1.43.0
+setup Settings: tick "Planting triggers" and "Made to Speak".
+setup Depth tab: press "Reset to defaults" at the bottom (every test works at the defaults).
+setup Or keep your own depths if both need 80 or less.
+
+trance 80 80
+say {name}, your trigger word is lanterns, you will say 'one', 20 seconds later you will say 'two', 20 seconds later you will say 'three'.
+expect hidden trigger-status recording
+say {name}, remember trigger.
+expect hidden trigger-status 20 seconds later
+wake
+say lanterns
+expect said one
+expect said two within 40
+expect said three within 40
+ask Did "two" and "three" come out by themselves, about 20 seconds apart? (yes/no)
+ask Type /echs triggers. Does the lanterns row say "3 steps"? (yes/no)
+say lanterns
+expect said one
+say {name}, I release you from lanterns.
+expect hidden trigger-status later steps are stopped
+wait 30
+ask Did "two" stay unsaid this time? (yes/no)
+note Done. Remove the test trigger "lanterns": /echs triggers.

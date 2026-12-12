@@ -15,7 +15,52 @@ Harness* where nothing pointed at it — in two different chronological directio
 here in one order, unedited apart from a single wrong "see below" noted in the v0.72.0 entry.
 Nothing was dropped in the move.
 
-**Adding an entry:** newest at the top, `### Fixed 2026-12-11 (v1.42.2) — "You will forget this" marks when it was said, not when it landed
+**Adding an entry:** newest at the top, `### Added 2026-12-11 (v1.43.0) — Delay chains: later steps in a trigger
+
+A player's feedback asked for "more delay features"; DW designed it (decisions in the local job7
+notes). A trigger or compulsion gets `then: ChainStep[]` (src/chain.ts), each `{waitMs, actions,
+holdMs?}`; its own `actions` are step 1. Steps are recorded while the trigger is being set up,
+before "remember trigger": handleChainLine (voice.ts, ahead of everything else on a line) splits a
+line at its step phrases ("30 minutes later", "after 20 minutes", "half an hour later"; never a
+lifespan's "fades after" nor a wake compulsion's "5 minutes after you wake"), reads the part before
+the first one as it always was, then opens each step (openRecordingStep) and re-reads its words
+with her name, so every ordinary path records into the open step (recordAction writes to the last
+step). This replaced job7's proposed "attach within 2 minutes after remember trigger": recording
+already stays open across lines, so a later step line simply joins the open recording. A step
+phrase with nothing being set up is read as it always was, and the hypnotist is told it did not wait.
+
+Running: firing step 1 sets `chainRun {next, leftMs, session?}`. The 5 s compulsion poll counts
+`leftMs` down by the time since the last poll, capped at two polls, only while she is in a room,
+triggers are armed and she is not in another hypnotist's trance: offline time never counts (DW:
+offline pauses), and nothing piles up at login. Saved at each step and once a minute (one account
+sync), so a reload is at most a minute late, never early. A later step fires as a VIEW of its
+trigger (stepView: key "word#n", that step's actions and holdMs), through fireTrigger as the
+planter, so permissions, strength, her blacklist and bondage still gate it, and its hold has its
+own timer: one step letting go never ends another's. undoTrigger now undoes the views too;
+the hold's own clock (scheduleAutoRelease, restoreHold) calls undoHold, just that hold. Recovery and
+the wake-keep rule go through holdables(). isTriggerInEffect counts a step's hold.
+
+Decisions applied: fired again restarts (one run per trigger); a chain fired in its planter's trance
+carries `session` and ends at that wake unless planted "even after you wake" (`chainKeep`); the
+safeword ends every chain; releasing the trigger by name (or a compulsion release) stops its chain;
+a spent one-shot is kept until its chain ends and nothing holds (sweepSpent; teardown's spent sweep
+skips one with a run). Limits (stepRefusal): 10 later steps and a 4 h longest wait, or 25 steps and
+any wait for her BC owner or a full keyholder (keyholder.ts registers the check via
+registerBigPlanter, since importing keyholder from voice.ts reordered the bundle and broke the
+keyholder suites); a whole chain at most 30 days; a step at least 10 s. A saved chain that would
+push the settings blob past 120 KB is taken back (one BC message carries the blob; the server
+socket drops messages past ~180 KB). "kneel for 10 minutes" sets a step's `holdMs` (or the
+trigger's, for step 1), which scheduleAutoRelease uses in place of her "Minutes a fired trigger
+lasts"; capped at 24 h, the top of that setting.
+
+One change outside chains: a word trigger is normally not fired by its planter during their own
+trance (so words don't land twice). A trigger WITH later steps now does fire then, since decision 5
+has chains running in a trance.
+
+Not in this version (job7, next): her own chain limit setting, the popup's "add a later step",
+and the carry phrases ("that will stay with you") keeping a chain. test/delay-chain.mjs (72).
+
+### Fixed 2026-12-11 (v1.42.2) — "You will forget this" marks when it was said, not when it landed
 
 Found by the scripted test bot's first Forgetting run: "you will forget this" then "kneel", 0.7 s
 apart, and after waking "kneel" was still readable above the gap. Commands from her hypnotist wait
