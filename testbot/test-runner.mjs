@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseScript, Run, versionAtLeast, matches } from "./runner.mjs";
+import { parseScript, Run, versionAtLeast, matches, cleanInput } from "./runner.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 let pass = 0, fail = 0;
@@ -260,6 +260,15 @@ check("a refusal with other text does not match", matches("refused", "arousal", 
 	run.input("yes");
 	await done;
 }
+
+// --- what she whispers, stuttered or in brackets (live: "r-run 8", "(run 8)") -------------------------
+check("stutter undone", cleanInput("r-run 8"), "run 8");
+check("  a repeated stutter too", cleanInput("n-n-next"), "next");
+check("  an answer", cleanInput("y-yes"), "yes");
+check("  brackets round the whole thing", cleanInput("(run 8)"), "run 8");
+check("  double brackets", cleanInput("((stop))"), "stop");
+check("  a word with a dash inside is left alone", cleanInput("re-read it"), "re-read it");
+check("  brackets inside are left alone", cleanInput("run 8 (now)"), "run 8 (now)");
 
 // --- the pause after the rules (DW 2026-12-11) ------------------------------------------------------
 {

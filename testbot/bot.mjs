@@ -31,7 +31,7 @@ import { io } from "socket.io-client";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseScript, Run } from "./runner.mjs";
+import { parseScript, Run, cleanInput } from "./runner.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BC_SERVER = "https://bondage-club-server.herokuapp.com/";
@@ -571,7 +571,7 @@ function writeReport(run, file, startedAt) {
 
 /** A driver's words, with any leading ! or /bot already gone. */
 function command(text) {
-	const t = text.trim();
+	const t = cleanInput(text);
 	if (!t) return;
 	logLine("CMD", t);
 	// A run waiting on her takes it first: an answer, next, retry or stop.

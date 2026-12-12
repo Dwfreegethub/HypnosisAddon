@@ -111,6 +111,17 @@ function parseExpect(arg) {
 }
 
 /** Is version `have` at least `want`? Both "1.2.3"; anything unreadable counts as too old. */
+/** What she whispered, as she meant it. Live 2026-12-11: "run 8" arrived as "r-run 8" (BC's
+ * arousal stutter, added on her client) and as "(run 8)" (typed out of character), and neither was
+ * recognised. Undoes the stutter exactly as ECHS's unstutter does (voice-common.ts: a letter and a
+ * dash before a word starting with that letter, repeated or not, only at the start of a word), and
+ * takes off brackets round the whole thing. */
+export function cleanInput(text) {
+	let t = String(text ?? "").trim();
+	for (let i = 0; i < 3 && /^[([{].*[)\]}]$/s.test(t); i++) t = t.slice(1, -1).trim();
+	return t.replace(/(?<![\p{L}\p{N}'’-])(\p{L})(?:-\1)*-(?=\1)/giu, "");
+}
+
 export function versionAtLeast(have, want) {
 	const a = String(have ?? "").match(/(\d+)\.(\d+)\.(\d+)/);
 	const b = String(want ?? "").match(/(\d+)\.(\d+)\.(\d+)/);
