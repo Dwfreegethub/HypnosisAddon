@@ -1,0 +1,14 @@
+title OOC
+about Text in brackets must do nothing at all
+needs 1.42.0
+setup Tick Movement Restriction.
+
+trance 80 80
+say {name}, you cannot move.
+expect effect Freeze
+say ({name}, you can move again)
+expect effect Freeze
+expect not hidden trigger-status
+say {name}, you can move again (back in a sec)
+expect not effect Freeze
+wake

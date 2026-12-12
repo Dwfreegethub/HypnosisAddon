@@ -1,0 +1,16 @@
+title Trigger fires
+about A trigger planted deep still fires later, with no trance at all
+needs 1.42.0
+setup Tick Planting triggers and Movement Restriction. Afterwards remove the test trigger (/echs triggers).
+
+trance 80 80
+say {name}, your trigger word is buttercup.
+expect hidden trigger-status recording
+say {name}, you cannot move.
+say {name}, remember trigger.
+expect hidden trigger-status saved
+wake
+expect not effect Freeze
+say buttercup
+expect effect Freeze
+ask Did you freeze with no trance at all? (yes/no)

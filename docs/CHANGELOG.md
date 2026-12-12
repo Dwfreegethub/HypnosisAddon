@@ -18,6 +18,27 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-11 (tooling, no ECHS change) — Scripted test bot
+
+job10.md. DW rarely ran live tests because playing a second client beside the subject is a chore.
+The test bot (`testbot/`, logging in as the account in secrets.json) now runs plain-text scripts from
+`testbot/scripts/` instead of the ten scenarios hard-coded in bot.mjs; those ten became script
+files 01-10, plus a 00-smoke script that exercises every kind of line.
+
+- `testbot/runner.mjs` is pure (no socket) so it is tested offline (`testbot/test-runner.mjs`,
+  64 checks). It checks what the bot can see itself (ECHS phase from session-update, pose, items,
+  Emoticon effects, what she says, ECHS hidden replies and refusals) and asks her the rest.
+- DW's rules: she drives it by whisper or `/bot` (BC's own command, works gagged); a failed check
+  says "expected X, saw Y" and waits for next / retry (back to the last action line) / stop; a
+  report per run in `testbot/reports/` (gitignored); a wake the script did not ask for (the
+  safeword) stops the run at once and nothing more is sent (rule 2); `needs <version>` asks before
+  running on an older ECHS (version from state-response); 700 ms between sends.
+- Only the subject (or `drivers` in secrets.json) can drive it. Notes go through ECHS's test-note
+  so they never reach the speech parser (the run-7 lesson).
+- `npm run check:scripts` runs every `say` line through the real voice parser at the script's own
+  depth and fails a line that gets no reaction (checked: a nonsense line fails). The wiki-phrase
+  half of that idea waits for job11.
+
 ### Added 2026-12-11 (v1.42.0) — Fractionation
 
 design.md had planned it since the depth system ("a bonus on the induction roll if re-induction

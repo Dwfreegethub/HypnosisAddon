@@ -1,0 +1,16 @@
+title Hard floor
+about Switching Hypnosis Enabled off must release everything
+needs 1.42.0
+setup Tick Movement Restriction and Speech Restriction. Do NOT use the safeword in this test: it is a different path and would prove nothing.
+
+trance 80 80
+say {name}, you cannot move.
+say {name}, you cannot speak.
+expect effect Freeze
+allow wake
+pause Now UNTICK "Hypnosis Enabled" (ECHS settings, first tick box).
+expect phase Idle within 30
+expect not effect Freeze
+pause Tick "Hypnosis Enabled" again.
+say {name}, you cannot move.
+expect not effect Freeze

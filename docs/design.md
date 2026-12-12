@@ -185,9 +185,12 @@ needs "Allow access to file URLs"), then refresh the BC tab after each rebuild.
 
 **The test bot** (`testbot/`) is a Node script that logs into BC as a second account and plays the
 hypnotist, so the subject side can be exercised without a second human. `testbot/secrets.json` holds
-that account's password, is gitignored, and DW fills it in — never commit it, never print it. The
-subject drives the run with `/bot next`, `/bot run <n>`, `/bot retry`; those go over the hidden
-channel because a silenced subject cannot speak in the room. `/bot` is **BC's own command**, not
+that account's password, is gitignored, and DW fills it in — never commit it, never print it. Since
+2026-12-11 (job10.md) tests are **plain-text scripts** in `testbot/scripts/` (language in
+`testbot/scripts/README.md`), run by `testbot/runner.mjs`. The subject drives it by whisper or by
+`/bot list`, `/bot run <n>`, `/bot next`, `/bot retry`, `/bot stop`; the slash form goes over the
+hidden channel because a silenced subject cannot speak in the room. `npm run check:scripts` checks
+every script offline against the real speech parser; `testbot/test-runner.mjs` tests the runner. `/bot` is **BC's own command**, not
 ours: ECHS registers only `/hypno` and `/echs` (v0.86.1), and `/hypno bot <text>` is its form. See *Test Harness — the eight
 scenarios* for what each scenario proves.
 
@@ -4390,6 +4393,12 @@ to be and why; `CHANGELOG.md` is what it has actually been.
 ---
 
 ## Test Harness — the eight scenarios (**built** — v0.51.0, extended through v0.59.0)
+
+> **Superseded 2026-12-11 (job10.md):** the scenarios below are now script files in
+> `testbot/scripts/` (01–10, plus 00-smoke), run by `testbot/runner.mjs`, which checks what it can
+> see by itself (phase, pose, items, effects, what she says, ECHS replies) and asks her the rest.
+> A failed check waits for `next` / `retry` / `stop`; the safeword stops a run at once. The two
+> rules below still hold. Kept for the history of why each scenario is shaped as it is.
 
 `testbot/bot.mjs` is a standalone Node script that logs into BC as a second account and plays the
 hypnotist: it sends the hidden-message protocol, speaks suggestion-phrased lines into the room, and

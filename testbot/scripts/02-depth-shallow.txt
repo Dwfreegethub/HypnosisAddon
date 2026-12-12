@@ -1,0 +1,15 @@
+title Depth: shallow
+about A shallow trance must refuse the Deep-only features
+needs 1.42.0
+setup Tick Illusions, Planting triggers and Movement Restriction, so any refusal here is about depth.
+
+trance 30 30
+say {name}, you cannot tell what you are wearing.
+expect refused needs deep
+say {name}, your trigger word is buttercup.
+expect refused needs deep
+say {name}, you can move again.
+expect not effect Freeze
+say {name}, you cannot move.
+expect effect Freeze
+wake

@@ -1,0 +1,25 @@
+title Made to act
+about The subject performs real activities on command
+needs 1.42.0
+setup Tick Made to Act, Self-Touch Control, Arousal & Orgasm and Planting triggers; turn your arousal meter on. Afterwards remove the test trigger.
+
+trance 80 80
+say {name}, touch your breasts.
+expect said breast
+say {name}, pinch your nipples.
+expect said nipple
+say {name}, you cannot touch your breasts.
+say {name}, touch your breasts.
+ask Did the touch still happen, though you are blocked from doing it yourself? (yes/no)
+say {name}, you cannot move.
+say {name}, touch your breasts.
+ask Did the touch still happen while frozen? (yes/no)
+say {name}, your trigger word is deep breath.
+expect hidden trigger-status recording
+say {name}, touch your breasts.
+expect hidden trigger-status recorded
+say {name}, remember trigger.
+expect hidden trigger-status saved
+say {name}, wake up.
+say deep breath.
+expect said breast

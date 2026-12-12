@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Scripted hypnotist for testing the BC Hypnosis Add-on's subject side.",
-  "scripts": { "start": "node bot.mjs" },
+  "description": "Scripted hypnotist for testing ECHS's subject side: plain-text test scripts in scripts/.",
+  "scripts": { "start": "node bot.mjs", "test": "node test-runner.mjs" },
   "dependencies": { "socket.io-client": "^4.8.3" }
 }

@@ -1,0 +1,17 @@
+# The basic loop: attempt, choose, roll. The only test that rolls, so a miss is luck, not a bug.
+title Induction
+about The basic loop: attempt, choose, roll
+needs 1.42.0
+setup A miss is luck: if the roll misses, whisper next, then run this test again after the wait.
+
+induce
+note A box should offer Agree / Ignore / Fight. Choose AGREE.
+expect phase InductionInProgress within 75
+say {name}, look at me and let your eyes go still.
+say {name}, every breath takes you further down, and that is fine.
+say {name}, there is nothing to hold on to and nothing you need to do.
+ask While the window runs: does /echs chance show a roleplay bonus of +15? (yes/no)
+expect phase Hypnotized within 90
+ask What depth does /echs effects show? (any answer)
+wake
+expect phase Idle

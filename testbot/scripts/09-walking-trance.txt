@@ -1,0 +1,15 @@
+title Walking trance
+about Still under but on your feet, and back to stillness on command
+needs 1.42.0
+setup Leave "Cannot move during trance" and "Screen fade" ticked in Trance Defaults.
+
+trance 80 80
+expect effect Freeze
+say {name}, walk with me.
+expect not effect Freeze
+expect phase Hypnotized
+ask Is the screen veil only faint now? (yes/no)
+say {name}, be still.
+expect effect Freeze
+expect phase Hypnotized
+wake

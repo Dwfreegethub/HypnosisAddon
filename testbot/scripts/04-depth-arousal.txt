@@ -1,0 +1,15 @@
+title Depth: arousal
+about Arousal cannot buy the earned-only features
+needs 1.42.0
+setup Tick Illusions, Planting triggers and Movement Restriction.
+
+trance 80 20
+say {name}, you can move again.
+expect not effect Freeze
+say {name}, you cannot move.
+expect effect Freeze
+say {name}, you cannot tell what you are wearing.
+expect refused arousal does not count
+say {name}, your trigger word is nightfall.
+expect refused arousal does not count
+wake
