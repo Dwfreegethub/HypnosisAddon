@@ -40,6 +40,9 @@ ones marked ✓ and names the rule when a script breaks it. Run it before every 
 - **Leave her free at the end.** If the test freezes her with a trigger or anything outside the
   trance, release it before the end (`I release you from <word>`, then `expect not effect Freeze`).
   check:scripts' effect checks catch a test whose own release does not work.
+- **A test that has her change a setting mid-trance names every lock that could stop her**: "Lock
+  settings while a session is on you" (Permissions tab), a safeword turned off (General tab), the
+  Extreme lock, a keyholder's lock. Live, the hard-floor test failed on the first one.
 - **Write `{name}` and `{bot}`, never a player's name.** This repo is public.
 - **Toy mode and auto-answers change inductions.** Say in the setup what they change, and ask at the
   end which path it took, rather than assuming the box or the roll.
