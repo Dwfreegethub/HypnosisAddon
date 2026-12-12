@@ -15,7 +15,19 @@ Harness* where nothing pointed at it — in two different chronological directio
 here in one order, unedited apart from a single wrong "see below" noted in the v0.72.0 entry.
 Nothing was dropped in the move.
 
-**Adding an entry:** newest at the top, `### Added 2026-12-11 (v1.43.0) — Delay chains: later steps in a trigger
+**Adding an entry:** newest at the top, `### Fixed 2026-12-11 (v1.43.1) — Delay chain steps came minutes late
+
+DW's first live run: waits of 4 and 3 minutes each took a minute or more longer. tickChains counted
+at most two polls (10 s) of the gap since the last poll, to keep a long gap from counting as time
+in the room. But a browser throttles the timers of a tab that is not on screen (two characters,
+one tab hidden), so the 5 s poll came far less often, and everything past 10 s of each gap was
+thrown away. Offline never needed that cap: logging out reloads the page (lastChainTick starts at 0)
+or leaves the room (ServerPlayerIsInChatRoom false, which skips the count and moves lastChainTick on).
+The cap is now 5 minutes (CHAIN_GAP_MAX_MS), only for a computer that slept with the room open.
+Also: the overshoot of a step that fired late (up to one poll) comes off the next wait, so steps no
+longer drift later by a poll each. test/delay-chain.mjs 76; its new checks fail on v1.43.0.
+
+### Added 2026-12-11 (v1.43.0) — Delay chains: later steps in a trigger
 
 A player's feedback asked for "more delay features"; DW designed it (decisions in the local job7
 notes). A trigger or compulsion gets `then: ChainStep[]` (src/chain.ts), each `{waitMs, actions,
@@ -30,7 +42,7 @@ already stays open across lines, so a later step line simply joins the open reco
 phrase with nothing being set up is read as it always was, and the hypnotist is told it did not wait.
 
 Running: firing step 1 sets `chainRun {next, leftMs, session?}`. The 5 s compulsion poll counts
-`leftMs` down by the time since the last poll, capped at two polls, only while she is in a room,
+`leftMs` down by the time since the last poll (v1.43.1: capped at 5 minutes, see there), only while she is in a room,
 triggers are armed and she is not in another hypnotist's trance: offline time never counts (DW:
 offline pauses), and nothing piles up at login. Saved at each step and once a minute (one account
 sync), so a reload is at most a minute late, never early. A later step fires as a VIEW of its

@@ -3163,14 +3163,20 @@ function stopChain(t: Trigger): boolean {
 	return true;
 }
 
+/** The longest gap between two polls that still counts in full (v1.43.1). A browser slows the timers
+ * of a tab not on screen, so polls 5 s apart can come a minute apart; v1.43.0 counted at most 10 s
+ * of each gap and every step came minutes late (DW, live: 4 and 3 minute waits each a minute over).
+ * Offline needs no cap: logging out reloads the page or leaves the room, and both stop the count.
+ * The cap is only for a computer that slept with the room open. */
+const CHAIN_GAP_MAX_MS = 5 * 60_000;
 let lastChainTick = 0;
 let chainSavedAt = 0;
 
 /** Count every running chain down and fire the steps whose wait is over. `elapsed` is for the suites
- * (how much time to count); live, it is the time since the last poll, at most two polls, so a gap
- * (offline, a frozen tab) counts as paused. Returns how many steps fired. */
+ * (how much time to count); live, it is the time since the last poll, up to CHAIN_GAP_MAX_MS (a slept
+ * computer counts no more than that). Returns how many steps fired. */
 export function tickChains(now: number = Date.now(), elapsed?: number): number {
-	const delta = elapsed ?? (lastChainTick ? Math.max(0, Math.min(now - lastChainTick, 2 * COMPULSION_POLL_MS)) : 0);
+	const delta = elapsed ?? (lastChainTick ? Math.max(0, Math.min(now - lastChainTick, CHAIN_GAP_MAX_MS)) : 0);
 	lastChainTick = now;
 	const running = listTriggers().filter((t) => t.chainRun);
 	if (!running.length) return 0;
@@ -3191,7 +3197,9 @@ export function tickChains(now: number = Date.now(), elapsed?: number): number {
 		const n = run.next;
 		if (n < t.then!.length) {
 			run.next = n + 1;
-			run.leftMs = t.then![n].waitMs;
+			// The few seconds this step came late come off the next wait (v1.43.1), so steps do not drift
+			// later one poll at a time; never more than one poll, so a slept computer fires one step.
+			run.leftMs = t.then![n].waitMs + Math.max(run.leftMs, -COMPULSION_POLL_MS);
 		} else delete t.chainRun;
 		updateTriggers();
 		chainSavedAt = now;
