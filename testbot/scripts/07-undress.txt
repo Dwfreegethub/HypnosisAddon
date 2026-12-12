@@ -1,0 +1,15 @@
+title Undress
+about Taking clothes off, one garment at a time
+needs 1.42.0
+setup Tick Undressing and Movement Restriction. Wear a top, a bottom, underwear and shoes.
+
+trance 60 60
+say {name}, you can move again.
+expect not effect Freeze
+say {name}, take something off.
+ask Did exactly ONE garment come off, the outermost (your top)? (yes/no)
+say {name}, take something off.
+ask Did exactly one more garment come off? (yes/no)
+say {name}, take everything off.
+ask Are the clothes gone, but hats, glasses and jewellery still on? (yes/no)
+wake

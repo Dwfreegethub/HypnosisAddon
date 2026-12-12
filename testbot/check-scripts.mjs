@@ -1,0 +1,127 @@
+// Offline check of every test script (job10.md, "offline phrase check"): no BC, no login.
+//
+//   npm run check:scripts      (repo root: builds the test harness, then runs this)
+//
+// 1. Every script parses (the same parser the bot uses), or the line numbers are printed.
+// 2. Every `say` line is spoken to ECHS's real code (test/harness-bundle.mjs, the bundle the
+//    suites use) with a pretend subject put under at the script's own depth, and the check fails
+//    if a line got no reaction at all: no reply to the hypnotist, no notice to her, nothing.
+//    That is how a phrase that stopped matching after a voice.ts change shows up before a live run.
+//
+// Skipped on purpose: lines wholly in brackets (OOC must do nothing), a line followed straight away
+// by an `expect not` (the test wants nothing to happen), and induction roleplay lines between
+// `induce` and the landing (they only add to the roll, with no reply).
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { parseScript } from "./runner.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const BOT = 4242, SUBJECT = 1;
+
+// --- a pretend BC, as the suites set it up ---------------------------------------------------
+let replies = 0;
+globalThis.Player = {
+	MemberNumber: SUBJECT, Name: "Sam", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 },
+	HasOnWhitelist: () => false, HasOnBlacklist: () => false, GetPronouns: () => "SheHer", Appearance: [], ActivePose: [],
+	CanInteract: () => true, CanTalk: () => true, CanWalk: () => true, IsRestrained: () => false,
+};
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: BOT, Name: "Bot", Appearance: [] }];
+// Not the testing room, so ECHS keeps its debug log quiet; forced trances still work (the bundle pins testing on).
+globalThis.ChatRoomData = { Name: "Script check" };
+globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
+globalThis.ServerPlayerExtensionSettingsSync = () => {};
+globalThis.ServerPlayerIsInChatRoom = () => true;
+globalThis.ServerSend = () => { replies++; };
+globalThis.ChatRoomSendLocal = () => { replies++; };
+globalThis.ChatRoomSendEmote = () => { replies++; };
+globalThis.ChatRoomCharacterUpdate = () => { replies++; };
+globalThis.CharacterSetActivePose = () => { replies++; };
+globalThis.CharacterRefresh = () => {};
+globalThis.setInterval = () => 0;
+globalThis.clearInterval = () => {};
+// Timers queue up and run after each line (a compelled act lands on a short timer), at most a
+// few rounds, so nothing that re-arms itself can loop forever.
+const realSetTimeout = globalThis.setTimeout;
+let timerQueue = [];
+globalThis.setTimeout = (fn, ms = 0) => { timerQueue.push({ fn, ms, live: true }); return timerQueue.length; };
+globalThis.clearTimeout = (id) => { if (typeof id === "number" && timerQueue[id - 1]) timerQueue[id - 1].live = false; };
+function flushTimers() {
+	for (let round = 0; round < 5; round++) {
+		const due = timerQueue.filter((t) => t.live && t.ms <= 10_000);
+		if (!due.length) return;
+		for (const t of due) {
+			t.live = false;
+			try { t.fn(); } catch { /* a stubbed BC can throw; the reaction count is what matters */ }
+		}
+	}
+}
+
+const bundle = path.join(HERE, "..", "test", "harness-bundle.mjs");
+if (!fs.existsSync(bundle)) {
+	console.error("No test/harness-bundle.mjs: run `npm run check:scripts` from the repo root (it builds it first).");
+	process.exit(1);
+}
+const { voice, storage, session, depth, timers } = await import(pathToFileURL(bundle).href);
+session.installSession();
+storage.setFeature("hypnoEnabled", true);
+for (const g of depth.DEPTH_GATES) storage.setFeature(g.key, true);
+
+let problems = 0;
+const quiet = { log: console.log, error: console.error, warn: console.warn };
+const say = (text) => {
+	const before = replies;
+	// A line that is a planted trigger's word counts as reacting: it fires, though what it does
+	// (a compelled act, say) needs more of BC than this pretend room has.
+	const said = ` ${text.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ")} `;
+	const firesTrigger = storage.listTriggers().some((t) => t.phrase && said.includes(` ${t.phrase} `));
+	console.log = console.error = console.warn = () => {};
+	try {
+		voice.handleSpokenLine(BOT, text);
+		flushTimers();
+	} catch (err) {
+		return `threw ${err?.message ?? err}`;
+	} finally {
+		Object.assign(console, quiet);
+	}
+	return replies > before || firesTrigger ? null : "no reaction";
+};
+
+const dir = path.join(HERE, "scripts");
+for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".txt")).sort()) {
+	const script = parseScript(fs.readFileSync(path.join(dir, file), "utf-8"), file);
+	for (const e of script.errors) {
+		console.log(`  ERROR ${e}`);
+		problems++;
+	}
+	if (script.errors.length) continue;
+	session.safeword();
+	timers.clearAllTimers?.();
+	storage.forgetAllTriggers?.();
+	let inducing = false;
+	let checked = 0;
+	script.steps.forEach((step, i) => {
+		const next = script.steps[i + 1];
+		if (step.cmd === "trance") session.forceTrance(BOT, step.depth, step.earned);
+		if (step.cmd === "wake") session.wakeByHypnotist(BOT);
+		if (step.cmd === "induce") inducing = true;
+		if (step.cmd === "expect" && step.kind === "phase" && step.what === "Hypnotized" && inducing) {
+			inducing = false;
+			session.forceTrance(BOT, 40, 40);
+		}
+		if (step.cmd !== "say") return;
+		const text = step.arg.replace(/\{name\}/gi, "Sam");
+		const why = say(text);
+		// Spoken either way, so the state stays true to the script; only judged where a reply is due.
+		if (/^\(.*\)$/.test(text.trim()) || inducing || (next?.cmd === "expect" && next.not)) return;
+		checked++;
+		if (why) {
+			console.log(`  FAIL ${file}:${step.line}: "${text}" — ${why}`);
+			problems++;
+		}
+	});
+	console.log(`${file}: ${checked} line(s) checked`);
+}
+globalThis.setTimeout = realSetTimeout;
+console.log(problems ? `check-scripts: ${problems} problem(s)` : "check-scripts: all scripts OK");
+if (problems) process.exitCode = 1;

@@ -1,0 +1,67 @@
+# Test scripts
+
+One test per `.txt` file, one command per line. The bot lists them in file-name order, so a
+number in front (`03-depth-deep.txt`) sets the order. `#` starts a comment. Write `{name}` where
+the subject's name goes; the bot fills in her first name (no player names in this public repo).
+
+Check a script without logging in: `npm run check:scripts` (from the repo root). It reads every
+script, reports mistakes with line numbers, and runs every `say` line through ECHS's real speech
+parser to flag a line that no longer does anything.
+
+## About the test
+
+| Line | Meaning |
+|---|---|
+| `title <text>` | The test's name (defaults to the file name). |
+| `about <text>` | One line, shown in `list`. |
+| `needs 1.42.0` | The ECHS version it needs. On an older build the bot asks before running. |
+| `setup <text>` | Told to her before the first step (what to tick, what to wear). |
+
+## Doing things
+
+| Line | Meaning |
+|---|---|
+| `say <text>` | The bot says it in the room. This is the line under test. |
+| `whisper <text>` | The bot whispers it to her. |
+| `emote <text>` | The bot emotes it. |
+| `trance [depth] [earned]` | Forces her under (testing room only), then checks she is under. Default 80. |
+| `induce` | Starts a real induction: she gets the box. |
+| `wake` | Wakes her, then checks she is awake. |
+| `hidden <type> [json]` | Sends a raw ECHS message, e.g. `hidden session-continue`. |
+| `wait <seconds>` | Waits. |
+
+## Checking
+
+Every `expect` looks only at what happened since the last line that did something, and waits up
+to 10 seconds for it (`within <seconds>` at the end changes that). `expect not ...` watches for 3
+seconds instead and fails if it ever appears (`settle <seconds>` changes the 3).
+
+| Line | Passes when |
+|---|---|
+| `expect phase <Phase>` | Her ECHS reports that phase: `Idle`, `AttemptMade`, `InductionInProgress`, `AttemptFailed`, `CooldownRequired`, `Hypnotized`. |
+| `expect pose <Pose>` | She is in that BC pose, e.g. `Kneel`. |
+| `expect item <Group> [Asset]` | She wears something in that group (and that asset, if named). |
+| `expect effect <Effect>` | ECHS's effects on her include it, e.g. `Freeze`, `BlockWardrobe`. |
+| `expect said <text>` | She said, emoted or did something containing the text (case does not matter). |
+| `expect whisper <text>` | She whispered the bot something containing it. |
+| `expect hidden <type> [text]` | An ECHS message of that type came from her, containing the text if given. E.g. `expect hidden trigger-status saved`. |
+| `expect refused [text]` | Her ECHS refused something (with that text in the refusal, if given). |
+
+## Asking her
+
+| Line | Meaning |
+|---|---|
+| `ask <question>` | She answers by whisper. Put `(yes/no)` in the question and a "no" counts as a failed check; otherwise the answer is only recorded. |
+| `note <text>` | A private line to her; no waiting. |
+| `pause [text]` | Waits until she whispers `next`. |
+| `allow wake` | The next time she comes out of trance is expected (otherwise the bot stops the test, as for the safeword). Lines the bot says containing "wake" or "awake" allow it by themselves. |
+
+## When a check fails
+
+The bot tells her privately "Line N FAILED: expected X, saw Y" and waits:
+`next` carries on, `retry` goes back to the last line that did something and runs it again,
+`stop` ends the test. If she safewords, or comes out of trance when the script did not wake her,
+the test stops at once and nothing more is sent.
+
+Each run writes a report to `testbot/reports/` (not committed), and `session.log` keeps the full
+transcript.

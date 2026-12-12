@@ -7,7 +7,8 @@
     "release": "node release.mjs",
     "watch": "node build.mjs --watch",
     "typecheck": "tsc --noEmit",
-    "test": "node build-test.mjs && node test/run.mjs"
+    "test": "node build-test.mjs && node test/run.mjs",
+    "check:scripts": "node build-test.mjs && node testbot/check-scripts.mjs"
   },
   "author": "",
   "license": "ISC",

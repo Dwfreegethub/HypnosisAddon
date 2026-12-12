@@ -1,0 +1,19 @@
+# Proves the runner itself: notes, a pause, a forced trance, a question, a check that can fail, a wake.
+title Runner smoke test
+about Proves the test bot works: every kind of line once
+needs 1.42.0
+setup Stand in "Hypno testing" with the bot. Tick "Movement Restriction" in ECHS settings.
+
+note This is the smoke test. Nothing here tests ECHS deeply.
+pause First, a pause.
+trance 30
+expect phase Hypnotized
+say {name}, you can move again.
+expect not effect Freeze
+say {name}, you cannot move.
+expect effect Freeze
+ask Did a line about not being able to move show in your chat? (yes/no)
+say {name}, you can move again.
+expect not effect Freeze
+wake
+expect phase Idle
