@@ -8,6 +8,7 @@
 //    if a line got no reaction at all: no reply to the hypnotist, no notice to her, nothing.
 //    That is how a phrase that stopped matching after a voice.ts change shows up before a live run.
 // 3. Every `expect effect` (with or without `not`) against the effects ECHS really holds.
+// 5. The house rules (scripts/README.md, "Writing a test"): what live runs taught us.
 // 4. Every `expect refused` and `expect hidden` is checked against the hidden replies ECHS really
 //    sent since the last action, with the bot's own matcher, at ECHS's default depths. Live, a
 //    refusal check written as "an illusion" failed against ECHS's real wording ('"illusion-block"
@@ -19,7 +20,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { parseScript, matches, describe } from "./runner.mjs";
+import { parseScript, matches, describe, versionAtLeast } from "./runner.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BOT = 4242, SUBJECT = 1;
@@ -100,6 +101,55 @@ const say = (text) => {
 	return replies > before || firesTrigger ? null : "no reaction";
 };
 
+// --- house rules: what live runs taught us, so a new script cannot forget them -----------------
+// Each rule names the live run that taught it. scripts/README.md "Writing a test" says the same.
+const TRIGGER_WORD = /\byour trigger word is ([a-z][a-z ]*?)[.!]?$/i;
+/** The word a step really plants: not one the next line expects to be refused. */
+function plants(script, i) {
+	const st = script.steps[i];
+	const m = st.cmd === "say" && TRIGGER_WORD.exec(st.arg ?? "");
+	const next = script.steps[i + 1];
+	return m && !(next?.cmd === "expect" && next.kind === "refused" && !next.not) ? m[1].toLowerCase() : null;
+}
+function houseRules(script) {
+	const out = [];
+	const texts = [...script.setup.map((t) => ["setup", t]), ...script.steps.filter((st) => ["note", "ask", "pause"].includes(st.cmd)).map((st) => [st.cmd, st.arg ?? ""])];
+	// Setup lines ran together in chat: one short instruction per line, numbered by the bot.
+	for (const t of script.setup) {
+		if (t.length > 140) out.push(`setup line too long (${t.length} chars, max 140): split it into one instruction per line`);
+		if (/^before we start/i.test(t)) out.push(`setup line starts "Before we start": the bot adds that heading itself`);
+	}
+	// BC reads chat as HTML: "run <number>" lost its placeholder.
+	for (const [cmd, t] of texts) if (/[<>]/.test(t)) out.push(`${cmd} text has < or >: BC swallows it as a tag; use plain words`);
+	// The bot pauses after the rules by itself.
+	if (script.steps[0]?.cmd === "pause") out.push(`first line is a pause: the bot already waits for next after the setup`);
+	// Depth settings are hers: a refusal said "needs 35", not "needs Deep". Match what was refused.
+	for (const st of script.steps)
+		if (st.cmd === "expect" && st.kind === "refused" && /\b(needs|drifting|yielding|entranced|deep|blank)\b|\d/i.test(st.what ?? ""))
+			out.push(`line ${st.line}: refusal check names a depth ("${st.what}"); match what was refused instead, e.g. "planting a trigger"`);
+	// ...so a test leaning on refusals says how to get the depths it needs.
+	if (script.steps.some((st) => st.cmd === "expect" && st.kind === "refused" && !st.not) && !script.setup.some((t) => /reset to defaults/i.test(t)))
+		out.push(`checks a refusal but no setup step says "Reset to defaults" (Depth tab)`);
+	// Toy mode lands 10 s in: a question during the induction window races it.
+	let inducing = false;
+	for (const st of script.steps) {
+		if (st.cmd === "induce") inducing = true;
+		if (st.cmd === "expect" && st.kind === "phase" && st.what === "Hypnotized") inducing = false;
+		if (inducing && st.cmd === "ask") out.push(`line ${st.line}: a question during the induction window; toy mode can land first, so ask after "expect phase Hypnotized"`);
+	}
+	// A planted trigger outlives the test: it must say how to remove it.
+	script.steps.forEach((st, i) => {
+		const word = plants(script, i);
+		if (word && !script.steps.some((x) => x.cmd === "note" && /remove/i.test(x.arg ?? "") && (x.arg ?? "").toLowerCase().includes(word)))
+			out.push(`line ${st.line}: plants "${word}" but no note at the end says to remove it`);
+	});
+	// ECHS reports its effects only from 1.42.1 (BC never shows them to others).
+	if (script.steps.some((st) => st.cmd === "expect" && st.kind === "effect") && script.needs && !versionAtLeast(script.needs, "1.42.1"))
+		out.push(`checks an effect but needs ${script.needs}; effect checks need 1.42.1 or newer`);
+	return out;
+}
+const plantedBy = new Map();
+
 const dir = path.join(HERE, "scripts");
 for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".txt")).sort()) {
 	const script = parseScript(fs.readFileSync(path.join(dir, file), "utf-8"), file);
@@ -108,6 +158,19 @@ for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".txt")).sort())
 		problems++;
 	}
 	if (script.errors.length) continue;
+	for (const rule of houseRules(script)) {
+		console.log(`  RULE ${file}: ${rule}`);
+		problems++;
+	}
+	// Two tests planting the same word collide if the first was not removed.
+	for (const [i, st] of script.steps.entries()) {
+		const word = plants(script, i);
+		if (!word) continue;
+		if (plantedBy.has(word) && plantedBy.get(word) !== file) {
+			console.log(`  RULE ${file}:${st.line}: trigger word "${word}" is also planted by ${plantedBy.get(word)}; use a word of its own`);
+			problems++;
+		} else plantedBy.set(word, file);
+	}
 	session.safeword();
 	timers.clearAllTimers?.();
 	storage.forgetAllTriggers?.();
