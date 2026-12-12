@@ -6,7 +6,7 @@ setup ECHS settings, Depth tab: "Illusions" and "Planting triggers" must need mo
 
 trance 30 30
 say {name}, you cannot tell what you are wearing.
-expect refused an illusion
+expect refused illusion-block
 say {name}, your trigger word is buttercup.
 expect refused planting a trigger
 say {name}, you can move again.

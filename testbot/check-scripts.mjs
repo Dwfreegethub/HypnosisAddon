@@ -7,6 +7,10 @@
 //    suites use) with a pretend subject put under at the script's own depth, and the check fails
 //    if a line got no reaction at all: no reply to the hypnotist, no notice to her, nothing.
 //    That is how a phrase that stopped matching after a voice.ts change shows up before a live run.
+// 3. Every `expect refused` and `expect hidden` is checked against the hidden replies ECHS really
+//    sent since the last action, with the bot's own matcher, at ECHS's default depths. Live, a
+//    refusal check written as "an illusion" failed against ECHS's real wording ('"illusion-block"
+//    needs ...', 2026-12-11); this is where such a line now fails first.
 //
 // Skipped on purpose: lines wholly in brackets (OOC must do nothing), a line followed straight away
 // by an `expect not` (the test wants nothing to happen), and induction roleplay lines between
@@ -14,7 +18,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { parseScript } from "./runner.mjs";
+import { parseScript, matches, describe } from "./runner.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BOT = 4242, SUBJECT = 1;
@@ -32,7 +36,13 @@ globalThis.ChatRoomData = { Name: "Script check" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ServerPlayerIsInChatRoom = () => true;
-globalThis.ServerSend = () => { replies++; };
+/** Hidden replies to the bot since the last action, as the bot would see them. */
+let sinceMark = [];
+globalThis.ServerSend = (type, data) => {
+	replies++;
+	const message = data?.Dictionary?.[0]?.message;
+	if (type === "ChatRoomChat" && data?.Type === "Hidden" && message?.type) sinceMark.push({ kind: "hidden", type: message.type, text: message.text ?? "", message });
+};
 globalThis.ChatRoomSendLocal = () => { replies++; };
 globalThis.ChatRoomSendEmote = () => { replies++; };
 globalThis.ChatRoomCharacterUpdate = () => { replies++; };
@@ -102,6 +112,16 @@ for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".txt")).sort())
 	let checked = 0;
 	script.steps.forEach((step, i) => {
 		const next = script.steps[i + 1];
+		if (["say", "trance", "wake", "induce"].includes(step.cmd)) sinceMark = [];
+		if (step.cmd === "expect" && !step.not && (step.kind === "refused" || step.kind === "hidden")) {
+			const what = String(step.what ?? "").replace(/\{name\}/gi, "Sam");
+			checked++;
+			if (!matches(step.kind, what, {}, sinceMark)) {
+				console.log(`  FAIL ${file}:${step.line}: expect ${step.kind} ${what} — ECHS sent ${describe(step.kind, {}, sinceMark)}`);
+				problems++;
+			}
+			return;
+		}
 		if (step.cmd === "trance") session.forceTrance(BOT, step.depth, step.earned);
 		if (step.cmd === "wake") session.wakeByHypnotist(BOT);
 		if (step.cmd === "induce") inducing = true;
