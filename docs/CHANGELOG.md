@@ -19,7 +19,7 @@ Nothing was dropped in the move.
 
 Found by the scripted test bot's first Forgetting run: "you will forget this" then "kneel", 0.7 s
 apart, and after waking "kneel" was still readable above the gap. Commands from her hypnotist wait
-a 2-5 s beat (command pacing, v1.29-ish) and forgetFrom marked `Date.now()` when the command LANDED,
+a 2-5 s beat (command pacing) and forgetFrom marked `Date.now()` when the command LANDED,
 so everything said during the beat fell before the mark. A waiting command now carries `heardAt`
 (set in enqueueCommand); landNextCommand exposes it through `lineHeardAt()` while it lands, and
 forgetFrom uses that ("all of this" still reaches back to the trance start). BC draws a line before
