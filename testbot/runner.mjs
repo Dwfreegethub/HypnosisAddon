@@ -388,17 +388,54 @@ export class Run {
 		}
 	}
 
+	/** An effect check. ECHS's effects never reach the room (BC drops item effects from what other
+	 * players get), so the bot asks her ECHS. Only an answer that came AFTER the check began counts:
+	 * the last one may be from before the line being checked (live 2026-12-11, "expected not effect
+	 * Freeze, saw effects Freeze" just after the release, from the answer before it).
+	 * An effect is a state, so:
+	 *   expect effect X     passes on the first fresh answer holding X, within the usual time;
+	 *   expect not effect X waits the settle time (ECHS delays spoken commands), then needs a fresh
+	 *                       answer without X. */
+	async expectEffect(step, what) {
+		const io = this.io;
+		const has = () => matches("effect", what, io.state(), []);
+		const freshAnswer = async (seconds) => {
+			const seq0 = io.effectsSeq();
+			let polls = 0;
+			return this.until(() => {
+				if (polls++ % 4 === 0) io.refreshEffects();
+				return io.effectsSeq() > seq0;
+			}, seconds);
+		};
+		if (!step.not) {
+			const end = io.now() + (step.within ?? DEFAULT_WITHIN) * 1000;
+			for (;;) {
+				const left = (end - io.now()) / 1000;
+				if (left <= 0 || this.stopped) return false;
+				if (!(await freshAnswer(left))) return false;
+				if (has()) return true;
+			}
+		}
+		await io.sleep((step.within ?? this.settle) * 1000);
+		if (this.stopped) return true;
+		if (!(await freshAnswer(5))) {
+			io.state().effects = null;
+			return false;
+		}
+		return !has();
+	}
+
 	async expect(step) {
 		const io = this.io;
 		const what = this.fill(step.what);
 		const since = () => io.events().slice(this.markAt);
 		const name = `${step.not ? "not " : ""}${step.kind}${what ? " " + what : ""}`;
-		// ECHS's effects never reach the room (BC drops item effects from what other players get),
-		// so for an effect check the bot asks ECHS, about once a second (every 4th 250 ms poll).
-		let polls = 0;
-		const ask = () => step.kind === "effect" && io.refreshEffects && polls++ % 4 === 0 && io.refreshEffects();
-		const check = () => (ask(), matches(step.kind, what, io.state(), since()));
-		const ok = step.not ? await this.never(check, step.within ?? this.settle) : await this.until(check, step.within ?? DEFAULT_WITHIN);
+		let ok;
+		if (step.kind === "effect" && io.refreshEffects && io.effectsSeq) ok = await this.expectEffect(step, what);
+		else {
+			const check = () => matches(step.kind, what, io.state(), since());
+			ok = step.not ? await this.never(check, step.within ?? this.settle) : await this.until(check, step.within ?? DEFAULT_WITHIN);
+		}
 		if (this.stopped) return null;
 		if (ok) return { ok: true, text: `expect ${name}` };
 		return { ok: false, text: `expected ${name}, saw ${describe(step.kind, io.state(), since())}` };

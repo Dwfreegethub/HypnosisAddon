@@ -151,21 +151,46 @@ check("unreadable is too old", versionAtLeast(null, "1.0.0"), false);
 }
 
 // --- effects come from asking ECHS, never from the room ------------------------------------------------
-{
-	// Her ECHS holds Freeze, but the bot only learns it by asking (refreshEffects). A runner that never
-	// asks would see null forever and fail.
-	const { io, run, done } = start("trance 30\nexpect effect Freeze");
-	let asked = 0;
+/** Her ECHS's real effects live in `truth`; the bot only learns them by asking, one answer per ask. */
+function askable(io, truth) {
+	let seq = 0;
 	io.st.effects = null;
-	io.refreshEffects = () => { asked++; io.st.effects = ["Freeze"]; };
+	io.asked = 0;
+	io.effectsSeq = () => seq;
+	io.refreshEffects = () => { io.asked++; io.st.effects = [...truth()]; seq++; };
+}
+{
+	const { io, run, done } = start("trance 30\nexpect effect Freeze");
+	askable(io, () => ["Freeze"]);
 	await settle(run);
 	await done;
-	check("an effect check asks ECHS", asked > 0, true);
+	check("an effect check asks ECHS", io.asked > 0, true);
 	check("  and passes on its answer", run.results.every((r) => r.ok), true);
 }
 {
+	// The live failure: the last answer said Freeze (from before the release); ECHS now holds none.
+	// Read stale, "expect not" failed. Only an answer from after the check began may count.
+	const { io, run, done } = start("trance 30\nexpect not effect Freeze");
+	let real = ["Freeze"];
+	askable(io, () => real);
+	io.refreshEffects();
+	real = [];
+	await settle(run);
+	await done;
+	check("a stale Freeze from before the line does not fail 'expect not'", run.results.every((r) => r.ok), true);
+}
+{
+	const { io, run, done } = start("trance 30\nexpect not effect Freeze");
+	askable(io, () => ["Freeze"]);
+	await settle(run);
+	check("'expect not effect' still fails when ECHS really holds it", run.waitingFor, "decision");
+	run.input("stop");
+	await done;
+}
+{
 	const { io, run, done } = start("trance 30\nexpect effect Freeze within 2");
-	io.st.effects = null;
+	askable(io, () => ["Freeze"]);
+	io.refreshEffects = () => {}; // an old ECHS: asked, never answers
 	await settle(run);
 	check("an old ECHS that never answers: the failure says why", io.notes.some((n) => n.includes("needs 1.42.1")), true);
 	run.input("stop");
