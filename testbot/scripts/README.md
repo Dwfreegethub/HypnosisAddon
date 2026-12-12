@@ -87,7 +87,8 @@ subject changed something by hand.
 
 ## Asking her
 
-A question straight after a line waits the settle time (6 seconds) first, so what it asks about has
+A question straight after a line waits the settle time (6 seconds) first, plus 5 seconds for each
+line before it in a row (ECHS works through them one at a time), so what it asks about has
 happened: ECHS waits 2 to 5 seconds before acting on what it hears.
 
 | Line | Meaning |

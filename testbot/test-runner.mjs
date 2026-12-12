@@ -244,6 +244,23 @@ check("a refusal with other text does not match", matches("refused", "arousal", 
 	await done;
 }
 
+{
+	const { io, run, done } = await start("say {name}, you cannot move.\nsay {name}, touch your breasts.\nask Did it happen? (yes/no)");
+	const t0 = io.now();
+	await settle(run);
+	check("  two lines in a row: it waits 5 s more for the second", io.now() - t0 >= 11000, true);
+	run.input("yes");
+	await done;
+}
+{
+	const { io, run, done } = await start("say {name}, kneel.\nexpect pose Kneel\nask Kneeling? (yes/no)");
+	const t0 = io.now();
+	await settle(run);
+	check("  after a check that already waited, no extra 5 s", io.now() - t0 < 11000, true);
+	run.input("yes");
+	await done;
+}
+
 // --- the pause after the rules (DW 2026-12-11) ------------------------------------------------------
 {
 	const io = fakeIo();
