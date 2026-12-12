@@ -19,6 +19,8 @@ const BC_SERVER = "https://bondage-club-server.herokuapp.com/";
 export const SEND_GAP_MS = 700;
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Standing, as BC's PoseSetActive leaves a character reset to no pose. */
+const STANDING = ["BaseUpper", "BaseLower"];
 
 /**
  * opts:
@@ -53,8 +55,14 @@ export function createClient(opts) {
 		say: (text) => send({ Content: text, Type: "Chat" }, "SAY", text),
 		emote: (text) => send({ Content: text, Type: "Emote" }, "EMOTE", text),
 		whisper: (target, text) => (target ? send({ Content: text, Type: "Whisper", Target: target }, "WHISPER", `→${target}: ${text}`) : Promise.resolve()),
-		/** Her own pose, as BC's Dialog.js sends it: ServerSend("ChatRoomCharacterPoseUpdate", { Pose }). */
-		pose: (pose) => emitPaced("ChatRoomCharacterPoseUpdate", { Pose: pose }, "POSE", pose.join(", ") || "(none)"),
+		/** Her own pose, as BC's Dialog.js sends it: ServerSend("ChatRoomCharacterPoseUpdate", { Pose }).
+		 * An empty list means standing, sent the way BC itself resets a pose (Pose.js PoseSetActive with
+		 * no pose: BaseUpper + BaseLower). An empty list was ignored live (2026-12-12: "stand" did not
+		 * stand her). */
+		pose: (pose) => {
+			const p = pose.length ? pose : STANDING;
+			return emitPaced("ChatRoomCharacterPoseUpdate", { Pose: p }, "POSE", p.join(", "));
+		},
 		/** An item on herself. Difficulty is the item's total tightness (StripDiceBot: 50). */
 		item: (group, name) =>
 			emitPaced("ChatRoomCharacterItemUpdate", { Target: client.me, Group: group, Name: name, Color: "Default", Difficulty: 50, Property: {} }, "ITEM", `${group} ${name}`),
@@ -70,7 +78,7 @@ export function createClient(opts) {
 			const copy = JSON.parse(JSON.stringify(bundle ?? []));
 			client.appearance = copy;
 			socket.emit("AccountUpdate", { AssetFamily: "Female3DCG", Appearance: copy });
-			return emitPaced("ChatRoomCharacterUpdate", { ID: client.loginId, ActivePose: [], Appearance: copy }, "OUTFIT", `${copy.length} items`);
+			return emitPaced("ChatRoomCharacterUpdate", { ID: client.loginId, ActivePose: STANDING, Appearance: copy }, "OUTFIT", `${copy.length} items`);
 		},
 		/** Log out for good: no reconnecting. */
 		close: () => {
