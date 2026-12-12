@@ -15,7 +15,25 @@ Harness* where nothing pointed at it — in two different chronological directio
 here in one order, unedited apart from a single wrong "see below" noted in the v0.72.0 entry.
 Nothing was dropped in the move.
 
-**Adding an entry:** newest at the top, `### Fixed 2026-12-11 (v1.43.1) — Delay chain steps came minutes late
+**Adding an entry:** newest at the top, `### Added 2026-12-11 (v1.44.0) — Hands off others: the Freeze reaches others, and "you cannot touch others"
+
+DW, live: a frozen subject ("you cannot move") could not touch herself but could still touch the
+hypnotist. Never decided: the self-touch hook only ever checked self activities ("reaching for
+yourself is still moving"). DW chose touching AND items, plus a command of its own.
+selftouch.ts: `othersRefusal()` (OUR Freeze, or the new `blockOthers`; never a real restraint's
+Freeze, the v0.81.1 lesson; nothing with the master switch off) is asked by the ActivityRun hook
+for her own activity on another character, and by two new hooks for items. R134 Dialog.js: every
+item action on another character starts from DialogChangeFocusToGroup(C, Group) with C that
+character, so refusing it keeps her out of their item and activity menus; DialogItemClick(ClickItem,
+C) is guarded too, for a menu already open when the hold began. Her own body (C = Player) is never
+stopped here. Commanded touches pass (commandInProgress), as through the self-touch block.
+"you cannot touch others" / "you can touch others again" are SUGGESTIONS (touch-others-block /
+-release) under selfTouchControl, so triggers, carry, the wake and recovery treat them as any
+suggestion; `blockOthers` is in clearSelfTouchBlocks and the recovery snapshot (`others`).
+test/selftouch.mjs now picks the ActivityRun hook by name (it used to keep the last one installed).
+test/hands-off.mjs (34).
+
+### Fixed 2026-12-11 (v1.43.1) — Delay chain steps came minutes late
 
 DW's first live run: waits of 4 and 3 minutes each took a minute or more longer. tickChains counted
 at most two polls (10 s) of the gap since the last poll, to keep a long gap from counting as time

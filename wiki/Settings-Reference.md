@@ -87,7 +87,7 @@ What others may do to you. Everything here is off until you turn it on.
 
 | Setting | What It Allows |
 |---|---|
-| **Self-Touch Control** | Allows you to be blocked from touching yourself (*"you cannot touch yourself"*). |
+| **Self-Touch Control** | Allows you to be blocked from touching yourself (*"you cannot touch yourself"*), or from touching others and using items on them (*"you cannot touch others"*, since v1.44.0). |
 | **Made to Act (Touch Yourself on Command)** | Allows the hypnotist to command physical self-actions (*"touch your breasts"*). See [Commanded Activities](Commanded-Activities). |
 | **Made to Touch Others** | Indented under Made to Act, and greyed until Made to Act is ticked. Allows the hypnotist to aim those commands at someone else in the room (*"kiss Rei"*). Not needed for the hypnotist themselves (*"kiss me"*). Off by default. See [Commanded Activities](Commanded-Activities#touching-someone-else). |
 | **Arousal & Orgasm** | Allows arousal manipulation, orgasm denial, forced climaxes, and sexual numbness. |

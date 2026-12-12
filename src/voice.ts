@@ -81,7 +81,7 @@ import {
 	type SightLevel,
 } from "./effects";
 import { setSuppressed, setNumb, setHearing, hearingMode, hearsLine, resetOthersFade, setVeiled } from "./suppression";
-import { BODY_PARTS, setBodyPartBlocked, setAllSelfTouchBlocked } from "./selftouch";
+import { BODY_PARTS, setBodyPartBlocked, setAllSelfTouchBlocked, setOthersTouchBlocked } from "./selftouch";
 import {
 	getFeatures,
 	getTriggerDuration,
@@ -1180,6 +1180,33 @@ const SUGGESTIONS: Suggestion[] = [
 		undo: () => {
 			if (!isHeldFully()) removeEffect("Freeze");
 		},
+	},
+	// Touching others (v1.44.0, DW 2026-12-11): her own hands on anyone else, activities and items,
+	// beside "you cannot touch yourself" and under the same permission. The hypnotist's commanded
+	// touches ("kiss Rei") still land, as they do through the self-touch block. See selftouch.ts.
+	{
+		id: "touch-others-release",
+		examples: ["you can touch others again", "you may touch anyone"],
+		release: true,
+		releaseOf: "touch-others-block",
+		permission: "selfTouchControl",
+		patterns: [
+			/\byou (?:can|may) (?:now )?touch (?:anyone|anybody|others|other people|anyone else|people|someone else)(?: again)?\b/,
+			/\byou (?:are|will be) (?:free|allowed|able) to touch (?:anyone|anybody|others|other people|anyone else|people)(?: again)?\b/,
+		],
+		run: () => { setOthersTouchBlocked(false); },
+	},
+	{
+		id: "touch-others-block",
+		examples: ["you cannot touch others", "you will not touch anyone", "keep your hands to yourself"],
+		permission: "selfTouchControl",
+		patterns: [
+			/\byou (?:cannot|can not|will not|must not|may not|are not allowed to|are not able to|are unable to|will not be able to|will be unable to) (?:\w+ )?touch (?:anyone|anybody|others|other people|anyone else|someone else|another person|people)\b/,
+			/\b(?:do not|never) touch (?:anyone|anybody|others|other people|anyone else)\b/,
+			/\bkeep your hands (?:to yourself|off (?:everyone|everybody|others|other people))\b/,
+		],
+		run: () => { setOthersTouchBlocked(true); },
+		undo: () => { setOthersTouchBlocked(false); },
 	},
 	// Stay in the room (v1.36.0, DW): she cannot walk out of this room. Its room words come before
 	// follow's, so "you can leave the room" ends only this; follow's plain "you can leave" / "you may

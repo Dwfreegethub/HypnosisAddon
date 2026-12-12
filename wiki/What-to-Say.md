@@ -136,7 +136,7 @@ The trance can hold her either way on its own: **Cannot Move** and **...and no o
 
 | Say | Needs (Default Depth) |
 |---|---|
-| *"you cannot move"* · *"stay still"* · *"you are frozen"* · *"you will be frozen"* · *"you'll be stuck"* | Movement Restriction · **Yielding (20)** — holds her in her pose and place; others may still adjust her |
+| *"you cannot move"* · *"stay still"* · *"you are frozen"* · *"you will be frozen"* · *"you'll be stuck"* | Movement Restriction · **Yielding (20)** — holds her in her pose and place; others may still adjust her. Since v1.44.0 she also cannot touch anyone, herself or others, nor use items on others |
 | *"no one can move you"* · *"nobody can move you"* · *"you cannot be moved"* · *"you are frozen solid"* · *"you are a statue"* | Movement Restriction · **Yielding (20)** — the same, and no one else can change her pose either |
 | *"kneel"* · *"on your knees"* | Posture Control · **Yielding (20)** |
 | *"kneel spread"* · *"spread your knees"* | Posture Control · **Yielding (20)** |
@@ -403,6 +403,8 @@ The rest of the room sees actual wardrobe changes in real-time. Only the subject
 | *"you cannot touch yourself"* | Blocks self-touch across all zones |
 | *"you can touch your breasts"* · *"your breasts are yours again"* | — *release* (that zone) |
 | *"you can touch yourself"* | — *release* (every zone) |
+| *"you cannot touch others"* · *"you will not touch anyone"* · *"keep your hands to yourself"* | Since v1.44.0: she cannot touch anyone else or use items on them (their item menu stays shut). Your commanded touches (*"kiss Rei"*) still work. Self-Touch Control. |
+| *"you can touch others again"* · *"you may touch anyone"* | — *release* |
 
 This **prevents** the subject from touching themselves. Commanding autonomous touch is a separate system covered on its own page.
 

@@ -46,7 +46,7 @@ session.installSession();
 
 // Capture the hook the way bcModSdk would hold it, and a stand-in for BC's real ActivityRun.
 let hook = null;
-selftouch.installSelfTouch({ hookFunction: (_name, _prio, fn) => { hook = fn; } });
+selftouch.installSelfTouch({ hookFunction: (name, _prio, fn) => { if (name === "ActivityRun") hook = fn; } });
 let ran = 0;
 const next = () => { ran++; return "ran"; };
 const group = (Name) => ({ Name });
