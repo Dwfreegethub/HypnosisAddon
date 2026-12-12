@@ -64,6 +64,8 @@ const BY_PERMISSION: Record<string, string> = {
 	suppressBondage: "awareness",
 	suppressActivities: "awareness",
 	arousalControl: "arousal",
+	// v1.44.0: "you cannot touch others", the one suggestion under Self-Touch Control.
+	selfTouchControl: "touch",
 };
 
 /** Face expressions share postureControl with the poses; told apart by their ids. */

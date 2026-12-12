@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.43.1. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.44.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -2723,6 +2723,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
           "{name} half-reaches for a fastening and seems to forget why."
         ],
         "selftouch-frozen": ["{name} twitches towards {themselves}, and nothing moves."],
+        "touchothers-frozen": ["{name} starts to reach out, and nothing of {them} moves."],
+        "touchothers-blocked": ["{name} reaches out, and {their} hand stops short of anyone."],
         "selftouch-blocked": [
           "{name} starts to reach for {themselves}, aches to, and doesn't.",
           "{name}'s hands stay exactly where they are, though {their} whole body plainly wishes otherwise."
@@ -3039,6 +3041,22 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "deepen-woke": [
           "You fight it all the way up, and break the surface. You are awake.",
           "You refuse, and keep refusing, and suddenly you are clear-headed and awake."
+        ],
+        "touch-others-block": [
+          "Your hands are for keeping to yourself now. Reaching for anyone else simply isn't something you do.",
+          "Something settles between your hands and everyone else in the room."
+        ],
+        "touch-others-release": [
+          "Your hands are free to reach for others again.",
+          "Whatever kept your hands to yourself lets go."
+        ],
+        "touchothers-frozen": [
+          "You go to reach for them, and nothing of yours moves.",
+          "Reaching for anyone would mean moving, and you cannot move."
+        ],
+        "touchothers-blocked": [
+          "Your hand stops short. You cannot touch anyone else right now.",
+          "You reach out, and your hands keep to themselves."
         ],
         "selftouch-frozen": [
           "Your hand doesn't move. Nothing of yours does.",
@@ -4499,21 +4517,38 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function setAllSelfTouchBlocked(on2) {
     blockAllSelfTouch = on2;
   }
+  function setOthersTouchBlocked(on2) {
+    blockOthers = on2;
+  }
   function clearSelfTouchBlocks() {
     blockedGroups.clear();
     blockAllSelfTouch = false;
+    blockOthers = false;
+  }
+  function othersRefusal() {
+    if (!getFeatures().hypnoEnabled) return null;
+    if (heldByUs("Freeze")) return "touchothers-frozen";
+    if (blockOthers) return "touchothers-blocked";
+    return null;
+  }
+  function tellItemRefused(why) {
+    const now = Date.now();
+    if (now - lastItemNotice < ITEM_NOTICE_GAP_MS) return;
+    lastItemNotice = now;
+    tellPlayer(why === "touchothers-frozen" ? "You reach for them, and nothing of you moves." : "Your hands stay off them. You cannot touch anyone else right now.");
   }
   function selfTouchSnapshot() {
-    return { all: blockAllSelfTouch, groups: [...blockedGroups.entries()] };
+    return { all: blockAllSelfTouch, groups: [...blockedGroups.entries()], ...blockOthers ? { others: true } : {} };
   }
   function restoreSelfTouch(snap) {
     clearSelfTouchBlocks();
     blockAllSelfTouch = !!snap?.all;
+    blockOthers = !!snap?.others;
     for (const [group, word] of snap?.groups ?? []) blockedGroups.set(group, word);
   }
   function describeSelfTouchBlocks() {
     const parts = [...new Set(blockedGroups.values())];
-    return `${blockAllSelfTouch ? "all self-touch blocked; " : ""}${parts.length ? `parts: ${parts.join(", ")}` : "no parts blocked"}`;
+    return `${blockOthers ? "touching others blocked; " : ""}${blockAllSelfTouch ? "all self-touch blocked; " : ""}${parts.length ? `parts: ${parts.join(", ")}` : "no parts blocked"}`;
   }
   function isSelfActivity(actor, acted) {
     return !!actor?.IsPlayer?.() && !!acted?.IsPlayer?.();
@@ -4536,6 +4571,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
           if (commandInProgress) return next(args);
           if (!getFeatures().hypnoEnabled) return next(args);
           const [actor, acted, targetGroup] = args;
+          if (actor?.IsPlayer?.() && acted && !acted.IsPlayer?.()) {
+            const why = othersRefusal();
+            if (why) {
+              announce(why);
+              return void 0;
+            }
+          }
           if (isSelfActivity(actor, acted)) {
             if (heldByUs("Freeze")) {
               announce("selftouch-frozen");
@@ -4560,13 +4602,52 @@ One of mods you are using is using an old version of SDK. It will work for now b
       })
     );
     log("self-touch hook installed on ActivityRun");
+    modApi2.hookFunction(
+      "DialogChangeFocusToGroup",
+      10,
+      ((args, next) => {
+        try {
+          const [C, group] = args;
+          if (group && C && !C.IsPlayer?.()) {
+            const why = othersRefusal();
+            if (why) {
+              tellItemRefused(why);
+              return void 0;
+            }
+          }
+        } catch (err) {
+          warn("touch-others focus check failed:", err);
+        }
+        return next(args);
+      })
+    );
+    modApi2.hookFunction(
+      "DialogItemClick",
+      10,
+      ((args, next) => {
+        try {
+          const C = args[1];
+          if (C && !C.IsPlayer?.()) {
+            const why = othersRefusal();
+            if (why) {
+              tellItemRefused(why);
+              return void 0;
+            }
+          }
+        } catch (err) {
+          warn("touch-others item check failed:", err);
+        }
+        return next(args);
+      })
+    );
   }
-  var BODY_PARTS, blockedGroups, blockAllSelfTouch, commandInProgress;
+  var BODY_PARTS, blockedGroups, blockAllSelfTouch, blockOthers, commandInProgress, ITEM_NOTICE_GAP_MS, lastItemNotice;
   var init_selftouch = __esm({
     "src/selftouch.ts"() {
       "use strict";
       init_log();
       init_flavor();
+      init_notify();
       init_effects();
       init_storage();
       BODY_PARTS = {
@@ -4618,7 +4699,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       };
       blockedGroups = /* @__PURE__ */ new Map();
       blockAllSelfTouch = false;
+      blockOthers = false;
       commandInProgress = false;
+      ITEM_NOTICE_GAP_MS = 1e4;
+      lastItemNotice = 0;
     }
   });
 
@@ -14939,6 +15023,39 @@ One of mods you are using is using an old version of SDK. It will work for now b
             if (!isHeldFully()) removeEffect("Freeze");
           }
         },
+        // Touching others (v1.44.0, DW 2026-12-11): her own hands on anyone else, activities and items,
+        // beside "you cannot touch yourself" and under the same permission. The hypnotist's commanded
+        // touches ("kiss Rei") still land, as they do through the self-touch block. See selftouch.ts.
+        {
+          id: "touch-others-release",
+          examples: ["you can touch others again", "you may touch anyone"],
+          release: true,
+          releaseOf: "touch-others-block",
+          permission: "selfTouchControl",
+          patterns: [
+            /\byou (?:can|may) (?:now )?touch (?:anyone|anybody|others|other people|anyone else|people|someone else)(?: again)?\b/,
+            /\byou (?:are|will be) (?:free|allowed|able) to touch (?:anyone|anybody|others|other people|anyone else|people)(?: again)?\b/
+          ],
+          run: () => {
+            setOthersTouchBlocked(false);
+          }
+        },
+        {
+          id: "touch-others-block",
+          examples: ["you cannot touch others", "you will not touch anyone", "keep your hands to yourself"],
+          permission: "selfTouchControl",
+          patterns: [
+            /\byou (?:cannot|can not|will not|must not|may not|are not allowed to|are not able to|are unable to|will not be able to|will be unable to) (?:\w+ )?touch (?:anyone|anybody|others|other people|anyone else|someone else|another person|people)\b/,
+            /\b(?:do not|never) touch (?:anyone|anybody|others|other people|anyone else)\b/,
+            /\bkeep your hands (?:to yourself|off (?:everyone|everybody|others|other people))\b/
+          ],
+          run: () => {
+            setOthersTouchBlocked(true);
+          },
+          undo: () => {
+            setOthersTouchBlocked(false);
+          }
+        },
         // Stay in the room (v1.36.0, DW): she cannot walk out of this room. Its room words come before
         // follow's, so "you can leave the room" ends only this; follow's plain "you can leave" / "you may
         // go" end both (DW). See stay.ts. Every block wording names the room or "leave": a bare "stay" is
@@ -16032,7 +16149,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.43.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.44.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -16081,7 +16198,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.43.1", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.44.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -18864,7 +18981,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.43.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.44.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -18937,7 +19054,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.43.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.44.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -19272,7 +19389,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
             { key: "anonymousControl", label: "Anonymous (everyone is Someone)", tip: `"You don't know who anyone is": on your screen everyone else is Someone, in chat, actions and over their heads. Anything said OOC, in brackets, keeps its name. Nobody else sees a change.` },
             { key: "forgetControl", label: "Forgetting (the trance is gone when you wake)", tip: "When you wake, that part of the trance folds away in your chat into one gap line. OOC lines stay. Your hypnotist can give it back; the safeword always does. Only your screen changes." },
             { heading: "Touch & arousal" },
-            { key: "selfTouchControl", label: "Self-Touch Control", tip: '"You cannot touch yourself": blocks your own touches on yourself.' },
+            { key: "selfTouchControl", label: "Self-Touch Control", tip: '"You cannot touch yourself" blocks your own touches on yourself; "you cannot touch others" your touches and items on anyone else.' },
             { key: "compelActivity", label: "Made to Act (touch yourself on command)", tip: 'Lets them have you act on yourself on command ("touch your breasts").' },
             { key: "compelTouchOthers", label: "Made to Touch Others", needs: "compelActivity", tip: 'Lets them aim those commands at someone else in the room ("kiss Rei"). Not needed for the hypnotist themselves.' },
             { key: "arousalControl", label: "Arousal & Orgasm", tip: "Arousal raised or lowered, orgasm denied or forced, and numbness." },
@@ -19868,7 +19985,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.43.1", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.44.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -23644,7 +23761,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
         suppressClothing: "awareness",
         suppressBondage: "awareness",
         suppressActivities: "awareness",
-        arousalControl: "arousal"
+        arousalControl: "arousal",
+        // v1.44.0: "you cannot touch others", the one suggestion under Self-Touch Control.
+        selfTouchControl: "touch"
       };
       FACE_ID = /^(tongue|mouth|lip|smile|grin|smirk|pout|moan|eyes|blush|face|frown|wince|brows?|drool|tears)\b/;
       EXTRA_ITEMS = [
@@ -24286,7 +24405,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el2("div", "echs-pop-head");
     head2.appendChild(el2("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.43.1"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.44.0"}${RELEASE_SUFFIX}`));
     const gear = el2("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -25934,7 +26053,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.43.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.44.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -25961,7 +26080,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el3 = document.createElement("div");
-    el3.textContent = `ECHS v${"1.43.1"}${RELEASE_SUFFIX} loaded`;
+    el3.textContent = `ECHS v${"1.44.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el3.style, {
       position: "fixed",
       bottom: "4px",
@@ -26051,14 +26170,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.43.1"})`);
+      info(`script loaded (v${"1.44.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.43.1",
+          version: "1.44.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -26232,10 +26351,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.43.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.44.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.43.1";
+    page2.__ECHS_LOADED__ = "1.44.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

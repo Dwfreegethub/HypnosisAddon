@@ -13,6 +13,17 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.44.0 · 11 December 2026
+
+- **Fixed: "you cannot move" now stops you touching other people too.** Before, it stopped you
+  touching yourself, but you could still touch your hypnotist or anyone else. While it holds you,
+  you also cannot put items on others or change theirs: their item menu stays shut. Touches your
+  hypnotist commands (*"kiss Rei"*) still happen, and a real restraint is left to the game.
+- **New: "you cannot touch others".** *"Missy, you cannot touch others"* (or *"you will not touch
+  anyone"*, *"keep your hands to yourself"*) does the same without freezing you: no touching anyone
+  else and no items on them, while you can still move and touch yourself. *"You can touch others
+  again"* ends it. It uses your **Self-Touch Control** permission.
+
 ## v1.43.1 · 11 December 2026
 
 - **Fixed: later steps now come on time.** When your ECHS tab was not the one on screen, your

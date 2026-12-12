@@ -105,6 +105,11 @@ export type FlavorKey =
 	/** Numbness — the sensation itself, where touch-block above is only the knowing. */
 	| "numb-block"
 	| "numb-release"
+	/** v1.44.0: "you cannot touch others" placed and lifted, and bumping into it (or into our Freeze). */
+	| "touch-others-block"
+	| "touch-others-release"
+	| "touchothers-frozen"
+	| "touchothers-blocked"
 	/** Tried to touch themselves while frozen. */
 	| "selftouch-frozen"
 	/** Tried to touch themselves while blocked outright. */
@@ -297,6 +302,8 @@ const PUBLIC_LINES: Partial<Record<FlavorKey, string[]>> = {
 		"{name} half-reaches for a fastening and seems to forget why.",
 	],
 	"selftouch-frozen": ["{name} twitches towards {themselves}, and nothing moves."],
+	"touchothers-frozen": ["{name} starts to reach out, and nothing of {them} moves."],
+	"touchothers-blocked": ["{name} reaches out, and {their} hand stops short of anyone."],
 	"selftouch-blocked": [
 		"{name} starts to reach for {themselves}, aches to, and doesn't.",
 		"{name}'s hands stay exactly where they are, though {their} whole body plainly wishes otherwise.",
@@ -614,6 +621,22 @@ const LINES: Record<FlavorKey, string[]> = {
 	"deepen-woke": [
 		"You fight it all the way up, and break the surface. You are awake.",
 		"You refuse, and keep refusing, and suddenly you are clear-headed and awake.",
+	],
+	"touch-others-block": [
+		"Your hands are for keeping to yourself now. Reaching for anyone else simply isn't something you do.",
+		"Something settles between your hands and everyone else in the room.",
+	],
+	"touch-others-release": [
+		"Your hands are free to reach for others again.",
+		"Whatever kept your hands to yourself lets go.",
+	],
+	"touchothers-frozen": [
+		"You go to reach for them, and nothing of yours moves.",
+		"Reaching for anyone would mean moving, and you cannot move.",
+	],
+	"touchothers-blocked": [
+		"Your hand stops short. You cannot touch anyone else right now.",
+		"You reach out, and your hands keep to themselves.",
 	],
 	"selftouch-frozen": [
 		"Your hand doesn't move. Nothing of yours does.",

@@ -1,5 +1,6 @@
 import { log, warn } from "./log";
 import { announce, announceBodyPart } from "./flavor";
+import { tellPlayer } from "./notify";
 import { heldByUs } from "./effects";
 import { getFeatures } from "./storage";
 
@@ -95,6 +96,9 @@ export const BODY_PARTS: Record<string, string[]> = {
 const blockedGroups = new Map<string, string>();
 /** Set by "you cannot touch yourself" — everything, without naming a part. */
 let blockAllSelfTouch = false;
+/** "you cannot touch others" (v1.44.0, DW 2026-12-11): her own hands on anyone else, activities and
+ * items both. Our Freeze does the same while it holds ("frozen means frozen", now for others too). */
+let blockOthers = false;
 
 // A commanded activity is INVOLUNTARY — the hypnotist is driving it — so it must pierce the
 // self-touch block, which only ever meant to stop the subject's OWN hand (DW's rule, 2026-09-12).
@@ -120,27 +124,56 @@ export function setAllSelfTouchBlocked(on: boolean): void {
 	blockAllSelfTouch = on;
 }
 
+export function setOthersTouchBlocked(on: boolean): void {
+	blockOthers = on;
+}
+
+export function othersTouchBlocked(): boolean {
+	return blockOthers;
+}
+
 export function clearSelfTouchBlocks(): void {
 	blockedGroups.clear();
 	blockAllSelfTouch = false;
+	blockOthers = false;
+}
+
+/** Why her own hands may not reach someone else right now, or null. OUR Freeze only, never a real
+ * restraint's (the v0.81.1 lesson below); the master switch is a floor (rule 2). */
+function othersRefusal(): "touchothers-frozen" | "touchothers-blocked" | null {
+	if (!getFeatures().hypnoEnabled) return null;
+	if (heldByUs("Freeze")) return "touchothers-frozen";
+	if (blockOthers) return "touchothers-blocked";
+	return null;
+}
+
+const ITEM_NOTICE_GAP_MS = 10_000;
+let lastItemNotice = 0;
+/** Reaching for someone's items: said privately, at most every 10 s (each click on a body area asks). */
+function tellItemRefused(why: "touchothers-frozen" | "touchothers-blocked"): void {
+	const now = Date.now();
+	if (now - lastItemNotice < ITEM_NOTICE_GAP_MS) return;
+	lastItemNotice = now;
+	tellPlayer(why === "touchothers-frozen" ? "You reach for them, and nothing of you moves." : "Your hands stay off them. You cannot touch anyone else right now.");
 }
 
 /** Everything currently blocked, in a form that survives being written to storage and read
  * back. Group -> word, plus the blanket flag; see recovery.ts. */
-export function selfTouchSnapshot(): { all: boolean; groups: [string, string][] } {
-	return { all: blockAllSelfTouch, groups: [...blockedGroups.entries()] };
+export function selfTouchSnapshot(): { all: boolean; groups: [string, string][]; others?: boolean } {
+	return { all: blockAllSelfTouch, groups: [...blockedGroups.entries()], ...(blockOthers ? { others: true } : {}) };
 }
 
 /** Put back exactly what selfTouchSnapshot() recorded. */
-export function restoreSelfTouch(snap: { all: boolean; groups: [string, string][] }): void {
+export function restoreSelfTouch(snap: { all: boolean; groups: [string, string][]; others?: boolean }): void {
 	clearSelfTouchBlocks();
 	blockAllSelfTouch = !!snap?.all;
+	blockOthers = !!snap?.others;
 	for (const [group, word] of snap?.groups ?? []) blockedGroups.set(group, word);
 }
 
 export function describeSelfTouchBlocks(): string {
 	const parts = [...new Set(blockedGroups.values())];
-	return `${blockAllSelfTouch ? "all self-touch blocked; " : ""}${parts.length ? `parts: ${parts.join(", ")}` : "no parts blocked"}`;
+	return `${blockOthers ? "touching others blocked; " : ""}${blockAllSelfTouch ? "all self-touch blocked; " : ""}${parts.length ? `parts: ${parts.join(", ")}` : "no parts blocked"}`;
 }
 
 function isSelfActivity(actor: any, acted: any): boolean {
@@ -177,6 +210,14 @@ export function installSelfTouch(modApi: any): void {
 				// behind, an add-on that is switched off must never stop anyone's hand.
 				if (!getFeatures().hypnoEnabled) return next(args);
 				const [actor, acted, targetGroup] = args;
+				// Her own hand on someone else (v1.44.0, DW): frozen, or "you cannot touch others".
+				if (actor?.IsPlayer?.() && acted && !acted.IsPlayer?.()) {
+					const why = othersRefusal();
+					if (why) {
+						announce(why);
+						return undefined;
+					}
+				}
 				if (isSelfActivity(actor, acted)) {
 					// Frozen means frozen. Reaching for yourself is still moving, so OUR Freeze
 					// covers it rather than needing its own setting — anyone who consented to
@@ -213,4 +254,48 @@ export function installSelfTouch(modApi: any): void {
 		}) as any,
 	);
 	log("self-touch hook installed on ActivityRun");
+
+	// Items on someone else (v1.44.0, DW: "touching plus items"). R134 Dialog.js: every item action on
+	// another character (use, swap, remove, lock, an option change) starts from one of their body
+	// areas being focused, DialogChangeFocusToGroup(C, Group) with C that character; refusing that
+	// keeps her out of their item and activity menus. DialogItemClick(ClickItem, C) is guarded too,
+	// for a menu already open when the hold began. Her own body (C = Player) is never stopped here.
+	modApi.hookFunction(
+		"DialogChangeFocusToGroup",
+		10,
+		((args: any[], next: (args: any[]) => any) => {
+			try {
+				const [C, group] = args;
+				if (group && C && !C.IsPlayer?.()) {
+					const why = othersRefusal();
+					if (why) {
+						tellItemRefused(why);
+						return undefined;
+					}
+				}
+			} catch (err) {
+				warn("touch-others focus check failed:", err);
+			}
+			return next(args);
+		}) as any,
+	);
+	modApi.hookFunction(
+		"DialogItemClick",
+		10,
+		((args: any[], next: (args: any[]) => any) => {
+			try {
+				const C = args[1];
+				if (C && !C.IsPlayer?.()) {
+					const why = othersRefusal();
+					if (why) {
+						tellItemRefused(why);
+						return undefined;
+					}
+				}
+			} catch (err) {
+				warn("touch-others item check failed:", err);
+			}
+			return next(args);
+		}) as any,
+	);
 }
