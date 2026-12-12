@@ -2,3 +2,4 @@ secrets.json
 session.log
 node_modules/
 reports/
+wrapper_*.log

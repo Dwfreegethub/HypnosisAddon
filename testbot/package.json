@@ -4,6 +4,6 @@
   "private": true,
   "type": "module",
   "description": "Scripted hypnotist for testing ECHS's subject side: plain-text test scripts in scripts/.",
-  "scripts": { "start": "node bot.mjs", "test": "node test-runner.mjs" },
+  "scripts": { "start": "node bot.mjs", "test": "node test-runner.mjs", "build": "node --check bot.mjs && node --check runner.mjs && node test-runner.mjs" },
   "dependencies": { "socket.io-client": "^4.8.3" }
 }
