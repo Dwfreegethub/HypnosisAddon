@@ -76,7 +76,7 @@ cr.handle({ Sender: PLAYER, Type: "Chat", Content: "(!class quick" });
 await drain();
 check("a class starts from ! chat", lastTo(PLAYER).some((t) => /Starting "Quick"/.test(t)), lastTo(PLAYER).join());
 await settle(6000); // the opening note, then 4 s before the first line
-check("the teacher speaks with the subject's first name", room.some((r) => r[0] === "say" && r[1] === "Dolly, hello."), JSON.stringify(room));
+check("the teacher speaks with the subject's full name", room.some((r) => r[0] === "say" && r[1] === "Dolly Bot, hello."), JSON.stringify(room));
 cr.handle(botCmd(ADMIN, "classroom off"));
 await drain();
 check("closing mid-class keeps the subject", subjectClosed === 0);

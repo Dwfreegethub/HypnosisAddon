@@ -48,4 +48,6 @@ At the end of a class the subject bot is stood up and any item the class put on 
   its own hypnotist, but a player whose triggers anyone may fire would feel a trigger word said in
   a class. Use made-up trigger words that nobody is likely to have planted.
 - **No `<` or `>`.** BC reads chat as HTML and swallows them with the words between.
+- **The teacher speaks as "I".** It is the one talking, in the room: "I will play the hypnotist",
+  not "{teacher} plays the hypnotist". The subject bot is named with `{subject}`.
 - **Keep lines short.** One idea a line reads better than a paragraph, and the pace follows length.
