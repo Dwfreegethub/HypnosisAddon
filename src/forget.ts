@@ -97,7 +97,9 @@ export function foldPending(until: number = Date.now()): number {
 	if (!pending) return -1;
 	const { hypnotist, from } = pending;
 	pending = null;
-	const divs = lines.filter((l) => !l.keep && l.at >= from && l.at <= until && l.div?.isConnected !== false).map((l) => l.div);
+	// Strictly after `from`: "you will forget this" is on her screen, stamped the moment it was heard
+	// (BC draws a line before ECHS reads it), and it stays readable above the gap. What follows goes.
+	const divs = lines.filter((l) => !l.keep && l.at > from && l.at <= until && l.div?.isConnected !== false).map((l) => l.div);
 	if (!divs.length) return 0;
 	for (const d of divs) d.classList?.add?.(FORGOTTEN_CLASS);
 	const gap = makeGap(divs[0]);

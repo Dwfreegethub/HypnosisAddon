@@ -468,7 +468,7 @@ const FORGET_IDS: FlavorKey[] = ["forget-this", "forget-all"];
  * awake, has no trance to forget, and the hypnotist is told it did not land. */
 function forgetFrom(speaker: number | undefined, all: boolean): FlavorKey | void {
 	if (speaker == null || !isHypnotized()) return "effect-failed";
-	startForget(speaker, all ? tranceStartedAt() : Date.now());
+	startForget(speaker, all ? tranceStartedAt() : lineHeardAt());
 	tellHypnotist(
 		speaker,
 		all
@@ -4945,7 +4945,9 @@ const COMMAND_SPREAD_MS = 3000;
 const OPEN_GAP_MS = 8000;
 const OTHERS_WAITING_MAX = 5;
 
-type WaitingCommand = { sender: number; line: string; other: boolean };
+/** heardAt: when the line came in. A command lands 2 to 5 s later, and anything that marks a moment
+ * ("you will forget this") must mean when it was SAID, not when it landed (v1.42.2, see lineHeardAt). */
+type WaitingCommand = { sender: number; line: string; other: boolean; heardAt: number };
 let commandQueue: WaitingCommand[] = [];
 let commandPacing = !isUnitTestBundle();
 let lastLandedAt = 0;
@@ -4992,12 +4994,13 @@ function enqueueCommand(sender: number, line: string): void {
 			log(`dropped a command from ${sender}: ${OTHERS_WAITING_MAX} others already waiting`);
 			return;
 		}
-		commandQueue.push({ sender, line, other });
+		commandQueue.push({ sender, line, other, heardAt: Date.now() });
 	} else {
 		// Her hypnotist's: after their own still waiting, ahead of everyone else's.
 		const firstOther = commandQueue.findIndex((c) => c.other);
-		if (firstOther < 0) commandQueue.push({ sender, line, other });
-		else commandQueue.splice(firstOther, 0, { sender, line, other });
+		const waiting = { sender, line, other, heardAt: Date.now() };
+		if (firstOther < 0) commandQueue.push(waiting);
+		else commandQueue.splice(firstOther, 0, waiting);
 	}
 	if (commandQueue.length === 1) scheduleNextCommand();
 }
@@ -5027,11 +5030,23 @@ function landNextCommand(): void {
 	if (!next) return;
 	lastLandedAt = Date.now();
 	lastLandedOther = next.other;
+	landingHeardAt = next.heardAt;
 	try {
 		landCommand(next.sender, next.line);
 	} catch (err) {
 		warn("a waiting command failed:", err);
+	} finally {
+		landingHeardAt = null;
 	}
+}
+
+/** When the line being acted on now was said: its arrival for a command that waited its beat, or now
+ * for one acted on at once. Found live (v1.42.2): "you will forget this" marked its start when it
+ * LANDED, so the next line, "kneel", said in the 2 to 5 s before that, stayed on her screen above
+ * the gap. */
+let landingHeardAt: number | null = null;
+export function lineHeardAt(): number {
+	return landingHeardAt ?? Date.now();
 }
 
 /** Land her hypnotist's waiting commands, in order, now. Everyone else's keep their place and their

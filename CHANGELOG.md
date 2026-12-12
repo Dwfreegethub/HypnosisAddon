@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.42.2 · 11 December 2026
+
+- **Fixed: "you will forget this" now starts from when it was said.** ECHS waits a few seconds
+  before acting on what your hypnotist says, and the forgetting used to start only then, so a line
+  they said straight after it (such as *"kneel"*) stayed readable above the gap. Now everything after
+  *"you will forget this"* folds away, and that line itself stays, just above the gap.
+
 ## v1.42.1 · 11 December 2026
 
 - Nothing changes for players. In the testing room only, ECHS can now tell the ECHS test bot which
