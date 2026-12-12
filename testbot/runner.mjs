@@ -205,7 +205,9 @@ export class Run {
 	}
 
 	fill(text) {
-		return String(text).replace(/\{name\}/gi, this.io.subjectName() || "you");
+		return String(text)
+			.replace(/\{name\}/gi, this.io.subjectName() || "you")
+			.replace(/\{bot\}/gi, this.io.botName?.() || "the bot");
 	}
 
 	/** Run it to the end. Resolves with the summary line. */
