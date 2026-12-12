@@ -117,10 +117,11 @@ tick(29_000);
 check("step 2 not before its wait", spoken, ["one"]);
 tick(2_000);
 check("step 2 after 30 s", spoken, ["one", "two"]);
-tick(59_000);
+// Step 2 came 1 s late; step 3 is still due 90 s after step 1, not 91 (v1.43.1: no drift).
+tick(58_000);
 check("step 3 not yet", spoken, ["one", "two"]);
-tick(2_000);
-check("step 3 after another minute", spoken, ["one", "two", "three"]);
+tick(1_000);
+check("step 3 on time: the 1 s step 2 was late came off its wait", spoken, ["one", "two", "three"]);
 check("the chain has ended", bells.chainRun, undefined);
 tick(120_000);
 check("nothing more fires", spoken.length, 3);
@@ -133,11 +134,21 @@ tick(600_000);
 check("offline: nothing fires and nothing is counted", [spoken, bells.chainRun?.leftMs], [["one"], 30_000]);
 inRoom = true;
 // Live (no elapsed given), a long gap counts as at most two polls.
+// A background tab's timers come late (v1.43.1, DW live: every step a minute late). A 15 s gap
+// between polls counts in full. Failure: leftMs still 30 000, or only 10 s taken off.
 voice.tickChains(clock);
+clock += 15_000;
+voice.tickChains(clock);
+check("live: a slow poll counts in full", bells.chainRun?.leftMs, 15_000);
+// A slept computer: an hour's gap counts as 5 minutes at most. The step is due, so it fires.
 clock += 3_600_000;
 voice.tickChains(clock);
-check("live: an hour's gap counts as 10 s at most", bells.chainRun?.leftMs, 20_000);
-tick(20_000);
+drainPaced();
+check("live: an hour's gap fires the due step, once", spoken, ["one", "two"]);
+check("and carries at most one poll toward step 3", bells.chainRun?.leftMs, 55_000);
+say("bells");
+spoken = ["one"];
+tick(30_000);
 check("back in the room, step 2 comes", spoken, ["one", "two"]);
 
 // Another hypnotist's trance pauses it (decision 6); its planter's does not.

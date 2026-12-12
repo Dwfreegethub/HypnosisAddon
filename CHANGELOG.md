@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.43.1 · 11 December 2026
+
+- **Fixed: later steps now come on time.** When your ECHS tab was not the one on screen, your
+  browser slowed ECHS's clock checks, and each step of a delay chain could come a minute or more
+  late. Waits now count in full, and a step that comes a few seconds late no longer pushes the next
+  one later too.
+
 ## v1.43.0 · 11 December 2026
 
 - **New: later steps (delay chains).** A trigger or compulsion can do one thing now and more later,
