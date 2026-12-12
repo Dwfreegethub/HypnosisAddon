@@ -234,6 +234,16 @@ check("a refusal with other text does not match", matches("refused", "arousal", 
 	check("'allow wake' lets one wake through", run.status, "done");
 }
 
+// --- a question waits for the line before it to land (live: test 9's questions came first) -----------
+{
+	const { io, run, done } = await start("say {name}, touch your breasts.\nask Did it happen? (yes/no)");
+	const t0 = io.now();
+	await settle(run);
+	check("a question right after a line waits the settle time first", io.now() - t0 >= 6000, true);
+	run.input("yes");
+	await done;
+}
+
 // --- the pause after the rules (DW 2026-12-11) ------------------------------------------------------
 {
 	const io = fakeIo();

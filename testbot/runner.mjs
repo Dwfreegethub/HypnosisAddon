@@ -149,6 +149,8 @@ export class Run {
 		this.markAt = 0;
 		this.allowWake = false;
 		this.settle = DEFAULT_SETTLE;
+		/** When the bot last did something to her (io.now()); a question waits for it to land. */
+		this.lastActionAt = -Infinity;
 		this.wasUnder = false;
 		this.resolver = null;
 	}
@@ -310,6 +312,7 @@ export class Run {
 	/** Run one line. Returns null for lines with no verdict, or { ok, text }. */
 	async exec(step) {
 		const io = this.io;
+		if (ACTIONS.has(step.cmd)) this.lastActionAt = io.now();
 		switch (step.cmd) {
 			case "say":
 			case "whisper":
@@ -361,6 +364,12 @@ export class Run {
 				if (!this.stopped) this.status = "running";
 				return null;
 			case "ask": {
+				// ECHS waits 2 to 5 s before acting on a spoken line, so a question straight after one
+				// arrived before what it asks about (live 2026-12-11, made-to-act test). Wait out the
+				// settle time since the last thing the bot did.
+				const wait = this.lastActionAt + this.settle * 1000 - io.now();
+				if (wait > 0) await io.sleep(wait);
+				if (this.stopped) return null;
 				const question = this.fill(step.arg);
 				io.note(`QUESTION: ${question} (whisper your answer)`);
 				this.status = "waiting";
