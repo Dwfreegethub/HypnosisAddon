@@ -10,7 +10,8 @@
     "test": "node build-test.mjs && node test/run.mjs",
     "check:scripts": "node build-test.mjs && node testbot/check-scripts.mjs",
     "check:classes": "node classbot/test-classes.mjs && node classbot/test-classroom.mjs && node classbot/check-classes.mjs",
-    "classes:page": "node classbot/check-classes.mjs page"
+    "classes:page": "node classbot/check-classes.mjs page",
+    "check:secrets": "node scripts/check-secrets.mjs"
   },
   "author": "",
   "license": "ISC",
