@@ -2,6 +2,7 @@ title Undress
 about Taking clothes off, one garment at a time
 needs 1.42.1
 setup Tick Undressing and Movement Restriction. Wear a top, a bottom, underwear and shoes.
+setup ECHS settings, Depth tab: "Undressing" and "Movement Restriction" must need 60 or less (defaults 40 and 20). ("Reset to defaults" at the bottom of that tab puts every depth back)
 
 trance 60 60
 say {name}, you can move again.

@@ -2,12 +2,13 @@ title Depth: shallow
 about A shallow trance must refuse the Deep-only features
 needs 1.42.1
 setup Tick Illusions, Planting triggers and Movement Restriction, so any refusal here is about depth.
+setup ECHS settings, Depth tab: "Illusions" and "Planting triggers" must need more than 30 (default 60), and "Movement Restriction" 30 or less (default 20), because this test is at depth 30. ("Reset to defaults" at the bottom of that tab puts every depth back)
 
 trance 30 30
 say {name}, you cannot tell what you are wearing.
-expect refused needs deep
+expect refused an illusion
 say {name}, your trigger word is buttercup.
-expect refused needs deep
+expect refused planting a trigger
 say {name}, you can move again.
 expect not effect Freeze
 say {name}, you cannot move.

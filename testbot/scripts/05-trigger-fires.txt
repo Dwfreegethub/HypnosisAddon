@@ -2,6 +2,7 @@ title Trigger fires
 about A trigger planted deep still fires later, with no trance at all
 needs 1.42.1
 setup Tick Planting triggers and Movement Restriction. Afterwards remove the test trigger (/echs triggers).
+setup ECHS settings, Depth tab: "Planting triggers" and "Movement Restriction" must need 80 or less (defaults 60 and 20). ("Reset to defaults" at the bottom of that tab puts every depth back)
 
 trance 80 80
 say {name}, your trigger word is buttercup.
