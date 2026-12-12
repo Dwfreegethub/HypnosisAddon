@@ -289,18 +289,34 @@ function noteLook() {
 	logLine("look", subject?.name ?? "?", { pose: look.pose, effects: look.effects, items: Object.keys(look.items).length });
 }
 
-socket.on("ChatRoomSync", (data) => {
-	room.clear();
-	for (const c of data?.Character ?? []) room.set(c.MemberNumber, c.Name);
-	// Whoever else is here is the subject, unless secrets names one. With two accounts in a
-	// test room, "the other person" is unambiguous and saves typing a member number.
+/** Who the subject is, from who is in the room. A driver first (secrets.json `drivers`), then
+ * subjectName, then the only other person. NEVER just "whoever is first": while the room was
+ * public a stranger walked in, became the subject, and every private reply went to her instead
+ * of the driver (2026-12-11). With drivers set and none of them here, there is no subject. */
+function pickSubject() {
 	const others = [...room.entries()].filter(([n]) => n !== me);
-	const picked = subjectName ? others.find(([, name]) => name === subjectName) : others[0];
+	const listed = Array.isArray(drivers) && drivers.length;
+	const picked = listed
+		? others.find(([n]) => drivers.includes(n))
+		: subjectName
+			? others.find(([, name]) => name === subjectName)
+			: others.length === 1
+				? others[0]
+				: undefined;
 	if (picked && subject?.id !== picked[0]) {
 		subject = { id: picked[0], name: picked[1] };
 		logLine("room", `subject is ${subject.name} (${subject.id})`);
 	}
-	if (!picked) subject = null;
+	if (!picked && subject) {
+		logLine("room", `no subject here now (${others.length} other(s) in the room)`);
+		subject = null;
+	}
+}
+
+socket.on("ChatRoomSync", (data) => {
+	room.clear();
+	for (const c of data?.Character ?? []) room.set(c.MemberNumber, c.Name);
+	pickSubject();
 	readCharacter((data?.Character ?? []).find((c) => c.MemberNumber === subject?.id));
 	// A room we run whose settings are not what we want (visibility, access, or a driver missing
 	// from the admins) is put right, as GreeterBot does. Once per join, so a server that stores it
@@ -315,6 +331,24 @@ socket.on("ChatRoomSync", (data) => {
 		socket.emit("ChatRoomAdmin", { MemberNumber: 0, Action: "Update", Room: { ...roomConfig(), Space: data?.Space ?? space, Admin: [...new Set([...admins, ...roomAdmins()])] } });
 	}
 	if (lc(data?.Name) !== TESTING_ROOM) logLine("WARN", `room "${data?.Name}" is not ECHS's testing room ("Hypno testing"): forced trances and private notes will not work`);
+});
+// Live R134 ChatRoomSyncMemberJoin(data): data.Character, data.SourceMemberNumber. Someone walking
+// in after the bot gets no full sync, so the subject has to be picked here too.
+socket.on("ChatRoomSyncMemberJoin", (data) => {
+	const c = data?.Character;
+	if (!c?.MemberNumber) return;
+	room.set(c.MemberNumber, c.Name);
+	logLine("room", `${c.Name} (${c.MemberNumber}) came in`);
+	pickSubject();
+	readCharacter(c);
+});
+// Live R134 ChatRoomSyncMemberLeave(data): data.SourceMemberNumber.
+socket.on("ChatRoomSyncMemberLeave", (data) => {
+	const n = data?.SourceMemberNumber;
+	if (!n) return;
+	logLine("room", `${room.get(n) ?? n} left`);
+	room.delete(n);
+	pickSubject();
 });
 socket.on("ChatRoomSyncSingle", (data) => readCharacter(data?.Character));
 socket.on("ChatRoomSyncCharacter", (data) => readCharacter(data?.Character));
@@ -533,14 +567,19 @@ function command(text) {
 		case "list": {
 			const scripts = listScripts();
 			if (!scripts.length) return note("[test] No tests in testbot/scripts.");
-			scripts.forEach((s, i) => note(`[test] ${i + 1}. ${s.file.replace(/\.txt$/, "")} — ${s.about || s.title}${s.errors.length ? " (HAS ERRORS)" : ""}`));
+			scripts.forEach((s, i) => note(`[test] ${i + 1}. ${s.file.replace(/\.txt$/, "").replace(/^\d+-/, "")} — ${s.about || s.title}${s.errors.length ? " (HAS ERRORS)" : ""}`));
 			return note("[test] Whisper run <number or name> to start one.");
 		}
 		case "run": {
 			if (active) return note(`[test] "${active.run.script.title}" is still running. stop it first.`);
 			const scripts = listScripts();
-			const n = Number(arg);
-			const script = Number.isInteger(n) && n >= 1 ? scripts[n - 1] : scripts.find((s) => s.file.replace(/\.txt$/, "") === lc(arg) || lc(s.title) === lc(arg));
+			// By its number in `list` (1 = the first; 0 also means the first, the smoke test), or by
+			// name: "smoke", "00-smoke", or its title.
+			const n = /^\d+$/.test(arg) ? Number(arg) : NaN;
+			const bare = (f) => f.replace(/\.txt$/, "");
+			const script = Number.isInteger(n)
+				? scripts[Math.max(0, n - 1)]
+				: scripts.find((s) => bare(s.file) === lc(arg) || bare(s.file).replace(/^\d+-/, "") === lc(arg) || lc(s.title) === lc(arg));
 			if (!script) return note(`[test] No test "${arg}". Whisper list.`);
 			return void startRun(script);
 		}
