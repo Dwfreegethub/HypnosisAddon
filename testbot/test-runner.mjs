@@ -120,7 +120,7 @@ check("unreadable is too old", versionAtLeast(null, "1.0.0"), false);
 	const line = await done;
 	check("all passed", line, '"Pass": 5 passed, 0 failed.');
 	check("  the answer is in the report", /Did it show\? \(yes\/no\) -> yes/.test(run.report()), true);
-	check("  the summary was told", io.notes.at(-1), '[test] "Pass": 5 passed, 0 failed.');
+	check("  the summary was told", io.notes.at(-1), '"Pass": 5 passed, 0 failed.');
 }
 
 // --- a failing check, retry, next ----------------------------------------------------------------
