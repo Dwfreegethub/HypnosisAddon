@@ -2,7 +2,7 @@
 
 One test per `.txt` file, one command per line. The bot lists them in file-name order, so a
 number in front (`03-depth-deep.txt`) sets the order. `#` starts a comment. Write `{name}` where
-the subject's name goes; the bot fills in her first name (no player names in this public repo).
+the subject's name goes; the bot fills in her first name (no player names in this public repo). `{bot}` is the bot's own name, for commands like `/echs chance {bot}`.
 
 Check a script without logging in: `npm run check:scripts` (from the repo root). It reads every
 script, reports mistakes with line numbers, and runs every `say` line through ECHS's real speech
