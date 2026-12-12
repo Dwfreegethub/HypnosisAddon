@@ -15,7 +15,19 @@ Harness* where nothing pointed at it — in two different chronological directio
 here in one order, unedited apart from a single wrong "see below" noted in the v0.72.0 entry.
 Nothing was dropped in the move.
 
-**Adding an entry:** newest at the top, `### Added 2026-12-12 (tooling, no ECHS change) — Class bot, part 1
+**Adding an entry:** newest at the top, `### Changed 2026-12-12 (tooling, no ECHS change) — Classes run inside GreeterBot
+
+DW expected the classes inside the existing Missys Helper bot (GreeterBot, the same WinnersDiceBot
+account, so the standalone teacher could never have run beside it), and wanted the standalone kept
+for later plus an easy way to change the character. The classroom moved out of classbot.mjs into
+`classbot/classroom.mjs`, which takes the teacher as an adapter and returns `handle(data)` (true
+when a message was a class command, so the host keeps its own: GreeterBot's feedback and watch-list
+answers). GreeterBot's `src/classes.ts` (not in this repo) hosts it; the subject logs in only while
+classes are open, and a refused subject login now logs out instead of ending the host's process.
+Which account plays the subject is one setting in each host. `classbot/test-classroom.mjs` (17)
+drives the classroom with a fake teacher and subject.
+
+### Added 2026-12-12 (tooling, no ECHS change) — Class bot, part 1
 
 job11.md. Two bots act out ECHS classes for whoever is in the room: a teacher (the test bot's
 account) and an acted subject with no ECHS, both logged in by one process (`classbot/`).

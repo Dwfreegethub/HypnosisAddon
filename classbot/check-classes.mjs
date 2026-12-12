@@ -36,11 +36,11 @@ for (const c of classes) {
 }
 
 // Every command in help.mjs has a case in classbot.mjs, and every case is in the help.
-const bot = fs.readFileSync(path.join(HERE, "classbot.mjs"), "utf-8");
-const block = bot.slice(bot.indexOf("async function command("), bot.indexOf("// --- listening"));
+const bot = fs.readFileSync(path.join(HERE, "classroom.mjs"), "utf-8");
+const block = bot.slice(bot.indexOf("async function command("), bot.indexOf("/** Every ChatRoomMessage the host gets."));
 const cases = [...block.matchAll(/case "([a-z]+)":/g)].map((m) => m[1]);
-for (const c of COMMANDS) if (!cases.includes(c.word)) errors.push(`help.mjs lists "${c.word}", but classbot.mjs has no case for it`);
-for (const w of cases) if (!COMMANDS.some((c) => c.word === w)) errors.push(`classbot.mjs answers "${w}", but help.mjs does not list it`);
+for (const c of COMMANDS) if (!cases.includes(c.word)) errors.push(`help.mjs lists "${c.word}", but classroom.mjs has no case for it`);
+for (const w of cases) if (!COMMANDS.some((c) => c.word === w)) errors.push(`classroom.mjs answers "${w}", but help.mjs does not list it`);
 
 const expected = renderPage(classes);
 const actual = fs.existsSync(PAGE) ? fs.readFileSync(PAGE, "utf-8").replace(/\r\n/g, "\n") : "";

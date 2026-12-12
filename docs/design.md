@@ -195,11 +195,15 @@ every script offline against the real speech parser; `testbot/test-runner.mjs` t
 ours: ECHS registers only `/hypno` and `/echs` (v0.86.1), and `/hypno bot <text>` is its form. See *Test Harness — the eight
 scenarios* for what each scenario proves.
 
-**The class bot** (`classbot/`, job11.md) logs in two accounts from one process: a teacher (the test
-bot's account, so only one of the two bots runs at a time) and an acted subject with no ECHS. They
-play plain-text classes from `classbot/classes/` (language in `classbot/classes/README.md`) for
-whoever is in the room; anyone drives it with `/bot help`, `/bot class <n>`, and the starter with
-`/bot pause` / `next` / `stop`. `npm run check:classes` checks it offline.
+**The class bot** (`classbot/`, job11.md): a teacher and an acted subject with no ECHS play
+plain-text classes from `classbot/classes/` (language in `classbot/classes/README.md`) for whoever
+is in the room; anyone drives it with `/bot help`, `/bot class <n>`, and the starter with
+`/bot pause` / `next` / `stop`. The classroom (`classbot/classroom.mjs`) does not care who hosts it:
+**for now GreeterBot (Missys Helper) is the teacher in its own room** (DW 2026-12-12), loading it
+from `../GreeterBot/src/classes.ts`; the subject account is `secrets.classroom.subject` there and logs
+in only while an admin has classes open (`/bot classroom on|off`). `classbot/classbot.mjs` runs both
+accounts on their own instead (same teacher account as GreeterBot, so not at the same time).
+`npm run check:classes` checks it offline.
 
 ### Build flags and release steps
 

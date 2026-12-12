@@ -30,6 +30,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
  *   log(kind, text, data)
  *   onMessage(data)  every ChatRoomMessage, with the sender's name known in client.room
  *   onRoom()         the people in the room changed (sync, join, leave)
+ *   exitOnLoginFail  end the process when the login is refused (standalone); otherwise log out
  */
 export function createClient(opts) {
 	const { label, username, password, origin, roomName, mayCreate = false, log } = opts;
@@ -52,6 +53,13 @@ export function createClient(opts) {
 			emitPaced("ChatRoomCharacterItemUpdate", { Target: client.me, Group: group, Name: name, Color: "Default", Difficulty: 50, Property: {} }, "ITEM", `${group} ${name}`),
 		removeItem: (group) =>
 			emitPaced("ChatRoomCharacterItemUpdate", { Target: client.me, Group: group, Name: null, Color: null, Difficulty: 0, Property: {} }, "ITEM", `${group} off`),
+		/** Log out for good: no reconnecting. */
+		close: () => {
+			client.joined = false;
+			outbox.length = 0;
+			socket.disconnect();
+			log(tag("net"), "logged out");
+		},
 		/** Leave and come back: used by the `join` admin command. */
 		rejoin: () => {
 			client.joined = false;
@@ -101,8 +109,12 @@ export function createClient(opts) {
 	});
 	socket.on("LoginResponse", (data) => {
 		if (typeof data === "string") {
+			// A wrong password must not take a host down with it (GreeterBot runs the subject in its
+			// own process): log it and stop trying, unless the host says to exit.
 			log("ERROR", `${label} login failed: ${data}`);
-			process.exit(1);
+			if (opts.exitOnLoginFail) process.exit(1);
+			client.close();
+			return;
 		}
 		client.me = data.MemberNumber;
 		client.name = data.Name || label;
