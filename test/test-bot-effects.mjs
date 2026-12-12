@@ -7,7 +7,7 @@
 // test-only feature. Not checked here, because the harness pins testing mode on for every suite.
 const BOT = 252905;
 const emoticon = { Asset: { Name: "Emoticon", Group: { Name: "Emoticon" } }, Property: { Effect: [] } };
-globalThis.Player = { MemberNumber: 1, Name: "Missy", Nickname: "", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 }, Appearance: [emoticon] };
+globalThis.Player = { MemberNumber: 1, Name: "Sam", Nickname: "", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 }, Appearance: [emoticon] };
 globalThis.Asset = [{ Name: "Emoticon", AllowEffect: [] }];
 globalThis.ChatRoomCharacter = [Player, { MemberNumber: BOT, Name: "Bot" }];
 globalThis.ChatRoomData = { Name: "Hypno Testing" };
