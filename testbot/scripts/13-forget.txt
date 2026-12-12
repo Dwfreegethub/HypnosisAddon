@@ -1,0 +1,18 @@
+# v1.39.0: forgetting. Only her own screen changes, so she is the only one who can check it.
+title Forgetting
+about What happens after "you will forget this" folds away when she wakes, and comes back on release
+needs 1.42.1
+setup Settings: tick "Forgetting".
+setup Depth tab: press "Reset to defaults" at the bottom (every test works at the defaults).
+setup Or keep your own depths if "Forgetting" needs 80 or less.
+
+trance 80 80
+say {name}, you will forget this.
+say {name}, kneel.
+ask Before waking: can you still read the kneel line in your chat? (yes/no)
+wake
+ask After waking: did that stretch fold into one grey line about a gap you can't recall? (yes/no)
+ask Can you still read ECHS's own notices from that stretch? (yes/no)
+# not checked offline: it unfolds her chat window, which the offline check does not have
+say {name}, you remember everything now.
+ask Did the hidden lines come back? (yes/no)
