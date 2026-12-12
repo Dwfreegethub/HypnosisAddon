@@ -1,6 +1,6 @@
 title Trigger fires
 about A trigger planted deep still fires later, with no trance at all
-needs 1.42.0
+needs 1.42.1
 setup Tick Planting triggers and Movement Restriction. Afterwards remove the test trigger (/echs triggers).
 
 trance 80 80

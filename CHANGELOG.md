@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.42.1 · 11 December 2026
+
+- Nothing changes for players. In the testing room only, ECHS can now tell the ECHS test bot which
+  of its effects (such as *you cannot move*) are on you, so the bot can check them by itself.
+
 ## v1.42.0 · 11 December 2026
 
 - **New: fractionation.** If your hypnotist wakes you (or you come up with *Wake gently*) and puts

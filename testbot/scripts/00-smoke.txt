@@ -1,7 +1,7 @@
 # Proves the runner itself: notes, a pause, a forced trance, a question, a check that can fail, a wake.
 title Runner smoke test
 about Proves the test bot works: every kind of line once
-needs 1.42.0
+needs 1.42.1
 setup Stand in "Hypno testing" with the bot. Tick "Movement Restriction" in ECHS settings.
 
 note This is the smoke test. Nothing here tests ECHS deeply.

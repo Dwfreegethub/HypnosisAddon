@@ -1,7 +1,7 @@
 # The basic loop: attempt, choose, roll. The only test that rolls, so a miss is luck, not a bug.
 title Induction
 about The basic loop: attempt, choose, roll
-needs 1.42.0
+needs 1.42.1
 setup A miss is luck: if the roll misses, whisper next, then run this test again after the wait.
 
 induce

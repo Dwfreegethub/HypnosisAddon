@@ -262,7 +262,9 @@ socket.on("ChatRoomLeaveResponse", () => {
 
 // --- what the bot can see of the subject -----------------------------------------------
 /** The subject as the room shows her: phase (from her ECHS), pose, items by group, our effects. */
-const look = { phase: null, pose: [], items: {}, effects: [] };
+// effects: null until her ECHS answers an effects question (state-query { effects: true }, ECHS
+// 1.42.1+). BC never shows ECHS's effects to other players, so the room cannot tell us.
+const look = { phase: null, pose: [], items: {}, effects: null };
 /** Her messages since the bot started: { kind: said|whisper|hidden, text, type?, message? }. */
 const events = [];
 let lastUpdate = null;
@@ -273,8 +275,6 @@ function readCharacter(c) {
 	const app = Array.isArray(c.Appearance) ? c.Appearance : [];
 	look.items = {};
 	for (const a of app) if (a?.Group && a?.Name) look.items[a.Group] = a.Name;
-	// ECHS's effects ride the Emoticon item (effects.ts).
-	look.effects = app.find((a) => a?.Group === "Emoticon")?.Property?.Effect ?? [];
 	look.pose = Array.isArray(c.ActivePose) ? c.ActivePose : [];
 	noteLook();
 }
@@ -364,7 +364,6 @@ socket.on("ChatRoomSyncItem", (data) => {
 	if (!item || item.Target !== subject?.id || typeof item.Group !== "string") return;
 	if (item.Name) look.items[item.Group] = item.Name;
 	else delete look.items[item.Group];
-	if (item.Group === "Emoticon") look.effects = item.Property?.Effect ?? [];
 	noteLook();
 });
 
@@ -459,6 +458,10 @@ socket.on("ChatRoomMessage", (data) => {
 		}
 		if (!fromSubject) return;
 		events.push({ kind: "hidden", type: message.type, text: message.text ?? "", message });
+		if (message.type === "state-response" && Array.isArray(message.effects)) {
+			look.effects = message.effects.filter((e) => typeof e === "string");
+			noteLook();
+		}
 		if (message.type === "state-response" && typeof message.version === "string") {
 			lastVersion = message.version;
 			for (const r of versionWaiters.splice(0)) r(lastVersion);
@@ -521,6 +524,12 @@ const runIo = {
 	hidden: (m) => hidden(m),
 	note,
 	state: () => look,
+	// Ask her ECHS what effects it holds. Skipped while one question is still queued, so a slow
+	// outbox never piles them up.
+	refreshEffects: () => {
+		if (outbox.some((o) => o.payload?.Dictionary?.[0]?.message?.effects)) return;
+		hidden({ type: "state-query", effects: true });
+	},
 	events: () => events,
 	subjectName: () => (subject?.name ?? "").split(/\s+/)[0],
 	botName: () => botName,

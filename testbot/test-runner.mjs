@@ -150,6 +150,28 @@ check("unreadable is too old", versionAtLeast(null, "1.0.0"), false);
 	check("stop ends it", run.status, "stopped");
 }
 
+// --- effects come from asking ECHS, never from the room ------------------------------------------------
+{
+	// Her ECHS holds Freeze, but the bot only learns it by asking (refreshEffects). A runner that never
+	// asks would see null forever and fail.
+	const { io, run, done } = start("trance 30\nexpect effect Freeze");
+	let asked = 0;
+	io.st.effects = null;
+	io.refreshEffects = () => { asked++; io.st.effects = ["Freeze"]; };
+	await settle(run);
+	await done;
+	check("an effect check asks ECHS", asked > 0, true);
+	check("  and passes on its answer", run.results.every((r) => r.ok), true);
+}
+{
+	const { io, run, done } = start("trance 30\nexpect effect Freeze within 2");
+	io.st.effects = null;
+	await settle(run);
+	check("an old ECHS that never answers: the failure says why", io.notes.some((n) => n.includes("needs 1.42.1")), true);
+	run.input("stop");
+	await done;
+}
+
 // --- refusals and hidden replies --------------------------------------------------------------------
 {
 	const { run, done } = start("trance 30\nsay {name}, your trigger word is buttercup.\nexpect refused needs deep\nexpect hidden trigger-status refused");

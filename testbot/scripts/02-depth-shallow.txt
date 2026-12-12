@@ -1,6 +1,6 @@
 title Depth: shallow
 about A shallow trance must refuse the Deep-only features
-needs 1.42.0
+needs 1.42.1
 setup Tick Illusions, Planting triggers and Movement Restriction, so any refusal here is about depth.
 
 trance 30 30
