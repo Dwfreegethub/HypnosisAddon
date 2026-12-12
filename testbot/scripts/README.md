@@ -43,6 +43,10 @@ ones marked ✓ and names the rule when a script breaks it. Run it before every 
 - **A test that has her change a setting mid-trance names every lock that could stop her**: "Lock
   settings while a session is on you" (Permissions tab), a safeword turned off (General tab), the
   Extreme lock, a keyholder's lock. Live, the hard-floor test failed on the first one.
+- **A line that acts only on something the offline check cannot have** (her own chat window, for
+  Forgetting) gets `# not checked offline: why` on the line straight above it. It is still run
+  there, just not judged. Checks after an `induce` are not judged offline either: it fakes the
+  landing with a forced trance, so the real induction (the roll, fractionation) never happens.
 - **Write `{name}` and `{bot}`, never a player's name.** This repo is public.
 - **Toy mode and auto-answers change inductions.** Say in the setup what they change, and ask at the
   end which path it took, rather than assuming the box or the roll.

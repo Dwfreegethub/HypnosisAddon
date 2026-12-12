@@ -46,6 +46,8 @@ globalThis.ServerSend = (type, data) => {
 	if (type === "ChatRoomChat" && data?.Type === "Hidden" && message?.type) sinceMark.push({ kind: "hidden", type: message.type, text: message.text ?? "", message });
 };
 globalThis.ChatRoomSendLocal = () => { replies++; };
+// What ECHS says FOR her ("you will say 'thank you'") goes out through BC's own send.
+globalThis.ChatRoomSendChatMessage = () => { replies++; };
 globalThis.ChatRoomSendEmote = () => { replies++; };
 globalThis.ChatRoomCharacterUpdate = () => { replies++; };
 globalThis.CharacterSetActivePose = () => { replies++; };
@@ -152,7 +154,12 @@ const plantedBy = new Map();
 
 const dir = path.join(HERE, "scripts");
 for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".txt")).sort()) {
-	const script = parseScript(fs.readFileSync(path.join(dir, file), "utf-8"), file);
+	const raw = fs.readFileSync(path.join(dir, file), "utf-8");
+	const script = parseScript(raw, file);
+	const rawLines = raw.split(/\r?\n/);
+	/** A `# not checked offline: why` comment straight above a line: it acts on something this
+	 * pretend room does not have (her chat window, say). It is still run, just not judged. */
+	const notChecked = (line) => /^#\s*not checked offline\b/i.test(rawLines[line - 2]?.trim() ?? "");
 	for (const e of script.errors) {
 		console.log(`  ERROR ${e}`);
 		problems++;
@@ -182,7 +189,9 @@ for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".txt")).sort())
 	script.steps.forEach((step, i) => {
 		const next = script.steps[i + 1];
 		if (["say", "trance", "wake", "induce"].includes(step.cmd)) sinceMark = [];
-		if (step.cmd === "pause") byHand = true;
+		// A pause: she changed something by hand. An induce: the landing here is a forced trance, not
+		// the real induction (fractionation, the roll), so what follows it cannot be judged.
+		if (step.cmd === "pause" || step.cmd === "induce") byHand = true;
 		if (byHand && step.cmd === "expect") return;
 		if (step.cmd === "expect" && !step.not && (step.kind === "refused" || step.kind === "hidden")) {
 			const what = String(step.what ?? "").replace(/\{name\}/gi, "Sam");
@@ -215,7 +224,7 @@ for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".txt")).sort())
 		const text = step.arg.replace(/\{name\}/gi, "Sam");
 		const why = say(text);
 		// Spoken either way, so the state stays true to the script; only judged where a reply is due.
-		if (/^\(.*\)$/.test(text.trim()) || inducing || (next?.cmd === "expect" && next.not)) return;
+		if (/^\(.*\)$/.test(text.trim()) || inducing || (next?.cmd === "expect" && next.not) || notChecked(step.line)) return;
 		checked++;
 		if (why) {
 			console.log(`  FAIL ${file}:${step.line}: "${text}" — ${why}`);

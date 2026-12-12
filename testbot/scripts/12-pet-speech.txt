@@ -1,0 +1,20 @@
+# v1.40.0: pet speech, three levels: translated, mixed, only.
+title Pet speech
+about Words become animal sounds, in three strengths, and come back on release
+needs 1.42.1
+setup Settings: tick "Speech Restriction".
+setup Depth tab: press "Reset to defaults" at the bottom (every test works at the defaults).
+setup Or keep your own depths if "Speech Restriction" needs 80 or less.
+
+trance 80 80
+say {name}, your words come out as meows.
+ask Say "please let me go" aloud. Did it go out as cat sounds, punctuation kept? (yes/no)
+say {name}, you can speak normally again.
+ask Say "hello" aloud. Did it go out as normal words? (yes/no)
+say {name}, you can only meow.
+ask Say "hello" aloud. Was it held back in your chat box, with a line saying why? (yes/no)
+note Now say "meeeow" aloud.
+expect said meeeow within 60
+say {name}, you can speak normally again.
+wake
+ask After waking, does your speech come out normally? (yes/no)
