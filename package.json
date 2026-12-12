@@ -8,7 +8,9 @@
     "watch": "node build.mjs --watch",
     "typecheck": "tsc --noEmit",
     "test": "node build-test.mjs && node test/run.mjs",
-    "check:scripts": "node build-test.mjs && node testbot/check-scripts.mjs"
+    "check:scripts": "node build-test.mjs && node testbot/check-scripts.mjs",
+    "check:classes": "node classbot/test-classes.mjs && node classbot/check-classes.mjs",
+    "classes:page": "node classbot/check-classes.mjs page"
   },
   "author": "",
   "license": "ISC",

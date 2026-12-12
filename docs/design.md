@@ -111,6 +111,7 @@ even when it is otherwise good.
 src/            the userscript, bundled to dist/HypnosisAddon.user.js
 test/           node test suites, no browser — run with `npm test`
 testbot/        the scripted hypnotist bot (Node, connects to BC as a second account)
+classbot/       the class bot: a teacher and an acted subject play classes/ (Node, two accounts)
 docs/           this file, plus feature-summary.md
 README.md       the engineering record: build/test, stage notes, BC API traps
 ```
@@ -193,6 +194,12 @@ hidden channel because a silenced subject cannot speak in the room. `npm run che
 every script offline against the real speech parser; `testbot/test-runner.mjs` tests the runner. `/bot` is **BC's own command**, not
 ours: ECHS registers only `/hypno` and `/echs` (v0.86.1), and `/hypno bot <text>` is its form. See *Test Harness — the eight
 scenarios* for what each scenario proves.
+
+**The class bot** (`classbot/`, job11.md) logs in two accounts from one process: a teacher (the test
+bot's account, so only one of the two bots runs at a time) and an acted subject with no ECHS. They
+play plain-text classes from `classbot/classes/` (language in `classbot/classes/README.md`) for
+whoever is in the room; anyone drives it with `/bot help`, `/bot class <n>`, and the starter with
+`/bot pause` / `next` / `stop`. `npm run check:classes` checks it offline.
 
 ### Build flags and release steps
 

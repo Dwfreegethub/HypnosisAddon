@@ -1,0 +1,34 @@
+# From the wiki: Sample-Session 2-4. A sample class for part 1; part 3 writes the real list.
+title A first induction
+about Starting an induction, the subject's choice, and a first suggestion
+level Novice
+
+explain Welcome. {teacher} plays the hypnotist and {subject} plays the subject. {subject} is a bot acting out what ECHS does.
+explain To start, the hypnotist clicks the spiral on the subject's profile and picks Attempt Hypnosis, or types /echs induce and the subject's name.
+teacher emote turns toward {subject} and starts an induction.
+explain {subject} now sees a box: Agree, Ignore or Fight. Only she sees it, and the hypnotist never learns which she picked.
+explain Agree helps it land, Ignore is neutral, Fight makes it much harder. She has about a minute to answer.
+pause Take a moment to read that.
+explain While the window is open, what the hypnotist says counts. Each roleplay line adds a little to the chance.
+teacher say {subject}, look at the way the light moves when I turn my hand.
+teacher say There is no hurry at all. Nothing you have to do.
+teacher say Just the sound of my voice, and how heavy that makes everything feel.
+wait 3
+subject emote lets her eyes lose their focus, and goes quiet.
+explain It landed. {subject} sees how deep she went, in words like drifting, entranced or deep. The hypnotist sees only that she is under.
+explain Once she is under, the hypnotist speaks normally in room chat. Say her name, then the suggestion.
+teacher say {subject}, you cannot move.
+wait 3
+subject emote goes very still, mid-motion.
+explain That worked because she allowed Movement Restriction in her settings, she is under with this hypnotist, and she was named.
+explain If something blocks a suggestion, the hypnotist gets a private note saying which check stopped it.
+teacher say {subject}, kneel for me.
+wait 3
+subject pose Kneel
+subject emote sinks slowly to her knees.
+explain To bring her back, the hypnotist says her name and tells her to wake up.
+teacher say {subject}, wake up now. Slowly, feeling good.
+wait 3
+subject pose reset
+subject emote blinks and looks around, smiling.
+explain The subject can always leave a trance with /echs safeword, unless she chose to turn her safeword off in her own settings.

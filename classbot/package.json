@@ -1,0 +1,13 @@
+{
+  "name": "echs-classbot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ECHS class bot: a teacher and an acted subject play plain-text classes from classes/ (job11).",
+  "scripts": {
+    "start": "node classbot.mjs",
+    "test": "node test-classes.mjs",
+    "build": "node --check classbot.mjs && node --check client.mjs && node test-classes.mjs"
+  },
+  "dependencies": { "socket.io-client": "^4.8.3" }
+}
