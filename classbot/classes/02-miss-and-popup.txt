@@ -28,16 +28,16 @@ wait 4
 subject emote lets her eyes lose their focus, and goes quiet.
 explain It landed. She is under, and my popup switches by itself to the Suggestions tab.
 explain The Suggestions tab lists everything I can say to her, in groups that open with +. Clicking a line types it with her name. I press Enter to send it.
-explain First, from the Trance group: sink deeper.
-teacher say {subject}, sink deeper.
-wait 3
-subject emote sags a little further, her breathing slow.
-explain Some lines are faded: she has not allowed those. A line tagged deeper is allowed, but needs her deeper first. Sink deeper is how to get there.
-explain Next, from Body and pose: kneel.
+explain First, from Body and pose: kneel.
 teacher say {subject}, kneel.
 wait 3
 subject pose Kneel
 subject emote sinks to her knees without a word.
+explain Next, from the Trance group: sink deeper.
+teacher say {subject}, sink deeper.
+wait 3
+subject emote sags a little further on her knees, her breathing slow.
+explain Some lines are faded: she has not allowed those. A line tagged deeper is allowed, but needs her deeper first. Sink deeper is how to get there.
 explain From Face: smile.
 teacher say {subject}, smile for me.
 wait 3
