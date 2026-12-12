@@ -151,6 +151,8 @@ export class Run {
 		this.settle = DEFAULT_SETTLE;
 		/** When the bot last did something to her (io.now()); a question waits for it to land. */
 		this.lastActionAt = -Infinity;
+		/** Spoken lines in a row since the last check or question: ECHS works through them one at a time. */
+		this.queuedLines = 0;
 		this.wasUnder = false;
 		this.resolver = null;
 	}
@@ -313,6 +315,8 @@ export class Run {
 	async exec(step) {
 		const io = this.io;
 		if (ACTIONS.has(step.cmd)) this.lastActionAt = io.now();
+		if (step.cmd === "say" || step.cmd === "whisper") this.queuedLines++;
+		else if (step.cmd === "expect" || step.cmd === "pause") this.queuedLines = 0;
 		switch (step.cmd) {
 			case "say":
 			case "whisper":
@@ -367,7 +371,11 @@ export class Run {
 				// ECHS waits 2 to 5 s before acting on a spoken line, so a question straight after one
 				// arrived before what it asks about (live 2026-12-11, made-to-act test). Wait out the
 				// settle time since the last thing the bot did.
-				const wait = this.lastActionAt + this.settle * 1000 - io.now();
+				// Lines in a row queue in ECHS, each with its own wait (up to 5 s), so add 5 s for each
+				// line before the last (the made-to-act test's questions follow two lines).
+				const queued = Math.max(0, this.queuedLines - 1);
+				const wait = this.lastActionAt + (this.settle + 5 * queued) * 1000 - io.now();
+				this.queuedLines = 0;
 				if (wait > 0) await io.sleep(wait);
 				if (this.stopped) return null;
 				const question = this.fill(step.arg);
