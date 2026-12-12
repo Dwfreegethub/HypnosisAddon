@@ -53,4 +53,8 @@ admin changes it with `/bot outfit save` (keep what she wears now) and puts it b
 - **No `<` or `>`.** BC reads chat as HTML and swallows them with the words between.
 - **The teacher speaks as "I".** It is the one talking, in the room: "I will play the hypnotist",
   not "{teacher} plays the hypnotist". The subject bot is named with `{subject}`.
+- **Mix roleplay with the commands** (DW 2026-12-12). From class 2 on, put a few `teacher say` /
+  `teacher emote` lines of plain roleplay around the commands, as a real scene would: praise, a
+  touch, setting the mood. Roleplay lines do not start with `{subject}`, so ECHS ignores them; a
+  command line can carry a little roleplay too ("{subject}, kneel for me, slowly").
 - **Keep lines short.** One idea a line reads better than a paragraph, and the pace follows length.
