@@ -1,0 +1,64 @@
+# From the wiki: Sample-Session 2-3 (a miss, then a landing) and The-ECHS-Popup (Suggestions tab).
+title A miss, then the popup
+about What a missed induction looks like, trying again, and giving suggestions from the ECHS popup
+level Novice
+
+explain Welcome back. I will play the hypnotist again, and {subject} plays the subject.
+explain This class shows two things: a first try that does not land, and giving suggestions from the ECHS popup instead of typing them.
+explain I open the popup with the round spiral button in the room. On its People tab I click {subject}'s name and press Enter.
+teacher emote turns toward {subject} and starts an induction.
+explain {subject} gets her box. This time she picks Ignore: curious, but not helping. I am never told which she chose.
+teacher say {subject}, look at the way the light moves when I turn my hand.
+teacher say There is no hurry at all. Nothing you have to do.
+teacher say Just the sound of my voice, and how heavy that makes everything feel.
+wait 6
+subject emote blinks slowly, then shakes her head and looks back up.
+explain It missed. {subject} sees: The attempt doesn't quite land.
+explain I only get a broad read of how close it came, like slightly relaxed or almost under. Never numbers.
+explain A miss is normal with someone you have not talked to much. Trust grows as you chat, and it makes the next try easier.
+explain You get two tries, then a 10-minute rest. To see the real odds before trying, type /echs chance {subject}
+pause Take a moment to read that.
+explain We talk a little longer. Then I try again: /echs retry tries the last person again.
+teacher emote smiles and starts again, slower this time.
+explain This time {subject} picks Agree. That helps a lot.
+teacher say {subject}, let your eyes rest on mine.
+teacher say Each breath out lets a little more go.
+teacher say You know this feeling. You can let it happen now.
+wait 4
+subject emote lets her eyes lose their focus, and goes quiet.
+explain It landed. She is under, and my popup switches by itself to the Suggestions tab.
+explain The Suggestions tab lists everything I can say to her, in groups that open with +. Clicking a line types it with her name. I press Enter to send it.
+explain First, from the Trance group: sink deeper.
+teacher say {subject}, sink deeper.
+wait 3
+subject emote sags a little further, her breathing slow.
+explain Some lines are faded: she has not allowed those. A line tagged deeper is allowed, but needs her deeper first. Sink deeper is how to get there.
+explain Next, from Body and pose: kneel.
+teacher say {subject}, kneel.
+wait 3
+subject pose Kneel
+subject emote sinks to her knees without a word.
+explain From Face: smile.
+teacher say {subject}, smile for me.
+wait 3
+subject emote smiles, soft and dreamy.
+explain And from Speech, sight and hearing: you cannot speak.
+teacher say {subject}, you cannot speak.
+wait 3
+subject emote opens her mouth to answer, but no words come.
+explain Lines in green with a ↺ give something back. Each sits right under the thing it undoes.
+explain So under you cannot speak there is you can speak again.
+teacher say {subject}, you can speak again.
+wait 3
+subject say ...Thank you.
+explain And under kneel there is stand.
+teacher say {subject}, stand.
+wait 3
+subject pose reset
+subject emote rises to her feet, still dreamy.
+explain Wake up is in the Trance group, and it is never faded: ending a trance is always allowed.
+teacher say {subject}, wake up now. Slowly, feeling good.
+wait 3
+subject emote blinks, stretches, and looks around, smiling.
+explain Two more things: a +1 or +2 beside a line opens other wordings that also work, and you can edit any line before you send it.
+explain The subject's ECHS always has the final say. If something will not land, the popup's status line tells you why.
