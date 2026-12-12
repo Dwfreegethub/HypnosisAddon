@@ -4,7 +4,10 @@ about Starting an induction, the subject's choice, and a first suggestion
 level Novice
 
 explain Welcome. I will play the hypnotist, and {subject} plays the subject. {subject} is a bot acting out what ECHS does.
-explain To start, the hypnotist clicks the spiral on the subject's profile and picks Attempt Hypnosis, or types /echs induce and the subject's name.
+explain There are three ways to start an induction. All three do the same thing.
+explain 1. The round spiral button in the room opens the ECHS popup. On its People tab, click the subject's name, then press Enter.
+explain 2. Open the subject's profile, click the spiral icon there, then Attempt Hypnosis.
+explain 3. Or type it in chat: /echs induce {subject}
 teacher emote turns toward {subject} and starts an induction.
 explain {subject} now sees a box: Agree, Ignore or Fight. Only she sees it, and the hypnotist never learns which she picked.
 explain Agree helps it land, Ignore is neutral, Fight makes it much harder. She has about a minute to answer.
