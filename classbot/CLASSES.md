@@ -27,3 +27,4 @@ Levels: Novice, Apprentice, Practiced, Skilled, Expert, Master.
 | # | Class | Level | Points | About |
 |---|---|---|---|---|
 | 1 | A first induction | Novice | 1 | Starting an induction, the subject's choice, and a first suggestion |
+| 2 | A miss, then the popup | Novice | 1 | What a missed induction looks like, trying again, and giving suggestions from the ECHS popup |

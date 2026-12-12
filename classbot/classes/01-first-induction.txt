@@ -29,9 +29,13 @@ teacher say {subject}, kneel for me.
 wait 3
 subject pose Kneel
 subject emote sinks slowly to her knees.
+explain Before waking her, bring her back to her feet. Stand undoes the kneel.
+teacher say {subject}, on your feet.
+wait 3
+subject pose reset
+subject emote rises smoothly, eyes still unfocused.
 explain To bring her back, the hypnotist says her name and tells her to wake up.
 teacher say {subject}, wake up now. Slowly, feeling good.
 wait 3
-subject pose reset
 subject emote blinks and looks around, smiling.
 explain The subject can always leave a trance with /echs safeword, unless she chose to turn her safeword off in her own settings.
