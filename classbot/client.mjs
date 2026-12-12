@@ -117,7 +117,8 @@ export function createClient(opts) {
 			return;
 		}
 		client.me = data.MemberNumber;
-		client.name = data.Name || label;
+		// The nickname is what the room shows, when the account has one.
+		client.name = data.Nickname || data.Name || label;
 		log(tag("net"), `logged in as ${data.Name} (${client.me})`);
 		socket.emit("AccountUpdate", { Inventory: data.Inventory ?? [], OnlineSettings: data.OnlineSettings ?? {} });
 		socket.emit("AccountUpdate", { Game: data.Game ?? {} });

@@ -157,7 +157,8 @@ export function createClassroom(opts) {
 				item: (g, a) => s.item(g, a),
 				removeItem: (g) => s.removeItem(g),
 			},
-			names: () => ({ teacher: first(teacher.name()), subject: first(s.name), student: first(name) }),
+			// Full names for the two bots ("Missys Helper", not "Missys"); the student by first name.
+			names: () => ({ teacher: teacher.name(), subject: s.name, student: first(name) }),
 			tell: (t) => tell(member, t),
 			sleep: wait,
 			now: () => Date.now(),
