@@ -17,6 +17,35 @@ parser to flag a line that no longer does anything.
 | `needs 1.42.0` | The ECHS version it needs. On an older build the bot asks before running. |
 | `setup <text>` | Told to her before the first step (what to tick, what to wear). |
 
+## Writing a test: house rules
+
+Each rule comes from a live run that went wrong. `npm run check:scripts` (repo root) enforces the
+ones marked ✓ and names the rule when a script breaks it. Run it before every live run.
+
+- ✓ **Setup: one short instruction per `setup` line** (140 characters at most). The bot numbers them
+  under "Before we start, N things:", so do not write that heading yourself.
+- ✓ **No `<` or `>` in anything she reads.** BC reads chat as HTML and swallows them with the words
+  between. Write "run and a number", not "run <number>".
+- ✓ **No `pause` as the first line.** The bot already waits for `next` after the setup.
+- ✓ **Depth settings are hers.** A refusal check names what was refused ("planting a trigger",
+  "illusion-block"), never a depth ("needs deep", "60"). A test that checks a refusal has a setup step
+  saying "Reset to defaults" (Depth tab), with keeping her own depths as a separate step. Reset does
+  not change "Earned only" / "Arousal ok": say that as its own step where it matters.
+- ✓ **No question during an induction window.** Toy mode lands 10 seconds in; ask after
+  `expect phase Hypnotized`.
+- ✓ **A planted trigger outlives the test.** End with a `note` saying to remove it, by its word.
+  Each test plants its own word: two tests planting the same one collide.
+- ✓ **Effect checks need `needs 1.42.1` or newer.** BC never shows ECHS's effects to other players;
+  ECHS tells the bot from 1.42.1.
+- **Leave her free at the end.** If the test freezes her with a trigger or anything outside the
+  trance, release it before the end (`I release you from <word>`, then `expect not effect Freeze`).
+  check:scripts' effect checks catch a test whose own release does not work.
+- **Write `{name}` and `{bot}`, never a player's name.** This repo is public.
+- **Toy mode and auto-answers change inductions.** Say in the setup what they change, and ask at the
+  end which path it took, rather than assuming the box or the roll.
+- **Answers that ECHS sends to the hypnotist** are checked with `expect refused` / `expect hidden`;
+  check:scripts runs them against ECHS's real wording, so copy the words from there, not from memory.
+
 ## Doing things
 
 | Line | Meaning |
