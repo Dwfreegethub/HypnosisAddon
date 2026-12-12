@@ -78,6 +78,9 @@ const {
 	// Who may drive the bot: member numbers. Absent, only the subject may (the one other person in
 	// the test room, or subjectName). Nobody else's words ever reach the runner.
 	drivers = [],
+	// Which lobby the bot makes its room in when it is first there: "X" mixed (default), "" the
+	// female club, "M" male, "Asylum".
+	space = "X",
 	// THE ONE THAT MATTERS. Read app.js on the BC server:
 	//
 	//   function AccountGetEnvironment(socket) {
@@ -164,22 +167,30 @@ function tryJoin() {
 	socket.emit("ChatRoomJoin", { Name: roomName });
 }
 
-function createRoom() {
-	logLine("net", `creating "${roomName}"`);
-	socket.emit("ChatRoomCreate", {
+/** The room as BC R134 takes it, the same shape GreeterBot and SlaveParking use. The old
+ * Private/Locked fields are gone from BC (live R134 ChatRoom.js knows only Visibility and Access),
+ * and Space "" is the female-only club: a room made that way was one Missy could not get into
+ * (2026-12-11). "X" is the mixed lobby; `space` in secrets.json changes it. */
+function roomConfig() {
+	return {
 		Name: roomName,
-		Description: "Hypnosis add-on test harness",
+		Description: "ECHS test bot",
 		Background: "IntroductionDark",
-		Private: false,
-		Locked: false,
-		Space: "",
+		Space: space,
 		Game: "",
 		Admin: [me],
 		Ban: [],
 		Limit: 10,
 		BlockCategory: [],
 		Language: "EN",
-	});
+		Visibility: ["All"],
+		Access: ["All"],
+	};
+}
+
+function createRoom() {
+	logLine("net", `creating "${roomName}" (space "${space}", public)`);
+	socket.emit("ChatRoomCreate", roomConfig());
 }
 
 // THERE IS NO ChatRoomJoinResponse. The server emits every join outcome — success and
@@ -189,6 +200,7 @@ function createRoom() {
 socket.on("ChatRoomSearchResponse", (data) => {
 	if (data === "JoinedRoom" || data === "AlreadyInRoom") {
 		joined = true;
+		openedThisJoin = false;
 		logLine("net", `in "${roomName}"`);
 		return;
 	}
@@ -208,6 +220,7 @@ socket.on("ChatRoomSearchResponse", (data) => {
 socket.on("ChatRoomCreateResponse", (data) => {
 	if (data === "ChatRoomCreated") {
 		joined = true;
+		openedThisJoin = false;
 		logLine("net", `created and joined "${roomName}" — walk in whenever you are ready`);
 		return;
 	}
@@ -257,6 +270,7 @@ function readCharacter(c) {
 
 /** Only log a look when something changed: BC re-syncs constantly. */
 let lastLook = "";
+let openedThisJoin = false;
 function noteLook() {
 	const key = JSON.stringify({ pose: look.pose, effects: look.effects, groups: Object.keys(look.items).sort() });
 	if (key === lastLook) return;
@@ -277,6 +291,16 @@ socket.on("ChatRoomSync", (data) => {
 	}
 	if (!picked) subject = null;
 	readCharacter((data?.Character ?? []).find((c) => c.MemberNumber === subject?.id));
+	// A room we run that is hidden or locked gets opened, as GreeterBot does. Once per join, so a
+	// server that stores it differently cannot make us loop. MemberNumber 0, not our own: the
+	// server drops a self-targeted Update without a word.
+	const admin = Array.isArray(data?.Admin) && data.Admin.includes(me);
+	const open = (v) => Array.isArray(v) && v.includes("All");
+	if (admin && !openedThisJoin && (!open(data?.Visibility) || !open(data?.Access))) {
+		openedThisJoin = true;
+		logLine("net", `room is not open (Visibility ${JSON.stringify(data?.Visibility)}, Access ${JSON.stringify(data?.Access)}) — opening it`);
+		socket.emit("ChatRoomAdmin", { MemberNumber: 0, Action: "Update", Room: { ...roomConfig(), Space: data?.Space ?? space } });
+	}
 	if (lc(data?.Name) !== TESTING_ROOM) logLine("WARN", `room "${data?.Name}" is not ECHS's testing room ("Hypno testing"): forced trances and private notes will not work`);
 });
 socket.on("ChatRoomSyncSingle", (data) => readCharacter(data?.Character));
