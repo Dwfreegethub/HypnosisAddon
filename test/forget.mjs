@@ -206,6 +206,42 @@ hear("Missy, wake up");
 check("nothing said after: no gap line", shown().includes(forget.GAP_TEXT), false);
 check("  she is told there was nothing to lose", local.some((l) => /nothing there to lose/.test(l)), true);
 
+// --- the live case (v1.42.2): commands wait their beat, "this" means when it was SAID -------------
+// Live: "you will forget this" then "kneel", 0.7 s apart. The forget landed 2-5 s later and marked
+// its start then, so "kneel" stayed on her screen above the gap. Here pacing is on, as live, and both
+// lines are drawn before ECHS reads them, as BC does.
+fresh();
+session.forceTrance(HYP, 50, 50);
+const realTimeout = globalThis.setTimeout;
+const held = [];
+globalThis.setTimeout = (fn, ms = 0) => { held.push({ fn, due: now + ms, live: true }); return held.length; };
+const runDue = (ms) => {
+	const end = now + ms;
+	for (;;) {
+		const next = held.filter((t) => t.live && t.due <= end).sort((x, y) => x.due - y.due)[0];
+		if (!next) break;
+		next.live = false;
+		now = Math.max(now, next.due);
+		next.fn();
+	}
+	now = end;
+};
+voice.setCommandPacing(true);
+const spoken = (line) => { say("Chat", HYP, line); voice.handleSpokenLine(HYP, line); };
+spoken("Missy, you will forget this");
+check("live: the forget waits its beat", forget.isForgetPending(), false);
+spoken("Missy, kneel.");
+runDue(20000);
+check("  then lands", forget.isForgetPending(), true);
+hear("Missy, wake up");
+// Failure: "kneel", said before the forget landed, is still readable (the live bug).
+check("  the line said straight after it is forgotten", shown().includes("Missy, kneel."), false);
+check("  the forget line itself stays, just above the gap",
+	shown().slice(shown().indexOf("Missy, you will forget this"), shown().indexOf("Missy, you will forget this") + 2),
+	["Missy, you will forget this", forget.GAP_TEXT]);
+voice.setCommandPacing(false);
+globalThis.setTimeout = realTimeout;
+
 fresh();
 console.log(`forget: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

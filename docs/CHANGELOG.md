@@ -15,7 +15,19 @@ Harness* where nothing pointed at it — in two different chronological directio
 here in one order, unedited apart from a single wrong "see below" noted in the v0.72.0 entry.
 Nothing was dropped in the move.
 
-**Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
+**Adding an entry:** newest at the top, `### Fixed 2026-12-11 (v1.42.2) — "You will forget this" marks when it was said, not when it landed
+
+Found by the scripted test bot's first Forgetting run: "you will forget this" then "kneel", 0.7 s
+apart, and after waking "kneel" was still readable above the gap. Commands from her hypnotist wait
+a 2-5 s beat (command pacing, v1.29-ish) and forgetFrom marked `Date.now()` when the command LANDED,
+so everything said during the beat fell before the mark. A waiting command now carries `heardAt`
+(set in enqueueCommand); landNextCommand exposes it through `lineHeardAt()` while it lands, and
+forgetFrom uses that ("all of this" still reaches back to the trance start). BC draws a line before
+ECHS reads it, so the forget line itself is stamped at the same moment: foldPending now folds lines
+strictly after `from`, which keeps that line readable just above the gap. test/forget.mjs gains the
+live case with pacing on and held timers; it fails on the old code (kneel stays) and passes now.
+
+### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
 ### Fixed 2026-12-11 (v1.42.1) — The test bot can see ECHS's effects
