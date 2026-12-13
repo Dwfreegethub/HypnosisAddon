@@ -1,0 +1,84 @@
+# From the wiki: How-Inductions-Work (Fight, floors, slipping away, fighting your way up) and
+# What-to-Say (going deeper). Reuses class 2: the popup, kneel, sink deeper, stand, wake up.
+title When she fights
+about What Fight does, checking in when she says no, and working with someone who pushes back
+level Novice
+
+explain Welcome back. I will play the hypnotist, and {subject} plays the subject.
+explain Today {subject} picks Fight. You will see what that does, how to tell a no from a game, and how to work with someone who pushes back.
+explain As before, I start from the popup: the People tab, her name, Enter.
+teacher emote turns toward {subject} and starts an induction.
+explain {subject} gets her box and picks Fight. I am never told which she chose, so I just begin.
+teacher say {subject}, look at me. Just for a moment.
+teacher say Notice how heavy your eyelids are getting.
+subject emote folds her arms and stares straight back, not blinking.
+teacher say That's all right. You can keep looking. Looking is how it starts.
+wait 6
+subject emote smirks and shakes her head.
+explain It missed. {subject} saw: For a moment it nearly takes you, and then it slips away.
+explain Fight takes 25 off her chance, and it removes the floors that friends, lovers and trust usually give. If it would land at nothing, it slips away and counts as a miss.
+explain Fighting never gives me a better chance than Ignore would. A stranger has about 5% against Fight. That is on purpose: Fight is her real no.
+pause Read that one twice. It is the most important thing in this class.
+explain So before I try again, I check. Brackets mean I am speaking out of character.
+teacher say (Was that a no, or do you want me to work for it?)
+subject say (Make you work for it. I'm fine.)
+explain That is a game, and she has said so. If she had said no, or said nothing, I would leave it there. A real no and a playful fight look the same in the box. Only asking tells you.
+explain We have played together a lot, so she trusts me. Fight still keeps her shallow, but now it can land. My second try: /echs retry.
+teacher emote smiles and starts again, slower.
+teacher say You can push all you like. I'll still be here when you're tired of pushing.
+teacher say Every breath you spend fighting is one more breath you're listening to me.
+subject emote keeps her chin up, but her shoulders drop a little.
+teacher say There. Your body heard me, even if you didn't.
+wait 4
+subject emote blinks hard, and her stare goes a little soft at the edges.
+explain It landed, but only lightly. My popup says she is lightly under.
+explain Fighting does not stop the trance once it lands, and it does not block what she has allowed. Fighting works against how deep she goes.
+explain So kneel still lands. Lines tagged deeper stay faded until she is deeper.
+teacher say {subject}, kneel.
+wait 3
+subject pose Kneel
+subject emote sinks to her knees, glaring the whole way down.
+teacher say Look at that. Glaring, and kneeling anyway.
+teacher emote crouches in front of her, smiling.
+explain Now I try to take her deeper.
+teacher say {subject}, sink deeper.
+wait 3
+subject emote shakes her head hard and drags in a sharp breath.
+explain I see: It does not take, and they push back up a little.
+explain While she fights, every deepening is harder, and one that misses can bring her up instead. If it brings her all the way up, she wakes, and I am told so.
+explain She can also push on her own with /echs fight, once a minute. A fight she wins is hers to keep. I do not argue with it.
+teacher say Mm. Strong today.
+teacher say It's all right. Fight me as long as you like. It's tiring work, isn't it.
+teacher emote waits, patient, and lets the quiet go on.
+wait 5
+subject emote lets out a long breath, and her shoulders finally come down.
+explain While under, she can change her answer privately with /echs agree or /echs ignore. I am not told. What I get is her roleplay, so that is what I watch.
+explain She just typed /echs agree. You only know it from how she plays it, and that is how it should be.
+teacher say There you are. Not so hard to stop, was it.
+explain One deepening a minute, and each needs a suggestion of mine to land in between. So, a small one first.
+teacher say {subject}, smile for me.
+wait 3
+subject emote smiles, a little sheepish.
+teacher say Good. Now let it all go.
+teacher say {subject}, sink deeper.
+wait 3
+subject emote sways on her knees, her eyes half closed, breathing slow.
+explain I see: It takes. They are deeply under.
+explain Earlier lines tagged deeper may be open now. This is the same trance that started with a fight.
+teacher say So much easier this way. Just floating.
+teacher emote rests a hand on her head for a moment.
+explain Time to finish. Stand first, so she ends the way she started.
+teacher say {subject}, stand.
+wait 3
+subject pose reset
+subject emote rises, slow and loose.
+teacher say {subject}, wake up now. Slowly, feeling good.
+wait 3
+subject emote blinks, stretches, and laughs.
+subject say You still had to work for it.
+teacher say I did. Worth it.
+explain Four things to keep.
+explain One: Fight is her real no. If you are not sure it is a game, ask out of character. If you are still not sure, stop.
+explain Two: /echs chance {subject} shows her odds and depth for each answer, so you can see how much a fight costs you before trying.
+explain Three: Fighting can be undone mid-trance with /echs agree, and only she decides that.
+explain Four: her safeword ends everything at once, whatever she chose.
