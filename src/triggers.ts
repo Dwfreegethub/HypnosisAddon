@@ -71,6 +71,13 @@ export function sendHeldNotes(notes: HeldNote[]): void {
 	for (const n of notes) (n.list ? tellHypnotistWithList : tellHypnotist)(n.id, n.text);
 }
 
+/** Something that may take a subject's notice before it is shown (v1.53.0: group.ts gathers its
+ * group's replies into one line). Registered rather than imported, so this file needs nothing back. */
+let statusFilter: ((sender: number, text: string) => boolean) | null = null;
+export function registerStatusFilter(fn: (sender: number, text: string) => boolean): void {
+	statusFilter = fn;
+}
+
 /** The hypnotist's side: show status their subject sent us. */
 export function installTriggers(): void {
 	registerHiddenHandler("trigger-status", (sender, message) => {
@@ -78,7 +85,7 @@ export function installTriggers(): void {
 		// v1.16.39 (review F9): the "[trigger] " / "[trance] " tag came out as "[[trigger] …]", since
 		// tellPlayer brackets the line itself. Dropped here, so an older subject's notices read the same.
 		const shown = text.replace(/^\[(?:trigger|trance)\]\s*/, "");
-		if (shown) tellPlayer(shown);
+		if (shown && !statusFilter?.(sender, shown)) tellPlayer(shown);
 		if (message.planted !== undefined) receivePlanted(sender, nameOrNumber(roomCharacter(sender), sender), message.planted);
 		// What a probe found (v1.30.0). Rides on this message too, so an older ECHS shows the words
 		// and ignores the rest (planted.ts says why there are no new message types for this).

@@ -367,6 +367,8 @@ interface SubjectSession {
 	groupCall: boolean;
 	/** She went under in her hypnotist's group (v1.52.0). Ends with the trance. */
 	inGroup: boolean;
+	/** What the group answers to (v1.53.0), "" while it has no name and "everyone" reaches it. */
+	groupName: string;
 }
 
 function freshSession(): SubjectSession {
@@ -402,6 +404,7 @@ function freshSession(): SubjectSession {
 		handOffer: null,
 		groupCall: false,
 		inGroup: false,
+		groupName: "",
 	};
 }
 
@@ -2960,6 +2963,37 @@ export function inGroupOf(member: number): boolean {
 	return session.inGroup && session.phase === "Hypnotized" && session.hypnotistId === member;
 }
 
+/** Her group's name if she is in this hypnotist's group ("" while it has none), else null (v1.53.0). */
+export function groupNameFrom(member: number): string | null {
+	return inGroupOf(member) ? session.groupName : null;
+}
+
+/** Her hypnotist added her to their group, removed her, or named it (v1.53.0). Only her own
+ * hypnotist, only while she is under them. Each returns whether it changed anything. */
+export function joinGroupOf(member: number, name: string): boolean {
+	if (session.phase !== "Hypnotized" || session.hypnotistId !== member) return false;
+	const was = session.inGroup;
+	session.inGroup = true;
+	session.groupName = name;
+	if (!was) notify(`${hypnotistLabel()} makes you one of their group${name ? `: you answer to "${name}" now, with the others` : ", and what they say to everyone now reaches you"}.`);
+	return true;
+}
+
+export function leaveGroupOf(member: number, dismissed: boolean): boolean {
+	if (!inGroupOf(member)) return false;
+	session.inGroup = false;
+	session.groupName = "";
+	notify(dismissed ? "The group is dismissed. You are still under, theirs alone." : "You are no longer one of the group. You are still under, theirs alone.");
+	return true;
+}
+
+export function nameGroupOf(member: number, name: string): boolean {
+	if (!inGroupOf(member)) return false;
+	session.groupName = name;
+	notify(name ? `You answer to "${name}" now, with the others.` : "Your group has no name now.");
+	return true;
+}
+
 export function installSession(): void {
 	registerRecoveryHandlers({
 		restoreSession: restoreSavedSession,
@@ -2995,6 +3029,17 @@ export function installSession(): void {
 	registerHiddenHandler("session-attempt", (sender, message) => takeAttempt(sender, message, false));
 	// A group call (v1.52.0): the same attempt, answered privately to the hypnotist's summary.
 	registerHiddenHandler("group-call", (sender, message) => takeAttempt(sender, message, true));
+	// The group itself (v1.53.0): added, removed, dismissed, named. Never deeper or anything else.
+	const groupNameIn = (message: Record<string, any>) => (typeof message.name === "string" ? message.name.slice(0, 24).toLowerCase() : "");
+	registerHiddenHandler("group-join", (sender, message) => {
+		joinGroupOf(sender, groupNameIn(message));
+	});
+	registerHiddenHandler("group-leave", (sender, message) => {
+		leaveGroupOf(sender, message.dismissed === true);
+	});
+	registerHiddenHandler("group-name", (sender, message) => {
+		nameGroupOf(sender, groupNameIn(message));
+	});
 
 	// THE TEST BOT'S OWN WORDS MUST NOT BE SPOKEN IN THE ROOM.
 	//
