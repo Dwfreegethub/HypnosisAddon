@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.48.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.49.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -8595,6 +8595,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         if (t.fireOn !== void 0 && !TRIGGER_CONDITIONS.includes(t.fireOn)) delete t.fireOn;
         if (t.delayMs !== void 0 && !(typeof t.delayMs === "number" && t.delayMs >= 0)) delete t.delayMs;
         if (t.dueAt !== void 0 && !(typeof t.dueAt === "number" && t.dueAt > 0)) delete t.dueAt;
+        if (t.clockMinute !== void 0 && !(Number.isInteger(t.clockMinute) && t.clockMinute >= 0 && t.clockMinute < 1440)) delete t.clockMinute;
+        if (t.clockFrom !== void 0 && !(typeof t.clockFrom === "number" && t.clockFrom > 0)) delete t.clockFrom;
         if (t.watchName !== void 0 && typeof t.watchName !== "string") delete t.watchName;
         if (t.watchMember !== void 0 && typeof t.watchMember !== "number") delete t.watchMember;
         if (t.act !== void 0 && !COMPULSION_ACT_KEYS.includes(t.act)) delete t.act;
@@ -9639,7 +9641,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       SKILL_HONOUR_OFFERED = SKILL_HONOUR_RUNGS.slice(0, 4);
       DEFAULT_SKILL_HONOUR = "floored";
       DEFAULT_MAX_ATTEMPTS = 2;
-      TRIGGER_CONDITIONS = ["wake", "arrive", "speak", "act"];
+      TRIGGER_CONDITIONS = ["wake", "arrive", "speak", "act", "clock"];
       TRIGGER_SCOPE_KEYS = [
         "hypnotist",
         "owner",
@@ -10547,6 +10549,82 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/clock.ts
+  function parseClock(text2, now = Date.now()) {
+    const m = CLOCK.exec(text2);
+    if (!m) return null;
+    const every = !!(m[1] || m[6]);
+    let minute;
+    if (m[2]) minute = m[2] === "midnight" ? 0 : 12 * 60;
+    else {
+      let h = /^\d+$/.test(m[3]) ? Number(m[3]) : WORD_HOURS[m[3]];
+      const minWord = m[4];
+      const mins = !minWord || minWord === "o clock" ? 0 : /^\d+$/.test(minWord) ? Number(minWord) : minWord === "thirty" ? 30 : minWord === "fifteen" ? 15 : 45;
+      const ampm = m[5]?.replace(" ", "");
+      if (!ampm && !minWord) {
+        if (!/\b(?:tonight|today|tomorrow|this (?:evening|morning|afternoon))\b|\b(?:every|each) |\bdaily\b|\bnightly\b/.test(m[0])) return null;
+      }
+      if (h === void 0 || h > 23 || mins > 59) return null;
+      if (ampm) {
+        if (h < 1 || h > 12) return null;
+        h = h % 12 + (ampm === "pm" ? 12 : 0);
+      } else if (h <= 12 && !(minWord && /^\d+$/.test(minWord) && m[3].length === 2 && m[3].startsWith("0"))) {
+        const am = h % 12, pm = am + 12;
+        const a = nextSlot(am * 60 + mins, now), p = nextSlot(pm * 60 + mins, now);
+        h = a <= p ? am : pm;
+      }
+      minute = h * 60 + mins;
+    }
+    return { minute, every, index: m.index, length: m[0].length };
+  }
+  function nextSlot(minute, after) {
+    const d = new Date(after);
+    d.setHours(Math.floor(minute / 60), minute % 60, 0, 0);
+    let t = d.getTime();
+    if (t <= after) {
+      d.setDate(d.getDate() + 1);
+      d.setHours(Math.floor(minute / 60), minute % 60, 0, 0);
+      t = d.getTime();
+    }
+    return t;
+  }
+  function clockState(minute, from, now) {
+    const slot = nextSlot(minute, from);
+    if (now < slot) return { kind: "wait", slot };
+    return { kind: now - slot <= CLOCK_LATE_MS ? "fire" : "missed", slot };
+  }
+  function describeClock(minute) {
+    const h = Math.floor(minute / 60), m = minute % 60;
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    return `${h12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
+  }
+  var CLOCK_LATE_MS, WORD_HOURS, HOUR, EVERY, CLOCK;
+  var init_clock = __esm({
+    "src/clock.ts"() {
+      "use strict";
+      CLOCK_LATE_MS = 36e5;
+      WORD_HOURS = {
+        one: 1,
+        two: 2,
+        three: 3,
+        four: 4,
+        five: 5,
+        six: 6,
+        seven: 7,
+        eight: 8,
+        nine: 9,
+        ten: 10,
+        eleven: 11,
+        twelve: 12
+      };
+      HOUR = String.raw`(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)`;
+      EVERY = String.raw`(?:every|each) (?:day|night|evening|morning|afternoon)|daily|nightly`;
+      CLOCK = new RegExp(
+        String.raw`\b(?:(${EVERY}) )?(?:(?:tonight|today|tomorrow|this (?:evening|morning|afternoon)) )?at (?:` + String.raw`(noon|midday|midnight)` + String.raw`|${HOUR}(?: ?(\d{2}|thirty|fifteen|forty five|o clock))? ?(am|pm|a m|p m)?` + String.raw`)(?= |$)(?: (${EVERY})(?= |$))?`
+      );
+    }
+  });
+
   // src/planted.ts
   function registerPlantedSource(fn) {
     source = fn;
@@ -10878,6 +10956,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function describeConditionFor(c, installerId, subject) {
     const verbWake = subject === "they" ? "they wake" : "you wake";
     if (c.fireOn === "wake") return c.delayMs ? `${describeSpan(c.delayMs)} after ${verbWake}` : `the moment ${verbWake}`;
+    if (c.fireOn === "clock") return `at ${describeClock(c.clockMinute ?? 0)}${subject === "they" ? " their time" : ""}`;
     const who = c.watchName === "*" ? "anyone" : c.watchMember === installerId ? subject === "they" ? "you" : "the one who set it" : c.watchName ? c.watchName.replace(/(^|\s)([a-z])/g, (_m, sp, ch) => sp + ch.toUpperCase()) : "someone";
     if (c.fireOn === "act") {
       const act = compulsionAct(c.act);
@@ -10900,6 +10979,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (t.fireOn === "wake" && t.dueAt) {
       const left = t.dueAt - Date.now();
       return left > 0 ? `${base} \u2014 due in ${describeSpan(left)}` : `${base} \u2014 due now`;
+    }
+    if (t.fireOn === "clock" && t.clockMinute !== void 0) {
+      const left = nextSlot(t.clockMinute, Math.max(t.clockFrom ?? 0, Date.now() - CLOCK_LATE_MS)) - Date.now();
+      return left > 0 ? `${base} \u2014 next in ${describeSpan(left)}` : `${base} \u2014 due now`;
     }
     return base;
   }
@@ -11283,6 +11366,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       trigger.key = `${condition.fireOn}:${recording.hypnotistId}:${trigger.installedAt}`;
       trigger.fireOn = condition.fireOn;
       if (condition.fireOn === "wake") trigger.delayMs = condition.delayMs ?? 0;
+      if (condition.fireOn === "clock") {
+        trigger.clockMinute = condition.clockMinute ?? 0;
+        trigger.clockFrom = trigger.installedAt;
+      }
       if (condition.watchName !== void 0) trigger.watchName = condition.watchName;
       if (condition.watchMember !== void 0) trigger.watchMember = condition.watchMember;
       if (condition.act !== void 0) trigger.act = condition.act;
@@ -11403,6 +11490,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_notify();
       init_compulsion_acts();
       init_chain();
+      init_clock();
       init_storage();
       init_session();
       init_ladder();
@@ -13027,7 +13115,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function personCondition(content) {
     const c = parseCondition(content);
-    return !!c && c.fireOn !== "wake";
+    return !!c && c.fireOn !== "wake" && c.fireOn !== "clock";
   }
   function parseCondition(content) {
     const text2 = normalize(content);
@@ -13045,6 +13133,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const every = (m2) => EVERY_LEAD.test(m2[0]) ? { every: true } : {};
     m = COND_WAKE_NOW.exec(text2);
     if (m && !afterSuggestion(m)) return { fireOn: "wake", delayMs: 0, rest: after(m), ...every(m) };
+    const clock = parseClock(text2);
+    if (clock) {
+      const cm = { index: clock.index, 0: text2.slice(clock.index, clock.index + clock.length) };
+      if (!afterSuggestion(cm) && onlyNameBefore(text2.slice(0, clock.index))) return { fireOn: "clock", minute: clock.minute, rest: after(cm), ...clock.every ? { every: true } : {} };
+    }
     m = COND_ARRIVE.exec(text2);
     if (m && !afterSuggestion(m)) return { fireOn: "arrive", who: m[1], rest: after(m), ...every(m) };
     m = COND_SPEAK.exec(text2);
@@ -13056,6 +13149,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (m && !afterSuggestion(m)) return { fireOn: "act", who: "anyone", act: a.key, rest: after(m), ...every(m) };
     }
     return null;
+  }
+  function onlyNameBefore(before) {
+    let b = ` ${before} `;
+    for (const n of playerOwnNames()) {
+      const w = normalize(String(n));
+      if (w) b = b.split(` ${w} `).join(" ");
+    }
+    return b.replace(/\b(?:listen|now|and|so|then|okay|ok|remember|from now on|good girl|good boy|pet)\b/g, " ").trim().split(" ").filter(Boolean).length <= 1;
   }
   function isRecordableAction(text2) {
     return !!matchFeelReal(text2) || !!matchSeeIllusion(text2) || !!matchPhantomTouch(text2) || !!matchActivityCommand(text2) || !!matchSuggestion(text2) || !!matchBodyPartCommand(text2);
@@ -13159,7 +13260,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   }
   function handleReactionLine(sender, content, parsed) {
-    if (parsed.fireOn === "wake") return false;
+    if (parsed.fireOn === "wake" || parsed.fireOn === "clock") return false;
     const watch = resolveWatch(parsed.who, sender);
     if (!watch) return false;
     const condition = { fireOn: parsed.fireOn, ...watch, ...parsed.fireOn === "act" ? { act: parsed.act } : {} };
@@ -13178,13 +13279,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function handleConditionStart(sender, content, parsed) {
     if (parsed.fireOn === "wake" && parsed.rest && isWakeLine(parsed.rest)) return false;
     if (isRecording()) {
-      if (parsed.fireOn !== "wake" && isRecordingWord()) return handleReactionLine(sender, content, parsed);
+      if (parsed.fireOn !== "wake" && parsed.fireOn !== "clock" && isRecordingWord()) return handleReactionLine(sender, content, parsed);
       tellHypnotist(sender, '[trigger] Finish the one you are setting up first: say "remember trigger" to keep it, or "forget the trigger".');
       return true;
     }
     let condition;
     if (parsed.fireOn === "wake") {
       condition = { fireOn: "wake", delayMs: Math.min(parsed.delayMs, MAX_WAKE_DELAY_MS) };
+    } else if (parsed.fireOn === "clock") {
+      condition = { fireOn: "clock", clockMinute: parsed.minute };
     } else {
       const watch = resolveWatch(parsed.who, sender);
       if (!watch) return false;
@@ -13564,8 +13667,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return true;
   }
   function checkDueCompulsions(now = Date.now()) {
-    if (isHypnotized()) return 0;
-    if (typeof ServerPlayerIsInChatRoom === "function" && !ServerPlayerIsInChatRoom()) return 0;
+    const fired = checkClockCompulsions(now);
+    if (isHypnotized()) return fired;
+    if (typeof ServerPlayerIsInChatRoom === "function" && !ServerPlayerIsInChatRoom()) return fired;
     const due = dueCompulsions(now);
     for (const t of due) {
       if (!t.oneShot) {
@@ -13575,7 +13679,31 @@ One of mods you are using is using an old version of SDK. It will work for now b
       log(`compulsion due: ${describeCondition(t)}`);
       fireTrigger(t, t.installedBy);
     }
-    return due.length;
+    return due.length + fired;
+  }
+  function checkClockCompulsions(now) {
+    const inRoom3 = typeof ServerPlayerIsInChatRoom !== "function" || ServerPlayerIsInChatRoom();
+    let fired = 0;
+    let changed = false;
+    for (const t of listTriggers().filter((x) => x.fireOn === "clock" && x.clockMinute !== void 0 && !x.spent)) {
+      const st = clockState(t.clockMinute, t.clockFrom ?? t.installedAt, now);
+      if (st.kind === "wait") continue;
+      if (st.kind === "missed") {
+        log(`clock compulsion at ${describeClock(t.clockMinute)} missed (more than an hour late)`);
+        if (t.oneShot) forgetTrigger(t.key);
+        else t.clockFrom = st.slot;
+        changed = true;
+        continue;
+      }
+      if (!inRoom3 || isHypnotized() || !triggerCanFire(t)) continue;
+      t.clockFrom = st.slot;
+      changed = true;
+      log(`compulsion due: ${describeCondition(t)}`);
+      fireTrigger(t, t.installedBy);
+      fired++;
+    }
+    if (changed) updateTriggers();
+    return fired;
   }
   function itemEventsOf(data, metadata) {
     if (data?.Type !== "Action" || metadata?.TargetMemberNumber !== Player?.MemberNumber) return [];
@@ -14982,6 +15110,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_face();
       init_flavor();
       init_count_wake();
+      init_clock();
       init_notify();
       init_arousal();
       init_illusion();
@@ -16610,7 +16739,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.48.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.49.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -16659,7 +16788,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.48.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.49.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -17704,6 +17833,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       gap(),
       head("Compulsions \u2014 waiting for something, not a word"),
       body(`"Missy, five minutes after you wake, you will kneel"`),
+      body(`"Missy, at 9pm, you will kneel"   "Missy, every day at 9pm, ..."`),
+      dim("Their own clock. Up to an hour late if they weren't in a room, else skipped."),
       body(`"Missy, after you wake up, ..."   "Missy, when you open your eyes, ..."`),
       body(`"Missy, when Rei comes in, ..."   "Missy, when I speak, ..."`),
       body(`"Missy, when anyone kisses you, ..."   "when Rei spanks you, ..."`),
@@ -19451,7 +19582,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.48.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.49.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -19524,7 +19655,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.48.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.49.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -20472,7 +20603,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.48.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.49.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -24456,6 +24587,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
           hint: `Then the suggestion, then remember trigger. Once, unless you say it works every time (or start with "whenever"). "When anyone \u2026" can be: ${compulsionActList()}. Or a name instead of anyone.`,
           lines: [
             { id: "after-wake", label: "five minutes after you wake, \u2026", phrase: "five minutes after you wake, ", finish: "what they will do", sample: "five minutes after you wake, you will kneel" },
+            // v1.49.0 (DW): a time of day on THEIR clock. Once, unless "every day".
+            { id: "clock", label: 'at 9pm, \u2026 (their own clock; "every day at 9pm" repeats)', phrase: "at 9pm, ", finish: "what they will do, at that time on their clock", sample: "at 9pm, you will kneel" },
             { id: "on-wake", label: "when you open your eyes, \u2026", phrase: "when you open your eyes, ", finish: "what they will do", sample: "when you open your eyes, you will kneel" },
             { id: "arrive", label: "when \u2026 comes in, \u2026", phrase: "when ", finish: "who, then comes in, then what they will do", sample: "when Rei comes in, you will kneel" },
             { id: "speak", label: "when I speak, \u2026", phrase: "when I speak, ", finish: "what they will do", sample: "when I speak, you will kneel" },
@@ -24915,7 +25048,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el2("div", "echs-pop-head");
     head2.appendChild(el2("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.48.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.49.0"}${RELEASE_SUFFIX}`));
     const gear = el2("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -26563,7 +26696,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.48.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.49.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -26590,7 +26723,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el3 = document.createElement("div");
-    el3.textContent = `ECHS v${"1.48.0"}${RELEASE_SUFFIX} loaded`;
+    el3.textContent = `ECHS v${"1.49.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el3.style, {
       position: "fixed",
       bottom: "4px",
@@ -26680,14 +26813,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.48.0"})`);
+      info(`script loaded (v${"1.49.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.48.0",
+          version: "1.49.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -26861,10 +26994,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.48.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.49.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.48.0";
+    page2.__ECHS_LOADED__ = "1.49.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

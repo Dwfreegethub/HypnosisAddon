@@ -18,6 +18,23 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-13 (v1.49.0) — Clock-time compulsions
+
+From the 2026-12-11 idea list. DW, one question at a time: HER clock (not the hypnotist's: no time
+zone exchange needed, always right for her); missed by up to an hour it still fires, later it is
+skipped that day (one-time: forgotten; every day: waits for tomorrow); once unless "every day".
+
+A new condition `fireOn: "clock"` with `clockMinute` (her local minutes after midnight) and
+`clockFrom` (the moment after which the next slot counts: planting, then each slot used or skipped,
+so it never fires twice a day and never fires for a time already past when planted). src/clock.ts
+holds the parsing and the sums (nextSlot via local Date, so DST is the browser's). checkDueCompulsions
+calls checkClockCompulsions first: a missed slot is settled even out of a room; a due one fires
+only in a room and not in a trance, as wake compulsions do. A bare "at 3" is not a time (only with
+am/pm, minutes, o'clock, noon/midnight, or "tonight"/"every day"); an hour with no am/pm is the
+next of the two. To keep chat like "Missy, see you tomorrow at 9pm" from starting a recording,
+only her name and a filler word may come before the clause (onlyNameBefore). The safeword leaves
+clock compulsions alone, like arrive/speak ones. test/clock.mjs (36).
+
 ### Added 2026-12-13 (v1.48.0) — Waking on a count
 
 From the 2026-12-11 idea list ("gradual wake"), decided with DW one question at a time: each number

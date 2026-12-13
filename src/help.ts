@@ -366,6 +366,8 @@ function lastingLines(): HelpLine[] {
 		gap(),
 		head("Compulsions — waiting for something, not a word"),
 		body(`"Missy, five minutes after you wake, you will kneel"`),
+		body(`"Missy, at 9pm, you will kneel"   "Missy, every day at 9pm, ..."`),
+		dim("Their own clock. Up to an hour late if they weren't in a room, else skipped."),
 		body(`"Missy, after you wake up, ..."   "Missy, when you open your eyes, ..."`),
 		body(`"Missy, when Rei comes in, ..."   "Missy, when I speak, ..."`),
 		body(`"Missy, when anyone kisses you, ..."   "when Rei spanks you, ..."`),

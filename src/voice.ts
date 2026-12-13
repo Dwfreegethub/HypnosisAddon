@@ -126,6 +126,7 @@ import { depthAllows, depthRefusal, requiredDepth, tierOf, tierLabel } from "./d
 import { setFace, clearFace, FaceGroup } from "./face";
 import { flavor, announce, announceBodyPartApplied, FlavorKey, gentleRiseLine } from "./flavor";
 import { countStart, countNumber } from "./count-wake";
+import { parseClock, clockState, describeClock } from "./clock";
 import { tellPlayer } from "./notify";
 import { setArousalLevel, forceOrgasm, setOrgasmDenied, orgasmDeniedByUs, ArousalLevel } from "./arousal";
 import { freezeAppearance, clearIllusion, showSee } from "./illusion";
@@ -194,6 +195,7 @@ import {
 	REACT_PREFIX,
 	describeConditionFor,
 	dueCompulsions,
+	triggerCanFire,
 	describeCondition,
 	isExpired,
 	recordingBy,
@@ -2463,12 +2465,13 @@ export type ParsedCondition = (
 	| { fireOn: "wake"; delayMs: number; rest: string }
 	| { fireOn: "arrive" | "speak"; who: string; rest: string }
 	| { fireOn: "act"; who: string; act: string; rest: string }
+	| { fireOn: "clock"; minute: number; rest: string }
 ) & { every?: true };
 
 /** Does this line plant a compulsion that watches a person (arrival or speech)? */
 function personCondition(content: string): boolean {
 	const c = parseCondition(content);
-	return !!c && c.fireOn !== "wake";
+	return !!c && c.fireOn !== "wake" && c.fireOn !== "clock";
 }
 
 /** The pure half, exported for the suite. */
@@ -2500,6 +2503,13 @@ export function parseCondition(content: string): ParsedCondition | null {
 	const every = (m: RegExpExecArray) => (EVERY_LEAD.test(m[0]) ? { every: true as const } : {});
 	m = COND_WAKE_NOW.exec(text);
 	if (m && !afterSuggestion(m)) return { fireOn: "wake", delayMs: 0, rest: after(m), ...every(m) };
+	// A time of day on her clock (v1.49.0, clock.ts): "at 9pm, kneel", "every day at 9pm, kneel".
+	const clock = parseClock(text);
+	if (clock) {
+		const cm = { index: clock.index, 0: text.slice(clock.index, clock.index + clock.length) } as unknown as RegExpExecArray;
+		// "kneel at 9pm": the clause follows a suggestion, so it is not a compulsion start.
+		if (!afterSuggestion(cm) && onlyNameBefore(text.slice(0, clock.index))) return { fireOn: "clock", minute: clock.minute, rest: after(cm), ...(clock.every ? { every: true as const } : {}) };
+	}
 	m = COND_ARRIVE.exec(text);
 	if (m && !afterSuggestion(m)) return { fireOn: "arrive", who: m[1], rest: after(m), ...every(m) };
 	m = COND_SPEAK.exec(text);
@@ -2511,6 +2521,18 @@ export function parseCondition(content: string): ParsedCondition | null {
 		if (m && !afterSuggestion(m)) return { fireOn: "act", who: "anyone", act: a.key, rest: after(m), ...every(m) };
 	}
 	return null;
+}
+
+/** Nothing before a clock clause but her name and a filler word or two (v1.49.0): "Missy, see you
+ * tomorrow at 9pm" is chat, not a compulsion, and must not start a recording. */
+function onlyNameBefore(before: string): boolean {
+	let b = ` ${before} `;
+	for (const n of playerOwnNames()) {
+		const w = normalize(String(n));
+		if (w) b = b.split(` ${w} `).join(" ");
+	}
+	// One word may be left: a name or nickname she goes by that ECHS does not know.
+	return b.replace(/\b(?:listen|now|and|so|then|okay|ok|remember|from now on|good girl|good boy|pet)\b/g, " ").trim().split(" ").filter(Boolean).length <= 1;
 }
 
 /** A pause in a raw line: punctuation, a dash, or a joining "and" / "then". */
@@ -2684,7 +2706,7 @@ function recordRest(sender: number, rest: string, raw: string): void {
  * recording: groping makes her come, every time, but only while "sensitive" holds her. The whole
  * reaction is one line; options in it are dropped (a reaction is every time, while the word is on). */
 function handleReactionLine(sender: number, content: string, parsed: ParsedCondition): boolean {
-	if (parsed.fireOn === "wake") return false;
+	if (parsed.fireOn === "wake" || parsed.fireOn === "clock") return false;
 	const watch = resolveWatch(parsed.who, sender);
 	if (!watch) return false;
 	const condition: TriggerCondition = { fireOn: parsed.fireOn, ...watch, ...(parsed.fireOn === "act" ? { act: parsed.act } : {}) };
@@ -2715,13 +2737,15 @@ function handleConditionStart(sender: number, content: string, parsed: ParsedCon
 	if (parsed.fireOn === "wake" && parsed.rest && isWakeLine(parsed.rest)) return false;
 	if (isRecording()) {
 		// While a word is being recorded, a person condition is a reaction of it (v1.16.13).
-		if (parsed.fireOn !== "wake" && isRecordingWord()) return handleReactionLine(sender, content, parsed);
+		if (parsed.fireOn !== "wake" && parsed.fireOn !== "clock" && isRecordingWord()) return handleReactionLine(sender, content, parsed);
 		tellHypnotist(sender, '[trigger] Finish the one you are setting up first: say "remember trigger" to keep it, or "forget the trigger".');
 		return true;
 	}
 	let condition: TriggerCondition;
 	if (parsed.fireOn === "wake") {
 		condition = { fireOn: "wake", delayMs: Math.min(parsed.delayMs, MAX_WAKE_DELAY_MS) };
+	} else if (parsed.fireOn === "clock") {
+		condition = { fireOn: "clock", clockMinute: parsed.minute };
 	} else {
 		const watch = resolveWatch(parsed.who, sender);
 		if (!watch) return false; // "when she comes in" names nobody we can watch for
@@ -3329,8 +3353,11 @@ function handleChainLine(sender: number, content: string): boolean {
 /** Wake compulsions whose time has come, fired. Waits while she is under (a new trance started
  * first) and while she is not in a room — due is "at or after", and the clock never stops. */
 export function checkDueCompulsions(now: number = Date.now()): number {
-	if (isHypnotized()) return 0;
-	if (typeof ServerPlayerIsInChatRoom === "function" && !ServerPlayerIsInChatRoom()) return 0;
+	// Clock compulsions (v1.49.0) whose hour has slipped past while she was away are dealt with
+	// first, in or out of a room, so a missed one-time one goes even if she never comes back in time.
+	const fired = checkClockCompulsions(now);
+	if (isHypnotized()) return fired;
+	if (typeof ServerPlayerIsInChatRoom === "function" && !ServerPlayerIsInChatRoom()) return fired;
 	const due = dueCompulsions(now);
 	for (const t of due) {
 		// An every-time compulsion goes back to waiting for the next wake; a one-time one is used
@@ -3342,7 +3369,36 @@ export function checkDueCompulsions(now: number = Date.now()): number {
 		log(`compulsion due: ${describeCondition(t)}`);
 		fireTrigger(t, t.installedBy);
 	}
-	return due.length;
+	return due.length + fired;
+}
+
+/** Clock compulsions (v1.49.0, clock.ts; DW: her clock, up to an hour late, else skipped that day).
+ * A due one fires only while she is in a room and not in a trance, like a wake compulsion; one more
+ * than an hour past its time is skipped: a one-time one is used up, an every-day one waits for
+ * tomorrow. Returns how many fired. */
+function checkClockCompulsions(now: number): number {
+	const inRoom = typeof ServerPlayerIsInChatRoom !== "function" || ServerPlayerIsInChatRoom();
+	let fired = 0;
+	let changed = false;
+	for (const t of listTriggers().filter((x) => x.fireOn === "clock" && x.clockMinute !== undefined && !x.spent)) {
+		const st = clockState(t.clockMinute!, t.clockFrom ?? t.installedAt, now);
+		if (st.kind === "wait") continue;
+		if (st.kind === "missed") {
+			log(`clock compulsion at ${describeClock(t.clockMinute!)} missed (more than an hour late)`);
+			if (t.oneShot) forgetTrigger(t.key);
+			else t.clockFrom = st.slot;
+			changed = true;
+			continue;
+		}
+		if (!inRoom || isHypnotized() || !triggerCanFire(t)) continue;
+		t.clockFrom = st.slot;
+		changed = true;
+		log(`compulsion due: ${describeCondition(t)}`);
+		fireTrigger(t, t.installedBy);
+		fired++;
+	}
+	if (changed) updateTriggers();
+	return fired;
 }
 
 /** An item put on her, or a lock added to one, as an item event for actMatches (v1.16.15), or
