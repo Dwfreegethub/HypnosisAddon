@@ -1,0 +1,70 @@
+# From the wiki: What-to-Say (Ending a Trance), Consent-and-Safety (Self-Waking, Session Timers,
+# the safeword), Sample-Session 6. Reuses classes 1-4: Agree, kneel, sink deeper, stand, wake up.
+# Messages as in src/session.ts (selfWake, check-in, gentle wake, endSession) and src/voice.ts.
+title Waking well
+about Bringing her back up: the wake words, the other ways a trance ends, and looking after her afterwards
+level Novice
+
+explain Welcome back. I will play the hypnotist, and {subject} plays the subject.
+explain Every class so far ended with a quick wake up. Today is about that ending: how it works, the other ways a trance ends, and how to do it well.
+teacher emote sits down facing {subject} and starts an induction.
+teacher say Hands in your lap. That's it.
+teacher say Breathe in. Hold it. And let it all go.
+subject emote breathes out slowly, her shoulders dropping.
+wait 4
+subject emote lets her eyes close.
+explain It landed, and she picked Agree. I take her a little deeper, the way class 4 showed.
+teacher say {subject}, kneel for me.
+wait 3
+subject pose Kneel
+subject emote sinks onto her knees, soft and slow.
+teacher say Good. Stay with my voice.
+teacher emote rests a hand on her shoulder.
+wait 4
+teacher say {subject}, sink deeper.
+wait 3
+subject emote sways, her breathing slow and even.
+explain I see: It takes. They are deeply under.
+explain Before I wake her, the ways a trance can end. Hers first.
+explain While she is not too deep, up to 40, she can wake herself with /echs wake. Deeper, she is told she is too far under to surface on her own, and that the safeword always works.
+teacher say Nothing to do. Nowhere to be.
+explain About every half hour, ECHS checks on her: Stay under, Wake gently or Wake now. No answer wakes her. I am told she is being checked on.
+explain Wake gently brings her up over about three minutes. I am told, and a deepening from me can still draw her back down, but it is harder.
+teacher emote strokes her hair, slow and steady.
+explain If I leave the room, she wakes after 5 minutes unless I come back. And her safeword ends everything, at any depth.
+explain My way out is the wake words: wake up, you are awake, or come back to me, with her name. Or the Wake Up button in my popup. They always work, at any depth.
+explain Waking is instant. So the care goes into what comes before it and after it.
+teacher say You've done so well. Rest there a moment.
+explain First I undo what I set. She is kneeling, so I stand her, and she wakes the way she started.
+teacher say {subject}, stand. Slowly.
+wait 3
+subject pose reset
+subject emote rises, swaying a little, eyes still closed.
+teacher say In a moment I'll count from one to five. With each number you come up a little more.
+explain Lines without her name are only roleplay to ECHS. The count is for her, not for the add-on.
+teacher say One. Feeling your feet under you.
+teacher say Two. Hearing the room again.
+teacher say Three. A deep breath, filling you with energy.
+subject emote draws in a long breath.
+teacher say Four. Almost there.
+explain Now the patter and the wake words go in one line.
+teacher say Five. {subject}, when you wake up you will feel rested and happy. Now wake up.
+wait 3
+explain She sees: You come out of trance. (they woke you). Everything the trance put on her comes off together, and my popup goes back to idle.
+subject emote blinks, then opens her eyes fully and smiles.
+explain Said alone, when you wake up you will feel rested reads as something for after she wakes. ECHS cannot do that one, so she stays under and I am told to say wake up.
+subject say Mm. Hi.
+teacher say Hi. Welcome back. Take your time.
+explain Now aftercare. She was a long way down, so I stay with her and check in out of character.
+teacher say (How are you feeling? Anything that didn't sit right?)
+subject say (Good. A bit floaty. The count was nice.)
+teacher emote hands her a glass of water.
+teacher say Drink that. There's no rush to go anywhere.
+subject emote sips the water and leans against {teacher}'s shoulder.
+explain She may feel floaty for a while, so I don't walk off straight away. A few minutes of this matter more than any command.
+pause Questions before we finish?
+explain Three things to keep.
+explain One: the wake words with her name always work. Undo what you set first, then bring her up gently.
+explain Two: she has her own ways out: /echs wake while shallow, the half-hour check-in, and the safeword. Never take it badly when she uses one.
+explain Three: the scene is not over when she wakes. Stay, check in out of character, and listen.
+explain Next is the capstone of this group: a full short scene, everything so far put together.

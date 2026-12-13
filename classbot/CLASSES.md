@@ -30,3 +30,5 @@ Levels: Novice, Apprentice, Practiced, Skilled, Expert, Master.
 | 2 | A miss, then the popup | Novice | 1 | What a missed induction looks like, trying again, and giving suggestions from the ECHS popup |
 | 3 | When she fights | Novice | 1 | What Fight does, checking in when she says no, and working with someone who pushes back |
 | 4 | Going deeper | Novice | 1 | Taking her deeper once she is under: the minute, the suggestion in between, and what depth opens |
+| 5 | Waking well | Novice | 1 | Bringing her back up: the wake words, the other ways a trance ends, and looking after her afterwards |
+| 6 | Capstone: a full short scene | Novice | 1 | Group 1 capstone: one whole scene, from asking first to aftercare (longer, about 10 minutes) |

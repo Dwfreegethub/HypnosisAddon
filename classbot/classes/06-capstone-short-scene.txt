@@ -1,0 +1,107 @@
+# Capstone of group 1 (Getting under): one short scene from start to finish, using classes 1-5.
+# Fewer notes on purpose: each explain says where a piece fits, not how it works (the earlier
+# classes did that). Messages as in classes 1-5. The opening explain warns that it runs longer.
+title Capstone: a full short scene
+about Group 1 capstone: one whole scene, from asking first to aftercare (longer, about 10 minutes)
+level Novice
+
+explain Welcome to the capstone for Getting under. This one runs longer, about 10 minutes, so settle in.
+explain It is one whole scene, start to finish, with fewer notes. Everything in it is from classes 1 to 5. Watch how the pieces fit together.
+explain I will play the hypnotist, and {subject} plays the subject.
+explain Part one: before anything starts, I ask.
+teacher say (Before we start: anything you want, or don't want, today?)
+subject say (Something soft. Kneeling and smiles are fine. Nothing loud.)
+teacher say (Soft it is. Say so any time.)
+explain ECHS checks her permissions, but only asking tells me what she wants today.
+explain Part two: the induction, from the popup.
+teacher emote turns her chair toward {subject} and starts an induction.
+teacher say Let's just talk for a minute. How was your day?
+subject say Long. I'm glad to sit down.
+teacher say Then sit. Let the chair hold you.
+subject emote shifts, still a little guarded, watching.
+wait 4
+explain It missed. She picked Ignore, and I am not told that. A miss early on is normal.
+teacher say No hurry at all. Let's keep talking.
+subject say You have a nice voice for this, you know.
+teacher say Then just listen to it.
+explain We talk a little longer. Then /echs retry. This time she picks Agree.
+teacher emote leans in a little and starts again, slower.
+teacher say Breathe in. And out. Each breath a little slower than the last.
+subject emote lets her head rest back, her eyes growing heavy.
+teacher say That's it. You don't have to do anything at all.
+wait 4
+subject emote lets her eyes close.
+explain It landed. My popup says lightly under and switches to its Suggestions tab.
+explain Part three: the rhythm. A suggestion, a deepening, a suggestion, a deepening, with roleplay all the way through.
+teacher say There you are. {subject}, smile for me.
+wait 3
+subject emote smiles, small and sleepy.
+teacher say Lovely. Hold on to that feeling.
+teacher say {subject}, sink deeper.
+wait 3
+subject emote sinks a little further into the chair, breathing slower.
+explain It takes. Deeply under. Now a minute before the next deepening, so I fill it.
+teacher say {subject}, kneel for me. Slowly.
+wait 3
+subject pose Kneel
+subject emote slides down onto her knees, slow and loose.
+teacher emote kneels in front of her and brushes her hair back from her face.
+teacher say Warm. Heavy. Every word pulling you a little further down.
+wait 8
+subject emote frowns faintly, and her shoulders tense.
+explain Part four: reading her. Something changed. In this group the answer is always the same: ask.
+teacher say (Still good? You tensed up a bit there.)
+subject say (All good. My leg was falling asleep, that's all.)
+teacher say (Shift however you need.)
+subject emote shifts her weight and settles again.
+explain A fine answer, so the scene goes on. Had she said no, or not answered, I would bring her up.
+teacher say Good. Back to my voice.
+wait 6
+teacher say {subject}, sink deeper.
+wait 3
+subject emote takes a slow breath, and stays where she was.
+explain It missed. On Agree that only costs the minute. Nothing to fix, just keep going.
+teacher say That's all right. There's no rush.
+teacher emote strokes her hair, slow and steady.
+teacher say Listen to how quiet it is. Just my voice, and your breathing.
+subject emote leans into the touch, her breathing long and even.
+teacher say {subject}, smile again. Just for me.
+wait 3
+subject emote smiles, soft and far away.
+wait 15
+teacher say {subject}, let go deeper.
+wait 3
+subject emote goes limp, her head tipping forward.
+explain It takes. Now the repeat-after-me she allowed can land.
+teacher say {subject}, repeat after me: I feel safe here.
+wait 3
+subject say I feel safe here.
+teacher say You are. I've got you.
+teacher emote holds her hand for a while, letting the quiet go on.
+wait 6
+pause Questions before we bring her up?
+explain Part five: waking well. Undo what I set, count her up, wake words with her name.
+teacher say {subject}, stand. Slowly.
+wait 3
+subject pose reset
+subject emote rises, swaying a little, eyes still closed.
+teacher say I'll count from one to five, and with each number you come up a little more.
+teacher say One. Two. Feeling your feet under you.
+teacher say Three. Four. A deep breath, filling you with energy.
+subject emote draws in a long breath.
+teacher say Five. {subject}, when you wake up you will feel calm and happy. Now wake up.
+wait 3
+subject emote blinks, opens her eyes, and stretches.
+subject say Oh. That was nice.
+explain Part six: aftercare. The scene is not over yet.
+teacher say (How are you feeling? Anything you'd change next time?)
+subject say (Really good. Floaty. Maybe a longer count next time.)
+teacher say (Noted. Longer count.)
+teacher emote hands her a glass of water and sits down beside her.
+subject emote sips it and leans against {teacher}'s shoulder.
+explain That answer is the start of the next scene.
+explain How it fits together, in four lines.
+explain Ask first, out of character. Her settings say what is allowed; asking says what she wants today.
+explain A miss is part of it. Talk, try again, and let trust do the work.
+explain Under, keep the rhythm: a suggestion, a deepening, roleplay in between, and watch how she plays it.
+explain Wake her gently, then stay. That is the end of Getting under. Next group: Body and pose.
