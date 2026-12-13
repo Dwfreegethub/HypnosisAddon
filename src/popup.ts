@@ -40,6 +40,7 @@ import {
 	inductionStanding,
 } from "./session";
 import { tierLabel } from "./depth";
+import { groupMembers, currentGroupName, groupCalling } from "./group";
 import { extremeLocked } from "./extreme";
 import { suggestCategories, suggestionText, SuggestItem, notInTrigger } from "./popup-suggest";
 import { pickSlots, pickItems, pickChoices, pickActionId, pickLine, setPendingPick, PICK_IN_COMPULSION_VERSION } from "./popup-items";
@@ -608,7 +609,7 @@ export function setPopupTab(value: PopupTab): void {
 }
 
 function peopleKey(): string {
-	return popupPeople()
+	return `${groupMembers().join(",")}:${currentGroupName()}:${groupCalling()}|` + popupPeople()
 		.map((p) => `${p.id}:${p.name}:${p.status}:${p.version}`)
 		.join("|");
 }
@@ -2270,13 +2271,9 @@ function renderPeople(body: any, status: any): void {
 		return;
 	}
 	body.appendChild(el("div", "echs-pop-hint", "Click someone to type an induction for them. They decide, on their own screen, how to respond."));
-	// Group hypnosis (v1.52.0, job9.md): everyone at once, typed like the rest.
-	const all = el("button", "echs-pop-item");
-	all.type = "button";
-	all.title = "/echs group";
-	all.appendChild(el("div", "echs-pop-person", "Everyone in the room"));
-	all.addEventListener("click", () => typeIt(status, "/echs group", "Typed. Press Enter to reach for everyone here at once. Each decides on their own screen; you get one summary."));
-	body.appendChild(all);
+	// Group hypnosis (v1.52.0, job9.md): everyone at once, typed like the rest. While a group is
+	// going (v1.53.0), the group instead: who is in it, its name, and add / remove / dismiss.
+	renderGroup(body, status, people);
 	for (const p of people) {
 		const item = el("button", "echs-pop-item");
 		item.type = "button";
@@ -2288,6 +2285,35 @@ function renderPeople(body: any, status: any): void {
 		item.addEventListener("click", () => typeIt(status, p.text, `Typed. Press Enter to start the induction on ${p.name}.`));
 		body.appendChild(item);
 	}
+}
+
+function renderGroup(body: any, status: any, people: PopupPerson[]): void {
+	const members = groupMembers();
+	if (!members.length) {
+		const all = el("button", "echs-pop-item");
+		all.type = "button";
+		all.title = "/echs group";
+		const line = el("div", "echs-pop-person", "Everyone in the room");
+		if (groupCalling()) line.appendChild(el("span", "echs-pop-state", "answering…"));
+		all.appendChild(line);
+		all.addEventListener("click", () => typeIt(status, "/echs group", "Typed. Press Enter to reach for everyone here at once. Each decides on their own screen; you get one summary."));
+		body.appendChild(all);
+		return;
+	}
+	const name = currentGroupName();
+	const named = (id: number) => people.find((p) => p.id === id)?.name ?? `#${id}`;
+	body.appendChild(el("div", "echs-pop-hint", `Your group${name ? ` ("${name}")` : ""}: ${members.map(named).join(", ")}. Speak to them all with "${name || "everyone"}, …"; their own names still reach one.`));
+	const chips = el("div", "echs-pop-buttons");
+	chips.appendChild(chip("name the group…", "Types /echs group name; add the name and press Enter. After that only the name reaches the group, not \"everyone\".", () => typeIt(status, "/echs group name ", "Typed. Add the name, then press Enter.")));
+	chips.appendChild(chip("dismiss the group", "Types /echs group disband. Nobody wakes: each stays under you, one-on-one.", () => typeIt(status, "/echs group disband", "Typed. Press Enter: the group ends, and everyone stays under you one-on-one.")));
+	const pool = roomOthers();
+	for (const p of people) {
+		const c = pool.find((x) => x.MemberNumber === p.id);
+		if (!c) continue;
+		if (members.includes(p.id)) chips.appendChild(chip(`remove ${p.name}`, `Types /echs group remove. ${p.name} stays under you, one-on-one.`, () => typeIt(status, `/echs group remove ${induceTarget(c, pool)}`, "Typed. Press Enter to take them out of the group.")));
+		else if (getSessionView(p.id)?.phase === "Hypnotized") chips.appendChild(chip(`add ${p.name}`, `Types /echs group add. ${p.name} is under you; this makes them one of the group.`, () => typeIt(status, `/echs group add ${induceTarget(c, pool)}`, "Typed. Press Enter to add them to the group.")));
+	}
+	body.appendChild(chips);
 }
 
 function renderCommands(body: any, status: any): void {

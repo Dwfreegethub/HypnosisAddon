@@ -184,6 +184,8 @@ Since v1.52.0 a hypnotist can reach for **everyone in the room at once**: `/echs
 * **There is no second try.** If the group call misses you, nothing is used up: you are not in a cooldown, and the hypnotist still has all their one-on-one tries with you. A group call never interrupts a one-on-one induction already under way.
 * **One group at a time.** The hypnotist can't call again while anyone from their last group is still under them.
 * **What people see:** the hypnotist gets **one private summary**: who went under, who didn't, who was skipped and why, who didn't answer, and how many people here don't run ECHS. Each subject sees only their own result. The room sees each person's usual lines.
+* **It can also start from the hypnotist's words** (since v1.53.0): a line that opens with *everyone* / *everybody* / *all of you* and is an induction line, such as *"Everyone, listen to my voice."*
+* **Once they are under** (since v1.53.0), *"everyone, …"* reaches the whole group, the group can be given a name, people under the hypnotist one-on-one can be added, and the group can be dismissed without waking anyone. See [Speaking to a Group](What-to-Say#speaking-to-a-group).
 
 ## 10. How the Numbers Grow
 

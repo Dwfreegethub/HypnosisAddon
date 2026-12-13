@@ -16,6 +16,7 @@ For a worked example of these phrases used in a live scene, see [A Sample Sessio
 * **[Induction and Deepening](#induction-and-deepening--say-anything-you-like)**
 * **[Going Deeper Mid-Trance](#going-deeper-mid-trance)**
 * **[Letting Others Command Her](#letting-others-command-her)**
+* **[Speaking to a Group](#speaking-to-a-group)**
 * **[Ending a Trance](#ending-a-trance--never-gated)**
 * **[Movement and Posture](#movement-and-posture)**
 * **[Face](#face--posture-control--yielding-20)**
@@ -101,6 +102,27 @@ Since v1.33.0. Only if her setting is *Suggestions and hand-over* (since v1.33.1
 * Her depth and the trance carry over. Whom you had opened her to does not: that was yours to give.
 * If she hears only your voice, she hears only Ella's from then on. If she was following you, she stops.
 * Never to someone she blocked or blacklisted.
+
+---
+
+## Speaking to a Group
+
+Since v1.53.0, for people you put under together with `/echs group` (see [Everyone at once](How-Inductions-Work#9-everyone-at-once-group-hypnosis)).
+
+| Say | Effect |
+|---|---|
+| *"Everyone, listen to my voice"* · *"All of you, look into my eyes"* · *"Everyone, watch the spiral"* | With no group yet: starts a group induction, the same as `/echs group`. Only when the line **opens** with everyone / everybody / all of you **and** is an induction line, so ordinary chat never starts one. |
+| *"Everyone, kneel"* · *"Kneel, all of you"* | Reaches every member of your group, as if you had said each name. Each person's own settings and depth decide, as usual. |
+| *"Everyone, you are my dolls"* · *"You will answer to dolls"* | Names the group. From then on **only** the name reaches them (*"Dolls, kneel"*, *"kneel, dolls"*); *"everyone"* no longer does. |
+| *"Rei, you are one of my dolls now"* · *"Rei, you are part of the group"* | Adds Rei, who is already under you one-on-one. |
+| *"Rei, you are no longer one of my dolls"* | Takes Rei out of the group. She stays under you, one-on-one. |
+| *"The group is dismissed"* | Ends the group. **Nobody wakes**: everyone stays under you, one-on-one. |
+| *"Dolls, wake up"* · *"Rei, wake up"* | Wakes whoever it reaches, which also takes them out of the group. |
+
+* **Each name still works on its own.** *"Rei, kneel"* reaches only Rei, in the group or not.
+* **Triggers, compulsions and delay chains are one person at a time.** Said to the group, they plant nothing; say them to each person by name.
+* **Replies come as one line.** Whatever the group's members answer just after a line to the group (*"not deep enough for that"*, *"they won't do that"*) is gathered into one line: *Your group: Kay: … · Moe: …*.
+* The group's name only matters at the start of a line, or at the end after a comma.
 
 ---
 

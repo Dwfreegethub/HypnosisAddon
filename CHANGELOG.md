@@ -13,6 +13,21 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.53.0 · 13 December 2026
+
+- **New: speaking to your group.** Once people are under you from `/echs group`, *"Everyone,
+  kneel"* (or *"kneel, all of you"*) reaches them all, as if you'd said each name; each person's
+  own settings decide as usual, and their own names still reach just them. Name the group with
+  *"Everyone, you are my dolls"*, and from then on only *"Dolls, …"* reaches them. Add someone
+  already under you with *"Rei, you are one of my dolls now"*, take them out with *"…no longer one
+  of my dolls"*, and end the group with *"The group is dismissed"*: nobody wakes. *"Dolls, wake
+  up"* wakes them. Triggers and compulsions are still planted one person at a time. Their replies
+  come to you as one line. The same from the popup's People tab and `/echs group name / add /
+  remove / disband / list`.
+- **New: starting a group induction by speaking.** A line that opens with *everyone* or *all of
+  you* and is an induction line (*"Everyone, listen to my voice"*, *"All of you, look into my
+  eyes"*) starts one, the same as `/echs group`.
+
 ## v1.52.0 · 13 December 2026
 
 - **New: hypnotizing everyone in the room at once.** Type `/echs group`, or click **Everyone in the

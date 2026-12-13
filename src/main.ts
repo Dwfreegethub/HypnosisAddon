@@ -12,7 +12,7 @@ import { installFeelRealHooks } from "./feel-real";
 import { installTriggerSets } from "./trigger-sets";
 import { installOutfitWatch } from "./outfit-watch";
 import { installSessionItems } from "./session-items";
-import { installGroup } from "./group";
+import { installGroup, noteOwnGroupLine } from "./group";
 import { installPoseWatch } from "./pose-watch";
 import { installWithoutEchs, onSettingChanged } from "./without-echs";
 import { onReportWithoutChange } from "./storage";
@@ -36,6 +36,7 @@ import { installSelfTouch } from "./selftouch";
 import { installDenial } from "./denial";
 import {
 	handleSpokenLine,
+	groupAddressedLine,
 	mentionsAnyName,
 	playerOwnNames,
 	isTriggerSetupLine,
@@ -119,7 +120,16 @@ safely("ChatRoomMessage hook", () => {
 			// matching commands; trust and the induction's roleplay count still see the line as said.
 			const whisperedToMe =
 				data?.Type === "Whisper" && typeof Player?.MemberNumber === "number" && data.Sender !== Player.MemberNumber;
-			const commandLine = inCharacter ? asAddressed(inCharacter, whisperedToMe) : null;
+			const addressed = inCharacter ? asAddressed(inCharacter, whisperedToMe) : null;
+			// Said to her hypnotist's group (v1.53.0): read as if said to her by name, so the hearing
+			// filter and every name gate below treat it the same. Planting stays one at a time.
+			let groupLine: string | null = null;
+			try {
+				groupLine = addressed && data?.Type === "Chat" && typeof data?.Sender === "number" ? groupAddressedLine(data.Sender, addressed) : null;
+			} catch (err) {
+				warn("group line check failed:", err);
+			}
+			const commandLine = groupLine ?? addressed;
 
 			// Hearing only one voice (v0.93.0): a line she cannot hear is marked for the display
 			// filter (suppression.ts, which keeps only its OOC text) and is not read below at all.
@@ -183,6 +193,15 @@ safely("ChatRoomMessage hook", () => {
 					if (told) tellPlayer(told);
 				} catch (err) {
 					warn("trust line failed:", err);
+				}
+				// Her own words to her group (v1.53.0): naming it, adding or removing someone, dismissing
+				// it, or the spoken start. Out loud only, never a whisper.
+				if (data.Type === "Chat") {
+					try {
+						noteOwnGroupLine(inCharacter);
+					} catch (err) {
+						warn("group line failed:", err);
+					}
 				}
 			}
 

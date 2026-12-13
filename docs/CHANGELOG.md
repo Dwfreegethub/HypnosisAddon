@@ -18,6 +18,28 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-13 (v1.53.0) — Group hypnosis, part 2: speaking to the group
+
+The rest of job9.md. Spoken start decided with DW 2026-12-13: a line that OPENS with everyone /
+everybody / all of you AND is an induction line (group-words.ts isGroupInductionLine), so chat
+like "listen to my voice, everyone" or "everyone, lunch is ready" never starts one.
+
+src/group-words.ts holds the patterns both sides read the same way. On her client,
+voice.groupAddressedLine (called in main.ts before the hearing check, so "only her name" hearing
+treats it as her name) turns a group line from the hypnotist whose group she is in into
+"<her name>, rest", so every gate after it is the named path unchanged. It returns null for lines
+that plant (parseTriggerControl, a delay chain, or any trigger being recorded: job9 §10) and for
+the group's own lines (naming, join, leave, dismiss), which isGroupLineForMe also keeps from
+landing when said to her by name. The name is hypnotist-authoritative: group.ts reads the
+hypnotist's own lines (main.ts, out loud only) and sends group-name / group-join / group-leave;
+session.ts keeps inGroup + groupName, both ending with the trance. A group word at the END of a
+line needs a comma before it, so "Rei, you are one of my dolls" is not said to the dolls.
+
+Replies: triggers.ts trigger-status now passes through a registered filter; group.ts takes notices
+from members within 10 s of a line to the group and says them as one line after 6 s (job9 §10).
+Dismiss ends only the group (§11). Popup People tab and /echs group name/add/remove/disband/list.
+test/group-address.mjs (46).
+
 ### Added 2026-12-13 (v1.52.0) — Group hypnosis, part 1: the call
 
 job9.md, decided with DW 2026-12-11. This part is the call, the odds and the summary; group address,

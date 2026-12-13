@@ -115,7 +115,9 @@ import {
 	countUpStep,
 	registerStruggleReporter,
 	StruggleOutcome,
+	groupNameFrom,
 } from "./session";
+import { groupAddress, isGroupMetaLine } from "./group-words";
 import { applyFollow, releaseFollow } from "./follow";
 import { applyStay, releaseStay } from "./stay";
 import { applyAnonymous, releaseAnonymous } from "./anonymous";
@@ -5229,6 +5231,36 @@ function handleBodyPartLine(sender: number, content: string): boolean {
 
 /** Called for every ordinary chat line we receive. Does nothing unless the speaker is the
  * person currently running a session on us. */
+/** A line her hypnotist said to their group (v1.53.0, job9.md §6), as if said to her by name:
+ * "everyone, kneel" (or "dolls, kneel" once the group has a name) becomes "Missy, kneel", so every
+ * gate after this treats it exactly as a named command. Null when it isn't said to her group, when it
+ * already names her, or when it plants: triggers, compulsions and delay chains stay one person at a
+ * time (job9 §10), and so does anything said while a trigger is being recorded. Also null for the
+ * group's own lines (naming it, adding, removing, dismissing), which are never commands. */
+export function groupAddressedLine(sender: number, line: string): string | null {
+	const name = groupNameFrom(sender);
+	if (name === null) return null;
+	const own = playerOwnNames();
+	if (!own.length || mentionsAnyName(line, own)) return null;
+	const rest = groupAddress(line, name);
+	if (!rest) return null;
+	if (isGroupMetaLine(rest, name)) return null;
+	if (parseTriggerControl(rest) || isRecording() || splitChainLine(rest).steps.length) {
+		log(`group line from ${sender} plants or records: one person at a time, ignored`);
+		return null;
+	}
+	return `${own[0]}, ${rest}`;
+}
+
+/** The group's own lines said to her by name ("Rei, you are one of my dolls now"): the hypnotist's
+ * client acts on them, and they must not land as a command (v1.53.0). */
+function isGroupLineForMe(sender: number, line: string): boolean {
+	if (currentHypnotistId() !== sender) return false;
+	let rest = line;
+	for (const n of playerOwnNames()) rest = rest.replace(new RegExp(String.raw`^\s*${escapeRegExp(n)}\b[\s,:;!.-]*|[\s,]+${escapeRegExp(n)}\s*([.!?]*)$`, "i"), "$1");
+	return isGroupMetaLine(rest.trim(), groupNameFrom(sender) ?? "");
+}
+
 export function handleSpokenLine(sender: number, content: string): void {
 	// BLOCKED ON HER OWN LIST (v1.17.0, DW): nothing they say reaches her. No command, no planting,
 	// no trigger word, no "when Rei speaks". First, so no path below can reach round it.
@@ -5336,6 +5368,7 @@ export function handleSpokenLine(sender: number, content: string): void {
 		return;
 	}
 
+	if (isGroupLineForMe(sender, line)) return;
 	if (handleCountWake(sender, line)) return;
 	if (handleWakeLine(sender, line)) return;
 	if (shouldPace(sender, line)) {

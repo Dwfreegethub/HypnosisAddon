@@ -54,6 +54,8 @@ Everyone else in the room who runs ECHS. **Click a name** to type the induction 
 
 **Everyone in the room**, at the top, types `/echs group` (since v1.52.0): one call to everyone here at once. Each decides on their own screen, and you get one summary. See [Everyone at once](How-Inductions-Work#9-everyone-at-once-group-hypnosis).
 
+While you have a group (since v1.53.0) the top shows it instead: who is in it and its name, with **name the group…**, **dismiss the group**, **remove** for each member and **add** for each person under you who isn't in it. Each types its `/echs group` command; press Enter.
+
 * A small tag shows what is already known about a session with them: *under you*, *induction under way*, *missed: you can try again*, or *resting: 5 min* while they are on cooldown from you.
 * With no session, it says whether they can be hypnotized at all: *open to hypnosis*, or *not open to hypnosis* for someone who hasn't set ECHS up for it or chose Hypnotist only. Someone on an older ECHS shows no tag. You can still try someone who isn't open; `/echs induce` says it will most likely be refused.
 * If two people share a name, or a name looks like a number, it types their member number instead, so it can never go to the wrong person.

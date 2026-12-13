@@ -1,5 +1,5 @@
 import { getHardLimits, HARD_LIMITS } from "./hard-limits";
-import { callGroup } from "./group";
+import { callGroup, nameGroup, disbandGroup, addToGroup, removeFromGroup, groupMembers, currentGroupName } from "./group";
 import { openHardLimits } from "./hard-limits-window";
 import { log, isTestingMode, isDebugFlagOn, setDebugFlag, isDebugLogging } from "./log";
 import { displayNameOf, nameOrNumber, roomCharacter } from "./names";
@@ -1146,8 +1146,26 @@ const COMMANDS: HypnoCommand[] = [
 		// v1.52.0 (job9.md): reach for everyone in the room at once.
 		Tag: "group",
 		group: "Session",
-		Description: "Try to hypnotize everyone in the room at once: each decides on their own screen, and you get one summary",
-		Action: () => reply(callGroup()),
+		args: "[name <word> | add <name> | remove <name> | disband | list]",
+		Description: "Try to hypnotize everyone in the room at once (each decides on their own screen; you get one summary). Then: name the group, add or remove someone under you, or dismiss it",
+		Action: (args: string) => {
+			const sub = firstWord(args).toLowerCase();
+			const rest = wholeName((args ?? "").trim().slice(sub.length));
+			if (!sub) return reply(callGroup());
+			if (sub === "name") return reply(nameGroup(rest));
+			if (sub === "disband" || sub === "dismiss") return reply(disbandGroup());
+			if (sub === "list") {
+				const list = groupMembers();
+				const name = currentGroupName();
+				return reply(list.length ? `Your group${name ? ` ("${name}")` : ""}: ${list.map((m) => nameOrNumber(others().find((c: any) => c.MemberNumber === m), m)).join(", ")}.` : "You have no group right now.");
+			}
+			if (sub === "add" || sub === "remove") {
+				const target = targetOrAsk(rest, `usage: /echs group ${sub} <name or member number>`);
+				if (target) reply(sub === "add" ? addToGroup(target.id) : removeFromGroup(target.id));
+				return;
+			}
+			reply("usage: /echs group [name <word> | add <name> | remove <name> | disband | list]");
+		},
 	},
 	{
 		Tag: "retry",
