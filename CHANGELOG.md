@@ -13,6 +13,15 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.48.0 · 13 December 2026
+
+- **New: waking on a count.** A hypnotist can say *"Missy, on the count of five you will wake up"*
+  (or *"as I count to three…"*, any count from 2 to 10), then *"one"*, *"two"*… Each number lifts
+  you an even share of the way up, and the last one wakes you. The numbers need no name. While
+  the count runs, deepening does nothing; *"wake up"*, `/echs wake` and the safeword still work at
+  once. If the count stops partway, you stay in trance where it left you, and after 2 minutes
+  without a number it lapses. It is in the popup's Trance list too.
+
 ## v1.47.0 · 13 December 2026
 
 - **Your own limits on later steps.** Two new choices on your Triggers tab: *Later steps in a

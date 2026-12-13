@@ -111,6 +111,7 @@ These phrases require no permissions and no minimum depth. They always succeed.
 | Say | Effect | Notes |
 |---|---|---|
 | *"wake up"* · *"you are awake"* · *"come back to me"* | Ends the trance completely | Wakes the subject instantly; all session restrictions drop. |
+| *"on the count of five you will wake up"*, then *"one"*, *"two"*… | Wakes them on a count (since v1.48.0) | Each number (no name needed) lifts them an even share of the way up, and the last one wakes them. Counts of 2 to 10. Deepening does nothing until the count ends; *"wake up"* still wakes them at once. A count left unfinished leaves them where it got to, and lapses after 2 minutes without a number. |
 | *"walk with me"* | **Walking trance** | Subject can move; visual screen veil thins. |
 | *"be still"* | Returns to stillness | Restores hypnotic immobility. |
 

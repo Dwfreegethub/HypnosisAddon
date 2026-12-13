@@ -97,6 +97,7 @@ import { releasePet } from "./pet-speech";
 import { clearMustSay } from "./must-say";
 import { applyTranceEyes, restoreTranceEyes } from "./eyes";
 import { clearFace } from "./face";
+import { COUNT_STALE_MS, countDepth } from "./count-wake";
 
 // The hypnosis session state machine, per the design doc's "Session Flow" section.
 //
@@ -765,6 +766,45 @@ function stopRising(): void {
 	log("session: gentle wake stopped, drawn back under");
 }
 
+// --- Waking on a count (v1.48.0, DW 2026-12-13; count-wake.ts) -----------------------------------
+// "On the count of five you will wake up", then "one", "two"... Each number lifts her an even share
+// from where the count started; the last wakes her, as the hypnotist's wake (fractionation included).
+// Not saved for a reload: a count is seconds to a minute long, and a reload mid-count leaves her
+// where the last number put her, which is what a dropped count does anyway.
+let counting: { by: number; total: number; done: number; start: number; lastAt: number } | null = null;
+
+/** Is `sender` counting her up now? A count with no number for COUNT_STALE_MS is dropped here. */
+export function isCountingUp(sender?: number): boolean {
+	if (counting && (session.phase !== "Hypnotized" || session.hypnotistId !== counting.by || Date.now() - counting.lastAt > COUNT_STALE_MS)) {
+		log(`session: count up dropped after ${counting.done} of ${counting.total}`);
+		counting = null;
+	}
+	return !!counting && (sender === undefined || counting.by === sender);
+}
+
+/** Start a count of `total`. False when she isn't under with them. */
+export function startCountUp(sender: number, total: number): boolean {
+	if (session.phase !== "Hypnotized" || session.hypnotistId !== sender) return false;
+	counting = { by: sender, total, done: 0, start: session.depth, lastAt: Date.now() };
+	log(`session: count up to ${total} from depth ${session.depth}`);
+	return true;
+}
+
+/** Number `n` of the count. "lifted": she rose; "woke": the last number; "ignored": not a step
+ * (no count, or a number not past the last one said). */
+export function countUpStep(sender: number, n: number): "lifted" | "woke" | "ignored" {
+	if (!isCountingUp(sender) || !counting || n <= counting.done || n > counting.total) return "ignored";
+	if (n === counting.total) {
+		counting = null;
+		endSession("they woke you", false, undefined, true);
+		return "woke";
+	}
+	counting.done = n;
+	counting.lastAt = Date.now();
+	moveTo(Math.max(1, countDepth(counting.start, n, counting.total)));
+	return "lifted";
+}
+
 /** The timeout, spoken on all three screens. See tranceExpiryLine() in flavor.ts. */
 function expireSession(when: Expiry): void {
 	endSession(
@@ -800,6 +840,7 @@ function clearSessionEffects(): void {
  * (v1.42.0). Every other end of a trance closes it. */
 function endSession(reason: string, quiet = false, expiry?: Expiry, fraction = false): void {
 	clearTimers();
+	counting = null;
 	const had = session.phase === "Hypnotized";
 	const hypnotist = session.hypnotistId;
 	if (had) fractionTranceEnded(hypnotist, fraction);
