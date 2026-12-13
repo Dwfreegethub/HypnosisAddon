@@ -1,0 +1,118 @@
+# Capstone of group 3 (Senses): one heated scene using classes 12-15 together, with groups 1-2's
+# induction, deepening rhythm, kneel and waking well. Fewer notes on purpose: each explain says
+# where a piece fits, not how it works. Messages as in classes 12-15 (src/flavor.ts, src/forget.ts).
+title Capstone: her world rewritten
+about Group 3 capstone: one voice, no light, no names, hands that aren't there, and a gap she wakes with (longer, about 11 minutes)
+level Practiced
+
+explain Welcome to the capstone for Senses. This one runs longer, about 11 minutes, so settle in.
+explain One scene, start to finish, with fewer notes. Everything in it is from classes 12 to 15. Watch how the senses stack.
+explain I will play the hypnotist, and {subject} plays the subject.
+explain Part one: before anything starts, I ask, and I say what she will forget.
+teacher say (Tonight I take your ears, your eyes, every name, and touch you with hands that aren't there.)
+teacher say (And you'll forget how it ends, until I give it back. Yes?)
+subject say (Yes. All of it. Don't go easy.)
+teacher say (I won't. Safeword any time.)
+explain Part two: the induction, short, because she knows the way.
+teacher emote draws {subject} down onto the rug and starts an induction.
+teacher say Breathe in. And out. Down you go.
+subject emote lets her eyes fall shut, her whole body going soft.
+wait 3
+explain It landed, deeply under.
+teacher say {subject}, kneel for me.
+wait 3
+subject pose Kneel
+subject emote sinks onto her knees, slow and loose.
+teacher emote kneels behind her, her chest to {subject}'s back.
+teacher say {subject}, sink deeper.
+wait 3
+subject emote leans back against {teacher}, breathing slow.
+explain It takes. Part three: her ears. One voice first, so mine is all she has.
+teacher say {subject}, you hear only my voice.
+wait 3
+subject emote goes very still, listening.
+teacher say That's right. The room is gone. There is only me, right here behind you.
+explain Part four: her eyes. Very dark is as far as her own BC setting goes, so I ask for that.
+teacher say {subject}, everything is going dark.
+wait 3
+subject emote reaches out blindly, then lets her hands fall.
+teacher emote takes both of her wrists and holds them in her lap.
+explain Part five: the names. Now she is in the dark with one voice, and that voice has no name.
+teacher say {subject}, you don't know who anyone is.
+wait 3
+subject emote turns her head, as though at a crowd of strangers she cannot see.
+teacher say Who is holding you? You don't know. You don't need to.
+explain Every line of mine on her screen now opens with a label, say A voice. Anything in brackets still carries my name.
+teacher say (Still good? It's {teacher}.)
+subject say (So good. I'm completely lost.)
+teacher say {subject}, let go deeper.
+wait 3
+subject emote sags back into {teacher}'s arms, utterly limp.
+explain It takes. Part six: touch, on a body she cannot see, from someone she cannot name.
+teacher say {subject}, you cannot cum until I allow you to.
+wait 3
+teacher say {subject}, you feel hands all over you.
+wait 3
+subject emote shivers, though nobody is touching her.
+teacher emote slides a real hand up her thigh, slow.
+explain Real hands and phantom ones, and she cannot tell which are which. Only her screen knows.
+teacher say {subject}, you feel my lips on your neck.
+wait 3
+subject emote moans and arches back into nobody, and somebody.
+teacher say {subject}, you are desperate.
+wait 3
+subject emote squirms in {teacher}'s grip, her breath coming in gasps.
+teacher say {subject}, you feel a tongue on your pussy.
+wait 3
+subject emote shudders right at the brink, and does not go over.
+subject say Please. Whoever you are. Please.
+teacher say Not yet.
+explain Part seven: forgetting. What happens next, she keeps only until she wakes.
+teacher say {subject}, you will forget this.
+wait 3
+subject emote goes soft and unfocused for a moment, as if something had been quietly set aside.
+teacher emote whispers right against her ear.
+teacher say Beg me once more.
+subject say Please let me cum. Please.
+teacher say {subject}, cum for me.
+wait 3
+subject emote cries out and comes apart in {teacher}'s arms, shaking, then goes limp.
+teacher emote holds her through it, stroking her hair until her breathing slows.
+explain Part eight: giving her world back, one sense at a time, before I wake her.
+teacher say {subject}, you may cum now.
+wait 3
+teacher say {subject}, you know who everyone is again.
+wait 3
+subject emote looks around, and the faces seem to come back into focus for her.
+teacher say {subject}, you can see again.
+wait 3
+teacher say {subject}, you can hear everyone again.
+wait 3
+subject emote lifts her head, as if the whole room just came back.
+explain Part nine: waking well. Undo what I set, count her up, wake words with her name.
+teacher say {subject}, stand. Slowly. Lean on me.
+wait 3
+subject pose reset
+teacher say One. Two. Feeling your feet under you.
+teacher say Three. Four. A long, deep breath.
+subject emote draws in a long breath.
+teacher say Five. {subject}, wake up now, rested and glowing.
+wait 3
+explain She wakes with a gap: everything since you will forget this folds into one grey line. Our bracket lines stay.
+subject emote blinks, flushed and dishevelled, and frowns at her chat.
+subject say Why am I shaking? And why is there a gap?
+teacher say (How are you feeling? Anything that didn't sit right?)
+subject say (Amazing. Wobbly. I want to know what I forgot.)
+teacher emote hands her a glass of water and sits with her.
+pause Questions before I give it back?
+explain Part ten: the memory comes back, when she is ready for it.
+teacher say {subject}, you remember everything now.
+wait 3
+subject emote goes scarlet and buries her face in {teacher}'s shoulder.
+subject say Oh. Oh, I begged. Whoever you are.
+teacher say You did. Beautifully.
+explain How it fits together, in four lines.
+explain Ask first, and say out loud what she will forget. Brackets reach her through every sense you take.
+explain Take the senses one at a time, with the rhythm under them: a suggestion, a deepening, roleplay between.
+explain Touch lands hardest when she cannot see or name it. Denial makes the release yours to give.
+explain Give the world back one sense at a time, wake her well, and the memory comes back when she wants it. That is the end of Senses.

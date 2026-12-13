@@ -10,8 +10,8 @@ explain It is one whole scene, start to finish, with fewer notes. Everything in 
 explain I will play the hypnotist, and {subject} plays the subject.
 explain Part one: before anything starts, I ask.
 teacher say (Before we start: anything you want, or don't want, today?)
-subject say (Something soft. Kneeling and smiles are fine. Nothing loud.)
-teacher say (Soft it is. Say so any time.)
+subject say (Something soft, but a bit teasing. Kneeling, smiles, hands are fine. Nothing loud.)
+teacher say (Soft and teasing it is. Say so any time.)
 explain ECHS checks her permissions, but only asking tells me what she wants today.
 explain Part two: the induction, from the popup.
 teacher emote turns her chair toward {subject} and starts an induction.
@@ -45,8 +45,8 @@ teacher say {subject}, kneel for me. Slowly.
 wait 3
 subject pose Kneel
 subject emote slides down onto her knees, slow and loose.
-teacher emote kneels in front of her and brushes her hair back from her face.
-teacher say Warm. Heavy. Every word pulling you a little further down.
+teacher emote kneels in front of her and brushes her hair back, fingertips lingering on her neck.
+teacher say Warm. Heavy. Every word pulling you down, and the warmth with it.
 wait 8
 subject emote frowns faintly, and her shoulders tense.
 explain Part four: reading her. Something changed. In this group the answer is always the same: ask.
@@ -73,11 +73,11 @@ teacher say {subject}, let go deeper.
 wait 3
 subject emote goes limp, her head tipping forward.
 explain It takes. Now the repeat-after-me she allowed can land.
-teacher say {subject}, repeat after me: I feel safe here.
+teacher say {subject}, repeat after me: I love being good for you.
 wait 3
-subject say I feel safe here.
-teacher say You are. I've got you.
-teacher emote holds her hand for a while, letting the quiet go on.
+subject say I love being good for you.
+teacher say You are. So very good.
+teacher emote draws her close, one hand resting low on her back, and lets the quiet go on.
 wait 6
 pause Questions before we bring her up?
 explain Part five: waking well. Undo what I set, count her up, wake words with her name.
@@ -95,8 +95,8 @@ subject emote blinks, opens her eyes, and stretches.
 subject say Oh. That was nice.
 explain Part six: aftercare. The scene is not over yet.
 teacher say (How are you feeling? Anything you'd change next time?)
-subject say (Really good. Floaty. Maybe a longer count next time.)
-teacher say (Noted. Longer count.)
+subject say (Really good. Floaty. More of the hands next time.)
+teacher say (Noted. More hands.)
 teacher emote hands her a glass of water and sits down beside her.
 subject emote sips it and leans against {teacher}'s shoulder.
 explain That answer is the start of the next scene.

@@ -1,0 +1,86 @@
+# From the wiki: What-to-Say (Holding Still, Poses), Settings-Reference (Movement Restriction, Posture
+# Control, Trance Defaults). Reuses classes 1-6: the induction, sink deeper, stand, waking well.
+# Messages as in src/effects.ts (the hold) and src/flavor.ts (pose lines); poses from src/effects.ts.
+title Poses that stay
+about Putting her in a pose and keeping her there: the trance's own hold, legs and arms, no one can move you, and letting go
+level Novice
+
+explain Welcome back. I will play the hypnotist, and {subject} plays the subject.
+explain This group is Body and pose. Today: putting her in a pose, keeping her there, and letting her go again.
+explain She has ticked Movement Restriction and Posture Control. Both need Yielding, 20, so very little depth.
+teacher emote sits close to {subject} and starts an induction.
+teacher say Shoulders down. Breathe in, and let it all go.
+subject emote lets out a long breath, her hands going loose in her lap.
+teacher say Every breath out makes you a little heavier, a little softer.
+wait 4
+subject emote lets her eyes drift closed.
+explain It landed. My popup says deeply under.
+explain The trance already holds her still. Cannot Move is on in her Trance Defaults unless she turns it off.
+explain If she clicks a pose herself, she sees: You try to shift, and your body does not answer. You stay exactly as you are.
+explain My spoken pose commands still move her. That is the point of the hold: her body is mine to arrange.
+teacher say {subject}, kneel for me.
+wait 3
+subject pose Kneel
+subject emote melts down to her knees and looks quietly content to be there.
+explain The room sees that line from her ECHS. She sees: Your knees fold sweetly under you before you decide anything.
+teacher say Good girl. Look how easily you go down.
+teacher emote runs a hand slowly down her back.
+teacher say {subject}, on all fours.
+wait 3
+subject pose AllFours
+subject emote goes down onto her hands and knees and stays there, content.
+explain All fours and lie down are whole-body poses, so they take her arms with them.
+teacher say Mm. Arch that back for me. Just like that.
+teacher emote walks a slow circle around her, admiring the view.
+wait 4
+teacher say {subject}, sink deeper.
+wait 3
+subject emote lets her head hang low, her breathing slow and even.
+explain I see: It takes. They are deeply under. Kneel and all fours were the suggestions in between.
+teacher say {subject}, spread your knees.
+wait 3
+subject pose KneelingSpread
+subject emote sinks back onto her knees and lets them drift apart, unhurried.
+teacher say {subject}, hands behind your back.
+wait 3
+subject pose KneelingSpread BackCuffs
+subject emote clasps her hands behind her back, chest pushed forward.
+explain Poses come in two groups, legs and arms, and one never undoes the other. She is still kneeling spread, now with her hands behind her.
+explain A pose her bondage prevents does not happen. The room sees: she shifts, trying to obey, but her body will not go there.
+teacher say Perfect. Open, and on display, and you don't mind at all.
+teacher emote tips her chin up with one finger and lets her blush.
+explain Now the harder hold. As it is, others in the room can still adjust her pose.
+teacher say {subject}, no one can move you.
+wait 3
+subject emote goes perfectly still, as if set in stone.
+explain She sees: You go still, all the way through. Not even another's hands could move you now.
+explain Say someone else in the room clicks her and tries to stand her up. She snaps straight back, and sees: Someone tries to move you, and your body will not be moved.
+explain The room is told: {subject} does not budge: her body stays exactly where it was.
+teacher say Mine to pose. Nobody else's.
+wait 6
+explain Careful with patter. Surrender and relax your arms are pose commands too. Say {subject}, surrender to my voice and her arms go up.
+pause Questions before we let her go?
+explain Now the way out, in order. First the hold.
+teacher say {subject}, you can move again.
+wait 3
+subject emote moves again, a little unsteadily.
+teacher say {subject}, stand.
+wait 3
+subject pose BaseLower BackCuffs
+subject emote rises, her hands still clasped behind her back.
+explain Stand only lets go of the legs. Her arms stay where I put them.
+teacher say {subject}, relax your arms.
+wait 3
+subject pose reset
+subject emote lets her arms drift down to her sides.
+teacher say There. All yours again. Now come back up, slowly, feeling good.
+teacher say {subject}, wake up.
+wait 3
+subject emote blinks, stretches, and laughs a little.
+subject say My knees remember all of that.
+teacher say (Good? Anything you'd rather I skip next time?)
+subject say (All good. The statue bit was fun.)
+explain Three things to keep.
+explain One: the trance holds her still by default, and your spoken poses still move her. Legs and arms are separate.
+explain Two: you cannot move lets others adjust her. No one can move you does not. You can move again ends both.
+explain Three: let go in order. The hold, the legs, the arms, then wake her.

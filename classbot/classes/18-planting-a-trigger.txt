@@ -1,0 +1,86 @@
+# From the wiki: Triggers-and-Lasting-Effects (1 planting, 3 firing, 4 hidden words, 5 compulsions,
+# 6 scope, 7 releasing, 8 decay), What-to-Say (Making It Last). Reuses: induction and Agree (1-2),
+# one deepening (4), waking well (5), earned depth (17). Messages as in src/triggers.ts
+# (beginRecording, recordAction, applyRecordingOption, commitRecording) and src/voice.ts (release).
+# Made-up trigger word: honeylatch.
+title Planting a trigger
+about A word that waits for later: recording it, shaping it, firing it after she wakes, and compulsions
+level Skilled
+
+explain Welcome back. I will play the hypnotist, and {subject} plays the subject.
+explain Today: planting a trigger, a word that sleeps in her until it is said. Like illusions, it needs earned Deep, and our trust has it.
+explain My word is made up, honeylatch, so nobody here has it.
+teacher say (Tonight I'd like to leave something in you for later. Kneeling, heat, a word or two. Yes?)
+subject say (Yes. Something I won't see coming.)
+teacher emote takes {subject}'s hands in hers and starts an induction.
+teacher say Eyes on me. Breathe with me. In. And out.
+subject emote breathes slowly with her, then lets her eyes fall shut.
+wait 3
+explain She picked Agree, and our trust takes her down. My popup says very deep.
+teacher say {subject}, smile for me.
+wait 3
+subject emote smiles, slow and dreamy.
+teacher say {subject}, sink deeper.
+wait 3
+subject emote sinks lower in her seat, loose all over.
+explain It takes. Now the planting, in four steps: name the word, say what it does, shape it, save it.
+teacher say {subject}, your trigger word is honeylatch.
+wait 3
+explain I am told: Recording "honeylatch": say what it does, then "remember trigger" (or "forget the trigger" to cancel).
+explain She reads: Something is being set aside in you. You let it happen. On her screen the word is only "...". She never sees her own trigger words unless she chooses to.
+teacher say {subject}, kneel.
+teacher say {subject}, you are very aroused.
+teacher say {subject}, you will say 'please, more'.
+wait 3
+subject emote stays seated, still and calm.
+explain She does not kneel. Each line is recorded, not done. I am told: Recorded for "honeylatch": kneel. And so on, up to 8.
+explain The words need her Made to Speak permission. A trigger is the only way to make her say set words.
+teacher say {subject}, only I can use it.
+teacher say {subject}, it works every time.
+wait 3
+explain Each shapes it: Noted for "honeylatch": who can fire it: Hypnotist only. Her own setting is the ceiling: I can narrow who fires it, never widen it.
+teacher say {subject}, remember trigger.
+wait 3
+explain I am told: Saved "honeylatch": kneel; you are very aroused; you say "please, more". Planted at Deep depth. Saying it will now fire them, in or out of trance.
+explain She reads: It settles somewhere you won't think to look for it.
+teacher emote strokes her cheek with the back of her fingers.
+teacher say Good girl. You won't remember where I put it. You'll only know when it opens.
+explain Now two compulsions: triggers with no word, waiting for a moment instead. Same start, same save.
+teacher say {subject}, five minutes after you wake, you are lightly aroused.
+teacher say {subject}, remember trigger.
+wait 3
+teacher say {subject}, when anyone kisses you, you are right on the edge.
+teacher say {subject}, remember trigger.
+wait 3
+explain I am told each one: Saved the compulsion (5 minutes after they wake), then (when anyone kisses them).
+explain A compulsion never goes off while she is under. And when means once: whenever would make it every time.
+pause Questions before we wake her?
+teacher say I'll count you up. One, two, three. Four, a deep breath.
+teacher say Five. {subject}, wake up now, rested and easy.
+wait 3
+subject emote blinks awake and stretches.
+subject say Mm. Did anything happen?
+teacher say Nothing at all. Honeylatch.
+wait 3
+explain She reads ... where I said the word. The room sees it as I said it. Then her actions land one at a time.
+subject pose Kneel
+subject emote slides off her seat onto her knees before she knows why, a flush rising up her throat.
+wait 2
+subject say Please, more.
+subject emote covers her mouth, eyes wide.
+explain Kneel holds her for her Minutes a fired trigger lasts, 5 unless she changed it. The arousal and the words are instant: over as they land.
+teacher emote tips her chin up and kisses her, slow and deep.
+wait 3
+subject emote moans into the kiss, trembling, right at the edge.
+explain In the game that is the Kiss activity, and the kiss compulsion goes off. It was a when, so it is used up now.
+explain Each trigger fades by her setting, Never by default. Said in a later trance, that trigger holds puts mine back to full strength.
+teacher say {subject}, you are released from honeylatch.
+wait 3
+subject pose reset
+subject emote rises shakily to her feet, still flushed.
+explain I am told: Released. What it was holding lets go. The word stays planted. Forget the trigger honeylatch would remove it for good.
+explain For the kiss, you are released from the compulsion. And her safeword lets go of everything, and clears the five-minute one too.
+explain Three things to keep.
+explain One: name the word, say what it does, shape it, then remember trigger. Nothing happens while you plant it.
+explain Two: she never sees her word. It fires in or out of trance, for whoever her setting and yours allow.
+explain Three: release lets go, forget removes it, and her safeword always works.

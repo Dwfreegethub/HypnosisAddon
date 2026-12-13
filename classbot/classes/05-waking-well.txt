@@ -18,8 +18,8 @@ teacher say {subject}, kneel for me.
 wait 3
 subject pose Kneel
 subject emote sinks onto her knees, soft and slow.
-teacher say Good. Stay with my voice.
-teacher emote rests a hand on her shoulder.
+teacher say Good girl. Stay with my voice.
+teacher emote rests a hand on her bare shoulder, thumb tracing slow circles.
 wait 4
 teacher say {subject}, sink deeper.
 wait 3
@@ -27,7 +27,7 @@ subject emote sways, her breathing slow and even.
 explain I see: It takes. They are deeply under.
 explain Before I wake her, the ways a trance can end. Hers first.
 explain While she is not too deep, up to 40, she can wake herself with /echs wake. Deeper, she is told she is too far under to surface on her own, and that the safeword always works.
-teacher say Nothing to do. Nowhere to be.
+teacher say Nothing to do. Nowhere to be. Just my hands, and how good they feel.
 explain About every half hour, ECHS checks on her: Stay under, Wake gently or Wake now. No answer wakes her. I am told she is being checked on.
 explain Wake gently brings her up over about three minutes. I am told, and a deepening from me can still draw her back down, but it is harder.
 teacher emote strokes her hair, slow and steady.
@@ -57,7 +57,7 @@ subject say Mm. Hi.
 teacher say Hi. Welcome back. Take your time.
 explain Now aftercare. She was a long way down, so I stay with her and check in out of character.
 teacher say (How are you feeling? Anything that didn't sit right?)
-subject say (Good. A bit floaty. The count was nice.)
+subject say (Good. Floaty. And the shoulder thing was very nice.)
 teacher emote hands her a glass of water.
 teacher say Drink that. There's no rush to go anywhere.
 subject emote sips the water and leans against {teacher}'s shoulder.
