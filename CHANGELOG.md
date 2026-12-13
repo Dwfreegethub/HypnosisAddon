@@ -13,6 +13,16 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.51.0 · 13 December 2026
+
+- **New: the hypnotist's safeword.** When you have someone under, the red button at the bottom of
+  your ECHS popup becomes **Safeword for *name* — release them**. One click ends their trance and
+  every effect at once, the same as their own safeword, and takes off the restraints you put on
+  them during the trance and any they put on themselves while under. Anything their owner or anyone
+  else put on stays on, and so does anything they were wearing before the trance. It's for when you
+  have to leave suddenly. It works even if their own safeword is turned off. When you aren't
+  hypnotizing anyone, or someone has you under, the button is your own safeword as before.
+
 ## v1.50.0 · 13 December 2026
 
 - **New: hard limits.** A list of single acts you never want done, whatever else you allow: for

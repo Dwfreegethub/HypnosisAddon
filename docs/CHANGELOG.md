@@ -18,6 +18,28 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-13 (v1.51.0) — The hypnotist's safeword
+
+DW: "rewire the safeword button on the hypnotist to issue a safeword to the subject. Something they
+can maybe do if they have to leave suddenly. Removing the effects and maybe any bondage if any added
+during the session". Decided with DW: the restraints that come off are only the hypnotist's, plus
+what she put on herself while under (compulsions only fire while she is awake, so in a trance her
+own hand follows the hypnotist). Her owner's and anyone else's stay.
+
+The pinned popup button: with nobody having us under (isSessionLive false) and someone we have under
+by our view and still in the room (subjectsUnderUs), it sends `session-safeword` to each, one click
+like her own. The subject's handler (safewordByHypnotist) takes only her current hypnotist and runs
+the same totalStop as her own safeword, with its own wording on both screens. It is not gated by her
+safeword being off, nor by presence: it releases.
+
+src/session-items.ts keeps the record: her Item-group slots read before and after each change
+(outfit-watch.ts's hooks: ChatRoomSyncItem `Source`, ChatRoomSyncSingle/Character
+`SourceMemberNumber`, her own ChatRoomCharacterUpdate/ItemUpdate), keyed by hypnotist + hypnotizedAt
+so a new trance, a hand-over or a wake starts it afresh. An item someone else swaps into the slot
+leaves the record. Released by InventoryRemove + one ChatRoomCharacterUpdate, only where the same
+asset is still worn. Memory only: after a reload mid-trance the safeword still releases the trance
+and effects, but not the restraints from before the reload. test/hypnotist-safeword.mjs (24).
+
 ### Added 2026-12-13 (v1.50.0) — Hard limits
 
 From the 2026-12-11 idea list, decided with DW: a list of SINGLE acts, hers alone (no keyholder,

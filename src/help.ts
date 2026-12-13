@@ -113,6 +113,7 @@ function startedLines(): HelpLine[] {
 		gap(),
 		head("Getting out"),
 		body("The Wake Up button · a spoken wake word · /echs wake while the trance is still shallow · the check-in about every half hour (every hour under an Extreme lock), which asks whether you are still OK: stay under (/echs stay), wake gently (/echs gentle) or wake now · and /echs safeword, which no setting and no suggestion can ever take away."),
+		dim("A hypnotist who has to go can use the safeword for you from their popup: your trance and effects end, and the restraints they (or you, while under) put on you come off."),
 	];
 }
 

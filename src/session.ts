@@ -17,6 +17,7 @@ import {
 	gentleRiseLine,
 } from "./flavor";
 import { sendHiddenMessage, registerHiddenHandler } from "./messaging";
+import { registerTranceSource, releaseSessionRestraints } from "./session-items";
 import {
 	getFeatures, trustWith, experienceValue, getMaxAttempts, DEFAULT_MAX_ATTEMPTS,
 	getSkillHonour, skillValue, addSkill, getDeepestTier,
@@ -2274,6 +2275,25 @@ export function safeword(): void {
  * attempt was refused "Already under." by a subject who had turned the add-on off and back on.
  * The doc's wording is "clears active trance, suspends all effects"; only the second half was
  * happening. */
+/** The HYPNOTIST'S safeword (v1.51.0, DW 2026-12-13): "rewire the safeword button on the hypnotist to
+ * issue a safeword to the subject. Something they can maybe do if they have to leave suddenly." The
+ * same total stop as her own, plus the restraints this trance put on her (session-items.ts: only the
+ * hypnotist's and her own while under). Not gated by her safeword being off: it releases, and nothing
+ * that lets go is ever gated. Returns whether it ran. */
+export function safewordByHypnotist(sender: number): boolean {
+	if (session.hypnotistId !== sender || session.phase === "Idle") return false;
+	const name = roomName(sender);
+	// Before the teardown: the record belongs to the trance.
+	const off = session.phase === "Hypnotized" ? releaseSessionRestraints() : 0;
+	const count = off === 1 ? "1 restraint" : `${off} restraints`;
+	totalStop(
+		`Released. Trance cleared and every effect gone${off ? `, ${count} taken off` : ""}.`,
+		`${name} used the safeword for you: the trance is over and every effect is released${off ? `, and ${count} they put on you came off` : ""}.`,
+	);
+	log(`hypnotist safeword from ${sender}: released, ${off} restraint(s) off`);
+	return true;
+}
+
 export function hardFloorStop(): void {
 	totalStop(
 		"They turned hypnosis off. Everything has been released.",
@@ -2734,6 +2754,20 @@ function dropOwnInductions(byName: string): void {
 	}
 }
 
+/** Who we have under right now, by our view of them, and still in the room: what the popup's
+ * safeword button releases when we are the hypnotist (v1.51.0). */
+export function subjectsUnderUs(): number[] {
+	const out: number[] = [];
+	for (const [member, view] of views) if (view.phase === "Hypnotized" && memberInRoom(member) !== false) out.push(member);
+	return out;
+}
+
+/** Use the safeword for them (v1.51.0). */
+export function requestSafewordFor(memberNumber: number): void {
+	sendHiddenMessage({ type: "session-safeword" }, memberNumber);
+	log(`sent session-safeword to ${memberNumber}`);
+}
+
 export function requestWake(memberNumber: number): void {
 	sendHiddenMessage({ type: "session-wake" }, memberNumber);
 	log(`sent session-wake to ${memberNumber}`);
@@ -2792,6 +2826,9 @@ export function installSession(): void {
 		inRoom: (memberId: number) => memberInRoom(memberId) === true,
 	});
 	startRecovery();
+	registerTranceSource(() =>
+		session.phase === "Hypnotized" && session.hypnotistId != null ? { hypnotist: session.hypnotistId, since: session.hypnotizedAt } : null,
+	);
 	// Incoming, as the SUBJECT.
 
 	// Always answered (v1.16.29, UI lab review F3): the remote waits on this. If the full report
@@ -2970,6 +3007,12 @@ export function installSession(): void {
 			return;
 		}
 		endSession("they woke you", false, undefined, true);
+	});
+
+	// The hypnotist's safeword (v1.51.0). Not presence-gated, like the wake above, and not gated by
+	// her own safeword being off.
+	registerHiddenHandler("session-safeword", (sender) => {
+		safewordByHypnotist(sender);
 	});
 
 	// Incoming, as the HYPNOTIST.
