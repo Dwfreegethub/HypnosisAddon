@@ -126,6 +126,7 @@ import { depthAllows, depthRefusal, requiredDepth, tierOf, tierLabel } from "./d
 import { setFace, clearFace, FaceGroup } from "./face";
 import { flavor, announce, announceBodyPartApplied, FlavorKey, gentleRiseLine } from "./flavor";
 import { countStart, countNumber } from "./count-wake";
+import { isHardLimited, HARD_LIMIT_WORDS } from "./hard-limits";
 import { parseClock, clockState, describeClock } from "./clock";
 import { tellPlayer } from "./notify";
 import { setArousalLevel, forceOrgasm, setOrgasmDenied, orgasmDeniedByUs, ArousalLevel } from "./arousal";
@@ -532,6 +533,10 @@ function handleMustSay(sender: number, line: string): boolean {
 		tellHypnotist(sender, `[suggestion] Refused — making them speak ${refusal}.`);
 		return true;
 	}
+	if (isHardLimited(mustSayActionId(m.text, m.times))) {
+		tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
+		return true;
+	}
 	requireSay(sender, m.text, m.times);
 	noteLanded(sender);
 	tellHypnotist(sender, `[say] Nothing else will come out of them until they say "${m.text}"${m.times > 1 ? ` ${m.times} times` : ""}.`);
@@ -562,6 +567,10 @@ function sayNowForSubject(sender: number, content: string, text: string, times: 
 	const refusal = depthRefusal("forcedSpeech");
 	if (refusal) {
 		tellHypnotist(sender, `[suggestion] Refused — making them speak ${refusal}.`);
+		return true;
+	}
+	if (isHardLimited(sayActionId(text, times))) {
+		tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
 		return true;
 	}
 	for (let i = 0; i < times; i++) {
@@ -598,6 +607,10 @@ function handlePetSpeech(sender: number, line: string): boolean {
 	const refusal = depthRefusal("speechRestriction");
 	if (refusal) {
 		tellHypnotist(sender, `[suggestion] Refused — pet speech ${refusal}.`);
+		return true;
+	}
+	if (isHardLimited(id)) {
+		tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
 		return true;
 	}
 	landPet(pet.animal, pet.level);
@@ -3729,6 +3742,11 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 	let reactions = 0;
 	for (const id of trigger.actions) {
 		if (id === DROP_ACTION) continue; // handled above
+		// Her hard limits (v1.50.0, DW): a trigger planted before the limit just skips that step.
+		if (isHardLimited(id)) {
+			log(`trigger "${trigger.phrase}": ${id} skipped, a hard limit`);
+			continue;
+		}
 		// A reaction this word switches on (v1.16.13): it holds, so the reactions have a time to be on
 		// in, and is undone when the word lets go. Nothing to apply now.
 		if (id.startsWith(REACT_PREFIX)) {
@@ -5605,6 +5623,11 @@ function landCommand(sender: number, line: string): void {
 	//
 	// run() returning a key OTHER than the suggestion's own id is exactly this case, and that
 	// is why it returns a key rather than a boolean.
+	// Her hard limits (v1.50.0): the hypnotist hears only that she won't. Releases always land.
+	if (!suggestion.release && isHardLimited(id)) {
+		tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
+		return;
+	}
 	const outcome = suggestion.run(sender) || id;
 	if (outcome !== id) tellHypnotist(sender, `[suggestion] "${id}" matched but did not land: ${outcome}.`);
 	else noteLanded(sender);

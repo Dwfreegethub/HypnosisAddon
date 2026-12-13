@@ -122,6 +122,15 @@ Off by default, and while it is off ECHS keeps nothing about it. Turn it on (Set
 * It can be fooled (a second account, editing your own account data). It's a deterrent, not proof.
 * The settings locks hold it like your other settings, so a keyholder lock keeps it on. `/echs safeword` is untouched by it.
 
+### Hard limits: acts you never do
+
+*(Since v1.50.0.)* Your permission tick boxes switch whole features off. **Hard limits** are finer: single acts you never want done, whatever else you allow. For example, Made to Act on, but never choking; undressing on, but your panties stay on. Open them with **Hard limits…** on the General tab, or `/echs limits`; the first-time setup offers them at the end.
+
+* **Yours alone.** Nobody else can change them: not your keyholders, not your BC owner, not the Extreme setup or its lock. No setup resets them. You can change them any time, even in a trance.
+* **Always refused,** at any depth, in toy mode and under Extreme. The hypnotist is only told *"They won't do that."*, never that it is a limit.
+* **Triggers keep working without that part.** A limited act is never recorded into a new trigger, and a trigger planted earlier just skips it when it fires.
+* The list covers touch and pain (choking, a hand over the mouth, slapping, spanking, biting, pinching, trampling), sex (penetration, fingering, sucking a strap-on or cock, licking, sucking, groping, kissing), orgasm and arousal (being made to cum, denial, high arousal), clothes and body (being stripped, panties or bra staying on, seeing yourself naked, spread poses, all fours, crying), mind and senses (forgetting, blindness, not knowing who anyone is, hearing one voice, being silenced, pet speech, words put in your mouth, trigger drops) and movement (frozen, leash, kept in the room).
+
 ### Turning your safeword off
 
 Since v1.27.0 you can choose to turn your safeword off. Nothing else can: no trigger, suggestion, trance or lock.

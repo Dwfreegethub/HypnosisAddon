@@ -636,6 +636,9 @@ interface HypnoAddonSettings {
 	triggerSets?: TriggerSet[];
 	/** Hers: what happens when someone plants a set in her (v1.26.0). Absent = "ask". */
 	triggerSetMode?: TriggerSetMode;
+	/** Her hard limits (v1.50.0, hard-limits.ts): acts she never does. Hers alone: no keyholder,
+	 * owner, setup or lock changes them. Absent = none. */
+	hardLimits?: string[];
 	/** Hers (v1.47.0, job7 decision 9): the most later steps a new chain may have. Absent = no limit of
 	 * her own (ECHS's own caps still apply). Only ever tightens them, for everyone, her owner included. */
 	chainStepLimit?: number;
@@ -865,6 +868,7 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 		else delete s.triggerSets;
 	}
 	if (s.triggerSetMode !== undefined && !TRIGGER_SET_MODES.some((m) => m.key === s.triggerSetMode)) delete s.triggerSetMode;
+	if (s.hardLimits !== undefined && !(Array.isArray(s.hardLimits) && s.hardLimits.every((k: unknown) => typeof k === "string"))) delete s.hardLimits;
 	if (s.chainStepLimit !== undefined && !CHAIN_STEP_LIMITS.some((m) => m.key === String(s.chainStepLimit))) delete s.chainStepLimit;
 	if (s.chainWaitLimitMinutes !== undefined && !CHAIN_WAIT_LIMITS.some((m) => m.key === String(s.chainWaitLimitMinutes))) delete s.chainWaitLimitMinutes;
 	if (s.triggerRemoval !== undefined && !TRIGGER_REMOVALS.some((m) => m.key === s.triggerRemoval)) delete s.triggerRemoval;
@@ -2440,6 +2444,19 @@ export function setTriggerSetMode(mode: TriggerSetMode): TriggerSetMode {
 	loadSettings().triggerSetMode = value;
 	saveSettings();
 	return value;
+}
+
+// --- Her hard limits (v1.50.0, hard-limits.ts holds the list and the checks) ----------------------
+export function getHardLimitKeys(): string[] {
+	const v = loadSettings().hardLimits;
+	return Array.isArray(v) ? [...v] : [];
+}
+
+export function setHardLimitKeys(keys: string[]): void {
+	const settings = loadSettings();
+	if (keys.length) settings.hardLimits = [...keys];
+	else delete settings.hardLimits;
+	saveSettings();
 }
 
 // --- Her own delay chain limits (v1.47.0, job7 decision 9) ---------------------------------------------

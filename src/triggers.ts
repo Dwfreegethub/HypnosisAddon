@@ -5,6 +5,7 @@ import { tellPlayer } from "./notify";
 import { compulsionAct, actMatches } from "./compulsion-acts";
 import { type ChainStep, stepRefusal, describeWait } from "./chain";
 import { describeClock, nextSlot, CLOCK_LATE_MS } from "./clock";
+import { isHardLimited, HARD_LIMIT_WORDS } from "./hard-limits";
 import {
 	getFeatures,
 	listTriggers,
@@ -1186,6 +1187,11 @@ export function parseSayAction(id: string): { times: number; text: string } | nu
  * we're not recording and the caller should run it normally. */
 export function recordAction(id: string): string | null {
 	if (!recording) return null;
+	// Her hard limits (v1.50.0): never recorded. The hypnotist hears only that she won't.
+	if (isHardLimited(id)) {
+		tellHypnotist(recording.hypnotistId, `[trigger] Not recorded — ${HARD_LIMIT_WORDS}`);
+		return "That is not something you will do.";
+	}
 	// Words to say: the permission and its depth, asked at planting exactly as a spoken suggestion
 	// is asked before it is recorded, and again at firing (fireTrigger), as every action is.
 	if (id.startsWith(SAY_PREFIX)) {

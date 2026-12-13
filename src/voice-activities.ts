@@ -18,6 +18,7 @@ import { isCarrierOf, dropCarried, noteApplied, noteReleased, appliedSuggestions
 import { scheduleTimer } from "./timers";
 import { matchPhantomTouch, phantomActionId, feelPhantom } from "./phantom";
 import { isRecording, recordAction, tellHypnotist } from "./triggers";
+import { isHardLimited, isActivityLimited, HARD_LIMIT_WORDS } from "./hard-limits";
 import {
 	pulse,
 	noteLanded,
@@ -564,6 +565,10 @@ function landSee(sender: number, see: SeeIllusion): void {
 		tellPlayer(recorded);
 		return;
 	}
+	if (isHardLimited(id)) {
+		tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
+		return;
+	}
 	const refusal = depthRefusal("illusionControl");
 	if (refusal) {
 		tellHypnotist(sender, `[suggestion] Refused — an illusion ${refusal}.`);
@@ -614,6 +619,10 @@ export function handlePhantomTouch(sender: number, content: string): boolean {
 		tellPlayer(recorded);
 		return true;
 	}
+	if (isHardLimited(phantomActionId(touch))) {
+		tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
+		return true;
+	}
 	const refusal = depthRefusal("arousalControl");
 	if (refusal) {
 		tellHypnotist(sender, `[suggestion] Refused — a phantom touch ${refusal}.`);
@@ -658,6 +667,10 @@ export function handleActivityCommand(sender: number, content: string): boolean 
 	const recorded = recordAction(activityActionId(cmd));
 	if (recorded) {
 		tellPlayer(recorded);
+		return true;
+	}
+	if (isHardLimited(activityActionId(cmd))) {
+		tellHypnotist(sender, `[command] ${HARD_LIMIT_WORDS}`);
 		return true;
 	}
 	const refusal = depthRefusal("compelActivity");
@@ -995,6 +1008,10 @@ export function handleTargetedActivityCommand(sender: number, content: string): 
 	}
 	if (isRecording()) {
 		tellHypnotist(sender, "[command] Not recorded — a trigger can't aim at a person yet, only at themselves.");
+		return true;
+	}
+	if (isActivityLimited(cmd.activity) || (cmd.activity === "PenetrateSlow" && isActivityLimited("PenetrateFast"))) {
+		tellHypnotist(sender, `[command] ${HARD_LIMIT_WORDS}`);
 		return true;
 	}
 	const refusal = depthRefusal("compelActivity");
