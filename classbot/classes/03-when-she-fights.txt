@@ -38,8 +38,8 @@ teacher say {subject}, kneel.
 wait 3
 subject pose Kneel
 subject emote sinks to her knees, glaring the whole way down.
-teacher say Look at that. Glaring, and kneeling anyway.
-teacher emote crouches in front of her, smiling.
+teacher say Look at that. Glaring, and on your knees for me anyway.
+teacher emote crouches in front of her and tips her chin up with one finger.
 explain Now I try to take her deeper.
 teacher say {subject}, sink deeper.
 wait 3
@@ -65,8 +65,8 @@ wait 3
 subject emote sways on her knees, her eyes half closed, breathing slow.
 explain I see: It takes. They are deeply under.
 explain Earlier lines tagged deeper may be open now. This is the same trance that started with a fight.
-teacher say So much easier this way. Just floating.
-teacher emote rests a hand on her head for a moment.
+teacher say So much easier this way. Soft, and warm, and mine.
+teacher emote runs a hand slowly down her back.
 explain Time to finish. Stand first, so she ends the way she started.
 teacher say {subject}, stand.
 wait 3
@@ -76,7 +76,7 @@ teacher say {subject}, wake up now. Slowly, feeling good.
 wait 3
 subject emote blinks, stretches, and laughs.
 subject say You still had to work for it.
-teacher say I did. Worth it.
+teacher say I did. Every second of it.
 explain Four things to keep.
 explain One: Fight is her real no. If you are not sure it is a game, ask out of character. If you are still not sure, stop.
 explain Two: /echs chance {subject} shows her odds and depth for each answer, so you can see how much a fight costs you before trying.

@@ -1,0 +1,90 @@
+# From the wiki: What-to-Say (Speech, Pet speech, Making Them Say Words), Settings-Reference (Speech
+# Restriction, Made to Speak, Trance Defaults: Cannot Speak). Reuses classes 1-8: the induction, kneel,
+# sink deeper, waking well. Messages as in src/voice.ts, src/must-say.ts, src/pet-speech.ts, src/flavor.ts.
+title Made to speak
+about Her voice in your hands: the trance's silence, repeat after me, words said for her, pet speech, and what always gets through
+level Apprentice
+
+explain Welcome back. I will play the hypnotist, and {subject} plays the subject.
+explain Today is her voice: taking it away, giving it back, and putting words in her mouth.
+explain Silence and pet speech need Speech Restriction, at Yielding, 20. Words she must say need Made to Speak, at Entranced, 40. Made to Speak is off unless she turns it on. She has.
+teacher emote leans in close to {subject} and starts an induction, voice low.
+teacher say Listen to how quiet it gets when I talk like this.
+teacher say Breathe in. And let it go. Every word slower than the last.
+subject emote breathes out slowly, her lips parting.
+wait 4
+subject emote lets her eyes close.
+explain It landed. Deeply under.
+teacher say Tell me how that feels.
+wait 2
+subject emote opens her mouth, and nothing comes out.
+explain She sees: The words don't come. The room sees: {subject} opens her mouth, and nothing comes out.
+explain The trance silences her by default, Cannot Speak in her Trance Defaults. It is why she has only emoted under trance in every class so far.
+explain What still gets through: emotes, anything in brackets, and her /echs commands, so the safeword always works.
+subject say (still here, just quiet)
+explain Unless she ticked Silence OOC too. Then even brackets stop.
+teacher say Good. You don't need words yet.
+teacher say {subject}, kneel.
+wait 3
+subject pose Kneel
+subject emote sinks down onto her knees, looking up.
+teacher emote runs a thumb across her lower lip.
+wait 6
+teacher say {subject}, sink deeper.
+wait 3
+subject emote sways, her breathing long and slow.
+explain It takes. If that put her past 40, the words she must say can land now.
+teacher say {subject}, repeat after me: I'm wet just from your voice
+wait 3
+explain I am told: Nothing else will come out of them until they say "I'm wet just from your voice".
+explain She sees: The words "I'm wet just from your voice" wait on your tongue. Nothing else will come out until you say them.
+subject emote blushes hard and tries to talk her way around it.
+explain Anything else she types stays in her chat box, and she sees: No other words will come until you say: "I'm wet just from your voice"
+subject say (oh you are MEAN)
+explain Brackets still get through, and emotes. The words themselves even get past the silence.
+subject say I'm wet just from your voice.
+explain I am told: They said it: "I'm wet just from your voice".
+teacher say I know you are. I can see it on your face.
+teacher emote tips her chin up and holds her gaze.
+explain That kind waits for her to say it. The other kind is said for her, in her voice, straight away.
+teacher say {subject}, you will say 'thank you' twice.
+wait 3
+subject say Thank you.
+wait 2
+subject say Thank you.
+explain Quotes around the words. Twice, or three times, gives separate lines a few seconds apart.
+explain Now her own voice back, for a while.
+teacher say {subject}, you can speak again.
+wait 3
+subject say Mm. Finally. Do you have any idea what that voice does to me?
+teacher say Tell me. Slowly.
+subject say It goes straight down my spine. Every word.
+teacher say Then let's take the words away again. Differently.
+teacher say {subject}, you can only meow.
+wait 3
+explain I am told: It takes: you can only make meows.
+explain She sees: Words slip away from you. Only meows will come out now.
+subject emote tries to protest, and it stays in her chat box.
+explain She sees: Only meows will come out. Stretched sounds count, so meeeow goes through.
+subject say Mrrp. Meeeow.
+teacher emote scratches gently behind her ear.
+subject emote nuzzles into the hand, eyes half closed.
+teacher say Such a needy little kitten.
+subject say Purr.
+explain Three levels, by how you say it. Your words come out as meows turns every word into a sound. You meow when you speak lets words through with a sound in them. You can only meow allows nothing but sounds.
+explain Cats, dogs, cows, pigs, bunnies, ponies, mice and foxes. Emotes, brackets and /echs are never touched.
+pause Questions before we give her words back and wake her?
+teacher say {subject}, your words are your own again.
+wait 3
+subject say I am never living that down.
+teacher say No, you are not.
+teacher say {subject}, wake up now. Slowly, feeling good.
+wait 3
+subject emote blinks, then hides her face in her hands, laughing.
+explain Waking ends all of it: the silence, the words she must say, the meows.
+teacher say (Okay? Too much on the dirty line?)
+subject say (Perfect. Keep the kitten for next time.)
+explain Three things to keep.
+explain One: the trance silences her by default. Emotes, brackets and /echs always get through. You can speak again lifts it.
+explain Two: repeat after me waits for her to say it. You will say 'words' says it for her. Both need Made to Speak and 40.
+explain Three: pet speech has three levels. Your words are your own again ends it.

@@ -15,20 +15,23 @@ pause Take a moment to read that.
 explain While the window is open, what the hypnotist says counts. Each roleplay line adds a little to the chance.
 teacher say {subject}, look at the way the light moves when I turn my hand.
 teacher say There is no hurry at all. Nothing you have to do.
-teacher say Just the sound of my voice, and how heavy that makes everything feel.
+teacher say Just my voice, and how warm and heavy it makes your whole body feel.
 wait 3
 subject emote lets her eyes lose their focus, and goes quiet.
 explain It landed. {subject} sees how deep she went, in words like drifting, entranced or deep. The hypnotist sees only that she is under.
 explain Once she is under, the hypnotist speaks normally in room chat. Say her name, then the suggestion.
 teacher say {subject}, you cannot move.
 wait 3
-subject emote goes very still, mid-motion.
+subject emote goes very still, lips parted, mid-motion.
+teacher emote trails a finger slowly down her arm. She does not so much as twitch.
+teacher say Look at you. Perfectly still, and all mine to look at.
 explain That worked because she allowed Movement Restriction in her settings, she is under with this hypnotist, and she was named.
 explain If something blocks a suggestion, the hypnotist gets a private note saying which check stopped it.
 teacher say {subject}, kneel for me.
 wait 3
 subject pose Kneel
-subject emote sinks slowly to her knees.
+subject emote sinks slowly to her knees, looking up through her lashes.
+teacher say Now that is a view I could get used to.
 explain Before waking her, bring her back to her feet. Stand undoes the kneel.
 teacher say {subject}, on your feet.
 wait 3
@@ -37,5 +40,7 @@ subject emote rises smoothly, eyes still unfocused.
 explain To bring her back, the hypnotist says her name and tells her to wake up.
 teacher say {subject}, wake up now. Slowly, feeling good.
 wait 3
-subject emote blinks and looks around, smiling.
+subject emote blinks, flushes a little, and looks around, smiling.
+subject say Did I just kneel for you in front of everyone?
+teacher say Beautifully.
 explain The subject can always leave a trance with /echs safeword, unless she chose to turn her safeword off in her own settings.

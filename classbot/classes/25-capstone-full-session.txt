@@ -1,0 +1,117 @@
+# Capstone of group 5 (Advanced): one long session using everything, classes 22-24 and the groups
+# before. Fewer notes on purpose: each explain says where a piece fits, not how it works. From the
+# wiki: What-to-Say, Triggers-and-Lasting-Effects, Commanded-Activities, Consent-and-Safety. Messages
+# as in src/voice-activities.ts, src/others.ts and src/discovery.ts. Others are narrated by role.
+title Capstone: the full session
+about Group 5 capstone: one long session with everything, from asking first to a trigger after waking (longer, about 11 minutes)
+level Master
+
+explain Welcome to the capstone for Advanced. This one runs longer, about 11 minutes, so settle in.
+explain One long session, start to finish, with fewer notes. Everything in it you have seen before. Watch how the pieces fit together.
+explain I will play the hypnotist, and {subject} plays the subject. Anyone else in the room, I describe by role.
+explain Part one: asking, before anything starts.
+teacher say (Tonight I'd like to go deep, share you a little, plant something, and get filthy. In or out?)
+subject say (All in. Rope is fine, strangers only teasing, nothing on my butt.)
+teacher say (Got it. Say stop any time.)
+explain Her settings allow it all, and we have played many times, so her earned depth is there. Asking says what she wants tonight.
+explain Part two: under, and the rhythm.
+teacher emote draws {subject} down onto the bed beside her and starts an induction.
+teacher say Breathe in. And let it go. You know exactly where this goes.
+subject emote breathes out slowly, her body going soft against the sheets.
+wait 4
+subject emote lets her eyes slide closed.
+explain It landed, deeply under.
+teacher say {subject}, kneel for me.
+wait 3
+subject pose Kneel
+subject emote kneels up on the bed, swaying, hands loose in her lap.
+teacher emote strokes her hair back and tips her chin up.
+teacher say {subject}, sink deeper.
+wait 3
+subject emote sags forward into {teacher}'s hand.
+explain It takes: very deep. A minute now before the next one, so I fill it.
+explain Part three: her voice, and what she sees.
+teacher say {subject}, repeat after me: I am yours tonight.
+wait 3
+subject say I am yours tonight.
+teacher say Yes, you are.
+teacher say {subject}, you see yourself tied up.
+wait 3
+explain Illusions need earned depth. I am told it is only a picture, and to make it hold, I say the ropes feel real.
+teacher say {subject}, the ropes feel real.
+wait 3
+subject emote tugs at her wrists, finds them bound tight, and lets out a shaky breath.
+explain Only she sees the rope. The room sees her hands held still.
+wait 10
+teacher say {subject}, let go deeper.
+wait 3
+subject emote goes limp, kneeling bound and trusting.
+explain Part four: sharing her, briefly.
+teacher say {subject}, you obey everyone in the room.
+wait 3
+explain Someone in the room tells her to bite her lip. It lands: as deep as she is, nothing more.
+subject emote bites her lower lip, flushing.
+teacher say {subject}, only I command you.
+wait 3
+explain Part five: triggers. First, what is in her already.
+teacher say {subject}, what has been planted in you?
+wait 3
+subject emote murmurs something only {teacher} can hear.
+explain I am told: Nothing is planted in {subject} besides what you planted. So I plant.
+teacher say {subject}, your trigger word is copperbell.
+teacher say {subject}, kneel.
+teacher say {subject}, you are very aroused.
+teacher say {subject}, remember trigger.
+wait 3
+explain Saved, and planted at her depth. It will wait for after she wakes.
+explain Part six: the explicit part. Her hands are bound, but a strap-on still works.
+teacher emote buckles a strap-on around {subject}'s hips, then strips and lies back in front of her.
+subject item ItemPelvis StraponPanties
+teacher say {subject}, you cannot cum until I allow you to.
+wait 3
+teacher say {subject}, fuck me with your strap-on.
+wait 3
+subject emote shuffles forward on her knees and pushes the strap-on into {teacher}, slow and deep.
+teacher say {subject}, fuck me hard.
+wait 3
+subject emote fucks {teacher} hard, bound arms straining, moaning with every thrust.
+teacher say (Check-in: still good?)
+subject say (So good. Don't stop.)
+teacher say {subject}, you are right on the edge.
+wait 3
+subject emote shudders right at the brink, and does not go over.
+teacher say Not yet. Hold it for me.
+wait 6
+teacher say {subject}, you may cum now.
+teacher say {subject}, cum for me.
+wait 3
+subject emote cries out and comes hard, trembling against {teacher}.
+explain The denial lifts first, then the climax. A forced one would not get past the denial.
+teacher emote holds her close while she shakes, stroking her back.
+pause Questions before we bring her up?
+explain Part seven: waking well. Undo what I set, then count her up.
+teacher say {subject}, the ropes are gone.
+wait 3
+subject emote flexes her freed wrists with a dreamy sigh.
+teacher say {subject}, stand. I'll count to five, and you come up with each number.
+wait 3
+subject pose reset
+teacher say One, two. Three, four, breathing deep. Five. {subject}, wake up now, feeling wonderful.
+wait 3
+subject emote blinks awake, flushed and smiling.
+subject say I think I lost a few minutes.
+explain Part eight: the trigger, awake.
+teacher say Copperbell.
+wait 3
+subject pose Kneel
+subject emote drops to her knees with a gasp, heat flooding her face.
+teacher say {subject}, you are released from copperbell.
+wait 3
+subject emote laughs breathlessly and leans into {teacher}.
+teacher say (How was tonight? Anything to change?)
+subject say (Perfect. Maybe longer on the rope next time.)
+explain How it fits together, in four lines.
+explain Ask first, then check in when it heats up. Her settings say what may happen; asking says what she wants.
+explain Keep the rhythm: a suggestion, a deepening, the scene in between. Depth opens everything else.
+explain Sharing, illusions, triggers and sex all sit on that depth, and on the earned trust under it.
+explain Wake her gently, release what you set, and stay. That is the end of Advanced.

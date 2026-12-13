@@ -30,14 +30,14 @@ explain It landed. She is under, and my popup switches by itself to the Suggesti
 explain The Suggestions tab lists everything I can say to her, in groups that open with +. Clicking a line types it with her name. I press Enter to send it.
 explain Clicking is quick, but a trance is still a scene. Between the clicked lines, keep talking to her in your own words.
 teacher say That's it. Nothing to think about now. Just my voice.
-teacher emote leans in a little closer.
+teacher emote leans in close enough that she can feel the words on her neck.
 explain First, from Body and pose: kneel. I can add to a clicked line before I send it, so this one gets a little more.
 teacher say {subject}, kneel for me, slowly.
 wait 3
 subject pose Kneel
 subject emote sinks to her knees without a word.
-teacher say Good. So easy to follow, isn't it.
-teacher emote rests a hand lightly on her shoulder.
+teacher say Good girl. So easy to follow, isn't it.
+teacher emote runs a hand slowly from her shoulder up into her hair.
 explain Lines that do not start with her name are just roleplay. ECHS ignores them, so say whatever fits the scene.
 explain Next, from the Trance group: sink deeper.
 teacher say {subject}, sink deeper.
@@ -45,32 +45,32 @@ wait 3
 subject emote sags a little further on her knees, her breathing slow.
 teacher say Every word pulls you a little further down. Further than before.
 explain Some lines are faded: she has not allowed those. A line tagged deeper is allowed, but needs her deeper first. Sink deeper is how to get there.
-teacher say You feel so calm. Warm, and safe, and happy here.
+teacher say So warm. That warmth spreading everywhere I tell it to.
 explain From Face: smile.
 teacher say {subject}, smile for me.
 wait 3
 subject emote smiles, soft and dreamy.
-teacher say There it is. That's a lovely smile.
+teacher say There it is. Such a pretty mouth, when it does as it's told.
 explain And from Speech, sight and hearing: you cannot speak.
 teacher say Words are so far away right now. You don't need them.
 teacher say {subject}, you cannot speak.
 wait 3
 subject emote opens her mouth to answer, but no words come.
 teacher emote smiles down at her.
-teacher say Shh. It's all right. Just listen.
+teacher say Shh. Pretty, and quiet. Just the way I like you.
 explain Lines in green with a ↺ give something back. Each sits right under the thing it undoes.
 explain So under you cannot speak there is you can speak again.
 teacher say {subject}, you can speak again.
 wait 3
 subject say ...Thank you.
-teacher say You're welcome. You did so well.
+teacher say Good girl. You did so well.
 explain And under kneel there is stand.
 teacher say {subject}, stand.
 wait 3
 subject pose reset
 subject emote rises to her feet, still dreamy.
-teacher say Steady. I have you.
-teacher emote takes her hands, ready to bring her back.
+teacher say Steady. I have you, all of you.
+teacher emote pulls her close by the hands, ready to bring her back.
 explain Wake up is in the Trance group, and it is never faded: ending a trance is always allowed.
 teacher say {subject}, wake up now. Slowly, feeling good.
 wait 3

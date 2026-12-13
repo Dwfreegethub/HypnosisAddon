@@ -1,0 +1,84 @@
+# From the wiki: What-to-Say (Follow / Leash, Stay in the Room, Ending a Trance: walk with me, be
+# still), Settings-Reference (Follow / Leash, Stay in the Room). Reuses classes 1-7: the induction,
+# kneel, stand, sink deeper, waking well. Messages as in src/follow.ts, src/stay.ts, src/session.ts, src/flavor.ts.
+title Follow and stay
+about Walking her at your heel, keeping her in the room, and letting her go: follow me, you cannot leave this room, you can leave
+level Novice
+
+explain Welcome back. I will play the hypnotist, and {subject} plays the subject.
+explain Last class held her still. Today she moves, but only where I want: following me, or kept in this room.
+explain Both need Entranced, 40. Follow also needs three things outside ECHS.
+explain We both run ECHS. Her own BC setting that lets others leash her is on, in Preferences, Immersion. And this room does not block leashing.
+explain If one is missing, I am told why. No collar or leash item is needed.
+teacher emote sits down beside {subject} and starts an induction.
+teacher say Let your eyes rest on me. Breathe slow.
+subject emote breathes out, her shoulders easing down.
+teacher say That's it. Nothing to decide. Just my voice.
+wait 4
+subject emote lets her eyes half close, swaying a little.
+explain It landed. Deeply under. Kneeling first, as a suggestion to land before the deepening.
+teacher say {subject}, kneel for me.
+wait 3
+subject pose Kneel
+subject emote melts down to her knees, unhurried.
+teacher emote strokes her hair back from her face.
+teacher say Good girl. Heavier with every breath.
+wait 6
+teacher say {subject}, sink deeper.
+wait 3
+subject emote sags a little further, her breathing slow.
+explain It takes. But the trance holds her still, and nobody walks while held. So first, I let her walk.
+teacher say {subject}, stand. Slowly.
+wait 3
+subject pose reset
+subject emote rises, swaying, eyes soft.
+teacher say {subject}, walk with me.
+wait 3
+explain She sees: You are on your feet, moving, and still theirs. Nothing about that feels strange to you.
+explain Walk with me is the walking trance. Still under, the hold lifted, her screen veil thinner. Be still puts the hold back.
+explain One catch: while she walks, a line with her name and stay, stop or be still puts her back in the full trance. Pick your words.
+teacher say {subject}, follow me.
+wait 3
+subject emote keeps near, as though on an invisible leash.
+explain I am told: {subject} will follow you now. When you leave the room, the game brings them along.
+explain She sees: Wherever they go, you go. It does not feel like a decision.
+teacher emote takes a slow walk along the wall, hips swaying, glancing back over a shoulder.
+subject emote trails after, close enough to touch, eyes fixed on {teacher}.
+teacher say That's right. Right behind me. Do you like the view?
+subject emote nods, cheeks pink, and follows a step closer.
+teacher emote stops short and turns, laughing softly, as {subject} nearly walks into those arms.
+teacher say So eager. Good. Keep close.
+explain Only I can lead her. While I am in the room she cannot walk out on her own, and if I leave, she comes with me.
+teacher say {subject}, you can leave.
+wait 3
+subject emote relaxes, free to come and go again.
+explain She sees: The pull fades, and where you stand is your own choice once more. I am told: {subject} no longer follows you.
+explain The other hold keeps her in this room without following anyone. She can move and pose as she likes. She just cannot get out.
+teacher say {subject}, you cannot leave this room.
+wait 3
+subject emote settles in, as though the room had closed gently around her.
+explain She sees: The door fades, and then it is simply gone. There is nowhere else to go.
+explain If she clicks Leave, she sees: You look for the door, but there is no door. There is nowhere else to go.
+teacher emote walks to the door and leans in it, smiling back at her.
+teacher say I could step out for a while. You'd still be right here, waiting for me.
+subject emote takes a step toward the door, and then simply forgets why.
+explain Unlike follow, this holds even after I leave. But if I stay gone 5 minutes, her trance ends, and the hold with it.
+explain You can leave the room ends this hold only. Plain you can leave ends both this and follow.
+pause Questions before we let her go?
+teacher say {subject}, you can leave the room.
+wait 3
+subject emote glances toward the way out, free to go again.
+teacher emote comes back and takes her hand.
+teacher say {subject}, be still.
+wait 3
+explain She sees: You go still, and the world recedes again. The walking trance is over, and the hold is back.
+teacher say {subject}, wake up now. Slowly, feeling good.
+wait 3
+subject emote blinks, looks at the door, and laughs.
+subject say I was sure the door was gone.
+teacher say (How was that? The walk too much, or just right?)
+subject say (Just right. The door thing was creepy in a good way.)
+explain Three things to keep.
+explain One: follow needs both of you on ECHS, her leash setting on, and a room that allows leashing. Walk with me lets her move.
+explain Two: you cannot leave this room keeps her here without freezing her, even after you leave.
+explain Three: you can leave ends both. You can leave the room ends only the room.

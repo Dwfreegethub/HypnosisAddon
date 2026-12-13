@@ -1,0 +1,81 @@
+# From the wiki: Triggers-and-Lasting-Effects (9: finding what someone else planted, removing or
+# taking someone else's trigger, when removing is a struggle), Settings-Reference (Triggers tab).
+# Reuses groups 1-4: an induction, the deepening rhythm, kneel, a trigger holding her, release words.
+# Messages as in src/discovery.ts and src/removal.ts. The other hypnotist is only narrated, by role.
+title Taking over triggers
+about Finding what another hypnotist planted in her, then removing it or making it yours, and her own struggle
+level Expert
+
+explain Welcome back. I will play the hypnotist, and {subject} plays the subject.
+explain Last week a second hypnotist planted triggers in {subject}. I wasn't there, and I don't know the words. Today I find them, and take one.
+explain Two settings on her Triggers tab allow this: Hypnotists can find my triggers, and Other hypnotists can remove or take my triggers. Both are Yes unless she says no.
+explain Her "Sink deeper" stops at is Blank. Today, depth is everything.
+teacher say (Okay with me rummaging through what she left in you?)
+subject say (Yes. Be nosy.)
+teacher emote sits close in front of {subject}, knees touching hers, and starts an induction.
+teacher say Look at me. Just at me. Breathe with me.
+subject emote breathes slower, matching {teacher}, her gaze going soft.
+wait 4
+subject emote lets her eyes close, her hands loosening in her lap.
+explain It landed, deeply under.
+teacher say {subject}, kneel for me.
+wait 3
+subject pose Kneel
+subject emote sinks to her knees, head bowed.
+teacher say {subject}, sink deeper.
+wait 3
+subject emote sways, her breathing long and even.
+explain It takes: very deep. That covers Deep and Blank, so I go on.
+teacher emote cups her face in both hands, thumbs stroking her cheekbones.
+teacher say So open. Nothing hidden from me. Nothing at all.
+subject emote leans into the hands, lips parting.
+teacher say {subject}, part your lips for me.
+wait 3
+subject emote parts her lips, breath warm on {teacher}'s wrist.
+wait 26
+teacher say {subject}, let go deeper.
+wait 3
+subject emote goes slack, her head heavy in {teacher}'s hands.
+explain It takes. Now the search.
+teacher say {subject}, what has been planted in you?
+wait 3
+subject emote murmurs something only {teacher} can hear.
+explain Only I hear the answer: 2 triggers are planted in {subject} besides yours. What surfaces:
+explain One comes with its word, "glasswing", and what it does: she kneels and cannot speak.
+explain The other gives only a hint: a long word starting with M. And it makes her very aroused.
+explain Deeper, more slips out: at Entranced the count and what each does, at Deep a hint, at Blank often the word.
+explain One search every 10 minutes. After a find, every chance halves, and each later search brings her up a level.
+teacher say Clever girl. Let's see who that one belongs to now.
+teacher say {subject}, the trigger glasswing is mine now.
+wait 3
+explain I am told: "glasswing" answers to you now, and only to you. She is told: Something set in you shifts, and settles around a different voice.
+explain Whoever planted it is not told. Only I can remove it now.
+explain Taking needs her deeper than when it was planted: one level 50 percent, two 70. Removing works at its own level too: 60, 80, 90. 15 less for a word no search gave me.
+teacher say Now the other one. I'll guess.
+teacher say {subject}, forget the trigger mothsong.
+wait 3
+explain I am told: {subject} is still settling from the last try. Try again in 10 minutes.
+explain One try every 10 minutes, whatever the word. A miss, a wrong word and too shallow all read: Nothing called that gives way. And a miss sets it off one time in three.
+teacher emote trails a finger down her throat to her collarbone, and lets it rest there.
+subject emote shivers, a small sound escaping her parted lips.
+pause Questions before we wake her?
+teacher say {subject}, stand. Wake up now, clear and light, keeping nothing but the good feeling.
+wait 3
+subject pose reset
+subject emote blinks awake and stretches.
+explain Awake, she tries herself: /echs forgettrigger and its number. Her setting When I try to remove a trigger is Struggle: it may come out, weaken, dig in, or go off.
+subject emote frowns, concentrating, then gasps.
+explain She is told: Pulling at trigger 1 sets it off. I am told: {subject} tried to remove "glasswing": it went off.
+subject pose Kneel
+subject emote drops to her knees, mouth opening on words that don't come.
+teacher emote steps in close and tilts her chin up with one finger, smiling.
+teacher say Mine now, remember? You'll stay there until I say.
+wait 6
+teacher say {subject}, you are released from glasswing.
+wait 3
+subject emote lets out a long breath, and finds her voice again.
+subject say That was so unfair. I loved it.
+explain Three things to keep.
+explain One: a search only goes as far as her depth. Deeper gives the word; each search after a find costs her a level.
+explain Two: to take a trigger, she must be deeper than when it was planted. Tries are 10 minutes apart, and a miss may set it off.
+explain Three: her own settings say yes or no to all of it, and her struggle against a trigger can go either way.

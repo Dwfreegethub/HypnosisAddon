@@ -1,0 +1,84 @@
+# From the wiki: Sensory-Modulation (Hearing Only One Voice), What-to-Say (Hearing, words that slip
+# past her), Settings-Reference (Hearing). Reuses groups 1-2 briefly: the induction, sink deeper,
+# kneel, smile, waking well. Messages as in src/flavor.ts (hear-*, words-veil) and src/main.ts.
+title Hearing only one voice
+about Taking her hearing for your voice alone: what still gets through, what is hidden, and how it ends
+level Practiced
+
+explain Welcome to Senses. I will play the hypnotist, and {subject} plays the subject.
+explain She has been under with me many times, so the induction is short. Today is hearing.
+teacher say (Hearing today. I'd like to take the room away from you and leave only me. Okay?)
+subject say (Okay. I like that one.)
+teacher emote sits close beside {subject} and starts an induction.
+teacher say Breathe in. And out. You know the way down.
+subject emote lets her head tip back, her eyes already half closed.
+wait 3
+explain It landed. My popup says deeply under. A practiced subject goes fast.
+teacher say {subject}, kneel for me.
+wait 3
+subject pose Kneel
+subject emote sinks onto her knees, slow and easy.
+teacher emote runs a hand through her hair.
+teacher say Good. {subject}, sink deeper.
+wait 3
+subject emote sags against the hand, breathing slow.
+explain I see: It takes. Hearing needs her Hearing permission, off by default, and Entranced, 40.
+teacher say Now listen. Just listen.
+teacher say {subject}, you hear only my voice.
+wait 3
+explain She sees: The room goes quiet around one voice. It's the only one that reaches you now.
+subject emote goes very still, her head turning a little toward {teacher}.
+explain From now on she hears everything I say, named or not. Nobody else.
+teacher emote leans close to her ear.
+teacher say That's right. Only me. Everything else is gone.
+subject emote shivers and leans toward the voice.
+explain Say someone else in the room speaks to her. Their chat never reaches her screen. Nor do their in-character whispers.
+explain Now and then, at most once a minute, a line takes their place: Other voices murmur somewhere far away. They don't matter.
+explain BC's deafness only garbles. ECHS hides the line before her chat log, so it is not in her log either.
+explain What still gets through: anything she can see. Emotes, touches, items going on, people coming and going.
+explain And what she can't hear can't command her. If that someone says her name and tells her to stand, nothing happens.
+teacher emote traces a finger slowly down the side of her neck.
+subject emote lets out a soft breath, her lips parting.
+explain One more thing always gets through: anything in brackets, from anyone, shown on its own. That is the safety line.
+teacher say (Still good down there?)
+subject say (Very. It's so quiet.)
+teacher say Good girl. Stay right there with me.
+explain The second version is her name instead of my voice.
+teacher say {subject}, you only hear your name.
+wait 3
+explain She sees: Voices blur together. If one says your name, you'll hear it.
+explain Now she hears lines with her name, and whispers to her, from anyone. My unnamed lines are gone too.
+teacher say Can you hear this?
+subject emote does not react at all, eyes closed, swaying a little.
+teacher say {subject}, smile for me.
+wait 3
+subject emote smiles, slow and dreamy.
+explain Named, so it landed. One more trick on the same permission.
+teacher say {subject}, my words slip past you.
+wait 3
+explain She sees: Their voice turns to a warm murmur. You won't know what it says. You'll just find yourself doing it.
+teacher say {subject}, bite your lip.
+wait 3
+explain The room sees my real words. Her screen shows only: {teacher} murmurs something you can't quite catch.
+subject emote catches her lower lip between her teeth, not knowing why.
+explain She still sees her own line, Your teeth find your lower lip and hold it, so she feels it land.
+explain The release, you can hear everyone again, ends all of these. So does the end of the trance, or her safeword.
+explain It is not carried past waking by that will stay with you. As a trigger, my voice means whoever says the trigger word, for her trigger's minutes.
+pause Questions before we wake her?
+teacher say {subject}, you can hear everyone again.
+wait 3
+explain She sees: Sound fills back in around you. You can hear everyone again.
+subject emote lifts her head a little, as if the room just came back.
+teacher say {subject}, stand. Slowly.
+wait 3
+subject pose reset
+subject emote rises, swaying, eyes still closed.
+teacher say Three. Two. One. {subject}, wake up now, rested and warm.
+wait 3
+subject emote blinks, opens her eyes and laughs softly.
+subject say Everyone was so far away. Just you.
+subject emote leans against {teacher}'s shoulder.
+explain Three things to keep.
+explain One: only my voice, or only her name. Both need Hearing and Entranced, and my words slip past you rides on the same permission.
+explain Two: what she sees, and anything in brackets, always reaches her. What she can't hear can't command her.
+explain Three: it ends with the trance, the release words or the safeword, and it is never carried past waking.

@@ -1,0 +1,92 @@
+# From the wiki: Triggers-and-Lasting-Effects (9b Trigger Sets), The-ECHS-Popup (Sets),
+# Settings-Reference (Triggers tab: Trigger sets). Reuses: induction and Agree (1-2), one deepening
+# (4), waking well (5), seeing herself naked (17), planting, firing and releasing (18).
+# Messages as in src/trigger-sets.ts (the ask box, summarise, teach and learn boxes).
+# Made-up trigger words: plumvesper, silkhollow.
+title Trigger sets
+about Several triggers under one name: recording a set, planting it in one go, and teaching it on
+level Skilled
+
+explain Welcome back. I will play the hypnotist, and {subject} plays the subject.
+explain Last class we planted one trigger by hand. A trigger set is several, saved under one name and planted in one go. It is on the popup's Sets tab.
+explain Same earned Deep as before, and our trust has it. Made-up words again: plumvesper and silkhollow.
+teacher say (I made a set for evenings like this. Three triggers. Want to hear what's in it?)
+subject say (Tell me.)
+teacher say (Edged and not allowed to come. Seeing yourself bare and touching. Kisses that heat you up.)
+subject say (Mm. Yes. Plant it.)
+teacher emote settles beside {subject}, one arm around her shoulders, and starts an induction.
+teacher say Lean on me. Breathe in. And all the way out.
+subject emote leans into her, eyes closing.
+wait 3
+explain She picked Agree. Very deep, as our trust always takes her.
+teacher say {subject}, smile for me.
+wait 3
+subject emote smiles against her shoulder.
+teacher say {subject}, sink deeper.
+wait 3
+subject emote goes heavy in her arms.
+explain It takes. Now, where the set came from. I recorded it last week, with someone else under me.
+explain On the Sets tab I typed a name, Evening set, pressed record from, and planted the usual way. Every planting line was kept, whether or not it took. Up to 10 triggers.
+explain Her name is taken out, so it fits anyone. Now I press plant in {subject}.
+explain Her ECHS asks her first, by her Trigger sets setting, Ask me each time unless she changed it.
+explain She sees a box: {teacher} wants to plant "Evening set", a set of 3 triggers in you, one line every few seconds. Let them, or Not now.
+subject emote murmurs, drowsy, and her hand drifts to the box.
+explain With Trigger setup hidden, the box would not even name the set. She picks Let them. Now the popup says each line for me, her name in front, 4 seconds apart. If I type anything myself, it stops.
+teacher say {subject}, your trigger word is plumvesper
+wait 1
+teacher say {subject}, you are right on the edge
+wait 1
+teacher say {subject}, you cannot come
+wait 1
+teacher say {subject}, remember trigger
+wait 1
+teacher say {subject}, your trigger word is silkhollow
+wait 1
+teacher say {subject}, you see yourself naked
+wait 1
+teacher say {subject}, touch your breasts three times
+wait 1
+teacher say {subject}, remember trigger
+wait 1
+teacher say {subject}, whenever anyone kisses you, you are very aroused
+wait 1
+teacher say {subject}, remember trigger
+wait 2
+explain I am told: "Evening set" planted in {subject}: 3 of 3 triggers took. Had one missed, it would say Not in them, and her ECHS says why for each.
+explain Each was planted exactly as if I typed it, so her trust, depth and permissions decided each one. A set can never do more than typing could.
+teacher emote presses a kiss to her temple.
+teacher say Three little secrets. All mine to open.
+subject emote sighs, a slow shiver running through her.
+pause Questions before we wake her?
+teacher say Counting you up. One, two, three. Four, a deep breath. Five. {subject}, wake up now.
+wait 3
+subject emote blinks awake and stretches against her.
+subject say Did it go in? I don't feel any different.
+teacher say You won't. Plumvesper.
+wait 3
+subject emote stiffens, a hot flush rushing through her, thighs squeezing tight.
+subject say Oh... oh, no, I'm so close...
+explain The edge lands at once, and you cannot come holds her there for her trigger time. She reads ... where I said the word.
+teacher say Silkhollow.
+wait 3
+subject emote glances down, gasps, then cups her breasts and squeezes, once, twice, three times.
+explain She sees herself naked, and her hands do what was planted: a commanded touch, three times, under her Made to Act permission.
+teacher emote leans in and kisses her, unhurried.
+wait 3
+subject emote whimpers into it, desperate and still not allowed.
+explain Whenever means every time: each kiss tonight will do that to her.
+teacher say {subject}, you are released from plumvesper.
+wait 2
+teacher say {subject}, you are released from silkhollow.
+wait 3
+subject emote slumps against her, gasping, and looks down at her clothes, back again.
+subject say That is a dangerous set.
+teacher say It's a lovely set. And now it's in you.
+explain Sets travel, too, and both people always choose. On a set I press teach, and pick someone. They get Learn it, View lines or No thanks.
+explain Or they ask: a second hypnotist here clicks my name, sees my sets, and asks for Evening set. I get Teach or No, with View lines to read it first.
+explain Learning plants nothing in the learner. It is only words, to plant in someone later, kept with who taught it.
+explain On the settings screen, the Sets tab lists them all: how many triggers, where each came from, Lines to read and rename, and Forget in two clicks.
+explain Three things to keep.
+explain One: a set is several triggers under one name, recorded once, planted in one go.
+explain Two: she is asked first, by her own setting, and each trigger still has to take on her.
+explain Three: sets are taught and learned only by choice, and learning one plants nothing.

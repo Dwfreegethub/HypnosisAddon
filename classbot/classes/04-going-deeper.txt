@@ -11,7 +11,7 @@ teacher emote settles into the seat beside {subject} and starts an induction.
 teacher say {subject}, get comfortable. Let your hands rest wherever they want to.
 teacher say Breathe in. And let it go. Good.
 subject emote sinks back into her seat and lets out a long breath.
-teacher say Each breath out takes a little of the day with it.
+teacher say Each breath out leaves your body a little softer, a little warmer.
 wait 4
 subject emote lets her eyes drift half closed.
 explain It landed. My popup says she is lightly under. A first trance often starts shallow.
@@ -37,8 +37,8 @@ teacher say There's no hurry. {subject}, kneel for me. Slowly.
 wait 3
 subject pose Kneel
 subject emote slides down onto her knees, slow and loose.
-teacher say Good. Just like that.
-teacher emote kneels in front of her, close enough that she can hear every word.
+teacher say Good girl. Just like that.
+teacher emote kneels in front of her, close enough that she can feel every word.
 teacher say Listen to my voice. Only my voice.
 subject emote sways a little, her head tipping forward.
 wait 8
@@ -51,7 +51,7 @@ wait 3
 subject emote smiles, soft and sleepy.
 teacher say Beautiful. Stay with that feeling.
 teacher emote strokes her hair back from her face, slowly.
-teacher say Warm. Heavy. Every breath a little further from the surface.
+teacher say Warm. Heavy. That warmth sinking lower with every breath.
 subject emote leans into the touch, eyes closed.
 wait 10
 teacher say {subject}, let go deeper.
@@ -63,7 +63,7 @@ wait 3
 explain This time: Nothing else will come out of them until they say "I am listening".
 subject say I am listening.
 explain Nothing else she tries to say goes out until she says those words. She can still emote, use brackets, and use her /echs commands.
-teacher say Good. I know you are.
+teacher say Good girl. I know you are.
 teacher emote smiles and tips her chin up with one finger.
 explain Each deepening goes less far the deeper she is, and gets harder. Agree, trust, my skill and her arousal help.
 explain She sets a limit in her Inductions tab, Sink deeper stops at, Entranced unless she changes it. At it I am told: They are already as deep as they let themselves go this way.
