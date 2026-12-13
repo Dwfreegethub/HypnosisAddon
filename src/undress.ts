@@ -1,3 +1,4 @@
+import { limitedSlots } from "./hard-limits";
 import { log, warn } from "./log";
 import { heldByUs } from "./effects";
 
@@ -162,7 +163,10 @@ export function undress(count: number): UndressResult {
 	const blocked = undressBlockedReason();
 	if (blocked) return { removed: [], refusal: blocked as UndressResult["refusal"] };
 
-	const worn = wornGarments();
+	// Her hard limits (v1.50.0): a garment she keeps on is never taken. With only those left she is
+	// as bare as she will go.
+	const kept = limitedSlots();
+	const worn = wornGarments().filter((g) => !kept.includes(slotOf(g) ?? g));
 	if (!worn.length) return { removed: [], refusal: "already bare" };
 
 	const removed: string[] = [];

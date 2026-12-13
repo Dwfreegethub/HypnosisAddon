@@ -1,3 +1,5 @@
+import { getHardLimits } from "./hard-limits";
+import { openHardLimits } from "./hard-limits-window";
 import { log, warn, RELEASE_SUFFIX } from "./log";
 import { SPIRAL_ICON } from "./icon";
 import { announceIfChanged } from "./badge";
@@ -411,15 +413,18 @@ const TABS: Tab[] = [
 		// The two dropdowns, then the safeword (v1.28.1, DW), then Export / Import / Reset (v1.16.38, DW;
 		// on Stats before).
 		scrollExtra: {
-			height: () => GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight() + dataBlockHeight(),
+			// v1.50.0: Hard limits between the safeword and the data, both her own consent lines.
+			height: () => GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight() + limitsBlockHeight() + dataBlockHeight(),
 			draw: (top, width) => {
 				drawDropdowns(GENERAL_DROPDOWNS, top, width);
 				drawSafewordBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot(), width);
-				drawDataBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight(), width);
+				drawLimitsBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight(), width);
+				drawDataBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight() + limitsBlockHeight(), width);
 			},
 			click: (top) =>
 				clickSafewordBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot()) ||
-				clickDataBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight()),
+				clickLimitsBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight()) ||
+				clickDataBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight() + limitsBlockHeight()),
 			hide: () => removeDropdowns(GENERAL_DROPDOWNS),
 		},
 	},
@@ -1945,6 +1950,27 @@ function clickSafewordBlock(top: number): boolean {
 	if (safewordIsOff()) return false;
 	if (!MouseIn(BOX_LEFT, top + DATA_HEADING_HEIGHT, SAFEWORD_BUTTON_WIDTH, DATA_BUTTON_HEIGHT)) return false;
 	offerSafewordOff();
+	return true;
+}
+
+/** "Your hard limits" (v1.50.0, DW): how many, and the button that opens the window. Hers alone: no
+ * lock holds it and no keyholder reaches it. */
+const LIMITS_BUTTON_WIDTH = 360;
+function limitsBlockHeight(): number {
+	return DATA_HEADING_HEIGHT + DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT + 10;
+}
+
+function drawLimitsBlock(top: number, width: number): void {
+	const n = getHardLimits().length;
+	drawLeftTextFit(`Your hard limits: ${n || "none"}`, BOX_LEFT, top + DATA_HEADING_HEIGHT / 2, DROPDOWN_LABEL_WIDTH + 200, "Black", DROPDOWN_LABEL_SIZE);
+	const y = top + DATA_HEADING_HEIGHT;
+	tipButton(BOX_LEFT, y, LIMITS_BUTTON_WIDTH, DATA_BUTTON_HEIGHT, "Hard limits…", "#e8dcff", "", !mouseInScroll(rowScroll) ? "" : "Acts you never do, whatever else is set");
+	drawLeftTextWrap("Acts nobody can make you do: not your keyholders, your owner or Extreme. Only you change them.", BOX_LEFT, y + DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2, width, ATTEMPT_CAPTION_HEIGHT, "#555", CAPTION_SIZE, 18);
+}
+
+function clickLimitsBlock(top: number): boolean {
+	if (!MouseIn(BOX_LEFT, top + DATA_HEADING_HEIGHT, LIMITS_BUTTON_WIDTH, DATA_BUTTON_HEIGHT)) return false;
+	openHardLimits();
 	return true;
 }
 

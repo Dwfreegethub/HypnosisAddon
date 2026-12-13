@@ -1,3 +1,5 @@
+import { getHardLimits, HARD_LIMITS } from "./hard-limits";
+import { openHardLimits } from "./hard-limits-window";
 import { log, isTestingMode, isDebugFlagOn, setDebugFlag, isDebugLogging } from "./log";
 import { displayNameOf, nameOrNumber, roomCharacter } from "./names";
 import { tellPlayer } from "./notify";
@@ -501,6 +503,15 @@ const COMMANDS: HypnoCommand[] = [
 		group: "Session",
 		Description: "Hard stop: clears the trance and every effect. Always works, unless it was turned off.",
 		Action: () => safeword(),
+	},
+	{
+		// v1.50.0 (DW): her hard limits, in their own window. Hers alone; no lock holds it.
+		Tag: "limits",
+		group: "Session",
+		Description: "Your hard limits: acts nobody can make you do. Opens the window",
+		Action: () => {
+			if (!openHardLimits()) reply(`Your hard limits: ${getHardLimits().length ? getHardLimits().map((k) => HARD_LIMITS.find((l) => l.key === k)?.label ?? k).join("; ") : "none"}.`);
+		},
 	},
 	{
 		// v1.27.0 (DW): two warnings, then off. Only her owner or a full keyholder turns it back on.

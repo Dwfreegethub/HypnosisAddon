@@ -68,3 +68,4 @@ export * as fraction from "../src/fractionation";
 export * as chain from "../src/chain";
 export * as countWake from "../src/count-wake";
 export * as clock from "../src/clock";
+export * as hardLimits from "../src/hard-limits";

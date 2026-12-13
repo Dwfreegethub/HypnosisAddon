@@ -18,6 +18,24 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-13 (v1.50.0) — Hard limits
+
+From the 2026-12-11 idea list, decided with DW: a list of SINGLE acts, hers alone (no keyholder,
+owner, setup or lock reaches it; it is not in remoteChoices and applySetup leaves it), refused with
+"They won't do that." only, and a planted trigger skips just the limited step. A window of its own
+(hard-limits-window.ts, the ask.ts box style) from a General-tab button, /echs limits, and the end
+of the setup (after a preset other than hypnotist-only, Extreme's confirm, or the questions unless
+the role was hypnotist).
+
+src/hard-limits.ts is the catalog and the check, by action-id shape: suggestion ids, prefixes
+(say:, mustsay:, pet:), and BC activity names inside act:/feel: ids (act:genital is MasturbateHand)
+and in commands aimed at someone else; slots for garments she keeps on. Gates: recordAction (never
+recorded, so trigger sets and compulsions are covered), fireTrigger's action loop (skip the step),
+and each live path just before it lands: the suggestion table (not releases), phantom touch, self
+activities, aimed activities, seeing illusions, pet speech, must-say and the live "you will say".
+undress() filters kept slots; with only those left it is "already bare". Stored as `hardLimits`
+(keys) through getHardLimitKeys/setHardLimitKeys. test/hard-limits.mjs (22).
+
 ### Added 2026-12-13 (v1.49.0) — Clock-time compulsions
 
 From the 2026-12-11 idea list. DW, one question at a time: HER clock (not the hypnotist's: no time

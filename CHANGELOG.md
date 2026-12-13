@@ -13,6 +13,16 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.50.0 · 13 December 2026
+
+- **New: hard limits.** A list of single acts you never want done, whatever else you allow: for
+  example choking, spanking, being fucked, being made to cum, being stripped, your panties coming
+  off, forgetting, or words put in your mouth. Tick them in the new **Hard limits** window (General
+  tab, `/echs limits`, and offered at the end of the first-time setup). They are refused at any
+  depth, in toy mode and under Extreme, and only you can change them: not your keyholders, your BC
+  owner or a setup. A hypnotist is only told *"They won't do that."* A trigger planted before you
+  set a limit still works, and just skips that part.
+
 ## v1.49.0 · 13 December 2026
 
 - **New: compulsions at a time of day.** *"Missy, at 9pm, you will kneel"* (also *"at 9:30pm"*,

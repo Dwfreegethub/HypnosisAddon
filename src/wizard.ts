@@ -9,6 +9,7 @@
 // The apply core (applySetup / the templates / the answers) is pure with respect to storage, so the
 // test suite drives it without a canvas. Only the drawing and click routing touch BC globals.
 
+import { openHardLimits } from "./hard-limits-window";
 import {
 	FeatureToggles,
 	getFeatures,
@@ -613,7 +614,9 @@ export function clickWizard(): boolean {
 			applySetup(wizardConfig(answers));
 			// v1.16.34 (review F7): Apply used to land on the tabs with no word that it worked.
 			tellPlayer("Your setup answers were applied. You can change any of it on the tabs.");
+			const subject = answers.role !== "hypnotist";
 			finish();
+			if (subject) openHardLimits({ fromSetup: true });
 		} else if (navBackHit()) {
 			stage = answers.role === "hypnotist" ? 0 : QUESTIONS.length - 1;
 		}
@@ -648,6 +651,8 @@ function clickWelcome(): boolean {
 		applyPreset(key);
 		tellPlayer(`The ${PRESETS[i].name} setup was applied. You can change any of it on the tabs.`);
 		finish();
+		// v1.50.0 (DW): her hard limits, offered at the end of the setup. Not for hypnotist only.
+		if (key !== "hypnotist") openHardLimits({ fromSetup: true });
 		return true;
 	}
 	const bottom = bottomRowTop();
@@ -665,6 +670,7 @@ function clickExtremeWarning(): boolean {
 	if (MouseIn(CONFIRM_LEFT, NAV_TOP, CONFIRM_WIDTH, NAV_HEIGHT)) {
 		tellPlayer(confirmExtreme());
 		finish();
+		openHardLimits({ fromSetup: true });
 	} else if (MouseIn(CONFIRM_CANCEL_LEFT, NAV_TOP, NAV_CANCEL_WIDTH, NAV_HEIGHT)) {
 		cancelWizard();
 	}
