@@ -31,6 +31,11 @@ const room = [];
 globalThis.ChatRoomSendLocal = (m) => local.push(String(m));
 globalThis.ChatRoomSendEmote = (m) => room.push(String(m));
 globalThis.ServerSend = () => {};
+// v1.44.1: names on screen (R134 draws them inside DrawCharacter) and the whisper box.
+globalThis.CharacterNickname = (C) => C.Name;
+globalThis.ChatRoomTargetMemberNumber = -1;
+const targetCalls = [];
+globalThis.ChatRoomSetTarget = (n) => { targetCalls.push(n); globalThis.ChatRoomTargetMemberNumber = n; };
 
 // --- a tiny DOM, enough for the line rewrite -----------------------------------------------------
 const doc = { createElement: (tag) => el(tag, []) };
@@ -128,6 +133,42 @@ check("  and she is told why (rule 5)", local.length, 1);
 call("InformationSheetLoadCharacter", () => { opened++; }, Player);
 check("her own profile still opens", opened, 1);
 
+// --- R134 (v1.44.1): the name under each character is a DrawText inside DrawCharacter. Failure: the
+// real name drawn while she is Anonymous (DW's two-player test, 2026-12-13). --------------------------
+const texts = [];
+const drawChar = (C) => call("DrawCharacter", () => {
+	call("DrawText", (t) => texts.push(t), CharacterNickname(C), 0, 0, "White");
+	call("DrawText", (t) => texts.push(t), "50", 0, 0, "White"); // anything else drawn with her
+}, C, 0, 0, 1);
+drawChar(other);
+check("R134: no name drawn under someone else", texts, ["50"]);
+texts.length = 0;
+drawChar(Player);
+check("R134: her own name still drawn", texts, ["Missy", "50"]);
+texts.length = 0;
+call("DrawText", (t) => texts.push(t), "Rei", 0, 0, "White");
+check("  the same word drawn elsewhere is left alone", texts, ["Rei"]);
+const nick = (C) => call("CharacterNickname", (c) => c.Name, C);
+check("CharacterNickname is not changed outside the scoped places", nick(other), "Rei");
+const inside = (fn, C) => call(fn, () => nick(C), 0);
+check("whisper target: 'Whisper to Someone'", inside("ChatRoomSetTarget", other), "Someone");
+check("  her own name in it stays", inside("ChatRoomSetTarget", Player), "Missy");
+check("map view: name tags read Someone", inside("ChatRoomMapViewDrawGrid", other), "Someone");
+check("dialog lines: Someone", inside("CharacterDialogSubstitution", other), "Someone");
+check("dialog status: Someone", inside("DialogSetStatus", other), "Someone");
+check("dialog replies: Someone", inside("DialogFindAutoReplace", hyp), "Someone");
+check("  and back to the real name after", nick(other), "Rei");
+
+// A function missing from this BC version (DrawCharacterName before R135) must not stop the rest.
+// Failure: the profile hook missing, as it was on R134 before v1.44.1.
+const partial = {};
+anonymous.installAnonymous({ hookFunction: (name, _p, fn) => {
+	if (name === "DrawCharacterName") throw new Error(`ModSDK: Function ${name} to be patched not found`);
+	partial[name] = fn;
+} });
+check("one missing BC function: the profile hook still goes in", typeof partial.InformationSheetLoadCharacter, "function");
+check("  and the R134 name hooks", ["DrawCharacter", "DrawText", "CharacterNickname"].every((n) => typeof partial[n] === "function"), true);
+
 // --- chat lines -----------------------------------------------------------------------------------
 const show = (data) => call("ChatRoomMessageDisplay", () => chatLine(), data, "", hyp, {});
 let div = show({ Type: "Chat", Sender: HYP, Content: "Kneel." });
@@ -161,8 +202,14 @@ check("reply to an OOC line: the name", call("ChatRoomMessageGetReplyName", () =
 // --- save, release, safeword, waking --------------------------------------------------------------
 check("a reload's save carries it", recovery.snapshotLocalState().anonymous, true);
 check("/echs effects lists it", /nobody has a name/.test(recovery.describeCurrentState()), true);
+ChatRoomTargetMemberNumber = OTHER;
+targetCalls.length = 0;
 hear("Missy, you know who everyone is again");
 check("release words end it", anonymous.isAnonymousActive(), false);
+check("  the whisper box is redrawn with the real name", targetCalls, [-1, OTHER]);
+texts.length = 0;
+drawChar(other);
+check("  names drawn again", texts, ["Rei", "50"]);
 check("  the save no longer has it", recovery.snapshotLocalState().anonymous, undefined);
 check("  HideIdentity back to BC's own answer", call("ChatRoomHideIdentity", () => false, hyp), false);
 div = show({ Type: "Chat", Sender: HYP, Content: "Kneel." });

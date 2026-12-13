@@ -15,7 +15,32 @@ Harness* where nothing pointed at it — in two different chronological directio
 here in one order, unedited apart from a single wrong "see below" noted in the v0.72.0 entry.
 Nothing was dropped in the move.
 
-**Adding an entry:** newest at the top, `### Added 2026-12-12 (tooling, no ECHS change) — The class subject goes back to her default outfit
+**Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
+The version comes from `package.json`, which is the single source of truth.
+
+### Fixed 2026-12-13 (v1.44.1) — Anonymous: names still showed on R134
+
+DW's two-player test of "you don't know who anyone is": chat read "Someone", but every name under
+the characters stayed, and clicking showed more. Checked in the live R134 source. The v1.37.0 hooks
+were written against R135. R134 has no `DrawCharacterName`: `DrawCharacter` draws the name itself with
+`DrawText`. The mod SDK throws on a function it cannot find, and `installAnonymous` hooked in order
+inside one `safely()`, so the throw also left `InformationSheetLoadCharacter` unhooked: her profile
+view of anyone opened. Now each hook goes in on its own and logs a missing one.
+
+What hides the names on R134: while `DrawCharacter` draws a hidden character, the one `DrawText` of
+their nickname is skipped (nothing else drawn with her is touched). Three more places read
+`CharacterNickname` straight: `ChatRoomSetTarget` (clicking under someone: "Whisper to (name)" in the
+chat box), `ChatRoomMapViewDrawGrid` (map name tags and the hovered name) and the dialog that opens on
+a click (`CharacterDialogSubstitution`, `DialogSetStatus`, `DialogFindAutoReplace`). Inside those
+only, `CharacterNickname` answers "Someone" for a hidden character; elsewhere it is untouched, because
+other add-ons read it to match names. The chat box placeholder is redrawn when Anonymous starts and
+ends. test/anonymous.mjs gains the R134 draw, the scoped nickname, the placeholder refresh, and an
+install where one function is missing; the last fails on the old code.
+
+Also: this file's "Adding an entry" line had been split since v1.42.2, each new entry landing inside
+its code span. Put back together.
+
+### Added 2026-12-12 (tooling, no ECHS change) — The class subject goes back to her default outfit
 
 DW: at the end of any class the subject bot must be as she started, dressed and with any real
 bondage off. The classroom keeps a default outfit (saved the first time she walks in, or by an
@@ -147,9 +172,6 @@ forgetFrom uses that ("all of this" still reaches back to the trance start). BC 
 ECHS reads it, so the forget line itself is stamped at the same moment: foldPending now folds lines
 strictly after `from`, which keeps that line readable just above the gap. test/forget.mjs gains the
 live case with pacing on and held timers; it fails on the old code (kneel stays) and passes now.
-
-### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
-The version comes from `package.json`, which is the single source of truth.
 
 ### Fixed 2026-12-11 (v1.42.1) — The test bot can see ECHS's effects
 

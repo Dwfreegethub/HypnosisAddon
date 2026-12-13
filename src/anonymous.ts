@@ -24,8 +24,19 @@ import { tellPlayer } from "./notify";
 //                                  the finished line is rewritten: "Someone", no label colour, no
 //                                  member number, no reply button, the name not clickable.
 //   ChatRoomMessageGetReplyName    a reply quoting an anonymous whisper would show the sender.
-//   DrawCharacterName              the name drawn under each avatar.
+//   DrawCharacterName              the name drawn under each avatar (R135 on).
 //   InformationSheetLoadCharacter  someone's profile, which carries their name.
+//
+// v1.44.1, checked in the live R134 source (DW's two-player test, 2026-12-13): R134 has no
+// DrawCharacterName. It draws the name with DrawText inside DrawCharacter, so that one DrawText is
+// skipped for a hidden character. The SDK throws on a function it cannot find, and it threw before
+// the profile hook was reached, so every hook now goes in on its own. Two more places showed names:
+//   ChatRoomSetTarget              clicking under someone: "Whisper to <name>" in the chat box.
+//   ChatRoomMapViewDrawGrid        the map view's name tags and the name of whoever is hovered.
+//   CharacterDialogSubstitution, DialogSetStatus, DialogFindAutoReplace
+//                                  the dialog that opens on clicking someone fills in their name.
+// Inside those only, CharacterNickname answers "Someone" for a hidden character. It is not
+// changed anywhere else: other add-ons read it to match names.
 // PreferenceIsPlayerInSensDep is deliberately NOT touched: it also hides join/leave entirely,
 // timestamps and colours, and it is BC's "is she deprived" for other mods.
 
@@ -43,6 +54,7 @@ export function isAnonymousActive(): boolean {
 export function applyAnonymous(): void {
 	if (active) return;
 	active = true;
+	refreshWhisperPlaceholder();
 	log("anonymous: on");
 }
 
@@ -50,7 +62,27 @@ export function applyAnonymous(): void {
 export function releaseAnonymous(): void {
 	if (!active) return;
 	active = false;
+	refreshWhisperPlaceholder();
 	log("anonymous: off");
+}
+
+/** The chat box says "Whisper to <name>" for a target chosen before the change. Setting the same
+ * target again redraws it, through the ChatRoomSetTarget hook below. */
+function refreshWhisperPlaceholder(): void {
+	try {
+		if (typeof ChatRoomSetTarget !== "function" || typeof ChatRoomTargetMemberNumber !== "number") return;
+		const target = ChatRoomTargetMemberNumber;
+		if (target < 0) return;
+		ChatRoomSetTarget(-1);
+		ChatRoomSetTarget(target);
+	} catch (err) {
+		warn("anonymous: whisper placeholder refresh failed:", err);
+	}
+}
+
+/** The name BC would draw for them, read outside the scoped "Someone" below. */
+function realNickname(C: any): string {
+	return typeof CharacterNickname === "function" ? CharacterNickname(C) : String(C?.Nickname || C?.Name || "");
 }
 
 function playerNumber(): number | null {
@@ -105,16 +137,30 @@ type ModApi = {
 	hookFunction: (name: any, priority: number, fn: (args: any[], next: (args: any[]) => any) => any) => any;
 };
 
+/** Inside these, CharacterNickname answers "Someone" for a hidden character. */
+let someoneScope = 0;
+/** While DrawCharacter draws a hidden character on R134: the name DrawText must not write. */
+let skipNameText: string | null = null;
+
 export function installAnonymous(modApi: ModApi): void {
-	modApi.hookFunction("ChatRoomHideIdentity", 10, (args, next) => {
+	// One at a time: a function missing from this BC version (DrawCharacterName before R135) must not
+	// stop the rest from going in, as it stopped the profile hook on R134.
+	const hook = (name: string, fn: (args: any[], next: (args: any[]) => any) => any): void => {
+		try {
+			modApi.hookFunction(name, 10, fn);
+		} catch (err) {
+			log(`anonymous: ${name} is not in this BC version, skipped (${err instanceof Error ? err.message : err})`);
+		}
+	};
+	hook("ChatRoomHideIdentity", (args, next) => {
 		if (isHiddenFromHer(args[0])) return true;
 		return next(args);
 	});
-	modApi.hookFunction("ChatRoomIsCharacterImpactedBySensoryDeprivation", 10, (args, next) => {
+	hook("ChatRoomIsCharacterImpactedBySensoryDeprivation", (args, next) => {
 		if (isHiddenFromHer(args[0])) return true;
 		return next(args);
 	});
-	modApi.hookFunction("ChatRoomGetSourceCharacterSubstitutions", 10, (args, next) => {
+	hook("ChatRoomGetSourceCharacterSubstitutions", (args, next) => {
 		const subs = next(args);
 		try {
 			if (isHiddenFromHer(args[1]) && Array.isArray(subs)) {
@@ -125,7 +171,7 @@ export function installAnonymous(modApi: ModApi): void {
 		}
 		return subs;
 	});
-	modApi.hookFunction("ChatRoomMessageDisplay", 10, (args, next) => {
+	hook("ChatRoomMessageDisplay", (args, next) => {
 		const div = next(args);
 		try {
 			anonymiseLine(div, args[0]);
@@ -135,7 +181,7 @@ export function installAnonymous(modApi: ModApi): void {
 		}
 		return div;
 	});
-	modApi.hookFunction("ChatRoomMessageGetReplyName", 10, (args, next) => {
+	hook("ChatRoomMessageGetReplyName", (args, next) => {
 		const name = next(args);
 		if (!active) return name;
 		try {
@@ -146,11 +192,11 @@ export function installAnonymous(modApi: ModApi): void {
 		}
 		return name;
 	});
-	modApi.hookFunction("DrawCharacterName", 10, (args, next) => {
+	hook("DrawCharacterName", (args, next) => {
 		if (isHiddenFromHer(args[0])) return;
 		return next(args);
 	});
-	modApi.hookFunction("InformationSheetLoadCharacter", 10, (args, next) => {
+	hook("InformationSheetLoadCharacter", (args, next) => {
 		if (isHiddenFromHer(args[0])) {
 			const now = Date.now();
 			if (now - lastToldAt >= TELL_EVERY_MS) {
@@ -161,5 +207,38 @@ export function installAnonymous(modApi: ModApi): void {
 		}
 		return next(args);
 	});
+	// R134: the name under each character is a DrawText inside DrawCharacter.
+	hook("DrawCharacter", (args, next) => {
+		if (!isHiddenFromHer(args[0])) return next(args);
+		const prev = skipNameText;
+		skipNameText = realNickname(args[0]);
+		try {
+			return next(args);
+		} finally {
+			skipNameText = prev;
+		}
+	});
+	hook("DrawText", (args, next) => {
+		if (skipNameText !== null && args[0] === skipNameText) return;
+		return next(args);
+	});
+	hook("CharacterNickname", (args, next) => {
+		if (someoneScope > 0 && isHiddenFromHer(args[0])) return SOMEONE;
+		return next(args);
+	});
+	const asSomeone = (args: any[], next: (args: any[]) => any): any => {
+		someoneScope++;
+		try {
+			return next(args);
+		} finally {
+			someoneScope--;
+		}
+	};
+	hook("ChatRoomSetTarget", asSomeone);
+	hook("ChatRoomMapViewDrawGrid", asSomeone);
+	// Clicking someone opens BC's dialog with them, which writes their name into its lines.
+	hook("CharacterDialogSubstitution", asSomeone);
+	hook("DialogSetStatus", asSomeone);
+	hook("DialogFindAutoReplace", asSomeone);
 	log("anonymous hooks installed");
 }
