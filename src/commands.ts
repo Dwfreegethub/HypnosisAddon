@@ -1,4 +1,5 @@
 import { getHardLimits, HARD_LIMITS } from "./hard-limits";
+import { callGroup } from "./group";
 import { openHardLimits } from "./hard-limits-window";
 import { log, isTestingMode, isDebugFlagOn, setDebugFlag, isDebugLogging } from "./log";
 import { displayNameOf, nameOrNumber, roomCharacter } from "./names";
@@ -1140,6 +1141,13 @@ const COMMANDS: HypnoCommand[] = [
 			if (!target) return;
 			startInduction(target);
 		},
+	},
+	{
+		// v1.52.0 (job9.md): reach for everyone in the room at once.
+		Tag: "group",
+		group: "Session",
+		Description: "Try to hypnotize everyone in the room at once: each decides on their own screen, and you get one summary",
+		Action: () => reply(callGroup()),
 	},
 	{
 		Tag: "retry",

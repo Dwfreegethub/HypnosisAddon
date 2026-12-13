@@ -85,6 +85,7 @@ function startedLines(): HelpLine[] {
 		head("As the hypnotist"),
 		body("1. Open their profile, click the spiral icon, Attempt Hypnosis"),
 		body("   (or type /echs induce <name>)."),
+		dim("   /echs group reaches for everyone in the room at once."),
 		dim("   The icon shows on everyone — it cannot know who has the add-on"),
 		dim("   until it asks. The panel says within 3 seconds whether they do."),
 		body("2. Wait out the induction window — that time is for roleplay, and"),

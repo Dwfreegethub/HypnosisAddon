@@ -197,6 +197,9 @@ const SKILL_SUCCESS_CREDIT = 1;
  * the session timeout, or the safeword. */
 const SELF_WAKE_MAX_DEPTH = 40;
 const CHOICE_MODIFIER: Record<SessionChoice, number> = { agree: 25, ignore: 0, fight: -25 };
+/** A group call (v1.52.0, DW 2026-12-11): a little harder to go along with, and fighting it is much
+ * stronger. Everything else in the roll is unchanged. */
+export const GROUP_CHOICE_MODIFIER: Record<SessionChoice, number> = { agree: 20, ignore: -10, fight: -50 };
 
 // --- Presence: the hypnotist has to actually be here ---------------------------------
 //
@@ -359,6 +362,11 @@ interface SubjectSession {
 	/** Her hypnotist has offered her to someone (v1.33.0, others.ts): who, and when. They have
 	 * HAND_OFFER_MS to accept; until then nothing changes. */
 	handOffer: { to: number; at: number } | null;
+	/** This induction is a GROUP call (v1.52.0, job9.md): everyone in the room at once. Group odds, and
+	 * a miss uses up nothing and has no retry. */
+	groupCall: boolean;
+	/** She went under in her hypnotist's group (v1.52.0). Ends with the trance. */
+	inGroup: boolean;
 }
 
 function freshSession(): SubjectSession {
@@ -392,6 +400,8 @@ function freshSession(): SubjectSession {
 		openTo: [],
 		openExcept: [],
 		handOffer: null,
+		groupCall: false,
+		inGroup: false,
 	};
 }
 
@@ -617,6 +627,11 @@ function pushUpdate(refusedReason?: string, ended?: EndedHow): void {
 
 /** Send a one-off refusal to someone who isn't (and isn't becoming) our hypnotist,
  * without disturbing whatever session state we're actually in. */
+/** refuse(), by a name takeAttempt's own `refuse` does not hide. */
+function refuseAttempt(to: number, reason: string): void {
+	refuse(to, reason);
+}
+
 function refuse(to: number, reason: string): void {
 	sendHiddenMessage(
 		{
@@ -1194,7 +1209,8 @@ function chanceBeforeInvariant(
 	// bloodstream, and nothing about roleplaying well should be barred from writing something
 	// lasting. Flagged in the doc as the one place this implementation reads the design
 	// rather than following it to the letter.
-	const raw = trust + CHOICE_MODIFIER[choice] + experienceEffect + rpBonusFor(hypnotistId) + skill.additive;
+	const mods = session.groupCall && session.hypnotistId === hypnotistId ? GROUP_CHOICE_MODIFIER : CHOICE_MODIFIER;
+	const raw = trust + mods[choice] + experienceEffect + rpBonusFor(hypnotistId) + skill.additive;
 	const floor = choice === "fight" ? Math.max(RESISTANCE_FLOOR, skill.fightFloor) : RESISTANCE_FLOOR;
 	return Math.max(floor, Math.min(CHANCE_CEILING, raw));
 }
@@ -1404,6 +1420,14 @@ function runInductionRoll(): void {
 		// which reuses that path, does not re-announce the drop.
 		announceTranceEnter();
 		log(`induction SUCCEEDED: ${detail} depth=${session.depth}/${session.depthEarned}`);
+		if (session.groupCall) joinedGroup();
+	} else if (session.groupCall) {
+		// A group call has no retry and uses up none of her tries (DW): back to nothing at all.
+		if (!slipped) notify(inductionMissLine());
+		announceInductionMiss();
+		log(`group induction failed: ${detail}${slipped ? " (landed, slipped away)" : ""}`);
+		missedGroup();
+		return;
 	} else if (session.attempts >= maxAttempts()) {
 		session.phase = "CooldownRequired";
 		session.cooldownUntil = Date.now() + COOLDOWN_MS;
@@ -1528,6 +1552,7 @@ function toyLand(): void {
 	notify(`You are theirs. (${tierLabel(tierOf(session.depth)).toLowerCase()}, toy mode)`);
 	fractionLanded(session.hypnotistId, session.fraction);
 	announceTranceEnter();
+	if (session.groupCall) joinedGroup();
 	pushUpdate();
 	persistState();
 	log(`toy mode: ${who} [${session.hypnotistId}] put us under at ${session.depth}/${session.depthEarned}`);
@@ -2139,6 +2164,7 @@ function beginInductionWindow(): void {
 }
 
 function showPrompt(hypnotistName: string): void {
+	const group = session.groupCall;
 	if (promptTimer) clearTimeout(promptTimer);
 	session.promptName = hypnotistName;
 	session.promptExpiresAt = Date.now() + PROMPT_TIMEOUT_MS;
@@ -2158,7 +2184,7 @@ function showPrompt(hypnotistName: string): void {
 	startPresenceWatch();
 	const descriptor = skillDescriptor(session.honouredSkill);
 	notify(
-		`${hypnotistName} is attempting to hypnotize you. Choose on the box in the room, or with /echs agree, /echs ignore, /echs fight — they will not be told which you chose. (${Math.round(PROMPT_TIMEOUT_MS / 1000)} seconds to answer.)` +
+		`${hypnotistName} is attempting to hypnotize ${group ? "everyone in the room, you among them" : "you"}. Choose on the box in the room, or with /echs agree, /echs ignore, /echs fight — they will not be told which you chose. (${Math.round(PROMPT_TIMEOUT_MS / 1000)} seconds to answer.)` +
 			(descriptor ? ` ${descriptor}` : ""),
 	);
 }
@@ -2168,9 +2194,10 @@ function showPrompt(hypnotistName: string): void {
  *
  * Returns the remaining time rather than the deadline so the caller can't accidentally
  * render a countdown against the wrong clock. */
-export function getPendingPrompt(): { hypnotistName: string; remainingMs: number; descriptor: string | null } | null {
+export function getPendingPrompt(): { hypnotistName: string; remainingMs: number; descriptor: string | null; group?: boolean } | null {
 	if (session.phase !== "AttemptMade") return null;
 	return {
+		...(session.groupCall ? { group: true } : {}),
 		hypnotistName: session.promptName || "Someone",
 		remainingMs: Math.max(0, session.promptExpiresAt - Date.now()),
 		descriptor: skillDescriptor(session.honouredSkill),
@@ -2811,6 +2838,128 @@ function restoreSavedSession(saved: SavedSession): boolean {
 	return true;
 }
 
+function takeAttempt(sender: number, message: Record<string, any>, group: boolean): void {
+	// A group call is told its refusals privately, for the hypnotist's one summary (job9 §12).
+	const refuse = group ? (to: number, reason: string) => groupAnswer(to, "skipped", reason) : refuseAttempt;
+	if (!getFeatures().hypnoEnabled) {
+		refuse(sender, "They aren't open to hypnosis.");
+		return;
+	}
+	// Blocked on her own list (v1.17.0, DW): beats every setting, toy mode and Extreme included.
+	// Told only what hypnosis being off tells them, so the list stays private. She is told.
+	if (accessLevelOf(sender) === "blocked") {
+		refuse(sender, "They aren't open to hypnosis.");
+		notify(`${String(message.hypnotistName ?? `#${sender}`)} tried to hypnotize you. You have them blocked, so nothing happened.`);
+		log(`refused session-attempt from ${sender}: blocked`);
+		return;
+	}
+	// You have to be in the room to reach for someone. The hidden channel rides
+	// ChatRoomChat, so in ordinary play the sender is present by construction and this
+	// never fires — it is here because "never fires in ordinary play" is exactly the
+	// assumption a modified client exists to break, and because the roster is the one
+	// source this client can check for itself. `false` only, never `null`: an unreadable
+	// roster means we cannot tell, and the message did physically arrive.
+	if (memberInRoom(sender) === false) {
+		refuse(sender, "You aren't in the room with them.");
+		log(`refused session-attempt from ${sender} — not on our roster`);
+		return;
+	}
+	const who = String(message.hypnotistName ?? `#${sender}`);
+	// Toy mode and auto-stance answer without asking her (v0.97.0), so first: is she here?
+	const answer = answerWithoutAsking(sender);
+	if (answer.kind === "away") {
+		refuse(sender, "They're away from the keyboard.");
+		// Told for when she is back: someone tried, and her setting turned them away. If she
+		// forgot she was marked away, this is how she finds out (declared-skill-proposal §6).
+		notify(`${who} tried to hypnotize you while you were away. Your setting turned them away.`);
+		log(`refused session-attempt from ${sender} — away for ${idleMinutes()} min`);
+		return;
+	}
+	// Toy mode has no attempt limit and no cooldown (DW). Everything else still applies.
+	if (answer.kind !== "toy" && session.cooldownUntil > Date.now() && session.hypnotistId === sender) {
+		refuse(sender, "Not yet — try again later.");
+		return;
+	}
+	if (session.phase === "Hypnotized") {
+		refuse(sender, session.hypnotistId === sender ? (group ? "Already under you." : "Already under.") : "They're already in a trance.");
+		return;
+	}
+	if (session.phase !== "Idle" && session.hypnotistId !== sender) {
+		refuse(sender, "Someone else is already working on them.");
+		return;
+	}
+	// A group call must not wipe a one-on-one induction this hypnotist already has going, nor the
+	// tries it has spent (v1.52.0): the fresh session below would.
+	if (group && session.phase !== "Idle" && !(session.phase === "CooldownRequired" && answer.kind === "toy")) {
+		refuse(sender, session.phase === "CooldownRequired" ? "Not yet — try again later." : "You are already working on them one-on-one.");
+		return;
+	}
+	clearTimers();
+	session = freshSession();
+	session.hypnotistId = sender;
+	session.phase = "AttemptMade";
+	session.groupCall = group;
+	// Honour the claim HERE, once, against trust as it stands at the attempt — the rung and
+	// the relationship are the subject's, and the far side never learns the result.
+	session.honouredSkill = honourSkill(getSkillHonour(), Number(message.skill ?? 0), trustWith(sender));
+	session.promptName = who;
+	// Reached for while still reaching for someone else: theirs fails (v1.16.6).
+	dropOwnInductions(who);
+	if (answer.kind === "toy") {
+		toyInduction(who);
+		return;
+	}
+	pushUpdate();
+	// She said she trusts them (v0.94.0): no box, it goes ahead as Agree.
+	if (trustGiftWaiting(sender)) {
+		spendTrustGift();
+		session.choice = "agree";
+		notify(`${who} reaches for you, and you let them. You told them you trust them.`);
+		beginInductionWindow();
+		return;
+	}
+	if (answer.kind === "stance") {
+		session.choice = answer.stance;
+		notify(
+			`${who} reaches for you, and you ${answer.stance === "agree" ? "go along with it" : answer.stance === "fight" ? "brace against it" : "neither help nor resist"}` +
+				`, as you set yourself to${answer.wasAway ? " while you are away" : ""}. (/echs agree, ignore or fight changes it for this one.)`,
+		);
+		beginInductionWindow();
+		return;
+	}
+	showPrompt(who);
+}
+
+/** The group's answers, to the hypnotist's summary (v1.52.0). */
+function groupAnswer(to: number, outcome: "under" | "resisted" | "skipped", reason = ""): void {
+	sendHiddenMessage({ type: "group-answer", outcome, ...(reason ? { reason } : {}) }, to);
+	log(`group-answer to ${to}: ${outcome}${reason ? ` (${reason})` : ""}`);
+}
+
+/** She went under in a group call. */
+function joinedGroup(): void {
+	session.inGroup = true;
+	if (session.hypnotistId != null) groupAnswer(session.hypnotistId, "under");
+}
+
+/** A group call missed her: nothing used up, no retry, no cooldown. Back to no session at all. */
+function missedGroup(): void {
+	const hypnotist = session.hypnotistId;
+	stopPresenceWatch();
+	if (hypnotist != null) groupAnswer(hypnotist, "resisted");
+	session = freshSession();
+	if (hypnotist != null) {
+		session.hypnotistId = hypnotist;
+		pushUpdate();
+		session.hypnotistId = null;
+	}
+}
+
+/** Is she in this hypnotist's group? (v1.52.0) */
+export function inGroupOf(member: number): boolean {
+	return session.inGroup && session.phase === "Hypnotized" && session.hypnotistId === member;
+}
+
 export function installSession(): void {
 	registerRecoveryHandlers({
 		restoreSession: restoreSavedSession,
@@ -2843,88 +2992,9 @@ export function installSession(): void {
 		}
 	});
 
-	registerHiddenHandler("session-attempt", (sender, message) => {
-		if (!getFeatures().hypnoEnabled) {
-			refuse(sender, "They aren't open to hypnosis.");
-			return;
-		}
-		// Blocked on her own list (v1.17.0, DW): beats every setting, toy mode and Extreme included.
-		// Told only what hypnosis being off tells them, so the list stays private. She is told.
-		if (accessLevelOf(sender) === "blocked") {
-			refuse(sender, "They aren't open to hypnosis.");
-			notify(`${String(message.hypnotistName ?? `#${sender}`)} tried to hypnotize you. You have them blocked, so nothing happened.`);
-			log(`refused session-attempt from ${sender}: blocked`);
-			return;
-		}
-		// You have to be in the room to reach for someone. The hidden channel rides
-		// ChatRoomChat, so in ordinary play the sender is present by construction and this
-		// never fires — it is here because "never fires in ordinary play" is exactly the
-		// assumption a modified client exists to break, and because the roster is the one
-		// source this client can check for itself. `false` only, never `null`: an unreadable
-		// roster means we cannot tell, and the message did physically arrive.
-		if (memberInRoom(sender) === false) {
-			refuse(sender, "You aren't in the room with them.");
-			log(`refused session-attempt from ${sender} — not on our roster`);
-			return;
-		}
-		const who = String(message.hypnotistName ?? `#${sender}`);
-		// Toy mode and auto-stance answer without asking her (v0.97.0), so first: is she here?
-		const answer = answerWithoutAsking(sender);
-		if (answer.kind === "away") {
-			refuse(sender, "They're away from the keyboard.");
-			// Told for when she is back: someone tried, and her setting turned them away. If she
-			// forgot she was marked away, this is how she finds out (declared-skill-proposal §6).
-			notify(`${who} tried to hypnotize you while you were away. Your setting turned them away.`);
-			log(`refused session-attempt from ${sender} — away for ${idleMinutes()} min`);
-			return;
-		}
-		// Toy mode has no attempt limit and no cooldown (DW). Everything else still applies.
-		if (answer.kind !== "toy" && session.cooldownUntil > Date.now() && session.hypnotistId === sender) {
-			refuse(sender, "Not yet — try again later.");
-			return;
-		}
-		if (session.phase === "Hypnotized") {
-			refuse(sender, session.hypnotistId === sender ? "Already under." : "They're already in a trance.");
-			return;
-		}
-		if (session.phase !== "Idle" && session.hypnotistId !== sender) {
-			refuse(sender, "Someone else is already working on them.");
-			return;
-		}
-		clearTimers();
-		session = freshSession();
-		session.hypnotistId = sender;
-		session.phase = "AttemptMade";
-		// Honour the claim HERE, once, against trust as it stands at the attempt — the rung and
-		// the relationship are the subject's, and the far side never learns the result.
-		session.honouredSkill = honourSkill(getSkillHonour(), Number(message.skill ?? 0), trustWith(sender));
-		session.promptName = who;
-		// Reached for while still reaching for someone else: theirs fails (v1.16.6).
-		dropOwnInductions(who);
-		if (answer.kind === "toy") {
-			toyInduction(who);
-			return;
-		}
-		pushUpdate();
-		// She said she trusts them (v0.94.0): no box, it goes ahead as Agree.
-		if (trustGiftWaiting(sender)) {
-			spendTrustGift();
-			session.choice = "agree";
-			notify(`${who} reaches for you, and you let them. You told them you trust them.`);
-			beginInductionWindow();
-			return;
-		}
-		if (answer.kind === "stance") {
-			session.choice = answer.stance;
-			notify(
-				`${who} reaches for you, and you ${answer.stance === "agree" ? "go along with it" : answer.stance === "fight" ? "brace against it" : "neither help nor resist"}` +
-					`, as you set yourself to${answer.wasAway ? " while you are away" : ""}. (/echs agree, ignore or fight changes it for this one.)`,
-			);
-			beginInductionWindow();
-			return;
-		}
-		showPrompt(who);
-	});
+	registerHiddenHandler("session-attempt", (sender, message) => takeAttempt(sender, message, false));
+	// A group call (v1.52.0): the same attempt, answered privately to the hypnotist's summary.
+	registerHiddenHandler("group-call", (sender, message) => takeAttempt(sender, message, true));
 
 	// THE TEST BOT'S OWN WORDS MUST NOT BE SPOKEN IN THE ROOM.
 	//

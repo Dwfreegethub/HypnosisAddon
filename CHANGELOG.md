@@ -13,6 +13,16 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.52.0 · 13 December 2026
+
+- **New: hypnotizing everyone in the room at once.** Type `/echs group`, or click **Everyone in the
+  room** at the top of the popup's People tab. Everyone here with a new enough ECHS and hypnosis on
+  gets the usual Agree / Ignore / Fight box, or their settings answer for them (toy mode as usual).
+  The odds differ a little from one-on-one: Agree helps a bit less, Ignore counts against it, and
+  Fight resists twice as strongly. If it misses you, nothing is used up and there is no retry.
+  The hypnotist gets one private summary of who went under, who didn't, and who was skipped and why.
+  One group at a time. (Commanding the group together, naming it and adding people to it come next.)
+
 ## v1.51.0 · 13 December 2026
 
 - **New: the hypnotist's safeword.** When you have someone under, the red button at the bottom of

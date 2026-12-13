@@ -12,6 +12,7 @@ import { installFeelRealHooks } from "./feel-real";
 import { installTriggerSets } from "./trigger-sets";
 import { installOutfitWatch } from "./outfit-watch";
 import { installSessionItems } from "./session-items";
+import { installGroup } from "./group";
 import { installPoseWatch } from "./pose-watch";
 import { installWithoutEchs, onSettingChanged } from "./without-echs";
 import { onReportWithoutChange } from "./storage";
@@ -308,6 +309,7 @@ safely("screen-fade hook", () => {
 // Before the command and remote registrations — both call into the session module, so its
 // hidden-message handlers need to already be listening.
 safely("session state machine", installSession);
+safely("group hypnosis", installGroup);
 safely("away watch", installAwayWatch);
 safely("trigger status channel", installTriggers);
 
