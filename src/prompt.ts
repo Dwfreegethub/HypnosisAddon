@@ -82,11 +82,11 @@ export function descriptorLines(descriptor: string): string[] {
 }
 
 /** Exported for the suite, which records what it draws. */
-export function drawPrompt(hypnotistName: string, remainingMs: number, descriptor: string | null): void {
+export function drawPrompt(hypnotistName: string, remainingMs: number, descriptor: string | null, group = false): void {
 	DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
 	DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 4);
 
-	drawCentred(`${hypnotistName} is trying to hypnotize you.`, PANEL_TOP + 45, TITLE_SIZE, "Black");
+	drawCentred(group ? `${hypnotistName} is trying to hypnotize everyone here.` : `${hypnotistName} is trying to hypnotize you.`, PANEL_TOP + 45, TITLE_SIZE, "Black");
 	drawCentred("They are never told which you choose.", PANEL_TOP + 92, LINE_SIZE, "Gray");
 	// The instinct line, when she has a read on them. Darker grey, between the fixed lines and
 	// the countdown — a feeling about herself, not a fact about him, styled to read that way.
@@ -159,7 +159,7 @@ export function installPrompt(modApi: any): void {
 			const result = next(args);
 			// After next(), so the box paints over the room rather than under it.
 			const pending = getPendingPrompt();
-			if (pending) drawPrompt(pending.hypnotistName, pending.remainingMs, pending.descriptor);
+			if (pending) drawPrompt(pending.hypnotistName, pending.remainingMs, pending.descriptor, !!pending.group);
 			const extend = getPendingExtend();
 			if (extend) drawExtend(extend.remainingMs);
 			return result;

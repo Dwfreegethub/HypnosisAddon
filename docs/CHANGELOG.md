@@ -18,6 +18,25 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-13 (v1.52.0) — Group hypnosis, part 1: the call
+
+job9.md, decided with DW 2026-12-11. This part is the call, the odds and the summary; group address,
+the group name, joining, removing and disbanding are part 2.
+
+Subject-authoritative as always: the hypnotist's client (src/group.ts) sends `group-call` to each
+peer that badge.ts knows runs v1.52.0+ with hypnosis on, counts people without ECHS, and collects
+`group-answer` (under / resisted / skipped + reason) into ONE summary, when all have answered or after
+GROUP_ANSWER_MS (150 s: the 60 s box plus at most a 60 s window, plus slack). The subject's client
+runs the ordinary attempt (session-attempt's handler is now takeAttempt(sender, message, group)) with
+`groupCall` set: refusals go to the summary instead of a per-person refusal line; the box and her chat
+say it is everyone; the roll uses GROUP_CHOICE_MODIFIER (agree 20, ignore -10, fight -50; the fight
+invariant still holds since Ignore uses the same table); a miss calls missedGroup(): back to a fresh
+Idle session, no AttemptFailed, no cooldown, so her one-on-one tries are untouched. A group call is
+refused while that hypnotist has a one-on-one induction or its cooldown on her, so it can't wipe
+spent tries. A landing sets `inGroup` (part 2's addressing reads it). One group per hypnotist: a new
+call is refused while one is answering or a member is still under (members drop out when their view
+goes Idle/Cooldown/AttemptFailed or they leave). test/group.mjs (35).
+
 ### Added 2026-12-13 (v1.51.0) — The hypnotist's safeword
 
 DW: "rewire the safeword button on the hypnotist to issue a safeword to the subject. Something they

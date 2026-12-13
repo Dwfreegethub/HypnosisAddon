@@ -2270,6 +2270,13 @@ function renderPeople(body: any, status: any): void {
 		return;
 	}
 	body.appendChild(el("div", "echs-pop-hint", "Click someone to type an induction for them. They decide, on their own screen, how to respond."));
+	// Group hypnosis (v1.52.0, job9.md): everyone at once, typed like the rest.
+	const all = el("button", "echs-pop-item");
+	all.type = "button";
+	all.title = "/echs group";
+	all.appendChild(el("div", "echs-pop-person", "Everyone in the room"));
+	all.addEventListener("click", () => typeIt(status, "/echs group", "Typed. Press Enter to reach for everyone here at once. Each decides on their own screen; you get one summary."));
+	body.appendChild(all);
 	for (const p of people) {
 		const item = el("button", "echs-pop-item");
 		item.type = "button";

@@ -70,3 +70,4 @@ export * as countWake from "../src/count-wake";
 export * as clock from "../src/clock";
 export * as hardLimits from "../src/hard-limits";
 export * as sessionItems from "../src/session-items";
+export * as group from "../src/group";

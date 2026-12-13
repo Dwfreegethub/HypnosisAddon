@@ -22,6 +22,7 @@ Most features are **spoken**, not typed — see [What to Say](What-to-Say). Thes
 |---|---|
 | **`/echs induce <name>`** | **Attempts an induction on that player** — exactly the same as clicking *Attempt Hypnosis* on their profile's spiral panel. The name can be their name, nickname, the start of either (*"/echs induce Mis"*), or their member number. |
 | `/echs induce` | With only one other person in the room, attempts them. Otherwise it lists who is here, with member numbers. |
+| **`/echs group`** | **Tries to hypnotize everyone in the room at once** (since v1.52.0). Each person answers on their own screen; a miss uses up none of their tries and there is no retry. You get one private summary. See [Everyone at once](How-Inductions-Work#9-everyone-at-once-group-hypnosis). |
 | **`/echs retry`** | Tries again on the last person you attempted — for your second attempt after a miss. |
 
 You are told the attempt went out; what happens next is the other player's choice, made privately on their own client. `/echs chance <name>` (under Diagnostics) shows your odds first.

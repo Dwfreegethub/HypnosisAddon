@@ -174,7 +174,18 @@ Each hypnotist gets **2 tries** in a row (you can make it 3 on the Inductions ta
 
 ---
 
-## 9. How the Numbers Grow
+## 9. Everyone at Once (Group Hypnosis)
+
+Since v1.52.0 a hypnotist can reach for **everyone in the room at once**: `/echs group`, or **Everyone in the room** at the top of the popup's People tab.
+
+* **Who is reached:** everyone here whose ECHS is v1.52.0 or newer and has hypnosis on. Someone already in a trance with another hypnotist, someone who has the hypnotist **Blocked**, someone away (if their setting turns people away) or resting from that hypnotist's tries is skipped.
+* **Each person answers for themselves,** on their own screen, the usual way: the **Agree / Ignore / Fight** box (it says *"is trying to hypnotize everyone here"*), or their answer-ahead setting. Toy mode works as usual: no box and no roll.
+* **The odds are a little different.** Going along with it counts a little less (Agree +20 instead of +25), doing nothing counts against it (Ignore −10 instead of 0), and fighting a group is much stronger (Fight −50 instead of −25). Everything else in the roll is the same, and where it lands is decided the same way as one-on-one.
+* **There is no second try.** If the group call misses you, nothing is used up: you are not in a cooldown, and the hypnotist still has all their one-on-one tries with you. A group call never interrupts a one-on-one induction already under way.
+* **One group at a time.** The hypnotist can't call again while anyone from their last group is still under them.
+* **What people see:** the hypnotist gets **one private summary**: who went under, who didn't, who was skipped and why, who didn't answer, and how many people here don't run ECHS. Each subject sees only their own result. The room sees each person's usual lines.
+
+## 10. How the Numbers Grow
 
 * **Trust** in a person grows as you talk: one step at most every 5 minutes per person, double if they speak to you by name or whisper, and 5 steps for every induction of theirs that takes. It rises fast at first and slows near the top: about **50** after an hour or two of real conversation, **90** only after many sessions together. Your Stats tab can make it fade when you don't see someone (it never fades unless you set it to).
 * **Your practice** grows with every induction you go through, a little more when it takes, and a little with every deepening.
