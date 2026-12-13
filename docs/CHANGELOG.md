@@ -18,6 +18,14 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Checked 2026-12-13 (no ECHS change) — Others never see the Emoticon's effects, and nothing needs them to
+
+The v1.42.1 side finding, followed up. Every reader of effects was checked: the leash is answered on
+her side (follow.ts, since v1.1.0), the full hold is enforced by her client, and the popup, panel and
+test bot use ECHS's state messages. No player-facing path reads another character's Emoticon effects,
+so R134 dropping them changes nothing. Only the two comments in effects.ts that said otherwise were
+corrected.
+
 ### Added 2026-12-13 (v1.47.0) — Delay chains part 2: her limits, carry, popup
 
 The three pieces job7 left after v1.43.0.
