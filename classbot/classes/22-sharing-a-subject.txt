@@ -52,8 +52,8 @@ teacher say Go on, then. She'll be good for you.
 explain She says it. Now she is {subject}'s only hypnotist, and I have no control left at all.
 explain Her depth and trance carry over. Who I had opened her to does not.
 subject emote lifts her head toward the new voice, lips parted, waiting.
-explain The new hypnotist pulls her into her lap and tells her to kiss her neck. Her own hypnotist now, so it lands.
-subject emote climbs into the waiting lap and kisses slowly down a throat, hands wandering.
+explain The new hypnotist pulls her into her lap and tells her to moan for her. It lands, because {subject} allows it. Kiss me would still be refused: who gives the command never changes what she allows.
+subject emote settles into the waiting lap, her lips shaping a soft, silent moan.
 wait 4
 explain Then she offers her back to me the same way.
 teacher say I take {subject}.

@@ -97,13 +97,18 @@ subject emote leans up and kisses {teacher}, slow and hungry.
 explain Made to Act from class 10, aimed at me.
 pause Questions before we put her back together?
 explain Part seven: putting her back together, in reverse. Every hold I set comes off before she wakes.
-teacher say {subject}, you can move again. Relax your arms.
+teacher say {subject}, you can move again.
+wait 3
+subject emote moves again, a little unsteadily.
+explain One release a line. ECHS acts on one command in each line, so two in one line would leave the second undone.
+teacher say {subject}, relax your arms.
 wait 3
 subject pose KneelingSpread
 subject emote lets her arms drift down to her sides.
-teacher say {subject}, you can leave. You can change your clothes.
+teacher say {subject}, you can leave.
 wait 3
 subject emote glances toward the way out, free to go again.
+teacher say {subject}, you can change your clothes.
 teacher say {subject}, stand. Slowly.
 wait 3
 subject pose reset

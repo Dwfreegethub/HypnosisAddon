@@ -86,17 +86,24 @@ teacher say {subject}, you may cum now.
 teacher say {subject}, cum for me.
 wait 3
 subject emote cries out and comes hard, trembling against {teacher}.
-explain The denial lifts first, then the climax. A forced one would not get past the denial.
+explain The denial lifts first, then the climax. Cum for me would get past my own denial anyway; lifting it first is kinder. Only real chastity stops it.
 teacher emote holds her close while she shakes, stroking her back.
 pause Questions before we bring her up?
 explain Part seven: waking well. Undo what I set, then count her up.
 teacher say {subject}, the ropes are gone.
 wait 3
 subject emote flexes her freed wrists with a dreamy sigh.
-teacher say {subject}, stand. I'll count to five, and you come up with each number.
+teacher say {subject}, stand. Slowly.
 wait 3
 subject pose reset
-teacher say One, two. Three, four, breathing deep. Five. {subject}, wake up now, feeling wonderful.
+subject emote rises, without seeming to decide to.
+teacher say {subject}, on the count of five you will wake up, feeling wonderful.
+explain That starts ECHS's count. Each number lifts her a fifth of the way, and five wakes her. The numbers need no name, one to a line.
+teacher say One.
+teacher say Two.
+teacher say Three, breathing deep.
+teacher say Four, almost there.
+teacher say Five. Wide awake.
 wait 3
 subject emote blinks awake, flushed and smiling.
 subject say I think I lost a few minutes.

@@ -25,7 +25,7 @@ wait 3
 subject emote goes very still, lips parted, mid-motion.
 teacher emote trails a finger slowly down her arm. She does not so much as twitch.
 teacher say Look at you. Perfectly still, and all mine to look at.
-explain That worked because she allowed Movement Restriction in her settings, she is under with this hypnotist, and she was named.
+explain That worked because she allowed Movement Restriction in her settings, she is deep enough for it, she is under with this hypnotist, and she was named.
 explain If something blocks a suggestion, the hypnotist gets a private note saying which check stopped it.
 teacher say {subject}, kneel for me.
 wait 3
@@ -33,7 +33,7 @@ subject pose Kneel
 subject emote sinks slowly to her knees, looking up through her lashes.
 teacher say Now that is a view I could get used to.
 explain Before waking her, bring her back to her feet. Stand undoes the kneel.
-teacher say {subject}, on your feet.
+teacher say {subject}, stand up for me.
 wait 3
 subject pose reset
 subject emote rises smoothly, eyes still unfocused.
