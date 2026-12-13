@@ -57,4 +57,7 @@ admin changes it with `/bot outfit save` (keep what she wears now) and puts it b
   `teacher emote` lines of plain roleplay around the commands, as a real scene would: praise, a
   touch, setting the mood. Roleplay lines do not start with `{subject}`, so ECHS ignores them; a
   command line can carry a little roleplay too ("{subject}, kneel for me, slowly").
+- **Explicit is fine, and usually better** (DW 2026-12-12, again 2026-12-13). BC is an explicit game,
+  and classes that stay tame are boring. Wherever it fits the lesson, make the roleplay suggestive or
+  explicit, and use any ECHS feature, sexual ones included. Being in the room is the players' choice.
 - **Keep lines short.** One idea a line reads better than a paragraph, and the pace follows length.
