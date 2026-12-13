@@ -303,6 +303,23 @@ runRoll(); // cooldown ends → Idle
 incoming(OTHER, { type: "session-attempt", hypnotistName: "Nyx" });
 check("a different hypnotist can attempt once the cooldown has ended", phase(), "AttemptMade");
 
+// --- giving her keys clears the cooldown (v1.45.1, DW 2026-12-13) ---------------------------------
+// Keys are the plain trust signal, so handing them to the hypnotist she is cooling down from ends
+// the wait at once. Anyone else's keys, or keys with no cooldown running, change nothing.
+session.safeword();
+attempt(); runRoll(); retry(); runRoll();
+check("keys: in cooldown", phase(), "CooldownRequired");
+check("keys to someone else leave it", session.keysGivenTo(OTHER, "Nyx"), false);
+check("  still cooling down", phase(), "CooldownRequired");
+sent.length = 0;
+check("keys to the hypnotist clear it", session.keysGivenTo(HYP, "GameBot"), true);
+check("  back to Idle", phase(), "Idle");
+check("  and their button re-enables", sent.some((m) => m.type === "session-update" && m.phase === "Idle"), true);
+attempt();
+check("  they can try again straight away", phase(), "InductionInProgress");
+check("keys with no cooldown running change nothing", session.keysGivenTo(HYP, "GameBot"), false);
+check("  the attempt carries on", phase(), "InductionInProgress");
+
 session.safeword();
 storage.setMaxAttempts(2);
 
