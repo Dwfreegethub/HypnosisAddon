@@ -1,0 +1,114 @@
+# From the wiki: What-to-Say (Going Deeper Mid-Trance, Made to Speak), How-Inductions-Work
+# (going deeper once under, her limit), Depth-and-Trust (tiers, earned depth). Reuses classes 1-3:
+# the popup, Agree, kneel, smile, sink deeper, stand, wake up. Messages as in src/voice.ts.
+title Going deeper
+about Taking her deeper once she is under: the minute, the suggestion in between, the bands, and what depth opens
+level Novice
+
+explain Welcome back. I will play the hypnotist, and {subject} plays the subject.
+explain Today is about what happens after she goes under: taking her deeper, and why it matters.
+explain {subject} picks Agree today, so nothing is in the way except depth itself.
+explain I start the usual way: the popup, the People tab, her name, Enter.
+teacher emote settles into the seat beside {subject} and starts an induction.
+teacher say {subject}, get comfortable. Let your hands rest wherever they want to.
+teacher say Breathe in. And let it go. Good.
+subject emote sinks back into her seat and lets out a long breath.
+teacher say Each breath out takes a little of the day with it.
+wait 4
+subject emote lets her eyes drift half closed.
+explain It landed. My popup says she is lightly under.
+explain Even with Agree, a first trance often starts shallow. Depth is how far down she is, from 0 to 100.
+explain I only ever see three bands: lightly under below 25, deeply under from 25, very deep from 60. Never her number.
+teacher say There you are. Nice and easy.
+teacher emote rests a hand lightly on her shoulder.
+explain She has allowed Made to Speak, so I try something that needs it.
+teacher say {subject}, repeat after me: I am listening.
+wait 3
+subject emote stays quiet, drowsy, the words not quite reaching her.
+explain I am told: Refused, making them speak needs 40 [Entranced], at 22 [Yielding].
+explain A refusal is the one time I see numbers. Each thing she allows has a depth it needs, and she can change those in her Depth tab.
+explain The tiers: Drifting 0 to 19, Yielding 20 to 39, Entranced 40 to 59, Deep 60 to 79, Blank 80 and up.
+explain Kneeling and faces need 20. Follow, speech, the senses, undressing and arousal need 40. That is why going deeper matters.
+pause The bands I see and the depths things need are not the same lines. Keep both in mind.
+teacher say Let's take you a little further down first.
+teacher say {subject}, sink deeper.
+wait 3
+subject emote sags a little further into the seat, breathing slower.
+explain I see: It takes. They are deeply under.
+explain She feels something like: Your mind clouds further as you sink down into a deeper trance.
+explain That went well, so I try to take her deeper again, straight away.
+teacher say {subject}, go deeper.
+wait 2
+explain I am told: The last one is still settling. Try again in 29s.
+explain Deeply under starts at 25, so it does not tell me she has reached 40. I check with the line that was refused.
+teacher say {subject}, repeat after me: I am listening.
+wait 3
+subject emote murmurs something without words and goes quiet again.
+explain Refused again: needs 40 [Entranced], at 37 [Yielding]. Closer, not there.
+explain Two rules on every deepening. One a minute at most. And one of my suggestions has to land in between, so the last one has something to settle on.
+explain If I wait the minute but give her nothing, I am told: Give them a suggestion to follow first.
+explain So the rhythm is a suggestion, a deepening, a suggestion, a deepening. Use the minute for the scene.
+teacher say There's no hurry. We have all the time in the world.
+teacher say {subject}, kneel for me. Slowly.
+wait 3
+subject pose Kneel
+subject emote slides down from the seat onto her knees, slow and loose.
+teacher say Good. Just like that.
+teacher emote kneels in front of her, close enough that she can hear every word.
+teacher say Listen to my voice. Only my voice.
+teacher say Every word I say makes the next one easier to follow.
+subject emote sways a little, her head tipping forward.
+wait 8
+teacher say {subject}, sink deeper.
+wait 3
+subject emote takes a slow breath, and settles back where she was.
+explain I see: It does not take hold this time.
+explain Every deepening is a roll. A miss costs me the minute and nothing else, because she is on Agree.
+explain If she were fighting, a miss could push her back up, as in class 3.
+explain The roll also needs a fresh suggestion before the next one, even though this one missed.
+teacher say That's all right. Some steps are slower than others.
+teacher say {subject}, smile for me.
+wait 3
+subject emote smiles, soft and sleepy.
+teacher say Beautiful. Stay with that feeling.
+teacher emote strokes her hair back from her face, slowly.
+teacher say Warm. Heavy. Every breath a little further from the surface.
+subject emote leans into the touch, eyes closed.
+wait 10
+teacher say {subject}, let go deeper.
+wait 3
+subject emote goes limp against the hand, her breathing long and even.
+explain It takes. They are deeply under. Still the same band, so the band alone cannot tell me if she is past 40.
+explain The repeat-after-me will tell me. If it is refused again, I still know her number.
+teacher say {subject}, repeat after me: I am listening.
+wait 3
+explain This time: Nothing else will come out of them until they say "I am listening".
+subject say I am listening.
+explain It landed. Nothing else she tries to say goes out until she says those words, so she says them.
+explain She can still emote, speak out of character in brackets, and use her /echs commands.
+teacher say Good. I know you are.
+teacher emote smiles and tips her chin up with one finger.
+explain How far each deepening goes. When she is shallow, one success takes her 15 to 25 deeper. From 40 it is 10 to 15, and from 70 only 5 to 10.
+explain The chance gets harder the deeper she already is. Agree, her trust in me, my skill and her arousal all help it.
+explain And she sets a limit: her Inductions tab, Sink deeper stops at. It is Entranced unless she changes it, and she can turn it off.
+explain At her limit I am told: They are already as deep as they let themselves go this way. That is her answer, not a failure.
+explain One more thing deepening cannot do. Illusions, planting triggers, and suggestions that outlive the trance need earned depth.
+explain Earned depth comes from trust built over time. Sinking her deeper never raises it. Those come in a later group.
+pause So sink deeper opens what she has allowed, up to her limit. It never opens the things that need trust.
+teacher say Time to come back up.
+teacher say {subject}, stand.
+wait 3
+subject pose reset
+subject emote rises, slow and unsteady, then finds her balance.
+teacher say {subject}, wake up now. Slowly, feeling good.
+wait 3
+subject emote blinks, stretches, and rolls her shoulders.
+subject say That was a long way down.
+teacher say It was. Gently, there's no rush.
+explain Waking her well is the next class. Today the short way is enough.
+explain Five things to keep.
+explain One: sink deeper, go deeper, let go deeper, and the others work, with her name in the line.
+explain Two: one deepening a minute, and a suggestion of yours has to land in between. Fill the minute with the scene.
+explain Three: you see bands, not numbers. A refusal tells you the number she needs and the one she is at.
+explain Four: a miss costs nothing on Agree. On Fight it can bring her up.
+explain Five: her limit and her trust decide how far this goes. Deepening never replaces trust.
