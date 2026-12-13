@@ -37,6 +37,20 @@ import { tellPlayer } from "./notify";
 //                                  the dialog that opens on clicking someone fills in their name.
 // Inside those only, CharacterNickname answers "Someone" for a hidden character. It is not
 // changed anywhere else: other add-ons read it to match names.
+//
+// v1.45.0 (DW 2026-12-13): a label each instead of one "Someone". Every other person gets their own
+// vague label for the trance (Someone, A stranger, A figure, ...), the same one everywhere, so she can
+// tell people apart without knowing who they are. BC's hide switch stays on, so pronouns stay
+// they/them; BC's single "Someone" is swapped for the person's label wherever BC says whose it is:
+//   ChatRoomGetSourceCharacterSubstitutions / ChatRoomGetTargetCharacterSubstitutions
+//                                  action and activity text, by value (BC's "Someone"/"someone").
+//   SpeechAnonymize(msg, characters)
+//                                  names inside an emote: replaced with labels before BC looks.
+//   ChatRoomMessageDisplay         an emote opens with BC's "Someone" (the sensory-dep extractor sets
+//                                  senderName with no character); swapped for the sender's label.
+//   DrawCharacter / DrawCharacterName
+//                                  the label is drawn under the character, in place of the name.
+// The labels are saved with the reload state, so a reload keeps them.
 // PreferenceIsPlayerInSensDep is deliberately NOT touched: it also hides join/leave entirely,
 // timestamps and colours, and it is BC's "is she deprived" for other mods.
 
@@ -46,14 +60,60 @@ const TELL_EVERY_MS = 4_000;
 const SOMEONE = "Someone";
 /** Marks a chat line we anonymised, so a later reply to it does not reveal the sender. */
 const ANON_CLASS = "echs-anonymous";
+/** The vague labels (DW: "someone, a person, different"). Handed out at random, one per person. */
+export const ANON_LABELS = ["Someone", "A stranger", "A figure", "A voice", "A shadow", "A person", "A visitor", "A passerby"];
+/** Member number -> label, for this trance. */
+let labels: Record<string, string> = {};
+
+/** Their label for this trance, given on first need. Past the list: "A stranger 2" and so on. */
+export function labelFor(memberNumber: number): string {
+	const key = String(memberNumber);
+	const have = labels[key];
+	if (have) return have;
+	const used = new Set(Object.values(labels));
+	const free = ANON_LABELS.filter((l) => !used.has(l));
+	let label = free.length ? free[Math.floor(Math.random() * free.length)] : "";
+	for (let n = 2; !label; n++) {
+		const more = ANON_LABELS.map((l) => `${l} ${n}`).filter((l) => !used.has(l));
+		if (more.length) label = more[Math.floor(Math.random() * more.length)];
+	}
+	labels[key] = label;
+	return label;
+}
+
+/** The labels given so far, for the reload state. */
+export function anonymousLabels(): Record<string, string> {
+	return { ...labels };
+}
+
+/** Mid-sentence: "a stranger", "someone". */
+function lowerFirst(text: string): string {
+	return text ? text[0].toLowerCase() + text.slice(1) : text;
+}
+
+/** BC's own placeholder, in her language. */
+function bcSomeone(): string {
+	try {
+		if (typeof InterfaceTextGet === "function") return InterfaceTextGet("Someone") || SOMEONE;
+	} catch {
+		/* fall through */
+	}
+	return SOMEONE;
+}
+
+function escapeRegExp(text: string): string {
+	return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 export function isAnonymousActive(): boolean {
 	return active;
 }
 
-export function applyAnonymous(): void {
+/** `saved`: the labels from before a reload, so they stay the same. */
+export function applyAnonymous(saved?: Record<string, string>): void {
 	if (active) return;
 	active = true;
+	labels = saved && typeof saved === "object" ? { ...saved } : {};
 	refreshWhisperPlaceholder();
 	log("anonymous: on");
 }
@@ -62,6 +122,7 @@ export function applyAnonymous(): void {
 export function releaseAnonymous(): void {
 	if (!active) return;
 	active = false;
+	labels = {};
 	refreshWhisperPlaceholder();
 	log("anonymous: off");
 }
@@ -117,17 +178,20 @@ export function anonymiseLine(div: any, data: any): void {
 	}
 	if ((type === "Chat" || type === "Whisper") && isOOC(data.Content)) return;
 
+	// Her own whisper is named for whoever she sent it to.
+	const label = labelFor(data.Sender === me ? data.Target : data.Sender);
 	div.classList?.add(ANON_CLASS);
+	div.echsLabel = label;
 	div.style?.removeProperty?.("--label-color");
 	for (const el of Array.from(div.querySelectorAll?.(".ChatMessageName") ?? []) as any[]) {
 		// A plain span in place of the button: clicking a name starts a whisper to their number.
 		const span = div.ownerDocument?.createElement?.("span");
 		if (span) {
 			span.className = "ChatMessageName";
-			span.textContent = SOMEONE;
+			span.textContent = label;
 			el.replaceWith(span);
 		} else {
-			el.textContent = SOMEONE;
+			el.textContent = label;
 		}
 	}
 	for (const el of Array.from(div.querySelectorAll?.(".ReplyButton, .chat-room-sender") ?? []) as any[]) el.remove();
@@ -137,10 +201,32 @@ type ModApi = {
 	hookFunction: (name: any, priority: number, fn: (args: any[], next: (args: any[]) => any) => any) => any;
 };
 
-/** Inside these, CharacterNickname answers "Someone" for a hidden character. */
-let someoneScope = 0;
-/** While DrawCharacter draws a hidden character on R134: the name DrawText must not write. */
-let skipNameText: string | null = null;
+/** Swap BC's "Someone" / "someone" in a list of substitutions for this person's label. */
+function relabel(subs: unknown, memberNumber: number): void {
+	if (!Array.isArray(subs)) return;
+	const upper = bcSomeone();
+	const lower = upper.toLowerCase();
+	const label = labelFor(memberNumber);
+	for (const s of subs) {
+		if (!Array.isArray(s) || typeof s[1] !== "string") continue;
+		if (s[1] === upper) s[1] = label;
+		else if (s[1] === lower) s[1] = lowerFirst(label);
+	}
+}
+
+/** Inside these, CharacterNickname answers with the label for a hidden character. */
+let labelScope = 0;
+/** While DrawCharacter draws a hidden character on R134: the name DrawText writes the label for. */
+let drawing: { name: string; label: string } | null = null;
+
+function asLabel(args: any[], next: (args: any[]) => any): any {
+	labelScope++;
+	try {
+		return next(args);
+	} finally {
+		labelScope--;
+	}
+}
 
 export function installAnonymous(modApi: ModApi): void {
 	// One at a time: a function missing from this BC version (DrawCharacterName before R135) must not
@@ -164,14 +250,57 @@ export function installAnonymous(modApi: ModApi): void {
 		const subs = next(args);
 		try {
 			if (isHiddenFromHer(args[1]) && Array.isArray(subs)) {
-				for (const s of subs) if (Array.isArray(s) && s[0] === "SourceCharacter") s[1] = SOMEONE;
+				const label = labelFor(args[1].MemberNumber);
+				// Join/leave lines carry the real name (BC skips HideIdentity there); the rest BC's "Someone".
+				for (const s of subs) if (Array.isArray(s) && s[0] === "SourceCharacter") s[1] = label;
+				relabel(subs, args[1].MemberNumber);
 			}
 		} catch (err) {
 			warn("anonymous: source substitution failed:", err);
 		}
 		return subs;
 	});
+	hook("ChatRoomGetTargetCharacterSubstitutions", (args, next) => {
+		const subs = next(args);
+		try {
+			if (isHiddenFromHer(args[0])) relabel(subs, args[0].MemberNumber);
+		} catch (err) {
+			warn("anonymous: target substitution failed:", err);
+		}
+		return subs;
+	});
+	// Names inside an emote: each hidden person's name becomes their label before BC's own pass, which
+	// would make them all "someone".
+	hook("SpeechAnonymize", (args, next) => {
+		try {
+			if (active && typeof args[0] === "string" && Array.isArray(args[1])) {
+				let msg: string = args[0];
+				for (const C of args[1]) {
+					if (!isHiddenFromHer(C)) continue;
+					const names = [...new Set([C.Name, realNickname(C)].filter((n) => typeof n === "string" && n))].sort((a, b) => b.length - a.length);
+					if (!names.length) continue;
+					const label = labelFor(C.MemberNumber);
+					const reg = new RegExp(`\\b(?:${names.map(escapeRegExp).join("|")})\\b`, "g");
+					msg = msg.replace(reg, (_m: string, offset: number) => (offset === 0 ? label : lowerFirst(label)));
+				}
+				args = [msg, ...args.slice(1)];
+			}
+		} catch (err) {
+			warn("anonymous: emote names failed:", err);
+		}
+		return next(args);
+	});
 	hook("ChatRoomMessageDisplay", (args, next) => {
+		try {
+			// An emote opens with BC's "Someone" for its sender (ChatRoom.js's sensory-dep extractor).
+			const data = args[0];
+			const someone = bcSomeone();
+			if (active && data?.Type === "Emote" && data.Sender !== playerNumber() && typeof args[1] === "string" && args[1].startsWith(someone)) {
+				args = [data, labelFor(data.Sender) + args[1].slice(someone.length), ...args.slice(2)];
+			}
+		} catch (err) {
+			warn("anonymous: emote sender failed:", err);
+		}
 		const div = next(args);
 		try {
 			anonymiseLine(div, args[0]);
@@ -186,16 +315,14 @@ export function installAnonymous(modApi: ModApi): void {
 		if (!active) return name;
 		try {
 			const quoted = typeof ChatRoomMessageGetById === "function" ? ChatRoomMessageGetById(args[0]) : null;
-			if (quoted?.classList?.contains(ANON_CLASS)) return SOMEONE;
+			if (quoted?.classList?.contains(ANON_CLASS)) return (quoted as any).echsLabel ?? SOMEONE;
 		} catch (err) {
 			warn("anonymous: reply name failed:", err);
 		}
 		return name;
 	});
-	hook("DrawCharacterName", (args, next) => {
-		if (isHiddenFromHer(args[0])) return;
-		return next(args);
-	});
+	// R135: the name under each character has its own function. Drawn with the label.
+	hook("DrawCharacterName", (args, next) => asLabel(args, next));
 	hook("InformationSheetLoadCharacter", (args, next) => {
 		if (isHiddenFromHer(args[0])) {
 			const now = Date.now();
@@ -207,38 +334,30 @@ export function installAnonymous(modApi: ModApi): void {
 		}
 		return next(args);
 	});
-	// R134: the name under each character is a DrawText inside DrawCharacter.
+	// R134: the name under each character is a DrawText inside DrawCharacter. The label goes there.
 	hook("DrawCharacter", (args, next) => {
 		if (!isHiddenFromHer(args[0])) return next(args);
-		const prev = skipNameText;
-		skipNameText = realNickname(args[0]);
+		const prev = drawing;
+		drawing = { name: realNickname(args[0]), label: labelFor(args[0].MemberNumber) };
 		try {
 			return next(args);
 		} finally {
-			skipNameText = prev;
+			drawing = prev;
 		}
 	});
 	hook("DrawText", (args, next) => {
-		if (skipNameText !== null && args[0] === skipNameText) return;
+		if (drawing !== null && args[0] === drawing.name) return next([drawing.label, ...args.slice(1)]);
 		return next(args);
 	});
 	hook("CharacterNickname", (args, next) => {
-		if (someoneScope > 0 && isHiddenFromHer(args[0])) return SOMEONE;
+		if (labelScope > 0 && isHiddenFromHer(args[0])) return labelFor(args[0].MemberNumber);
 		return next(args);
 	});
-	const asSomeone = (args: any[], next: (args: any[]) => any): any => {
-		someoneScope++;
-		try {
-			return next(args);
-		} finally {
-			someoneScope--;
-		}
-	};
-	hook("ChatRoomSetTarget", asSomeone);
-	hook("ChatRoomMapViewDrawGrid", asSomeone);
+	hook("ChatRoomSetTarget", asLabel);
+	hook("ChatRoomMapViewDrawGrid", asLabel);
 	// Clicking someone opens BC's dialog with them, which writes their name into its lines.
-	hook("CharacterDialogSubstitution", asSomeone);
-	hook("DialogSetStatus", asSomeone);
-	hook("DialogFindAutoReplace", asSomeone);
+	hook("CharacterDialogSubstitution", asLabel);
+	hook("DialogSetStatus", asLabel);
+	hook("DialogFindAutoReplace", asLabel);
 	log("anonymous hooks installed");
 }

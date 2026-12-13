@@ -274,3 +274,5 @@ declare function ChatRoomMessageGetById(id: string): HTMLElement | null;
 declare function CharacterNickname(C: any): string;
 declare function ChatRoomSetTarget(memberNumber: number): void;
 declare let ChatRoomTargetMemberNumber: number;
+// Anonymous labels (v1.45.0): BC's own placeholder word, "Someone" in English. Interface.js.
+declare function InterfaceTextGet(key: string): string;

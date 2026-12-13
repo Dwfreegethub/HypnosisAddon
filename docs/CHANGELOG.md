@@ -18,6 +18,21 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-13 (v1.45.0) — Anonymous: a label each instead of one "Someone"
+
+DW asked whether there could be more than one name ("some one, a person, different random names")
+and chose a vague label each, lasting the trance. BC's hide switch can only say its one word
+(`InterfaceTextGet("Someone")`, no character attached), so it stays on, which keeps pronouns they/them,
+and ECHS swaps that word for the person's label wherever BC says whose it is: the source and target
+substitution lists (by value, "Someone" or "someone"), `SpeechAnonymize` (each hidden person's name
+replaced with their label before BC's own pass), and the emote line, where the sensory-dep extractor
+puts "Someone" in front of the text with no character: `ChatRoomMessageDisplay` knows the sender and
+swaps it. The scoped `CharacterNickname` (whisper box, map, click dialog) now answers the label, and
+the name under each character is drawn as the label rather than hidden, so a line from *A stranger*
+can be matched to a body. Labels are handed out at random from eight, then *A stranger 2* and so on,
+and saved in the reload state (`anonymousLabels`). A reply quoting a hidden line shows the label it
+was shown with (kept on the line element). Setting renamed *Anonymous (nobody has a name)*.
+
 ### Fixed 2026-12-13 (v1.44.1) — Anonymous: names still showed on R134
 
 DW's two-player test of "you don't know who anyone is": chat read "Someone", but every name under

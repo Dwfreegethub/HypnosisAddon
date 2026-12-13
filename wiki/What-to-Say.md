@@ -284,7 +284,7 @@ It ends when she wakes, and with the safeword; it isn't carried past waking. Out
 
 | Say | What changes for her |
 |---|---|
-| *"you don't know who anyone is"* · *"you can't tell who anyone is"* · *"you don't recognize anyone"* · *"everyone is just someone to you"* · *"nobody has a name"* | Everyone else in the room is *Someone* |
+| *"you don't know who anyone is"* · *"you can't tell who anyone is"* · *"you don't recognize anyone"* · *"everyone is just someone to you"* · *"nobody has a name"* | Everyone else in the room loses their name: each gets a vague label of their own (*Someone*, *A stranger*, *A figure*…), the same one all trance |
 | *"you know who everyone is again"* · *"you recognize everyone again"* | — *release* |
 
 **She still sees and hears everything, just not who.** Chat, whispers, emotes, actions and touches read *"Someone…"*, the names under the avatars are gone, a name can't be clicked, and someone's profile won't open. Join and leave lines say *Someone* too. **Anything out of character, in (parentheses), keeps its name**, and an OOC whisper can be answered as usual. Only her own screen changes. It ends when she wakes, with the release words or a trigger's time, and with the safeword; *"that will stay with you"* can carry it, and it can be planted in a trigger.

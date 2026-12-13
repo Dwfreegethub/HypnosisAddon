@@ -13,6 +13,15 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.45.0 · 13 December 2026
+
+- **New: under "you don't know who anyone is", everyone gets a label of their own.** Instead of
+  everyone being *Someone*, each person in the room gets a vague label for the whole trance:
+  *Someone*, *A stranger*, *A figure*, *A voice*, *A shadow*, *A person*, *A visitor* or *A
+  passerby*. You can tell people apart, but still not who they are. The label is the same in chat,
+  emotes, actions, under their character, in the whisper box and on the map, and it stays the same
+  if you reload. The setting is now called **Anonymous (nobody has a name)**.
+
 ## v1.44.1 · 13 December 2026
 
 - **Fixed: "you don't know who anyone is" now hides every name.** Before, the chat said *Someone*,
