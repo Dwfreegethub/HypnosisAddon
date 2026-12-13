@@ -61,6 +61,7 @@ import {
 	isHypnotized,
 	requestInduction,
 	getSessionView,
+	keysGivenTo,
 } from "./session";
 import { describeCurrentState, describeSavedState } from "./recovery";
 import { extremeLocked, extremeRefusal, exitExtreme } from "./extreme";
@@ -928,6 +929,7 @@ const COMMANDS: HypnoCommand[] = [
 					return;
 				}
 				announceKeysTo(target.id);
+				keysGivenTo(target.id, target.name);
 				reply(`${target.name} is your keyholder: ${KEY_MODE_WORDS[mode]}, while you are in a room together, even under Extreme, and they can end your Extreme lock. Remove them any time with /echs keyholder remove ${target.name}.`);
 				return;
 			}

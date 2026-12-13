@@ -18,6 +18,17 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-13 (v1.45.1) — keys end the attempt cooldown
+
+DW: during the 10-minute cooldown after spent attempts, if she gives that hypnotist her keys, reset
+the timer, "being the obvious trust at that point". Any key level counts (DW chose it over
+moderate-or-full and full-only). `session.keysGivenTo(id, name)` ends the cooldown the same way its
+own timer does (fresh session, one Idle view so their button re-enables) and tells her. Called from
+both places keys are given: `/echs keyholder add` (which the popup's Give keys buttons type) and an
+accepted key request. Keys to anyone else, or with no cooldown running, change nothing. The
+hypnotist is not told separately: their keys notice and the re-enabled button say it. Tests in
+test/attempts.mjs.
+
 ### Added 2026-12-13 (v1.45.0) — Anonymous: a label each instead of one "Someone"
 
 DW asked whether there could be more than one name ("some one, a person, different random names")

@@ -106,7 +106,7 @@ What others may do to you. Everything here is off until you turn it on.
 
 How someone gets you under: how many tries they get, whether you are asked, and how deep they can take you.
 
-* **Attempts before they must wait:** 2 or 3 attempts before a 10-minute cooldown (default: 2).
+* **Attempts before they must wait:** 2 or 3 attempts before a 10-minute cooldown (default: 2). Giving that hypnotist your keys, at any level, ends their cooldown at once.
 * **Time to go under (after you answer):** *60 · 45 · 30 · 20 · 10 seconds* (default: *60*). How long every induction runs before it lands or misses, toy mode's included. It starts once you answer, or once the minute to answer runs out. The hypnotist's countdown shows it. Shorter leaves less time for their roleplay to count.
 * **When someone tries to hypnotize me:** *Ask me · Agree · Ignore · Fight* (default: *Ask me*). Anything but *Ask me* answers every induction for you with no box; the hypnotist is never told which.
 * **When I'm away:** *Refuse · Ignore · Keep my answer* (default: *Refuse*). Away means 10 minutes with no key, click or touch. Applies to the answer above and to toy mode, never to *Ask me*.

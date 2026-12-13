@@ -1542,6 +1542,24 @@ function scheduleCooldownEnd(): void {
 	);
 }
 
+/** She just gave this person her keys (v1.45.1, DW 2026-12-13): "being the obvious trust at that
+ * point". If she is in the cooldown after their spent attempts, it ends now, the same way it ends
+ * on its own (Idle, and one last view so their button re-enables). Any key level counts (DW). A
+ * cooldown with anyone else, or none, is left alone. Returns whether it cleared one. */
+export function keysGivenTo(memberNumber: number, name: string): boolean {
+	if (session.phase !== "CooldownRequired" || session.hypnotistId !== memberNumber) return false;
+	if (session.cooldownUntil <= Date.now()) return false;
+	if (cooldownTimer) clearTimeout(cooldownTimer);
+	cooldownTimer = null;
+	session = freshSession();
+	session.hypnotistId = memberNumber;
+	pushUpdate();
+	session.hypnotistId = null;
+	notify(`Trusting ${name} with your keys clears the wait. They can try again now.`);
+	log(`cooldown cleared — keys given to #${memberNumber}`);
+	return true;
+}
+
 /** TESTING ONLY: put the player straight into a trance with `hypnotistId`, skipping the
  * handshake, the induction window and the roll.
  *

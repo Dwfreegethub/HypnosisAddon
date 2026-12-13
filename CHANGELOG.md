@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.45.1 · 13 December 2026
+
+- **Giving someone your keys ends their cooldown.** If a hypnotist used up their attempts and is
+  waiting out the 10 minutes, and you give them your keys (any level, typed or from the popup, or
+  by accepting their request), the wait ends and they can try again straight away. You are told
+  when it happens.
+
 ## v1.45.0 · 13 December 2026
 
 - **New: under "you don't know who anyone is", everyone gets a label of their own.** Instead of
