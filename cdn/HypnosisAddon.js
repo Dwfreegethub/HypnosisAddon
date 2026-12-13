@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.45.1. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.46.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -10021,6 +10021,41 @@ One of mods you are using is using an old version of SDK. It will work for now b
   });
 
   // src/phantom.ts
+  function insidePart(rest) {
+    if (/\byour (?:ass|butt|bottom)\b/.test(rest)) return "ass";
+    if (/\byour (?:mouth|throat|lips)\b/.test(rest)) return "mouth";
+    return "pussy";
+  }
+  function matchSpecial(rest) {
+    const toucher = rest.replace(/\byour [a-z]+\b/g, " ");
+    if (FUCK.test(rest) || COCK.test(toucher) && (INSIDE.test(rest) || ENTER.test(rest))) {
+      return { activity: HARD.test(rest) ? "PenetrateFast" : "PenetrateSlow", part: insidePart(rest) };
+    }
+    if (FINGERS.test(toucher) && (INSIDE.test(rest) || /\bfinger(?:s|ing)? you\b/.test(rest) || /\bfingering\b/.test(rest))) {
+      return { activity: "MasturbateHand", part: insidePart(rest) };
+    }
+    if (HAND.test(toucher) && OVER_MOUTH.test(rest)) return { activity: "HandGag", part: "mouth" };
+    if (HAND.test(toucher) && ON_THROAT.test(rest)) return { activity: "Choke", part: "throat" };
+    return null;
+  }
+  function partZones(word) {
+    return BODY_PARTS[word] ?? (EXTRA_ZONES[word] ? [EXTRA_ZONES[word]] : []);
+  }
+  function phantomZoneFor(t) {
+    const zones = partZones(t.part || DEFAULT_PART[t.activity] || "");
+    const allowed = TARGETS[t.activity];
+    return (allowed ? zones.find((z) => allowed.includes(z)) : void 0) ?? zones[0] ?? null;
+  }
+  function fit(t) {
+    if (t.activity === "Cuddle") return { activity: t.part === "all" || !t.part || t.part === "arms" ? "Cuddle" : "Caress", part: t.part === "arms" ? "" : t.part };
+    const allowed = TARGETS[t.activity];
+    if (!allowed || t.part === "all" || !t.part) return t;
+    const zones = partZones(t.part);
+    if (!zones.length || zones.some((z) => allowed.includes(z))) return t;
+    if ((t.activity === "Suck" || t.activity === "Nibble") && (zones.includes("ItemVulva") || zones.includes("ItemVulvaPiercings"))) return { activity: "Lick", part: t.part };
+    if (t.activity === "MassageHands" && !zones.includes("ItemBreast")) return { activity: "Caress", part: t.part };
+    return { activity: FALLBACK[t.activity] ?? "Caress", part: t.part };
+  }
   function phantomZone(word) {
     return BODY_PARTS[word]?.[0] ?? EXTRA_ZONES[word] ?? null;
   }
@@ -10030,12 +10065,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!m) return null;
     const rest = m[1].split(/\s(?:and|then|but|while|as)\s(?=you\b|your\b)/)[0];
     if (NEGATED.test(rest)) return null;
+    const special = matchSpecial(rest);
+    if (special) return special;
     if (/\bbetween your (?:legs|thighs)\b/.test(rest)) {
       const toucherOnly = rest.replace(/\bbetween your (?:legs|thighs)\b/, " ");
       const n = NOUNS.find(([re]) => re.test(toucherOnly));
       if (!n) return null;
       const v = VERBS.find(([re]) => re.test(rest));
-      return { activity: v && n[1] === "Caress" ? v[1] : n[1], part: "crotch" };
+      return fit({ activity: v && (n[1] === "Caress" || STRONG_VERBS.has(v[1])) ? v[1] : n[1], part: "crotch" });
     }
     if (/^your\b/.test(rest)) return null;
     const toucher = rest.replace(/\byour [a-z]+\b/g, " ");
@@ -10043,16 +10080,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!noun) return null;
     const verb = VERBS.find(([re]) => re.test(rest));
     if (!PLACE.test(rest) && !ALL_OVER.test(rest) && !verb && !STROKE.test(rest)) return null;
-    const activity = verb && (noun[1] === "Caress" || verb[1] === "Pull") ? verb[1] : noun[1];
-    if (ALL_OVER.test(rest)) return { activity, part: "all" };
+    const activity = verb && (noun[1] === "Caress" || STRONG_VERBS.has(verb[1])) ? verb[1] : noun[1];
+    if (ALL_OVER.test(rest)) return fit({ activity, part: "all" });
     const words = /\byour ([a-z]+)\b/g;
     let w;
     while (w = words.exec(rest)) {
       const word = w[1];
-      if (phantomZone(word)) return { activity, part: word };
-      if (phantomZone(`${word}s`)) return { activity, part: `${word}s` };
+      if (phantomZone(word)) return fit({ activity, part: word });
+      if (phantomZone(`${word}s`)) return fit({ activity, part: `${word}s` });
     }
-    return { activity, part: "" };
+    return fit({ activity, part: "" });
   }
   function phantomActionId(t) {
     return `${PHANTOM_PREFIX}${t.activity}:${t.part}`;
@@ -10063,6 +10100,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return activity ? { activity, part } : null;
   }
   function describePhantom(t) {
+    if (t.activity === "Cuddle") return "you feel arms around you";
     if (t.part === "all") return t.activity === "Caress" ? "you feel hands all over you" : `you feel ${VERB_WORDS[t.activity] ?? "a touch on"} you, all over`;
     return `you feel ${VERB_WORDS[t.activity] ?? "a touch on"} your ${t.part || DEFAULT_PART[t.activity] || "skin"}`;
   }
@@ -10089,7 +10127,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
       Scratch: [`Nails drag slowly down your ${p}.`],
       Tickle: [`Fingers dance over your ${p}, tickling, and you can't squirm away from no one.`],
       Grope: [`A hand squeezes your ${p}, greedy and sure.`],
-      Pull: [`A hand closes in your hair and tugs.`]
+      Pull: [`A hand closes in your hair and tugs.`],
+      MasturbateHand: [`Fingers slide slowly inside your ${p}, and nobody is there.`, `Unseen fingers push into your ${p}, curling, unhurried.`],
+      PenetrateSlow: [`Something hard fills your ${p}, slow and deep, and nobody is there.`, `You are taken slowly, inch by inch, your ${p} filled by no one at all.`],
+      PenetrateFast: [`You are fucked hard and fast, your ${p} filled again and again by no one you can see.`, `Something drives into your ${p}, rough and relentless, and nobody is there.`],
+      Suck: [`Warm lips close around your ${p} and suck, slow and hungry.`, `Your ${p} is drawn into a hot mouth that isn't there, and sucked.`],
+      Cuddle: [`Arms wrap around you and hold you close, and nobody is there.`, `You are held, warm and tight, by arms that aren't there.`],
+      HandGag: [`A hand clamps over your mouth, firm, and stays there.`, `A palm presses over your lips, muffling you, from nowhere.`],
+      Choke: [`A hand closes around your throat, firm, and squeezes just enough.`, `Fingers wrap your throat and hold it, and nobody is there.`],
+      Pet: [`A hand pats your head, gentle and approving.`, `Someone strokes your hair, slow and fond, like a good pet's.`],
+      MassageHands: [`Strong hands knead your ${p}, slow and deep, and the tension melts.`, `Unseen hands work slowly into your ${p}.`],
+      Nibble: [`Teeth nibble at your ${p}, teasing.`, `Little bites tease along your ${p}, from nowhere.`]
     };
     return pick2(lines2[t.activity] ?? lines2.Caress, rnd);
   }
@@ -10100,7 +10148,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return "numb";
     }
     tellPlayer(phantomLine(t, rnd));
-    const zones = t.part === "all" ? ALL_ZONES : [phantomZone(t.part || DEFAULT_PART[t.activity] || "") ?? "ItemTorso"];
+    const allowed = TARGETS[t.activity];
+    const allZones = allowed ? ALL_ZONES.filter((z) => allowed.includes(z)).length ? ALL_ZONES.filter((z) => allowed.includes(z)) : [allowed[0]] : ALL_ZONES;
+    const zones = t.part === "all" ? allZones : [phantomZoneFor(t) ?? "ItemTorso"];
     const active3 = Player?.ArousalSettings?.Active;
     const arousal = (active3 === "Hybrid" || active3 === "Automatic") && typeof ActivityEffect === "function";
     if (arousal) {
@@ -10119,7 +10169,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     log(`phantom ${t.activity}:${t.part}${arousal ? "" : " (no arousal)"}`);
     return arousal ? "felt" : "no-arousal";
   }
-  var PHANTOM_PREFIX, NOUNS, VERBS, LEAD, NEGATED, PLACE, STROKE, ALL_OVER, DEFAULT_PART, EXTRA_ZONES, ALL_ZONES, VERB_WORDS, pick2, ROOM_LINES, ROOM_CHANCE, ROOM_GAP_MS, lastRoomAt;
+  var PHANTOM_PREFIX, NOUNS, VERBS, STRONG_VERBS, HAND, FINGERS, INSIDE, COCK, FUCK, ENTER, HARD, OVER_MOUTH, ON_THROAT, TARGETS, FALLBACK, LEAD, NEGATED, PLACE, STROKE, ALL_OVER, DEFAULT_PART, EXTRA_ZONES, ALL_ZONES, VERB_WORDS, pick2, ROOM_LINES, ROOM_CHANCE, ROOM_GAP_MS, lastRoomAt;
   var init_phantom = __esm({
     "src/phantom.ts"() {
       "use strict";
@@ -10129,6 +10179,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_notify();
       PHANTOM_PREFIX = "feel:";
       NOUNS = [
+        [/\b(?:arms)\b/, "Cuddle"],
         [/\b(?:lips|kiss|kisses|mouth)\b/, "Kiss"],
         [/\b(?:tongue|lick|licks)\b/, "Lick"],
         [/\b(?:teeth|bite|bites|nip)\b/, "Bite"],
@@ -10146,10 +10197,38 @@ One of mods you are using is using an old version of SDK. It will work for now b
         [/\b(?:tickle|tickles|tickling)\b/, "Tickle"],
         [/\b(?:scratch|scratches|scratching|rake|rakes)\b/, "Scratch"],
         [/\b(?:tug|tugs|tugging|pull|pulls|pulling|yank|yanks)\b(?=.*\bhair\b)/, "Pull"],
+        [/\b(?:suck|sucks|sucking|suckle|suckles|suckling)\b/, "Suck"],
+        [/\b(?:nibble|nibbles|nibbling)\b/, "Nibble"],
+        [/\b(?:hug|hugs|hugging|embrace|embraces|embracing|cuddle|cuddles|cuddling|nuzzle|nuzzles|nuzzling)\b/, "Cuddle"],
+        [/\b(?:pat|pats|patting|pet|pets|petting|headpat|headpats)\b/, "Pet"],
+        [/\b(?:massage|massages|massaging)\b/, "MassageHands"],
         [/\b(?:kiss|kisses|kissing)\b/, "Kiss"],
         [/\b(?:lick|licks|licking)\b/, "Lick"],
-        [/\b(?:bite|bites|biting|nibble|nibbles|nibbling)\b/, "Bite"]
+        [/\b(?:bite|bites|biting)\b/, "Bite"]
       ];
+      STRONG_VERBS = /* @__PURE__ */ new Set(["Pull", "Suck", "Nibble", "Cuddle"]);
+      HAND = /\b(?:hand|hands|palm|palms|finger|fingers|fingertips|someone|somebody)\b/;
+      FINGERS = /\b(?:finger|fingers|fingertips|fingering)\b/;
+      INSIDE = /\b(?:inside|into|in) (?:you\b|your (?:pussy|cunt|vulva|crotch|ass|butt|bottom|mouth|throat))/;
+      COCK = /\b(?:cock|cocks|dick|dicks|strap ?on|strapon|shaft)\b/;
+      FUCK = /\b(?:fuck|fucks|fucking|fucked|thrust|thrusts|thrusting|penetrate|penetrates|penetrating|pound|pounds|pounding)\b/;
+      ENTER = /\b(?:enter|enters|entering|slide|slides|sliding|push|pushes|pushing|fill|fills|filling|stretch|stretches|stretching)\b/;
+      HARD = /\b(?:hard|harder|fast|faster|rough|roughly|pound|pounds|pounding)\b/;
+      OVER_MOUTH = /\b(?:over|covers?|covering|clamps?|clamping|muffles?|muffling) (?:your )?(?:mouth|lips)\b|\bcovers? your (?:mouth|lips)\b/;
+      ON_THROAT = /\b(?:on|around|round|against) your throat\b|\b(?:around|round) your neck\b|\b(?:choke|chokes|choking|tighten|tightens|tightening|grip|grips|gripping|squeeze|squeezes|squeezing|wrap|wraps|wrapping|close|closes|closing)\b.*\byour (?:throat|neck)\b/;
+      TARGETS = {
+        MasturbateHand: ["ItemBreast", "ItemButt", "ItemVulva", "ItemVulvaPiercings", "ItemMouth"],
+        PenetrateSlow: ["ItemButt", "ItemMouth", "ItemVulva"],
+        PenetrateFast: ["ItemButt", "ItemMouth", "ItemVulva"],
+        Suck: ["ItemBoots", "ItemHands", "ItemNipples"],
+        Cuddle: ["ItemArms", "ItemNose"],
+        HandGag: ["ItemMouth"],
+        Choke: ["ItemNeck", "ItemNose"],
+        Pet: ["ItemHead", "ItemNose"],
+        MassageHands: ["ItemArms", "ItemBoots", "ItemButt", "ItemFeet", "ItemLegs", "ItemNeck", "ItemPelvis", "ItemTorso", "ItemTorso2"],
+        Nibble: ["ItemArms", "ItemBoots", "ItemEars", "ItemFeet", "ItemHands", "ItemLegs", "ItemMouth", "ItemNeck", "ItemNipples", "ItemNose", "ItemPelvis", "ItemTorso", "ItemTorso2", "ItemVulva", "ItemVulvaPiercings"]
+      };
+      FALLBACK = { Suck: "Kiss", Nibble: "Bite", MassageHands: "Grope", Pet: "Caress", Cuddle: "Caress" };
       LEAD = /\byou (?:can |will |suddenly |slowly |begin to |start to |now )?feel (.+)$/;
       NEGATED = /\b(?:not|never|nothing|no|nobody|cannot|stop)\b/;
       PLACE = /\b(?:on|against|over|along|across|between|around|up|down|in|inside|at|under|through|behind) (?:you|your)\b/;
@@ -10166,9 +10245,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
         Scratch: "back",
         Tickle: "ribs",
         Grope: "breasts",
-        Pull: "hair"
+        Pull: "hair",
+        MasturbateHand: "pussy",
+        PenetrateSlow: "pussy",
+        PenetrateFast: "pussy",
+        Suck: "nipples",
+        Cuddle: "arms",
+        HandGag: "mouth",
+        Choke: "throat",
+        Pet: "head",
+        MassageHands: "back",
+        Nibble: "neck"
       };
-      EXTRA_ZONES = { back: "ItemTorso", thigh: "ItemLegs", hand: "ItemHands", arm: "ItemArms", foot: "ItemBoots", hip: "ItemPelvis", shoulder: "ItemArms", cheek: "ItemHead", cheeks: "ItemHead", skin: "ItemTorso", body: "ItemTorso" };
+      EXTRA_ZONES = { back: "ItemTorso", thigh: "ItemLegs", hand: "ItemHands", arm: "ItemArms", foot: "ItemBoots", hip: "ItemPelvis", shoulder: "ItemArms", cheek: "ItemHead", cheeks: "ItemHead", skin: "ItemTorso", body: "ItemTorso", fingers: "ItemHands", finger: "ItemHands", shoulders: "ItemArms", hips: "ItemPelvis" };
       ALL_ZONES = ["ItemNeck", "ItemArms", "ItemTorso", "ItemLegs", "ItemBreast", "ItemButt"];
       VERB_WORDS = {
         Caress: "a hand on",
@@ -10181,7 +10270,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
         Scratch: "nails on",
         Tickle: "fingers tickling",
         Grope: "a hand squeezing",
-        Pull: "a tug on"
+        Pull: "a tug on",
+        MasturbateHand: "fingers inside",
+        PenetrateSlow: "a cock inside",
+        PenetrateFast: "a cock pounding",
+        Suck: "lips sucking",
+        HandGag: "a hand over",
+        Choke: "a hand around",
+        Pet: "a hand patting",
+        MassageHands: "hands massaging",
+        Nibble: "teeth nibbling"
       };
       pick2 = (list, rnd) => list[Math.floor(rnd() * list.length) % list.length];
       ROOM_LINES = [
@@ -16301,7 +16399,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.45.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.46.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -16350,7 +16448,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.45.1", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.46.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -19133,7 +19231,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.45.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.46.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -19206,7 +19304,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.45.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.46.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -20137,7 +20235,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.45.1", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.46.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -23968,6 +24066,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (verb.areas && !verb.areas.includes(area)) return null;
     if (phantom) {
       if (!verb.phantom || who.kind === "other") return null;
+      if (verb.phantomAreas && !verb.phantomAreas.includes(area)) return null;
       const what = who.kind === "me" ? verb.phantom.replace(/^(?:a|an) /, "my ").replace(/^(lips|fingers|nails|teeth|hands) /, "my $1 ") : verb.phantom;
       return `you feel ${what} your ${area}`;
     }
@@ -23995,19 +24094,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
         { activity: "Caress", word: "caress", phantom: "fingers caress" },
         { activity: "Kiss", word: "kiss", phantom: "lips on" },
         { activity: "Lick", word: "lick", phantom: "a tongue on" },
-        { activity: "Grope", word: "grope", phantom: "a hand squeeze" },
+        { activity: "Grope", word: "grope", phantom: "a hand squeeze", phantomAreas: ["hair", "face", "ears", "nose", "lips", "shoulders", "arms", "hands", "breasts", "nipples", "belly", "waist", "hips", "butt", "pussy", "clit", "cock", "thighs", "legs", "feet", "toes"] },
         { activity: "Pinch", word: "pinch", phantom: "fingers pinch" },
         { activity: "Spank", word: "spank", phantom: "a hand spank" },
         { activity: "Slap", word: "slap", phantom: "a hand slap" },
         { activity: "Tickle", word: "tickle", phantom: "fingers tickle" },
         { activity: "Bite", word: "bite", phantom: "teeth on" },
-        { activity: "Nibble", word: "nibble", phantom: "teeth nibble" },
+        { activity: "Nibble", word: "nibble", phantom: "teeth nibble", phantomAreas: ["ears", "nose", "lips", "neck", "shoulders", "arms", "hands", "breasts", "nipples", "belly", "waist", "hips", "pussy", "clit", "cock", "thighs", "legs", "feet", "toes"] },
         { activity: "Scratch", word: "scratch", phantom: "nails scratch" },
-        { activity: "MassageHands", word: "massage", phantom: "hands massage" },
-        { activity: "Pet", word: "pet" },
+        { activity: "MassageHands", word: "massage", phantom: "hands massage", phantomAreas: ["neck", "shoulders", "arms", "belly", "waist", "hips", "butt", "thighs", "legs", "feet", "toes"] },
+        { activity: "Pet", word: "pet", phantom: "a hand pat", phantomAreas: ["hair", "face"] },
         { activity: "Pull", word: "pull", phantom: "a hand tug", areas: ["hair"] },
-        { activity: "Suck", word: "suck", byArea: { cock: "SuckPenetrateItem" } },
-        { activity: "MasturbateHand", word: "finger" }
+        { activity: "Suck", word: "suck", phantom: "lips suck", phantomAreas: ["hands", "breasts", "nipples", "feet", "toes"], byArea: { cock: "SuckPenetrateItem" } },
+        { activity: "MasturbateHand", word: "finger", phantom: "fingers inside", phantomAreas: ["butt", "pussy"] }
       ];
       TOUCH_AREAS = [
         { word: "hair", zones: ["ItemHead"] },
@@ -24560,7 +24659,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el2("div", "echs-pop-head");
     head2.appendChild(el2("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.45.1"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.46.0"}${RELEASE_SUFFIX}`));
     const gear = el2("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -26208,7 +26307,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.45.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.46.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -26235,7 +26334,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el3 = document.createElement("div");
-    el3.textContent = `ECHS v${"1.45.1"}${RELEASE_SUFFIX} loaded`;
+    el3.textContent = `ECHS v${"1.46.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el3.style, {
       position: "fixed",
       bottom: "4px",
@@ -26325,14 +26424,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.45.1"})`);
+      info(`script loaded (v${"1.46.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.45.1",
+          version: "1.46.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -26506,10 +26605,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.45.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.46.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.45.1";
+    page2.__ECHS_LOADED__ = "1.46.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

@@ -78,6 +78,19 @@ check("the old wordings still go where they did", [voice.matchSuggestion("Missy,
 check("ids round-trip", [phantom.phantomActionId({ activity: "Kiss", part: "neck" }), phantom.parsePhantomId("feel:Caress:all"), phantom.parsePhantomId("act:Caress:thighs")], ["feel:Kiss:neck", { activity: "Caress", part: "all" }, null]);
 check("how a trigger lists it", [voice.describeAction("feel:Caress:thighs"), voice.describeAction("feel:Caress:all"), voice.describeAction("feel:Kiss:")], ["you feel a hand on your thighs", "you feel hands all over you", "you feel lips on your neck"]);
 
+// v1.46.0 (DW): fingering, being fucked, sucking, hugs, a hand over her mouth or on her throat, pats,
+// massage, nibbling.
+check("fingers inside her", [p("Missy, you feel fingers slide inside you"), p("Missy, you feel fingers push into your ass"), p("Missy, you feel someone fingering you"), p("Missy, you feel fingers in your hair")], ["MasturbateHand:pussy", "MasturbateHand:ass", "MasturbateHand:pussy", "Caress:hair"]);
+check("being fucked, slow or hard", [p("Missy, you feel a cock inside you"), p("Missy, you feel someone fucking you"), p("Missy, you feel a cock pounding your ass"), p("Missy, you feel someone fuck your mouth hard"), p("Missy, you feel a strap on slide into your pussy")], ["PenetrateSlow:pussy", "PenetrateSlow:pussy", "PenetrateFast:ass", "PenetrateFast:mouth", "PenetrateSlow:pussy"]);
+check("sucking: nipples, toes; elsewhere the nearest kind", [p("Missy, you feel lips suck your nipples"), p("Missy, you feel a mouth sucking your toes"), p("Missy, you feel lips suck your neck"), p("Missy, you feel lips suck your clit"), p("Missy, you feel lips suck your breasts")], ["Suck:nipples", "Suck:toes", "Kiss:neck", "Lick:clit", "Suck:breasts"]);
+check("hugs", [p("Missy, you feel arms around you"), p("Missy, you feel someone hug you"), p("Missy, you feel someone nuzzle your neck")], ["Cuddle:", "Cuddle:", "Caress:neck"]);
+check("a hand over her mouth, on her throat", [p("Missy, you feel a hand over your mouth"), p("Missy, you feel a hand clamp over your lips"), p("Missy, you feel a hand on your throat"), p("Missy, you feel fingers wrap around your neck"), p("Missy, you feel a hand squeeze your neck"), p("Missy, you feel lips on your throat"), p("Missy, you feel a hand on your mouth")], ["HandGag:mouth", "HandGag:mouth", "Choke:throat", "Choke:throat", "Choke:throat", "Kiss:throat", "Caress:mouth"]);
+check("pats, massage, nibbles", [p("Missy, you feel a hand pat your head"), p("Missy, you feel hands massage your shoulders"), p("Missy, you feel teeth nibble your ear"), p("Missy, you feel teeth nibble your breasts"), p("Missy, you feel hands massage your breasts")], ["Pet:head", "MassageHands:shoulders", "Nibble:ear", "Nibble:breasts", "Grope:breasts"]);
+check("not touches, still", [p("Missy, you feel no cock inside you"), p("Missy, you feel your arms go heavy")], [null, null]);
+check("how a trigger lists the new kinds", [voice.describeAction("feel:MasturbateHand:pussy"), voice.describeAction("feel:PenetrateFast:ass"), voice.describeAction("feel:Cuddle:"), voice.describeAction("feel:Choke:throat")], ["you feel fingers inside your pussy", "you feel a cock pounding your ass", "you feel arms around you", "you feel a hand around your throat"]);
+check("each listed wording reads back the same", ["feel:MasturbateHand:pussy", "feel:PenetrateSlow:pussy", "feel:PenetrateFast:ass", "feel:Suck:nipples", "feel:Cuddle:", "feel:HandGag:mouth", "feel:Choke:throat", "feel:Pet:head", "feel:MassageHands:back", "feel:Nibble:neck"].map((id) => p(`Missy, ${voice.describeAction(id)}`)), ["MasturbateHand:pussy", "PenetrateSlow:pussy", "PenetrateFast:ass", "Suck:nipples", "Cuddle:", "HandGag:mouth", "Choke:throat", "Pet:head", "MassageHands:back", "Nibble:neck"]);
+check("zones the game allows", [phantom.phantomZoneFor({ activity: "Suck", part: "breasts" }), phantom.phantomZoneFor({ activity: "Cuddle", part: "" }), phantom.phantomZoneFor({ activity: "PenetrateSlow", part: "ass" }), phantom.phantomZoneFor({ activity: "Choke", part: "throat" })], ["ItemNipples", "ItemArms", "ItemButt", "ItemNeck"]);
+
 // --- feeling it --------------------------------------------------------------------------------------
 for (const k of ["hypnoEnabled", "triggerControl", "arousalControl", "compelActivity"]) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
@@ -98,6 +111,18 @@ check("all over: three touches, each on a real zone", effects.length === 3 && ef
 fresh();
 say("Missy, you feel a hand squeeze your breasts");
 check("a squeeze is BC's grope, on the breast zone", effects, [["her", "her", "Grope", "ItemBreast", 1]]);
+fresh();
+say("Missy, you feel someone fucking you hard");
+check("fucked hard: BC's fast penetration, on her vulva, never run as a real act", [effects, ran], [[["her", "her", "PenetrateFast", "ItemVulva", 1]], []]);
+fresh();
+say("Missy, you feel lips suck your breasts");
+check("sucked: BC's suck lands on the nipples", effects, [["her", "her", "Suck", "ItemNipples", 1]]);
+fresh();
+say("Missy, you feel arms around you");
+check("held: BC's cuddle, on the arms", effects, [["her", "her", "Cuddle", "ItemArms", 1]]);
+fresh();
+say("Missy, you feel fingers slide inside you");
+check("fingered: BC's MasturbateHand on her vulva", effects, [["her", "her", "MasturbateHand", "ItemVulva", 1]]);
 
 // Numb: it lands on nothing.
 say("Missy, you feel nothing when I touch you");

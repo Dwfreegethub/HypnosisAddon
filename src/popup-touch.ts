@@ -24,6 +24,8 @@ export type TouchVerb = {
 	word: string;
 	/** The phantom wording before "your <part>", or none when a phantom can't say it. */
 	phantom?: string;
+	/** The areas the phantom wording reads right on, when not all (v1.46.0: fingers inside, sucked). */
+	phantomAreas?: string[];
 	/** Only these areas (Pull: the hair). */
 	areas?: string[];
 	/** A different BC activity on some areas of someone else: "suck my cock" is SuckPenetrateItem
@@ -41,19 +43,19 @@ export const TOUCH_VERBS: TouchVerb[] = [
 	{ activity: "Caress", word: "caress", phantom: "fingers caress" },
 	{ activity: "Kiss", word: "kiss", phantom: "lips on" },
 	{ activity: "Lick", word: "lick", phantom: "a tongue on" },
-	{ activity: "Grope", word: "grope", phantom: "a hand squeeze" },
+	{ activity: "Grope", word: "grope", phantom: "a hand squeeze", phantomAreas: ["hair", "face", "ears", "nose", "lips", "shoulders", "arms", "hands", "breasts", "nipples", "belly", "waist", "hips", "butt", "pussy", "clit", "cock", "thighs", "legs", "feet", "toes"] },
 	{ activity: "Pinch", word: "pinch", phantom: "fingers pinch" },
 	{ activity: "Spank", word: "spank", phantom: "a hand spank" },
 	{ activity: "Slap", word: "slap", phantom: "a hand slap" },
 	{ activity: "Tickle", word: "tickle", phantom: "fingers tickle" },
 	{ activity: "Bite", word: "bite", phantom: "teeth on" },
-	{ activity: "Nibble", word: "nibble", phantom: "teeth nibble" },
+	{ activity: "Nibble", word: "nibble", phantom: "teeth nibble", phantomAreas: ["ears", "nose", "lips", "neck", "shoulders", "arms", "hands", "breasts", "nipples", "belly", "waist", "hips", "pussy", "clit", "cock", "thighs", "legs", "feet", "toes"] },
 	{ activity: "Scratch", word: "scratch", phantom: "nails scratch" },
-	{ activity: "MassageHands", word: "massage", phantom: "hands massage" },
-	{ activity: "Pet", word: "pet" },
+	{ activity: "MassageHands", word: "massage", phantom: "hands massage", phantomAreas: ["neck", "shoulders", "arms", "belly", "waist", "hips", "butt", "thighs", "legs", "feet", "toes"] },
+	{ activity: "Pet", word: "pet", phantom: "a hand pat", phantomAreas: ["hair", "face"] },
 	{ activity: "Pull", word: "pull", phantom: "a hand tug", areas: ["hair"] },
-	{ activity: "Suck", word: "suck", byArea: { cock: "SuckPenetrateItem" } },
-	{ activity: "MasturbateHand", word: "finger" },
+	{ activity: "Suck", word: "suck", phantom: "lips suck", phantomAreas: ["hands", "breasts", "nipples", "feet", "toes"], byArea: { cock: "SuckPenetrateItem" } },
+	{ activity: "MasturbateHand", word: "finger", phantom: "fingers inside", phantomAreas: ["butt", "pussy"] },
 ];
 
 /** The areas, head to toe, as body-part words both grammars know (selftouch.ts BODY_PARTS), with the
@@ -92,6 +94,7 @@ export function touchLine(verb: TouchVerb, who: TouchWho, area: string, phantom:
 	if (verb.areas && !verb.areas.includes(area)) return null;
 	if (phantom) {
 		if (!verb.phantom || who.kind === "other") return null;
+		if (verb.phantomAreas && !verb.phantomAreas.includes(area)) return null;
 		// "you feel my lips on your neck": the hypnotist's own, imagined.
 		const what = who.kind === "me" ? verb.phantom.replace(/^(?:a|an) /, "my ").replace(/^(lips|fingers|nails|teeth|hands) /, "my $1 ") : verb.phantom;
 		return `you feel ${what} your ${area}`;
