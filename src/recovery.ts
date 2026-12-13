@@ -48,7 +48,7 @@ import { isReal, makeReal, ownedSharedList, adoptOwnedShared } from "./feel-real
 import { clearOrgasmDenial } from "./arousal";
 import { applyFollow, releaseFollow, isFollowActive, followTargetId } from "./follow";
 import { applyStay, releaseStay, isStayActive, stayRoom } from "./stay";
-import { applyAnonymous, releaseAnonymous, isAnonymousActive } from "./anonymous";
+import { applyAnonymous, releaseAnonymous, isAnonymousActive, anonymousLabels } from "./anonymous";
 import { isForgetPending } from "./forget";
 import { currentMustSay } from "./must-say";
 import { currentPet, applyPet, describePet, petActionId, parsePetId } from "./pet-speech";
@@ -175,6 +175,8 @@ export interface SavedSession {
 	stay?: { room: string };
 	/** Anonymous (v1.37.0): everyone else is "Someone" to her. Absent when off. */
 	anonymous?: boolean;
+	/** Anonymous labels (v1.45.0): member number -> the label she knows them by, kept over a reload. */
+	anonymousLabels?: Record<string, string>;
 	/** Pet speech (v1.40.0), as its action id "pet:<animal>:<level>". */
 	pet?: string;
 	/** Poses a suggestion put them in, so waking still knows to undo them. A single string in
@@ -263,7 +265,7 @@ export function snapshotLocalState(): Omit<
 		pose: suggestedPose(),
 		...(isFollowActive() ? { follow: { leader: followTargetId() } } : {}),
 		...(isStayActive() && stayRoom() ? { stay: { room: stayRoom() as string } } : {}),
-		...(isAnonymousActive() ? { anonymous: true } : {}),
+		...(isAnonymousActive() ? { anonymous: true, anonymousLabels: anonymousLabels() } : {}),
 		...(currentPet() ? { pet: petActionId(currentPet()!.animal, currentPet()!.level) } : {}),
 	};
 }
@@ -510,7 +512,7 @@ function restoreLocalState(saved: SavedSession): void {
 	// The stay hold lives only in stay.ts's memory too. It comes back for the room it was for, which
 	// is usually the room the reload rejoins; anywhere else it waits, as it does when she is led out.
 	if (saved.stay?.room) applyStay(saved.stay.room);
-	if (saved.anonymous) applyAnonymous();
+	if (saved.anonymous) applyAnonymous(saved.anonymousLabels);
 	const pet = typeof saved.pet === "string" ? parsePetId(saved.pet) : null;
 	if (pet) applyPet(pet.animal, pet.level);
 	if (saved.pose) restoreSuggestedPose(saved.pose);
