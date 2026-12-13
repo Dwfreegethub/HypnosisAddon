@@ -30,7 +30,7 @@ explain I am told: Recording "honeylatch": say what it does, then "remember trig
 explain She reads: Something is being set aside in you. You let it happen. On her screen the word is only "...". She never sees her own trigger words unless she chooses to.
 teacher say {subject}, kneel.
 teacher say {subject}, you are very aroused.
-teacher say {subject}, you will say 'please, more'.
+teacher say {subject}, you will say 'please, more'
 wait 3
 subject emote stays seated, still and calm.
 explain She does not kneel. Each line is recorded, not done. I am told: Recorded for "honeylatch": kneel. And so on, up to 8.

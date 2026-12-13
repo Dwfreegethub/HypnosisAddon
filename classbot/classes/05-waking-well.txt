@@ -42,6 +42,7 @@ subject pose reset
 subject emote rises, swaying a little, eyes still closed.
 teacher say In a moment I'll count from one to five. With each number you come up a little more.
 explain Lines without her name are only roleplay to ECHS. The count is for her, not for the add-on.
+explain Said with her name, ECHS counts with you: {subject}, on the count of five you will wake up. Each number then lifts her a share of the way, and the last one wakes her. The capstone of the Advanced group uses it.
 teacher say One. Feeling your feet under you.
 teacher say Two. Hearing the room again.
 teacher say Three. A deep breath, filling you with energy.
