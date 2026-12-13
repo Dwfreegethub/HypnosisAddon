@@ -13,6 +13,15 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.49.0 · 13 December 2026
+
+- **New: compulsions at a time of day.** *"Missy, at 9pm, you will kneel"* (also *"at 9:30pm"*,
+  *"at 21:00"*, *"at noon"*, *"tonight at 9"*) goes off at that time on **your own** clock. It
+  happens once, unless the hypnotist says *"every day at 9pm"*. If you aren't in a room at that
+  time, or are in a trance, it still comes if you're free within the hour after; later than that
+  it's skipped for that day, and a one-time one is gone. Your hypnotist is told it is your time.
+  It is on the popup's Triggers tab too.
+
 ## v1.48.0 · 13 December 2026
 
 - **New: waking on a count.** A hypnotist can say *"Missy, on the count of five you will wake up"*

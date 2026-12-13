@@ -89,6 +89,8 @@ export const PLANT_GROUPS: TriggerGroup[] = [
 		hint: `Then the suggestion, then remember trigger. Once, unless you say it works every time (or start with "whenever"). "When anyone …" can be: ${compulsionActList()}. Or a name instead of anyone.`,
 		lines: [
 			{ id: "after-wake", label: "five minutes after you wake, …", phrase: "five minutes after you wake, ", finish: "what they will do", sample: "five minutes after you wake, you will kneel" },
+			// v1.49.0 (DW): a time of day on THEIR clock. Once, unless "every day".
+			{ id: "clock", label: "at 9pm, … (their own clock; \"every day at 9pm\" repeats)", phrase: "at 9pm, ", finish: "what they will do, at that time on their clock", sample: "at 9pm, you will kneel" },
 			{ id: "on-wake", label: "when you open your eyes, …", phrase: "when you open your eyes, ", finish: "what they will do", sample: "when you open your eyes, you will kneel" },
 			{ id: "arrive", label: "when … comes in, …", phrase: "when ", finish: "who, then comes in, then what they will do", sample: "when Rei comes in, you will kneel" },
 			{ id: "speak", label: "when I speak, …", phrase: "when I speak, ", finish: "what they will do", sample: "when I speak, you will kneel" },

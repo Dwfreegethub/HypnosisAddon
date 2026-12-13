@@ -4,6 +4,7 @@ import { describeAction } from "./voice";
 import { tellPlayer } from "./notify";
 import { compulsionAct, actMatches } from "./compulsion-acts";
 import { type ChainStep, stepRefusal, describeWait } from "./chain";
+import { describeClock, nextSlot, CLOCK_LATE_MS } from "./clock";
 import {
 	getFeatures,
 	listTriggers,
@@ -554,7 +555,9 @@ interface Recording {
 
 /** What a delayed compulsion waits for (trigger overhaul Build 6). Parsed in voice.ts. */
 export interface TriggerCondition {
-	fireOn: "wake" | "arrive" | "speak" | "act";
+	fireOn: "wake" | "arrive" | "speak" | "act" | "clock";
+	/** clock (v1.49.0): the time of day on her clock, minutes after midnight. */
+	clockMinute?: number;
 	/** wake: how long after. 0 = the moment they wake. */
 	delayMs?: number;
 	/** arrive/speak: who, as a normalised name, or "*" for anyone. */
@@ -574,6 +577,7 @@ export const MAX_WAKE_DELAY_MS = 86_400_000;
 export function describeConditionFor(c: TriggerCondition, installerId: number, subject: "they" | "you"): string {
 	const verbWake = subject === "they" ? "they wake" : "you wake";
 	if (c.fireOn === "wake") return c.delayMs ? `${describeSpan(c.delayMs)} after ${verbWake}` : `the moment ${verbWake}`;
+	if (c.fireOn === "clock") return `at ${describeClock(c.clockMinute ?? 0)}${subject === "they" ? " their time" : ""}`;
 	const who =
 		c.watchName === "*"
 			? "anyone"
@@ -607,6 +611,10 @@ export function describeCondition(t: Trigger): string | null {
 	if (t.fireOn === "wake" && t.dueAt) {
 		const left = t.dueAt - Date.now();
 		return left > 0 ? `${base} — due in ${describeSpan(left)}` : `${base} — due now`;
+	}
+	if (t.fireOn === "clock" && t.clockMinute !== undefined) {
+		const left = nextSlot(t.clockMinute, Math.max(t.clockFrom ?? 0, Date.now() - CLOCK_LATE_MS)) - Date.now();
+		return left > 0 ? `${base} — next in ${describeSpan(left)}` : `${base} — due now`;
 	}
 	return base;
 }
@@ -1264,6 +1272,10 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 		trigger.key = `${condition.fireOn}:${recording.hypnotistId}:${trigger.installedAt}`;
 		trigger.fireOn = condition.fireOn;
 		if (condition.fireOn === "wake") trigger.delayMs = condition.delayMs ?? 0;
+		if (condition.fireOn === "clock") {
+			trigger.clockMinute = condition.clockMinute ?? 0;
+			trigger.clockFrom = trigger.installedAt;
+		}
 		if (condition.watchName !== undefined) trigger.watchName = condition.watchName;
 		if (condition.watchMember !== undefined) trigger.watchMember = condition.watchMember;
 		if (condition.act !== undefined) trigger.act = condition.act;

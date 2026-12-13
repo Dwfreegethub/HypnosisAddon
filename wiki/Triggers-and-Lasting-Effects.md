@@ -164,6 +164,7 @@ A compulsion is a trigger with no word. It waits for a condition instead. The hy
 | Say | When It Fires |
 |---|---|
 | *"Missy, five minutes after you wake, you will kneel"* | Five minutes after you next wake from a trance, whoever put you under. |
+| *"Missy, at 9pm, you will kneel"* · *"at 9:30pm, …"* · *"at 21:00, …"* · *"at noon, …"* · *"tonight at 9, …"* | At that time on **your own** computer's clock (since v1.49.0), once. *"Every day at 9pm, …"* (or *"this trigger works every time"*) repeats it daily. If you aren't in a room then, or are in a trance, it still comes if you are free within the hour after; later than that it is skipped that day (a one-time one is then gone). |
 | *"Missy, when you wake, you cannot move"* · *"after you wake up, …"* · *"once you are awake, …"* · *"upon waking, …"* · *"when you open your eyes, …"* | The moment you wake. |
 | *"Missy, when Rei comes in, …"* | When Rei next enters the room. |
 | *"Missy, when I come back, …"* | When the hypnotist returns to the room. |

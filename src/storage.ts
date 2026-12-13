@@ -230,7 +230,11 @@ export interface Trigger {
 	 * `wake`: `delayMs` after the subject wakes from a trance with its installer.
 	 * `arrive`: when the watched person enters the room. `speak`: when they speak.
 	 * These have `phrase: ""` and a synthetic `key` — design.md, "Trigger Storage". */
-	fireOn?: "wake" | "arrive" | "speak" | "act";
+	fireOn?: "wake" | "arrive" | "speak" | "act" | "clock";
+	/** `clock` (v1.49.0, clock.ts): the time of day on HER clock, minutes after midnight (0..1439). */
+	clockMinute?: number;
+	/** `clock`: the moment after which its next slot counts (planting, then the last slot used). */
+	clockFrom?: number;
 	/** `wake` only: how long after waking. */
 	delayMs?: number;
 	/** `wake` only: wall-clock time it is due, set when the trance ends. Absent = dormant. */
@@ -268,7 +272,7 @@ export interface Trigger {
 }
 
 /** The non-phrase conditions a trigger can fire on. */
-export const TRIGGER_CONDITIONS = ["wake", "arrive", "speak", "act"] as const;
+export const TRIGGER_CONDITIONS = ["wake", "arrive", "speak", "act", "clock"] as const;
 
 export type TriggerScope =
 	| "hypnotist"
@@ -906,6 +910,8 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 			if (t.fireOn !== undefined && !TRIGGER_CONDITIONS.includes(t.fireOn)) delete t.fireOn;
 			if (t.delayMs !== undefined && !(typeof t.delayMs === "number" && t.delayMs >= 0)) delete t.delayMs;
 			if (t.dueAt !== undefined && !(typeof t.dueAt === "number" && t.dueAt > 0)) delete t.dueAt;
+			if (t.clockMinute !== undefined && !(Number.isInteger(t.clockMinute) && t.clockMinute >= 0 && t.clockMinute < 1440)) delete t.clockMinute;
+			if (t.clockFrom !== undefined && !(typeof t.clockFrom === "number" && t.clockFrom > 0)) delete t.clockFrom;
 			if (t.watchName !== undefined && typeof t.watchName !== "string") delete t.watchName;
 			if (t.watchMember !== undefined && typeof t.watchMember !== "number") delete t.watchMember;
 			if (t.act !== undefined && !COMPULSION_ACT_KEYS.includes(t.act)) delete t.act;
