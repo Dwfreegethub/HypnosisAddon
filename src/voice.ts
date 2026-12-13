@@ -110,6 +110,9 @@ import {
 	tranceStartedAt,
 	dropIntoTrance,
 	tryDeepen,
+	isCountingUp,
+	startCountUp,
+	countUpStep,
 	registerStruggleReporter,
 	StruggleOutcome,
 } from "./session";
@@ -121,7 +124,8 @@ import { parseMustSay, isSpeakFreely, mustSayActionId, parseMustSayAction, descr
 import { matchPet, isPetRelease, petActionId, parsePetId, describePet, petLine, applyPet, releasePet, currentPet, PET_PREFIX } from "./pet-speech";
 import { depthAllows, depthRefusal, requiredDepth, tierOf, tierLabel } from "./depth";
 import { setFace, clearFace, FaceGroup } from "./face";
-import { flavor, announce, announceBodyPartApplied, FlavorKey } from "./flavor";
+import { flavor, announce, announceBodyPartApplied, FlavorKey, gentleRiseLine } from "./flavor";
+import { countStart, countNumber } from "./count-wake";
 import { tellPlayer } from "./notify";
 import { setArousalLevel, forceOrgasm, setOrgasmDenied, orgasmDeniedByUs, ArousalLevel } from "./arousal";
 import { freezeAppearance, clearIllusion, showSee } from "./illusion";
@@ -4605,6 +4609,11 @@ function handleDeepening(sender: number, line: string): boolean {
 		tellHypnotist(sender, "[deepen] A trigger cannot hold a deepening. The instant drop can: \"…you will drop into trance\".");
 		return true;
 	}
+	// Counting her up (v1.48.0, DW: the count is locked in): no deepening until it ends.
+	if (isCountingUp(sender)) {
+		tellHypnotist(sender, "[deepen] You are counting them up. Finish the count first, or let it lapse (2 minutes without a number).");
+		return true;
+	}
 	const r = tryDeepen(sender);
 	switch (r.kind) {
 		case "deeper":
@@ -5063,6 +5072,27 @@ function handleWalkingTrance(sender: number, content: string): boolean {
 	return true;
 }
 
+/** Waking on a count (v1.48.0, count-wake.ts): "Missy, on the count of five you will wake up" starts
+ * it, then a line from them opening with a later number is a step, no name needed. Before the wake
+ * words, since the announcement itself says "wake up". */
+function handleCountWake(sender: number, content: string): boolean {
+	const text = normalize(content);
+	if (!text) return false;
+	const total = countStart(text);
+	if (total) {
+		if (!hasLiveSessionWith(sender) || !mentionsAnyName(content, playerOwnNames())) return false;
+		if (!startCountUp(sender, total)) return false;
+		tellHypnotist(sender, `[wake] Counting them up: each number lifts them, and at ${total} they wake. Deepening waits until the count ends.`);
+		return true;
+	}
+	if (!isCountingUp(sender)) return false;
+	const n = countNumber(text);
+	if (!n) return false;
+	const r = countUpStep(sender, n);
+	if (r === "lifted") tellPlayer(gentleRiseLine());
+	return r !== "ignored";
+}
+
 /** Returns true if the line was a wake-up keyword and has been dealt with. */
 function handleWakeLine(sender: number, content: string): boolean {
 	if (!isWakeLine(content)) return false;
@@ -5232,6 +5262,7 @@ export function handleSpokenLine(sender: number, content: string): void {
 		return;
 	}
 
+	if (handleCountWake(sender, line)) return;
 	if (handleWakeLine(sender, line)) return;
 	if (shouldPace(sender, line)) {
 		enqueueCommand(sender, line);

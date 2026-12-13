@@ -141,6 +141,8 @@ function vocabularyLines(): HelpLine[] {
 	lines.push(head("Not in the table"));
 	lines.push(body(`"wake up" · "you are awake" · "come back to me" — ending a trance,`));
 	lines.push(dim("   always allowed, gated by no permission."));
+	lines.push(body(`"on the count of five you will wake up", then "one", "two"... — each`));
+	lines.push(dim("   number lifts them a share; the last wakes them. No deepening meanwhile."));
 	lines.push(body(`"walk with me" · "be still" — walking trance: still under, but on`));
 	lines.push(dim(`   your feet with the veil thinned; "be still" puts the stillness back.`));
 	lines.push(body(`"you cannot touch your breasts" · "...touch yourself"`));

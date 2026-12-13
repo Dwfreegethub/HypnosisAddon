@@ -18,6 +18,23 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-13 (v1.48.0) — Waking on a count
+
+From the 2026-12-11 idea list ("gradual wake"), decided with DW one question at a time: each number
+is an EVEN SHARE of the depth the count started from (countDepth = start x (1 - n/total)), not one
+tier per number, so any count from 2 to 10 ends at the surface; a stalled count leaves her where it
+got to and lapses after 2 minutes without a number (checked lazily in isCountingUp, no timer); and
+the count is LOCKED IN: handleDeepening refuses while it runs and tells the hypnotist why.
+
+src/count-wake.ts holds the pure words: the start needs a count phrase AND a waking word ("on the
+count of three, kneel" is not one), a step is a line opening with a later number ("one more thing"
+and "you have two hands" are not). session.ts keeps `counting {by,total,done,start,lastAt}`, cleared
+in endSession; the last number ends the session exactly as wakeByHypnotist does (fraction = true,
+so fractionation sees the hypnotist's wake). handleCountWake runs just before handleWakeLine, since
+the announcement contains "wake up", which used to wake her on the spot. Numbers need no name (only
+the counting hypnotist's lines count); a skipped number jumps to it; a repeated one does nothing.
+Not saved for a reload. test/count-wake.mjs (31).
+
 ### Checked 2026-12-13 (no ECHS change) — Others never see the Emoticon's effects, and nothing needs them to
 
 The v1.42.1 side finding, followed up. Every reader of effects was checked: the leash is answered on
