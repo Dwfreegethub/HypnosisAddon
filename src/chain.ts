@@ -126,12 +126,22 @@ export function takeKeep(raw: string): { text: string; keep: boolean } {
 	return { text: (raw.slice(0, m.index) + raw.slice(m.index + m[0].length)).replace(/\s{2,}/g, " ").trim(), keep: true };
 }
 
+/** Her own limits (v1.47.0, decision 9): absent = none of her own. They only tighten ECHS's. */
+export interface OwnChainLimits {
+	steps?: number;
+	waitMs?: number;
+}
+
 /** Why one more step of `waitMs` may not be added to a chain already holding `waits`, or null.
- * `big`: the planter is her BC owner or a full keyholder. In the hypnotist's words. */
-export function stepRefusal(waits: number[], waitMs: number, big: boolean): string | null {
+ * `big`: the planter is her BC owner or a full keyholder. `own`: her own settings, which hold for
+ * everyone. In the hypnotist's words. */
+export function stepRefusal(waits: number[], waitMs: number, big: boolean, own: OwnChainLimits = {}): string | null {
+	if (own.steps !== undefined && waits.length >= own.steps)
+		return own.steps === 0 ? "her own settings allow no later steps" : `her own settings allow at most ${own.steps} later step${own.steps === 1 ? "" : "s"}`;
 	const max = big ? CHAIN_STEPS_MAX_BIG : CHAIN_STEPS_MAX;
 	if (waits.length >= max) return `a chain can have at most ${max} later steps${big ? "" : " (her owner or a full keyholder can plant up to " + CHAIN_STEPS_MAX_BIG + ")"}`;
 	if (waitMs < CHAIN_WAIT_MIN_MS) return "a step needs a wait of at least 10 seconds";
+	if (own.waitMs !== undefined && waitMs > own.waitMs) return `her own settings allow a wait of at most ${describeWait(own.waitMs)} between steps`;
 	if (!big && waitMs > CHAIN_WAIT_MAX_MS) return "a wait can be at most 4 hours (no limit for her owner or a full keyholder)";
 	const total = waits.reduce((a, b) => a + b, 0) + waitMs;
 	if (total > CHAIN_TOTAL_MAX_MS) return "a whole chain can last at most 30 days";

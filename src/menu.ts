@@ -32,6 +32,12 @@ import {
 	getTriggerView,
 	setTriggerView,
 	TRIGGER_VIEWS,
+	CHAIN_STEP_LIMITS,
+	CHAIN_WAIT_LIMITS,
+	getChainStepLimit,
+	setChainStepLimit,
+	getChainWaitLimit,
+	setChainWaitLimit,
 	getTriggerSetMode,
 	setTriggerSetMode,
 	TRIGGER_SET_MODES,
@@ -1229,6 +1235,9 @@ function fullOnlyChoices(): RemoteChoice[] {
 		full("Inductions", "openToOthers", "Others can command me when my hypnotist allows", OPEN_TO_OTHERS, getOpenToOthers, (v) => setOpenToOthers(v as OpenToOthers)),
 		// v1.42.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
 		full("Inductions", "fractionation", "Fractionation", ON_OFF, getFractionation, (v) => setFractionation(v as OnOff)),
+		// v1.47.0 (job7 decision 9: her owner and full keyholders can change them). Last, so an older keyholder's list is unchanged.
+		full("Triggers", "chainSteps", "Later steps in a chain", CHAIN_STEP_LIMITS, getChainStepLimit, setChainStepLimit),
+		full("Triggers", "chainWait", "Longest wait between steps", CHAIN_WAIT_LIMITS, getChainWaitLimit, setChainWaitLimit),
 	);
 	return out;
 }
@@ -1524,6 +1533,31 @@ const TRIGGER_DROPDOWNS: DropdownRow[] = [
 				: getTriggerView() === "who"
 					? "Lists show only who planted each and how strong it is. Details shows the rest."
 					: "Only how many. No Planted tab and no details. The safeword still clears everything.",
+	},
+	{
+		// Her own delay chain limits (v1.47.0, job7 decision 9). They only tighten ECHS's, for everyone.
+		id: "HypnosisAddonChainSteps",
+		label: "Later steps in a chain:",
+		options: CHAIN_STEP_LIMITS,
+		get: getChainStepLimit,
+		set: setChainStepLimit,
+		caption: () =>
+			getChainStepLimit() === "max"
+				? "Up to 10 later steps from anyone; 25 from your owner or a full keyholder."
+				: getChainStepLimit() === "0"
+					? "Nobody can add later steps, your owner included. Chains in you keep going."
+					: `At most ${getChainStepLimit()} later step${getChainStepLimit() === "1" ? "" : "s"} in a new chain, from anyone, your owner too.`,
+	},
+	{
+		id: "HypnosisAddonChainWait",
+		label: "Longest wait between steps:",
+		options: CHAIN_WAIT_LIMITS,
+		get: getChainWaitLimit,
+		set: setChainWaitLimit,
+		caption: () =>
+			getChainWaitLimit() === "max"
+				? "Up to 4 hours between steps; longer from your owner or a full keyholder."
+				: `At most ${CHAIN_WAIT_LIMITS.find((m) => m.key === getChainWaitLimit())?.label} between steps of a new chain, from anyone.`,
 	},
 	{
 		// Trigger sets (v1.26.0, DW): a hypnotist planting a saved set in one go. Extreme holds it at Accept.

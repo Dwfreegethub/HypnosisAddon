@@ -18,6 +18,32 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-13 (v1.47.0) — Delay chains part 2: her limits, carry, popup
+
+The three pieces job7 left after v1.43.0.
+
+- **Her own limits (decision 9).** `chainStepLimit` / `chainWaitLimitMinutes` in settings (absent =
+  none of her own), two Triggers-tab dropdowns and two full-key remote choices, appended last so an
+  older keyholder's list is unchanged. `stepRefusal` takes them as `own` and checks them FIRST, so
+  they bind her owner and full keyholders too (DW: "applies to everyone"); they can only tighten,
+  since ECHS's own checks still run after. Checked at planting, like "Longest a new trigger lasts":
+  chains already in her keep going. A setup (wizard applySetup) resets them to no limit.
+- **Carry phrases keep a chain (decision 5).** "That will stay with you" keeps the chain the
+  hypnotist just set off in the trance: its run loses `session`, so the wake no longer ends it. "Just
+  set off" = nothing landed since it started besides its own step 1 (carry.ts now logs what landed
+  in order: `appliedStamp`/`appliedSince`), so "bells… you cannot move… that will stay with you"
+  still carries the freeze, not the chain. "All of this" keeps every chain of theirs in the trance
+  as well as the suggestions; "forget what I said" ties kept chains back to the trance. Only the run
+  is kept: `chainKeep` on the trigger is untouched, so its next firing in a trance ends with it
+  again. Told to the hypnotist only; a chain stays hidden from her (decision 4). No carryForward
+  permission check for the chain itself: the trigger already outlives the trance, and "even after
+  you wake" at planting never needed it either.
+- **Popup (decision 2).** A "Later steps" group on the Triggers tab; each wait chip types
+  "Name, 30 minutes later, " and goes to Suggestions to finish, like a compulsion start.
+  test/popup.mjs checks each through `splitChainLine`.
+
+test/delay-chain.mjs 93 (was 76).
+
 ### Added 2026-12-13 (v1.46.0) — more kinds of phantom touch
 
 DW looked over phantom touch for missing kinds and chose, one at a time: fingering, being fucked

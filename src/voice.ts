@@ -140,6 +140,8 @@ import {
 	noteReleased,
 	appliedSuggestions,
 	lastApplied,
+	appliedStamp,
+	appliedSince,
 	carriedIds,
 	MAX_CARRIED,
 } from "./carry";
@@ -3177,6 +3179,9 @@ function sweepSpent(t: Trigger): void {
 function startChain(t: Trigger): void {
 	const inSession = isSessionActiveWith(t.installedBy) && !t.chainKeep;
 	t.chainRun = { next: 1, leftMs: t.then![0].waitMs, ...(inSession ? { session: t.installedBy } : {}) };
+	if (inSession) chainStarts.set(t.key, appliedStamp());
+	else chainStarts.delete(t.key);
+	keptByCarry.delete(t.key);
 	updateTriggers();
 	log(`chain on "${t.phrase || t.key}" started: ${t.then!.length} later step(s)${inSession ? ", ends with this trance" : ""}`);
 }
@@ -3245,6 +3250,9 @@ export function tickChains(now: number = Date.now(), elapsed?: number): number {
 // A chain started in its planter's trance ends with that trance, unless planted "even after you
 // wake" (decision 5). The holds its steps took then were taken in the trance, so the wake ends them.
 onWake((hypnotistId) => {
+	// What the carry phrases look at belongs to the trance that just ended (v1.47.0).
+	chainStarts.clear();
+	keptByCarry.clear();
 	if (hypnotistId == null) return;
 	for (const t of listTriggers().filter((x) => x.chainRun?.session === hypnotistId)) {
 		stopChain(t);
@@ -4684,6 +4692,62 @@ function handleTriggerFiring(sender: number, content: string): boolean {
 }
 
 // --- Carry-forward -----------------------------------------------------------------
+// v1.47.0 (job7 decision 5): a delay chain started in the trance ends with it, but the carry phrases
+// keep it. "That will stay with you" right after the chain started (nothing new landed since, besides
+// its own first step) keeps that chain; "all of this stays with you" keeps every chain this
+// hypnotist started in the trance, along with everything else. "Forget what I said" puts them back.
+// Only this run: the trigger's next firing in a trance ends with that trance again, as planted.
+
+/** Chains started in the trance: trigger key -> appliedStamp() when it started. */
+const chainStarts = new Map<string, number>();
+/** Chains a carry phrase kept, by trigger key -> the hypnotist whose trance they belonged to. */
+const keptByCarry = new Map<string, number>();
+
+/** The chain "that" means, if the last thing that happened was one starting in sender's trance. */
+function lastChainOf(sender: number): Trigger | null {
+	let best: Trigger | null = null;
+	let bestStamp = -1;
+	for (const t of listTriggers()) {
+		const stamp = chainStarts.get(t.key);
+		if (stamp === undefined || t.chainRun?.session !== sender || stamp < bestStamp) continue;
+		best = t;
+		bestStamp = stamp;
+	}
+	if (!best) return null;
+	const own = new Set(best.actions);
+	return appliedSince(bestStamp).every((id) => own.has(id)) ? best : null;
+}
+
+/** Keep chains past the wake. Returns the triggers kept. */
+function keepChains(sender: number, all: boolean): Trigger[] {
+	const chosen = all ? listTriggers().filter((t) => t.chainRun?.session === sender) : [lastChainOf(sender)].filter((t): t is Trigger => !!t);
+	for (const t of chosen) {
+		delete t.chainRun!.session;
+		keptByCarry.set(t.key, sender);
+		log(`carry: chain on "${t.phrase || t.key}" kept past the wake`);
+	}
+	if (chosen.length) updateTriggers();
+	return chosen;
+}
+
+/** "Forget what I said": chains a carry phrase kept end with the trance again. */
+function unkeepChains(sender: number): number {
+	let n = 0;
+	for (const [key, who] of [...keptByCarry]) {
+		if (who !== sender) continue;
+		keptByCarry.delete(key);
+		const t = listTriggers().find((x) => x.key === key);
+		if (!t?.chainRun || !isSessionActiveWith(sender)) continue;
+		t.chainRun.session = sender;
+		n++;
+	}
+	if (n) updateTriggers();
+	return n;
+}
+
+function chainNames(ts: Trigger[]): string {
+	return ts.map((t) => (t.phrase ? `"${t.phrase}"` : "the compulsion")).join(", ");
+}
 // "That will stay with you" keeps the suggestion just given; saying it again after another
 // one keeps that too. See carry.ts for why it targets rather than sweeping.
 
@@ -4870,7 +4934,9 @@ function handleCarryControl(sender: number, content: string): boolean {
 	if (!text || isSelfReferential(text)) return false;
 
 	if (CARRY_CANCEL.some((p) => p.test(text))) {
-		if (!isCarrierOf(sender)) return false;
+		const unkept = unkeepChains(sender);
+		if (unkept) tellHypnotist(sender, `[carry] ${unkept === 1 ? "The chain" : "The chains"} you kept will end when they wake again.`);
+		if (!isCarrierOf(sender)) return unkept > 0;
 		if (releaseCarried("the hypnotist took it back")) {
 			tellPlayer("Whatever was going to stay with you doesn't.");
 		}
@@ -4883,7 +4949,15 @@ function handleCarryControl(sender: number, content: string): boolean {
 	if (!all && !CARRY_LAST.some((p) => p.test(text))) return false;
 	if (!isSessionActiveWith(sender) || !mentionsAnyName(content, playerOwnNames())) return false;
 
+	// A delay chain first (v1.47.0): told to the hypnotist only, since a chain is hidden from her
+	// unless she looks (decision 4).
+	const kept = keepChains(sender, all);
+	if (kept.length) tellHypnotist(sender, `[carry] The chain on ${chainNames(kept)} keeps going after they wake.`);
+	if (kept.length && !all) return true;
+
 	const wanted = all ? appliedSuggestions() : lastApplied();
+	// "All of this" with only chains to keep: done, no "give the suggestion first".
+	if (all && kept.length && !wanted.length) return true;
 
 	const character = roomCharacter(sender);
 	const result = carryThese(sender, nameOrNumber(character, sender), wanted);

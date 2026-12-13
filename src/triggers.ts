@@ -15,6 +15,7 @@ import {
 	getTriggerScope,
 	getTriggerLifespan,
 	getDropMode,
+	ownChainLimits,
 	settingsSize,
 	SETTINGS_SAFE_SIZE,
 	Trigger,
@@ -678,7 +679,7 @@ export function openRecordingStep(waitMs: number, big: boolean): string | null {
 		return why;
 	}
 	const waits = (recording.steps ?? []).map((st) => st.waitMs);
-	const refusal = stepRefusal(waits, waitMs, big);
+	const refusal = stepRefusal(waits, waitMs, big, ownChainLimits());
 	if (refusal) {
 		tellHypnotist(recording.hypnotistId, `[trigger] Step not added: ${refusal}.`);
 		return refusal;

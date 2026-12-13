@@ -66,6 +66,23 @@ export const PLANT_GROUPS: TriggerGroup[] = [
 			{ id: "say", label: "you will say '…' three times (needs Made to Speak)", phrase: "you will say '", finish: "the words, then ' three times", sample: "you will say 'I obey' three times" },
 		],
 	},
+	// Delay chains (v1.47.0, job7 decision 2: "add a later step" in the popup). Each choice types
+	// "Name, 30 minutes later, " and goes to Suggestions to finish it, the same as a compulsion's start.
+	{
+		key: "later",
+		title: "Later steps (before remember trigger)",
+		hint: 'A trigger can do more later, each step a set wait after the one before. Add "for 10 minutes" to say how long a step holds, and "even after you wake" to keep the chain going once they wake. Up to 10 steps, 4 hours apart (their owner or a full keyholder: 25, any wait); their own settings may allow fewer.',
+		lines: [
+			{
+				id: "later",
+				label: "… later, … (add a later step: pick the wait)",
+				phrase: "30 minutes later, ",
+				finish: "what they will do then",
+				sample: "30 minutes later, you will kneel",
+				choices: ["30 seconds", "1 minute", "5 minutes", "10 minutes", "30 minutes", "an hour", "2 hours", "4 hours"].map((w) => ({ label: `${w} later`, phrase: `${w} later, ` })),
+			},
+		],
+	},
 	{
 		key: "compel",
 		title: "Compulsions (waiting for something, not a word)",
