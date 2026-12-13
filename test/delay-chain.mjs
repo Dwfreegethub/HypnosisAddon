@@ -78,6 +78,20 @@ check("a 5-hour wait refused for anyone", /4 hours/.test(chain.stepRefusal([], 5
 check("a 5-hour wait fine for the owner", chain.stepRefusal([], 5 * 3_600_000, true), null);
 check("5 seconds is too short", /10 seconds/.test(chain.stepRefusal([], 5_000, false) ?? ""), true);
 check("the whole chain at most 30 days", /30 days/.test(chain.stepRefusal([29 * 86_400_000], 2 * 86_400_000, true) ?? ""), true);
+// Her own limits (v1.47.0, decision 9): only tighter, and for her owner too. Failure: her limit
+// ignored for the owner, or loosening ECHS's.
+check("her 3 steps: a 4th refused, owner too", /her own settings allow at most 3 later steps/.test(chain.stepRefusal(Array(3).fill(60_000), 60_000, true, { steps: 3 }) ?? ""), true);
+check("her 3 steps: a 3rd fine", chain.stepRefusal(Array(2).fill(60_000), 60_000, true, { steps: 3 }), null);
+check("her none: no later steps", /allow no later steps/.test(chain.stepRefusal([], 60_000, true, { steps: 0 }) ?? ""), true);
+check("her 30 minutes: an hour refused, owner too", /at most 30 minutes between steps/.test(chain.stepRefusal([], 3_600_000, true, { waitMs: 1_800_000 }) ?? ""), true);
+check("her 10 steps don't lift ECHS's 10 for a stranger", /at most 10 later steps/.test(chain.stepRefusal(tenWaits, 60_000, false, { steps: 25 }) ?? ""), true);
+check("settings: default no limit", [storage.getChainStepLimit(), storage.getChainWaitLimit(), storage.ownChainLimits()], ["max", "max", {}]);
+storage.setChainStepLimit("3");
+storage.setChainWaitLimit("30");
+check("settings: set", storage.ownChainLimits(), { steps: 3, waitMs: 1_800_000 });
+storage.setChainStepLimit("7");
+check("settings: an unknown choice is no limit", storage.getChainStepLimit(), "max");
+storage.setChainWaitLimit("max");
 
 // --- planting by speech ------------------------------------------------------------------------------
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction", "forcedSpeech"]) storage.setFeature(k, true);
@@ -95,6 +109,7 @@ const plant = (lines, wake = true) => {
 	say("Missy, remember trigger");
 	if (wake) session.wakeByHypnotist(HYP);
 };
+const stopChainBells = () => { session.safeword(); };
 const tick = (ms) => { clock += ms; const n = voice.tickChains(clock, ms); drainPaced(); return n; };
 
 plant(["Missy, your trigger word is bells, you will say one, 30 seconds later you will say two, 1 minute later you will say three"]);
@@ -197,6 +212,46 @@ check("a kept chain is not tied to the trance", gongs.chainRun?.session, undefin
 session.wakeByHypnotist(HYP);
 tick(31_000);
 check("a kept chain goes on after the wake", spoken, ["ding", "dong"]);
+
+// --- the carry phrases keep a chain (v1.47.0, decision 5) -----------------------------------------------
+// Failure: "that will stay with you" right after a chain started leaves it ending at the wake, keeps it
+// when a suggestion came after it (then "that" is the suggestion), or "forget what I said" not undoing it.
+storage.setFeature("carryForward", true);
+under();
+spoken = [];
+toHyp = [];
+say("bells");
+say("Missy, that will stay with you");
+check("that will stay with you: the chain is kept", bells.chainRun?.session, undefined);
+check("the hypnotist is told", heard(/chain on "bells" keeps going after they wake/), true);
+say("Missy, forget what I said");
+check("forget what I said: tied to the trance again", bells.chainRun?.session, HYP);
+say("Missy, all of this stays with you");
+check("all of this: kept", bells.chainRun?.session, undefined);
+session.wakeByHypnotist(HYP);
+tick(31_000);
+check("a kept chain goes on after the wake", spoken, ["one", "two"]);
+check("the trigger itself is unchanged", bells.chainKeep, undefined);
+stopChainBells();
+// A suggestion after the chain: "that" is the suggestion, the chain still ends with the trance.
+under();
+spoken = [];
+say("bells");
+say("Missy, you cannot move");
+say("Missy, that will stay with you");
+check("a suggestion said after it: the chain is not kept", bells.chainRun?.session, HYP);
+session.wakeByHypnotist(HYP);
+check("and the wake ends it", bells.chainRun, undefined);
+session.safeword();
+
+// Her own limits when planting (v1.47.0). Failure: a step past her limit recorded, the owner included.
+chain.registerBigPlanter((m) => m === HYP);
+storage.setChainStepLimit("1");
+toHyp = [];
+plant(["Missy, your trigger word is limited, you will say a, 1 minute later you will say b, 1 minute later you will say c"]);
+check("her 1 step: only one recorded, for her owner too", [find("limited")?.then?.length, heard(/her own settings allow at most 1 later step/)], [1, true]);
+storage.setChainStepLimit("max");
+chain.registerBigPlanter(() => false);
 
 // --- steps on lines of their own ----------------------------------------------------------------------
 // Failure: the later line fired at once, or "c" not joining step 2.

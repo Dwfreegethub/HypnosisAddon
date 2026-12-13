@@ -13,6 +13,19 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.47.0 · 13 December 2026
+
+- **Your own limits on later steps.** Two new choices on your Triggers tab: *Later steps in a
+  chain* (no limit of your own, 10, 5, 3, 1 or none) and *Longest wait between steps* (no limit of
+  your own, 4 hours, 1 hour, 30 minutes or 10 minutes). They can only be tighter than ECHS's own,
+  and they hold for everyone, your BC owner included. A keyholder with full keys can change them.
+- **Keep a running chain past the wake.** A chain set off in your hypnotist's trance ends when you
+  wake. Now *"that will stay with you"*, said right after it is set off, keeps it going; *"all of
+  this stays with you"* keeps every chain from the trance along with everything else, and *"forget
+  what I said"* takes it back.
+- **Later steps in the popup.** The Triggers tab has a *Later steps* list: pick the wait, then what
+  they will do.
+
 ## v1.46.0 · 13 December 2026
 
 - **More kinds of phantom touch.** *"You feel …"* now understands fingers inside you, being fucked

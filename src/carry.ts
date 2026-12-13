@@ -79,6 +79,24 @@ export function noteApplied(id: string): void {
 	const at = applied.indexOf(id);
 	if (at !== -1) applied.splice(at, 1);
 	applied.push(id);
+	appliedLog.push({ seq: ++appliedSeq, id });
+	if (appliedLog.length > 50) appliedLog.shift();
+}
+
+// What landed in what order (v1.47.0), so "that will stay with you" can tell whether "that" is a
+// delay chain that just started or a suggestion said after it. Never saved: lost on a reload, the
+// phrase then reads the suggestions only, as before.
+let appliedSeq = 0;
+const appliedLog: { seq: number; id: string }[] = [];
+
+/** A mark to compare against later. */
+export function appliedStamp(): number {
+	return appliedSeq;
+}
+
+/** What landed since a mark, oldest first. */
+export function appliedSince(stamp: number): string[] {
+	return appliedLog.filter((e) => e.seq > stamp).map((e) => e.id);
 }
 
 export function noteReleased(id: string): void {

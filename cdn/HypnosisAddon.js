@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.46.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.47.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -6594,6 +6594,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const at2 = applied.indexOf(id);
     if (at2 !== -1) applied.splice(at2, 1);
     applied.push(id);
+    appliedLog.push({ seq: ++appliedSeq, id });
+    if (appliedLog.length > 50) appliedLog.shift();
+  }
+  function appliedStamp() {
+    return appliedSeq;
+  }
+  function appliedSince(stamp) {
+    return appliedLog.filter((e) => e.seq > stamp).map((e) => e.id);
   }
   function noteReleased(id) {
     const at2 = applied.indexOf(id);
@@ -6726,7 +6734,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     carrierName = "";
     return true;
   }
-  var MAX_CARRIED, TIMER_KEY, carrier, carrierName, ids, reapplyOne, undoOne, applied;
+  var MAX_CARRIED, TIMER_KEY, carrier, carrierName, ids, reapplyOne, undoOne, applied, appliedSeq, appliedLog;
   var init_carry = __esm({
     "src/carry.ts"() {
       "use strict";
@@ -6743,6 +6751,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       reapplyOne = null;
       undoOne = null;
       applied = [];
+      appliedSeq = 0;
+      appliedLog = [];
     }
   });
 
@@ -8472,6 +8482,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       else delete s.triggerSets;
     }
     if (s.triggerSetMode !== void 0 && !TRIGGER_SET_MODES.some((m) => m.key === s.triggerSetMode)) delete s.triggerSetMode;
+    if (s.chainStepLimit !== void 0 && !CHAIN_STEP_LIMITS.some((m) => m.key === String(s.chainStepLimit))) delete s.chainStepLimit;
+    if (s.chainWaitLimitMinutes !== void 0 && !CHAIN_WAIT_LIMITS.some((m) => m.key === String(s.chainWaitLimitMinutes))) delete s.chainWaitLimitMinutes;
     if (s.triggerRemoval !== void 0 && !TRIGGER_REMOVALS.some((m) => m.key === s.triggerRemoval)) delete s.triggerRemoval;
     if (s.lastRemovalTry !== void 0 && !(typeof s.lastRemovalTry === "number" && s.lastRemovalTry > 0)) delete s.lastRemovalTry;
     if (s.triggerProbe !== void 0 && !TRIGGER_PROBES.some((m) => m.key === s.triggerProbe)) delete s.triggerProbe;
@@ -9404,6 +9416,35 @@ One of mods you are using is using an old version of SDK. It will work for now b
     saveSettings();
     return value;
   }
+  function getChainStepLimit() {
+    const v = loadSettings().chainStepLimit;
+    return v === void 0 ? "max" : String(v);
+  }
+  function setChainStepLimit(key) {
+    const settings = loadSettings();
+    if (key !== "max" && CHAIN_STEP_LIMITS.some((m) => m.key === key)) settings.chainStepLimit = Number(key);
+    else delete settings.chainStepLimit;
+    saveSettings();
+    return getChainStepLimit();
+  }
+  function getChainWaitLimit() {
+    const v = loadSettings().chainWaitLimitMinutes;
+    return v === void 0 ? "max" : String(v);
+  }
+  function setChainWaitLimit(key) {
+    const settings = loadSettings();
+    if (key !== "max" && CHAIN_WAIT_LIMITS.some((m) => m.key === key)) settings.chainWaitLimitMinutes = Number(key);
+    else delete settings.chainWaitLimitMinutes;
+    saveSettings();
+    return getChainWaitLimit();
+  }
+  function ownChainLimits() {
+    const s = loadSettings();
+    return {
+      ...s.chainStepLimit !== void 0 ? { steps: s.chainStepLimit } : {},
+      ...s.chainWaitLimitMinutes !== void 0 ? { waitMs: s.chainWaitLimitMinutes * 6e4 } : {}
+    };
+  }
   function getSafewordOff() {
     return loadSettings().safewordOff ?? null;
   }
@@ -9484,7 +9525,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     settings.foundNotes = notes;
     saveSettings();
   }
-  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, DECAY_RATES, ATTEMPT_LIMITS, SKILL_HONOUR_RUNGS, SKILL_HONOUR_OFFERED, DEFAULT_SKILL_HONOUR, DEFAULT_MAX_ATTEMPTS, TRIGGER_CONDITIONS, TRIGGER_SCOPE_KEYS, cached, cachedFromAccount, lastLoadError, accountSyncPending, REPORT_WITHOUT, reportWithoutListener, LEGACY_GATE_TIERS, SETTINGS_SAFE_SIZE, decaySavePending, PERMISSION_KEYS, DEEPEST_TIERS, DEFAULT_DEEPEST, DEFAULT_STANCES, DEFAULT_DEFAULT_STANCE, AWAY_STANCES, DEFAULT_AWAY_STANCE, TOY_SCOPES, DEFAULT_TOY_SCOPE, OLD_TOY_SCOPES, INDUCTION_TIMES, DEFAULT_INDUCTION_SECONDS, MIN_INDUCTION_SECONDS, PULSE_COLORS, DEFAULT_PULSE_CUSTOM, TRANCE_EYES, OLD_TRANCE_EYES, TRANCE_EYE_COLORS, SPIRAL_STRENGTHS, SCREEN_EFFECTS, ECHS_ICON_SPOTS, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, TRIGGER_LIFESPANS, DROP_MODES, TRIGGER_VIEWS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText, TRIGGER_SET_MODES, TRIGGER_REMOVALS, TRIGGER_PROBES, OPEN_TO_OTHERS, ON_OFF;
+  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, DECAY_RATES, ATTEMPT_LIMITS, SKILL_HONOUR_RUNGS, SKILL_HONOUR_OFFERED, DEFAULT_SKILL_HONOUR, DEFAULT_MAX_ATTEMPTS, TRIGGER_CONDITIONS, TRIGGER_SCOPE_KEYS, cached, cachedFromAccount, lastLoadError, accountSyncPending, REPORT_WITHOUT, reportWithoutListener, LEGACY_GATE_TIERS, SETTINGS_SAFE_SIZE, decaySavePending, PERMISSION_KEYS, DEEPEST_TIERS, DEFAULT_DEEPEST, DEFAULT_STANCES, DEFAULT_DEFAULT_STANCE, AWAY_STANCES, DEFAULT_AWAY_STANCE, TOY_SCOPES, DEFAULT_TOY_SCOPE, OLD_TOY_SCOPES, INDUCTION_TIMES, DEFAULT_INDUCTION_SECONDS, MIN_INDUCTION_SECONDS, PULSE_COLORS, DEFAULT_PULSE_CUSTOM, TRANCE_EYES, OLD_TRANCE_EYES, TRANCE_EYE_COLORS, SPIRAL_STRENGTHS, SCREEN_EFFECTS, ECHS_ICON_SPOTS, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, TRIGGER_LIFESPANS, DROP_MODES, TRIGGER_VIEWS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText, TRIGGER_SET_MODES, CHAIN_STEP_LIMITS, CHAIN_WAIT_LIMITS, TRIGGER_REMOVALS, TRIGGER_PROBES, OPEN_TO_OTHERS, ON_OFF;
   var init_storage = __esm({
     "src/storage.ts"() {
       "use strict";
@@ -9676,6 +9717,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
         { key: "ask", label: "Ask me each time" },
         { key: "accept", label: "Accept them" },
         { key: "refuse", label: "Refuse them" }
+      ];
+      CHAIN_STEP_LIMITS = [
+        { key: "max", label: "No limit of my own" },
+        { key: "10", label: "10" },
+        { key: "5", label: "5" },
+        { key: "3", label: "3" },
+        { key: "1", label: "1" },
+        { key: "0", label: "None (no later steps)" }
+      ];
+      CHAIN_WAIT_LIMITS = [
+        { key: "max", label: "No limit of my own" },
+        { key: "240", label: "4 hours" },
+        { key: "60", label: "1 hour" },
+        { key: "30", label: "30 minutes" },
+        { key: "10", label: "10 minutes" }
       ];
       TRIGGER_REMOVALS = [
         { key: "legacy", label: "It is removed" },
@@ -10337,10 +10393,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!m) return { text: raw, keep: false };
     return { text: (raw.slice(0, m.index) + raw.slice(m.index + m[0].length)).replace(/\s{2,}/g, " ").trim(), keep: true };
   }
-  function stepRefusal(waits, waitMs, big) {
+  function stepRefusal(waits, waitMs, big, own = {}) {
+    if (own.steps !== void 0 && waits.length >= own.steps)
+      return own.steps === 0 ? "her own settings allow no later steps" : `her own settings allow at most ${own.steps} later step${own.steps === 1 ? "" : "s"}`;
     const max = big ? CHAIN_STEPS_MAX_BIG : CHAIN_STEPS_MAX;
     if (waits.length >= max) return `a chain can have at most ${max} later steps${big ? "" : " (her owner or a full keyholder can plant up to " + CHAIN_STEPS_MAX_BIG + ")"}`;
     if (waitMs < CHAIN_WAIT_MIN_MS) return "a step needs a wait of at least 10 seconds";
+    if (own.waitMs !== void 0 && waitMs > own.waitMs) return `her own settings allow a wait of at most ${describeWait(own.waitMs)} between steps`;
     if (!big && waitMs > CHAIN_WAIT_MAX_MS) return "a wait can be at most 4 hours (no limit for her owner or a full keyholder)";
     const total = waits.reduce((a, b) => a + b, 0) + waitMs;
     if (total > CHAIN_TOTAL_MAX_MS) return "a whole chain can last at most 30 days";
@@ -10798,7 +10857,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return why;
     }
     const waits = (recording.steps ?? []).map((st) => st.waitMs);
-    const refusal = stepRefusal(waits, waitMs, big);
+    const refusal = stepRefusal(waits, waitMs, big, ownChainLimits());
     if (refusal) {
       tellHypnotist(recording.hypnotistId, `[trigger] Step not added: ${refusal}.`);
       return refusal;
@@ -13336,6 +13395,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function startChain(t) {
     const inSession = isSessionActiveWith(t.installedBy) && !t.chainKeep;
     t.chainRun = { next: 1, leftMs: t.then[0].waitMs, ...inSession ? { session: t.installedBy } : {} };
+    if (inSession) chainStarts.set(t.key, appliedStamp());
+    else chainStarts.delete(t.key);
+    keptByCarry.delete(t.key);
     updateTriggers();
     log(`chain on "${t.phrase || t.key}" started: ${t.then.length} later step(s)${inSession ? ", ends with this trance" : ""}`);
   }
@@ -14347,6 +14409,45 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return true;
   }
+  function lastChainOf(sender) {
+    let best = null;
+    let bestStamp = -1;
+    for (const t of listTriggers()) {
+      const stamp = chainStarts.get(t.key);
+      if (stamp === void 0 || t.chainRun?.session !== sender || stamp < bestStamp) continue;
+      best = t;
+      bestStamp = stamp;
+    }
+    if (!best) return null;
+    const own = new Set(best.actions);
+    return appliedSince(bestStamp).every((id) => own.has(id)) ? best : null;
+  }
+  function keepChains(sender, all) {
+    const chosen = all ? listTriggers().filter((t) => t.chainRun?.session === sender) : [lastChainOf(sender)].filter((t) => !!t);
+    for (const t of chosen) {
+      delete t.chainRun.session;
+      keptByCarry.set(t.key, sender);
+      log(`carry: chain on "${t.phrase || t.key}" kept past the wake`);
+    }
+    if (chosen.length) updateTriggers();
+    return chosen;
+  }
+  function unkeepChains(sender) {
+    let n = 0;
+    for (const [key, who] of [...keptByCarry]) {
+      if (who !== sender) continue;
+      keptByCarry.delete(key);
+      const t = listTriggers().find((x) => x.key === key);
+      if (!t?.chainRun || !isSessionActiveWith(sender)) continue;
+      t.chainRun.session = sender;
+      n++;
+    }
+    if (n) updateTriggers();
+    return n;
+  }
+  function chainNames(ts) {
+    return ts.map((t) => t.phrase ? `"${t.phrase}"` : "the compulsion").join(", ");
+  }
   function applyActionById(id) {
     const pet = parsePetId(id);
     if (pet) {
@@ -14439,7 +14540,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const text2 = normalize(content);
     if (!text2 || isSelfReferential(text2)) return false;
     if (CARRY_CANCEL.some((p) => p.test(text2))) {
-      if (!isCarrierOf(sender)) return false;
+      const unkept = unkeepChains(sender);
+      if (unkept) tellHypnotist(sender, `[carry] ${unkept === 1 ? "The chain" : "The chains"} you kept will end when they wake again.`);
+      if (!isCarrierOf(sender)) return unkept > 0;
       if (releaseCarried("the hypnotist took it back")) {
         tellPlayer("Whatever was going to stay with you doesn't.");
       }
@@ -14448,7 +14551,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const all = CARRY_ALL.some((p) => p.test(text2));
     if (!all && !CARRY_LAST.some((p) => p.test(text2))) return false;
     if (!isSessionActiveWith(sender) || !mentionsAnyName(content, playerOwnNames())) return false;
+    const kept = keepChains(sender, all);
+    if (kept.length) tellHypnotist(sender, `[carry] The chain on ${chainNames(kept)} keeps going after they wake.`);
+    if (kept.length && !all) return true;
     const wanted = all ? appliedSuggestions() : lastApplied();
+    if (all && kept.length && !wanted.length) return true;
     const character = roomCharacter(sender);
     const result = carryThese(sender, nameOrNumber(character, sender), wanted);
     if (result.refusal) tellHypnotist(sender, `[carry] Refused \u2014 ${result.refusal}`);
@@ -14744,7 +14851,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       noteApplied(id);
     }
   }
-  var ORGASM_DENIED_UNTIL, UNDRESS_IS_THE_OBJECT, CATEGORY_WORDS, HEARING_IDS, FORGET_IDS, REMEMBER_PATTERNS, SAY_GAP_MS, SIGHT_IDS, NOT_POSE, notPose, STANCE_IDS, ARM_IDS, POSE_SUGGESTIONS, EYE_FACE_IDS, MOUTH_FACE_IDS, BROW_FACE_IDS, FLUID_FACE_IDS, FACE_IDS, NEGATED2, FACE_SUGGESTIONS, SUGGESTIONS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, PART_BLOCK, PART_RELEASE, SELF_BLOCK, SELF_RELEASE, TRIGGER_START, TRIGGER_COMMIT, TRIGGER_CANCEL, DROP_INTO, TRIGGER_DROP, OPT_SUBJ, OPT_FILL, OPT_HEAD, OPT_YOU, OPT_OBEY, OPT_NUM, OPT_UNIT, NUMBER_WORDS2, UNIT_MS2, OPTION_PATTERNS, SAY_RAW, SAY_NORM, SAY_TIMES, NOT_WORDS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, COND_ARRIVE, COND_SPEAK, COND_ACTS, PAUSE, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, ACT_REST_MS, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, stepParents, CHAIN_GAP_MAX_MS, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, TRIGGER_RELEASE, COMPULSION_WORDS, COMPULSION_RELEASE, ORDINAL_RE, COMPULSION_NO_SPOKEN, COMPULSION_NO_DIGIT, TRIGGER_REMOVE_ALL, TRIGGER_REMOVE_COMPULSIONS, TRIGGER_REMOVE, TRIGGER_TAKE_BACK, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, REINFORCE, DEEPEN, DEEPEN_NEGATED, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther, landingHeardAt;
+  var ORGASM_DENIED_UNTIL, UNDRESS_IS_THE_OBJECT, CATEGORY_WORDS, HEARING_IDS, FORGET_IDS, REMEMBER_PATTERNS, SAY_GAP_MS, SIGHT_IDS, NOT_POSE, notPose, STANCE_IDS, ARM_IDS, POSE_SUGGESTIONS, EYE_FACE_IDS, MOUTH_FACE_IDS, BROW_FACE_IDS, FLUID_FACE_IDS, FACE_IDS, NEGATED2, FACE_SUGGESTIONS, SUGGESTIONS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, PART_BLOCK, PART_RELEASE, SELF_BLOCK, SELF_RELEASE, TRIGGER_START, TRIGGER_COMMIT, TRIGGER_CANCEL, DROP_INTO, TRIGGER_DROP, OPT_SUBJ, OPT_FILL, OPT_HEAD, OPT_YOU, OPT_OBEY, OPT_NUM, OPT_UNIT, NUMBER_WORDS2, UNIT_MS2, OPTION_PATTERNS, SAY_RAW, SAY_NORM, SAY_TIMES, NOT_WORDS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, COND_ARRIVE, COND_SPEAK, COND_ACTS, PAUSE, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, ACT_REST_MS, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, stepParents, CHAIN_GAP_MAX_MS, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, TRIGGER_RELEASE, COMPULSION_WORDS, COMPULSION_RELEASE, ORDINAL_RE, COMPULSION_NO_SPOKEN, COMPULSION_NO_DIGIT, TRIGGER_REMOVE_ALL, TRIGGER_REMOVE_COMPULSIONS, TRIGGER_REMOVE, TRIGGER_TAKE_BACK, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, REINFORCE, DEEPEN, DEEPEN_NEGATED, chainStarts, keptByCarry, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther, landingHeardAt;
   var init_voice = __esm({
     "src/voice.ts"() {
       "use strict";
@@ -16206,6 +16313,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       lastChainTick = 0;
       chainSavedAt = 0;
       onWake((hypnotistId) => {
+        chainStarts.clear();
+        keptByCarry.clear();
         if (hypnotistId == null) return;
         for (const t of listTriggers().filter((x) => x.chainRun?.session === hypnotistId)) {
           stopChain(t);
@@ -16270,6 +16379,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       registerStruggleReporter((hypnotistId, r) => {
         if (r.kind === "surfaced" || r.kind === "woke") reportSurfacing(hypnotistId, r, "They");
       });
+      chainStarts = /* @__PURE__ */ new Map();
+      keptByCarry = /* @__PURE__ */ new Map();
       CARRY_LAST = [
         /\b(?:that|this|it) (?:will |)stays? with (?:you|her|him|them)\b/,
         /\byou will keep (?:that|this|it)\b/,
@@ -16399,7 +16510,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.46.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.47.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -16448,7 +16559,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.46.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.47.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -17484,8 +17595,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("Words need Made to Speak on; a gag still garbles them."),
       body(`"Missy, kneel, 30 minutes later you will stand"   \u2190 a later step`),
       dim(`Or a line of its own: "Missy, 30 minutes later, stand". Up to 10 steps,`),
-      dim("4 hours apart (no limit for their owner or a full keyholder). Offline"),
+      dim("4 hours apart (25, any wait: their owner or a full keyholder). Offline"),
       dim(`time doesn't count. "kneel for 10 minutes" sets how long a step holds.`),
+      dim(`Their own settings may allow fewer. "That will stay with you", said`),
+      dim("right after one fires in your trance, keeps it going past the wake."),
       gap(),
       head("Compulsions \u2014 waiting for something, not a word"),
       body(`"Missy, five minutes after you wake, you will kneel"`),
@@ -17721,6 +17834,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     setTriggerScope(cfg.triggerScope ?? "hypnotist");
     setDropMode(cfg.drop ?? "off");
     setTriggerSetMode(cfg.triggerSets ?? "ask");
+    setChainStepLimit("max");
+    setChainWaitLimit("max");
     setTriggerRemoval(cfg.removal ?? "legacy");
     setTriggerProbe(cfg.probe ?? "yes");
     setTriggerClaim(cfg.claim ?? "yes");
@@ -18656,7 +18771,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       // v1.32.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
       full("Inductions", "openToOthers", "Others can command me when my hypnotist allows", OPEN_TO_OTHERS, getOpenToOthers, (v) => setOpenToOthers(v)),
       // v1.42.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
-      full("Inductions", "fractionation", "Fractionation", ON_OFF, getFractionation, (v) => setFractionation(v))
+      full("Inductions", "fractionation", "Fractionation", ON_OFF, getFractionation, (v) => setFractionation(v)),
+      // v1.47.0 (job7 decision 9: her owner and full keyholders can change them). Last, so an older keyholder's list is unchanged.
+      full("Triggers", "chainSteps", "Later steps in a chain", CHAIN_STEP_LIMITS, getChainStepLimit, setChainStepLimit),
+      full("Triggers", "chainWait", "Longest wait between steps", CHAIN_WAIT_LIMITS, getChainWaitLimit, setChainWaitLimit)
     );
     return out;
   }
@@ -19231,7 +19349,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.46.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.47.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -19304,7 +19422,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.46.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.47.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -20108,6 +20226,23 @@ One of mods you are using is using an old version of SDK. It will work for now b
           caption: () => getTriggerView() === "full" ? "Lists show who planted each trigger, what sets it off and what it does." : getTriggerView() === "who" ? "Lists show only who planted each and how strong it is. Details shows the rest." : "Only how many. No Planted tab and no details. The safeword still clears everything."
         },
         {
+          // Her own delay chain limits (v1.47.0, job7 decision 9). They only tighten ECHS's, for everyone.
+          id: "HypnosisAddonChainSteps",
+          label: "Later steps in a chain:",
+          options: CHAIN_STEP_LIMITS,
+          get: getChainStepLimit,
+          set: setChainStepLimit,
+          caption: () => getChainStepLimit() === "max" ? "Up to 10 later steps from anyone; 25 from your owner or a full keyholder." : getChainStepLimit() === "0" ? "Nobody can add later steps, your owner included. Chains in you keep going." : `At most ${getChainStepLimit()} later step${getChainStepLimit() === "1" ? "" : "s"} in a new chain, from anyone, your owner too.`
+        },
+        {
+          id: "HypnosisAddonChainWait",
+          label: "Longest wait between steps:",
+          options: CHAIN_WAIT_LIMITS,
+          get: getChainWaitLimit,
+          set: setChainWaitLimit,
+          caption: () => getChainWaitLimit() === "max" ? "Up to 4 hours between steps; longer from your owner or a full keyholder." : `At most ${CHAIN_WAIT_LIMITS.find((m) => m.key === getChainWaitLimit())?.label} between steps of a new chain, from anyone.`
+        },
+        {
           // Trigger sets (v1.26.0, DW): a hypnotist planting a saved set in one go. Extreme holds it at Accept.
           id: "HypnosisAddonTriggerSets",
           label: "Trigger sets:",
@@ -20235,7 +20370,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.46.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.47.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -24194,6 +24329,23 @@ One of mods you are using is using an old version of SDK. It will work for now b
             { id: "say", label: "you will say '\u2026' three times (needs Made to Speak)", phrase: "you will say '", finish: "the words, then ' three times", sample: "you will say 'I obey' three times" }
           ]
         },
+        // Delay chains (v1.47.0, job7 decision 2: "add a later step" in the popup). Each choice types
+        // "Name, 30 minutes later, " and goes to Suggestions to finish it, the same as a compulsion's start.
+        {
+          key: "later",
+          title: "Later steps (before remember trigger)",
+          hint: 'A trigger can do more later, each step a set wait after the one before. Add "for 10 minutes" to say how long a step holds, and "even after you wake" to keep the chain going once they wake. Up to 10 steps, 4 hours apart (their owner or a full keyholder: 25, any wait); their own settings may allow fewer.',
+          lines: [
+            {
+              id: "later",
+              label: "\u2026 later, \u2026 (add a later step: pick the wait)",
+              phrase: "30 minutes later, ",
+              finish: "what they will do then",
+              sample: "30 minutes later, you will kneel",
+              choices: ["30 seconds", "1 minute", "5 minutes", "10 minutes", "30 minutes", "an hour", "2 hours", "4 hours"].map((w) => ({ label: `${w} later`, phrase: `${w} later, ` }))
+            }
+          ]
+        },
         {
           key: "compel",
           title: "Compulsions (waiting for something, not a word)",
@@ -24659,7 +24811,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el2("div", "echs-pop-head");
     head2.appendChild(el2("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.46.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el2("span", "echs-pop-ver", `v${"1.47.0"}${RELEASE_SUFFIX}`));
     const gear = el2("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -26307,7 +26459,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.46.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.47.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -26334,7 +26486,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el3 = document.createElement("div");
-    el3.textContent = `ECHS v${"1.46.0"}${RELEASE_SUFFIX} loaded`;
+    el3.textContent = `ECHS v${"1.47.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el3.style, {
       position: "fixed",
       bottom: "4px",
@@ -26424,14 +26576,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.46.0"})`);
+      info(`script loaded (v${"1.47.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.46.0",
+          version: "1.47.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -26605,10 +26757,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.46.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.47.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.46.0";
+    page2.__ECHS_LOADED__ = "1.47.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

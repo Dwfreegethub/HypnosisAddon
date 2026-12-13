@@ -36,6 +36,8 @@ import {
 	setDropMode,
 	setTriggerLifespan,
 	setTriggerSetMode,
+	setChainStepLimit,
+	setChainWaitLimit,
 	TriggerSetMode,
 	setTriggerRemoval,
 	TriggerRemoval,
@@ -158,6 +160,8 @@ export function applySetup(cfg: SetupConfig): void {
 	setTriggerScope(cfg.triggerScope ?? "hypnotist");
 	setDropMode(cfg.drop ?? "off");
 	setTriggerSetMode(cfg.triggerSets ?? "ask");
+	setChainStepLimit("max");
+	setChainWaitLimit("max");
 	setTriggerRemoval(cfg.removal ?? "legacy");
 	setTriggerProbe(cfg.probe ?? "yes");
 	setTriggerClaim(cfg.claim ?? "yes");

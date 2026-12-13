@@ -632,6 +632,11 @@ interface HypnoAddonSettings {
 	triggerSets?: TriggerSet[];
 	/** Hers: what happens when someone plants a set in her (v1.26.0). Absent = "ask". */
 	triggerSetMode?: TriggerSetMode;
+	/** Hers (v1.47.0, job7 decision 9): the most later steps a new chain may have. Absent = no limit of
+	 * her own (ECHS's own caps still apply). Only ever tightens them, for everyone, her owner included. */
+	chainStepLimit?: number;
+	/** Hers (v1.47.0): the longest wait between two steps of a new chain, in minutes. Absent = none of her own. */
+	chainWaitLimitMinutes?: number;
 	/** Her safeword is off (v1.27.0, safeword-off.ts): who turned it off and when. Absent = it works. */
 	safewordOff?: SafewordOff;
 	/** What happens when she tries to remove a trigger planted in her (v1.29.0, removal.ts). Absent = legacy. */
@@ -856,6 +861,8 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 		else delete s.triggerSets;
 	}
 	if (s.triggerSetMode !== undefined && !TRIGGER_SET_MODES.some((m) => m.key === s.triggerSetMode)) delete s.triggerSetMode;
+	if (s.chainStepLimit !== undefined && !CHAIN_STEP_LIMITS.some((m) => m.key === String(s.chainStepLimit))) delete s.chainStepLimit;
+	if (s.chainWaitLimitMinutes !== undefined && !CHAIN_WAIT_LIMITS.some((m) => m.key === String(s.chainWaitLimitMinutes))) delete s.chainWaitLimitMinutes;
 	if (s.triggerRemoval !== undefined && !TRIGGER_REMOVALS.some((m) => m.key === s.triggerRemoval)) delete s.triggerRemoval;
 	if (s.lastRemovalTry !== undefined && !(typeof s.lastRemovalTry === "number" && s.lastRemovalTry > 0)) delete s.lastRemovalTry;
 	if (s.triggerProbe !== undefined && !TRIGGER_PROBES.some((m) => m.key === s.triggerProbe)) delete s.triggerProbe;
@@ -2427,6 +2434,61 @@ export function setTriggerSetMode(mode: TriggerSetMode): TriggerSetMode {
 	loadSettings().triggerSetMode = value;
 	saveSettings();
 	return value;
+}
+
+// --- Her own delay chain limits (v1.47.0, job7 decision 9) ---------------------------------------------
+// They only tighten ECHS's own caps (chain.ts: 10 later steps and 4 hours between, or 25 steps and no
+// wait limit for her BC owner and full keyholders), and they hold for everyone, those two included.
+// Checked when a chain is planted, like "Longest a new trigger lasts": chains already in her keep going.
+export const CHAIN_STEP_LIMITS: { key: string; label: string }[] = [
+	{ key: "max", label: "No limit of my own" },
+	{ key: "10", label: "10" },
+	{ key: "5", label: "5" },
+	{ key: "3", label: "3" },
+	{ key: "1", label: "1" },
+	{ key: "0", label: "None (no later steps)" },
+];
+export const CHAIN_WAIT_LIMITS: { key: string; label: string }[] = [
+	{ key: "max", label: "No limit of my own" },
+	{ key: "240", label: "4 hours" },
+	{ key: "60", label: "1 hour" },
+	{ key: "30", label: "30 minutes" },
+	{ key: "10", label: "10 minutes" },
+];
+
+export function getChainStepLimit(): string {
+	const v = loadSettings().chainStepLimit;
+	return v === undefined ? "max" : String(v);
+}
+
+export function setChainStepLimit(key: string): string {
+	const settings = loadSettings();
+	if (key !== "max" && CHAIN_STEP_LIMITS.some((m) => m.key === key)) settings.chainStepLimit = Number(key);
+	else delete settings.chainStepLimit;
+	saveSettings();
+	return getChainStepLimit();
+}
+
+export function getChainWaitLimit(): string {
+	const v = loadSettings().chainWaitLimitMinutes;
+	return v === undefined ? "max" : String(v);
+}
+
+export function setChainWaitLimit(key: string): string {
+	const settings = loadSettings();
+	if (key !== "max" && CHAIN_WAIT_LIMITS.some((m) => m.key === key)) settings.chainWaitLimitMinutes = Number(key);
+	else delete settings.chainWaitLimitMinutes;
+	saveSettings();
+	return getChainWaitLimit();
+}
+
+/** Her own limits as chain.ts takes them: absent = none of her own. */
+export function ownChainLimits(): { steps?: number; waitMs?: number } {
+	const s = loadSettings();
+	return {
+		...(s.chainStepLimit !== undefined ? { steps: s.chainStepLimit } : {}),
+		...(s.chainWaitLimitMinutes !== undefined ? { waitMs: s.chainWaitLimitMinutes * 60_000 } : {}),
+	};
 }
 
 // --- Safeword off (v1.27.0, safeword-off.ts) ---------------------------------------------------------
