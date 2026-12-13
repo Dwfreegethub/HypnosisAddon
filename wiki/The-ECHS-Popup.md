@@ -44,6 +44,8 @@ When someone starts on you, it switches to **Me**; when someone goes under you, 
 
 The **Safeword** button is at the bottom of every tab. It is the one button that acts at once instead of typing: it ends any trance and releases every effect, exactly like `/echs safeword`.
 
+When you have someone under (and nobody has you under), it becomes **Safeword for *name* — release them** (since v1.51.0): one click ends their trance and every effect, and takes off the restraints you put on them during the trance, plus any they put on themselves while under. Their owner's or anyone else's stay on. Use it when you have to leave suddenly.
+
 ---
 
 ## People

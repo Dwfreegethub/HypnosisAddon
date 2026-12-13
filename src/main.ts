@@ -11,6 +11,7 @@ import { installIllusion } from "./illusion";
 import { installFeelRealHooks } from "./feel-real";
 import { installTriggerSets } from "./trigger-sets";
 import { installOutfitWatch } from "./outfit-watch";
+import { installSessionItems } from "./session-items";
 import { installPoseWatch } from "./pose-watch";
 import { installWithoutEchs, onSettingChanged } from "./without-echs";
 import { onReportWithoutChange } from "./storage";
@@ -370,6 +371,7 @@ safely("trigger sets", () => installTriggerSets(modApi));
 
 // Clothing compulsions (v1.18.0): hears garments coming off or going on, read only.
 safely("clothing compulsions", () => installOutfitWatch(modApi));
+safely("restraints from a trance", () => installSessionItems(modApi));
 // Pose compulsions (v1.19.7): hears her pose changing, read only; ECHS's own posing never counts.
 safely("pose compulsions", () => installPoseWatch(modApi));
 // Telling her owner or full keyholders she played without ECHS (v1.20.0), only if she turned it on.

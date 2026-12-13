@@ -148,6 +148,7 @@ These exits cannot be disabled, locked, or overridden by any hypnotic command, t
 | Exit Method | Command / Action | How It Works |
 |---|---|---|
 | **Emergency Safeword** | **`/echs safeword`** | Universal hard stop. Bypasses all mutes and freezes. Purges trance, active triggers, and waking compulsions. |
+| **Hypnotist's Safeword** | The hypnotist's popup button **Safeword for *name*** (since v1.51.0) | For a hypnotist who has to leave suddenly: ends your trance and every effect, like your own safeword, and takes off the restraints they put on you during that trance and any you put on yourself while under. Your owner's or anyone else's items stay, and so does anything you wore before. Works even if your own safeword is off. |
 | **Self-Waking** | **`/echs wake`** | Pulls yourself out of a *shallow* trance. Refuses if deep. |
 | **Hypnotist Wake** | Spoken (*"wake up"*, *"you are awake"*, *"come back to me"*) or the **Wake Up** button | Hypnotist commands wake immediately without gates. A trigger that was holding you before the trance keeps holding until its time is up; the safeword clears it. |
 | **Targeted Release** | *"Missy, you are released from [trigger]"* · *"…from the compulsion"* | Hypnotist clears a specific trigger's hold, or the hold of their compulsions. |

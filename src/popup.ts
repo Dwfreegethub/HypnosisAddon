@@ -26,6 +26,8 @@ import { keyLockHolder, keysLockHolder } from "./keylock";
 import { heldKeys, settingsOf, lastResult, askState, requestSettings, requestSetting, requestChoice, requestEndExtreme, requestRemoveTrigger, requestLock, requestUnlock, requestLockKeys, requestUnlockKeys, requestExtreme, requestRemoveKeyholder, keyLevelAllows, canRequestKeys } from "./keyholder";
 import {
 	safeword,
+	subjectsUnderUs,
+	requestSafewordFor,
 	getSessionView,
 	countdownRemaining,
 	getPendingPrompt,
@@ -340,6 +342,7 @@ export function popupTick(): void {
 	if (!open && win) removeWindow();
 	autoSwitch();
 	stepAside();
+	labelSafewordButton();
 	// The line a click typed has been sent (or cleared): its "Press Enter" status is done with.
 	if (lastTyped !== null && chatValue() === "") {
 		lastTyped = null;
@@ -735,6 +738,14 @@ function buildWindow(): void {
 	safewordBtn = sw;
 	labelSafewordButton();
 	sw.addEventListener("click", () => {
+		// v1.51.0 (DW): with someone under us and nobody under-ing us, it is THEIR safeword, sent.
+		const them = hypnotistSafewordFor();
+		if (them.length) {
+			for (const m of them) requestSafewordFor(m);
+			setStatus(status, `Safeword sent for ${them.map(memberName).join(", ")}: their trance, effects and the restraints from it are released.`);
+			labelSafewordButton();
+			return;
+		}
 		const refused = safewordIsOff();
 		safeword();
 		setStatus(status, refused ? safewordOffShort() : "Safeword used: everything stopped.");
@@ -767,9 +778,30 @@ const TAB_LABELS: Record<PopupTab, string> = { me: "Me", people: "People", sugge
 let safewordBtn: any = null;
 function labelSafewordButton(): void {
 	if (!safewordBtn) return;
-	const off = safewordIsOff();
-	safewordBtn.textContent = off ? "Safeword is off" : "Safeword — stop everything";
-	safewordBtn.title = off ? safewordOffShort() : "Ends any trance and releases every effect, at once.";
+	const them = hypnotistSafewordFor();
+	const text = them.length
+		? `Safeword for ${them.length === 1 ? memberName(them[0]) : "them"} — release ${them.length === 1 ? "them" : "all"}`
+		: safewordIsOff()
+			? "Safeword is off"
+			: "Safeword — stop everything";
+	const title = them.length
+		? "Ends their trance and every effect at once, and takes off the restraints you or they put on them while under. For when you have to go."
+		: safewordIsOff()
+			? safewordOffShort()
+			: "Ends any trance and releases every effect, at once.";
+	if (safewordBtn.textContent !== text) safewordBtn.textContent = text;
+	if (safewordBtn.title !== title) safewordBtn.title = title;
+}
+
+/** Whom the pinned button releases as the hypnotist (v1.51.0): the people we have under, unless
+ * someone has us under, when it stays our own safeword. */
+function hypnotistSafewordFor(): number[] {
+	return isSessionLive() ? [] : subjectsUnderUs();
+}
+
+function memberName(member: number): string {
+	const c = (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find((x: any) => x?.MemberNumber === member);
+	return nameOrNumber(c, member);
 }
 
 function renderBody(): void {
