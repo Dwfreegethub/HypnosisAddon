@@ -269,3 +269,8 @@ declare function ActivityEggFactor(C: any): number;
 
 // Anonymous (v1.37.0, anonymous.ts): the chat line a reply quotes. ChatRoom.js.
 declare function ChatRoomMessageGetById(id: string): HTMLElement | null;
+// Anonymous on R134 (v1.44.1, anonymous.ts): a character's display name (Character.js), and the whisper
+// target behind the chat box's "Whisper to ..." placeholder (ChatRoom.js).
+declare function CharacterNickname(C: any): string;
+declare function ChatRoomSetTarget(memberNumber: number): void;
+declare let ChatRoomTargetMemberNumber: number;

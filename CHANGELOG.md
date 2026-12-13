@@ -13,6 +13,14 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.44.1 · 13 December 2026
+
+- **Fixed: "you don't know who anyone is" now hides every name.** Before, the chat said *Someone*,
+  but the names under everyone's characters still showed, and so did their profiles. Now the names
+  under characters are gone, a profile still won't open, and clicking under someone to whisper says
+  *Whisper to Someone*. The map view's name tags and the window that opens when you click someone
+  say *Someone* too.
+
 ## v1.44.0 · 11 December 2026
 
 - **Fixed: "you cannot move" now stops you touching other people too.** Before, it stopped you
