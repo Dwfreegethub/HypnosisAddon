@@ -18,6 +18,18 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-13 (v1.46.0) — more kinds of phantom touch
+
+DW looked over phantom touch for missing kinds and chose, one at a time: fingering, being fucked
+(slow and fast), sucking, hugs, a hand over the mouth and on the throat, pats and massage; not
+breath in the ear, not implements (whip, crop, feather). Nibble was added too, because the picker's
+"teeth nibble" was felt as a bite (and "hands massage" as a caress). `phantom.ts`: `matchSpecial` reads
+the kinds that need more than a noun and a verb first (MasturbateHand, PenetrateSlow/Fast, HandGag,
+Choke); Suck, Nibble, Cuddle, Pet and MassageHands are verbs that win over the toucher. Every newer
+kind lands only on zones BC's R134 activity table allows (`TARGETS`, checked live), and `fit` turns
+one named elsewhere into the nearest allowed kind. The picker's new phantom wordings are offered
+only on areas where they read back as picked (`phantomAreas`). Tests: phantom 44, popup-touch.
+
 ### Changed 2026-12-13 (v1.45.1) — keys end the attempt cooldown
 
 DW: during the 10-minute cooldown after spent attempts, if she gives that hypnotist her keys, reset

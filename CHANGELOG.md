@@ -13,6 +13,14 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.46.0 · 13 December 2026
+
+- **More kinds of phantom touch.** *"You feel …"* now understands fingers inside you, being fucked
+  (slow, or hard and fast when the line says so), lips that suck, arms around you or a hug, a hand
+  over your mouth, a hand on your throat, a pat on the head, a massage and a nibble. Each one feels
+  like the game's own touch of that kind, with its own lines. The touch picker's *finger*, *suck*
+  and *pet* now have phantom versions too.
+
 ## v1.45.1 · 13 December 2026
 
 - **Giving someone your keys ends their cooldown.** If a hypnotist used up their attempts and is
