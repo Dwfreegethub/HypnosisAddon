@@ -18,6 +18,25 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Release 2026-12-13 (v1.53.5) — v1.53.4 to stable the same day
+
+DW asked for v1.53.4 on stable at once, while testing with a player. UPDATE_NOTE moved to
+v1.53.5 with the same text, so a player coming straight from v1.35.2 still gets this week's list
+rather than "ECHS was updated". GreeterBot's release_note.txt, announced_version.txt and
+release_seen.json moved to 1.53.5 with the same members, so the room note is not posted again and
+nobody who already had the whisper gets it twice.
+
+### Fixed 2026-12-13 (v1.53.4) — Say whether "notice nothing" held the outfit
+
+DW, testing v1.53.3 with a player as subject: the hypnotist got "took for clothing, bondage" and
+nothing else, the subject still saw her clothes change, and "it did not complain to either of us".
+She had Clothes Look Unchanged (tranceClothingFreeze) off and no Illusions / not 60 earned, so the
+v1.53.3 hold silently did nothing. Rule 5: holdOutfitForNotice now records its result and
+landCommand reports it after the category line: kept (held now, or already held by the trance
+freeze or an illusion), or why not, to the hypnotist ("Illusions not allowed", or the depthRefusal
+text) and to her as a note. Nothing is said when clothing itself did not take; the category line
+covers that. test/notice-outfit.mjs +8 (77).
+
 ### Changed 2026-12-13 (v1.53.3) — Not noticing clothes holds the outfit on her screen
 
 A player's report, from a live session on v1.53.2 D: blinded, then "you notice nothing", her
