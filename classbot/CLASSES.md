@@ -51,3 +51,4 @@ Levels: Novice, Apprentice, Practiced, Skilled, Expert, Master.
 | 23 | Taking over triggers | Expert | 5 | Finding what another hypnotist planted in her, then removing it or making it yours, and her own struggle |
 | 24 | Explicit scenes | Expert | 5 | Commanded sex acts, strap-ons, arousal and denial, and an item compulsion, with an OOC check-in |
 | 25 | Capstone: the full session | Master | 5 | Group 5 capstone: one long session with everything, from asking first to a trigger after waking (longer, about 11 minutes) |
+| 26 | What ECHS can do | Novice | 1 | A tour of the main features for newcomers: a short demo of each, with a stop for questions after each (about 8 minutes, plus questions) |
