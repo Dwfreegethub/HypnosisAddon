@@ -14,8 +14,6 @@ import {
 } from "./voice-common";
 export { unstutter, stripOOC, mentionsAnyName, playerOwnNames, asAddressed } from "./voice-common";
 import {
-	activityWord,
-	BARE_ACTS,
 	matchActivityCommand,
 	parseActId,
 	performActivityAction,
@@ -122,7 +120,10 @@ import { applyFollow, releaseFollow } from "./follow";
 import { applyStay, releaseStay } from "./stay";
 import { applyAnonymous, releaseAnonymous } from "./anonymous";
 import { startForget, rememberFrom, hasForgottenFor } from "./forget";
-import { parseMustSay, unwrapSaid, isSpeakFreely, mustSayActionId, parseMustSayAction, describeMustSay, requireSay, clearMustSay, currentMustSay } from "./must-say";
+import { describeAction, reapplyAction, undoAction, registerSuggestionActions } from "./trigger-actions";
+// Kept on voice.ts's surface: the tests and older callers read it from here.
+export { describeAction };
+import { parseMustSay, unwrapSaid, isSpeakFreely, mustSayActionId, parseMustSayAction, requireSay, clearMustSay, currentMustSay } from "./must-say";
 import { matchPet, isPetRelease, petActionId, parsePetId, describePet, petLine, applyPet, releasePet, currentPet, PET_PREFIX } from "./pet-speech";
 import { depthAllows, depthRefusal, requiredDepth, tierOf, tierLabel, gateFor } from "./depth";
 import { setFace, clearFace, FaceGroup } from "./face";
@@ -133,9 +134,9 @@ import { parseClock, clockState, describeClock } from "./clock";
 import { tellPlayer } from "./notify";
 import { setArousalLevel, forceOrgasm, setOrgasmDenied, orgasmDeniedByUs, ArousalLevel } from "./arousal";
 import { freezeAppearance, clearIllusion, showSee, outfitIllusionRunning, illusionHeldBy } from "./illusion";
-import { matchSeeIllusion, parseSeeId, describeSee, seeLine, SEE_PREFIX } from "./see";
+import { matchSeeIllusion, parseSeeId, seeLine, SEE_PREFIX } from "./see";
 import { registerHiddenHandler } from "./messaging";
-import { matchFeelReal, makeReal, unmakeReal, bindingsShown, realTook, REAL_ACTION, setSharedHeldElsewhere } from "./feel-real";
+import { matchFeelReal, makeReal, bindingsShown, realTook, REAL_ACTION, setSharedHeldElsewhere } from "./feel-real";
 import { undress, UndressResult } from "./undress";
 import {
 	carryThese,
@@ -143,7 +144,6 @@ import {
 	isCarried,
 	dropCarried,
 	releaseCarried,
-	registerCarryHandlers,
 	noteApplied,
 	noteReleased,
 	appliedSuggestions,
@@ -156,7 +156,7 @@ import {
 import { scheduleTimer, cancelTimer, markActive, clearActive, isActive, timerDeadline } from "./timers";
 import { registerTriggerRecovery, SavedTrigger } from "./recovery";
 import { extremeLocked, extremeRefusal } from "./extreme";
-import { matchPhantomTouch, parsePhantomId, describePhantom, feelPhantom, PHANTOM_PREFIX } from "./phantom";
+import { matchPhantomTouch, parsePhantomId, feelPhantom, PHANTOM_PREFIX } from "./phantom";
 import {
 	isRecording,
 	cancelRecording,
@@ -4296,25 +4296,7 @@ function undoHold(trigger: Trigger): void {
 			if (r && isTriggerInEffect(r)) undoTrigger(r);
 			continue;
 		}
-		if (id.startsWith("touch:")) {
-			const word = id.slice("touch:".length);
-			if (word === "all") setAllSelfTouchBlocked(false);
-			else if (BODY_PARTS[word]) setBodyPartBlocked(word, BODY_PARTS[word], false);
-			continue;
-		}
-		if (id === REAL_ACTION) {
-			unmakeReal();
-			continue;
-		}
-		if (id.startsWith(SEE_PREFIX)) {
-			clearIllusion();
-			continue;
-		}
-		if (parsePetId(id)) {
-			releasePet();
-			continue;
-		}
-		SUGGESTIONS.find((s) => s.id === id)?.undo?.();
+		undoAction(id);
 	}
 	cancelTimer(timerKey(trigger));
 	// v1.2.2: and the steps not yet applied. A trigger's actions land one paced step at a time (a
@@ -4443,47 +4425,6 @@ export function triggersHiddenLine(count: number): string {
 export function sweptTriggers(): Trigger[] {
 	pruneFadedTriggers(isTriggerInEffect);
 	return listTriggers();
-}
-
-/** A stored action id in words, for the detail view. A suggestion reads as its first help
- * example ("you cannot move"), which is by construction a phrase that means it. */
-export function describeAction(id: string): string {
-	if (id.startsWith("touch:")) {
-		const word = id.slice("touch:".length);
-		return word === "all" ? "you cannot touch yourself" : `you cannot touch your ${word}`;
-	}
-	if (id === DROP_ACTION) return "you drop straight into trance";
-	if (id.startsWith(REACT_PREFIX)) {
-		const r = listTriggers().find((t) => t.key === id.slice(REACT_PREFIX.length));
-		if (!r) return "a reaction that is gone";
-		const what = describeConditionFor({ ...(r as TriggerCondition), gate: undefined }, r.installedBy, "you");
-		return `while it holds you, ${what}: ${r.actions.map(describeAction).join("; ")}`;
-	}
-	const say = parseSayAction(id);
-	if (say) return `you say "${say.text}"${say.times > 1 ? ` ${say.times} times` : ""}`;
-	const phantom = parsePhantomId(id);
-	if (phantom) return describePhantom(phantom);
-	const pet = parsePetId(id);
-	if (pet) return describePet(pet);
-	const must = parseMustSayAction(id);
-	if (must) return describeMustSay(must);
-	if (id === REAL_ACTION) return "the bindings feel real";
-	const seen = parseSeeId(id);
-	if (seen) return describeSee(seen);
-	if (id.startsWith("act:")) {
-		const { base, times } = parseActId(id);
-		const suffix = times > 1 ? ` ${times} times` : "";
-		if (base === "act:vague") return `you touch yourself somewhere${suffix}`;
-		if (base === "act:genital") return `you touch yourself between your legs${suffix}`;
-		if (base === "act:sip") return `you take a sip of your drink${suffix}`;
-		if (base.startsWith("act:bare:")) {
-			const key = base.slice("act:bare:".length);
-			return `${BARE_ACTS.find((a) => a.key === key)?.say ?? `you ${key}`}${suffix}`;
-		}
-		const [, activity, word] = base.split(":");
-		return `you ${activityWord(activity)} your ${word ?? "body"}${suffix}`;
-	}
-	return SUGGESTIONS.find((s) => s.id === id)?.examples[0] ?? id;
 }
 
 /** Why "forget every trigger" may not run now, or null if it may (DW, 2026-09-25: not while a
@@ -4856,58 +4797,13 @@ const CARRY_CANCEL = [
 	/\bnothing stays with you\b/,
 ];
 
-/** Apply one action by id, covering both the suggestion table and the parameterised
- * body-part ids. Shared by carry's re-apply and its undo so the two cannot drift. */
-function applyActionById(id: string): void {
-	const pet = parsePetId(id);
-	if (pet) {
-		if (getFeatures().speechRestriction) applyPet(pet.animal, pet.level);
-		return;
-	}
-	if (id === REAL_ACTION) {
-		const f = getFeatures();
-		if (bindingsShown()) makeReal((k) => (f[k] ? null : "not enabled"));
-		return;
-	}
-	const see = parseSeeId(id);
-	if (see) {
-		if (getFeatures().illusionControl) showSee(see);
-		return;
-	}
-	if (id.startsWith("touch:")) {
-		const word = id.slice("touch:".length);
-		if (word === "all") setAllSelfTouchBlocked(true);
-		else if (BODY_PARTS[word]) setBodyPartBlocked(word, BODY_PARTS[word], true);
-		return;
-	}
-	SUGGESTIONS.find((s) => s.id === id)?.run();
-}
-
-function undoActionById(id: string): void {
-	if (parsePetId(id)) {
-		releasePet();
-		return;
-	}
-	if (id === REAL_ACTION) {
-		unmakeReal();
-		return;
-	}
-	if (id.startsWith(SEE_PREFIX)) {
-		clearIllusion();
-		return;
-	}
-	if (id.startsWith("touch:")) {
-		const word = id.slice("touch:".length);
-		if (word === "all") setAllSelfTouchBlocked(false);
-		else if (BODY_PARTS[word]) setBodyPartBlocked(word, BODY_PARTS[word], false);
-		return;
-	}
-	SUGGESTIONS.find((s) => s.id === id)?.undo?.();
-}
-
-// Registered at module load: carry.ts needs these but importing voice.ts from it would be
-// circular, so the dependency runs one way and the functions are handed over.
-registerCarryHandlers(applyActionById, undoActionById);
+// The suggestion table's part of the action table (trigger-actions.ts, v1.54.0): every id no other
+// kind reads is a suggestion's. Handed over, since trigger-actions.ts must not import this file.
+registerSuggestionActions({
+	describe: (id) => SUGGESTIONS.find((s) => s.id === id)?.examples[0],
+	reapply: (id) => void SUGGESTIONS.find((s) => s.id === id)?.run(),
+	undo: (id) => SUGGESTIONS.find((s) => s.id === id)?.undo?.(),
+});
 // The bondage picker's item (v1.23.0).
 registerHiddenHandler("see-item", handlePickedItem);
 // "The ropes feel real" lets go of a Freeze or wardrobe block it put on only when nothing else wants it
@@ -4938,7 +4834,7 @@ function restoreHold(saved: SavedTrigger): void {
 	}
 	for (const id of saved.actions) {
 		try {
-			applyActionById(id);
+			reapplyAction(id);
 		} catch (err) {
 			warn(`recovery: could not re-apply "${id}":`, err);
 		}

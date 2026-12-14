@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.54.0 · 14 December 2026
+
+- Behind the scenes: the kinds of things a trigger can do (say words, pet speech, illusions,
+  touch blocks, actions) now live in one table instead of five separate lists. Nothing changes for
+  players; adding a new kind later is one entry instead of five edits.
+
 ## v1.53.7 · 14 December 2026
 
 - **Fixed:** *"you cannot touch yourself"* and *"don't touch your breasts"* now need the depth Self
