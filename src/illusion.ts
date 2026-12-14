@@ -130,7 +130,14 @@ export function outfitIllusionRunning(): boolean {
 }
 
 export function isIllusionActive(): boolean {
-	return frozen !== null || seeingOn() || restraintsHidden();
+	return outfitIllusionRunning() || restraintsHidden();
+}
+
+/** Who froze the outfit ("notice" for not noticing clothes, "line" for anything else), or null
+ * when no outfit is frozen. Read with frozen, so a stale value never outlives the freeze. */
+let frozenBy = "line";
+export function illusionHeldBy(): string | null {
+	return frozen ? frozenBy : null;
 }
 
 /** Told when a bondage illusion ends or is replaced (feel-real.ts lets its hold go). */
@@ -269,7 +276,7 @@ function liveSignature(): string {
 function rebuild(): void {
 	const target = ensureShadow();
 	const hiding = restraintsHidden();
-	if (!target || (!frozen && !seeingOn() && !hiding)) return;
+	if (!target || (!outfitIllusionRunning() && !hiding)) return;
 	target.AssetFamily = Player?.AssetFamily ?? "Female3DCG";
 	target.ActivePose = hiding ? drawnPoses() : (Player?.ActivePose ?? []);
 	if (seeingOn() || (hiding && !frozen)) {
@@ -299,8 +306,9 @@ function rebuildIfStale(): void {
 	if (liveSignature() !== lastSignature) rebuild();
 }
 
-/** Take the snapshot and start lying. Returns false if there is nothing to draw from. */
-export function freezeAppearance(): boolean {
+/** Take the snapshot and start lying. Returns false if there is nothing to draw from. `owner` says
+ * who holds it (illusionHeldBy); a later freeze by another owner takes it over, keeping the snapshot. */
+export function freezeAppearance(owner = "line"): boolean {
 	if (!Array.isArray(Player?.Appearance)) {
 		warn("cannot freeze appearance — no player appearance yet");
 		return false;
@@ -309,6 +317,7 @@ export function freezeAppearance(): boolean {
 	// it a second time must not re-snapshot — and more importantly, a CARRIED illusion is
 	// re-applied by carry.ts after waking, which would otherwise snapshot the truth at that
 	// moment and leave the subject looking at a lie about nothing.
+	frozenBy = owner;
 	if (frozen) {
 		log("clothing illusion already running — keeping the original snapshot");
 		return true;
@@ -379,7 +388,7 @@ export function clearSee(kind: "strip" | "bind"): boolean {
 /** Stop lying. The snapshot is dropped rather than kept, so a later freeze always takes a
  * fresh one — a stale snapshot re-applied hours later would be a different feature. */
 export function clearIllusion(): void {
-	if (!frozen && !seeingOn()) {
+	if (!outfitIllusionRunning()) {
 		dropped();
 		return;
 	}
@@ -482,9 +491,9 @@ export function installIllusion(modApi: any): void {
 				if (hiding !== wasHiding) {
 					wasHiding = hiding;
 					lastSignature = "";
-					if (!hiding && !frozen && !seeingOn() && typeof CharacterRefresh === "function") CharacterRefresh(Player, false, false);
+					if (!hiding && !outfitIllusionRunning() && typeof CharacterRefresh === "function") CharacterRefresh(Player, false, false);
 				}
-				if (!frozen && !seeingOn() && !hiding) return next(args);
+				if (!outfitIllusionRunning() && !hiding) return next(args);
 				const target = ensureShadow();
 				if (!target) return next(args);
 				rebuildIfStale();

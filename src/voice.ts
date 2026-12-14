@@ -122,7 +122,7 @@ import { applyFollow, releaseFollow } from "./follow";
 import { applyStay, releaseStay } from "./stay";
 import { applyAnonymous, releaseAnonymous } from "./anonymous";
 import { startForget, rememberFrom, hasForgottenFor } from "./forget";
-import { parseMustSay, isSpeakFreely, mustSayActionId, parseMustSayAction, describeMustSay, requireSay, clearMustSay, currentMustSay } from "./must-say";
+import { parseMustSay, unwrapSaid, isSpeakFreely, mustSayActionId, parseMustSayAction, describeMustSay, requireSay, clearMustSay, currentMustSay } from "./must-say";
 import { matchPet, isPetRelease, petActionId, parsePetId, describePet, petLine, applyPet, releasePet, currentPet, PET_PREFIX } from "./pet-speech";
 import { depthAllows, depthRefusal, requiredDepth, tierOf, tierLabel } from "./depth";
 import { setFace, clearFace, FaceGroup } from "./face";
@@ -132,7 +132,7 @@ import { isHardLimited, HARD_LIMIT_WORDS } from "./hard-limits";
 import { parseClock, clockState, describeClock } from "./clock";
 import { tellPlayer } from "./notify";
 import { setArousalLevel, forceOrgasm, setOrgasmDenied, orgasmDeniedByUs, ArousalLevel } from "./arousal";
-import { freezeAppearance, clearIllusion, showSee, outfitIllusionRunning } from "./illusion";
+import { freezeAppearance, clearIllusion, showSee, outfitIllusionRunning, illusionHeldBy } from "./illusion";
 import { matchSeeIllusion, parseSeeId, describeSee, seeLine, SEE_PREFIX } from "./see";
 import { registerHiddenHandler } from "./messaging";
 import { matchFeelReal, makeReal, unmakeReal, bindingsShown, realTook, REAL_ACTION, setSharedHeldElsewhere } from "./feel-real";
@@ -681,7 +681,8 @@ function applySight(level: SightLevel): FlavorKey | void {
 // what the illusion needs: Illusions allowed, and deep enough for it (60, earned). Without that her
 // screen shows what she really wears, and only the chat lines about it are hidden. An illusion
 // already running (frozen, or a seeing one) is left alone: that line decides what she sees.
-let outfitHeldByNotice = false;
+// Who froze it is kept by illusion.ts (illusionHeldBy), so the illusion line taking it over, or
+// the trance ending, needs nothing from here.
 /** What the last hold did, for reportOutfit: "held", or why her screen still shows the change.
  * v1.53.4 (DW 2026-12-13, testing with a player: "it did not complain to either of us"). */
 let lastOutfitResult: { held: true } | { held: false; why: string; hers: string } | null = null;
@@ -690,24 +691,20 @@ function holdOutfitForNotice(): void {
 		lastOutfitResult = { held: true };
 		return;
 	}
-	if (!getFeatures().illusionControl) {
-		lastOutfitResult = { held: false, why: "Illusions not allowed", hers: "Illusions is off in your ECHS permissions" };
+	// The same permission + depth gate (and words) as the awareness categories.
+	const [skip] = reachableCategories(["illusionControl"], getFeatures()).skipped;
+	if (skip) {
+		const hers = skip.why === "not permitted" ? "Illusions is off in your ECHS permissions" : `you are not deep enough for Illusions (${skip.why})`;
+		lastOutfitResult = { held: false, why: `Illusions ${skip.why}`, hers };
 		return;
 	}
-	const why = depthRefusal("illusionControl");
-	if (why) {
-		lastOutfitResult = { held: false, why: `Illusions ${why}`, hers: `you are not deep enough for Illusions (${why})` };
-		return;
-	}
-	outfitHeldByNotice = freezeAppearance();
-	lastOutfitResult = outfitHeldByNotice
+	lastOutfitResult = freezeAppearance("notice")
 		? { held: true }
 		: { held: false, why: "could not draw it", hers: "it could not be drawn" };
 }
 /** Rule 5: tell both of them whether her own screen keeps the outfit, as the categories are told. */
 function reportOutfit(sender: number): void {
 	const r = lastOutfitResult;
-	lastOutfitResult = null;
 	if (!r) return;
 	if (r.held) {
 		tellHypnotist(sender, "[suggestion] Their own screen keeps the outfit they had: changes to their clothes don't show to them.");
@@ -718,9 +715,7 @@ function reportOutfit(sender: number): void {
 }
 /** Undo holdOutfitForNotice, and only that: an illusion said in its own words stays. */
 function letOutfitGoForNotice(): void {
-	if (!outfitHeldByNotice) return;
-	outfitHeldByNotice = false;
-	if (outfitIllusionRunning()) clearIllusion();
+	if (illusionHeldBy() === "notice") clearIllusion();
 }
 
 function sightSuggestion(id: FlavorKey, level: SightLevel, examples: string[], patterns: RegExp[]): Suggestion {
@@ -1172,7 +1167,6 @@ const SUGGESTIONS: Suggestion[] = [
 				dropCarried(a);
 			}
 			// The illusion line owns the frozen outfit now: "you notice your clothes again" leaves it.
-			outfitHeldByNotice = false;
 			freezeAppearance();
 		},
 		undo: () => clearIllusion(),
@@ -2492,14 +2486,7 @@ export function parseSayClause(raw: string): { text: string; times: number } | n
 		times = /^\d+$/.test(word) ? Number(word) : SAY_TIME_WORDS[word] ?? 1;
 		text = text.slice(0, t.index);
 	}
-	// A trailing vocative ("..., Missy") is the name gate, not the words.
-	for (const name of playerOwnNames()) {
-		const n = String(name).trim();
-		if (!n) continue;
-		text = text.replace(new RegExp(`[,\\s]+${escapeRegExp(n)}[.!?]*$`, "i"), "");
-	}
-	// v1.53.1: punctuation after the closing quote ("say 'thank you'.") still unwraps the quote.
-	text = text.trim().replace(/^["“'‘]\s*(.*?)\s*["”'’][.!?,;:]*$/s, "$1").trim();
+	text = unwrapSaid(text);
 	if (!text || NOT_WORDS.test(text)) return null;
 	return { text, times: Math.max(1, Math.min(5, times)) };
 }
@@ -5612,8 +5599,6 @@ function isControlLine(content: string): boolean {
 onTeardown(() => {
 	cancelTimer(COMMAND_PACE_TIMER);
 	commandQueue = [];
-	// The trance's end takes the illusion with it (session.ts), unless one was carried.
-	outfitHeldByNotice = false;
 });
 
 /** Everything from here on is what a hypnotist's spoken command does. */

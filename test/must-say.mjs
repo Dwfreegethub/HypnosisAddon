@@ -76,6 +76,9 @@ check("'you need to say'", p("Missy, you need to say 'please'"), { text: "please
 check("'tell me \"...\"'", p('Missy, tell me "I belong to you"'), { text: "I belong to you", times: 1 });
 check("'you cannot speak until you say'", p("Missy, you cannot speak until you say 'thank you'"), { text: "thank you", times: 1 });
 check("a trailing name is not part of the words", p("repeat after me: I obey, Missy"), { text: "I obey", times: 1 });
+// v1.53.6: punctuation after the closing quote. Failure: she says the quotes and the stop too.
+check("a full stop after the quote", p("Missy, repeat after me: 'thank you'."), { text: "thank you", times: 1 });
+check("a ! after curly quotes", p("Missy, you must say “I obey”!"), { text: "I obey", times: 1 });
 // Failure: an ordinary question read as a demand.
 check("'tell me how you feel' is not this", p("Missy, tell me how you feel"), null);
 check("'say it for me' is not this", p("Missy, say it for me"), null);
