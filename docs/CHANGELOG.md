@@ -18,6 +18,22 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-14 (v1.53.6) — Clean-up of v1.53.1-v1.53.5 (/simplify)
+
+DW asked for /simplify on the day's code. Four reviews (reuse, simplification, efficiency, altitude).
+- Reuse found a real divergence: must-say.ts parseMustSay had its own copy of the name-strip and
+  quote-unwrap, without the v1.53.1 trailing-punctuation fix. Both now call must-say.ts unwrapSaid.
+- The notice outfit's owner lives in illusion.ts (freezeAppearance(owner), illusionHeldBy()) instead
+  of a voice.ts flag reset by hand in three places; the illusion line taking over is just a new owner.
+- holdOutfitForNotice gates through reachableCategories, so its words match the category report
+  ("Illusions not permitted", or the depthRefusal text). reportOutfit no longer clears twice.
+- illusion.ts: isIllusionActive and four hand-written !frozen && !seeingOn() tests use
+  outfitIllusionRunning(). Tests: two helpers in notice-outfit.mjs; must-say.mjs +2 (fail on v1.53.5).
+Skipped: run() returning report lines (sprawls across ~100 suggestions; only one needs it); a dirty
+flag for the per-frame signature (microseconds); dispatcher reorder for count-wake. Noted, not fixed:
+a "notice nothing" carried past waking loses its held outfit at the wake (session.ts clears the
+illusion unless illusion-block is carried), while clothing messages stay hidden.
+
 ### Release 2026-12-13 (v1.53.5) — v1.53.4 to stable the same day
 
 DW asked for v1.53.4 on stable at once, while testing with a player. UPDATE_NOTE moved to

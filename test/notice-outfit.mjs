@@ -34,8 +34,9 @@ globalThis.ServerSend = (_t, data) => {
 	const m = data?.Dictionary?.[0]?.message;
 	if (m?.type === "trigger-status") toHyp.push(m.text);
 };
-const told = () => toHyp.filter((t) => /own screen/.test(t)).at(-1) ?? "";
-const herNote = () => toHer.filter((t) => /own screen/.test(t)).at(-1) ?? "";
+const lastOwnScreen = (lines) => lines.filter((t) => /own screen/.test(t)).at(-1) ?? "";
+const told = () => lastOwnScreen(toHyp);
+const herNote = () => lastOwnScreen(toHer);
 const clearTold = () => { toHyp.length = 0; toHer.length = 0; };
 const shadow = { Appearance: [], IsPlayer: () => false };
 globalThis.CharacterLoadSimple = () => shadow;
@@ -106,7 +107,7 @@ say("Missy, you notice nothing");
 check("without Illusions: messages hidden", suppression.isSuppressed("clothing"), true);
 check("  but her screen shows what she wears", held(), null);
 // v1.53.4 (DW: "it did not complain to either of us"). Failure: silence.
-check("  the hypnotist is told why", /still shows changes to their clothes \(Illusions not allowed\)/.test(told()), true);
+check("  the hypnotist is told why", /still shows changes to their clothes \(Illusions not permitted\)/.test(told()), true);
 check("  and so is she", /Illusions is off in your ECHS permissions/.test(herNote()), true);
 storage.setFeature("illusionControl", true);
 under(45);
@@ -173,29 +174,30 @@ for (const hide of [false, true]) {
 	Player.PoseMapping = {};
 	say("Missy, you notice nothing");
 	Player.Appearance = [emoticon, bikini, eyes, blush];
-	const first = drawn();
-	check(`${view}: changed, still the dress`, Array.isArray(first) && first.includes("Dress") && !first.includes("Bikini"), true);
+	// Her own view still shows the dress and not the bikini she now wears.
+	const stillDress = () => {
+		const d = drawn();
+		return Array.isArray(d) && d.includes("Dress") && !d.includes("Bikini");
+	};
+	check(`${view}: changed, still the dress`, stillDress(), true);
 	for (const [name, active, mapping] of MOVES) {
 		Player.ActivePose = active;
 		Player.PoseMapping = mapping;
-		const d = drawn();
-		check(`${view}, ${name}: still the dress`, Array.isArray(d) && d.includes("Dress") && !d.includes("Bikini"), true);
+		check(`${view}, ${name}: still the dress`, stillDress(), true);
 	}
 	// Her face and blush change too: drawn live, clothes still held.
 	eyes.Property.Expression = "Closed";
 	blush.Property.Expression = "High";
-	let d = drawn();
-	check(`${view}, eyes closed and blushing: still the dress`, Array.isArray(d) && d.includes("Dress") && !d.includes("Bikini"), true);
+	check(`${view}, eyes closed and blushing: still the dress`, stillDress(), true);
 	// Tied after the change: rope added (hidden view: its pose drawn, the rope left off).
 	Player.Appearance = [emoticon, bikini, eyes, blush, rope, legRope];
 	Player.PoseMapping = { BodyUpper: "BackBoxTie", BodyLower: "LegsClosed" };
-	d = drawn();
-	check(`${view}, tied up afterwards: still the dress`, Array.isArray(d) && d.includes("Dress") && !d.includes("Bikini"), true);
+	check(`${view}, tied up afterwards: still the dress`, stillDress(), true);
 	// Untied again, then the bikini taken off too.
 	Player.Appearance = [emoticon, eyes, blush];
 	Player.PoseMapping = {};
 	Player.ActivePose = ["Kneel"];
-	d = drawn();
+	const d = drawn();
 	check(`${view}, untied, stripped, kneeling: still the dress`, Array.isArray(d) && d.includes("Dress"), true);
 	eyes.Property.Expression = null;
 	blush.Property.Expression = null;

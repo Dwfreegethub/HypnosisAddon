@@ -57,6 +57,18 @@ const LEADS: RegExp[] = [
 	new RegExp(String.raw`\b(?:say it|say this|tell me)\s*(?::\s*(.+?)|,?\s+(${QUOTED}))\s*$`, "i"),
 ];
 
+/** The words alone: a trailing vocative (", Missy", the name gate) and wrapping quotes taken off,
+ * even with punctuation after the closing quote ("'thank you'."). Shared by "repeat after me" here
+ * and "you will say" (voice.ts parseSayClause), so the two cannot drift apart again (v1.53.6: the
+ * v1.53.1 quote fix had reached only one of them). */
+export function unwrapSaid(text: string): string {
+	for (const name of playerOwnNames()) {
+		const n = String(name).trim();
+		if (n) text = text.replace(new RegExp(`[,\\s]+${escapeRegExp(n)}[.!?]*$`, "i"), "");
+	}
+	return text.trim().replace(/^["“'‘]\s*(.*?)\s*["”'’][.!?,;:]*$/s, "$1").trim();
+}
+
 /** The words she must say, and how many times, from a raw line; or null. */
 export function parseMustSay(raw: string): { text: string; times: number } | null {
 	for (const lead of LEADS) {
@@ -70,11 +82,7 @@ export function parseMustSay(raw: string): { text: string; times: number } | nul
 			times = /^\d+$/.test(w) ? Number(w) : TIME_WORDS[w] ?? 1;
 			text = text.slice(0, t.index);
 		}
-		for (const name of playerOwnNames()) {
-			const n = String(name).trim();
-			if (n) text = text.replace(new RegExp(`[,\\s]+${escapeRegExp(n)}[.!?]*$`, "i"), "");
-		}
-		text = text.trim().replace(/^["“'‘]\s*(.*?)\s*["”'’]$/s, "$1").trim();
+		text = unwrapSaid(text);
 		if (!wordsKey(text)) continue;
 		return { text: text.slice(0, 200), times: Math.max(1, Math.min(5, times)) };
 	}

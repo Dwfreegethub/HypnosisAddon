@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.53.5. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.53.6. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -4105,7 +4105,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return frozen !== null || seeingOn();
   }
   function isIllusionActive() {
-    return frozen !== null || seeingOn() || restraintsHidden();
+    return outfitIllusionRunning() || restraintsHidden();
+  }
+  function illusionHeldBy() {
+    return frozen ? frozenBy : null;
   }
   function onSeeingDropped(fn) {
     droppedListeners.push(fn);
@@ -4203,7 +4206,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function rebuild() {
     const target = ensureShadow();
     const hiding = restraintsHidden();
-    if (!target || !frozen && !seeingOn() && !hiding) return;
+    if (!target || !outfitIllusionRunning() && !hiding) return;
     target.AssetFamily = Player?.AssetFamily ?? "Female3DCG";
     target.ActivePose = hiding ? drawnPoses2() : Player?.ActivePose ?? [];
     if (seeingOn() || hiding && !frozen) {
@@ -4225,11 +4228,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function rebuildIfStale() {
     if (liveSignature() !== lastSignature) rebuild();
   }
-  function freezeAppearance() {
+  function freezeAppearance(owner = "line") {
     if (!Array.isArray(Player?.Appearance)) {
       warn("cannot freeze appearance \u2014 no player appearance yet");
       return false;
     }
+    frozenBy = owner;
     if (frozen) {
       log("clothing illusion already running \u2014 keeping the original snapshot");
       return true;
@@ -4290,7 +4294,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return true;
   }
   function clearIllusion() {
-    if (!frozen && !seeingOn()) {
+    if (!outfitIllusionRunning()) {
       dropped();
       return;
     }
@@ -4361,9 +4365,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
           if (hiding !== wasHiding) {
             wasHiding = hiding;
             lastSignature = "";
-            if (!hiding && !frozen && !seeingOn() && typeof CharacterRefresh === "function") CharacterRefresh(Player, false, false);
+            if (!hiding && !outfitIllusionRunning() && typeof CharacterRefresh === "function") CharacterRefresh(Player, false, false);
           }
-          if (!frozen && !seeingOn() && !hiding) return next(args);
+          if (!outfitIllusionRunning() && !hiding) return next(args);
           const target = ensureShadow();
           if (!target) return next(args);
           rebuildIfStale();
@@ -4385,7 +4389,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     );
     log("clothing illusion hook installed on DrawCharacter");
   }
-  var SHADOW_ID, NAME_FIELDS, COSMETIC_GROUPS, shadow, frozen, lastSignature, wasHiding, stripSlots, bindGhosts, ghostItems, seeingOn, droppedListeners;
+  var SHADOW_ID, NAME_FIELDS, COSMETIC_GROUPS, shadow, frozen, lastSignature, wasHiding, stripSlots, bindGhosts, ghostItems, seeingOn, frozenBy, droppedListeners;
   var init_illusion = __esm({
     "src/illusion.ts"() {
       "use strict";
@@ -4404,6 +4408,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       bindGhosts = null;
       ghostItems = [];
       seeingOn = () => stripSlots !== null || bindGhosts !== null;
+      frozenBy = "line";
       droppedListeners = [];
     }
   });
@@ -5903,6 +5908,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function inCharacter(msg) {
     return msg.replace(/\([^)]*\)?/g, " ");
   }
+  function unwrapSaid(text2) {
+    for (const name of playerOwnNames()) {
+      const n = String(name).trim();
+      if (n) text2 = text2.replace(new RegExp(`[,\\s]+${escapeRegExp(n)}[.!?]*$`, "i"), "");
+    }
+    return text2.trim().replace(/^["“'‘]\s*(.*?)\s*["”'’][.!?,;:]*$/s, "$1").trim();
+  }
   function parseMustSay(raw) {
     for (const lead of LEADS) {
       const m = lead.exec(raw);
@@ -5915,11 +5927,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         times = /^\d+$/.test(w) ? Number(w) : TIME_WORDS[w] ?? 1;
         text2 = text2.slice(0, t.index);
       }
-      for (const name of playerOwnNames()) {
-        const n = String(name).trim();
-        if (n) text2 = text2.replace(new RegExp(`[,\\s]+${escapeRegExp(n)}[.!?]*$`, "i"), "");
-      }
-      text2 = text2.trim().replace(/^["“'‘]\s*(.*?)\s*["”'’]$/s, "$1").trim();
+      text2 = unwrapSaid(text2);
       if (!wordsKey(text2)) continue;
       return { text: text2.slice(0, 200), times: Math.max(1, Math.min(5, times)) };
     }
@@ -10287,7 +10295,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.53.5", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.53.6", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -10336,7 +10344,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.53.5", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.53.6", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -12747,21 +12755,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
       lastOutfitResult = { held: true };
       return;
     }
-    if (!getFeatures().illusionControl) {
-      lastOutfitResult = { held: false, why: "Illusions not allowed", hers: "Illusions is off in your ECHS permissions" };
+    const [skip] = reachableCategories(["illusionControl"], getFeatures()).skipped;
+    if (skip) {
+      const hers = skip.why === "not permitted" ? "Illusions is off in your ECHS permissions" : `you are not deep enough for Illusions (${skip.why})`;
+      lastOutfitResult = { held: false, why: `Illusions ${skip.why}`, hers };
       return;
     }
-    const why2 = depthRefusal("illusionControl");
-    if (why2) {
-      lastOutfitResult = { held: false, why: `Illusions ${why2}`, hers: `you are not deep enough for Illusions (${why2})` };
-      return;
-    }
-    outfitHeldByNotice = freezeAppearance();
-    lastOutfitResult = outfitHeldByNotice ? { held: true } : { held: false, why: "could not draw it", hers: "it could not be drawn" };
+    lastOutfitResult = freezeAppearance("notice") ? { held: true } : { held: false, why: "could not draw it", hers: "it could not be drawn" };
   }
   function reportOutfit(sender) {
     const r = lastOutfitResult;
-    lastOutfitResult = null;
     if (!r) return;
     if (r.held) {
       tellHypnotist(sender, "[suggestion] Their own screen keeps the outfit they had: changes to their clothes don't show to them.");
@@ -12771,9 +12774,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     tellPlayer(`Your own screen will still show changes to your clothes: ${r.hers}. Only the messages about them are hidden.`);
   }
   function letOutfitGoForNotice() {
-    if (!outfitHeldByNotice) return;
-    outfitHeldByNotice = false;
-    if (outfitIllusionRunning()) clearIllusion();
+    if (illusionHeldBy() === "notice") clearIllusion();
   }
   function sightSuggestion(id, level2, examples, patterns) {
     return {
@@ -12992,12 +12993,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       times = /^\d+$/.test(word) ? Number(word) : SAY_TIME_WORDS[word] ?? 1;
       text2 = text2.slice(0, t.index);
     }
-    for (const name of playerOwnNames()) {
-      const n = String(name).trim();
-      if (!n) continue;
-      text2 = text2.replace(new RegExp(`[,\\s]+${escapeRegExp(n)}[.!?]*$`, "i"), "");
-    }
-    text2 = text2.trim().replace(/^["“'‘]\s*(.*?)\s*["”'’][.!?,;:]*$/s, "$1").trim();
+    text2 = unwrapSaid(text2);
     if (!text2 || NOT_WORDS.test(text2)) return null;
     return { text: text2, times: Math.max(1, Math.min(5, times)) };
   }
@@ -14997,7 +14993,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       noteApplied(id);
     }
   }
-  var ORGASM_DENIED_UNTIL, UNDRESS_IS_THE_OBJECT, CATEGORY_WORDS, HEARING_IDS, FORGET_IDS, REMEMBER_PATTERNS, SAY_GAP_MS, outfitHeldByNotice, lastOutfitResult, SIGHT_IDS, NOT_POSE, notPose, STANCE_IDS, ARM_IDS, POSE_SUGGESTIONS, EYE_FACE_IDS, MOUTH_FACE_IDS, BROW_FACE_IDS, FLUID_FACE_IDS, FACE_IDS, NEGATED2, FACE_SUGGESTIONS, SUGGESTIONS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, PART_BLOCK, PART_RELEASE, SELF_BLOCK, SELF_RELEASE, TRIGGER_START, TRIGGER_COMMIT, TRIGGER_CANCEL, DROP_INTO, TRIGGER_DROP, OPT_SUBJ, OPT_FILL, OPT_HEAD, OPT_YOU, OPT_OBEY, OPT_NUM, OPT_UNIT, NUMBER_WORDS2, UNIT_MS2, OPTION_PATTERNS, SAY_RAW, SAY_NORM, SAY_TIMES, NOT_WORDS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, COND_ARRIVE, COND_SPEAK, COND_ACTS, PAUSE, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, ACT_REST_MS, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, stepParents, CHAIN_GAP_MAX_MS, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, TRIGGER_RELEASE, COMPULSION_WORDS, COMPULSION_RELEASE, ORDINAL_RE, COMPULSION_NO_SPOKEN, COMPULSION_NO_DIGIT, TRIGGER_REMOVE_ALL, TRIGGER_REMOVE_COMPULSIONS, TRIGGER_REMOVE, TRIGGER_TAKE_BACK, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, REINFORCE, DEEPEN, DEEPEN_NEGATED, chainStarts, keptByCarry, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther, landingHeardAt;
+  var ORGASM_DENIED_UNTIL, UNDRESS_IS_THE_OBJECT, CATEGORY_WORDS, HEARING_IDS, FORGET_IDS, REMEMBER_PATTERNS, SAY_GAP_MS, lastOutfitResult, SIGHT_IDS, NOT_POSE, notPose, STANCE_IDS, ARM_IDS, POSE_SUGGESTIONS, EYE_FACE_IDS, MOUTH_FACE_IDS, BROW_FACE_IDS, FLUID_FACE_IDS, FACE_IDS, NEGATED2, FACE_SUGGESTIONS, SUGGESTIONS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, PART_BLOCK, PART_RELEASE, SELF_BLOCK, SELF_RELEASE, TRIGGER_START, TRIGGER_COMMIT, TRIGGER_CANCEL, DROP_INTO, TRIGGER_DROP, OPT_SUBJ, OPT_FILL, OPT_HEAD, OPT_YOU, OPT_OBEY, OPT_NUM, OPT_UNIT, NUMBER_WORDS2, UNIT_MS2, OPTION_PATTERNS, SAY_RAW, SAY_NORM, SAY_TIMES, NOT_WORDS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, COND_ARRIVE, COND_SPEAK, COND_ACTS, PAUSE, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, ACT_REST_MS, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, stepParents, CHAIN_GAP_MAX_MS, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, TRIGGER_RELEASE, COMPULSION_WORDS, COMPULSION_RELEASE, ORDINAL_RE, COMPULSION_NO_SPOKEN, COMPULSION_NO_DIGIT, TRIGGER_REMOVE_ALL, TRIGGER_REMOVE_COMPULSIONS, TRIGGER_REMOVE, TRIGGER_TAKE_BACK, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, REINFORCE, DEEPEN, DEEPEN_NEGATED, chainStarts, keptByCarry, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther, landingHeardAt;
   var init_voice = __esm({
     "src/voice.ts"() {
       "use strict";
@@ -15060,7 +15056,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
         /\bremember everything\b/
       ];
       SAY_GAP_MS = 3e3;
-      outfitHeldByNotice = false;
       lastOutfitResult = null;
       SIGHT_IDS = ["sight-dim", "sight-dark", "sight-blind"];
       NOT_POSE = String.raw`(?<!\b(?:not|never|cannot)(?: (?:have|need|want|allowed|permitted|going|supposed|required))?(?: to)? )(?<!\bno need to )`;
@@ -15450,7 +15445,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
               noteReleased(a);
               dropCarried(a);
             }
-            outfitHeldByNotice = false;
             freezeAppearance();
           },
           undo: () => clearIllusion()
@@ -16634,7 +16628,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       onTeardown(() => {
         cancelTimer(COMMAND_PACE_TIMER);
         commandQueue = [];
-        outfitHeldByNotice = false;
       });
     }
   });
@@ -20464,7 +20457,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.53.5"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.53.6"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -20537,7 +20530,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.53.5"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.53.6"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -21490,7 +21483,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.53.5", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.53.6", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -25973,7 +25966,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.53.5"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.53.6"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -27667,7 +27660,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.53.5"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.53.6"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -27694,7 +27687,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.53.5"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.53.6"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -27786,14 +27779,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.53.5"})`);
+      info(`script loaded (v${"1.53.6"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.53.5",
+          version: "1.53.6",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -27983,10 +27976,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.53.5"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.53.6"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.53.5";
+    page2.__ECHS_LOADED__ = "1.53.6";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.53.6 · 14 December 2026
+
+- **Fixed:** *"repeat after me: 'thank you'."* made her say the quote marks and the full stop as
+  well. The same fix as *"you will say"* in v1.53.1, which had missed this one.
+
 ## v1.53.5 · 13 December 2026
 
 - **This week's stable release now includes v1.53.4**, so you are told whether *"you notice
