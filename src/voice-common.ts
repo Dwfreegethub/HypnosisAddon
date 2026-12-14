@@ -23,7 +23,15 @@ export function noteLanded(sender: number): void {
 // Doing this well is most of what buys wording flexibility: expand contractions and strip
 // punctuation FIRST, so each pattern below only has to describe one canonical phrasing
 // instead of every typographic variant of it.
+// Remembers the last line: every handler normalises the same chat line again (~25 times a line).
+let lastRaw: string | null = null;
+let lastNormal = "";
 export function normalize(text: string): string {
+	if (text === lastRaw) return lastNormal;
+	lastRaw = text;
+	return (lastNormal = normalizeOnce(text));
+}
+function normalizeOnce(text: string): string {
 	return text
 		.toLowerCase()
 		.replace(/[‘’ʼ]/g, "'") // curly apostrophes → straight

@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.53.6. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.53.7. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -5845,6 +5845,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     pulse();
   }
   function normalize(text2) {
+    if (text2 === lastRaw) return lastNormal;
+    lastRaw = text2;
+    return lastNormal = normalizeOnce(text2);
+  }
+  function normalizeOnce(text2) {
     return text2.toLowerCase().replace(/[‘’ʼ]/g, "'").replace(/\bcan'?t\b/g, "cannot").replace(/\bcan not\b/g, "cannot").replace(/\bdon'?t\b/g, "do not").replace(/\bwon'?t\b/g, "will not").replace(/\bmustn'?t\b/g, "must not").replace(/\bdoesn'?t\b/g, "does not").replace(/\bisn'?t\b/g, "is not").replace(/\baren'?t\b/g, "are not").replace(/\byou'?re\b/g, "you are").replace(/\byou'?ve\b/g, "you have").replace(/\bur\b/g, "your").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
   }
   function unstutter(content) {
@@ -5885,7 +5890,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!names.length || mentionsAnyName(inCharacter2, names)) return inCharacter2;
     return `${names[0]}, ${inCharacter2}`;
   }
-  var NOT_HERS, bare, SAY_TIME_WORDS, TRIGGER_STEP_BASE_MS, TRIGGER_STEP_JITTER_MS;
+  var lastRaw, lastNormal, NOT_HERS, bare, SAY_TIME_WORDS, TRIGGER_STEP_BASE_MS, TRIGGER_STEP_JITTER_MS;
   var init_voice_common = __esm({
     "src/voice-common.ts"() {
       "use strict";
@@ -5893,6 +5898,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_effects();
       init_storage();
       init_session();
+      lastRaw = null;
+      lastNormal = "";
       NOT_HERS = String.raw`(?<!\b(?:i|we|a|an|your|my|her|his|their|me|us|them|him|that|the) )`;
       bare = (word) => new RegExp(String.raw`${NOT_HERS}\b${word}\b`);
       SAY_TIME_WORDS = { one: 1, once: 1, two: 2, twice: 2, three: 3, thrice: 3, four: 4, five: 5 };
@@ -10295,7 +10302,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.53.6", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.53.7", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -10344,7 +10351,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.53.6", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.53.7", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -12548,14 +12555,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const permission = permissionReason(suggestion, features);
     if (permission) return permission;
     if (suggestion.release) return null;
-    const depthBlock = depthReason(suggestion, features);
-    if (depthBlock) return depthBlock;
-    return null;
+    return depthReason(suggestion, features);
   }
   function depthReason(suggestion, features) {
-    const keys = (Array.isArray(suggestion.permission) ? suggestion.permission : [suggestion.permission]).filter(
-      (k) => features[k]
-    );
+    const keys = permissionKeys(suggestion).filter((k) => features[k]);
     if (!keys.length) return null;
     if (keys.some((k) => depthAllows(k))) return null;
     return depthRefusal(keys[0]);
@@ -12570,9 +12573,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return { applied: applied2, skipped };
   }
+  function permissionKeys(suggestion) {
+    return Array.isArray(suggestion.permission) ? suggestion.permission : [suggestion.permission];
+  }
   function permitted(suggestion, features) {
-    const keys = Array.isArray(suggestion.permission) ? suggestion.permission : [suggestion.permission];
-    return keys.some((k) => features[k]);
+    return permissionKeys(suggestion).some((k) => features[k]);
   }
   function releasesOf(suggestion) {
     const of = suggestion.releaseOf;
@@ -12601,6 +12606,23 @@ One of mods you are using is using an old version of SDK. It will work for now b
       all ? '[forget] When they wake, this whole trance so far, and what follows, will be a gap for them. "You remember everything now" gives it back.' : '[forget] From here on, until they wake, will be a gap for them. "You remember everything now" gives it back.'
     );
   }
+  function refuseLive(sender, key2, what, actionId) {
+    const f = getFeatures();
+    if (!f.hypnoEnabled || !f[key2]) {
+      tellHypnotist(sender, `[suggestion] Refused \u2014 they have not enabled "${gateFor(key2)?.label ?? key2}".`);
+      return true;
+    }
+    const refusal = depthRefusal(key2);
+    if (refusal) {
+      tellHypnotist(sender, `[suggestion] Refused \u2014 ${what} ${refusal}.`);
+      return true;
+    }
+    if (isHardLimited(actionId)) {
+      tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
+      return true;
+    }
+    return false;
+  }
   function handleMustSay(sender, line) {
     const m = parseMustSay(line);
     if (!m) return false;
@@ -12621,19 +12643,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return true;
     }
     if (!mentionsAnyName(line, playerOwnNames())) return true;
-    if (!f.hypnoEnabled || !f.forcedSpeech) {
-      tellHypnotist(sender, '[suggestion] Refused \u2014 they have not enabled "Made to Speak".');
-      return true;
-    }
-    const refusal = depthRefusal("forcedSpeech");
-    if (refusal) {
-      tellHypnotist(sender, `[suggestion] Refused \u2014 making them speak ${refusal}.`);
-      return true;
-    }
-    if (isHardLimited(mustSayActionId(m.text, m.times))) {
-      tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
-      return true;
-    }
+    if (refuseLive(sender, "forcedSpeech", "making them speak", mustSayActionId(m.text, m.times))) return true;
     requireSay(sender, m.text, m.times);
     noteLanded(sender);
     tellHypnotist(sender, `[say] Nothing else will come out of them until they say "${m.text}"${m.times > 1 ? ` ${m.times} times` : ""}.`);
@@ -12651,20 +12661,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function sayNowForSubject(sender, content, text2, times) {
     if (!canCommand(sender, "suggestion") || !mentionsAnyName(content, playerOwnNames())) return false;
-    const f = getFeatures();
-    if (!f.hypnoEnabled || !f.forcedSpeech) {
-      tellHypnotist(sender, '[suggestion] Refused \u2014 they have not enabled "Made to Speak".');
-      return true;
-    }
-    const refusal = depthRefusal("forcedSpeech");
-    if (refusal) {
-      tellHypnotist(sender, `[suggestion] Refused \u2014 making them speak ${refusal}.`);
-      return true;
-    }
-    if (isHardLimited(sayActionId(text2, times))) {
-      tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
-      return true;
-    }
+    if (refuseLive(sender, "forcedSpeech", "making them speak", sayActionId(text2, times))) return true;
     for (let i = 0; i < times; i++) {
       if (i === 0) speakForSubject(text2);
       else setTimeout(() => speakForSubject(text2), i * SAY_GAP_MS);
@@ -12691,15 +12688,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       tellPlayer(recorded);
       return true;
     }
-    const refusal = depthRefusal("speechRestriction");
-    if (refusal) {
-      tellHypnotist(sender, `[suggestion] Refused \u2014 pet speech ${refusal}.`);
-      return true;
-    }
-    if (isHardLimited(id)) {
-      tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
-      return true;
-    }
+    if (refuseLive(sender, "speechRestriction", "pet speech", id)) return true;
     landPet(pet.animal, pet.level);
     noteLanded(sender);
     tellHypnotist(sender, `[suggestion] It takes: ${describePet(pet)}.`);
@@ -13806,6 +13795,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
     let compels = 0;
     let tooWeak = 0;
     let reactions = 0;
+    const gate3 = (key2, what) => {
+      if (!features[key2]) {
+        log(`trigger "${trigger.phrase}": ${what} skipped, ${key2} not granted`);
+        return false;
+      }
+      if (!depthAllows(key2, strength, strength)) {
+        log(`trigger "${trigger.phrase}": ${what} too weak at ${strength}`);
+        tooWeak++;
+        return false;
+      }
+      return true;
+    };
     for (const id of trigger.actions) {
       if (id === DROP_ACTION) continue;
       if (isHardLimited(id)) {
@@ -13820,15 +13821,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
       const must = parseMustSayAction(id);
       if (must) {
-        if (!features.forcedSpeech) {
-          log(`trigger "${trigger.phrase}": must-say skipped, forcedSpeech not granted`);
-          continue;
-        }
-        if (!depthAllows("forcedSpeech", strength, strength)) {
-          log(`trigger "${trigger.phrase}": must-say too weak at ${strength}`);
-          tooWeak++;
-          continue;
-        }
+        if (!gate3("forcedSpeech", "must-say")) continue;
         compels++;
         steps.push(() => {
           if (getFeatures().forcedSpeech) requireSay(trigger.installedBy, must.text, must.times);
@@ -13837,15 +13830,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
       const say2 = parseSayAction(id);
       if (say2) {
-        if (!features.forcedSpeech) {
-          log(`trigger "${trigger.phrase}": say skipped, forcedSpeech not granted`);
-          continue;
-        }
-        if (!depthAllows("forcedSpeech", strength, strength)) {
-          log(`trigger "${trigger.phrase}": say too weak at ${strength}`);
-          tooWeak++;
-          continue;
-        }
+        if (!gate3("forcedSpeech", "say")) continue;
         compels++;
         for (let i = 0; i < say2.times; i++) steps.push(() => speakForSubject(say2.text));
         continue;
@@ -13866,15 +13851,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         continue;
       }
       if (id.startsWith("act:")) {
-        if (!features.compelActivity) {
-          log(`trigger "${trigger.phrase}": ${id} skipped, compelActivity not granted`);
-          continue;
-        }
-        if (!depthAllows("compelActivity", strength, strength)) {
-          log(`trigger "${trigger.phrase}": ${id} too weak at ${strength}`);
-          tooWeak++;
-          continue;
-        }
+        if (!gate3("compelActivity", id)) continue;
         compels++;
         for (let rep = 0; rep < parseActId(id).times; rep++) steps.push(() => {
           if (!getFeatures().compelActivity) {
@@ -13901,15 +13878,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
       const pet = parsePetId(id);
       if (pet) {
-        if (!features.speechRestriction) {
-          log(`trigger "${trigger.phrase}": ${id} skipped, speechRestriction not granted`);
-          continue;
-        }
-        if (!depthAllows("speechRestriction", strength, strength)) {
-          log(`trigger "${trigger.phrase}": ${id} too weak at ${strength}`);
-          tooWeak++;
-          continue;
-        }
+        if (!gate3("speechRestriction", id)) continue;
         holding++;
         steps.push(() => {
           if (getFeatures().speechRestriction && applyPet(pet.animal, pet.level)) tellPlayer(petLine(pet));
@@ -13918,15 +13887,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
       const see = parseSeeId(id);
       if (see) {
-        if (!features.illusionControl) {
-          log(`trigger "${trigger.phrase}": ${id} skipped, illusionControl not granted`);
-          continue;
-        }
-        if (!depthAllows("illusionControl", strength, strength)) {
-          log(`trigger "${trigger.phrase}": ${id} too weak at ${strength}`);
-          tooWeak++;
-          continue;
-        }
+        if (!gate3("illusionControl", id)) continue;
         holding++;
         steps.push(() => {
           if (getFeatures().illusionControl && showSee(see)) tellPlayer(seeLine(see));
@@ -13935,15 +13896,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
       const phantom = parsePhantomId(id);
       if (phantom) {
-        if (!features.arousalControl) {
-          log(`trigger "${trigger.phrase}": ${id} skipped, arousalControl not granted`);
-          continue;
-        }
-        if (!depthAllows("arousalControl", strength, strength)) {
-          log(`trigger "${trigger.phrase}": ${id} too weak at ${strength}`);
-          tooWeak++;
-          continue;
-        }
+        if (!gate3("arousalControl", id)) continue;
         compels++;
         steps.push(() => {
           if (getFeatures().arousalControl) feelPhantom(phantom);
@@ -13988,10 +13941,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     drainTriggerSteps(trigger, steps);
   }
   function keyFor(suggestion, features) {
-    const keys = (Array.isArray(suggestion.permission) ? suggestion.permission : [suggestion.permission]).filter(
-      (k) => features[k]
-    );
-    return keys[0] ?? (Array.isArray(suggestion.permission) ? suggestion.permission[0] : suggestion.permission);
+    const keys = permissionKeys(suggestion);
+    return keys.find((k) => features[k]) ?? keys[0];
   }
   function parseNumberedCompulsion(content) {
     const text2 = normalize(content);
@@ -14738,6 +14689,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const recorded = recordAction(cmd.all ? "touch:all" : `touch:${cmd.word}`);
     if (recorded) {
       tellPlayer(recorded);
+      return true;
+    }
+    const shallow = cmd.block ? depthRefusal("selfTouchControl") : null;
+    if (shallow) {
+      log(`heard "${label}" from ${sender} but ${shallow}`);
+      tellHypnotist(sender, `[suggestion] Refused \u2014 "${label}" ${shallow}.`);
       return true;
     }
     if (cmd.all) setAllSelfTouchBlocked(cmd.block);
@@ -20457,7 +20414,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.53.6"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.53.7"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -20530,7 +20487,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.53.6"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.53.7"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -21483,7 +21440,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.53.6", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.53.7", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -25966,7 +25923,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.53.6"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.53.7"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -27660,7 +27617,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.53.6"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.53.7"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -27687,7 +27644,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.53.6"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.53.7"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -27779,14 +27736,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.53.6"})`);
+      info(`script loaded (v${"1.53.7"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.53.6",
+          version: "1.53.7",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -27976,10 +27933,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.53.6"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.53.7"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.53.6";
+    page2.__ECHS_LOADED__ = "1.53.7";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

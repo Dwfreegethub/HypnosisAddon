@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.53.7 · 14 December 2026
+
+- **Fixed:** *"you cannot touch yourself"* and *"don't touch your breasts"* now need the depth Self
+  Touch is set to, like every other suggestion. Before, they landed at any depth. Letting go (*"you
+  can touch yourself"*) still works at any depth.
+
 ## v1.53.6 · 14 December 2026
 
 - **Fixed:** *"repeat after me: 'thank you'."* made her say the quote marks and the full stop as
