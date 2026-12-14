@@ -32,7 +32,15 @@ function findEmoticonItem(character: any): any {
  * the synced appearance bundle, so a sender patching it locally (as applyEffect used to do
  * on its own) only ever fixed their own view: the subject felt the effect, but every
  * *viewer* silently dropped it, leaving HasEffect() false for them forever. That's what
- * made the remote panel's buttons never flip to "Release".
+ * made the remote panel's buttons never flip to "Release" (back then; the panel now asks her
+ * client over ECHS messages, see below).
+ *
+ * Checked 2026-12-13 (v1.42.1 side finding): under live R134 other clients don't receive the
+ * Emoticon's effects at all. ItemPropertiesCompress bundles Effect only for assets whose
+ * AllowEffect has IsLeashed, and the Emoticon's doesn't. Nothing in ECHS needs them to: the leash
+ * is answered on her side (follow.ts hooks ChatRoomCanBeLeashedBy), "no one else can move you" is
+ * enforced by her own client, and the popup, panel and test bot learn her state from ECHS's own
+ * state messages. The allow-list still matters for her OWN client's validation of her appearance.
  *
  * Patching the asset is safe for the room at large — the sanitize-and-correct path in
  * ServerAppearanceLoadFromBundle only rebroadcasts for `C.IsPlayer()`, so players without
@@ -573,8 +581,9 @@ export function clearTranceStates(): void {
 // OWN_EFFECTS is the truth for THIS client. The CharacterGetEffects hook (installEffectHooks) adds
 // it to the player's computed effects, so Player.HasEffect / CanWalk / leaving the room honour our
 // freeze whatever happens to the item. The item is still written, and re-written before every
-// appearance sync from us, because OTHER clients can only see an effect through it (a leasher's
-// ChatRoomCanBeLeashedBy, the hypnotist's remote panel).
+// appearance sync from us, so a reload brings the effects back (recovery reads the item) and other
+// add-ons on her own client that read her item see them. Other players' clients do NOT see them under
+// R134 (see ensureEffectsAllowed above); nothing of ECHS's relies on that.
 const OWN_EFFECTS = new Set<string>();
 let effectsHooked = false;
 
@@ -1081,6 +1090,14 @@ export function itemCarriesEffect(effectName: string): boolean {
 // Our record OR the item: the item alone is not enough (other add-ons wipe it), and our record alone
 // is not enough either — after a reload the record starts empty while the server hands back an item
 // still carrying a Freeze we put on before, and recovery has to be able to see that.
+/** Every effect ECHS holds on her now, for the test bot (v1.42.1). BC leaves item effects out of
+ * what it sends other players (live R134 ItemPropertiesCompress bundles Effect only for assets that
+ * allow IsLeashed, and the Emoticon does not), so the bot cannot see them in the room and asks. */
+export function ownEffectNames(): string[] {
+	const item: string[] = findEmoticonItem(Player)?.Property?.Effect ?? [];
+	return [...new Set([...OWN_EFFECTS, ...item.filter((e) => MANAGED_EFFECTS.includes(e))])];
+}
+
 export function hasOwnEffect(effectName: string): boolean {
 	return OWN_EFFECTS.has(effectName) || !!findEmoticonItem(Player)?.Property?.Effect?.includes(effectName);
 }

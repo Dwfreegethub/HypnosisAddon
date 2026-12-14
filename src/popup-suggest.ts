@@ -51,9 +51,12 @@ const BY_PERMISSION: Record<string, string> = {
 	postureControl: "body",
 	movementRestriction: "moving",
 	followControl: "moving",
+	stayControl: "moving",
 	speechRestriction: "senses",
 	hearingControl: "senses",
 	sightControl: "senses",
+	anonymousControl: "senses",
+	forgetControl: "awareness",
 	clothingRestriction: "clothes",
 	undressControl: "clothes",
 	illusionControl: "clothes",
@@ -61,6 +64,8 @@ const BY_PERMISSION: Record<string, string> = {
 	suppressBondage: "awareness",
 	suppressActivities: "awareness",
 	arousalControl: "arousal",
+	// v1.44.0: "you cannot touch others", the one suggestion under Self-Touch Control.
+	selfTouchControl: "touch",
 };
 
 /** Face expressions share postureControl with the poses; told apart by their ids. */
@@ -75,6 +80,8 @@ export const EXTRA_ITEMS: { cat: string; item: SuggestItem }[] = [
 	{ cat: "trance", item: { id: "x-carry", label: "that will stay with you (the last suggestion lasts after they wake)", phrase: "that will stay with you", release: false, permission: "", alternates: ["you will keep that"] } },
 	{ cat: "trance", item: { id: "x-carry-all", label: "all of this will stay with you (everything from this trance)", phrase: "all of this will stay with you", release: false, permission: "", alternates: ["you will keep everything", "everything I told you stays"] } },
 	{ cat: "trance", item: { id: "x-carry-none", label: "nothing stays with you (take back what was going to stay)", phrase: "nothing stays with you", release: true, permission: "", alternates: ["that will not stay with you", "forget what I told you"] } },
+	// v1.48.0 (DW): waking on a count. Then "one", "two"... typed by the hypnotist, no name needed.
+	{ cat: "trance", item: { id: "x-wake-count", label: "on the count of five you will wake up (then say one, two... five)", phrase: "on the count of five you will wake up", release: true, permission: "", alternates: ["as I count to three you will wake up"] } },
 	{ cat: "trance", item: { id: "x-wake", label: "wake up", phrase: "wake up", release: true, permission: "", alternates: ["you are awake", "come back to me"] } },
 	{ cat: "touch", item: { id: "x-touch-block", label: "you cannot touch yourself", phrase: "you cannot touch yourself", release: false, permission: "selfTouchControl", alternates: ["you cannot touch your breasts"] } },
 	{ cat: "touch", item: { id: "x-touch-release", label: "you can touch yourself", phrase: "you can touch yourself", release: true, permission: "selfTouchControl", alternates: [], releaseOf: ["x-touch-block"] } },
@@ -135,12 +142,12 @@ export function suggestCategories(): SuggestCategory[] {
 
 /** Changes the trance itself, which a trigger cannot hold (voice.ts: "A trigger cannot hold a
  * deepening"; walk, still and wake are session moves, not actions). */
-const TRANCE_MOVES = new Set(["x-deeper", "x-walk", "x-still", "x-wake"]);
+const TRANCE_MOVES = new Set(["x-deeper", "x-walk", "x-still", "x-wake", "x-wake-count"]);
 /** Aimed at the hypnotist ("kiss me"): voice.ts "a trigger can't aim at a person yet". */
 const AIMED_AT_YOU = new Set(["x-kiss-me", "x-fuck-me", "x-suck-strapon", "x-hug-me"]);
-/** Single wordings a recording reads differently: "on your feet" and a bare "moan" are not kept.
+/** Single wordings a recording reads differently: a bare "moan" is not kept.
  * The other wordings of the same lines work. */
-const WORDINGS_NOT_KEPT = new Set(["on your feet", "moan"]);
+const WORDINGS_NOT_KEPT = new Set(["moan"]);
 
 /** Why this wording can't be one of a trigger's actions, or null if it can. */
 export function notInTrigger(it: SuggestItem, phrase: string = it.phrase): string | null {

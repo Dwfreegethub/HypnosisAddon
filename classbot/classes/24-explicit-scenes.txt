@@ -1,0 +1,99 @@
+# From the wiki: Commanded-Activities (the grammar, touching the hypnotist, strap-ons), What-to-Say
+# (Arousal and Orgasm, Clothing, Making It Last), Triggers-and-Lasting-Effects (5: items put on you,
+# holding while worn, she can't take it off; 10: carrying), Consent-and-Safety. Reuses groups 1-4:
+# an induction, sink deeper, undressing, carrying past waking, waking well. Messages as in
+# src/voice-activities.ts, src/flavor.ts and src/triggers.ts. Fully explicit, adults only.
+title Explicit scenes
+about Commanded sex acts, strap-ons, arousal and denial, and an item compulsion, with an OOC check-in
+level Expert
+
+explain Welcome back. I will play the hypnotist, and {subject} plays the subject. This one is fully explicit.
+explain Her settings: Made to Act for her hands and mouth, from Yielding. Arousal and Orgasm, from Entranced. We have played many times, so her earned depth is there too.
+teacher say (Before we start: what's in tonight, what's out?)
+subject say (Strap-on, mouth, denial, all in. A gag is fine. Nothing on my butt.)
+teacher say (Noted. Say stop any time.)
+teacher emote pulls {subject} down onto the bed, onto her back, and starts an induction.
+teacher say Shh. Just breathe. Feel how heavy you are.
+subject emote sinks into the sheets, her breath slowing.
+wait 4
+subject emote lets her eyes flutter closed.
+explain It landed, deeply under.
+teacher say {subject}, you feel a little warm.
+wait 3
+explain It lands. She feels, for example: A slow warmth curls low in you and gets comfortable, like it means to stay.
+subject emote shifts her thighs together, a soft breath escaping her.
+teacher say {subject}, sink deeper.
+wait 3
+subject emote melts into the bed, utterly limp.
+explain It takes: very deep.
+teacher say {subject}, take everything off.
+wait 3
+subject remove Cloth
+subject remove ClothLower
+subject remove Bra
+subject remove Panties
+subject emote undresses steadily, piece after piece, dreamy and unhurried and glad to be seen.
+teacher say {subject}, you cannot cum until I allow you to.
+wait 3
+explain She feels: Finishing stops being one of the things available to you, and the wanting just pools and stays.
+teacher say {subject}, that will stay with you.
+explain Carried past waking, which needs earned depth, until I lift it.
+teacher say {subject}, touch your breasts.
+wait 3
+subject emote caresses her own breasts, nipples stiffening under her palms.
+explain The room sees the game's own activity, as if she clicked it. She is told: Your body does it without waiting for you to decide.
+teacher say {subject}, pinch your nipples three times.
+wait 4
+subject emote pinches her nipples, once, twice, three times, gasping at each.
+teacher emote strips off her own clothes and kneels astride {subject}'s face.
+teacher say {subject}, lick my pussy.
+wait 3
+subject emote licks up between {teacher}'s thighs, slow and eager.
+explain Aimed at me, I need no extra permission from her. She is told: Your body moves to them without waiting for you to decide.
+teacher emote rolls her hips down, moaning, then climbs off and buckles a strap-on around {subject}'s hips.
+subject item ItemPelvis StraponPanties
+teacher say (Still good? Anything you want changed?)
+subject say (So good. Keep going.)
+teacher emote lies back beside her and spreads her legs.
+teacher say {subject}, fuck me with your strap-on.
+wait 3
+subject emote rolls on top of {teacher} and slides the strap-on into her, slow and deep.
+explain My pussy must be bare and empty. Hard, rough or fast on the line makes it fast.
+teacher say {subject}, fuck me hard.
+wait 3
+subject emote fucks {teacher} hard and fast, hips snapping, panting with need she cannot finish.
+teacher say {subject}, you are right on the edge.
+wait 3
+subject emote shudders right at the brink, and does not go over.
+explain Denied, she stays there. That is the room line, the first time she hits the top.
+explain Now a compulsion for after the trance. Planting needs earned depth.
+teacher say {subject}, whenever anyone gags you, you are very aroused.
+teacher say {subject}, this trigger holds while you wear it.
+teacher say {subject}, you cannot take it off.
+teacher say {subject}, remember trigger.
+wait 3
+explain I am told it is saved: it holds while she wears the gag, her arousal coming back after 2, 2, 2, 5, then every 10 minutes.
+explain She can't take it off herself; anyone else can.
+teacher say {subject}, wake up now. Slowly. Still burning.
+wait 3
+subject emote blinks up at the ceiling, flushed, breathing hard.
+teacher emote picks up a ball gag and presses it between her lips.
+subject item ItemMouth BallGag
+subject emote moans into the gag as the heat crashes back over her.
+explain The compulsion fires: very aroused, and still denied, because that carried.
+subject emote reaches for the buckle, and her fingers slide off it.
+explain She tries to take it off and is told she can't. Her safeword ends all of it, any time.
+subject emote writhes against the sheets, whimpering into the gag.
+explain At the top again, only she is told now: You reach the very edge, and it will not let you over. You stay there, aching.
+pause Questions before I let her finish?
+teacher say {subject}, you may cum now.
+wait 3
+teacher emote unbuckles the gag and draws it out of her mouth.
+subject remove ItemMouth
+subject emote cries out, shaking, and finally goes over.
+teacher emote gathers her up against her chest and holds her through it.
+explain I lifted the denial; releases work awake. The gag coming off let the compulsion go, until the next gag.
+explain Three things to keep.
+explain One: verb your part, or verb me. Her BC settings and real items can refuse; ECHS's own blocks cannot.
+explain Two: arousal and denial need Entranced. Carrying it or planting a compulsion needs earned depth.
+explain Three: ask first, check in once it heats up, and remember her safeword is always there.

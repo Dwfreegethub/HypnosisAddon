@@ -37,6 +37,17 @@ Settled decisions are recorded in `design.md`. Do not re-decide one without flag
 
 ## Rules that are not negotiable
 
+**Before anything goes into git: no passwords (DW 2026-12-12, the first rule).** Before every
+commit, in this repo or any of DW's, check what is staged for passwords, tokens and keys, and run
+`npm run check:secrets` here (a local pre-commit hook runs it too; never skip it with `--no-verify`).
+It fails on any password from the bots' local secrets files and on anything shaped like a
+credential, and names only the file and line. Example and template files carry placeholders
+(`BOT_PASSWORD`), never a real value copied from a secrets file. Logins live only in gitignored
+files (`testbot/secrets.json`, `classbot/secrets.json`, GreeterBot's `src/secrets.ts`); never print
+them. If a real password ever reaches a pushed commit, tell DW at once: it stays in the history, so
+the account's password has to be changed. (Why: the test bot's real login sat in the public
+`testbot/secrets.example.json` from 2026-09-07 to 2026-12-12.)
+
 The reasoning for each is in the Orientation section; this is the checklist.
 
 1. **Subject-authoritative.** Every cross-player action is a request; the subject's client alone decides, from its own settings. Never trust the hypnotist's client for permissions, depth, session state, or whether a suggestion matched.
@@ -56,7 +67,7 @@ The reasoning for each is in the Orientation section; this is the checklist.
 7. **No BCX or LSCG code, ever.** Technique reference only, with the source named in a comment.
 8. **Verify against the live BC client source before writing against any BC API.** Not from memory, not from the wiki. It has changed the answer four times. A local clone lives at `D:\Games\BC-Bot\Bondage-College` (shallow, code only: images and audio are excluded by sparse checkout) — grep it instead of fetching files one by one. **Before relying on it, `git -C ../Bondage-College pull` and check `GameVersion` in `BondageClub/Scripts/Game.js` matches the live game**; a stale clone is the same trap as memory. Cloned 2026-09-24 at R132.
 9. **Bump `package.json` on every change that touches code, and keep the step small.** A fix or a small visible change is a patch bump (0.82.0 → 0.82.1). A minor bump (0.83.0) is only for a new feature, or a change in behaviour a player would have to learn. Several fixes in one PR are one bump. The number is what a tester reads back off their startup chat line, so each release gets its own. Never renumber a released version.
-10. **`testbot/secrets.json` is never committed or printed.** It is gitignored; DW fills it in.
+10. **`testbot/secrets.json` and `classbot/secrets.json` are never committed or printed.** They are gitignored; DW fills them in. See the password rule above.
 11. **Testing affordances are gated by the room, not a build flag.** `isTestingMode()` in `src/log.ts` returns true only in the **Hypno Testing** room (case-insensitive), off everywhere else and when not in a room — so the shipped build is safe by default with no release flip to remember. The unit suites force it on via the `FORCE_TESTING` seed that `build-test.mjs` rewrites (`build.mjs` does not); keep that arrangement intact.
 12. **Do not restart either live bot in this workspace (BD or SSS) without explicit confirmation from DW.**
 13. **Every release gets a line in the root `CHANGELOG.md`, in the same PR as the bump.** It is for players: say what they will notice, in plain words, with no file names, function names or test counts. A new `## v<version> · <date>` heading at the top, newest first. The reasoning still goes in `docs/CHANGELOG.md`; the two are separate on purpose. A docs-only change with no bump reaches no player and needs no entry.

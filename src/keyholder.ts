@@ -64,6 +64,7 @@ import {
 import { plantedEntryFor, MAX_PLANTED_ENTRIES } from "./planted";
 import { triggerStrength } from "./triggers";
 import { isTriggerInEffect } from "./voice";
+import { keysGivenTo } from "./session";
 import { remoteRows, remoteChoices, remoteChoiceLabel, onToggle, MODERATE_TABS, FULL_ONLY_TABS, ownLocked } from "./menu";
 import { keyLockHolder, keysLockHolder, keysLocked } from "./keylock";
 import { extremeLocked, extremeWarning } from "./extreme";
@@ -73,6 +74,7 @@ import { getSafewordOff, setSafewordOff, clearSafewordOff } from "./storage";
 import { compareVersions } from "./update";
 import { peerFor } from "./badge";
 import { presenceFields } from "./badge";
+import { registerBigPlanter } from "./chain";
 
 // --- Subject side ----------------------------------------------------------------------------------
 
@@ -85,6 +87,9 @@ function isBcOwner(member: number): boolean {
 		return false;
 	}
 }
+
+// Delay chains (v1.43.0): her BC owner and full keyholders may plant longer chains (job7 decision 8).
+registerBigPlanter((member) => isBcOwner(member) || keyModeFor(member) === "full");
 
 /** What this member may do to her settings: null when they are not her keyholder. Named and owner
  * together give the wider of the two. */
@@ -305,6 +310,7 @@ function handleKeyRequest(sender: number, message: any): string {
 		result(true, `${herName()} gave you ${level} keys.`);
 		tellPlayer(`You gave ${who} ${KEY_LEVEL_WORDS[level]}. Take them back any time with /echs keyholder remove ${who}.`);
 		log(`gave ${who} (#${sender}) ${level} keys on request`);
+		keysGivenTo(sender, who);
 	});
 	return "asked";
 }

@@ -93,5 +93,12 @@ check("a safeword out of walking trance clears the flag", effects.isWalkingTranc
 check("  and the veil", fade(), 0);
 check("  and the freeze", frozen(), false);
 
+// --- v1.53.1: "on your feet" is stand, not walking (the popup and wiki offer it for stand) ------
+check("on your feet is not a walking line", voice.walkingLineKind("Missy, on your feet."), null);
+session.forceTrance(HYP, 80, 80);
+say("Missy, on your feet.");
+check("  under, it does not start walking", effects.isWalkingTrance(), false);
+session.safeword();
+
 console.log(`walking: ${pass}/${pass + fail} passed`);
 if (fail) process.exit(1);

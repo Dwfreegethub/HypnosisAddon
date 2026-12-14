@@ -26,10 +26,13 @@ import { keyLockHolder, keysLockHolder } from "./keylock";
 import { heldKeys, settingsOf, lastResult, askState, requestSettings, requestSetting, requestChoice, requestEndExtreme, requestRemoveTrigger, requestLock, requestUnlock, requestLockKeys, requestUnlockKeys, requestExtreme, requestRemoveKeyholder, keyLevelAllows, canRequestKeys } from "./keyholder";
 import {
 	safeword,
+	subjectsUnderUs,
+	requestSafewordFor,
 	getSessionView,
 	countdownRemaining,
 	getPendingPrompt,
 	getPendingExtend,
+	isRisingGently,
 	isHypnotized,
 	isSessionLive,
 	currentHypnotistId,
@@ -37,6 +40,7 @@ import {
 	inductionStanding,
 } from "./session";
 import { tierLabel } from "./depth";
+import { groupMembers, currentGroupName, groupCalling } from "./group";
 import { extremeLocked } from "./extreme";
 import { suggestCategories, suggestionText, SuggestItem, notInTrigger } from "./popup-suggest";
 import { pickSlots, pickItems, pickChoices, pickActionId, pickLine, setPendingPick, PICK_IN_COMPULSION_VERSION } from "./popup-items";
@@ -339,6 +343,7 @@ export function popupTick(): void {
 	if (!open && win) removeWindow();
 	autoSwitch();
 	stepAside();
+	labelSafewordButton();
 	// The line a click typed has been sent (or cleared): its "Press Enter" status is done with.
 	if (lastTyped !== null && chatValue() === "") {
 		lastTyped = null;
@@ -403,7 +408,7 @@ function viewKey(): string {
 		parts.push(finishingStart() ?? "");
 		parts.push(`${String(pickWho)}:${pickPhantom}:${pickVerb}`, roomOthers().map((c) => `${c.MemberNumber}:${shownName(c)}`).join(","));
 	}
-	if (tab === "me") parts.push(String(subjectSide()), getPendingExtend() ? "extend" : "", JSON.stringify(inductionStanding()));
+	if (tab === "me") parts.push(String(subjectSide()), getPendingExtend() ? "extend" : isRisingGently() ? "rising" : "", JSON.stringify(inductionStanding()));
 	if (tab === "triggers") parts.push(triggersKey());
 	if (tab === "sets") parts.push(setsKey(), String(currentSubject()?.id ?? ""), traders().map((t) => t.id).join(","));
 	if (tab === "keys") parts.push(keysKey());
@@ -470,7 +475,15 @@ export function meView(): { lines: string[]; buttons: { label: string; text: str
 			b("What is on me", "effects", "List the effects on you now"),
 		];
 		const ext = getPendingExtend();
-		if (ext) out.unshift(b(`Stay (${ext.minutes} min more)`, "stay", "Your time is up: stay under for as long again"));
+		// The check-in's three answers first while it is up (v1.38.0); "Wake now" alone while she is
+		// being counted up, for cutting the count short.
+		if (ext)
+			out.unshift(
+				b("Stay under", "stay", "You are being checked on: stay under for another stretch"),
+				b("Wake gently", "gentle", "Drift up slowly over a few minutes"),
+				b("Wake now", "wake", "Let the trance end now"),
+			);
+		else if (isRisingGently()) out.unshift(b("Wake now", "wake", "Stop drifting and wake now"));
 		// The tier names from the Depth tab, from full depth, so it never tells her she is shallower
 		// than she is (rule 4). Hidden under the Extreme lock, which hides her depth everywhere.
 		const lines = [`You are under ${hypnotistName()}.`];
@@ -596,7 +609,7 @@ export function setPopupTab(value: PopupTab): void {
 }
 
 function peopleKey(): string {
-	return popupPeople()
+	return `${groupMembers().join(",")}:${currentGroupName()}:${groupCalling()}|` + popupPeople()
 		.map((p) => `${p.id}:${p.name}:${p.status}:${p.version}`)
 		.join("|");
 }
@@ -726,6 +739,14 @@ function buildWindow(): void {
 	safewordBtn = sw;
 	labelSafewordButton();
 	sw.addEventListener("click", () => {
+		// v1.51.0 (DW): with someone under us and nobody under-ing us, it is THEIR safeword, sent.
+		const them = hypnotistSafewordFor();
+		if (them.length) {
+			for (const m of them) requestSafewordFor(m);
+			setStatus(status, `Safeword sent for ${them.map(memberName).join(", ")}: their trance, effects and the restraints from it are released.`);
+			labelSafewordButton();
+			return;
+		}
 		const refused = safewordIsOff();
 		safeword();
 		setStatus(status, refused ? safewordOffShort() : "Safeword used: everything stopped.");
@@ -758,9 +779,30 @@ const TAB_LABELS: Record<PopupTab, string> = { me: "Me", people: "People", sugge
 let safewordBtn: any = null;
 function labelSafewordButton(): void {
 	if (!safewordBtn) return;
-	const off = safewordIsOff();
-	safewordBtn.textContent = off ? "Safeword is off" : "Safeword — stop everything";
-	safewordBtn.title = off ? safewordOffShort() : "Ends any trance and releases every effect, at once.";
+	const them = hypnotistSafewordFor();
+	const text = them.length
+		? `Safeword for ${them.length === 1 ? memberName(them[0]) : "them"} — release ${them.length === 1 ? "them" : "all"}`
+		: safewordIsOff()
+			? "Safeword is off"
+			: "Safeword — stop everything";
+	const title = them.length
+		? "Ends their trance and every effect at once, and takes off the restraints you or they put on them while under. For when you have to go."
+		: safewordIsOff()
+			? safewordOffShort()
+			: "Ends any trance and releases every effect, at once.";
+	if (safewordBtn.textContent !== text) safewordBtn.textContent = text;
+	if (safewordBtn.title !== title) safewordBtn.title = title;
+}
+
+/** Whom the pinned button releases as the hypnotist (v1.51.0): the people we have under, unless
+ * someone has us under, when it stays our own safeword. */
+function hypnotistSafewordFor(): number[] {
+	return isSessionLive() ? [] : subjectsUnderUs();
+}
+
+function memberName(member: number): string {
+	const c = (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find((x: any) => x?.MemberNumber === member);
+	return nameOrNumber(c, member);
 }
 
 function renderBody(): void {
@@ -2229,6 +2271,9 @@ function renderPeople(body: any, status: any): void {
 		return;
 	}
 	body.appendChild(el("div", "echs-pop-hint", "Click someone to type an induction for them. They decide, on their own screen, how to respond."));
+	// Group hypnosis (v1.52.0, job9.md): everyone at once, typed like the rest. While a group is
+	// going (v1.53.0), the group instead: who is in it, its name, and add / remove / dismiss.
+	renderGroup(body, status, people);
 	for (const p of people) {
 		const item = el("button", "echs-pop-item");
 		item.type = "button";
@@ -2240,6 +2285,35 @@ function renderPeople(body: any, status: any): void {
 		item.addEventListener("click", () => typeIt(status, p.text, `Typed. Press Enter to start the induction on ${p.name}.`));
 		body.appendChild(item);
 	}
+}
+
+function renderGroup(body: any, status: any, people: PopupPerson[]): void {
+	const members = groupMembers();
+	if (!members.length) {
+		const all = el("button", "echs-pop-item");
+		all.type = "button";
+		all.title = "/echs group";
+		const line = el("div", "echs-pop-person", "Everyone in the room");
+		if (groupCalling()) line.appendChild(el("span", "echs-pop-state", "answering…"));
+		all.appendChild(line);
+		all.addEventListener("click", () => typeIt(status, "/echs group", "Typed. Press Enter to reach for everyone here at once. Each decides on their own screen; you get one summary."));
+		body.appendChild(all);
+		return;
+	}
+	const name = currentGroupName();
+	const named = (id: number) => people.find((p) => p.id === id)?.name ?? `#${id}`;
+	body.appendChild(el("div", "echs-pop-hint", `Your group${name ? ` ("${name}")` : ""}: ${members.map(named).join(", ")}. Speak to them all with "${name || "everyone"}, …"; their own names still reach one.`));
+	const chips = el("div", "echs-pop-buttons");
+	chips.appendChild(chip("name the group…", "Types /echs group name; add the name and press Enter. After that only the name reaches the group, not \"everyone\".", () => typeIt(status, "/echs group name ", "Typed. Add the name, then press Enter.")));
+	chips.appendChild(chip("dismiss the group", "Types /echs group disband. Nobody wakes: each stays under you, one-on-one.", () => typeIt(status, "/echs group disband", "Typed. Press Enter: the group ends, and everyone stays under you one-on-one.")));
+	const pool = roomOthers();
+	for (const p of people) {
+		const c = pool.find((x) => x.MemberNumber === p.id);
+		if (!c) continue;
+		if (members.includes(p.id)) chips.appendChild(chip(`remove ${p.name}`, `Types /echs group remove. ${p.name} stays under you, one-on-one.`, () => typeIt(status, `/echs group remove ${induceTarget(c, pool)}`, "Typed. Press Enter to take them out of the group.")));
+		else if (getSessionView(p.id)?.phase === "Hypnotized") chips.appendChild(chip(`add ${p.name}`, `Types /echs group add. ${p.name} is under you; this makes them one of the group.`, () => typeIt(status, `/echs group add ${induceTarget(c, pool)}`, "Typed. Press Enter to add them to the group.")));
+	}
+	body.appendChild(chips);
 }
 
 function renderCommands(body: any, status: any): void {

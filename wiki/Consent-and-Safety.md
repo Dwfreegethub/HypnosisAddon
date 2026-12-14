@@ -122,6 +122,15 @@ Off by default, and while it is off ECHS keeps nothing about it. Turn it on (Set
 * It can be fooled (a second account, editing your own account data). It's a deterrent, not proof.
 * The settings locks hold it like your other settings, so a keyholder lock keeps it on. `/echs safeword` is untouched by it.
 
+### Hard limits: acts you never do
+
+*(Since v1.50.0.)* Your permission tick boxes switch whole features off. **Hard limits** are finer: single acts you never want done, whatever else you allow. For example, Made to Act on, but never choking; undressing on, but your panties stay on. Open them with **Hard limits…** on the General tab, or `/echs limits`; the first-time setup offers them at the end.
+
+* **Yours alone.** Nobody else can change them: not your keyholders, not your BC owner, not the Extreme setup or its lock. No setup resets them. You can change them any time, even in a trance.
+* **Always refused,** at any depth, in toy mode and under Extreme. The hypnotist is only told *"They won't do that."*, never that it is a limit.
+* **Triggers keep working without that part.** A limited act is never recorded into a new trigger, and a trigger planted earlier just skips it when it fires.
+* The list covers touch and pain (choking, a hand over the mouth, slapping, spanking, biting, pinching, trampling), sex (penetration, fingering, sucking a strap-on or cock, licking, sucking, groping, kissing), orgasm and arousal (being made to cum, denial, high arousal), clothes and body (being stripped, panties or bra staying on, seeing yourself naked, spread poses, all fours, crying), mind and senses (forgetting, blindness, not knowing who anyone is, hearing one voice, being silenced, pet speech, words put in your mouth, trigger drops) and movement (frozen, leash, kept in the room).
+
 ### Turning your safeword off
 
 Since v1.27.0 you can choose to turn your safeword off. Nothing else can: no trigger, suggestion, trance or lock.
@@ -139,13 +148,14 @@ These exits cannot be disabled, locked, or overridden by any hypnotic command, t
 | Exit Method | Command / Action | How It Works |
 |---|---|---|
 | **Emergency Safeword** | **`/echs safeword`** | Universal hard stop. Bypasses all mutes and freezes. Purges trance, active triggers, and waking compulsions. |
+| **Hypnotist's Safeword** | The hypnotist's popup button **Safeword for *name*** (since v1.51.0) | For a hypnotist who has to leave suddenly: ends your trance and every effect, like your own safeword, and takes off the restraints they put on you during that trance and any you put on yourself while under. Your owner's or anyone else's items stay, and so does anything you wore before. Works even if your own safeword is off. |
 | **Self-Waking** | **`/echs wake`** | Pulls yourself out of a *shallow* trance. Refuses if deep. |
 | **Hypnotist Wake** | Spoken (*"wake up"*, *"you are awake"*, *"come back to me"*) or the **Wake Up** button | Hypnotist commands wake immediately without gates. A trigger that was holding you before the trance keeps holding until its time is up; the safeword clears it. |
 | **Targeted Release** | *"Missy, you are released from [trigger]"* · *"…from the compulsion"* | Hypnotist clears a specific trigger's hold, or the hold of their compulsions. |
 | **Hypnotist Removal** | *"Missy, forget the trigger [trigger]"*, *"Missy, forget your compulsions"*, *"Missy, forget the second compulsion"* or *"Missy, forget every trigger I gave you"* | The hypnotist who planted it deletes it for good. Only theirs; works outside trance. Refused during Extreme lock. |
 | **Master Toggle** | Untick **Hypnosis Enabled** | Completely disables the add-on from preferences (except during Extreme lock). |
 | **Early Extreme Exit** | **`/echs reset confirm`** | Breaks the Extreme progressive lock early; wipes all ECHS data back to factory defaults. |
-| **Session Timers** | 30-Minute Timeout | After 30 minutes (60 under an Extreme lock) you are asked whether to stay under for as long again. Only a yes from you extends it; no answer within a minute ends the trance. |
+| **Session Timers** | Check-ins | About every half hour (it varies a little; about every hour under an Extreme lock) you are asked whether you are still OK: **Stay under**, **Wake gently** (drift up over a few minutes) or **Wake now**. Only a yes from you keeps you under; no answer within a minute ends the trance. While you drift up gently your hypnotist may try to draw you back down, at a disadvantage; `/echs wake` or the safeword ends it at once. |
 | **Abandonment Timer** | 5-Minute Room Timer | Trance ends if the hypnotist leaves the room for over 5 minutes. |
 | **Trigger Timers** | Automatic | A fired trigger's effects wear off on their own countdown. |
 | **Induction Window** | 60 seconds | An unanswered induction prompt closes on its own. |

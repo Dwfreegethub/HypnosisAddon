@@ -9,6 +9,7 @@
 // The apply core (applySetup / the templates / the answers) is pure with respect to storage, so the
 // test suite drives it without a canvas. Only the drawing and click routing touch BC globals.
 
+import { openHardLimits } from "./hard-limits-window";
 import {
 	FeatureToggles,
 	getFeatures,
@@ -36,13 +37,17 @@ import {
 	setDropMode,
 	setTriggerLifespan,
 	setTriggerSetMode,
+	setChainStepLimit,
+	setChainWaitLimit,
 	TriggerSetMode,
 	setTriggerRemoval,
 	TriggerRemoval,
 	setTriggerProbe,
 	setTriggerClaim,
 	setOpenToOthers,
+	setFractionation,
 	type OpenToOthers,
+	type OnOff,
 	TriggerProbe,
 } from "./storage";
 import { DEPTH_GATES } from "./depth";
@@ -61,6 +66,7 @@ const MANAGED_FEATURES: (keyof FeatureToggles)[] = [
 	"clothingRestriction",
 	"postureControl",
 	"followControl",
+	"stayControl",
 	"speechRestriction",
 	"selfTouchControl",
 	"compelActivity",
@@ -68,6 +74,8 @@ const MANAGED_FEATURES: (keyof FeatureToggles)[] = [
 	"forcedSpeech",
 	"hearingControl",
 	"sightControl",
+	"anonymousControl",
+	"forgetControl",
 	"arousalControl",
 	"illusionControl",
 	"undressControl",
@@ -115,6 +123,8 @@ export interface SetupConfig {
 	claim?: TriggerProbe;
 	/** Others can command me when my hypnotist allows (v1.32.0). Absent = No. */
 	others?: OpenToOthers;
+	/** Fractionation (v1.42.0). Absent = on. */
+	fractionation?: OnOff;
 	triggerDecay?: DecayRate;
 	/** Let arousal reach the illusion and planting triggers (the earned-only shortcut). */
 	openChemical?: boolean;
@@ -151,10 +161,13 @@ export function applySetup(cfg: SetupConfig): void {
 	setTriggerScope(cfg.triggerScope ?? "hypnotist");
 	setDropMode(cfg.drop ?? "off");
 	setTriggerSetMode(cfg.triggerSets ?? "ask");
+	setChainStepLimit("max");
+	setChainWaitLimit("max");
 	setTriggerRemoval(cfg.removal ?? "legacy");
 	setTriggerProbe(cfg.probe ?? "yes");
 	setTriggerClaim(cfg.claim ?? "yes");
 	setOpenToOthers(cfg.others ?? "no");
+	setFractionation(cfg.fractionation ?? "on");
 	setTriggerLifespan(0);
 	setTriggerDecayRate(cfg.triggerDecay ?? "never");
 
@@ -223,11 +236,14 @@ export const PRESETS: Preset[] = [
 				"undressControl",
 				"clothingRestriction",
 				"followControl",
+				"stayControl",
 				"compelActivity",
 				"compelTouchOthers",
 				"forcedSpeech",
 				"hearingControl",
 				"sightControl",
+				"anonymousControl",
+				"forgetControl",
 				"illusionControl",
 				"suppressClothing",
 				"suppressBondage",
@@ -254,6 +270,8 @@ export const PRESETS: Preset[] = [
 			// DW 2026-11-30: and "Other hypnotists can remove or take my triggers" at Yes.
 			claim: "yes",
 			others: "handover",
+			// DW 2026-12-11: Extreme holds fractionation on (the lock keeps it there).
+			fractionation: "on",
 			away: "keep",
 			triggerScope: "notblack",
 			// DW, 2026-09-29: kept on purpose. The default is "never", so Extreme's triggers DO fade,
@@ -358,13 +376,13 @@ export function wizardConfig(answers: Record<string, string>): SetupConfig {
 		cfg.deepest = "entranced";
 	}
 	if (answers.physical === "deep") {
-		features.push("compelActivity", "compelTouchOthers", "followControl");
+		features.push("compelActivity", "compelTouchOthers", "followControl", "stayControl");
 		cfg.deepest = "deep";
 	}
 
 	if (answers.senses === "veil" || answers.senses === "full") features.push("illusionControl");
 	if (answers.senses === "full") {
-		features.push("sightControl", "hearingControl", "suppressClothing", "suppressBondage", "suppressActivities");
+		features.push("sightControl", "hearingControl", "anonymousControl", "forgetControl", "suppressClothing", "suppressBondage", "suppressActivities");
 	}
 
 	if (answers.triggers === "standard") {
@@ -596,7 +614,9 @@ export function clickWizard(): boolean {
 			applySetup(wizardConfig(answers));
 			// v1.16.34 (review F7): Apply used to land on the tabs with no word that it worked.
 			tellPlayer("Your setup answers were applied. You can change any of it on the tabs.");
+			const subject = answers.role !== "hypnotist";
 			finish();
+			if (subject) openHardLimits({ fromSetup: true });
 		} else if (navBackHit()) {
 			stage = answers.role === "hypnotist" ? 0 : QUESTIONS.length - 1;
 		}
@@ -631,6 +651,8 @@ function clickWelcome(): boolean {
 		applyPreset(key);
 		tellPlayer(`The ${PRESETS[i].name} setup was applied. You can change any of it on the tabs.`);
 		finish();
+		// v1.50.0 (DW): her hard limits, offered at the end of the setup. Not for hypnotist only.
+		if (key !== "hypnotist") openHardLimits({ fromSetup: true });
 		return true;
 	}
 	const bottom = bottomRowTop();
@@ -648,6 +670,7 @@ function clickExtremeWarning(): boolean {
 	if (MouseIn(CONFIRM_LEFT, NAV_TOP, CONFIRM_WIDTH, NAV_HEIGHT)) {
 		tellPlayer(confirmExtreme());
 		finish();
+		openHardLimits({ fromSetup: true });
 	} else if (MouseIn(CONFIRM_CANCEL_LEFT, NAV_TOP, NAV_CANCEL_WIDTH, NAV_HEIGHT)) {
 		cancelWizard();
 	}

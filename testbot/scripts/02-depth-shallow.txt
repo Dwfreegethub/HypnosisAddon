@@ -1,0 +1,17 @@
+title Depth: shallow
+about A shallow trance must refuse the Deep-only features
+needs 1.42.1
+setup Settings: tick "Illusions", "Planting triggers" and "Movement Restriction".
+setup Depth tab: press "Reset to defaults" at the bottom (every test works at the defaults).
+setup Or keep your own depths if "Illusions" and "Planting triggers" need more than 30, and "Movement Restriction" 30 or less.
+
+trance 30 30
+say {name}, you cannot tell what you are wearing.
+expect refused illusion-block
+say {name}, your trigger word is buttercup.
+expect refused planting a trigger
+say {name}, you can move again.
+expect not effect Freeze
+say {name}, you cannot move.
+expect effect Freeze
+wake

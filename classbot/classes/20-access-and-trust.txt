@@ -1,0 +1,85 @@
+# From the wiki: Consent-and-Safety (Keyholders, Blocking someone or giving one person toy access,
+# Turning your safeword off), Settings-Reference (2 Inductions tab: attempts, toy mode, others can
+# command me; 9 General: your safeword), The-ECHS-Popup (Access), What-to-Say (Letting Others Command
+# Her). Reuses: Fight and misses (3), waking well (5), phantom touch, earned depth (17).
+# Messages as in src/keyholder.ts (the key request box), src/session.ts (keysGivenTo), src/access.ts,
+# src/others.ts (open to others).
+title Access and trust
+about Who may do what: keys and their levels, asking for them, Blocked, Normal and Toy, opening her to the room
+level Skilled
+
+explain Welcome back. I will play the hypnotist, and {subject} plays the subject.
+explain Today is about trust you can set down in her settings: keys, access levels, and letting others in. It plays as one scene.
+teacher say (Feeling bratty tonight?)
+subject say (Very. You'll have to earn it.)
+teacher emote sits down across from {subject}, smiling, and starts an induction.
+teacher say Look at me. Just breathe.
+subject emote looks straight back at her and grins.
+wait 4
+explain She picked Fight, as in class 3. Fight takes away the floors our trust usually gives. It slipped away: a miss.
+teacher say Stubborn. Again, then.
+teacher say Slower this time. Every breath a little heavier.
+subject emote yawns on purpose, very slowly, and does not go under.
+wait 4
+explain A second miss. Her Attempts before they must wait is 2, so my popup says resting: 10 min, and my button reads Cooldown.
+teacher say (Well. Now I have to wait ten minutes.)
+subject say (Or...)
+explain Giving the hypnotist her keys, at any level, ends their cooldown at once. So I ask: Request keys, moderate, on my popup's Access tab.
+explain She gets a box: {teacher} asks for your keys. They want moderate keys: they can switch things off, and shape your trance.
+explain It reads: Give moderate keys, or Decline. No answer in 30 seconds is a no, and I may only ask again after 3 minutes.
+subject emote bites her lip, then clicks.
+explain She gave them. She reads: You gave {teacher} moderate keys, and how to take them back. Then: Trusting {teacher} with your keys clears the wait. They can try again now.
+explain The three levels. Minimal can only switch things off. Moderate can also shape her trance. Full reaches everything, her Triggers and Depth tabs too.
+teacher say Good girl. That wasn't so hard.
+subject emote sticks her tongue out, then types one more command.
+explain She typed /echs access {teacher} toy. The popup's Access tab has the same Blocked, Normal and Toy buttons.
+explain She reads: {teacher} is now Toy: toy mode for them, even when your toy mode is off or doesn't include them.
+explain Toy means no roll, no attempt limit, no cooldown. She goes under to her Sink deeper stops at limit, and it counts as earned depth.
+explain Normal is where everyone starts. Blocked means they can never hypnotize her, command her, plant in her, or fire anything planted.
+explain Blocking someone who has her under wakes her and forgets all they planted. They are only told: They aren't open to hypnosis.
+explain With my moderate keys, I set her Sink deeper stops at to Deep, from Settings you hold keys to. She is told who changed what.
+teacher say Now. No more games.
+teacher emote leans in close and starts an induction again.
+teacher say Breathe in. And let go.
+subject emote goes limp mid-breath, eyes falling shut.
+wait 4
+explain Toy mode: no roll. When her time to go under ran out, she went straight to Deep. My popup says very deep.
+teacher say There. That's how it should be.
+teacher say {subject}, you feel lips on your neck.
+wait 3
+subject emote shivers, tilting her head to give them more room.
+explain Her Inductions tab has Others can command me when my hypnotist allows. Hers is Suggestions only, so I can let the room in.
+teacher say {subject}, you obey everyone in the room.
+wait 3
+explain I am told: {subject} takes suggestions from everyone in the room now. They cannot plant, deepen or wake her. The room is told too.
+explain She reads: Every voice in the room can reach you now.
+explain Someone else in the room says: {subject}, kneel.
+subject pose Kneel
+subject emote sinks to her knees for a voice that isn't mine.
+explain And another: {subject}, you are very aroused.
+wait 3
+subject emote flushes deep pink, breath coming quick, her knees sliding apart.
+explain Their commands take turns, at least 8 seconds apart, and mine go first. Never anyone she blocked or blacklisted.
+explain Suggestions and hand-over would also let me give her away. At Suggestions only, I can't.
+teacher say {subject}, only I command you.
+wait 3
+explain She reads: Only {teacher}'s voice reaches you now.
+teacher emote tips her chin up with one finger.
+teacher say Mine again. Just mine.
+subject emote melts against the hand, panting softly.
+wait 6
+pause Questions before we wake her?
+teacher say {subject}, stand. Slowly.
+wait 3
+subject pose reset
+teacher say One, two, three. Four, a deep breath. Five. {subject}, wake up now.
+wait 3
+subject emote blinks awake, still flushed.
+subject say (You could hold my safeword too, you know.)
+teacher say (Not tonight. That's a long talk, not a class.)
+explain Her safeword is hers. Only she turns it off: /echs safewordoff, or her Access or General tab, with two warnings.
+explain Her BC owner with full keys can turn it off at once. A full keyholder can only ask, and she must accept. Once off, only her owner or a full keyholder turns it back on.
+explain Three things to keep.
+explain One: keys let someone change her settings. Minimal, moderate or full, and she gives them. Giving keys also ends that person's cooldown.
+explain Two: Blocked, Normal and Toy are hers to set for each person. Toy skips the roll entirely.
+explain Three: opening her to others is her setting first, then yours. Suggestions only never lets them plant, deepen or wake her.

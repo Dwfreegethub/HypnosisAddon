@@ -134,9 +134,9 @@ check("the list starts with the Body heading", rowLabels()[0]?.text, "Body");
 
 // The whole list, read top to bottom by wheeling through it.
 const ORDER = [
-	"Body", "Movement Restriction", "Posture Control", "Follow / Leash", "Clothing Restriction", "Undressing",
-	"Voice & senses", "Speech Restriction", "Made to Speak (a trigger says words for you)",
-	"Hearing (hear only one voice, or only your name)", "Sight (dimmed, very dark, or blind)",
+	"Body", "Movement Restriction", "Posture Control", "Follow / Leash", "Stay in the Room", "Clothing Restriction", "Undressing",
+	"Voice & senses", "Speech Restriction", "Made to Speak (words said for you, or that you must say)",
+	"Hearing (hear only one voice, or only your name)", "Sight (dimmed, very dark, or blind)", "Anonymous (nobody has a name)", "Forgetting (the trance is gone when you wake)",
 	"Touch & arousal", "Self-Touch Control", "Made to Act (touch yourself on command)", "Made to Touch Others", "Arousal & Orgasm",
 	"Mind", "Illusions (you see yourself otherwise)",
 ];
@@ -158,11 +158,23 @@ const ORDER = [
 
 // --- a row half out of view is clickable only where it shows --------------------------------
 {
-	const cut = listBoxes().find((b) => b.top < area.top + area.height && b.top + b.height > area.top + area.height);
-	check("a row is cut by the bottom of the area on the first screen", !!cut, true);
+	// Which row the bottom edge cuts depends on how many rows there are: v1.36.0's new one left a
+	// row ending exactly on it. So scroll a few pixels at a time until one is cut.
+	const findCut = () => listBoxes().find((b) => b.top < area.top + area.height && b.top + b.height > area.top + area.height);
+	let cut = findCut();
+	for (let i = 0; !cut && i < 10; i++) {
+		wheel(10);
+		frame();
+		cut = findCut();
+	}
+	check("a row is cut by the bottom of the area near the top of the list", !!cut, true);
 	const before = JSON.stringify(storage.getFeatures());
 	clickAt(cut.left + cut.width / 2, area.top + area.height + 5);
 	check("  a click on its clipped-off part does nothing", JSON.stringify(storage.getFeatures()), before);
+	// Back to the top, where the tests below start. The wheel needs the mouse over the list.
+	MouseX = area.left + 200; MouseY = area.top + 100;
+	for (let i = 0; i < 30; i++) wheel(-100);
+	frame();
 }
 
 // --- the fixed rows toggle where they are drawn -----------------------------------------------
@@ -180,9 +192,9 @@ const ORDER = [
 // --- every list row toggles where it is drawn, reached by the down arrow ----------------------
 const ROWS = [
 	["movementRestriction", "Movement Restriction"], ["postureControl", "Posture Control"],
-	["followControl", "Follow / Leash"], ["clothingRestriction", "Clothing Restriction"], ["undressControl", "Undressing"],
-	["speechRestriction", "Speech Restriction"], ["forcedSpeech", "Made to Speak (a trigger says words for you)"],
-	["hearingControl", "Hearing (hear only one voice, or only your name)"], ["sightControl", "Sight (dimmed, very dark, or blind)"],
+	["followControl", "Follow / Leash"], ["stayControl", "Stay in the Room"], ["clothingRestriction", "Clothing Restriction"], ["undressControl", "Undressing"],
+	["speechRestriction", "Speech Restriction"], ["forcedSpeech", "Made to Speak (words said for you, or that you must say)"],
+	["hearingControl", "Hearing (hear only one voice, or only your name)"], ["sightControl", "Sight (dimmed, very dark, or blind)"], ["anonymousControl", "Anonymous (nobody has a name)"], ["forgetControl", "Forgetting (the trance is gone when you wake)"],
 	["selfTouchControl", "Self-Touch Control"], ["compelActivity", "Made to Act (touch yourself on command)"],
 	["arousalControl", "Arousal & Orgasm"], ["illusionControl", "Illusions (you see yourself otherwise)"],
 ];

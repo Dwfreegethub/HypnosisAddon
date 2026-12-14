@@ -16,6 +16,7 @@ For a worked example of these phrases used in a live scene, see [A Sample Sessio
 * **[Induction and Deepening](#induction-and-deepening--say-anything-you-like)**
 * **[Going Deeper Mid-Trance](#going-deeper-mid-trance)**
 * **[Letting Others Command Her](#letting-others-command-her)**
+* **[Speaking to a Group](#speaking-to-a-group)**
 * **[Ending a Trance](#ending-a-trance--never-gated)**
 * **[Movement and Posture](#movement-and-posture)**
 * **[Face](#face--posture-control--yielding-20)**
@@ -104,6 +105,27 @@ Since v1.33.0. Only if her setting is *Suggestions and hand-over* (since v1.33.1
 
 ---
 
+## Speaking to a Group
+
+Since v1.53.0, for people you put under together with `/echs group` (see [Everyone at once](How-Inductions-Work#9-everyone-at-once-group-hypnosis)).
+
+| Say | Effect |
+|---|---|
+| *"Everyone, listen to my voice"* · *"All of you, look into my eyes"* · *"Everyone, watch the spiral"* | With no group yet: starts a group induction, the same as `/echs group`. Only when the line **opens** with everyone / everybody / all of you **and** is an induction line, so ordinary chat never starts one. |
+| *"Everyone, kneel"* · *"Kneel, all of you"* | Reaches every member of your group, as if you had said each name. Each person's own settings and depth decide, as usual. |
+| *"Everyone, you are my dolls"* · *"You will answer to dolls"* | Names the group. From then on **only** the name reaches them (*"Dolls, kneel"*, *"kneel, dolls"*); *"everyone"* no longer does. |
+| *"Rei, you are one of my dolls now"* · *"Rei, you are part of the group"* | Adds Rei, who is already under you one-on-one. |
+| *"Rei, you are no longer one of my dolls"* | Takes Rei out of the group. She stays under you, one-on-one. |
+| *"The group is dismissed"* | Ends the group. **Nobody wakes**: everyone stays under you, one-on-one. |
+| *"Dolls, wake up"* · *"Rei, wake up"* | Wakes whoever it reaches, which also takes them out of the group. |
+
+* **Each name still works on its own.** *"Rei, kneel"* reaches only Rei, in the group or not.
+* **Triggers, compulsions and delay chains are one person at a time.** Said to the group, they plant nothing; say them to each person by name.
+* **Replies come as one line.** Whatever the group's members answer just after a line to the group (*"not deep enough for that"*, *"they won't do that"*) is gathered into one line: *Your group: Kay: … · Moe: …*.
+* The group's name only matters at the start of a line, or at the end after a comma.
+
+---
+
 ## Ending a Trance — Never Gated
 
 These phrases require no permissions and no minimum depth. They always succeed.
@@ -111,6 +133,7 @@ These phrases require no permissions and no minimum depth. They always succeed.
 | Say | Effect | Notes |
 |---|---|---|
 | *"wake up"* · *"you are awake"* · *"come back to me"* | Ends the trance completely | Wakes the subject instantly; all session restrictions drop. |
+| *"on the count of five you will wake up"*, then *"one"*, *"two"*… | Wakes them on a count (since v1.48.0) | Each number (no name needed) lifts them an even share of the way up, and the last one wakes them. Counts of 2 to 10. Deepening does nothing until the count ends; *"wake up"* still wakes them at once. A count left unfinished leaves them where it got to, and lapses after 2 minutes without a number. |
 | *"walk with me"* | **Walking trance** | Subject can move; visual screen veil thins. |
 | *"be still"* | Returns to stillness | Restores hypnotic immobility. |
 
@@ -136,7 +159,7 @@ The trance can hold her either way on its own: **Cannot Move** and **...and no o
 
 | Say | Needs (Default Depth) |
 |---|---|
-| *"you cannot move"* · *"stay still"* · *"you are frozen"* · *"you will be frozen"* · *"you'll be stuck"* | Movement Restriction · **Yielding (20)** — holds her in her pose and place; others may still adjust her |
+| *"you cannot move"* · *"stay still"* · *"you are frozen"* · *"you will be frozen"* · *"you'll be stuck"* | Movement Restriction · **Yielding (20)** — holds her in her pose and place; others may still adjust her. Since v1.44.0 she also cannot touch anyone, herself or others, nor use items on others |
 | *"no one can move you"* · *"nobody can move you"* · *"you cannot be moved"* · *"you are frozen solid"* · *"you are a statue"* | Movement Restriction · **Yielding (20)** — the same, and no one else can change her pose either |
 | *"kneel"* · *"on your knees"* | Posture Control · **Yielding (20)** |
 | *"kneel spread"* · *"spread your knees"* | Posture Control · **Yielding (20)** |
@@ -153,11 +176,15 @@ The trance can hold her either way on its own: **Cannot Move** and **...and no o
 | *"relax your arms"* · *"arms at your sides"* | — *release* (arms only) |
 | *“you can move again”* · *“your body is your own”* | — *release* |
 | *"follow me"* · *"stay close"* · *"heel"* | Follow / Leash · **Entranced (40)** |
-| *“you can leave”* · *“stop following me”* · *“don't follow me”* · *“you don't have to follow me”* · *“you are free to go”* | — *release* |
+| *“you can leave”* · *“stop following me”* · *“don't follow me”* · *“you don't have to follow me”* · *“you are free to go”* | — *release* (also ends Stay in the Room) |
+| *"you cannot leave this room"* · *"you will stay in this room"* · *"you can't leave"* | Stay in the Room · **Entranced (40)** |
+| *"you can leave the room"* · *"you are free to leave this room"* | — *release* (Stay in the Room only) |
 
 **Poses come in two groups, legs and arms,** and one never undoes the other: *"kneel"* then *"hands behind your back"* leaves the subject kneeling with hands clasped. A pose that bondage prevents does not happen, and the room sees the subject try and fail rather than a line claiming it worked. *"On all fours"* and *"lie down"* are whole-body poses, so they take the arms with them. Bondage Club has no sitting or crossed-arms pose, so *"sit"* and *"cross your arms"* do nothing.
 
 **Follow / Leash** uses Bondage Club's own leash, with no leash or collar needed and nothing to click. Once the phrase lands, the hypnotist is told the subject will follow. When the hypnotist leaves the room, the game brings the subject along, and the subject cannot walk out on their own while the hypnotist is in the room. *"You can leave"*, waking, or the safeword ends it.
+
+**Stay in the Room** keeps the subject from walking out of the room they are in: Bondage Club's Leave button stays blocked, but they are not frozen. Unlike follow, it holds even after the hypnotist leaves. *"You can leave"* or *"you can leave the room"*, waking, a trigger's time running out, or the safeword ends it. In a trigger it lasts as long as the trigger does.
 
 It needs three things. **Both players must run ECHS:** without it on the hypnotist's side, the subject feels the pull but nothing can take them to another room, and the subject is told so. **The subject's own Bondage Club setting that lets others leash them must be on** (Preferences, Immersion). **The room must not block leashing.** If either setting stops it, the phrase does not land and the hypnotist is told why. Being tied to furniture or shut in a cage also stops it, as it does a real leash. Only the person who said the phrase can lead the subject.
 
@@ -204,9 +231,32 @@ The subject's face changes the way they are told, and everyone in the room sees 
 
 This blocks regular public room chat. It cannot touch slash commands, so emergency releases remain available. **Out-of-character (OOC) text enclosed in parentheses passes through by default** — a silenced player can always type *"(brb)"* or *"((brb))"*. OOC speech is only suppressed if the subject explicitly toggled **Silence OOC too** under their Trance Defaults tab.
 
-#### Making Them Say Words — Made to Speak · planted as a trigger
+#### Pet speech — Speech Restriction · Yielding (20)
 
-**There is no "say this now" command.** Making the subject speak is done with a **trigger**: you plant the words, and they say them aloud in the room every time the trigger word is spoken afterwards. It needs the **Made to Speak** permission (off by default) and, like every trigger, a trance deep enough to plant one (**Deep (60)** on earned depth by default).
+Three levels, picked by how you say it. Each works for a cat (meow, mew, purr), dog (bark, woof, arf), cow (moo), pig (oink), bunny, pony (neigh, whinny), mouse (squeak), fox (yip) or *animal noises* in general.
+
+| Say | What changes for her |
+|---|---|
+| *"your words come out as meows"* · *"everything you say turns into barks"* · *"your words come out as bunny noises"* | **Translated:** every word she says becomes a sound, punctuation kept: *"Please let me go!"* goes out as *"Mew mrrp meow purr!"* |
+| *"you meow when you speak"* · *"you can't speak without barking"* | **Mixed:** she talks normally, but a line with no sound of that animal in it won't go out |
+| *"you can only meow"* · *"meowing is all you can do"* · *"you can only make puppy noises"* | **Only:** nothing but the sounds will go out (stretched ones count: *"meeeow"*) |
+| *"you can speak normally again"* · *"your words are your own again"* | — *release* |
+
+It covers room speech and whispers. **Emotes, anything out of character in (parentheses) and `/echs` commands are never touched.** A line that is held back stays in her chat box, and she is told why. It ends when she wakes, with the release words, a trigger's time or the safeword; *"that will stay with you"* can carry it, and it can be planted in a trigger.
+
+#### Making Them Say Words — Made to Speak · Entranced (40)
+
+There are two kinds, picked by how you say it. Both need the **Made to Speak** permission (off by default).
+
+| Say | What happens |
+|---|---|
+| *"you will say 'I obey'"* · *"you will say 'thank you' twice"* | **Said for her.** The words go out in her voice straight away, a few seconds apart if repeated. |
+| *"repeat after me: I obey"* · *"say it: 'I obey'"* · *"you must say 'I obey'"* · *"you need to say 'please'"* · *"tell me 'I belong to you'"* · *"you cannot speak until you say 'thank you'"* | **She says it herself.** Nothing else she tries to say aloud or whisper will go out until she says those words. Case and punctuation don't matter; the words do. *"three times"* means three separate lines. |
+| *"you may speak freely"* · *"you don't have to say it"* | — *release* for the second kind |
+
+While she has to say something, the line she tries stays in her chat box and she is told what she must say. **Emotes, anything out of character in (parentheses) and `/echs` commands still work.** The words themselves get past a silence or pet speech. It holds until she says them, wakes, is released, or uses the safeword. (*"Tell me"* and *"say it"* need the words in quotes or after a colon, so *"tell me how you feel"* is just a question.)
+
+Both kinds can also be **planted in a trigger**: you plant the words, and every time the trigger word is spoken afterwards they are said for her, or she has to say them. Like every trigger, planting needs a trance deep enough (**Deep (60)** on earned depth by default). Plant the second kind step by step (trigger word, then *"repeat after me: …"*, then *"remember trigger"*).
 
 In one line, then saved:
 
@@ -253,6 +303,25 @@ It ends when she wakes, and with the safeword; it isn't carried past waking. Out
 
 **This is Bondage Club's own blindness**, so her own BC settings cap it: on *Light* Sensory Deprivation it stops at very dark, and you are told. Nobody else sees a change. *"That will stay with you"* can carry it past the wake, and it can be planted in a trigger. More: **[Sensory Modulation](Sensory-Modulation#sight)**.
 
+### Anonymous — Anonymous · Entranced (40)
+
+| Say | What changes for her |
+|---|---|
+| *"you don't know who anyone is"* · *"you can't tell who anyone is"* · *"you don't recognize anyone"* · *"everyone is just someone to you"* · *"nobody has a name"* | Everyone else in the room loses their name: each gets a vague label of their own (*Someone*, *A stranger*, *A figure*…), the same one all trance |
+| *"you know who everyone is again"* · *"you recognize everyone again"* | — *release* |
+
+**She still sees and hears everything, just not who.** Chat, whispers, emotes, actions and touches read *"Someone…"*, the names under the avatars are gone, a name can't be clicked, and someone's profile won't open. Join and leave lines say *Someone* too. **Anything out of character, in (parentheses), keeps its name**, and an OOC whisper can be answered as usual. Only her own screen changes. It ends when she wakes, with the release words or a trigger's time, and with the safeword; *"that will stay with you"* can carry it, and it can be planted in a trigger.
+
+### Forgetting — Forgetting · Entranced (40)
+
+| Say | What changes for her |
+|---|---|
+| *"you will forget this"* · *"you'll forget what happens next"* · *"you won't remember this"* | From now until she wakes is forgotten |
+| *"you will forget all of this"* · *"you will forget everything"* · *"you will remember nothing"* · *"you won't remember any of this"* | The whole trance is forgotten, from when she went under |
+| *"you remember everything now"* · *"it all comes back to you"* | — *release*, works after she wakes too |
+
+**She takes in everything while it happens.** Nothing changes until she wakes. Then that stretch of her chat folds away into one grey line, *"…there is a gap here you can't quite recall…"*. Her own lines go with it. **Anything out of character, in (parentheses), and ECHS's own notices stay readable.** The hypnotist who said it can give it all back, in or out of trance, by saying *"you remember everything now"* with her name, and the safeword always does. Only her own screen changes. Reloading the page starts a fresh chat anyway, and other add-ons that save chat history keep their own copy.
+
 ---
 
 ### Clothing
@@ -282,9 +351,9 @@ Undressing takes clothes off from the outside in: jacket, top, accessories, skir
 | *"come for me"* / *"cum for me"* · *"you will come now"* | Triggers forced climax |
 | *"you cannot feel my touch"* · *"you feel nothing when I touch you"* | Sexual numbness |
 | *“you can feel my touch again”* · *“you can feel again”* | — *release* |
-| *"you feel a hand on your thigh"* · *"you feel lips on your neck"* · *"you feel hands all over you"* · *"you feel a hand squeeze your breasts"* | Phantom touch (since v1.19.0) |
+| *"you feel a hand on your thigh"* · *"you feel lips on your neck"* · *"you feel hands all over you"* · *"you feel a hand squeeze your breasts"* · *"you feel fingers slide inside you"* · *"you feel someone fucking you hard"* · *"you feel arms around you"* | Phantom touch (since v1.19.0) |
 
-**Phantom touch:** she feels a touch nobody is giving her. Only she sees the line. It does what a real touch would: the game's own arousal for that kind of touch on that spot, by her own likes and dislikes, and her face may react as it would. The room sees nothing in the chat most of the time; now and then a short reaction such as *"Missy shivers, though nobody is touching her"*, never saying where, and only with *Others see your reactions* on. What touches her comes from the words: a hand, fingers or a touch is a caress, unless it squeezes (grope), pinches, spanks, slaps, tickles, scratches or tugs her hair; lips are a kiss, a tongue a lick, teeth a bite. Name a part with *your …* (around 40 words, plus *your back*), *between your legs*, or *all over you*. Numbness stops it, as it stops real touches. It can go in a trigger, and a compulsion held while worn brings it back with the arousal.
+**Phantom touch:** she feels a touch nobody is giving her. Only she sees the line. It does what a real touch would: the game's own arousal for that kind of touch on that spot, by her own likes and dislikes, and her face may react as it would. The room sees nothing in the chat most of the time; now and then a short reaction such as *"Missy shivers, though nobody is touching her"*, never saying where, and only with *Others see your reactions* on. What touches her comes from the words: a hand, fingers or a touch is a caress, unless it squeezes (grope), pinches, spanks, slaps, tickles, scratches, tugs her hair, pats her head or massages her; lips are a kiss (or a suck, when they suck), a tongue a lick, teeth a bite (or a nibble); arms around her, a hug or a cuddle hold her. Since v1.46.0 also: **fingers inside her** (*"fingers slide inside you"*, *"… into your ass"*), **being fucked** (*"a cock inside you"*, *"someone fucking you"*; *hard*, *fast*, *rough* or *pounding* makes it the game's fast one), **a hand over her mouth** and **a hand on or around her throat**. Inside her means her pussy unless the line says her ass or mouth. A touch named somewhere the game doesn't allow that kind becomes the nearest one that is (sucked on the neck is a kiss there; sucked between the legs is licked). Name a part with *your …* (around 40 words, plus *your back*), *between your legs*, or *all over you*. Numbness stops it, as it stops real touches. It can go in a trigger, and a compulsion held while worn brings it back with the arousal.
 
 **Held at the edge:** while denied, reaching the top is said to you and the room the first time. If it keeps happening (a toy, say), only you are told again, less and less often: after 2 minutes, then 4, 8, and at most every 15 minutes. Five minutes without reaching the top starts it over.
 
@@ -296,12 +365,12 @@ Native chastity items or locked edging crafts will still prevent forced climaxes
 
 ### Suppressed Awareness
 
-Awareness hides the **chat messages** about what is done to you. It does not change what you see of your own body: that is the clothing illusion, below. They are separate permissions with separate lines, and a subject who should neither read about a change nor see it needs both.
+Awareness hides the **chat messages** about what is done to you. Seeing your own body otherwise is the clothing illusion, below, with its own permission. **Since v1.53.3:** if you allow **Illusions** and are deep enough for them (Deep, 60, earned), not noticing clothing changes (*"you notice nothing"* or *"you will not notice being undressed"*) also keeps your outfit as it was on your own screen, until you notice again. Without Illusions, or not that deep, you see what you really wear and only the messages are hidden.
 
 | Say | Needs (Default Depth) |
 |---|---|
 | *"you will not notice being undressed"* · *"you will not notice when I strip you"* | Clothing Changes · **Drifting (0)** |
-| *"you notice being undressed again"* · *"clothing changes register again"* | — *release* |
+| *"you notice being undressed again"* · *"clothing changes register again"* | — *release* (and the outfit it held on your screen) |
 | *"you will not notice the ropes"* · *"you do not notice being tied"* | Bondage Changes · **Drifting (0)**. With *...and hide the bondage on your own screen* ticked, she also stops seeing them, but keeps the pose they force (v1.29.5) |
 | *"you notice the ropes again"* | — *release* |
 | *"you will ignore my touches"* | Touches / Activities · **Drifting (0)** |
@@ -357,6 +426,8 @@ The rest of the room sees actual wardrobe changes in real-time. Only the subject
 | *"you cannot touch yourself"* | Blocks self-touch across all zones |
 | *"you can touch your breasts"* · *"your breasts are yours again"* | — *release* (that zone) |
 | *"you can touch yourself"* | — *release* (every zone) |
+| *"you cannot touch others"* · *"you will not touch anyone"* · *"keep your hands to yourself"* | Since v1.44.0: she cannot touch anyone else or use items on them (their item menu stays shut). Your commanded touches (*"kiss Rei"*) still work. Self-Touch Control. |
+| *"you can touch others again"* · *"you may touch anyone"* | — *release* |
 
 This **prevents** the subject from touching themselves. Commanding autonomous touch is a separate system covered on its own page.
 
@@ -380,9 +451,10 @@ To configure subconscious triggers that activate days later or suggestions that 
 | *"only when you hear it exactly"* | Whole words only. |
 | *"you will drop into trance"* | An instant drop (needs **Drop triggers**). |
 | *"you will say 'I obey' three times"* | Words said aloud (needs **Made to Speak**). |
+| *"…, 30 minutes later you will stand"* · *"kneel for 10 minutes"* | A later step (a delay chain), and how long a step holds. [Later steps](Triggers-and-Lasting-Effects#later-steps-a-delay-chain). |
 | *"touch your breasts three times"* | A touch, repeated (up to five; one action slot). |
 | *"take a sip"* · *"drink up"* | She sips the drink in her hand ([Taking a Sip](Commanded-Activities#taking-a-sip)). |
-| *"five minutes after you wake, …"* · *"when Rei comes in, …"* · *"when Rei speaks, …"* · *"when anyone kisses you, …"* | A compulsion: no word, waits for that instead. [What *anyone* can do](Triggers-and-Lasting-Effects#5-compulsions-waiting-for-something-not-a-word). |
+| *"five minutes after you wake, …"* · *"at 9pm, …"* · *"when Rei comes in, …"* · *"when Rei speaks, …"* · *"when anyone kisses you, …"* | A compulsion: no word, waits for that instead. [What *anyone* can do](Triggers-and-Lasting-Effects#5-compulsions-waiting-for-something-not-a-word). |
 
 Every trigger, including a compulsion or one named and filled on a single line (*"Missy, when you hear ember glow, kneel"*), is saved only by *"Missy, remember trigger"*. *"Missy, forget the trigger"* cancels it.
 

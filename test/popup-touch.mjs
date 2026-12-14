@@ -17,7 +17,7 @@ const check = (label, got, want) => {
 };
 
 const wrong = [];
-const phantomOf = { Caress: "Caress", Kiss: "Kiss", Lick: "Lick", Grope: "Grope", Pinch: "Pinch", Spank: "Spank", Slap: "Slap", Tickle: "Tickle", Bite: "Bite", Nibble: "Bite", Scratch: "Scratch", MassageHands: "Caress", Pull: "Pull" };
+const phantomOf = { Caress: "Caress", Kiss: "Kiss", Lick: "Lick", Grope: "Grope", Pinch: "Pinch", Spank: "Spank", Slap: "Slap", Tickle: "Tickle", Bite: "Bite", Nibble: "Nibble", Scratch: "Scratch", MassageHands: "MassageHands", Pull: "Pull", Pet: "Pet", Suck: "Suck", MasturbateHand: "MasturbateHand" };
 let lines = 0;
 for (const v of T.TOUCH_VERBS) for (const a of T.TOUCH_AREAS) {
 	for (const who of [{ kind: "self" }, { kind: "me" }, { kind: "other", name: "Rei" }]) {
@@ -45,6 +45,7 @@ for (const v of T.TOUCH_VERBS) for (const a of T.TOUCH_AREAS) {
 		}
 	}
 }
+if (process.env.ALLWRONG) console.log(wrong.join("\n"));
 check("every line the picker types reads as what was picked", wrong.slice(0, 15), []);
 console.log(`  (${lines} lines checked, ${wrong.length} wrong)`);
 check("a phantom on someone else isn't offered", T.touchLine(T.TOUCH_VERBS[2], { kind: "other", name: "Rei" }, "neck", true), null);

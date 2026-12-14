@@ -22,6 +22,11 @@ Most features are **spoken**, not typed — see [What to Say](What-to-Say). Thes
 |---|---|
 | **`/echs induce <name>`** | **Attempts an induction on that player** — exactly the same as clicking *Attempt Hypnosis* on their profile's spiral panel. The name can be their name, nickname, the start of either (*"/echs induce Mis"*), or their member number. |
 | `/echs induce` | With only one other person in the room, attempts them. Otherwise it lists who is here, with member numbers. |
+| **`/echs group`** | **Tries to hypnotize everyone in the room at once** (since v1.52.0). Each person answers on their own screen; a miss uses up none of their tries and there is no retry. You get one private summary. See [Everyone at once](How-Inductions-Work#9-everyone-at-once-group-hypnosis). |
+| `/echs group name <word>` | Names your group (since v1.53.0): from then on only that word reaches them, not *"everyone"*. `/echs group name` with nothing after it takes the name away. |
+| `/echs group add <name>` · `/echs group remove <name>` | Adds someone already under you to the group, or takes someone out (they stay under you). |
+| `/echs group disband` | Dismisses the group. Nobody wakes. |
+| `/echs group list` | Who is in your group, and its name. |
 | **`/echs retry`** | Tries again on the last person you attempted — for your second attempt after a miss. |
 
 You are told the attempt went out; what happens next is the other player's choice, made privately on their own client. `/echs chance <name>` (under Diagnostics) shows your odds first.
@@ -44,7 +49,8 @@ The **Planted triggers** button on their profile's spiral panel shows the same l
 | `/echs trust <name>` | Give a hypnotist your trust: their next induction within 5 minutes skips the prompt and goes ahead as Agree, with your trust in them counting as at least 65 for that one induction. Saying *"I trust you, <name>"* in the room does the same. | Letting someone you know take you under without the prompt. |
 | `/echs fight` | Resist — significantly lowers their roll, and it lands shallower. Typed while under, you push back at once and fight going deeper for the rest of the trance; a deepening that misses may bring you back up (or awake). At most one push a minute. | Actively struggling against the induction without clicking. |
 | `/echs wake` | Wake yourself, if the trance is shallow enough. | Attempting to shake off a light trance. A deep trance will refuse and inform you. |
-| `/echs stay` | When your trance's 30 minutes (60 under an Extreme lock) are up, you are asked whether to stay under for as long again. This says yes, the same as **Stay under** on the box. | Answering from the wardrobe or another screen where the box doesn't show. No answer within a minute wakes you. |
+| `/echs stay` | About every half hour (every hour under an Extreme lock) you are checked on: still OK? This stays under for another stretch, the same as **Stay under** on the box. | Answering from the wardrobe or another screen where the box doesn't show. No answer within a minute wakes you. |
+| `/echs gentle` | The check-in's **Wake gently**: you drift up slowly over a few minutes, still in trance until you surface. Your hypnotist may try to draw you back down with a deepening line, but it is harder than usual. `/echs wake` or the safeword stops the drift at once. | When you want to come up softly rather than all at once. |
 | **`/echs safeword`** | **Hard stop. Clears the active trance and every lingering effect. Always works, unless you turned it off.** | Any time, under any condition, from any state. |
 | `/echs safewordoff` | Turns your safeword off, after two warnings (since v1.27.0). Only your BC owner or a full keyholder can turn it back on. See [Consent and Safety](Consent-and-Safety#turning-your-safeword-off). | Only if you truly want no way out but the ones listed there. |
 | `/echs effects` | Lists everything currently affecting you, and what would survive a reconnect. | Checking *"Why can't I do that?"* or diagnosing persistent states. |

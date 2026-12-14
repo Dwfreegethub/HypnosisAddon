@@ -44,11 +44,17 @@ When someone starts on you, it switches to **Me**; when someone goes under you, 
 
 The **Safeword** button is at the bottom of every tab. It is the one button that acts at once instead of typing: it ends any trance and releases every effect, exactly like `/echs safeword`.
 
+When you have someone under (and nobody has you under), it becomes **Safeword for *name* — release them** (since v1.51.0): one click ends their trance and every effect, and takes off the restraints you put on them during the trance, plus any they put on themselves while under. Their owner's or anyone else's stay on. Use it when you have to leave suddenly.
+
 ---
 
 ## People
 
 Everyone else in the room who runs ECHS. **Click a name** to type the induction for them, `/echs induce Missy`; press Enter to start it. They still choose, on their own screen, how to respond.
+
+**Everyone in the room**, at the top, types `/echs group` (since v1.52.0): one call to everyone here at once. Each decides on their own screen, and you get one summary. See [Everyone at once](How-Inductions-Work#9-everyone-at-once-group-hypnosis).
+
+While you have a group (since v1.53.0) the top shows it instead: who is in it and its name, with **name the group…**, **dismiss the group**, **remove** for each member and **add** for each person under you who isn't in it. Each types its `/echs group` command; press Enter.
 
 * A small tag shows what is already known about a session with them: *under you*, *induction under way*, *missed: you can try again*, or *resting: 5 min* while they are on cooldown from you.
 * With no session, it says whether they can be hypnotized at all: *open to hypnosis*, or *not open to hypnosis* for someone who hasn't set ECHS up for it or chose Hypnotist only. Someone on an older ECHS shows no tag. You can still try someone who isn't open; `/echs induce` says it will most likely be refused.
@@ -65,7 +71,7 @@ Everything you can say to them, in groups you open and close with **+** and **�
 * Lines marked **↺**, in green, **give something back**: *↺ you can see again*, *↺ stand*, *↺ wake up*. Each sits straight under the things it undoes.
 * A **+1**, **+2**… beside a line opens the other wordings that work too. Click any of them to type it instead.
 * **Two or more people under you?** A row of their names appears at the top. Pick one, and everything you click is typed with their name.
-* **The touch picker** (since v1.19.2) opens the **Touch** group. Pick **who** (themselves, you, or anyone else here; in a crowded room the rest are in a list), **real** or **phantom**, and the **touch** (touch, kiss, lick, grope, pinch, spank and the rest), then click **where**: every body area is there. *kiss*, *Rei*, *neck* types *"Missy, kiss Rei's neck"*; *phantom*, *kiss*, *neck* types *"Missy, you feel lips on your neck"*, a touch only they feel. Areas the game won't allow that touch on are faded. A phantom touch is only ever on them, and a few touches (pet, suck, finger) have no phantom version.
+* **The touch picker** (since v1.19.2) opens the **Touch** group. Pick **who** (themselves, you, or anyone else here; in a crowded room the rest are in a list), **real** or **phantom**, and the **touch** (touch, kiss, lick, grope, pinch, spank and the rest), then click **where**: every body area is there. *kiss*, *Rei*, *neck* types *"Missy, kiss Rei's neck"*; *phantom*, *kiss*, *neck* types *"Missy, you feel lips on your neck"*, a touch only they feel. Areas the game won't allow that touch on are faded. A phantom touch is only ever on them. Since v1.46.0 *pet*, *suck* and *finger* have phantom versions too (a hand patting her head, lips sucking, fingers inside her), offered only on the areas where they make sense.
 * **Trance** also has *that will stay with you*, *all of this will stay with you* and *↺ nothing stays with you*, for keeping what you said after they wake (since v1.19.2).
 
 ### Faded lines

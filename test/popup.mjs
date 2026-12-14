@@ -253,6 +253,7 @@ const wrong = [];
 for (const c of cats) for (const it of c.items) for (const phrase of [it.phrase, ...it.alternates]) {
 	const line = sug.suggestionText("Bea", phrase);
 	const ok = it.id === "x-wake" ? voice.isWakeLine(line)
+		: it.id === "x-wake-count" ? (await import("./harness-bundle.mjs")).countWake.countStart(line.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim()) > 0
 		: it.id === "x-deeper" ? voice.isDeepeningLine(line)
 		: it.id === "x-walk" ? voice.walkingLineKind(line) === "enter"
 		: it.id === "x-still" ? voice.walkingLineKind(line) === "leave"
@@ -374,6 +375,7 @@ check("safeword ends it: Me gone", popup.subjectSide() === null && popup.getPopu
 
 // 10. Triggers (stage 5).
 const T = (await import("./harness-bundle.mjs")).popupTriggers;
+const chain = (await import("./harness-bundle.mjs")).chain;
 // Every planting line, name in front (finished with its sample where it needs finishing), is read
 // by the parsers as what it says it is.
 const expectKind = { start: "start", commit: "commit", cancel: "cancel", drop: "drop", say: "say", react: "condition", pose: "condition" };
@@ -381,6 +383,16 @@ const plantWrong = [];
 for (const g of T.PLANT_GROUPS) for (const l of g.lines) {
 	const line = `Bea, ${l.sample ?? l.phrase}`;
 	const ctl = voice.parseTriggerControl(line);
+	// A later step (v1.47.0) is read by the chain splitter, not as a trigger control.
+	if (g.key === "later") {
+		const sp = chain.splitChainLine(line);
+		if (sp.first !== "Bea" || sp.steps.length !== 1 || sp.steps[0].text !== "you will kneel") plantWrong.push(`${l.id}: "${line}" -> ${JSON.stringify(sp)}`);
+		for (const ch of l.choices ?? []) {
+			const c = chain.splitChainLine(`Bea, ${ch.phrase}you will kneel`);
+			if (c.steps.length !== 1 || !(c.steps[0].waitMs > 0) || c.steps[0].text !== "you will kneel") plantWrong.push(`later choice "${ch.label}": ${JSON.stringify(c)}`);
+		}
+		continue;
+	}
 	const ok =
 		(g.key === "shape" || l.id === "every" || l.id === "worn" || l.id === "bare" || l.id === "posehold" || l.id === "noremove") && !expectKind[l.id] ? ctl?.kind === "option"
 		: g.key === "compel" ? ctl?.kind === "condition" && voice.parseCondition(line)?.rest === "you will kneel"

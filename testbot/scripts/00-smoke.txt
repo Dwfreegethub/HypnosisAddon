@@ -1,0 +1,29 @@
+# Proves the runner itself: notes, a pause, a forced trance, a question, checks that can fail (phase,
+# effect, pose, a refusal, an ECHS reply), a wake. Every kind of check the bigger tests lean on, once.
+title Runner smoke test
+about Proves the test bot works: each kind of check the bigger tests use
+needs 1.42.1
+setup Stand in "Hypno testing" with {bot}.
+setup Settings: tick "Movement Restriction".
+setup Depth tab: press "Reset to defaults" at the bottom (every test works at the defaults).
+setup Or keep your own depths if "Movement Restriction" needs 30 or less and "Planting triggers" more than 30.
+
+note This is the smoke test. Nothing here tests ECHS deeply.
+trance 30
+expect phase Hypnotized
+say {name}, you can move again.
+expect not effect Freeze
+say {name}, kneel.
+expect pose Kneel
+say {name}, stand up.
+expect pose BaseLower
+say {name}, your trigger word is buttercup.
+expect refused planting a trigger
+expect hidden trigger-status refused
+say {name}, you cannot move.
+expect effect Freeze
+ask Did a line about not being able to move show in your chat? (yes/no)
+say {name}, you can move again.
+expect not effect Freeze
+wake
+expect phase Idle

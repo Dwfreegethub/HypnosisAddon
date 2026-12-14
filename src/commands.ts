@@ -1,3 +1,6 @@
+import { getHardLimits, HARD_LIMITS } from "./hard-limits";
+import { callGroup, nameGroup, disbandGroup, addToGroup, removeFromGroup, groupMembers, currentGroupName } from "./group";
+import { openHardLimits } from "./hard-limits-window";
 import { log, isTestingMode, isDebugFlagOn, setDebugFlag, isDebugLogging } from "./log";
 import { displayNameOf, nameOrNumber, roomCharacter } from "./names";
 import { tellPlayer } from "./notify";
@@ -61,6 +64,7 @@ import {
 	isHypnotized,
 	requestInduction,
 	getSessionView,
+	keysGivenTo,
 } from "./session";
 import { describeCurrentState, describeSavedState } from "./recovery";
 import { extremeLocked, extremeRefusal, exitExtreme } from "./extreme";
@@ -486,14 +490,29 @@ const COMMANDS: HypnoCommand[] = [
 	{
 		Tag: "stay",
 		group: "Session",
-		Description: "When your trance's time is up and you are asked, stay under for as long again",
-		Action: () => answerExtend(true),
+		Description: "When you are checked on during a trance, stay under for another stretch",
+		Action: () => answerExtend("stay"),
+	},
+	{
+		Tag: "gentle",
+		group: "Session",
+		Description: "When you are checked on during a trance, drift up slowly over a few minutes",
+		Action: () => answerExtend("gentle"),
 	},
 	{
 		Tag: "safeword",
 		group: "Session",
 		Description: "Hard stop: clears the trance and every effect. Always works, unless it was turned off.",
 		Action: () => safeword(),
+	},
+	{
+		// v1.50.0 (DW): her hard limits, in their own window. Hers alone; no lock holds it.
+		Tag: "limits",
+		group: "Session",
+		Description: "Your hard limits: acts nobody can make you do. Opens the window",
+		Action: () => {
+			if (!openHardLimits()) reply(`Your hard limits: ${getHardLimits().length ? getHardLimits().map((k) => HARD_LIMITS.find((l) => l.key === k)?.label ?? k).join("; ") : "none"}.`);
+		},
 	},
 	{
 		// v1.27.0 (DW): two warnings, then off. Only her owner or a full keyholder turns it back on.
@@ -922,6 +941,7 @@ const COMMANDS: HypnoCommand[] = [
 					return;
 				}
 				announceKeysTo(target.id);
+				keysGivenTo(target.id, target.name);
 				reply(`${target.name} is your keyholder: ${KEY_MODE_WORDS[mode]}, while you are in a room together, even under Extreme, and they can end your Extreme lock. Remove them any time with /echs keyholder remove ${target.name}.`);
 				return;
 			}
@@ -1120,6 +1140,31 @@ const COMMANDS: HypnoCommand[] = [
 			const target = targetOrAsk(wholeName(args), "usage: /echs induce [name or member number]");
 			if (!target) return;
 			startInduction(target);
+		},
+	},
+	{
+		// v1.52.0 (job9.md): reach for everyone in the room at once.
+		Tag: "group",
+		group: "Session",
+		args: "[name <word> | add <name> | remove <name> | disband | list]",
+		Description: "Try to hypnotize everyone in the room at once (each decides on their own screen; you get one summary). Then: name the group, add or remove someone under you, or dismiss it",
+		Action: (args: string) => {
+			const sub = firstWord(args).toLowerCase();
+			const rest = wholeName((args ?? "").trim().slice(sub.length));
+			if (!sub) return reply(callGroup());
+			if (sub === "name") return reply(nameGroup(rest));
+			if (sub === "disband" || sub === "dismiss") return reply(disbandGroup());
+			if (sub === "list") {
+				const list = groupMembers();
+				const name = currentGroupName();
+				return reply(list.length ? `Your group${name ? ` ("${name}")` : ""}: ${list.map((m) => nameOrNumber(others().find((c: any) => c.MemberNumber === m), m)).join(", ")}.` : "You have no group right now.");
+			}
+			if (sub === "add" || sub === "remove") {
+				const target = targetOrAsk(rest, `usage: /echs group ${sub} <name or member number>`);
+				if (target) reply(sub === "add" ? addToGroup(target.id) : removeFromGroup(target.id));
+				return;
+			}
+			reply("usage: /echs group [name <word> | add <name> | remove <name> | disband | list]");
 		},
 	},
 	{

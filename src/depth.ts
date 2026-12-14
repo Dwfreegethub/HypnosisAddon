@@ -184,10 +184,13 @@ export const DEPTH_GATES: DepthGate[] = [
 	{ key: "compelActivity", label: "Made to Act", depth: 20, earnedOnly: false },
 	// Deeper, still session-only.
 	{ key: "followControl", label: "Follow / Leash", depth: 40, earnedOnly: false },
+	{ key: "stayControl", label: "Stay in the Room", depth: 40, earnedOnly: false },
 	// Words in the subject's mouth, said to the room: past a behavioural block, so a tier deeper.
 	{ key: "forcedSpeech", label: "Made to Speak", depth: 40, earnedOnly: false },
 	{ key: "hearingControl", label: "Hearing", depth: 40, earnedOnly: false },
 	{ key: "sightControl", label: "Sight", depth: 40, earnedOnly: false },
+	{ key: "anonymousControl", label: "Anonymous", depth: 40, earnedOnly: false },
+	{ key: "forgetControl", label: "Forgetting", depth: 40, earnedOnly: false },
 	{ key: "undressControl", label: "Undressing", depth: 40, earnedOnly: false },
 	{ key: "arousalControl", label: "Arousal & Orgasm", depth: 40, earnedOnly: false },
 	// The earned-only three: two outlive the session, one lies to the subject.
@@ -280,9 +283,12 @@ export const SUGGESTION_GATE_KEYS: (keyof FeatureToggles)[] = [
 	"postureControl",
 	"movementRestriction",
 	"followControl",
+	"stayControl",
 	"speechRestriction",
 	"hearingControl",
 	"sightControl",
+	"anonymousControl",
+	"forgetControl",
 	"clothingRestriction",
 	"undressControl",
 	"illusionControl",

@@ -1,0 +1,75 @@
+# From the wiki: What-to-Say (Letting Others Command Her, Handing her over), Settings-Reference
+# (Others can command me when my hypnotist allows), Consent-and-Safety (blocking). Reuses groups 1-4:
+# an induction, sink deeper, kneel, faces, Made to Act. Messages as in src/others.ts and
+# src/voice-activities.ts. Other people are only narrated, by role: only two bots exist.
+title Sharing a subject
+about Opening her to others, what they can and cannot do, and handing her over to another hypnotist
+level Expert
+
+explain Welcome to Advanced. I will play the hypnotist, and {subject} plays the subject.
+explain Today: letting others command her, and handing her over. Only two of us are here, so I describe anyone else by role.
+explain It starts with her Inductions tab: Others can command me when my hypnotist allows. No by default; Suggestions only; or Suggestions and hand-over, which she picked.
+teacher say (Before we start: happy to be shared today? Anything you'd rather others didn't do?)
+subject say (Happy to. Teasing is fine. Nothing rough from strangers.)
+teacher say (Then I'll watch for it. Say so any time.)
+explain Nobody she blocked or blacklisted can ever be let in or given her. Asking covers the rest.
+teacher emote pulls {subject} down onto the couch beside her and starts an induction.
+teacher say Eyes on me. Breathe in. Hold it. And let it all go.
+subject emote exhales slowly, her shoulders dropping.
+wait 4
+subject emote lets her eyes slide shut, her head tipping onto {teacher}'s shoulder.
+explain It landed, deeply under.
+teacher say {subject}, kneel for me. Right there, at my feet.
+wait 3
+subject pose Kneel
+subject emote slides off the couch onto her knees, slow and loose.
+teacher emote runs a hand through her hair and tips her face up to look at her.
+teacher say Good girl. {subject}, sink deeper.
+wait 3
+subject emote sags against {teacher}'s knee, her breathing slow and heavy.
+explain It takes: very deep. Now I open her to the room.
+teacher say {subject}, you obey everyone in the room.
+wait 3
+explain I am told: {subject} takes suggestions from everyone in the room now. They cannot plant, deepen or wake her. "{subject}, only I command you" ends it.
+explain The room sees: {subject} will obey anyone in the room now. She is told: Every voice in the room can reach you now.
+explain For one person only, I name them: you obey, the name, too.
+explain Now picture someone else in the room. She leans in and tells {subject} to touch her breasts.
+subject emote cups her breasts in both hands, slow, her lips parting.
+explain It lands: she allows Made to Act and is deep enough.
+explain Others can give any suggestion I could, as deep as she is now. They cannot plant triggers, take her deeper, carry anything past waking, wake her, or let anyone else in.
+explain Then she says: kiss me. That needs Made to Touch Others, which {subject} has off, so it is refused.
+teacher say Everyone's watching you. {subject}, blush for me.
+wait 3
+subject emote flushes pink to the ears, eyes still closed.
+explain Their commands wait their turn: at least 8 seconds apart, one waiting each, five at most. Mine go to the front.
+teacher say {subject}, only I command you.
+wait 3
+explain I am told: Only you command {subject} now. The room sees: {subject} answers only to {teacher} again.
+subject emote turns her face back toward {teacher}, as if the room went quiet.
+explain Now the hand-over. A second hypnotist here wants her. I say: {subject}, I give you to, and then that hypnotist's name.
+explain Nothing changes until she says "I take {subject}", within 2 minutes. "{subject}, I keep you" takes it back.
+teacher say Go on, then. She'll be good for you.
+explain She says it. Now she is {subject}'s only hypnotist, and I have no control left at all.
+explain Her depth and trance carry over. Who I had opened her to does not.
+subject emote lifts her head toward the new voice, lips parted, waiting.
+explain The new hypnotist pulls her into her lap and tells her to moan for her. It lands, because {subject} allows it. Kiss me would still be refused: who gives the command never changes what she allows.
+subject emote settles into the waiting lap, her lips shaping a soft, silent moan.
+wait 4
+explain Then she offers her back to me the same way.
+teacher say I take {subject}.
+wait 3
+explain I am told: {subject} is yours now. You are her only hypnotist. She is told: {teacher}'s voice is the one you follow now.
+teacher emote draws her back down to kneel at her feet and strokes her flushed cheek.
+subject emote nuzzles into the hand, still pink.
+pause Questions before we wake her?
+teacher say {subject}, stand. And wake up now, slowly, feeling warm and proud of yourself.
+wait 3
+subject pose reset
+subject emote rises, blinks, and laughs softly, a little embarrassed.
+subject say I think half the room had a turn.
+teacher say (How was it? Anyone you'd rather not next time?)
+subject say (Loved it. More of the lap part, please.)
+explain Three things to keep.
+explain One: her setting decides. No, Suggestions only, or Suggestions and hand-over, and never anyone she blocked.
+explain Two: others get suggestions as deep as she is now, nothing more. Only you deepen, plant, carry or wake. "Only I command you" closes it.
+explain Three: a hand-over is an offer and a take. Once taken she is theirs, and you have nothing until they give her back.

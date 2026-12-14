@@ -1,4 +1,4 @@
-import { log } from "./log";
+import { log, isTestingMode } from "./log";
 import { displayNameOf, roomName } from "./names";
 import { SPIRAL_ICON } from "./icon";
 import { sendHiddenMessage, registerHiddenHandler } from "./messaging";
@@ -7,6 +7,7 @@ import { isHelpOpen, openHelp, closeHelp, drawHelp, clickHelp } from "./help";
 import { drawLeftTextFit } from "./panel";
 import { askPlanted, receivePlanted, plantedEntriesFor, plantedNote, plantedHeading, plantedTitle, plantedState, compulsionNumbers } from "./planted";
 import { keyholderFields, receiveKeyholderFields, handleSettingsRequest } from "./keyholder";
+import { ownEffectNames } from "./effects";
 import {
 	getSessionView,
 	countdownRemaining,
@@ -423,6 +424,9 @@ export function installRemote(modApi: any): void {
 				...(message.planted ? { planted: plantedEntriesFor(sender) } : {}),
 				// Whether the asker holds our keys, told to them alone (keyholder.ts, v1.14.0).
 				...keyholderFields(sender),
+				// The effects ECHS holds on her, for the test bot, and only in the testing room
+				// (v1.42.1): BC never shows them to other players, so the bot has to ask.
+				...(message.effects && isTestingMode() ? { effects: ownEffectNames() } : {}),
 			},
 			sender,
 		);

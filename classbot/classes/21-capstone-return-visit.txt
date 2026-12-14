@@ -1,0 +1,113 @@
+# Capstone of group 4 (Lasting): a later session with the same subject, using classes 17-20 and
+# the earlier groups. Fewer notes on purpose: each explain says where a piece fits, not how it works.
+# The word honeylatch is the one planted in class 18. Messages as in classes 17-20 (src/triggers.ts,
+# src/see.ts, src/feel-real.ts, src/carry.ts, src/voice.ts). The opening explain warns it runs longer.
+title Capstone: the return visit
+about Group 4 capstone: a later night, a planted word fired, an illusion that holds, and something kept past waking (longer, about 11 minutes)
+level Skilled
+
+explain Welcome to the capstone for Lasting. This one runs longer, about 11 minutes, so settle in.
+explain It is a later night with the same partner. Everything in it is from classes 17 to 20, with fewer notes. Watch how the pieces fit.
+explain I will play the hypnotist, and {subject} plays the subject. Honeylatch, from class 18, is still planted in her. Her triggers never fade unless she sets them to.
+explain Part one: before anything, I ask. Even with a word already in her.
+teacher say (Hey you. Still all right with what I left in you last time?)
+subject say (More than all right. I've been waiting for you to use it.)
+teacher say (Rope tonight, and I want to keep you wanting after you wake. Yes?)
+subject say (Yes. Please.)
+explain Part two: the planted word, fired out of trance, as a hello.
+teacher emote walks up behind {subject} and murmurs in her ear: Honeylatch.
+wait 3
+subject pose Kneel
+subject emote drops to her knees mid-step, heat flooding her face.
+wait 2
+subject say Please, more.
+subject emote presses a hand to her mouth, laughing and mortified at once.
+explain She reads ... where I said it, and her body does the rest. No trance needed. Only I may fire it, as I planted it.
+teacher say Hello to you too.
+teacher say {subject}, you are released from honeylatch.
+wait 3
+subject pose reset
+subject emote gets up on shaky legs and sits where {teacher} points.
+explain Part three: the induction. Our trust is the earned depth all of this needs.
+teacher emote sits facing her, knees touching, and starts an induction.
+teacher say You know the way down. Breathe in. And let it all go.
+subject emote lets her eyes fall shut, already sinking.
+wait 4
+explain She picked Agree. Very deep.
+teacher say {subject}, that trigger holds.
+wait 3
+explain Part four: keeping it strong. I am told: Reinforced 1 trigger back to full strength. She only feels something gone over again.
+teacher say {subject}, smile for me.
+wait 3
+subject emote smiles, slow and sleepy.
+teacher say {subject}, sink deeper.
+wait 3
+subject emote goes loose in the chair.
+explain It takes. The rhythm from group one: a suggestion, a deepening, the scene in between.
+explain Part five: the illusion, rope first.
+teacher say {subject}, your wrists are bound in rope.
+wait 3
+subject emote glances down at her wrists, eyes going wide at rope only she can see.
+explain Then the bondage picker: the feet slot, Floor Shackles, type it.
+teacher say {subject}, you see Floor Shackles on you.
+wait 3
+teacher say {subject}, the ropes feel real.
+wait 3
+subject pose BackBoxTie Spread
+subject emote gasps as her arms jerk behind her back and her ankles are pulled wide, pinned to the floor.
+explain The rope holds her arms. The shackles freeze her where she sits and spread her legs. The room sees the pose and nothing else.
+teacher emote runs her palm slowly up the inside of {subject}'s spread knee.
+teacher say Look at you. Open, and you can't close a thing.
+subject emote strains, breath shuddering, and cannot move at all.
+teacher say {subject}, you feel fingers between your legs.
+wait 3
+subject emote moans, hips rocking against hands nobody else can see.
+teacher say {subject}, you are right on the edge.
+wait 3
+subject emote whimpers, trembling hard against the shackles.
+wait 6
+teacher say {subject}, let go deeper.
+wait 3
+subject emote sags against the rope, panting, eyes rolled half closed.
+explain It takes. Now the piece that outlasts tonight.
+teacher say {subject}, you cannot come.
+wait 3
+teacher say {subject}, that will stay with you.
+wait 3
+explain Part six: carried past waking. She reads: Something in what you were just told settles deeper, and stays.
+teacher emote leans in, lips brushing her ear.
+teacher say You'll wake up wet and aching, and you won't be allowed. Not until I say.
+subject emote shudders, a helpless little sound escaping her.
+wait 6
+pause Questions before we bring her up?
+explain Part seven: waking well. Undo what I set, count her up, wake words with her name.
+teacher say {subject}, the ropes are gone.
+wait 3
+subject pose reset
+subject emote slumps forward as her arms and legs come free.
+explain That ends the rope, the shackles and the feel real together. The no coming stays, as I asked.
+teacher say I'll count you up. One. Two, feeling the chair under you.
+teacher say Three. Four, a deep breath.
+subject emote draws in a long, shaky breath.
+teacher say Five. {subject}, wake up now, warm and safe, and still so very needy.
+wait 3
+explain She reads: You wake up. Something they told you comes with you, and you do not question it.
+subject emote blinks awake, squirms in her seat, and groans.
+subject say That's cruel. I'm still right there.
+teacher say I know. Five more minutes. Or until I say.
+teacher emote pulls her close and kisses her, slow.
+wait 4
+subject emote kisses back hungrily, shaking.
+teacher say {subject}, you may come now.
+wait 3
+subject emote gasps against her mouth, every muscle letting go at once.
+explain Part eight: aftercare. The scene is not over yet.
+teacher say (How are you? Too much?)
+subject say (Perfect. Leave honeylatch in. Same again next time?)
+teacher say (Deal.)
+teacher emote wraps a blanket around her and keeps an arm around her shoulders.
+explain How it fits together, in four lines.
+explain Trust first: many scenes build the earned depth that lets anything last. Ask every time anyway.
+explain What you plant waits. Fire it, reinforce it, release it, and it is still there for the next visit.
+explain Illusions are pictures until they feel real. Then they hold, by her permissions, and the room sees only the pose.
+explain Carry one thing past waking on purpose, then wake her gently and stay. That is the end of Lasting.

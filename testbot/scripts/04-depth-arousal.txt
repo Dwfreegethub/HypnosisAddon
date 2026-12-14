@@ -1,0 +1,18 @@
+title Depth: arousal
+about Arousal cannot buy the earned-only features
+needs 1.42.1
+setup Settings: tick "Illusions", "Planting triggers" and "Movement Restriction".
+setup Depth tab: press "Reset to defaults" at the bottom (every test works at the defaults).
+setup Or keep your own depths if "Illusions" and "Planting triggers" need more than 20 and at most 80.
+setup Depth tab: "Illusions" and "Planting triggers" must say "Earned only", not "Arousal ok". Reset to defaults does not change this one.
+
+trance 80 20
+say {name}, you can move again.
+expect not effect Freeze
+say {name}, you cannot move.
+expect effect Freeze
+say {name}, you cannot tell what you are wearing.
+expect refused arousal does not count
+say {name}, your trigger word is nightfall.
+expect refused arousal does not count
+wake

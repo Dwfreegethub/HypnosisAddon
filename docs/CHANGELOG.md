@@ -18,6 +18,617 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-13 (v1.53.3) — Not noticing clothes holds the outfit on her screen
+
+A player's report, from a live session on v1.53.2 D: blinded, then "you notice nothing", her
+clothes were changed and she did not see it; raising her arms showed the new outfit. Cause:
+illusion.ts liveSignature skipped worn groups whenever no seeing illusion ran, but the restraints-
+hidden view (hideBondageSight, which "notice nothing" turns on with bondage awareness) draws clothes
+live, so the shadow kept the old outfit until a pose change altered the signature. The signature
+now skips clothes only while the frozen outfit is drawn in their place.
+
+DW then decided (2026-12-13) that hiding the change is what "notice nothing" should do, on purpose:
+awareness-block and clothing-awareness-block freeze the outfit (voice.ts holdOutfitForNotice) when
+Illusions is allowed and deep enough (depthAllows("illusionControl"), 60 earned), since it is the
+illusion's lie and needs its consent. An illusion already running is left alone; the illusion line
+takes ownership of a held outfit; the clothing release and "notice everything" let it go; teardown
+resets the flag. A carried "notice nothing" re-runs after waking at depth 0, so it holds nothing
+then. test/notice-outfit.mjs (22, 3 failing on v1.53.2), hide-bondage.mjs (+2, 1 failing).
+
+Folded into this week's release: UPDATE_NOTE and GreeterBot's release_note.txt now name v1.53.3.
+
+### Release 2026-12-13 (v1.53.2) — dev to main, weekly stable
+
+DW asked for the weekly update with the three class-replay fixes first (v1.53.1) and a room bot
+message. UPDATE_NOTE names this release's headlines. Stable was v1.35.2; this carries v1.36.0 to
+v1.53.1. GreeterBot's release_note.txt (local, not in this repo) is this week's list with the
+changelog link; the bot posts it when it sees v1.53.2 on main and whispers it once to each arrival.
+Most of v1.36 to v1.53 has had no live run yet (script_test.md sections A–C and K–R).
+
+### Fixed 2026-12-13 (v1.53.1) — Three faults found replaying the classes
+
+Found by replaying all 25 class files through the harness bundle (#322); DW asked for them fixed
+before the weekly release.
+
+- parseSayClause unwrapped quotes only when the quote ended the line, so "you will say 'x'." kept
+  the quotes and the stop. The unwrap now allows [.!?,;:] after the closing quote. Unquoted words
+  keep their own punctuation, as before.
+- "on your feet" was in both the stand patterns and WALK_ENTER_PATTERNS; walking is checked first,
+  so the stand wording the popup, the wiki and test/poses.mjs offer never stood her. Taken out of
+  the walking list. WORDINGS_NOT_KEPT no longer needs it, since a recording now reads it as stand
+  (popup-finish plants every wording).
+- handleCountWake returned true for any step, so wake words later in a number line never reached
+  handleWakeLine. A step line that is also a wake line now falls through; the name gate there
+  still applies, so an unnamed "two, wake up" is only the step.
+
+Tests: say.mjs, count-wake.mjs, walking.mjs, popup-finish.mjs; each new check fails on v1.53.0.
+
+### Added 2026-12-13 (v1.53.0) — Group hypnosis, part 2: speaking to the group
+
+The rest of job9.md. Spoken start decided with DW 2026-12-13: a line that OPENS with everyone /
+everybody / all of you AND is an induction line (group-words.ts isGroupInductionLine), so chat
+like "listen to my voice, everyone" or "everyone, lunch is ready" never starts one.
+
+src/group-words.ts holds the patterns both sides read the same way. On her client,
+voice.groupAddressedLine (called in main.ts before the hearing check, so "only her name" hearing
+treats it as her name) turns a group line from the hypnotist whose group she is in into
+"<her name>, rest", so every gate after it is the named path unchanged. It returns null for lines
+that plant (parseTriggerControl, a delay chain, or any trigger being recorded: job9 §10) and for
+the group's own lines (naming, join, leave, dismiss), which isGroupLineForMe also keeps from
+landing when said to her by name. The name is hypnotist-authoritative: group.ts reads the
+hypnotist's own lines (main.ts, out loud only) and sends group-name / group-join / group-leave;
+session.ts keeps inGroup + groupName, both ending with the trance. A group word at the END of a
+line needs a comma before it, so "Rei, you are one of my dolls" is not said to the dolls.
+
+Replies: triggers.ts trigger-status now passes through a registered filter; group.ts takes notices
+from members within 10 s of a line to the group and says them as one line after 6 s (job9 §10).
+Dismiss ends only the group (§11). Popup People tab and /echs group name/add/remove/disband/list.
+test/group-address.mjs (46).
+
+### Added 2026-12-13 (v1.52.0) — Group hypnosis, part 1: the call
+
+job9.md, decided with DW 2026-12-11. This part is the call, the odds and the summary; group address,
+the group name, joining, removing and disbanding are part 2.
+
+Subject-authoritative as always: the hypnotist's client (src/group.ts) sends `group-call` to each
+peer that badge.ts knows runs v1.52.0+ with hypnosis on, counts people without ECHS, and collects
+`group-answer` (under / resisted / skipped + reason) into ONE summary, when all have answered or after
+GROUP_ANSWER_MS (150 s: the 60 s box plus at most a 60 s window, plus slack). The subject's client
+runs the ordinary attempt (session-attempt's handler is now takeAttempt(sender, message, group)) with
+`groupCall` set: refusals go to the summary instead of a per-person refusal line; the box and her chat
+say it is everyone; the roll uses GROUP_CHOICE_MODIFIER (agree 20, ignore -10, fight -50; the fight
+invariant still holds since Ignore uses the same table); a miss calls missedGroup(): back to a fresh
+Idle session, no AttemptFailed, no cooldown, so her one-on-one tries are untouched. A group call is
+refused while that hypnotist has a one-on-one induction or its cooldown on her, so it can't wipe
+spent tries. A landing sets `inGroup` (part 2's addressing reads it). One group per hypnotist: a new
+call is refused while one is answering or a member is still under (members drop out when their view
+goes Idle/Cooldown/AttemptFailed or they leave). test/group.mjs (35).
+
+### Added 2026-12-13 (v1.51.0) — The hypnotist's safeword
+
+DW: "rewire the safeword button on the hypnotist to issue a safeword to the subject. Something they
+can maybe do if they have to leave suddenly. Removing the effects and maybe any bondage if any added
+during the session". Decided with DW: the restraints that come off are only the hypnotist's, plus
+what she put on herself while under (compulsions only fire while she is awake, so in a trance her
+own hand follows the hypnotist). Her owner's and anyone else's stay.
+
+The pinned popup button: with nobody having us under (isSessionLive false) and someone we have under
+by our view and still in the room (subjectsUnderUs), it sends `session-safeword` to each, one click
+like her own. The subject's handler (safewordByHypnotist) takes only her current hypnotist and runs
+the same totalStop as her own safeword, with its own wording on both screens. It is not gated by her
+safeword being off, nor by presence: it releases.
+
+src/session-items.ts keeps the record: her Item-group slots read before and after each change
+(outfit-watch.ts's hooks: ChatRoomSyncItem `Source`, ChatRoomSyncSingle/Character
+`SourceMemberNumber`, her own ChatRoomCharacterUpdate/ItemUpdate), keyed by hypnotist + hypnotizedAt
+so a new trance, a hand-over or a wake starts it afresh. An item someone else swaps into the slot
+leaves the record. Released by InventoryRemove + one ChatRoomCharacterUpdate, only where the same
+asset is still worn. Memory only: after a reload mid-trance the safeword still releases the trance
+and effects, but not the restraints from before the reload. test/hypnotist-safeword.mjs (24).
+
+### Added 2026-12-13 (v1.50.0) — Hard limits
+
+From the 2026-12-11 idea list, decided with DW: a list of SINGLE acts, hers alone (no keyholder,
+owner, setup or lock reaches it; it is not in remoteChoices and applySetup leaves it), refused with
+"They won't do that." only, and a planted trigger skips just the limited step. A window of its own
+(hard-limits-window.ts, the ask.ts box style) from a General-tab button, /echs limits, and the end
+of the setup (after a preset other than hypnotist-only, Extreme's confirm, or the questions unless
+the role was hypnotist).
+
+src/hard-limits.ts is the catalog and the check, by action-id shape: suggestion ids, prefixes
+(say:, mustsay:, pet:), and BC activity names inside act:/feel: ids (act:genital is MasturbateHand)
+and in commands aimed at someone else; slots for garments she keeps on. Gates: recordAction (never
+recorded, so trigger sets and compulsions are covered), fireTrigger's action loop (skip the step),
+and each live path just before it lands: the suggestion table (not releases), phantom touch, self
+activities, aimed activities, seeing illusions, pet speech, must-say and the live "you will say".
+undress() filters kept slots; with only those left it is "already bare". Stored as `hardLimits`
+(keys) through getHardLimitKeys/setHardLimitKeys. test/hard-limits.mjs (22).
+
+### Added 2026-12-13 (v1.49.0) — Clock-time compulsions
+
+From the 2026-12-11 idea list. DW, one question at a time: HER clock (not the hypnotist's: no time
+zone exchange needed, always right for her); missed by up to an hour it still fires, later it is
+skipped that day (one-time: forgotten; every day: waits for tomorrow); once unless "every day".
+
+A new condition `fireOn: "clock"` with `clockMinute` (her local minutes after midnight) and
+`clockFrom` (the moment after which the next slot counts: planting, then each slot used or skipped,
+so it never fires twice a day and never fires for a time already past when planted). src/clock.ts
+holds the parsing and the sums (nextSlot via local Date, so DST is the browser's). checkDueCompulsions
+calls checkClockCompulsions first: a missed slot is settled even out of a room; a due one fires
+only in a room and not in a trance, as wake compulsions do. A bare "at 3" is not a time (only with
+am/pm, minutes, o'clock, noon/midnight, or "tonight"/"every day"); an hour with no am/pm is the
+next of the two. To keep chat like "Missy, see you tomorrow at 9pm" from starting a recording,
+only her name and a filler word may come before the clause (onlyNameBefore). The safeword leaves
+clock compulsions alone, like arrive/speak ones. test/clock.mjs (36).
+
+### Added 2026-12-13 (v1.48.0) — Waking on a count
+
+From the 2026-12-11 idea list ("gradual wake"), decided with DW one question at a time: each number
+is an EVEN SHARE of the depth the count started from (countDepth = start x (1 - n/total)), not one
+tier per number, so any count from 2 to 10 ends at the surface; a stalled count leaves her where it
+got to and lapses after 2 minutes without a number (checked lazily in isCountingUp, no timer); and
+the count is LOCKED IN: handleDeepening refuses while it runs and tells the hypnotist why.
+
+src/count-wake.ts holds the pure words: the start needs a count phrase AND a waking word ("on the
+count of three, kneel" is not one), a step is a line opening with a later number ("one more thing"
+and "you have two hands" are not). session.ts keeps `counting {by,total,done,start,lastAt}`, cleared
+in endSession; the last number ends the session exactly as wakeByHypnotist does (fraction = true,
+so fractionation sees the hypnotist's wake). handleCountWake runs just before handleWakeLine, since
+the announcement contains "wake up", which used to wake her on the spot. Numbers need no name (only
+the counting hypnotist's lines count); a skipped number jumps to it; a repeated one does nothing.
+Not saved for a reload. test/count-wake.mjs (31).
+
+### Checked 2026-12-13 (no ECHS change) — Others never see the Emoticon's effects, and nothing needs them to
+
+The v1.42.1 side finding, followed up. Every reader of effects was checked: the leash is answered on
+her side (follow.ts, since v1.1.0), the full hold is enforced by her client, and the popup, panel and
+test bot use ECHS's state messages. No player-facing path reads another character's Emoticon effects,
+so R134 dropping them changes nothing. Only the two comments in effects.ts that said otherwise were
+corrected.
+
+### Added 2026-12-13 (v1.47.0) — Delay chains part 2: her limits, carry, popup
+
+The three pieces job7 left after v1.43.0.
+
+- **Her own limits (decision 9).** `chainStepLimit` / `chainWaitLimitMinutes` in settings (absent =
+  none of her own), two Triggers-tab dropdowns and two full-key remote choices, appended last so an
+  older keyholder's list is unchanged. `stepRefusal` takes them as `own` and checks them FIRST, so
+  they bind her owner and full keyholders too (DW: "applies to everyone"); they can only tighten,
+  since ECHS's own checks still run after. Checked at planting, like "Longest a new trigger lasts":
+  chains already in her keep going. A setup (wizard applySetup) resets them to no limit.
+- **Carry phrases keep a chain (decision 5).** "That will stay with you" keeps the chain the
+  hypnotist just set off in the trance: its run loses `session`, so the wake no longer ends it. "Just
+  set off" = nothing landed since it started besides its own step 1 (carry.ts now logs what landed
+  in order: `appliedStamp`/`appliedSince`), so "bells… you cannot move… that will stay with you"
+  still carries the freeze, not the chain. "All of this" keeps every chain of theirs in the trance
+  as well as the suggestions; "forget what I said" ties kept chains back to the trance. Only the run
+  is kept: `chainKeep` on the trigger is untouched, so its next firing in a trance ends with it
+  again. Told to the hypnotist only; a chain stays hidden from her (decision 4). No carryForward
+  permission check for the chain itself: the trigger already outlives the trance, and "even after
+  you wake" at planting never needed it either.
+- **Popup (decision 2).** A "Later steps" group on the Triggers tab; each wait chip types
+  "Name, 30 minutes later, " and goes to Suggestions to finish, like a compulsion start.
+  test/popup.mjs checks each through `splitChainLine`.
+
+test/delay-chain.mjs 93 (was 76).
+
+### Added 2026-12-13 (v1.46.0) — more kinds of phantom touch
+
+DW looked over phantom touch for missing kinds and chose, one at a time: fingering, being fucked
+(slow and fast), sucking, hugs, a hand over the mouth and on the throat, pats and massage; not
+breath in the ear, not implements (whip, crop, feather). Nibble was added too, because the picker's
+"teeth nibble" was felt as a bite (and "hands massage" as a caress). `phantom.ts`: `matchSpecial` reads
+the kinds that need more than a noun and a verb first (MasturbateHand, PenetrateSlow/Fast, HandGag,
+Choke); Suck, Nibble, Cuddle, Pet and MassageHands are verbs that win over the toucher. Every newer
+kind lands only on zones BC's R134 activity table allows (`TARGETS`, checked live), and `fit` turns
+one named elsewhere into the nearest allowed kind. The picker's new phantom wordings are offered
+only on areas where they read back as picked (`phantomAreas`). Tests: phantom 44, popup-touch.
+
+### Changed 2026-12-13 (v1.45.1) — keys end the attempt cooldown
+
+DW: during the 10-minute cooldown after spent attempts, if she gives that hypnotist her keys, reset
+the timer, "being the obvious trust at that point". Any key level counts (DW chose it over
+moderate-or-full and full-only). `session.keysGivenTo(id, name)` ends the cooldown the same way its
+own timer does (fresh session, one Idle view so their button re-enables) and tells her. Called from
+both places keys are given: `/echs keyholder add` (which the popup's Give keys buttons type) and an
+accepted key request. Keys to anyone else, or with no cooldown running, change nothing. The
+hypnotist is not told separately: their keys notice and the re-enabled button say it. Tests in
+test/attempts.mjs.
+
+### Added 2026-12-13 (v1.45.0) — Anonymous: a label each instead of one "Someone"
+
+DW asked whether there could be more than one name ("some one, a person, different random names")
+and chose a vague label each, lasting the trance. BC's hide switch can only say its one word
+(`InterfaceTextGet("Someone")`, no character attached), so it stays on, which keeps pronouns they/them,
+and ECHS swaps that word for the person's label wherever BC says whose it is: the source and target
+substitution lists (by value, "Someone" or "someone"), `SpeechAnonymize` (each hidden person's name
+replaced with their label before BC's own pass), and the emote line, where the sensory-dep extractor
+puts "Someone" in front of the text with no character: `ChatRoomMessageDisplay` knows the sender and
+swaps it. The scoped `CharacterNickname` (whisper box, map, click dialog) now answers the label, and
+the name under each character is drawn as the label rather than hidden, so a line from *A stranger*
+can be matched to a body. Labels are handed out at random from eight, then *A stranger 2* and so on,
+and saved in the reload state (`anonymousLabels`). A reply quoting a hidden line shows the label it
+was shown with (kept on the line element). Setting renamed *Anonymous (nobody has a name)*.
+
+### Fixed 2026-12-13 (v1.44.1) — Anonymous: names still showed on R134
+
+DW's two-player test of "you don't know who anyone is": chat read "Someone", but every name under
+the characters stayed, and clicking showed more. Checked in the live R134 source. The v1.37.0 hooks
+were written against R135. R134 has no `DrawCharacterName`: `DrawCharacter` draws the name itself with
+`DrawText`. The mod SDK throws on a function it cannot find, and `installAnonymous` hooked in order
+inside one `safely()`, so the throw also left `InformationSheetLoadCharacter` unhooked: her profile
+view of anyone opened. Now each hook goes in on its own and logs a missing one.
+
+What hides the names on R134: while `DrawCharacter` draws a hidden character, the one `DrawText` of
+their nickname is skipped (nothing else drawn with her is touched). Three more places read
+`CharacterNickname` straight: `ChatRoomSetTarget` (clicking under someone: "Whisper to (name)" in the
+chat box), `ChatRoomMapViewDrawGrid` (map name tags and the hovered name) and the dialog that opens on
+a click (`CharacterDialogSubstitution`, `DialogSetStatus`, `DialogFindAutoReplace`). Inside those
+only, `CharacterNickname` answers "Someone" for a hidden character; elsewhere it is untouched, because
+other add-ons read it to match names. The chat box placeholder is redrawn when Anonymous starts and
+ends. test/anonymous.mjs gains the R134 draw, the scoped nickname, the placeholder refresh, and an
+install where one function is missing; the last fails on the old code.
+
+Also: this file's "Adding an entry" line had been split since v1.42.2, each new entry landing inside
+its code span. Put back together.
+
+### Added 2026-12-12 (tooling, no ECHS change) — The class subject goes back to her default outfit
+
+DW: at the end of any class the subject bot must be as she started, dressed and with any real
+bondage off. The classroom keeps a default outfit (saved the first time she walks in, or by an
+admin's `/bot outfit save`; file beside the classroom state) and replaces her whole appearance with
+it after every class and on each arrival between classes. client.mjs sends it as her own client
+would (BC ChatRoom.js: ChatRoomCharacterUpdate { ID, ActivePose, Appearance }, ID = LoginResponse.ID,
+the socket id; Bondage-Club-Server app.js relays it by ChatRoomSyncSingle) plus an AccountUpdate
+with AssetFamily so it is saved at once; receivers allow anything a character does to herself
+(Validation.js fromSelf), locks included. It keeps her appearance current from the syncs.
+
+### Changed 2026-12-12 (tooling, no ECHS change) — Classes run inside GreeterBot
+
+DW expected the classes inside the existing Missys Helper bot (GreeterBot, the same WinnersDiceBot
+account, so the standalone teacher could never have run beside it), and wanted the standalone kept
+for later plus an easy way to change the character. The classroom moved out of classbot.mjs into
+`classbot/classroom.mjs`, which takes the teacher as an adapter and returns `handle(data)` (true
+when a message was a class command, so the host keeps its own: GreeterBot's feedback and watch-list
+answers). GreeterBot's `src/classes.ts` (not in this repo) hosts it; the subject logs in only while
+classes are open, and a refused subject login now logs out instead of ending the host's process.
+Which account plays the subject is one setting in each host. `classbot/test-classroom.mjs` (17)
+drives the classroom with a fake teacher and subject.
+
+### Added 2026-12-12 (tooling, no ECHS change) — Class bot, part 1
+
+job11.md. Two bots act out ECHS classes for whoever is in the room: a teacher (the test bot's
+account) and an acted subject with no ECHS, both logged in by one process (`classbot/`).
+- `classbot/client.mjs`: one BC account in a room, with what testbot/bot.mjs learned (the Origin
+  header, the three AccountUpdates before a join, every join answer on ChatRoomSearchResponse,
+  making the room when it is empty, sends paced 700 ms). The test bot keeps its own copy until the
+  class bot has been live-tested.
+- `classbot/classes.mjs` (pure, tested offline in `classbot/test-classes.mjs`): the class language
+  (`teacher say/emote`, `subject say/emote/pose/item/remove`, `explain` as a bracketed OOC note,
+  `wait`, `pause`; header `title`, `about`, `level`, `points`), a reading pace (about 150 words a
+  minute, 3-20 s), and the Classroom: one class at a time, at most 5 queued, one request a person,
+  the starter (or an admin) pauses, skips the wait and stops; a request from someone who left is
+  dropped; a class with nobody left watching stops. The subject is stood up and the class's items
+  come off at the end.
+- `classbot/help.mjs`: one command table for the whispered help and `classbot/CLASSES.md`;
+  `npm run check:classes` fails when the help and classbot.mjs's cases disagree, a class has errors
+  or a `<`/`>`, or the page is stale (`npm run classes:page`). Admin commands (classroom on/off,
+  clear, reload, status, join) for the member numbers in secrets.json.
+- One sample class (`classes/01-first-induction.txt`, from Sample-Session 2-4). Part 2 is class
+  credit (banked points, DW 2026-12-12), part 3 the real class list with an ECHS parser check.
+- `testbot/secrets.example.json` carried a real login since 58da661 (public repo); now placeholders.
+
+### Added 2026-12-11 (v1.44.0) — Hands off others: the Freeze reaches others, and "you cannot touch others"
+
+DW, live: a frozen subject ("you cannot move") could not touch herself but could still touch the
+hypnotist. Never decided: the self-touch hook only ever checked self activities ("reaching for
+yourself is still moving"). DW chose touching AND items, plus a command of its own.
+selftouch.ts: `othersRefusal()` (OUR Freeze, or the new `blockOthers`; never a real restraint's
+Freeze, the v0.81.1 lesson; nothing with the master switch off) is asked by the ActivityRun hook
+for her own activity on another character, and by two new hooks for items. R134 Dialog.js: every
+item action on another character starts from DialogChangeFocusToGroup(C, Group) with C that
+character, so refusing it keeps her out of their item and activity menus; DialogItemClick(ClickItem,
+C) is guarded too, for a menu already open when the hold began. Her own body (C = Player) is never
+stopped here. Commanded touches pass (commandInProgress), as through the self-touch block.
+"you cannot touch others" / "you can touch others again" are SUGGESTIONS (touch-others-block /
+-release) under selfTouchControl, so triggers, carry, the wake and recovery treat them as any
+suggestion; `blockOthers` is in clearSelfTouchBlocks and the recovery snapshot (`others`).
+test/selftouch.mjs now picks the ActivityRun hook by name (it used to keep the last one installed).
+test/hands-off.mjs (34).
+
+### Fixed 2026-12-11 (v1.43.1) — Delay chain steps came minutes late
+
+DW's first live run: waits of 4 and 3 minutes each took a minute or more longer. tickChains counted
+at most two polls (10 s) of the gap since the last poll, to keep a long gap from counting as time
+in the room. But a browser throttles the timers of a tab that is not on screen (two characters,
+one tab hidden), so the 5 s poll came far less often, and everything past 10 s of each gap was
+thrown away. Offline never needed that cap: logging out reloads the page (lastChainTick starts at 0)
+or leaves the room (ServerPlayerIsInChatRoom false, which skips the count and moves lastChainTick on).
+The cap is now 5 minutes (CHAIN_GAP_MAX_MS), only for a computer that slept with the room open.
+Also: the overshoot of a step that fired late (up to one poll) comes off the next wait, so steps no
+longer drift later by a poll each. test/delay-chain.mjs 76; its new checks fail on v1.43.0.
+
+### Added 2026-12-11 (v1.43.0) — Delay chains: later steps in a trigger
+
+A player's feedback asked for "more delay features"; DW designed it (decisions in the local job7
+notes). A trigger or compulsion gets `then: ChainStep[]` (src/chain.ts), each `{waitMs, actions,
+holdMs?}`; its own `actions` are step 1. Steps are recorded while the trigger is being set up,
+before "remember trigger": handleChainLine (voice.ts, ahead of everything else on a line) splits a
+line at its step phrases ("30 minutes later", "after 20 minutes", "half an hour later"; never a
+lifespan's "fades after" nor a wake compulsion's "5 minutes after you wake"), reads the part before
+the first one as it always was, then opens each step (openRecordingStep) and re-reads its words
+with her name, so every ordinary path records into the open step (recordAction writes to the last
+step). This replaced job7's proposed "attach within 2 minutes after remember trigger": recording
+already stays open across lines, so a later step line simply joins the open recording. A step
+phrase with nothing being set up is read as it always was, and the hypnotist is told it did not wait.
+
+Running: firing step 1 sets `chainRun {next, leftMs, session?}`. The 5 s compulsion poll counts
+`leftMs` down by the time since the last poll (v1.43.1: capped at 5 minutes, see there), only while she is in a room,
+triggers are armed and she is not in another hypnotist's trance: offline time never counts (DW:
+offline pauses), and nothing piles up at login. Saved at each step and once a minute (one account
+sync), so a reload is at most a minute late, never early. A later step fires as a VIEW of its
+trigger (stepView: key "word#n", that step's actions and holdMs), through fireTrigger as the
+planter, so permissions, strength, her blacklist and bondage still gate it, and its hold has its
+own timer: one step letting go never ends another's. undoTrigger now undoes the views too;
+the hold's own clock (scheduleAutoRelease, restoreHold) calls undoHold, just that hold. Recovery and
+the wake-keep rule go through holdables(). isTriggerInEffect counts a step's hold.
+
+Decisions applied: fired again restarts (one run per trigger); a chain fired in its planter's trance
+carries `session` and ends at that wake unless planted "even after you wake" (`chainKeep`); the
+safeword ends every chain; releasing the trigger by name (or a compulsion release) stops its chain;
+a spent one-shot is kept until its chain ends and nothing holds (sweepSpent; teardown's spent sweep
+skips one with a run). Limits (stepRefusal): 10 later steps and a 4 h longest wait, or 25 steps and
+any wait for her BC owner or a full keyholder (keyholder.ts registers the check via
+registerBigPlanter, since importing keyholder from voice.ts reordered the bundle and broke the
+keyholder suites); a whole chain at most 30 days; a step at least 10 s. A saved chain that would
+push the settings blob past 120 KB is taken back (one BC message carries the blob; the server
+socket drops messages past ~180 KB). "kneel for 10 minutes" sets a step's `holdMs` (or the
+trigger's, for step 1), which scheduleAutoRelease uses in place of her "Minutes a fired trigger
+lasts"; capped at 24 h, the top of that setting.
+
+One change outside chains: a word trigger is normally not fired by its planter during their own
+trance (so words don't land twice). A trigger WITH later steps now does fire then, since decision 5
+has chains running in a trance.
+
+Not in this version (job7, next): her own chain limit setting, the popup's "add a later step",
+and the carry phrases ("that will stay with you") keeping a chain. test/delay-chain.mjs (72).
+
+### Fixed 2026-12-11 (v1.42.2) — "You will forget this" marks when it was said, not when it landed
+
+Found by the scripted test bot's first Forgetting run: "you will forget this" then "kneel", 0.7 s
+apart, and after waking "kneel" was still readable above the gap. Commands from her hypnotist wait
+a 2-5 s beat (command pacing) and forgetFrom marked `Date.now()` when the command LANDED,
+so everything said during the beat fell before the mark. A waiting command now carries `heardAt`
+(set in enqueueCommand); landNextCommand exposes it through `lineHeardAt()` while it lands, and
+forgetFrom uses that ("all of this" still reaches back to the trance start). BC draws a line before
+ECHS reads it, so the forget line itself is stamped at the same moment: foldPending now folds lines
+strictly after `from`, which keeps that line readable just above the gap. test/forget.mjs gains the
+live case with pacing on and held timers; it fails on the old code (kneel stays) and passes now.
+
+### Fixed 2026-12-11 (v1.42.1) — The test bot can see ECHS's effects
+
+The first live run of the test bot failed `expect effect Freeze` while she was plainly frozen. The
+bot read effects from her Emoticon item in the room data, and that can never work: live R134
+`ItemPropertiesCompress` bundles `Effect` only for assets whose `AllowEffect` has `IsLeashed`, and
+the Emoticon's does not, so BC drops item effects from what other players receive. Her own client
+(OWN_EFFECTS and her local item) is the only place they exist.
+
+So ECHS answers a `state-query` carrying `effects: true` with `effects: [...]`: ECHS's own effects
+(OWN_EFFECTS plus managed ones still on her item), never another add-on's. Only in the testing
+room (isTestingMode), and only when asked, so every other state-query is unchanged. The bot asks
+about once a second while an effect check is running and no longer reads the Emoticon at all; an
+ECHS that never answers shows as "no effect report from ECHS (it needs 1.42.1 or newer)" rather
+than "effects none". The scripts now say `needs 1.42.1`. DW chose this over turning each effect
+check into a question.
+
+Side finding, not changed: the comments in effects.ts say other clients see the Emoticon's effects
+(a leasher, the hypnotist's panel). Under R134's bundling they do not. Worth checking those paths.
+
+### Added 2026-12-11 (tooling, no ECHS change) — Scripted test bot
+
+job10.md. DW rarely ran live tests because playing a second client beside the subject is a chore.
+The test bot (`testbot/`, logging in as the account in secrets.json) now runs plain-text scripts from
+`testbot/scripts/` instead of the ten scenarios hard-coded in bot.mjs; those ten became script
+files 01-10, plus a 00-smoke script that exercises every kind of line.
+
+- `testbot/runner.mjs` is pure (no socket) so it is tested offline (`testbot/test-runner.mjs`,
+  64 checks). It checks what the bot can see itself (ECHS phase from session-update, pose, items,
+  Emoticon effects, what she says, ECHS hidden replies and refusals) and asks her the rest.
+- DW's rules: she drives it by whisper or `/bot` (BC's own command, works gagged); a failed check
+  says "expected X, saw Y" and waits for next / retry (back to the last action line) / stop; a
+  report per run in `testbot/reports/` (gitignored); a wake the script did not ask for (the
+  safeword) stops the run at once and nothing more is sent (rule 2); `needs <version>` asks before
+  running on an older ECHS (version from state-response); 700 ms between sends.
+- Only the subject (or `drivers` in secrets.json) can drive it. Notes go through ECHS's test-note
+  so they never reach the speech parser (the run-7 lesson).
+- `npm run check:scripts` runs every `say` line through the real voice parser at the script's own
+  depth and fails a line that gets no reaction (checked: a nonsense line fails). The wiki-phrase
+  half of that idea waits for job11.
+
+### Added 2026-12-11 (v1.42.0) — Fractionation
+
+design.md had planned it since the depth system ("a bonus on the induction roll if re-induction
+follows a wake within a short window"), and DW had held it back because so many players use toy
+mode. Toy mode lands straight at her "sink deeper" limit with no roll, so a roll or landing bonus
+does nothing for them. DW chose **"Deeper + harder to fight"**: normal inductions get the roll and
+landing bonus, and everyone, toy mode included, gets a shorter induction window and a harder fight
+up. The window share is what lets a toy-mode player feel the cycle at all.
+
+- **What opens a chain:** the hypnotist's wake (spoken or the hidden session-wake), and, DW's
+  addition, Wake gently finishing ("Let's add gentle"). endSession gained a `fraction` flag, passed
+  only by those three calls; every other end of a trance (her wake, fighting out, timeout, Wake now,
+  being searched up) closes the chain. The safeword clears it through onTotalStop, and a hand-over
+  clears it so the new hypnotist inherits no cycles.
+- **What continues it:** an induction or a drop trigger by the same hypnotist within 5 minutes.
+  Any landing closes the open chain; only a cycle carries on into the trance.
+- **Sizes (DW: "3 cycles, 5-min gap"):** roll +12/+8/+4, landing +6/+4/+2, fight −10/−7/−3,
+  window 75/60/50%, cumulative, capped at three. The landing bonus is full depth only and capped at
+  her "sink deeper" ceiling, and never lowers a landing that was already past it (an ordinary
+  landing is not capped by that setting). With "Never deeper" there is no landing bonus. Earned
+  depth is untouched, the same rule as sink deeper, so fractionation can't unlock triggers.
+- **Told (DW: "Both, in feel words"):** her line and a trigger-status line to the hypnotist, no
+  numbers or count; nothing to the room.
+- **Setting (DW: "Setting, default On"):** Inductions tab dropdown plus a keyholder choice appended
+  last (after openToOthers, so older keyholder lists keep their order). Extreme's preset sets On and
+  its lock holds it.
+- Not saved across a reload: the window is 5 minutes, and a reload mid-trance only loses the harder
+  fight for the rest of that trance.
+
+test/fractionation.mjs (58). Plan in job13.md (local).
+
+### Added 2026-12-11 (v1.41.0) — "Repeat after me" (she says it herself) + live "you will say"
+
+Players reported other add-ons make you type the line yourself instead of saying it for you. DW:
+"there is room for both", and no word "type" (immersion). Decided with DW (job12.md): picked by
+wording ("you will say" = said for her; "repeat after me / say it / you must say / you need to say /
+tell me / you cannot speak until you say" = she says it); room speech + whispers held, emotes/OOC/
+commands free; words exact (case/punctuation ignored), no timer; "N times" = N lines; released by
+"you may speak freely", waking or the safeword; both under Made to Speak (renamed), and both now work
+live as well as in triggers.
+
+must-say.ts hooks ChatRoomSendChatMessage and ChatRoomSendWhisper at priority 11, ahead of the
+silence (10) and pet speech (9): the required words go out through withForcedSpeech, so they pass
+both, as words said for her do. "Tell me" / "say it" need quotes or a colon. handleMustSay runs
+before trigger control (whose SAY_NORM reads "you will repeat" as said-for-her) and stands aside for
+a start line, so "when you hear X, you must say Y" is never applied live. Live "you will say" reuses
+speakForSubject (its loop cap still applies), repeats 3 s apart. Planted as "mustsay:<n>:<text>"
+(compel, Made to Speak at the trigger's strength); not saved across a reload. test/must-say.mjs (48).
+
+### Added 2026-12-11 (v1.40.0) — Pet speech
+
+The "animal speech" idea from 2026-11-22. Decided with DW (job12.md): the animal set (cat, dog, cow,
+pig, bunny, pony, mouse, fox, plus "animal noises"); THREE LEVELS (DW's addition) picked by wording:
+translated (each word becomes a sound), mixed (a line must contain the sound), only (nothing but
+sounds); room speech + whispers, emotes/OOC/commands untouched; under Speech Restriction.
+
+pet-speech.ts hooks ChatRoomSendChatMessage and ChatRoomSendWhisper (live R134: ChatRoomSendChat
+tries the whisper first, and a false return there sends the same text on to ChatRoomSendChatMessage,
+so a held whisper is held twice; the notice is de-duplicated). Held = return false, so BC keeps the
+text in her box. A trigger's forced speech passes untouched. Stored and planted as a parameterised
+action "pet:<animal>:<level>" like the see: illusions: fireTrigger (a hold, Speech Restriction at the
+trigger's strength), undoTrigger, describeAction, carry apply/undo, reload snapshot, /echs effects.
+Release words are their own handler so they work after the wake for whoever carried it. Sounds
+match with stretched letters ("meeeow"). test/pet-speech.mjs (56).
+
+### Added 2026-12-11 (v1.39.0) — Forgetting ("you will forget this")
+
+From the 2026-11-22 idea list. DW asked how it differs from blind/deafen/Anonymous: those act in
+the moment; this acts afterwards (she experiences everything, then the stretch is gone). DW asked
+whether chat text can be changed once written: yes, BC's chat log is HTML (#TextAreaChatLog), so a
+line can be hidden and shown again, on her screen only. Decided with DW, one question at a time:
+both wordings ("this" = from now, "all of this" = from the trance's start), folded into ONE gap line
+on waking, everything but OOC (her own lines included; local notices kept), remembered by the
+hypnotist's word (in or out of trance) or the safeword.
+
+forget.ts hooks ChatRoomAppendChat (every line passes through it in live R134, checked) to note each
+div and when it came, and ChatRoomMessageDisplay to hold the message data for the OOC test. Folding
+adds a class (display:none !important, injected style) rather than the hidden attribute, because
+BC's room separators toggle `hidden` when collapsed and uncollapsed. Folds on teardown's onWake (any
+ordinary end: wake, check-in, gentle wake, timeout); onTotalStop (safeword) gives everything back.
+A trigger carrying it fired while she is awake does not land (nothing to forget). Not carried, not
+saved for a reload (a reload starts a fresh log). New permission forgetControl, depth 40, off by
+default, wizard/presets as Anonymous. test/forget.mjs (42).
+
+### Added 2026-12-11 (v1.38.0) — Check-ins and Wake gently
+
+DW asked for a "still OK?" check-in during long trances, built "to work along with the current
+message that you get if you are close to your max session time... merge it to make the max session
+limit be less obvious". Decided with DW, one question at a time:
+
+- **Wording:** the v1.2.0 "Your trance has run its 30 minutes. Stay under for another 30?" box
+  becomes "You've been under a while. Still OK?" with no minutes anywhere (box, chat, hypnotist,
+  the expiry reason, the hypnotist's expiry line). Three buttons: Stay under / Wake gently / Wake
+  now. No answer still wakes her (silence is never a yes).
+- **Timing:** each stretch is the base +- a sixth, picked fresh (25-35 min, 50-70 under Extreme),
+  so the check-in no longer lands on the half hour. Same average length.
+- **Wake gently:** DW, "count her up over several minutes with an option at disadvantage for the
+  hypnotist to bring her back under". About 3 minutes (DW's pick), one depth tier per step, the
+  steps spread over GENTLE_WAKE_MS whatever tier she starts at; still in trance, so commands land
+  if her depth allows them.
+- **Pull-back:** DW, "Deepen for now, but I might want to change it later". A deepening line from
+  her hypnotist while she rises rolls at -25 (floor 5), skips the needs-a-suggestion-first rule and
+  her ceiling (a hit at the ceiling holds her where she is, never lower); the usual 60 s deepen
+  cooldown stays. A hit stops the count and arms a fresh stretch.
+
+Not saved across a reload: the stretch's deadline has already passed, so a reload mid-count wakes
+her, which is where she was going. `/echs wake` answers "Wake now" on the box and cuts a count
+short at any depth (she already chose to wake). New command `/echs gentle`. test/extend.mjs
+rewritten (71 checks); test/expiry.mjs finds the stretch by range now and checks no minutes are
+named.
+
+### Added 2026-12-11 (v1.37.0) — Anonymous
+
+DW: "you would be able to see people were talking or doing something to you, but you don't know
+who", the effect blindfold + deafness + BC's "Hide names" sensory-deprivation option give together.
+Decided with DW: everyone (not just the hypnotist) is Someone; names under avatars and profiles
+hidden, avatars still seen; whispers anonymous unless OOC, and OOC whispers can be replied to
+(DW's own addition); join/leave read Someone; OOC out loud keeps names.
+
+anonymous.ts reuses BC's own name hiding by hooking ChatRoomHideIdentity and
+ChatRoomIsCharacterImpactedBySensoryDeprivation for everyone but her (action/activity
+substitution, they/them pronouns, notifications, SpeechAnonymize on emotes). Not
+PreferenceIsPlayerInSensDep: that also hides join/leave, timestamps and colours and is what other
+mods read as "she is deprived". Three gaps BC leaves, because it assumes she is blind: Chat and
+Whisper lines draw the name straight from CharacterNickname in ChatRoomMessageDisplay (so the
+finished line is rewritten: Someone, no label colour, no member number, no reply button, name not
+clickable); join/leave skip HideIdentity in ChatRoomGetSourceCharacterSubstitutions; and
+DrawCharacterName / InformationSheetLoadCharacter. Replies quoting a hidden line are caught by a
+class on the line. OOC = the text starts with "(". Names spoken inside a chat line are left alone:
+it is what was said, and "Mira, kneel" from Someone still doesn't say who spoke. ECHS's own private
+notices (keys, follow, access) keep names on purpose: they are about consent. Own permission
+anonymousControl (Permissions, senses group, depth 40), off by default; Extreme and the full senses
+answer turn it on. test/anonymous.mjs (54).
+
+### Fixed 2026-12-11 (v1.36.2) — item setting changes leaked through bondage suppression
+
+An old report DW asked to recheck: while not noticing bondage, the "X changes the setting of your
+cuffs" line still showed. Cause, from the BC source: TypedItemPublishAction and
+ModularItemPublishAction build their dictionary from the item's chatTags, which default to
+SOURCE_CHAR + DEST_CHAR only, so the message carries no asset and no FocusGroup, and classify()
+returned null. (Vibrator modes, text, variable-height and no-arch items default to ASSET_NAME too,
+which is why those were already hidden.) The only thing in the message is its label: the item's
+dialogPrefix.chat plus the option name. Many items use a custom label that does not start with the
+group ("MetalCuffsRestrain", "SuspensionChange"), so a "starts with Item" test would miss them;
+instead suppression.ts builds a label → category table from BC's own extended-item lookups (lazily,
+once they are filled), longest label first. A label shared by a bondage item and a garment decides
+nothing and is left visible. Function labels cannot be matched ahead of time and still leak; they
+are rare. Checked the 104 custom string labels in R135: none can prefix a leash, safeword or other
+room message. sup.mjs: 8 new classification checks.
+
+### Changed 2026-12-11 (v1.36.1) — Stay in the Room flavour: the door fades
+
+DW: "The door fades and disappears to you and there is no where else". Her stay-block lines, the
+line on clicking Leave, and her stay-release lines (the door returning) now use the door image. The
+room's lines and follow's shared release lines are unchanged. stay.mjs checks the new wording.
+
+### Added 2026-12-11 (v1.36.0) — Stay in the Room, and contractions in compulsions
+
+DW asked for a "can't leave the room" command, like a held leash, so a subject can be kept in the
+room without being immobilised. New module stay.ts: it hooks ChatRoomCanLeave (BC's single check
+behind the Leave button, its blocked look, the leave hotkey, and a slow crawl out already under
+way, verified against the R135Beta1 client) and ChatRoomAttemptLeave, to tell her why a click did
+nothing (rule 5, at most once every 4 s). Its own permission, stayControl, at Entranced (40) beside
+Follow / Leash. DW's decisions, asked one at a time:
+- It holds after the hypnotist leaves, unlike follow, which lets go once its leader is gone. It ends
+  by its own end: the trance ending (clearSessionEffects), a trigger's time, a release, or the
+  safeword (totalStop goes through clearSessionEffects; recovery's releaseOurEffects also clears it).
+- Its own setting, not a corner of Follow / Leash.
+- Follow's plain release words ("you can leave", "you may go") end both. follow-release now
+  releases both, is reachable with either permission, and its flavour lines were reworded to fit
+  either. Room words ("you can leave the room") end only the stay, via a new stay-release listed
+  before follow's.
+The hold belongs to the room she was in, by name. Taken elsewhere (kicked, a disconnect, a real leash
+or follow) it does not block her there, and back in that room it holds again; recovery saves and
+restores the room. Block wordings all name the room or "leave": bare "stay" stays the freeze's and
+walking trance's word, and walking trance's bare-"stay" leave pattern now skips "stay in this room".
+
+Found while testing: parseCondition stripped punctuation without expanding contractions, so "when
+anyone kisses you, you can't move" handed "you can t move" to the matcher and every compulsion typed
+with "can't", "don't" or "won't" was refused. It now uses normalize(), like every live line.
+popup-finish caught it through the new "you can't leave" example. New suite stay.mjs (47 checks);
+menu-layout updated for the new row, and its cut-row check now scrolls a little to find one, since
+the extra row left a row ending exactly on the bottom edge.
+
 ### Release 2026-12-07 (v1.35.2) — dev to main, weekly stable
 
 DW asked for the weekly update, with the bot greeting changed so people see what changed and a link

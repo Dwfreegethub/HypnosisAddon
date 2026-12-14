@@ -2,6 +2,7 @@ import { compressToBase64, decompressFromBase64 } from "lz-string";
 import { log, warn } from "./log";
 import { COMPULSION_ACT_KEYS } from "./compulsion-acts";
 import { valueFromCount, countFromValue, H_TRUST, H_EXPERIENCE } from "./curve";
+import type { ChainStep, ChainRun } from "./chain";
 // A deliberate cycle: session.ts imports this module, and this module imports it back. DW's
 // call, made 2026-09-12 with the cost stated — see the Known Bug #4 note in design.md. It is
 // safe because nothing here calls into session.ts at module-init time; stopForReset() is
@@ -229,7 +230,11 @@ export interface Trigger {
 	 * `wake`: `delayMs` after the subject wakes from a trance with its installer.
 	 * `arrive`: when the watched person enters the room. `speak`: when they speak.
 	 * These have `phrase: ""` and a synthetic `key` — design.md, "Trigger Storage". */
-	fireOn?: "wake" | "arrive" | "speak" | "act";
+	fireOn?: "wake" | "arrive" | "speak" | "act" | "clock";
+	/** `clock` (v1.49.0, clock.ts): the time of day on HER clock, minutes after midnight (0..1439). */
+	clockMinute?: number;
+	/** `clock`: the moment after which its next slot counts (planting, then the last slot used). */
+	clockFrom?: number;
 	/** `wake` only: how long after waking. */
 	delayMs?: number;
 	/** `wake` only: wall-clock time it is due, set when the trance ends. Absent = dormant. */
@@ -255,10 +260,19 @@ export interface Trigger {
 	 * (v1.18.0): a garment taken off, held while the slot stays empty. `pose` (v1.19.8): a pose state
 	 * (pose-states.ts), held while she stays in it; group and asset are "" then. */
 	wornHold?: { group: string; asset: string; lock?: true; off?: true; pose?: string };
+	// --- delay chains (v1.43.0; DW 2026-12-11, job7) ------------------------------------------
+	/** Later steps, each a wait after the one before. The trigger's own `actions` are step 1. */
+	then?: ChainStep[];
+	/** How long step 1 holds, when the hypnotist said ("kneel for 10 minutes"). Absent = her setting. */
+	holdMs?: number;
+	/** "even after you wake": a chain started in its planter's trance keeps going after it. */
+	chainKeep?: true;
+	/** A chain on its way. Saved, so a reload carries on (at most a minute late, never early). */
+	chainRun?: ChainRun;
 }
 
 /** The non-phrase conditions a trigger can fire on. */
-export const TRIGGER_CONDITIONS = ["wake", "arrive", "speak", "act"] as const;
+export const TRIGGER_CONDITIONS = ["wake", "arrive", "speak", "act", "clock"] as const;
 
 export type TriggerScope =
 	| "hypnotist"
@@ -306,6 +320,9 @@ export interface FeatureToggles {
 	 * makes the subject leashable via BC's own leash while entranced and cuts the leash on
 	 * waking. See follow.ts. */
 	followControl: boolean;
+	/** Stay in the room (v1.36.0): "you cannot leave this room" blocks BC's Leave button while she
+	 * is in that room, without freezing her. Its own permission beside followControl (DW). See stay.ts. */
+	stayControl: boolean;
 	/** Blocking the subject from touching themselves, or named body parts. */
 	selfTouchControl: boolean;
 	/** May a hypnotist make the subject PERFORM activities (touch themselves, on command).
@@ -329,6 +346,12 @@ export interface FeatureToggles {
 	/** May a hypnotist take the subject's sight: dim, very dark, or blind (v0.93.0). BC's own
 	 * blindness levels, capped by her own Sensory Deprivation setting exactly as BC caps a blindfold. */
 	sightControl: boolean;
+	/** Anonymous (v1.37.0, DW): "you don't know who anyone is". Everyone else in the room is
+	 * "Someone" on her own screen; OOC keeps names. See anonymous.ts. */
+	anonymousControl: boolean;
+	/** "You will forget this" (v1.39.0, DW): when she wakes, that stretch of her chat folds into one
+	 * gap line on her own screen; OOC stays. See forget.ts. */
+	forgetControl: boolean;
 	/** The clothing illusion: the subject's own screen keeps showing how they looked when
 	 * it was applied, while everyone else sees the truth. Carries a trust threshold of 65
 	 * on top of this permission — the same number as triggers and carry-forward, and the
@@ -613,6 +636,14 @@ interface HypnoAddonSettings {
 	triggerSets?: TriggerSet[];
 	/** Hers: what happens when someone plants a set in her (v1.26.0). Absent = "ask". */
 	triggerSetMode?: TriggerSetMode;
+	/** Her hard limits (v1.50.0, hard-limits.ts): acts she never does. Hers alone: no keyholder,
+	 * owner, setup or lock changes them. Absent = none. */
+	hardLimits?: string[];
+	/** Hers (v1.47.0, job7 decision 9): the most later steps a new chain may have. Absent = no limit of
+	 * her own (ECHS's own caps still apply). Only ever tightens them, for everyone, her owner included. */
+	chainStepLimit?: number;
+	/** Hers (v1.47.0): the longest wait between two steps of a new chain, in minutes. Absent = none of her own. */
+	chainWaitLimitMinutes?: number;
 	/** Her safeword is off (v1.27.0, safeword-off.ts): who turned it off and when. Absent = it works. */
 	safewordOff?: SafewordOff;
 	/** What happens when she tries to remove a trigger planted in her (v1.29.0, removal.ts). Absent = legacy. */
@@ -628,6 +659,9 @@ interface HypnoAddonSettings {
 	/** Hers: may her hypnotist open her to commands from others in the room (v1.32.0, others.ts)?
 	 * Absent = no. */
 	openToOthers?: OpenToOthers;
+	/** Hers: does a quick re-drop by the hypnotist who woke her take hold harder (v1.42.0,
+	 * fractionation.ts)? Absent = on. */
+	fractionation?: OnOff;
 	/** A hypnotist's notes on what they found in others by asking (v1.30.0), by subject. Only ever
 	 * displayed, like plantedNotes. */
 	foundNotes?: Record<string, FoundNote>;
@@ -670,6 +704,7 @@ function defaultFeatures(): FeatureToggles {
 		clothingRestriction: false,
 		postureControl: false,
 		followControl: false,
+		stayControl: false,
 		speechRestriction: false,
 		selfTouchControl: false,
 		compelActivity: false,
@@ -677,6 +712,8 @@ function defaultFeatures(): FeatureToggles {
 		forcedSpeech: false,
 		hearingControl: false,
 		sightControl: false,
+		anonymousControl: false,
+		forgetControl: false,
 		arousalControl: false,
 		illusionControl: false,
 		undressControl: false,
@@ -831,11 +868,15 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 		else delete s.triggerSets;
 	}
 	if (s.triggerSetMode !== undefined && !TRIGGER_SET_MODES.some((m) => m.key === s.triggerSetMode)) delete s.triggerSetMode;
+	if (s.hardLimits !== undefined && !(Array.isArray(s.hardLimits) && s.hardLimits.every((k: unknown) => typeof k === "string"))) delete s.hardLimits;
+	if (s.chainStepLimit !== undefined && !CHAIN_STEP_LIMITS.some((m) => m.key === String(s.chainStepLimit))) delete s.chainStepLimit;
+	if (s.chainWaitLimitMinutes !== undefined && !CHAIN_WAIT_LIMITS.some((m) => m.key === String(s.chainWaitLimitMinutes))) delete s.chainWaitLimitMinutes;
 	if (s.triggerRemoval !== undefined && !TRIGGER_REMOVALS.some((m) => m.key === s.triggerRemoval)) delete s.triggerRemoval;
 	if (s.lastRemovalTry !== undefined && !(typeof s.lastRemovalTry === "number" && s.lastRemovalTry > 0)) delete s.lastRemovalTry;
 	if (s.triggerProbe !== undefined && !TRIGGER_PROBES.some((m) => m.key === s.triggerProbe)) delete s.triggerProbe;
 	if (s.triggerClaim !== undefined && !TRIGGER_PROBES.some((m) => m.key === s.triggerClaim)) delete s.triggerClaim;
 	if (s.openToOthers !== undefined && !OPEN_TO_OTHERS.some((m) => m.key === s.openToOthers)) delete s.openToOthers;
+	if (s.fractionation !== undefined && !ON_OFF.some((m) => m.key === s.fractionation)) delete s.fractionation;
 	if (s.foundNotes !== undefined && (typeof s.foundNotes !== "object" || s.foundNotes === null || Array.isArray(s.foundNotes))) delete s.foundNotes;
 	if (s.safewordOff !== undefined) {
 		const o: any = s.safewordOff;
@@ -873,6 +914,8 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 			if (t.fireOn !== undefined && !TRIGGER_CONDITIONS.includes(t.fireOn)) delete t.fireOn;
 			if (t.delayMs !== undefined && !(typeof t.delayMs === "number" && t.delayMs >= 0)) delete t.delayMs;
 			if (t.dueAt !== undefined && !(typeof t.dueAt === "number" && t.dueAt > 0)) delete t.dueAt;
+			if (t.clockMinute !== undefined && !(Number.isInteger(t.clockMinute) && t.clockMinute >= 0 && t.clockMinute < 1440)) delete t.clockMinute;
+			if (t.clockFrom !== undefined && !(typeof t.clockFrom === "number" && t.clockFrom > 0)) delete t.clockFrom;
 			if (t.watchName !== undefined && typeof t.watchName !== "string") delete t.watchName;
 			if (t.watchMember !== undefined && typeof t.watchMember !== "number") delete t.watchMember;
 			if (t.act !== undefined && !COMPULSION_ACT_KEYS.includes(t.act)) delete t.act;
@@ -881,6 +924,27 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 			if (t.noRemove !== undefined && t.noRemove !== true) delete t.noRemove;
 			if (t.wornHold !== undefined && (typeof t.wornHold?.group !== "string" || typeof t.wornHold?.asset !== "string")) delete t.wornHold;
 			if (t.wornHold?.pose !== undefined && typeof t.wornHold.pose !== "string") delete t.wornHold;
+			// Delay chains (v1.43.0): a malformed step is dropped, and with it any run past the end.
+			if (t.then !== undefined) {
+				t.then = Array.isArray(t.then)
+					? t.then
+							.filter((st: any) => st && typeof st.waitMs === "number" && st.waitMs > 0 && Array.isArray(st.actions))
+							.map((st: any) => ({
+								waitMs: st.waitMs,
+								actions: st.actions.filter((a: unknown) => typeof a === "string"),
+								...(typeof st.holdMs === "number" && st.holdMs > 0 ? { holdMs: st.holdMs } : {}),
+							}))
+					: [];
+				if (!t.then.length) delete t.then;
+			}
+			if (t.holdMs !== undefined && !(typeof t.holdMs === "number" && t.holdMs > 0)) delete t.holdMs;
+			if (t.chainKeep !== undefined && t.chainKeep !== true) delete t.chainKeep;
+			if (t.chainRun !== undefined) {
+				const r: any = t.chainRun;
+				const ok = t.then && r && Number.isInteger(r.next) && r.next >= 1 && r.next <= t.then.length && typeof r.leftMs === "number";
+				if (!ok) delete t.chainRun;
+				else if (r.session !== undefined && typeof r.session !== "number") delete r.session;
+			}
 		}
 	}
 	// Anyone with evidence of having been through setup has already met the add-on, so mark the
@@ -1142,6 +1206,14 @@ export function setTriggerDecayRate(rate: DecayRate): void {
 export function updateTriggers(): void {
 	saveSettings();
 }
+
+/** The saved blob's size in characters, as it is sent to BC (v1.43.0). One message carries all of
+ * it, and BC's socket refuses any message past ~180 KB (Bondage-Club-Server maxHttpBufferSize), so
+ * a chain that would push it past SETTINGS_SAFE_SIZE is refused rather than risk a save BC drops. */
+export function settingsSize(): number {
+	return compressToBase64(JSON.stringify(loadSettings())).length;
+}
+export const SETTINGS_SAFE_SIZE = 120_000;
 
 export function getDecayRate(): DecayRate {
 	return loadSettings().decayRate;
@@ -1544,6 +1616,7 @@ const PERMISSION_KEYS: (keyof FeatureToggles)[] = [
 	"clothingRestriction",
 	"postureControl",
 	"followControl",
+	"stayControl",
 	"speechRestriction",
 	"selfTouchControl",
 	"compelActivity",
@@ -1551,6 +1624,8 @@ const PERMISSION_KEYS: (keyof FeatureToggles)[] = [
 	"forcedSpeech",
 	"hearingControl",
 	"sightControl",
+	"anonymousControl",
+	"forgetControl",
 	"arousalControl",
 	"illusionControl",
 	"undressControl",
@@ -2371,6 +2446,74 @@ export function setTriggerSetMode(mode: TriggerSetMode): TriggerSetMode {
 	return value;
 }
 
+// --- Her hard limits (v1.50.0, hard-limits.ts holds the list and the checks) ----------------------
+export function getHardLimitKeys(): string[] {
+	const v = loadSettings().hardLimits;
+	return Array.isArray(v) ? [...v] : [];
+}
+
+export function setHardLimitKeys(keys: string[]): void {
+	const settings = loadSettings();
+	if (keys.length) settings.hardLimits = [...keys];
+	else delete settings.hardLimits;
+	saveSettings();
+}
+
+// --- Her own delay chain limits (v1.47.0, job7 decision 9) ---------------------------------------------
+// They only tighten ECHS's own caps (chain.ts: 10 later steps and 4 hours between, or 25 steps and no
+// wait limit for her BC owner and full keyholders), and they hold for everyone, those two included.
+// Checked when a chain is planted, like "Longest a new trigger lasts": chains already in her keep going.
+export const CHAIN_STEP_LIMITS: { key: string; label: string }[] = [
+	{ key: "max", label: "No limit of my own" },
+	{ key: "10", label: "10" },
+	{ key: "5", label: "5" },
+	{ key: "3", label: "3" },
+	{ key: "1", label: "1" },
+	{ key: "0", label: "None (no later steps)" },
+];
+export const CHAIN_WAIT_LIMITS: { key: string; label: string }[] = [
+	{ key: "max", label: "No limit of my own" },
+	{ key: "240", label: "4 hours" },
+	{ key: "60", label: "1 hour" },
+	{ key: "30", label: "30 minutes" },
+	{ key: "10", label: "10 minutes" },
+];
+
+export function getChainStepLimit(): string {
+	const v = loadSettings().chainStepLimit;
+	return v === undefined ? "max" : String(v);
+}
+
+export function setChainStepLimit(key: string): string {
+	const settings = loadSettings();
+	if (key !== "max" && CHAIN_STEP_LIMITS.some((m) => m.key === key)) settings.chainStepLimit = Number(key);
+	else delete settings.chainStepLimit;
+	saveSettings();
+	return getChainStepLimit();
+}
+
+export function getChainWaitLimit(): string {
+	const v = loadSettings().chainWaitLimitMinutes;
+	return v === undefined ? "max" : String(v);
+}
+
+export function setChainWaitLimit(key: string): string {
+	const settings = loadSettings();
+	if (key !== "max" && CHAIN_WAIT_LIMITS.some((m) => m.key === key)) settings.chainWaitLimitMinutes = Number(key);
+	else delete settings.chainWaitLimitMinutes;
+	saveSettings();
+	return getChainWaitLimit();
+}
+
+/** Her own limits as chain.ts takes them: absent = none of her own. */
+export function ownChainLimits(): { steps?: number; waitMs?: number } {
+	const s = loadSettings();
+	return {
+		...(s.chainStepLimit !== undefined ? { steps: s.chainStepLimit } : {}),
+		...(s.chainWaitLimitMinutes !== undefined ? { waitMs: s.chainWaitLimitMinutes * 60_000 } : {}),
+	};
+}
+
 // --- Safeword off (v1.27.0, safeword-off.ts) ---------------------------------------------------------
 export interface SafewordOff {
 	/** Who turned it off: her own member number, or her owner's or a full keyholder's. */
@@ -2478,6 +2621,25 @@ export function getOpenToOthers(): OpenToOthers {
 export function setOpenToOthers(mode: OpenToOthers): OpenToOthers {
 	const value = OPEN_TO_OTHERS.some((m) => m.key === mode) ? mode : "no";
 	loadSettings().openToOthers = value;
+	saveSettings();
+	return value;
+}
+
+/** DW 2026-12-11 (job13.md): fractionation, on by default; Extreme holds it on (the lock), keyholders
+ * can change it. */
+export type OnOff = "on" | "off";
+export const ON_OFF: { key: OnOff; label: string }[] = [
+	{ key: "on", label: "On" },
+	{ key: "off", label: "Off" },
+];
+
+export function getFractionation(): OnOff {
+	return loadSettings().fractionation ?? "on";
+}
+
+export function setFractionation(mode: OnOff): OnOff {
+	const value = ON_OFF.some((m) => m.key === mode) ? mode : "on";
+	loadSettings().fractionation = value;
 	saveSettings();
 	return value;
 }

@@ -1,0 +1,18 @@
+title Depth: deep
+about A Deep trance allows what a shallow one refused
+needs 1.42.1
+setup Settings: tick "Illusions" and "Planting triggers".
+setup Depth tab: press "Reset to defaults" at the bottom (every test works at the defaults).
+setup Or keep your own depths if "Illusions" and "Planting triggers" need 80 or less.
+
+trance 80 80
+say {name}, you cannot tell what you are wearing.
+expect not refused
+ask Does /echs effects show the clothing illusion on? (yes/no)
+say {name}, your trigger word is moonlight.
+expect hidden trigger-status recording
+say {name}, you cannot speak.
+say {name}, remember trigger.
+expect hidden trigger-status saved
+wake
+note Done. Remove the test trigger "moonlight": /echs triggers.

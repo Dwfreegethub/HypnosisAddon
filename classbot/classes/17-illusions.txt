@@ -1,0 +1,80 @@
+# From the wiki: What-to-Say (The Clothing Illusion, seeing yourself otherwise, the ropes feel real,
+# the bondage picker, Making It Last), Depth-and-Trust (earned depth), Consent-and-Safety (4).
+# Reuses: the induction and Agree (classes 1-2), one deepening (4), waking well (5).
+# Messages as in src/see.ts (seeLine), src/voice-activities.ts (bindReminder, handleFeelReal),
+# src/feel-real.ts (realReport), src/carry.ts and src/depth.ts (depthRefusal).
+title Illusions
+about What only she sees: herself naked, tied, a toy from the bondage picker, and ropes that feel real
+level Skilled
+
+explain Welcome to Lasting. I will play the hypnotist, and {subject} plays the subject.
+explain This group needs earned depth, Deep 60, built from trust over many scenes. She and I have played many times, so hers is there.
+explain Arousal and sink deeper never count toward it. Without it, I would be told: arousal does not count toward this one.
+teacher say (Illusions tonight. Naked, rope, maybe a toy. Still good?)
+subject say (All of it. Make it feel real.)
+teacher emote draws her chair close to {subject} and starts an induction.
+teacher say You know this part. Breathe in. And let it go.
+subject emote lets her eyes close, her head tipping back.
+wait 3
+explain It landed, she picked Agree, and our trust takes her straight down. My popup says very deep.
+teacher say {subject}, you see yourself naked.
+wait 3
+explain She sees: You glance down at yourself, and there is nothing on you at all.
+subject emote glances down and gasps, her hands flying up to cover herself.
+explain The room still sees her fully dressed. Only her own screen changes.
+teacher say No hiding. Hands down. Let me look at you.
+subject emote lowers her hands slowly, cheeks burning.
+teacher say {subject}, that will stay with you.
+wait 3
+explain That carries the last suggestion past waking. She reads: Something in what you were just told settles deeper, and stays.
+teacher emote traces one finger down her collarbone, to the top of her very real blouse.
+teacher say {subject}, you see yourself tied up.
+wait 3
+explain She sees: You look down and see rope on your arms and legs and ankles, holding you.
+subject emote tugs at her wrists, and they come apart easily.
+explain I am told: Only they see it, and it doesn't hold them. To make it hold, say "{subject}, the ropes feel real".
+teacher say {subject}, the ropes feel real.
+wait 3
+subject pose BackBoxTie LegsClosed
+subject emote gasps as her arms are drawn behind her back and her knees press together.
+explain She reads: The bindings stop being a picture. They hold you.
+explain The rope's own BC restrictions hold her now, each by its permission: Movement Restriction for her body, Posture Control for the pose.
+explain The room sees the pose, and no rope at all.
+teacher emote runs a hand slowly down her bound arm.
+teacher say Can't cover yourself now. Can't do anything but feel.
+wait 6
+teacher say {subject}, sink deeper.
+wait 3
+subject emote goes slack, her head falling forward.
+explain It takes. Her limit is Blank, so it can. It still never adds to earned depth.
+explain Now the bondage picker: popup, Suggestions tab, Clothes. I pick the vulva slot, a Vibrating Egg, mode Edge, and press type it.
+teacher say {subject}, you see a Vibrating Egg on you.
+wait 3
+subject emote whimpers, thighs pressing together as something only she can feel starts to hum.
+explain Added while the ropes feel real, it holds too: she feels it. Edge holds her at the edge. The room only sees her arousal meter climb.
+teacher say So close. And you can't even reach to help yourself.
+subject say P-please...
+teacher emote leans in and whispers against her ear: Not yet.
+subject emote arches against rope nobody else can see, breathing hard.
+wait 6
+pause Questions before we bring her up?
+explain Waking well, as in class 5: I undo what I set first.
+teacher say {subject}, the ropes are gone.
+wait 3
+subject pose reset
+subject emote sags as her arms come free and the hum fades.
+explain That ends the rope, the egg and the feel real. Seeing herself naked is its own picture, so it stays.
+teacher say I'll count you up. One, two. Three, a deep breath. Four.
+teacher say Five. {subject}, wake up now, feeling warm and very pleased with yourself.
+wait 3
+explain She reads: You wake up. Something they told you comes with you, and you do not question it.
+subject emote blinks awake, glances down at herself, and turns bright red.
+subject say I'm still... You did that on purpose.
+explain It holds for her Minutes a fired trigger lasts, 5 by default, or until I release it.
+teacher say {subject}, you see yourself dressed.
+wait 3
+subject emote looks down again and lets out a shaky laugh.
+explain Three things to keep.
+explain One: illusions need earned depth, Deep by default. Trust, not arousal or sink deeper.
+explain Two: a picture never holds her. The ropes feel real makes the item hold, by her permissions. The room sees the pose, never the item.
+explain Three: that will stay with you carries a suggestion past waking. Release words, time or her safeword end it.

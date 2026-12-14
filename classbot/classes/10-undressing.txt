@@ -1,0 +1,92 @@
+# From the wiki: What-to-Say (Clothing, Suppressed Awareness), Commanded-Activities (the grammar, what can
+# refuse), Settings-Reference (Undressing, Clothing Restriction, Made to Act). Reuses classes 1-9: the
+# induction, kneel, sink deeper, poses, waking well. Messages as in src/flavor.ts, src/undress.ts, src/voice.ts.
+title Undressing
+about Taking her clothes off with words: one piece or everything, keeping her out of her wardrobe, what stops it, and dressing again
+level Apprentice
+
+explain Welcome back. I will play the hypnotist, and {subject} plays the subject.
+explain Today her clothes come off, on my word. It is the most visible thing ECHS does, so it starts with a question.
+teacher say (Before we start: undressing today? How far is fine?)
+subject say (All the way is fine. Touching too.)
+teacher say (All the way it is. Say so if that changes.)
+explain Undressing needs its own permission, at Entranced, 40. Clothing Restriction, keeping her out of her wardrobe, needs Yielding, 20.
+teacher emote settles in front of {subject} and starts an induction.
+teacher say Breathe in. Hold it. And let it all go.
+subject emote breathes out, her shoulders dropping.
+teacher say Warm. Loose. Nothing to hold on to.
+wait 4
+subject emote lets her eyes close, swaying a little.
+explain It landed. Deeply under. First I lock her wardrobe.
+teacher say {subject}, you cannot change your clothes.
+wait 3
+explain She sees: The idea of changing your clothes quietly stops being available. Her wardrobe will not open.
+explain That stops her dressing herself. My own undress commands still work through it.
+teacher say {subject}, kneel for me.
+wait 3
+subject pose Kneel
+subject emote sinks onto her knees, slow and loose.
+teacher emote strokes her hair, then lets a fingertip trail down her neck to her collarbone.
+wait 6
+teacher say {subject}, sink deeper.
+wait 3
+subject emote sags, her breathing slow and even.
+explain It takes. Now, one piece at a time. Each piece is my choice to ask for, and her choice to have allowed.
+teacher say {subject}, take something off.
+wait 3
+subject remove Cloth
+subject emote slips out of something slow and dreamy, and doesn't seem to mind being watched.
+explain The room sees that line, and everyone sees her clothes change. She sees: Your hands find the fastening before you've decided anything, and go willingly.
+explain It goes from the outside in: jacket, top, accessories, skirt, undershirt, leggings, corset, bra, panties, garters, shoes, socks, gloves. Hats, glasses, jewellery and the like stay on.
+teacher say Lovely. Again.
+teacher say {subject}, take something off.
+wait 3
+subject remove ClothLower
+subject emote lets the next piece fall away, unbothered.
+teacher emote circles slowly behind her, taking a long look.
+teacher say Look at you. Kneeling in your underwear, and so happy to be seen.
+subject emote blushes, but her hands stay loose at her sides.
+explain The trance holds her still, but an undress command goes through her own hold. A real restraint does not.
+explain If her hands are really bound, or her outfit is locked by an owner rule, the room sees: {subject}'s hands move to undress and stop, held.
+explain Now everything, in one word.
+teacher say {subject}, strip.
+wait 3
+subject remove Bra
+subject remove Panties
+subject remove Shoes
+subject remove Socks
+subject emote undresses steadily, piece after piece, dreamy and unhurried and glad to be seen.
+explain She sees: Your hands work without consulting you, unhurried, until there is nothing left to bare.
+teacher say Every inch of you. Exactly how I wanted you.
+explain With Made to Act, at Yielding, she touches herself on command. The room sees the game's own activity line, as if she clicked it.
+teacher say {subject}, caress your breasts. Slowly.
+wait 3
+subject emote caresses her bare breasts, slow, her lips parting.
+teacher emote kneels beside her and murmurs something filthy against her ear.
+subject emote shivers, a soft silent moan on her lips, her hands never stopping.
+teacher say {subject}, spread your knees.
+wait 3
+subject pose KneelingSpread
+subject emote lets her knees drift apart, her breath catching.
+teacher say Good girl. Nothing left to hide behind.
+explain If she says strip again, with nothing left, she sees: There is nothing left to remove. Your hands settle again.
+explain You will not notice being undressed hides the chat lines about it from her. Compulsions such as whenever someone undresses you need planted triggers, a later group.
+pause Questions before we dress her and wake her?
+explain Dressing again. ECHS never puts clothes on, and waking does not bring them back.
+teacher say {subject}, you can change your clothes.
+wait 3
+explain She sees: You could change your clothes, if you wanted to. The idea is available again. Now she can dress herself, or I dress her through BC, if her item permissions allow it.
+teacher say {subject}, stand. And wake up now, slowly, feeling good.
+wait 3
+subject pose reset
+subject emote blinks, looks down at herself, and squeaks.
+subject say Oh. Oh, everyone saw that.
+teacher say They did. You were beautiful.
+teacher emote drapes a soft blanket around her shoulders.
+subject emote pulls it tight and leans into {teacher}, cheeks burning.
+teacher say (Okay? Want a minute before you dress?)
+subject say (I'm good. Bit flustered. Worth it.)
+explain Three things to keep.
+explain One: take something off is one piece, outside in. Strip is everything. Both need Undressing and 40.
+explain Two: your own wardrobe lock and hold do not stop your undress command. Real bondage and locked outfits do.
+explain Three: ECHS never dresses her. Give her wardrobe back, and stay while she dresses.

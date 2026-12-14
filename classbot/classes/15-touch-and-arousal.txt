@@ -1,0 +1,90 @@
+# From the wiki: What-to-Say (Arousal and Orgasm, phantom touch, held at the edge, the bondage picker
+# and a vibrator she can feel), The-ECHS-Popup (the touch picker), Depth-and-Trust (earned depth).
+# Reuses classes 12-14 and groups 1-2 briefly: the induction, kneel, waking well. Messages as in
+# src/phantom.ts, src/flavor.ts (arousal-*, orgasm-*), src/denial.ts, src/feel-real.ts, src/voice-activities.ts.
+title Touch and arousal
+about Touches nobody gives her, a toy that isn't there, her arousal, and an orgasm held back until you allow it
+level Practiced
+
+explain Welcome back. I will play the hypnotist, and {subject} plays the subject.
+explain Today: hands that aren't there, a toy that isn't there, and an orgasm she gets when I say.
+teacher say (Explicit today. Phantom hands, an imagined toy, and I decide when you cum. Still yes?)
+subject say (Very yes.)
+explain We have played many times, so her earned depth is there. One part needs it.
+teacher emote sits {subject} down in front of her and starts an induction.
+teacher say Breathe in. And out. All the way down.
+subject emote goes limp almost at once, her head falling forward.
+wait 3
+explain It landed: very deep. That is past her Sink deeper limit, so no deepening today.
+teacher say {subject}, kneel for me.
+wait 3
+subject pose Kneel
+subject emote sinks onto her knees, loose and warm.
+explain Everything today needs Arousal and Orgasm, at Entranced. Phantom touch lives under it too.
+teacher say {subject}, you feel a hand on your thigh.
+wait 3
+explain She sees: A warm hand slides slowly along your thigh. Nobody is touching her.
+subject emote shivers, though nobody is touching her.
+explain It does what a real touch would there, by her own likes and dislikes.
+explain The room mostly sees nothing; now and then a reaction like that one, never where, with her Others See Your Reactions on.
+explain The touch picker on my popup's Suggestions tab types these: who, real or phantom, the touch, where. Me, phantom, kiss, neck:
+teacher say {subject}, you feel my lips on your neck.
+wait 3
+explain She sees: Soft lips press to your neck.
+subject emote tips her head aside, offering her neck to nobody.
+teacher say {subject}, you feel hands all over you.
+wait 3
+explain She sees: Unseen hands roam all over you, slow and sure, as if they own you.
+subject emote squirms on her knees, her breath catching.
+teacher say {subject}, you cannot cum until I allow you to.
+wait 3
+explain She sees: Finishing stops being one of the things available to you, and the wanting just pools and stays.
+teacher say {subject}, you are very aroused.
+wait 3
+explain She sees: The wanting floods in all at once, and suddenly nothing in the room exists but how much you want it.
+subject emote whimpers, her thighs pressing together.
+explain Now the toy. Seeing things on herself is an illusion, which needs Illusions and earned depth. That is why I said earned.
+explain In my popup's bondage picker I pick the slot between her legs, a Vibrating Egg, and its mode, Tease. It types the line.
+teacher say {subject}, you see a Vibrating Egg on you.
+wait 3
+explain I am told it is only a picture, and doesn't hold her, until I say it feels real.
+teacher say {subject}, it feels real.
+wait 3
+explain I am told: [suggestion] It feels real to them now: it makes them feel the vibrator. "the ropes are gone" or their safeword ends it.
+explain She sees: The bindings stop being a picture. They hold you.
+subject emote gasps and doubles over, hips rocking against something that isn't there.
+explain Her arousal climbs with it, if her BC arousal is automatic or hybrid. The room is never told.
+teacher say Look at you. Dripping for a toy that doesn't exist.
+teacher say {subject}, you feel a tongue on your pussy.
+wait 3
+explain She sees: A warm tongue drags slowly across your pussy.
+subject emote shudders right at the brink, and does not go over.
+explain That is the room's line, said the first time she hits the top. She sees: You reach the very edge, and it will not let you over. You stay there, aching.
+teacher say Not yet. Beg me again.
+subject say Please let me cum.
+pause Questions before I let her go over?
+teacher say {subject}, you may cum now.
+wait 3
+explain She sees: Something unlocks low in you, eager, and you could finish now.
+teacher say {subject}, cum for me.
+wait 3
+explain She sees: It takes you, and you let it, because letting it was never the question.
+subject emote cries out and comes apart, trembling all over, then sags forward.
+explain Cum for me works even through my own denial: a command wins. A real chastity belt or a locked edging toy still stops it.
+teacher emote catches her and holds her close, stroking her hair.
+teacher say {subject}, the ropes are gone.
+wait 3
+explain She sees: You look again, and there is nothing on you holding you at all. The egg is gone.
+teacher say {subject}, stand. Slowly. Lean on me.
+wait 3
+subject pose reset
+teacher say Three. Two. One. {subject}, wake up now, warm and loose and happy.
+wait 3
+subject emote blinks, then laughs breathlessly and hides her face.
+teacher say (Okay? That was a lot.)
+subject say (Very okay. Water, please.)
+teacher emote hands her a glass of water and pulls her into a hug.
+explain Three things to keep.
+explain One: phantom touches do what real touches would, on her own screen. The touch picker writes them for you.
+explain Two: denial holds until you say you may cum now. Cum for me wins through your denial, never through real chastity.
+explain Three: an imagined toy is an illusion, so it needs earned depth. It feels real makes her feel it.

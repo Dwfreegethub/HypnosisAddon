@@ -16,7 +16,16 @@ export type FlavorKey =
 	/** The full hold (v1.12.0): no one else can move her either. */
 	| "movement-lock"
 	| "follow-block"
+	/** Since v1.36.0 also ends the stay-in-the-room hold, so its lines speak of either. */
 	| "follow-release"
+	/** Stay in the room (v1.36.0): she cannot walk out of it. */
+	| "stay-block"
+	| "stay-release"
+	/** Anonymous (v1.37.0): everyone else is "Someone" to her. */
+	| "anonymous-block"
+	| "forget-this"
+	| "forget-all"
+	| "anonymous-release"
 	| "clothing-block"
 	/** Tried to open the wardrobe while blocked. */
 	| "clothing-blocked-attempt"
@@ -96,6 +105,11 @@ export type FlavorKey =
 	/** Numbness — the sensation itself, where touch-block above is only the knowing. */
 	| "numb-block"
 	| "numb-release"
+	/** v1.44.0: "you cannot touch others" placed and lifted, and bumping into it (or into our Freeze). */
+	| "touch-others-block"
+	| "touch-others-release"
+	| "touchothers-frozen"
+	| "touchothers-blocked"
 	/** Tried to touch themselves while frozen. */
 	| "selftouch-frozen"
 	/** Tried to touch themselves while blocked outright. */
@@ -182,7 +196,20 @@ const PUBLIC_LINES: Partial<Record<FlavorKey, string[]>> = {
 		"{name} stays close, unwilling to let any distance open.",
 		"{name} keeps near, as though on an invisible leash.",
 	],
-	"follow-release": ["{name} steps back, {their} own distance to keep again."],
+	"follow-release": ["{name} relaxes, free to come and go again."],
+	// Nobody sees a door refuse her, only that she settles in and stays.
+	"stay-block": [
+		"{name} settles in, as though the room had closed gently around {them}.",
+		"{name} glances at the way out, and then simply doesn't think of it again.",
+	],
+	"stay-release": ["{name} glances toward the way out, free to go again."],
+	"anonymous-block": [
+		"{name}'s gaze slides over the faces in the room without catching on any of them.",
+		"{name} looks around the room as though at a crowd of strangers.",
+	],
+	"anonymous-release": ["{name} looks around, and the faces seem to come back into focus for {them}."],
+	"forget-this": ["{name}'s eyes go soft and unfocused for a moment, as if something had been quietly set aside."],
+	"forget-all": ["{name}'s eyes go soft and unfocused for a moment, as if something had been quietly set aside."],
 	"deepen-surface": [
 		"{name} stirs, surfacing a little.",
 		"{name}'s eyes flicker, a little more awake than before.",
@@ -275,6 +302,8 @@ const PUBLIC_LINES: Partial<Record<FlavorKey, string[]>> = {
 		"{name} half-reaches for a fastening and seems to forget why.",
 	],
 	"selftouch-frozen": ["{name} twitches towards {themselves}, and nothing moves."],
+	"touchothers-frozen": ["{name} starts to reach out, and nothing of {them} moves."],
+	"touchothers-blocked": ["{name} reaches out, and {their} hand stops short of anyone."],
 	"selftouch-blocked": [
 		"{name} starts to reach for {themselves}, aches to, and doesn't.",
 		"{name}'s hands stay exactly where they are, though {their} whole body plainly wishes otherwise.",
@@ -309,8 +338,37 @@ const LINES: Record<FlavorKey, string[]> = {
 		"An invisible tether draws you to their side, and staying there is the only comfortable place to be.",
 	],
 	"follow-release": [
-		"The tether loosens. You can be your own distance from them again.",
-		"The pull to stay near fades, and where you stand is your own choice once more.",
+		"Whatever was holding you loosens. Where you go is your own choice again.",
+		"The pull fades, and where you stand is your own choice once more.",
+	],
+	// The door fades from her sight (DW, v1.36.1): nowhere else to go.
+	"stay-block": [
+		"The door fades, and then it is simply gone. There is nowhere else to go.",
+		"You glance toward the door, and it isn't there any more. This room is all there is.",
+		"The door blurs at the edges and disappears. There is nowhere else to be but here.",
+	],
+	"stay-release": [
+		"The door is there again, as if it had never gone. You could leave, if you wanted to.",
+		"A door takes shape where there was only wall. The way out is yours again.",
+	],
+	// "You will forget this" (v1.39.0, DW): she keeps everything now; it slips when she wakes.
+	"forget-this": [
+		"The words settle somewhere deep. Whatever happens now will not stay with you.",
+		"Something in you lets go of keeping track. This part is not yours to remember.",
+	],
+	"forget-all": [
+		"The words settle somewhere deep. When you wake, this whole trance will be gone from you.",
+		"Something in you lets go of all of it. None of this is yours to keep.",
+	],
+	// Anonymous (v1.37.0, DW): she sees people, hears them, feels them, but cannot say who.
+	"anonymous-block": [
+		"The faces around you blur at the edges. You can see them, but you cannot say who any of them are.",
+		"Names slip away from you. Everyone here is simply someone now.",
+		"You look around the room and nobody is anybody. Just shapes, and voices, and hands.",
+	],
+	"anonymous-release": [
+		"The faces sharpen, and their names come back to you one by one.",
+		"Like a fog lifting, you know who everyone is again.",
 	],
 	// Apply-time: a possibility closing, with nothing reached for yet.
 	"clothing-block": [
@@ -563,6 +621,22 @@ const LINES: Record<FlavorKey, string[]> = {
 	"deepen-woke": [
 		"You fight it all the way up, and break the surface. You are awake.",
 		"You refuse, and keep refusing, and suddenly you are clear-headed and awake.",
+	],
+	"touch-others-block": [
+		"Your hands are for keeping to yourself now. Reaching for anyone else simply isn't something you do.",
+		"Something settles between your hands and everyone else in the room.",
+	],
+	"touch-others-release": [
+		"Your hands are free to reach for others again.",
+		"Whatever kept your hands to yourself lets go.",
+	],
+	"touchothers-frozen": [
+		"You go to reach for them, and nothing of yours moves.",
+		"Reaching for anyone would mean moving, and you cannot move.",
+	],
+	"touchothers-blocked": [
+		"Your hand stops short. You cannot touch anyone else right now.",
+		"You reach out, and your hands keep to themselves.",
 	],
 	"selftouch-frozen": [
 		"Your hand doesn't move. Nothing of yours does.",
@@ -884,6 +958,25 @@ export function tranceExpiryLine(): string {
 		"The trance thins out on its own, and you surface slowly.",
 		"Whatever was holding you under loosens by itself, and the room comes back.",
 		"The calm drains away of its own accord, and your head is your own again.",
+	]);
+}
+
+/** "Wake me gently" on the check-in (v1.38.0): the start of the slow count up, then one line per
+ * tier she rises. Hers only; the room sees the expiry line when she is all the way up. */
+export function gentleWakeStartLine(): string {
+	return pick([
+		"You let go of the calm a little at a time, and begin to drift slowly upward.",
+		"Slowly, gently, you start to rise. There is no hurry.",
+		"You start the long, soft climb back up, one breath at a time.",
+	]);
+}
+
+export function gentleRiseLine(): string {
+	return pick([
+		"Rising... a little lighter now.",
+		"Lighter. The room is a little clearer than it was.",
+		"Drifting up. Your thoughts are coming back to you, slowly.",
+		"A little closer to the surface.",
 	]);
 }
 

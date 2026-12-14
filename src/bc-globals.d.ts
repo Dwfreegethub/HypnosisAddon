@@ -18,6 +18,10 @@ declare const ChatRoomData: { Name?: string } | null;
 declare const Asset: any[];
 declare const TypedItemDataLookup: Record<string, any> | undefined;
 declare const ModularItemDataLookup: Record<string, any> | undefined;
+// v1.36.2 (suppression.ts): the other extended-item tables, read only for their chat labels.
+declare const VariableHeightDataLookup: Record<string, any> | undefined;
+declare const TextItemDataLookup: Record<string, any> | undefined;
+declare const NoArchItemDataLookup: Record<string, any> | undefined;
 declare function ServerSend(message: string, data: any): void;
 declare function ChatRoomCharacterUpdate(character: any): void;
 declare function ServerPlayerIsInChatRoom(): boolean;
@@ -262,3 +266,13 @@ declare function PreferenceGetZoneOrgasm(C: any, zone: string): boolean;
 declare function PreferenceArousalAtLeast(C: any, level: string): boolean;
 declare const AssetGroup: any[] | undefined;
 declare function ActivityEggFactor(C: any): number;
+
+// Anonymous (v1.37.0, anonymous.ts): the chat line a reply quotes. ChatRoom.js.
+declare function ChatRoomMessageGetById(id: string): HTMLElement | null;
+// Anonymous on R134 (v1.44.1, anonymous.ts): a character's display name (Character.js), and the whisper
+// target behind the chat box's "Whisper to ..." placeholder (ChatRoom.js).
+declare function CharacterNickname(C: any): string;
+declare function ChatRoomSetTarget(memberNumber: number): void;
+declare let ChatRoomTargetMemberNumber: number;
+// Anonymous labels (v1.45.0): BC's own placeholder word, "Someone" in English. Interface.js.
+declare function InterfaceTextGet(key: string): string;

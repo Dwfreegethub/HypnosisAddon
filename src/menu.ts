@@ -1,3 +1,5 @@
+import { getHardLimits } from "./hard-limits";
+import { openHardLimits } from "./hard-limits-window";
 import { log, warn, RELEASE_SUFFIX } from "./log";
 import { SPIRAL_ICON } from "./icon";
 import { announceIfChanged } from "./badge";
@@ -5,6 +7,10 @@ import { tellPlayer } from "./notify";
 import { safewordIsOff, safewordOffRefusal, safewordStatusLine, offerSafewordOff } from "./safeword-off";
 import { tryForgetTrigger } from "./removal";
 import { removeEffect, clearSuggestedPose, setSpeechBlocked, setScreenFade, getScreenFade, setSight, setHoldFully } from "./effects";
+import { releaseAnonymous } from "./anonymous";
+import { rememberAll } from "./forget";
+import { releasePet } from "./pet-speech";
+import { clearMustSay } from "./must-say";
 import {
 	getFeatures,
 	setFeature,
@@ -28,6 +34,12 @@ import {
 	getTriggerView,
 	setTriggerView,
 	TRIGGER_VIEWS,
+	CHAIN_STEP_LIMITS,
+	CHAIN_WAIT_LIMITS,
+	getChainStepLimit,
+	setChainStepLimit,
+	getChainWaitLimit,
+	setChainWaitLimit,
 	getTriggerSetMode,
 	setTriggerSetMode,
 	TRIGGER_SET_MODES,
@@ -41,6 +53,10 @@ import {
 	setTriggerClaim,
 	getOpenToOthers,
 	setOpenToOthers,
+	getFractionation,
+	setFractionation,
+	ON_OFF,
+	type OnOff,
 	OPEN_TO_OTHERS,
 	type OpenToOthers,
 	getTriggerDuration,
@@ -248,15 +264,18 @@ const TABS: Tab[] = [
 			{ key: "movementRestriction", label: "Movement Restriction", tip: "Lets you be held still: you cannot change your own pose, leave the room or walk on a map. Others can still adjust you." },
 			{ key: "postureControl", label: "Posture Control", tip: "Lets them pose you: kneel, stand, all fours, lie down, arm poses. Also your face: eyes closed, mouth open, a smile, a blush." },
 			{ key: "followControl", label: "Follow / Leash", tip: "\"Follow me\": you stay at their side, across room changes, on Bondage Club's own leash. Needs your BC setting that lets others leash you." },
+			{ key: "stayControl", label: "Stay in the Room", tip: "\"You cannot leave this room\": the Leave button stays blocked while you are in that room, but you can still move. It holds even after they leave." },
 			{ key: "clothingRestriction", label: "Clothing Restriction", tip: "Locks you out of the wardrobe while you are under." },
 			{ key: "undressControl", label: "Undressing", tip: "Lets them have you take clothes off (\"take something off\", \"strip\")." },
 			{ heading: "Voice & senses" },
 			{ key: "speechRestriction", label: "Speech Restriction", tip: "\"You cannot speak\": mutes your room chat. Slash commands always get through." },
-			{ key: "forcedSpeech", label: "Made to Speak (a trigger says words for you)", tip: "A planted trigger can make you say words aloud in the room (\"you will say 'I obey'\"). A gag still garbles them." },
+			{ key: "forcedSpeech", label: "Made to Speak (words said for you, or that you must say)", tip: "\"You will say 'I obey'\" says the words for you, now or from a trigger. \"Repeat after me: I obey\" makes you say them yourself: nothing else comes out until you do (emotes, OOC and commands still work). A gag still garbles them." },
 			{ key: "hearingControl", label: "Hearing (hear only one voice, or only your name)", tip: "\"You hear only my voice\", or only lines with your name in them. Emotes and (out of character) text still get through." },
 			{ key: "sightControl", label: "Sight (dimmed, very dark, or blind)", tip: "Dimmed, very dark, or blind: Bondage Club's own blindness, capped by your BC sensory settings. Nobody else sees a change." },
+			{ key: "anonymousControl", label: "Anonymous (nobody has a name)", tip: "\"You don't know who anyone is\": on your screen everyone else gets a vague label instead of a name (Someone, A stranger, A figure...), one each and the same everywhere: in chat, actions and under their characters. Anything said OOC, in brackets, keeps its name. Nobody else sees a change." },
+			{ key: "forgetControl", label: "Forgetting (the trance is gone when you wake)", tip: "When you wake, that part of the trance folds away in your chat into one gap line. OOC lines stay. Your hypnotist can give it back; the safeword always does. Only your screen changes." },
 			{ heading: "Touch & arousal" },
-			{ key: "selfTouchControl", label: "Self-Touch Control", tip: "\"You cannot touch yourself\": blocks your own touches on yourself." },
+			{ key: "selfTouchControl", label: "Self-Touch Control", tip: "\"You cannot touch yourself\" blocks your own touches on yourself; \"you cannot touch others\" your touches and items on anyone else." },
 			{ key: "compelActivity", label: "Made to Act (touch yourself on command)", tip: "Lets them have you act on yourself on command (\"touch your breasts\")." },
 			{ key: "compelTouchOthers", label: "Made to Touch Others", needs: "compelActivity", tip: "Lets them aim those commands at someone else in the room (\"kiss Rei\"). Not needed for the hypnotist themselves." },
 			{ key: "arousalControl", label: "Arousal & Orgasm", tip: "Arousal raised or lowered, orgasm denied or forced, and numbness." },
@@ -394,15 +413,18 @@ const TABS: Tab[] = [
 		// The two dropdowns, then the safeword (v1.28.1, DW), then Export / Import / Reset (v1.16.38, DW;
 		// on Stats before).
 		scrollExtra: {
-			height: () => GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight() + dataBlockHeight(),
+			// v1.50.0: Hard limits between the safeword and the data, both her own consent lines.
+			height: () => GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight() + limitsBlockHeight() + dataBlockHeight(),
 			draw: (top, width) => {
 				drawDropdowns(GENERAL_DROPDOWNS, top, width);
 				drawSafewordBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot(), width);
-				drawDataBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight(), width);
+				drawLimitsBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight(), width);
+				drawDataBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight() + limitsBlockHeight(), width);
 			},
 			click: (top) =>
 				clickSafewordBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot()) ||
-				clickDataBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight()),
+				clickLimitsBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight()) ||
+				clickDataBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight() + limitsBlockHeight()),
 			hide: () => removeDropdowns(GENERAL_DROPDOWNS),
 		},
 	},
@@ -1216,6 +1238,11 @@ function fullOnlyChoices(): RemoteChoice[] {
 		full("Triggers", "triggerClaim", "Other hypnotists can remove or take my triggers", TRIGGER_PROBES, getTriggerClaim, (v) => setTriggerClaim(v as TriggerProbe)),
 		// v1.32.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
 		full("Inductions", "openToOthers", "Others can command me when my hypnotist allows", OPEN_TO_OTHERS, getOpenToOthers, (v) => setOpenToOthers(v as OpenToOthers)),
+		// v1.42.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
+		full("Inductions", "fractionation", "Fractionation", ON_OFF, getFractionation, (v) => setFractionation(v as OnOff)),
+		// v1.47.0 (job7 decision 9: her owner and full keyholders can change them). Last, so an older keyholder's list is unchanged.
+		full("Triggers", "chainSteps", "Later steps in a chain", CHAIN_STEP_LIMITS, getChainStepLimit, setChainStepLimit),
+		full("Triggers", "chainWait", "Longest wait between steps", CHAIN_WAIT_LIMITS, getChainWaitLimit, setChainWaitLimit),
 	);
 	return out;
 }
@@ -1431,6 +1458,18 @@ const INDUCTION_DROPDOWNS: DropdownRow[] = [
 					? "Your hypnotist can let others give you suggestions, never more. Never anyone you blocked."
 					: "Only whoever has you under can command you.",
 	},
+	{
+		// Fractionation (v1.42.0, DW; fractionation.ts, job13.md). On by default; Extreme holds it.
+		id: "HypnosisAddonFractionation",
+		label: "Fractionation (each quick re-drop takes hold harder):",
+		options: ON_OFF,
+		get: getFractionation,
+		set: (key) => setFractionation(key as OnOff),
+		caption: () =>
+			getFractionation() === "off"
+				? "Going back under soon after waking is like any other time."
+				: "Woken and dropped again within 5 minutes, it takes you faster, deeper and harder to fight.",
+	},
 ];
 
 // --- Triggers tab (v1.16.37, review F8): its choices, all dropdowns, scrolling with the tick boxes -----
@@ -1499,6 +1538,31 @@ const TRIGGER_DROPDOWNS: DropdownRow[] = [
 				: getTriggerView() === "who"
 					? "Lists show only who planted each and how strong it is. Details shows the rest."
 					: "Only how many. No Planted tab and no details. The safeword still clears everything.",
+	},
+	{
+		// Her own delay chain limits (v1.47.0, job7 decision 9). They only tighten ECHS's, for everyone.
+		id: "HypnosisAddonChainSteps",
+		label: "Later steps in a chain:",
+		options: CHAIN_STEP_LIMITS,
+		get: getChainStepLimit,
+		set: setChainStepLimit,
+		caption: () =>
+			getChainStepLimit() === "max"
+				? "Up to 10 later steps from anyone; 25 from your owner or a full keyholder."
+				: getChainStepLimit() === "0"
+					? "Nobody can add later steps, your owner included. Chains in you keep going."
+					: `At most ${getChainStepLimit()} later step${getChainStepLimit() === "1" ? "" : "s"} in a new chain, from anyone, your owner too.`,
+	},
+	{
+		id: "HypnosisAddonChainWait",
+		label: "Longest wait between steps:",
+		options: CHAIN_WAIT_LIMITS,
+		get: getChainWaitLimit,
+		set: setChainWaitLimit,
+		caption: () =>
+			getChainWaitLimit() === "max"
+				? "Up to 4 hours between steps; longer from your owner or a full keyholder."
+				: `At most ${CHAIN_WAIT_LIMITS.find((m) => m.key === getChainWaitLimit())?.label} between steps of a new chain, from anyone.`,
 	},
 	{
 		// Trigger sets (v1.26.0, DW): a hypnotist planting a saved set in one go. Extreme holds it at Accept.
@@ -1886,6 +1950,27 @@ function clickSafewordBlock(top: number): boolean {
 	if (safewordIsOff()) return false;
 	if (!MouseIn(BOX_LEFT, top + DATA_HEADING_HEIGHT, SAFEWORD_BUTTON_WIDTH, DATA_BUTTON_HEIGHT)) return false;
 	offerSafewordOff();
+	return true;
+}
+
+/** "Your hard limits" (v1.50.0, DW): how many, and the button that opens the window. Hers alone: no
+ * lock holds it and no keyholder reaches it. */
+const LIMITS_BUTTON_WIDTH = 360;
+function limitsBlockHeight(): number {
+	return DATA_HEADING_HEIGHT + DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT + 10;
+}
+
+function drawLimitsBlock(top: number, width: number): void {
+	const n = getHardLimits().length;
+	drawLeftTextFit(`Your hard limits: ${n || "none"}`, BOX_LEFT, top + DATA_HEADING_HEIGHT / 2, DROPDOWN_LABEL_WIDTH + 200, "Black", DROPDOWN_LABEL_SIZE);
+	const y = top + DATA_HEADING_HEIGHT;
+	tipButton(BOX_LEFT, y, LIMITS_BUTTON_WIDTH, DATA_BUTTON_HEIGHT, "Hard limits…", "#e8dcff", "", !mouseInScroll(rowScroll) ? "" : "Acts you never do, whatever else is set");
+	drawLeftTextWrap("Acts nobody can make you do: not your keyholders, your owner or Extreme. Only you change them.", BOX_LEFT, y + DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2, width, ATTEMPT_CAPTION_HEIGHT, "#555", CAPTION_SIZE, 18);
+}
+
+function clickLimitsBlock(top: number): boolean {
+	if (!MouseIn(BOX_LEFT, top + DATA_HEADING_HEIGHT, LIMITS_BUTTON_WIDTH, DATA_BUTTON_HEIGHT)) return false;
+	openHardLimits();
 	return true;
 }
 
@@ -2729,7 +2814,13 @@ export function onToggle(key: keyof FeatureToggles, enabled: boolean): void {
 				clearFace();
 			}
 			break;
+		case "forcedSpeech":
+			if (!enabled) clearMustSay();
+			break;
 		case "speechRestriction":
+			if (!enabled) releasePet();
+			if (!enabled) setSpeechBlocked(false);
+			break;
 		case "tranceCannotSpeak":
 			if (!enabled) setSpeechBlocked(false);
 			break;
@@ -2754,6 +2845,12 @@ export function onToggle(key: keyof FeatureToggles, enabled: boolean): void {
 			break;
 		case "sightControl":
 			if (!enabled) setSight(0);
+			break;
+		case "anonymousControl":
+			if (!enabled) releaseAnonymous();
+			break;
+		case "forgetControl":
+			if (!enabled) rememberAll();
 			break;
 		case "suppressClothing":
 			if (!enabled) setSuppressed("clothing", false);

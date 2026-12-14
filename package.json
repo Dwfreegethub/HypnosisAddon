@@ -1,13 +1,17 @@
 {
   "name": "hypnosisaddon",
-  "version": "1.35.2",
+  "version": "1.53.3",
   "description": "Erotic Chat Hypnosis Suite (ECHS) — trust-based hypnosis mechanics for Bondage Club, shipped as a Tampermonkey userscript.",
   "scripts": {
     "build": "node build.mjs",
     "release": "node release.mjs",
     "watch": "node build.mjs --watch",
     "typecheck": "tsc --noEmit",
-    "test": "node build-test.mjs && node test/run.mjs"
+    "test": "node build-test.mjs && node test/run.mjs",
+    "check:scripts": "node build-test.mjs && node testbot/check-scripts.mjs",
+    "check:classes": "node classbot/test-classes.mjs && node classbot/test-classroom.mjs && node classbot/check-classes.mjs",
+    "classes:page": "node classbot/check-classes.mjs page",
+    "check:secrets": "node scripts/check-secrets.mjs"
   },
   "author": "",
   "license": "ISC",

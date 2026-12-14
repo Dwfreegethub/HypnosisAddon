@@ -66,12 +66,31 @@ export const PLANT_GROUPS: TriggerGroup[] = [
 			{ id: "say", label: "you will say '…' three times (needs Made to Speak)", phrase: "you will say '", finish: "the words, then ' three times", sample: "you will say 'I obey' three times" },
 		],
 	},
+	// Delay chains (v1.47.0, job7 decision 2: "add a later step" in the popup). Each choice types
+	// "Name, 30 minutes later, " and goes to Suggestions to finish it, the same as a compulsion's start.
+	{
+		key: "later",
+		title: "Later steps (before remember trigger)",
+		hint: 'A trigger can do more later, each step a set wait after the one before. Add "for 10 minutes" to say how long a step holds, and "even after you wake" to keep the chain going once they wake. Up to 10 steps, 4 hours apart (their owner or a full keyholder: 25, any wait); their own settings may allow fewer.',
+		lines: [
+			{
+				id: "later",
+				label: "… later, … (add a later step: pick the wait)",
+				phrase: "30 minutes later, ",
+				finish: "what they will do then",
+				sample: "30 minutes later, you will kneel",
+				choices: ["30 seconds", "1 minute", "5 minutes", "10 minutes", "30 minutes", "an hour", "2 hours", "4 hours"].map((w) => ({ label: `${w} later`, phrase: `${w} later, ` })),
+			},
+		],
+	},
 	{
 		key: "compel",
 		title: "Compulsions (waiting for something, not a word)",
 		hint: `Then the suggestion, then remember trigger. Once, unless you say it works every time (or start with "whenever"). "When anyone …" can be: ${compulsionActList()}. Or a name instead of anyone.`,
 		lines: [
 			{ id: "after-wake", label: "five minutes after you wake, …", phrase: "five minutes after you wake, ", finish: "what they will do", sample: "five minutes after you wake, you will kneel" },
+			// v1.49.0 (DW): a time of day on THEIR clock. Once, unless "every day".
+			{ id: "clock", label: "at 9pm, … (their own clock; \"every day at 9pm\" repeats)", phrase: "at 9pm, ", finish: "what they will do, at that time on their clock", sample: "at 9pm, you will kneel" },
 			{ id: "on-wake", label: "when you open your eyes, …", phrase: "when you open your eyes, ", finish: "what they will do", sample: "when you open your eyes, you will kneel" },
 			{ id: "arrive", label: "when … comes in, …", phrase: "when ", finish: "who, then comes in, then what they will do", sample: "when Rei comes in, you will kneel" },
 			{ id: "speak", label: "when I speak, …", phrase: "when I speak, ", finish: "what they will do", sample: "when I speak, you will kneel" },

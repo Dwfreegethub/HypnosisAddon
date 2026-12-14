@@ -1,0 +1,22 @@
+# v1.41.0: words said for her ("you will say") and words she must say herself ("repeat after me").
+title Words to say
+about "You will say" speaks for her; "repeat after me" holds her other lines until she says it
+needs 1.42.1
+setup Settings: tick "Made to Speak".
+setup Depth tab: press "Reset to defaults" at the bottom (every test works at the defaults).
+setup Or keep your own depths if "Made to Speak" needs 80 or less.
+
+trance 80 80
+say {name}, you will say 'thank you'.
+expect said thank you
+say {name}, repeat after me: I obey.
+ask Try to say "hello" aloud. Did it stay in your chat box, with a line telling you what you must say? (yes/no)
+note Now say "I obey" aloud.
+expect said i obey within 60
+ask After saying it, can you speak normally again? Try "hello". (yes/no)
+say {name}, you must say 'please'.
+note Say anything else first, then whisper next.
+pause
+say {name}, you don't have to say it.
+ask Can you speak normally again without saying "please"? (yes/no)
+wake

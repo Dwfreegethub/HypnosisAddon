@@ -56,6 +56,44 @@ console.log(`message classification: ${cp}/${CLASSIFY.length}`);
 for (const [l, e, g] of cf) console.log(`  ${l}
     want ${e}  got ${g}`);
 
+// --- v1.36.2: an item's SETTING being changed -----------------------------------------
+// TypedItem/ModularItem publish "cuffs set to elbows" with only the two characters, no asset
+// and no group, so these leaked through "you do not notice being tied". They are now found
+// by their label in BC's extended-item tables. Fake tables, shaped like the real ones.
+const itemGroup = { Name: "ItemArms", Category: "Item" };
+globalThis.TypedItemDataLookup = {
+  ItemArmsLeatherCuffs: { asset: { Group: itemGroup }, dialogPrefix: { chat: "ItemArmsLeatherCuffsSet" } },
+  ItemArmsMetalCuffs: { asset: { Group: itemGroup }, dialogPrefix: { chat: "MetalCuffsRestrain" } },
+  ClothFishnetTop: { asset: { Group: { Name: "Cloth", Category: "Appearance" } }, dialogPrefix: { chat: "ClothFishnetTopSet" } },
+  // the same label on a bondage item and a garment decides nothing
+  ItemTorsoOdd: { asset: { Group: { Name: "ItemTorso", Category: "Item" } }, dialogPrefix: { chat: "SharedLabelSet" } },
+  ClothOdd: { asset: { Group: { Name: "Cloth", Category: "Appearance" } }, dialogPrefix: { chat: "SharedLabelSet" } },
+  ItemPelvisFn: { asset: { Group: { Name: "ItemPelvis", Category: "Item" } }, dialogPrefix: { chat: () => "Computed" } },
+};
+globalThis.ModularItemDataLookup = {
+  ItemMouthBallGag2: { asset: { Group: { Name: "ItemMouth", Category: "Item" } }, dialogPrefix: { chat: "ItemMouthBallGag2Set" } },
+};
+suppression.resetSettingPrefixesForTest();
+const SETTING = [
+  ["typed cuffs setting, default label", { Type: "Action", Content: "ItemArmsLeatherCuffsSetBoth" }, { TargetMemberNumber: 1 }, "bondage"],
+  ["typed cuffs setting, custom label", { Type: "Action", Content: "MetalCuffsRestrainElbow" }, { TargetMemberNumber: 1 }, "bondage"],
+  ["modular gag setting", { Type: "Action", Content: "ItemMouthBallGag2SetStrap1" }, {}, "bondage"],
+  ["garment setting stays clothing", { Type: "Action", Content: "ClothFishnetTopSetTorn" }, {}, "clothing"],
+  ["label shared by bondage and clothing: left alone", { Type: "Action", Content: "SharedLabelSetX" }, {}, null],
+  ["leash message still not ours", { Type: "Action", Content: "HoldLeash" }, {}, null],
+  ["safeword release still not ours", { Type: "Action", Content: "ActionActivateSafewordRelease" }, {}, null],
+  ["wardrobe still clothing", { Type: "Action", Content: "ChangeClothes" }, {}, "clothing"],
+];
+let sp = 0; const sf = [];
+for (const [label, data, meta, want] of SETTING) {
+  const got = classifyForTest(data, meta);
+  got === want ? sp++ : sf.push([label, want, got]);
+}
+console.log(`item setting changes: ${sp}/${SETTING.length}`);
+for (const [l, e, g] of sf) console.log(`  ${l}\n    want ${e}  got ${g}`);
+delete globalThis.TypedItemDataLookup; delete globalThis.ModularItemDataLookup;
+suppression.resetSettingPrefixesForTest();
+
 const CASES = [
   // --- per-category, v0.65.2 ------------------------------------------------------------------
   // Clothing and bondage each get their own pair, the way touch always has. The clothing

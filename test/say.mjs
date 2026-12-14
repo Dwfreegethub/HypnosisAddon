@@ -59,6 +59,10 @@ check("twice", s("Missy, you will recite: I am empty, twice"), { text: "I am emp
 check("a digit count", s("Missy, you will say 'mm' 4 times"), { text: "mm", times: 4 });
 check("capped at five", s("Missy, you will say 'mm' 9 times"), { text: "mm", times: 5 });
 check("answer WITH", s("Missy, you will answer with 'yes'"), { text: "yes", times: 1 });
+// v1.53.1: a full stop after the closing quote. Failure: the quotes and the stop are said too.
+check("a full stop after the quote", s("Missy, you will say 'please, more'."), { text: "please, more", times: 1 });
+check("a ! after curly quotes", s("Missy, you will say “thank you”!"), { text: "thank you", times: 1 });
+check("unquoted keeps its stop", s("Missy, you will say thank you."), { text: "thank you.", times: 1 });
 check("colons survive in the words", voice.describeAction(triggers.sayActionId("note: obey", 1)), 'you say "note: obey"');
 // Not speech. Failure: silence or conversation recorded as words to say.
 for (const line of [

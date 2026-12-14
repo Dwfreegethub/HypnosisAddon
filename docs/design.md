@@ -111,6 +111,7 @@ even when it is otherwise good.
 src/            the userscript, bundled to dist/HypnosisAddon.user.js
 test/           node test suites, no browser — run with `npm test`
 testbot/        the scripted hypnotist bot (Node, connects to BC as a second account)
+classbot/       the class bot: a teacher and an acted subject play classes/ (Node, two accounts)
 docs/           this file, plus feature-summary.md
 README.md       the engineering record: build/test, stage notes, BC API traps
 ```
@@ -185,11 +186,24 @@ needs "Allow access to file URLs"), then refresh the BC tab after each rebuild.
 
 **The test bot** (`testbot/`) is a Node script that logs into BC as a second account and plays the
 hypnotist, so the subject side can be exercised without a second human. `testbot/secrets.json` holds
-that account's password, is gitignored, and DW fills it in — never commit it, never print it. The
-subject drives the run with `/bot next`, `/bot run <n>`, `/bot retry`; those go over the hidden
-channel because a silenced subject cannot speak in the room. `/bot` is **BC's own command**, not
+that account's password, is gitignored, and DW fills it in — never commit it, never print it. Since
+2026-12-11 (job10.md) tests are **plain-text scripts** in `testbot/scripts/` (language in
+`testbot/scripts/README.md`), run by `testbot/runner.mjs`. The subject drives it by whisper or by
+`/bot list`, `/bot run <n>`, `/bot next`, `/bot retry`, `/bot stop`; the slash form goes over the
+hidden channel because a silenced subject cannot speak in the room. `npm run check:scripts` checks
+every script offline against the real speech parser; `testbot/test-runner.mjs` tests the runner. `/bot` is **BC's own command**, not
 ours: ECHS registers only `/hypno` and `/echs` (v0.86.1), and `/hypno bot <text>` is its form. See *Test Harness — the eight
 scenarios* for what each scenario proves.
+
+**The class bot** (`classbot/`, job11.md): a teacher and an acted subject with no ECHS play
+plain-text classes from `classbot/classes/` (language in `classbot/classes/README.md`) for whoever
+is in the room; anyone drives it with `/bot help`, `/bot class <n>`, and the starter with
+`/bot pause` / `next` / `stop`. The classroom (`classbot/classroom.mjs`) does not care who hosts it:
+**for now GreeterBot (Missys Helper) is the teacher in its own room** (DW 2026-12-12), loading it
+from `../GreeterBot/src/classes.ts`; the subject account is `secrets.classroom.subject` there and logs
+in only while an admin has classes open (`/bot classroom on|off`). `classbot/classbot.mjs` runs both
+accounts on their own instead (same teacher account as GreeterBot, so not at the same time).
+`npm run check:classes` checks it offline.
 
 ### Build flags and release steps
 
@@ -4391,6 +4405,12 @@ to be and why; `CHANGELOG.md` is what it has actually been.
 
 ## Test Harness — the eight scenarios (**built** — v0.51.0, extended through v0.59.0)
 
+> **Superseded 2026-12-11 (job10.md):** the scenarios below are now script files in
+> `testbot/scripts/` (01–10, plus 00-smoke), run by `testbot/runner.mjs`, which checks what it can
+> see by itself (phase, pose, items, effects, what she says, ECHS replies) and asks her the rest.
+> A failed check waits for `next` / `retry` / `stop`; the safeword stops a run at once. The two
+> rules below still hold. Kept for the history of why each scenario is shaped as it is.
+
 `testbot/bot.mjs` is a standalone Node script that logs into BC as a second account and plays the
 hypnotist: it sends the hidden-message protocol, speaks suggestion-phrased lines into the room, and
 walks the subject through a scenario a step at a time. The subject's client does all the actual
@@ -4451,6 +4471,15 @@ hypnotist) remains a separate, larger idea and is not planned.
 ---
 
 ## Needs Testing
+
+**Open, v1.37.0 (2026-12-11): Anonymous has had no live run.** Unit-tested (test/anonymous.mjs) against
+BC R135's code, not yet in a real room: chat/whisper/emote/action names, OOC whispers and replying
+to them, join/leave lines, names under avatars, profiles, and what other mods (WCE, BCX) do to chat
+lines after ours. Steps in `script_test.md` (local).
+
+**Open, v1.36.0 (2026-12-11): Stay in the Room has had no live run.** Unit-tested (test/stay.mjs),
+not yet in a real room: the Leave button's blocked look, the line on clicking it, the hold after the
+hypnotist leaves, a reload restoring it, and the release words. Steps in `script_test.md` (local).
 
 **Open, v1.13.0 (2026-11-21): the ECHS popup has had no live run at all.** Every stage is unit-tested
 (test/popup.mjs) but none has been in a real room. The steps are `script_test.md` sections A–J

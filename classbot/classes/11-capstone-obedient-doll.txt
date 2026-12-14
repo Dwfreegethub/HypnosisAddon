@@ -1,0 +1,130 @@
+# Capstone of group 2 (Body and pose): one heated scene using classes 7-10 (poses and holds, follow and
+# stay, speech, undressing), on top of group 1's induction, rhythm and waking. Fewer notes on purpose:
+# each explain says where a piece fits. Messages as in classes 7-10 (src/flavor.ts, src/follow.ts, src/must-say.ts).
+title Capstone: the obedient doll
+about Group 2 capstone: one whole scene, posed, led, given words and undressed, then put back together (longer, about 11 minutes)
+level Apprentice
+
+explain Welcome to the capstone for Body and pose. This one runs longer, about 11 minutes, so settle in.
+explain One whole scene, fewer notes, all from classes 7 to 10. Watch how the pieces fit together.
+explain I will play the hypnotist, and {subject} plays the subject. Tonight she is my doll.
+explain Part one: asking first.
+teacher say (Tonight: poses, a walk, words in your mouth, and your clothes off. All okay? Anything off limits?)
+subject say (All okay. No pet sounds tonight, I want to talk dirty.)
+teacher say (No meows. Noted.)
+explain Part two: under, as group 1 taught.
+teacher emote sits close to {subject} and starts an induction, voice low and slow.
+teacher say Look at me. Breathe in. And let it all go.
+subject emote breathes out, her body softening.
+teacher say Pretty things don't have to think. They only have to listen.
+wait 4
+subject emote lets her eyes close, her head tipping a little.
+explain It landed. Deeply under. The trance holds her still and silent, as always.
+explain Part three: posing the doll. Class 7.
+teacher say {subject}, you are a statue.
+wait 3
+subject emote goes perfectly still, as if set in stone.
+teacher say {subject}, kneel spread.
+wait 3
+subject pose KneelingSpread
+subject emote sinks to her knees and lets them drift apart, unhurried.
+teacher say {subject}, hands behind your back.
+wait 3
+subject pose KneelingSpread BackCuffs
+subject emote clasps her hands behind her, chest forward.
+teacher emote steps back to look, then tilts {subject}'s head a little to the left, like arranging a doll.
+wait 4
+teacher say {subject}, sink deeper.
+wait 3
+subject emote sags, her breathing slow and even.
+explain It takes. The poses were the suggestions in between.
+explain Part four: the walk. Class 8. Stand, walk with me, then follow.
+teacher say {subject}, stand.
+wait 3
+subject pose BaseLower BackCuffs
+subject emote rises, her hands still clasped behind her.
+teacher say {subject}, walk with me.
+wait 3
+teacher say {subject}, follow me.
+wait 3
+subject emote keeps near, as though on an invisible leash.
+teacher emote takes a slow lap of the room, letting a hand trail behind for her to watch.
+subject emote follows close, hands behind her back, eyes fixed on {teacher}.
+teacher say Right behind me. Like a good little doll on a string.
+teacher say {subject}, you cannot leave this room.
+wait 3
+subject emote settles in, as though the room had closed gently around her.
+explain Her door is gone. She stays even if I drop the leash.
+explain Part five: the doll's voice. Class 9.
+teacher say {subject}, repeat after me: I am your doll to use.
+wait 3
+subject emote parts her lips, and the only words that will come are those.
+subject say I am your doll to use.
+teacher say Good girl.
+teacher say {subject}, you can speak again.
+wait 3
+subject say Please. Don't stop now.
+teacher say I haven't started.
+explain Part six: undressing the doll. Class 10. Wardrobe first, so she cannot dress again on her own.
+teacher say {subject}, you cannot change your clothes.
+wait 3
+teacher say {subject}, take something off.
+wait 3
+subject remove Cloth
+subject emote slips out of something slow and dreamy, and doesn't seem to mind being watched.
+teacher say {subject}, strip.
+wait 3
+subject remove ClothLower
+subject remove Bra
+subject remove Panties
+subject remove Shoes
+subject emote undresses steadily, piece after piece, dreamy and unhurried and glad to be seen.
+teacher emote walks a slow circle around her, drinking in every inch.
+teacher say There. A naked doll, standing where I put her.
+subject say I'm so wet. Everyone can see how much I want this.
+wait 4
+teacher say {subject}, let go deeper.
+wait 3
+subject emote sways on her feet, eyes heavy, lips parted.
+explain It takes. The undressing landed in between.
+teacher say {subject}, kneel spread.
+wait 3
+subject pose KneelingSpread BackCuffs
+subject emote sinks down and opens her knees, hands still behind her back.
+teacher say {subject}, kiss me.
+wait 3
+subject emote leans up and kisses {teacher}, slow and hungry.
+explain Made to Act from class 10, aimed at me.
+pause Questions before we put her back together?
+explain Part seven: putting her back together, in reverse. Every hold I set comes off before she wakes.
+teacher say {subject}, you can move again.
+wait 3
+subject emote moves again, a little unsteadily.
+explain One release a line. ECHS acts on one command in each line, so two in one line would leave the second undone.
+teacher say {subject}, relax your arms.
+wait 3
+subject pose KneelingSpread
+subject emote lets her arms drift down to her sides.
+teacher say {subject}, you can leave.
+wait 3
+subject emote glances toward the way out, free to go again.
+teacher say {subject}, you can change your clothes.
+teacher say {subject}, stand. Slowly.
+wait 3
+subject pose reset
+subject emote rises, swaying a little.
+teacher say I'll count from one to five. One, two, feeling your feet. Three, four, the room coming back.
+teacher say Five. {subject}, when you wake up you will feel warm and proud. Now wake up.
+wait 3
+subject emote blinks, looks down at herself, and laughs breathlessly.
+subject say I said that. In front of everyone.
+teacher emote wraps a blanket around her and pulls her close.
+explain Part eight: aftercare. She is naked and flustered, so I stay.
+teacher say (How are you? Anything I pushed too far?)
+subject say (No. That was hot. Maybe more of the walk next time.)
+teacher say (More walk. Noted. Take your time dressing.)
+explain How it fits together, in four lines.
+explain Ask first. Her settings say what is possible; asking says what she wants tonight.
+explain Body first: hold and pose her, then let her walk where you lead, or keep her in the room.
+explain Voice and clothes come once she is deep enough, with a deepening between suggestions as always.
+explain Undo it all in reverse before she wakes, then stay. That is the end of Body and pose.

@@ -1,0 +1,19 @@
+title Hard floor
+about Switching Hypnosis Enabled off must release everything
+needs 1.42.1
+setup Settings: tick "Movement Restriction" and "Speech Restriction".
+setup Permissions tab: untick "Lock settings while a session is on you", or you cannot untick Hypnosis Enabled mid-trance.
+setup Your safeword must be on (General tab), and no Extreme lock: either one also holds Hypnosis Enabled on.
+setup Do NOT use the safeword in this test: it is a different path and would prove nothing.
+
+trance 80 80
+say {name}, you cannot move.
+say {name}, you cannot speak.
+expect effect Freeze
+allow wake
+pause Now UNTICK "Hypnosis Enabled" (ECHS settings, first tick box).
+expect phase Idle within 30
+expect not effect Freeze
+pause Tick "Hypnosis Enabled" again.
+say {name}, you cannot move.
+expect not effect Freeze

@@ -11,6 +11,8 @@ import { installIllusion } from "./illusion";
 import { installFeelRealHooks } from "./feel-real";
 import { installTriggerSets } from "./trigger-sets";
 import { installOutfitWatch } from "./outfit-watch";
+import { installSessionItems } from "./session-items";
+import { installGroup, noteOwnGroupLine } from "./group";
 import { installPoseWatch } from "./pose-watch";
 import { installWithoutEchs, onSettingChanged } from "./without-echs";
 import { onReportWithoutChange } from "./storage";
@@ -21,6 +23,11 @@ import { installAwayWatch } from "./away";
 import { installSuppression, installHearingFilter, hearsLine, markUnheard, veiledBy, markVeiled, installVeilFilter } from "./suppression";
 import { installConcealment } from "./conceal";
 import { installFollow } from "./follow";
+import { installStay } from "./stay";
+import { installAnonymous } from "./anonymous";
+import { installForget } from "./forget";
+import { installPetSpeech } from "./pet-speech";
+import { installMustSay } from "./must-say";
 import { installBadge } from "./badge";
 import { installPopup } from "./popup";
 import { installTriggers } from "./triggers";
@@ -29,6 +36,7 @@ import { installSelfTouch } from "./selftouch";
 import { installDenial } from "./denial";
 import {
 	handleSpokenLine,
+	groupAddressedLine,
 	mentionsAnyName,
 	playerOwnNames,
 	isTriggerSetupLine,
@@ -112,7 +120,16 @@ safely("ChatRoomMessage hook", () => {
 			// matching commands; trust and the induction's roleplay count still see the line as said.
 			const whisperedToMe =
 				data?.Type === "Whisper" && typeof Player?.MemberNumber === "number" && data.Sender !== Player.MemberNumber;
-			const commandLine = inCharacter ? asAddressed(inCharacter, whisperedToMe) : null;
+			const addressed = inCharacter ? asAddressed(inCharacter, whisperedToMe) : null;
+			// Said to her hypnotist's group (v1.53.0): read as if said to her by name, so the hearing
+			// filter and every name gate below treat it the same. Planting stays one at a time.
+			let groupLine: string | null = null;
+			try {
+				groupLine = addressed && data?.Type === "Chat" && typeof data?.Sender === "number" ? groupAddressedLine(data.Sender, addressed) : null;
+			} catch (err) {
+				warn("group line check failed:", err);
+			}
+			const commandLine = groupLine ?? addressed;
 
 			// Hearing only one voice (v0.93.0): a line she cannot hear is marked for the display
 			// filter (suppression.ts, which keeps only its OOC text) and is not read below at all.
@@ -176,6 +193,15 @@ safely("ChatRoomMessage hook", () => {
 					if (told) tellPlayer(told);
 				} catch (err) {
 					warn("trust line failed:", err);
+				}
+				// Her own words to her group (v1.53.0): naming it, adding or removing someone, dismissing
+				// it, or the spoken start. Out loud only, never a whisper.
+				if (data.Type === "Chat") {
+					try {
+						noteOwnGroupLine(inCharacter);
+					} catch (err) {
+						warn("group line failed:", err);
+					}
 				}
 			}
 
@@ -302,6 +328,7 @@ safely("screen-fade hook", () => {
 // Before the command and remote registrations — both call into the session module, so its
 // hidden-message handlers need to already be listening.
 safely("session state machine", installSession);
+safely("group hypnosis", installGroup);
 safely("away watch", installAwayWatch);
 safely("trigger status channel", installTriggers);
 
@@ -339,6 +366,11 @@ safely("orgasm denial hooks", () => installDenial(modApi));
 // "follow me", with no leash item, and has a hypnotist's ECHS call their followers on a room
 // change. Both halves live in follow.ts.
 safely("follow-leash hook", () => installFollow(modApi));
+safely("stay-in-room hook", () => installStay(modApi));
+safely("anonymous hooks", () => installAnonymous(modApi));
+safely("forget hooks", () => installForget(modApi));
+safely("pet speech hooks", () => installPetSpeech(modApi));
+safely("must-say hooks", () => installMustSay(modApi));
 safely("ECHS icon over players", () => installBadge(modApi));
 
 safely("/echs command registration", installCommands);
@@ -360,6 +392,7 @@ safely("trigger sets", () => installTriggerSets(modApi));
 
 // Clothing compulsions (v1.18.0): hears garments coming off or going on, read only.
 safely("clothing compulsions", () => installOutfitWatch(modApi));
+safely("restraints from a trance", () => installSessionItems(modApi));
 // Pose compulsions (v1.19.7): hears her pose changing, read only; ECHS's own posing never counts.
 safely("pose compulsions", () => installPoseWatch(modApi));
 // Telling her owner or full keyholders she played without ECHS (v1.20.0), only if she turned it on.

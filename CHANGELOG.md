@@ -13,6 +13,278 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.53.3 · 13 December 2026
+
+- **Changed: not noticing clothes now keeps your old outfit on your own screen.** Under *"you
+  notice nothing"* or *"you will not notice being undressed"*, if you allow **Illusions** and are
+  deep enough for them, you go on seeing yourself in what you wore until you notice again. Before,
+  a change of clothes stayed hidden only by accident and then appeared all at once when you moved
+  (raising your arms, say). Without Illusions you see what you really wear, as soon as it changes;
+  only the messages are hidden.
+
+## v1.53.2 · 13 December 2026
+
+- **This week's stable release.** Everything from v1.36.0 to v1.53.3 is now on the stable
+  version: group hypnosis (everyone in the room at once, then speaking to them all), a safeword
+  button for the hypnotist, hard limits, waking on a count, compulsions at a time of day, later
+  steps for triggers, Anonymous, Stay in the Room, forgetting, pet speech, *"repeat after me"*,
+  Wake gently, fractionation and more kinds of phantom touch. Each one is described below, and
+  your settings decide which of them are allowed. Please report anything that seems wrong and say
+  which version your chat line shows.
+
+## v1.53.1 · 13 December 2026
+
+- **Fixed:** *"you will say 'thank you'."* made her say the quote marks and the full stop as well.
+  Punctuation after the closing quote is now left out, out loud and in triggers.
+- **Fixed:** *"on your feet"* started a walking trance instead of standing her up, although the
+  popup and the wiki offer it for *stand*. It stands her now. *"Walk with me"* still starts walking.
+- **Fixed:** during a count to wake, a number line with wake words in it (*"Three, wake up now,
+  Missy"*) only took the step. It wakes her now, if it says her name.
+
+## v1.53.0 · 13 December 2026
+
+- **New: speaking to your group.** Once people are under you from `/echs group`, *"Everyone,
+  kneel"* (or *"kneel, all of you"*) reaches them all, as if you'd said each name; each person's
+  own settings decide as usual, and their own names still reach just them. Name the group with
+  *"Everyone, you are my dolls"*, and from then on only *"Dolls, …"* reaches them. Add someone
+  already under you with *"Rei, you are one of my dolls now"*, take them out with *"…no longer one
+  of my dolls"*, and end the group with *"The group is dismissed"*: nobody wakes. *"Dolls, wake
+  up"* wakes them. Triggers and compulsions are still planted one person at a time. Their replies
+  come to you as one line. The same from the popup's People tab and `/echs group name / add /
+  remove / disband / list`.
+- **New: starting a group induction by speaking.** A line that opens with *everyone* or *all of
+  you* and is an induction line (*"Everyone, listen to my voice"*, *"All of you, look into my
+  eyes"*) starts one, the same as `/echs group`.
+
+## v1.52.0 · 13 December 2026
+
+- **New: hypnotizing everyone in the room at once.** Type `/echs group`, or click **Everyone in the
+  room** at the top of the popup's People tab. Everyone here with a new enough ECHS and hypnosis on
+  gets the usual Agree / Ignore / Fight box, or their settings answer for them (toy mode as usual).
+  The odds differ a little from one-on-one: Agree helps a bit less, Ignore counts against it, and
+  Fight resists twice as strongly. If it misses you, nothing is used up and there is no retry.
+  The hypnotist gets one private summary of who went under, who didn't, and who was skipped and why.
+  One group at a time. (Commanding the group together, naming it and adding people to it come next.)
+
+## v1.51.0 · 13 December 2026
+
+- **New: the hypnotist's safeword.** When you have someone under, the red button at the bottom of
+  your ECHS popup becomes **Safeword for *name* — release them**. One click ends their trance and
+  every effect at once, the same as their own safeword, and takes off the restraints you put on
+  them during the trance and any they put on themselves while under. Anything their owner or anyone
+  else put on stays on, and so does anything they were wearing before the trance. It's for when you
+  have to leave suddenly. It works even if their own safeword is turned off. When you aren't
+  hypnotizing anyone, or someone has you under, the button is your own safeword as before.
+
+## v1.50.0 · 13 December 2026
+
+- **New: hard limits.** A list of single acts you never want done, whatever else you allow: for
+  example choking, spanking, being fucked, being made to cum, being stripped, your panties coming
+  off, forgetting, or words put in your mouth. Tick them in the new **Hard limits** window (General
+  tab, `/echs limits`, and offered at the end of the first-time setup). They are refused at any
+  depth, in toy mode and under Extreme, and only you can change them: not your keyholders, your BC
+  owner or a setup. A hypnotist is only told *"They won't do that."* A trigger planted before you
+  set a limit still works, and just skips that part.
+
+## v1.49.0 · 13 December 2026
+
+- **New: compulsions at a time of day.** *"Missy, at 9pm, you will kneel"* (also *"at 9:30pm"*,
+  *"at 21:00"*, *"at noon"*, *"tonight at 9"*) goes off at that time on **your own** clock. It
+  happens once, unless the hypnotist says *"every day at 9pm"*. If you aren't in a room at that
+  time, or are in a trance, it still comes if you're free within the hour after; later than that
+  it's skipped for that day, and a one-time one is gone. Your hypnotist is told it is your time.
+  It is on the popup's Triggers tab too.
+
+## v1.48.0 · 13 December 2026
+
+- **New: waking on a count.** A hypnotist can say *"Missy, on the count of five you will wake up"*
+  (or *"as I count to three…"*, any count from 2 to 10), then *"one"*, *"two"*… Each number lifts
+  you an even share of the way up, and the last one wakes you. The numbers need no name. While
+  the count runs, deepening does nothing; *"wake up"*, `/echs wake` and the safeword still work at
+  once. If the count stops partway, you stay in trance where it left you, and after 2 minutes
+  without a number it lapses. It is in the popup's Trance list too.
+
+## v1.47.0 · 13 December 2026
+
+- **Your own limits on later steps.** Two new choices on your Triggers tab: *Later steps in a
+  chain* (no limit of your own, 10, 5, 3, 1 or none) and *Longest wait between steps* (no limit of
+  your own, 4 hours, 1 hour, 30 minutes or 10 minutes). They can only be tighter than ECHS's own,
+  and they hold for everyone, your BC owner included. A keyholder with full keys can change them.
+- **Keep a running chain past the wake.** A chain set off in your hypnotist's trance ends when you
+  wake. Now *"that will stay with you"*, said right after it is set off, keeps it going; *"all of
+  this stays with you"* keeps every chain from the trance along with everything else, and *"forget
+  what I said"* takes it back.
+- **Later steps in the popup.** The Triggers tab has a *Later steps* list: pick the wait, then what
+  they will do.
+
+## v1.46.0 · 13 December 2026
+
+- **More kinds of phantom touch.** *"You feel …"* now understands fingers inside you, being fucked
+  (slow, or hard and fast when the line says so), lips that suck, arms around you or a hug, a hand
+  over your mouth, a hand on your throat, a pat on the head, a massage and a nibble. Each one feels
+  like the game's own touch of that kind, with its own lines. The touch picker's *finger*, *suck*
+  and *pet* now have phantom versions too.
+
+## v1.45.1 · 13 December 2026
+
+- **Giving someone your keys ends their cooldown.** If a hypnotist used up their attempts and is
+  waiting out the 10 minutes, and you give them your keys (any level, typed or from the popup, or
+  by accepting their request), the wait ends and they can try again straight away. You are told
+  when it happens.
+
+## v1.45.0 · 13 December 2026
+
+- **New: under "you don't know who anyone is", everyone gets a label of their own.** Instead of
+  everyone being *Someone*, each person in the room gets a vague label for the whole trance:
+  *Someone*, *A stranger*, *A figure*, *A voice*, *A shadow*, *A person*, *A visitor* or *A
+  passerby*. You can tell people apart, but still not who they are. The label is the same in chat,
+  emotes, actions, under their character, in the whisper box and on the map, and it stays the same
+  if you reload. The setting is now called **Anonymous (nobody has a name)**.
+
+## v1.44.1 · 13 December 2026
+
+- **Fixed: "you don't know who anyone is" now hides every name.** Before, the chat said *Someone*,
+  but the names under everyone's characters still showed, and so did their profiles. Now the names
+  under characters are gone, a profile still won't open, and clicking under someone to whisper says
+  *Whisper to Someone*. The map view's name tags and the window that opens when you click someone
+  say *Someone* too.
+
+## v1.44.0 · 11 December 2026
+
+- **Fixed: "you cannot move" now stops you touching other people too.** Before, it stopped you
+  touching yourself, but you could still touch your hypnotist or anyone else. While it holds you,
+  you also cannot put items on others or change theirs: their item menu stays shut. Touches your
+  hypnotist commands (*"kiss Rei"*) still happen, and a real restraint is left to the game.
+- **New: "you cannot touch others".** *"Missy, you cannot touch others"* (or *"you will not touch
+  anyone"*, *"keep your hands to yourself"*) does the same without freezing you: no touching anyone
+  else and no items on them, while you can still move and touch yourself. *"You can touch others
+  again"* ends it. It uses your **Self-Touch Control** permission.
+
+## v1.43.1 · 11 December 2026
+
+- **Fixed: later steps now come on time.** When your ECHS tab was not the one on screen, your
+  browser slowed ECHS's clock checks, and each step of a delay chain could come a minute or more
+  late. Waits now count in full, and a step that comes a few seconds late no longer pushes the next
+  one later too.
+
+## v1.43.0 · 11 December 2026
+
+- **New: later steps (delay chains).** A trigger or compulsion can do one thing now and more later,
+  each step a set time after the one before: *"Missy, your trigger word is church bell, kneel,
+  30 minutes later you will stand, 20 minutes later you will kneel"*, then *"Missy, remember
+  trigger"*. Steps can also go on lines of their own (*"Missy, 30 minutes later, stand"*) before
+  *"remember trigger"*. *"kneel for 10 minutes"* sets how long a step holds.
+- The wait pauses while you are offline, out of a room or in another hypnotist's trance, so every
+  step still comes, spaced as planned. Firing the trigger again starts the chain over. A chain set
+  off in its planter's trance ends with that trance unless they said *"even after you wake"*.
+- Up to 10 later steps, at most 4 hours apart; your BC owner and full keyholders can plant up to 25,
+  with any wait. Releasing the trigger stops its chain, and your safeword ends every chain.
+  */echs triggers* shows the steps and when the next one is due, if your settings show your triggers.
+
+## v1.42.2 · 11 December 2026
+
+- **Fixed: "you will forget this" now starts from when it was said.** ECHS waits a few seconds
+  before acting on what your hypnotist says, and the forgetting used to start only then, so a line
+  they said straight after it (such as *"kneel"*) stayed readable above the gap. Now everything after
+  *"you will forget this"* folds away, and that line itself stays, just above the gap.
+
+## v1.42.1 · 11 December 2026
+
+- Nothing changes for players. In the testing room only, ECHS can now tell the ECHS test bot which
+  of its effects (such as *you cannot move*) are on you, so the bot can check them by itself.
+
+## v1.42.0 · 11 December 2026
+
+- **New: fractionation.** If your hypnotist wakes you (or you come up with *Wake gently*) and puts
+  you back under within 5 minutes, by an induction or a drop trigger, it takes hold harder each
+  time, up to three times. It takes you faster and more easily, a little deeper, and it is harder
+  to fight your way back up. It never takes you past your *"sink deeper"* limit. In toy mode, where
+  you already go straight to that limit, you get the faster time and the harder fight. You and the
+  hypnotist feel it in words, never numbers. Waking yourself, someone else hypnotizing you, waiting
+  more than 5 minutes or the safeword breaks the chain. A new **Fractionation** setting on the
+  Inductions tab turns it off (on by default).
+
+## v1.41.0 · 11 December 2026
+
+- **New: "repeat after me".** A hypnotist can make you say words yourself: *"repeat after me: I
+  obey"*, *"you must say 'I obey'"*, *"tell me 'I belong to you'"*, *"you cannot speak until you
+  say 'thank you'"*. Until you say them, nothing else you try to say aloud or whisper goes out. The
+  line stays in your chat box and you're reminded what to say. Emotes, anything out of character in
+  brackets and `/echs` commands still work. *"You may speak freely"*, waking or the safeword lets you
+  off. It can be planted in a trigger too.
+- **Changed: "you will say 'I obey'" now works in a trance**, not only inside a trigger: the words
+  are said for you straight away. Both come under the *Made to Speak* tick box, now named "Made to
+  Speak (words said for you, or that you must say)".
+
+## v1.40.0 · 11 December 2026
+
+- **New: pet speech.** A hypnotist can make you talk like an animal: a cat, dog, cow, pig, bunny,
+  pony, mouse, fox, or just *animal noises*. There are three levels, chosen by how they say it:
+  - *"your words come out as meows"*: whatever you say turns into meows.
+  - *"you can't speak without meowing"*: you talk normally, but a line without a meow won't go out.
+  - *"you can only meow"*: nothing but meows will go out.
+
+  It covers room speech and whispers. Emotes, anything out of character in brackets and `/echs`
+  commands are never touched. A line that's held back stays in your chat box, and you're told why.
+  *"You can speak normally again"*, waking or the safeword ends it. It comes under the Speech
+  Restriction tick box.
+
+## v1.39.0 · 11 December 2026
+
+- **New: Forgetting.** A hypnotist can say *"you will forget this"* (from now until you wake) or
+  *"you will forget all of this"* (the whole trance). You see and hear everything as it happens, but
+  when you wake, that part of your chat folds away into one grey line, *"…there is a gap here you
+  can't quite recall…"*. Anything out of character, in brackets, and ECHS's own notices stay
+  readable. The hypnotist who said it can give it back with *"you remember everything now"*, even
+  after you woke, and the safeword always does. Only your screen changes. It is a new tick box on
+  the Permissions tab, off until you turn it on.
+
+## v1.38.0 · 11 December 2026
+
+- **Changed: the "stay under?" box is now a check-in.** Instead of telling you your 30 minutes are
+  up, ECHS now asks *"You've been under a while. Still OK?"*, about every half hour but not on the
+  dot (about every hour under an Extreme lock). You choose **Stay under**, **Wake gently** or
+  **Wake now**, and no answer still wakes you. Your hypnotist is told you are being checked on, not
+  how long it has been.
+- **New: Wake gently.** You drift up slowly over a few minutes, one level at a time, still in trance
+  until you surface. Your hypnotist can try to draw you back down with a deepening line, but it is
+  harder than usual, and if it works the trance simply goes on. `/echs wake` or the safeword ends it
+  at once. You can also answer with `/echs gentle`.
+
+## v1.37.0 · 11 December 2026
+
+- **New: Anonymous.** A hypnotist can say *"you don't know who anyone is"* (or *"nobody has a
+  name"*, *"everyone is just someone to you"*), and on your screen everyone else in the room becomes
+  *Someone*: in chat, whispers, emotes, actions and touches, join and leave lines, and under their
+  avatars. You can still see and hear everything, just not who. Anything out of character, in
+  brackets, keeps its name, and you can answer an OOC whisper as usual. Nobody else's screen
+  changes. *"You know who everyone is again"*, waking, a trigger's time or the safeword ends it. It
+  is a new tick box on the Permissions tab, off until you turn it on, and it works in triggers too.
+
+## v1.36.2 · 11 December 2026
+
+- **Fixed: changing an item's setting showed through "you do not notice being tied".** While you
+  weren't noticing bondage, you still saw the line when someone changed how an item on you was
+  set, such as cuffs moved from your wrists to your elbows or a gag's option changed. Those lines
+  are now hidden too, the same as putting the item on.
+
+## v1.36.1 · 11 December 2026
+
+- **Stay in the Room reads differently.** When it takes hold, the door fades from your sight and
+  there is nowhere else to go; when it lets go, the door is there again.
+
+## v1.36.0 · 11 December 2026
+
+- **New: Stay in the Room.** A hypnotist can say *"you cannot leave this room"* or *"you will stay
+  in this room"*, and Bondage Club's Leave button stays blocked while you are in that room. You are
+  not frozen: you can still move, pose and act. It works like a held leash, without anyone having
+  to tie you up. It keeps holding even after the hypnotist leaves. It ends when you wake, when a
+  trigger's time runs out, when someone says *"you can leave"* or *"you can leave the room"*, or
+  with the safeword. It is a new tick box on the Permissions tab, off until you turn it on, and it
+  works in triggers too.
+- **Fixed: "can't" in a compulsion.** Typing a compulsion with a short form, like *"when anyone
+  kisses you, you can't move"*, used to be refused. It now works the same as *"you cannot move"*.
+
 ## v1.35.2 · 7 December 2026
 
 - **This week's stable release.** Everything from v1.30.0 to v1.35.1 below is now on the stable

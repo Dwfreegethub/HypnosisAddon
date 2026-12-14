@@ -1,0 +1,88 @@
+# From the wiki: What-to-Say (Forgetting), Settings-Reference (Forgetting), Consent-and-Safety (the
+# safeword). Reuses classes 12-13 and groups 1-2 briefly: the induction, sink deeper, made to speak,
+# undressing, waking well. Messages as in src/forget.ts, src/flavor.ts (forget-*) and src/voice.ts.
+title Forgetting
+about You will forget this: the gap she wakes with, what stays readable, and giving it all back
+level Practiced
+
+explain Welcome back. I will play the hypnotist, and {subject} plays the subject.
+explain Today she does something a little naughty, wakes up with a gap where it was, and then gets it all back.
+teacher say (I'm going to have you do something cheeky and make you forget it. I'll give it back after. Okay?)
+subject say (Oh no. Yes, okay.)
+teacher emote pulls {subject} onto the couch beside her and starts an induction.
+teacher say Breathe in. Hold it. And let go.
+subject emote slumps into the cushions, eyes falling closed.
+wait 3
+explain It landed, deeply under.
+teacher say {subject}, smile for me.
+wait 3
+subject emote smiles, slow and sleepy.
+teacher say Good. {subject}, sink deeper.
+wait 3
+subject emote sinks further, her head resting on {teacher}'s shoulder.
+explain It takes. Forgetting needs her Forgetting permission, off by default, and Entranced.
+teacher emote strokes her hair and speaks very softly.
+teacher say {subject}, you will forget this.
+wait 3
+explain She sees: The words settle somewhere deep. Whatever happens now will not stay with you.
+subject emote goes soft and unfocused for a moment, as if something had been quietly set aside.
+explain The room sees that line. Nothing else changes yet. She sees, hears and answers everything as it happens.
+explain You will forget this means from now until she wakes. You will forget all of this reaches back to when she went under.
+teacher say Now. Something you'd never do awake.
+teacher say {subject}, take something off. Slowly.
+wait 3
+subject emote slips out of something slow and dreamy, and doesn't seem to mind being watched.
+subject remove Cloth
+teacher say Mm. Look at you.
+teacher say {subject}, repeat after me: I love being looked at.
+wait 3
+explain I am told: Nothing else will come out of them until they say "I love being looked at".
+subject say I love being looked at.
+subject emote flushes pink, and doesn't cover herself.
+teacher say I know you do. {subject}, kiss me.
+wait 3
+subject emote leans up and kisses {teacher} full on the lips, long and soft.
+teacher emote kisses her back, a hand on her bare waist.
+teacher say {subject}, moan for me. Softly.
+wait 3
+subject emote lets out a soft, silent moan against {teacher}'s mouth.
+teacher emote lets the hand slide down to her thigh and squeezes.
+teacher say Good girl. Nobody will ever know. Not even you.
+explain Out of character, in brackets, stays readable after she wakes. So does every ECHS notice. Consent talk is never lost.
+teacher say (Still having fun?)
+subject say (Too much fun.)
+explain Changed my mind before she wakes? You remember everything now cancels it, and she sees: Whatever was going to slip away stays with you after all.
+teacher say Now. I'll count you up. It will all feel like a lovely nap.
+teacher say One. Two. Feeling the couch under you.
+teacher say Three. Four. A deep breath.
+subject emote draws in a long breath.
+teacher say Five. {subject}, wake up now, rested and happy.
+wait 3
+explain She wakes, and that stretch of her chat folds away into one grey line: …there is a gap here you can't quite recall…
+explain She sees: You try to think back over the trance, and find only a soft, blank gap.
+explain I am told: [forget] They wake with a gap where that part of the trance was, and how many lines.
+subject emote blinks, stretches, and looks down at herself.
+subject say Wait. Where is my top? What did I do?
+teacher say Nothing at all. You had a lovely nap.
+teacher say (How do you feel? Odd?)
+subject say (Odd. Good odd. There's a grey line in my chat.)
+subject emote narrows her eyes, a hand drifting to her lips as if they remember something.
+explain Her own lines went with it, and the kiss. Only her screen changes; the room saw all of it.
+explain And forgetting undoes nothing. The top is still off. That is half the fun.
+explain A reload starts a fresh chat anyway, and add-ons that save chat history keep their own copy.
+pause Questions before I give it back?
+explain Only the one who said it can give it back, in or out of trance, with her name. She is awake now. It still works.
+teacher say {subject}, you remember everything now.
+wait 3
+explain She sees: It all comes back to you, every moment of it, clear again.
+explain I am told: [forget] They remember it all again, with the lines given back.
+subject emote goes bright red and hides her face against {teacher}'s shoulder.
+subject say I said that. Out loud. And then I kissed you.
+teacher say You did. Very nicely, too.
+teacher emote kisses the top of her head, grinning.
+teacher emote wraps an arm around her and hands her the top.
+explain Her safeword always gives everything back too. She sees: Everything that was hidden from your memory comes back.
+explain Three things to keep.
+explain One: you will forget this is from now; you will forget all of this is the whole trance. It folds when she wakes, not before.
+explain Two: brackets and ECHS notices stay. Only her screen changes, and nothing done is undone.
+explain Three: give it back with you remember everything now, even after she wakes. Her safeword always does.

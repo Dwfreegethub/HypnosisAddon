@@ -1,0 +1,20 @@
+# v1.42.0: woken and put back under by the same hypnotist within 5 minutes takes hold harder.
+title Fractionation
+about A quick re-drop after waking says it takes hold more easily
+needs 1.42.1
+setup Inductions tab: "Fractionation" must be On (the default).
+setup Make sure {bot} is not Blocked (ECHS popup, Access tab).
+setup Toy mode with {bot} is fine: you go under with no roll, and still get the shorter time.
+setup A miss is luck, not a bug: whisper next, wait out the cooldown, and run it again.
+
+induce
+note If a box offers Agree / Ignore / Fight, choose AGREE.
+expect phase Hypnotized within 90
+wake
+expect phase Idle
+induce
+note Again: AGREE if a box appears.
+expect phase Hypnotized within 90
+expect hidden trigger-status slip back under
+ask Did ECHS tell you "It's easier to go back down this time"? (yes/no)
+wake

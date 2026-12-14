@@ -126,6 +126,21 @@ If you answered Fight, or type `/echs fight` while under:
 
 `/echs agree` or `/echs ignore` stops fighting. `/echs safeword` always ends everything at once.
 
+### Going back under again (fractionation)
+
+Since v1.42.0. When your hypnotist wakes you (*"wake up"*), or you come all the way up with **Wake gently**, and **the same hypnotist puts you back under within 5 minutes**, it takes hold harder. That works by an induction or by a drop trigger they planted. Each time:
+
+* **The induction runs shorter:** 75% of your time to go under, then 60%, then 50%.
+* **It takes more easily:** the roll gets +12, then +20, then +24 in all.
+* **You land a little deeper:** +6, then +10, then +12 (full depth only; earned depth, which gates triggers, does not move). Never past your *"sink deeper"* limit, and never shallower than you would have landed anyway. With *Never deeper*, you don't land any deeper.
+* **It is harder to fight your way up:** −10, then −17, then −20 for the rest of that trance.
+
+After three times it stops growing. In **toy mode** you already go straight to your limit, so for you only the shorter time and the harder fight apply.
+
+You are told *"It's easier to go back down this time."* The hypnotist is told *"They slip back under more easily than before."* Neither of you sees numbers, and the room sees nothing extra.
+
+**The chain breaks** if more than 5 minutes pass, if someone else puts you under, if you wake yourself, fight your way out or the trance runs out, or on the safeword. Your Inductions tab's **Fractionation** setting turns it off (on by default).
+
 ---
 
 ## 7. Answering Ahead of Time, Being Away, and Toy Mode
@@ -147,7 +162,7 @@ The safeword always works, in every one of these.
 
 ## 8. Tries and Waiting
 
-Each hypnotist gets **2 tries** in a row (you can make it 3 on the Inductions tab). When they run out, they must wait **10 minutes** before trying you again. Every refusal is told to the hypnotist in chat, with how long to wait. A trance ends on its own after **30 minutes**, unless the subject chooses **Stay under** when asked, which gives another 30. Under an [Extreme lock](Settings-Reference#the-extreme-lock) both are 60.
+Each hypnotist gets **2 tries** in a row (you can make it 3 on the Inductions tab). When they run out, they must wait **10 minutes** before trying you again. Every refusal is told to the hypnotist in chat, with how long to wait. About every **half hour** (it varies a little) the subject is checked on and chooses **Stay under**, **Wake gently** or **Wake now**; no answer ends the trance. Under an [Extreme lock](Settings-Reference#the-extreme-lock) it is about every hour.
 
 **If the hypnotist leaves the room:**
 * **Before the induction lands:** it is given up if they are not back within about 30 seconds, or are gone when it would land. It does **not** use up one of their tries.
@@ -159,7 +174,20 @@ Each hypnotist gets **2 tries** in a row (you can make it 3 on the Inductions ta
 
 ---
 
-## 9. How the Numbers Grow
+## 9. Everyone at Once (Group Hypnosis)
+
+Since v1.52.0 a hypnotist can reach for **everyone in the room at once**: `/echs group`, or **Everyone in the room** at the top of the popup's People tab.
+
+* **Who is reached:** everyone here whose ECHS is v1.52.0 or newer and has hypnosis on. Someone already in a trance with another hypnotist, someone who has the hypnotist **Blocked**, someone away (if their setting turns people away) or resting from that hypnotist's tries is skipped.
+* **Each person answers for themselves,** on their own screen, the usual way: the **Agree / Ignore / Fight** box (it says *"is trying to hypnotize everyone here"*), or their answer-ahead setting. Toy mode works as usual: no box and no roll.
+* **The odds are a little different.** Going along with it counts a little less (Agree +20 instead of +25), doing nothing counts against it (Ignore −10 instead of 0), and fighting a group is much stronger (Fight −50 instead of −25). Everything else in the roll is the same, and where it lands is decided the same way as one-on-one.
+* **There is no second try.** If the group call misses you, nothing is used up: you are not in a cooldown, and the hypnotist still has all their one-on-one tries with you. A group call never interrupts a one-on-one induction already under way.
+* **One group at a time.** The hypnotist can't call again while anyone from their last group is still under them.
+* **What people see:** the hypnotist gets **one private summary**: who went under, who didn't, who was skipped and why, who didn't answer, and how many people here don't run ECHS. Each subject sees only their own result. The room sees each person's usual lines.
+* **It can also start from the hypnotist's words** (since v1.53.0): a line that opens with *everyone* / *everybody* / *all of you* and is an induction line, such as *"Everyone, listen to my voice."*
+* **Once they are under** (since v1.53.0), *"everyone, …"* reaches the whole group, the group can be given a name, people under the hypnotist one-on-one can be added, and the group can be dismissed without waking anyone. See [Speaking to a Group](What-to-Say#speaking-to-a-group).
+
+## 10. How the Numbers Grow
 
 * **Trust** in a person grows as you talk: one step at most every 5 minutes per person, double if they speak to you by name or whisper, and 5 steps for every induction of theirs that takes. It rises fast at first and slows near the top: about **50** after an hour or two of real conversation, **90** only after many sessions together. Your Stats tab can make it fade when you don't see someone (it never fades unless you set it to).
 * **Your practice** grows with every induction you go through, a little more when it takes, and a little with every deepening.

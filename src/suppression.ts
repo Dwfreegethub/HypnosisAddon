@@ -280,7 +280,61 @@ function classify(data: any, metadata: any): SuppressionCategory | null {
 
 	// Neither asset nor group: fall back to the message's own name.
 	const tag = typeof data?.Content === "string" ? ACTION_TAGS[data.Content] : undefined;
-	return tag ?? null;
+	if (tag) return tag;
+
+	// An item's SETTING being changed (cuffs from wrists to elbows, a gag's option, a harness
+	// style). TypedItem and ModularItem publish these with only the two characters in the
+	// dictionary, no asset and no group (TypedItemPublishAction / ModularItemPublishAction,
+	// default chatTags SOURCE_CHAR + DEST_CHAR), so they slipped past everything above. The
+	// one thing they carry is the label: the item's dialogPrefix.chat with the option name on
+	// the end ("ItemArmsLeatherCuffsSetBoth", "MetalCuffsRestrainElbow"). Look that label up.
+	return settingChangeCategory(data?.Content);
+}
+
+/** Chat label prefix -> category, built from BC's extended-item tables. Null until those
+ * tables have something in them (they fill when the assets load, before login). */
+let settingPrefixes: Array<[string, SuppressionCategory]> | null = null;
+
+function buildSettingPrefixes(): Array<[string, SuppressionCategory]> | null {
+	const tables: any[] = [];
+	if (typeof TypedItemDataLookup !== "undefined") tables.push(TypedItemDataLookup);
+	if (typeof ModularItemDataLookup !== "undefined") tables.push(ModularItemDataLookup);
+	if (typeof VibratorModeDataLookup !== "undefined") tables.push(VibratorModeDataLookup);
+	if (typeof VariableHeightDataLookup !== "undefined") tables.push(VariableHeightDataLookup);
+	if (typeof TextItemDataLookup !== "undefined") tables.push(TextItemDataLookup);
+	if (typeof NoArchItemDataLookup !== "undefined") tables.push(NoArchItemDataLookup);
+	// One label can be shared by several assets ("SuspensionChange"); if they disagree about
+	// bondage vs clothing, the label decides nothing and the message is left alone.
+	const byLabel = new Map<string, SuppressionCategory | "mixed">();
+	for (const table of tables) {
+		for (const data of Object.values(table ?? {}) as any[]) {
+			const label = data?.dialogPrefix?.chat;
+			// A function label is computed per change; it can't be matched ahead of time.
+			if (typeof label !== "string" || label.length < 4) continue;
+			const cat: SuppressionCategory = isItemSlot(data?.asset?.Group) ? "bondage" : "clothing";
+			const had = byLabel.get(label);
+			byLabel.set(label, had && had !== cat ? "mixed" : cat);
+		}
+	}
+	if (byLabel.size === 0) return null;
+	const list: Array<[string, SuppressionCategory]> = [];
+	for (const [label, cat] of byLabel) if (cat !== "mixed") list.push([label, cat]);
+	// Longest first, so "ItemMouthBallGag2Set" wins over a shorter label it starts with.
+	list.sort((a, b) => b[0].length - a[0].length);
+	return list;
+}
+
+function settingChangeCategory(content: unknown): SuppressionCategory | null {
+	if (typeof content !== "string" || content.length === 0) return null;
+	if (!settingPrefixes) settingPrefixes = buildSettingPrefixes();
+	if (!settingPrefixes) return null;
+	for (const [label, cat] of settingPrefixes) if (content.startsWith(label)) return cat;
+	return null;
+}
+
+/** For the test suite: forget the label table so a test can give BC's tables new contents. */
+export function resetSettingPrefixesForTest(): void {
+	settingPrefixes = null;
 }
 
 /** Exposed for the test suite — classify is the part with all the branches, and it is pure

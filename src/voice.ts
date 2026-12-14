@@ -62,7 +62,8 @@ import { registerPlantedSource, registerPlantedDescriber, MAX_PLANTED_ENTRIES, O
 import { handleProbe, tryClaim, parseTakeover, type ClaimKind } from "./discovery";
 import { canCommand, handleOpenLine, handleHandLine, isOtherVoice } from "./others";
 import { currentPoseStates } from "./pose-states";
-import { onTeardown, onWakeKeep } from "./teardown";
+import { onTeardown, onWakeKeep, onWake, onTotalStop } from "./teardown";
+import { splitChainLine, takeHold, takeKeep, describeWait, isBigPlanter } from "./chain";
 import {
 	applyEffect,
 	removeEffect,
@@ -80,7 +81,7 @@ import {
 	type SightLevel,
 } from "./effects";
 import { setSuppressed, setNumb, setHearing, hearingMode, hearsLine, resetOthersFade, setVeiled } from "./suppression";
-import { BODY_PARTS, setBodyPartBlocked, setAllSelfTouchBlocked } from "./selftouch";
+import { BODY_PARTS, setBodyPartBlocked, setAllSelfTouchBlocked, setOthersTouchBlocked } from "./selftouch";
 import {
 	getFeatures,
 	getTriggerDuration,
@@ -106,18 +107,32 @@ import {
 	saveForReconnect,
 	isSessionLive,
 	isHypnotized,
+	tranceStartedAt,
 	dropIntoTrance,
 	tryDeepen,
+	isCountingUp,
+	startCountUp,
+	countUpStep,
 	registerStruggleReporter,
 	StruggleOutcome,
+	groupNameFrom,
 } from "./session";
+import { groupAddress, isGroupMetaLine } from "./group-words";
 import { applyFollow, releaseFollow } from "./follow";
+import { applyStay, releaseStay } from "./stay";
+import { applyAnonymous, releaseAnonymous } from "./anonymous";
+import { startForget, rememberFrom, hasForgottenFor } from "./forget";
+import { parseMustSay, isSpeakFreely, mustSayActionId, parseMustSayAction, describeMustSay, requireSay, clearMustSay, currentMustSay } from "./must-say";
+import { matchPet, isPetRelease, petActionId, parsePetId, describePet, petLine, applyPet, releasePet, currentPet, PET_PREFIX } from "./pet-speech";
 import { depthAllows, depthRefusal, requiredDepth, tierOf, tierLabel } from "./depth";
 import { setFace, clearFace, FaceGroup } from "./face";
-import { flavor, announce, announceBodyPartApplied, FlavorKey } from "./flavor";
+import { flavor, announce, announceBodyPartApplied, FlavorKey, gentleRiseLine } from "./flavor";
+import { countStart, countNumber } from "./count-wake";
+import { isHardLimited, HARD_LIMIT_WORDS } from "./hard-limits";
+import { parseClock, clockState, describeClock } from "./clock";
 import { tellPlayer } from "./notify";
 import { setArousalLevel, forceOrgasm, setOrgasmDenied, orgasmDeniedByUs, ArousalLevel } from "./arousal";
-import { freezeAppearance, clearIllusion, showSee } from "./illusion";
+import { freezeAppearance, clearIllusion, showSee, outfitIllusionRunning } from "./illusion";
 import { matchSeeIllusion, parseSeeId, describeSee, seeLine, SEE_PREFIX } from "./see";
 import { registerHiddenHandler } from "./messaging";
 import { matchFeelReal, makeReal, unmakeReal, bindingsShown, realTook, REAL_ACTION, setSharedHeldElsewhere } from "./feel-real";
@@ -133,6 +148,8 @@ import {
 	noteReleased,
 	appliedSuggestions,
 	lastApplied,
+	appliedStamp,
+	appliedSince,
 	carriedIds,
 	MAX_CARRIED,
 } from "./carry";
@@ -165,7 +182,6 @@ import {
 	TRIGGER_GHOST_THRESHOLD,
 	applyRecordingOption,
 	markSpent,
-	forgetIfSpent,
 	describeOptions,
 	TriggerOption,
 	DROP_ACTION,
@@ -182,7 +198,16 @@ import {
 	REACT_PREFIX,
 	describeConditionFor,
 	dueCompulsions,
+	triggerCanFire,
 	describeCondition,
+	isExpired,
+	recordingBy,
+	openRecordingStep,
+	dropEmptyStep,
+	setRecordingHold,
+	setRecordingKeep,
+	currentStepNumber,
+	describeChain,
 } from "./triggers";
 
 // Natural-language suggestion parsing — the design doc's "free-form primary, /suggest as
@@ -455,6 +480,191 @@ function poseSuggestion(id: FlavorKey, pose: string, examples: string[], pattern
 /** The two hearing modes (v0.93.0). Not carried by "that will stay with you": a carried re-apply has
  * no speaker, and "only my voice" means nothing without one. */
 const HEARING_IDS: FlavorKey[] = ["hear-voice", "hear-name", "words-veil"];
+/** Forgetting is not a hold: nothing to carry, nothing for a wake to undo (it folds AT the wake). */
+const FORGET_IDS: FlavorKey[] = ["forget-this", "forget-all"];
+
+/** "You will forget (all of) this". Only in a trance: a trigger that carries it, fired while she is
+ * awake, has no trance to forget, and the hypnotist is told it did not land. */
+function forgetFrom(speaker: number | undefined, all: boolean): FlavorKey | void {
+	if (speaker == null || !isHypnotized()) return "effect-failed";
+	startForget(speaker, all ? tranceStartedAt() : lineHeardAt());
+	tellHypnotist(
+		speaker,
+		all
+			? "[forget] When they wake, this whole trance so far, and what follows, will be a gap for them. \"You remember everything now\" gives it back."
+			: "[forget] From here on, until they wake, will be a gap for them. \"You remember everything now\" gives it back.",
+	);
+}
+
+const REMEMBER_PATTERNS: RegExp[] = [
+	/\byou (?:can )?(?:remember|recall) (?:everything|it all|all of it|all of this|what happened)(?: again| now)?\b/,
+	/\b(?:it all|everything|your memor(?:y|ies)) (?:comes?|floods?) back(?: to you)?\b/,
+	/\bremember everything\b/,
+];
+
+/** Words she must say herself (v1.41.0): "repeat after me: I obey", "you must say 'I obey'". See
+ * must-say.ts. Under Made to Speak, at its depth; planted as a "mustsay:<n>:<text>" action. Before
+ * trigger control, whose "you will repeat" would otherwise say the words FOR her. */
+function handleMustSay(sender: number, line: string): boolean {
+	const m = parseMustSay(line);
+	if (!m) return false;
+	// A start line ("when you hear bell, you must say…") is trigger control's: never applied live here.
+	const control = parseTriggerControl(line);
+	if (control && (control.kind === "start" || control.kind === "condition")) return false;
+	const f = getFeatures();
+	if (isRecording()) {
+		if (!f.forcedSpeech) {
+			tellHypnotist(sender, '[trigger] Refused — they have not enabled "Made to Speak" in their settings.');
+			return true;
+		}
+		const r = recordAction(mustSayActionId(m.text, m.times));
+		if (r) tellPlayer(r);
+		return true;
+	}
+	if (!canCommand(sender, "suggestion")) {
+		log(`heard "must say" from ${sender} but no active session with them`);
+		return true;
+	}
+	if (!mentionsAnyName(line, playerOwnNames())) return true;
+	if (!f.hypnoEnabled || !f.forcedSpeech) {
+		tellHypnotist(sender, '[suggestion] Refused — they have not enabled "Made to Speak".');
+		return true;
+	}
+	const refusal = depthRefusal("forcedSpeech");
+	if (refusal) {
+		tellHypnotist(sender, `[suggestion] Refused — making them speak ${refusal}.`);
+		return true;
+	}
+	if (isHardLimited(mustSayActionId(m.text, m.times))) {
+		tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
+		return true;
+	}
+	requireSay(sender, m.text, m.times);
+	noteLanded(sender);
+	tellHypnotist(sender, `[say] Nothing else will come out of them until they say "${m.text}"${m.times > 1 ? ` ${m.times} times` : ""}.`);
+	return true;
+}
+
+/** "You may speak freely": lets her off the words, from whoever set them or her hypnotist now. */
+function handleSpeakFreely(sender: number, line: string): boolean {
+	const cur = currentMustSay();
+	if (!cur || !isSpeakFreely(normalize(line))) return false;
+	if (cur.from !== sender && !canCommand(sender, "suggestion")) return false;
+	if (!mentionsAnyName(line, playerOwnNames())) return false;
+	clearMustSay();
+	tellPlayer("The words stop waiting on your tongue. You can say what you like.");
+	tellHypnotist(sender, "[say] They no longer have to say it.");
+	return true;
+}
+
+/** "You will say 'I obey'" in a trance (v1.41.0): said for her at once, as a trigger would. Before,
+ * this only worked inside a trigger recording. */
+function sayNowForSubject(sender: number, content: string, text: string, times: number): boolean {
+	if (!canCommand(sender, "suggestion") || !mentionsAnyName(content, playerOwnNames())) return false;
+	const f = getFeatures();
+	if (!f.hypnoEnabled || !f.forcedSpeech) {
+		tellHypnotist(sender, '[suggestion] Refused — they have not enabled "Made to Speak".');
+		return true;
+	}
+	const refusal = depthRefusal("forcedSpeech");
+	if (refusal) {
+		tellHypnotist(sender, `[suggestion] Refused — making them speak ${refusal}.`);
+		return true;
+	}
+	if (isHardLimited(sayActionId(text, times))) {
+		tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
+		return true;
+	}
+	for (let i = 0; i < times; i++) {
+		if (i === 0) speakForSubject(text);
+		else setTimeout(() => speakForSubject(text), i * SAY_GAP_MS);
+	}
+	noteLanded(sender);
+	return true;
+}
+/** Between the repeats of a "say it three times", live. */
+const SAY_GAP_MS = 3000;
+
+/** Pet speech (v1.40.0): "you can only meow" and its levels. See pet-speech.ts. Under Speech
+ * Restriction, at its depth; planted and carried as a "pet:<animal>:<level>" action. */
+function handlePetSpeech(sender: number, line: string): boolean {
+	const pet = matchPet(normalize(line));
+	if (!pet) return false;
+	if (!canCommand(sender, "suggestion")) {
+		log(`heard pet speech from ${sender} but no active session with them`);
+		return true;
+	}
+	if (!mentionsAnyName(line, playerOwnNames())) return true;
+	const f = getFeatures();
+	if (!f.hypnoEnabled || !f.speechRestriction) {
+		tellHypnotist(sender, '[suggestion] Refused — they have not enabled "Speech Restriction".');
+		return true;
+	}
+	const id = petActionId(pet.animal, pet.level);
+	const recorded = recordAction(id);
+	if (recorded) {
+		tellPlayer(recorded);
+		return true;
+	}
+	const refusal = depthRefusal("speechRestriction");
+	if (refusal) {
+		tellHypnotist(sender, `[suggestion] Refused — pet speech ${refusal}.`);
+		return true;
+	}
+	if (isHardLimited(id)) {
+		tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
+		return true;
+	}
+	landPet(pet.animal, pet.level);
+	noteLanded(sender);
+	tellHypnotist(sender, `[suggestion] It takes: ${describePet(pet)}.`);
+	return true;
+}
+
+/** Apply pet speech and remember it as what was said, replacing an earlier one. */
+function landPet(animal: string, level: Parameters<typeof applyPet>[1]): void {
+	for (const a of appliedSuggestions()) if (a.startsWith(PET_PREFIX)) noteReleased(a);
+	applyPet(animal, level);
+	noteApplied(petActionId(animal, level));
+	tellPlayer(petLine({ animal, level }));
+}
+
+/** "You can speak normally again": ends pet speech, from her hypnotist in a trance, or from whoever
+ * carried it past the wake. Not claimed while there is none, so the line carries on as usual. */
+function handlePetRelease(sender: number, line: string): boolean {
+	if (!currentPet() || !isPetRelease(normalize(line))) return false;
+	const carried = carriedIds().filter((c) => c.startsWith(PET_PREFIX));
+	if (!canCommand(sender, "suggestion") && !(carried.length && isCarrierOf(sender))) return false;
+	if (!mentionsAnyName(line, playerOwnNames())) return false;
+	releasePet();
+	for (const a of [...appliedSuggestions(), ...carried]) {
+		if (!a.startsWith(PET_PREFIX)) continue;
+		noteReleased(a);
+		dropCarried(a);
+	}
+	tellPlayer("Your words come back to you, your own again.");
+	tellHypnotist(sender, "[suggestion] They can speak normally again.");
+	return true;
+}
+
+/** "You remember everything now", from the one who made her forget: in or out of trance (v1.39.0).
+ * Not claimed from anyone with nothing of hers to give back, so the line carries on as usual. */
+function handleRemember(sender: number, line: string): boolean {
+	const text = normalize(line);
+	if (!REMEMBER_PATTERNS.some((p) => p.test(text))) return false;
+	if (!hasForgottenFor(sender)) return false;
+	if (!mentionsAnyName(line, playerOwnNames())) return false;
+	const r = rememberFrom(sender);
+	if (!r) return false;
+	if (r.restored) {
+		tellPlayer("It all comes back to you, every moment of it, clear again.");
+		tellHypnotist(sender, `[forget] They remember it all again (${r.restored} line${r.restored === 1 ? "" : "s"} back).`);
+	} else {
+		tellPlayer("Whatever was going to slip away stays with you after all.");
+		tellHypnotist(sender, "[forget] They will remember this after all.");
+	}
+	return true;
+}
 
 /** Sight (v0.93.0): BC's own blindness level, which her settings may cap lower (rule 5: said). */
 function applySight(level: SightLevel): FlavorKey | void {
@@ -464,6 +674,24 @@ function applySight(level: SightLevel): FlavorKey | void {
 		return "effect-failed";
 	}
 	if (got < level) return "sight-capped";
+}
+
+// Not noticing clothes keeps the old outfit on her own screen (v1.53.3, DW 2026-12-13: a player's
+// report, the new outfit showed only when her arms went up). It is the illusion's lie, so it needs
+// what the illusion needs: Illusions allowed, and deep enough for it (60, earned). Without that her
+// screen shows what she really wears, and only the chat lines about it are hidden. An illusion
+// already running (frozen, or a seeing one) is left alone: that line decides what she sees.
+let outfitHeldByNotice = false;
+function holdOutfitForNotice(): void {
+	if (outfitIllusionRunning()) return;
+	if (!getFeatures().illusionControl || !depthAllows("illusionControl")) return;
+	outfitHeldByNotice = freezeAppearance();
+}
+/** Undo holdOutfitForNotice, and only that: an illusion said in its own words stays. */
+function letOutfitGoForNotice(): void {
+	if (!outfitHeldByNotice) return;
+	outfitHeldByNotice = false;
+	if (outfitIllusionRunning()) clearIllusion();
 }
 
 function sightSuggestion(id: FlavorKey, level: SightLevel, examples: string[], patterns: RegExp[]): Suggestion {
@@ -914,6 +1142,8 @@ const SUGGESTIONS: Suggestion[] = [
 				noteReleased(a);
 				dropCarried(a);
 			}
+			// The illusion line owns the frozen outfit now: "you notice your clothes again" leaves it.
+			outfitHeldByNotice = false;
 			freezeAppearance();
 		},
 		undo: () => clearIllusion(),
@@ -994,15 +1224,135 @@ const SUGGESTIONS: Suggestion[] = [
 			if (!isHeldFully()) removeEffect("Freeze");
 		},
 	},
+	// Touching others (v1.44.0, DW 2026-12-11): her own hands on anyone else, activities and items,
+	// beside "you cannot touch yourself" and under the same permission. The hypnotist's commanded
+	// touches ("kiss Rei") still land, as they do through the self-touch block. See selftouch.ts.
+	{
+		id: "touch-others-release",
+		examples: ["you can touch others again", "you may touch anyone"],
+		release: true,
+		releaseOf: "touch-others-block",
+		permission: "selfTouchControl",
+		patterns: [
+			/\byou (?:can|may) (?:now )?touch (?:anyone|anybody|others|other people|anyone else|people|someone else)(?: again)?\b/,
+			/\byou (?:are|will be) (?:free|allowed|able) to touch (?:anyone|anybody|others|other people|anyone else|people)(?: again)?\b/,
+		],
+		run: () => { setOthersTouchBlocked(false); },
+	},
+	{
+		id: "touch-others-block",
+		examples: ["you cannot touch others", "you will not touch anyone", "keep your hands to yourself"],
+		permission: "selfTouchControl",
+		patterns: [
+			/\byou (?:cannot|can not|will not|must not|may not|are not allowed to|are not able to|are unable to|will not be able to|will be unable to) (?:\w+ )?touch (?:anyone|anybody|others|other people|anyone else|someone else|another person|people)\b/,
+			/\b(?:do not|never) touch (?:anyone|anybody|others|other people|anyone else)\b/,
+			/\bkeep your hands (?:to yourself|off (?:everyone|everybody|others|other people))\b/,
+		],
+		run: () => { setOthersTouchBlocked(true); },
+		undo: () => { setOthersTouchBlocked(false); },
+	},
+	// Stay in the room (v1.36.0, DW): she cannot walk out of this room. Its room words come before
+	// follow's, so "you can leave the room" ends only this; follow's plain "you can leave" / "you may
+	// go" end both (DW). See stay.ts. Every block wording names the room or "leave": a bare "stay" is
+	// the freeze's and walking trance's word, and "you cannot leave my side" is follow's.
+	{
+		id: "stay-release",
+		examples: ["you can leave the room", "you are free to leave this room"],
+		release: true,
+		releaseOf: "stay-block",
+		permission: "stayControl",
+		patterns: [
+			/\byou (?:can|may) (?:now )?leave (?:this|the) room\b/,
+			/\byou are (?:free|allowed|able) to leave (?:this|the) room\b/,
+			/\byou (?:do not|no longer) (?:have|need) to (?:stay|remain) (?:in|inside) (?:this|the) room\b/,
+			/\bthis room (?:no longer|does not) (?:holds?|keeps?) you\b/,
+		],
+		run: () => { releaseStay(); },
+	},
+	{
+		id: "stay-block",
+		examples: ["you cannot leave this room", "you will stay in this room", "you can't leave"],
+		permission: "stayControl",
+		patterns: [
+			/\byou (?:cannot|will not|must not|may not|are not allowed to|are not able to|are unable to|will not be able to|will be unable to) (?:\w+ )?leave(?: (?:this|the) room| here)?\b(?! (?:my side|me|it|that|your)\b)/,
+			/\b(?:do not|never) (?:even )?(?:try to )?leave (?:this|the) room\b/,
+			/\byou (?:will|must|are going to) (?:stay|remain) (?:in|inside|within) (?:this|the) room\b/,
+			/\b(?:stay|remain) (?:in|inside|within) (?:this|the) room\b/,
+			/\byou (?:are|will be) (?:stuck|trapped|kept|held) (?:in|inside) (?:this|the) room\b/,
+			/\bthis room (?:holds|keeps) you\b/,
+		],
+		// Only in a room: there is nothing to hold her in otherwise (rule 5, the hypnotist is told).
+		run: () => {
+			if (!applyStay()) return "effect-failed";
+		},
+		undo: () => releaseStay(),
+	},
+	// Anonymous (v1.37.0, DW): "you don't know who anyone is". Everyone else in the room is
+	// "Someone" on her screen. See anonymous.ts. Release first, as everywhere.
+	{
+		id: "anonymous-release",
+		examples: ["you know who everyone is again", "you recognize everyone again"],
+		release: true,
+		releaseOf: "anonymous-block",
+		permission: "anonymousControl",
+		patterns: [
+			/\byou (?:know|remember|can tell|can see) who (?:everyone|everybody|anyone|anybody|people) (?:is|are)(?: again| now)\b/,
+			/\byou (?:recognize|recognise|know) (?:everyone|everybody|everyone here|people) again\b/,
+			/\byou remember (?:everyone s|everybody s|all the|their) names again\b/,
+			/\b(?:names|faces) (?:come|comes) back to you\b/,
+		],
+		run: () => { releaseAnonymous(); },
+	},
+	{
+		id: "anonymous-block",
+		examples: ["you do not know who anyone is", "everyone is just someone to you", "you don't recognize anyone"],
+		permission: "anonymousControl",
+		patterns: [
+			/\byou (?:do not|will not|cannot|can no longer|no longer) (?:know|tell|remember|recall|see) who (?:anyone|anybody|everyone|everybody|people|they) (?:is|are)\b/,
+			/\byou (?:do not|will not|cannot|can no longer|no longer) (?:recognize|recognise) (?:anyone|anybody|people|a single face)\b/,
+			/\b(?:everyone|everybody) (?:here |in this room |in the room )?is (?:just |only |simply )?(?:someone|a stranger|strangers)(?: to you)?\b/,
+			/\b(?:nobody|no one) (?:here |in this room |in the room )?has a name(?: to you| for you)?\b/,
+			/\byou (?:do not|will not|cannot|can no longer|no longer) (?:know|remember|recall) (?:anyone s|anybody s|their|any) names?\b/,
+		],
+		run: () => { applyAnonymous(); },
+		undo: () => releaseAnonymous(),
+	},
+	// "You will forget this" (v1.39.0, DW): when she wakes, that stretch of her chat folds into one
+	// gap line. "All of this" reaches back to the start of the trance. See forget.ts. The release,
+	// "you remember everything now", is its own handler (handleRemember): it has to work after she
+	// wakes, from the one who said it, which the table's trance gate would refuse.
+	{
+		id: "forget-all",
+		examples: ["you will forget all of this", "you will remember nothing", "you won't remember any of this"],
+		permission: "forgetControl",
+		patterns: [
+			/\byou (?:will|ll|are going to) forget (?:all of (?:this|it)|everything|all (?:this|that happened|that happens)|this whole (?:trance|session|time))\b/,
+			/\byou (?:will|ll) remember nothing\b/,
+			/\byou (?:will not|won t|are not going to) remember (?:any of (?:this|it)|anything)\b/,
+		],
+		run: (speaker) => forgetFrom(speaker, true),
+	},
+	{
+		id: "forget-this",
+		examples: ["you will forget this", "you will forget what happens next", "you won't remember this"],
+		permission: "forgetControl",
+		patterns: [
+			/\byou (?:will|ll|are going to) forget (?:this|what happens (?:next|now|from now on)|what comes next|what i do next|what happens here)\b/,
+			/\byou (?:will not|won t|are not going to) remember (?:this|what happens (?:next|now))\b/,
+		],
+		run: (speaker) => forgetFrom(speaker, false),
+	},
 	// Follow / leash. Release listed first, as everywhere: "you may leave" must win over the
 	// block's verbs before the block gets a look. Deliberately no "come with me" — that would
 	// collide with the orgasm "come" family, which is listed earlier and would swallow it.
+	// Since v1.36.0 its plain words end the stay-in-the-room hold too (DW), so either permission
+	// reaches it and its lines speak of either.
 	{
 		id: "follow-release",
 		examples: ["you can leave", "stop following me", "you don't have to follow me", "you are free to go"],
 		release: true,
-		releaseOf: "follow-block",
-		permission: "followControl",
+		releaseOf: ["follow-block", "stay-block"],
+		permission: ["followControl", "stayControl"],
 		patterns: [
 			/\byou (?:can|may) (?:leave|go)(?: now| freely)?\b/,
 			/\byou are (?:free|allowed) to (?:leave|go|wander|walk away)\b/,
@@ -1016,7 +1366,10 @@ const SUGGESTIONS: Suggestion[] = [
 			/\byou no longer (?:have to|need to) (?:follow|stay near me|stay close)\b/,
 			/\bstay (?:wherever|where) you (?:like|want|please)\b/,
 		],
-		run: () => { releaseFollow(); },
+		run: () => {
+			releaseFollow();
+			releaseStay();
+		},
 	},
 	{
 		id: "follow-block",
@@ -1146,7 +1499,10 @@ const SUGGESTIONS: Suggestion[] = [
 			/\byou notice changes to your (clothes|clothing|outfit)( again)?\b/,
 			/\b(clothing|clothes|outfit) changes (register|reach you)( again)?\b/,
 		],
-		run: () => setSuppressed("clothing", false),
+		run: () => {
+			setSuppressed("clothing", false);
+			letOutfitGoForNotice();
+		},
 	},
 	{
 		id: "clothing-awareness-block",
@@ -1161,8 +1517,14 @@ const SUGGESTIONS: Suggestion[] = [
 			/\b(clothing|clothes|outfit) changes go unnoticed\b/,
 			/\bchanges to your (clothes|clothing|outfit) go unnoticed\b/,
 		],
-		run: () => setSuppressed("clothing", true),
-		undo: () => setSuppressed("clothing", false),
+		run: () => {
+			setSuppressed("clothing", true);
+			holdOutfitForNotice();
+		},
+		undo: () => {
+			setSuppressed("clothing", false);
+			letOutfitGoForNotice();
+		},
 	},
 	{
 		id: "bondage-awareness-release",
@@ -1247,7 +1609,10 @@ const SUGGESTIONS: Suggestion[] = [
 				["suppressClothing", "suppressBondage", "suppressActivities"],
 				getFeatures(),
 			);
-			if (applied.includes("suppressClothing")) setSuppressed("clothing", true);
+			if (applied.includes("suppressClothing")) {
+				setSuppressed("clothing", true);
+				holdOutfitForNotice();
+			}
 			if (applied.includes("suppressBondage")) setSuppressed("bondage", true);
 			if (applied.includes("suppressActivities")) setSuppressed("activity", true);
 		},
@@ -2104,7 +2469,8 @@ export function parseSayClause(raw: string): { text: string; times: number } | n
 		if (!n) continue;
 		text = text.replace(new RegExp(`[,\\s]+${escapeRegExp(n)}[.!?]*$`, "i"), "");
 	}
-	text = text.trim().replace(/^["“'‘]\s*(.*?)\s*["”'’]$/s, "$1").trim();
+	// v1.53.1: punctuation after the closing quote ("say 'thank you'.") still unwraps the quote.
+	text = text.trim().replace(/^["“'‘]\s*(.*?)\s*["”'’][.!?,;:]*$/s, "$1").trim();
 	if (!text || NOT_WORDS.test(text)) return null;
 	return { text, times: Math.max(1, Math.min(5, times)) };
 }
@@ -2147,21 +2513,21 @@ export type ParsedCondition = (
 	| { fireOn: "wake"; delayMs: number; rest: string }
 	| { fireOn: "arrive" | "speak"; who: string; rest: string }
 	| { fireOn: "act"; who: string; act: string; rest: string }
+	| { fireOn: "clock"; minute: number; rest: string }
 ) & { every?: true };
 
 /** Does this line plant a compulsion that watches a person (arrival or speech)? */
 function personCondition(content: string): boolean {
 	const c = parseCondition(content);
-	return !!c && c.fireOn !== "wake";
+	return !!c && c.fireOn !== "wake" && c.fireOn !== "clock";
 }
 
 /** The pure half, exported for the suite. */
 export function parseCondition(content: string): ParsedCondition | null {
-	const text = content
-		.toLowerCase()
-		.replace(/[^a-z0-9\s]/g, " ")
-		.replace(/\s+/g, " ")
-		.trim();
+	// normalize, not a bare punctuation strip (v1.36.0): the strip turned "you can't move" into
+	// "you can t move", which no suggestion matches, so every compulsion typed with a contraction
+	// was refused. normalize expands them first, as every live line already is.
+	const text = normalize(content);
 	// v1.16.28: the clause must not follow a suggestion on the same line. "you feel nothing when I
 	// touch you" is the numbing, not a "when I touch you" compulsion (it started one and swallowed
 	// the next lines; found by the UI lab review). Whatever comes before the clause may be a name or
@@ -2185,6 +2551,13 @@ export function parseCondition(content: string): ParsedCondition | null {
 	const every = (m: RegExpExecArray) => (EVERY_LEAD.test(m[0]) ? { every: true as const } : {});
 	m = COND_WAKE_NOW.exec(text);
 	if (m && !afterSuggestion(m)) return { fireOn: "wake", delayMs: 0, rest: after(m), ...every(m) };
+	// A time of day on her clock (v1.49.0, clock.ts): "at 9pm, kneel", "every day at 9pm, kneel".
+	const clock = parseClock(text);
+	if (clock) {
+		const cm = { index: clock.index, 0: text.slice(clock.index, clock.index + clock.length) } as unknown as RegExpExecArray;
+		// "kneel at 9pm": the clause follows a suggestion, so it is not a compulsion start.
+		if (!afterSuggestion(cm) && onlyNameBefore(text.slice(0, clock.index))) return { fireOn: "clock", minute: clock.minute, rest: after(cm), ...(clock.every ? { every: true as const } : {}) };
+	}
 	m = COND_ARRIVE.exec(text);
 	if (m && !afterSuggestion(m)) return { fireOn: "arrive", who: m[1], rest: after(m), ...every(m) };
 	m = COND_SPEAK.exec(text);
@@ -2196,6 +2569,18 @@ export function parseCondition(content: string): ParsedCondition | null {
 		if (m && !afterSuggestion(m)) return { fireOn: "act", who: "anyone", act: a.key, rest: after(m), ...every(m) };
 	}
 	return null;
+}
+
+/** Nothing before a clock clause but her name and a filler word or two (v1.49.0): "Missy, see you
+ * tomorrow at 9pm" is chat, not a compulsion, and must not start a recording. */
+function onlyNameBefore(before: string): boolean {
+	let b = ` ${before} `;
+	for (const n of playerOwnNames()) {
+		const w = normalize(String(n));
+		if (w) b = b.split(` ${w} `).join(" ");
+	}
+	// One word may be left: a name or nickname she goes by that ECHS does not know.
+	return b.replace(/\b(?:listen|now|and|so|then|okay|ok|remember|from now on|good girl|good boy|pet)\b/g, " ").trim().split(" ").filter(Boolean).length <= 1;
 }
 
 /** A pause in a raw line: punctuation, a dash, or a joining "and" / "then". */
@@ -2369,7 +2754,7 @@ function recordRest(sender: number, rest: string, raw: string): void {
  * recording: groping makes her come, every time, but only while "sensitive" holds her. The whole
  * reaction is one line; options in it are dropped (a reaction is every time, while the word is on). */
 function handleReactionLine(sender: number, content: string, parsed: ParsedCondition): boolean {
-	if (parsed.fireOn === "wake") return false;
+	if (parsed.fireOn === "wake" || parsed.fireOn === "clock") return false;
 	const watch = resolveWatch(parsed.who, sender);
 	if (!watch) return false;
 	const condition: TriggerCondition = { fireOn: parsed.fireOn, ...watch, ...(parsed.fireOn === "act" ? { act: parsed.act } : {}) };
@@ -2400,13 +2785,15 @@ function handleConditionStart(sender: number, content: string, parsed: ParsedCon
 	if (parsed.fireOn === "wake" && parsed.rest && isWakeLine(parsed.rest)) return false;
 	if (isRecording()) {
 		// While a word is being recorded, a person condition is a reaction of it (v1.16.13).
-		if (parsed.fireOn !== "wake" && isRecordingWord()) return handleReactionLine(sender, content, parsed);
+		if (parsed.fireOn !== "wake" && parsed.fireOn !== "clock" && isRecordingWord()) return handleReactionLine(sender, content, parsed);
 		tellHypnotist(sender, '[trigger] Finish the one you are setting up first: say "remember trigger" to keep it, or "forget the trigger".');
 		return true;
 	}
 	let condition: TriggerCondition;
 	if (parsed.fireOn === "wake") {
 		condition = { fireOn: "wake", delayMs: Math.min(parsed.delayMs, MAX_WAKE_DELAY_MS) };
+	} else if (parsed.fireOn === "clock") {
+		condition = { fireOn: "clock", clockMinute: parsed.minute };
 	} else {
 		const watch = resolveWatch(parsed.who, sender);
 		if (!watch) return false; // "when she comes in" names nobody we can watch for
@@ -2561,9 +2948,9 @@ function handleTriggerControl(sender: number, content: string): boolean {
 	}
 	if (parsed.kind === "condition") return handleConditionStart(sender, content, parsed.condition);
 	if (parsed.kind === "say") {
-		// Only mid-recording. Outside one, "you will say ..." is not a thing this add-on does live —
-		// and falling through lets the line be read as whatever else it might be.
-		if (!isRecording()) return false;
+		// Outside a recording it is said for her now (v1.41.0), from her hypnotist in a trance; from
+		// anyone else the line falls through to be read as whatever else it might be.
+		if (!isRecording()) return sayNowForSubject(sender, content, parsed.text, parsed.times);
 		const line = recordAction(sayActionId(parsed.text, parsed.times));
 		if (line) tellPlayer(line);
 		return true;
@@ -2821,11 +3208,204 @@ export function noteArrival(member: number): void {
 const COMPULSION_POLL_MS = 5_000;
 let compulsionPoll: ReturnType<typeof setInterval> | null = null;
 
+// --- delay chains: running (v1.43.0; DW 2026-12-11, job7) ---------------------------------------
+//
+// A trigger's later steps (Trigger.then) fire one after another, each a set wait after the one
+// before. The wait is a COUNTDOWN, not a due time: it only goes down while she is in a room and not
+// in another hypnotist's trance (decisions 1 and 6), so being offline pauses it and nothing piles up
+// at login. Saved once a minute and at each step, so a reload is at most a minute late, never early.
+//
+// Each later step fires as a VIEW of its trigger (stepView): the same record with that step's actions
+// and its own key ("bell#2"), so its hold has its own timer and lets go on its own, apart from step
+// 1's. Fired as the planter, through fireTrigger, so every gate still applies (permission, strength,
+// her blacklist, bondage).
+
+/** A step view's trigger. Views are made fresh; the map only lets a hold find its owner. */
+const stepParents = new WeakMap<Trigger, Trigger>();
+
+/** Step `n` of a chain as a trigger of its own (n >= 2; step 1 is the trigger itself). */
+function stepView(t: Trigger, n: number): Trigger {
+	const st = t.then![n - 2];
+	const v: Trigger = { ...t, key: `${t.key}#${n}`, actions: st.actions };
+	for (const k of ["then", "chainRun", "chainKeep", "oneShot", "spent", "holdMs", "whileWorn", "noRemove", "wornHold"] as const) delete v[k];
+	if (st.holdMs) v.holdMs = st.holdMs;
+	stepParents.set(v, t);
+	return v;
+}
+
+function stepViews(t: Trigger): Trigger[] {
+	return (t.then ?? []).map((_, i) => stepView(t, i + 2));
+}
+
+/** Everything that can hold her: every trigger and every chain step. */
+function holdables(): Trigger[] {
+	return listTriggers().flatMap((t) => [t, ...stepViews(t)]);
+}
+
+function ownerOf(t: Trigger): Trigger {
+	return stepParents.get(t) ?? t;
+}
+
+/** A used-up one-shot goes once its chain has ended and nothing of it holds her. */
+function sweepSpent(t: Trigger): void {
+	if (!t.spent || t.chainRun || isTriggerInEffect(t)) return;
+	if (forgetTrigger(t.key) > 0) log(`one-shot trigger "${t.phrase || t.key}" let go and is gone`);
+}
+
+function startChain(t: Trigger): void {
+	const inSession = isSessionActiveWith(t.installedBy) && !t.chainKeep;
+	t.chainRun = { next: 1, leftMs: t.then![0].waitMs, ...(inSession ? { session: t.installedBy } : {}) };
+	if (inSession) chainStarts.set(t.key, appliedStamp());
+	else chainStarts.delete(t.key);
+	keptByCarry.delete(t.key);
+	updateTriggers();
+	log(`chain on "${t.phrase || t.key}" started: ${t.then!.length} later step(s)${inSession ? ", ends with this trance" : ""}`);
+}
+
+/** End a chain on its way. True if one was running. */
+function stopChain(t: Trigger): boolean {
+	if (!t.chainRun) return false;
+	delete t.chainRun;
+	updateTriggers();
+	log(`chain on "${t.phrase || t.key}" stopped`);
+	return true;
+}
+
+/** The longest gap between two polls that still counts in full (v1.43.1). A browser slows the timers
+ * of a tab not on screen, so polls 5 s apart can come a minute apart; v1.43.0 counted at most 10 s
+ * of each gap and every step came minutes late (DW, live: 4 and 3 minute waits each a minute over).
+ * Offline needs no cap: logging out reloads the page or leaves the room, and both stop the count.
+ * The cap is only for a computer that slept with the room open. */
+const CHAIN_GAP_MAX_MS = 5 * 60_000;
+let lastChainTick = 0;
+let chainSavedAt = 0;
+
+/** Count every running chain down and fire the steps whose wait is over. `elapsed` is for the suites
+ * (how much time to count); live, it is the time since the last poll, up to CHAIN_GAP_MAX_MS (a slept
+ * computer counts no more than that). Returns how many steps fired. */
+export function tickChains(now: number = Date.now(), elapsed?: number): number {
+	const delta = elapsed ?? (lastChainTick ? Math.max(0, Math.min(now - lastChainTick, CHAIN_GAP_MAX_MS)) : 0);
+	lastChainTick = now;
+	const running = listTriggers().filter((t) => t.chainRun);
+	if (!running.length) return 0;
+	if (typeof ServerPlayerIsInChatRoom === "function" && !ServerPlayerIsInChatRoom()) return 0;
+	if (!triggersArmed()) return 0;
+	let fired = 0;
+	for (const t of running) {
+		const run = t.chainRun!;
+		// Another hypnotist's trance pauses it (decision 6); its planter's does not.
+		if (isHypnotized() && !isSessionActiveWith(t.installedBy)) continue;
+		if (isExpired(t)) {
+			stopChain(t);
+			sweepSpent(t);
+			continue;
+		}
+		run.leftMs -= delta;
+		if (run.leftMs > 0) continue;
+		const n = run.next;
+		if (n < t.then!.length) {
+			run.next = n + 1;
+			// The few seconds this step came late come off the next wait (v1.43.1), so steps do not drift
+			// later one poll at a time; never more than one poll, so a slept computer fires one step.
+			run.leftMs = t.then![n].waitMs + Math.max(run.leftMs, -COMPULSION_POLL_MS);
+		} else delete t.chainRun;
+		updateTriggers();
+		chainSavedAt = now;
+		log(`chain on "${t.phrase || t.key}": step ${n + 1} of ${t.then!.length + 1}`);
+		fireTrigger(stepView(t, n + 1), t.installedBy);
+		fired++;
+		if (!t.chainRun) sweepSpent(t);
+	}
+	if (now - chainSavedAt >= 60_000) {
+		chainSavedAt = now;
+		updateTriggers();
+	}
+	return fired;
+}
+
+// A chain started in its planter's trance ends with that trance, unless planted "even after you
+// wake" (decision 5). The holds its steps took then were taken in the trance, so the wake ends them.
+onWake((hypnotistId) => {
+	// What the carry phrases look at belongs to the trance that just ended (v1.47.0).
+	chainStarts.clear();
+	keptByCarry.clear();
+	if (hypnotistId == null) return;
+	for (const t of listTriggers().filter((x) => x.chainRun?.session === hypnotistId)) {
+		stopChain(t);
+		sweepSpent(t);
+	}
+});
+
+// The safeword ends every chain (rule 2; decision 4).
+onTotalStop(() => {
+	const running = listTriggers().filter((t) => t.chainRun);
+	for (const t of running) {
+		delete t.chainRun;
+		if (t.spent) forgetTrigger(t.key);
+	}
+	if (running.length) {
+		updateTriggers();
+		log(`total stop ended ${running.length} chain(s)`);
+	}
+});
+
+/** A line with chain words, from whoever is setting up a trigger (or starting one with this line):
+ * the line before the first step phrase is read as it always was, then each step is opened and its
+ * words recorded into it. "for 10 minutes" sets how long a step holds; "even after you wake" keeps a
+ * chain going past the trance it starts in. False when the line has none of these. */
+function handleChainLine(sender: number, content: string): boolean {
+	if (!isSessionActiveWith(sender) || !mentionsAnyName(content, playerOwnNames())) return false;
+	const kept = takeKeep(content);
+	const split = splitChainLine(kept.text);
+	const first = takeHold(split.first);
+	if (!split.steps.length && !kept.keep && !first.holdMs) return false;
+	const mine = recordingBy() === sender;
+	const control = !isRecording() ? parseTriggerControl(first.text) : null;
+	const starts = control?.kind === "start" || control?.kind === "condition";
+	if (!mine && !starts) {
+		// Said with nothing being set up: read as it always was, and the hypnotist told why it did
+		// not wait (rule 5). "for 10 minutes" alone is ordinary patter and says nothing.
+		if (split.steps.length && !isRecording())
+			tellHypnotist(sender, '[trigger] "… minutes later" only waits inside a trigger you are setting up: say the steps before "remember trigger". This line was read as it is.');
+		return false;
+	}
+	const names = playerOwnNames().map((n) => normalize(n));
+	const said = normalize(first.text).split(" ").filter((w) => w && !names.includes(w));
+	if (said.length) handleSpokenLine(sender, first.text);
+	if (recordingBy() !== sender) return true; // refused; the refusal said why
+	if (kept.keep) setRecordingKeep();
+	if (first.holdMs) setRecordingHold(first.holdMs);
+	const big = isBigPlanter(sender);
+	for (const step of split.steps) {
+		if (openRecordingStep(step.waitMs, big)) break;
+		const n = currentStepNumber();
+		const h = takeHold(step.text);
+		if (h.text) {
+			rereadingRest = true;
+			try {
+				handleSpokenLine(sender, `${playerOwnNames()[0] ?? ""}, ${h.text}`);
+			} finally {
+				rereadingRest = false;
+			}
+		}
+		if (dropEmptyStep()) {
+			tellHypnotist(sender, h.text ? `[trigger] Step ${n} was not added: nothing in "${h.text}" could be recorded.` : `[trigger] Step ${n} was not added: say what they do after the wait.`);
+			continue;
+		}
+		if (h.holdMs) setRecordingHold(h.holdMs);
+	}
+	if (kept.keep && !split.steps.length) tellHypnotist(sender, "[trigger] Noted: a chain in this trigger keeps going after they wake.");
+	return true;
+}
+
 /** Wake compulsions whose time has come, fired. Waits while she is under (a new trance started
  * first) and while she is not in a room — due is "at or after", and the clock never stops. */
 export function checkDueCompulsions(now: number = Date.now()): number {
-	if (isHypnotized()) return 0;
-	if (typeof ServerPlayerIsInChatRoom === "function" && !ServerPlayerIsInChatRoom()) return 0;
+	// Clock compulsions (v1.49.0) whose hour has slipped past while she was away are dealt with
+	// first, in or out of a room, so a missed one-time one goes even if she never comes back in time.
+	const fired = checkClockCompulsions(now);
+	if (isHypnotized()) return fired;
+	if (typeof ServerPlayerIsInChatRoom === "function" && !ServerPlayerIsInChatRoom()) return fired;
 	const due = dueCompulsions(now);
 	for (const t of due) {
 		// An every-time compulsion goes back to waiting for the next wake; a one-time one is used
@@ -2837,7 +3417,36 @@ export function checkDueCompulsions(now: number = Date.now()): number {
 		log(`compulsion due: ${describeCondition(t)}`);
 		fireTrigger(t, t.installedBy);
 	}
-	return due.length;
+	return due.length + fired;
+}
+
+/** Clock compulsions (v1.49.0, clock.ts; DW: her clock, up to an hour late, else skipped that day).
+ * A due one fires only while she is in a room and not in a trance, like a wake compulsion; one more
+ * than an hour past its time is skipped: a one-time one is used up, an every-day one waits for
+ * tomorrow. Returns how many fired. */
+function checkClockCompulsions(now: number): number {
+	const inRoom = typeof ServerPlayerIsInChatRoom !== "function" || ServerPlayerIsInChatRoom();
+	let fired = 0;
+	let changed = false;
+	for (const t of listTriggers().filter((x) => x.fireOn === "clock" && x.clockMinute !== undefined && !x.spent)) {
+		const st = clockState(t.clockMinute!, t.clockFrom ?? t.installedAt, now);
+		if (st.kind === "wait") continue;
+		if (st.kind === "missed") {
+			log(`clock compulsion at ${describeClock(t.clockMinute!)} missed (more than an hour late)`);
+			if (t.oneShot) forgetTrigger(t.key);
+			else t.clockFrom = st.slot;
+			changed = true;
+			continue;
+		}
+		if (!inRoom || isHypnotized() || !triggerCanFire(t)) continue;
+		t.clockFrom = st.slot;
+		changed = true;
+		log(`compulsion due: ${describeCondition(t)}`);
+		fireTrigger(t, t.installedBy);
+		fired++;
+	}
+	if (changed) updateTriggers();
+	return fired;
 }
 
 /** An item put on her, or a lock added to one, as an item event for actMatches (v1.16.15), or
@@ -3093,6 +3702,11 @@ export function installCompulsions(): void {
 		} catch (err) {
 			warn("compulsion check failed:", err);
 		}
+		try {
+			tickChains();
+		} catch (err) {
+			warn("chain check failed:", err);
+		}
 	}, COMPULSION_POLL_MS);
 }
 
@@ -3163,6 +3777,11 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 	let reactions = 0;
 	for (const id of trigger.actions) {
 		if (id === DROP_ACTION) continue; // handled above
+		// Her hard limits (v1.50.0, DW): a trigger planted before the limit just skips that step.
+		if (isHardLimited(id)) {
+			log(`trigger "${trigger.phrase}": ${id} skipped, a hard limit`);
+			continue;
+		}
 		// A reaction this word switches on (v1.16.13): it holds, so the reactions have a time to be on
 		// in, and is undone when the word lets go. Nothing to apply now.
 		if (id.startsWith(REACT_PREFIX)) {
@@ -3173,6 +3792,23 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 		}
 		// Words to say ("say:<n>:<text>"). A one-off event like a compel: nothing to hold, nothing
 		// to release. Each repetition is its own paced step, so a mantra is said, not pasted.
+		const must = parseMustSayAction(id);
+		if (must) {
+			if (!features.forcedSpeech) {
+				log(`trigger "${trigger.phrase}": must-say skipped, forcedSpeech not granted`);
+				continue;
+			}
+			if (!depthAllows("forcedSpeech", strength, strength)) {
+				log(`trigger "${trigger.phrase}": must-say too weak at ${strength}`);
+				tooWeak++;
+				continue;
+			}
+			compels++;
+			steps.push(() => {
+				if (getFeatures().forcedSpeech) requireSay(trigger.installedBy, must.text, must.times);
+			});
+			continue;
+		}
 		const say = parseSayAction(id);
 		if (say) {
 			if (!features.forcedSpeech) {
@@ -3253,6 +3889,24 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 				const now = getFeatures();
 				const r = makeReal((k) => (!now[k] ? "not enabled" : depthAllows(k, strength, strength) ? null : "too weak a trigger"));
 				if (realTook(r)) tellPlayer("The bindings stop being a picture. They hold you.");
+			});
+			continue;
+		}
+		// Pet speech (v1.40.0, "pet:cat:only"): a hold, under Speech Restriction, at its depth.
+		const pet = parsePetId(id);
+		if (pet) {
+			if (!features.speechRestriction) {
+				log(`trigger "${trigger.phrase}": ${id} skipped, speechRestriction not granted`);
+				continue;
+			}
+			if (!depthAllows("speechRestriction", strength, strength)) {
+				log(`trigger "${trigger.phrase}": ${id} too weak at ${strength}`);
+				tooWeak++;
+				continue;
+			}
+			holding++;
+			steps.push(() => {
+				if (getFeatures().speechRestriction && applyPet(pet.animal, pet.level)) tellPlayer(petLine(pet));
 			});
 			continue;
 		}
@@ -3350,7 +4004,9 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 	// One-shot: used up by this firing, whether or not anything landed — "fires once" is about
 	// being said, not about succeeding. If it is holding her it stays (spent) until it lets go;
 	// undoTrigger removes it then. After noteTriggerFired, which has already saved.
-	markSpent(trigger, holding > 0 || worn);
+	// A delay chain (v1.43.0) starts, or starts over (DW decision 7), when the trigger itself fires.
+	if (trigger.then?.length && !stepParents.has(trigger)) startChain(trigger);
+	markSpent(trigger, holding > 0 || worn || !!trigger.chainRun);
 	drainTriggerSteps(trigger, steps);
 }
 
@@ -3435,8 +4091,10 @@ function releaseNumberedCompulsion(sender: number, n: number): void {
 		return;
 	}
 	const when = describeConditionFor(t as TriggerCondition, t.installedBy, "they");
+	const stopped = stopChain(t) ? " Its later steps are stopped." : "";
 	if (!(isTriggerInEffect(t) || timerDeadline(drainKey(t)) > 0)) {
-		tellHypnotist(sender, `[trigger] Released, but compulsion ${n} (${when}) was not holding them right now. It is still planted.`);
+		sweepSpent(t);
+		tellHypnotist(sender, `[trigger] Released, but compulsion ${n} (${when}) was not holding them right now.${stopped} ${listTriggers().includes(t) ? "It is still planted." : "It was one-time, so it is used up."}`);
 		return;
 	}
 	undoTrigger(t);
@@ -3654,7 +4312,15 @@ export function forgetEverythingFrom(member: number): number {
 	return n;
 }
 
+/** Undo what a trigger holds, its chain steps' holds included (v1.43.0). Every caller outside the
+ * hold's own clock wants all of it. */
 function undoTrigger(trigger: Trigger): void {
+	for (const v of stepViews(trigger)) if (isActive(timerKey(v)) || timerDeadline(drainKey(v)) > 0) undoHold(v);
+	undoHold(trigger);
+}
+
+/** Undo one hold: a trigger's own, or one chain step's. */
+function undoHold(trigger: Trigger): void {
 	for (const id of trigger.actions) {
 		// The word letting go ends what its reactions are holding too (v1.16.13).
 		if (id.startsWith(REACT_PREFIX)) {
@@ -3676,6 +4342,10 @@ function undoTrigger(trigger: Trigger): void {
 			clearIllusion();
 			continue;
 		}
+		if (parsePetId(id)) {
+			releasePet();
+			continue;
+		}
 		SUGGESTIONS.find((s) => s.id === id)?.undo?.();
 	}
 	cancelTimer(timerKey(trigger));
@@ -3688,15 +4358,15 @@ function undoTrigger(trigger: Trigger): void {
 	// the next reload, restoring something that had already let go.
 	saveForReconnect();
 	log(`released trigger "${trigger.phrase}" (${trigger.actions.length} actions undone)`);
-	// A used-up one-shot was only being kept so this could run.
-	forgetIfSpent(trigger);
+	// A used-up one-shot was only being kept so this could run (and, v1.43.0, for its chain).
+	sweepSpent(ownerOf(trigger));
 }
 
 /** Is this trigger's grip currently on the subject? Read by `/echs forgettrigger`, which
  * refuses while it is — you do not get to quietly delete the thing that is holding you.
  * The safeword is the way out of that, and saying so is the point. */
 export function isTriggerInEffect(trigger: Trigger): boolean {
-	return isActive(timerKey(trigger));
+	return isActive(timerKey(trigger)) || stepViews(trigger).some((v) => isActive(timerKey(v)));
 }
 
 /** Should `/echs triggers` print the phrases?
@@ -3753,8 +4423,12 @@ export function describeTriggerDetail(index: number, fullRequested: boolean): st
 			: triggerPhrasesVisible(fullRequested)
 			? `Word: "${t.phrase}".`
 			: "Word: hidden. Show trigger words, on the Triggers tab, reveals it.",
-		`What it does: ${t.actions.map(describeAction).join("; ")}.`,
+		`What it does: ${t.actions.map(describeAction).join("; ") || "nothing at first"}.`,
 	];
+	// Delay chains (v1.43.0): she sees the chain only here and in the lists (decision 4).
+	if (t.holdMs) lines.push(`It holds for ${describeWait(t.holdMs)}.`);
+	if (t.then) lines.push(`Then: ${describeChain(t).join("; then ")}.`);
+	if (t.chainRun) lines.push(`Its chain is running: step ${t.chainRun.next + 1} in ${describeWait(Math.max(0, t.chainRun.leftMs))}.`);
 	const options = describeOptions(t);
 	if (options) lines.push(`Also: ${options}.`);
 	if (isTriggerInEffect(t)) lines.push("It is holding you right now.");
@@ -3781,6 +4455,7 @@ export function triggerRow(t: Trigger, reveal: boolean, all: Trigger[] = [t]): s
 	const tags: string[] = [];
 	if (t.spent) tags.push("used up");
 	else if (t.oneShot) tags.push("works once");
+	if (t.then) tags.push(t.chainRun ? `next step in ${describeWait(Math.max(0, t.chainRun.leftMs))}` : `${t.then.length + 1} steps`);
 	if (t.whileWorn) tags.push(compulsionAct(t.act)?.pose ? "holds while in the pose" : t.noRemove ? "holds while worn, can't take it off" : "holds while worn");
 	const strength = describeStrength(t);
 	if (!strength.startsWith("full strength")) tags.push(/faded|expired|vague/.test(strength) ? strength.replace(/\s*\(\d+\)$/, "") : "fading");
@@ -3820,6 +4495,10 @@ export function describeAction(id: string): string {
 	if (say) return `you say "${say.text}"${say.times > 1 ? ` ${say.times} times` : ""}`;
 	const phantom = parsePhantomId(id);
 	if (phantom) return describePhantom(phantom);
+	const pet = parsePetId(id);
+	if (pet) return describePet(pet);
+	const must = parseMustSayAction(id);
+	if (must) return describeMustSay(must);
 	if (id === REAL_ACTION) return "the bindings feel real";
 	const seen = parseSeeId(id);
 	if (seen) return describeSee(seen);
@@ -3871,14 +4550,15 @@ function timerKey(trigger: Trigger): string {
 /** Let a fired trigger wear off on its own. Re-firing restarts the clock rather than
  * stacking a second timer — scheduleTimer replaces by key. */
 function scheduleAutoRelease(trigger: Trigger): void {
-	const minutes = getTriggerDuration();
+	// A length the hypnotist said for this step ("kneel for 10 minutes", v1.43.0), else her setting.
+	const ms = trigger.holdMs ?? getTriggerDuration() * 60_000;
 	cancelTimer(timerKey(trigger));
-	if (minutes <= 0) return; // 0 means it holds until released deliberately
-	scheduleTimer(timerKey(trigger), minutes * 60_000, () => {
-		undoTrigger(trigger);
+	if (ms <= 0) return; // 0 means it holds until released deliberately
+	scheduleTimer(timerKey(trigger), ms, () => {
+		undoHold(trigger);
 		tellPlayer("Whatever was holding you loosens on its own.");
 	});
-	log(`trigger "${trigger.phrase}" will release itself in ${minutes} min`);
+	log(`trigger "${trigger.phrase || trigger.key}" will release itself in ${describeWait(ms)}`);
 }
 
 /** Undo everything a named trigger applied: the planter, whoever the trigger's scope lets use it,
@@ -3913,7 +4593,14 @@ function handleTriggerRelease(sender: number, content: string): boolean {
 			return true;
 		}
 		const held = [...mine.filter(isHolding), ...setOff];
+		// Chains stop with the release (v1.43.0).
+		const stopped = [...mine, ...setOff].filter((t) => stopChain(t)).length;
 		for (const t of held) undoTrigger(t);
+		for (const t of mine) sweepSpent(t);
+		if (stopped && !held.length) {
+			tellHypnotist(sender, `[trigger] Released. Nothing was holding them, but ${stopped === 1 ? "a chain's later steps are" : `${stopped} chains' later steps are`} stopped.`);
+			return true;
+		}
 		if (held.length) {
 			tellPlayer("Whatever was holding you lets go.");
 			// A one-time compulsion that has gone off is used up once it lets go, as a word trigger is.
@@ -3942,12 +4629,14 @@ function handleTriggerRelease(sender: number, content: string): boolean {
 		}
 		// Holding her, or still landing (its paced steps not all applied yet).
 		const holding = isTriggerInEffect(trigger) || timerDeadline(drainKey(trigger)) > 0;
+		// Its chain stops too (v1.43.0): released means over, not "wait for the next step".
+		const stopped = stopChain(trigger) ? " Its later steps are stopped." : "";
 		undoTrigger(trigger);
 		if (holding) {
 			tellPlayer("Whatever was holding you lets go.");
-			tellHypnotist(sender, "[trigger] Released. What it was holding lets go.");
+			tellHypnotist(sender, `[trigger] Released. What it was holding lets go.${stopped}`);
 		} else {
-			tellHypnotist(sender, "[trigger] Released, but it was not holding them right now.");
+			tellHypnotist(sender, `[trigger] Released, but it was not holding them right now.${stopped}`);
 		}
 		return true;
 	}
@@ -4029,12 +4718,21 @@ function handleDeepening(sender: number, line: string): boolean {
 		tellHypnotist(sender, "[deepen] A trigger cannot hold a deepening. The instant drop can: \"…you will drop into trance\".");
 		return true;
 	}
+	// Counting her up (v1.48.0, DW: the count is locked in): no deepening until it ends.
+	if (isCountingUp(sender)) {
+		tellHypnotist(sender, "[deepen] You are counting them up. Finish the count first, or let it lapse (2 minutes without a number).");
+		return true;
+	}
 	const r = tryDeepen(sender);
 	switch (r.kind) {
 		case "deeper":
 			pulse();
 			announce("deepen");
-			tellHypnotist(sender, `[deepen] It takes. They are ${r.band}.`);
+			if (r.pulledBack) {
+				// She had chosen to wake gently and was on her way up (v1.38.0).
+				tellPlayer("Their voice reaches you on the way up, and you sink back under.");
+				tellHypnotist(sender, `[deepen] It takes: you draw them back down before they surface. They are ${r.band}, and the trance goes on.`);
+			} else tellHypnotist(sender, `[deepen] It takes. They are ${r.band}.`);
 			break;
 		case "failed":
 			tellPlayer(flavor("deepen-failed"));
@@ -4100,7 +4798,9 @@ function handleTriggerFiring(sender: number, content: string): boolean {
 	// Don't double-fire while the installer already has us under and is speaking
 	// suggestions directly — the words would land twice.
 	for (const trigger of matched) {
-		if (installerHasSession(trigger)) {
+		// A chain (v1.43.0) still fires: its later steps are the point, and DW's decision 5 has chains
+		// running in a trance, "typically with shorter waits".
+		if (installerHasSession(trigger) && !trigger.then?.length) {
 			log(`trigger "${trigger.phrase}" suppressed — installer already has a live session`);
 			continue;
 		}
@@ -4110,6 +4810,62 @@ function handleTriggerFiring(sender: number, content: string): boolean {
 }
 
 // --- Carry-forward -----------------------------------------------------------------
+// v1.47.0 (job7 decision 5): a delay chain started in the trance ends with it, but the carry phrases
+// keep it. "That will stay with you" right after the chain started (nothing new landed since, besides
+// its own first step) keeps that chain; "all of this stays with you" keeps every chain this
+// hypnotist started in the trance, along with everything else. "Forget what I said" puts them back.
+// Only this run: the trigger's next firing in a trance ends with that trance again, as planted.
+
+/** Chains started in the trance: trigger key -> appliedStamp() when it started. */
+const chainStarts = new Map<string, number>();
+/** Chains a carry phrase kept, by trigger key -> the hypnotist whose trance they belonged to. */
+const keptByCarry = new Map<string, number>();
+
+/** The chain "that" means, if the last thing that happened was one starting in sender's trance. */
+function lastChainOf(sender: number): Trigger | null {
+	let best: Trigger | null = null;
+	let bestStamp = -1;
+	for (const t of listTriggers()) {
+		const stamp = chainStarts.get(t.key);
+		if (stamp === undefined || t.chainRun?.session !== sender || stamp < bestStamp) continue;
+		best = t;
+		bestStamp = stamp;
+	}
+	if (!best) return null;
+	const own = new Set(best.actions);
+	return appliedSince(bestStamp).every((id) => own.has(id)) ? best : null;
+}
+
+/** Keep chains past the wake. Returns the triggers kept. */
+function keepChains(sender: number, all: boolean): Trigger[] {
+	const chosen = all ? listTriggers().filter((t) => t.chainRun?.session === sender) : [lastChainOf(sender)].filter((t): t is Trigger => !!t);
+	for (const t of chosen) {
+		delete t.chainRun!.session;
+		keptByCarry.set(t.key, sender);
+		log(`carry: chain on "${t.phrase || t.key}" kept past the wake`);
+	}
+	if (chosen.length) updateTriggers();
+	return chosen;
+}
+
+/** "Forget what I said": chains a carry phrase kept end with the trance again. */
+function unkeepChains(sender: number): number {
+	let n = 0;
+	for (const [key, who] of [...keptByCarry]) {
+		if (who !== sender) continue;
+		keptByCarry.delete(key);
+		const t = listTriggers().find((x) => x.key === key);
+		if (!t?.chainRun || !isSessionActiveWith(sender)) continue;
+		t.chainRun.session = sender;
+		n++;
+	}
+	if (n) updateTriggers();
+	return n;
+}
+
+function chainNames(ts: Trigger[]): string {
+	return ts.map((t) => (t.phrase ? `"${t.phrase}"` : "the compulsion")).join(", ");
+}
 // "That will stay with you" keeps the suggestion just given; saying it again after another
 // one keeps that too. See carry.ts for why it targets rather than sweeping.
 
@@ -4135,6 +4891,11 @@ const CARRY_CANCEL = [
 /** Apply one action by id, covering both the suggestion table and the parameterised
  * body-part ids. Shared by carry's re-apply and its undo so the two cannot drift. */
 function applyActionById(id: string): void {
+	const pet = parsePetId(id);
+	if (pet) {
+		if (getFeatures().speechRestriction) applyPet(pet.animal, pet.level);
+		return;
+	}
 	if (id === REAL_ACTION) {
 		const f = getFeatures();
 		if (bindingsShown()) makeReal((k) => (f[k] ? null : "not enabled"));
@@ -4155,6 +4916,10 @@ function applyActionById(id: string): void {
 }
 
 function undoActionById(id: string): void {
+	if (parsePetId(id)) {
+		releasePet();
+		return;
+	}
 	if (id === REAL_ACTION) {
 		unmakeReal();
 		return;
@@ -4198,7 +4963,7 @@ function holdRecord(t: Trigger): SavedTrigger {
 
 /** Put a trigger's hold back, on the time it had left. Shared by a reconnect and a wake. */
 function restoreHold(saved: SavedTrigger): void {
-	const trigger = listTriggers().find((t) => timerKey(t) === saved.key);
+	const trigger = holdables().find((t) => timerKey(t) === saved.key);
 	if (!trigger) {
 		log(`recovery: trigger ${saved.key} no longer exists, nothing to restore`);
 		return;
@@ -4215,7 +4980,7 @@ function restoreHold(saved: SavedTrigger): void {
 	const remaining = saved.until ? saved.until - Date.now() : 0;
 	if (remaining > 0) {
 		scheduleTimer(saved.key, remaining, () => {
-			undoTrigger(trigger);
+			undoHold(trigger);
 			tellPlayer("Whatever was holding you loosens on its own.");
 		});
 	}
@@ -4229,21 +4994,22 @@ function restoreHold(saved: SavedTrigger): void {
 	);
 }
 
-registerTriggerRecovery(() => listTriggers().filter((t) => isActive(timerKey(t))).map(holdRecord), restoreHold);
+registerTriggerRecovery(() => holdables().filter((t) => isActive(timerKey(t))).map(holdRecord), restoreHold);
 
 // A HOLD FROM BEFORE THE TRANCE OUTLIVES THE WAKE (Valerie, 2026-10-31; DW 2026-11-05). A trance
 // carries such a hold along, but an ordinary wake clears everything, so a trigger with time left
 // stopped early because of a trance that had nothing to do with it. It now finishes its time.
 // A hold from a trigger fired DURING the trance still ends with it. The safeword never asks this.
 onWakeKeep((hypnotizedAt) => {
-	const kept = listTriggers().filter((t) => isActive(timerKey(t)) && (holdStartedAt.get(timerKey(t)) ?? Infinity) < hypnotizedAt);
+	const kept = holdables().filter((t) => isActive(timerKey(t)) && (holdStartedAt.get(timerKey(t)) ?? Infinity) < hypnotizedAt);
 	if (!kept.length) return;
 	const records = kept.map((t) => ({ trigger: t, saved: holdRecord(t) }));
 	return () => {
 		for (const { trigger, saved } of records) {
 			// A used-up one-shot is swept at teardown because nothing should be holding by then. This
 			// one is, and undoTrigger removes it when it lets go.
-			if (!listTriggers().includes(trigger)) saveTrigger(trigger);
+			const owner = ownerOf(trigger);
+			if (!listTriggers().includes(owner)) saveTrigger(owner);
 			restoreHold(saved);
 		}
 		tellPlayer("You wake, but what held you before the trance still holds.");
@@ -4257,7 +5023,7 @@ function plantedEntryOf(t: Trigger): PlantedEntry {
 	return {
 		word: t.phrase,
 		when: (t.fireOn && describeCondition(t)) || "",
-		does: t.actions.map(describeAction),
+		does: [...t.actions.map(describeAction), ...describeChain(t).map((d) => `then ${d}`)],
 		strength:
 			now < TRIGGER_GHOST_THRESHOLD
 				? "a vague pull only"
@@ -4286,7 +5052,9 @@ function handleCarryControl(sender: number, content: string): boolean {
 	if (!text || isSelfReferential(text)) return false;
 
 	if (CARRY_CANCEL.some((p) => p.test(text))) {
-		if (!isCarrierOf(sender)) return false;
+		const unkept = unkeepChains(sender);
+		if (unkept) tellHypnotist(sender, `[carry] ${unkept === 1 ? "The chain" : "The chains"} you kept will end when they wake again.`);
+		if (!isCarrierOf(sender)) return unkept > 0;
 		if (releaseCarried("the hypnotist took it back")) {
 			tellPlayer("Whatever was going to stay with you doesn't.");
 		}
@@ -4299,7 +5067,15 @@ function handleCarryControl(sender: number, content: string): boolean {
 	if (!all && !CARRY_LAST.some((p) => p.test(text))) return false;
 	if (!isSessionActiveWith(sender) || !mentionsAnyName(content, playerOwnNames())) return false;
 
+	// A delay chain first (v1.47.0): told to the hypnotist only, since a chain is hidden from her
+	// unless she looks (decision 4).
+	const kept = keepChains(sender, all);
+	if (kept.length) tellHypnotist(sender, `[carry] The chain on ${chainNames(kept)} keeps going after they wake.`);
+	if (kept.length && !all) return true;
+
 	const wanted = all ? appliedSuggestions() : lastApplied();
+	// "All of this" with only chains to keep: done, no "give the suggestion first".
+	if (all && kept.length && !wanted.length) return true;
 
 	const character = roomCharacter(sender);
 	const result = carryThese(sender, nameOrNumber(character, sender), wanted);
@@ -4349,7 +5125,7 @@ const WALK_ENTER_PATTERNS = [
 	/\byou (?:can|may) (?:move|walk) (?:with me |)(?:but |and |)stay under\b/,
 	/\byou (?:can|may) walk(?: with me)?\b/,
 	/\bmove with me\b/,
-	/\bon your feet\b/,
+	// Not "on your feet" (v1.53.1): the stand line, the popup and the wiki all offer it for stand.
 ];
 // Only ever consulted while already walking, so these can be the plain words for "stop" —
 // outside walking trance they fall through to the movement suggestion instead.
@@ -4362,7 +5138,8 @@ const WALK_LEAVE_PATTERNS = [
 	/\bstay put\b/,
 	/\bstillness\b/,
 	/\bfreeze again\b/,
-	/\bstay\b/,
+	// Not "stay in this room" (v1.36.0): that is the stay-in-the-room hold, not "be still".
+	/\bstay\b(?! (?:in|inside|within) (?:this|the) room\b)/,
 ];
 
 /** Which walking-trance wording a line is, ignoring whether she is walking. Pure; for the popup's
@@ -4402,6 +5179,28 @@ function handleWalkingTrance(sender: number, content: string): boolean {
 	}
 	if (leaveWalkingTrance()) pulse();
 	return true;
+}
+
+/** Waking on a count (v1.48.0, count-wake.ts): "Missy, on the count of five you will wake up" starts
+ * it, then a line from them opening with a later number is a step, no name needed. Before the wake
+ * words, since the announcement itself says "wake up". */
+function handleCountWake(sender: number, content: string): boolean {
+	const text = normalize(content);
+	if (!text) return false;
+	const total = countStart(text);
+	if (total) {
+		if (!hasLiveSessionWith(sender) || !mentionsAnyName(content, playerOwnNames())) return false;
+		if (!startCountUp(sender, total)) return false;
+		tellHypnotist(sender, `[wake] Counting them up: each number lifts them, and at ${total} they wake. Deepening waits until the count ends.`);
+		return true;
+	}
+	if (!isCountingUp(sender)) return false;
+	const n = countNumber(text);
+	if (!n) return false;
+	const r = countUpStep(sender, n);
+	if (r === "lifted") tellPlayer(gentleRiseLine());
+	// v1.53.1: "Three, wake up, Missy" takes the step and still lets the wake words below have it.
+	return r !== "ignored" && !isWakeLine(content);
 }
 
 /** Returns true if the line was a wake-up keyword and has been dealt with. */
@@ -4466,6 +5265,36 @@ function handleBodyPartLine(sender: number, content: string): boolean {
 
 /** Called for every ordinary chat line we receive. Does nothing unless the speaker is the
  * person currently running a session on us. */
+/** A line her hypnotist said to their group (v1.53.0, job9.md §6), as if said to her by name:
+ * "everyone, kneel" (or "dolls, kneel" once the group has a name) becomes "Missy, kneel", so every
+ * gate after this treats it exactly as a named command. Null when it isn't said to her group, when it
+ * already names her, or when it plants: triggers, compulsions and delay chains stay one person at a
+ * time (job9 §10), and so does anything said while a trigger is being recorded. Also null for the
+ * group's own lines (naming it, adding, removing, dismissing), which are never commands. */
+export function groupAddressedLine(sender: number, line: string): string | null {
+	const name = groupNameFrom(sender);
+	if (name === null) return null;
+	const own = playerOwnNames();
+	if (!own.length || mentionsAnyName(line, own)) return null;
+	const rest = groupAddress(line, name);
+	if (!rest) return null;
+	if (isGroupMetaLine(rest, name)) return null;
+	if (parseTriggerControl(rest) || isRecording() || splitChainLine(rest).steps.length) {
+		log(`group line from ${sender} plants or records: one person at a time, ignored`);
+		return null;
+	}
+	return `${own[0]}, ${rest}`;
+}
+
+/** The group's own lines said to her by name ("Rei, you are one of my dolls now"): the hypnotist's
+ * client acts on them, and they must not land as a command (v1.53.0). */
+function isGroupLineForMe(sender: number, line: string): boolean {
+	if (currentHypnotistId() !== sender) return false;
+	let rest = line;
+	for (const n of playerOwnNames()) rest = rest.replace(new RegExp(String.raw`^\s*${escapeRegExp(n)}\b[\s,:;!.-]*|[\s,]+${escapeRegExp(n)}\s*([.!?]*)$`, "i"), "$1");
+	return isGroupMetaLine(rest.trim(), groupNameFrom(sender) ?? "");
+}
+
 export function handleSpokenLine(sender: number, content: string): void {
 	// BLOCKED ON HER OWN LIST (v1.17.0, DW): nothing they say reaches her. No command, no planting,
 	// no trigger word, no "when Rei speaks". First, so no path below can reach round it.
@@ -4488,6 +5317,8 @@ export function handleSpokenLine(sender: number, content: string): void {
 		conditionFailedOnLine = false;
 		toldNotRecordingOnLine = false;
 	}
+	// Delay chains (v1.43.0): "…, 30 minutes later you will stand" while a trigger is set up.
+	if (!rereadingRest && handleChainLine(sender, content)) return;
 	if (commandQueue.length && !rereadingRest && !isOtherVoice(sender) && isControlLine(content)) flushCommands();
 	// ADDRESSEE SCOPING, BEFORE ANY MATCHER READS THE LINE. "Missy, cum. Ella, kneel." used to
 	// reach both clients whole: each saw its own name, each matched the whole line, and both
@@ -4515,6 +5346,9 @@ export function handleSpokenLine(sender: number, content: string): void {
 		// would otherwise swallow "forget the trigger sleepy time".
 		if (handleTriggerRemoval(sender, line)) return;
 		if (handleTriggerTakeover(sender, line)) return;
+		// Words she must say herself (v1.41.0), before trigger control, whose "you will repeat"
+		// would otherwise say them for her.
+		if (handleMustSay(sender, line)) return;
 		// Trigger control first, so "remember trigger" can't be read as anything else.
 		if (handleTriggerControl(sender, line)) return;
 		// Then carry control, before anything that could read "this will stay with you" as a
@@ -4526,6 +5360,11 @@ export function handleSpokenLine(sender: number, content: string): void {
 		// Reinforcement before firing: "let that trigger settle deeper" could otherwise contain a
 		// planted word and set the thing off in the middle of maintaining it.
 		if (handleReinforcement(sender, line)) return;
+		// "You remember everything now" (v1.39.0): before firing and before the trance gate, since
+		// it works after she wakes.
+		if (handleRemember(sender, line)) return;
+		if (handlePetRelease(sender, line)) return;
+		if (handleSpeakFreely(sender, line)) return;
 	} else if (isTriggerRemovalLine(content) || parseTakeover(content)) {
 		// v1.3.0: the same rule for removal. Not addressed to her, so it removes nothing of hers,
 		// and the word it names must not fire either.
@@ -4563,6 +5402,8 @@ export function handleSpokenLine(sender: number, content: string): void {
 		return;
 	}
 
+	if (isGroupLineForMe(sender, line)) return;
+	if (handleCountWake(sender, line)) return;
 	if (handleWakeLine(sender, line)) return;
 	if (shouldPace(sender, line)) {
 		enqueueCommand(sender, line);
@@ -4606,7 +5447,9 @@ const COMMAND_SPREAD_MS = 3000;
 const OPEN_GAP_MS = 8000;
 const OTHERS_WAITING_MAX = 5;
 
-type WaitingCommand = { sender: number; line: string; other: boolean };
+/** heardAt: when the line came in. A command lands 2 to 5 s later, and anything that marks a moment
+ * ("you will forget this") must mean when it was SAID, not when it landed (v1.42.2, see lineHeardAt). */
+type WaitingCommand = { sender: number; line: string; other: boolean; heardAt: number };
 let commandQueue: WaitingCommand[] = [];
 let commandPacing = !isUnitTestBundle();
 let lastLandedAt = 0;
@@ -4653,12 +5496,13 @@ function enqueueCommand(sender: number, line: string): void {
 			log(`dropped a command from ${sender}: ${OTHERS_WAITING_MAX} others already waiting`);
 			return;
 		}
-		commandQueue.push({ sender, line, other });
+		commandQueue.push({ sender, line, other, heardAt: Date.now() });
 	} else {
 		// Her hypnotist's: after their own still waiting, ahead of everyone else's.
 		const firstOther = commandQueue.findIndex((c) => c.other);
-		if (firstOther < 0) commandQueue.push({ sender, line, other });
-		else commandQueue.splice(firstOther, 0, { sender, line, other });
+		const waiting = { sender, line, other, heardAt: Date.now() };
+		if (firstOther < 0) commandQueue.push(waiting);
+		else commandQueue.splice(firstOther, 0, waiting);
 	}
 	if (commandQueue.length === 1) scheduleNextCommand();
 }
@@ -4688,11 +5532,23 @@ function landNextCommand(): void {
 	if (!next) return;
 	lastLandedAt = Date.now();
 	lastLandedOther = next.other;
+	landingHeardAt = next.heardAt;
 	try {
 		landCommand(next.sender, next.line);
 	} catch (err) {
 		warn("a waiting command failed:", err);
+	} finally {
+		landingHeardAt = null;
 	}
+}
+
+/** When the line being acted on now was said: its arrival for a command that waited its beat, or now
+ * for one acted on at once. Found live (v1.42.2): "you will forget this" marked its start when it
+ * LANDED, so the next line, "kneel", said in the 2 to 5 s before that, stayed on her screen above
+ * the gap. */
+let landingHeardAt: number | null = null;
+export function lineHeardAt(): number {
+	return landingHeardAt ?? Date.now();
 }
 
 /** Land her hypnotist's waiting commands, in order, now. Everyone else's keep their place and their
@@ -4727,6 +5583,8 @@ function isControlLine(content: string): boolean {
 onTeardown(() => {
 	cancelTimer(COMMAND_PACE_TIMER);
 	commandQueue = [];
+	// The trance's end takes the illusion with it (session.ts), unless one was carried.
+	outfitHeldByNotice = false;
 });
 
 /** Everything from here on is what a hypnotist's spoken command does. */
@@ -4744,6 +5602,8 @@ function landCommand(sender: number, line: string): void {
 	if (handleSeeRelease(sender, line)) return;
 	if (handleFeelReal(sender, line)) return;
 	if (handleSeeIllusion(sender, line)) return;
+	// Pet speech (v1.40.0) before the table, whose speech lines ("you can only say…") it must win over.
+	if (handlePetSpeech(sender, line)) return;
 	// A phantom touch (v1.19.0) first: "you feel fingers stroke your thigh" must not read as an
 	// order to stroke her own thigh.
 	if (handlePhantomTouch(sender, line)) return;
@@ -4832,6 +5692,11 @@ function landCommand(sender: number, line: string): void {
 	//
 	// run() returning a key OTHER than the suggestion's own id is exactly this case, and that
 	// is why it returns a key rather than a boolean.
+	// Her hard limits (v1.50.0): the hypnotist hears only that she won't. Releases always land.
+	if (!suggestion.release && isHardLimited(id)) {
+		tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
+		return;
+	}
 	const outcome = suggestion.run(sender) || id;
 	if (outcome !== id) tellHypnotist(sender, `[suggestion] "${id}" matched but did not land: ${outcome}.`);
 	else noteLanded(sender);
@@ -4867,7 +5732,7 @@ function landCommand(sender: number, line: string): void {
 				dropCarried(c);
 			}
 		}
-	} else if (!HEARING_IDS.includes(id) && !FACE_IDS.includes(id)) {
+	} else if (!HEARING_IDS.includes(id) && !FACE_IDS.includes(id) && !FORGET_IDS.includes(id)) {
 		noteApplied(id);
 	}
 }

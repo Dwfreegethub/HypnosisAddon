@@ -124,6 +124,11 @@ function drawnPoses(): string[] {
 	return poses.length ? [...new Set(poses)] : [...(Array.isArray(Player?.ActivePose) ? Player.ActivePose : [])];
 }
 
+/** The frozen outfit or a seeing illusion is drawn (not counting restraints hidden alone). */
+export function outfitIllusionRunning(): boolean {
+	return frozen !== null || seeingOn();
+}
+
 export function isIllusionActive(): boolean {
 	return frozen !== null || seeingOn() || restraintsHidden();
 }
@@ -249,7 +254,11 @@ function liveSignature(): string {
 	for (const item of Player?.Appearance ?? []) {
 		// A seeing illusion draws everything live (only some of it left off, or some added).
 		// Hidden restraints still change the pose drawn, so they count too.
-		if (!seeingOn() && isWornGroup(item?.Asset?.Group) && !(hiding && isRestraint(item))) continue;
+		// Clothes are left out only while the frozen outfit is drawn in their place. v1.53.3: they were
+		// left out whenever no seeing illusion ran, so with only the restraints hidden a change of
+		// clothes was not redrawn until the next pose change (a player's report: the new outfit
+		// appeared when her arms went up).
+		if (frozen && isWornGroup(item?.Asset?.Group) && !(hiding && isRestraint(item))) continue;
 		parts.push(
 			`${item?.Asset?.Group?.Name}:${item?.Asset?.Name}:${item?.Property?.Expression ?? ""}:${String(item?.Color ?? "")}`,
 		);

@@ -85,6 +85,8 @@ function startedLines(): HelpLine[] {
 		head("As the hypnotist"),
 		body("1. Open their profile, click the spiral icon, Attempt Hypnosis"),
 		body("   (or type /echs induce <name>)."),
+		dim("   /echs group reaches for everyone in the room at once; then"),
+		dim("   \"everyone, kneel\" reaches the whole group (/echs group for more)."),
 		dim("   The icon shows on everyone — it cannot know who has the add-on"),
 		dim("   until it asks. The panel says within 3 seconds whether they do."),
 		body("2. Wait out the induction window — that time is for roleplay, and"),
@@ -112,7 +114,8 @@ function startedLines(): HelpLine[] {
 		dim("the emotes off entirely."),
 		gap(),
 		head("Getting out"),
-		body("The Wake Up button · a spoken wake word · /echs wake while the trance is still shallow · the timeout (30 minutes, 60 under an Extreme lock), which asks whether to stay under (/echs stay) · and /echs safeword, which no setting and no suggestion can ever take away."),
+		body("The Wake Up button · a spoken wake word · /echs wake while the trance is still shallow · the check-in about every half hour (every hour under an Extreme lock), which asks whether you are still OK: stay under (/echs stay), wake gently (/echs gentle) or wake now · and /echs safeword, which no setting and no suggestion can ever take away."),
+		dim("A hypnotist who has to go can use the safeword for you from their popup: your trance and effects end, and the restraints they (or you, while under) put on you come off."),
 	];
 }
 
@@ -141,6 +144,8 @@ function vocabularyLines(): HelpLine[] {
 	lines.push(head("Not in the table"));
 	lines.push(body(`"wake up" · "you are awake" · "come back to me" — ending a trance,`));
 	lines.push(dim("   always allowed, gated by no permission."));
+	lines.push(body(`"on the count of five you will wake up", then "one", "two"... — each`));
+	lines.push(dim("   number lifts them a share; the last wakes them. No deepening meanwhile."));
 	lines.push(body(`"walk with me" · "be still" — walking trance: still under, but on`));
 	lines.push(dim(`   your feet with the veil thinned; "be still" puts the stillness back.`));
 	lines.push(body(`"you cannot touch your breasts" · "...touch yourself"`));
@@ -355,9 +360,17 @@ function lastingLines(): HelpLine[] {
 		dim("Drops need Drop triggers on (Triggers tab); each works once unless they allow more."),
 		body(`"Missy, you will say 'I obey' three times"   ← words, aloud`),
 		dim("Words need Made to Speak on; a gag still garbles them."),
+		body(`"Missy, kneel, 30 minutes later you will stand"   ← a later step`),
+		dim(`Or a line of its own: "Missy, 30 minutes later, stand". Up to 10 steps,`),
+		dim("4 hours apart (25, any wait: their owner or a full keyholder). Offline"),
+		dim(`time doesn't count. "kneel for 10 minutes" sets how long a step holds.`),
+		dim(`Their own settings may allow fewer. "That will stay with you", said`),
+		dim("right after one fires in your trance, keeps it going past the wake."),
 		gap(),
 		head("Compulsions — waiting for something, not a word"),
 		body(`"Missy, five minutes after you wake, you will kneel"`),
+		body(`"Missy, at 9pm, you will kneel"   "Missy, every day at 9pm, ..."`),
+		dim("Their own clock. Up to an hour late if they weren't in a room, else skipped."),
 		body(`"Missy, after you wake up, ..."   "Missy, when you open your eyes, ..."`),
 		body(`"Missy, when Rei comes in, ..."   "Missy, when I speak, ..."`),
 		body(`"Missy, when anyone kisses you, ..."   "when Rei spanks you, ..."`),
