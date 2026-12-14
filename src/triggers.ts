@@ -1,6 +1,5 @@
 import { log, isTestingMode } from "./log";
 import { displayNameOf, nameOrNumber, roomCharacter } from "./names";
-import { describeAction } from "./voice";
 import { tellPlayer } from "./notify";
 import { compulsionAct, actMatches } from "./compulsion-acts";
 import { type ChainStep, stepRefusal, describeWait } from "./chain";
@@ -562,6 +561,13 @@ interface Recording {
 }
 
 /** What a delayed compulsion waits for (trigger overhaul Build 6). Parsed in voice.ts. */
+/** The action ids in words. Handed over by trigger-actions.ts (v1.54.0) rather than imported: that
+ * module imports this one, and this one used to import voice.ts for it, a cycle. */
+let describeAction: (id: string) => string = (id) => id;
+export function registerActionDescriber(fn: (id: string) => string): void {
+	describeAction = fn;
+}
+
 export interface TriggerCondition {
 	fireOn: "wake" | "arrive" | "speak" | "act" | "clock";
 	/** clock (v1.49.0): the time of day on her clock, minutes after midnight. */

@@ -18,6 +18,23 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-14 (v1.54.0) — The action table, part 1 (DW: "start the first PR for the action table")
+
+The /simplify altitude finding: trigger action ids were taken apart by prefix in five places in
+voice.ts (fireTrigger, applyActionById, undoActionById, undoHold, describeAction), and every new kind
+(pet, see, phantom, real) had to be added to each by hand. New src/trigger-actions.ts: ACTION_KINDS,
+one entry per kind with match / describe / reapply / undo, tried in the old order (REAL_ACTION is
+"see:real", so real must come before see). Suggestion ids are the fallback, handed over by voice.ts
+(registerSuggestionActions) since the table must not import voice.ts. applyActionById and
+undoActionById are gone (reapplyAction / undoAction, registered with carry.ts from the table);
+undoHold keeps only its reaction branch and calls undoAction; describeAction lives in the table and
+voice.ts re-exports it.
+The import cycle: triggers.ts imported describeAction from voice.ts, which imports triggers.ts. It now
+gets it by registerActionDescriber. (The module map's note that session.ts imports triggers.ts is
+out of date: it no longer does; the real cycle was triggers.ts <-> voice.ts.)
+Checked, not assumed: v1.53.7's describeAction and the table give the same words for 25 ids across
+every kind (test/action-table.mjs pins them, 108 checks). Part 2 (fireTrigger onto the table) is next.
+
 ### Changed 2026-12-14 (v1.53.7) — voice.ts clean-up (/simplify on the whole file)
 
 DW asked for /simplify on src/voice.ts. Four reviews; the small, same-behaviour fixes applied:
