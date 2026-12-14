@@ -18,6 +18,14 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Release 2026-12-13 (v1.53.2) — dev to main, weekly stable
+
+DW asked for the weekly update with the three class-replay fixes first (v1.53.1) and a room bot
+message. UPDATE_NOTE names this release's headlines. Stable was v1.35.2; this carries v1.36.0 to
+v1.53.1. GreeterBot's release_note.txt (local, not in this repo) is this week's list with the
+changelog link; the bot posts it when it sees v1.53.2 on main and whispers it once to each arrival.
+Most of v1.36 to v1.53 has had no live run yet (script_test.md sections A–C and K–R).
+
 ### Fixed 2026-12-13 (v1.53.1) — Three faults found replaying the classes
 
 Found by replaying all 25 class files through the harness bundle (#322); DW asked for them fixed
