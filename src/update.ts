@@ -27,8 +27,8 @@ import { getLastSeenVersion, setLastSeenVersion } from "./storage";
 
 /** The note for the release this build belongs to. Plain words: it goes into chat as HTML. */
 export const UPDATE_NOTE: { version: string; text: string } = {
-	version: "1.35.2",
-	text: "This week's stable update. New: a hypnotist can search for triggers someone else planted, and remove or take them over; your hypnotist can let others command you, or hand you over to someone else; step on, sit on and rest your head on someone kneeling; numbers count in trigger words; and you can no longer release your own triggers. Your settings decide what is allowed.",
+	version: "1.53.2",
+	text: "This week's stable update. New: group hypnosis for everyone in the room; a safeword button for the hypnotist; hard limits; waking on a count; compulsions at a time of day; later steps for triggers; Anonymous and Stay in the Room; forgetting, pet speech and repeat after me; Wake gently and fractionation. Your settings decide what is allowed.",
 };
 
 export const CHANGELOG_URL = "https://github.com/Dwfreegethub/HypnosisAddon/blob/main/CHANGELOG.md";

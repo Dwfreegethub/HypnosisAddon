@@ -13,6 +13,16 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.53.2 · 13 December 2026
+
+- **This week's stable release.** Everything from v1.36.0 to v1.53.1 below is now on the stable
+  version: group hypnosis (everyone in the room at once, then speaking to them all), a safeword
+  button for the hypnotist, hard limits, waking on a count, compulsions at a time of day, later
+  steps for triggers, Anonymous, Stay in the Room, forgetting, pet speech, *"repeat after me"*,
+  Wake gently, fractionation and more kinds of phantom touch. Each one is described below, and
+  your settings decide which of them are allowed. Please report anything that seems wrong and say
+  which version your chat line shows.
+
 ## v1.53.1 · 13 December 2026
 
 - **Fixed:** *"you will say 'thank you'."* made her say the quote marks and the full stop as well.
