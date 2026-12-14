@@ -203,6 +203,14 @@ update(A, { phase: "CooldownRequired", attempts: 2, cooldownRemaining: 150_000 }
 update(B, { phase: "Hypnotized", attempts: 1 });
 check("status: resting", popup.personStatus(A) === "resting: 3 min", `"resting: 3 min" for a 2.5 min cooldown, got "${popup.personStatus(A)}"`);
 check("status: under you", popup.personStatus(B) === "under you", `"under you", got "${popup.personStatus(B)}"`);
+// v1.55.1: the safeword button as hypnotist, with Bea under us (v1.51.0). Its status names her; the
+// clean-up of popup.ts briefly left this path calling a removed helper, which no check reached.
+// Failure looks like: a thrown error on click, no safeword sent, or a status without her name.
+popup.popupTick();
+hidden = [];
+byText("Safeword for Bea")[0].click();
+check("hypnotist safeword: sent to Bea", hidden.some((m) => m.to === B && m.type === "session-safeword"), `a session-safeword to Bea, got ${JSON.stringify(hidden)}`);
+check("hypnotist safeword: says so, by name", status().startsWith("Safeword sent for Bea:"), `"Safeword sent for Bea: …", got "${status()}"`);
 check("status: nothing known", popup.personStatus(F) === "", `no status for someone we never tried, got "${popup.personStatus(F)}"`);
 // v1.16.34 (review F10): whether they are open to hypnosis, from what their client already told us.
 // Failure looked like: someone who never set up listed exactly like a subject.

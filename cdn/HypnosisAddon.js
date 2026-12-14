@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.55.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.55.1. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -9165,29 +9165,29 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function isRealName(name) {
     return !!name && !/^#\d+$/.test(name);
   }
-  function trustEntryFor(memberId, memberName2) {
+  function trustEntryFor(memberId, memberName) {
     const settings = loadSettings();
     let entry = settings.trust.find((t) => t.memberId === memberId);
     if (!entry) {
-      entry = { memberId, memberName: memberName2, interactions: 0, lastUpdated: Date.now() };
+      entry = { memberId, memberName, interactions: 0, lastUpdated: Date.now() };
       settings.trust.push(entry);
     }
     return entry;
   }
-  function addInteractions(memberId, memberName2, delta, accountName, direct = false) {
-    const entry = trustEntryFor(memberId, memberName2);
+  function addInteractions(memberId, memberName, delta, accountName, direct = false) {
+    const entry = trustEntryFor(memberId, memberName);
     entry.interactions = Math.max(0, entry.interactions + delta);
-    if (isRealName(memberName2)) entry.memberName = memberName2;
+    if (isRealName(memberName)) entry.memberName = memberName;
     if (accountName) entry.accountName = accountName;
     entry.lastUpdated = Date.now();
     if (direct) entry.lastInteracted = entry.lastUpdated;
     saveSettings();
     return entry;
   }
-  function setTrustValue(memberId, memberName2, value2) {
-    const entry = trustEntryFor(memberId, memberName2);
+  function setTrustValue(memberId, memberName, value2) {
+    const entry = trustEntryFor(memberId, memberName);
     entry.interactions = countFromValue(value2, H_TRUST);
-    if (isRealName(memberName2)) entry.memberName = memberName2;
+    if (isRealName(memberName)) entry.memberName = memberName;
     entry.lastUpdated = Date.now();
     saveSettings();
     return entry;
@@ -10309,7 +10309,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.55.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.55.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -10358,7 +10358,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.55.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.55.1", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -11670,15 +11670,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
       onWake((hypnotistId) => {
         if (hypnotistId == null) return;
         const now = Date.now();
-        let armed = 0;
+        let armed2 = 0;
         for (const t of listTriggers()) {
           if (t.fireOn !== "wake" || t.dueAt || !triggerCanFire(t)) continue;
           t.dueAt = now + (t.delayMs ?? 0);
-          armed++;
+          armed2++;
         }
-        if (armed) {
+        if (armed2) {
           updateTriggers();
-          log(`armed ${armed} wake compulsion(s) from ${hypnotistId}`);
+          log(`armed ${armed2} wake compulsion(s) from ${hypnotistId}`);
         }
       });
       onTotalStop(() => {
@@ -19578,25 +19578,25 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawClearAll(count) {
     if (!count) return;
     const refusal = clearAllRefusal();
-    const armed = !refusal && Date.now() < clearAllArmedUntil;
+    const armed2 = !refusal && Date.now() < clearAllArmedUntil;
     tipButton(
       CONTENT_LEFT,
       CLEAR_ALL_TOP,
       CLEAR_ALL_WIDTH,
       CLEAR_ALL_HEIGHT,
-      armed ? "Confirm?" : "Forget All",
-      refusal ? "#ddd" : armed ? "#ffb3b3" : "#ffe0e0",
+      armed2 ? "Confirm?" : "Forget All",
+      refusal ? "#ddd" : armed2 ? "#ffb3b3" : "#ffe0e0",
       "",
       refusal ? "Not while anything has hold of you" : "Forgets every trigger, asks once first",
       !!refusal
     );
     drawLeftTextWrap(
-      refusal ?? (armed ? `Click again to forget ${count === 1 ? "it" : `all ${count}`}, including any you cannot see. This cannot be undone.` : `Forgets ${count === 1 ? "the 1 trigger" : `all ${count} triggers`}, including any you cannot see.`),
+      refusal ?? (armed2 ? `Click again to forget ${count === 1 ? "it" : `all ${count}`}, including any you cannot see. This cannot be undone.` : `Forgets ${count === 1 ? "the 1 trigger" : `all ${count} triggers`}, including any you cannot see.`),
       CLEAR_ALL_NOTE_X,
       CLEAR_ALL_TOP + CLEAR_ALL_HEIGHT / 2,
       CLEAR_ALL_NOTE_WIDTH,
       CLEAR_ALL_HEIGHT + 20,
-      refusal || armed ? "#a00000" : "Gray"
+      refusal || armed2 ? "#a00000" : "Gray"
     );
   }
   function drawPlantedDetail(holding) {
@@ -19694,10 +19694,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const start = setsPage * PLANTED_ROWS_PER_PAGE;
     all.slice(start, start + PLANTED_ROWS_PER_PAGE).forEach((s, slot) => {
       const top = plantedRowTop(slot);
-      const armed = setForgetArmed.index === start + slot + 1 && Date.now() < setForgetArmed.until;
+      const armed2 = setForgetArmed.index === start + slot + 1 && Date.now() < setForgetArmed.until;
       drawLeftTextFit(setRowText(s, start + slot + 1), CONTENT_LEFT, top + PLANTED_ROW_HEIGHT / 2, PLANTED_TEXT_MAX, "Black");
       tipButton(PLANTED_DETAILS_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT, "Lines", "White", "", "What it says, and rename it");
-      tipButton(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT, armed ? "Sure?" : "Forget", armed ? "#ffb3b3" : "#ffe0e0", "", "Forget this set (click twice)");
+      tipButton(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT, armed2 ? "Sure?" : "Forget", armed2 ? "#ffb3b3" : "#ffe0e0", "", "Forget this set (click twice)");
     });
     if (pages > 1) {
       tipButton(PAGE_PREV_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2, "Prev", "White", "", "", setsPage === 0);
@@ -20281,7 +20281,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return false;
   }
   function drawDataButtons(top) {
-    const armed = Date.now() < resetArmedUntil;
+    const armed2 = Date.now() < resetArmedUntil;
     const importLocked = settingsLocked();
     DATA_BUTTONS.forEach((name, i) => {
       const isReset = name === "Reset";
@@ -20291,8 +20291,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         top,
         DATA_BUTTON_WIDTH,
         DATA_BUTTON_HEIGHT,
-        isReset && armed ? "Confirm?" : name,
-        isReset ? armed ? "#ffb3b3" : "#ffe0e0" : locked ? "#ddd" : "White",
+        isReset && armed2 ? "Confirm?" : name,
+        isReset ? armed2 ? "#ffb3b3" : "#ffe0e0" : locked ? "#ddd" : "White",
         "",
         !mouseInScroll(rowScroll) ? "" : isReset ? "Erases everything \u2014 asks once first" : locked ? lockedTip() : `${name} via clipboard`,
         locked
@@ -20478,16 +20478,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
             locked
           );
         });
-        const armed = statForgetArmed === row.memberId && Date.now() < statForgetArmedUntil;
+        const armed2 = statForgetArmed === row.memberId && Date.now() < statForgetArmedUntil;
         tipButton(
           STAT_FORGET_LEFT,
           statForgetTop(i),
           STAT_FORGET_WIDTH,
           STAT_FORGET_HEIGHT,
-          armed ? "Sure?" : "[x]",
-          locked ? "#ddd" : armed ? "#ffb3b3" : "White",
+          armed2 ? "Sure?" : "[x]",
+          locked ? "#ddd" : armed2 ? "#ffb3b3" : "White",
           "",
-          !mouseInScroll(rowScroll) ? "" : locked ? lockedTip() : armed ? "Click again to delete this person's trust. It cannot be undone." : "Forget this person: deletes their trust",
+          !mouseInScroll(rowScroll) ? "" : locked ? lockedTip() : armed2 ? "Click again to delete this person's trust. It cannot be undone." : "Forget this person: deletes their trust",
           locked
         );
       });
@@ -20550,7 +20550,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.55.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.55.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -20623,7 +20623,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.55.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.55.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -21576,7 +21576,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.55.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.55.1", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -25930,6 +25930,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function removeWindow() {
     document.getElementById(POPUP_ID)?.remove();
     bodyEl = statusEl = tabsEl = null;
+    safewordBtn = null;
     sizeWatch?.disconnect?.();
     sizeWatch = null;
     if (sizeTimer) clearTimeout(sizeTimer);
@@ -26059,7 +26060,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.55.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.55.1"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -26094,7 +26095,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const them = hypnotistSafewordFor();
       if (them.length) {
         for (const m of them) requestSafewordFor(m);
-        setStatus(status, `Safeword sent for ${them.map(memberName).join(", ")}: their trance, effects and the restraints from it are released.`);
+        setStatus(status, `Safeword sent for ${them.map((m) => roomName(m)).join(", ")}: their trance, effects and the restraints from it are released.`);
         labelSafewordButton();
         return;
       }
@@ -26123,17 +26124,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function labelSafewordButton() {
     if (!safewordBtn) return;
     const them = hypnotistSafewordFor();
-    const text2 = them.length ? `Safeword for ${them.length === 1 ? memberName(them[0]) : "them"} \u2014 release ${them.length === 1 ? "them" : "all"}` : safewordIsOff() ? "Safeword is off" : "Safeword \u2014 stop everything";
+    const text2 = them.length ? `Safeword for ${them.length === 1 ? roomName(them[0]) : "them"} \u2014 release ${them.length === 1 ? "them" : "all"}` : safewordIsOff() ? "Safeword is off" : "Safeword \u2014 stop everything";
     const title = them.length ? "Ends their trance and every effect at once, and takes off the restraints you or they put on them while under. For when you have to go." : safewordIsOff() ? safewordOffShort() : "Ends any trance and releases every effect, at once.";
     if (safewordBtn.textContent !== text2) safewordBtn.textContent = text2;
     if (safewordBtn.title !== title) safewordBtn.title = title;
   }
   function hypnotistSafewordFor() {
     return isSessionLive() ? [] : subjectsUnderUs();
-  }
-  function memberName(member) {
-    const c = (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find((x) => x?.MemberNumber === member);
-    return nameOrNumber(c, member);
   }
   function renderBody() {
     if (!bodyEl || !statusEl) return;
@@ -26211,19 +26208,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const gates = getSessionView(who.id)?.gates ?? null;
     if (!gates) body2.appendChild(el3("div", "echs-pop-hint", `${who.name}'s ECHS doesn't say what they allow (an older version), so nothing is greyed.`));
     for (const cat of suggestCategories()) {
-      const isOpen = suggestOpen.has(cat.key);
       const gated = cat.items.filter((i) => !i.release && i.permission);
       const noneLand = gates !== null && gated.length > 0 && gated.every((i) => gateOf(i, gates) === "off");
-      const head2 = el3("button", `echs-pop-group${noneLand ? " echs-pop-off" : ""}`, `${isOpen ? "\u2212" : "+"}  ${cat.title}${noneLand ? "  (not allowed)" : ""}`);
-      head2.type = "button";
-      head2.setAttribute?.("aria-expanded", String(isOpen));
-      head2.addEventListener("click", () => {
-        if (suggestOpen.has(cat.key)) suggestOpen.delete(cat.key);
-        else suggestOpen.add(cat.key);
-        renderBody();
-      });
-      body2.appendChild(head2);
-      if (!isOpen) continue;
+      if (!foldHead(body2, suggestOpen, cat.key, `${cat.title}${noneLand ? "  (not allowed)" : ""}`, { cls: noneLand ? " echs-pop-off" : "" })) continue;
       const list = el3("div", "echs-pop-list");
       if (cat.key === "touch") list.appendChild(touchPicker(who, status, gates));
       if (cat.key === "clothes") list.appendChild(itemPicker(who, status, gates));
@@ -26502,21 +26489,27 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const found = foundPeople().map((p) => `${p.id}:${foundNote(p.id)?.updatedAt ?? 0}`);
     return [who?.id ?? "", planted.join(","), mine.join(","), getTriggerDecayRate(), getTriggerView(), extremeLocked() ? "x" : "", getTriggerRemoval(), found.join(",")].join("|");
   }
-  function triggerGroup(body2, key2, title, fill) {
-    const isOpen = triggerOpen.has(key2);
-    const head2 = el3("button", "echs-pop-group", `${isOpen ? "\u2212" : "+"}  ${title}`);
+  function foldHead(parent, open4, key2, title, opts = {}) {
+    const isOpen = open4.has(key2);
+    const head2 = el3("button", `echs-pop-group${opts.cls ?? ""}`, `${isOpen ? "\u2212" : "+"}  ${title}`);
     head2.type = "button";
     head2.setAttribute?.("aria-expanded", String(isOpen));
     head2.addEventListener("click", () => {
-      if (triggerOpen.has(key2)) triggerOpen.delete(key2);
-      else triggerOpen.add(key2);
-      renderBody();
+      if (open4.has(key2)) open4.delete(key2);
+      else open4.add(key2);
+      (opts.redraw ?? renderBody)();
     });
-    body2.appendChild(head2);
-    if (!isOpen) return;
+    parent.appendChild(head2);
+    return isOpen;
+  }
+  function foldGroup(body2, open4, key2, title, fill) {
+    if (!foldHead(body2, open4, key2, title)) return;
     const list = el3("div", "echs-pop-list");
     fill(list);
     body2.appendChild(list);
+  }
+  function triggerGroup(body2, key2, title, fill) {
+    foldGroup(body2, triggerOpen, key2, title, fill);
   }
   function triggerLineButton(line, name, status) {
     const text2 = suggestionText(name, line.phrase);
@@ -26599,7 +26592,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         if (setTeachOpen === s.name) {
           const people2 = traders();
           const to = el3("div", "echs-pop-buttons");
-          if (!people2.length) to.appendChild(el3("div", "echs-pop-hint", `Nobody here has an ECHS new enough to learn sets (v${TEACH_VERSION_SHOWN}).`));
+          if (!people2.length) to.appendChild(el3("div", "echs-pop-hint", `Nobody here has an ECHS new enough to learn sets (v${TEACH_VERSION}).`));
           for (const p of people2)
             to.appendChild(chip(`teach ${p.name}`, `Offer "${s.name}" to ${p.name}`, () => {
               setTeachOpen = "";
@@ -26863,6 +26856,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
       });
     }
   }
+  function isArmed(key2) {
+    return armed.key === key2 && Date.now() - armed.at < END_EXTREME_ARM_MS;
+  }
+  function twoClick(status, key2, armHint, act) {
+    if (isArmed(key2)) {
+      armed = { key: "", at: 0 };
+      act();
+      return;
+    }
+    armed = { key: key2, at: Date.now() };
+    setStatus(status, armHint);
+    renderBody();
+  }
   function askedStatus(status, member, text2) {
     awaiting = { id: member, at: Date.now() };
     setStatus(status, text2);
@@ -26906,7 +26912,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function isOwnerOf(member) {
     try {
-      return roomOthers3().find((c) => c.MemberNumber === member)?.IsOwnedByPlayer?.() === true;
+      return roomCharacter(member)?.IsOwnedByPlayer?.() === true;
     } catch {
       return false;
     }
@@ -26916,19 +26922,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return popupPeople().filter((p) => canRequestKeys(p.id) && held.get(p.id) !== "full");
   }
   function keysGroup(body2, key2, title, fill) {
-    const isOpen = keysOpen.has(key2);
-    const head2 = el3("button", "echs-pop-group", `${isOpen ? "\u2212" : "+"}  ${title}`);
-    head2.type = "button";
-    head2.addEventListener("click", () => {
-      if (keysOpen.has(key2)) keysOpen.delete(key2);
-      else keysOpen.add(key2);
-      renderBody();
-    });
-    body2.appendChild(head2);
-    if (!isOpen) return;
-    const list = el3("div", "echs-pop-list");
-    fill(list);
-    body2.appendChild(list);
+    foldGroup(body2, keysOpen, key2, title, fill);
   }
   function renderKeys(body2, status) {
     body2.textContent = "";
@@ -27044,16 +27038,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!here.length) list.appendChild(el3("div", "echs-pop-desc", "Nobody else here is running ECHS."));
     const away = listed.filter((e) => !here.some((c) => c.MemberNumber === e.id));
     if (!away.length) return;
-    const isOpen = keysOpen.has("access-away");
-    const head2 = el3("button", "echs-pop-group", `${isOpen ? "\u2212" : "+"}  Not here (${away.length})`);
-    head2.type = "button";
-    head2.addEventListener("click", () => {
-      if (keysOpen.has("access-away")) keysOpen.delete("access-away");
-      else keysOpen.add("access-away");
-      renderBody();
-    });
-    list.appendChild(head2);
-    if (!isOpen) return;
+    if (!foldHead(list, keysOpen, "access-away", `Not here (${away.length})`)) return;
     for (const e of away) {
       const row = el3("div", "echs-pop-entry");
       row.appendChild(el3("div", "echs-pop-person", e.name === `#${e.id}` ? e.name : `${e.name} \xB7 #${e.id}`));
@@ -27201,23 +27186,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
             const state = [t.strength, t.once ? "works once" : "", t.holding ? "holding them now" : ""].filter(Boolean).join(", ");
             list.appendChild(el3("div", "echs-pop-person", `${title} \xB7 planted by ${t.by}`));
             list.appendChild(el3("div", "echs-pop-desc", [state, t.does.join("; ")].filter(Boolean).join(". ")));
-            const armed = removeArmed.id === t.id && now - removeArmed.at < END_EXTREME_ARM_MS;
+            const forgetKey = `forget:${who.id}:${t.id}`;
             const row = el3("div", "echs-pop-buttons");
             row.appendChild(
-              chip(armed ? "click again to forget it" : "forget", t.removable ? "Makes them forget this trigger. Click twice." : t.why, () => {
+              chip(isArmed(forgetKey) ? "click again to forget it" : "forget", t.removable ? "Makes them forget this trigger. Click twice." : t.why, () => {
                 if (!t.removable) {
                   setStatus(status, t.why);
                   return;
                 }
-                if (removeArmed.id === t.id && Date.now() - removeArmed.at < END_EXTREME_ARM_MS) {
-                  removeArmed = { id: "", at: 0 };
+                twoClick(status, forgetKey, "Click again within 5 seconds to forget it.", () => {
                   requestRemoveTrigger(who.id, t.id);
                   askedStatus(status, who.id, `Asked ${who.name}'s ECHS to forget that trigger\u2026`);
-                } else {
-                  removeArmed = { id: t.id, at: Date.now() };
-                  setStatus(status, "Click again within 5 seconds to forget it.");
-                  renderBody();
-                }
+                });
               }, !t.removable)
             );
             list.appendChild(row);
@@ -27234,19 +27214,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (snap.keyLock) list.appendChild(el3("div", "echs-pop-hint", `Their settings are locked by ${snap.keyLock}: only keyholders can change them.`));
       if (who.mode === "full") {
         if (snap.keyLock) {
-          const armed = Date.now() - unlockArmedAt < END_EXTREME_ARM_MS;
+          const key2 = `unlock:${who.id}`;
           tail.appendChild(
-            chip(armed ? "click again to unlock" : "unlock their settings", "Gives them back their own settings. Click twice.", () => {
-              if (Date.now() - unlockArmedAt < END_EXTREME_ARM_MS) {
-                unlockArmedAt = 0;
+            chip(
+              isArmed(key2) ? "click again to unlock" : "unlock their settings",
+              "Gives them back their own settings. Click twice.",
+              () => twoClick(status, key2, "Click again within 5 seconds to unlock their settings.", () => {
                 requestUnlock(who.id);
                 askedStatus(status, who.id, `Asked ${who.name}'s ECHS to unlock their settings\u2026`);
-              } else {
-                unlockArmedAt = Date.now();
-                setStatus(status, "Click again within 5 seconds to unlock their settings.");
-                renderBody();
-              }
-            })
+              })
+            )
           );
         } else {
           tail.appendChild(
@@ -27258,19 +27235,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
         }
         const owner = isOwnerOf(who.id);
         if (snap.keysLock) {
-          const armed = Date.now() - unlockKeysArmedAt < END_EXTREME_ARM_MS;
+          const key2 = `unlock-keys:${who.id}`;
           tail.appendChild(
-            chip(armed ? "click again to unlock their keys" : "unlock who holds their keys", "Lets them give and take back keys again. Click twice.", () => {
-              if (Date.now() - unlockKeysArmedAt < END_EXTREME_ARM_MS) {
-                unlockKeysArmedAt = 0;
+            chip(
+              isArmed(key2) ? "click again to unlock their keys" : "unlock who holds their keys",
+              "Lets them give and take back keys again. Click twice.",
+              () => twoClick(status, key2, "Click again within 5 seconds to unlock who holds their keys.", () => {
                 requestUnlockKeys(who.id);
                 askedStatus(status, who.id, `Asked ${who.name}'s ECHS to unlock who holds their keys\u2026`);
-              } else {
-                unlockKeysArmedAt = Date.now();
-                setStatus(status, "Click again within 5 seconds to unlock who holds their keys.");
-                renderBody();
-              }
-            })
+              })
+            )
           );
         } else {
           tail.appendChild(
@@ -27284,37 +27258,28 @@ One of mods you are using is using an old version of SDK. It will work for now b
             )
           );
         }
-        const swArmed = Date.now() - safewordArmedAt < END_EXTREME_ARM_MS;
+        const swKey = `safeword:${who.id}`;
+        const swArmed = isArmed(swKey);
         if (snap.safewordOff) {
           tail.appendChild(
-            chip(swArmed ? "click again to turn it on" : "turn their safeword back on", "Their /echs safeword works again, at once. Click twice.", () => {
-              if (Date.now() - safewordArmedAt < END_EXTREME_ARM_MS) {
-                safewordArmedAt = 0;
+            chip(
+              swArmed ? "click again to turn it on" : "turn their safeword back on",
+              "Their /echs safeword works again, at once. Click twice.",
+              () => twoClick(status, swKey, "Click again within 5 seconds to turn their safeword back on.", () => {
                 requestSafewordOn(who.id);
                 askedStatus(status, who.id, `Asked ${who.name}'s ECHS to turn their safeword back on\u2026`);
-              } else {
-                safewordArmedAt = Date.now();
-                setStatus(status, "Click again within 5 seconds to turn their safeword back on.");
-                renderBody();
-              }
-            })
+              })
+            )
           );
         } else {
           tail.appendChild(
             chip(
               swArmed ? "click again to turn it off" : "turn their safeword off",
               owner ? "As their owner, this turns it off at once: /echs safeword stops working until a full keyholder turns it back on. Click twice." : "They get the full warning in a popup and must accept. Click twice.",
-              () => {
-                if (Date.now() - safewordArmedAt < END_EXTREME_ARM_MS) {
-                  safewordArmedAt = 0;
-                  requestSafewordOff(who.id);
-                  setStatus(status, owner ? `Turning ${who.name}'s safeword off\u2026` : `Asked ${who.name} to let you turn their safeword off. They have 30 seconds to accept.`);
-                } else {
-                  safewordArmedAt = Date.now();
-                  setStatus(status, "Click again within 5 seconds to turn their safeword off.");
-                  renderBody();
-                }
-              }
+              () => twoClick(status, swKey, "Click again within 5 seconds to turn their safeword off.", () => {
+                requestSafewordOff(who.id);
+                setStatus(status, owner ? `Turning ${who.name}'s safeword off\u2026` : `Asked ${who.name} to let you turn their safeword off. They have 30 seconds to accept.`);
+              })
             )
           );
         }
@@ -27332,12 +27297,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
         list.appendChild(el3("div", "echs-pop-person", owner ? "Their other keyholders (you're their owner)" : "Their other keyholders"));
         if (!snap.keyholders.length) list.appendChild(el3("div", "echs-pop-desc", "Nobody else holds their keys."));
         for (const k of snap.keyholders) {
-          const armed = ownerRemoveArmed.id === k.id && Date.now() - ownerRemoveArmed.at < END_EXTREME_ARM_MS;
+          const takeKey = `take-keys:${who.id}:${k.id}`;
           const isLocker = snap.keyLock !== void 0 && snap.keyLock === k.name;
           const row = el3("div", "echs-pop-buttons");
           row.appendChild(el3("div", "echs-pop-desc", `${k.name} \xB7 ${k.mode}`));
           row.appendChild(
-            chip(armed ? "click again" : "take their keys back", isLocker ? `${k.name} locked their settings, so they keep their keys until it is unlocked.` : owner ? "As their owner, their keys are taken back at once. Click twice." : `Asks ${who.name} to take ${k.name}'s keys back. They must accept.`, () => {
+            chip(isArmed(takeKey) ? "click again" : "take their keys back", isLocker ? `${k.name} locked their settings, so they keep their keys until it is unlocked.` : owner ? "As their owner, their keys are taken back at once. Click twice." : `Asks ${who.name} to take ${k.name}'s keys back. They must accept.`, () => {
               if (isLocker) {
                 setStatus(status, `${k.name} locked their settings, so they keep their keys until it is unlocked.`);
                 return;
@@ -27347,34 +27312,26 @@ One of mods you are using is using an old version of SDK. It will work for now b
                 setStatus(status, `Asked ${who.name} to take ${k.name}'s keys back. They have 30 seconds to accept.`);
                 return;
               }
-              if (ownerRemoveArmed.id === k.id && Date.now() - ownerRemoveArmed.at < END_EXTREME_ARM_MS) {
-                ownerRemoveArmed = { id: 0, at: 0 };
+              twoClick(status, takeKey, `Click again within 5 seconds to take ${k.name}'s keys back.`, () => {
                 requestRemoveKeyholder(who.id, k.id);
                 setStatus(status, `Taking ${k.name}'s keys to ${who.name}'s settings back\u2026`);
-              } else {
-                ownerRemoveArmed = { id: k.id, at: Date.now() };
-                setStatus(status, `Click again within 5 seconds to take ${k.name}'s keys back.`);
-                renderBody();
-              }
+              });
             }, isLocker)
           );
           list.appendChild(row);
         }
       }
       if (snap.extreme) {
-        const armed = Date.now() - endExtremeArmedAt < END_EXTREME_ARM_MS;
+        const key2 = `end-extreme:${who.id}`;
         tail.appendChild(
-          chip(armed ? "click again to end it" : "end their Extreme lock", "Ends their Extreme lock early; their settings stay as they are.", () => {
-            if (Date.now() - endExtremeArmedAt < END_EXTREME_ARM_MS) {
-              endExtremeArmedAt = 0;
+          chip(
+            isArmed(key2) ? "click again to end it" : "end their Extreme lock",
+            "Ends their Extreme lock early; their settings stay as they are.",
+            () => twoClick(status, key2, "Click again within 5 seconds to end their Extreme lock.", () => {
               requestEndExtreme(who.id);
               askedStatus(status, who.id, `Asked ${who.name}'s ECHS to end their Extreme lock\u2026`);
-            } else {
-              endExtremeArmedAt = Date.now();
-              setStatus(status, "Click again within 5 seconds to end their Extreme lock.");
-              renderBody();
-            }
-          })
+            })
+          )
         );
       }
       list.appendChild(tail);
@@ -27436,17 +27393,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function renderCommands(body2, status) {
     body2.textContent = "";
     for (const g of popupGroups(isTestingMode())) {
-      const isOpen = expanded.has(g.group);
-      const head2 = el3("button", "echs-pop-group", `${isOpen ? "\u2212" : "+"}  ${g.title}`);
-      head2.type = "button";
-      head2.setAttribute?.("aria-expanded", String(isOpen));
-      head2.addEventListener("click", () => {
-        if (expanded.has(g.group)) expanded.delete(g.group);
-        else expanded.add(g.group);
-        renderCommands(body2, status);
-      });
-      body2.appendChild(head2);
-      if (!isOpen) continue;
+      if (!foldHead(body2, expanded, g.group, g.title, { redraw: () => renderCommands(body2, status) })) continue;
       const list = el3("div", "echs-pop-list");
       for (const c of g.commands) {
         const item2 = el3("button", "echs-pop-item");
@@ -27480,7 +27427,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }, TICK_MS);
     popupTick();
   }
-  var POPUP_ID, LAUNCHER_ID, STYLE_ID2, TICK_MS, DRAG_SLOP, LAUNCHER_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT, KEEP_VISIBLE, MIN_WIDTH, MIN_HEIGHT, SIZE_SAVE_MS, GROUP_ORDER, GROUP_TITLES, open3, timer, expanded, STATUS_START, statusText, lastTyped, tab, suggestOpen, altOpen, chosenSubject, pickWho, pickPhantom, pickVerb, itemSlot, itemAsset, itemFilter, itemChosen, wasSubjectSide, hadSubjects, drawnTab, bodyEl, statusEl, tabsEl, shownKey, VERSION_VIEWERS, shownName, finishing, sizeWatch, sizeTimer, TAB_LABELS, safewordBtn, triggerOpen, plantedAskedAt, PLANTED_REASK_MS, setNameDraft, setShown, setForgetArmed2, setTeachOpen, TEACH_VERSION_SHOWN, keysOpen, heldTabsShut, removeArmed, unlockArmedAt, unlockKeysArmedAt, ownerRemoveArmed, chosenHolder, keysAskedAt, KEYS_REASK_MS, END_EXTREME_ARM_MS, endExtremeArmedAt, safewordArmedAt, awaiting, LEVEL_HINT, POPUP_CSS;
+  var POPUP_ID, LAUNCHER_ID, STYLE_ID2, TICK_MS, DRAG_SLOP, LAUNCHER_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT, KEEP_VISIBLE, MIN_WIDTH, MIN_HEIGHT, SIZE_SAVE_MS, GROUP_ORDER, GROUP_TITLES, open3, timer, expanded, STATUS_START, statusText, lastTyped, tab, suggestOpen, altOpen, chosenSubject, pickWho, pickPhantom, pickVerb, itemSlot, itemAsset, itemFilter, itemChosen, wasSubjectSide, hadSubjects, drawnTab, bodyEl, statusEl, tabsEl, shownKey, VERSION_VIEWERS, shownName, finishing, sizeWatch, sizeTimer, TAB_LABELS, safewordBtn, triggerOpen, plantedAskedAt, PLANTED_REASK_MS, setNameDraft, setShown, setForgetArmed2, setTeachOpen, keysOpen, heldTabsShut, chosenHolder, keysAskedAt, KEYS_REASK_MS, END_EXTREME_ARM_MS, armed, awaiting, LEVEL_HINT, POPUP_CSS;
   var init_popup = __esm({
     "src/popup.ts"() {
       "use strict";
@@ -27567,19 +27514,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
       setShown = "";
       setForgetArmed2 = "";
       setTeachOpen = "";
-      TEACH_VERSION_SHOWN = "1.28.0";
       keysOpen = /* @__PURE__ */ new Set(["mine", "held", "ask", "access"]);
       heldTabsShut = /* @__PURE__ */ new Set(["Depth", "Stats", "Planted"]);
-      removeArmed = { id: "", at: 0 };
-      unlockArmedAt = 0;
-      unlockKeysArmedAt = 0;
-      ownerRemoveArmed = { id: 0, at: 0 };
       chosenHolder = null;
       keysAskedAt = /* @__PURE__ */ new Map();
       KEYS_REASK_MS = 3e4;
       END_EXTREME_ARM_MS = 5e3;
-      endExtremeArmedAt = 0;
-      safewordArmedAt = 0;
+      armed = { key: "", at: 0 };
       awaiting = null;
       LEVEL_HINT = "minimal = only switch things off \xB7 moderate = also shape your trance \xB7 full = everything";
       POPUP_CSS = `
@@ -27753,7 +27694,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.55.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.55.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -27780,7 +27721,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.55.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.55.1"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -27872,14 +27813,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.55.0"})`);
+      info(`script loaded (v${"1.55.1"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.55.0",
+          version: "1.55.1",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -28069,10 +28010,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.55.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.55.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.55.0";
+    page2.__ECHS_LOADED__ = "1.55.1";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();
