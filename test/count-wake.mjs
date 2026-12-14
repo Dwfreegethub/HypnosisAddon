@@ -96,6 +96,20 @@ say("Missy, wake up");
 check("wake up mid-count wakes her", session.isHypnotized(), false);
 reset();
 
+// v1.53.1: a number line with wake words in it still wakes her when named. Failure: only the step.
+under();
+say("Missy, on the count of five you will wake up");
+say("one");
+say("Two, wake up now, Missy");
+check("a named number line with wake words wakes her", session.isHypnotized(), false);
+reset();
+under();
+say("Missy, on the count of five you will wake up");
+say("one");
+say("Two, wake up");
+check("unnamed, it is only the step", [session.isHypnotized(), at()], [true, 48]);
+reset();
+
 // Stalled: she stays where it got to; after 2 minutes the count is dropped.
 under();
 say("Missy, on the count of four you will wake up");

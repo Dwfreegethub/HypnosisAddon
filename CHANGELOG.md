@@ -13,6 +13,15 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.53.1 · 13 December 2026
+
+- **Fixed:** *"you will say 'thank you'."* made her say the quote marks and the full stop as well.
+  Punctuation after the closing quote is now left out, out loud and in triggers.
+- **Fixed:** *"on your feet"* started a walking trance instead of standing her up, although the
+  popup and the wiki offer it for *stand*. It stands her now. *"Walk with me"* still starts walking.
+- **Fixed:** during a count to wake, a number line with wake words in it (*"Three, wake up now,
+  Missy"*) only took the step. It wakes her now, if it says her name.
+
 ## v1.53.0 · 13 December 2026
 
 - **New: speaking to your group.** Once people are under you from `/echs group`, *"Everyone,

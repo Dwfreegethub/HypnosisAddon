@@ -89,7 +89,7 @@ check("nothing clickable that is refused", clickableButRefused.length === 0, `no
 const item = (id) => popupSuggest.suggestCategories().flatMap((c) => c.items).find((i) => i.id === id);
 check("a trance move says so", /trance move/.test(popupSuggest.notInTrigger(item("x-deeper")) ?? ""), "the trance-move reason for sink deeper");
 check("kiss me says it aims at a person", /aim at a person/.test(popupSuggest.notInTrigger(item("x-kiss-me")) ?? ""), "the aimed-at-a-person reason for kiss me");
-check("one odd wording, not its line", popupSuggest.notInTrigger(item("stand"), "on your feet") !== null && popupSuggest.notInTrigger(item("stand"), "stand") === null, "on your feet greyed, stand not");
+check("on your feet is a stand wording a trigger keeps (v1.53.1)", popupSuggest.notInTrigger(item("stand"), "on your feet") === null && popupSuggest.notInTrigger(item("stand"), "stand") === null, "both kept");
 
 // v1.16.28: every wording said on its own, outside any trigger, must never START one. "you feel
 // nothing when I touch you" started a "when I touch you" compulsion and swallowed the next lines.
