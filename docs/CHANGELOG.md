@@ -18,6 +18,17 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-13 (v1.53.4) — Say whether "notice nothing" held the outfit
+
+DW, testing v1.53.3 with a player as subject: the hypnotist got "took for clothing, bondage" and
+nothing else, the subject still saw her clothes change, and "it did not complain to either of us".
+She had Clothes Look Unchanged (tranceClothingFreeze) off and no Illusions / not 60 earned, so the
+v1.53.3 hold silently did nothing. Rule 5: holdOutfitForNotice now records its result and
+landCommand reports it after the category line: kept (held now, or already held by the trance
+freeze or an illusion), or why not, to the hypnotist ("Illusions not allowed", or the depthRefusal
+text) and to her as a note. Nothing is said when clothing itself did not take; the category line
+covers that. test/notice-outfit.mjs +8 (77).
+
 ### Changed 2026-12-13 (v1.53.3) — Not noticing clothes holds the outfit on her screen
 
 A player's report, from a live session on v1.53.2 D: blinded, then "you notice nothing", her
