@@ -18,6 +18,23 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-14 (v1.55.0) — voice.ts split, first cut: voice-suggestions.ts (DW: "lets split it up")
+
+The altitude review's best single cut. Moved, unchanged: the Suggestion type and apply helpers,
+the gates (permissionReason, blockedReason, depthReason, reachableCategories, permissionKeys,
+keyFor), sight and the notice-outfit hold, poses, faces, SUGGESTIONS, matchSuggestion, the
+body-part commands, suggestionHelp and describeMatch. voice.ts 5,514 -> 3,845 lines; the new file
+1,750 (the rest is each file's own imports).
+What crossed the cut, and how: forgetting needed lineHeardAt, which is the command queue's state,
+so it moved to voice-common.ts (setLineHeardAt from the queue); landCommand's reset of the outfit
+result became clearOutfitResult(). Nothing else in the moved code reached back into voice.ts.
+voice.ts re-exports matchSuggestion, matchBodyPartCommand, suggestionHelp, describeMatch and
+SuggestionHelp, so help.ts, popup-suggest.ts, commands.ts and the tests are unchanged.
+Checked: neither voice-suggestions.ts nor trigger-actions.ts reaches voice.ts through any import
+chain (walked the graph); action-table.mjs checks the direct import. Full suite passes unchanged.
+Next cuts, if wanted (the altitude plan): trigger parsing (~550, pure), trigger planting/removal
+(~1,300), trance moves (~350), addressee scoping (~220, pure).
+
 ### Changed 2026-12-14 (v1.54.1) — The action table, part 2: firing (DW: "Do that")
 
 Each ActionKind gets a `fire` spec: gate (permission key), strengthGated (false for self-touch,
