@@ -112,6 +112,74 @@ say("Missy, your clothes look the same to you");
 say("Missy, you notice changes to your clothes again");
 check("taken over by the illusion line, the clothing release leaves it", held(), ["Dress"]);
 
+// --- every movement (DW 2026-12-13: "standing to kneel, kneel to stand, moving arms, all
+// positions"). Each is a redraw of her own view; each must take the clothes from the held outfit.
+// Run with the bondage-hiding view off and on, since they rebuild by different paths (on: the
+// poses come from Player.PoseMapping, as BC drew them; off: from Player.ActivePose).
+const rope = { Asset: { Name: "HempRope", Group: { Name: "ItemArms", Category: "Item" } } };
+const legRope = { Asset: { Name: "HempRope", Group: { Name: "ItemLegs", Category: "Item" } } };
+const eyes = { Asset: { Name: "Eyes1", Group: { Name: "Eyes" } }, Property: { Expression: null } };
+const blush = { Asset: { Name: "Blush", Group: { Name: "Blush" } }, Property: { Expression: null } };
+const MOVES = [
+	["kneel", ["Kneel"], { BodyLower: "Kneel" }],
+	["stand", [], {}],
+	["kneel, legs apart", ["KneelingSpread"], { BodyLower: "KneelingSpread" }],
+	["back to standing", ["BaseLower"], {}],
+	["legs closed", ["LegsClosed"], { BodyLower: "LegsClosed" }],
+	["legs apart", ["Spread"], { BodyLower: "Spread" }],
+	["all fours", ["AllFours"], { BodyFull: "AllFours" }],
+	["hogtied", ["Hogtied"], { BodyFull: "Hogtied" }],
+	["arms up (yoked)", ["Yoked"], { BodyUpper: "Yoked" }],
+	["arms over the head", ["OverTheHead"], { BodyUpper: "OverTheHead" }],
+	["arms behind, box tie", ["BackBoxTie"], { BodyUpper: "BackBoxTie" }],
+	["elbows behind", ["BackElbowTouch"], { BodyUpper: "BackElbowTouch" }],
+	["wrists behind", ["BackCuffs"], { BodyUpper: "BackCuffs" }],
+	["hands in front", ["TapedHands"], { BodyUpper: "TapedHands" }],
+	["kneeling, arms up", ["Kneel", "Yoked"], { BodyLower: "Kneel", BodyUpper: "Yoked" }],
+	["arms down again", ["BaseUpper"], {}],
+];
+for (const hide of [false, true]) {
+	const view = hide ? "bondage hidden" : "bondage shown";
+	storage.setFeature("hideBondageSight", hide);
+	under(80);
+	Player.Appearance = [emoticon, dress, eyes, blush];
+	Player.ActivePose = [];
+	Player.PoseMapping = {};
+	say("Missy, you notice nothing");
+	Player.Appearance = [emoticon, bikini, eyes, blush];
+	const first = drawn();
+	check(`${view}: changed, still the dress`, Array.isArray(first) && first.includes("Dress") && !first.includes("Bikini"), true);
+	for (const [name, active, mapping] of MOVES) {
+		Player.ActivePose = active;
+		Player.PoseMapping = mapping;
+		const d = drawn();
+		check(`${view}, ${name}: still the dress`, Array.isArray(d) && d.includes("Dress") && !d.includes("Bikini"), true);
+	}
+	// Her face and blush change too: drawn live, clothes still held.
+	eyes.Property.Expression = "Closed";
+	blush.Property.Expression = "High";
+	let d = drawn();
+	check(`${view}, eyes closed and blushing: still the dress`, Array.isArray(d) && d.includes("Dress") && !d.includes("Bikini"), true);
+	// Tied after the change: rope added (hidden view: its pose drawn, the rope left off).
+	Player.Appearance = [emoticon, bikini, eyes, blush, rope, legRope];
+	Player.PoseMapping = { BodyUpper: "BackBoxTie", BodyLower: "LegsClosed" };
+	d = drawn();
+	check(`${view}, tied up afterwards: still the dress`, Array.isArray(d) && d.includes("Dress") && !d.includes("Bikini"), true);
+	// Untied again, then the bikini taken off too.
+	Player.Appearance = [emoticon, eyes, blush];
+	Player.PoseMapping = {};
+	Player.ActivePose = ["Kneel"];
+	d = drawn();
+	check(`${view}, untied, stripped, kneeling: still the dress`, Array.isArray(d) && d.includes("Dress"), true);
+	eyes.Property.Expression = null;
+	blush.Property.Expression = null;
+	say("Missy, you notice everything again");
+	check(`${view}: noticing again, drawn as she is`, drawn(), "as she is");
+}
+storage.setFeature("hideBondageSight", false);
+Player.ActivePose = [];
+Player.PoseMapping = {};
+
 // --- waking ends it --------------------------------------------------------------------------------
 under(80);
 say("Missy, you notice nothing");
