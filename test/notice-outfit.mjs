@@ -35,6 +35,14 @@ globalThis.CharacterRefresh = () => {};
 
 const { voice, storage, session, illusion, suppression } = await import("./harness-bundle.mjs");
 session.installSession();
+// What her own screen draws: the DrawCharacter hook, handed her, draws either her or the stand-in.
+let drawHook = null;
+illusion.installIllusion({ hookFunction: (_n, _p, fn) => (drawHook = fn) });
+const drawn = () => {
+	let out = null;
+	drawHook([Player, 0, 0, 1], (args) => (out = args[0] === Player ? "as she is" : args[0].Appearance.map((i) => i.Asset.Name).filter((n) => n !== "Emoticon")));
+	return out;
+};
 
 let pass = 0, fail = 0;
 const check = (label, got, want) => {
@@ -61,8 +69,14 @@ check("clothing changes are not noticed", suppression.isSuppressed("clothing"), 
 check("and her old outfit is held on her screen", held(), ["Dress"]);
 Player.Appearance = [emoticon, bikini];
 check("changed: she still sees the dress", held(), ["Dress"]);
+check("  drawn: the dress", drawn(), ["Dress"]);
+// The report: her arms go up, still under. Failure: the bikini appears.
+Player.ActivePose = ["Yoked"];
+check("arms raised, still under: still the dress", drawn(), ["Dress"]);
 say("Missy, you notice everything again");
 check("notice everything: she sees what she wears", held(), null);
+check("  drawn as she is", drawn(), "as she is");
+Player.ActivePose = [];
 
 // --- the narrower line does the same, and its own release lets go --------------------------------
 under(80);
