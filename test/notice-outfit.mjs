@@ -25,10 +25,18 @@ globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }];
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ServerPlayerIsInChatRoom = () => true;
-globalThis.ChatRoomSendLocal = () => {};
+const toHer = [];
+globalThis.ChatRoomSendLocal = (m) => toHer.push(String(m));
 globalThis.ChatRoomCharacterUpdate = () => {};
 globalThis.CharacterSetActivePose = () => {};
-globalThis.ServerSend = () => {};
+const toHyp = [];
+globalThis.ServerSend = (_t, data) => {
+	const m = data?.Dictionary?.[0]?.message;
+	if (m?.type === "trigger-status") toHyp.push(m.text);
+};
+const told = () => toHyp.filter((t) => /own screen/.test(t)).at(-1) ?? "";
+const herNote = () => toHer.filter((t) => /own screen/.test(t)).at(-1) ?? "";
+const clearTold = () => { toHyp.length = 0; toHer.length = 0; };
 const shadow = { Appearance: [], IsPlayer: () => false };
 globalThis.CharacterLoadSimple = () => shadow;
 globalThis.CharacterRefresh = () => {};
@@ -64,8 +72,12 @@ for (const k of ["suppressClothing", "suppressBondage", "suppressActivities", "i
 
 // --- the report: notice nothing, then her clothes are changed ------------------------------------
 under(80);
+clearTold();
 say("Missy, you notice nothing");
 check("clothing changes are not noticed", suppression.isSuppressed("clothing"), true);
+// v1.53.4: both are told what her screen does.
+check("the hypnotist is told the outfit is kept", /keeps the outfit they had/.test(told()), true);
+check("  and she gets no complaint", herNote(), "");
 check("and her old outfit is held on her screen", held(), ["Dress"]);
 Player.Appearance = [emoticon, bikini];
 check("changed: she still sees the dress", held(), ["Dress"]);
@@ -89,14 +101,28 @@ check("  and the chat lines come back", suppression.isSuppressed("clothing"), fa
 // --- the gates: Illusions, and depth -------------------------------------------------------------
 storage.setFeature("illusionControl", false);
 under(80);
+clearTold();
 say("Missy, you notice nothing");
 check("without Illusions: messages hidden", suppression.isSuppressed("clothing"), true);
 check("  but her screen shows what she wears", held(), null);
+// v1.53.4 (DW: "it did not complain to either of us"). Failure: silence.
+check("  the hypnotist is told why", /still shows changes to their clothes \(Illusions not allowed\)/.test(told()), true);
+check("  and so is she", /Illusions is off in your ECHS permissions/.test(herNote()), true);
 storage.setFeature("illusionControl", true);
 under(45);
+clearTold();
 say("Missy, you notice nothing");
 check("too shallow for an illusion (45 < 60): messages hidden", suppression.isSuppressed("clothing"), true);
 check("  but nothing held", held(), null);
+check("  the hypnotist is told the depth it needs", /still shows changes.*Illusions needs 60/.test(told()), true);
+check("  and so is she", /not deep enough for Illusions/.test(herNote()), true);
+// Without Clothing Changes allowed, nothing about the outfit is said (the category line covers it).
+storage.setFeature("suppressClothing", false);
+under(80);
+clearTold();
+say("Missy, you notice nothing");
+check("clothing not permitted: no outfit line", [told(), herNote()], ["", ""]);
+storage.setFeature("suppressClothing", true);
 
 // --- an illusion said in its own words belongs to that line --------------------------------------
 under(80);

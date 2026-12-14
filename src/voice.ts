@@ -682,10 +682,39 @@ function applySight(level: SightLevel): FlavorKey | void {
 // screen shows what she really wears, and only the chat lines about it are hidden. An illusion
 // already running (frozen, or a seeing one) is left alone: that line decides what she sees.
 let outfitHeldByNotice = false;
+/** What the last hold did, for reportOutfit: "held", or why her screen still shows the change.
+ * v1.53.4 (DW 2026-12-13, testing with a player: "it did not complain to either of us"). */
+let lastOutfitResult: { held: true } | { held: false; why: string; hers: string } | null = null;
 function holdOutfitForNotice(): void {
-	if (outfitIllusionRunning()) return;
-	if (!getFeatures().illusionControl || !depthAllows("illusionControl")) return;
+	if (outfitIllusionRunning()) {
+		lastOutfitResult = { held: true };
+		return;
+	}
+	if (!getFeatures().illusionControl) {
+		lastOutfitResult = { held: false, why: "Illusions not allowed", hers: "Illusions is off in your ECHS permissions" };
+		return;
+	}
+	const why = depthRefusal("illusionControl");
+	if (why) {
+		lastOutfitResult = { held: false, why: `Illusions ${why}`, hers: `you are not deep enough for Illusions (${why})` };
+		return;
+	}
 	outfitHeldByNotice = freezeAppearance();
+	lastOutfitResult = outfitHeldByNotice
+		? { held: true }
+		: { held: false, why: "could not draw it", hers: "it could not be drawn" };
+}
+/** Rule 5: tell both of them whether her own screen keeps the outfit, as the categories are told. */
+function reportOutfit(sender: number): void {
+	const r = lastOutfitResult;
+	lastOutfitResult = null;
+	if (!r) return;
+	if (r.held) {
+		tellHypnotist(sender, "[suggestion] Their own screen keeps the outfit they had: changes to their clothes don't show to them.");
+		return;
+	}
+	tellHypnotist(sender, `[suggestion] Their own screen still shows changes to their clothes (${r.why}). Only the messages about them are hidden.`);
+	tellPlayer(`Your own screen will still show changes to your clothes: ${r.hers}. Only the messages about them are hidden.`);
 }
 /** Undo holdOutfitForNotice, and only that: an illusion said in its own words stays. */
 function letOutfitGoForNotice(): void {
@@ -5697,6 +5726,7 @@ function landCommand(sender: number, line: string): void {
 		tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
 		return;
 	}
+	lastOutfitResult = null;
 	const outcome = suggestion.run(sender) || id;
 	if (outcome !== id) tellHypnotist(sender, `[suggestion] "${id}" matched but did not land: ${outcome}.`);
 	else noteLanded(sender);
@@ -5716,6 +5746,7 @@ function landCommand(sender: number, line: string): void {
 			);
 		}
 	}
+	reportOutfit(sender);
 	announce(outcome);
 	// Tracked AFTER it runs, so "that will stay with you" has something to point at. A
 	// release both un-tracks the restriction and lets go of it if it was being carried.

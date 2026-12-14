@@ -48,7 +48,8 @@ const check = (label, got, want) => {
 	ok ? pass++ : fail++;
 	if (!ok) console.log(`  FAIL ${label}\n    want ${JSON.stringify(want)}\n    got  ${JSON.stringify(got)}`);
 };
-const lastReport = () => toHypnotist.filter((t) => t.startsWith("[suggestion]")).at(-1) ?? "";
+// The category report only: the outfit line (v1.53.4, notice-outfit.mjs) is tested there.
+const lastReport = () => toHypnotist.filter((t) => t.startsWith("[suggestion]") && !/own screen/.test(t)).at(-1) ?? "";
 const reset = () => {
 	suppression.clearAllSuppression();
 	toHypnotist.length = 0;

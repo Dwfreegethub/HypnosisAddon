@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.53.4 · 13 December 2026
+
+- **Fixed: "you notice nothing" now says whether your own screen keeps your outfit.** The
+  hypnotist is told *"Their own screen keeps the outfit they had"*, or that it still shows changes
+  and why (Illusions not allowed, or not deep enough for it). You get a note too when your screen
+  will still show the change. Before, neither of you was told, so it looked like it had failed.
+
 ## v1.53.3 · 13 December 2026
 
 - **Changed: not noticing clothes now keeps your old outfit on your own screen.** Under *"you
