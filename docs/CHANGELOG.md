@@ -18,6 +18,27 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-14 (v1.53.7) — voice.ts clean-up (/simplify on the whole file)
+
+DW asked for /simplify on src/voice.ts. Four reviews; the small, same-behaviour fixes applied:
+- refuseLive(): one permission → depth → hard-limit gate for must-say, live "you will say" and pet
+  speech (three hand copies), the feature name from depth.ts gateFor().label.
+- fireTrigger: a local gate(key, what) for the six permission + strength copies (same log lines).
+- permissionKeys() replaces four hand-normalised permission arrays; blockedReason returns
+  depthReason directly; two doc comments moved back onto their functions.
+- voice-common.ts normalize() remembers the last line (~25 calls per chat line, pure).
+Behaviour fix found by the reuse pass: handleBodyPartLine ("don't touch your breasts", and also "you
+cannot touch yourself", which goes the same way) never asked depthRefusal("selfTouchControl"), so
+it landed below the gate's 20. Blocks now refuse below it; releases never do. hands-off.mjs +4 (two
+fail on v1.53.6).
+Left for DW (bigger): one action-kind registry for fireTrigger / applyActionById / undoActionById /
+describeAction (the four prefix chains; REAL_ACTION's depth is already gated differently in two);
+a per-line context instead of rereadingRest; Suggestion fields for landCommand's per-id exceptions;
+the split of voice.ts (first cut: SUGGESTIONS + gates into voice-suggestions.ts, ~1,950 lines);
+the existing triggers.ts → voice.ts → session.ts → triggers.ts import cycle (describeAction).
+Skipped as small: the name-gate log helper, the hand-built "Name, rest" prefixes, the face-release
+factory, bareWord vs normalize, parseCondition run twice per line.
+
 ### Changed 2026-12-14 (v1.53.6) — Clean-up of v1.53.1-v1.53.5 (/simplify)
 
 DW asked for /simplify on the day's code. Four reviews (reuse, simplification, efficiency, altitude).

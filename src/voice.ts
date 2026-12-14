@@ -124,7 +124,7 @@ import { applyAnonymous, releaseAnonymous } from "./anonymous";
 import { startForget, rememberFrom, hasForgottenFor } from "./forget";
 import { parseMustSay, unwrapSaid, isSpeakFreely, mustSayActionId, parseMustSayAction, describeMustSay, requireSay, clearMustSay, currentMustSay } from "./must-say";
 import { matchPet, isPetRelease, petActionId, parsePetId, describePet, petLine, applyPet, releasePet, currentPet, PET_PREFIX } from "./pet-speech";
-import { depthAllows, depthRefusal, requiredDepth, tierOf, tierLabel } from "./depth";
+import { depthAllows, depthRefusal, requiredDepth, tierOf, tierLabel, gateFor } from "./depth";
 import { setFace, clearFace, FaceGroup } from "./face";
 import { flavor, announce, announceBodyPartApplied, FlavorKey, gentleRiseLine } from "./flavor";
 import { countStart, countNumber } from "./count-wake";
@@ -364,9 +364,6 @@ function applyForcedOrgasm(): FlavorKey | void {
 	}
 }
 
-/** Why this suggestion cannot run for this speaker, or null if it can. Returns a reason
- * string rather than a boolean so the log can say which gate stopped it — the same
- * "a silent rejection is a bug in its own right" rule the rest of this file follows. */
 /** The consent half alone: is this switched on at all?
  *
  * Split out from the depth check because a TRIGGER needs exactly this and not that. A trigger
@@ -381,6 +378,9 @@ function permissionReason(suggestion: Suggestion, features: FeatureToggles): str
 	return null;
 }
 
+/** Why this suggestion cannot run for this speaker, or null if it can. Returns a reason
+ * string rather than a boolean so the log can say which gate stopped it — the same
+ * "a silent rejection is a bug in its own right" rule the rest of this file follows. */
 function blockedReason(suggestion: Suggestion, features: FeatureToggles): string | null {
 	const permission = permissionReason(suggestion, features);
 	if (permission) return permission;
@@ -389,9 +389,7 @@ function blockedReason(suggestion: Suggestion, features: FeatureToggles): string
 	// whether they got there. See depth.ts — and note the check is per PERMISSION rather than
 	// per suggestion, so "you notice nothing" answers to whichever of its three categories is
 	// actually granted rather than to a single tier of its own.
-	const depthBlock = depthReason(suggestion, features);
-	if (depthBlock) return depthBlock;
-	return null;
+	return depthReason(suggestion, features);
 }
 
 /** Why the subject is not deep enough for this suggestion, or null.
@@ -400,9 +398,7 @@ function blockedReason(suggestion: Suggestion, features: FeatureToggles): string
  * applies only the categories actually permitted. Blocking "you notice nothing" at the
  * deepest of its three tiers would refuse a line that would have done something. */
 function depthReason(suggestion: Suggestion, features: FeatureToggles): string | null {
-	const keys = (Array.isArray(suggestion.permission) ? suggestion.permission : [suggestion.permission]).filter(
-		(k) => features[k],
-	);
+	const keys = permissionKeys(suggestion).filter((k) => features[k]);
 	if (!keys.length) return null; // the permission check above already refused this
 	if (keys.some((k) => depthAllows(k))) return null;
 	return depthRefusal(keys[0]);
@@ -438,9 +434,13 @@ const CATEGORY_WORDS: Partial<Record<keyof FeatureToggles, string>> = {
 	suppressActivities: "touches",
 };
 
+/** A suggestion's permission keys, always as a list (some answer to several). */
+function permissionKeys(suggestion: Suggestion): (keyof FeatureToggles)[] {
+	return Array.isArray(suggestion.permission) ? suggestion.permission : [suggestion.permission];
+}
+
 function permitted(suggestion: Suggestion, features: FeatureToggles): boolean {
-	const keys = Array.isArray(suggestion.permission) ? suggestion.permission : [suggestion.permission];
-	return keys.some((k) => features[k]);
+	return permissionKeys(suggestion).some((k) => features[k]);
 }
 
 // ORDER MATTERS: releases are listed before their matching restrictions, because a release
@@ -502,6 +502,27 @@ const REMEMBER_PATTERNS: RegExp[] = [
 	/\bremember everything\b/,
 ];
 
+/** The live gate the speech handlers share, in one order: switched on, deep enough, not one of
+ * her hard limits. Tells the hypnotist and returns true when it refuses. The feature's name comes
+ * from depth.ts, so it reads as the settings do. */
+function refuseLive(sender: number, key: keyof FeatureToggles, what: string, actionId: string): boolean {
+	const f = getFeatures();
+	if (!f.hypnoEnabled || !f[key]) {
+		tellHypnotist(sender, `[suggestion] Refused — they have not enabled "${gateFor(key)?.label ?? key}".`);
+		return true;
+	}
+	const refusal = depthRefusal(key);
+	if (refusal) {
+		tellHypnotist(sender, `[suggestion] Refused — ${what} ${refusal}.`);
+		return true;
+	}
+	if (isHardLimited(actionId)) {
+		tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
+		return true;
+	}
+	return false;
+}
+
 /** Words she must say herself (v1.41.0): "repeat after me: I obey", "you must say 'I obey'". See
  * must-say.ts. Under Made to Speak, at its depth; planted as a "mustsay:<n>:<text>" action. Before
  * trigger control, whose "you will repeat" would otherwise say the words FOR her. */
@@ -526,19 +547,7 @@ function handleMustSay(sender: number, line: string): boolean {
 		return true;
 	}
 	if (!mentionsAnyName(line, playerOwnNames())) return true;
-	if (!f.hypnoEnabled || !f.forcedSpeech) {
-		tellHypnotist(sender, '[suggestion] Refused — they have not enabled "Made to Speak".');
-		return true;
-	}
-	const refusal = depthRefusal("forcedSpeech");
-	if (refusal) {
-		tellHypnotist(sender, `[suggestion] Refused — making them speak ${refusal}.`);
-		return true;
-	}
-	if (isHardLimited(mustSayActionId(m.text, m.times))) {
-		tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
-		return true;
-	}
+	if (refuseLive(sender, "forcedSpeech", "making them speak", mustSayActionId(m.text, m.times))) return true;
 	requireSay(sender, m.text, m.times);
 	noteLanded(sender);
 	tellHypnotist(sender, `[say] Nothing else will come out of them until they say "${m.text}"${m.times > 1 ? ` ${m.times} times` : ""}.`);
@@ -561,20 +570,7 @@ function handleSpeakFreely(sender: number, line: string): boolean {
  * this only worked inside a trigger recording. */
 function sayNowForSubject(sender: number, content: string, text: string, times: number): boolean {
 	if (!canCommand(sender, "suggestion") || !mentionsAnyName(content, playerOwnNames())) return false;
-	const f = getFeatures();
-	if (!f.hypnoEnabled || !f.forcedSpeech) {
-		tellHypnotist(sender, '[suggestion] Refused — they have not enabled "Made to Speak".');
-		return true;
-	}
-	const refusal = depthRefusal("forcedSpeech");
-	if (refusal) {
-		tellHypnotist(sender, `[suggestion] Refused — making them speak ${refusal}.`);
-		return true;
-	}
-	if (isHardLimited(sayActionId(text, times))) {
-		tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
-		return true;
-	}
+	if (refuseLive(sender, "forcedSpeech", "making them speak", sayActionId(text, times))) return true;
 	for (let i = 0; i < times; i++) {
 		if (i === 0) speakForSubject(text);
 		else setTimeout(() => speakForSubject(text), i * SAY_GAP_MS);
@@ -606,15 +602,7 @@ function handlePetSpeech(sender: number, line: string): boolean {
 		tellPlayer(recorded);
 		return true;
 	}
-	const refusal = depthRefusal("speechRestriction");
-	if (refusal) {
-		tellHypnotist(sender, `[suggestion] Refused — pet speech ${refusal}.`);
-		return true;
-	}
-	if (isHardLimited(id)) {
-		tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
-		return true;
-	}
+	if (refuseLive(sender, "speechRestriction", "pet speech", id)) return true;
 	landPet(pet.animal, pet.level);
 	noteLanded(sender);
 	tellHypnotist(sender, `[suggestion] It takes: ${describePet(pet)}.`);
@@ -2923,8 +2911,6 @@ function conditionStartHeld(
 	return true;
 }
 
-/** Handle "your trigger word is X" / "remember trigger" / "forget the trigger".
- * Returns true if the line was one of these. */
 /** "remember trigger", or a trigger option, with nothing being recorded (v1.16.33): once a line. */
 function tellNotRecording(sender: number): void {
 	if (toldNotRecordingOnLine) return;
@@ -2932,6 +2918,8 @@ function tellNotRecording(sender: number): void {
 	tellHypnotist(sender, '[trigger] Nothing is being recorded right now, so that was not kept. Start one first: "your trigger word is ..." or "when anyone ... you, ...".');
 }
 
+/** Handle "your trigger word is X" / "remember trigger" / "forget the trigger".
+ * Returns true if the line was one of these. */
 function handleTriggerControl(sender: number, content: string): boolean {
 	const parsed = parseTriggerControl(content);
 	if (!parsed) return false;
@@ -3791,6 +3779,20 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 	let compels = 0;
 	let tooWeak = 0;
 	let reactions = 0;
+	// The gate each action kind shares: permitted, and the trigger strong enough. Logs why not
+	// (a too-weak one is counted for the summary) and returns false.
+	const gate = (key: keyof FeatureToggles, what: string): boolean => {
+		if (!features[key]) {
+			log(`trigger "${trigger.phrase}": ${what} skipped, ${key} not granted`);
+			return false;
+		}
+		if (!depthAllows(key, strength, strength)) {
+			log(`trigger "${trigger.phrase}": ${what} too weak at ${strength}`);
+			tooWeak++;
+			return false;
+		}
+		return true;
+	};
 	for (const id of trigger.actions) {
 		if (id === DROP_ACTION) continue; // handled above
 		// Her hard limits (v1.50.0, DW): a trigger planted before the limit just skips that step.
@@ -3810,15 +3812,7 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 		// to release. Each repetition is its own paced step, so a mantra is said, not pasted.
 		const must = parseMustSayAction(id);
 		if (must) {
-			if (!features.forcedSpeech) {
-				log(`trigger "${trigger.phrase}": must-say skipped, forcedSpeech not granted`);
-				continue;
-			}
-			if (!depthAllows("forcedSpeech", strength, strength)) {
-				log(`trigger "${trigger.phrase}": must-say too weak at ${strength}`);
-				tooWeak++;
-				continue;
-			}
+			if (!gate("forcedSpeech", "must-say")) continue;
 			compels++;
 			steps.push(() => {
 				if (getFeatures().forcedSpeech) requireSay(trigger.installedBy, must.text, must.times);
@@ -3827,15 +3821,7 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 		}
 		const say = parseSayAction(id);
 		if (say) {
-			if (!features.forcedSpeech) {
-				log(`trigger "${trigger.phrase}": say skipped, forcedSpeech not granted`);
-				continue;
-			}
-			if (!depthAllows("forcedSpeech", strength, strength)) {
-				log(`trigger "${trigger.phrase}": say too weak at ${strength}`);
-				tooWeak++;
-				continue;
-			}
+			if (!gate("forcedSpeech", "say")) continue;
 			compels++;
 			for (let i = 0; i < say.times; i++) steps.push(() => speakForSubject(say.text));
 			continue;
@@ -3862,19 +3848,11 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 		// Compelled activities ("act:Caress:breasts") — a real BC activity the trigger makes the
 		// subject perform on themselves. A one-shot event: undoTrigger no-ops it, like orgasm-force.
 		if (id.startsWith("act:")) {
-			if (!features.compelActivity) {
-				log(`trigger "${trigger.phrase}": ${id} skipped, compelActivity not granted`);
-				continue;
-			}
 			// Gated by the trigger's STRENGTH like the suggestion actions below, not by permission
 			// alone — a faded trigger loses its compels along with everything else, rather than
 			// firing them from a husk. (DW's call, 2026-09-15: compels behave like every other
 			// action under decay.)
-			if (!depthAllows("compelActivity", strength, strength)) {
-				log(`trigger "${trigger.phrase}": ${id} too weak at ${strength}`);
-				tooWeak++;
-				continue;
-			}
+			if (!gate("compelActivity", id)) continue;
 			compels++;
 			// Re-validated on its OWN tick, not here: a restraint, a chastity belt, or an untick
 			// can land during the pause between steps, and ActivityRun validates nothing.
@@ -3911,15 +3889,7 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 		// Pet speech (v1.40.0, "pet:cat:only"): a hold, under Speech Restriction, at its depth.
 		const pet = parsePetId(id);
 		if (pet) {
-			if (!features.speechRestriction) {
-				log(`trigger "${trigger.phrase}": ${id} skipped, speechRestriction not granted`);
-				continue;
-			}
-			if (!depthAllows("speechRestriction", strength, strength)) {
-				log(`trigger "${trigger.phrase}": ${id} too weak at ${strength}`);
-				tooWeak++;
-				continue;
-			}
+			if (!gate("speechRestriction", id)) continue;
 			holding++;
 			steps.push(() => {
 				if (getFeatures().speechRestriction && applyPet(pet.animal, pet.level)) tellPlayer(petLine(pet));
@@ -3929,15 +3899,7 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 		// A seeing illusion (v1.21.0, "see:naked"): a hold, under Illusions, at its depth.
 		const see = parseSeeId(id);
 		if (see) {
-			if (!features.illusionControl) {
-				log(`trigger "${trigger.phrase}": ${id} skipped, illusionControl not granted`);
-				continue;
-			}
-			if (!depthAllows("illusionControl", strength, strength)) {
-				log(`trigger "${trigger.phrase}": ${id} too weak at ${strength}`);
-				tooWeak++;
-				continue;
-			}
+			if (!gate("illusionControl", id)) continue;
 			holding++;
 			steps.push(() => {
 				if (getFeatures().illusionControl && showSee(see)) tellPlayer(seeLine(see));
@@ -3947,15 +3909,7 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 		// A phantom touch (v1.19.0, "feel:Caress:thighs"): a one-off, under Arousal & Orgasm.
 		const phantom = parsePhantomId(id);
 		if (phantom) {
-			if (!features.arousalControl) {
-				log(`trigger "${trigger.phrase}": ${id} skipped, arousalControl not granted`);
-				continue;
-			}
-			if (!depthAllows("arousalControl", strength, strength)) {
-				log(`trigger "${trigger.phrase}": ${id} too weak at ${strength}`);
-				tooWeak++;
-				continue;
-			}
+			if (!gate("arousalControl", id)) continue;
 			compels++;
 			steps.push(() => {
 				if (getFeatures().arousalControl) feelPhantom(phantom);
@@ -4029,10 +3983,8 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 /** Which permission a suggestion is actually running under right now — the shallowest one
  * granted, matching what depthReason() does for spoken lines and what run() itself does. */
 function keyFor(suggestion: Suggestion, features: FeatureToggles): keyof FeatureToggles {
-	const keys = (Array.isArray(suggestion.permission) ? suggestion.permission : [suggestion.permission]).filter(
-		(k) => features[k],
-	);
-	return keys[0] ?? (Array.isArray(suggestion.permission) ? suggestion.permission[0] : suggestion.permission);
+	const keys = permissionKeys(suggestion);
+	return keys.find((k) => features[k]) ?? keys[0];
 }
 
 // Releasing a trigger by name: "Missy, you are released from frozen".
@@ -5260,6 +5212,14 @@ function handleBodyPartLine(sender: number, content: string): boolean {
 	const recorded = recordAction(cmd.all ? "touch:all" : `touch:${cmd.word}`);
 	if (recorded) {
 		tellPlayer(recorded);
+		return true;
+	}
+	// At Self-Touch's depth, as "you cannot touch yourself" is (v1.53.7: this path skipped it).
+	// Letting go is never refused.
+	const shallow = cmd.block ? depthRefusal("selfTouchControl") : null;
+	if (shallow) {
+		log(`heard "${label}" from ${sender} but ${shallow}`);
+		tellHypnotist(sender, `[suggestion] Refused — "${label}" ${shallow}.`);
 		return true;
 	}
 	if (cmd.all) setAllSelfTouchBlocked(cmd.block);
