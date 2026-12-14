@@ -132,7 +132,7 @@ import { isHardLimited, HARD_LIMIT_WORDS } from "./hard-limits";
 import { parseClock, clockState, describeClock } from "./clock";
 import { tellPlayer } from "./notify";
 import { setArousalLevel, forceOrgasm, setOrgasmDenied, orgasmDeniedByUs, ArousalLevel } from "./arousal";
-import { freezeAppearance, clearIllusion, showSee } from "./illusion";
+import { freezeAppearance, clearIllusion, showSee, outfitIllusionRunning } from "./illusion";
 import { matchSeeIllusion, parseSeeId, describeSee, seeLine, SEE_PREFIX } from "./see";
 import { registerHiddenHandler } from "./messaging";
 import { matchFeelReal, makeReal, unmakeReal, bindingsShown, realTook, REAL_ACTION, setSharedHeldElsewhere } from "./feel-real";
@@ -676,6 +676,24 @@ function applySight(level: SightLevel): FlavorKey | void {
 	if (got < level) return "sight-capped";
 }
 
+// Not noticing clothes keeps the old outfit on her own screen (v1.53.3, DW 2026-12-13: a player's
+// report, the new outfit showed only when her arms went up). It is the illusion's lie, so it needs
+// what the illusion needs: Illusions allowed, and deep enough for it (60, earned). Without that her
+// screen shows what she really wears, and only the chat lines about it are hidden. An illusion
+// already running (frozen, or a seeing one) is left alone: that line decides what she sees.
+let outfitHeldByNotice = false;
+function holdOutfitForNotice(): void {
+	if (outfitIllusionRunning()) return;
+	if (!getFeatures().illusionControl || !depthAllows("illusionControl")) return;
+	outfitHeldByNotice = freezeAppearance();
+}
+/** Undo holdOutfitForNotice, and only that: an illusion said in its own words stays. */
+function letOutfitGoForNotice(): void {
+	if (!outfitHeldByNotice) return;
+	outfitHeldByNotice = false;
+	if (outfitIllusionRunning()) clearIllusion();
+}
+
 function sightSuggestion(id: FlavorKey, level: SightLevel, examples: string[], patterns: RegExp[]): Suggestion {
 	return {
 		id,
@@ -1124,6 +1142,8 @@ const SUGGESTIONS: Suggestion[] = [
 				noteReleased(a);
 				dropCarried(a);
 			}
+			// The illusion line owns the frozen outfit now: "you notice your clothes again" leaves it.
+			outfitHeldByNotice = false;
 			freezeAppearance();
 		},
 		undo: () => clearIllusion(),
@@ -1479,7 +1499,10 @@ const SUGGESTIONS: Suggestion[] = [
 			/\byou notice changes to your (clothes|clothing|outfit)( again)?\b/,
 			/\b(clothing|clothes|outfit) changes (register|reach you)( again)?\b/,
 		],
-		run: () => setSuppressed("clothing", false),
+		run: () => {
+			setSuppressed("clothing", false);
+			letOutfitGoForNotice();
+		},
 	},
 	{
 		id: "clothing-awareness-block",
@@ -1494,8 +1517,14 @@ const SUGGESTIONS: Suggestion[] = [
 			/\b(clothing|clothes|outfit) changes go unnoticed\b/,
 			/\bchanges to your (clothes|clothing|outfit) go unnoticed\b/,
 		],
-		run: () => setSuppressed("clothing", true),
-		undo: () => setSuppressed("clothing", false),
+		run: () => {
+			setSuppressed("clothing", true);
+			holdOutfitForNotice();
+		},
+		undo: () => {
+			setSuppressed("clothing", false);
+			letOutfitGoForNotice();
+		},
 	},
 	{
 		id: "bondage-awareness-release",
@@ -1580,7 +1609,10 @@ const SUGGESTIONS: Suggestion[] = [
 				["suppressClothing", "suppressBondage", "suppressActivities"],
 				getFeatures(),
 			);
-			if (applied.includes("suppressClothing")) setSuppressed("clothing", true);
+			if (applied.includes("suppressClothing")) {
+				setSuppressed("clothing", true);
+				holdOutfitForNotice();
+			}
 			if (applied.includes("suppressBondage")) setSuppressed("bondage", true);
 			if (applied.includes("suppressActivities")) setSuppressed("activity", true);
 		},
@@ -5551,6 +5583,8 @@ function isControlLine(content: string): boolean {
 onTeardown(() => {
 	cancelTimer(COMMAND_PACE_TIMER);
 	commandQueue = [];
+	// The trance's end takes the illusion with it (session.ts), unless one was carried.
+	outfitHeldByNotice = false;
 });
 
 /** Everything from here on is what a hypnotist's spoken command does. */

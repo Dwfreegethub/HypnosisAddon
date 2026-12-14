@@ -13,9 +13,18 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.53.3 · 13 December 2026
+
+- **Changed: not noticing clothes now keeps your old outfit on your own screen.** Under *"you
+  notice nothing"* or *"you will not notice being undressed"*, if you allow **Illusions** and are
+  deep enough for them, you go on seeing yourself in what you wore until you notice again. Before,
+  a change of clothes stayed hidden only by accident and then appeared all at once when you moved
+  (raising your arms, say). Without Illusions you see what you really wear, as soon as it changes;
+  only the messages are hidden.
+
 ## v1.53.2 · 13 December 2026
 
-- **This week's stable release.** Everything from v1.36.0 to v1.53.1 below is now on the stable
+- **This week's stable release.** Everything from v1.36.0 to v1.53.3 is now on the stable
   version: group hypnosis (everyone in the room at once, then speaking to them all), a safeword
   button for the hypnotist, hard limits, waking on a count, compulsions at a time of day, later
   steps for triggers, Anonymous, Stay in the Room, forgetting, pet speech, *"repeat after me"*,
