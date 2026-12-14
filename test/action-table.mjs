@@ -6,8 +6,13 @@
 // a seeing illusion, which would show "you see ..." and clear the wrong thing), a held body part not
 // put back or not let go, or triggers.ts importing voice.ts again (the old import cycle).
 import { readFileSync } from "node:fs";
-globalThis.Player = { MemberNumber: 1, Name: "Missy", Appearance: [], ExtensionSettings: {}, IsPlayer: () => true };
+globalThis.Player = { MemberNumber: 1, Name: "Missy", AssetFamily: "Female3DCG", Appearance: [], Effect: [], ExtensionSettings: {}, IsPlayer: () => true, HasEffect: () => false, ArousalSettings: { Active: "Hybrid", Progress: 0 } };
 globalThis.ChatRoomCharacter = [Player];
+globalThis.ChatRoomData = { Name: "x" };
+for (const f of ["ChatRoomSendLocal", "ServerSend", "ChatRoomCharacterUpdate", "CharacterLoadEffect", "CharacterRefresh", "ChatRoomSendEmote", "CharacterSetActivePose"]) globalThis[f] = () => {};
+globalThis.ServerPlayerIsInChatRoom = () => true;
+const logged = [];
+console.debug = (...a) => logged.push(a.map(String).join(" "));
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.setTimeout = () => 0;
@@ -15,7 +20,7 @@ globalThis.clearTimeout = () => {};
 globalThis.setInterval = () => 0;
 globalThis.clearInterval = () => {};
 
-const { voice, triggerActions, selftouch } = await import("./harness-bundle.mjs");
+const { voice, triggerActions, selftouch, storage, build } = await import("./harness-bundle.mjs");
 
 let pass = 0, fail = 0;
 const check = (label, got, want) => {
@@ -81,6 +86,46 @@ check("one-off kinds: nothing to put back or let go", true, true);
 const imports = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
 check("triggers.ts does not import voice.ts", /from "\.\/voice"/.test(imports("triggers.ts")), false);
 check("trigger-actions.ts does not import voice.ts", /from "\.\/voice"/.test(imports("trigger-actions.ts")), false);
+
+// Firing (v1.54.1: fireTrigger reads each kind's gate, hold and steps from the table). One trigger
+// holding every kind, fired three ways; the log lines are v1.53.7's, before the table, word for word.
+// Failure: an action gated, counted (holding / compel / too weak) or skipped differently from before.
+build.setDebugFlag(true);
+const FIRE_ACTIONS = ["touch:breasts", "touch:nonsense", "react:gone", "say:2:I obey", "feel:Caress:thighs", "pet:cat:only", "mustsay:1:yes", "see:real", "see:naked", "see:", "act:sip*2", "act:Caress:breasts", "kneel", "movement-block", "no-such-id"];
+const FEATURES = ["hypnoEnabled", "triggerControl", "selfTouchControl", "forcedSpeech", "arousalControl", "speechRestriction", "illusionControl", "compelActivity", "postureControl", "movementRestriction"];
+const fired = [];
+for (const [label, depth, off] of [["all on, deep", 95, []], ["all on, shallow", 25, []], ["some off, deep", 95, ["forcedSpeech", "illusionControl", "selfTouchControl", "compelActivity"]]]) {
+	for (const k of FEATURES) storage.setFeature(k, !off.includes(k));
+	const phrase = `probe${depth}${off.length}`;
+	storage.saveTrigger({ phrase, actions: FIRE_ACTIONS, installedBy: 2, installedByName: "H", installedAt: Date.now(), plantedDepth: depth, plantedChemical: false, reinforcedAt: Date.now(), firings: 0 });
+	logged.length = 0;
+	voice.fireTriggerAsPlanter(storage.listTriggers().find((t) => t.phrase === phrase));
+	fired.push(`== ${label}`, ...logged.filter((l) => l.includes('trigger "')).map((l) => l.replace(/\[[^\]]*\] /, "")));
+}
+const FIRED_BEFORE = [
+	"== all on, deep",
+	"trigger \"probe950\" firing 13 step(s) — 6 holding, 5 compel — at strength 95",
+	"trigger \"probe950\" will release itself in 5 minutes",
+	"== all on, shallow",
+	"trigger \"probe250\": say too weak at 25",
+	"trigger \"probe250\": feel:Caress:thighs too weak at 25",
+	"trigger \"probe250\": must-say too weak at 25",
+	"trigger \"probe250\": see:naked too weak at 25",
+	"trigger \"probe250\" firing 8 step(s) — 5 holding, 2 compel — at strength 25 (4 too weak)",
+	"trigger \"probe250\" will release itself in 5 minutes",
+	"== some off, deep",
+	"trigger \"probe954\": touch:breasts skipped, selfTouchControl not granted",
+	"trigger \"probe954\": touch:nonsense skipped, selfTouchControl not granted",
+	"trigger \"probe954\": say skipped, forcedSpeech not granted",
+	"trigger \"probe954\": must-say skipped, forcedSpeech not granted",
+	"trigger \"probe954\": see:naked skipped, illusionControl not granted",
+	"trigger \"probe954\": act:sip*2 skipped, compelActivity not granted",
+	"trigger \"probe954\": act:Caress:breasts skipped, compelActivity not granted",
+	"trigger \"probe954\" firing 5 step(s) — 4 holding, 1 compel — at strength 95",
+	"trigger \"probe954\" will release itself in 5 minutes",
+];
+check("firing: as many log lines as before", fired.length, FIRED_BEFORE.length);
+FIRED_BEFORE.forEach((line, i) => check(`firing line ${i + 1}`, fired[i], line));
 
 console.log(`action-table: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

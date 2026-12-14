@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.54.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.54.1. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -10302,7 +10302,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.54.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.54.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -10351,7 +10351,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.54.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.54.1", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -13673,6 +13673,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     "src/trigger-actions.ts"() {
       "use strict";
       init_storage();
+      init_log();
+      init_notify();
+      init_flavor();
+      init_depth();
+      init_effects();
       init_triggers();
       init_phantom();
       init_pet_speech();
@@ -13693,7 +13698,22 @@ One of mods you are using is using an old version of SDK. It will work for now b
             return word === "all" ? "you cannot touch yourself" : `you cannot touch your ${word}`;
           },
           reapply: (id) => setTouch(id, true),
-          undo: (id) => setTouch(id, false)
+          undo: (id) => setTouch(id, false),
+          fire: {
+            gate: "selfTouchControl",
+            strengthGated: false,
+            holds: true,
+            steps: (id) => {
+              const word = id.slice("touch:".length);
+              if (word !== "all" && !BODY_PARTS[word]) return null;
+              return [
+                () => {
+                  setTouch(id, true);
+                  announce(word === "all" ? "selftouch-applied" : "restriction-settles");
+                }
+              ];
+            }
+          }
         },
         {
           name: "drop",
@@ -13710,6 +13730,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
             if (!r) return "a reaction that is gone";
             const what = describeConditionFor({ ...r, gate: void 0 }, r.installedBy, "you");
             return `while it holds you, ${what}: ${r.actions.map(describeAction2).join("; ")}`;
+          },
+          // It holds, so the reactions have a time to be on in, and is undone when the word lets go.
+          // Nothing to apply now.
+          fire: {
+            holds: true,
+            reaction: true,
+            steps: (id) => listTriggers().some((t) => t.key === id.slice(REACT_PREFIX.length)) ? [] : null
           }
         },
         {
@@ -13718,12 +13745,35 @@ One of mods you are using is using an old version of SDK. It will work for now b
           describe: (id) => {
             const say2 = parseSayAction(id);
             return `you say "${say2.text}"${say2.times > 1 ? ` ${say2.times} times` : ""}`;
+          },
+          // A one-off. Each repetition is its own paced step, so a mantra is said, not pasted.
+          fire: {
+            gate: "forcedSpeech",
+            holds: false,
+            logAs: "say",
+            steps: (id, ctx) => {
+              const say2 = parseSayAction(id);
+              return Array.from({ length: say2.times }, () => () => ctx.speak(say2.text));
+            }
           }
         },
         {
           name: "phantom",
           match: (id) => parsePhantomId(id) !== null,
-          describe: (id) => describePhantom(parsePhantomId(id))
+          describe: (id) => describePhantom(parsePhantomId(id)),
+          // A one-off, under Arousal & Orgasm (v1.19.0).
+          fire: {
+            gate: "arousalControl",
+            holds: false,
+            steps: (id) => {
+              const phantom = parsePhantomId(id);
+              return [
+                () => {
+                  if (getFeatures().arousalControl) feelPhantom(phantom);
+                }
+              ];
+            }
+          }
         },
         {
           name: "pet",
@@ -13733,12 +13783,38 @@ One of mods you are using is using an old version of SDK. It will work for now b
             const pet = parsePetId(id);
             if (getFeatures().speechRestriction) applyPet(pet.animal, pet.level);
           },
-          undo: () => releasePet()
+          undo: () => releasePet(),
+          // A hold, under Speech Restriction, at its depth (v1.40.0).
+          fire: {
+            gate: "speechRestriction",
+            holds: true,
+            steps: (id) => {
+              const pet = parsePetId(id);
+              return [
+                () => {
+                  if (getFeatures().speechRestriction && applyPet(pet.animal, pet.level)) tellPlayer(petLine(pet));
+                }
+              ];
+            }
+          }
         },
         {
           name: "must-say",
           match: (id) => parseMustSayAction(id) !== null,
-          describe: (id) => describeMustSay(parseMustSayAction(id))
+          describe: (id) => describeMustSay(parseMustSayAction(id)),
+          fire: {
+            gate: "forcedSpeech",
+            holds: false,
+            logAs: "must-say",
+            steps: (id, ctx) => {
+              const must = parseMustSayAction(id);
+              return [
+                () => {
+                  if (getFeatures().forcedSpeech) requireSay(ctx.trigger.installedBy, must.text, must.times);
+                }
+              ];
+            }
+          }
         },
         {
           name: "real",
@@ -13748,7 +13824,20 @@ One of mods you are using is using an old version of SDK. It will work for now b
             const f = getFeatures();
             if (bindingsShown()) makeReal((k) => f[k] ? null : "not enabled");
           },
-          undo: () => unmakeReal()
+          undo: () => unmakeReal(),
+          // "The ropes feel real" (v1.22.0): each kind of item under its own permission at the trigger's
+          // strength, checked in the step, so no gate up front.
+          fire: {
+            holds: true,
+            steps: (_id, ctx) => [
+              () => {
+                if (!bindingsShown()) return;
+                const now = getFeatures();
+                const r = makeReal((k) => !now[k] ? "not enabled" : depthAllows(k, ctx.strength, ctx.strength) ? null : "too weak a trigger");
+                if (realTook(r)) tellPlayer("The bindings stop being a picture. They hold you.");
+              }
+            ]
+          }
         },
         {
           // Any "see:" id lets go of the illusion, even one this version cannot read.
@@ -13762,7 +13851,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
             const see = parseSeeId(id);
             if (see && getFeatures().illusionControl) showSee(see);
           },
-          undo: () => clearIllusion()
+          undo: () => clearIllusion(),
+          // A hold, under Illusions, at its depth (v1.21.0).
+          fire: {
+            gate: "illusionControl",
+            holds: true,
+            usable: (id) => parseSeeId(id) !== null,
+            steps: (id) => {
+              const see = parseSeeId(id);
+              return [
+                () => {
+                  if (getFeatures().illusionControl && showSee(see)) tellPlayer(seeLine(see));
+                }
+              ];
+            }
+          }
         },
         {
           name: "act",
@@ -13779,6 +13882,26 @@ One of mods you are using is using an old version of SDK. It will work for now b
             }
             const [, activity, word] = base.split(":");
             return `you ${activityWord(activity)} your ${word ?? "body"}${suffix}`;
+          },
+          // A real BC activity she is made to do on herself: a one-off. Gated by the trigger's STRENGTH
+          // like everything else, not by permission alone: a faded trigger loses its compels with the
+          // rest (DW, 2026-09-15). A repeat ("*3") is that many steps, each paced and each re-checked
+          // (v0.92.0) on its OWN tick: a restraint, a belt or an untick can land between steps, and
+          // ActivityRun validates nothing. No announce: ActivityRun's room message is the feedback.
+          fire: {
+            gate: "compelActivity",
+            holds: false,
+            steps: (id, ctx) => Array.from({ length: parseActId(id).times }, () => () => {
+              if (!getFeatures().compelActivity) {
+                log(`trigger "${ctx.trigger.phrase}": ${id} dropped mid-pace \u2014 compelActivity revoked`);
+                return;
+              }
+              if (Player?.HasEffect?.("Freeze") && !heldByUs("Freeze")) {
+                log(`trigger "${ctx.trigger.phrase}": ${id} dropped mid-pace \u2014 a real restraint has them frozen`);
+                return;
+              }
+              performActivityAction(id);
+            })
           }
         }
       ];
@@ -15086,100 +15209,31 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
       return true;
     };
+    const fireCtx = { trigger, strength, speak: speakForSubject };
     for (const id of trigger.actions) {
       if (id === DROP_ACTION) continue;
       if (isHardLimited(id)) {
         log(`trigger "${trigger.phrase}": ${id} skipped, a hard limit`);
         continue;
       }
-      if (id.startsWith(REACT_PREFIX)) {
-        if (!listTriggers().some((t) => t.key === id.slice(REACT_PREFIX.length))) continue;
-        holding++;
-        reactions++;
-        continue;
-      }
-      const must = parseMustSayAction(id);
-      if (must) {
-        if (!gate3("forcedSpeech", "must-say")) continue;
-        compels++;
-        steps.push(() => {
-          if (getFeatures().forcedSpeech) requireSay(trigger.installedBy, must.text, must.times);
-        });
-        continue;
-      }
-      const say2 = parseSayAction(id);
-      if (say2) {
-        if (!gate3("forcedSpeech", "say")) continue;
-        compels++;
-        for (let i = 0; i < say2.times; i++) steps.push(() => speakForSubject(say2.text));
-        continue;
-      }
-      if (id.startsWith("touch:")) {
-        if (!features.selfTouchControl) {
-          log(`trigger "${trigger.phrase}": ${id} skipped, selfTouchControl not granted`);
-          continue;
+      const kind = kindOf(id);
+      if (kind) {
+        const fire = kind.fire;
+        if (!fire || fire.usable && !fire.usable(id)) continue;
+        if (fire.gate) {
+          if (fire.strengthGated === false) {
+            if (!features[fire.gate]) {
+              log(`trigger "${trigger.phrase}": ${id} skipped, ${fire.gate} not granted`);
+              continue;
+            }
+          } else if (!gate3(fire.gate, fire.logAs ?? id)) continue;
         }
-        const word = id.slice("touch:".length);
-        if (word !== "all" && !BODY_PARTS[word]) continue;
-        holding++;
-        steps.push(() => {
-          if (word === "all") setAllSelfTouchBlocked(true);
-          else setBodyPartBlocked(word, BODY_PARTS[word], true);
-          announce(word === "all" ? "selftouch-applied" : "restriction-settles");
-        });
-        continue;
-      }
-      if (id.startsWith("act:")) {
-        if (!gate3("compelActivity", id)) continue;
-        compels++;
-        for (let rep = 0; rep < parseActId(id).times; rep++) steps.push(() => {
-          if (!getFeatures().compelActivity) {
-            log(`trigger "${trigger.phrase}": ${id} dropped mid-pace \u2014 compelActivity revoked`);
-            return;
-          }
-          if (Player?.HasEffect?.("Freeze") && !heldByUs("Freeze")) {
-            log(`trigger "${trigger.phrase}": ${id} dropped mid-pace \u2014 a real restraint has them frozen`);
-            return;
-          }
-          performActivityAction(id);
-        });
-        continue;
-      }
-      if (id === REAL_ACTION) {
-        holding++;
-        steps.push(() => {
-          if (!bindingsShown()) return;
-          const now = getFeatures();
-          const r = makeReal((k) => !now[k] ? "not enabled" : depthAllows(k, strength, strength) ? null : "too weak a trigger");
-          if (realTook(r)) tellPlayer("The bindings stop being a picture. They hold you.");
-        });
-        continue;
-      }
-      const pet = parsePetId(id);
-      if (pet) {
-        if (!gate3("speechRestriction", id)) continue;
-        holding++;
-        steps.push(() => {
-          if (getFeatures().speechRestriction && applyPet(pet.animal, pet.level)) tellPlayer(petLine(pet));
-        });
-        continue;
-      }
-      const see = parseSeeId(id);
-      if (see) {
-        if (!gate3("illusionControl", id)) continue;
-        holding++;
-        steps.push(() => {
-          if (getFeatures().illusionControl && showSee(see)) tellPlayer(seeLine(see));
-        });
-        continue;
-      }
-      const phantom = parsePhantomId(id);
-      if (phantom) {
-        if (!gate3("arousalControl", id)) continue;
-        compels++;
-        steps.push(() => {
-          if (getFeatures().arousalControl) feelPhantom(phantom);
-        });
+        const kindSteps = fire.steps(id, fireCtx);
+        if (!kindSteps) continue;
+        if (fire.holds) holding++;
+        else compels++;
+        if (fire.reaction) reactions++;
+        steps.push(...kindSteps);
         continue;
       }
       const suggestion = SUGGESTIONS.find((s) => s.id === id);
@@ -20468,7 +20522,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.54.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.54.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -20541,7 +20595,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.54.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.54.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -21494,7 +21548,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.54.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.54.1", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -25977,7 +26031,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.54.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.54.1"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -27671,7 +27725,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.54.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.54.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -27698,7 +27752,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.54.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.54.1"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -27790,14 +27844,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.54.0"})`);
+      info(`script loaded (v${"1.54.1"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.54.0",
+          version: "1.54.1",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -27987,10 +28041,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.54.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.54.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.54.0";
+    page2.__ECHS_LOADED__ = "1.54.1";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

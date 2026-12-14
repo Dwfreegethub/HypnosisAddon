@@ -8,25 +8,60 @@
 // put back after a reload or a carry, and how it lets go. An id no kind reads is a suggestion's, which
 // voice.ts hands over (registerSuggestionActions): this file must not import voice.ts.
 //
-// Firing stays in voice.ts for now (it needs the trance, the pacing and the hypnotist); PR 2 moves
-// fireTrigger onto this table too.
+// Firing (v1.54.1): each kind's `fire` says what fireTrigger needs to know: the permission and
+// whether the trigger's strength must reach its depth, whether it holds her or is a one-off, and the
+// paced steps it adds. fireTrigger (voice.ts) keeps what is around them: the drop, hard limits, the
+// pacing, the auto-release, saving. Speaking for her is voice.ts's, so it comes in the FireContext.
 //
 // Import rule: this module imports triggers.ts, so triggers.ts gets describeAction by registration
 // (registerActionDescriber) rather than importing it. That also ends the old triggers.ts <-> voice.ts
 // import cycle.
 
-import { listTriggers } from "./storage";
+import { listTriggers, type Trigger, type FeatureToggles } from "./storage";
+import { log } from "./log";
+import { tellPlayer } from "./notify";
+import { announce } from "./flavor";
+import { depthAllows } from "./depth";
+import { heldByUs } from "./effects";
 import { DROP_ACTION, REACT_PREFIX, parseSayAction, describeConditionFor, registerActionDescriber, type TriggerCondition } from "./triggers";
-import { parsePhantomId, describePhantom } from "./phantom";
-import { parsePetId, describePet, applyPet, releasePet } from "./pet-speech";
-import { parseMustSayAction, describeMustSay } from "./must-say";
-import { REAL_ACTION, makeReal, unmakeReal, bindingsShown } from "./feel-real";
-import { parseSeeId, describeSee, SEE_PREFIX } from "./see";
+import { parsePhantomId, describePhantom, feelPhantom } from "./phantom";
+import { parsePetId, describePet, applyPet, releasePet, petLine } from "./pet-speech";
+import { parseMustSayAction, describeMustSay, requireSay } from "./must-say";
+import { REAL_ACTION, makeReal, unmakeReal, bindingsShown, realTook } from "./feel-real";
+import { parseSeeId, describeSee, seeLine, SEE_PREFIX } from "./see";
 import { showSee, clearIllusion } from "./illusion";
-import { parseActId, BARE_ACTS, activityWord } from "./voice-activities";
+import { parseActId, BARE_ACTS, activityWord, performActivityAction } from "./voice-activities";
 import { BODY_PARTS, setBodyPartBlocked, setAllSelfTouchBlocked } from "./selftouch";
 import { registerCarryHandlers } from "./carry";
 import { getFeatures } from "./storage";
+
+/** What a firing trigger hands each kind's steps. */
+export interface FireContext {
+	trigger: Trigger;
+	/** The trigger's strength: the depth it fires at. */
+	strength: number;
+	/** Say words for her, as "you will say" does (voice.ts). */
+	speak: (text: string) => void;
+}
+
+/** How a kind fires. fireTrigger checks the gate, counts it, and paces the steps. */
+export interface FireSpec {
+	/** The permission it needs when it fires. Absent: no gate up front (it checks in its step). */
+	gate?: keyof FeatureToggles;
+	/** False: the permission alone, not the trigger's strength (self-touch blocks). Default true. */
+	strengthGated?: boolean;
+	/** True: it grips her, so it arms the auto-release. False: a one-off (a compel). */
+	holds: boolean;
+	/** A reaction the word switches on (counted for "something in you switches on"). */
+	reaction?: boolean;
+	/** The name in the log; the id by default. */
+	logAs?: string;
+	/** False: an id this version cannot read, skipped quietly before the gate (not logged or
+	 * counted as too weak). Default: usable. */
+	usable?: (id: string) => boolean;
+	/** The paced steps, or null to skip it quietly (an id this version cannot use). */
+	steps: (id: string, ctx: FireContext) => (() => void)[] | null;
+}
 
 /** One kind of trigger action. */
 export interface ActionKind {
@@ -40,6 +75,8 @@ export interface ActionKind {
 	reapply?: (id: string) => void;
 	/** Let a held one go. Absent: it held nothing (a one-off, like saying the words). */
 	undo?: (id: string) => void;
+	/** How it fires. Absent: firing skips it (the drop, which fireTrigger does first). */
+	fire?: FireSpec;
 }
 
 /** Self-touch "touch:<part>" or "touch:all": the body-part ids carry their parameter in the id,
@@ -61,6 +98,23 @@ export const ACTION_KINDS: ActionKind[] = [
 		},
 		reapply: (id) => setTouch(id, true),
 		undo: (id) => setTouch(id, false),
+		fire: {
+			gate: "selfTouchControl",
+			strengthGated: false,
+			holds: true,
+			steps: (id) => {
+				const word = id.slice("touch:".length);
+				if (word !== "all" && !BODY_PARTS[word]) return null;
+				return [
+					() => {
+						setTouch(id, true);
+						// A trigger fires with no spoken instruction behind it, so the subject has no idea
+						// which part was just closed off. Saying so would hand them what the trigger does.
+						announce(word === "all" ? "selftouch-applied" : "restriction-settles");
+					},
+				];
+			},
+		},
 	},
 	{
 		name: "drop",
@@ -78,6 +132,13 @@ export const ACTION_KINDS: ActionKind[] = [
 			const what = describeConditionFor({ ...(r as TriggerCondition), gate: undefined }, r.installedBy, "you");
 			return `while it holds you, ${what}: ${r.actions.map(describeAction).join("; ")}`;
 		},
+		// It holds, so the reactions have a time to be on in, and is undone when the word lets go.
+		// Nothing to apply now.
+		fire: {
+			holds: true,
+			reaction: true,
+			steps: (id) => (listTriggers().some((t) => t.key === id.slice(REACT_PREFIX.length)) ? [] : null),
+		},
 	},
 	{
 		name: "say",
@@ -86,11 +147,34 @@ export const ACTION_KINDS: ActionKind[] = [
 			const say = parseSayAction(id)!;
 			return `you say "${say.text}"${say.times > 1 ? ` ${say.times} times` : ""}`;
 		},
+		// A one-off. Each repetition is its own paced step, so a mantra is said, not pasted.
+		fire: {
+			gate: "forcedSpeech",
+			holds: false,
+			logAs: "say",
+			steps: (id, ctx) => {
+				const say = parseSayAction(id)!;
+				return Array.from({ length: say.times }, () => () => ctx.speak(say.text));
+			},
+		},
 	},
 	{
 		name: "phantom",
 		match: (id) => parsePhantomId(id) !== null,
 		describe: (id) => describePhantom(parsePhantomId(id)!),
+		// A one-off, under Arousal & Orgasm (v1.19.0).
+		fire: {
+			gate: "arousalControl",
+			holds: false,
+			steps: (id) => {
+				const phantom = parsePhantomId(id)!;
+				return [
+					() => {
+						if (getFeatures().arousalControl) feelPhantom(phantom);
+					},
+				];
+			},
+		},
 	},
 	{
 		name: "pet",
@@ -101,11 +185,37 @@ export const ACTION_KINDS: ActionKind[] = [
 			if (getFeatures().speechRestriction) applyPet(pet.animal, pet.level);
 		},
 		undo: () => releasePet(),
+		// A hold, under Speech Restriction, at its depth (v1.40.0).
+		fire: {
+			gate: "speechRestriction",
+			holds: true,
+			steps: (id) => {
+				const pet = parsePetId(id)!;
+				return [
+					() => {
+						if (getFeatures().speechRestriction && applyPet(pet.animal, pet.level)) tellPlayer(petLine(pet));
+					},
+				];
+			},
+		},
 	},
 	{
 		name: "must-say",
 		match: (id) => parseMustSayAction(id) !== null,
 		describe: (id) => describeMustSay(parseMustSayAction(id)!),
+		fire: {
+			gate: "forcedSpeech",
+			holds: false,
+			logAs: "must-say",
+			steps: (id, ctx) => {
+				const must = parseMustSayAction(id)!;
+				return [
+					() => {
+						if (getFeatures().forcedSpeech) requireSay(ctx.trigger.installedBy, must.text, must.times);
+					},
+				];
+			},
+		},
 	},
 	{
 		name: "real",
@@ -117,6 +227,19 @@ export const ACTION_KINDS: ActionKind[] = [
 			if (bindingsShown()) makeReal((k) => (f[k] ? null : "not enabled"));
 		},
 		undo: () => unmakeReal(),
+		// "The ropes feel real" (v1.22.0): each kind of item under its own permission at the trigger's
+		// strength, checked in the step, so no gate up front.
+		fire: {
+			holds: true,
+			steps: (_id, ctx) => [
+				() => {
+					if (!bindingsShown()) return;
+					const now = getFeatures();
+					const r = makeReal((k) => (!now[k] ? "not enabled" : depthAllows(k, ctx.strength, ctx.strength) ? null : "too weak a trigger"));
+					if (realTook(r)) tellPlayer("The bindings stop being a picture. They hold you.");
+				},
+			],
+		},
 	},
 	{
 		// Any "see:" id lets go of the illusion, even one this version cannot read.
@@ -131,6 +254,20 @@ export const ACTION_KINDS: ActionKind[] = [
 			if (see && getFeatures().illusionControl) showSee(see);
 		},
 		undo: () => clearIllusion(),
+		// A hold, under Illusions, at its depth (v1.21.0).
+		fire: {
+			gate: "illusionControl",
+			holds: true,
+			usable: (id) => parseSeeId(id) !== null,
+			steps: (id) => {
+				const see = parseSeeId(id)!;
+				return [
+					() => {
+						if (getFeatures().illusionControl && showSee(see)) tellPlayer(seeLine(see));
+					},
+				];
+			},
+		},
 	},
 	{
 		name: "act",
@@ -147,6 +284,27 @@ export const ACTION_KINDS: ActionKind[] = [
 			}
 			const [, activity, word] = base.split(":");
 			return `you ${activityWord(activity)} your ${word ?? "body"}${suffix}`;
+		},
+		// A real BC activity she is made to do on herself: a one-off. Gated by the trigger's STRENGTH
+		// like everything else, not by permission alone: a faded trigger loses its compels with the
+		// rest (DW, 2026-09-15). A repeat ("*3") is that many steps, each paced and each re-checked
+		// (v0.92.0) on its OWN tick: a restraint, a belt or an untick can land between steps, and
+		// ActivityRun validates nothing. No announce: ActivityRun's room message is the feedback.
+		fire: {
+			gate: "compelActivity",
+			holds: false,
+			steps: (id, ctx) =>
+				Array.from({ length: parseActId(id).times }, () => () => {
+					if (!getFeatures().compelActivity) {
+						log(`trigger "${ctx.trigger.phrase}": ${id} dropped mid-pace — compelActivity revoked`);
+						return;
+					}
+					if (Player?.HasEffect?.("Freeze") && !heldByUs("Freeze")) {
+						log(`trigger "${ctx.trigger.phrase}": ${id} dropped mid-pace — a real restraint has them frozen`);
+						return;
+					}
+					performActivityAction(id);
+				}),
 		},
 	},
 ];

@@ -143,7 +143,7 @@ reasoning, and the evidence it was checked rather than assumed, is under Known B
 | `discovery.ts` | Trigger discovery (v1.30.0): "what has been planted in you?", the odds by depth, hints, the 10-minute gap, halving and lifting; removing or taking over another's trigger (v1.31.0). Imports nothing from voice.ts |
 | `depth.ts` | Tiers, per-feature gates, the current depths, chemical scope. **Leaf** — imports only storage |
 | `triggers.ts` | Recording, planting, scope, strength, reinforcement and decay |
-| `trigger-actions.ts` | The action table (v1.54.0): one entry per kind of trigger action (say, pet, see, touch, act...) with its words, put-back and undo. Suggestion ids are handed over by `voice.ts`; it hands `describeAction` to `triggers.ts` and the carry handlers to `carry.ts` by registration, so neither imports it or `voice.ts` |
+| `trigger-actions.ts` | The action table (v1.54.0): one entry per kind of trigger action (say, pet, see, touch, act...) with its words, put-back, undo and (v1.54.1) how it fires: gate, hold or one-off, paced steps. Suggestion ids are handed over by `voice.ts`; it hands `describeAction` to `triggers.ts` and the carry handlers to `carry.ts` by registration, so neither imports it or `voice.ts` |
 | `storage.ts` | `ExtensionSettings` persistence, per-account keys, every setting, trust counts, triggers, migrations |
 | `trust.ts`, `curve.ts` | Interaction counts → derived trust; the single growth curve `100n/(n+25)` |
 | `carry.ts` | Suggestions that outlive the trance |

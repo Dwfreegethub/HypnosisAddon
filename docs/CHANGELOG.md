@@ -18,6 +18,20 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-14 (v1.54.1) — The action table, part 2: firing (DW: "Do that")
+
+Each ActionKind gets a `fire` spec: gate (permission key), strengthGated (false for self-touch,
+which never checked strength), holds (hold vs one-off), reaction, logAs ("say" / "must-say", the
+old log names), usable (pre-gate skip), steps(id, ctx). fireTrigger's ~150-line chain of
+per-prefix blocks becomes one generic branch; it keeps the drop, hard limits, the suggestion path
+(SUGGESTIONS, permissionReason, keyFor, tellPoseRefused), pacing, auto-release and saving. The one
+voice.ts helper the steps need, speakForSubject, comes in FireContext.speak.
+Checked, not assumed: one trigger holding 15 ids of every kind, fired three ways (all on deep, all on
+at 25, four permissions off), against v1.53.7's build: the first attempt differed for a bare "see:"
+(old: ignored before any gate, since parseSeeId failed and no suggestion matched; new: gated, so
+logged and counted too weak). FireSpec.usable restores the old order; then every log line and count
+matched. action-table.mjs pins those 20 lines (129 checks).
+
 ### Changed 2026-12-14 (v1.54.0) — The action table, part 1 (DW: "start the first PR for the action table")
 
 The /simplify altitude finding: trigger action ids were taken apart by prefix in five places in
