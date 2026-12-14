@@ -13,6 +13,10 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.55.0 · 14 December 2026
+
+- Behind the scenes: the list of suggestions moved into its own file. Nothing changes for players.
+
 ## v1.54.1 · 14 December 2026
 
 - Behind the scenes: firing a trigger now uses the same table. Nothing changes for players.

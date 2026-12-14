@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.54.1. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.55.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -5844,6 +5844,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
     noteSuggestionLanded(sender);
     pulse();
   }
+  function lineHeardAt() {
+    return landingHeardAt ?? Date.now();
+  }
+  function setLineHeardAt(at2) {
+    landingHeardAt = at2;
+  }
   function normalize(text2) {
     if (text2 === lastRaw) return lastNormal;
     lastRaw = text2;
@@ -5890,7 +5896,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!names.length || mentionsAnyName(inCharacter2, names)) return inCharacter2;
     return `${names[0]}, ${inCharacter2}`;
   }
-  var lastRaw, lastNormal, NOT_HERS, bare, SAY_TIME_WORDS, TRIGGER_STEP_BASE_MS, TRIGGER_STEP_JITTER_MS;
+  var landingHeardAt, lastRaw, lastNormal, NOT_HERS, bare, SAY_TIME_WORDS, TRIGGER_STEP_BASE_MS, TRIGGER_STEP_JITTER_MS;
   var init_voice_common = __esm({
     "src/voice-common.ts"() {
       "use strict";
@@ -5898,6 +5904,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_effects();
       init_storage();
       init_session();
+      landingHeardAt = null;
       lastRaw = null;
       lastNormal = "";
       NOT_HERS = String.raw`(?<!\b(?:i|we|a|an|your|my|her|his|their|me|us|them|him|that|the) )`;
@@ -10302,7 +10309,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.54.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.55.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -10351,7 +10358,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.54.1", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.55.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -12019,262 +12026,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
-  // src/others.ts
-  function mayGive(_sender, _kind) {
-    return true;
-  }
-  function isOpenTo(sender) {
-    if (!isHypnotized() || !sender || sender === Player?.MemberNumber) return false;
-    const hypnotist = currentHypnotistId();
-    if (sender === hypnotist) return false;
-    if (getOpenToOthers() === "no") return false;
-    const open4 = openRecord();
-    if (!open4.everyone && !open4.members.includes(sender)) return false;
-    if (open4.except.includes(sender)) return false;
-    return admissible(sender);
-  }
-  function admissible(member) {
-    if (!roomCharacter(member)) return false;
-    if (accessLevelOf(member) === "blocked") return false;
-    return allowedByLadder(member, "notblack");
-  }
-  function canCommand(sender, kind) {
-    if (isSessionActiveWith(sender)) return true;
-    return isOpenTo(sender) && mayGive(sender, kind);
-  }
-  function isOtherVoice(sender) {
-    return !isSessionActiveWith(sender) && isOpenTo(sender);
-  }
-  function parseOpenLine(content) {
-    const text2 = withoutOwnName(normalize(content));
-    if (!text2) return null;
-    if (CLOSE_ALL.some((p) => p.test(text2))) return { kind: "close", who: "all" };
-    if (OPEN_ALL.some((p) => p.test(text2))) return { kind: "open", who: "everyone" };
-    for (const [kind, patterns] of [["close", CLOSE_ONE], ["open", OPEN_ONE]]) {
-      for (const p of patterns) {
-        const who = p.exec(text2)?.[1]?.trim();
-        if (who && !NOT_A_NAME.test(who)) return { kind, who };
-      }
-    }
-    return null;
-  }
-  function withoutOwnName(text2) {
-    const own = playerOwnNames().map((n) => normalize(n)).filter(Boolean);
-    let t = text2;
-    for (let changed = true; changed; ) {
-      changed = false;
-      for (const n of own) {
-        if (t === n) return "";
-        if (t.startsWith(n + " ")) {
-          t = t.slice(n.length + 1);
-          changed = true;
-        }
-      }
-      if (t.startsWith("and ")) {
-        t = t.slice(4);
-        changed = true;
-      }
-    }
-    return t;
-  }
-  function memberNamed(name) {
-    const roster = typeof ChatRoomCharacter !== "undefined" && Array.isArray(ChatRoomCharacter) ? ChatRoomCharacter : [];
-    const hits = roster.filter((c) => c && c.MemberNumber !== Player?.MemberNumber && [c.Name, c.Nickname].some((n) => typeof n === "string" && normalize(n) === name));
-    return hits.length === 1 ? hits[0].MemberNumber : null;
-  }
-  function tellSender(sender, text2) {
-    sendHiddenMessage({ type: "trigger-status", text: `[command] ${text2}` }, sender);
-  }
-  function handleOpenLine(sender, content) {
-    const parsed = parseOpenLine(content);
-    if (!parsed) return false;
-    if (!mentionsAnyName(content, playerOwnNames())) return false;
-    if (!isSessionActiveWith(sender) || !isHypnotized()) {
-      log(`heard an open-to-others line from ${sender} but she is not under with them`);
-      return true;
-    }
-    const her = displayNameOf(Player);
-    const hypnotist = roomName(sender);
-    if (parsed.kind === "close") {
-      if (parsed.who === "all") {
-        const open4 = openRecord();
-        closeToOthers("all");
-        tellSender(sender, `Only you command ${her} now.`);
-        if (open4.everyone || open4.members.length) {
-          tellRoom(`${her} answers only to ${hypnotist} again.`);
-          tellPlayer(`Only ${hypnotist}'s voice reaches you now.`);
-        }
-        log("open to others: closed");
-        return true;
-      }
-      const member2 = memberNamed(parsed.who);
-      if (!member2) {
-        tellSender(sender, `I can't find just one person here called "${parsed.who}".`);
-        return true;
-      }
-      closeToOthers(member2);
-      const name2 = roomName(member2);
-      tellSender(sender, `${name2} no longer commands ${her}.`);
-      tellRoom(`${her} no longer obeys ${name2}.`);
-      tellPlayer(`${name2}'s voice no longer reaches you.`);
-      log(`open to others: closed to ${member2}`);
-      return true;
-    }
-    if (getOpenToOthers() === "no") {
-      tellSender(sender, `Refused \u2014 ${her} does not let a hypnotist open her to others' commands.`);
-      return true;
-    }
-    if (parsed.who === "everyone") {
-      openToOthers("everyone");
-      tellSender(sender, `${her} takes suggestions from everyone in the room now. They cannot plant, deepen or wake her. "${her}, only I command you" ends it.`);
-      tellRoom(`${her} will obey anyone in the room now.`);
-      tellPlayer("Every voice in the room can reach you now.");
-      log("open to others: everyone");
-      return true;
-    }
-    const member = memberNamed(parsed.who);
-    if (!member) {
-      tellSender(sender, `I can't find just one person here called "${parsed.who}".`);
-      return true;
-    }
-    const name = roomName(member);
-    if (member === sender) {
-      tellSender(sender, `You already command ${her}.`);
-      return true;
-    }
-    if (!admissible(member)) {
-      tellSender(sender, `Refused \u2014 ${her} does not take commands from ${name}.`);
-      return true;
-    }
-    openToOthers(member);
-    tellSender(sender, `${her} takes suggestions from ${name} too now. They cannot plant, deepen or wake her. "${her}, ${name} no longer commands you" ends it.`);
-    tellRoom(`${her} will obey ${name} too now.`);
-    tellPlayer(`${name}'s voice can reach you now too.`);
-    log(`open to others: ${member}`);
-    return true;
-  }
-  function parseHandLine(content) {
-    const text2 = withoutOwnName(normalize(content));
-    if (!text2) return null;
-    if (HAND_KEEP.some((p) => p.test(text2))) return { kind: "keep" };
-    for (const p of HAND_GIVE) {
-      const who = p.exec(text2)?.[1]?.trim();
-      if (who && !NOT_A_NAME.test(who)) return { kind: "give", who };
-    }
-    const own = new Set(playerOwnNames().map((n) => normalize(n)));
-    const rest = normalize(content).split(" ").filter((w) => !own.has(w)).join(" ");
-    return HAND_TAKE.test(rest) ? { kind: "take" } : null;
-  }
-  function handleHandLine(sender, content, now = Date.now()) {
-    const parsed = parseHandLine(content);
-    if (!parsed || !mentionsAnyName(content, playerOwnNames())) return false;
-    const her = displayNameOf(Player);
-    if (parsed.kind === "take") {
-      const offer = handOffer();
-      if (!offer || offer.to !== sender) return false;
-      if (!isHypnotized() || now - offer.at > HAND_OFFER_MS) {
-        setHandOffer(null);
-        tellSender(sender, `The offer of ${her} has lapsed.`);
-        return true;
-      }
-      if (getOpenToOthers() !== "handover" || !admissible(sender)) {
-        setHandOffer(null);
-        tellSender(sender, `Refused \u2014 ${her} cannot be handed to you now.`);
-        return true;
-      }
-      const from = handOver(sender);
-      if (from == null) return true;
-      const name2 = roomName(sender);
-      const was = roomName(from);
-      const hearing2 = hearingMode();
-      if (hearing2?.kind === "voice" && hearing2.member === from) setHearing({ kind: "voice", member: sender });
-      if (followTargetId() === from) releaseFollow();
-      tellSender(sender, `${her} is yours now. You are her only hypnotist.`);
-      sendHiddenMessage({ type: "trigger-status", text: `[command] ${her} is ${name2}'s now. She no longer answers to you.` }, from);
-      tellRoom(`${was} hands ${her} over to ${name2}. ${her} answers to ${name2} now.`);
-      tellPlayer(`${name2}'s voice is the one you follow now.`);
-      return true;
-    }
-    if (!isSessionActiveWith(sender) || !isHypnotized()) {
-      log(`heard a hand-over line from ${sender} but she is not under with them`);
-      return true;
-    }
-    if (parsed.kind === "keep") {
-      const offer = handOffer();
-      if (!offer) return false;
-      setHandOffer(null);
-      tellSender(sender, `You keep ${her}. The offer to ${roomName(offer.to)} is gone.`);
-      tellRoom(`${roomName(sender)} keeps ${her} after all.`);
-      return true;
-    }
-    if (getOpenToOthers() !== "handover") {
-      tellSender(sender, `Refused \u2014 ${her} does not let a hypnotist hand her to someone else.`);
-      return true;
-    }
-    const member = memberNamed(parsed.who);
-    if (!member) {
-      tellSender(sender, `I can't find just one person here called "${parsed.who}".`);
-      return true;
-    }
-    const name = roomName(member);
-    if (member === sender) {
-      tellSender(sender, `${her} is already yours.`);
-      return true;
-    }
-    if (!admissible(member)) {
-      tellSender(sender, `Refused \u2014 ${her} cannot be handed to ${name}.`);
-      return true;
-    }
-    setHandOffer({ to: member, at: now });
-    const minutes3 = Math.round(HAND_OFFER_MS / 6e4);
-    tellSender(sender, `${name} is offered ${her}. Nothing changes until they take her ("I take ${her}"), within ${minutes3} minutes. "${her}, I keep you" takes it back.`);
-    tellSender(member, `${roomName(sender)} offers you ${her}. Say "I take ${her}" within ${minutes3} minutes and you are her only hypnotist.`);
-    tellRoom(`${roomName(sender)} offers ${her} to ${name}. "I take ${her}" accepts.`);
-    tellPlayer(`${roomName(sender)} offers you to ${name}.`);
-    log(`hand-over offered to ${member}`);
-    return true;
-  }
-  var WHO, OBEY, OPEN_ALL, OPEN_ONE, CLOSE_ALL, CLOSE_ONE, NOT_A_NAME, HAND_OFFER_MS, HAND_GIVE, HAND_KEEP, HAND_TAKE;
-  var init_others = __esm({
-    "src/others.ts"() {
-      "use strict";
-      init_log();
-      init_notify();
-      init_messaging();
-      init_names();
-      init_voice_common();
-      init_session();
-      init_suppression();
-      init_follow();
-      init_storage();
-      init_ladder();
-      WHO = "(?:everyone|everybody|anyone|anybody)(?: else)?(?: (?:here|in (?:this|the) room))?";
-      OBEY = "(?:obey|listen to|answer to|take (?:orders|commands) from)";
-      OPEN_ALL = [new RegExp(`\\byou (?:will )?(?:now )?${OBEY} ${WHO}(?: too| as well| now)*$`), new RegExp(`\\b${WHO} (?:can|may) (?:now )?(?:command|control) you(?: too| as well| now)*$`)];
-      OPEN_ONE = [
-        new RegExp(`\\byou (?:will )?(?:now )?(?:also )?${OBEY} (.+?) (?:too|as well|also)(?: now)?$`),
-        /^(.+?) (?:can|may) (?:also )?(?:command|control) you(?: too| as well| also)(?: now)?$/
-      ];
-      CLOSE_ALL = [
-        /\bonly i (?:command|control) you(?: now)?$/,
-        new RegExp(`\\byou (?:will )?(?:now )?${OBEY} only me(?: now| again)*$`),
-        new RegExp(`\\byou (?:will )?(?:now )?${OBEY} me alone(?: now| again)*$`),
-        /\bno one else (?:commands|controls) you(?: now| any more| anymore)?$/
-      ];
-      CLOSE_ONE = [
-        new RegExp(`\\byou (?:will )?no longer ${OBEY} (.+?)(?: now)?$`),
-        new RegExp(`\\byou (?:will )?(?:do not|will not) ${OBEY} (.+?) (?:any more|anymore)$`),
-        /\bstop (?:obeying|listening to) (.+?)(?: now)?$/,
-        /^(.+?) (?:no longer|cannot|can no longer) (?:command|control)s? you(?: now| any more| anymore)?$/
-      ];
-      NOT_A_NAME = /^(?:i|me|my|you|your|yourself|it|this|that)\b/;
-      HAND_OFFER_MS = 2 * 6e4;
-      HAND_GIVE = [/^i (?:give|hand) you (?:over )?to (.+?)(?: now)?$/, /^i (?:am |m )?(?:giving|handing) you (?:over )?to (.+?)(?: now)?$/, /^you (?:belong|are given) to (.+?) now$/];
-      HAND_KEEP = [/^i (?:keep|am keeping) you(?: after all)?$/, /^i take (?:that|it) back$/];
-      HAND_TAKE = /^(?:i (?:will |ll )?(?:take|accept)(?: you)?(?: now)?|(?:you are|is) mine(?: now)?|i take over)$/;
-    }
-  });
-
   // src/phantom.ts
   function insidePart(rest) {
     if (/\byour (?:ass|butt|bottom)\b/.test(rest)) return "ass";
@@ -12546,6 +12297,262 @@ One of mods you are using is using an old version of SDK. It will work for now b
       ROOM_CHANCE = 3;
       ROOM_GAP_MS = 3 * 6e4;
       lastRoomAt = -Infinity;
+    }
+  });
+
+  // src/others.ts
+  function mayGive(_sender, _kind) {
+    return true;
+  }
+  function isOpenTo(sender) {
+    if (!isHypnotized() || !sender || sender === Player?.MemberNumber) return false;
+    const hypnotist = currentHypnotistId();
+    if (sender === hypnotist) return false;
+    if (getOpenToOthers() === "no") return false;
+    const open4 = openRecord();
+    if (!open4.everyone && !open4.members.includes(sender)) return false;
+    if (open4.except.includes(sender)) return false;
+    return admissible(sender);
+  }
+  function admissible(member) {
+    if (!roomCharacter(member)) return false;
+    if (accessLevelOf(member) === "blocked") return false;
+    return allowedByLadder(member, "notblack");
+  }
+  function canCommand(sender, kind) {
+    if (isSessionActiveWith(sender)) return true;
+    return isOpenTo(sender) && mayGive(sender, kind);
+  }
+  function isOtherVoice(sender) {
+    return !isSessionActiveWith(sender) && isOpenTo(sender);
+  }
+  function parseOpenLine(content) {
+    const text2 = withoutOwnName(normalize(content));
+    if (!text2) return null;
+    if (CLOSE_ALL.some((p) => p.test(text2))) return { kind: "close", who: "all" };
+    if (OPEN_ALL.some((p) => p.test(text2))) return { kind: "open", who: "everyone" };
+    for (const [kind, patterns] of [["close", CLOSE_ONE], ["open", OPEN_ONE]]) {
+      for (const p of patterns) {
+        const who = p.exec(text2)?.[1]?.trim();
+        if (who && !NOT_A_NAME.test(who)) return { kind, who };
+      }
+    }
+    return null;
+  }
+  function withoutOwnName(text2) {
+    const own = playerOwnNames().map((n) => normalize(n)).filter(Boolean);
+    let t = text2;
+    for (let changed = true; changed; ) {
+      changed = false;
+      for (const n of own) {
+        if (t === n) return "";
+        if (t.startsWith(n + " ")) {
+          t = t.slice(n.length + 1);
+          changed = true;
+        }
+      }
+      if (t.startsWith("and ")) {
+        t = t.slice(4);
+        changed = true;
+      }
+    }
+    return t;
+  }
+  function memberNamed(name) {
+    const roster = typeof ChatRoomCharacter !== "undefined" && Array.isArray(ChatRoomCharacter) ? ChatRoomCharacter : [];
+    const hits = roster.filter((c) => c && c.MemberNumber !== Player?.MemberNumber && [c.Name, c.Nickname].some((n) => typeof n === "string" && normalize(n) === name));
+    return hits.length === 1 ? hits[0].MemberNumber : null;
+  }
+  function tellSender(sender, text2) {
+    sendHiddenMessage({ type: "trigger-status", text: `[command] ${text2}` }, sender);
+  }
+  function handleOpenLine(sender, content) {
+    const parsed = parseOpenLine(content);
+    if (!parsed) return false;
+    if (!mentionsAnyName(content, playerOwnNames())) return false;
+    if (!isSessionActiveWith(sender) || !isHypnotized()) {
+      log(`heard an open-to-others line from ${sender} but she is not under with them`);
+      return true;
+    }
+    const her = displayNameOf(Player);
+    const hypnotist = roomName(sender);
+    if (parsed.kind === "close") {
+      if (parsed.who === "all") {
+        const open4 = openRecord();
+        closeToOthers("all");
+        tellSender(sender, `Only you command ${her} now.`);
+        if (open4.everyone || open4.members.length) {
+          tellRoom(`${her} answers only to ${hypnotist} again.`);
+          tellPlayer(`Only ${hypnotist}'s voice reaches you now.`);
+        }
+        log("open to others: closed");
+        return true;
+      }
+      const member2 = memberNamed(parsed.who);
+      if (!member2) {
+        tellSender(sender, `I can't find just one person here called "${parsed.who}".`);
+        return true;
+      }
+      closeToOthers(member2);
+      const name2 = roomName(member2);
+      tellSender(sender, `${name2} no longer commands ${her}.`);
+      tellRoom(`${her} no longer obeys ${name2}.`);
+      tellPlayer(`${name2}'s voice no longer reaches you.`);
+      log(`open to others: closed to ${member2}`);
+      return true;
+    }
+    if (getOpenToOthers() === "no") {
+      tellSender(sender, `Refused \u2014 ${her} does not let a hypnotist open her to others' commands.`);
+      return true;
+    }
+    if (parsed.who === "everyone") {
+      openToOthers("everyone");
+      tellSender(sender, `${her} takes suggestions from everyone in the room now. They cannot plant, deepen or wake her. "${her}, only I command you" ends it.`);
+      tellRoom(`${her} will obey anyone in the room now.`);
+      tellPlayer("Every voice in the room can reach you now.");
+      log("open to others: everyone");
+      return true;
+    }
+    const member = memberNamed(parsed.who);
+    if (!member) {
+      tellSender(sender, `I can't find just one person here called "${parsed.who}".`);
+      return true;
+    }
+    const name = roomName(member);
+    if (member === sender) {
+      tellSender(sender, `You already command ${her}.`);
+      return true;
+    }
+    if (!admissible(member)) {
+      tellSender(sender, `Refused \u2014 ${her} does not take commands from ${name}.`);
+      return true;
+    }
+    openToOthers(member);
+    tellSender(sender, `${her} takes suggestions from ${name} too now. They cannot plant, deepen or wake her. "${her}, ${name} no longer commands you" ends it.`);
+    tellRoom(`${her} will obey ${name} too now.`);
+    tellPlayer(`${name}'s voice can reach you now too.`);
+    log(`open to others: ${member}`);
+    return true;
+  }
+  function parseHandLine(content) {
+    const text2 = withoutOwnName(normalize(content));
+    if (!text2) return null;
+    if (HAND_KEEP.some((p) => p.test(text2))) return { kind: "keep" };
+    for (const p of HAND_GIVE) {
+      const who = p.exec(text2)?.[1]?.trim();
+      if (who && !NOT_A_NAME.test(who)) return { kind: "give", who };
+    }
+    const own = new Set(playerOwnNames().map((n) => normalize(n)));
+    const rest = normalize(content).split(" ").filter((w) => !own.has(w)).join(" ");
+    return HAND_TAKE.test(rest) ? { kind: "take" } : null;
+  }
+  function handleHandLine(sender, content, now = Date.now()) {
+    const parsed = parseHandLine(content);
+    if (!parsed || !mentionsAnyName(content, playerOwnNames())) return false;
+    const her = displayNameOf(Player);
+    if (parsed.kind === "take") {
+      const offer = handOffer();
+      if (!offer || offer.to !== sender) return false;
+      if (!isHypnotized() || now - offer.at > HAND_OFFER_MS) {
+        setHandOffer(null);
+        tellSender(sender, `The offer of ${her} has lapsed.`);
+        return true;
+      }
+      if (getOpenToOthers() !== "handover" || !admissible(sender)) {
+        setHandOffer(null);
+        tellSender(sender, `Refused \u2014 ${her} cannot be handed to you now.`);
+        return true;
+      }
+      const from = handOver(sender);
+      if (from == null) return true;
+      const name2 = roomName(sender);
+      const was = roomName(from);
+      const hearing2 = hearingMode();
+      if (hearing2?.kind === "voice" && hearing2.member === from) setHearing({ kind: "voice", member: sender });
+      if (followTargetId() === from) releaseFollow();
+      tellSender(sender, `${her} is yours now. You are her only hypnotist.`);
+      sendHiddenMessage({ type: "trigger-status", text: `[command] ${her} is ${name2}'s now. She no longer answers to you.` }, from);
+      tellRoom(`${was} hands ${her} over to ${name2}. ${her} answers to ${name2} now.`);
+      tellPlayer(`${name2}'s voice is the one you follow now.`);
+      return true;
+    }
+    if (!isSessionActiveWith(sender) || !isHypnotized()) {
+      log(`heard a hand-over line from ${sender} but she is not under with them`);
+      return true;
+    }
+    if (parsed.kind === "keep") {
+      const offer = handOffer();
+      if (!offer) return false;
+      setHandOffer(null);
+      tellSender(sender, `You keep ${her}. The offer to ${roomName(offer.to)} is gone.`);
+      tellRoom(`${roomName(sender)} keeps ${her} after all.`);
+      return true;
+    }
+    if (getOpenToOthers() !== "handover") {
+      tellSender(sender, `Refused \u2014 ${her} does not let a hypnotist hand her to someone else.`);
+      return true;
+    }
+    const member = memberNamed(parsed.who);
+    if (!member) {
+      tellSender(sender, `I can't find just one person here called "${parsed.who}".`);
+      return true;
+    }
+    const name = roomName(member);
+    if (member === sender) {
+      tellSender(sender, `${her} is already yours.`);
+      return true;
+    }
+    if (!admissible(member)) {
+      tellSender(sender, `Refused \u2014 ${her} cannot be handed to ${name}.`);
+      return true;
+    }
+    setHandOffer({ to: member, at: now });
+    const minutes3 = Math.round(HAND_OFFER_MS / 6e4);
+    tellSender(sender, `${name} is offered ${her}. Nothing changes until they take her ("I take ${her}"), within ${minutes3} minutes. "${her}, I keep you" takes it back.`);
+    tellSender(member, `${roomName(sender)} offers you ${her}. Say "I take ${her}" within ${minutes3} minutes and you are her only hypnotist.`);
+    tellRoom(`${roomName(sender)} offers ${her} to ${name}. "I take ${her}" accepts.`);
+    tellPlayer(`${roomName(sender)} offers you to ${name}.`);
+    log(`hand-over offered to ${member}`);
+    return true;
+  }
+  var WHO, OBEY, OPEN_ALL, OPEN_ONE, CLOSE_ALL, CLOSE_ONE, NOT_A_NAME, HAND_OFFER_MS, HAND_GIVE, HAND_KEEP, HAND_TAKE;
+  var init_others = __esm({
+    "src/others.ts"() {
+      "use strict";
+      init_log();
+      init_notify();
+      init_messaging();
+      init_names();
+      init_voice_common();
+      init_session();
+      init_suppression();
+      init_follow();
+      init_storage();
+      init_ladder();
+      WHO = "(?:everyone|everybody|anyone|anybody)(?: else)?(?: (?:here|in (?:this|the) room))?";
+      OBEY = "(?:obey|listen to|answer to|take (?:orders|commands) from)";
+      OPEN_ALL = [new RegExp(`\\byou (?:will )?(?:now )?${OBEY} ${WHO}(?: too| as well| now)*$`), new RegExp(`\\b${WHO} (?:can|may) (?:now )?(?:command|control) you(?: too| as well| now)*$`)];
+      OPEN_ONE = [
+        new RegExp(`\\byou (?:will )?(?:now )?(?:also )?${OBEY} (.+?) (?:too|as well|also)(?: now)?$`),
+        /^(.+?) (?:can|may) (?:also )?(?:command|control) you(?: too| as well| also)(?: now)?$/
+      ];
+      CLOSE_ALL = [
+        /\bonly i (?:command|control) you(?: now)?$/,
+        new RegExp(`\\byou (?:will )?(?:now )?${OBEY} only me(?: now| again)*$`),
+        new RegExp(`\\byou (?:will )?(?:now )?${OBEY} me alone(?: now| again)*$`),
+        /\bno one else (?:commands|controls) you(?: now| any more| anymore)?$/
+      ];
+      CLOSE_ONE = [
+        new RegExp(`\\byou (?:will )?no longer ${OBEY} (.+?)(?: now)?$`),
+        new RegExp(`\\byou (?:will )?(?:do not|will not) ${OBEY} (.+?) (?:any more|anymore)$`),
+        /\bstop (?:obeying|listening to) (.+?)(?: now)?$/,
+        /^(.+?) (?:no longer|cannot|can no longer) (?:command|control)s? you(?: now| any more| anymore)?$/
+      ];
+      NOT_A_NAME = /^(?:i|me|my|you|your|yourself|it|this|that)\b/;
+      HAND_OFFER_MS = 2 * 6e4;
+      HAND_GIVE = [/^i (?:give|hand) you (?:over )?to (.+?)(?: now)?$/, /^i (?:am |m )?(?:giving|handing) you (?:over )?to (.+?)(?: now)?$/, /^you (?:belong|are given) to (.+?) now$/];
+      HAND_KEEP = [/^i (?:keep|am keeping) you(?: after all)?$/, /^i take (?:that|it) back$/];
+      HAND_TAKE = /^(?:i (?:will |ll )?(?:take|accept)(?: you)?(?: now)?|(?:you are|is) mine(?: now)?|i take over)$/;
     }
   });
 
@@ -13351,296 +13358,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
-  // src/discovery.ts
-  function probeOdds(tier, factor = 1) {
-    const o = ODDS[tier];
-    return { sense: o.sense * factor, count: o.count, effect: o.effect * factor, hint: o.hint * factor, word: o.word * factor };
-  }
-  function hintFor(phrase) {
-    const words = normalize(phrase).split(" ").filter(Boolean);
-    if (!words.length) return "a word they can't shape";
-    const letter = words[0][0].toUpperCase();
-    if (words.length > 1) return `a phrase of ${NUMBER_WORDS[words.length] ?? words.length} words, starting with ${letter}`;
-    const n = words[0].length;
-    return `${n <= 4 ? "a short word" : n <= 7 ? "a word" : "a long word"} starting with ${letter}`;
-  }
-  function foundId(t) {
-    let h = 5381;
-    for (const ch of `${t.key}|${t.installedAt}`) h = (h * 33 ^ ch.charCodeAt(0)) >>> 0;
-    return h.toString(36);
-  }
-  function rollProbe(triggers, tier, factor, roll = Math.random) {
-    const o = probeOdds(tier, factor);
-    const hit = (pct) => pct > 0 && roll() * 100 < pct;
-    const result = { count: o.count ? triggers.length : -1, sensed: false, found: [] };
-    if (!triggers.length) return result;
-    if (o.sense) {
-      result.sensed = hit(o.sense);
-      return result;
-    }
-    for (const t of triggers.slice(0, MAX_FOUND)) {
-      const entry = plantedEntryFor(t);
-      const compulsion = !t.phrase;
-      const does = hit(o.effect) ? entry.does.slice(0, 8) : [];
-      let word = "";
-      let hint = "";
-      if (hit(o.word)) word = compulsion ? entry.when || "" : t.phrase;
-      else if (hit(o.hint)) hint = compulsion ? COMPULSION_HINT : hintFor(t.phrase);
-      if (does.length || word || hint) result.found.push({ id: foundId(t), word, hint, does });
-    }
-    return result;
-  }
-  function probeFoundSomething(r) {
-    return r.sensed || r.found.length > 0;
-  }
-  function describeProbe(r, name) {
-    if (r.count === 0) return [`Nothing is planted in ${name} besides what you planted.`];
-    if (r.sensed) return [`${name} frowns, as if something is there that they can't reach.`];
-    if (!r.found.length) {
-      return r.count > 0 ? [`${r.count} trigger${r.count === 1 ? " is" : "s are"} planted in ${name} besides yours. Nothing more surfaces.`] : [`${name} stirs, but nothing surfaces.`];
-    }
-    const lines2 = [`${r.count} trigger${r.count === 1 ? " is" : "s are"} planted in ${name} besides yours. What surfaces:`];
-    for (const f of r.found) lines2.push(`  \u2022 ${foundLine(f)}`);
-    const hidden = r.count - r.found.length;
-    if (hidden > 0) lines2.push(`${hidden} more stay${hidden === 1 ? "s" : ""} hidden.`);
-    return lines2;
-  }
-  function foundLine(f) {
-    const what = f.word ? `"${f.word}"` : f.hint ? `Word: ${f.hint}` : "Word unknown";
-    return f.does.length ? `${what}: ${f.does.join("; ")}` : what;
-  }
-  function isProbeLine(content) {
-    const text2 = normalize(content);
-    return PROBE.some((p) => p.test(text2));
-  }
-  function minutes(ms) {
-    const m = Math.max(1, Math.ceil(ms / 6e4));
-    return `${m} minute${m === 1 ? "" : "s"}`;
-  }
-  function tell(hypnotist, text2, payload) {
-    sendHiddenMessage({ type: "trigger-status", text: `[trigger] ${text2}`, ...payload ? { found: payload } : {} }, hypnotist);
-  }
-  function handleProbe(sender, line, others2, now = Date.now(), roll = Math.random) {
-    if (!isProbeLine(line)) return false;
-    if (!isSessionActiveWith(sender) || !isHypnotized()) {
-      log(`heard a probe from ${sender} but she is not under with them`);
-      return true;
-    }
-    if (!mentionsAnyName(line, playerOwnNames())) {
-      log(`heard a probe from ${sender} but they didn't say your name \u2014 ignoring`);
-      return true;
-    }
-    const her = displayNameOf(Player) || "They";
-    if (getTriggerProbe() === "no") {
-      tell(sender, `${her} does not let anyone search for what was planted in them.`);
-      return true;
-    }
-    const record = probeRecord();
-    const wait = record.lastProbeAt + PROBE_GAP_MS - now;
-    if (record.lastProbeAt && wait > 0) {
-      tell(sender, `${her} is still settling from the last search. Try again in ${minutes(wait)}.`);
-      return true;
-    }
-    const tier = currentTier();
-    const factor = record.found ? AFTER_FIND_FACTOR : 1;
-    const lift = record.found && record.sinceFind >= 1;
-    const result = rollProbe(others2(), tier, factor, roll);
-    const found = probeFoundSomething(result);
-    noteProbe(
-      now,
-      found,
-      result.found.filter((f) => f.word).map((f) => f.id)
-    );
-    log(`probe from ${sender} at ${tier}${factor < 1 ? " (halved)" : ""}: count ${result.count}, sensed ${result.sensed}, ${result.found.length} found`);
-    const lines2 = describeProbe(result, her);
-    tell(sender, lines2[0], result);
-    for (const l of lines2.slice(1)) tell(sender, l);
-    const asker = nameOrNumber(roomCharacter(sender), sender);
-    tellRoom(`${her} murmurs something only ${asker} can hear.`);
-    const quiet = getTriggerView() === "hidden" || !getFeatures().showTriggerWords;
-    if (!found) tellPlayer(`${asker} searches your mind for what was planted there. Nothing comes loose.`);
-    else if (quiet) tellPlayer(`${asker} searches your mind for what was planted there, and something answers through you. You don't keep hold of what.`);
-    else tellPlayer(`${asker} searches your mind for what was planted there. You hear yourself let slip ${result.sensed ? "that something is there" : `${result.found.length} thing${result.found.length === 1 ? "" : "s"} about them`}.`);
-    if (lift) {
-      const up = liftOneTier();
-      if (up.kind === "woke") tell(sender, `Being searched brings ${her} up and out. They are awake.`);
-      else {
-        tell(sender, `Being searched brings ${her} up a little.`);
-        tellPlayer(`Being searched pulls you up a little. You are ${tierLabel(up.tier)} now.`);
-      }
-    }
-    return true;
-  }
-  function claimChance(kind, her, planted, revealed) {
-    const d = TIER_KEYS.indexOf(her) - TIER_KEYS.indexOf(planted);
-    let pct;
-    if (kind === "remove") pct = d < 0 ? 0 : d === 0 ? 60 : d === 1 ? 80 : 90;
-    else if (planted === "blank") pct = her === "blank" ? 30 : 0;
-    else pct = d < 1 ? 0 : d === 1 ? 50 : 70;
-    if (pct > 0 && !revealed) pct -= UNREVEALED_PENALTY;
-    return Math.max(0, pct);
-  }
-  function parseTakeover(content) {
-    const text2 = normalize(content);
-    for (const p of TAKE) {
-      const m = p.exec(text2);
-      if (m?.[1]?.trim()) return m[1].trim();
-    }
-    return null;
-  }
-  function tryClaim(sender, phrase, kind, candidates, ops, now = Date.now(), roll = Math.random) {
-    if (!isSessionActiveWith(sender) || !isHypnotized()) return false;
-    const her = displayNameOf(Player) || "They";
-    const say2 = normalize(phrase);
-    if (getTriggerClaim() === "no") {
-      tell(sender, `${her} does not let anyone else remove or take what was planted in them.`);
-      return true;
-    }
-    if (extremeLocked()) {
-      tell(sender, `${her}'s Extreme lock holds: what was planted in them can't be removed or taken until it ends.`);
-      return true;
-    }
-    const record = claimRecord();
-    const wait = record.lastClaimAt + CLAIM_GAP_MS - now;
-    if (record.lastClaimAt && wait > 0) {
-      tell(sender, `${her} is still settling from the last try. Try again in ${minutes(wait)}.`);
-      return true;
-    }
-    noteClaim(now);
-    const t = candidates.filter((c) => !!c.phrase && (say2 === c.phrase || say2.includes(c.phrase))).sort((a, b) => b.phrase.length - a.phrase.length)[0];
-    const names = new Set(playerOwnNames().map((n) => normalize(String(n))).filter(Boolean));
-    const shown2 = say2.split(" ").filter((w, i) => !(i === 0 && names.has(w))).join(" ");
-    const nothing = () => tell(sender, `Nothing called "${shown2}" gives way.`);
-    if (!t) {
-      log(`claim (${kind}) from ${sender}: no such trigger`);
-      nothing();
-      return true;
-    }
-    const chance = claimChance(kind, currentTier(), tierOf(t.plantedDepth), record.revealed.includes(foundId(t)));
-    const r = roll() * 100;
-    log(`claim (${kind}) from ${sender} on a trigger by ${t.installedBy}: chance ${chance}, roll ${r.toFixed(1)}`);
-    if (r >= chance) {
-      if (chance > 0 && roll() < 1 / MISS_FIRES_ONE_IN) {
-        tell(sender, `Reaching for "${t.phrase}" sets it off.`);
-        ops.fire(t);
-      } else nothing();
-      return true;
-    }
-    if (kind === "remove") {
-      const held = ops.remove(t);
-      tell(sender, `${her} lets go of "${t.phrase}". It is gone.${held ? " What it was holding lets go." : ""}`);
-      tellPlayer(held ? "Whatever was holding you lets go, and something set in you is gone." : "Something that was set in you is gone.");
-      return true;
-    }
-    t.installedBy = sender;
-    t.installedByName = nameOrNumber(roomCharacter(sender), sender).slice(0, 60);
-    updateTriggers();
-    sendHiddenMessage(
-      { type: "trigger-status", text: `[trigger] "${t.phrase}" answers to you now, and only to you.`, planted: plantedEntriesFor(sender) },
-      sender
-    );
-    tellPlayer("Something set in you shifts, and settles around a different voice.");
-    return true;
-  }
-  var PROBE_GAP_MS, AFTER_FIND_FACTOR, MAX_FOUND, ODDS, NUMBER_WORDS, COMPULSION_HINT, PROBE_LINE, PROBE, CLAIM_GAP_MS, UNREVEALED_PENALTY, MISS_FIRES_ONE_IN, TIER_KEYS, TAKE;
-  var init_discovery = __esm({
-    "src/discovery.ts"() {
-      "use strict";
-      init_log();
-      init_notify();
-      init_messaging();
-      init_names();
-      init_voice_common();
-      init_planted();
-      init_depth();
-      init_session();
-      init_storage();
-      init_extreme();
-      PROBE_GAP_MS = 10 * 6e4;
-      AFTER_FIND_FACTOR = 0.5;
-      MAX_FOUND = 30;
-      ODDS = {
-        drifting: { sense: 0, count: false, effect: 0, hint: 0, word: 0 },
-        yielding: { sense: 50, count: false, effect: 0, hint: 0, word: 0 },
-        entranced: { sense: 0, count: true, effect: 60, hint: 0, word: 0 },
-        deep: { sense: 0, count: true, effect: 80, hint: 65, word: 0 },
-        blank: { sense: 0, count: true, effect: 100, hint: 100, word: 85 }
-      };
-      NUMBER_WORDS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
-      COMPULSION_HINT = "set off by something that happens, not a word";
-      PROBE_LINE = "what has been planted in you?";
-      PROBE = [
-        /\bwhat (?:has been|have been|was|is|got|s been|did .{1,20}) plant(?:ed)? in (?:you|your mind|your head)\b/,
-        /\bwhat triggers (?:do you have|are (?:planted )?in you|have been planted|were planted)\b/,
-        /\b(?:tell|show) me (?:about )?(?:your|the) triggers\b/,
-        /\bwhat (?:is|has been) hidden in (?:you|your mind)\b/
-      ];
-      CLAIM_GAP_MS = 10 * 6e4;
-      UNREVEALED_PENALTY = 15;
-      MISS_FIRES_ONE_IN = 3;
-      TIER_KEYS = DEPTH_TIERS.map((t) => t.key);
-      TAKE = [
-        /\b(?:the )?trigger (?:word |phrase )?(.+?) (?:is mine|belongs to me|answers (?:only )?to me)(?: now)?$/,
-        // Always with "trigger" in it: "your mind belongs to me now" is ordinary hypnosis talk.
-        /^(.+?) is my trigger now$/,
-        /\bi take (?:over )?(?:the )?trigger (?:word |phrase )?(.+)$/
-      ];
-    }
-  });
-
-  // src/pose-states.ts
-  function poseMappingOf(C) {
-    const m = C?.PoseMapping;
-    if (m && typeof m === "object" && Object.keys(m).length) return { ...m };
-    const out = {};
-    for (const p of Array.isArray(C?.ActivePose) ? C.ActivePose : []) if (CATEGORY[p]) out[CATEGORY[p]] = p;
-    return out;
-  }
-  function poseStatesOf(m) {
-    const s = /* @__PURE__ */ new Set();
-    const lower = m.BodyLower ?? "BaseLower";
-    const upper = m.BodyUpper ?? "BaseUpper";
-    const full = m.BodyFull;
-    if (full === "AllFours") s.add("allfours");
-    else if (full === "Hogtied") s.add("hogtied");
-    else {
-      s.add(lower === "Kneel" || lower === "KneelingSpread" ? "kneel" : "stand");
-      if (lower === "Spread" || lower === "KneelingSpread") s.add("legs-spread");
-      if (lower === "LegsClosed") s.add("legs-closed");
-      if (upper === "OverTheHead") s.add("arms-up");
-      else if (upper === "Yoked") s.add("arms-out");
-      else if (upper === "BackBoxTie" || upper === "BackElbowTouch" || upper === "BackCuffs") s.add("arms-back");
-      else s.add("arms-down");
-    }
-    return s;
-  }
-  function currentPoseStates() {
-    return poseStatesOf(poseMappingOf(typeof Player === "undefined" ? null : Player));
-  }
-  var CATEGORY;
-  var init_pose_states = __esm({
-    "src/pose-states.ts"() {
-      "use strict";
-      CATEGORY = {
-        BaseUpper: "BodyUpper",
-        Yoked: "BodyUpper",
-        OverTheHead: "BodyUpper",
-        BackBoxTie: "BodyUpper",
-        BackElbowTouch: "BodyUpper",
-        BackCuffs: "BodyUpper",
-        BaseLower: "BodyLower",
-        Kneel: "BodyLower",
-        KneelingSpread: "BodyLower",
-        LegsClosed: "BodyLower",
-        Spread: "BodyLower",
-        AllFours: "BodyFull",
-        Hogtied: "BodyFull",
-        Suspension: "BodyAddon",
-        TapedHands: "BodyHands"
-      };
-    }
-  });
-
   // src/trigger-actions.ts
   function setTouch(id, on2) {
     const word = id.slice("touch:".length);
@@ -13911,7 +13628,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
-  // src/voice.ts
+  // src/voice-suggestions.ts
   function applyArousal(level2) {
     if (!setArousalLevel(level2)) return "arousal-unavailable";
   }
@@ -14008,131 +13725,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       all ? '[forget] When they wake, this whole trance so far, and what follows, will be a gap for them. "You remember everything now" gives it back.' : '[forget] From here on, until they wake, will be a gap for them. "You remember everything now" gives it back.'
     );
   }
-  function refuseLive(sender, key2, what, actionId) {
-    const f = getFeatures();
-    if (!f.hypnoEnabled || !f[key2]) {
-      tellHypnotist(sender, `[suggestion] Refused \u2014 they have not enabled "${gateFor(key2)?.label ?? key2}".`);
-      return true;
-    }
-    const refusal = depthRefusal(key2);
-    if (refusal) {
-      tellHypnotist(sender, `[suggestion] Refused \u2014 ${what} ${refusal}.`);
-      return true;
-    }
-    if (isHardLimited(actionId)) {
-      tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
-      return true;
-    }
-    return false;
-  }
-  function handleMustSay(sender, line) {
-    const m = parseMustSay(line);
-    if (!m) return false;
-    const control = parseTriggerControl(line);
-    if (control && (control.kind === "start" || control.kind === "condition")) return false;
-    const f = getFeatures();
-    if (isRecording()) {
-      if (!f.forcedSpeech) {
-        tellHypnotist(sender, '[trigger] Refused \u2014 they have not enabled "Made to Speak" in their settings.');
-        return true;
-      }
-      const r = recordAction(mustSayActionId(m.text, m.times));
-      if (r) tellPlayer(r);
-      return true;
-    }
-    if (!canCommand(sender, "suggestion")) {
-      log(`heard "must say" from ${sender} but no active session with them`);
-      return true;
-    }
-    if (!mentionsAnyName(line, playerOwnNames())) return true;
-    if (refuseLive(sender, "forcedSpeech", "making them speak", mustSayActionId(m.text, m.times))) return true;
-    requireSay(sender, m.text, m.times);
-    noteLanded(sender);
-    tellHypnotist(sender, `[say] Nothing else will come out of them until they say "${m.text}"${m.times > 1 ? ` ${m.times} times` : ""}.`);
-    return true;
-  }
-  function handleSpeakFreely(sender, line) {
-    const cur = currentMustSay();
-    if (!cur || !isSpeakFreely(normalize(line))) return false;
-    if (cur.from !== sender && !canCommand(sender, "suggestion")) return false;
-    if (!mentionsAnyName(line, playerOwnNames())) return false;
-    clearMustSay();
-    tellPlayer("The words stop waiting on your tongue. You can say what you like.");
-    tellHypnotist(sender, "[say] They no longer have to say it.");
-    return true;
-  }
-  function sayNowForSubject(sender, content, text2, times) {
-    if (!canCommand(sender, "suggestion") || !mentionsAnyName(content, playerOwnNames())) return false;
-    if (refuseLive(sender, "forcedSpeech", "making them speak", sayActionId(text2, times))) return true;
-    for (let i = 0; i < times; i++) {
-      if (i === 0) speakForSubject(text2);
-      else setTimeout(() => speakForSubject(text2), i * SAY_GAP_MS);
-    }
-    noteLanded(sender);
-    return true;
-  }
-  function handlePetSpeech(sender, line) {
-    const pet = matchPet(normalize(line));
-    if (!pet) return false;
-    if (!canCommand(sender, "suggestion")) {
-      log(`heard pet speech from ${sender} but no active session with them`);
-      return true;
-    }
-    if (!mentionsAnyName(line, playerOwnNames())) return true;
-    const f = getFeatures();
-    if (!f.hypnoEnabled || !f.speechRestriction) {
-      tellHypnotist(sender, '[suggestion] Refused \u2014 they have not enabled "Speech Restriction".');
-      return true;
-    }
-    const id = petActionId(pet.animal, pet.level);
-    const recorded = recordAction(id);
-    if (recorded) {
-      tellPlayer(recorded);
-      return true;
-    }
-    if (refuseLive(sender, "speechRestriction", "pet speech", id)) return true;
-    landPet(pet.animal, pet.level);
-    noteLanded(sender);
-    tellHypnotist(sender, `[suggestion] It takes: ${describePet(pet)}.`);
-    return true;
-  }
-  function landPet(animal, level2) {
-    for (const a of appliedSuggestions()) if (a.startsWith(PET_PREFIX)) noteReleased(a);
-    applyPet(animal, level2);
-    noteApplied(petActionId(animal, level2));
-    tellPlayer(petLine({ animal, level: level2 }));
-  }
-  function handlePetRelease(sender, line) {
-    if (!currentPet() || !isPetRelease(normalize(line))) return false;
-    const carried = carriedIds().filter((c) => c.startsWith(PET_PREFIX));
-    if (!canCommand(sender, "suggestion") && !(carried.length && isCarrierOf(sender))) return false;
-    if (!mentionsAnyName(line, playerOwnNames())) return false;
-    releasePet();
-    for (const a of [...appliedSuggestions(), ...carried]) {
-      if (!a.startsWith(PET_PREFIX)) continue;
-      noteReleased(a);
-      dropCarried(a);
-    }
-    tellPlayer("Your words come back to you, your own again.");
-    tellHypnotist(sender, "[suggestion] They can speak normally again.");
-    return true;
-  }
-  function handleRemember(sender, line) {
-    const text2 = normalize(line);
-    if (!REMEMBER_PATTERNS.some((p) => p.test(text2))) return false;
-    if (!hasForgottenFor(sender)) return false;
-    if (!mentionsAnyName(line, playerOwnNames())) return false;
-    const r = rememberFrom(sender);
-    if (!r) return false;
-    if (r.restored) {
-      tellPlayer("It all comes back to you, every moment of it, clear again.");
-      tellHypnotist(sender, `[forget] They remember it all again (${r.restored} line${r.restored === 1 ? "" : "s"} back).`);
-    } else {
-      tellPlayer("Whatever was going to slip away stays with you after all.");
-      tellHypnotist(sender, "[forget] They will remember this after all.");
-    }
-    return true;
-  }
   function applySight(level2) {
     const got = setSight(level2);
     if (got <= 0) {
@@ -14153,6 +13745,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return;
     }
     lastOutfitResult = freezeAppearance("notice") ? { held: true } : { held: false, why: "could not draw it", hers: "it could not be drawn" };
+  }
+  function clearOutfitResult() {
+    lastOutfitResult = null;
   }
   function reportOutfit(sender) {
     const r = lastOutfitResult;
@@ -14196,98 +13791,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
         clearFace(group, expression);
       }
     };
-  }
-  function splitSegments(content, known) {
-    const isName = (w) => known.has(bareWord(w));
-    const isFiller = (w) => VOCATIVE_FILLER.has(bareWord(w));
-    const out = [];
-    for (const chunk of String(content ?? "").split(CLAUSE_SPLIT)) {
-      const seg = chunk.trim();
-      if (!seg) continue;
-      let words = seg.split(/\s+/);
-      while (words.length) {
-        let i = 0;
-        while (i < words.length && isFiller(words[i])) i++;
-        const lead = [];
-        while (i < words.length && isName(words[i])) lead.push(bareWord(words[i++]));
-        let cut = -1;
-        for (let j = i + 1; j < words.length; j++) {
-          const before = bareWord(words[j - 1]);
-          if (isName(words[j]) && !OBJECT_MARKERS.has(before) && !OBJECT_VERBS.has(before)) {
-            cut = j;
-            break;
-          }
-        }
-        const end = cut === -1 ? words.length : cut;
-        out.push({ lead, body: words.slice(i, end).join(" ") });
-        if (cut === -1) break;
-        words = words.slice(cut);
-      }
-    }
-    return out;
-  }
-  function scopeToAddressee(content, mine, others2) {
-    const clean = (list) => list.map((n) => bareWord(String(n ?? ""))).filter((n) => n.length > 0);
-    const mineSet = new Set(clean(mine));
-    const otherSet = new Set(clean(others2));
-    for (const n of mineSet) otherSet.delete(n);
-    if (mineSet.size === 0 || otherSet.size === 0) return { text: content, scoped: false, ambiguous: false };
-    const known = /* @__PURE__ */ new Set([...mineSet, ...otherSet]);
-    const segments2 = splitSegments(content, known);
-    const namedOther = segments2.some((s) => s.lead.some((n) => otherSet.has(n)));
-    if (!namedOther) return { text: content, scoped: false, ambiguous: false };
-    let current3 = [];
-    let prevWasVocative = false;
-    let namedMe = false;
-    const owned = [];
-    let pending5 = [];
-    let justClaimed = [];
-    for (const seg of segments2) {
-      if (seg.lead.some((n) => mineSet.has(n))) namedMe = true;
-      if (!seg.body) {
-        if (pending5.length) {
-          for (const p of pending5) p.owner = [...seg.lead];
-          justClaimed = pending5;
-          pending5 = [];
-          current3 = [];
-        } else if (prevWasVocative && justClaimed.length) {
-          for (const p of justClaimed) p.owner = [...p.owner, ...seg.lead];
-        } else {
-          current3 = prevWasVocative ? [...current3, ...seg.lead] : seg.lead;
-          justClaimed = [];
-        }
-        prevWasVocative = true;
-        continue;
-      }
-      prevWasVocative = false;
-      justClaimed = [];
-      if (seg.lead.length) current3 = seg.lead;
-      const entry = { owner: [...current3], body: seg.body };
-      owned.push(entry);
-      if (!current3.length) pending5.push(entry);
-    }
-    const floating = owned.some((o) => o.owner.length === 0);
-    const forMe = owned.filter((o) => o.owner.some((n) => mineSet.has(n)));
-    if (floating) return { text: null, scoped: true, ambiguous: true };
-    if (forMe.length) {
-      const spoken = mine.map(String).find((n) => mineSet.has(bareWord(n))) ?? "";
-      const body2 = forMe.map((o) => o.body).join(". ");
-      return { text: `${spoken}, ${body2}`.trim(), scoped: true, ambiguous: false };
-    }
-    if (namedMe) return { text: null, scoped: true, ambiguous: true };
-    return { text: null, scoped: true, ambiguous: false };
-  }
-  function otherRoomNames(speaker) {
-    const mine = new Set(playerOwnNames().map((n) => bareWord(n)));
-    const roster = Array.isArray(ChatRoomCharacter) ? ChatRoomCharacter : [];
-    const names = [];
-    for (const c of roster) {
-      if (!c || c.MemberNumber === Player?.MemberNumber || c.MemberNumber === speaker) continue;
-      for (const n of [c.Name, c.Nickname]) {
-        if (typeof n === "string" && n.trim() && !mine.has(bareWord(n))) names.push(n);
-      }
-    }
-    return names;
   }
   function matchSuggestion(content) {
     const text2 = normalize(content);
@@ -14339,1897 +13842,33 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!id) return "no match";
     return mentionsAnyName(content, playerOwnNames()) ? `${id} \u2014 would fire` : `${id} \u2014 but your name isn't in the line, so it would be ignored`;
   }
-  function cleanPhrase(raw) {
-    let phrase = raw.trim();
-    for (const name of playerOwnNames()) {
-      const n = normalize(String(name));
-      if (!n) continue;
-      phrase = phrase.replace(new RegExp(`\\b${escapeRegExp(n)}\\b`, "g"), " ");
-    }
-    return phrase.replace(/\s+/g, " ").trim();
-  }
-  function isTriggerSetupLine(sender, content) {
-    if (!getFeatures().suppressTriggerSetup) return false;
-    if (!isSessionActiveWith(sender)) return false;
-    if (personCondition(content) && mentionsAnyName(content, playerOwnNames())) return true;
-    const line = scopeToAddressee(content, playerOwnNames(), otherRoomNames(sender)).text;
-    if (line === null) return false;
-    if (parseTriggerControl(line)) return true;
-    if (!isRecording()) return false;
-    return !!matchFeelReal(line) || !!matchSeeIllusion(line) || !!matchPhantomTouch(line) || !!matchSuggestion(line) || !!matchBodyPartCommand(line) || !!matchActivityCommand(line);
-  }
-  function lifespanOption(m) {
-    const amount = /^\d+$/.test(m[1]) ? Number(m[1]) : NUMBER_WORDS2[m[1]];
-    const ms = UNIT_MS2[m[2][0]];
-    if (!amount || !ms) return null;
-    return { kind: "lifespan", ms: Math.round(amount * ms) };
-  }
-  function parseTriggerOption(content) {
-    const text2 = content.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
-    if (!text2) return null;
-    for (const { pattern, option } of OPTION_PATTERNS) {
-      const match = pattern.exec(text2);
-      if (match) return option(match);
-    }
-    return null;
-  }
-  function parseSayClause(raw) {
-    const match = SAY_RAW.exec(raw);
-    if (!match) return null;
-    let text2 = match[1];
-    let times = 1;
-    const t = SAY_TIMES.exec(text2);
-    if (t) {
-      const word = (t[1] ?? t[2]).toLowerCase();
-      times = /^\d+$/.test(word) ? Number(word) : SAY_TIME_WORDS[word] ?? 1;
-      text2 = text2.slice(0, t.index);
-    }
-    text2 = unwrapSaid(text2);
-    if (!text2 || NOT_WORDS.test(text2)) return null;
-    return { text: text2, times: Math.max(1, Math.min(5, times)) };
-  }
-  function personCondition(content) {
-    const c = parseCondition(content);
-    return !!c && c.fireOn !== "wake" && c.fireOn !== "clock";
-  }
-  function parseCondition(content) {
-    const text2 = normalize(content);
-    const afterSuggestion = (m2) => {
-      const before = text2.slice(0, m2.index).trim();
-      return !!before && (isRecordableAction(before) || isDeepeningLine(before));
-    };
-    const after = (m2) => text2.slice(m2.index + m2[0].length).replace(/^\s*(?:(?:and|then|so)\s+)*/, "").trim();
-    let m = COND_WAKE_DELAY.exec(text2);
-    if (m && !afterSuggestion(m)) {
-      const option = lifespanOption(m);
-      if (option?.kind !== "lifespan" || option.ms <= 0) return null;
-      return { fireOn: "wake", delayMs: option.ms, rest: after(m) };
-    }
-    const every = (m2) => EVERY_LEAD.test(m2[0]) ? { every: true } : {};
-    m = COND_WAKE_NOW.exec(text2);
-    if (m && !afterSuggestion(m)) return { fireOn: "wake", delayMs: 0, rest: after(m), ...every(m) };
-    const clock = parseClock(text2);
-    if (clock) {
-      const cm = { index: clock.index, 0: text2.slice(clock.index, clock.index + clock.length) };
-      if (!afterSuggestion(cm) && onlyNameBefore(text2.slice(0, clock.index))) return { fireOn: "clock", minute: clock.minute, rest: after(cm), ...clock.every ? { every: true } : {} };
-    }
-    m = COND_ARRIVE.exec(text2);
-    if (m && !afterSuggestion(m)) return { fireOn: "arrive", who: m[1], rest: after(m), ...every(m) };
-    m = COND_SPEAK.exec(text2);
-    if (m && !afterSuggestion(m)) return { fireOn: "speak", who: m[1] ?? m[2], rest: after(m), ...every(m) };
-    for (const a of COND_ACTS) {
-      m = a.re.exec(text2);
-      if (m && !afterSuggestion(m)) return { fireOn: "act", who: m[1], act: a.key, rest: after(m), ...every(m) };
-      m = a.anyone?.exec(text2) ?? null;
-      if (m && !afterSuggestion(m)) return { fireOn: "act", who: "anyone", act: a.key, rest: after(m), ...every(m) };
-    }
-    return null;
-  }
-  function onlyNameBefore(before) {
-    let b = ` ${before} `;
-    for (const n of playerOwnNames()) {
-      const w = normalize(String(n));
-      if (w) b = b.split(` ${w} `).join(" ");
-    }
-    return b.replace(/\b(?:listen|now|and|so|then|okay|ok|remember|from now on|good girl|good boy|pet)\b/g, " ").trim().split(" ").filter(Boolean).length <= 1;
-  }
-  function isRecordableAction(text2) {
-    return !!matchFeelReal(text2) || !!matchSeeIllusion(text2) || !!matchPhantomTouch(text2) || !!matchActivityCommand(text2) || !!matchSuggestion(text2) || !!matchBodyPartCommand(text2);
-  }
-  function splitStartAtAction(content, start) {
-    const raw = content.toLowerCase().replace(/[‘’ʼ]/g, "'");
-    const m = start.exec(raw);
-    if (!m) return null;
-    const captured = m[1];
-    PAUSE.lastIndex = 0;
-    let p;
-    while (p = PAUSE.exec(captured)) {
-      const head2 = captured.slice(0, p.index).trim();
-      const rest = captured.slice(p.index + p[0].length).replace(/^\s*(?:(?:and|then)\s+)*/, "").trim();
-      if (head2 && rest && (isRecordableAction(rest) || isDeepeningLine(rest))) return { head: head2, rest };
-    }
-    return null;
-  }
-  function parseTriggerControl(content) {
-    const text2 = normalize(content);
-    if (!text2 || isSelfReferential(text2)) return null;
-    if (TRIGGER_CANCEL.some((p) => p.test(text2))) return { kind: "cancel" };
-    if (TRIGGER_COMMIT.some((p) => p.test(text2))) return { kind: "commit" };
-    const condition = parseCondition(content);
-    if (condition) return { kind: "condition", condition };
-    const option = parseTriggerOption(content);
-    if (option) return { kind: "option", option };
-    for (const pattern of TRIGGER_START) {
-      const match = pattern.exec(text2);
-      if (!match) continue;
-      const captured = match[1];
-      const sayAt = SAY_NORM.exec(captured);
-      if (sayAt && sayAt.index > 0) {
-        const say2 = parseSayClause(content);
-        if (say2) {
-          const head2 = captured.slice(0, sayAt.index).replace(/(?:\s+(?:and|then|so))+\s*$/, "");
-          return { kind: "start", phrase: cleanPhrase(head2), say: say2 };
-        }
-      }
-      for (const drop of TRIGGER_DROP) {
-        const d = drop.exec(captured);
-        if (d && d.index > 0) {
-          const head2 = captured.slice(0, d.index).replace(/(?:\s+(?:and|then|so))+\s*$/, "");
-          return { kind: "start", phrase: cleanPhrase(head2), drop: true };
-        }
-      }
-      const split = splitStartAtAction(content, pattern);
-      if (split) return { kind: "start", phrase: cleanPhrase(normalize(split.head)), rest: split.rest };
-      return { kind: "start", phrase: cleanPhrase(captured) };
-    }
-    if (TRIGGER_DROP.some((p) => p.test(text2))) return { kind: "drop" };
-    if (SAY_NORM.test(text2)) {
-      const say2 = parseSayClause(content);
-      if (say2) return { kind: "say", ...say2 };
-    }
-    return null;
-  }
-  function classifyPlantingLine(text2) {
-    const parsed = parseTriggerControl(text2);
-    if (parsed) {
-      if (parsed.kind === "start") return { kind: "start", phrase: parsed.phrase, acts: !!(parsed.rest || parsed.drop || parsed.say) };
-      if (parsed.kind === "condition") {
-        const c = parsed.condition;
-        return { kind: "condition", person: c.fireOn !== "wake", acts: !!takeOptions(c.rest, text2).rest };
-      }
-      if (parsed.kind === "say" || parsed.kind === "drop") return { kind: "action" };
-      return { kind: parsed.kind };
-    }
-    return normalize(text2) && isRecordableAction(text2) ? { kind: "action" } : null;
-  }
-  function takeOptions(rest, raw) {
-    const options = [];
-    for (let guard = 0; guard < 5 && rest; guard++) {
-      const found = OPTION_PATTERNS.map(({ pattern, option }) => ({ m: pattern.exec(rest), option })).find((x) => x.m);
-      if (!found?.m) break;
-      const opt = found.option(found.m);
-      if (opt) options.push(opt);
-      const words = found.m[0].trim().split(" ").filter(Boolean);
-      if (words.length) raw = raw.replace(new RegExp(String.raw`(?:[\s,;:.!?-]*\b(?:and|then|so)\b)?[\s,;:.!?-]*${words.join(String.raw`[^a-z0-9]+`)}[\s,;:.!?-]*`, "i"), " ");
-      rest = (rest.slice(0, found.m.index) + " " + rest.slice(found.m.index + found.m[0].length)).replace(/\s+/g, " ").replace(/(?:\s*\b(?:and|then|so)\b)+\s*$/, "").trim();
-    }
-    return { rest, raw, options };
-  }
-  function recordRest(sender, rest, raw) {
-    const say2 = SAY_NORM.test(rest) ? parseSayClause(raw) : null;
-    if (say2) {
-      const sayLine = recordAction(sayActionId(say2.text, say2.times));
-      if (sayLine) tellPlayer(sayLine);
-      return;
-    }
-    if (TRIGGER_DROP.some((p) => p.test(rest))) {
-      const dropLine = recordAction(DROP_ACTION);
-      if (dropLine) tellPlayer(dropLine);
-      return;
-    }
-    rereadingRest = true;
-    try {
-      handleSpokenLine(sender, `${playerOwnNames()[0] ?? ""}, ${rest}`);
-    } finally {
-      rereadingRest = false;
-    }
-  }
-  function handleReactionLine(sender, content, parsed) {
-    if (parsed.fireOn === "wake" || parsed.fireOn === "clock") return false;
-    const watch = resolveWatch(parsed.who, sender);
-    if (!watch) return false;
-    const condition = { fireOn: parsed.fireOn, ...watch, ...parsed.fireOn === "act" ? { act: parsed.act } : {} };
-    const taken = takeOptions(parsed.rest, content);
-    if (!taken.rest) {
-      tellHypnotist(sender, '[trigger] A reaction needs what they will do on the same line: "Missy, whenever anyone gropes you, come for me".');
-      return true;
-    }
-    const from = recordedActionCount();
-    recordRest(sender, taken.rest, taken.raw);
-    const line = addReaction(condition, from);
-    if (line) tellPlayer(line);
-    else tellHypnotist(sender, "[trigger] Nothing after that could be kept as a reaction, so none was added.");
-    return true;
-  }
-  function handleConditionStart(sender, content, parsed) {
-    if (parsed.fireOn === "wake" && parsed.rest && isWakeLine(parsed.rest)) return false;
-    if (isRecording()) {
-      if (parsed.fireOn !== "wake" && parsed.fireOn !== "clock" && isRecordingWord()) return handleReactionLine(sender, content, parsed);
-      tellHypnotist(sender, '[trigger] Finish the one you are setting up first: say "remember trigger" to keep it, or "forget the trigger".');
-      return true;
-    }
-    let condition;
-    if (parsed.fireOn === "wake") {
-      condition = { fireOn: "wake", delayMs: Math.min(parsed.delayMs, MAX_WAKE_DELAY_MS) };
-    } else if (parsed.fireOn === "clock") {
-      condition = { fireOn: "clock", clockMinute: parsed.minute };
-    } else {
-      const watch = resolveWatch(parsed.who, sender);
-      if (!watch) return false;
-      condition = { fireOn: parsed.fireOn, ...watch, ...parsed.fireOn === "act" ? { act: parsed.act } : {} };
-    }
-    if (conditionFailedOnLine) return false;
-    let send = null;
-    holdHypnotistNotes();
-    try {
-      return conditionStartHeld(sender, content, parsed, condition, (notes2) => send = notes2);
-    } finally {
-      const left = takeHeldNotes();
-      sendHeldNotes(send ?? left);
-    }
-  }
-  function conditionStartHeld(sender, content, parsed, condition, decide2) {
-    const character = roomCharacter(sender);
-    const line = beginRecording(sender, nameOrNumber(character, sender), "", isTriggerInEffect, condition);
-    if (!isRecording()) return true;
-    const optionNotes = [];
-    if (parsed.every) {
-      const note2 = applyRecordingOption({ kind: "once", value: false });
-      if (note2) optionNotes.push(note2);
-    }
-    const taken = takeOptions(parsed.rest, content);
-    for (const opt of taken.options) {
-      const note2 = applyRecordingOption(opt);
-      if (note2) optionNotes.push(note2);
-    }
-    const raw = taken.raw;
-    parsed = { ...parsed, rest: taken.rest };
-    const tellLine = () => {
-      if (line) tellPlayer(line);
-      for (const n of optionNotes) tellPlayer(n);
-    };
-    if (!parsed.rest) {
-      tellLine();
-      return true;
-    }
-    const before = describeRecording();
-    const say2 = SAY_NORM.test(parsed.rest) ? parseSayClause(raw) : null;
-    if (say2) {
-      const sayLine = recordAction(sayActionId(say2.text, say2.times));
-      tellLine();
-      if (sayLine) tellPlayer(sayLine);
-      return true;
-    }
-    if (TRIGGER_DROP.some((p) => p.test(parsed.rest))) {
-      const dropLine = recordAction(DROP_ACTION);
-      tellLine();
-      if (dropLine) tellPlayer(dropLine);
-      return true;
-    }
-    const heldBefore = takeHeldNotes();
-    holdHypnotistNotes();
-    rereadingRest = true;
-    try {
-      handleSpokenLine(sender, `${playerOwnNames()[0] ?? ""}, ${parsed.rest}`);
-      recordHeldPick(sender, parsed.rest);
-    } finally {
-      rereadingRest = false;
-    }
-    const fromRest = takeHeldNotes();
-    holdHypnotistNotes();
-    if (describeRecording() === before) {
-      cancelRecording();
-      conditionFailedOnLine = true;
-      const unknown = `"${parsed.rest}" isn't something ECHS knows how to do, so no compulsion was set up.`;
-      if (parsed.fireOn === "wake") {
-        const why3 = fromRest.length ? "So no compulsion was set up." : unknown;
-        decide2([...fromRest, { id: sender, text: `[trigger] ${why3} They are still under; say "wake up" to wake them.` }]);
-        return true;
-      }
-      const why2 = fromRest.length ? "So no compulsion was set up." : `${unknown} Pick what they do from Suggestions in the popup, or check a line with /echs match.`;
-      decide2([...fromRest, { id: sender, text: `[trigger] ${why2}` }]);
-      return fromRest.length > 0;
-    }
-    decide2([...heldBefore, ...fromRest]);
-    tellLine();
-    return true;
-  }
-  function tellNotRecording(sender) {
-    if (toldNotRecordingOnLine) return;
-    toldNotRecordingOnLine = true;
-    tellHypnotist(sender, '[trigger] Nothing is being recorded right now, so that was not kept. Start one first: "your trigger word is ..." or "when anyone ... you, ...".');
-  }
-  function handleTriggerControl(sender, content) {
-    const parsed = parseTriggerControl(content);
-    if (!parsed) return false;
-    if (!isSessionActiveWith(sender) || !mentionsAnyName(content, playerOwnNames())) return false;
-    if (parsed.kind === "cancel") {
-      if (isRecording()) {
-        cancelRecording();
-        tellPlayer("Whatever was being set aside comes apart again.");
-      }
-      return true;
-    }
-    if (parsed.kind === "option") {
-      const message = applyRecordingOption(parsed.option);
-      if (message === null) {
-        if (!isRecording() && /\b(?:this|that|the) trigger\b/.test(normalize(content))) tellNotRecording(sender);
-        return false;
-      }
-      tellPlayer(message);
-      return true;
-    }
-    if (parsed.kind === "condition") return handleConditionStart(sender, content, parsed.condition);
-    if (parsed.kind === "say") {
-      if (!isRecording()) return sayNowForSubject(sender, content, parsed.text, parsed.times);
-      const line = recordAction(sayActionId(parsed.text, parsed.times));
-      if (line) tellPlayer(line);
-      return true;
-    }
-    if (parsed.kind === "drop") {
-      if (!isRecording()) return false;
-      const line = recordAction(DROP_ACTION);
-      if (line) tellPlayer(line);
-      return true;
-    }
-    if (parsed.kind === "commit") {
-      if (!isRecording()) {
-        tellNotRecording(sender);
-        return true;
-      }
-      const message = commitRecording(isTriggerInEffect);
-      if (message) tellPlayer(message);
-      return true;
-    }
-    const character = roomCharacter(sender);
-    if (isRecording()) {
-      renameRecording(sender, parsed.phrase, isTriggerInEffect);
-    } else {
-      const line = beginRecording(sender, nameOrNumber(character, sender), parsed.phrase, isTriggerInEffect);
-      if (line) tellPlayer(line);
-    }
-    if (parsed.rest && isRecording()) {
-      rereadingRest = true;
-      try {
-        handleSpokenLine(sender, `${playerOwnNames()[0] ?? ""}, ${parsed.rest}`);
-      } finally {
-        rereadingRest = false;
-      }
-    }
-    if (parsed.drop && isRecording()) {
-      const dropLine = recordAction(DROP_ACTION);
-      if (dropLine) tellPlayer(dropLine);
-    }
-    if (parsed.say && isRecording()) {
-      const sayLine = recordAction(sayActionId(parsed.say.text, parsed.say.times));
-      if (sayLine) tellPlayer(sayLine);
-    }
-    return true;
-  }
-  function drainKey(trigger) {
-    return `trigger-drain:${trigger.installedBy}:${trigger.key}`;
-  }
-  function drainTriggerSteps(trigger, steps) {
-    if (!steps.length) return;
-    steps[0]();
-    if (steps.length === 1) return;
-    const key2 = drainKey(trigger);
-    let i = 1;
-    const tick2 = () => {
-      steps[i++]();
-      if (i < steps.length) scheduleTimer(key2, TRIGGER_STEP_BASE_MS + Math.random() * TRIGGER_STEP_JITTER_MS, tick2);
-    };
-    scheduleTimer(key2, TRIGGER_STEP_BASE_MS + Math.random() * TRIGGER_STEP_JITTER_MS, tick2);
-  }
-  function fireDrop(trigger, speaker, strength) {
-    const mode = getDropMode();
-    if (mode === "off") {
-      log(`trigger "${trigger.phrase}": drop refused, drop triggers are off`);
-      tellHypnotist(speaker, "[trigger] The drop did not take \u2014 they have not allowed drop triggers.");
-      tellPlayer("Something pulls at you, toward trance, and lets go.");
-      return;
-    }
-    const refusal = dropIntoTrance(speaker, strength, trigger.plantedChemical ? 0 : strength);
-    if (refusal) {
-      log(`trigger "${trigger.phrase}": drop refused \u2014 ${refusal}`);
-      tellHypnotist(speaker, `[trigger] The drop did not take \u2014 ${refusal}.`);
-      return;
-    }
-    if (mode === "once") trigger.oneShot = true;
-    tellHypnotist(speaker, `[trigger] They drop straight into trance (${tierLabel(tierOf(strength))}).`);
-  }
-  function isForcedEcho(sender, content) {
-    if (sender !== Player?.MemberNumber) return false;
-    const text2 = normalize(content);
-    const i = FORCED_ECHOES.indexOf(text2);
-    if (i < 0) return false;
-    FORCED_ECHOES.splice(i, 1);
-    return true;
-  }
-  function speakForSubject(text2) {
-    if (!getFeatures().forcedSpeech || !getFeatures().hypnoEnabled) {
-      log("forced speech dropped mid-pace \u2014 permission revoked");
-      return;
-    }
-    if (typeof ChatRoomSendChatMessage !== "function" || !ServerPlayerIsInChatRoom?.()) return;
-    const now = Date.now();
-    forcedLineTimes = forcedLineTimes.filter((t) => now - t < FORCED_WINDOW_MS);
-    if (forcedLineTimes.length >= FORCED_LINE_CAP) {
-      log(`forced speech held back \u2014 ${FORCED_LINE_CAP} lines in the last minute`);
-      if (now - forcedCapNoticeAt > FORCED_WINDOW_MS) {
-        forcedCapNoticeAt = now;
-        tellPlayer("(ECHS held back a triggered line: too many in one minute, to stop a loop.)");
-      }
-      return;
-    }
-    forcedLineTimes.push(now);
-    FORCED_ECHOES.push(normalize(text2));
-    if (FORCED_ECHOES.length > 20) FORCED_ECHOES.shift();
-    const sent = withForcedSpeech(() => ChatRoomSendChatMessage(text2));
-    if (sent === false) {
-      FORCED_ECHOES.pop();
-      forcedLineTimes.pop();
-      log("forced speech refused by BC (owner rule or forbidden word)");
-      tellPlayer("The words rise in you, but something stronger holds them back.");
-      return;
-    }
-    log(`spoke for the subject: ${text2}`);
-  }
-  function fireEventCompulsions(event, member, activity = "") {
-    const under = isHypnotized();
-    const now = Date.now();
-    const due = compulsionsFor(event, member, activity, isTriggerInEffect).filter((t) => !under || !!t.gate).filter((t) => event !== "act" || now - (actFiredAt.get(t.key) ?? -Infinity) >= ACT_REST_MS);
-    for (const t of due) {
-      const slot = event === "act" ? eventSlot(activity) : null;
-      const off2 = activity.startsWith("off:");
-      const poseState = /^pose:(.+)$/.exec(activity)?.[1];
-      const hold2 = t.whileWorn && slot ? { group: slot, asset: off2 ? "" : wornAssetName(slot), ...activity.startsWith("lock:") ? { lock: true } : {}, ...off2 ? { off: true } : {} } : t.whileWorn && poseState && poseState !== "changed" ? { group: "", asset: "", pose: poseState } : null;
-      if (hold2 && t.wornHold && isTriggerInEffect(t)) {
-        t.wornHold = hold2;
-        updateTriggers();
-        continue;
-      }
-      if (event === "act") actFiredAt.set(t.key, now);
-      if (member !== Player?.MemberNumber) compulsionSetOffBy.set(t.key, member);
-      log(`compulsion (${event}) set off by ${member}`);
-      if (hold2) {
-        t.wornHold = hold2;
-        startWornRepeats(t.key, now);
-        updateTriggers();
-      }
-      fireTrigger(t, t.installedBy);
-    }
-  }
-  function noteActivity2(member, activity) {
-    if (accessLevelOf(member) === "blocked") return;
-    try {
-      fireEventCompulsions("act", member, activity);
-    } catch (err) {
-      warn("activity compulsion failed:", err);
-    }
-  }
-  function noteArrival(member) {
-    if (accessLevelOf(member) === "blocked") return;
-    try {
-      fireEventCompulsions("arrive", member);
-    } catch (err) {
-      warn("arrival compulsion failed:", err);
-    }
-  }
-  function stepView(t, n) {
-    const st = t.then[n - 2];
-    const v = { ...t, key: `${t.key}#${n}`, actions: st.actions };
-    for (const k of ["then", "chainRun", "chainKeep", "oneShot", "spent", "holdMs", "whileWorn", "noRemove", "wornHold"]) delete v[k];
-    if (st.holdMs) v.holdMs = st.holdMs;
-    stepParents.set(v, t);
-    return v;
-  }
-  function stepViews(t) {
-    return (t.then ?? []).map((_, i) => stepView(t, i + 2));
-  }
-  function holdables() {
-    return listTriggers().flatMap((t) => [t, ...stepViews(t)]);
-  }
-  function ownerOf(t) {
-    return stepParents.get(t) ?? t;
-  }
-  function sweepSpent(t) {
-    if (!t.spent || t.chainRun || isTriggerInEffect(t)) return;
-    if (forgetTrigger(t.key) > 0) log(`one-shot trigger "${t.phrase || t.key}" let go and is gone`);
-  }
-  function startChain(t) {
-    const inSession = isSessionActiveWith(t.installedBy) && !t.chainKeep;
-    t.chainRun = { next: 1, leftMs: t.then[0].waitMs, ...inSession ? { session: t.installedBy } : {} };
-    if (inSession) chainStarts.set(t.key, appliedStamp());
-    else chainStarts.delete(t.key);
-    keptByCarry.delete(t.key);
-    updateTriggers();
-    log(`chain on "${t.phrase || t.key}" started: ${t.then.length} later step(s)${inSession ? ", ends with this trance" : ""}`);
-  }
-  function stopChain(t) {
-    if (!t.chainRun) return false;
-    delete t.chainRun;
-    updateTriggers();
-    log(`chain on "${t.phrase || t.key}" stopped`);
-    return true;
-  }
-  function tickChains(now = Date.now(), elapsed) {
-    const delta = elapsed ?? (lastChainTick ? Math.max(0, Math.min(now - lastChainTick, CHAIN_GAP_MAX_MS)) : 0);
-    lastChainTick = now;
-    const running = listTriggers().filter((t) => t.chainRun);
-    if (!running.length) return 0;
-    if (typeof ServerPlayerIsInChatRoom === "function" && !ServerPlayerIsInChatRoom()) return 0;
-    if (!triggersArmed()) return 0;
-    let fired = 0;
-    for (const t of running) {
-      const run = t.chainRun;
-      if (isHypnotized() && !isSessionActiveWith(t.installedBy)) continue;
-      if (isExpired(t)) {
-        stopChain(t);
-        sweepSpent(t);
-        continue;
-      }
-      run.leftMs -= delta;
-      if (run.leftMs > 0) continue;
-      const n = run.next;
-      if (n < t.then.length) {
-        run.next = n + 1;
-        run.leftMs = t.then[n].waitMs + Math.max(run.leftMs, -COMPULSION_POLL_MS);
-      } else delete t.chainRun;
-      updateTriggers();
-      chainSavedAt = now;
-      log(`chain on "${t.phrase || t.key}": step ${n + 1} of ${t.then.length + 1}`);
-      fireTrigger(stepView(t, n + 1), t.installedBy);
-      fired++;
-      if (!t.chainRun) sweepSpent(t);
-    }
-    if (now - chainSavedAt >= 6e4) {
-      chainSavedAt = now;
-      updateTriggers();
-    }
-    return fired;
-  }
-  function handleChainLine(sender, content) {
-    if (!isSessionActiveWith(sender) || !mentionsAnyName(content, playerOwnNames())) return false;
-    const kept = takeKeep(content);
-    const split = splitChainLine(kept.text);
-    const first = takeHold(split.first);
-    if (!split.steps.length && !kept.keep && !first.holdMs) return false;
-    const mine = recordingBy() === sender;
-    const control = !isRecording() ? parseTriggerControl(first.text) : null;
-    const starts = control?.kind === "start" || control?.kind === "condition";
-    if (!mine && !starts) {
-      if (split.steps.length && !isRecording())
-        tellHypnotist(sender, '[trigger] "\u2026 minutes later" only waits inside a trigger you are setting up: say the steps before "remember trigger". This line was read as it is.');
-      return false;
-    }
-    const names = playerOwnNames().map((n) => normalize(n));
-    const said = normalize(first.text).split(" ").filter((w) => w && !names.includes(w));
-    if (said.length) handleSpokenLine(sender, first.text);
-    if (recordingBy() !== sender) return true;
-    if (kept.keep) setRecordingKeep();
-    if (first.holdMs) setRecordingHold(first.holdMs);
-    const big = isBigPlanter(sender);
-    for (const step of split.steps) {
-      if (openRecordingStep(step.waitMs, big)) break;
-      const n = currentStepNumber();
-      const h = takeHold(step.text);
-      if (h.text) {
-        rereadingRest = true;
-        try {
-          handleSpokenLine(sender, `${playerOwnNames()[0] ?? ""}, ${h.text}`);
-        } finally {
-          rereadingRest = false;
-        }
-      }
-      if (dropEmptyStep()) {
-        tellHypnotist(sender, h.text ? `[trigger] Step ${n} was not added: nothing in "${h.text}" could be recorded.` : `[trigger] Step ${n} was not added: say what they do after the wait.`);
-        continue;
-      }
-      if (h.holdMs) setRecordingHold(h.holdMs);
-    }
-    if (kept.keep && !split.steps.length) tellHypnotist(sender, "[trigger] Noted: a chain in this trigger keeps going after they wake.");
-    return true;
-  }
-  function checkDueCompulsions(now = Date.now()) {
-    const fired = checkClockCompulsions(now);
-    if (isHypnotized()) return fired;
-    if (typeof ServerPlayerIsInChatRoom === "function" && !ServerPlayerIsInChatRoom()) return fired;
-    const due = dueCompulsions(now);
-    for (const t of due) {
-      if (!t.oneShot) {
-        t.dueAt = void 0;
-        updateTriggers();
-      }
-      log(`compulsion due: ${describeCondition(t)}`);
-      fireTrigger(t, t.installedBy);
-    }
-    return due.length + fired;
-  }
-  function checkClockCompulsions(now) {
-    const inRoom3 = typeof ServerPlayerIsInChatRoom !== "function" || ServerPlayerIsInChatRoom();
-    let fired = 0;
-    let changed = false;
-    for (const t of listTriggers().filter((x) => x.fireOn === "clock" && x.clockMinute !== void 0 && !x.spent)) {
-      const st = clockState(t.clockMinute, t.clockFrom ?? t.installedAt, now);
-      if (st.kind === "wait") continue;
-      if (st.kind === "missed") {
-        log(`clock compulsion at ${describeClock(t.clockMinute)} missed (more than an hour late)`);
-        if (t.oneShot) forgetTrigger(t.key);
-        else t.clockFrom = st.slot;
-        changed = true;
-        continue;
-      }
-      if (!inRoom3 || isHypnotized() || !triggerCanFire(t)) continue;
-      t.clockFrom = st.slot;
-      changed = true;
-      log(`compulsion due: ${describeCondition(t)}`);
-      fireTrigger(t, t.installedBy);
-      fired++;
-    }
-    if (changed) updateTriggers();
-    return fired;
-  }
-  function itemEventsOf(data, metadata) {
-    if (data?.Type !== "Action" || metadata?.TargetMemberNumber !== Player?.MemberNumber) return [];
-    if (data.Content === "ActionAddLock") {
-      const group2 = metadata?.GroupName;
-      return typeof group2 === "string" ? [lockEvent(group2)] : [];
-    }
-    if (data.Content !== "ActionUse" && data.Content !== "ActionSwap") return [];
-    const next = metadata?.Assets?.NextAsset;
-    if (!next || next.Wear === false) return [];
-    const group = next.Group?.Name ?? metadata?.GroupName;
-    if (typeof group !== "string") return [];
-    const events = [itemEvent(group)];
-    const has = (effect) => itemHasEffect(next, group, effect);
-    const chaste = has("Chaste") || has("BreastChaste") || has("ButtChaste");
-    if (chaste) events.push(kindEvent(KIND_CHASTE, group));
-    if (group === "ItemVulva" && !chaste && (has("FillVulva") || has("UseRemote") || /vib|egg|dildo|benwa|wand/i.test(String(next.Name ?? "")))) {
-      events.push(kindEvent(KIND_VIBE, group));
-    }
-    return events;
-  }
-  function itemHasEffect(asset, group, effect) {
-    if (Array.isArray(asset?.Effect) && asset.Effect.includes(effect)) return true;
-    try {
-      const worn = typeof InventoryGet === "function" ? InventoryGet(Player, group) : null;
-      if (!worn || worn.Asset?.Name !== asset?.Name) return false;
-      if (typeof InventoryItemHasEffect === "function") return !!InventoryItemHasEffect(worn, effect);
-      return [...worn.Property?.Effect ?? [], ...worn.Asset?.Effect ?? []].includes(effect);
-    } catch {
-      return false;
-    }
-  }
-  function wornRepeatGapMs(kind, n) {
-    const gaps = WORN_REPEAT_MINUTES[kind];
-    return gaps[Math.min(n, gaps.length - 1)] * 6e4;
-  }
-  function startWornRepeats(key2, now) {
-    wornRepeats.set(key2, { arousal: { at: now, n: 0 }, orgasm: { at: now, n: 0 } });
-  }
-  function wornRepeatKind(id) {
-    if (id.startsWith("arousal-")) return "arousal";
-    if (id.startsWith(PHANTOM_PREFIX)) return "arousal";
-    if (id === "orgasm-force") return "orgasm";
-    return null;
-  }
-  function wornAssetName(group) {
-    try {
-      return String((typeof InventoryGet === "function" ? InventoryGet(Player, group) : null)?.Asset?.Name ?? "");
-    } catch {
-      return "";
-    }
-  }
-  function wornStillOn(hold2) {
-    if (hold2.pose) {
-      try {
-        return currentPoseStates().has(hold2.pose);
-      } catch {
-        return true;
-      }
-    }
-    let item2 = null;
-    try {
-      item2 = typeof InventoryGet === "function" ? InventoryGet(Player, hold2.group) : null;
-    } catch {
-      return true;
-    }
-    if (hold2.off) return !item2;
-    if (!item2) return false;
-    if (hold2.asset && item2.Asset?.Name !== hold2.asset) return false;
-    if (hold2.lock && !item2.Property?.LockedBy) return false;
-    return true;
-  }
-  function checkWornHolds(now = Date.now()) {
-    let released = 0;
-    const lines2 = /* @__PURE__ */ new Set();
-    for (const t of listTriggers()) {
-      if (!t.wornHold) continue;
-      if (!isTriggerInEffect(t)) {
-        delete t.wornHold;
-        wornRepeats.delete(t.key);
-        updateTriggers();
-        continue;
-      }
-      if (!wornStillOn(t.wornHold)) {
-        const dressed = !!t.wornHold.off;
-        const moved = !!t.wornHold.pose;
-        delete t.wornHold;
-        wornRepeats.delete(t.key);
-        updateTriggers();
-        undoTrigger(t);
-        lines2.add(moved ? "As you move out of it, whatever it was holding in you lets go." : dressed ? "As you're dressed again, whatever it was holding in you lets go." : "As it comes off, whatever it was holding in you lets go.");
-        log(`worn hold on ${t.key} let go: ${moved ? "out of the pose" : dressed ? "dressed again" : "the item came off"}`);
-        released++;
-        continue;
-      }
-      const clocks = wornRepeats.get(t.key);
-      if (!clocks) {
-        startWornRepeats(t.key, now);
-        continue;
-      }
-      if (!triggersArmed()) continue;
-      for (const kind of Object.keys(clocks)) {
-        const c = clocks[kind];
-        if (now - c.at < wornRepeatGapMs(kind, c.n)) continue;
-        c.at = now;
-        c.n++;
-        repeatWornActions(t, kind);
-      }
-    }
-    for (const line of lines2) tellPlayer(line);
-    return released;
-  }
-  function repeatWornActions(t, kind) {
-    const features = getFeatures();
-    const strength = triggerStrength(t);
-    for (const id of t.actions) {
-      if (wornRepeatKind(id) !== kind) continue;
-      const phantom = parsePhantomId(id);
-      if (phantom) {
-        if (features.arousalControl && depthAllows("arousalControl", strength, strength)) feelPhantom(phantom);
-        continue;
-      }
-      const suggestion = SUGGESTIONS.find((s) => s.id === id);
-      if (!suggestion || permissionReason(suggestion, features)) continue;
-      if (!depthAllows(keyFor(suggestion, features), strength, strength)) continue;
-      const outcome = suggestion.run(t.installedBy) || suggestion.id;
-      announce(outcome);
-      log(`worn hold on ${t.key}: ${id} again`);
-    }
-  }
-  function heldOnBy(group) {
-    return listTriggers().find((t) => t.noRemove && t.wornHold?.group === group && isTriggerInEffect(t)) ?? null;
-  }
-  function installNoRemove(modApi2) {
-    modApi2.hookFunction("DialogStruggleStart", 5, (args, next) => {
-      try {
-        const [C, action, prev] = args;
-        const group = prev?.Asset?.Group?.Name;
-        if ((C === Player || C?.IsPlayer?.()) && typeof group === "string" && /^Action(?:Remove|Struggle|Dismount|Escape|UnlockAndRemove|Swap)$/.test(String(action)) && heldOnBy(group)) {
-          tellPlayer("Your hands go to it and stop. It stays on; you couldn't take it off if you tried.");
-          log(`no-remove: refused ${action} on ${group}`);
-          return void 0;
-        }
-      } catch (err) {
-        warn("no-remove check failed:", err);
-      }
-      return next(args);
-    });
-  }
-  function installCompulsions() {
-    if (compulsionPoll) return;
-    if (typeof ChatRoomRegisterMessageHandler === "function") {
-      ChatRoomRegisterMessageHandler({
-        Description: "HypnosisAddon: activity compulsions (and items)",
-        Priority: 200,
-        Callback: (_data, sender, _msg, metadata) => {
-          try {
-            const by = sender?.MemberNumber;
-            if (metadata?.ActivityName && metadata?.TargetMemberNumber === Player?.MemberNumber && typeof by === "number") {
-              noteActivity2(by, String(metadata.ActivityName));
-            }
-            if (typeof by === "number") for (const item2 of itemEventsOf(_data, metadata)) noteActivity2(by, item2);
-          } catch (err) {
-            warn("activity compulsion handler failed:", err);
-          }
-          return false;
-        }
-      });
-    }
-    compulsionPoll = setInterval(() => {
-      try {
-        checkWornHolds();
-      } catch (err) {
-        warn("worn hold check failed:", err);
-      }
-      try {
-        checkDueCompulsions();
-      } catch (err) {
-        warn("compulsion check failed:", err);
-      }
-      try {
-        tickChains();
-      } catch (err) {
-        warn("chain check failed:", err);
-      }
-    }, COMPULSION_POLL_MS);
-  }
-  function tellPoseRefused(trigger) {
-    log(`compulsion: pose refused (${describeCondition(trigger)})`);
-    if (poseRefusalTold.has(trigger.key)) return;
-    poseRefusalTold.add(trigger.key);
-    tellPlayer(
-      "Something set in you tries to move you, but your body will not go there." + (extremeLocked() ? "" : " /echs triggers shows what is set in you; /echs forgettrigger forgets one once it has let go.")
-    );
-  }
-  function fireTriggerAsPlanter(trigger) {
-    fireTrigger(trigger, trigger.installedBy);
-  }
-  function fireTrigger(trigger, speaker) {
-    if (!triggersArmed()) {
-      log(`trigger "${trigger.phrase}" matched but triggers aren't armed`);
-      return;
-    }
-    const features = getFeatures();
-    const strength = triggerStrength(trigger);
-    if (strength < TRIGGER_GHOST_THRESHOLD) {
-      log(`trigger "${trigger.phrase}" is a ghost at strength ${strength} \u2014 no actions`);
-      announce("trigger-ghost");
-      noteTriggerFired(trigger);
-      markSpent(trigger, false);
-      return;
-    }
-    if (trigger.actions.includes(DROP_ACTION)) fireDrop(trigger, speaker, strength);
-    const steps = [];
-    let holding = 0;
-    let compels = 0;
-    let tooWeak = 0;
-    let reactions = 0;
-    const gate3 = (key2, what) => {
-      if (!features[key2]) {
-        log(`trigger "${trigger.phrase}": ${what} skipped, ${key2} not granted`);
-        return false;
-      }
-      if (!depthAllows(key2, strength, strength)) {
-        log(`trigger "${trigger.phrase}": ${what} too weak at ${strength}`);
-        tooWeak++;
-        return false;
-      }
-      return true;
-    };
-    const fireCtx = { trigger, strength, speak: speakForSubject };
-    for (const id of trigger.actions) {
-      if (id === DROP_ACTION) continue;
-      if (isHardLimited(id)) {
-        log(`trigger "${trigger.phrase}": ${id} skipped, a hard limit`);
-        continue;
-      }
-      const kind = kindOf(id);
-      if (kind) {
-        const fire = kind.fire;
-        if (!fire || fire.usable && !fire.usable(id)) continue;
-        if (fire.gate) {
-          if (fire.strengthGated === false) {
-            if (!features[fire.gate]) {
-              log(`trigger "${trigger.phrase}": ${id} skipped, ${fire.gate} not granted`);
-              continue;
-            }
-          } else if (!gate3(fire.gate, fire.logAs ?? id)) continue;
-        }
-        const kindSteps = fire.steps(id, fireCtx);
-        if (!kindSteps) continue;
-        if (fire.holds) holding++;
-        else compels++;
-        if (fire.reaction) reactions++;
-        steps.push(...kindSteps);
-        continue;
-      }
-      const suggestion = SUGGESTIONS.find((s) => s.id === id);
-      if (!suggestion) continue;
-      const blocked = permissionReason(suggestion, features);
-      if (blocked) {
-        log(`trigger "${trigger.phrase}": ${id} skipped, ${blocked}`);
-        continue;
-      }
-      if (!depthAllows(keyFor(suggestion, features), strength, strength)) {
-        log(`trigger "${trigger.phrase}": ${id} too weak at ${strength}`);
-        tooWeak++;
-        continue;
-      }
-      if (suggestion.instant || suggestion.release) compels++;
-      else holding++;
-      steps.push(() => {
-        const outcome = suggestion.run(speaker) || suggestion.id;
-        if (outcome === "pose-blocked" && trigger.fireOn) tellPoseRefused(trigger);
-        else announce(outcome);
-      });
-    }
-    log(
-      `trigger "${trigger.phrase}" firing ${steps.length} step(s) \u2014 ${holding} holding, ${compels} compel \u2014 at strength ${strength}${tooWeak ? ` (${tooWeak} too weak)` : ""}`
-    );
-    noteTriggerFired(trigger);
-    if (reactions) steps.push(() => tellPlayer("Something in you switches on, waiting to be touched."));
-    if (steps.length || trigger.actions.includes(DROP_ACTION)) pulse();
-    const worn = !!trigger.wornHold;
-    if (holding || worn) {
-      markActive(timerKey(trigger));
-      holdStartedAt.set(timerKey(trigger), Date.now());
-      if (!worn) scheduleAutoRelease(trigger);
-      saveForReconnect();
-    }
-    if (trigger.then?.length && !stepParents.has(trigger)) startChain(trigger);
-    markSpent(trigger, holding > 0 || worn || !!trigger.chainRun);
-    drainTriggerSteps(trigger, steps);
-  }
   function keyFor(suggestion, features) {
     const keys = permissionKeys(suggestion);
     return keys.find((k) => features[k]) ?? keys[0];
   }
-  function parseNumberedCompulsion(content) {
-    const text2 = normalize(content);
-    if (!text2) return null;
-    for (const verb of ["release", "forget"]) {
-      const m = COMPULSION_NO_SPOKEN[verb].exec(text2);
-      if (m) return { verb, n: ORDINALS.indexOf(m[1]) + 1 };
-    }
-    const d = COMPULSION_NO_DIGIT.exec(content.toLowerCase());
-    if (d && Number(d[2]) > 0) return { verb: /^release/.test(d[1]) ? "release" : "forget", n: Number(d[2]) };
-    return null;
-  }
-  function compulsionsNumberedFor(hypnotist) {
-    return plantedTriggersOf(hypnotist).filter((t) => !t.phrase);
-  }
-  function noSuchCompulsion(n, count) {
-    return count ? `[trigger] There is no compulsion ${n} of yours in them: you have ${count}. Your popup's Triggers tab numbers them.` : "[trigger] No compulsion of yours is planted in them.";
-  }
-  function releaseNumberedCompulsion(sender, n) {
-    const list = compulsionsNumberedFor(sender);
-    const t = list[n - 1];
-    if (!t) {
-      if (list.length || isSessionActiveWith(sender) || listTriggers().some((x) => x.installedBy === sender)) tellHypnotist(sender, noSuchCompulsion(n, list.length));
-      return;
-    }
-    const when2 = describeConditionFor(t, t.installedBy, "they");
-    const stopped = stopChain(t) ? " Its later steps are stopped." : "";
-    if (!(isTriggerInEffect(t) || timerDeadline(drainKey(t)) > 0)) {
-      sweepSpent(t);
-      tellHypnotist(sender, `[trigger] Released, but compulsion ${n} (${when2}) was not holding them right now.${stopped} ${listTriggers().includes(t) ? "It is still planted." : "It was one-time, so it is used up."}`);
-      return;
-    }
-    undoTrigger(t);
-    tellPlayer("Whatever was holding you lets go.");
-    const kept = listTriggers().some((x) => x.key === t.key);
-    tellHypnotistWithList(sender, `[trigger] Released. Compulsion ${n} (${when2}) let go; ${kept ? "it is still planted" : "it was one-time, so it is used up"}.`);
-  }
-  function isTriggerReleaseLine(content) {
-    const text2 = normalize(content);
-    return !!text2 && (TRIGGER_RELEASE.some((p) => p.test(text2)) || COMPULSION_RELEASE.some((p) => p.test(text2)));
-  }
-  function parseTriggerRemoval(content) {
-    const text2 = normalize(content);
-    if (!text2) return null;
-    if (TRIGGER_REMOVE_ALL.some((p) => p.test(text2))) return { kind: "all" };
-    const numbered = parseNumberedCompulsion(content);
-    if (numbered?.verb === "forget") return { kind: "compulsion", n: numbered.n };
-    if (TRIGGER_REMOVE_COMPULSIONS.test(text2)) return { kind: "compulsions" };
-    for (const pattern of TRIGGER_REMOVE) {
-      const match = pattern.exec(text2);
-      if (!match) continue;
-      const phrase = cleanPhrase(match[1]);
-      if (phrase) return { kind: "one", phrase };
-    }
-    const back = TRIGGER_TAKE_BACK.exec(text2);
-    const backPhrase = back ? cleanPhrase(back[1]) : "";
-    if (backPhrase) return { kind: "one", phrase: backPhrase, soft: true };
-    return null;
-  }
-  function removeTrigger(trigger) {
-    const holding = isTriggerInEffect(trigger) || timerDeadline(drainKey(trigger)) > 0;
-    undoTrigger(trigger);
-    forgetTrigger(trigger.key);
-    log(`trigger "${trigger.phrase || trigger.key}" removed by its installer ${trigger.installedBy}`);
-    return holding;
-  }
-  function handleTriggerRemoval(sender, line) {
-    const parsed = parseTriggerRemoval(line);
-    if (!parsed) return false;
-    if (!mentionsAnyName(line, playerOwnNames())) return false;
-    if (sender === Player?.MemberNumber) return false;
-    const mine = listTriggers().filter((t) => t.installedBy === sender);
-    if (parsed.kind === "all") {
-      if (!mine.length) {
-        tellHypnotist(sender, "[trigger] Nothing you planted is in them.");
-        return true;
-      }
-      if (extremeLocked()) {
-        tellHypnotist(sender, EXTREME_REMOVAL_REFUSED);
-        return true;
-      }
-      const held2 = mine.map(removeTrigger).filter(Boolean).length;
-      tellHypnotistWithList(sender, `[trigger] They forgot ${mine.length === 1 ? "the 1 trigger" : `all ${mine.length} triggers`} you planted in them.${held2 ? " What was holding them lets go." : ""}`);
-      tellPlayer(held2 ? "Whatever was holding you lets go, and what was set in you is gone." : "What was set in you is gone.");
-      return true;
-    }
-    if (parsed.kind === "compulsion") {
-      const list = compulsionsNumberedFor(sender);
-      const t = list[parsed.n - 1];
-      if (!t) {
-        tellHypnotist(sender, noSuchCompulsion(parsed.n, list.length));
-        return true;
-      }
-      if (extremeLocked()) {
-        tellHypnotist(sender, EXTREME_REMOVAL_REFUSED);
-        return true;
-      }
-      const when2 = describeConditionFor(t, t.installedBy, "they");
-      const held2 = removeTrigger(t);
-      const moved = parsed.n < list.length ? " The ones after it move up a number." : "";
-      tellHypnotistWithList(sender, `[trigger] They forgot compulsion ${parsed.n} (${when2}). It will not go off again.${held2 ? " What it was holding lets go." : ""}${moved}`);
-      tellPlayer(held2 ? "Whatever was holding you lets go, and something set in you is gone." : "Something that was set in you is gone.");
-      return true;
-    }
-    if (parsed.kind === "compulsions") {
-      const theirs = mine.filter((t) => t.fireOn);
-      if (!theirs.length) {
-        tellHypnotist(sender, "[trigger] No compulsion of yours is planted in them.");
-        return true;
-      }
-      if (extremeLocked()) {
-        tellHypnotist(sender, EXTREME_REMOVAL_REFUSED);
-        return true;
-      }
-      const held2 = theirs.map(removeTrigger).filter(Boolean).length;
-      const kept = mine.length - theirs.length;
-      tellHypnotistWithList(
-        sender,
-        `[trigger] They forgot ${theirs.length === 1 ? "the 1 compulsion" : `all ${theirs.length} compulsions`} you planted in them.${held2 ? " What was holding them lets go." : ""}${kept ? ` Your ${kept === 1 ? "trigger word stays" : `${kept} trigger words stay`}.` : ""}`
-      );
-      tellPlayer(held2 ? "Whatever was holding you lets go, and something set in you is gone." : "Something that was set in you is gone.");
-      return true;
-    }
-    const trigger = mine.filter((t) => !t.fireOn && !!t.phrase && parsed.phrase.includes(t.phrase)).sort((a, b) => b.phrase.length - a.phrase.length)[0];
-    if (!trigger) {
-      if (parsed.soft) return false;
-      if (isRecording()) return false;
-      if (claimOthers(sender, parsed.phrase, "remove")) return true;
-      tellHypnotist(
-        sender,
-        `[trigger] Nothing of yours called "${parsed.phrase}" is planted in them. For one with no word ("when someone comes in"), say "forget your compulsions".`
-      );
-      return true;
-    }
-    if (extremeLocked()) {
-      tellHypnotist(sender, EXTREME_REMOVAL_REFUSED);
-      return true;
-    }
-    const held = removeTrigger(trigger);
-    tellHypnotistWithList(sender, `[trigger] They forgot "${trigger.phrase}". It will not fire again.${held ? " What it was holding lets go." : ""}`);
-    tellPlayer(held ? "Whatever was holding you lets go, and something set in you is gone." : "Something that was set in you is gone.");
-    return true;
-  }
-  function othersWordTriggers(sender) {
-    return sweptTriggers().filter((t) => t.installedBy !== sender && !t.fireOn && !!t.phrase && !t.spent);
-  }
-  function claimOthers(sender, phrase, kind) {
-    return tryClaim(sender, phrase, kind, othersWordTriggers(sender), { remove: removeTrigger, fire: fireTriggerAsPlanter });
-  }
-  function handleTriggerTakeover(sender, line) {
-    const phrase = parseTakeover(line);
-    if (!phrase) return false;
-    if (sender === Player?.MemberNumber) return false;
-    if (!mentionsAnyName(line, playerOwnNames())) return true;
-    const say2 = normalize(phrase);
-    if (listTriggers().some((t) => t.installedBy === sender && !!t.phrase && say2.includes(t.phrase))) {
-      tellHypnotist(sender, "[trigger] That one is yours already.");
-      return true;
-    }
-    if (!claimOthers(sender, phrase, "take")) log(`take-over line from ${sender}, but she is not under with them`);
-    return true;
-  }
-  function isTriggerRemovalLine(content) {
-    const parsed = parseTriggerRemoval(content);
-    return parsed !== null && !(parsed.kind === "one" && parsed.soft);
-  }
-  function forgetEverythingFrom(member) {
-    if (extremeLocked()) return 0;
-    let n = 0;
-    for (const t of listTriggers().filter((x) => x.installedBy === member)) {
-      if (isTriggerInEffect(t) || timerDeadline(drainKey(t)) > 0) undoTrigger(t);
-      n += forgetTrigger(t.key) > 0 ? 1 : 0;
-    }
-    return n;
-  }
-  function undoTrigger(trigger) {
-    for (const v of stepViews(trigger)) if (isActive(timerKey(v)) || timerDeadline(drainKey(v)) > 0) undoHold(v);
-    undoHold(trigger);
-  }
-  function undoHold(trigger) {
-    for (const id of trigger.actions) {
-      if (id.startsWith(REACT_PREFIX)) {
-        const r = listTriggers().find((t) => t.key === id.slice(REACT_PREFIX.length));
-        if (r && isTriggerInEffect(r)) undoTrigger(r);
-        continue;
-      }
-      undoAction(id);
-    }
-    cancelTimer(timerKey(trigger));
-    cancelTimer(drainKey(trigger));
-    clearActive(timerKey(trigger));
-    saveForReconnect();
-    log(`released trigger "${trigger.phrase}" (${trigger.actions.length} actions undone)`);
-    sweepSpent(ownerOf(trigger));
-  }
-  function isTriggerInEffect(trigger) {
-    return isActive(timerKey(trigger)) || stepViews(trigger).some((v) => isActive(timerKey(v)));
-  }
-  function triggerPhrasesVisible(fullRequested) {
-    if (getFeatures().showTriggerWords) return true;
-    return isTestingMode() && fullRequested;
-  }
-  function describeTriggerList(fullRequested) {
-    const all = sweptTriggers();
-    if (!all.length) return ["no triggers planted"];
-    if (getTriggerView() === "hidden") return [triggersHiddenLine(all.length)];
-    const reveal = triggerPhrasesVisible(fullRequested);
-    return [
-      `You have ${all.length} trigger${all.length === 1 ? "" : "s"} planted:`,
-      ...all.map((t, i) => `${i + 1}. ${triggerRow(t, reveal, all)}`)
-    ];
-  }
-  function describeTriggerDetail(index, fullRequested) {
-    const all = sweptTriggers();
-    if (!Number.isInteger(index) || index < 1 || index > all.length) {
-      return [all.length ? `no trigger ${index} \u2014 you have ${all.length}.` : "no triggers planted"];
-    }
-    if (getTriggerView() === "hidden") return [triggersHiddenLine(all.length)];
-    const t = all[index - 1];
-    const lines2 = [
-      `Trigger ${index}, planted by ${t.installedByName} (#${t.installedBy}) at ${tierLabel(tierOf(t.plantedDepth))}.`,
-      `Strength now: ${describeStrength(t)}.`,
-      t.fireOn ? `When: ${describeCondition(t)}.` : triggerPhrasesVisible(fullRequested) ? `Word: "${t.phrase}".` : "Word: hidden. Show trigger words, on the Triggers tab, reveals it.",
-      `What it does: ${t.actions.map(describeAction2).join("; ") || "nothing at first"}.`
-    ];
-    if (t.holdMs) lines2.push(`It holds for ${describeWait(t.holdMs)}.`);
-    if (t.then) lines2.push(`Then: ${describeChain(t).join("; then ")}.`);
-    if (t.chainRun) lines2.push(`Its chain is running: step ${t.chainRun.next + 1} in ${describeWait(Math.max(0, t.chainRun.leftMs))}.`);
-    const options = describeOptions(t);
-    if (options) lines2.push(`Also: ${options}.`);
-    if (isTriggerInEffect(t)) lines2.push("It is holding you right now.");
-    return lines2;
-  }
-  function triggerRow(t, reveal, all = [t]) {
-    const twin = all.some((o) => o.installedBy !== t.installedBy && o.installedByName === t.installedByName);
-    const who = twin ? `${t.installedByName} (#${t.installedBy})` : t.installedByName;
-    const holding = isTriggerInEffect(t) ? " \xB7 holding you now" : "";
-    if (getTriggerView() === "who") return `${who}: ${reveal && t.phrase ? `"${t.phrase}", ` : ""}${describeStrength(t)}${t.spent ? " \xB7 used up" : ""}${holding}`;
-    const when2 = t.fireOn ? describeCondition(t) : reveal && t.phrase ? `"${t.phrase}"` : "a word (hidden)";
-    const acts = t.actions.map(describeAction2);
-    const does = acts.length ? acts.slice(0, ROW_ACTIONS).join("; ") + (acts.length > ROW_ACTIONS ? ` +${acts.length - ROW_ACTIONS} more` : "") : "nothing yet";
-    const tags = [];
-    if (t.spent) tags.push("used up");
-    else if (t.oneShot) tags.push("works once");
-    if (t.then) tags.push(t.chainRun ? `next step in ${describeWait(Math.max(0, t.chainRun.leftMs))}` : `${t.then.length + 1} steps`);
-    if (t.whileWorn) tags.push(compulsionAct(t.act)?.pose ? "holds while in the pose" : t.noRemove ? "holds while worn, can't take it off" : "holds while worn");
-    const strength = describeStrength(t);
-    if (!strength.startsWith("full strength")) tags.push(/faded|expired|vague/.test(strength) ? strength.replace(/\s*\(\d+\)$/, "") : "fading");
-    if (holding) tags.push("holding you now");
-    return `${who}: ${when2} \u2192 ${does}${tags.length ? ` \xB7 ${tags.join(" \xB7 ")}` : ""}`;
-  }
-  function triggersHiddenLine(count) {
-    return `You have ${count} trigger${count === 1 ? "" : "s"} planted. Your "My triggers list" setting (Triggers tab) hides them. /echs forgettrigger all still forgets them.`;
-  }
-  function sweptTriggers() {
-    pruneFadedTriggers(isTriggerInEffect);
-    return listTriggers();
-  }
-  function clearAllRefusal() {
-    if (extremeLocked()) return extremeRefusal();
-    const mode = getTriggerRemoval();
-    if (mode === "cant") return "You can't remove triggers planted in you (your Triggers tab setting). Whoever planted one can, by saying so, and so can a full keyholder.";
-    if (mode === "struggle") return "Your triggers don't all come out at once: try them one at a time (one try every 30 minutes).";
-    if (isSessionLive()) {
-      return "A hypnosis session is running on you. End it first (/echs safeword always works), then clear your triggers.";
-    }
-    const held = listTriggers().filter(isTriggerInEffect).length;
-    if (held) {
-      return `${held === 1 ? "A trigger is" : `${held} triggers are`} holding you right now. Let go of it first (wait, be released, or /echs safeword), then clear your triggers.`;
-    }
-    return null;
-  }
-  function timerKey(trigger) {
-    return `trigger:${trigger.installedBy}:${trigger.key}`;
-  }
-  function scheduleAutoRelease(trigger) {
-    const ms = trigger.holdMs ?? getTriggerDuration() * 6e4;
-    cancelTimer(timerKey(trigger));
-    if (ms <= 0) return;
-    scheduleTimer(timerKey(trigger), ms, () => {
-      undoHold(trigger);
-      tellPlayer("Whatever was holding you loosens on its own.");
-    });
-    log(`trigger "${trigger.phrase || trigger.key}" will release itself in ${describeWait(ms)}`);
-  }
-  function handleTriggerRelease(sender, content) {
-    const text2 = normalize(content);
-    if (!text2 || isSelfReferential(text2)) return false;
-    const numbered = parseNumberedCompulsion(content);
-    if (sender === Player?.MemberNumber) {
-      const isRelease = numbered?.verb === "release" || COMPULSION_RELEASE.some((p) => p.test(text2)) || TRIGGER_RELEASE.some((p) => p.test(text2));
-      if (!isRelease) return false;
-      log("a release said by the subject herself: not taken");
-      tellPlayer("You can't release yourself. Only whoever planted it can, or it lets go on its own in time. Your safeword always works.");
-      return true;
-    }
-    if (numbered?.verb === "release") {
-      releaseNumberedCompulsion(sender, numbered.n);
-      return true;
-    }
-    if (COMPULSION_RELEASE.some((p) => p.test(text2))) {
-      const isHolding = (t) => isTriggerInEffect(t) || timerDeadline(drainKey(t)) > 0;
-      const mine = listTriggers().filter((t) => t.fireOn && t.installedBy === sender);
-      const setOff = listTriggers().filter((t) => t.fireOn && t.installedBy !== sender && compulsionSetOffBy.get(t.key) === sender && isHolding(t));
-      if (!mine.length && !setOff.length) {
-        if (isSessionActiveWith(sender) || listTriggers().some((t) => t.installedBy === sender))
-          tellHypnotist(sender, "[trigger] No compulsion of yours is planted in them.");
-        return true;
-      }
-      const held = [...mine.filter(isHolding), ...setOff];
-      const stopped = [...mine, ...setOff].filter((t) => stopChain(t)).length;
-      for (const t of held) undoTrigger(t);
-      for (const t of mine) sweepSpent(t);
-      if (stopped && !held.length) {
-        tellHypnotist(sender, `[trigger] Released. Nothing was holding them, but ${stopped === 1 ? "a chain's later steps are" : `${stopped} chains' later steps are`} stopped.`);
-        return true;
-      }
-      if (held.length) {
-        tellPlayer("Whatever was holding you lets go.");
-        const kept = held.filter((t) => listTriggers().some((x) => x.key === t.key)).length;
-        const what = held.length === 1 ? "The compulsion" : `${held.length} compulsions`;
-        const after = kept === held.length ? "still planted" : kept === 0 ? held.length === 1 ? "it was one-time, so it is used up" : "they were one-time, so they are used up" : `${kept} still planted, the one-time ones used up`;
-        tellHypnotist(sender, `[trigger] Released. ${what} holding them let go; ${after}.`);
-      } else {
-        tellHypnotist(sender, "[trigger] Released, but no compulsion of yours was holding them right now. They are still planted.");
-      }
-      return true;
-    }
-    for (const pattern of TRIGGER_RELEASE) {
-      const match = pattern.exec(text2);
-      if (!match) continue;
-      const phrase = cleanPhrase(match[1]);
-      const trigger = triggersReleasableBy(sender, phrase)[0];
-      if (!trigger) {
-        log(`release asked for "${phrase}" but no trigger of theirs matches`);
-        if (isSessionActiveWith(sender) || listTriggers().some((t) => t.installedBy === sender))
-          tellHypnotist(sender, `[trigger] Nothing called "${phrase}" that you can release is planted in them. /echs triggers on their side lists what is.`);
-        return true;
-      }
-      const holding = isTriggerInEffect(trigger) || timerDeadline(drainKey(trigger)) > 0;
-      const stopped = stopChain(trigger) ? " Its later steps are stopped." : "";
-      undoTrigger(trigger);
-      if (holding) {
-        tellPlayer("Whatever was holding you lets go.");
-        tellHypnotist(sender, `[trigger] Released. What it was holding lets go.${stopped}`);
-      } else {
-        tellHypnotist(sender, `[trigger] Released, but it was not holding them right now.${stopped}`);
-      }
-      return true;
-    }
-    return false;
-  }
-  function handleReinforcement(sender, content) {
-    const text2 = normalize(content);
-    if (!REINFORCE.some((p) => p.test(text2))) return false;
-    if (!getFeatures().triggerControl) {
-      tellHypnotist(sender, '[trigger] Refused \u2014 they have not enabled "Triggers".');
-      return true;
-    }
-    if (!isSessionActiveWith(sender)) {
-      tellHypnotist(sender, "[trigger] Refused \u2014 reinforcing is a re-induction: they have to be under with you.");
-      return true;
-    }
-    const count = reinforceTriggersBy(sender);
-    if (!count) {
-      tellHypnotist(sender, "[trigger] Nothing of yours is planted in them to reinforce.");
-      return true;
-    }
-    tellHypnotist(sender, `[trigger] Reinforced ${count === 1 ? "1 trigger" : `${count} triggers`} back to full strength.`);
-    announce("trigger-reinforced");
-    return true;
-  }
-  function isDeepeningLine(content) {
-    const text2 = normalize(content);
-    return DEEPEN.some((p) => p.test(text2)) && !DEEPEN_NEGATED.test(text2);
-  }
-  function handleDeepening(sender, line) {
-    if (!isDeepeningLine(line)) return false;
-    if (!isSessionActiveWith(sender) || !isHypnotized()) {
-      log(`heard a deepening line from ${sender} but she is not under with them`);
-      return true;
-    }
-    if (!mentionsAnyName(line, playerOwnNames())) {
-      log(`heard a deepening line from ${sender} but they didn't say your name \u2014 ignoring`);
-      return true;
-    }
-    if (isRecording() || rereadingRest) {
-      tellHypnotist(sender, '[deepen] A trigger cannot hold a deepening. The instant drop can: "\u2026you will drop into trance".');
-      return true;
-    }
-    if (isCountingUp(sender)) {
-      tellHypnotist(sender, "[deepen] You are counting them up. Finish the count first, or let it lapse (2 minutes without a number).");
-      return true;
-    }
-    const r = tryDeepen(sender);
-    switch (r.kind) {
-      case "deeper":
-        pulse();
-        announce("deepen");
-        if (r.pulledBack) {
-          tellPlayer("Their voice reaches you on the way up, and you sink back under.");
-          tellHypnotist(sender, `[deepen] It takes: you draw them back down before they surface. They are ${r.band}, and the trance goes on.`);
-        } else tellHypnotist(sender, `[deepen] It takes. They are ${r.band}.`);
-        break;
-      case "failed":
-        tellPlayer(flavor("deepen-failed"));
-        tellHypnotist(sender, "[deepen] It does not take hold this time.");
-        break;
-      case "surfaced":
-      case "woke":
-        reportSurfacing(sender, r, "It does not take, and they");
-        break;
-      case "ceiling":
-        tellHypnotist(sender, "[deepen] They are already as deep as they let themselves go this way.");
-        break;
-      case "never":
-        tellHypnotist(sender, "[deepen] They do not let themselves be taken deeper this way.");
-        break;
-      case "cooldown":
-        tellHypnotist(sender, `[deepen] The last one is still settling. Try again in ${r.seconds}s.`);
-        break;
-      case "needs-command":
-        tellHypnotist(sender, "[deepen] Give them a suggestion to follow first; the last deepening needs something to settle on.");
-        break;
-    }
-    return true;
-  }
-  function reportSurfacing(sender, r, lead) {
-    if (r.kind === "woke") {
-      announce("deepen-woke");
-      tellHypnotist(sender, `[deepen] ${lead} fight their way up and out of it. They are awake.`);
-      return;
-    }
-    if (r.crossed) {
-      announce("deepen-surface");
-      tellHypnotist(sender, `[deepen] ${lead} push back up. They are ${r.band}.`);
-    } else {
-      tellPlayer(flavor("deepen-rise"));
-      tellHypnotist(sender, `[deepen] ${lead} push back up a little.`);
-    }
-  }
-  function handleTriggerFiring(sender, content) {
-    const text2 = normalize(content);
-    if (!text2) return false;
-    if (isForcedEcho(sender, content)) return false;
-    if (rereadingRest) return false;
-    fireEventCompulsions("speak", sender);
-    const matched = triggersFiredBy(sender, text2);
-    if (!matched.length) return false;
-    for (const trigger of matched) {
-      if (installerHasSession(trigger) && !trigger.then?.length) {
-        log(`trigger "${trigger.phrase}" suppressed \u2014 installer already has a live session`);
-        continue;
-      }
-      fireTrigger(trigger, sender);
-    }
-    return true;
-  }
-  function lastChainOf(sender) {
-    let best = null;
-    let bestStamp = -1;
-    for (const t of listTriggers()) {
-      const stamp = chainStarts.get(t.key);
-      if (stamp === void 0 || t.chainRun?.session !== sender || stamp < bestStamp) continue;
-      best = t;
-      bestStamp = stamp;
-    }
-    if (!best) return null;
-    const own = new Set(best.actions);
-    return appliedSince(bestStamp).every((id) => own.has(id)) ? best : null;
-  }
-  function keepChains(sender, all) {
-    const chosen = all ? listTriggers().filter((t) => t.chainRun?.session === sender) : [lastChainOf(sender)].filter((t) => !!t);
-    for (const t of chosen) {
-      delete t.chainRun.session;
-      keptByCarry.set(t.key, sender);
-      log(`carry: chain on "${t.phrase || t.key}" kept past the wake`);
-    }
-    if (chosen.length) updateTriggers();
-    return chosen;
-  }
-  function unkeepChains(sender) {
-    let n = 0;
-    for (const [key2, who] of [...keptByCarry]) {
-      if (who !== sender) continue;
-      keptByCarry.delete(key2);
-      const t = listTriggers().find((x) => x.key === key2);
-      if (!t?.chainRun || !isSessionActiveWith(sender)) continue;
-      t.chainRun.session = sender;
-      n++;
-    }
-    if (n) updateTriggers();
-    return n;
-  }
-  function chainNames(ts) {
-    return ts.map((t) => t.phrase ? `"${t.phrase}"` : "the compulsion").join(", ");
-  }
-  function holdRecord(t) {
-    return { key: timerKey(t), actions: t.actions, until: timerDeadline(timerKey(t)) };
-  }
-  function restoreHold(saved) {
-    const trigger = holdables().find((t) => timerKey(t) === saved.key);
-    if (!trigger) {
-      log(`recovery: trigger ${saved.key} no longer exists, nothing to restore`);
-      return;
-    }
-    for (const id of saved.actions) {
-      try {
-        reapplyAction(id);
-      } catch (err) {
-        warn(`recovery: could not re-apply "${id}":`, err);
-      }
-    }
-    markActive(saved.key);
-    const remaining = saved.until ? saved.until - Date.now() : 0;
-    if (remaining > 0) {
-      scheduleTimer(saved.key, remaining, () => {
-        undoHold(trigger);
-        tellPlayer("Whatever was holding you loosens on its own.");
-      });
-    }
-    saveForReconnect();
-    log(
-      `recovery: trigger "${trigger.phrase}" restored with ${remaining > 0 ? `${Math.round(remaining / 6e4)} min left` : "no clock"}`
-    );
-  }
-  function plantedEntryOf(t) {
-    const now = triggerStrength(t);
-    return {
-      word: t.phrase,
-      when: t.fireOn && describeCondition(t) || "",
-      does: [...t.actions.map(describeAction2), ...describeChain(t).map((d) => `then ${d}`)],
-      strength: now < TRIGGER_GHOST_THRESHOLD ? "a vague pull only" : now >= t.plantedDepth ? "full strength" : `fading, reaches ${tierLabel(tierOf(now))}`,
-      once: !!t.oneShot,
-      holding: isTriggerInEffect(t)
-    };
-  }
-  function plantedTriggersOf(hypnotist) {
-    return listTriggers().filter((t) => t.installedBy === hypnotist && !t.spent && triggerStrength(t) > 0).slice(0, MAX_PLANTED_ENTRIES);
-  }
-  function handleCarryControl(sender, content) {
-    const text2 = normalize(content);
-    if (!text2 || isSelfReferential(text2)) return false;
-    if (CARRY_CANCEL.some((p) => p.test(text2))) {
-      const unkept = unkeepChains(sender);
-      if (unkept) tellHypnotist(sender, `[carry] ${unkept === 1 ? "The chain" : "The chains"} you kept will end when they wake again.`);
-      if (!isCarrierOf(sender)) return unkept > 0;
-      if (releaseCarried("the hypnotist took it back")) {
-        tellPlayer("Whatever was going to stay with you doesn't.");
-      }
-      return true;
-    }
-    const all = CARRY_ALL.some((p) => p.test(text2));
-    if (!all && !CARRY_LAST.some((p) => p.test(text2))) return false;
-    if (!isSessionActiveWith(sender) || !mentionsAnyName(content, playerOwnNames())) return false;
-    const kept = keepChains(sender, all);
-    if (kept.length) tellHypnotist(sender, `[carry] The chain on ${chainNames(kept)} keeps going after they wake.`);
-    if (kept.length && !all) return true;
-    const wanted = all ? appliedSuggestions() : lastApplied();
-    if (all && kept.length && !wanted.length) return true;
-    const character = roomCharacter(sender);
-    const result = carryThese(sender, nameOrNumber(character, sender), wanted);
-    if (result.refusal) tellHypnotist(sender, `[carry] Refused \u2014 ${result.refusal}`);
-    if (result.subject) tellPlayer(result.subject);
-    if (result.dropped?.length)
-      tellHypnotist(sender, `[carry] The most that can stay is ${MAX_CARRIED}, so the oldest won't: ${result.dropped.map(describeAction2).join("; ")}.`);
-    return true;
-  }
-  function isWakeLine(content) {
-    const text2 = normalize(content);
-    if (!text2 || isSelfReferential(text2)) return false;
-    return WAKE_PATTERNS.some((p) => p.test(text2));
-  }
-  function handleWalkingTrance(sender, content) {
-    const text2 = normalize(content);
-    if (!text2 || isSelfReferential(text2)) return false;
-    const wantsEnter = WALK_ENTER_PATTERNS.some((p) => p.test(text2));
-    const wantsLeave = isWalkingTrance() && WALK_LEAVE_PATTERNS.some((p) => p.test(text2));
-    if (!wantsEnter && !wantsLeave) return false;
-    if (!hasLiveSessionWith(sender)) {
-      log(`heard a walking-trance line from ${sender} but they have no session with you`);
-      return true;
-    }
-    if (!mentionsAnyName(content, playerOwnNames())) {
-      log(`heard a walking-trance line from ${sender} but they didn't say your name \u2014 ignoring`);
-      return true;
-    }
-    if (wantsEnter && !isWalkingTrance()) {
-      if (enterWalkingTrance()) pulse();
-      else log(`walking-trance enter from ${sender} ignored \u2014 not under`);
-      return true;
-    }
-    if (leaveWalkingTrance()) pulse();
-    return true;
-  }
-  function handleCountWake(sender, content) {
-    const text2 = normalize(content);
-    if (!text2) return false;
-    const total = countStart(text2);
-    if (total) {
-      if (!hasLiveSessionWith(sender) || !mentionsAnyName(content, playerOwnNames())) return false;
-      if (!startCountUp(sender, total)) return false;
-      tellHypnotist(sender, `[wake] Counting them up: each number lifts them, and at ${total} they wake. Deepening waits until the count ends.`);
-      return true;
-    }
-    if (!isCountingUp(sender)) return false;
-    const n = countNumber(text2);
-    if (!n) return false;
-    const r = countUpStep(sender, n);
-    if (r === "lifted") tellPlayer(gentleRiseLine());
-    return r !== "ignored" && !isWakeLine(content);
-  }
-  function handleWakeLine(sender, content) {
-    if (!isWakeLine(content)) return false;
-    if (!hasLiveSessionWith(sender)) {
-      log(`heard a wake keyword from ${sender} but they have no session with you`);
-      return true;
-    }
-    if (!mentionsAnyName(content, playerOwnNames())) {
-      log(`heard a wake keyword from ${sender} but they didn't say your name \u2014 ignoring`);
-      return true;
-    }
-    wakeByHypnotist(sender);
-    return true;
-  }
-  function handleBodyPartLine(sender, content) {
-    const cmd = matchBodyPartCommand(content);
-    if (!cmd) return false;
-    const label = cmd.all ? "self-touch" : `touch:${cmd.word}`;
-    if (!canCommand(sender, "body-part")) {
-      log(`heard "${label}" from ${sender} but no active session with them \u2014 ignoring`);
-      return true;
-    }
-    if (!mentionsAnyName(content, playerOwnNames())) {
-      log(`heard "${label}" from ${sender} but they didn't say your name \u2014 ignoring`);
-      return true;
-    }
-    const features = getFeatures();
-    if (!features.hypnoEnabled || !features.selfTouchControl) {
-      log(`heard "${label}" from ${sender} but selfTouchControl isn't granted`);
-      return true;
-    }
-    const recorded = recordAction(cmd.all ? "touch:all" : `touch:${cmd.word}`);
-    if (recorded) {
-      tellPlayer(recorded);
-      return true;
-    }
-    const shallow = cmd.block ? depthRefusal("selfTouchControl") : null;
-    if (shallow) {
-      log(`heard "${label}" from ${sender} but ${shallow}`);
-      tellHypnotist(sender, `[suggestion] Refused \u2014 "${label}" ${shallow}.`);
-      return true;
-    }
-    if (cmd.all) setAllSelfTouchBlocked(cmd.block);
-    else setBodyPartBlocked(cmd.word, cmd.groups, cmd.block);
-    noteLanded(sender);
-    const actionId = cmd.all ? "touch:all" : `touch:${cmd.word}`;
-    if (cmd.block) {
-      noteApplied(actionId);
-    } else {
-      noteReleased(actionId);
-      dropCarried(actionId);
-    }
-    log(`${cmd.block ? "blocked" : "released"} ${label}`);
-    if (!cmd.block) announce("selftouch-part-release");
-    else if (cmd.all) announce("selftouch-applied");
-    else announceBodyPartApplied(cmd.word);
-    return true;
-  }
-  function groupAddressedLine(sender, line) {
-    const name = groupNameFrom(sender);
-    if (name === null) return null;
-    const own = playerOwnNames();
-    if (!own.length || mentionsAnyName(line, own)) return null;
-    const rest = groupAddress(line, name);
-    if (!rest) return null;
-    if (isGroupMetaLine(rest, name)) return null;
-    if (parseTriggerControl(rest) || isRecording() || splitChainLine(rest).steps.length) {
-      log(`group line from ${sender} plants or records: one person at a time, ignored`);
-      return null;
-    }
-    return `${own[0]}, ${rest}`;
-  }
-  function isGroupLineForMe(sender, line) {
-    if (currentHypnotistId() !== sender) return false;
-    let rest = line;
-    for (const n of playerOwnNames()) rest = rest.replace(new RegExp(String.raw`^\s*${escapeRegExp(n)}\b[\s,:;!.-]*|[\s,]+${escapeRegExp(n)}\s*([.!?]*)$`, "i"), "$1");
-    return isGroupMetaLine(rest.trim(), groupNameFrom(sender) ?? "");
-  }
-  function handleSpokenLine(sender, content) {
-    if (sender !== Player?.MemberNumber && accessLevelOf(sender) === "blocked") {
-      log(`ignored a line from ${sender}: blocked`);
-      return;
-    }
-    if (!rereadingRest && handleHandLine(sender, content)) return;
-    if (!hearsLine(sender, mentionsAnyName(content, playerOwnNames()))) {
-      log(`did not hear ${sender}: hearing only ${hearingMode()?.kind === "voice" ? "one voice" : "her name"}`);
-      return;
-    }
-    if (!rereadingRest) {
-      conditionFailedOnLine = false;
-      toldNotRecordingOnLine = false;
-    }
-    if (!rereadingRest && handleChainLine(sender, content)) return;
-    if (commandQueue.length && !rereadingRest && !isOtherVoice(sender) && isControlLine(content)) flushCommands();
-    if (!rereadingRest && personCondition(content) && handleTriggerControl(sender, content)) return;
-    if (!rereadingRest && handleOpenLine(sender, content)) return;
-    const scope = scopeToAddressee(content, playerOwnNames(), otherRoomNames(sender));
-    const line = scope.text;
-    if (line !== null) {
-      if (handleTriggerRemoval(sender, line)) return;
-      if (handleTriggerTakeover(sender, line)) return;
-      if (handleMustSay(sender, line)) return;
-      if (handleTriggerControl(sender, line)) return;
-      if (handleCarryControl(sender, line)) return;
-      if (handleTriggerRelease(sender, line)) return;
-      if (handleReinforcement(sender, line)) return;
-      if (handleRemember(sender, line)) return;
-      if (handlePetRelease(sender, line)) return;
-      if (handleSpeakFreely(sender, line)) return;
-    } else if (isTriggerRemovalLine(content) || parseTakeover(content)) {
-      return;
-    } else if (isTriggerReleaseLine(content)) {
-      if (scope.ambiguous) handleTriggerRelease(sender, content);
-      return;
-    }
-    if (handleTriggerFiring(sender, content)) return;
-    if (line === null) {
-      if (scope.ambiguous) {
-        if (isSessionActiveWith(sender))
-          tellHypnotist(
-            sender,
-            "[command] That line named more than one person and it was not clear which part was meant for me. Give each subject their own line."
-          );
-        log(`ambiguous multi-subject line from ${sender} \u2014 refusing rather than guessing which part is ours`);
-      }
-      return;
-    }
-    if (isGroupLineForMe(sender, line)) return;
-    if (handleCountWake(sender, line)) return;
-    if (handleWakeLine(sender, line)) return;
-    if (shouldPace(sender, line)) {
-      enqueueCommand(sender, line);
-      return;
-    }
-    if (commandQueue.length && !isOtherVoice(sender) && isReleaseLine(line)) flushCommands();
-    landCommand(sender, line);
-  }
-  function commandDelayMs(roll = Math.random) {
-    return COMMAND_MIN_MS + COMMAND_SPREAD_MS * (roll() + roll() + roll()) / 3;
-  }
-  function isReleaseLine(line) {
-    const id = matchSuggestion(line);
-    if (id && SUGGESTIONS.find((s) => s.id === id)?.release) return true;
-    const part = matchBodyPartCommand(line);
-    return !!part && !part.block;
-  }
-  function shouldPace(sender, line) {
-    if (rereadingRest) return false;
-    if (isOtherVoice(sender)) return mentionsAnyName(line, playerOwnNames()) && (commandPacing || isRecording());
-    if (!commandPacing || isRecording()) return false;
-    if (!canCommand(sender, "suggestion") || !mentionsAnyName(line, playerOwnNames())) return false;
-    return !isReleaseLine(line);
-  }
-  function enqueueCommand(sender, line) {
-    const other = isOtherVoice(sender);
-    if (other) {
-      const mine = commandQueue.find((c) => c.other && c.sender === sender);
-      if (mine) {
-        mine.line = line;
-        log(`a newer command from ${sender} replaces their waiting one`);
-        return;
-      }
-      if (commandQueue.filter((c) => c.other).length >= OTHERS_WAITING_MAX) {
-        log(`dropped a command from ${sender}: ${OTHERS_WAITING_MAX} others already waiting`);
-        return;
-      }
-      commandQueue.push({ sender, line, other, heardAt: Date.now() });
-    } else {
-      const firstOther = commandQueue.findIndex((c) => c.other);
-      const waiting = { sender, line, other, heardAt: Date.now() };
-      if (firstOther < 0) commandQueue.push(waiting);
-      else commandQueue.splice(firstOther, 0, waiting);
-    }
-    if (commandQueue.length === 1) scheduleNextCommand();
-  }
-  function scheduleNextCommand() {
-    const next = commandQueue[0];
-    if (!next) return;
-    const now = Date.now();
-    let wait = commandDelayMs();
-    if (next.other || lastLandedOther) wait = Math.max(wait, lastLandedAt + OPEN_GAP_MS - now);
-    scheduleTimer(COMMAND_PACE_TIMER, Math.max(0, wait), () => {
-      const head2 = commandQueue[0];
-      if (head2?.other && isRecording()) {
-        scheduleTimer(COMMAND_PACE_TIMER, OPEN_GAP_MS, () => scheduleNextCommand());
-        return;
-      }
-      landNextCommand();
-      scheduleNextCommand();
-    });
-  }
-  function landNextCommand() {
-    const next = commandQueue.shift();
-    if (!next) return;
-    lastLandedAt = Date.now();
-    lastLandedOther = next.other;
-    landingHeardAt = next.heardAt;
-    try {
-      landCommand(next.sender, next.line);
-    } catch (err) {
-      warn("a waiting command failed:", err);
-    } finally {
-      landingHeardAt = null;
-    }
-  }
-  function lineHeardAt() {
-    return landingHeardAt ?? Date.now();
-  }
-  function flushCommands() {
-    cancelTimer(COMMAND_PACE_TIMER);
-    while (commandQueue.length && !commandQueue[0].other) landNextCommand();
-    if (commandQueue.length) scheduleNextCommand();
-  }
-  function isControlLine(content) {
-    const text2 = normalize(content);
-    return !!parseTriggerControl(content) || [...CARRY_LAST, ...CARRY_ALL, ...CARRY_CANCEL].some((p) => p.test(text2));
-  }
-  function landCommand(sender, line) {
-    if (handleWalkingTrance(sender, line)) return;
-    if (handleDeepening(sender, line)) return;
-    if (handleProbe(sender, line, () => sweptTriggers().filter((t) => t.installedBy !== sender && !t.spent && triggerStrength(t) > 0))) return;
-    if (handleSeeRelease(sender, line)) return;
-    if (handleFeelReal(sender, line)) return;
-    if (handleSeeIllusion(sender, line)) return;
-    if (handlePetSpeech(sender, line)) return;
-    if (handlePhantomTouch(sender, line)) return;
-    if (handleBodyPartLine(sender, line)) return;
-    if (handleTargetedActivityCommand(sender, line)) return;
-    if (handleActivityCommand(sender, line)) return;
-    const id = matchSuggestion(line);
-    if (!id) return;
-    const suggestion = SUGGESTIONS.find((s) => s.id === id);
-    if (!suggestion) return;
-    if (id === "hear-voice" && isOtherVoice(sender)) {
-      tellHypnotist(sender, "[suggestion] Refused \u2014 only her hypnotist can take her hearing for their own voice.");
-      return;
-    }
-    const carriedRelease = !!suggestion.release && !!suggestion.releaseOf && isCarrierOf(sender) && (releasesOf(suggestion).some(isCarried) || suggestion.id === "illusion-release" && carriedIds().some((c) => c.startsWith(SEE_PREFIX)));
-    if (!canCommand(sender, "suggestion") && !carriedRelease) {
-      log(`heard "${id}" from ${sender} but no active session with them \u2014 ignoring`);
-      return;
-    }
-    if (!mentionsAnyName(line, playerOwnNames())) {
-      log(`heard "${id}" from ${sender} but they didn't say your name \u2014 ignoring`);
-      return;
-    }
-    const features = getFeatures();
-    const blocked = blockedReason(suggestion, features);
-    if (blocked) {
-      log(`heard "${id}" from ${sender} but ${blocked}`);
-      tellHypnotist(sender, `[suggestion] Refused \u2014 "${suggestion.id}" ${blocked}.`);
-      return;
-    }
-    const recorded = recordAction(id);
-    if (recorded) {
-      tellPlayer(recorded);
-      return;
-    }
-    log(`matched suggestion "${id}" in: ${line}`);
-    if (!suggestion.release && isHardLimited(id)) {
-      tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
-      return;
-    }
-    lastOutfitResult = null;
-    const outcome = suggestion.run(sender) || id;
-    if (outcome !== id) tellHypnotist(sender, `[suggestion] "${id}" matched but did not land: ${outcome}.`);
-    else noteLanded(sender);
-    if (Array.isArray(suggestion.permission) && !suggestion.release) {
-      const { applied: applied2, skipped } = reachableCategories(suggestion.permission, features);
-      if (skipped.length && applied2.length) {
-        const word = (k) => CATEGORY_WORDS[k] ?? k;
-        tellHypnotist(
-          sender,
-          `[suggestion] "${id}" took for ${applied2.map(word).join(", ")}; not ${skipped.map((s) => `${word(s.key)} (${s.why})`).join(", ")}.`
-        );
-      }
-    }
-    reportOutfit(sender);
-    announce(outcome);
-    if (suggestion.release) {
-      for (const of of releasesOf(suggestion)) {
-        noteReleased(of);
-        dropCarried(of);
-      }
-      if (id === "illusion-release" || id === "awareness-release") {
-        for (const c of [...appliedSuggestions(), ...carriedIds()]) {
-          if (!c.startsWith(SEE_PREFIX)) continue;
-          noteReleased(c);
-          dropCarried(c);
-        }
-      }
-    } else if (!HEARING_IDS.includes(id) && !FACE_IDS.includes(id) && !FORGET_IDS.includes(id)) {
-      noteApplied(id);
-    }
-  }
-  var ORGASM_DENIED_UNTIL, UNDRESS_IS_THE_OBJECT, CATEGORY_WORDS, HEARING_IDS, FORGET_IDS, REMEMBER_PATTERNS, SAY_GAP_MS, lastOutfitResult, SIGHT_IDS, NOT_POSE, notPose, STANCE_IDS, ARM_IDS, POSE_SUGGESTIONS, EYE_FACE_IDS, MOUTH_FACE_IDS, BROW_FACE_IDS, FLUID_FACE_IDS, FACE_IDS, NEGATED2, FACE_SUGGESTIONS, SUGGESTIONS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, PART_BLOCK, PART_RELEASE, SELF_BLOCK, SELF_RELEASE, TRIGGER_START, TRIGGER_COMMIT, TRIGGER_CANCEL, DROP_INTO, TRIGGER_DROP, OPT_SUBJ, OPT_FILL, OPT_HEAD, OPT_YOU, OPT_OBEY, OPT_NUM, OPT_UNIT, NUMBER_WORDS2, UNIT_MS2, OPTION_PATTERNS, SAY_RAW, SAY_NORM, SAY_TIMES, NOT_WORDS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, COND_ARRIVE, COND_SPEAK, COND_ACTS, PAUSE, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, ACT_REST_MS, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, stepParents, CHAIN_GAP_MAX_MS, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, TRIGGER_RELEASE, COMPULSION_WORDS, COMPULSION_RELEASE, ORDINAL_RE, COMPULSION_NO_SPOKEN, COMPULSION_NO_DIGIT, TRIGGER_REMOVE_ALL, TRIGGER_REMOVE_COMPULSIONS, TRIGGER_REMOVE, TRIGGER_TAKE_BACK, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, REINFORCE, DEEPEN, DEEPEN_NEGATED, chainStarts, keptByCarry, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther, landingHeardAt;
-  var init_voice = __esm({
-    "src/voice.ts"() {
+  var ORGASM_DENIED_UNTIL, UNDRESS_IS_THE_OBJECT, CATEGORY_WORDS, HEARING_IDS, FORGET_IDS, lastOutfitResult, SIGHT_IDS, NOT_POSE, notPose, STANCE_IDS, ARM_IDS, POSE_SUGGESTIONS, EYE_FACE_IDS, MOUTH_FACE_IDS, BROW_FACE_IDS, FLUID_FACE_IDS, FACE_IDS, NEGATED2, FACE_SUGGESTIONS, SUGGESTIONS, PART_BLOCK, PART_RELEASE, SELF_BLOCK, SELF_RELEASE;
+  var init_voice_suggestions = __esm({
+    "src/voice-suggestions.ts"() {
       "use strict";
-      init_log();
-      init_names();
       init_voice_common();
-      init_voice_common();
-      init_voice_activities();
-      init_voice_activities();
-      init_compulsion_acts();
-      init_planted();
-      init_discovery();
-      init_others();
-      init_pose_states();
-      init_teardown();
-      init_chain();
       init_effects();
       init_suppression();
       init_selftouch();
       init_storage();
       init_session();
-      init_group_words();
       init_follow();
       init_stay();
       init_anonymous();
       init_forget();
       init_trigger_actions();
-      init_must_say();
-      init_pet_speech();
       init_depth();
       init_face();
-      init_flavor();
-      init_count_wake();
-      init_hard_limits();
-      init_clock();
       init_notify();
       init_arousal();
       init_illusion();
       init_see();
-      init_messaging();
-      init_feel_real();
       init_undress();
       init_carry();
-      init_timers();
-      init_recovery();
-      init_extreme();
-      init_phantom();
       init_triggers();
       ORGASM_DENIED_UNTIL = /\b(?:cannot|will not|may not|must not|not allowed|not permitted|forbidden|do not|never|no)\b.*\b(?:come|cum|orgasm|climax|finish|coming|cumming)\b.*\b(?:until|unless|till|before)\b/;
       UNDRESS_IS_THE_OBJECT = [/\bnotic(e|es|ed|ing)\b/, /\bunnoticed\b/];
@@ -16240,12 +13879,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       };
       HEARING_IDS = ["hear-voice", "hear-name", "words-veil"];
       FORGET_IDS = ["forget-this", "forget-all"];
-      REMEMBER_PATTERNS = [
-        /\byou (?:can )?(?:remember|recall) (?:everything|it all|all of it|all of this|what happened)(?: again| now)?\b/,
-        /\b(?:it all|everything|your memor(?:y|ies)) (?:comes?|floods?) back(?: to you)?\b/,
-        /\bremember everything\b/
-      ];
-      SAY_GAP_MS = 3e3;
       lastOutfitResult = null;
       SIGHT_IDS = ["sight-dim", "sight-dark", "sight-blind"];
       NOT_POSE = String.raw`(?<!\b(?:not|never|cannot)(?: (?:have|need|want|allowed|permitted|going|supposed|required))?(?: to)? )(?<!\bno need to )`;
@@ -17390,6 +15023,2420 @@ One of mods you are using is using an old version of SDK. It will work for now b
           undo: () => clearSuggestedPose("stance", "Kneel")
         }
       ];
+      PART_BLOCK = [
+        /\byou (?:cannot|will not|do not) touch your ([a-z]+)\b/,
+        // Future phrasing, the natural way to say it while building a trigger. Without this,
+        // "you will not be able to touch your breasts" matched nothing at all and looked like
+        // the command had simply been ignored.
+        /\byou will (?:not be able|be unable) to touch your ([a-z]+)\b/,
+        /\b(?:do not|never) touch your ([a-z]+)\b/
+      ];
+      PART_RELEASE = [
+        /\byou (?:can|may) touch your ([a-z]+)\b/,
+        /\byour ([a-z]+) (?:are|is) yours again\b/
+      ];
+      SELF_BLOCK = [
+        /\byou (?:cannot|will not|do not) touch yourself\b/,
+        /\byou will (?:not be able|be unable) to touch yourself\b/,
+        /\b(?:do not|never) touch yourself\b/
+      ];
+      SELF_RELEASE = [/\byou (?:can|may) touch yourself\b/];
+    }
+  });
+
+  // src/discovery.ts
+  function probeOdds(tier, factor = 1) {
+    const o = ODDS[tier];
+    return { sense: o.sense * factor, count: o.count, effect: o.effect * factor, hint: o.hint * factor, word: o.word * factor };
+  }
+  function hintFor(phrase) {
+    const words = normalize(phrase).split(" ").filter(Boolean);
+    if (!words.length) return "a word they can't shape";
+    const letter = words[0][0].toUpperCase();
+    if (words.length > 1) return `a phrase of ${NUMBER_WORDS[words.length] ?? words.length} words, starting with ${letter}`;
+    const n = words[0].length;
+    return `${n <= 4 ? "a short word" : n <= 7 ? "a word" : "a long word"} starting with ${letter}`;
+  }
+  function foundId(t) {
+    let h = 5381;
+    for (const ch of `${t.key}|${t.installedAt}`) h = (h * 33 ^ ch.charCodeAt(0)) >>> 0;
+    return h.toString(36);
+  }
+  function rollProbe(triggers, tier, factor, roll = Math.random) {
+    const o = probeOdds(tier, factor);
+    const hit = (pct) => pct > 0 && roll() * 100 < pct;
+    const result = { count: o.count ? triggers.length : -1, sensed: false, found: [] };
+    if (!triggers.length) return result;
+    if (o.sense) {
+      result.sensed = hit(o.sense);
+      return result;
+    }
+    for (const t of triggers.slice(0, MAX_FOUND)) {
+      const entry = plantedEntryFor(t);
+      const compulsion = !t.phrase;
+      const does = hit(o.effect) ? entry.does.slice(0, 8) : [];
+      let word = "";
+      let hint = "";
+      if (hit(o.word)) word = compulsion ? entry.when || "" : t.phrase;
+      else if (hit(o.hint)) hint = compulsion ? COMPULSION_HINT : hintFor(t.phrase);
+      if (does.length || word || hint) result.found.push({ id: foundId(t), word, hint, does });
+    }
+    return result;
+  }
+  function probeFoundSomething(r) {
+    return r.sensed || r.found.length > 0;
+  }
+  function describeProbe(r, name) {
+    if (r.count === 0) return [`Nothing is planted in ${name} besides what you planted.`];
+    if (r.sensed) return [`${name} frowns, as if something is there that they can't reach.`];
+    if (!r.found.length) {
+      return r.count > 0 ? [`${r.count} trigger${r.count === 1 ? " is" : "s are"} planted in ${name} besides yours. Nothing more surfaces.`] : [`${name} stirs, but nothing surfaces.`];
+    }
+    const lines2 = [`${r.count} trigger${r.count === 1 ? " is" : "s are"} planted in ${name} besides yours. What surfaces:`];
+    for (const f of r.found) lines2.push(`  \u2022 ${foundLine(f)}`);
+    const hidden = r.count - r.found.length;
+    if (hidden > 0) lines2.push(`${hidden} more stay${hidden === 1 ? "s" : ""} hidden.`);
+    return lines2;
+  }
+  function foundLine(f) {
+    const what = f.word ? `"${f.word}"` : f.hint ? `Word: ${f.hint}` : "Word unknown";
+    return f.does.length ? `${what}: ${f.does.join("; ")}` : what;
+  }
+  function isProbeLine(content) {
+    const text2 = normalize(content);
+    return PROBE.some((p) => p.test(text2));
+  }
+  function minutes(ms) {
+    const m = Math.max(1, Math.ceil(ms / 6e4));
+    return `${m} minute${m === 1 ? "" : "s"}`;
+  }
+  function tell(hypnotist, text2, payload) {
+    sendHiddenMessage({ type: "trigger-status", text: `[trigger] ${text2}`, ...payload ? { found: payload } : {} }, hypnotist);
+  }
+  function handleProbe(sender, line, others2, now = Date.now(), roll = Math.random) {
+    if (!isProbeLine(line)) return false;
+    if (!isSessionActiveWith(sender) || !isHypnotized()) {
+      log(`heard a probe from ${sender} but she is not under with them`);
+      return true;
+    }
+    if (!mentionsAnyName(line, playerOwnNames())) {
+      log(`heard a probe from ${sender} but they didn't say your name \u2014 ignoring`);
+      return true;
+    }
+    const her = displayNameOf(Player) || "They";
+    if (getTriggerProbe() === "no") {
+      tell(sender, `${her} does not let anyone search for what was planted in them.`);
+      return true;
+    }
+    const record = probeRecord();
+    const wait = record.lastProbeAt + PROBE_GAP_MS - now;
+    if (record.lastProbeAt && wait > 0) {
+      tell(sender, `${her} is still settling from the last search. Try again in ${minutes(wait)}.`);
+      return true;
+    }
+    const tier = currentTier();
+    const factor = record.found ? AFTER_FIND_FACTOR : 1;
+    const lift = record.found && record.sinceFind >= 1;
+    const result = rollProbe(others2(), tier, factor, roll);
+    const found = probeFoundSomething(result);
+    noteProbe(
+      now,
+      found,
+      result.found.filter((f) => f.word).map((f) => f.id)
+    );
+    log(`probe from ${sender} at ${tier}${factor < 1 ? " (halved)" : ""}: count ${result.count}, sensed ${result.sensed}, ${result.found.length} found`);
+    const lines2 = describeProbe(result, her);
+    tell(sender, lines2[0], result);
+    for (const l of lines2.slice(1)) tell(sender, l);
+    const asker = nameOrNumber(roomCharacter(sender), sender);
+    tellRoom(`${her} murmurs something only ${asker} can hear.`);
+    const quiet = getTriggerView() === "hidden" || !getFeatures().showTriggerWords;
+    if (!found) tellPlayer(`${asker} searches your mind for what was planted there. Nothing comes loose.`);
+    else if (quiet) tellPlayer(`${asker} searches your mind for what was planted there, and something answers through you. You don't keep hold of what.`);
+    else tellPlayer(`${asker} searches your mind for what was planted there. You hear yourself let slip ${result.sensed ? "that something is there" : `${result.found.length} thing${result.found.length === 1 ? "" : "s"} about them`}.`);
+    if (lift) {
+      const up = liftOneTier();
+      if (up.kind === "woke") tell(sender, `Being searched brings ${her} up and out. They are awake.`);
+      else {
+        tell(sender, `Being searched brings ${her} up a little.`);
+        tellPlayer(`Being searched pulls you up a little. You are ${tierLabel(up.tier)} now.`);
+      }
+    }
+    return true;
+  }
+  function claimChance(kind, her, planted, revealed) {
+    const d = TIER_KEYS.indexOf(her) - TIER_KEYS.indexOf(planted);
+    let pct;
+    if (kind === "remove") pct = d < 0 ? 0 : d === 0 ? 60 : d === 1 ? 80 : 90;
+    else if (planted === "blank") pct = her === "blank" ? 30 : 0;
+    else pct = d < 1 ? 0 : d === 1 ? 50 : 70;
+    if (pct > 0 && !revealed) pct -= UNREVEALED_PENALTY;
+    return Math.max(0, pct);
+  }
+  function parseTakeover(content) {
+    const text2 = normalize(content);
+    for (const p of TAKE) {
+      const m = p.exec(text2);
+      if (m?.[1]?.trim()) return m[1].trim();
+    }
+    return null;
+  }
+  function tryClaim(sender, phrase, kind, candidates, ops, now = Date.now(), roll = Math.random) {
+    if (!isSessionActiveWith(sender) || !isHypnotized()) return false;
+    const her = displayNameOf(Player) || "They";
+    const say2 = normalize(phrase);
+    if (getTriggerClaim() === "no") {
+      tell(sender, `${her} does not let anyone else remove or take what was planted in them.`);
+      return true;
+    }
+    if (extremeLocked()) {
+      tell(sender, `${her}'s Extreme lock holds: what was planted in them can't be removed or taken until it ends.`);
+      return true;
+    }
+    const record = claimRecord();
+    const wait = record.lastClaimAt + CLAIM_GAP_MS - now;
+    if (record.lastClaimAt && wait > 0) {
+      tell(sender, `${her} is still settling from the last try. Try again in ${minutes(wait)}.`);
+      return true;
+    }
+    noteClaim(now);
+    const t = candidates.filter((c) => !!c.phrase && (say2 === c.phrase || say2.includes(c.phrase))).sort((a, b) => b.phrase.length - a.phrase.length)[0];
+    const names = new Set(playerOwnNames().map((n) => normalize(String(n))).filter(Boolean));
+    const shown2 = say2.split(" ").filter((w, i) => !(i === 0 && names.has(w))).join(" ");
+    const nothing = () => tell(sender, `Nothing called "${shown2}" gives way.`);
+    if (!t) {
+      log(`claim (${kind}) from ${sender}: no such trigger`);
+      nothing();
+      return true;
+    }
+    const chance = claimChance(kind, currentTier(), tierOf(t.plantedDepth), record.revealed.includes(foundId(t)));
+    const r = roll() * 100;
+    log(`claim (${kind}) from ${sender} on a trigger by ${t.installedBy}: chance ${chance}, roll ${r.toFixed(1)}`);
+    if (r >= chance) {
+      if (chance > 0 && roll() < 1 / MISS_FIRES_ONE_IN) {
+        tell(sender, `Reaching for "${t.phrase}" sets it off.`);
+        ops.fire(t);
+      } else nothing();
+      return true;
+    }
+    if (kind === "remove") {
+      const held = ops.remove(t);
+      tell(sender, `${her} lets go of "${t.phrase}". It is gone.${held ? " What it was holding lets go." : ""}`);
+      tellPlayer(held ? "Whatever was holding you lets go, and something set in you is gone." : "Something that was set in you is gone.");
+      return true;
+    }
+    t.installedBy = sender;
+    t.installedByName = nameOrNumber(roomCharacter(sender), sender).slice(0, 60);
+    updateTriggers();
+    sendHiddenMessage(
+      { type: "trigger-status", text: `[trigger] "${t.phrase}" answers to you now, and only to you.`, planted: plantedEntriesFor(sender) },
+      sender
+    );
+    tellPlayer("Something set in you shifts, and settles around a different voice.");
+    return true;
+  }
+  var PROBE_GAP_MS, AFTER_FIND_FACTOR, MAX_FOUND, ODDS, NUMBER_WORDS, COMPULSION_HINT, PROBE_LINE, PROBE, CLAIM_GAP_MS, UNREVEALED_PENALTY, MISS_FIRES_ONE_IN, TIER_KEYS, TAKE;
+  var init_discovery = __esm({
+    "src/discovery.ts"() {
+      "use strict";
+      init_log();
+      init_notify();
+      init_messaging();
+      init_names();
+      init_voice_common();
+      init_planted();
+      init_depth();
+      init_session();
+      init_storage();
+      init_extreme();
+      PROBE_GAP_MS = 10 * 6e4;
+      AFTER_FIND_FACTOR = 0.5;
+      MAX_FOUND = 30;
+      ODDS = {
+        drifting: { sense: 0, count: false, effect: 0, hint: 0, word: 0 },
+        yielding: { sense: 50, count: false, effect: 0, hint: 0, word: 0 },
+        entranced: { sense: 0, count: true, effect: 60, hint: 0, word: 0 },
+        deep: { sense: 0, count: true, effect: 80, hint: 65, word: 0 },
+        blank: { sense: 0, count: true, effect: 100, hint: 100, word: 85 }
+      };
+      NUMBER_WORDS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+      COMPULSION_HINT = "set off by something that happens, not a word";
+      PROBE_LINE = "what has been planted in you?";
+      PROBE = [
+        /\bwhat (?:has been|have been|was|is|got|s been|did .{1,20}) plant(?:ed)? in (?:you|your mind|your head)\b/,
+        /\bwhat triggers (?:do you have|are (?:planted )?in you|have been planted|were planted)\b/,
+        /\b(?:tell|show) me (?:about )?(?:your|the) triggers\b/,
+        /\bwhat (?:is|has been) hidden in (?:you|your mind)\b/
+      ];
+      CLAIM_GAP_MS = 10 * 6e4;
+      UNREVEALED_PENALTY = 15;
+      MISS_FIRES_ONE_IN = 3;
+      TIER_KEYS = DEPTH_TIERS.map((t) => t.key);
+      TAKE = [
+        /\b(?:the )?trigger (?:word |phrase )?(.+?) (?:is mine|belongs to me|answers (?:only )?to me)(?: now)?$/,
+        // Always with "trigger" in it: "your mind belongs to me now" is ordinary hypnosis talk.
+        /^(.+?) is my trigger now$/,
+        /\bi take (?:over )?(?:the )?trigger (?:word |phrase )?(.+)$/
+      ];
+    }
+  });
+
+  // src/pose-states.ts
+  function poseMappingOf(C) {
+    const m = C?.PoseMapping;
+    if (m && typeof m === "object" && Object.keys(m).length) return { ...m };
+    const out = {};
+    for (const p of Array.isArray(C?.ActivePose) ? C.ActivePose : []) if (CATEGORY[p]) out[CATEGORY[p]] = p;
+    return out;
+  }
+  function poseStatesOf(m) {
+    const s = /* @__PURE__ */ new Set();
+    const lower = m.BodyLower ?? "BaseLower";
+    const upper = m.BodyUpper ?? "BaseUpper";
+    const full = m.BodyFull;
+    if (full === "AllFours") s.add("allfours");
+    else if (full === "Hogtied") s.add("hogtied");
+    else {
+      s.add(lower === "Kneel" || lower === "KneelingSpread" ? "kneel" : "stand");
+      if (lower === "Spread" || lower === "KneelingSpread") s.add("legs-spread");
+      if (lower === "LegsClosed") s.add("legs-closed");
+      if (upper === "OverTheHead") s.add("arms-up");
+      else if (upper === "Yoked") s.add("arms-out");
+      else if (upper === "BackBoxTie" || upper === "BackElbowTouch" || upper === "BackCuffs") s.add("arms-back");
+      else s.add("arms-down");
+    }
+    return s;
+  }
+  function currentPoseStates() {
+    return poseStatesOf(poseMappingOf(typeof Player === "undefined" ? null : Player));
+  }
+  var CATEGORY;
+  var init_pose_states = __esm({
+    "src/pose-states.ts"() {
+      "use strict";
+      CATEGORY = {
+        BaseUpper: "BodyUpper",
+        Yoked: "BodyUpper",
+        OverTheHead: "BodyUpper",
+        BackBoxTie: "BodyUpper",
+        BackElbowTouch: "BodyUpper",
+        BackCuffs: "BodyUpper",
+        BaseLower: "BodyLower",
+        Kneel: "BodyLower",
+        KneelingSpread: "BodyLower",
+        LegsClosed: "BodyLower",
+        Spread: "BodyLower",
+        AllFours: "BodyFull",
+        Hogtied: "BodyFull",
+        Suspension: "BodyAddon",
+        TapedHands: "BodyHands"
+      };
+    }
+  });
+
+  // src/voice.ts
+  function refuseLive(sender, key2, what, actionId) {
+    const f = getFeatures();
+    if (!f.hypnoEnabled || !f[key2]) {
+      tellHypnotist(sender, `[suggestion] Refused \u2014 they have not enabled "${gateFor(key2)?.label ?? key2}".`);
+      return true;
+    }
+    const refusal = depthRefusal(key2);
+    if (refusal) {
+      tellHypnotist(sender, `[suggestion] Refused \u2014 ${what} ${refusal}.`);
+      return true;
+    }
+    if (isHardLimited(actionId)) {
+      tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
+      return true;
+    }
+    return false;
+  }
+  function handleMustSay(sender, line) {
+    const m = parseMustSay(line);
+    if (!m) return false;
+    const control = parseTriggerControl(line);
+    if (control && (control.kind === "start" || control.kind === "condition")) return false;
+    const f = getFeatures();
+    if (isRecording()) {
+      if (!f.forcedSpeech) {
+        tellHypnotist(sender, '[trigger] Refused \u2014 they have not enabled "Made to Speak" in their settings.');
+        return true;
+      }
+      const r = recordAction(mustSayActionId(m.text, m.times));
+      if (r) tellPlayer(r);
+      return true;
+    }
+    if (!canCommand(sender, "suggestion")) {
+      log(`heard "must say" from ${sender} but no active session with them`);
+      return true;
+    }
+    if (!mentionsAnyName(line, playerOwnNames())) return true;
+    if (refuseLive(sender, "forcedSpeech", "making them speak", mustSayActionId(m.text, m.times))) return true;
+    requireSay(sender, m.text, m.times);
+    noteLanded(sender);
+    tellHypnotist(sender, `[say] Nothing else will come out of them until they say "${m.text}"${m.times > 1 ? ` ${m.times} times` : ""}.`);
+    return true;
+  }
+  function handleSpeakFreely(sender, line) {
+    const cur = currentMustSay();
+    if (!cur || !isSpeakFreely(normalize(line))) return false;
+    if (cur.from !== sender && !canCommand(sender, "suggestion")) return false;
+    if (!mentionsAnyName(line, playerOwnNames())) return false;
+    clearMustSay();
+    tellPlayer("The words stop waiting on your tongue. You can say what you like.");
+    tellHypnotist(sender, "[say] They no longer have to say it.");
+    return true;
+  }
+  function sayNowForSubject(sender, content, text2, times) {
+    if (!canCommand(sender, "suggestion") || !mentionsAnyName(content, playerOwnNames())) return false;
+    if (refuseLive(sender, "forcedSpeech", "making them speak", sayActionId(text2, times))) return true;
+    for (let i = 0; i < times; i++) {
+      if (i === 0) speakForSubject(text2);
+      else setTimeout(() => speakForSubject(text2), i * SAY_GAP_MS);
+    }
+    noteLanded(sender);
+    return true;
+  }
+  function handlePetSpeech(sender, line) {
+    const pet = matchPet(normalize(line));
+    if (!pet) return false;
+    if (!canCommand(sender, "suggestion")) {
+      log(`heard pet speech from ${sender} but no active session with them`);
+      return true;
+    }
+    if (!mentionsAnyName(line, playerOwnNames())) return true;
+    const f = getFeatures();
+    if (!f.hypnoEnabled || !f.speechRestriction) {
+      tellHypnotist(sender, '[suggestion] Refused \u2014 they have not enabled "Speech Restriction".');
+      return true;
+    }
+    const id = petActionId(pet.animal, pet.level);
+    const recorded = recordAction(id);
+    if (recorded) {
+      tellPlayer(recorded);
+      return true;
+    }
+    if (refuseLive(sender, "speechRestriction", "pet speech", id)) return true;
+    landPet(pet.animal, pet.level);
+    noteLanded(sender);
+    tellHypnotist(sender, `[suggestion] It takes: ${describePet(pet)}.`);
+    return true;
+  }
+  function landPet(animal, level2) {
+    for (const a of appliedSuggestions()) if (a.startsWith(PET_PREFIX)) noteReleased(a);
+    applyPet(animal, level2);
+    noteApplied(petActionId(animal, level2));
+    tellPlayer(petLine({ animal, level: level2 }));
+  }
+  function handlePetRelease(sender, line) {
+    if (!currentPet() || !isPetRelease(normalize(line))) return false;
+    const carried = carriedIds().filter((c) => c.startsWith(PET_PREFIX));
+    if (!canCommand(sender, "suggestion") && !(carried.length && isCarrierOf(sender))) return false;
+    if (!mentionsAnyName(line, playerOwnNames())) return false;
+    releasePet();
+    for (const a of [...appliedSuggestions(), ...carried]) {
+      if (!a.startsWith(PET_PREFIX)) continue;
+      noteReleased(a);
+      dropCarried(a);
+    }
+    tellPlayer("Your words come back to you, your own again.");
+    tellHypnotist(sender, "[suggestion] They can speak normally again.");
+    return true;
+  }
+  function handleRemember(sender, line) {
+    const text2 = normalize(line);
+    if (!REMEMBER_PATTERNS.some((p) => p.test(text2))) return false;
+    if (!hasForgottenFor(sender)) return false;
+    if (!mentionsAnyName(line, playerOwnNames())) return false;
+    const r = rememberFrom(sender);
+    if (!r) return false;
+    if (r.restored) {
+      tellPlayer("It all comes back to you, every moment of it, clear again.");
+      tellHypnotist(sender, `[forget] They remember it all again (${r.restored} line${r.restored === 1 ? "" : "s"} back).`);
+    } else {
+      tellPlayer("Whatever was going to slip away stays with you after all.");
+      tellHypnotist(sender, "[forget] They will remember this after all.");
+    }
+    return true;
+  }
+  function splitSegments(content, known) {
+    const isName = (w) => known.has(bareWord(w));
+    const isFiller = (w) => VOCATIVE_FILLER.has(bareWord(w));
+    const out = [];
+    for (const chunk of String(content ?? "").split(CLAUSE_SPLIT)) {
+      const seg = chunk.trim();
+      if (!seg) continue;
+      let words = seg.split(/\s+/);
+      while (words.length) {
+        let i = 0;
+        while (i < words.length && isFiller(words[i])) i++;
+        const lead = [];
+        while (i < words.length && isName(words[i])) lead.push(bareWord(words[i++]));
+        let cut = -1;
+        for (let j = i + 1; j < words.length; j++) {
+          const before = bareWord(words[j - 1]);
+          if (isName(words[j]) && !OBJECT_MARKERS.has(before) && !OBJECT_VERBS.has(before)) {
+            cut = j;
+            break;
+          }
+        }
+        const end = cut === -1 ? words.length : cut;
+        out.push({ lead, body: words.slice(i, end).join(" ") });
+        if (cut === -1) break;
+        words = words.slice(cut);
+      }
+    }
+    return out;
+  }
+  function scopeToAddressee(content, mine, others2) {
+    const clean = (list) => list.map((n) => bareWord(String(n ?? ""))).filter((n) => n.length > 0);
+    const mineSet = new Set(clean(mine));
+    const otherSet = new Set(clean(others2));
+    for (const n of mineSet) otherSet.delete(n);
+    if (mineSet.size === 0 || otherSet.size === 0) return { text: content, scoped: false, ambiguous: false };
+    const known = /* @__PURE__ */ new Set([...mineSet, ...otherSet]);
+    const segments2 = splitSegments(content, known);
+    const namedOther = segments2.some((s) => s.lead.some((n) => otherSet.has(n)));
+    if (!namedOther) return { text: content, scoped: false, ambiguous: false };
+    let current3 = [];
+    let prevWasVocative = false;
+    let namedMe = false;
+    const owned = [];
+    let pending5 = [];
+    let justClaimed = [];
+    for (const seg of segments2) {
+      if (seg.lead.some((n) => mineSet.has(n))) namedMe = true;
+      if (!seg.body) {
+        if (pending5.length) {
+          for (const p of pending5) p.owner = [...seg.lead];
+          justClaimed = pending5;
+          pending5 = [];
+          current3 = [];
+        } else if (prevWasVocative && justClaimed.length) {
+          for (const p of justClaimed) p.owner = [...p.owner, ...seg.lead];
+        } else {
+          current3 = prevWasVocative ? [...current3, ...seg.lead] : seg.lead;
+          justClaimed = [];
+        }
+        prevWasVocative = true;
+        continue;
+      }
+      prevWasVocative = false;
+      justClaimed = [];
+      if (seg.lead.length) current3 = seg.lead;
+      const entry = { owner: [...current3], body: seg.body };
+      owned.push(entry);
+      if (!current3.length) pending5.push(entry);
+    }
+    const floating = owned.some((o) => o.owner.length === 0);
+    const forMe = owned.filter((o) => o.owner.some((n) => mineSet.has(n)));
+    if (floating) return { text: null, scoped: true, ambiguous: true };
+    if (forMe.length) {
+      const spoken = mine.map(String).find((n) => mineSet.has(bareWord(n))) ?? "";
+      const body2 = forMe.map((o) => o.body).join(". ");
+      return { text: `${spoken}, ${body2}`.trim(), scoped: true, ambiguous: false };
+    }
+    if (namedMe) return { text: null, scoped: true, ambiguous: true };
+    return { text: null, scoped: true, ambiguous: false };
+  }
+  function otherRoomNames(speaker) {
+    const mine = new Set(playerOwnNames().map((n) => bareWord(n)));
+    const roster = Array.isArray(ChatRoomCharacter) ? ChatRoomCharacter : [];
+    const names = [];
+    for (const c of roster) {
+      if (!c || c.MemberNumber === Player?.MemberNumber || c.MemberNumber === speaker) continue;
+      for (const n of [c.Name, c.Nickname]) {
+        if (typeof n === "string" && n.trim() && !mine.has(bareWord(n))) names.push(n);
+      }
+    }
+    return names;
+  }
+  function cleanPhrase(raw) {
+    let phrase = raw.trim();
+    for (const name of playerOwnNames()) {
+      const n = normalize(String(name));
+      if (!n) continue;
+      phrase = phrase.replace(new RegExp(`\\b${escapeRegExp(n)}\\b`, "g"), " ");
+    }
+    return phrase.replace(/\s+/g, " ").trim();
+  }
+  function isTriggerSetupLine(sender, content) {
+    if (!getFeatures().suppressTriggerSetup) return false;
+    if (!isSessionActiveWith(sender)) return false;
+    if (personCondition(content) && mentionsAnyName(content, playerOwnNames())) return true;
+    const line = scopeToAddressee(content, playerOwnNames(), otherRoomNames(sender)).text;
+    if (line === null) return false;
+    if (parseTriggerControl(line)) return true;
+    if (!isRecording()) return false;
+    return !!matchFeelReal(line) || !!matchSeeIllusion(line) || !!matchPhantomTouch(line) || !!matchSuggestion(line) || !!matchBodyPartCommand(line) || !!matchActivityCommand(line);
+  }
+  function lifespanOption(m) {
+    const amount = /^\d+$/.test(m[1]) ? Number(m[1]) : NUMBER_WORDS2[m[1]];
+    const ms = UNIT_MS2[m[2][0]];
+    if (!amount || !ms) return null;
+    return { kind: "lifespan", ms: Math.round(amount * ms) };
+  }
+  function parseTriggerOption(content) {
+    const text2 = content.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+    if (!text2) return null;
+    for (const { pattern, option } of OPTION_PATTERNS) {
+      const match = pattern.exec(text2);
+      if (match) return option(match);
+    }
+    return null;
+  }
+  function parseSayClause(raw) {
+    const match = SAY_RAW.exec(raw);
+    if (!match) return null;
+    let text2 = match[1];
+    let times = 1;
+    const t = SAY_TIMES.exec(text2);
+    if (t) {
+      const word = (t[1] ?? t[2]).toLowerCase();
+      times = /^\d+$/.test(word) ? Number(word) : SAY_TIME_WORDS[word] ?? 1;
+      text2 = text2.slice(0, t.index);
+    }
+    text2 = unwrapSaid(text2);
+    if (!text2 || NOT_WORDS.test(text2)) return null;
+    return { text: text2, times: Math.max(1, Math.min(5, times)) };
+  }
+  function personCondition(content) {
+    const c = parseCondition(content);
+    return !!c && c.fireOn !== "wake" && c.fireOn !== "clock";
+  }
+  function parseCondition(content) {
+    const text2 = normalize(content);
+    const afterSuggestion = (m2) => {
+      const before = text2.slice(0, m2.index).trim();
+      return !!before && (isRecordableAction(before) || isDeepeningLine(before));
+    };
+    const after = (m2) => text2.slice(m2.index + m2[0].length).replace(/^\s*(?:(?:and|then|so)\s+)*/, "").trim();
+    let m = COND_WAKE_DELAY.exec(text2);
+    if (m && !afterSuggestion(m)) {
+      const option = lifespanOption(m);
+      if (option?.kind !== "lifespan" || option.ms <= 0) return null;
+      return { fireOn: "wake", delayMs: option.ms, rest: after(m) };
+    }
+    const every = (m2) => EVERY_LEAD.test(m2[0]) ? { every: true } : {};
+    m = COND_WAKE_NOW.exec(text2);
+    if (m && !afterSuggestion(m)) return { fireOn: "wake", delayMs: 0, rest: after(m), ...every(m) };
+    const clock = parseClock(text2);
+    if (clock) {
+      const cm = { index: clock.index, 0: text2.slice(clock.index, clock.index + clock.length) };
+      if (!afterSuggestion(cm) && onlyNameBefore(text2.slice(0, clock.index))) return { fireOn: "clock", minute: clock.minute, rest: after(cm), ...clock.every ? { every: true } : {} };
+    }
+    m = COND_ARRIVE.exec(text2);
+    if (m && !afterSuggestion(m)) return { fireOn: "arrive", who: m[1], rest: after(m), ...every(m) };
+    m = COND_SPEAK.exec(text2);
+    if (m && !afterSuggestion(m)) return { fireOn: "speak", who: m[1] ?? m[2], rest: after(m), ...every(m) };
+    for (const a of COND_ACTS) {
+      m = a.re.exec(text2);
+      if (m && !afterSuggestion(m)) return { fireOn: "act", who: m[1], act: a.key, rest: after(m), ...every(m) };
+      m = a.anyone?.exec(text2) ?? null;
+      if (m && !afterSuggestion(m)) return { fireOn: "act", who: "anyone", act: a.key, rest: after(m), ...every(m) };
+    }
+    return null;
+  }
+  function onlyNameBefore(before) {
+    let b = ` ${before} `;
+    for (const n of playerOwnNames()) {
+      const w = normalize(String(n));
+      if (w) b = b.split(` ${w} `).join(" ");
+    }
+    return b.replace(/\b(?:listen|now|and|so|then|okay|ok|remember|from now on|good girl|good boy|pet)\b/g, " ").trim().split(" ").filter(Boolean).length <= 1;
+  }
+  function isRecordableAction(text2) {
+    return !!matchFeelReal(text2) || !!matchSeeIllusion(text2) || !!matchPhantomTouch(text2) || !!matchActivityCommand(text2) || !!matchSuggestion(text2) || !!matchBodyPartCommand(text2);
+  }
+  function splitStartAtAction(content, start) {
+    const raw = content.toLowerCase().replace(/[‘’ʼ]/g, "'");
+    const m = start.exec(raw);
+    if (!m) return null;
+    const captured = m[1];
+    PAUSE.lastIndex = 0;
+    let p;
+    while (p = PAUSE.exec(captured)) {
+      const head2 = captured.slice(0, p.index).trim();
+      const rest = captured.slice(p.index + p[0].length).replace(/^\s*(?:(?:and|then)\s+)*/, "").trim();
+      if (head2 && rest && (isRecordableAction(rest) || isDeepeningLine(rest))) return { head: head2, rest };
+    }
+    return null;
+  }
+  function parseTriggerControl(content) {
+    const text2 = normalize(content);
+    if (!text2 || isSelfReferential(text2)) return null;
+    if (TRIGGER_CANCEL.some((p) => p.test(text2))) return { kind: "cancel" };
+    if (TRIGGER_COMMIT.some((p) => p.test(text2))) return { kind: "commit" };
+    const condition = parseCondition(content);
+    if (condition) return { kind: "condition", condition };
+    const option = parseTriggerOption(content);
+    if (option) return { kind: "option", option };
+    for (const pattern of TRIGGER_START) {
+      const match = pattern.exec(text2);
+      if (!match) continue;
+      const captured = match[1];
+      const sayAt = SAY_NORM.exec(captured);
+      if (sayAt && sayAt.index > 0) {
+        const say2 = parseSayClause(content);
+        if (say2) {
+          const head2 = captured.slice(0, sayAt.index).replace(/(?:\s+(?:and|then|so))+\s*$/, "");
+          return { kind: "start", phrase: cleanPhrase(head2), say: say2 };
+        }
+      }
+      for (const drop of TRIGGER_DROP) {
+        const d = drop.exec(captured);
+        if (d && d.index > 0) {
+          const head2 = captured.slice(0, d.index).replace(/(?:\s+(?:and|then|so))+\s*$/, "");
+          return { kind: "start", phrase: cleanPhrase(head2), drop: true };
+        }
+      }
+      const split = splitStartAtAction(content, pattern);
+      if (split) return { kind: "start", phrase: cleanPhrase(normalize(split.head)), rest: split.rest };
+      return { kind: "start", phrase: cleanPhrase(captured) };
+    }
+    if (TRIGGER_DROP.some((p) => p.test(text2))) return { kind: "drop" };
+    if (SAY_NORM.test(text2)) {
+      const say2 = parseSayClause(content);
+      if (say2) return { kind: "say", ...say2 };
+    }
+    return null;
+  }
+  function classifyPlantingLine(text2) {
+    const parsed = parseTriggerControl(text2);
+    if (parsed) {
+      if (parsed.kind === "start") return { kind: "start", phrase: parsed.phrase, acts: !!(parsed.rest || parsed.drop || parsed.say) };
+      if (parsed.kind === "condition") {
+        const c = parsed.condition;
+        return { kind: "condition", person: c.fireOn !== "wake", acts: !!takeOptions(c.rest, text2).rest };
+      }
+      if (parsed.kind === "say" || parsed.kind === "drop") return { kind: "action" };
+      return { kind: parsed.kind };
+    }
+    return normalize(text2) && isRecordableAction(text2) ? { kind: "action" } : null;
+  }
+  function takeOptions(rest, raw) {
+    const options = [];
+    for (let guard = 0; guard < 5 && rest; guard++) {
+      const found = OPTION_PATTERNS.map(({ pattern, option }) => ({ m: pattern.exec(rest), option })).find((x) => x.m);
+      if (!found?.m) break;
+      const opt = found.option(found.m);
+      if (opt) options.push(opt);
+      const words = found.m[0].trim().split(" ").filter(Boolean);
+      if (words.length) raw = raw.replace(new RegExp(String.raw`(?:[\s,;:.!?-]*\b(?:and|then|so)\b)?[\s,;:.!?-]*${words.join(String.raw`[^a-z0-9]+`)}[\s,;:.!?-]*`, "i"), " ");
+      rest = (rest.slice(0, found.m.index) + " " + rest.slice(found.m.index + found.m[0].length)).replace(/\s+/g, " ").replace(/(?:\s*\b(?:and|then|so)\b)+\s*$/, "").trim();
+    }
+    return { rest, raw, options };
+  }
+  function recordRest(sender, rest, raw) {
+    const say2 = SAY_NORM.test(rest) ? parseSayClause(raw) : null;
+    if (say2) {
+      const sayLine = recordAction(sayActionId(say2.text, say2.times));
+      if (sayLine) tellPlayer(sayLine);
+      return;
+    }
+    if (TRIGGER_DROP.some((p) => p.test(rest))) {
+      const dropLine = recordAction(DROP_ACTION);
+      if (dropLine) tellPlayer(dropLine);
+      return;
+    }
+    rereadingRest = true;
+    try {
+      handleSpokenLine(sender, `${playerOwnNames()[0] ?? ""}, ${rest}`);
+    } finally {
+      rereadingRest = false;
+    }
+  }
+  function handleReactionLine(sender, content, parsed) {
+    if (parsed.fireOn === "wake" || parsed.fireOn === "clock") return false;
+    const watch = resolveWatch(parsed.who, sender);
+    if (!watch) return false;
+    const condition = { fireOn: parsed.fireOn, ...watch, ...parsed.fireOn === "act" ? { act: parsed.act } : {} };
+    const taken = takeOptions(parsed.rest, content);
+    if (!taken.rest) {
+      tellHypnotist(sender, '[trigger] A reaction needs what they will do on the same line: "Missy, whenever anyone gropes you, come for me".');
+      return true;
+    }
+    const from = recordedActionCount();
+    recordRest(sender, taken.rest, taken.raw);
+    const line = addReaction(condition, from);
+    if (line) tellPlayer(line);
+    else tellHypnotist(sender, "[trigger] Nothing after that could be kept as a reaction, so none was added.");
+    return true;
+  }
+  function handleConditionStart(sender, content, parsed) {
+    if (parsed.fireOn === "wake" && parsed.rest && isWakeLine(parsed.rest)) return false;
+    if (isRecording()) {
+      if (parsed.fireOn !== "wake" && parsed.fireOn !== "clock" && isRecordingWord()) return handleReactionLine(sender, content, parsed);
+      tellHypnotist(sender, '[trigger] Finish the one you are setting up first: say "remember trigger" to keep it, or "forget the trigger".');
+      return true;
+    }
+    let condition;
+    if (parsed.fireOn === "wake") {
+      condition = { fireOn: "wake", delayMs: Math.min(parsed.delayMs, MAX_WAKE_DELAY_MS) };
+    } else if (parsed.fireOn === "clock") {
+      condition = { fireOn: "clock", clockMinute: parsed.minute };
+    } else {
+      const watch = resolveWatch(parsed.who, sender);
+      if (!watch) return false;
+      condition = { fireOn: parsed.fireOn, ...watch, ...parsed.fireOn === "act" ? { act: parsed.act } : {} };
+    }
+    if (conditionFailedOnLine) return false;
+    let send = null;
+    holdHypnotistNotes();
+    try {
+      return conditionStartHeld(sender, content, parsed, condition, (notes2) => send = notes2);
+    } finally {
+      const left = takeHeldNotes();
+      sendHeldNotes(send ?? left);
+    }
+  }
+  function conditionStartHeld(sender, content, parsed, condition, decide2) {
+    const character = roomCharacter(sender);
+    const line = beginRecording(sender, nameOrNumber(character, sender), "", isTriggerInEffect, condition);
+    if (!isRecording()) return true;
+    const optionNotes = [];
+    if (parsed.every) {
+      const note2 = applyRecordingOption({ kind: "once", value: false });
+      if (note2) optionNotes.push(note2);
+    }
+    const taken = takeOptions(parsed.rest, content);
+    for (const opt of taken.options) {
+      const note2 = applyRecordingOption(opt);
+      if (note2) optionNotes.push(note2);
+    }
+    const raw = taken.raw;
+    parsed = { ...parsed, rest: taken.rest };
+    const tellLine = () => {
+      if (line) tellPlayer(line);
+      for (const n of optionNotes) tellPlayer(n);
+    };
+    if (!parsed.rest) {
+      tellLine();
+      return true;
+    }
+    const before = describeRecording();
+    const say2 = SAY_NORM.test(parsed.rest) ? parseSayClause(raw) : null;
+    if (say2) {
+      const sayLine = recordAction(sayActionId(say2.text, say2.times));
+      tellLine();
+      if (sayLine) tellPlayer(sayLine);
+      return true;
+    }
+    if (TRIGGER_DROP.some((p) => p.test(parsed.rest))) {
+      const dropLine = recordAction(DROP_ACTION);
+      tellLine();
+      if (dropLine) tellPlayer(dropLine);
+      return true;
+    }
+    const heldBefore = takeHeldNotes();
+    holdHypnotistNotes();
+    rereadingRest = true;
+    try {
+      handleSpokenLine(sender, `${playerOwnNames()[0] ?? ""}, ${parsed.rest}`);
+      recordHeldPick(sender, parsed.rest);
+    } finally {
+      rereadingRest = false;
+    }
+    const fromRest = takeHeldNotes();
+    holdHypnotistNotes();
+    if (describeRecording() === before) {
+      cancelRecording();
+      conditionFailedOnLine = true;
+      const unknown = `"${parsed.rest}" isn't something ECHS knows how to do, so no compulsion was set up.`;
+      if (parsed.fireOn === "wake") {
+        const why3 = fromRest.length ? "So no compulsion was set up." : unknown;
+        decide2([...fromRest, { id: sender, text: `[trigger] ${why3} They are still under; say "wake up" to wake them.` }]);
+        return true;
+      }
+      const why2 = fromRest.length ? "So no compulsion was set up." : `${unknown} Pick what they do from Suggestions in the popup, or check a line with /echs match.`;
+      decide2([...fromRest, { id: sender, text: `[trigger] ${why2}` }]);
+      return fromRest.length > 0;
+    }
+    decide2([...heldBefore, ...fromRest]);
+    tellLine();
+    return true;
+  }
+  function tellNotRecording(sender) {
+    if (toldNotRecordingOnLine) return;
+    toldNotRecordingOnLine = true;
+    tellHypnotist(sender, '[trigger] Nothing is being recorded right now, so that was not kept. Start one first: "your trigger word is ..." or "when anyone ... you, ...".');
+  }
+  function handleTriggerControl(sender, content) {
+    const parsed = parseTriggerControl(content);
+    if (!parsed) return false;
+    if (!isSessionActiveWith(sender) || !mentionsAnyName(content, playerOwnNames())) return false;
+    if (parsed.kind === "cancel") {
+      if (isRecording()) {
+        cancelRecording();
+        tellPlayer("Whatever was being set aside comes apart again.");
+      }
+      return true;
+    }
+    if (parsed.kind === "option") {
+      const message = applyRecordingOption(parsed.option);
+      if (message === null) {
+        if (!isRecording() && /\b(?:this|that|the) trigger\b/.test(normalize(content))) tellNotRecording(sender);
+        return false;
+      }
+      tellPlayer(message);
+      return true;
+    }
+    if (parsed.kind === "condition") return handleConditionStart(sender, content, parsed.condition);
+    if (parsed.kind === "say") {
+      if (!isRecording()) return sayNowForSubject(sender, content, parsed.text, parsed.times);
+      const line = recordAction(sayActionId(parsed.text, parsed.times));
+      if (line) tellPlayer(line);
+      return true;
+    }
+    if (parsed.kind === "drop") {
+      if (!isRecording()) return false;
+      const line = recordAction(DROP_ACTION);
+      if (line) tellPlayer(line);
+      return true;
+    }
+    if (parsed.kind === "commit") {
+      if (!isRecording()) {
+        tellNotRecording(sender);
+        return true;
+      }
+      const message = commitRecording(isTriggerInEffect);
+      if (message) tellPlayer(message);
+      return true;
+    }
+    const character = roomCharacter(sender);
+    if (isRecording()) {
+      renameRecording(sender, parsed.phrase, isTriggerInEffect);
+    } else {
+      const line = beginRecording(sender, nameOrNumber(character, sender), parsed.phrase, isTriggerInEffect);
+      if (line) tellPlayer(line);
+    }
+    if (parsed.rest && isRecording()) {
+      rereadingRest = true;
+      try {
+        handleSpokenLine(sender, `${playerOwnNames()[0] ?? ""}, ${parsed.rest}`);
+      } finally {
+        rereadingRest = false;
+      }
+    }
+    if (parsed.drop && isRecording()) {
+      const dropLine = recordAction(DROP_ACTION);
+      if (dropLine) tellPlayer(dropLine);
+    }
+    if (parsed.say && isRecording()) {
+      const sayLine = recordAction(sayActionId(parsed.say.text, parsed.say.times));
+      if (sayLine) tellPlayer(sayLine);
+    }
+    return true;
+  }
+  function drainKey(trigger) {
+    return `trigger-drain:${trigger.installedBy}:${trigger.key}`;
+  }
+  function drainTriggerSteps(trigger, steps) {
+    if (!steps.length) return;
+    steps[0]();
+    if (steps.length === 1) return;
+    const key2 = drainKey(trigger);
+    let i = 1;
+    const tick2 = () => {
+      steps[i++]();
+      if (i < steps.length) scheduleTimer(key2, TRIGGER_STEP_BASE_MS + Math.random() * TRIGGER_STEP_JITTER_MS, tick2);
+    };
+    scheduleTimer(key2, TRIGGER_STEP_BASE_MS + Math.random() * TRIGGER_STEP_JITTER_MS, tick2);
+  }
+  function fireDrop(trigger, speaker, strength) {
+    const mode = getDropMode();
+    if (mode === "off") {
+      log(`trigger "${trigger.phrase}": drop refused, drop triggers are off`);
+      tellHypnotist(speaker, "[trigger] The drop did not take \u2014 they have not allowed drop triggers.");
+      tellPlayer("Something pulls at you, toward trance, and lets go.");
+      return;
+    }
+    const refusal = dropIntoTrance(speaker, strength, trigger.plantedChemical ? 0 : strength);
+    if (refusal) {
+      log(`trigger "${trigger.phrase}": drop refused \u2014 ${refusal}`);
+      tellHypnotist(speaker, `[trigger] The drop did not take \u2014 ${refusal}.`);
+      return;
+    }
+    if (mode === "once") trigger.oneShot = true;
+    tellHypnotist(speaker, `[trigger] They drop straight into trance (${tierLabel(tierOf(strength))}).`);
+  }
+  function isForcedEcho(sender, content) {
+    if (sender !== Player?.MemberNumber) return false;
+    const text2 = normalize(content);
+    const i = FORCED_ECHOES.indexOf(text2);
+    if (i < 0) return false;
+    FORCED_ECHOES.splice(i, 1);
+    return true;
+  }
+  function speakForSubject(text2) {
+    if (!getFeatures().forcedSpeech || !getFeatures().hypnoEnabled) {
+      log("forced speech dropped mid-pace \u2014 permission revoked");
+      return;
+    }
+    if (typeof ChatRoomSendChatMessage !== "function" || !ServerPlayerIsInChatRoom?.()) return;
+    const now = Date.now();
+    forcedLineTimes = forcedLineTimes.filter((t) => now - t < FORCED_WINDOW_MS);
+    if (forcedLineTimes.length >= FORCED_LINE_CAP) {
+      log(`forced speech held back \u2014 ${FORCED_LINE_CAP} lines in the last minute`);
+      if (now - forcedCapNoticeAt > FORCED_WINDOW_MS) {
+        forcedCapNoticeAt = now;
+        tellPlayer("(ECHS held back a triggered line: too many in one minute, to stop a loop.)");
+      }
+      return;
+    }
+    forcedLineTimes.push(now);
+    FORCED_ECHOES.push(normalize(text2));
+    if (FORCED_ECHOES.length > 20) FORCED_ECHOES.shift();
+    const sent = withForcedSpeech(() => ChatRoomSendChatMessage(text2));
+    if (sent === false) {
+      FORCED_ECHOES.pop();
+      forcedLineTimes.pop();
+      log("forced speech refused by BC (owner rule or forbidden word)");
+      tellPlayer("The words rise in you, but something stronger holds them back.");
+      return;
+    }
+    log(`spoke for the subject: ${text2}`);
+  }
+  function fireEventCompulsions(event, member, activity = "") {
+    const under = isHypnotized();
+    const now = Date.now();
+    const due = compulsionsFor(event, member, activity, isTriggerInEffect).filter((t) => !under || !!t.gate).filter((t) => event !== "act" || now - (actFiredAt.get(t.key) ?? -Infinity) >= ACT_REST_MS);
+    for (const t of due) {
+      const slot = event === "act" ? eventSlot(activity) : null;
+      const off2 = activity.startsWith("off:");
+      const poseState = /^pose:(.+)$/.exec(activity)?.[1];
+      const hold2 = t.whileWorn && slot ? { group: slot, asset: off2 ? "" : wornAssetName(slot), ...activity.startsWith("lock:") ? { lock: true } : {}, ...off2 ? { off: true } : {} } : t.whileWorn && poseState && poseState !== "changed" ? { group: "", asset: "", pose: poseState } : null;
+      if (hold2 && t.wornHold && isTriggerInEffect(t)) {
+        t.wornHold = hold2;
+        updateTriggers();
+        continue;
+      }
+      if (event === "act") actFiredAt.set(t.key, now);
+      if (member !== Player?.MemberNumber) compulsionSetOffBy.set(t.key, member);
+      log(`compulsion (${event}) set off by ${member}`);
+      if (hold2) {
+        t.wornHold = hold2;
+        startWornRepeats(t.key, now);
+        updateTriggers();
+      }
+      fireTrigger(t, t.installedBy);
+    }
+  }
+  function noteActivity2(member, activity) {
+    if (accessLevelOf(member) === "blocked") return;
+    try {
+      fireEventCompulsions("act", member, activity);
+    } catch (err) {
+      warn("activity compulsion failed:", err);
+    }
+  }
+  function noteArrival(member) {
+    if (accessLevelOf(member) === "blocked") return;
+    try {
+      fireEventCompulsions("arrive", member);
+    } catch (err) {
+      warn("arrival compulsion failed:", err);
+    }
+  }
+  function stepView(t, n) {
+    const st = t.then[n - 2];
+    const v = { ...t, key: `${t.key}#${n}`, actions: st.actions };
+    for (const k of ["then", "chainRun", "chainKeep", "oneShot", "spent", "holdMs", "whileWorn", "noRemove", "wornHold"]) delete v[k];
+    if (st.holdMs) v.holdMs = st.holdMs;
+    stepParents.set(v, t);
+    return v;
+  }
+  function stepViews(t) {
+    return (t.then ?? []).map((_, i) => stepView(t, i + 2));
+  }
+  function holdables() {
+    return listTriggers().flatMap((t) => [t, ...stepViews(t)]);
+  }
+  function ownerOf(t) {
+    return stepParents.get(t) ?? t;
+  }
+  function sweepSpent(t) {
+    if (!t.spent || t.chainRun || isTriggerInEffect(t)) return;
+    if (forgetTrigger(t.key) > 0) log(`one-shot trigger "${t.phrase || t.key}" let go and is gone`);
+  }
+  function startChain(t) {
+    const inSession = isSessionActiveWith(t.installedBy) && !t.chainKeep;
+    t.chainRun = { next: 1, leftMs: t.then[0].waitMs, ...inSession ? { session: t.installedBy } : {} };
+    if (inSession) chainStarts.set(t.key, appliedStamp());
+    else chainStarts.delete(t.key);
+    keptByCarry.delete(t.key);
+    updateTriggers();
+    log(`chain on "${t.phrase || t.key}" started: ${t.then.length} later step(s)${inSession ? ", ends with this trance" : ""}`);
+  }
+  function stopChain(t) {
+    if (!t.chainRun) return false;
+    delete t.chainRun;
+    updateTriggers();
+    log(`chain on "${t.phrase || t.key}" stopped`);
+    return true;
+  }
+  function tickChains(now = Date.now(), elapsed) {
+    const delta = elapsed ?? (lastChainTick ? Math.max(0, Math.min(now - lastChainTick, CHAIN_GAP_MAX_MS)) : 0);
+    lastChainTick = now;
+    const running = listTriggers().filter((t) => t.chainRun);
+    if (!running.length) return 0;
+    if (typeof ServerPlayerIsInChatRoom === "function" && !ServerPlayerIsInChatRoom()) return 0;
+    if (!triggersArmed()) return 0;
+    let fired = 0;
+    for (const t of running) {
+      const run = t.chainRun;
+      if (isHypnotized() && !isSessionActiveWith(t.installedBy)) continue;
+      if (isExpired(t)) {
+        stopChain(t);
+        sweepSpent(t);
+        continue;
+      }
+      run.leftMs -= delta;
+      if (run.leftMs > 0) continue;
+      const n = run.next;
+      if (n < t.then.length) {
+        run.next = n + 1;
+        run.leftMs = t.then[n].waitMs + Math.max(run.leftMs, -COMPULSION_POLL_MS);
+      } else delete t.chainRun;
+      updateTriggers();
+      chainSavedAt = now;
+      log(`chain on "${t.phrase || t.key}": step ${n + 1} of ${t.then.length + 1}`);
+      fireTrigger(stepView(t, n + 1), t.installedBy);
+      fired++;
+      if (!t.chainRun) sweepSpent(t);
+    }
+    if (now - chainSavedAt >= 6e4) {
+      chainSavedAt = now;
+      updateTriggers();
+    }
+    return fired;
+  }
+  function handleChainLine(sender, content) {
+    if (!isSessionActiveWith(sender) || !mentionsAnyName(content, playerOwnNames())) return false;
+    const kept = takeKeep(content);
+    const split = splitChainLine(kept.text);
+    const first = takeHold(split.first);
+    if (!split.steps.length && !kept.keep && !first.holdMs) return false;
+    const mine = recordingBy() === sender;
+    const control = !isRecording() ? parseTriggerControl(first.text) : null;
+    const starts = control?.kind === "start" || control?.kind === "condition";
+    if (!mine && !starts) {
+      if (split.steps.length && !isRecording())
+        tellHypnotist(sender, '[trigger] "\u2026 minutes later" only waits inside a trigger you are setting up: say the steps before "remember trigger". This line was read as it is.');
+      return false;
+    }
+    const names = playerOwnNames().map((n) => normalize(n));
+    const said = normalize(first.text).split(" ").filter((w) => w && !names.includes(w));
+    if (said.length) handleSpokenLine(sender, first.text);
+    if (recordingBy() !== sender) return true;
+    if (kept.keep) setRecordingKeep();
+    if (first.holdMs) setRecordingHold(first.holdMs);
+    const big = isBigPlanter(sender);
+    for (const step of split.steps) {
+      if (openRecordingStep(step.waitMs, big)) break;
+      const n = currentStepNumber();
+      const h = takeHold(step.text);
+      if (h.text) {
+        rereadingRest = true;
+        try {
+          handleSpokenLine(sender, `${playerOwnNames()[0] ?? ""}, ${h.text}`);
+        } finally {
+          rereadingRest = false;
+        }
+      }
+      if (dropEmptyStep()) {
+        tellHypnotist(sender, h.text ? `[trigger] Step ${n} was not added: nothing in "${h.text}" could be recorded.` : `[trigger] Step ${n} was not added: say what they do after the wait.`);
+        continue;
+      }
+      if (h.holdMs) setRecordingHold(h.holdMs);
+    }
+    if (kept.keep && !split.steps.length) tellHypnotist(sender, "[trigger] Noted: a chain in this trigger keeps going after they wake.");
+    return true;
+  }
+  function checkDueCompulsions(now = Date.now()) {
+    const fired = checkClockCompulsions(now);
+    if (isHypnotized()) return fired;
+    if (typeof ServerPlayerIsInChatRoom === "function" && !ServerPlayerIsInChatRoom()) return fired;
+    const due = dueCompulsions(now);
+    for (const t of due) {
+      if (!t.oneShot) {
+        t.dueAt = void 0;
+        updateTriggers();
+      }
+      log(`compulsion due: ${describeCondition(t)}`);
+      fireTrigger(t, t.installedBy);
+    }
+    return due.length + fired;
+  }
+  function checkClockCompulsions(now) {
+    const inRoom3 = typeof ServerPlayerIsInChatRoom !== "function" || ServerPlayerIsInChatRoom();
+    let fired = 0;
+    let changed = false;
+    for (const t of listTriggers().filter((x) => x.fireOn === "clock" && x.clockMinute !== void 0 && !x.spent)) {
+      const st = clockState(t.clockMinute, t.clockFrom ?? t.installedAt, now);
+      if (st.kind === "wait") continue;
+      if (st.kind === "missed") {
+        log(`clock compulsion at ${describeClock(t.clockMinute)} missed (more than an hour late)`);
+        if (t.oneShot) forgetTrigger(t.key);
+        else t.clockFrom = st.slot;
+        changed = true;
+        continue;
+      }
+      if (!inRoom3 || isHypnotized() || !triggerCanFire(t)) continue;
+      t.clockFrom = st.slot;
+      changed = true;
+      log(`compulsion due: ${describeCondition(t)}`);
+      fireTrigger(t, t.installedBy);
+      fired++;
+    }
+    if (changed) updateTriggers();
+    return fired;
+  }
+  function itemEventsOf(data, metadata) {
+    if (data?.Type !== "Action" || metadata?.TargetMemberNumber !== Player?.MemberNumber) return [];
+    if (data.Content === "ActionAddLock") {
+      const group2 = metadata?.GroupName;
+      return typeof group2 === "string" ? [lockEvent(group2)] : [];
+    }
+    if (data.Content !== "ActionUse" && data.Content !== "ActionSwap") return [];
+    const next = metadata?.Assets?.NextAsset;
+    if (!next || next.Wear === false) return [];
+    const group = next.Group?.Name ?? metadata?.GroupName;
+    if (typeof group !== "string") return [];
+    const events = [itemEvent(group)];
+    const has = (effect) => itemHasEffect(next, group, effect);
+    const chaste = has("Chaste") || has("BreastChaste") || has("ButtChaste");
+    if (chaste) events.push(kindEvent(KIND_CHASTE, group));
+    if (group === "ItemVulva" && !chaste && (has("FillVulva") || has("UseRemote") || /vib|egg|dildo|benwa|wand/i.test(String(next.Name ?? "")))) {
+      events.push(kindEvent(KIND_VIBE, group));
+    }
+    return events;
+  }
+  function itemHasEffect(asset, group, effect) {
+    if (Array.isArray(asset?.Effect) && asset.Effect.includes(effect)) return true;
+    try {
+      const worn = typeof InventoryGet === "function" ? InventoryGet(Player, group) : null;
+      if (!worn || worn.Asset?.Name !== asset?.Name) return false;
+      if (typeof InventoryItemHasEffect === "function") return !!InventoryItemHasEffect(worn, effect);
+      return [...worn.Property?.Effect ?? [], ...worn.Asset?.Effect ?? []].includes(effect);
+    } catch {
+      return false;
+    }
+  }
+  function wornRepeatGapMs(kind, n) {
+    const gaps = WORN_REPEAT_MINUTES[kind];
+    return gaps[Math.min(n, gaps.length - 1)] * 6e4;
+  }
+  function startWornRepeats(key2, now) {
+    wornRepeats.set(key2, { arousal: { at: now, n: 0 }, orgasm: { at: now, n: 0 } });
+  }
+  function wornRepeatKind(id) {
+    if (id.startsWith("arousal-")) return "arousal";
+    if (id.startsWith(PHANTOM_PREFIX)) return "arousal";
+    if (id === "orgasm-force") return "orgasm";
+    return null;
+  }
+  function wornAssetName(group) {
+    try {
+      return String((typeof InventoryGet === "function" ? InventoryGet(Player, group) : null)?.Asset?.Name ?? "");
+    } catch {
+      return "";
+    }
+  }
+  function wornStillOn(hold2) {
+    if (hold2.pose) {
+      try {
+        return currentPoseStates().has(hold2.pose);
+      } catch {
+        return true;
+      }
+    }
+    let item2 = null;
+    try {
+      item2 = typeof InventoryGet === "function" ? InventoryGet(Player, hold2.group) : null;
+    } catch {
+      return true;
+    }
+    if (hold2.off) return !item2;
+    if (!item2) return false;
+    if (hold2.asset && item2.Asset?.Name !== hold2.asset) return false;
+    if (hold2.lock && !item2.Property?.LockedBy) return false;
+    return true;
+  }
+  function checkWornHolds(now = Date.now()) {
+    let released = 0;
+    const lines2 = /* @__PURE__ */ new Set();
+    for (const t of listTriggers()) {
+      if (!t.wornHold) continue;
+      if (!isTriggerInEffect(t)) {
+        delete t.wornHold;
+        wornRepeats.delete(t.key);
+        updateTriggers();
+        continue;
+      }
+      if (!wornStillOn(t.wornHold)) {
+        const dressed = !!t.wornHold.off;
+        const moved = !!t.wornHold.pose;
+        delete t.wornHold;
+        wornRepeats.delete(t.key);
+        updateTriggers();
+        undoTrigger(t);
+        lines2.add(moved ? "As you move out of it, whatever it was holding in you lets go." : dressed ? "As you're dressed again, whatever it was holding in you lets go." : "As it comes off, whatever it was holding in you lets go.");
+        log(`worn hold on ${t.key} let go: ${moved ? "out of the pose" : dressed ? "dressed again" : "the item came off"}`);
+        released++;
+        continue;
+      }
+      const clocks = wornRepeats.get(t.key);
+      if (!clocks) {
+        startWornRepeats(t.key, now);
+        continue;
+      }
+      if (!triggersArmed()) continue;
+      for (const kind of Object.keys(clocks)) {
+        const c = clocks[kind];
+        if (now - c.at < wornRepeatGapMs(kind, c.n)) continue;
+        c.at = now;
+        c.n++;
+        repeatWornActions(t, kind);
+      }
+    }
+    for (const line of lines2) tellPlayer(line);
+    return released;
+  }
+  function repeatWornActions(t, kind) {
+    const features = getFeatures();
+    const strength = triggerStrength(t);
+    for (const id of t.actions) {
+      if (wornRepeatKind(id) !== kind) continue;
+      const phantom = parsePhantomId(id);
+      if (phantom) {
+        if (features.arousalControl && depthAllows("arousalControl", strength, strength)) feelPhantom(phantom);
+        continue;
+      }
+      const suggestion = SUGGESTIONS.find((s) => s.id === id);
+      if (!suggestion || permissionReason(suggestion, features)) continue;
+      if (!depthAllows(keyFor(suggestion, features), strength, strength)) continue;
+      const outcome = suggestion.run(t.installedBy) || suggestion.id;
+      announce(outcome);
+      log(`worn hold on ${t.key}: ${id} again`);
+    }
+  }
+  function heldOnBy(group) {
+    return listTriggers().find((t) => t.noRemove && t.wornHold?.group === group && isTriggerInEffect(t)) ?? null;
+  }
+  function installNoRemove(modApi2) {
+    modApi2.hookFunction("DialogStruggleStart", 5, (args, next) => {
+      try {
+        const [C, action, prev] = args;
+        const group = prev?.Asset?.Group?.Name;
+        if ((C === Player || C?.IsPlayer?.()) && typeof group === "string" && /^Action(?:Remove|Struggle|Dismount|Escape|UnlockAndRemove|Swap)$/.test(String(action)) && heldOnBy(group)) {
+          tellPlayer("Your hands go to it and stop. It stays on; you couldn't take it off if you tried.");
+          log(`no-remove: refused ${action} on ${group}`);
+          return void 0;
+        }
+      } catch (err) {
+        warn("no-remove check failed:", err);
+      }
+      return next(args);
+    });
+  }
+  function installCompulsions() {
+    if (compulsionPoll) return;
+    if (typeof ChatRoomRegisterMessageHandler === "function") {
+      ChatRoomRegisterMessageHandler({
+        Description: "HypnosisAddon: activity compulsions (and items)",
+        Priority: 200,
+        Callback: (_data, sender, _msg, metadata) => {
+          try {
+            const by = sender?.MemberNumber;
+            if (metadata?.ActivityName && metadata?.TargetMemberNumber === Player?.MemberNumber && typeof by === "number") {
+              noteActivity2(by, String(metadata.ActivityName));
+            }
+            if (typeof by === "number") for (const item2 of itemEventsOf(_data, metadata)) noteActivity2(by, item2);
+          } catch (err) {
+            warn("activity compulsion handler failed:", err);
+          }
+          return false;
+        }
+      });
+    }
+    compulsionPoll = setInterval(() => {
+      try {
+        checkWornHolds();
+      } catch (err) {
+        warn("worn hold check failed:", err);
+      }
+      try {
+        checkDueCompulsions();
+      } catch (err) {
+        warn("compulsion check failed:", err);
+      }
+      try {
+        tickChains();
+      } catch (err) {
+        warn("chain check failed:", err);
+      }
+    }, COMPULSION_POLL_MS);
+  }
+  function tellPoseRefused(trigger) {
+    log(`compulsion: pose refused (${describeCondition(trigger)})`);
+    if (poseRefusalTold.has(trigger.key)) return;
+    poseRefusalTold.add(trigger.key);
+    tellPlayer(
+      "Something set in you tries to move you, but your body will not go there." + (extremeLocked() ? "" : " /echs triggers shows what is set in you; /echs forgettrigger forgets one once it has let go.")
+    );
+  }
+  function fireTriggerAsPlanter(trigger) {
+    fireTrigger(trigger, trigger.installedBy);
+  }
+  function fireTrigger(trigger, speaker) {
+    if (!triggersArmed()) {
+      log(`trigger "${trigger.phrase}" matched but triggers aren't armed`);
+      return;
+    }
+    const features = getFeatures();
+    const strength = triggerStrength(trigger);
+    if (strength < TRIGGER_GHOST_THRESHOLD) {
+      log(`trigger "${trigger.phrase}" is a ghost at strength ${strength} \u2014 no actions`);
+      announce("trigger-ghost");
+      noteTriggerFired(trigger);
+      markSpent(trigger, false);
+      return;
+    }
+    if (trigger.actions.includes(DROP_ACTION)) fireDrop(trigger, speaker, strength);
+    const steps = [];
+    let holding = 0;
+    let compels = 0;
+    let tooWeak = 0;
+    let reactions = 0;
+    const gate3 = (key2, what) => {
+      if (!features[key2]) {
+        log(`trigger "${trigger.phrase}": ${what} skipped, ${key2} not granted`);
+        return false;
+      }
+      if (!depthAllows(key2, strength, strength)) {
+        log(`trigger "${trigger.phrase}": ${what} too weak at ${strength}`);
+        tooWeak++;
+        return false;
+      }
+      return true;
+    };
+    const fireCtx = { trigger, strength, speak: speakForSubject };
+    for (const id of trigger.actions) {
+      if (id === DROP_ACTION) continue;
+      if (isHardLimited(id)) {
+        log(`trigger "${trigger.phrase}": ${id} skipped, a hard limit`);
+        continue;
+      }
+      const kind = kindOf(id);
+      if (kind) {
+        const fire = kind.fire;
+        if (!fire || fire.usable && !fire.usable(id)) continue;
+        if (fire.gate) {
+          if (fire.strengthGated === false) {
+            if (!features[fire.gate]) {
+              log(`trigger "${trigger.phrase}": ${id} skipped, ${fire.gate} not granted`);
+              continue;
+            }
+          } else if (!gate3(fire.gate, fire.logAs ?? id)) continue;
+        }
+        const kindSteps = fire.steps(id, fireCtx);
+        if (!kindSteps) continue;
+        if (fire.holds) holding++;
+        else compels++;
+        if (fire.reaction) reactions++;
+        steps.push(...kindSteps);
+        continue;
+      }
+      const suggestion = SUGGESTIONS.find((s) => s.id === id);
+      if (!suggestion) continue;
+      const blocked = permissionReason(suggestion, features);
+      if (blocked) {
+        log(`trigger "${trigger.phrase}": ${id} skipped, ${blocked}`);
+        continue;
+      }
+      if (!depthAllows(keyFor(suggestion, features), strength, strength)) {
+        log(`trigger "${trigger.phrase}": ${id} too weak at ${strength}`);
+        tooWeak++;
+        continue;
+      }
+      if (suggestion.instant || suggestion.release) compels++;
+      else holding++;
+      steps.push(() => {
+        const outcome = suggestion.run(speaker) || suggestion.id;
+        if (outcome === "pose-blocked" && trigger.fireOn) tellPoseRefused(trigger);
+        else announce(outcome);
+      });
+    }
+    log(
+      `trigger "${trigger.phrase}" firing ${steps.length} step(s) \u2014 ${holding} holding, ${compels} compel \u2014 at strength ${strength}${tooWeak ? ` (${tooWeak} too weak)` : ""}`
+    );
+    noteTriggerFired(trigger);
+    if (reactions) steps.push(() => tellPlayer("Something in you switches on, waiting to be touched."));
+    if (steps.length || trigger.actions.includes(DROP_ACTION)) pulse();
+    const worn = !!trigger.wornHold;
+    if (holding || worn) {
+      markActive(timerKey(trigger));
+      holdStartedAt.set(timerKey(trigger), Date.now());
+      if (!worn) scheduleAutoRelease(trigger);
+      saveForReconnect();
+    }
+    if (trigger.then?.length && !stepParents.has(trigger)) startChain(trigger);
+    markSpent(trigger, holding > 0 || worn || !!trigger.chainRun);
+    drainTriggerSteps(trigger, steps);
+  }
+  function parseNumberedCompulsion(content) {
+    const text2 = normalize(content);
+    if (!text2) return null;
+    for (const verb of ["release", "forget"]) {
+      const m = COMPULSION_NO_SPOKEN[verb].exec(text2);
+      if (m) return { verb, n: ORDINALS.indexOf(m[1]) + 1 };
+    }
+    const d = COMPULSION_NO_DIGIT.exec(content.toLowerCase());
+    if (d && Number(d[2]) > 0) return { verb: /^release/.test(d[1]) ? "release" : "forget", n: Number(d[2]) };
+    return null;
+  }
+  function compulsionsNumberedFor(hypnotist) {
+    return plantedTriggersOf(hypnotist).filter((t) => !t.phrase);
+  }
+  function noSuchCompulsion(n, count) {
+    return count ? `[trigger] There is no compulsion ${n} of yours in them: you have ${count}. Your popup's Triggers tab numbers them.` : "[trigger] No compulsion of yours is planted in them.";
+  }
+  function releaseNumberedCompulsion(sender, n) {
+    const list = compulsionsNumberedFor(sender);
+    const t = list[n - 1];
+    if (!t) {
+      if (list.length || isSessionActiveWith(sender) || listTriggers().some((x) => x.installedBy === sender)) tellHypnotist(sender, noSuchCompulsion(n, list.length));
+      return;
+    }
+    const when2 = describeConditionFor(t, t.installedBy, "they");
+    const stopped = stopChain(t) ? " Its later steps are stopped." : "";
+    if (!(isTriggerInEffect(t) || timerDeadline(drainKey(t)) > 0)) {
+      sweepSpent(t);
+      tellHypnotist(sender, `[trigger] Released, but compulsion ${n} (${when2}) was not holding them right now.${stopped} ${listTriggers().includes(t) ? "It is still planted." : "It was one-time, so it is used up."}`);
+      return;
+    }
+    undoTrigger(t);
+    tellPlayer("Whatever was holding you lets go.");
+    const kept = listTriggers().some((x) => x.key === t.key);
+    tellHypnotistWithList(sender, `[trigger] Released. Compulsion ${n} (${when2}) let go; ${kept ? "it is still planted" : "it was one-time, so it is used up"}.`);
+  }
+  function isTriggerReleaseLine(content) {
+    const text2 = normalize(content);
+    return !!text2 && (TRIGGER_RELEASE.some((p) => p.test(text2)) || COMPULSION_RELEASE.some((p) => p.test(text2)));
+  }
+  function parseTriggerRemoval(content) {
+    const text2 = normalize(content);
+    if (!text2) return null;
+    if (TRIGGER_REMOVE_ALL.some((p) => p.test(text2))) return { kind: "all" };
+    const numbered = parseNumberedCompulsion(content);
+    if (numbered?.verb === "forget") return { kind: "compulsion", n: numbered.n };
+    if (TRIGGER_REMOVE_COMPULSIONS.test(text2)) return { kind: "compulsions" };
+    for (const pattern of TRIGGER_REMOVE) {
+      const match = pattern.exec(text2);
+      if (!match) continue;
+      const phrase = cleanPhrase(match[1]);
+      if (phrase) return { kind: "one", phrase };
+    }
+    const back = TRIGGER_TAKE_BACK.exec(text2);
+    const backPhrase = back ? cleanPhrase(back[1]) : "";
+    if (backPhrase) return { kind: "one", phrase: backPhrase, soft: true };
+    return null;
+  }
+  function removeTrigger(trigger) {
+    const holding = isTriggerInEffect(trigger) || timerDeadline(drainKey(trigger)) > 0;
+    undoTrigger(trigger);
+    forgetTrigger(trigger.key);
+    log(`trigger "${trigger.phrase || trigger.key}" removed by its installer ${trigger.installedBy}`);
+    return holding;
+  }
+  function handleTriggerRemoval(sender, line) {
+    const parsed = parseTriggerRemoval(line);
+    if (!parsed) return false;
+    if (!mentionsAnyName(line, playerOwnNames())) return false;
+    if (sender === Player?.MemberNumber) return false;
+    const mine = listTriggers().filter((t) => t.installedBy === sender);
+    if (parsed.kind === "all") {
+      if (!mine.length) {
+        tellHypnotist(sender, "[trigger] Nothing you planted is in them.");
+        return true;
+      }
+      if (extremeLocked()) {
+        tellHypnotist(sender, EXTREME_REMOVAL_REFUSED);
+        return true;
+      }
+      const held2 = mine.map(removeTrigger).filter(Boolean).length;
+      tellHypnotistWithList(sender, `[trigger] They forgot ${mine.length === 1 ? "the 1 trigger" : `all ${mine.length} triggers`} you planted in them.${held2 ? " What was holding them lets go." : ""}`);
+      tellPlayer(held2 ? "Whatever was holding you lets go, and what was set in you is gone." : "What was set in you is gone.");
+      return true;
+    }
+    if (parsed.kind === "compulsion") {
+      const list = compulsionsNumberedFor(sender);
+      const t = list[parsed.n - 1];
+      if (!t) {
+        tellHypnotist(sender, noSuchCompulsion(parsed.n, list.length));
+        return true;
+      }
+      if (extremeLocked()) {
+        tellHypnotist(sender, EXTREME_REMOVAL_REFUSED);
+        return true;
+      }
+      const when2 = describeConditionFor(t, t.installedBy, "they");
+      const held2 = removeTrigger(t);
+      const moved = parsed.n < list.length ? " The ones after it move up a number." : "";
+      tellHypnotistWithList(sender, `[trigger] They forgot compulsion ${parsed.n} (${when2}). It will not go off again.${held2 ? " What it was holding lets go." : ""}${moved}`);
+      tellPlayer(held2 ? "Whatever was holding you lets go, and something set in you is gone." : "Something that was set in you is gone.");
+      return true;
+    }
+    if (parsed.kind === "compulsions") {
+      const theirs = mine.filter((t) => t.fireOn);
+      if (!theirs.length) {
+        tellHypnotist(sender, "[trigger] No compulsion of yours is planted in them.");
+        return true;
+      }
+      if (extremeLocked()) {
+        tellHypnotist(sender, EXTREME_REMOVAL_REFUSED);
+        return true;
+      }
+      const held2 = theirs.map(removeTrigger).filter(Boolean).length;
+      const kept = mine.length - theirs.length;
+      tellHypnotistWithList(
+        sender,
+        `[trigger] They forgot ${theirs.length === 1 ? "the 1 compulsion" : `all ${theirs.length} compulsions`} you planted in them.${held2 ? " What was holding them lets go." : ""}${kept ? ` Your ${kept === 1 ? "trigger word stays" : `${kept} trigger words stay`}.` : ""}`
+      );
+      tellPlayer(held2 ? "Whatever was holding you lets go, and something set in you is gone." : "Something that was set in you is gone.");
+      return true;
+    }
+    const trigger = mine.filter((t) => !t.fireOn && !!t.phrase && parsed.phrase.includes(t.phrase)).sort((a, b) => b.phrase.length - a.phrase.length)[0];
+    if (!trigger) {
+      if (parsed.soft) return false;
+      if (isRecording()) return false;
+      if (claimOthers(sender, parsed.phrase, "remove")) return true;
+      tellHypnotist(
+        sender,
+        `[trigger] Nothing of yours called "${parsed.phrase}" is planted in them. For one with no word ("when someone comes in"), say "forget your compulsions".`
+      );
+      return true;
+    }
+    if (extremeLocked()) {
+      tellHypnotist(sender, EXTREME_REMOVAL_REFUSED);
+      return true;
+    }
+    const held = removeTrigger(trigger);
+    tellHypnotistWithList(sender, `[trigger] They forgot "${trigger.phrase}". It will not fire again.${held ? " What it was holding lets go." : ""}`);
+    tellPlayer(held ? "Whatever was holding you lets go, and something set in you is gone." : "Something that was set in you is gone.");
+    return true;
+  }
+  function othersWordTriggers(sender) {
+    return sweptTriggers().filter((t) => t.installedBy !== sender && !t.fireOn && !!t.phrase && !t.spent);
+  }
+  function claimOthers(sender, phrase, kind) {
+    return tryClaim(sender, phrase, kind, othersWordTriggers(sender), { remove: removeTrigger, fire: fireTriggerAsPlanter });
+  }
+  function handleTriggerTakeover(sender, line) {
+    const phrase = parseTakeover(line);
+    if (!phrase) return false;
+    if (sender === Player?.MemberNumber) return false;
+    if (!mentionsAnyName(line, playerOwnNames())) return true;
+    const say2 = normalize(phrase);
+    if (listTriggers().some((t) => t.installedBy === sender && !!t.phrase && say2.includes(t.phrase))) {
+      tellHypnotist(sender, "[trigger] That one is yours already.");
+      return true;
+    }
+    if (!claimOthers(sender, phrase, "take")) log(`take-over line from ${sender}, but she is not under with them`);
+    return true;
+  }
+  function isTriggerRemovalLine(content) {
+    const parsed = parseTriggerRemoval(content);
+    return parsed !== null && !(parsed.kind === "one" && parsed.soft);
+  }
+  function forgetEverythingFrom(member) {
+    if (extremeLocked()) return 0;
+    let n = 0;
+    for (const t of listTriggers().filter((x) => x.installedBy === member)) {
+      if (isTriggerInEffect(t) || timerDeadline(drainKey(t)) > 0) undoTrigger(t);
+      n += forgetTrigger(t.key) > 0 ? 1 : 0;
+    }
+    return n;
+  }
+  function undoTrigger(trigger) {
+    for (const v of stepViews(trigger)) if (isActive(timerKey(v)) || timerDeadline(drainKey(v)) > 0) undoHold(v);
+    undoHold(trigger);
+  }
+  function undoHold(trigger) {
+    for (const id of trigger.actions) {
+      if (id.startsWith(REACT_PREFIX)) {
+        const r = listTriggers().find((t) => t.key === id.slice(REACT_PREFIX.length));
+        if (r && isTriggerInEffect(r)) undoTrigger(r);
+        continue;
+      }
+      undoAction(id);
+    }
+    cancelTimer(timerKey(trigger));
+    cancelTimer(drainKey(trigger));
+    clearActive(timerKey(trigger));
+    saveForReconnect();
+    log(`released trigger "${trigger.phrase}" (${trigger.actions.length} actions undone)`);
+    sweepSpent(ownerOf(trigger));
+  }
+  function isTriggerInEffect(trigger) {
+    return isActive(timerKey(trigger)) || stepViews(trigger).some((v) => isActive(timerKey(v)));
+  }
+  function triggerPhrasesVisible(fullRequested) {
+    if (getFeatures().showTriggerWords) return true;
+    return isTestingMode() && fullRequested;
+  }
+  function describeTriggerList(fullRequested) {
+    const all = sweptTriggers();
+    if (!all.length) return ["no triggers planted"];
+    if (getTriggerView() === "hidden") return [triggersHiddenLine(all.length)];
+    const reveal = triggerPhrasesVisible(fullRequested);
+    return [
+      `You have ${all.length} trigger${all.length === 1 ? "" : "s"} planted:`,
+      ...all.map((t, i) => `${i + 1}. ${triggerRow(t, reveal, all)}`)
+    ];
+  }
+  function describeTriggerDetail(index, fullRequested) {
+    const all = sweptTriggers();
+    if (!Number.isInteger(index) || index < 1 || index > all.length) {
+      return [all.length ? `no trigger ${index} \u2014 you have ${all.length}.` : "no triggers planted"];
+    }
+    if (getTriggerView() === "hidden") return [triggersHiddenLine(all.length)];
+    const t = all[index - 1];
+    const lines2 = [
+      `Trigger ${index}, planted by ${t.installedByName} (#${t.installedBy}) at ${tierLabel(tierOf(t.plantedDepth))}.`,
+      `Strength now: ${describeStrength(t)}.`,
+      t.fireOn ? `When: ${describeCondition(t)}.` : triggerPhrasesVisible(fullRequested) ? `Word: "${t.phrase}".` : "Word: hidden. Show trigger words, on the Triggers tab, reveals it.",
+      `What it does: ${t.actions.map(describeAction2).join("; ") || "nothing at first"}.`
+    ];
+    if (t.holdMs) lines2.push(`It holds for ${describeWait(t.holdMs)}.`);
+    if (t.then) lines2.push(`Then: ${describeChain(t).join("; then ")}.`);
+    if (t.chainRun) lines2.push(`Its chain is running: step ${t.chainRun.next + 1} in ${describeWait(Math.max(0, t.chainRun.leftMs))}.`);
+    const options = describeOptions(t);
+    if (options) lines2.push(`Also: ${options}.`);
+    if (isTriggerInEffect(t)) lines2.push("It is holding you right now.");
+    return lines2;
+  }
+  function triggerRow(t, reveal, all = [t]) {
+    const twin = all.some((o) => o.installedBy !== t.installedBy && o.installedByName === t.installedByName);
+    const who = twin ? `${t.installedByName} (#${t.installedBy})` : t.installedByName;
+    const holding = isTriggerInEffect(t) ? " \xB7 holding you now" : "";
+    if (getTriggerView() === "who") return `${who}: ${reveal && t.phrase ? `"${t.phrase}", ` : ""}${describeStrength(t)}${t.spent ? " \xB7 used up" : ""}${holding}`;
+    const when2 = t.fireOn ? describeCondition(t) : reveal && t.phrase ? `"${t.phrase}"` : "a word (hidden)";
+    const acts = t.actions.map(describeAction2);
+    const does = acts.length ? acts.slice(0, ROW_ACTIONS).join("; ") + (acts.length > ROW_ACTIONS ? ` +${acts.length - ROW_ACTIONS} more` : "") : "nothing yet";
+    const tags = [];
+    if (t.spent) tags.push("used up");
+    else if (t.oneShot) tags.push("works once");
+    if (t.then) tags.push(t.chainRun ? `next step in ${describeWait(Math.max(0, t.chainRun.leftMs))}` : `${t.then.length + 1} steps`);
+    if (t.whileWorn) tags.push(compulsionAct(t.act)?.pose ? "holds while in the pose" : t.noRemove ? "holds while worn, can't take it off" : "holds while worn");
+    const strength = describeStrength(t);
+    if (!strength.startsWith("full strength")) tags.push(/faded|expired|vague/.test(strength) ? strength.replace(/\s*\(\d+\)$/, "") : "fading");
+    if (holding) tags.push("holding you now");
+    return `${who}: ${when2} \u2192 ${does}${tags.length ? ` \xB7 ${tags.join(" \xB7 ")}` : ""}`;
+  }
+  function triggersHiddenLine(count) {
+    return `You have ${count} trigger${count === 1 ? "" : "s"} planted. Your "My triggers list" setting (Triggers tab) hides them. /echs forgettrigger all still forgets them.`;
+  }
+  function sweptTriggers() {
+    pruneFadedTriggers(isTriggerInEffect);
+    return listTriggers();
+  }
+  function clearAllRefusal() {
+    if (extremeLocked()) return extremeRefusal();
+    const mode = getTriggerRemoval();
+    if (mode === "cant") return "You can't remove triggers planted in you (your Triggers tab setting). Whoever planted one can, by saying so, and so can a full keyholder.";
+    if (mode === "struggle") return "Your triggers don't all come out at once: try them one at a time (one try every 30 minutes).";
+    if (isSessionLive()) {
+      return "A hypnosis session is running on you. End it first (/echs safeword always works), then clear your triggers.";
+    }
+    const held = listTriggers().filter(isTriggerInEffect).length;
+    if (held) {
+      return `${held === 1 ? "A trigger is" : `${held} triggers are`} holding you right now. Let go of it first (wait, be released, or /echs safeword), then clear your triggers.`;
+    }
+    return null;
+  }
+  function timerKey(trigger) {
+    return `trigger:${trigger.installedBy}:${trigger.key}`;
+  }
+  function scheduleAutoRelease(trigger) {
+    const ms = trigger.holdMs ?? getTriggerDuration() * 6e4;
+    cancelTimer(timerKey(trigger));
+    if (ms <= 0) return;
+    scheduleTimer(timerKey(trigger), ms, () => {
+      undoHold(trigger);
+      tellPlayer("Whatever was holding you loosens on its own.");
+    });
+    log(`trigger "${trigger.phrase || trigger.key}" will release itself in ${describeWait(ms)}`);
+  }
+  function handleTriggerRelease(sender, content) {
+    const text2 = normalize(content);
+    if (!text2 || isSelfReferential(text2)) return false;
+    const numbered = parseNumberedCompulsion(content);
+    if (sender === Player?.MemberNumber) {
+      const isRelease = numbered?.verb === "release" || COMPULSION_RELEASE.some((p) => p.test(text2)) || TRIGGER_RELEASE.some((p) => p.test(text2));
+      if (!isRelease) return false;
+      log("a release said by the subject herself: not taken");
+      tellPlayer("You can't release yourself. Only whoever planted it can, or it lets go on its own in time. Your safeword always works.");
+      return true;
+    }
+    if (numbered?.verb === "release") {
+      releaseNumberedCompulsion(sender, numbered.n);
+      return true;
+    }
+    if (COMPULSION_RELEASE.some((p) => p.test(text2))) {
+      const isHolding = (t) => isTriggerInEffect(t) || timerDeadline(drainKey(t)) > 0;
+      const mine = listTriggers().filter((t) => t.fireOn && t.installedBy === sender);
+      const setOff = listTriggers().filter((t) => t.fireOn && t.installedBy !== sender && compulsionSetOffBy.get(t.key) === sender && isHolding(t));
+      if (!mine.length && !setOff.length) {
+        if (isSessionActiveWith(sender) || listTriggers().some((t) => t.installedBy === sender))
+          tellHypnotist(sender, "[trigger] No compulsion of yours is planted in them.");
+        return true;
+      }
+      const held = [...mine.filter(isHolding), ...setOff];
+      const stopped = [...mine, ...setOff].filter((t) => stopChain(t)).length;
+      for (const t of held) undoTrigger(t);
+      for (const t of mine) sweepSpent(t);
+      if (stopped && !held.length) {
+        tellHypnotist(sender, `[trigger] Released. Nothing was holding them, but ${stopped === 1 ? "a chain's later steps are" : `${stopped} chains' later steps are`} stopped.`);
+        return true;
+      }
+      if (held.length) {
+        tellPlayer("Whatever was holding you lets go.");
+        const kept = held.filter((t) => listTriggers().some((x) => x.key === t.key)).length;
+        const what = held.length === 1 ? "The compulsion" : `${held.length} compulsions`;
+        const after = kept === held.length ? "still planted" : kept === 0 ? held.length === 1 ? "it was one-time, so it is used up" : "they were one-time, so they are used up" : `${kept} still planted, the one-time ones used up`;
+        tellHypnotist(sender, `[trigger] Released. ${what} holding them let go; ${after}.`);
+      } else {
+        tellHypnotist(sender, "[trigger] Released, but no compulsion of yours was holding them right now. They are still planted.");
+      }
+      return true;
+    }
+    for (const pattern of TRIGGER_RELEASE) {
+      const match = pattern.exec(text2);
+      if (!match) continue;
+      const phrase = cleanPhrase(match[1]);
+      const trigger = triggersReleasableBy(sender, phrase)[0];
+      if (!trigger) {
+        log(`release asked for "${phrase}" but no trigger of theirs matches`);
+        if (isSessionActiveWith(sender) || listTriggers().some((t) => t.installedBy === sender))
+          tellHypnotist(sender, `[trigger] Nothing called "${phrase}" that you can release is planted in them. /echs triggers on their side lists what is.`);
+        return true;
+      }
+      const holding = isTriggerInEffect(trigger) || timerDeadline(drainKey(trigger)) > 0;
+      const stopped = stopChain(trigger) ? " Its later steps are stopped." : "";
+      undoTrigger(trigger);
+      if (holding) {
+        tellPlayer("Whatever was holding you lets go.");
+        tellHypnotist(sender, `[trigger] Released. What it was holding lets go.${stopped}`);
+      } else {
+        tellHypnotist(sender, `[trigger] Released, but it was not holding them right now.${stopped}`);
+      }
+      return true;
+    }
+    return false;
+  }
+  function handleReinforcement(sender, content) {
+    const text2 = normalize(content);
+    if (!REINFORCE.some((p) => p.test(text2))) return false;
+    if (!getFeatures().triggerControl) {
+      tellHypnotist(sender, '[trigger] Refused \u2014 they have not enabled "Triggers".');
+      return true;
+    }
+    if (!isSessionActiveWith(sender)) {
+      tellHypnotist(sender, "[trigger] Refused \u2014 reinforcing is a re-induction: they have to be under with you.");
+      return true;
+    }
+    const count = reinforceTriggersBy(sender);
+    if (!count) {
+      tellHypnotist(sender, "[trigger] Nothing of yours is planted in them to reinforce.");
+      return true;
+    }
+    tellHypnotist(sender, `[trigger] Reinforced ${count === 1 ? "1 trigger" : `${count} triggers`} back to full strength.`);
+    announce("trigger-reinforced");
+    return true;
+  }
+  function isDeepeningLine(content) {
+    const text2 = normalize(content);
+    return DEEPEN.some((p) => p.test(text2)) && !DEEPEN_NEGATED.test(text2);
+  }
+  function handleDeepening(sender, line) {
+    if (!isDeepeningLine(line)) return false;
+    if (!isSessionActiveWith(sender) || !isHypnotized()) {
+      log(`heard a deepening line from ${sender} but she is not under with them`);
+      return true;
+    }
+    if (!mentionsAnyName(line, playerOwnNames())) {
+      log(`heard a deepening line from ${sender} but they didn't say your name \u2014 ignoring`);
+      return true;
+    }
+    if (isRecording() || rereadingRest) {
+      tellHypnotist(sender, '[deepen] A trigger cannot hold a deepening. The instant drop can: "\u2026you will drop into trance".');
+      return true;
+    }
+    if (isCountingUp(sender)) {
+      tellHypnotist(sender, "[deepen] You are counting them up. Finish the count first, or let it lapse (2 minutes without a number).");
+      return true;
+    }
+    const r = tryDeepen(sender);
+    switch (r.kind) {
+      case "deeper":
+        pulse();
+        announce("deepen");
+        if (r.pulledBack) {
+          tellPlayer("Their voice reaches you on the way up, and you sink back under.");
+          tellHypnotist(sender, `[deepen] It takes: you draw them back down before they surface. They are ${r.band}, and the trance goes on.`);
+        } else tellHypnotist(sender, `[deepen] It takes. They are ${r.band}.`);
+        break;
+      case "failed":
+        tellPlayer(flavor("deepen-failed"));
+        tellHypnotist(sender, "[deepen] It does not take hold this time.");
+        break;
+      case "surfaced":
+      case "woke":
+        reportSurfacing(sender, r, "It does not take, and they");
+        break;
+      case "ceiling":
+        tellHypnotist(sender, "[deepen] They are already as deep as they let themselves go this way.");
+        break;
+      case "never":
+        tellHypnotist(sender, "[deepen] They do not let themselves be taken deeper this way.");
+        break;
+      case "cooldown":
+        tellHypnotist(sender, `[deepen] The last one is still settling. Try again in ${r.seconds}s.`);
+        break;
+      case "needs-command":
+        tellHypnotist(sender, "[deepen] Give them a suggestion to follow first; the last deepening needs something to settle on.");
+        break;
+    }
+    return true;
+  }
+  function reportSurfacing(sender, r, lead) {
+    if (r.kind === "woke") {
+      announce("deepen-woke");
+      tellHypnotist(sender, `[deepen] ${lead} fight their way up and out of it. They are awake.`);
+      return;
+    }
+    if (r.crossed) {
+      announce("deepen-surface");
+      tellHypnotist(sender, `[deepen] ${lead} push back up. They are ${r.band}.`);
+    } else {
+      tellPlayer(flavor("deepen-rise"));
+      tellHypnotist(sender, `[deepen] ${lead} push back up a little.`);
+    }
+  }
+  function handleTriggerFiring(sender, content) {
+    const text2 = normalize(content);
+    if (!text2) return false;
+    if (isForcedEcho(sender, content)) return false;
+    if (rereadingRest) return false;
+    fireEventCompulsions("speak", sender);
+    const matched = triggersFiredBy(sender, text2);
+    if (!matched.length) return false;
+    for (const trigger of matched) {
+      if (installerHasSession(trigger) && !trigger.then?.length) {
+        log(`trigger "${trigger.phrase}" suppressed \u2014 installer already has a live session`);
+        continue;
+      }
+      fireTrigger(trigger, sender);
+    }
+    return true;
+  }
+  function lastChainOf(sender) {
+    let best = null;
+    let bestStamp = -1;
+    for (const t of listTriggers()) {
+      const stamp = chainStarts.get(t.key);
+      if (stamp === void 0 || t.chainRun?.session !== sender || stamp < bestStamp) continue;
+      best = t;
+      bestStamp = stamp;
+    }
+    if (!best) return null;
+    const own = new Set(best.actions);
+    return appliedSince(bestStamp).every((id) => own.has(id)) ? best : null;
+  }
+  function keepChains(sender, all) {
+    const chosen = all ? listTriggers().filter((t) => t.chainRun?.session === sender) : [lastChainOf(sender)].filter((t) => !!t);
+    for (const t of chosen) {
+      delete t.chainRun.session;
+      keptByCarry.set(t.key, sender);
+      log(`carry: chain on "${t.phrase || t.key}" kept past the wake`);
+    }
+    if (chosen.length) updateTriggers();
+    return chosen;
+  }
+  function unkeepChains(sender) {
+    let n = 0;
+    for (const [key2, who] of [...keptByCarry]) {
+      if (who !== sender) continue;
+      keptByCarry.delete(key2);
+      const t = listTriggers().find((x) => x.key === key2);
+      if (!t?.chainRun || !isSessionActiveWith(sender)) continue;
+      t.chainRun.session = sender;
+      n++;
+    }
+    if (n) updateTriggers();
+    return n;
+  }
+  function chainNames(ts) {
+    return ts.map((t) => t.phrase ? `"${t.phrase}"` : "the compulsion").join(", ");
+  }
+  function holdRecord(t) {
+    return { key: timerKey(t), actions: t.actions, until: timerDeadline(timerKey(t)) };
+  }
+  function restoreHold(saved) {
+    const trigger = holdables().find((t) => timerKey(t) === saved.key);
+    if (!trigger) {
+      log(`recovery: trigger ${saved.key} no longer exists, nothing to restore`);
+      return;
+    }
+    for (const id of saved.actions) {
+      try {
+        reapplyAction(id);
+      } catch (err) {
+        warn(`recovery: could not re-apply "${id}":`, err);
+      }
+    }
+    markActive(saved.key);
+    const remaining = saved.until ? saved.until - Date.now() : 0;
+    if (remaining > 0) {
+      scheduleTimer(saved.key, remaining, () => {
+        undoHold(trigger);
+        tellPlayer("Whatever was holding you loosens on its own.");
+      });
+    }
+    saveForReconnect();
+    log(
+      `recovery: trigger "${trigger.phrase}" restored with ${remaining > 0 ? `${Math.round(remaining / 6e4)} min left` : "no clock"}`
+    );
+  }
+  function plantedEntryOf(t) {
+    const now = triggerStrength(t);
+    return {
+      word: t.phrase,
+      when: t.fireOn && describeCondition(t) || "",
+      does: [...t.actions.map(describeAction2), ...describeChain(t).map((d) => `then ${d}`)],
+      strength: now < TRIGGER_GHOST_THRESHOLD ? "a vague pull only" : now >= t.plantedDepth ? "full strength" : `fading, reaches ${tierLabel(tierOf(now))}`,
+      once: !!t.oneShot,
+      holding: isTriggerInEffect(t)
+    };
+  }
+  function plantedTriggersOf(hypnotist) {
+    return listTriggers().filter((t) => t.installedBy === hypnotist && !t.spent && triggerStrength(t) > 0).slice(0, MAX_PLANTED_ENTRIES);
+  }
+  function handleCarryControl(sender, content) {
+    const text2 = normalize(content);
+    if (!text2 || isSelfReferential(text2)) return false;
+    if (CARRY_CANCEL.some((p) => p.test(text2))) {
+      const unkept = unkeepChains(sender);
+      if (unkept) tellHypnotist(sender, `[carry] ${unkept === 1 ? "The chain" : "The chains"} you kept will end when they wake again.`);
+      if (!isCarrierOf(sender)) return unkept > 0;
+      if (releaseCarried("the hypnotist took it back")) {
+        tellPlayer("Whatever was going to stay with you doesn't.");
+      }
+      return true;
+    }
+    const all = CARRY_ALL.some((p) => p.test(text2));
+    if (!all && !CARRY_LAST.some((p) => p.test(text2))) return false;
+    if (!isSessionActiveWith(sender) || !mentionsAnyName(content, playerOwnNames())) return false;
+    const kept = keepChains(sender, all);
+    if (kept.length) tellHypnotist(sender, `[carry] The chain on ${chainNames(kept)} keeps going after they wake.`);
+    if (kept.length && !all) return true;
+    const wanted = all ? appliedSuggestions() : lastApplied();
+    if (all && kept.length && !wanted.length) return true;
+    const character = roomCharacter(sender);
+    const result = carryThese(sender, nameOrNumber(character, sender), wanted);
+    if (result.refusal) tellHypnotist(sender, `[carry] Refused \u2014 ${result.refusal}`);
+    if (result.subject) tellPlayer(result.subject);
+    if (result.dropped?.length)
+      tellHypnotist(sender, `[carry] The most that can stay is ${MAX_CARRIED}, so the oldest won't: ${result.dropped.map(describeAction2).join("; ")}.`);
+    return true;
+  }
+  function isWakeLine(content) {
+    const text2 = normalize(content);
+    if (!text2 || isSelfReferential(text2)) return false;
+    return WAKE_PATTERNS.some((p) => p.test(text2));
+  }
+  function handleWalkingTrance(sender, content) {
+    const text2 = normalize(content);
+    if (!text2 || isSelfReferential(text2)) return false;
+    const wantsEnter = WALK_ENTER_PATTERNS.some((p) => p.test(text2));
+    const wantsLeave = isWalkingTrance() && WALK_LEAVE_PATTERNS.some((p) => p.test(text2));
+    if (!wantsEnter && !wantsLeave) return false;
+    if (!hasLiveSessionWith(sender)) {
+      log(`heard a walking-trance line from ${sender} but they have no session with you`);
+      return true;
+    }
+    if (!mentionsAnyName(content, playerOwnNames())) {
+      log(`heard a walking-trance line from ${sender} but they didn't say your name \u2014 ignoring`);
+      return true;
+    }
+    if (wantsEnter && !isWalkingTrance()) {
+      if (enterWalkingTrance()) pulse();
+      else log(`walking-trance enter from ${sender} ignored \u2014 not under`);
+      return true;
+    }
+    if (leaveWalkingTrance()) pulse();
+    return true;
+  }
+  function handleCountWake(sender, content) {
+    const text2 = normalize(content);
+    if (!text2) return false;
+    const total = countStart(text2);
+    if (total) {
+      if (!hasLiveSessionWith(sender) || !mentionsAnyName(content, playerOwnNames())) return false;
+      if (!startCountUp(sender, total)) return false;
+      tellHypnotist(sender, `[wake] Counting them up: each number lifts them, and at ${total} they wake. Deepening waits until the count ends.`);
+      return true;
+    }
+    if (!isCountingUp(sender)) return false;
+    const n = countNumber(text2);
+    if (!n) return false;
+    const r = countUpStep(sender, n);
+    if (r === "lifted") tellPlayer(gentleRiseLine());
+    return r !== "ignored" && !isWakeLine(content);
+  }
+  function handleWakeLine(sender, content) {
+    if (!isWakeLine(content)) return false;
+    if (!hasLiveSessionWith(sender)) {
+      log(`heard a wake keyword from ${sender} but they have no session with you`);
+      return true;
+    }
+    if (!mentionsAnyName(content, playerOwnNames())) {
+      log(`heard a wake keyword from ${sender} but they didn't say your name \u2014 ignoring`);
+      return true;
+    }
+    wakeByHypnotist(sender);
+    return true;
+  }
+  function handleBodyPartLine(sender, content) {
+    const cmd = matchBodyPartCommand(content);
+    if (!cmd) return false;
+    const label = cmd.all ? "self-touch" : `touch:${cmd.word}`;
+    if (!canCommand(sender, "body-part")) {
+      log(`heard "${label}" from ${sender} but no active session with them \u2014 ignoring`);
+      return true;
+    }
+    if (!mentionsAnyName(content, playerOwnNames())) {
+      log(`heard "${label}" from ${sender} but they didn't say your name \u2014 ignoring`);
+      return true;
+    }
+    const features = getFeatures();
+    if (!features.hypnoEnabled || !features.selfTouchControl) {
+      log(`heard "${label}" from ${sender} but selfTouchControl isn't granted`);
+      return true;
+    }
+    const recorded = recordAction(cmd.all ? "touch:all" : `touch:${cmd.word}`);
+    if (recorded) {
+      tellPlayer(recorded);
+      return true;
+    }
+    const shallow = cmd.block ? depthRefusal("selfTouchControl") : null;
+    if (shallow) {
+      log(`heard "${label}" from ${sender} but ${shallow}`);
+      tellHypnotist(sender, `[suggestion] Refused \u2014 "${label}" ${shallow}.`);
+      return true;
+    }
+    if (cmd.all) setAllSelfTouchBlocked(cmd.block);
+    else setBodyPartBlocked(cmd.word, cmd.groups, cmd.block);
+    noteLanded(sender);
+    const actionId = cmd.all ? "touch:all" : `touch:${cmd.word}`;
+    if (cmd.block) {
+      noteApplied(actionId);
+    } else {
+      noteReleased(actionId);
+      dropCarried(actionId);
+    }
+    log(`${cmd.block ? "blocked" : "released"} ${label}`);
+    if (!cmd.block) announce("selftouch-part-release");
+    else if (cmd.all) announce("selftouch-applied");
+    else announceBodyPartApplied(cmd.word);
+    return true;
+  }
+  function groupAddressedLine(sender, line) {
+    const name = groupNameFrom(sender);
+    if (name === null) return null;
+    const own = playerOwnNames();
+    if (!own.length || mentionsAnyName(line, own)) return null;
+    const rest = groupAddress(line, name);
+    if (!rest) return null;
+    if (isGroupMetaLine(rest, name)) return null;
+    if (parseTriggerControl(rest) || isRecording() || splitChainLine(rest).steps.length) {
+      log(`group line from ${sender} plants or records: one person at a time, ignored`);
+      return null;
+    }
+    return `${own[0]}, ${rest}`;
+  }
+  function isGroupLineForMe(sender, line) {
+    if (currentHypnotistId() !== sender) return false;
+    let rest = line;
+    for (const n of playerOwnNames()) rest = rest.replace(new RegExp(String.raw`^\s*${escapeRegExp(n)}\b[\s,:;!.-]*|[\s,]+${escapeRegExp(n)}\s*([.!?]*)$`, "i"), "$1");
+    return isGroupMetaLine(rest.trim(), groupNameFrom(sender) ?? "");
+  }
+  function handleSpokenLine(sender, content) {
+    if (sender !== Player?.MemberNumber && accessLevelOf(sender) === "blocked") {
+      log(`ignored a line from ${sender}: blocked`);
+      return;
+    }
+    if (!rereadingRest && handleHandLine(sender, content)) return;
+    if (!hearsLine(sender, mentionsAnyName(content, playerOwnNames()))) {
+      log(`did not hear ${sender}: hearing only ${hearingMode()?.kind === "voice" ? "one voice" : "her name"}`);
+      return;
+    }
+    if (!rereadingRest) {
+      conditionFailedOnLine = false;
+      toldNotRecordingOnLine = false;
+    }
+    if (!rereadingRest && handleChainLine(sender, content)) return;
+    if (commandQueue.length && !rereadingRest && !isOtherVoice(sender) && isControlLine(content)) flushCommands();
+    if (!rereadingRest && personCondition(content) && handleTriggerControl(sender, content)) return;
+    if (!rereadingRest && handleOpenLine(sender, content)) return;
+    const scope = scopeToAddressee(content, playerOwnNames(), otherRoomNames(sender));
+    const line = scope.text;
+    if (line !== null) {
+      if (handleTriggerRemoval(sender, line)) return;
+      if (handleTriggerTakeover(sender, line)) return;
+      if (handleMustSay(sender, line)) return;
+      if (handleTriggerControl(sender, line)) return;
+      if (handleCarryControl(sender, line)) return;
+      if (handleTriggerRelease(sender, line)) return;
+      if (handleReinforcement(sender, line)) return;
+      if (handleRemember(sender, line)) return;
+      if (handlePetRelease(sender, line)) return;
+      if (handleSpeakFreely(sender, line)) return;
+    } else if (isTriggerRemovalLine(content) || parseTakeover(content)) {
+      return;
+    } else if (isTriggerReleaseLine(content)) {
+      if (scope.ambiguous) handleTriggerRelease(sender, content);
+      return;
+    }
+    if (handleTriggerFiring(sender, content)) return;
+    if (line === null) {
+      if (scope.ambiguous) {
+        if (isSessionActiveWith(sender))
+          tellHypnotist(
+            sender,
+            "[command] That line named more than one person and it was not clear which part was meant for me. Give each subject their own line."
+          );
+        log(`ambiguous multi-subject line from ${sender} \u2014 refusing rather than guessing which part is ours`);
+      }
+      return;
+    }
+    if (isGroupLineForMe(sender, line)) return;
+    if (handleCountWake(sender, line)) return;
+    if (handleWakeLine(sender, line)) return;
+    if (shouldPace(sender, line)) {
+      enqueueCommand(sender, line);
+      return;
+    }
+    if (commandQueue.length && !isOtherVoice(sender) && isReleaseLine(line)) flushCommands();
+    landCommand(sender, line);
+  }
+  function commandDelayMs(roll = Math.random) {
+    return COMMAND_MIN_MS + COMMAND_SPREAD_MS * (roll() + roll() + roll()) / 3;
+  }
+  function isReleaseLine(line) {
+    const id = matchSuggestion(line);
+    if (id && SUGGESTIONS.find((s) => s.id === id)?.release) return true;
+    const part = matchBodyPartCommand(line);
+    return !!part && !part.block;
+  }
+  function shouldPace(sender, line) {
+    if (rereadingRest) return false;
+    if (isOtherVoice(sender)) return mentionsAnyName(line, playerOwnNames()) && (commandPacing || isRecording());
+    if (!commandPacing || isRecording()) return false;
+    if (!canCommand(sender, "suggestion") || !mentionsAnyName(line, playerOwnNames())) return false;
+    return !isReleaseLine(line);
+  }
+  function enqueueCommand(sender, line) {
+    const other = isOtherVoice(sender);
+    if (other) {
+      const mine = commandQueue.find((c) => c.other && c.sender === sender);
+      if (mine) {
+        mine.line = line;
+        log(`a newer command from ${sender} replaces their waiting one`);
+        return;
+      }
+      if (commandQueue.filter((c) => c.other).length >= OTHERS_WAITING_MAX) {
+        log(`dropped a command from ${sender}: ${OTHERS_WAITING_MAX} others already waiting`);
+        return;
+      }
+      commandQueue.push({ sender, line, other, heardAt: Date.now() });
+    } else {
+      const firstOther = commandQueue.findIndex((c) => c.other);
+      const waiting = { sender, line, other, heardAt: Date.now() };
+      if (firstOther < 0) commandQueue.push(waiting);
+      else commandQueue.splice(firstOther, 0, waiting);
+    }
+    if (commandQueue.length === 1) scheduleNextCommand();
+  }
+  function scheduleNextCommand() {
+    const next = commandQueue[0];
+    if (!next) return;
+    const now = Date.now();
+    let wait = commandDelayMs();
+    if (next.other || lastLandedOther) wait = Math.max(wait, lastLandedAt + OPEN_GAP_MS - now);
+    scheduleTimer(COMMAND_PACE_TIMER, Math.max(0, wait), () => {
+      const head2 = commandQueue[0];
+      if (head2?.other && isRecording()) {
+        scheduleTimer(COMMAND_PACE_TIMER, OPEN_GAP_MS, () => scheduleNextCommand());
+        return;
+      }
+      landNextCommand();
+      scheduleNextCommand();
+    });
+  }
+  function landNextCommand() {
+    const next = commandQueue.shift();
+    if (!next) return;
+    lastLandedAt = Date.now();
+    lastLandedOther = next.other;
+    setLineHeardAt(next.heardAt);
+    try {
+      landCommand(next.sender, next.line);
+    } catch (err) {
+      warn("a waiting command failed:", err);
+    } finally {
+      setLineHeardAt(null);
+    }
+  }
+  function flushCommands() {
+    cancelTimer(COMMAND_PACE_TIMER);
+    while (commandQueue.length && !commandQueue[0].other) landNextCommand();
+    if (commandQueue.length) scheduleNextCommand();
+  }
+  function isControlLine(content) {
+    const text2 = normalize(content);
+    return !!parseTriggerControl(content) || [...CARRY_LAST, ...CARRY_ALL, ...CARRY_CANCEL].some((p) => p.test(text2));
+  }
+  function landCommand(sender, line) {
+    if (handleWalkingTrance(sender, line)) return;
+    if (handleDeepening(sender, line)) return;
+    if (handleProbe(sender, line, () => sweptTriggers().filter((t) => t.installedBy !== sender && !t.spent && triggerStrength(t) > 0))) return;
+    if (handleSeeRelease(sender, line)) return;
+    if (handleFeelReal(sender, line)) return;
+    if (handleSeeIllusion(sender, line)) return;
+    if (handlePetSpeech(sender, line)) return;
+    if (handlePhantomTouch(sender, line)) return;
+    if (handleBodyPartLine(sender, line)) return;
+    if (handleTargetedActivityCommand(sender, line)) return;
+    if (handleActivityCommand(sender, line)) return;
+    const id = matchSuggestion(line);
+    if (!id) return;
+    const suggestion = SUGGESTIONS.find((s) => s.id === id);
+    if (!suggestion) return;
+    if (id === "hear-voice" && isOtherVoice(sender)) {
+      tellHypnotist(sender, "[suggestion] Refused \u2014 only her hypnotist can take her hearing for their own voice.");
+      return;
+    }
+    const carriedRelease = !!suggestion.release && !!suggestion.releaseOf && isCarrierOf(sender) && (releasesOf(suggestion).some(isCarried) || suggestion.id === "illusion-release" && carriedIds().some((c) => c.startsWith(SEE_PREFIX)));
+    if (!canCommand(sender, "suggestion") && !carriedRelease) {
+      log(`heard "${id}" from ${sender} but no active session with them \u2014 ignoring`);
+      return;
+    }
+    if (!mentionsAnyName(line, playerOwnNames())) {
+      log(`heard "${id}" from ${sender} but they didn't say your name \u2014 ignoring`);
+      return;
+    }
+    const features = getFeatures();
+    const blocked = blockedReason(suggestion, features);
+    if (blocked) {
+      log(`heard "${id}" from ${sender} but ${blocked}`);
+      tellHypnotist(sender, `[suggestion] Refused \u2014 "${suggestion.id}" ${blocked}.`);
+      return;
+    }
+    const recorded = recordAction(id);
+    if (recorded) {
+      tellPlayer(recorded);
+      return;
+    }
+    log(`matched suggestion "${id}" in: ${line}`);
+    if (!suggestion.release && isHardLimited(id)) {
+      tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
+      return;
+    }
+    clearOutfitResult();
+    const outcome = suggestion.run(sender) || id;
+    if (outcome !== id) tellHypnotist(sender, `[suggestion] "${id}" matched but did not land: ${outcome}.`);
+    else noteLanded(sender);
+    if (Array.isArray(suggestion.permission) && !suggestion.release) {
+      const { applied: applied2, skipped } = reachableCategories(suggestion.permission, features);
+      if (skipped.length && applied2.length) {
+        const word = (k) => CATEGORY_WORDS[k] ?? k;
+        tellHypnotist(
+          sender,
+          `[suggestion] "${id}" took for ${applied2.map(word).join(", ")}; not ${skipped.map((s) => `${word(s.key)} (${s.why})`).join(", ")}.`
+        );
+      }
+    }
+    reportOutfit(sender);
+    announce(outcome);
+    if (suggestion.release) {
+      for (const of of releasesOf(suggestion)) {
+        noteReleased(of);
+        dropCarried(of);
+      }
+      if (id === "illusion-release" || id === "awareness-release") {
+        for (const c of [...appliedSuggestions(), ...carriedIds()]) {
+          if (!c.startsWith(SEE_PREFIX)) continue;
+          noteReleased(c);
+          dropCarried(c);
+        }
+      }
+    } else if (!HEARING_IDS.includes(id) && !FACE_IDS.includes(id) && !FORGET_IDS.includes(id)) {
+      noteApplied(id);
+    }
+  }
+  var REMEMBER_PATTERNS, SAY_GAP_MS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, TRIGGER_START, TRIGGER_COMMIT, TRIGGER_CANCEL, DROP_INTO, TRIGGER_DROP, OPT_SUBJ, OPT_FILL, OPT_HEAD, OPT_YOU, OPT_OBEY, OPT_NUM, OPT_UNIT, NUMBER_WORDS2, UNIT_MS2, OPTION_PATTERNS, SAY_RAW, SAY_NORM, SAY_TIMES, NOT_WORDS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, COND_ARRIVE, COND_SPEAK, COND_ACTS, PAUSE, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, ACT_REST_MS, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, stepParents, CHAIN_GAP_MAX_MS, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, TRIGGER_RELEASE, COMPULSION_WORDS, COMPULSION_RELEASE, ORDINAL_RE, COMPULSION_NO_SPOKEN, COMPULSION_NO_DIGIT, TRIGGER_REMOVE_ALL, TRIGGER_REMOVE_COMPULSIONS, TRIGGER_REMOVE, TRIGGER_TAKE_BACK, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, REINFORCE, DEEPEN, DEEPEN_NEGATED, chainStarts, keptByCarry, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther;
+  var init_voice = __esm({
+    "src/voice.ts"() {
+      "use strict";
+      init_log();
+      init_names();
+      init_voice_common();
+      init_voice_suggestions();
+      init_voice_common();
+      init_voice_activities();
+      init_voice_activities();
+      init_compulsion_acts();
+      init_planted();
+      init_discovery();
+      init_others();
+      init_pose_states();
+      init_teardown();
+      init_chain();
+      init_effects();
+      init_suppression();
+      init_selftouch();
+      init_storage();
+      init_session();
+      init_group_words();
+      init_forget();
+      init_trigger_actions();
+      init_must_say();
+      init_pet_speech();
+      init_depth();
+      init_flavor();
+      init_count_wake();
+      init_hard_limits();
+      init_clock();
+      init_notify();
+      init_see();
+      init_messaging();
+      init_feel_real();
+      init_carry();
+      init_timers();
+      init_recovery();
+      init_extreme();
+      init_phantom();
+      init_triggers();
+      REMEMBER_PATTERNS = [
+        /\byou (?:can )?(?:remember|recall) (?:everything|it all|all of it|all of this|what happened)(?: again| now)?\b/,
+        /\b(?:it all|everything|your memor(?:y|ies)) (?:comes?|floods?) back(?: to you)?\b/,
+        /\bremember everything\b/
+      ];
+      SAY_GAP_MS = 3e3;
       VOCATIVE_FILLER = /* @__PURE__ */ new Set(["ok", "okay", "now", "so", "hey", "hi", "well", "alright", "right", "but", "and", "then", "please", "listen"]);
       CLAUSE_SPLIT = /[,;.!?:\n\r]+|\band\b|\bthen\b/i;
       OBJECT_MARKERS = /* @__PURE__ */ new Set([
@@ -17488,24 +17535,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "against"
       ]);
       bareWord = (w) => w.replace(/[^A-Za-z]/g, "").toLowerCase();
-      PART_BLOCK = [
-        /\byou (?:cannot|will not|do not) touch your ([a-z]+)\b/,
-        // Future phrasing, the natural way to say it while building a trigger. Without this,
-        // "you will not be able to touch your breasts" matched nothing at all and looked like
-        // the command had simply been ignored.
-        /\byou will (?:not be able|be unable) to touch your ([a-z]+)\b/,
-        /\b(?:do not|never) touch your ([a-z]+)\b/
-      ];
-      PART_RELEASE = [
-        /\byou (?:can|may) touch your ([a-z]+)\b/,
-        /\byour ([a-z]+) (?:are|is) yours again\b/
-      ];
-      SELF_BLOCK = [
-        /\byou (?:cannot|will not|do not) touch yourself\b/,
-        /\byou will (?:not be able|be unable) to touch yourself\b/,
-        /\b(?:do not|never) touch yourself\b/
-      ];
-      SELF_RELEASE = [/\byou (?:can|may) touch yourself\b/];
       TRIGGER_START = [
         /\byour trigger (?:word|phrase) is (.+)$/,
         /\bthe trigger (?:word|phrase) is (.+)$/,
@@ -17818,7 +17847,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       commandPacing = !isUnitTestBundle();
       lastLandedAt = 0;
       lastLandedOther = false;
-      landingHeardAt = null;
       onTeardown(() => {
         cancelTimer(COMMAND_PACE_TIMER);
         commandQueue = [];
@@ -20522,7 +20550,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.54.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.55.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -20595,7 +20623,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.54.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.55.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -21548,7 +21576,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!lastSeen) return true;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.54.1", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.55.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -26031,7 +26059,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.54.1"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.55.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -27725,7 +27753,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.54.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.55.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -27752,7 +27780,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.54.1"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.55.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -27844,14 +27872,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.54.1"})`);
+      info(`script loaded (v${"1.55.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.54.1",
+          version: "1.55.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -28041,10 +28069,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.54.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.55.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.54.1";
+    page2.__ECHS_LOADED__ = "1.55.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

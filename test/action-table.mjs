@@ -86,6 +86,8 @@ check("one-off kinds: nothing to put back or let go", true, true);
 const imports = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
 check("triggers.ts does not import voice.ts", /from "\.\/voice"/.test(imports("triggers.ts")), false);
 check("trigger-actions.ts does not import voice.ts", /from "\.\/voice"/.test(imports("trigger-actions.ts")), false);
+// v1.55.0: the suggestion table split out of voice.ts. Failure: it imports voice.ts back.
+check("voice-suggestions.ts does not import voice.ts", /from "\.\/voice"/.test(imports("voice-suggestions.ts")), false);
 
 // Firing (v1.54.1: fireTrigger reads each kind's gate, hold and steps from the table). One trigger
 // holding every kind, fired three ways; the log lines are v1.53.7's, before the table, word for word.
