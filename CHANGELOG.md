@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.53.5 · 13 December 2026
+
+- **This week's stable release now includes v1.53.4**, so you are told whether *"you notice
+  nothing"* keeps your outfit on your own screen. Nothing else changed.
+
 ## v1.53.4 · 13 December 2026
 
 - **Fixed: "you notice nothing" now says whether your own screen keeps your outfit.** The

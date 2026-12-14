@@ -18,6 +18,14 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Release 2026-12-13 (v1.53.5) — v1.53.4 to stable the same day
+
+DW asked for v1.53.4 on stable at once, while testing with a player. UPDATE_NOTE moved to
+v1.53.5 with the same text, so a player coming straight from v1.35.2 still gets this week's list
+rather than "ECHS was updated". GreeterBot's release_note.txt, announced_version.txt and
+release_seen.json moved to 1.53.5 with the same members, so the room note is not posted again and
+nobody who already had the whisper gets it twice.
+
 ### Fixed 2026-12-13 (v1.53.4) — Say whether "notice nothing" held the outfit
 
 DW, testing v1.53.3 with a player as subject: the hypnotist got "took for clothing, bondage" and
