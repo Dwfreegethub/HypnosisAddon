@@ -145,9 +145,9 @@ export function suggestCategories(): SuggestCategory[] {
 const TRANCE_MOVES = new Set(["x-deeper", "x-walk", "x-still", "x-wake", "x-wake-count"]);
 /** Aimed at the hypnotist ("kiss me"): voice.ts "a trigger can't aim at a person yet". */
 const AIMED_AT_YOU = new Set(["x-kiss-me", "x-fuck-me", "x-suck-strapon", "x-hug-me"]);
-/** Single wordings a recording reads differently: "on your feet" and a bare "moan" are not kept.
+/** Single wordings a recording reads differently: a bare "moan" is not kept.
  * The other wordings of the same lines work. */
-const WORDINGS_NOT_KEPT = new Set(["on your feet", "moan"]);
+const WORDINGS_NOT_KEPT = new Set(["moan"]);
 
 /** Why this wording can't be one of a trigger's actions, or null if it can. */
 export function notInTrigger(it: SuggestItem, phrase: string = it.phrase): string | null {

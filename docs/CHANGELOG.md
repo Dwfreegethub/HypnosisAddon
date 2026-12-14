@@ -18,6 +18,24 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-13 (v1.53.1) — Three faults found replaying the classes
+
+Found by replaying all 25 class files through the harness bundle (#322); DW asked for them fixed
+before the weekly release.
+
+- parseSayClause unwrapped quotes only when the quote ended the line, so "you will say 'x'." kept
+  the quotes and the stop. The unwrap now allows [.!?,;:] after the closing quote. Unquoted words
+  keep their own punctuation, as before.
+- "on your feet" was in both the stand patterns and WALK_ENTER_PATTERNS; walking is checked first,
+  so the stand wording the popup, the wiki and test/poses.mjs offer never stood her. Taken out of
+  the walking list. WORDINGS_NOT_KEPT no longer needs it, since a recording now reads it as stand
+  (popup-finish plants every wording).
+- handleCountWake returned true for any step, so wake words later in a number line never reached
+  handleWakeLine. A step line that is also a wake line now falls through; the name gate there
+  still applies, so an unnamed "two, wake up" is only the step.
+
+Tests: say.mjs, count-wake.mjs, walking.mjs, popup-finish.mjs; each new check fails on v1.53.0.
+
 ### Added 2026-12-13 (v1.53.0) — Group hypnosis, part 2: speaking to the group
 
 The rest of job9.md. Spoken start decided with DW 2026-12-13: a line that OPENS with everyone /

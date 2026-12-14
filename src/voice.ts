@@ -2437,7 +2437,8 @@ export function parseSayClause(raw: string): { text: string; times: number } | n
 		if (!n) continue;
 		text = text.replace(new RegExp(`[,\\s]+${escapeRegExp(n)}[.!?]*$`, "i"), "");
 	}
-	text = text.trim().replace(/^["“'‘]\s*(.*?)\s*["”'’]$/s, "$1").trim();
+	// v1.53.1: punctuation after the closing quote ("say 'thank you'.") still unwraps the quote.
+	text = text.trim().replace(/^["“'‘]\s*(.*?)\s*["”'’][.!?,;:]*$/s, "$1").trim();
 	if (!text || NOT_WORDS.test(text)) return null;
 	return { text, times: Math.max(1, Math.min(5, times)) };
 }
@@ -5092,7 +5093,7 @@ const WALK_ENTER_PATTERNS = [
 	/\byou (?:can|may) (?:move|walk) (?:with me |)(?:but |and |)stay under\b/,
 	/\byou (?:can|may) walk(?: with me)?\b/,
 	/\bmove with me\b/,
-	/\bon your feet\b/,
+	// Not "on your feet" (v1.53.1): the stand line, the popup and the wiki all offer it for stand.
 ];
 // Only ever consulted while already walking, so these can be the plain words for "stop" —
 // outside walking trance they fall through to the movement suggestion instead.
@@ -5166,7 +5167,8 @@ function handleCountWake(sender: number, content: string): boolean {
 	if (!n) return false;
 	const r = countUpStep(sender, n);
 	if (r === "lifted") tellPlayer(gentleRiseLine());
-	return r !== "ignored";
+	// v1.53.1: "Three, wake up, Missy" takes the step and still lets the wake words below have it.
+	return r !== "ignored" && !isWakeLine(content);
 }
 
 /** Returns true if the line was a wake-up keyword and has been dealt with. */
