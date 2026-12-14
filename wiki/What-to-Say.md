@@ -365,12 +365,12 @@ Native chastity items or locked edging crafts will still prevent forced climaxes
 
 ### Suppressed Awareness
 
-Awareness hides the **chat messages** about what is done to you. It does not change what you see of your own body: that is the clothing illusion, below. They are separate permissions with separate lines, and a subject who should neither read about a change nor see it needs both.
+Awareness hides the **chat messages** about what is done to you. Seeing your own body otherwise is the clothing illusion, below, with its own permission. **Since v1.53.3:** if you allow **Illusions** and are deep enough for them (Deep, 60, earned), not noticing clothing changes (*"you notice nothing"* or *"you will not notice being undressed"*) also keeps your outfit as it was on your own screen, until you notice again. Without Illusions, or not that deep, you see what you really wear and only the messages are hidden.
 
 | Say | Needs (Default Depth) |
 |---|---|
 | *"you will not notice being undressed"* · *"you will not notice when I strip you"* | Clothing Changes · **Drifting (0)** |
-| *"you notice being undressed again"* · *"clothing changes register again"* | — *release* |
+| *"you notice being undressed again"* · *"clothing changes register again"* | — *release* (and the outfit it held on your screen) |
 | *"you will not notice the ropes"* · *"you do not notice being tied"* | Bondage Changes · **Drifting (0)**. With *...and hide the bondage on your own screen* ticked, she also stops seeing them, but keeps the pose they force (v1.29.5) |
 | *"you notice the ropes again"* | — *release* |
 | *"you will ignore my touches"* | Touches / Activities · **Drifting (0)** |

@@ -18,6 +18,25 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-13 (v1.53.3) — Not noticing clothes holds the outfit on her screen
+
+A player's report, from a live session on v1.53.2 D: blinded, then "you notice nothing", her
+clothes were changed and she did not see it; raising her arms showed the new outfit. Cause:
+illusion.ts liveSignature skipped worn groups whenever no seeing illusion ran, but the restraints-
+hidden view (hideBondageSight, which "notice nothing" turns on with bondage awareness) draws clothes
+live, so the shadow kept the old outfit until a pose change altered the signature. The signature
+now skips clothes only while the frozen outfit is drawn in their place.
+
+DW then decided (2026-12-13) that hiding the change is what "notice nothing" should do, on purpose:
+awareness-block and clothing-awareness-block freeze the outfit (voice.ts holdOutfitForNotice) when
+Illusions is allowed and deep enough (depthAllows("illusionControl"), 60 earned), since it is the
+illusion's lie and needs its consent. An illusion already running is left alone; the illusion line
+takes ownership of a held outfit; the clothing release and "notice everything" let it go; teardown
+resets the flag. A carried "notice nothing" re-runs after waking at depth 0, so it holds nothing
+then. test/notice-outfit.mjs (22, 3 failing on v1.53.2), hide-bondage.mjs (+2, 1 failing).
+
+Folded into this week's release: UPDATE_NOTE and GreeterBot's release_note.txt now name v1.53.3.
+
 ### Release 2026-12-13 (v1.53.2) — dev to main, weekly stable
 
 DW asked for the weekly update with the three class-replay fixes first (v1.53.1) and a room bot

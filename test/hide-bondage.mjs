@@ -67,6 +67,13 @@ d = draw();
 check("a new restraint is left off too", d.groups, ["BodyUpper", "Cloth"]);
 check("  and its pose is drawn", d.pose, ["BackElbowTouch", "Kneel"]);
 
+// v1.53.3 (a player's report): clothes changed with no pose change. Failure: the old dress is still
+// drawn until her arms move.
+Player.Appearance = [body, item("Cloth", "Bikini", "Appearance"), frogtie, gag, item("ItemArms", "LeatherArmbinder", "Item")];
+d = draw();
+check("a change of clothes is drawn at once, no pose change needed", d.groups, ["BodyUpper", "Cloth"]);
+check("  and it is the new one", shadow.Appearance.map((i) => i.Asset.Name).includes("Bikini"), true);
+
 // --- the suggestion ends -----------------------------------------------------------------------
 refreshed = [];
 suppression.setSuppressed("bondage", false);
