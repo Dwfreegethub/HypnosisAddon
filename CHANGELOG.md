@@ -13,6 +13,15 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.55.1 · 14 December 2026
+
+- **Changed:** in the ECHS popup's Access tab, a button you have to click twice (unlock their
+  settings, end their Extreme lock, take keys back, and the like) is now armed for that one person
+  and that one button. Before, arming one and then clicking the same button for someone else within
+  5 seconds acted at once.
+- The Access tab's fold-open headings now tell screen readers whether they are open, as the other
+  tabs' do.
+
 ## v1.55.0 · 14 December 2026
 
 - Behind the scenes: the list of suggestions moved into its own file. Nothing changes for players.

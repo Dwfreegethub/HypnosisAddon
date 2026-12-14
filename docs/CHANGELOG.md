@@ -18,6 +18,31 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-14 (v1.55.1) — popup.ts clean-up (/simplify popup.ts)
+
+Four reviews. Applied:
+- foldHead() / foldGroup(): one fold-open group heading for the suggestion categories, triggerGroup,
+  keysGroup, "Not here" and the Commands groups (five hand copies; keysGroup and "Not here" lacked
+  aria-expanded). renderCommands keeps its own redraw. The three item-style toggles (a line's
+  choices, held tabs, Planted) are a different shape (tooltips, a "shut" set) and stay.
+- twoClick() / isArmed(): one armed slot for the six two-click buttons (forget a planted trigger,
+  unlock settings, unlock keys, safeword on/off, take keys back, end Extreme), replacing six module
+  variables. Labels and "within 5 seconds" texts word for word. Keys include the person, so arming no
+  longer carries across people or buttons (before: unlock armed for A, then unlock for B within 5 s,
+  unlocked B at once) — the one behaviour change, safer.
+- memberName -> names.ts roomName; isOwnerOf via roomCharacter; TEACH_VERSION imported from
+  trigger-sets.ts (was a copied "1.28.0"); safewordBtn cleared with the window; 13 exports nothing
+  imports made local; four stale comments (STAGE 1, "six tabs", "Planting first", "Exported for the
+  suite") and an orphan doc comment fixed.
+Caught on the way: memberName was also passed by reference (them.map(memberName)) in the hypnotist
+safeword click; tsc caught it, no suite did. popup.mjs +2 clicks that path (fails with a
+ReferenceError on the broken build).
+Skipped: the TABS table and an Access-tab split (popup-keys.ts, ~600 lines) — worth it, structural,
+for DW; drawing that also sends requests (renderHeld/renderTriggers re-ask) — moving it changes when
+requests go out, needs a live test; the Sets tab's forget arming never expiring (menu's does after
+5 s) — behaviour, DW's call; the leftover { } block in renderSets (re-indents ~120 lines for nothing);
+per-tick efficiency items (the popup ticks 4x a second on a dirty key; nothing measurable).
+
 ### Changed 2026-12-14 (v1.55.0) — voice.ts split, first cut: voice-suggestions.ts (DW: "lets split it up")
 
 The altitude review's best single cut. Moved, unchanged: the Suggestion type and apply helpers,

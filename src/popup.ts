@@ -2,9 +2,8 @@
 // commands are hard to find, and newer add-ons open small floating windows instead. This is ours:
 // a round launcher in the chat room, and a window that can be dragged anywhere.
 //
-// STAGE 1 of job4.md: the window itself, the on/off setting, the safeword pinned at the bottom, and
-// the player commands as +/- groups. The people list, the live suggestions, greying and the
-// Triggers tab come in later stages.
+// Tabs: Me, People, Suggestions, Triggers, Sets, Access and Commands, with the safeword pinned at
+// the bottom. Started as job4.md's stage 1 (the window, the setting, the commands); the rest grew in.
 //
 // CLICKING FILLS THE CHAT BOX, never sends (DW): the player presses Enter, and can edit the line or
 // make it a whisper first. Commands and suggestions are both typed things, so the popup teaches the
@@ -19,7 +18,7 @@
 // removed by a light timer: it shows only on the chat room screen, only while the setting is on.
 
 import { log, isTestingMode, RELEASE_SUFFIX } from "./log";
-import { nameOrNumber } from "./names";
+import { nameOrNumber, roomName, roomCharacter } from "./names";
 import { commandHelp } from "./commands";
 import { openSettingsScreen, EXTENSION_BUTTON_TEXT, remoteRows, remoteChoices, remoteChoiceLabel, REMOTE_TABS, MODERATE_TABS, FULL_ONLY_TABS, settingsLocked, ownLocked } from "./menu";
 import { keyLockHolder, keysLockHolder } from "./keylock";
@@ -53,7 +52,7 @@ import { listTriggers, getTriggerView, getTriggerDecayRate, DECAY_RATES, getOwne
 import { getPopupEnabled, getPopupPos, setPopupPos, PopupSpot, getPopupSize, setPopupSize } from "./storage";
 import { SPIRAL_ICON } from "./icon";
 import { peerFor } from "./badge";
-import { setsKey, setRecording, setPlaying, lastSetSummary, startSetRecording, stopSetRecording, cancelSetRecording, plantSet, stopSet, SETS_VERSION, versionAtLeast, canTrade, teachSet, askSetList, requestSet, theirSetList } from "./trigger-sets";
+import { setsKey, setRecording, setPlaying, lastSetSummary, startSetRecording, stopSetRecording, cancelSetRecording, plantSet, stopSet, SETS_VERSION, TEACH_VERSION, versionAtLeast, canTrade, teachSet, askSetList, requestSet, theirSetList } from "./trigger-sets";
 import { listTriggerSets, forgetTriggerSet, MAX_SET_TRIGGERS, getTriggerRemoval } from "./storage";
 import { safewordIsOff, safewordOffShort } from "./safeword-off";
 import { requestSafewordOff, requestSafewordOn } from "./keyholder";
@@ -68,7 +67,7 @@ const DRAG_SLOP = 5;
 export const LAUNCHER_SIZE = 44;
 // 440 x 540 since v1.16.41 (review F11): at 340 the tab row wrapped once Suggestions appeared
 // ("Commands" alone on a second row), and the long Suggestions and Triggers lists had little room.
-// All six tabs fit on one row at 440. A size the player set by dragging still wins.
+// All seven tabs fit on one row at 440. A size the player set by dragging still wins.
 export const WINDOW_WIDTH = 440;
 export const WINDOW_HEIGHT = 540;
 /** How much of a dragged window must stay on screen, so it can always be caught again. */
@@ -148,7 +147,7 @@ export type PopupPerson = { id: number; name: string; text: string; status: stri
 export const VERSION_VIEWERS = [208543, 252905];
 
 /** Does this client show versions on the People tab? */
-export function showsVersions(): boolean {
+function showsVersions(): boolean {
 	return VERSION_VIEWERS.includes(Player?.MemberNumber);
 }
 
@@ -161,7 +160,7 @@ const shownName = (c: any): string => nameOrNumber(c, c?.MemberNumber);
 
 /** What `/echs induce` should be given so it means exactly this person (commands.ts resolveTarget:
  * Name or Nickname, case-insensitive, exact match first). */
-export function induceTarget(c: any, pool: any[]): string {
+function induceTarget(c: any, pool: any[]): string {
 	const name = shownName(c);
 	const lower = name.toLowerCase();
 	const hits = pool.filter((o) => [o?.Name, o?.Nickname].filter(Boolean).some((n: string) => n.toLowerCase() === lower));
@@ -240,7 +239,7 @@ export function popupGroups(testing: boolean, asSubject = subjectSide() !== null
 
 /** What a click types. A command that takes something gets a trailing space, so the player can type
  * straight on; one that takes nothing is complete as it stands. */
-export function commandText(tag: string, args: string): string {
+function commandText(tag: string, args: string): string {
 	return `/echs ${tag}${args ? " " : ""}`;
 }
 
@@ -294,7 +293,7 @@ function chatValue(): string | null {
 let finishing: string | null = null;
 
 /** The start being finished, or null once the chat box holds anything else (sent, edited). */
-export function finishingStart(): string | null {
+function finishingStart(): string | null {
 	if (finishing === null) return null;
 	if ((chatValue() ?? "").trimEnd() !== finishing.trimEnd()) finishing = null;
 	return finishing;
@@ -500,7 +499,7 @@ export function meView(): { lines: string[]; buttons: { label: string; text: str
  * deeper) are always "ok": a release skips the permission check and is never depth-gated
  * (voice.ts). A line needing any of several permissions lands if any one does. */
 export type Gate = "ok" | "deeper" | "off" | "unknown";
-export function gateOf(it: SuggestItem, gates: { ok: string[]; deeper: string[] } | null): Gate {
+function gateOf(it: SuggestItem, gates: { ok: string[]; deeper: string[] } | null): Gate {
 	if (!gates) return "unknown";
 	if (it.release || !it.permission) return "ok";
 	const keys = it.permission.split(" / ");
@@ -510,7 +509,7 @@ export function gateOf(it: SuggestItem, gates: { ok: string[]; deeper: string[] 
 }
 
 /** Everyone in the room who is under YOU, by their last report to you. */
-export function popupSubjects(): { id: number; name: string }[] {
+function popupSubjects(): { id: number; name: string }[] {
 	return roomOthers()
 		.filter((c) => getSessionView(c.MemberNumber)?.phase === "Hypnotized")
 		.map((c) => ({ id: c.MemberNumber, name: shownName(c) }));
@@ -522,7 +521,7 @@ export function currentSubject(): { id: number; name: string } | null {
 	return subs.find((s) => s.id === chosenSubject) ?? subs[0] ?? null;
 }
 
-export function chooseSubject(id: number): void {
+function chooseSubject(id: number): void {
 	chosenSubject = id;
 	if (bodyEl) renderBody();
 }
@@ -530,6 +529,8 @@ export function chooseSubject(id: number): void {
 function removeWindow(): void {
 	document.getElementById(POPUP_ID)?.remove();
 	bodyEl = statusEl = tabsEl = null;
+	// The pinned safeword button goes with the window (v1.55.1): its click held the closed window.
+	safewordBtn = null;
 	sizeWatch?.disconnect?.();
 	sizeWatch = null;
 	if (sizeTimer) clearTimeout(sizeTimer);
@@ -585,7 +586,7 @@ function watchSize(win: any): void {
 }
 
 /** Back to the normal size, and forget the saved one. */
-export function resetWindowSize(): void {
+function resetWindowSize(): void {
 	const win: any = document.getElementById(POPUP_ID);
 	if (win) {
 		win.style.width = "";
@@ -743,7 +744,7 @@ function buildWindow(): void {
 		const them = hypnotistSafewordFor();
 		if (them.length) {
 			for (const m of them) requestSafewordFor(m);
-			setStatus(status, `Safeword sent for ${them.map(memberName).join(", ")}: their trance, effects and the restraints from it are released.`);
+			setStatus(status, `Safeword sent for ${them.map((m) => roomName(m)).join(", ")}: their trance, effects and the restraints from it are released.`);
 			labelSafewordButton();
 			return;
 		}
@@ -774,14 +775,13 @@ function setStatus(node: any, text: string): void {
 
 const TAB_LABELS: Record<PopupTab, string> = { me: "Me", people: "People", suggest: "Suggestions", triggers: "Triggers", sets: "Sets", keys: "Access", commands: "Commands" };
 
-/** The tab row and whichever tab is chosen. */
 /** The pinned safeword button, so its words follow whether it is off. */
 let safewordBtn: any = null;
 function labelSafewordButton(): void {
 	if (!safewordBtn) return;
 	const them = hypnotistSafewordFor();
 	const text = them.length
-		? `Safeword for ${them.length === 1 ? memberName(them[0]) : "them"} — release ${them.length === 1 ? "them" : "all"}`
+		? `Safeword for ${them.length === 1 ? roomName(them[0]) : "them"} — release ${them.length === 1 ? "them" : "all"}`
 		: safewordIsOff()
 			? "Safeword is off"
 			: "Safeword — stop everything";
@@ -800,11 +800,7 @@ function hypnotistSafewordFor(): number[] {
 	return isSessionLive() ? [] : subjectsUnderUs();
 }
 
-function memberName(member: number): string {
-	const c = (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find((x: any) => x?.MemberNumber === member);
-	return nameOrNumber(c, member);
-}
-
+/** The tab row and whichever tab is chosen. */
 function renderBody(): void {
 	if (!bodyEl || !statusEl) return;
 	labelSafewordButton();
@@ -884,21 +880,11 @@ function renderSuggest(body: any, status: any): void {
 	const gates = getSessionView(who.id)?.gates ?? null;
 	if (!gates) body.appendChild(el("div", "echs-pop-hint", `${who.name}'s ECHS doesn't say what they allow (an older version), so nothing is greyed.`));
 	for (const cat of suggestCategories()) {
-		const isOpen = suggestOpen.has(cat.key);
 		// Judged on what needs a permission: releases and wake/deeper always land, so they say nothing
 		// about whether the group is allowed. A group of only those (Trance) is never "not allowed".
 		const gated = cat.items.filter((i) => !i.release && i.permission);
 		const noneLand = gates !== null && gated.length > 0 && gated.every((i) => gateOf(i, gates) === "off");
-		const head = el("button", `echs-pop-group${noneLand ? " echs-pop-off" : ""}`, `${isOpen ? "−" : "+"}  ${cat.title}${noneLand ? "  (not allowed)" : ""}`);
-		head.type = "button";
-		head.setAttribute?.("aria-expanded", String(isOpen));
-		head.addEventListener("click", () => {
-			if (suggestOpen.has(cat.key)) suggestOpen.delete(cat.key);
-			else suggestOpen.add(cat.key);
-			renderBody();
-		});
-		body.appendChild(head);
-		if (!isOpen) continue;
+		if (!foldHead(body, suggestOpen, cat.key, `${cat.title}${noneLand ? "  (not allowed)" : ""}`, { cls: noneLand ? " echs-pop-off" : "" })) continue;
 		const list = el("div", "echs-pop-list");
 		if (cat.key === "touch") list.appendChild(touchPicker(who, status, gates));
 		if (cat.key === "clothes") list.appendChild(itemPicker(who, status, gates));
@@ -1194,14 +1180,14 @@ function suggestButton(it: SuggestItem, name: string, status: any, gate: Gate): 
 // about your own; nothing is decided from the notes). In you: the subject's own triggers and fade
 // speed, numbered exactly as /echs triggers numbers them, because the commands it types use them.
 
-/** Which Triggers groups are open. Planting first: it is what this tab is mostly for. */
+/** Which Triggers groups are open. Planting starts open: it is what this tab is mostly for. */
 const triggerOpen = new Set<string>(["plant", "mine"]);
 /** When we last asked each person for their planted list from here, so the tab never floods. */
 const plantedAskedAt = new Map<number, number>();
-export const PLANTED_REASK_MS = 30_000;
+const PLANTED_REASK_MS = 30_000;
 
 /** The people whose planted lists this tab shows: here now, and either under you or on your notes. */
-export function plantedPeople(): { id: number; name: string }[] {
+function plantedPeople(): { id: number; name: string }[] {
 	const under = new Set(popupSubjects().map((s) => s.id));
 	return roomOthers()
 		.filter((c) => under.has(c.MemberNumber) || plantedNote(c.MemberNumber))
@@ -1209,7 +1195,7 @@ export function plantedPeople(): { id: number; name: string }[] {
 }
 
 /** Whose "What you found" group shows (v1.30.0): here, and under you or already searched. */
-export function foundPeople(): { id: number; name: string }[] {
+function foundPeople(): { id: number; name: string }[] {
 	const under = new Set(popupSubjects().map((s) => s.id));
 	return roomOthers()
 		.filter((c) => under.has(c.MemberNumber) || foundNote(c.MemberNumber))
@@ -1233,21 +1219,32 @@ function triggersKey(): string {
 	return [who?.id ?? "", planted.join(","), mine.join(","), getTriggerDecayRate(), getTriggerView(), extremeLocked() ? "x" : "", getTriggerRemoval(), found.join(",")].join("|");
 }
 
-function triggerGroup(body: any, key: string, title: string, fill: (list: any) => void): void {
-	const isOpen = triggerOpen.has(key);
-	const head = el("button", "echs-pop-group", `${isOpen ? "−" : "+"}  ${title}`);
+/** A fold-open group heading ("+  title" / "−  title"): toggles `key` in `open` and redraws. Returns
+ * whether it is open. One heading for every tab (v1.55.1: written out by hand nine times). */
+function foldHead(parent: any, open: Set<string>, key: string, title: string, opts: { cls?: string; redraw?: () => void } = {}): boolean {
+	const isOpen = open.has(key);
+	const head = el("button", `echs-pop-group${opts.cls ?? ""}`, `${isOpen ? "−" : "+"}  ${title}`);
 	head.type = "button";
 	head.setAttribute?.("aria-expanded", String(isOpen));
 	head.addEventListener("click", () => {
-		if (triggerOpen.has(key)) triggerOpen.delete(key);
-		else triggerOpen.add(key);
-		renderBody();
+		if (open.has(key)) open.delete(key);
+		else open.add(key);
+		(opts.redraw ?? renderBody)();
 	});
-	body.appendChild(head);
-	if (!isOpen) return;
+	parent.appendChild(head);
+	return isOpen;
+}
+
+/** A heading and, when open, its list, filled by `fill`. */
+function foldGroup(body: any, open: Set<string>, key: string, title: string, fill: (list: any) => void): void {
+	if (!foldHead(body, open, key, title)) return;
 	const list = el("div", "echs-pop-list");
 	fill(list);
 	body.appendChild(list);
+}
+
+function triggerGroup(body: any, key: string, title: string, fill: (list: any) => void): void {
+	foldGroup(body, triggerOpen, key, title, fill);
 }
 
 function triggerLineButton(line: TriggerLine, name: string, status: any): any {
@@ -1274,7 +1271,6 @@ let setForgetArmed = "";
 /** The set whose "teach to" row is open. */
 let setTeachOpen = "";
 
-const TEACH_VERSION_SHOWN = "1.28.0";
 /** People here who can be taught a set, or asked for one. */
 function traders(): { id: number; name: string }[] {
 	return roomOthers()
@@ -1349,7 +1345,7 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 			if (setTeachOpen === s.name) {
 				const people = traders();
 				const to = el("div", "echs-pop-buttons");
-				if (!people.length) to.appendChild(el("div", "echs-pop-hint", `Nobody here has an ECHS new enough to learn sets (v${TEACH_VERSION_SHOWN}).`));
+				if (!people.length) to.appendChild(el("div", "echs-pop-hint", `Nobody here has an ECHS new enough to learn sets (v${TEACH_VERSION}).`));
 				for (const p of people)
 					to.appendChild(chip(`teach ${p.name}`, `Offer "${s.name}" to ${p.name}`, () => {
 						setTeachOpen = "";
@@ -1662,23 +1658,29 @@ const keysOpen = new Set<string>(["mine", "held", "ask", "access"]);
 /** Which of a held person's tabs are folded shut (v1.16.2). Depth and Stats start shut: Depth alone
  * is some twenty rows, and full keys are the only ones that can use them. */
 const heldTabsShut = new Set<string>(["Depth", "Stats", "Planted"]);
-/** A remove button clicked once (v1.16.2): the trigger it is armed for, and when. A second click
- * within END_EXTREME_ARM_MS sends it, as ending an Extreme lock does. */
-let removeArmed = { id: "", at: 0 };
-/** The unlock button clicked once (v1.16.2): when. */
-let unlockArmedAt = 0;
-/** The keys-lock unlock button clicked once (v1.16.3): when. */
-let unlockKeysArmedAt = 0;
-/** An owner's "take their keys back" clicked once (v1.16.3): whose, and when. */
-let ownerRemoveArmed = { id: 0, at: 0 };
 let chosenHolder: number | null = null;
 /** When we last asked each person for their settings from here: at most every KEYS_REASK_MS. */
 const keysAskedAt = new Map<number, number>();
 const KEYS_REASK_MS = 30_000;
-/** "End their Extreme lock" needs a second click within this long. */
+/** A two-click button needs its second click within this long. */
 const END_EXTREME_ARM_MS = 5_000;
-let endExtremeArmedAt = 0;
-let safewordArmedAt = 0;
+/** The two-click button clicked once (v1.16.2-v1.27.0; one slot since v1.55.1): which, for whom, and
+ * when. One at a time: arming another disarms it, and each is armed for one person. */
+let armed = { key: "", at: 0 };
+function isArmed(key: string): boolean {
+	return armed.key === key && Date.now() - armed.at < END_EXTREME_ARM_MS;
+}
+/** A two-click button's click: the second within the time acts; the first arms, says so, and redraws. */
+function twoClick(status: any, key: string, armHint: string, act: () => void): void {
+	if (isArmed(key)) {
+		armed = { key: "", at: 0 };
+		act();
+		return;
+	}
+	armed = { key, at: Date.now() };
+	setStatus(status, armHint);
+	renderBody();
+}
 /** A request from the held-keys list waiting for its answer (v1.16.36, review F6): whose, and when.
  * The status line said "Asked…" and stayed that way; now the answer replaces it. */
 let awaiting: { id: number; at: number } | null = null;
@@ -1703,7 +1705,7 @@ function levelChips(row: any, title: string, held: KeyMode | null, tip: string, 
 
 const LEVEL_HINT = "minimal = only switch things off · moderate = also shape your trance · full = everything";
 
-export function currentHolder(): { id: number; name: string; mode: KeyMode } | null {
+function currentHolder(): { id: number; name: string; mode: KeyMode } | null {
 	const held = heldKeys();
 	return held.find((h) => h.id === chosenHolder) ?? held[0] ?? null;
 }
@@ -1738,7 +1740,7 @@ function keysKey(): string {
  * words on a button: their ECHS decides whether we are. */
 function isOwnerOf(member: number): boolean {
 	try {
-		return roomOthers().find((c) => c.MemberNumber === member)?.IsOwnedByPlayer?.() === true;
+		return roomCharacter(member)?.IsOwnedByPlayer?.() === true;
 	} catch {
 		return false;
 	}
@@ -1751,19 +1753,7 @@ function askable(): { id: number; name: string }[] {
 }
 
 function keysGroup(body: any, key: string, title: string, fill: (list: any) => void): void {
-	const isOpen = keysOpen.has(key);
-	const head = el("button", "echs-pop-group", `${isOpen ? "−" : "+"}  ${title}`);
-	head.type = "button";
-	head.addEventListener("click", () => {
-		if (keysOpen.has(key)) keysOpen.delete(key);
-		else keysOpen.add(key);
-		renderBody();
-	});
-	body.appendChild(head);
-	if (!isOpen) return;
-	const list = el("div", "echs-pop-list");
-	fill(list);
-	body.appendChild(list);
+	foldGroup(body, keysOpen, key, title, fill);
 }
 
 function renderKeys(body: any, status: any): void {
@@ -1877,8 +1867,8 @@ function accessChips(row: any, level: AccessLevel, faded: boolean, onPick: (leve
 	}
 }
 
-/** The "Who can hypnotize you" group. Exported for the suite. */
-export function renderAccess(list: any, status: any): void {
+/** The "Who can hypnotize you" group. */
+function renderAccess(list: any, status: any): void {
 	const refusal = accessLockRefusal();
 	const typed = (text: string) => typeIt(status, text, refusal ? `Typed, but it will be refused. ${refusal}` : "Typed. Press Enter to do it.");
 	list.appendChild(el("div", "echs-pop-hint", "Blocked: never hypnotizes, commands or plants in you, and sets nothing off · Normal: your usual settings · Toy: toy mode for them, even when it is off."));
@@ -1897,16 +1887,7 @@ export function renderAccess(list: any, status: any): void {
 	if (!here.length) list.appendChild(el("div", "echs-pop-desc", "Nobody else here is running ECHS."));
 	const away = listed.filter((e) => !here.some((c) => c.MemberNumber === e.id));
 	if (!away.length) return;
-	const isOpen = keysOpen.has("access-away");
-	const head = el("button", "echs-pop-group", `${isOpen ? "−" : "+"}  Not here (${away.length})`);
-	head.type = "button";
-	head.addEventListener("click", () => {
-		if (keysOpen.has("access-away")) keysOpen.delete("access-away");
-		else keysOpen.add("access-away");
-		renderBody();
-	});
-	list.appendChild(head);
-	if (!isOpen) return;
+	if (!foldHead(list, keysOpen, "access-away", `Not here (${away.length})`)) return;
 	for (const e of away) {
 		const row = el("div", "echs-pop-entry");
 		row.appendChild(el("div", "echs-pop-person", e.name === `#${e.id}` ? e.name : `${e.name} · #${e.id}`));
@@ -2070,23 +2051,18 @@ function renderHeld(body: any, status: any, held: { id: number; name: string; mo
 					const state = [t.strength, t.once ? "works once" : "", t.holding ? "holding them now" : ""].filter(Boolean).join(", ");
 					list.appendChild(el("div", "echs-pop-person", `${title} · planted by ${t.by}`));
 					list.appendChild(el("div", "echs-pop-desc", [state, t.does.join("; ")].filter(Boolean).join(". ")));
-					const armed = removeArmed.id === t.id && now - removeArmed.at < END_EXTREME_ARM_MS;
+					const forgetKey = `forget:${who.id}:${t.id}`;
 					const row = el("div", "echs-pop-buttons");
 					row.appendChild(
-						chip(armed ? "click again to forget it" : "forget", t.removable ? "Makes them forget this trigger. Click twice." : t.why, () => {
+						chip(isArmed(forgetKey) ? "click again to forget it" : "forget", t.removable ? "Makes them forget this trigger. Click twice." : t.why, () => {
 							if (!t.removable) {
 								setStatus(status, t.why);
 								return;
 							}
-							if (removeArmed.id === t.id && Date.now() - removeArmed.at < END_EXTREME_ARM_MS) {
-								removeArmed = { id: "", at: 0 };
+							twoClick(status, forgetKey, "Click again within 5 seconds to forget it.", () => {
 								requestRemoveTrigger(who.id, t.id);
 								askedStatus(status, who.id, `Asked ${who.name}'s ECHS to forget that trigger…`);
-							} else {
-								removeArmed = { id: t.id, at: Date.now() };
-								setStatus(status, "Click again within 5 seconds to forget it.");
-								renderBody();
-							}
+							});
 						}, !t.removable),
 					);
 					list.appendChild(row);
@@ -2105,19 +2081,14 @@ function renderHeld(body: any, status: any, held: { id: number; name: string; mo
 		if (snap.keyLock) list.appendChild(el("div", "echs-pop-hint", `Their settings are locked by ${snap.keyLock}: only keyholders can change them.`));
 		if (who.mode === "full") {
 			if (snap.keyLock) {
-				const armed = Date.now() - unlockArmedAt < END_EXTREME_ARM_MS;
+				const key = `unlock:${who.id}`;
 				tail.appendChild(
-					chip(armed ? "click again to unlock" : "unlock their settings", "Gives them back their own settings. Click twice.", () => {
-						if (Date.now() - unlockArmedAt < END_EXTREME_ARM_MS) {
-							unlockArmedAt = 0;
+					chip(isArmed(key) ? "click again to unlock" : "unlock their settings", "Gives them back their own settings. Click twice.", () =>
+						twoClick(status, key, "Click again within 5 seconds to unlock their settings.", () => {
 							requestUnlock(who.id);
 							askedStatus(status, who.id, `Asked ${who.name}'s ECHS to unlock their settings…`);
-						} else {
-							unlockArmedAt = Date.now();
-							setStatus(status, "Click again within 5 seconds to unlock their settings.");
-							renderBody();
-						}
-					}),
+						}),
+					),
 				);
 			} else {
 				tail.appendChild(
@@ -2130,19 +2101,14 @@ function renderHeld(body: any, status: any, held: { id: number; name: string; mo
 			// The keys lock (v1.16.3): their BC owner sets it outright; anyone else, they must accept.
 			const owner = isOwnerOf(who.id);
 			if (snap.keysLock) {
-				const armed = Date.now() - unlockKeysArmedAt < END_EXTREME_ARM_MS;
+				const key = `unlock-keys:${who.id}`;
 				tail.appendChild(
-					chip(armed ? "click again to unlock their keys" : "unlock who holds their keys", "Lets them give and take back keys again. Click twice.", () => {
-						if (Date.now() - unlockKeysArmedAt < END_EXTREME_ARM_MS) {
-							unlockKeysArmedAt = 0;
+					chip(isArmed(key) ? "click again to unlock their keys" : "unlock who holds their keys", "Lets them give and take back keys again. Click twice.", () =>
+						twoClick(status, key, "Click again within 5 seconds to unlock who holds their keys.", () => {
 							requestUnlockKeys(who.id);
 							askedStatus(status, who.id, `Asked ${who.name}'s ECHS to unlock who holds their keys…`);
-						} else {
-							unlockKeysArmedAt = Date.now();
-							setStatus(status, "Click again within 5 seconds to unlock who holds their keys.");
-							renderBody();
-						}
-					}),
+						}),
+					),
 				);
 			} else {
 				tail.appendChild(
@@ -2158,37 +2124,27 @@ function renderHeld(body: any, status: any, held: { id: number; name: string; mo
 			}
 			// Their safeword (v1.27.0, DW): off by their owner at once (two clicks) or with their Accept; back on
 			// by any full keyholder (two clicks).
-			const swArmed = Date.now() - safewordArmedAt < END_EXTREME_ARM_MS;
+			const swKey = `safeword:${who.id}`;
+			const swArmed = isArmed(swKey);
 			if (snap.safewordOff) {
 				tail.appendChild(
-					chip(swArmed ? "click again to turn it on" : "turn their safeword back on", "Their /echs safeword works again, at once. Click twice.", () => {
-						if (Date.now() - safewordArmedAt < END_EXTREME_ARM_MS) {
-							safewordArmedAt = 0;
+					chip(swArmed ? "click again to turn it on" : "turn their safeword back on", "Their /echs safeword works again, at once. Click twice.", () =>
+						twoClick(status, swKey, "Click again within 5 seconds to turn their safeword back on.", () => {
 							requestSafewordOn(who.id);
 							askedStatus(status, who.id, `Asked ${who.name}'s ECHS to turn their safeword back on…`);
-						} else {
-							safewordArmedAt = Date.now();
-							setStatus(status, "Click again within 5 seconds to turn their safeword back on.");
-							renderBody();
-						}
-					}),
+						}),
+					),
 				);
 			} else {
 				tail.appendChild(
 					chip(
 						swArmed ? "click again to turn it off" : "turn their safeword off",
 						owner ? "As their owner, this turns it off at once: /echs safeword stops working until a full keyholder turns it back on. Click twice." : "They get the full warning in a popup and must accept. Click twice.",
-						() => {
-							if (Date.now() - safewordArmedAt < END_EXTREME_ARM_MS) {
-								safewordArmedAt = 0;
+						() =>
+							twoClick(status, swKey, "Click again within 5 seconds to turn their safeword off.", () => {
 								requestSafewordOff(who.id);
 								setStatus(status, owner ? `Turning ${who.name}'s safeword off…` : `Asked ${who.name} to let you turn their safeword off. They have 30 seconds to accept.`);
-							} else {
-								safewordArmedAt = Date.now();
-								setStatus(status, "Click again within 5 seconds to turn their safeword off.");
-								renderBody();
-							}
-						},
+							}),
 					),
 				);
 			}
@@ -2209,12 +2165,12 @@ function renderHeld(body: any, status: any, held: { id: number; name: string; mo
 			list.appendChild(el("div", "echs-pop-person", owner ? "Their other keyholders (you're their owner)" : "Their other keyholders"));
 			if (!snap.keyholders.length) list.appendChild(el("div", "echs-pop-desc", "Nobody else holds their keys."));
 			for (const k of snap.keyholders) {
-				const armed = ownerRemoveArmed.id === k.id && Date.now() - ownerRemoveArmed.at < END_EXTREME_ARM_MS;
+				const takeKey = `take-keys:${who.id}:${k.id}`;
 				const isLocker = snap.keyLock !== undefined && snap.keyLock === k.name;
 				const row = el("div", "echs-pop-buttons");
 				row.appendChild(el("div", "echs-pop-desc", `${k.name} · ${k.mode}`));
 				row.appendChild(
-					chip(armed ? "click again" : "take their keys back", isLocker ? `${k.name} locked their settings, so they keep their keys until it is unlocked.` : owner ? "As their owner, their keys are taken back at once. Click twice." : `Asks ${who.name} to take ${k.name}'s keys back. They must accept.`, () => {
+					chip(isArmed(takeKey) ? "click again" : "take their keys back", isLocker ? `${k.name} locked their settings, so they keep their keys until it is unlocked.` : owner ? "As their owner, their keys are taken back at once. Click twice." : `Asks ${who.name} to take ${k.name}'s keys back. They must accept.`, () => {
 						if (isLocker) {
 							setStatus(status, `${k.name} locked their settings, so they keep their keys until it is unlocked.`);
 							return;
@@ -2224,34 +2180,24 @@ function renderHeld(body: any, status: any, held: { id: number; name: string; mo
 							setStatus(status, `Asked ${who.name} to take ${k.name}'s keys back. They have 30 seconds to accept.`);
 							return;
 						}
-						if (ownerRemoveArmed.id === k.id && Date.now() - ownerRemoveArmed.at < END_EXTREME_ARM_MS) {
-							ownerRemoveArmed = { id: 0, at: 0 };
+						twoClick(status, takeKey, `Click again within 5 seconds to take ${k.name}'s keys back.`, () => {
 							requestRemoveKeyholder(who.id, k.id);
 							setStatus(status, `Taking ${k.name}'s keys to ${who.name}'s settings back…`);
-						} else {
-							ownerRemoveArmed = { id: k.id, at: Date.now() };
-							setStatus(status, `Click again within 5 seconds to take ${k.name}'s keys back.`);
-							renderBody();
-						}
+						});
 					}, isLocker),
 				);
 				list.appendChild(row);
 			}
 		}
 		if (snap.extreme) {
-			const armed = Date.now() - endExtremeArmedAt < END_EXTREME_ARM_MS;
+			const key = `end-extreme:${who.id}`;
 			tail.appendChild(
-				chip(armed ? "click again to end it" : "end their Extreme lock", "Ends their Extreme lock early; their settings stay as they are.", () => {
-					if (Date.now() - endExtremeArmedAt < END_EXTREME_ARM_MS) {
-						endExtremeArmedAt = 0;
+				chip(isArmed(key) ? "click again to end it" : "end their Extreme lock", "Ends their Extreme lock early; their settings stay as they are.", () =>
+					twoClick(status, key, "Click again within 5 seconds to end their Extreme lock.", () => {
 						requestEndExtreme(who.id);
 						askedStatus(status, who.id, `Asked ${who.name}'s ECHS to end their Extreme lock…`);
-					} else {
-						endExtremeArmedAt = Date.now();
-						setStatus(status, "Click again within 5 seconds to end their Extreme lock.");
-						renderBody();
-					}
-				}),
+					}),
+				),
 			);
 		}
 		list.appendChild(tail);
@@ -2319,17 +2265,7 @@ function renderGroup(body: any, status: any, people: PopupPerson[]): void {
 function renderCommands(body: any, status: any): void {
 	body.textContent = "";
 	for (const g of popupGroups(isTestingMode())) {
-		const isOpen = expanded.has(g.group);
-		const head = el("button", "echs-pop-group", `${isOpen ? "−" : "+"}  ${g.title}`);
-		head.type = "button";
-		head.setAttribute?.("aria-expanded", String(isOpen));
-		head.addEventListener("click", () => {
-			if (expanded.has(g.group)) expanded.delete(g.group);
-			else expanded.add(g.group);
-			renderCommands(body, status);
-		});
-		body.appendChild(head);
-		if (!isOpen) continue;
+		if (!foldHead(body, expanded, g.group, g.title, { redraw: () => renderCommands(body, status) })) continue;
 		const list = el("div", "echs-pop-list");
 		for (const c of g.commands) {
 			const item = el("button", "echs-pop-item");
