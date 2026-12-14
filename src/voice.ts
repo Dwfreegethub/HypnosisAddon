@@ -15,8 +15,6 @@ import {
 export { unstutter, stripOOC, mentionsAnyName, playerOwnNames, asAddressed } from "./voice-common";
 import {
 	matchActivityCommand,
-	parseActId,
-	performActivityAction,
 	handleFeelReal,
 	handleSeeRelease,
 	handleSeeIllusion,
@@ -120,11 +118,11 @@ import { applyFollow, releaseFollow } from "./follow";
 import { applyStay, releaseStay } from "./stay";
 import { applyAnonymous, releaseAnonymous } from "./anonymous";
 import { startForget, rememberFrom, hasForgottenFor } from "./forget";
-import { describeAction, reapplyAction, undoAction, registerSuggestionActions } from "./trigger-actions";
+import { describeAction, reapplyAction, undoAction, registerSuggestionActions, kindOf, type FireContext } from "./trigger-actions";
 // Kept on voice.ts's surface: the tests and older callers read it from here.
 export { describeAction };
-import { parseMustSay, unwrapSaid, isSpeakFreely, mustSayActionId, parseMustSayAction, requireSay, clearMustSay, currentMustSay } from "./must-say";
-import { matchPet, isPetRelease, petActionId, parsePetId, describePet, petLine, applyPet, releasePet, currentPet, PET_PREFIX } from "./pet-speech";
+import { parseMustSay, unwrapSaid, isSpeakFreely, mustSayActionId, requireSay, clearMustSay, currentMustSay } from "./must-say";
+import { matchPet, isPetRelease, petActionId, describePet, petLine, applyPet, releasePet, currentPet, PET_PREFIX } from "./pet-speech";
 import { depthAllows, depthRefusal, requiredDepth, tierOf, tierLabel, gateFor } from "./depth";
 import { setFace, clearFace, FaceGroup } from "./face";
 import { flavor, announce, announceBodyPartApplied, FlavorKey, gentleRiseLine } from "./flavor";
@@ -133,10 +131,10 @@ import { isHardLimited, HARD_LIMIT_WORDS } from "./hard-limits";
 import { parseClock, clockState, describeClock } from "./clock";
 import { tellPlayer } from "./notify";
 import { setArousalLevel, forceOrgasm, setOrgasmDenied, orgasmDeniedByUs, ArousalLevel } from "./arousal";
-import { freezeAppearance, clearIllusion, showSee, outfitIllusionRunning, illusionHeldBy } from "./illusion";
-import { matchSeeIllusion, parseSeeId, seeLine, SEE_PREFIX } from "./see";
+import { freezeAppearance, clearIllusion, outfitIllusionRunning, illusionHeldBy } from "./illusion";
+import { matchSeeIllusion, SEE_PREFIX } from "./see";
 import { registerHiddenHandler } from "./messaging";
-import { matchFeelReal, makeReal, bindingsShown, realTook, REAL_ACTION, setSharedHeldElsewhere } from "./feel-real";
+import { matchFeelReal, setSharedHeldElsewhere } from "./feel-real";
 import { undress, UndressResult } from "./undress";
 import {
 	carryThese,
@@ -186,7 +184,6 @@ import {
 	TriggerOption,
 	DROP_ACTION,
 	sayActionId,
-	parseSayAction,
 	TriggerCondition,
 	MAX_WAKE_DELAY_MS,
 	resolveWatch,
@@ -3793,6 +3790,7 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 		}
 		return true;
 	};
+	const fireCtx: FireContext = { trigger, strength, speak: speakForSubject };
 	for (const id of trigger.actions) {
 		if (id === DROP_ACTION) continue; // handled above
 		// Her hard limits (v1.50.0, DW): a trigger planted before the limit just skips that step.
@@ -3800,120 +3798,26 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 			log(`trigger "${trigger.phrase}": ${id} skipped, a hard limit`);
 			continue;
 		}
-		// A reaction this word switches on (v1.16.13): it holds, so the reactions have a time to be on
-		// in, and is undone when the word lets go. Nothing to apply now.
-		if (id.startsWith(REACT_PREFIX)) {
-			if (!listTriggers().some((t) => t.key === id.slice(REACT_PREFIX.length))) continue;
-			holding++;
-			reactions++;
-			continue;
-		}
-		// Words to say ("say:<n>:<text>"). A one-off event like a compel: nothing to hold, nothing
-		// to release. Each repetition is its own paced step, so a mantra is said, not pasted.
-		const must = parseMustSayAction(id);
-		if (must) {
-			if (!gate("forcedSpeech", "must-say")) continue;
-			compels++;
-			steps.push(() => {
-				if (getFeatures().forcedSpeech) requireSay(trigger.installedBy, must.text, must.times);
-			});
-			continue;
-		}
-		const say = parseSayAction(id);
-		if (say) {
-			if (!gate("forcedSpeech", "say")) continue;
-			compels++;
-			for (let i = 0; i < say.times; i++) steps.push(() => speakForSubject(say.text));
-			continue;
-		}
-		// Body-part actions carry their parameter in the id ("touch:breasts"), since the
-		// pattern library can't hold a per-part entry for all 26 of them.
-		if (id.startsWith("touch:")) {
-			if (!features.selfTouchControl) {
-				log(`trigger "${trigger.phrase}": ${id} skipped, selfTouchControl not granted`);
-				continue;
+		// Every kind but a suggestion is in the action table (trigger-actions.ts, v1.54.1): its gate,
+		// whether it holds her, and its paced steps.
+		const kind = kindOf(id);
+		if (kind) {
+			const fire = kind.fire;
+			if (!fire || (fire.usable && !fire.usable(id))) continue;
+			if (fire.gate) {
+				if (fire.strengthGated === false) {
+					if (!features[fire.gate]) {
+						log(`trigger "${trigger.phrase}": ${id} skipped, ${fire.gate} not granted`);
+						continue;
+					}
+				} else if (!gate(fire.gate, fire.logAs ?? id)) continue;
 			}
-			const word = id.slice("touch:".length);
-			if (word !== "all" && !BODY_PARTS[word]) continue;
-			holding++;
-			steps.push(() => {
-				if (word === "all") setAllSelfTouchBlocked(true);
-				else setBodyPartBlocked(word, BODY_PARTS[word], true);
-				// A trigger fires with no spoken instruction behind it, so the subject has no idea
-				// which part was just closed off. Saying so would hand them what the trigger does.
-				announce(word === "all" ? "selftouch-applied" : "restriction-settles");
-			});
-			continue;
-		}
-		// Compelled activities ("act:Caress:breasts") — a real BC activity the trigger makes the
-		// subject perform on themselves. A one-shot event: undoTrigger no-ops it, like orgasm-force.
-		if (id.startsWith("act:")) {
-			// Gated by the trigger's STRENGTH like the suggestion actions below, not by permission
-			// alone — a faded trigger loses its compels along with everything else, rather than
-			// firing them from a husk. (DW's call, 2026-09-15: compels behave like every other
-			// action under decay.)
-			if (!gate("compelActivity", id)) continue;
-			compels++;
-			// Re-validated on its OWN tick, not here: a restraint, a chastity belt, or an untick
-			// can land during the pause between steps, and ActivityRun validates nothing.
-			// runCommandedActivity re-reads ActivityAllowedForGroup (so a belt landing mid-drain
-			// yields nothing), and the permission and our-vs-real freeze are re-checked here too.
-			// A repeat ("*3") is that many steps, each paced and each re-checked (v0.92.0).
-			for (let rep = 0; rep < parseActId(id).times; rep++) steps.push(() => {
-				if (!getFeatures().compelActivity) {
-					log(`trigger "${trigger.phrase}": ${id} dropped mid-pace — compelActivity revoked`);
-					return;
-				}
-				if (Player?.HasEffect?.("Freeze") && !heldByUs("Freeze")) {
-					log(`trigger "${trigger.phrase}": ${id} dropped mid-pace — a real restraint has them frozen`);
-					return;
-				}
-				// No announce: ActivityRun renders the activity as a visible room message, so that
-				// IS the feedback — a separate local line would double-tell the same thing.
-				performActivityAction(id);
-			});
-			continue;
-		}
-		// "The ropes feel real" (v1.22.0): the imagined items' restrictions, each kind under its own
-		// permission at the trigger's strength.
-		if (id === REAL_ACTION) {
-			holding++;
-			steps.push(() => {
-				if (!bindingsShown()) return;
-				const now = getFeatures();
-				const r = makeReal((k) => (!now[k] ? "not enabled" : depthAllows(k, strength, strength) ? null : "too weak a trigger"));
-				if (realTook(r)) tellPlayer("The bindings stop being a picture. They hold you.");
-			});
-			continue;
-		}
-		// Pet speech (v1.40.0, "pet:cat:only"): a hold, under Speech Restriction, at its depth.
-		const pet = parsePetId(id);
-		if (pet) {
-			if (!gate("speechRestriction", id)) continue;
-			holding++;
-			steps.push(() => {
-				if (getFeatures().speechRestriction && applyPet(pet.animal, pet.level)) tellPlayer(petLine(pet));
-			});
-			continue;
-		}
-		// A seeing illusion (v1.21.0, "see:naked"): a hold, under Illusions, at its depth.
-		const see = parseSeeId(id);
-		if (see) {
-			if (!gate("illusionControl", id)) continue;
-			holding++;
-			steps.push(() => {
-				if (getFeatures().illusionControl && showSee(see)) tellPlayer(seeLine(see));
-			});
-			continue;
-		}
-		// A phantom touch (v1.19.0, "feel:Caress:thighs"): a one-off, under Arousal & Orgasm.
-		const phantom = parsePhantomId(id);
-		if (phantom) {
-			if (!gate("arousalControl", id)) continue;
-			compels++;
-			steps.push(() => {
-				if (getFeatures().arousalControl) feelPhantom(phantom);
-			});
+			const kindSteps = fire.steps(id, fireCtx);
+			if (!kindSteps) continue;
+			if (fire.holds) holding++;
+			else compels++;
+			if (fire.reaction) reactions++;
+			steps.push(...kindSteps);
 			continue;
 		}
 		const suggestion = SUGGESTIONS.find((s) => s.id === id);

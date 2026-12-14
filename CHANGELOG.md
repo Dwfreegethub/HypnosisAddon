@@ -13,6 +13,10 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.54.1 · 14 December 2026
+
+- Behind the scenes: firing a trigger now uses the same table. Nothing changes for players.
+
 ## v1.54.0 · 14 December 2026
 
 - Behind the scenes: the kinds of things a trigger can do (say words, pet speech, illusions,
