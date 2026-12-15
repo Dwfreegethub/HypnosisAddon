@@ -18,6 +18,14 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-15 (v1.56.1) — /echs import, typed, never worked
+
+BC's CommandExecute lower-cases every argument unless a command in the chain has PreserveCase, and the blob is
+base64. Broken since v0.17.0; the suite called Action() directly and never saw it. Found by the playbot, the
+first test to type it into the real game. Now PreserveCase on that one subcommand (the rest compare words
+without case and some rely on small letters), brackets and line breaks from a copied chat line are dropped, and
+a failure says nothing changed and points at the Import button. The test applies BC's rule to the registered command.
+
 ### Changed 2026-12-15 (v1.56.0) — Part A of the induction rework: going under (job14, DW: "build A and put it on Dev")
 
 Why: a stranger's first Agree landed 1 time in 4 and Ignore 1 in 20, and half of those slipped away. That first
