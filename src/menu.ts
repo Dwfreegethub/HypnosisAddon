@@ -2188,8 +2188,6 @@ function drawTrustSearch(): void {
 	ElementPosition(TRUST_SEARCH_ID, TRUST_SEARCH_LEFT + TRUST_SEARCH_WIDTH / 2, STAT_HEADER_Y, TRUST_SEARCH_WIDTH, TRUST_SEARCH_HEIGHT);
 }
 
-/** A list rather than a pick-one dropdown, deliberately: the ranking IS the information — who you
- * are closest to, and how far ahead of everyone else. Scrolls since v1.16.38 (DW); paged before. */
 /** "3 Nov 2026", the same on every browser. */
 export function usingSinceText(at: number): string {
 	const d = new Date(at);
@@ -2197,6 +2195,8 @@ export function usingSinceText(at: number): string {
 	return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
 }
 
+/** A list rather than a pick-one dropdown, deliberately: the ranking IS the information — who you
+ * are closest to, and how far ahead of everyone else. Scrolls since v1.16.38 (DW); paged before. */
 function drawStats(): void {
 	const line = (y: number, name: string, value: string, detail: string, color = "Black", detailMax = STAT_DETAIL_MAX) => {
 		drawLeftTextFit(name, STAT_NAME_X, y, STAT_NAME_MAX, color);

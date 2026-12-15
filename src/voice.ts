@@ -962,8 +962,9 @@ export type TriggerControl =
 	| { kind: "condition"; condition: ParsedCondition }
 	| { kind: "say"; text: string; times: number }
 	/** `drop` when the start line carried its own drop clause ("when you hear X, you will drop
-	 * into trance"): the phrase is X, and the drop is recorded straight away. */
-	/** `rest`: an action said on the same line after a pause ("when you hear X, kneel"), raw, to be
+	 * into trance"): the phrase is X, and the drop is recorded straight away.
+	 *
+	 * `rest`: an action said on the same line after a pause ("when you hear X, kneel"), raw, to be
 	 * recorded as if said on its own line (v0.92.0). */
 	| { kind: "start"; phrase: string; drop?: boolean; say?: { text: string; times: number }; rest?: string }
 	| { kind: "drop" }
@@ -2507,8 +2508,6 @@ export function isTriggerRemovalLine(content: string): boolean {
 	return parsed !== null && !(parsed.kind === "one" && parsed.soft);
 }
 
-/** Reverse everything a trigger applied. Shared by the named release, the timer, and
- * anything else that needs to let go — one path, so they can't drift apart. */
 /** She blocked this person (v1.17.0, DW: "ends, and their triggers go too"): everything they
  * planted in her, compulsions and reactions included, lets go if it is holding her and is
  * forgotten. Returns how many. Never under her Extreme lock (Extreme is add-only); access.ts
@@ -2523,7 +2522,10 @@ export function forgetEverythingFrom(member: number): number {
 	return n;
 }
 
-/** Undo what a trigger holds, its chain steps' holds included (v1.43.0). Every caller outside the
+/** Reverse everything a trigger applied. Shared by the named release, the timer, and
+ * anything else that needs to let go — one path, so they can't drift apart.
+ *
+ * Undo what a trigger holds, its chain steps' holds included (v1.43.0). Every caller outside the
  * hold's own clock wants all of it. */
 function undoTrigger(trigger: Trigger): void {
 	for (const v of stepViews(trigger)) if (isActive(timerKey(v)) || timerDeadline(drainKey(v)) > 0) undoHold(v);
@@ -3378,8 +3380,6 @@ function handleBodyPartLine(sender: number, content: string): boolean {
 	return true;
 }
 
-/** Called for every ordinary chat line we receive. Does nothing unless the speaker is the
- * person currently running a session on us. */
 /** A line her hypnotist said to their group (v1.53.0, job9.md §6), as if said to her by name:
  * "everyone, kneel" (or "dolls, kneel" once the group has a name) becomes "Missy, kneel", so every
  * gate after this treats it exactly as a named command. Null when it isn't said to her group, when it
@@ -3410,6 +3410,9 @@ function isGroupLineForMe(sender: number, line: string): boolean {
 	return isGroupMetaLine(rest.trim(), groupNameFrom(sender) ?? "");
 }
 
+/** Called for every ordinary chat line we receive. Commands act only when the speaker is
+ * the person running a session on us, or someone they opened her to; trigger words go by their own
+ * scope. */
 export function handleSpokenLine(sender: number, content: string): void {
 	// BLOCKED ON HER OWN LIST (v1.17.0, DW): nothing they say reaches her. No command, no planting,
 	// no trigger word, no "when Rei speaks". First, so no path below can reach round it.
