@@ -18,6 +18,14 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-15 (v1.56.3) — imagined arm rope that nobody could see
+
+Seen in a playbot picture. BC's first option for arm HempRope and Chains (WristTie, typed 0) has no front image,
+worn for real or imagined. SHOWN_OPTION draws typed 1, BoxTie (DW chose a box tie): same pose, same effects, so
+"feel real" is unchanged. Applied when drawn, not written into the id, so planted triggers and the recorded ids
+stay as they are, and an option chosen in the picker is respected. Ghost items also had no Color, which BC draws
+as the grey template; they now get the asset's DefaultColor, as InventoryWear does.
+
 ### Fixed 2026-12-15 (v1.56.2) — "choke yourself", and partless self-touch saying nothing
 
 Both found writing the playbot tests. Self-touch verbs need "your <part>", so "choke yourself" matched nothing

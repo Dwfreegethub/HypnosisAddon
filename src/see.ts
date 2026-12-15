@@ -17,8 +17,15 @@
 export const SEE_PREFIX = "see:";
 
 /** An item she sees. `record` is BC's TypeRecord (the item's options), for items picked with their
- * options; without it the item is drawn in its first option. */
+ * options; without it the item is drawn in its first option, or in SHOWN_OPTION's. */
 export type Ghost = { group: string; asset: string; record?: Record<string, number> };
+/** BC's first arm option for these, the wrist tie, has no picture from the front (a real one neither),
+ * so "rope on your arms" showed nothing. Typed 1 is the Box Tie, same pose and effects (v1.56.3). Read
+ * when it is drawn, not stored in the id, so triggers planted before show it too. */
+export const SHOWN_OPTION: Record<string, Record<string, number>> = {
+	"ItemArms/HempRope": { typed: 1 },
+	"ItemArms/Chains": { typed: 1 },
+};
 export type SeeIllusion = { kind: "strip"; slots: string[] | "all" } | { kind: "bind"; ghosts: Ghost[] };
 
 // --- strip -------------------------------------------------------------------------------------
