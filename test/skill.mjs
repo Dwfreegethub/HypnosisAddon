@@ -101,17 +101,16 @@ check("the CNC rung can still be set directly", storage.getSkillHonour(), "full"
 check("every rung carries a label", storage.SKILL_HONOUR_RUNGS.every((r) => typeof r.label === "string" && r.label.length > 0), true);
 
 // --- the roll honours the claim, per the subject's rung --------------------------------------
-// Rung capped, stranger: 80 claimed -> honoured 30. §2b's worked row is fight ~10.5, and the
-// Fight invariant ties it to Ignore rather than letting it beat it.
+// Rung capped, stranger: 80 claimed -> honoured 30, worth 10.5. Part A (v1.56.0) keeps that bonus on
+// top of its own start: Ignore 35 + 10.5, and Fight 30 under that.
 storage.setSkillHonour("capped");
 attempt(80);
-near("capped: fight lands where §2b says", session.inductionChance(HYP, "fight"), 10.5);
-near("  and ignore is the bound it ties to", session.inductionChance(HYP, "ignore"), 10.5);
+near("capped: Fight 45.5 - 30", session.inductionChance(HYP, "fight"), 15.5);
+near("  Ignore 35 + 10.5", session.inductionChance(HYP, "ignore"), 45.5);
 check("  fight never beats ignore", session.inductionChance(HYP, "fight") <= session.inductionChance(HYP, "ignore"), true);
 
 // The one place skill must not reach: the earned depth excludes it entirely.
-check("earned-only fight is skill-free (back to the floor)", session.inductionChance(HYP, "fight", true), 5);
-near("  while full fight still carries the skill", session.inductionChance(HYP, "fight"), 10.5);
+check("skill takes her deeper for now (30 x 0.2), never in earned depth", (({ full, earned }) => [full, earned])(session.depthBases(HYP, "agree")), [26, 20]);
 
 // Rung ignore: the same claim does nothing at all.
 session.safeword();
@@ -130,26 +129,25 @@ check("the chances line reports the honoured read", session.describeChances(HYP)
 // The claim arrives over the wire and the roll is read back, rather than calling honourSkill()
 // directly — this is the path that has to move, and it is the number DW asked to see.
 //
-// Zero trust, zero experience, no relationship, arousal off. Agree was 25 flat before v0.75.0.
-// An expert claiming 80 is honoured at the ceiling 30, worth 30 * SKILL_ADDITIVE_WEIGHT = 10.5.
+// Zero trust, zero experience, no relationship, arousal off. Agree starts at 65 since v1.56.0.
+// An expert claiming 80 is honoured at the ceiling 30, worth 30 * SKILL_WEIGHT = 10.5.
 session.safeword();
 storage.setSkillHonour("floored");
 attempt(80);
-near("default rung: a skilled stranger now moves Agree to 35.5", session.inductionChance(HYP, "agree"), 35.5);
+near("default rung: a skilled stranger, Agree 65 + 10.5", session.inductionChance(HYP, "agree"), 75.5);
 
 // The same attempt from someone with NO practice must land exactly where it did before the
 // ladder existed. This is the check that would catch a skill term that subtracts.
 session.safeword();
 attempt(0);
-check("an unskilled stranger is unchanged at 25", session.inductionChance(HYP, "agree"), 25);
+check("an unskilled stranger: the bare 65", session.inductionChance(HYP, "agree"), 65);
 check("  and the chances line says nothing about skill", session.describeChances(HYP).some((l) => /honoured skill/.test(l)), false);
 
 // Rule 4 holds through all of it: skill reaches depthFull and never depthEarned, so a stranger
 // winning on declared skill still cannot plant anything that outlives the session.
 session.safeword();
 attempt(80);
-check("the earned chance ignores skill entirely", session.inductionChance(HYP, "agree", true), 25);
-near("  while the full chance carries it", session.inductionChance(HYP, "agree"), 35.5);
+check("earned depth ignores skill entirely", session.depthBases(HYP, "agree").earned, 20);
 session.safeword();
 storage.setSkillHonour("floored");
 

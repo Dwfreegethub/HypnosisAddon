@@ -690,6 +690,10 @@ interface HypnoAddonSettings {
 	 * regression dressed as a default. "Arousal only" IS the current behaviour; the wizard can
 	 * set it to something else the day it exists. */
 	chemicalScope: string;
+	/** How strongly each one that counts does (v1.56.0), when it is not the usual Medium. Beside the
+	 * scope rather than replacing it, so nothing had to be converted and an older build, stable
+	 * included, still reads the part it knows. */
+	chemicalLevels?: { arousal?: "low" | "high"; drugs?: "low" | "high" };
 	/** TESTING ONLY: pretend a relationship exists, keyed by member number as a string
 	 * because JSON object keys always are. Set with `/echs relate`. Lets the relationship
 	 * floors be exercised without actually collaring anyone. */
@@ -956,6 +960,7 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 	migrateDepthGates(s.depthGates);
 	if (!s.chemicalReach || typeof s.chemicalReach !== "object") s.chemicalReach = {};
 	if (typeof s.chemicalScope !== "string") s.chemicalScope = "arousal";
+	if (s.chemicalLevels !== undefined && (!s.chemicalLevels || typeof s.chemicalLevels !== "object")) delete s.chemicalLevels;
 	if (!s.relationshipOverride || typeof s.relationshipOverride !== "object") s.relationshipOverride = {};
 	s.trust ??= [];
 	// Purge any entry for ourselves. Nothing should ever have created one — see the guard in
@@ -1185,8 +1190,36 @@ export function getChemicalScope(): any {
 	return loadSettings().chemicalScope ?? "arousal";
 }
 
+/** Sets what counts, each at Medium. The setup wizard's way in; her own dropdowns are below. */
 export function setChemicalScope(scope: string): void {
-	loadSettings().chemicalScope = scope;
+	const settings = loadSettings();
+	settings.chemicalScope = scope;
+	delete settings.chemicalLevels;
+	saveSettings();
+}
+
+export type Chemical = "arousal" | "drugs";
+export type ChemicalStrength = "off" | "low" | "medium" | "high";
+
+/** How strongly arousal or drugs affect her (v1.56.0): off when the scope leaves it out. */
+export function getChemicalStrength(which: Chemical): ChemicalStrength {
+	const scope = getChemicalScope();
+	if (scope !== "both" && scope !== which) return "off";
+	const level = loadSettings().chemicalLevels?.[which];
+	return level === "low" || level === "high" ? level : "medium";
+}
+
+export function setChemicalStrength(which: Chemical, strength: ChemicalStrength): void {
+	const other: Chemical = which === "arousal" ? "drugs" : "arousal";
+	const otherOn = getChemicalStrength(other) !== "off";
+	const settings = loadSettings();
+	const on = strength !== "off";
+	settings.chemicalScope = on && otherOn ? "both" : on ? which : otherOn ? other : "none";
+	const levels = { ...(settings.chemicalLevels ?? {}) };
+	if (strength === "low" || strength === "high") levels[which] = strength;
+	else delete levels[which];
+	if (Object.keys(levels).length) settings.chemicalLevels = levels;
+	else delete settings.chemicalLevels;
 	saveSettings();
 }
 

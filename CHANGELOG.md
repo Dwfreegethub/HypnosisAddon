@@ -13,6 +13,26 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.56.0 · 15 December 2026
+
+A big one. If something doesn't feel right on this dev build, switch ECHS to stable in FUSAM and reload, and
+tell us with `/bot feedback` in the room *Erotic Chat Hypnosis*.
+
+- **Changed: going under is easier, above all with someone new.** About 2 times in 3 if you Agree, 1 in 3
+  if you Ignore, and rarely if you Fight. With people you have built trust with, it stays close to what
+  it was. A BC friend, lover or owner now counts for more, even before you have built trust together.
+  `/echs chance <name>` shows your own numbers.
+- **Changed: an induction that takes no longer slips away at the last moment.** It always leaves you at least a
+  little way under.
+- **Changed: fighting is simpler.** It is always well below what ignoring would be, and never above about 2
+  in 3, however much you trust them.
+- **New: Arousal makes me easier to hypnotize** and **Drugs affect my trance**, each *Off · Low · Medium ·
+  High*, on the Inductions tab. They replace *Chemicals count* on the Depth tab. What you had carries over,
+  at the same strength.
+- **Kept:** your trust, skill, experience and other settings. What needs *earned* depth (triggers, the clothing
+  illusion, suggestions that outlive the trance) needs just as much as before.
+- **New on dev builds:** a message when a dev build has big changes, shown once. Small dev updates stay quiet.
+
 ## v1.55.2 · 15 December 2026
 
 - **Fixed:** reopening someone's ECHS panel while they were under you counted as another success and

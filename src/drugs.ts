@@ -24,7 +24,7 @@
 import { log, warn } from "./log";
 import { tellPlayer } from "./notify";
 import { getFeatures } from "./storage";
-import { drugsCount, scopeLabel } from "./depth";
+import { drugsCount } from "./depth";
 import { onTotalStop } from "./teardown";
 
 export type DrugKind = "relax" | "stimulate";
@@ -132,7 +132,7 @@ const FEEL: Record<DrugKind, string> = {
 };
 
 function off(kind: DrugKind, what: string): string {
-	return `The [echs:${kind}] in that ${what} does nothing: Chemicals count is set to "${scopeLabel()}". Choose "Arousal + drugs" or "Drugs only" on the Depth tab to let it work.`;
+	return `The [echs:${kind}] in that ${what} does nothing: "Drugs affect my trance" is Off. Choose Low, Medium or High on the Inductions tab to let it work.`;
 }
 
 /** A sip aimed at her. `actor` is the character holding the cup — her, for her own drink. */
@@ -191,7 +191,7 @@ export function describeDrugs(): string {
 	const raw = drugLevel();
 	const shown = Math.round(raw);
 	const what = shown > 0 ? `relaxed (+${shown})` : shown < 0 ? `stimulated (${shown})` : "clear";
-	const counts = drugsCount() ? "" : ` — not counting: Chemicals count is "${scopeLabel()}"`;
+	const counts = drugsCount() ? "" : ` — not counting: "Drugs affect my trance" is Off`;
 	const holding = smoking ? `, a ${smoking} cigarette is holding it` : "";
 	return `Drugs: ${what}${holding}${counts}.`;
 }

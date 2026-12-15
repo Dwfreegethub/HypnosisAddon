@@ -2,7 +2,7 @@
 
 A crafted drink or cigarette can make you **easier** or **harder** to hypnotize for a while. The effect wears off on its own, and it never changes your trust in anyone.
 
-**It is off until you turn it on.** On the **Depth** tab, set **Chemicals count** to *Arousal + drugs* or *Drugs only*. On the default, *Arousal only*, a tagged drink does nothing and ECHS tells you why.
+**It is off until you turn it on.** On the **Inductions** tab, set **Drugs affect my trance** to *Low*, *Medium* or *High*. On the default, *Off*, a tagged drink does nothing and ECHS tells you why. (Before v1.56.0 this was *Chemicals count* on the Depth tab.)
 
 ---
 

@@ -1,4 +1,4 @@
-import { FeatureToggles, getDepthOverride, getChemicalScope, getChemicalReach } from "./storage";
+import { FeatureToggles, getDepthOverride, getChemicalScope, getChemicalReach, getChemicalStrength, type Chemical, type ChemicalStrength } from "./storage";
 
 // Trance depth as the feature gate — the design doc's ⚠ DESIGN CHANGE section, Phase 1.
 //
@@ -7,9 +7,8 @@ import { FeatureToggles, getDepthOverride, getChemicalScope, getChemicalReach } 
 // question instead: are you at least this deep? Trust is still the primary driver — what
 // moved is where it is read, not how much it matters.
 //
-// Depth is fixed at the moment of induction (`chance - roll`) and does not drift during a
-// session. Going deeper takes waking and running a fresh induction, which is what makes
-// fractionation a mechanic rather than a mood.
+// Depth is set when an induction lands (session.ts depthBases, not the roll), and moves after that only
+// by deepening, fighting back up, or waking gently.
 
 export type DepthTier = "drifting" | "yielding" | "entranced" | "deep" | "blank";
 
@@ -52,38 +51,27 @@ export function clampGateDepth(value: unknown): number | null {
 	return Math.min(MAX_GATE_DEPTH, Math.max(0, Math.round(n)));
 }
 
-/** What may contribute to the chemical half of depth.
- *
- * Stored as a NAME for the same reason the decay rates are: the player picks "Arousal only",
- * not a set of flags, so what sits behind it can be retuned without their saved choice
- * changing meaning. */
-export type ChemicalScope = "both" | "arousal" | "drugs" | "none";
-
-export const CHEMICAL_SCOPES: { key: ChemicalScope; label: string }[] = [
-	{ key: "both", label: "Arousal + drugs" },
-	{ key: "arousal", label: "Arousal only" },
-	{ key: "drugs", label: "Drugs only" },
-	{ key: "none", label: "Neither" },
+/** How strongly arousal, and drugs, affect her (v1.56.0, Part A: one choice each on the Inductions tab,
+ * where "Chemicals count" was one choice for both). Stored as names, so what sits behind them can be
+ * retuned. Medium is what each always did. */
+export const CHEMICAL_STRENGTHS: { key: ChemicalStrength; label: string; factor: number }[] = [
+	{ key: "off", label: "Off", factor: 0 },
+	{ key: "low", label: "Low", factor: 0.5 },
+	{ key: "medium", label: "Medium", factor: 1 },
+	{ key: "high", label: "High", factor: 1.5 },
 ];
 
-export function nextScope(scope: ChemicalScope): ChemicalScope {
-	const at = CHEMICAL_SCOPES.findIndex((s) => s.key === scope);
-	return CHEMICAL_SCOPES[(at + 1) % CHEMICAL_SCOPES.length].key;
-}
-
-/** The player's chemical scope as the Depth tab names it. */
-export function scopeLabel(): string {
-	let scope: unknown = "arousal";
+export function chemicalFactor(which: Chemical): number {
 	try {
-		scope = getChemicalScope();
+		const strength = getChemicalStrength(which);
+		return CHEMICAL_STRENGTHS.find((s) => s.key === strength)?.factor ?? 1;
 	} catch {
-		// As arousalCounts: unreadable settings read as the default.
+		// Unreadable settings read as the default: arousal counts, drugs do not.
+		return which === "arousal" ? 1 : 0;
 	}
-	return CHEMICAL_SCOPES.find((s) => s.key === scope)?.label ?? "Arousal only";
 }
 
-/** Do crafted drugs count right now (drugs.ts, v0.101.0)? Off by default: the default scope is
- * "Arousal only", so a drug does nothing until the player opts in — and says so when it doesn't. */
+/** Do crafted drugs count right now (drugs.ts, v0.101.0)? Off by default, so a drug does nothing until the player opts in — and says so when it doesn't. */
 export function drugsCount(): boolean {
 	try {
 		const scope = getChemicalScope();

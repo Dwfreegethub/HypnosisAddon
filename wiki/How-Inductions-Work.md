@@ -18,25 +18,26 @@ Every induction asks two things, one after the other:
 1. **Does it take?** A roll against a chance from 5% to 95%.
 2. **How deep?** Decided mostly by who they are to you. The roll plays no part here; only a small random spread of a few points is added.
 
-A hypnotist you trust will land you at roughly the same depth every time. A stranger may get you to take it now and then, but only lightly.
+A hypnotist you trust will land you at roughly the same depth every time. A stranger can put you under too, especially if you go along with it, but only lightly.
 
 ---
 
 ## 2. Does It Take? (The Roll)
 
-These add up to the chance:
+It starts from your answer: **65%** if you Agree, **35%** if you Ignore. **Fight** is always 30 below what Ignore would be. Then these are added:
 
 | What | Effect |
 |---|---|
-| **Your trust in them** | The biggest part. Trust 40 adds +40. |
-| **Your BC relationship** | Counts as trust of at least **15** for a friend, **30** for a lover, **65** for an owner. |
-| **Your arousal** | Adds up to **+25** at a full meter. Only if your BC arousal meter is on *Hybrid* or *Automatic*, and your Depth tab lets arousal count. |
-| **Your answer** | **Agree +25**, Ignore 0, **Fight −25**. |
+| **Your trust in them** | **+15** from trust 25, **+35** from 50, **+55** from 75. |
+| **Your BC relationship** | Counts as trust of at least **25** for a friend, **50** for a lover, **75** for an owner. |
+| **Your arousal** | Adds up to **+25** at a full meter. Only if your BC arousal meter is on *Hybrid* or *Automatic*. Your Inductions tab sets how strongly: *Off*, *Low* (half), *Medium* or *High* (half again). |
 | **Their words** | Up to **+15** for describing the induction in chat while the box is up (+5 per line, 15 characters or more, no repeats). |
 | **Their skill** | Up to **+35**, but only as much as you allow in your Depth tab (*A hypnotist's skill*). A stranger's claimed skill counts for at most 30 by default. |
-| **Your practice** | Up to **±20**: the more inductions you have been through, the more it helps when you Agree and the better you resist when you Fight. |
+| **Your practice** | Up to **20**: the more inductions you have been through, the more it helps when you Agree and the better you resist when you Fight. |
 
-Fighting always keeps a small chance (at least 5%, a little more against a skilled hypnotist), and fighting is never better for them than ignoring.
+Nothing is ever certain: it is never below 5% or above 95%. Fighting is never better for them than ignoring, and never above 65%.
+
+*These odds are new in v1.56.0. Going under is easier with someone new, and stays close to what it was with people you have built trust with. A friend, lover or owner you have not built much trust with yet counts for more than before.*
 
 ### Saying "I trust you"
 
@@ -66,7 +67,7 @@ Once it takes, your depth is:
 * **Entranced** (40) with a lover, **Deep** (60) with an owner,
 * **half your trust** in them, whoever they are.
 
-Fighting removes the floors. If fighting (or a very low trust) would land you at nothing, **it slips away**: you feel it nearly take you, and it counts as a miss.
+Fighting removes those floors. Whoever they are, one that takes always leaves you at least a little way down: **25** if you Agree, **15** if you Ignore, **5** if you Fight. Before v1.56.0 it could slip away at the last moment; it no longer does.
 
 The deepest an induction ever lands is 95.
 
@@ -82,11 +83,11 @@ With no skill, no practice, no arousal and nothing said during the box. Depth is
 
 | Who | Trust | Agree | Ignore | Fight |
 |---|---|---|---|---|
-| **A stranger** | 0 | 25% · lands 11–29 (Drifting–Yielding) | 5% · usually slips away, else Drifting | 5% · slips away |
-| **A friend** | 10 | 40% · lands 16–34 | 15% · lands 5–14 (Drifting) | 5% · slips away |
-| **A lover** | 20 | 55% · lands 41–59 (Entranced) | 30% · lands 40 (Entranced) | 5% · lands 1–19 (Drifting) |
-| **An owner** | 20 | 90% · lands 60–69 (Deep) | 65% · lands 60 (Deep) | 40% · lands 11–29 |
-| **Someone you trust a lot** | 80 | 95% · lands 51–69 | 80% · lands 40–49 | 55% · lands 11–29 |
+| **A stranger** | 0 | 65% · lands 25–29 (Yielding) | 35% · lands 15 (Drifting) | 5% · lands 5 (Drifting) |
+| **A friend** | 10 | 80% · lands 25–34 (Yielding) | 50% · lands 15 (Drifting) | 20% · lands 5 (Drifting) |
+| **A lover** | 20 | 95% · lands 41–59 (Entranced) | 70% · lands 40 (Entranced) | 40% · lands 5–19 (Drifting) |
+| **An owner** | 20 | 95% · lands 60–69 (Deep) | 90% · lands 60 (Deep) | 60% · lands 11–29 |
+| **Someone you trust a lot** | 80 | 95% · lands 51–69 | 90% · lands 40–49 | 60% · lands 11–29 |
 
 The tiers are Drifting 0–19, Yielding 20–39, Entranced 40–59, Deep 60–79, Blank 80–100. How deep each feature needs you to be is a number you can set in your Depth tab.
 

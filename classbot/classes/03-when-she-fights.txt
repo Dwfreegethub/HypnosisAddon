@@ -1,4 +1,4 @@
-# From the wiki: How-Inductions-Work (Fight, floors, slipping away, fighting your way up) and
+# From the wiki: How-Inductions-Work (Fight, floors, fighting your way up) and
 # What-to-Say (going deeper). Reuses class 2: the popup, kneel, sink deeper, stand, wake up.
 title When she fights
 about What Fight does, checking in when she says no, and working with someone who pushes back
@@ -15,8 +15,8 @@ subject emote folds her arms and stares straight back, not blinking.
 teacher say That's all right. You can keep looking. Looking is how it starts.
 wait 6
 subject emote smirks and shakes her head.
-explain It missed. {subject} saw: For a moment it nearly takes you, and then it slips away.
-explain Fight takes 25 off her chance, and it removes the floors that friends, lovers and trust usually give. If it would land at nothing, it slips away and counts as a miss.
+explain It missed. Nothing has changed for {subject}, and I only see that it did not take.
+explain Fight makes it much harder for me to put her under. If it does land, it lands shallow: Fight removes the floors that friends, lovers and trust usually give.
 explain Fighting never gives me a better chance than Ignore would. A stranger has about 5% against Fight. That is on purpose: Fight is her real no.
 pause Read that one twice. It is the most important thing in this class.
 explain So before I try again, I check. Brackets mean I am speaking out of character.

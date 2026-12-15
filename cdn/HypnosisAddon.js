@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.55.2. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.56.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -2990,13 +2990,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!Number.isFinite(n)) return null;
     return Math.min(MAX_GATE_DEPTH, Math.max(0, Math.round(n)));
   }
-  function scopeLabel() {
-    let scope = "arousal";
+  function chemicalFactor(which) {
     try {
-      scope = getChemicalScope();
+      const strength = getChemicalStrength(which);
+      return CHEMICAL_STRENGTHS.find((s) => s.key === strength)?.factor ?? 1;
     } catch {
+      return which === "arousal" ? 1 : 0;
     }
-    return CHEMICAL_SCOPES.find((s) => s.key === scope)?.label ?? "Arousal only";
   }
   function drugsCount() {
     try {
@@ -3080,7 +3080,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const where = earnedGate && whole > have ? `${depthLabel(whole)} but only ${depthLabel(have)}` : depthLabel(have);
     return `needs ${depthLabel(requiredDepth(key2))}, at ${where}${earnedGate ? " earned \u2014 arousal does not count toward this one" : ""}`;
   }
-  var DEPTH_TIERS, MAX_GATE_DEPTH, CHEMICAL_SCOPES, depthFull, depthEarned, DEPTH_GATES, CHEMICAL_TOGGLEABLE, SUGGESTION_GATE_KEYS;
+  var DEPTH_TIERS, MAX_GATE_DEPTH, CHEMICAL_STRENGTHS, depthFull, depthEarned, DEPTH_GATES, CHEMICAL_TOGGLEABLE, SUGGESTION_GATE_KEYS;
   var init_depth = __esm({
     "src/depth.ts"() {
       "use strict";
@@ -3093,11 +3093,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
         { key: "blank", label: "Blank", min: 80, blurb: "fully gone, complete receptivity" }
       ];
       MAX_GATE_DEPTH = 99;
-      CHEMICAL_SCOPES = [
-        { key: "both", label: "Arousal + drugs" },
-        { key: "arousal", label: "Arousal only" },
-        { key: "drugs", label: "Drugs only" },
-        { key: "none", label: "Neither" }
+      CHEMICAL_STRENGTHS = [
+        { key: "off", label: "Off", factor: 0 },
+        { key: "low", label: "Low", factor: 0.5 },
+        { key: "medium", label: "Medium", factor: 1 },
+        { key: "high", label: "High", factor: 1.5 }
       ];
       depthFull = 0;
       depthEarned = 0;
@@ -3199,7 +3199,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     stubbedOut = false;
   }
   function off(kind, what) {
-    return `The [echs:${kind}] in that ${what} does nothing: Chemicals count is set to "${scopeLabel()}". Choose "Arousal + drugs" or "Drugs only" on the Depth tab to let it work.`;
+    return `The [echs:${kind}] in that ${what} does nothing: "Drugs affect my trance" is Off. Choose Low, Medium or High on the Inductions tab to let it work.`;
   }
   function handleSip(actor) {
     if (!getFeatures().hypnoEnabled) return;
@@ -3249,7 +3249,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const raw = drugLevel();
     const shown2 = Math.round(raw);
     const what = shown2 > 0 ? `relaxed (+${shown2})` : shown2 < 0 ? `stimulated (${shown2})` : "clear";
-    const counts = drugsCount() ? "" : ` \u2014 not counting: Chemicals count is "${scopeLabel()}"`;
+    const counts = drugsCount() ? "" : ` \u2014 not counting: "Drugs affect my trance" is Off`;
     const holding = smoking ? `, a ${smoking} cigarette is holding it` : "";
     return `Drugs: ${what}${holding}${counts}.`;
   }
@@ -7387,10 +7387,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return Math.max(0, Math.min(100, progress));
   }
   function chemicalLevel() {
-    return arousalLevel() + countedDrugLevel();
+    return arousalLevel() * chemicalFactor("arousal") + countedDrugLevel() * chemicalFactor("drugs");
   }
-  function effectiveAccess(memberId) {
-    return Math.max(accessFor(memberId, "session"), trustGiftFloor(memberId)) + chemicalLevel() * AROUSAL_ACCESS_WEIGHT;
+  function trustStep(memberId) {
+    const trust = Math.max(trustWith(memberId), RELATION_TRUST[relationshipWith(memberId)] ?? 0, trustGiftFloor(memberId));
+    return stepFor(TRUST_STEPS, trust);
   }
   function trustGiftWaiting(memberId) {
     return !!trustGift && trustGift.memberId === memberId && !trustGift.spentOn && Date.now() < trustGift.until;
@@ -7458,8 +7459,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const relation = RELATION_DEPTH_FLOOR[relationshipWith(hypnotistId)] ?? 0;
     const earned = trust * DEPTH_TRUST_WEIGHT + relation * DEPTH_RELATION_WEIGHT + STANCE_DEPTH[choice];
     const full = earned + session.honouredSkill * DEPTH_SKILL_WEIGHT + chemicalLevel() * DEPTH_AROUSAL_WEIGHT;
-    const floor = choice === "fight" ? 0 : Math.round(Math.max(relation, trust * TRUST_DEPTH_FLOOR_WEIGHT));
-    return { full, earned, floor };
+    const earnedFloor = choice === "fight" ? 0 : Math.round(Math.max(relation, trust * TRUST_DEPTH_FLOOR_WEIGHT));
+    return { full, earned, floor: Math.max(earnedFloor, LANDED_DEPTH_MIN[choice]), earnedFloor };
   }
   function depthSpread() {
     const d10 = () => 1 + Math.floor(Math.random() * 10);
@@ -7468,15 +7469,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function resolveDepths(hypnotistId, choice) {
     const b = depthBases(hypnotistId, choice);
     const spread = depthSpread();
-    const at2 = (base) => Math.min(LANDED_DEPTH_MAX, Math.max(b.floor, Math.round(base + spread)));
-    const full = at2(b.full);
-    return { full, earned: Math.max(0, Math.min(full, at2(b.earned))) };
+    const at2 = (base, floor) => Math.min(LANDED_DEPTH_MAX, Math.max(floor, Math.round(base + spread)));
+    const full = at2(b.full, b.floor);
+    return { full, earned: Math.max(0, Math.min(full, at2(b.earned, b.earnedFloor))) };
   }
-  function currentSkillTerms(earnedOnly) {
-    if (earnedOnly) return NO_SKILL;
-    const v = session.honouredSkill;
-    if (!v || v <= 0) return NO_SKILL;
-    return { additive: v * SKILL_ADDITIVE_WEIGHT, fightFloor: RESISTANCE_FLOOR + v * SKILL_FIGHT_FLOOR_WEIGHT };
+  function skillBonus() {
+    return Math.max(0, session.honouredSkill) * SKILL_WEIGHT;
   }
   function honourSkill(rung, claimed, trust) {
     const v = Math.max(0, Math.min(100, claimed));
@@ -7500,20 +7498,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (honoured < 80) return "Something in their voice puts you faintly off balance, and you are not sure why.";
     return "Something in how they speak to you makes you want to sit down before they ask.";
   }
-  function chanceBeforeInvariant(hypnotistId, choice, earnedOnly, skill) {
-    const trust = earnedOnly ? accessFor(hypnotistId, "session") : effectiveAccess(hypnotistId);
-    const exp = experienceValue();
-    const experienceEffect = choice === "agree" ? exp * EXPERIENCE_WEIGHT : choice === "fight" ? -exp * EXPERIENCE_WEIGHT : 0;
-    const mods = session.groupCall && session.hypnotistId === hypnotistId ? GROUP_CHOICE_MODIFIER : CHOICE_MODIFIER;
-    const raw = trust + mods[choice] + experienceEffect + rpBonusFor(hypnotistId) + skill.additive;
-    const floor = choice === "fight" ? Math.max(RESISTANCE_FLOOR, skill.fightFloor) : RESISTANCE_FLOOR;
-    return Math.max(floor, Math.min(CHANCE_CEILING, raw));
-  }
-  function inductionChance(hypnotistId, choice, earnedOnly = false, skill) {
-    const terms = skill ?? currentSkillTerms(earnedOnly);
-    const chance = chanceBeforeInvariant(hypnotistId, choice, earnedOnly, terms);
-    if (choice !== "fight") return chance;
-    return Math.min(chance, chanceBeforeInvariant(hypnotistId, "ignore", earnedOnly, terms));
+  function inductionChance(hypnotistId, choice, skill = skillBonus()) {
+    const added2 = trustStep(hypnotistId) + chemicalLevel() * AROUSAL_ACCESS_WEIGHT + rpBonusFor(hypnotistId) + skill;
+    const experience = stepFor(EXPERIENCE_STEPS, rawExperience());
+    const ignore = Math.min(CHANCE_CEILING, CHANCE_START.ignore + added2);
+    const oneOnOne = choice === "agree" ? CHANCE_START.agree + added2 + experience : choice === "fight" ? ignore - FIGHT_BELOW_IGNORE - experience : ignore;
+    const group = session.groupCall && session.hypnotistId === hypnotistId ? GROUP_OFFSET[choice] : 0;
+    return Math.max(RESISTANCE_FLOOR, Math.min(CHANCE_CEILING, oneOnOne + group));
   }
   function rpBonusFor(hypnotistId) {
     if (hypnotistId !== session.hypnotistId) return 0;
@@ -7535,19 +7526,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const arousal = arousalLevel();
     const drug = countedDrugLevel();
     const chemical = chemicalLevel();
-    const access = effectiveAccess(memberId);
     const exp = experienceValue();
     const perSession = (c) => 100 * (1 - Math.pow(1 - c / 100, maxAttempts()));
     const landsAt = (choice) => {
       const b = depthBases(memberId, choice);
-      const at2 = (base, spread) => Math.min(LANDED_DEPTH_MAX, Math.max(b.floor, Math.round(base + spread)));
-      const lo = at2(b.full, -9), hi = at2(b.full, 9);
-      const elo = Math.min(lo, at2(b.earned, -9)), ehi = Math.min(hi, at2(b.earned, 9));
-      if (hi <= 0) return "it would always slip away";
-      return `lands ${Math.max(0, lo)}\u2013${hi} (earned ${Math.max(0, elo)}\u2013${ehi})${lo <= 0 ? ", or slips away" : ""}`;
+      const at2 = (base, spread, floor) => Math.min(LANDED_DEPTH_MAX, Math.max(floor, Math.round(base + spread)));
+      const lo = at2(b.full, -9, b.floor), hi = at2(b.full, 9, b.floor);
+      const elo = Math.min(lo, at2(b.earned, -9, b.earnedFloor)), ehi = Math.min(hi, at2(b.earned, 9, b.earnedFloor));
+      return `lands ${lo}\u2013${hi} (earned ${Math.max(0, elo)}\u2013${Math.max(0, ehi)})`;
     };
     return [
-      `vs [${memberId}] \u2014 trust ${trust.toFixed(1)}, arousal ${arousal.toFixed(0)}, drugs ${drug.toFixed(0)} (chemical ${chemical.toFixed(0)}: ${chemical >= 0 ? "+" : ""}${(chemical * AROUSAL_ACCESS_WEIGHT).toFixed(1)}) \u2192 access ${access.toFixed(1)}, experience ${exp.toFixed(1)}`,
+      `vs [${memberId}] \u2014 trust ${trust.toFixed(1)}, arousal ${arousal.toFixed(0)}, drugs ${drug.toFixed(0)} (chemical ${chemical.toFixed(0)}: ${chemical >= 0 ? "+" : ""}${(chemical * AROUSAL_ACCESS_WEIGHT).toFixed(1)}) \u2192 trust adds +${trustStep(memberId)}, experience ${exp.toFixed(1)} (\xB1${stepFor(EXPERIENCE_STEPS, rawExperience())})`,
       `  ${describeRelationship(memberId)}`,
       ...session.phase === "Hypnotized" && session.hypnotistId === memberId ? (() => {
         const stance = session.choice ?? "ignore";
@@ -7567,7 +7556,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       // Skill only shows when this client honoured some — zero outside an attempt, zero on
       // rung Ignore, zero for a stranger on rung Trusted. It is the HONOURED value, the same
       // one the descriptor reads, not the claim.
-      ...session.honouredSkill > 0 ? [`  honoured skill +${(session.honouredSkill * SKILL_ADDITIVE_WEIGHT).toFixed(1)} (they read as ${session.honouredSkill.toFixed(0)}/100 to you)`] : session.phase === "Idle" ? getSkillHonour() === "ignore" ? ["  skill: ignored by your setting \u2014 it never counts against you"] : ["  skill: not counted until someone attempts (your client learns their claim from the attempt itself)"] : [],
+      ...session.honouredSkill > 0 ? [`  honoured skill +${skillBonus().toFixed(1)} (they read as ${session.honouredSkill.toFixed(0)}/100 to you)`] : session.phase === "Idle" ? getSkillHonour() === "ignore" ? ["  skill: ignored by your setting \u2014 it never counts against you"] : ["  skill: not counted until someone attempts (your client learns their claim from the attempt itself)"] : [],
       // Only worth a line when there is one, since it is zero outside an induction window —
       // but silence about a live bonus would make the percentages below look wrong.
       ...rpBonusFor(memberId) > 0 ? [`  roleplay bonus +${rpBonusFor(memberId)} (${session.rpLines} line(s) this window)`] : [],
@@ -7596,9 +7585,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     noteInductionAttempt();
     const detail = `chance=${chance.toFixed(1)} roll=${roll.toFixed(1)} choice=${choice} trust=${trustWith(session.hypnotistId).toFixed(1)} exp=${experienceValue().toFixed(1)}`;
     const depths = roll < chance ? resolveDepths(session.hypnotistId, choice) : null;
-    const slipped = depths !== null && depths.full <= 0;
-    if (slipped) notify("For a moment it nearly takes you, and then it slips away.");
-    if (depths && !slipped) {
+    if (depths) {
       enterTrance(fractionLanding(depths.full, session.fraction), depths.earned);
       noteInductionSuccess(session.hypnotistId, trustNameFor(session.hypnotistId));
       notify(`You slip under. (${tierLabel(tierOf(session.depth)).toLowerCase()})`);
@@ -7607,9 +7594,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       log(`induction SUCCEEDED: ${detail} depth=${session.depth}/${session.depthEarned}`);
       if (session.groupCall) joinedGroup();
     } else if (session.groupCall) {
-      if (!slipped) notify(inductionMissLine());
+      notify(inductionMissLine());
       announceInductionMiss();
-      log(`group induction failed: ${detail}${slipped ? " (landed, slipped away)" : ""}`);
+      log(`group induction failed: ${detail}`);
       missedGroup();
       return;
     } else if (session.attempts >= maxAttempts()) {
@@ -7619,13 +7606,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
       scheduleCooldownEnd();
       notify(inductionSpentLine());
       announceInductionMiss();
-      log(`induction FAILED (final): ${detail}${slipped ? " (landed, slipped away)" : ""}`);
+      log(`induction FAILED (final): ${detail}`);
     } else {
       session.phase = "AttemptFailed";
       session.progress = chance;
-      if (!slipped) notify(inductionMissLine());
+      notify(inductionMissLine());
       announceInductionMiss();
-      log(`induction failed: ${detail} attempt=${session.attempts}${slipped ? " (landed, slipped away)" : ""}`);
+      log(`induction failed: ${detail} attempt=${session.attempts}`);
     }
     pushUpdate();
   }
@@ -8624,7 +8611,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       lastReported.set(sender, view);
     });
   }
-  var PROMPT_TIMEOUT_MS, maxAttempts, COOLDOWN_MS, timeoutMinutes, sessionTimeoutMs, GENTLE_WAKE_MS, PULLBACK_PENALTY, PULLBACK_FLOOR, EXTEND_ASK_MS, RESISTANCE_FLOOR, CHANCE_CEILING, EXPERIENCE_WEIGHT, STRANGER_CEILING, AROUSAL_ACCESS_WEIGHT, SKILL_ATTEMPT_CREDIT, SKILL_SUCCESS_CREDIT, SELF_WAKE_MAX_DEPTH, CHOICE_MODIFIER, GROUP_CHOICE_MODIFIER, TRANCE_ABSENCE_GRACE_MS, INDUCTION_ABSENCE_GRACE_MS, PRESENCE_POLL_MS, RELATION_DEPTH_FLOOR, STANCE_DEPTH, DEPTH_TRUST_WEIGHT, DEPTH_RELATION_WEIGHT, DEPTH_SKILL_WEIGHT, DEPTH_AROUSAL_WEIGHT, TRUST_DEPTH_FLOOR_WEIGHT, LANDED_DEPTH_MAX, RP_BONUS_PER_LINE, RP_BONUS_CAP, RP_MIN_LENGTH, session, promptTimer, windowTimer, sessionTimer, cooldownTimer, extendAskUntil, extendTimer, risingTimer, rising, hypnotistGoneSince, handingOver, presenceTimer, sessionEndsAt, PERSIST_HEARTBEAT_MS, persistTimer, sentGates, counting, TRUST_GIFT_MS, TRUST_GIFT_FLOOR, trustGift, TRUST_LINE, NO_SKILL, SKILL_ADDITIVE_WEIGHT, SKILL_FIGHT_FLOOR_WEIGHT, DEEPEN_COOLDOWN_MS, DEEPEN_TIME_PER_MINUTE, DEEPEN_TIME_MAX, DEEPEN_MIN, DEEPEN_MAX, TIER_ORDER, DEEPEN_BASE, DEEPEN_TRUST_WEIGHT, DEEPEN_SKILL_WEIGHT, DEEPEN_AROUSAL_WEIGHT, DEEPEN_EXPERIENCE_WEIGHT, DEEPEN_DEPTH_WEIGHT, STANCE_DEEPEN, DEEPEN_STEPS, DEEPEN_TRUST_SYNERGY_AT, DEEPEN_TRUST_SYNERGY, struggleReporter, SURFACE_BASE, SURFACE_EXPERIENCE_WEIGHT, SURFACE_SKILL_WEIGHT, SURFACE_TRUST_WEIGHT, SURFACE_AROUSAL_WEIGHT, SURFACE_MIN, SURFACE_MAX, SURFACE_DROPS, STRUGGLE_COOLDOWN_MS, views, lastReported;
+  var PROMPT_TIMEOUT_MS, maxAttempts, COOLDOWN_MS, timeoutMinutes, sessionTimeoutMs, GENTLE_WAKE_MS, PULLBACK_PENALTY, PULLBACK_FLOOR, EXTEND_ASK_MS, RESISTANCE_FLOOR, CHANCE_CEILING, CHANCE_START, FIGHT_BELOW_IGNORE, TRUST_STEPS, RELATION_TRUST, EXPERIENCE_STEPS, stepFor, STRANGER_CEILING, AROUSAL_ACCESS_WEIGHT, SKILL_ATTEMPT_CREDIT, SKILL_SUCCESS_CREDIT, SELF_WAKE_MAX_DEPTH, GROUP_OFFSET, TRANCE_ABSENCE_GRACE_MS, INDUCTION_ABSENCE_GRACE_MS, PRESENCE_POLL_MS, RELATION_DEPTH_FLOOR, STANCE_DEPTH, DEPTH_TRUST_WEIGHT, DEPTH_RELATION_WEIGHT, DEPTH_SKILL_WEIGHT, DEPTH_AROUSAL_WEIGHT, LANDED_DEPTH_MIN, TRUST_DEPTH_FLOOR_WEIGHT, LANDED_DEPTH_MAX, RP_BONUS_PER_LINE, RP_BONUS_CAP, RP_MIN_LENGTH, session, promptTimer, windowTimer, sessionTimer, cooldownTimer, extendAskUntil, extendTimer, risingTimer, rising, hypnotistGoneSince, handingOver, presenceTimer, sessionEndsAt, PERSIST_HEARTBEAT_MS, persistTimer, sentGates, counting, TRUST_GIFT_MS, TRUST_GIFT_FLOOR, trustGift, TRUST_LINE, SKILL_WEIGHT, DEEPEN_COOLDOWN_MS, DEEPEN_TIME_PER_MINUTE, DEEPEN_TIME_MAX, DEEPEN_MIN, DEEPEN_MAX, TIER_ORDER, DEEPEN_BASE, DEEPEN_TRUST_WEIGHT, DEEPEN_SKILL_WEIGHT, DEEPEN_AROUSAL_WEIGHT, DEEPEN_EXPERIENCE_WEIGHT, DEEPEN_DEPTH_WEIGHT, STANCE_DEEPEN, DEEPEN_STEPS, DEEPEN_TRUST_SYNERGY_AT, DEEPEN_TRUST_SYNERGY, struggleReporter, SURFACE_BASE, SURFACE_EXPERIENCE_WEIGHT, SURFACE_SKILL_WEIGHT, SURFACE_TRUST_WEIGHT, SURFACE_AROUSAL_WEIGHT, SURFACE_MIN, SURFACE_MAX, SURFACE_DROPS, STRUGGLE_COOLDOWN_MS, views, lastReported;
   var init_session = __esm({
     "src/session.ts"() {
       "use strict";
@@ -8674,14 +8661,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
       EXTEND_ASK_MS = 6e4;
       RESISTANCE_FLOOR = 5;
       CHANCE_CEILING = 95;
-      EXPERIENCE_WEIGHT = 0.2;
+      CHANCE_START = { agree: 65, ignore: 35 };
+      FIGHT_BELOW_IGNORE = 30;
+      TRUST_STEPS = [[75, 55], [50, 35], [25, 15]];
+      RELATION_TRUST = { friend: 25, lover: 50, owner: 75 };
+      EXPERIENCE_STEPS = [[60, 20], [50, 15], [30, 10], [15, 5], [5, 3]];
+      stepFor = (steps, value2) => steps.find(([from]) => value2 >= from)?.[1] ?? 0;
       STRANGER_CEILING = 30;
       AROUSAL_ACCESS_WEIGHT = 0.25;
       SKILL_ATTEMPT_CREDIT = 0.25;
       SKILL_SUCCESS_CREDIT = 1;
       SELF_WAKE_MAX_DEPTH = 40;
-      CHOICE_MODIFIER = { agree: 25, ignore: 0, fight: -25 };
-      GROUP_CHOICE_MODIFIER = { agree: 20, ignore: -10, fight: -50 };
+      GROUP_OFFSET = { agree: -5, ignore: -10, fight: -25 };
       TRANCE_ABSENCE_GRACE_MS = RECOVERY_WINDOW_MS;
       INDUCTION_ABSENCE_GRACE_MS = 3e4;
       PRESENCE_POLL_MS = 3e3;
@@ -8697,6 +8688,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       DEPTH_RELATION_WEIGHT = 0.5;
       DEPTH_SKILL_WEIGHT = 0.2;
       DEPTH_AROUSAL_WEIGHT = 0.15;
+      LANDED_DEPTH_MIN = { agree: 25, ignore: 15, fight: 5 };
       TRUST_DEPTH_FLOOR_WEIGHT = 0.5;
       LANDED_DEPTH_MAX = 95;
       RP_BONUS_PER_LINE = 5;
@@ -8723,9 +8715,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       TRUST_GIFT_FLOOR = 65;
       trustGift = null;
       TRUST_LINE = /\bi (?:really |truly |completely |fully |totally |do |still )?trust you\b/;
-      NO_SKILL = { additive: 0, fightFloor: 0 };
-      SKILL_ADDITIVE_WEIGHT = 0.35;
-      SKILL_FIGHT_FLOOR_WEIGHT = 0.25;
+      SKILL_WEIGHT = 0.35;
       DEEPEN_COOLDOWN_MS = 6e4;
       DEEPEN_TIME_PER_MINUTE = 2;
       DEEPEN_TIME_MAX = 20;
@@ -8977,6 +8967,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     migrateDepthGates(s.depthGates);
     if (!s.chemicalReach || typeof s.chemicalReach !== "object") s.chemicalReach = {};
     if (typeof s.chemicalScope !== "string") s.chemicalScope = "arousal";
+    if (s.chemicalLevels !== void 0 && (!s.chemicalLevels || typeof s.chemicalLevels !== "object")) delete s.chemicalLevels;
     if (!s.relationshipOverride || typeof s.relationshipOverride !== "object") s.relationshipOverride = {};
     s.trust ?? (s.trust = []);
     if (typeof Player?.MemberNumber === "number") {
@@ -9121,7 +9112,28 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return loadSettings().chemicalScope ?? "arousal";
   }
   function setChemicalScope(scope) {
-    loadSettings().chemicalScope = scope;
+    const settings = loadSettings();
+    settings.chemicalScope = scope;
+    delete settings.chemicalLevels;
+    saveSettings();
+  }
+  function getChemicalStrength(which) {
+    const scope = getChemicalScope();
+    if (scope !== "both" && scope !== which) return "off";
+    const level2 = loadSettings().chemicalLevels?.[which];
+    return level2 === "low" || level2 === "high" ? level2 : "medium";
+  }
+  function setChemicalStrength(which, strength) {
+    const other = which === "arousal" ? "drugs" : "arousal";
+    const otherOn = getChemicalStrength(other) !== "off";
+    const settings = loadSettings();
+    const on2 = strength !== "off";
+    settings.chemicalScope = on2 && otherOn ? "both" : on2 ? which : otherOn ? other : "none";
+    const levels = { ...settings.chemicalLevels ?? {} };
+    if (strength === "low" || strength === "high") levels[which] = strength;
+    else delete levels[which];
+    if (Object.keys(levels).length) settings.chemicalLevels = levels;
+    else delete settings.chemicalLevels;
     saveSettings();
   }
   function getTriggerDecayRate() {
@@ -10316,7 +10328,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.55.2", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.56.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -10365,7 +10377,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.55.2", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.56.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -11036,7 +11048,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       parts.push(left > 0 ? `ends in ${describeSpan(left)}` : "expired");
     }
     if (t.strict) parts.push("whole words only");
-    if (t.scope) parts.push(`fired by: ${scopeLabel2(effectiveScope(t))}`);
+    if (t.scope) parts.push(`fired by: ${scopeLabel(effectiveScope(t))}`);
     return parts.join(", ");
   }
   function describeStrength(t) {
@@ -11260,7 +11272,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         break;
       case "scope":
         recording.scope = option.scope;
-        noted = `who can fire it: ${scopeLabel2(option.scope)}`;
+        noted = `who can fire it: ${scopeLabel(option.scope)}`;
         break;
       case "strict":
         recording.strict = option.value || void 0;
@@ -11534,7 +11546,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       notes2.push(`Her settings let a trigger live at most ${describeSpan(ceilingMs)}, so it ends then.`);
     }
     if (trigger.scope && scopeIsWider(trigger.scope, getTriggerScope())) {
-      notes2.push(`Her settings only allow "${scopeLabel2(getTriggerScope())}", so that is who can fire it.`);
+      notes2.push(`Her settings only allow "${scopeLabel(getTriggerScope())}", so that is who can fire it.`);
     }
     if (isDrop && recording.oneShot === false && getDropMode() === "once") {
       notes2.push("Her settings let a drop trigger work only once, so it will.");
@@ -11586,7 +11598,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     recording = null;
     return displaced ? "Something already set aside in you comes loose \u2014 and something new settles into the space it leaves." : "It settles somewhere you won't think to look for it.";
   }
-  function scopeLabel2(scope) {
+  function scopeLabel(scope) {
     return TRIGGER_SCOPES.find((s) => s.key === scope)?.label ?? scope;
   }
   function scopeIsWider(a, b) {
@@ -18645,10 +18657,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("deeply trusted. The value is derived from the count, so retuning the"),
       dim("curve never corrupts what you built."),
       gap(),
-      head("Arousal is a floor, not a multiplier"),
-      body("Access is the higher of your trust and your arousal, and arousal is"),
-      body("capped at 30. So being worked up lets a stranger reach shallow,"),
-      body("session-only things \u2014 and nothing deeper, ever."),
+      head("Arousal and drugs help, for the moment"),
+      body("Being worked up makes you easier to put under and takes you a"),
+      body("little deeper, for this trance only. So can a tagged drink."),
+      body("Each has its own Off, Low, Medium or High on the Inductions tab."),
       gap(),
       head("The earned-only three"),
       body("Illusions, planting triggers, and carrying a suggestion"),
@@ -18669,9 +18681,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("relationship floor is what decay can never take."),
       gap(),
       head("The roll, when they attempt"),
-      body("Chance = access + a quarter of your arousal + your choice (Agree +25"),
-      body("/ Fight -25) + experience + their roleplay during the induction"),
-      body("(up to +15) + their honoured skill, clamped to 5-95."),
+      body("With someone new: about 2 in 3 if you Agree, 1 in 3 if you Ignore,"),
+      body("and rarely if you Fight. Trust, arousal, their skill and their"),
+      body("roleplay raise it. Practice helps you go under, or resist."),
       body(`You get ${getMaxAttempts()} tries at a time, then a ten-minute wait. That count is`),
       body("your setting, on the Inductions tab."),
       dim("/echs chance <name> shows the real numbers for each choice."),
@@ -18680,8 +18692,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body("The roll only says whether it lands. How deep comes from your trust"),
       body("in them, your relationship, their skill, your arousal and your"),
       body("answer (Agree +20, Fight -20), give or take a few points. Trust and a"),
-      body("relationship hold you at least that deep, unless you fight. If it"),
-      body("lands at nothing, it slips away, and counts as a miss."),
+      body("relationship hold you at least that deep, unless you fight. Once it"),
+      body("takes, it always takes you at least a little way down."),
       gap(),
       head("Answering without the box"),
       body("On the Inductions tab you can answer every induction ahead of time:"),
@@ -18752,7 +18764,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function lastingLines() {
     const minutes3 = getTriggerDuration();
     const scope = getTriggerScope();
-    const scopeLabel3 = TRIGGER_SCOPES.find((sc) => sc.key === scope)?.label ?? scope;
+    const scopeLabel2 = TRIGGER_SCOPES.find((sc) => sc.key === scope)?.label ?? scope;
     return [
       head("Two ways to outlast a session"),
       body("A TRIGGER sleeps until someone says its word. A CARRIED suggestion"),
@@ -18884,7 +18896,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("being silenced, so the safeword stays reachable when speech does not."),
       gap(),
       head("Right now, on this character"),
-      body(`A fired trigger lasts ${minutes3 > 0 ? `${minutes3} min` : "until released"}, and triggers fire for: ${scopeLabel3}.`),
+      body(`A fired trigger lasts ${minutes3 > 0 ? `${minutes3} min` : "until released"}, and triggers fire for: ${scopeLabel2}.`),
       dim("Both are on the Triggers tab of the settings screen.")
     ];
   }
@@ -19940,7 +19952,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
     }
     out.push(
-      full("Depth", "chemicalScope", "Chemicals count", CHEMICAL_SCOPES, () => getChemicalScope(), (v) => setChemicalScope(v)),
       // The offered rungs only: the last ("skill can beat my resistance") is not on her own button either.
       full("Depth", "skillHonour", "A hypnotist's skill", SKILL_HONOUR_OFFERED, getSkillHonour, setSkillHonour),
       {
@@ -19967,7 +19978,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       full("Inductions", "fractionation", "Fractionation", ON_OFF, getFractionation, (v) => setFractionation(v)),
       // v1.47.0 (job7 decision 9: her owner and full keyholders can change them). Last, so an older keyholder's list is unchanged.
       full("Triggers", "chainSteps", "Later steps in a chain", CHAIN_STEP_LIMITS, getChainStepLimit, setChainStepLimit),
-      full("Triggers", "chainWait", "Longest wait between steps", CHAIN_WAIT_LIMITS, getChainWaitLimit, setChainWaitLimit)
+      full("Triggers", "chainWait", "Longest wait between steps", CHAIN_WAIT_LIMITS, getChainWaitLimit, setChainWaitLimit),
+      // v1.56.0 (Part A): what "Chemicals count" on the Depth tab was. Last, as above.
+      full("Inductions", "arousalStrength", "Arousal makes me easier to hypnotize", CHEMICAL_STRENGTHS, () => getChemicalStrength("arousal"), (v) => setChemicalStrength("arousal", v)),
+      full("Inductions", "drugStrength", "Drugs affect my trance", CHEMICAL_STRENGTHS, () => getChemicalStrength("drugs"), (v) => setChemicalStrength("drugs", v))
     );
     return out;
   }
@@ -20557,7 +20571,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.55.2"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.56.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -20630,7 +20644,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.55.2"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.56.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -21384,6 +21398,23 @@ One of mods you are using is using an old version of SDK. It will work for now b
           get: getFractionation,
           set: (key2) => setFractionation(key2),
           caption: () => getFractionation() === "off" ? "Going back under soon after waking is like any other time." : "Woken and dropped again within 5 minutes, it takes you faster, deeper and harder to fight."
+        },
+        {
+          // Part A (v1.56.0, job14.md A4): "Chemicals count" was one choice for both, on the Depth tab.
+          id: "HypnosisAddonArousalStrength",
+          label: "Arousal makes me easier to hypnotize:",
+          options: CHEMICAL_STRENGTHS,
+          get: () => getChemicalStrength("arousal"),
+          set: (key2) => setChemicalStrength("arousal", key2),
+          caption: () => getChemicalStrength("arousal") === "off" ? "How aroused you are makes no difference to going under." : "The more aroused you are, the easier you go under and the deeper you sink."
+        },
+        {
+          id: "HypnosisAddonDrugStrength",
+          label: "Drugs affect my trance:",
+          options: CHEMICAL_STRENGTHS,
+          get: () => getChemicalStrength("drugs"),
+          set: (key2) => setChemicalStrength("drugs", key2),
+          caption: () => getChemicalStrength("drugs") === "off" ? "Drinks and cigarettes tagged for ECHS do nothing to you." : "Drinks and cigarettes tagged for ECHS make you easier, or harder, to put under."
         }
       ];
       SCOPE_ID = "HypnosisAddonTriggerScope";
@@ -21512,14 +21543,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       DEFAULTS_BUTTON_WIDTH = 240;
       DEPTH_DROPDOWNS = [
         {
-          id: "HypnosisAddonChemicalScope",
-          label: "Chemicals count:",
-          options: CHEMICAL_SCOPES,
-          get: getChemicalScope,
-          set: (key2) => setChemicalScope(key2),
-          caption: () => "What may push you deeper besides trust. Never the rows above marked earned only."
-        },
-        {
           id: "HypnosisAddonSkillHonour",
           label: "A hypnotist's skill:",
           options: SKILL_HONOUR_OFFERED,
@@ -21579,28 +21602,33 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return UPDATE_NOTE.version === version2 ? UPDATE_NOTE.text : `ECHS was updated to v${version2}.`;
   }
   function updateNoticeDue(current3, lastSeen, freshInstall, dev) {
-    if (dev || freshInstall) return false;
+    if (freshInstall) return false;
+    if (dev && compareVersions(current3, DEV_NOTE.version) < 0) return false;
     if (!lastSeen) return true;
+    if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.55.2", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.56.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
     if (lastSeen !== current3) setLastSeenVersion(current3);
     if (!due) return false;
-    const text2 = updateNoteText(current3);
+    const text2 = dev ? DEV_NOTE.text : updateNoteText(current3);
+    const beep2 = dev ? DEV_NOTE.beep : text2;
+    const url = dev ? DEV_CHANGELOG_URL : CHANGELOG_URL;
+    const name = dev ? `ECHS dev build updated to v${current3}` : `ECHS updated to v${current3}`;
     log(`update notice for v${current3} (last seen ${lastSeen ? `v${lastSeen}` : "none"})`);
     try {
       if (typeof ServerShowBeep === "function")
-        ServerShowBeep(`${text2} Click here for everything that changed.`, UPDATE_BEEP_MS, { onClick: () => window.open(CHANGELOG_URL, "_blank", "noopener") }, `ECHS updated to v${current3}`);
+        ServerShowBeep(`${beep2} Click here for everything that changed.`, UPDATE_BEEP_MS, { onClick: () => window.open(url, "_blank", "noopener") }, name);
     } catch (err) {
       warn("could not show the update beep:", err);
     }
-    tellPlayer(`ECHS updated to v${current3}: ${text2} <a href="${CHANGELOG_URL}" target="_blank" rel="noopener">What's new</a>`);
+    tellPlayer(`${name}: ${text2} <a href="${url}" target="_blank" rel="noopener">What's new</a>`);
     return true;
   }
-  var UPDATE_NOTE, CHANGELOG_URL, UPDATE_BEEP_MS;
+  var UPDATE_NOTE, DEV_NOTE, DEV_CHANGELOG_URL, CHANGELOG_URL, UPDATE_BEEP_MS;
   var init_update = __esm({
     "src/update.ts"() {
       "use strict";
@@ -21611,6 +21639,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
         version: "1.53.5",
         text: "This week's stable update. New: group hypnosis for everyone in the room; a safeword button for the hypnotist; hard limits; waking on a count; compulsions at a time of day; later steps for triggers; Anonymous and Stay in the Room; forgetting, pet speech and repeat after me; Wake gently and fractionation. Your settings decide what is allowed."
       };
+      DEV_NOTE = {
+        version: "1.56.0",
+        beep: "This dev build has some big changes: going under is easier, and more. The details are in your chat.",
+        text: "This dev build has some big changes, and they need testing. Going under is easier, above all with someone new: about 2 times in 3 if you Agree, 1 in 3 if you Ignore, and rarely if you Fight. Once it takes, it no longer slips away at the last moment. Arousal and drugs each have their own Off, Low, Medium or High on the Inductions tab. Your trust, skill, experience and settings are kept. Triggers and suggestions were also reorganised behind the scenes. If something acts up, you can go back: switch ECHS to stable in FUSAM and reload the game. Either way, please tell us how it went: go to the room Erotic Chat Hypnosis and type /bot feedback and your message."
+      };
+      DEV_CHANGELOG_URL = "https://github.com/Dwfreegethub/HypnosisAddon/blob/dev/CHANGELOG.md";
       CHANGELOG_URL = "https://github.com/Dwfreegethub/HypnosisAddon/blob/main/CHANGELOG.md";
       UPDATE_BEEP_MS = 15e3;
     }
@@ -26067,7 +26101,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.55.2"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.56.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -27701,7 +27735,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.55.2"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.56.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -27728,7 +27762,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.55.2"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.56.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -27820,14 +27854,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.55.2"})`);
+      info(`script loaded (v${"1.56.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.55.2",
+          version: "1.56.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -28017,10 +28051,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.55.2"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.56.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.55.2";
+    page2.__ECHS_LOADED__ = "1.56.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

@@ -84,7 +84,7 @@ check("ordinary chat: nothing said", session.noticeTrustLine("hello Eri"), null)
 // Failure: the box still comes up, the choice is not Agree, or trust does not move.
 fresh();
 const before = session.inductionChance(HYP, "agree");
-const earnedBefore = session.inductionChance(HYP, "agree", true);
+const earnedBefore = session.depthBases(HYP, "agree").earned;
 check("before: no floor", floor(), 0);
 session.noticeTrustLine("I trust you, Eri");
 check("given: the floor is lent while it waits", floor(), 65);
@@ -96,7 +96,7 @@ check("  she is told why", said.some((s) => /you let them/.test(s)), true);
 check("the chance rises", session.inductionChance(HYP, "agree") > before, true);
 // The line DW drew: session and arousal only. Failure: the earned depth moves, so a 5-minute
 // gift could reach triggers, carry-forward or the illusion.
-check("the earned chance does not move", session.inductionChance(HYP, "agree", true), earnedBefore);
+check("earned depth does not move", session.depthBases(HYP, "agree").earned, earnedBefore);
 check("/hypno chance shows it", session.describeChances(HYP).some((l) => /your trust, given/.test(l)), true);
 
 // --- it lasts the trance it led to, then it is used up ----------------------------------------------
