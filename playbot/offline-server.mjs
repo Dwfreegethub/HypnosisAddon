@@ -17,18 +17,33 @@ const character = ({ number, name }) => ({
 	ArousalSettings: { Active: "Hybrid", Visible: "Access", Progress: 0 }, OnlineSharedSettings: {}, OnlineSettings: {}, ExtensionSettings: {},
 });
 
+/** A room two pretend players share: pass the same Hub to both. Alone, OTHER stands in as a silent extra. */
+export class Hub {
+	room = null;
+	here = [];
+	others(server) {
+		return this.here.filter((s) => s !== server);
+	}
+	leave(server) {
+		if (!this.here.includes(server)) return;
+		this.here = this.others(server);
+		for (const s of this.here) s.emit("ChatRoomSyncMemberLeave", { SourceMemberNumber: server.who.number });
+		if (!this.here.length) this.room = null;
+	}
+}
+
 export class OfflineServer {
 	/** Everything the page sent: [event, ...args]. */
 	received = [];
 	room = null;
 	/** `account`: what the game has saved so far. Pass the same one again and she keeps her settings. */
-	constructor(send, account = {}) {
-		this.account = account;
+	constructor(send, account = {}, who = HER, hub = null) {
+		Object.assign(this, { account, who, hub });
 		this.raw = send;
 		send(`0${JSON.stringify({ sid: "offline", upgrades: [], pingInterval: 1e8, pingTimeout: 1e8, maxPayload: 1e6 })}`);
 	}
 	her() {
-		return { ...character(HER), ...this.account };
+		return { ...character(this.who), ...this.account };
 	}
 	/** A save, as BC's server takes it: whole fields, or one part as "ExtensionSettings.Name". */
 	save(data) {
@@ -47,10 +62,16 @@ export class OfflineServer {
 	}
 	enter(room) {
 		this.room = room;
+		const others = this.hub ? this.hub.others(this).map((s) => s.her()) : [{ ...character(OTHER), Appearance: this.account.Appearance ?? [] }];
+		if (this.hub) {
+			this.hub.room = room;
+			for (const s of this.hub.others(this)) s.emit("ChatRoomSyncMemberJoin", { SourceMemberNumber: this.who.number, Character: this.her(), WhiteListedBy: [], BlackListedBy: [] });
+			this.hub.here = [...this.hub.others(this), this];
+		}
 		this.emit("ChatRoomSync", {
 			Description: "", Background: "IntroductionDark", Space: "X", Game: "", Limit: 10, BlockCategory: [], Language: "EN",
-			Visibility: ["Admin"], Access: ["Admin"], Admin: [HER.number], Ban: [], Whitelist: [], Custom: {}, MapData: { Type: "Never" },
-			...room, Character: [this.her(), { ...character(OTHER), Appearance: this.account.Appearance ?? [] }], SourceMemberNumber: HER.number,
+			Visibility: ["Admin"], Access: ["Admin"], Admin: [HER.number, OTHER.number], Ban: [], Whitelist: [], Custom: {}, MapData: { Type: "Never" },
+			...room, Character: [this.her(), ...others], SourceMemberNumber: this.who.number,
 		});
 	}
 	receive(frame) {
@@ -65,11 +86,22 @@ export class OfflineServer {
 		const [event, data] = msg;
 		if (event === "AccountLogin") this.emit("LoginResponse", this.her());
 		else if (event === "AccountUpdate") this.save(data);
-		else if (event === "ChatRoomJoin") this.emit("ChatRoomSearchResponse", "CannotFindRoom");
+		else if (event === "ChatRoomJoin" && this.hub?.room) {
+			this.emit("ChatRoomSearchResponse", "JoinedRoom");
+			this.enter(this.hub.room);
+		} else if (event === "ChatRoomJoin") this.emit("ChatRoomSearchResponse", "CannotFindRoom");
 		else if (event === "ChatRoomCreate") {
 			this.emit("ChatRoomCreateResponse", "ChatRoomCreated");
 			this.enter(data);
-		} else if (event === "ChatRoomLeave") this.room = null;
-		else if (event === "ChatRoomChat" && !data.Target) this.from(HER, data);
+		} else if (event === "ChatRoomLeave") {
+			this.room = null;
+			this.hub?.leave(this);
+		} else if (event === "ChatRoomChat") {
+			if (!data.Target) this.from(this.who, data);
+			for (const s of this.hub?.others(this) ?? []) if (!data.Target || data.Target === s.who.number) s.from(this.who, data);
+		} else if (event === "ChatRoomCharacterPoseUpdate") {
+			this.account.ActivePose = data.Pose ?? [];
+			for (const s of this.hub?.others(this) ?? []) s.emit("ChatRoomSyncPose", { MemberNumber: this.who.number, Pose: data.Pose });
+		}
 	}
 }

@@ -48,8 +48,8 @@ export class Playbot {
 	/** Offline: what the pretend server has saved, kept over a reload. */
 	account = {};
 
-	constructor({ name = DEFAULT_NAME, act = false, offline = false, headless = false, echs = "local", secrets = {}, log = null, quiet = false, profile = path.join(HERE, "profile", name) } = {}) {
-		Object.assign(this, { name, act, offline, headless, echs, secrets, logFile: log, quiet, profile });
+	constructor({ name = DEFAULT_NAME, act = false, offline = false, headless = false, echs = "local", secrets = {}, log = null, quiet = false, who = HER, hub = null, profile = path.join(HERE, "profile", name) } = {}) {
+		Object.assign(this, { who, hub, name, act, offline, headless, echs, secrets, logFile: log, quiet, profile });
 		this.site = secrets.site ?? "https://www.bondageprojects.elementfx.com/";
 		this.allowed = new Set([...(secrets.allowed ?? []), ...(offline ? [HER.number, OTHER.number] : [])]);
 	}
@@ -105,7 +105,7 @@ export class Playbot {
 			this.server = new OfflineServer((f) => {
 				hear(f);
 				ws.send(f);
-			}, this.account);
+			}, this.account, this.who, this.hub);
 			return;
 		}
 		const server = ws.connectToServer();
@@ -242,6 +242,9 @@ export class Playbot {
 				await this.page.screenshot({ path: file });
 				return file;
 			},
+			// For watching one bot while another acts: take `seq` first, then wait from there.
+			seq: () => this.seq,
+			waitfrom: async () => (await this.wait(new RegExp(args.slice(2).join(" "), "i"), Number(args[1]), Number(args[0])))?.text ?? null,
 			wait: async () => {
 				const hit = await this.wait(new RegExp(args.slice(1).join(" "), "i"), Number(args[0]));
 				return hit ? this.show([hit]) : `nothing in ${args[0]}s`;
@@ -336,6 +339,21 @@ export function listen(bot, pipe = pipeOf(bot.name)) {
 		});
 	});
 	return new Promise((resolve, reject) => server.once("error", reject).listen(pipe, () => resolve(server)));
+}
+
+/** Ask a running bot something, from another program. */
+export function ask(name, cmd, args = []) {
+	return new Promise((resolve, reject) => {
+		let text = "";
+		const socket = net.connect(pipeOf(name), () => socket.write(JSON.stringify({ cmd, args }) + "\n"));
+		socket.on("data", (d) => (text += d));
+		socket.on("error", () => reject(new Error(`playbot "${name}" isn't running (node playbot.mjs --as ${name})`)));
+		socket.on("end", () => {
+			const { ok, result } = JSON.parse(text || '{"result":"it closed without an answer"}');
+			if (ok) resolve(result);
+			else reject(new Error(result));
+		});
+	});
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
