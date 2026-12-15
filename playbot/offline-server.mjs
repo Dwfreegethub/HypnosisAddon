@@ -107,6 +107,9 @@ export class OfflineServer {
 			target.account.Appearance = data.Appearance;
 			if (data.ActivePose !== undefined) target.account.ActivePose = data.ActivePose ?? [];
 			for (const s of all) s.emit("ChatRoomSyncSingle", { SourceMemberNumber: this.who.number, Character: target.her() });
+		} else if (event === "ChatRoomCharacterItemUpdate") {
+			// One item put on or taken off someone: the others are told, and the one wearing it saves it.
+			for (const s of this.hub?.others(this) ?? []) s.emit("ChatRoomSyncItem", { Source: this.who.number, Item: data });
 		} else if (event === "ChatRoomCharacterPoseUpdate") {
 			this.account.ActivePose = data.Pose ?? [];
 			for (const s of this.hub?.others(this) ?? []) s.emit("ChatRoomSyncPose", { MemberNumber: this.who.number, Pose: data.Pose });

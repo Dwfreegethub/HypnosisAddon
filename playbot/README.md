@@ -44,7 +44,8 @@ With both bots running with `--act`, in a third terminal:
     node live.mjs 1 2        runs them, with pauses so they can be watched
 
 `--offline` runs the same tests with two pretend players and no logins, and starts the bots itself. Missy's own
-settings are saved to `backup-missy.txt` first and put back at the end. Her dice are loaded where a test needs
+settings are saved to `backup-missy.txt` first and put back at the end. If a test fails, everything both bots
+saw during it is saved to `session-failed-test<number>-<time>.log`. Her dice are loaded where a test needs
 a landing, so it checks what happens on one, not how often.
 
 ## What keeps it safe
