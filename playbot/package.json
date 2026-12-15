@@ -1,0 +1,15 @@
+{
+  "name": "hypno-playbot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A real browser running BC and ECHS, read and driven from the command line, for testing.",
+  "scripts": {
+    "start": "node playbot.mjs",
+    "test": "node test-playbot.mjs",
+    "setup": "playwright install chromium"
+  },
+  "dependencies": {
+    "playwright": "^1.66.0"
+  }
+}
