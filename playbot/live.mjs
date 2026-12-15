@@ -833,6 +833,154 @@ const TESTS = {
 			check("the safeword brings every name back", await nameDrawn());
 		},
 	},
+	19: {
+		title: '"Choke yourself", and being told to name a part (section V, v1.56.2)',
+		async run({ m, h }) {
+			await keepingLook(async () => {
+				await newSubject(["compelActivity"]);
+				await putUnder(h, 80);
+				step(`${h.player}: "${m.player}, choke yourself".`);
+				let from = await helper("seq");
+				await helper("say", `${m.player}, choke yourself`);
+				const did = await helper("waitfrom", String(from), "15", `^${m.number} \\{.*ItemNeck-Choke`);
+				check("the room sees her do it, to her own neck", !!did, await helper("chat", "4"));
+				for (const [line, part] of [["spank yourself", "spank your butt"], ["tickle yourself", "tickle your feet"]]) {
+					step(`${h.player}: "${m.player}, ${line}".`);
+					from = await helper("seq");
+					const got = await tell(`${m.player}, ${line}`, "\\[command\\] ");
+					check(`Helper is told to say "${part}"`, got.includes(`${m.shown}, ${part}`) || got.includes(`${m.player}, ${part}`), got);
+					check("  and she does nothing", !(await helper("waitfrom", String(from), "2", `^${m.number} \\{"Type":"Activity"`)));
+				}
+				step(`${h.player}: "${m.player}, spank your butt".`);
+				from = await helper("seq");
+				await helper("say", `${m.player}, spank your butt`);
+				check("the line it suggests works", !!(await helper("waitfrom", String(from), "15", `^${m.number} \\{.*ItemButt-Spank`)), await helper("chat", "4"));
+			});
+		},
+	},
+	20: {
+		title: "Stay in the Room (v1.36.0)",
+		async run({ m, h }) {
+			const canLeave = () => missy("eval", "ChatRoomCanLeave()");
+			await newSubject(["stayControl"]);
+			await putUnder(h, 70);
+			check("under, but still able to leave", await canLeave());
+			step(`${h.player}: "${m.player}, you cannot leave this room".`);
+			await helper("say", `${m.player}, you cannot leave this room`);
+			let held = false;
+			for (let i = 0; i < 24 && !held; i++, await pause(500)) held = !(await canLeave());
+			check("BC's Leave is blocked", held);
+			const from = await missy("seq");
+			await missy("eval", "ChatRoomAttemptLeave(); 1");
+			const told = await missy("waitfrom", String(from), "5", "there is no door");
+			check("she tries the button: told there is no door", !!told);
+			await pause(1500);
+			check("  and she is still in the room", (await missy("status")).screen === "ChatRoom");
+			await pause(BEAT);
+			step(`${h.player}: "${m.player}, you can leave the room".`);
+			await helper("say", `${m.player}, you can leave the room`);
+			let free = false;
+			for (let i = 0; i < 24 && !free; i++, await pause(500)) free = await canLeave();
+			check("she can leave again", free);
+			step("Held again, and then Missy's safeword.");
+			await feel(`${m.player}, you cannot leave this room`, "door");
+			check("held", !(await canLeave()));
+			await wakeUp();
+			check("after the safeword she can leave", await canLeave());
+		},
+	},
+	21: {
+		title: '"You cannot touch others" (v1.44.0)',
+		async run({ m, h }) {
+			// She strokes someone's arm, as if clicked. Helper's side says whether it happened.
+			const strokes = async (number) => {
+				const from = await helper("seq");
+				const ran = await missy("eval", `(() => { const C = ChatRoomCharacter.find((c) => c.MemberNumber === ${number});
+					const a = ActivityAllowedForGroup(C, "ItemArms").find((a) => a.Activity.Name === "Caress"); if (!a) return "BC does not allow it";
+					ActivityRun(Player, C, AssetGroupGet("Female3DCG", "ItemArms"), a); return "ran"; })()`);
+				if (ran !== "ran") throw new Error(`stroking ${number}: ${ran}`);
+				return !!(await helper("waitfrom", String(from), "4", `^${m.number} \\{.*ItemArms-Caress`));
+			};
+			await newSubject(["selfTouchControl"]);
+			step("Before: Missy strokes Helper's arm.");
+			check("it happens", await strokes(h.number));
+			await putUnder(h, 70);
+			await helper("say", `${m.player}, you can move`); // the trance's own stillness blocks touching too
+			await pause(6000);
+			step(`${h.player}: "${m.player}, you cannot touch others".`);
+			await helper("say", `${m.player}, you cannot touch others`);
+			await pause(6500);
+			check("Helper's arm: refused", !(await strokes(h.number)));
+			check("her own arm: still allowed", await strokes(m.number));
+			await pause(BEAT);
+			step("The safeword.");
+			await wakeUp();
+			check("she can touch Helper again", await strokes(h.number));
+		},
+	},
+	22: {
+		title: "Compulsions about clothes (v1.18.0)",
+		async run({ m, h }) {
+			const dress = (bot, asset) => bot("eval", `(() => { const C = ChatRoomCharacter.find((c) => c.MemberNumber === ${m.number});
+				${asset ? `InventoryWear(C, "${asset}", "Cloth", "#ff0000")` : 'InventoryRemove(C, "Cloth")'}; CharacterRefresh(C, false); ChatRoomCharacterUpdate(C); return "sent"; })()`);
+			await keepingLook(async () => {
+				await newSubject(["triggerControl", "forcedSpeech"]);
+				await dress(missy, "TShirt1");
+				await putUnder(h, 90);
+				step("Planted: whenever anyone takes her top off, she says something.");
+				await plant(m, "whenever anyone takes your top off, you will say 'my poor top'");
+				await feel(`${m.player}, wake up`, "You come out of trance");
+				await pause(BEAT);
+				step("Her shoes come off.");
+				let from = await helper("seq");
+				await missy("eval", 'InventoryRemove(Player, "Shoes"); CharacterRefresh(Player, false); ChatRoomCharacterUpdate(Player); 1');
+				check("nothing", !(await heardHer(m, from, "my poor top", 6)));
+				step(`${h.player} takes her top off.`);
+				from = await helper("seq");
+				await dress(helper, "");
+				check("she says it", !!(await heardHer(m, from, "my poor top", 15)), await helper("chat", "4"));
+				await pause(BEAT);
+				step("The top goes back on.");
+				from = await helper("seq");
+				await dress(helper, "TShirt1");
+				check("nothing", !(await heardHer(m, from, "my poor top", 6)));
+			});
+		},
+	},
+	23: {
+		title: "Ropes only she sees, and making them feel real (v1.21.0-1.22.0)",
+		async run({ m, h }) {
+			const bound = () => missy("eval", 'Player.HasEffect("Block")');
+			await keepingLook(async () => {
+				await missy("eval", 'InventoryRemove(Player, "ItemArms"); ChatRoomCharacterUpdate(Player); 1');
+				await newSubject(["illusionControl", "movementRestriction", "postureControl"]);
+				await putUnder(h, 90);
+				step(`${h.player}: "${m.player}, your wrists are bound in rope".`);
+				const hint = await tell(`${m.player}, your wrists are bound in rope`, "\\[suggestion\\] ");
+				check("Helper is told it doesn't hold her yet", /doesn't hold them.*the ropes feel real/.test(hint), hint);
+				check("  and it doesn't", !(await bound()));
+				check("  and the room sees nothing on her arms", !(await helper("look")).find((c) => c.number === m.number).items.ItemArms);
+				await pause(4000); // BC loads the rope's pictures
+				console.log(`    picture: ${await missy("shot", "test23-ropes")}`);
+				step(`${h.player}: "${m.player}, the ropes feel real".`);
+				const real = await tell(`${m.player}, the ropes feel real`, "It feels real to them|can't hold");
+				check("now her hands are useless", await bound(), real);
+				check("  the room still sees no rope", !(await helper("look")).find((c) => c.number === m.number).items.ItemArms);
+				await pause(BEAT);
+				step(`${h.player}: "${m.player}, the ropes are gone".`);
+				await helper("say", `${m.player}, the ropes are gone`);
+				let off = false;
+				for (let i = 0; i < 24 && !off; i++, await pause(500)) off = !(await bound());
+				check("her hands are free", off);
+				step("Again, and then the safeword.");
+				await tell(`${m.player}, your wrists are bound in rope`, "\\[suggestion\\] ");
+				await tell(`${m.player}, the ropes feel real`, "It feels real to them|can't hold");
+				check("held", await bound());
+				await wakeUp();
+				check("the safeword frees her", !(await bound()));
+			});
+		},
+	},
 };
 
 // --- running them ------------------------------------------------------------------------------------
