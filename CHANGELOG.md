@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.56.1 · 15 December 2026
+
+- **Fixed: `/echs import` now works.** Typing it to restore a backup always failed, because Bondage Club changed
+  the backup's capital letters on the way. Backups you made with `/echs export` were never the problem: they
+  are good, and you can use them now. It also no longer matters if you copy the square brackets around it.
+
 ## v1.56.0 · 15 December 2026
 
 A big one. If something doesn't feel right on this dev build, switch ECHS to stable in FUSAM and reload, and

@@ -1468,7 +1468,9 @@ export function exportSettings(): string {
 /** Replace everything with a previously exported blob. Validated before it's applied:
  * a bad paste must fail cleanly rather than half-import and leave a mess. */
 export function importSettings(blob: string): { ok: boolean; message: string } {
-	const trimmed = (blob ?? "").trim();
+	// /echs export is shown as "[blob]" and wraps over lines, so a copied line can bring those along.
+	// None of them can be part of a blob.
+	const trimmed = (blob ?? "").replace(/[\s[\]]/g, "");
 	if (!trimmed) return { ok: false, message: "nothing to import" };
 	// v1.27.0 (DW): with her safeword off, only her owner or a full keyholder brings it back. An import
 	// would replace it, so it is refused. /echs reset confirm still works.
