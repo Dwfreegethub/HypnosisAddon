@@ -4,6 +4,7 @@
 //   npm install && npm run setup     once
 //   node playbot.mjs                 watch: it logs in, enters the testing room, and can only be read
 //   node playbot.mjs --act           and it can be driven: say, click, key, eval
+//   node playbot.mjs --as helper     which bot in secrets.json (default: missy). One of each can run at once
 //   node playbot.mjs --offline       no login: a pretend server (offline-server.mjs)
 //   --echs local|dev|stable|none     which ECHS (default local: cdn/HypnosisAddon.js in this repo)
 //   --headless                       no window
@@ -19,7 +20,10 @@ import { Guard, ROOM, readFrame, sameRoom } from "./guard.mjs";
 import { OfflineServer, HER, OTHER } from "./offline-server.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const PIPE = process.platform === "win32" ? "\\\\.\\pipe\\echs-playbot" : path.join(HERE, "playbot.sock");
+/** Each bot has a name, and with it its own login, browser profile, log and pipe. */
+export const DEFAULT_NAME = "missy";
+export const goodName = (name) => /^[a-z0-9]{1,20}$/.test(name ?? "");
+export const pipeOf = (name) => (process.platform === "win32" ? `\\\\.\\pipe\\echs-playbot-${name}` : path.join(HERE, `playbot-${name}.sock`));
 const PAGES = "https://dwfreegethub.github.io/HypnosisAddon/";
 const KEEP = 5000;
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -44,8 +48,8 @@ export class Playbot {
 	/** Offline: what the pretend server has saved, kept over a reload. */
 	account = {};
 
-	constructor({ act = false, offline = false, headless = false, echs = "local", secrets = {}, log = null, quiet = false, profile = path.join(HERE, "profile") } = {}) {
-		Object.assign(this, { act, offline, headless, echs, secrets, logFile: log, quiet, profile });
+	constructor({ name = DEFAULT_NAME, act = false, offline = false, headless = false, echs = "local", secrets = {}, log = null, quiet = false, profile = path.join(HERE, "profile", name) } = {}) {
+		Object.assign(this, { name, act, offline, headless, echs, secrets, logFile: log, quiet, profile });
 		this.site = secrets.site ?? "https://www.bondageprojects.elementfx.com/";
 		this.allowed = new Set([...(secrets.allowed ?? []), ...(offline ? [HER.number, OTHER.number] : [])]);
 	}
@@ -222,7 +226,7 @@ export class Playbot {
 		const rest = args.join(" ");
 		const last = (re, n) => this.show(this.events.filter((e) => re.test(e.kind)).slice(-n));
 		const reads = {
-			status: async () => ({ mode: this.act ? "act" : "watch", offline: this.offline, echs: this.echs, room: this.guard.room, ...(await this.page.evaluate(() => ({ game: GameVersion, screen: CurrentScreen, player: typeof Player === "undefined" ? null : Player.Name }))) }),
+			status: async () => ({ bot: this.name, number: this.me, mode: this.act ? "act" : "watch", offline: this.offline, echs: this.echs, room: this.guard.room, ...(await this.page.evaluate(() => ({ game: GameVersion, screen: CurrentScreen, player: typeof Player === "undefined" ? null : Player.Name }))) }),
 			chat: () => last(/^screen$/, Number(args[0]) || 30),
 			net: () => last(/^net|^room|^BLOCKED/, Number(args[0]) || 30),
 			console: () => last(/^console|^error|^dialog/, Number(args[0]) || 30),
@@ -234,7 +238,7 @@ export class Playbot {
 			}))),
 			shot: async () => {
 				fs.mkdirSync(path.join(HERE, "shots"), { recursive: true });
-				const file = path.join(HERE, "shots", `${(args[0] ?? new Date().toISOString()).replace(/[^\w-]/g, "_")}.png`);
+				const file = path.join(HERE, "shots", `${this.name}-${(args[0] ?? new Date().toISOString()).replace(/[^\w-]/g, "_")}.png`);
 				await this.page.screenshot({ path: file });
 				return file;
 			},
@@ -312,7 +316,7 @@ function inPage() {
 }
 
 /** One JSON line in, one out. A named pipe, so no web page can reach it as it could a local port. */
-export function listen(bot, pipe = PIPE) {
+export function listen(bot, pipe = pipeOf(bot.name)) {
 	const server = net.createServer((socket) => {
 		let text = "";
 		socket.on("error", () => {});
@@ -337,19 +341,26 @@ export function listen(bot, pipe = PIPE) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 	const argv = process.argv.slice(2);
 	const flag = (name) => argv.includes(`--${name}`);
+	const name = flag("as") ? argv[argv.indexOf("--as") + 1] : DEFAULT_NAME;
+	if (!goodName(name)) throw new Error("--as a name in small letters, as in secrets.json");
 	const echs = flag("echs") ? argv[argv.indexOf("--echs") + 1] : "local";
 	if (!["local", "dev", "stable", "none"].includes(echs)) throw new Error("--echs local, dev, stable or none");
 	let secrets = {};
 	if (!flag("offline")) {
 		try {
-			secrets = JSON.parse(fs.readFileSync(path.join(HERE, "secrets.json"), "utf-8"));
+			const { bots, ...shared } = JSON.parse(fs.readFileSync(path.join(HERE, "secrets.json"), "utf-8"));
+			if (!Object.hasOwn(bots ?? {}, name)) {
+				console.error(`No "${name}" under "bots" in secrets.json.`);
+				process.exit(1);
+			}
+			secrets = { ...shared, ...bots[name] };
 		} catch (err) {
 			// Never err.message: a JSON error quotes the text around the mistake, which may be the password.
 			console.error(err?.code === "ENOENT" ? "No secrets.json: copy secrets.example.json and fill it in." : "secrets.json can't be read: usually a missing or extra comma.");
 			process.exit(1);
 		}
 	}
-	const bot = new Playbot({ act: flag("act"), offline: flag("offline"), headless: flag("headless"), echs, secrets, log: path.join(HERE, "session.log") });
+	const bot = new Playbot({ name, act: flag("act"), offline: flag("offline"), headless: flag("headless"), echs, secrets, log: path.join(HERE, `session-${name}.log`) });
 	try {
 		await listen(bot);
 		await bot.start();
@@ -357,7 +368,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 		await bot.enter();
 		bot.note("game", `ready (${bot.act ? "act" : "watch"})`);
 	} catch (err) {
-		bot.note("error", String(err?.message ?? err));
+		bot.note("error", err?.code === "EADDRINUSE" ? `${name} is already running` : String(err?.message ?? err));
 		await bot.stop();
 		process.exit(1);
 	}
