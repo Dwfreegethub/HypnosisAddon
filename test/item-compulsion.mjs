@@ -82,6 +82,13 @@ check("an item only used (a feather): nothing", ev("ActionUse", asset("ItemHands
 check("a removal: nothing", ev("ActionRemove", null, Player.MemberNumber, "ItemMouth"), null);
 check("a chat line: nothing", voice.itemEventOf({ Type: "Chat", Content: "ActionUse" }, { TargetMemberNumber: Player.MemberNumber }), null);
 
+// --- add-on markers are nothing put on her (v1.56.4) ------------------------------------------------
+// Failure: a cuddle sets off "puts something on you", or a real thing in that slot no longer does.
+check("Echo's cuddle, a held leash, the bounty suitcase: nothing", [ev("ActionUse", asset("ItemMisc", "贴贴")), ev("ActionUse", asset("ItemHandheld", "拉紧的牵绳")), ev("ActionSwap", asset("ItemMisc", "BountySuitcase"))], [null, null, null]);
+check("another add-on's invisible marker there: nothing", ev("ActionUse", { ...asset("ItemMisc", "SomeMarker"), Visible: false }), null);
+check("a cat, a teddy bear: still seen", [ev("ActionUse", asset("ItemMisc", "Cat")), ev("ActionUse", asset("ItemMisc", "TeddyBear"))], ["item:ItemMisc", "item:ItemMisc"]);
+check("an invisible egg elsewhere: still seen", ev("ActionUse", { ...asset("ItemVulva", "VibratingEgg"), Visible: false }), "item:ItemVulva");
+
 // --- kinds: chaste, vibe (v1.16.19) --------------------------------------------------------------
 // Failure: a chastity belt not seen as chaste, a cage read as a vibe, an option-only effect missed,
 // or a kind counted as a slot ("ties you up" firing twice).

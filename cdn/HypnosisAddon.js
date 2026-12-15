@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.56.3. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.56.4. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -10335,7 +10335,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.56.3", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.56.4", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -10384,7 +10384,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.56.3", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.56.4", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -12049,6 +12049,42 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_log();
       HARD_LIMITS_ID = "echs-hard-limits";
       open = null;
+    }
+  });
+
+  // src/ignored-items.ts
+  function isIgnoredItemName(group, name) {
+    return MARKER_SLOTS.has(group) && IGNORED_NAMES.has(name);
+  }
+  function isIgnoredItem(group, asset) {
+    return MARKER_SLOTS.has(group) && (asset?.Visible === false || IGNORED_NAMES.has(String(asset?.Name ?? "")));
+  }
+  var IGNORED_NAMES, MARKER_SLOTS;
+  var init_ignored_items = __esm({
+    "src/ignored-items.ts"() {
+      "use strict";
+      IGNORED_NAMES = /* @__PURE__ */ new Set([
+        "\u8D34\u8D34",
+        // Echo: Cuddle
+        "\u625B\u8D77\u6765\u7684\u9EBB\u888B",
+        // Echo: Carried sack
+        "\u62C9\u7D27\u7684\u7275\u7EF3",
+        // Echo: Pulled Leash
+        "\u62C9\u7D27\u7684\u94FE\u5B50",
+        // Echo: Pulled Chain
+        "\u6293\u4F4F\u63A8\u8F66",
+        // Echo: Grabbed Trolley
+        "\u6293\u4F4F\u884C\u674E\u7BB1",
+        // Echo: Grabbed Luggage
+        "\u6293\u4F4F\u786C\u58F3\u884C\u674E\u7BB1",
+        // Echo: Grabbed Hard-Shell Luggage
+        "\u6293\u4F4F\u5BA0\u7269\u7BB1",
+        // Echo: Grabbed Pet Carrier
+        "BountySuitcase",
+        // BC's bounty mini-game
+        "BountySuitcaseEmpty"
+      ]);
+      MARKER_SLOTS = /* @__PURE__ */ new Set(["ItemMisc", "ItemHandheld"]);
     }
   });
 
@@ -16261,7 +16297,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const next = metadata?.Assets?.NextAsset;
     if (!next || next.Wear === false) return [];
     const group = next.Group?.Name ?? metadata?.GroupName;
-    if (typeof group !== "string") return [];
+    if (typeof group !== "string" || isIgnoredItem(group, next)) return [];
     const events = [itemEvent(group)];
     const has = (effect) => itemHasEffect(next, group, effect);
     const chaste = has("Chaste") || has("BreastChaste") || has("ButtChaste");
@@ -17453,6 +17489,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var init_voice = __esm({
     "src/voice.ts"() {
       "use strict";
+      init_ignored_items();
       init_log();
       init_names();
       init_voice_common();
@@ -20613,7 +20650,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.56.3"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.56.4"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -20686,7 +20723,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.56.3"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.56.4"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -21650,7 +21687,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.56.3", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.56.4", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -24426,6 +24463,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const asset = item2?.Asset?.Name;
       if (typeof group !== "string" || typeof asset !== "string") continue;
       if (group.startsWith("Item")) {
+        if (isIgnoredItem(group, item2.Asset)) continue;
         const lock = item2?.Property?.LockedBy;
         items[group] = typeof lock === "string" && lock ? `${asset}/${lock}` : asset;
         const t = item2?.Property?.RemoveTimer;
@@ -24460,6 +24498,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const was = before.items?.[g];
       const is = now.items[g];
       if (was === is) continue;
+      if (was && isIgnoredItemName(g, was.split("/")[0]) && !is) continue;
       const [wasAsset, wasLock] = (was ?? "").split("/");
       const [isAsset, isLock] = (is ?? "").split("/");
       const where = label(void 0, g);
@@ -24710,6 +24749,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       "use strict";
       init_log();
       init_names();
+      init_ignored_items();
       init_notify();
       init_storage();
       SEEN_KEY = "HypnosisAddonSeen";
@@ -26146,7 +26186,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.56.3"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.56.4"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -27780,7 +27820,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.56.3"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.56.4"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -27807,7 +27847,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.56.3"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.56.4"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -27899,14 +27939,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.56.3"})`);
+      info(`script loaded (v${"1.56.4"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.56.3",
+          version: "1.56.4",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -28096,10 +28136,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.56.3"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.56.4"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.56.3";
+    page2.__ECHS_LOADED__ = "1.56.4";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

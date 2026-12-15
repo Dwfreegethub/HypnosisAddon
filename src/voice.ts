@@ -1,3 +1,4 @@
+import { isIgnoredItem } from "./ignored-items";
 import { log, warn, isTestingMode, isUnitTestBundle } from "./log";
 import { nameOrNumber, roomCharacter, escapeRegExp } from "./names";
 import {
@@ -1809,7 +1810,7 @@ export function itemEventOf(data: any, metadata: any): string | null {
 	return itemEventsOf(data, metadata)[0] ?? null;
 }
 
-/** Every item event one message makes (v1.16.19): the slot's own, then a kind when it is one
+/** Every item event one message makes (v1.16.19; none for an add-on's marker, ignored-items.ts): the slot's own, then a kind when it is one
  * (chaste, a vibe). An item's effects can come from its asset or from the option it was put on
  * with, so both the asset and the item now worn in that slot are asked. BC sends the item update
  * before the chat line (ChatRoomPublishAction: ChatRoomCharacterItemUpdate, then ServerSend), so
@@ -1824,7 +1825,7 @@ export function itemEventsOf(data: any, metadata: any): string[] {
 	const next = metadata?.Assets?.NextAsset;
 	if (!next || next.Wear === false) return [];
 	const group = next.Group?.Name ?? metadata?.GroupName;
-	if (typeof group !== "string") return [];
+	if (typeof group !== "string" || isIgnoredItem(group, next)) return [];
 	const events = [itemEvent(group)];
 	const has = (effect: string) => itemHasEffect(next, group, effect);
 	const chaste = has("Chaste") || has("BreastChaste") || has("ButtChaste");
