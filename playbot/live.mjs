@@ -61,6 +61,7 @@ async function newSubject(allowed = [], more = "") {
 		for (const k of ["hypnoEnabled", "roomSeesReactions", "showEchsIcon", ...${JSON.stringify(allowed)}]) s.features[k] = true;
 		for (const k of ["toyMode", "awayStance", "defaultStance"]) delete s[k];
 		s.starterState = "done"; // or the settings button opens the setup instead
+		s.fractionation = "off"; // or a wake by Helper in the test before makes the next landing deeper
 		s.inductionSeconds = 10; ${more}`);
 	await missy("eval", "Player.ArousalSettings.Progress = 0");
 }
@@ -294,7 +295,9 @@ const TESTS = {
 					check("the red top is on her screen", (await topSeen()) === "red", await topSeen());
 					await putUnder(h, 80);
 					step(`${h.player}: "${m.player}, you notice nothing." Then Helper changes her top to blue.`);
-					await helper("say", `${m.player}, you notice nothing`);
+					// A command takes a few seconds to sink in, and the outfit is kept as it is at that moment.
+					const landed = await doThen(() => helper("say", `${m.player}, you notice nothing`), { helper: "Their own screen (keeps the outfit|still shows changes)" });
+					check(illusions ? "Helper is told her screen keeps the outfit" : "Helper is told her screen still shows changes", (illusions ? /keeps the outfit/ : /still shows changes/).test(landed.helper ?? ""), landed.helper);
 					await pause(BEAT);
 					const from = await missy("seq");
 					await change("blue", "#0000ff");
