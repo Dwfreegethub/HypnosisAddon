@@ -18,6 +18,15 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-15 (v1.56.2) — "choke yourself", and partless self-touch saying nothing
+
+Both found writing the playbot tests. Self-touch verbs need "your <part>", so "choke yourself" matched nothing
+and, against rule 5, said nothing. Choking has one obvious place, so it is now act:Choke:neck (triggers and hard
+limits included). The other verbs have no obvious place and a guess could be unwelcome, so the hypnotist is told
+to name one. The hint is asked last in landCommand, so it can never take a line from a real command. Left out:
+"pull yourself together", "choke yourself on ...", and hugging or kicking, which BC has no self version of.
+Also phantomLine's Suck line: "are" for a plural part.
+
 ### Fixed 2026-12-15 (v1.56.1) — /echs import, typed, never worked
 
 BC's CommandExecute lower-cases every argument unless a command in the chain has PreserveCase, and the blob is

@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.56.2 · 15 December 2026
+
+- **Fixed: *"Missy, choke yourself"* now works**, the same as *"choke your neck"*. It used to do nothing.
+- **Fixed: *"spank yourself"*, *"tickle yourself"* and the like no longer fail in silence.** They need a body
+  part, so the hypnotist is now told to name one, with an example.
+- **Fixed: a wording slip** in an imagined touch: "Your nipples is drawn into a hot mouth" now says "are".
+
 ## v1.56.1 · 15 December 2026
 
 - **Fixed: `/echs import` now works.** Typing it to restore a backup always failed, because Bondage Club changed

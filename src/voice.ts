@@ -41,6 +41,7 @@ import {
 	handleSeeIllusion,
 	handlePickedItem,
 	handlePhantomTouch,
+	hintNameAPart,
 	handleActivityCommand,
 	handleTargetedActivityCommand,
 	recordHeldPick,
@@ -3728,7 +3729,10 @@ function landCommand(sender: number, line: string): void {
 	// line with no session looked identical from the outside, which is exactly the case
 	// that needed telling apart.
 	const id = matchSuggestion(line);
-	if (!id) return;
+	if (!id) {
+		hintNameAPart(sender, line);
+		return;
+	}
 	const suggestion = SUGGESTIONS.find((s) => s.id === id);
 	if (!suggestion) return;
 	// "You hear only my voice" from someone she was opened to (v1.33.0) would leave her unable to hear

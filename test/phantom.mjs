@@ -124,6 +124,8 @@ fresh();
 say("Missy, you feel fingers slide inside you");
 check("fingered: BC's MasturbateHand on her vulva", effects, [["her", "her", "MasturbateHand", "ItemVulva", 1]]);
 
+check("sucked: plural parts are 'are', single ones 'is'", ["nipples", "feet", "hand"].map((part) => phantom.phantomLine({ activity: "Suck", part }, () => 0.9).split(" ").slice(0, 3).join(" ")), ["Your nipples are", "Your feet are", "Your hand is"]);
+
 // Numb: it lands on nothing.
 say("Missy, you feel nothing when I touch you");
 fresh();
