@@ -54,6 +54,75 @@ async function setUp(change) {
 	if (!/Imported:/.test(line ?? "")) throw new Error(`Missy's settings could not be set: ${line}`);
 }
 
+/** A clean Missy with only these permissions, ready in 10 seconds. `more` is code on `s`. */
+async function newSubject(allowed = [], more = "") {
+	await setUp(`s.trust = []; s.experience = 0; s.triggers = []; s.depthGates = {}; s.relationshipOverride = {}; s.chemicalScope = "arousal"; delete s.chemicalLevels;
+		for (const k of Object.keys(s.features)) s.features[k] = false;
+		for (const k of ["hypnoEnabled", "roomSeesReactions", "showEchsIcon", ...${JSON.stringify(allowed)}]) s.features[k] = true;
+		for (const k of ["toyMode", "awayStance", "defaultStance"]) delete s[k];
+		s.starterState = "done"; // or the settings button opens the setup instead
+		s.inductionSeconds = 10; ${more}`);
+	await missy("eval", "Player.ArousalSettings.Progress = 0");
+}
+/** Straight under, at a depth, with ECHS's own testing-room command. */
+async function putUnder(h, depth) {
+	const line = await doThen(() => missy("say", `/echs trance ${h.number} ${depth} ${depth}`), { missy: "slip under|trance|Not available" });
+	const phase = line.missy ?? "";
+	if (/Not available/.test(phase) || !phase) throw new Error(`Missy could not be put under: ${phase}`);
+	await pause(1500);
+}
+const wakeUp = async () => {
+	await missy("say", "/echs safeword");
+	await pause(1500);
+};
+/** A whole induction that takes, with this answer. Returns what Missy was told. */
+async function induceAs(h, answer) {
+	const asked = await doThen(() => helper("say", `/echs induce ${h.target}`), { missy: "is attempting to hypnotize you" });
+	if (!asked.missy) throw new Error("Missy was not asked");
+	await pause(1000);
+	await missy("eval", "window.__random ??= Math.random; Math.random = () => 0.0001; 1");
+	try {
+		return (await doThen(() => missy("say", `/echs ${answer}`), { missy: "You slip under|slips away" }, 30)).missy ?? "nothing";
+	} finally {
+		await missy("eval", "Math.random = window.__random; 1");
+	}
+}
+/** Out of the settings, however many screens deep. */
+async function backToRoom() {
+	for (let i = 0; i < 8 && (await missy("status")).screen !== "ChatRoom"; i++) {
+		await missy("click", "1860", "120");
+		await pause(1200);
+	}
+	if ((await missy("status")).screen !== "ChatRoom") throw new Error("Missy is stuck outside the room");
+	await pause(1000);
+}
+const oddsOf = async (h, answer) => {
+	const from = await missy("seq");
+	await missy("say", `/echs chance ${h.number}`);
+	return Number(/([\d.]+)% per attempt/.exec((await missy("waitfrom", String(from), "10", `${answer} +[\\d.]+% per`)) ?? "")?.[1]);
+};
+const savedSettings = () => missy("eval", "JSON.parse(LZString.decompressFromBase64(Player.ExtensionSettings.HypnosisAddon))");
+const poseIs = async (number, re, want = true) => {
+	let pose = "";
+	for (let i = 0; i < 16; i++, await pause(500)) if (re.test((pose = JSON.stringify((await her(number)).pose))) === want) return { ok: true, pose };
+	return { ok: false, pose };
+};
+/** Which colour her top is on Missy's own screen, from the picture itself. */
+const topSeen = () => missy("eval", `(() => {
+	const c = document.getElementById("MainCanvas");
+	const copy = document.createElement("canvas"); copy.width = c.width; copy.height = c.height;
+	const x = copy.getContext("2d"); x.drawImage(c, 0, 0);
+	const i = ChatRoomCharacter.findIndex((p) => p.IsPlayer());
+	const d = x.getImageData(Math.round((i * 500 + 100) / 2000 * c.width), Math.round(c.height * 0.2), Math.round(300 / 2000 * c.width), Math.round(c.height * 0.35)).data;
+	let red = 0, blue = 0;
+	for (let p = 0; p < d.length; p += 4) { if (d[p] > 90 && d[p] > 2.5 * d[p + 1] && d[p] > 2.5 * d[p + 2]) red++; if (d[p + 2] > 90 && d[p + 2] > 2.5 * d[p] && d[p + 2] > 2.5 * d[p + 1]) blue++; }
+	return red > 400 && red > 4 * blue ? "red" : blue > 400 && blue > 4 * red ? "blue" : "unclear: red " + red + ", blue " + blue;
+})()`);
+const wear = (bot, number, colour) => bot("eval", `(() => {
+	const C = ChatRoomCharacter.find((c) => c.MemberNumber === ${number});
+	InventoryWear(C, "TShirt1", "Cloth", "${colour}"); CharacterRefresh(C, false); ChatRoomCharacterUpdate(C); return "sent"; })()`);
+const topWorn = () => missy("eval", 'String(InventoryGet(Player, "Cloth")?.Color)');
+
 // --- the tests ---------------------------------------------------------------------------------------
 const TESTS = {
 	1: {
@@ -79,12 +148,7 @@ const TESTS = {
 		title: "Going under (Part A): odds, induction, kneel, wake",
 		async run({ m, h }) {
 			step("Missy becomes a new subject: no trust, no practice, poses allowed, 10-second inductions.");
-			await setUp(`s.trust = []; s.experience = 0; s.triggers = []; s.depthGates = {}; s.relationshipOverride = {}; s.chemicalScope = "arousal"; delete s.chemicalLevels;
-				for (const k of Object.keys(s.features)) s.features[k] = false;
-				Object.assign(s.features, { hypnoEnabled: true, postureControl: true, tranceScreenFade: true, roomSeesReactions: true, showEchsIcon: true });
-				for (const k of ["toyMode", "awayStance", "defaultStance"]) delete s[k];
-				s.inductionSeconds = 10;`);
-			await missy("eval", "Player.ArousalSettings.Progress = 0");
+			await newSubject(["postureControl", "tranceScreenFade"]);
 			await pause(BEAT);
 			step("Missy asks for her odds.");
 			const from = await missy("seq");
@@ -130,13 +194,173 @@ const TESTS = {
 			check("  and nothing is left holding her", !left.includes("Freeze"), left);
 		},
 	},
+	3: {
+		title: "Part A: Ignore and Fight land too, lightly, and never slip away (U.3)",
+		async run({ h }) {
+			for (const answer of ["ignore", "fight"]) {
+				step(`A new subject, who answers ${answer}. The lowest possible roll.`);
+				await newSubject(["tranceScreenFade"]);
+				await pause(BEAT);
+				const told = await induceAs(h, answer);
+				check("she goes under, drifting", /You slip under.*drifting/.test(told), told);
+				await pause(BEAT);
+				await wakeUp();
+			}
+		},
+	},
+	4: {
+		title: "Part A: how strongly arousal counts, changed on the settings screen (U.4)",
+		async run({ h }) {
+			await newSubject(["postureControl"]);
+			const arousal = "#HypnosisAddonArousalStrength";
+			for (const [strength, want] of [["Off", 35], ["Low", 47.5], ["High", 72.5], ["Medium", 60]]) {
+				step(`Missy sets "Arousal makes me easier to hypnotize" to ${strength}.`);
+				if (!(await missy("eval", '!!document.querySelector(".echs-pop-gear")?.offsetParent'))) await missy("press", "#echs-popup-launcher");
+				await missy("press", ".echs-pop-gear");
+				await pause(2500);
+				await missy("click", "340", "293");
+				for (let i = 0; i < 40 && !(await missy("eval", `!!document.querySelector("${arousal}")?.offsetParent`)); i++) await missy("click", "1757", "858");
+				await missy("choose", `${arousal} = ${strength}`);
+				await pause(1000);
+				if (strength === "Off") console.log(`    picture: ${await missy("shot", "test4-settings")}`);
+				await backToRoom();
+				await missy("eval", "Player.ArousalSettings.Progress = 100");
+				const got = await oddsOf(h, "ignore");
+				check(`fully aroused, Ignore is ${want}%`, Math.abs(got - want) <= 1, got);
+			}
+			await missy("eval", "Player.ArousalSettings.Progress = 0");
+		},
+	},
+	5: {
+		title: "Part A: the dev message shows once (U.1). Missy reloads twice",
+		async run() {
+			await newSubject([], 's.lastSeenVersion = "1.55.2"; s.welcomeShown = true;');
+			await pause(6000); // BC saves a moment later
+			for (const [when, want] of [["first", true], ["second", false]]) {
+				step(`Missy reloads: the ${when} time.`);
+				const from = await missy("seq");
+				await missy("reload");
+				await pause(6000);
+				const line = await missy("waitfrom", String(from), "1", "^[^{]*ECHS dev build updated to");
+				check(want ? "the message is there, with the room and the way back" : "nothing this time", want ? /Erotic Chat Hypnosis and type/.test(line ?? "") && /stable in FUSAM/.test(line ?? "") : !line, line);
+			}
+		},
+	},
+	6: {
+		title: "Part A: going back to stable and forth again keeps her choice (U.5)",
+		async run() {
+			await newSubject([], 's.chemicalLevels = { arousal: "high" };');
+			await pause(6000);
+			step("Missy goes back to the stable build.");
+			const from = await missy("seq");
+			await missy("reload", "stable");
+			await pause(5000);
+			try {
+				const hello = (await missy("waitfrom", String(from), "5", "ECHS\\) · v")) ?? "";
+				check("stable is running (no D)", /v[\d.]+ ·/.test(hello), hello);
+				const there = await savedSettings();
+				check("stable reads it as Arousal only", there.chemicalScope === "arousal", there.chemicalScope);
+				// Make stable save, as any ordinary use would.
+				await doThen(() => missy("say", "/echs import " + "x"), { missy: "Import failed" });
+				await importBlob(await missy("eval", "Player.ExtensionSettings.HypnosisAddon"));
+				await pause(6000);
+			} finally {
+				step("And returns to this build.");
+				await missy("reload", "local");
+				await pause(5000);
+			}
+			const back = await savedSettings();
+			check("still High", back.chemicalLevels?.arousal === "high", back.chemicalLevels);
+		},
+	},
+	7: {
+		title: "You notice nothing: she keeps seeing the old top (section T, v1.53.3)",
+		async run({ m }) {
+			const before = await missy("eval", "JSON.stringify({ look: ServerAppearanceBundle(Player.Appearance), full: Player.OnlineSharedSettings.AllowFullWardrobeAccess })");
+			const h = await helper("status");
+			const change = async (colour, hex) => {
+				await wear(helper, m.number, hex);
+				for (let i = 0; i < 16 && !(await topWorn()).toLowerCase().includes(hex); i++) await pause(500);
+				if (!(await topWorn()).toLowerCase().includes(hex)) throw new Error(`BC did not let Helper change Missy's top to ${colour}. Missy's item permission has to allow Helper`);
+				await pause(1500);
+			};
+			try {
+				await missy("eval", "Player.OnlineSharedSettings.AllowFullWardrobeAccess = true; ServerAccountUpdate.QueueData({ OnlineSharedSettings: Player.OnlineSharedSettings }); 1");
+				for (const illusions of [true, false]) {
+					step(`Missy, in a red top, ${illusions ? "with" : "without"} Illusions allowed. Deep under.`);
+					await newSubject(["suppressClothing", "postureControl", "undressControl", "clothingRestriction", ...(illusions ? ["illusionControl", "hideBondageSight"] : [])]);
+					await wear(missy, m.number, "#ff0000");
+					await pause(3000);
+					check("the red top is on her screen", (await topSeen()) === "red", await topSeen());
+					await putUnder(h, 80);
+					step(`${h.player}: "${m.player}, you notice nothing." Then Helper changes her top to blue.`);
+					await helper("say", `${m.player}, you notice nothing`);
+					await pause(BEAT);
+					const from = await missy("seq");
+					await change("blue", "#0000ff");
+					const told = await missy("waitfrom", String(from), "1", "^\\d+:\\d+ .*(top|clothes|shirt|outfit|wearing)");
+					check(illusions ? "she still sees red" : "she sees blue", (await topSeen()) === (illusions ? "red" : "blue"), await topSeen());
+					check("  and is told nothing about it", !told, told);
+					console.log(`    picture: ${await missy("shot", `test7-${illusions ? "held" : "not-held"}`)}`);
+					if (illusions) {
+						await pause(BEAT);
+						step(`${h.player}: "${m.player}, put your hands up."`);
+						await helper("say", `${m.player}, put your hands up`);
+						const up = await poseIs(m.number, /OverTheHead|Yoked/);
+						check("her hands go up", up.ok, up.pose);
+						await pause(1500);
+						check("  still red", (await topSeen()) === "red", await topSeen());
+						await pause(BEAT);
+						step(`${h.player}: "${m.player}, you notice everything again."`);
+						await helper("say", `${m.player}, you notice everything again`);
+						await pause(3000);
+						check("the blue top appears", (await topSeen()) === "blue", await topSeen());
+					}
+					await pause(BEAT);
+					await wakeUp();
+				}
+			} finally {
+				await missy("say", "/echs safeword");
+				await missy("eval", `(() => { const b = ${before}; ServerAppearanceLoadFromBundle(Player, "Female3DCG", b.look, Player.MemberNumber); Player.OnlineSharedSettings.AllowFullWardrobeAccess = b.full;
+					ServerAccountUpdate.QueueData({ OnlineSharedSettings: Player.OnlineSharedSettings }); PoseSetActive(Player, null); CharacterRefresh(Player); ChatRoomCharacterUpdate(Player); return 1; })()`);
+			}
+		},
+	},
+	8: {
+		title: "Three fixes: quotes, on your feet, waking on a count (section S, v1.53.1)",
+		async run({ m, h }) {
+			await newSubject(["postureControl", "forcedSpeech", "movementRestriction"]);
+			await putUnder(h, 70);
+			step(`${h.player}: "${m.player}, you will say 'thank you'."`);
+			const spoken = await doThen(() => helper("say", `${m.player}, you will say 'thank you'.`), { helper: `"Content":"(?![^"]*you will say)[^"]*thank you` });
+			const line = (await helper("chat", "5")).split("\n").filter((l) => /thank you/i.test(l) && !/you will say/.test(l)).pop() ?? "";
+			check("she says it, without the quotes", /thank you/i.test(line) && !/['"]thank you/i.test(line), line || spoken.helper);
+			await pause(BEAT);
+			step(`${h.player}: "${m.player}, kneel", then "${m.player}, on your feet".`);
+			await helper("say", `${m.player}, kneel`);
+			const down = await poseIs(m.number, /Kneel/);
+			check("she kneels", down.ok, down.pose);
+			await pause(BEAT);
+			await helper("say", `${m.player}, on your feet`);
+			const up = await poseIs(m.number, /Kneel/, false);
+			check("she stands", up.ok, up.pose);
+			await pause(BEAT);
+			step(`${h.player}: counts her up, and says "wake up now" on two.`);
+			await helper("say", `${m.player}, on the count of five you will wake up`);
+			await pause(BEAT);
+			await helper("say", "one");
+			await pause(BEAT);
+			const woke = await doThen(() => helper("say", `Two, wake up now, ${m.player}`), { missy: "You come out of trance" });
+			check("she wakes at once", !!woke.missy);
+		},
+	},
 };
 
 // --- running them ------------------------------------------------------------------------------------
 const argv = process.argv.slice(2);
-const picked = argv.filter((a) => Object.hasOwn(TESTS, a));
+const picked = argv.includes("all") ? Object.keys(TESTS) : argv.filter((a) => Object.hasOwn(TESTS, a));
 if (!picked.length) {
-	console.log("node live.mjs <number> [...]\n");
+	console.log("node live.mjs <number> [...]   or: all\n");
 	for (const [n, t] of Object.entries(TESTS)) console.log(`  ${n}  ${t.title}`);
 	process.exit(0);
 }
@@ -171,6 +395,8 @@ try {
 		} catch (err) {
 			check("the test could finish", false, err.message);
 			console.log((await missy("chat", "12")).replace(/^/gm, "      "));
+			await backToRoom().catch(() => {});
+			await missy("say", "/echs safeword").catch(() => {});
 		}
 	}
 } catch (err) {

@@ -102,10 +102,12 @@ export class Playbot {
 		};
 		if (this.offline) {
 			ws.onMessage((f) => this.outgoing(f) && this.server.receive(f));
-			this.server = new OfflineServer((f) => {
+			ws.onClose(() => this.hub?.leave(server));
+			const server = new OfflineServer((f) => {
 				hear(f);
 				ws.send(f);
 			}, this.account, this.who, this.hub);
+			this.server = server;
 			return;
 		}
 		const server = ws.connectToServer();
@@ -283,7 +285,21 @@ export class Playbot {
 				this.server.from(OTHER, hidden ? { Type: "Hidden", Content: "HypnoMsg", Dictionary: [{ message: JSON.parse(rest) }] } : { Type: "Chat", Content: rest });
 				return hidden ? "sent" : "said";
 			},
-			reload: async () => (await this.load(), await this.login(), await this.enter(), "reloaded, and back in the room"),
+			// `choose <selector> = <option>`: a dropdown.
+			choose: async () => {
+				const [, selector, option] = /^(.*?) = (.*)$/.exec(rest) ?? [];
+				if (!selector) return "choose <selector> = <option>";
+				await this.page.locator(selector).first().selectOption({ label: option }, { timeout: 5000 });
+				return `chose ${option}`;
+			},
+			// `reload stable` also changes which ECHS it runs from now on.
+			reload: async () => {
+				if (["local", "dev", "stable", "none"].includes(rest)) this.echs = rest;
+				await this.load();
+				await this.login();
+				await this.enter();
+				return `reloaded with ECHS ${this.echs}, and back in the room`;
+			},
 		};
 		if (Object.hasOwn(reads, cmd)) return reads[cmd]();
 		if (!Object.hasOwn(acts, cmd)) return `commands: ${Object.keys(reads).join(", ")}; with --act: ${Object.keys(acts).join(", ")}`;

@@ -99,6 +99,14 @@ export class OfflineServer {
 		} else if (event === "ChatRoomChat") {
 			if (!data.Target) this.from(this.who, data);
 			for (const s of this.hub?.others(this) ?? []) if (!data.Target || data.Target === s.who.number) s.from(this.who, data);
+		} else if (event === "ChatRoomCharacterUpdate") {
+			// Somebody's whole look, changed by herself or by the other one; everyone is sent it.
+			const all = this.hub?.here ?? [];
+			const target = all.find((s) => s.her().ID === data.ID);
+			if (!target) return;
+			target.account.Appearance = data.Appearance;
+			if (data.ActivePose !== undefined) target.account.ActivePose = data.ActivePose ?? [];
+			for (const s of all) s.emit("ChatRoomSyncSingle", { SourceMemberNumber: this.who.number, Character: target.her() });
 		} else if (event === "ChatRoomCharacterPoseUpdate") {
 			this.account.ActivePose = data.Pose ?? [];
 			for (const s of this.hub?.others(this) ?? []) s.emit("ChatRoomSyncPose", { MemberNumber: this.who.number, Pose: data.Pose });
