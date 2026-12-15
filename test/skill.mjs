@@ -202,5 +202,56 @@ check("  the honoured line is there instead",
 	session.describeChances(HYP).some((l) => /honoured skill/.test(l)), true);
 session.safeword();
 
+// --- reopening the panel is not a new success (v1.55.2) ---------------------------------------
+// querySession() drops the view on show so the panel reads "Checking"; the credit used to be judged
+// against that dropped view, so each reopening paid 1.25 again.
+{
+	const before = storage.skillCount();
+	update("Idle", 0);
+	update("InductionInProgress", 0);
+	update("Hypnotized", 1);
+	near("one attempt that lands: 1.25", storage.skillCount() - before, 1.25);
+	for (let i = 0; i < 5; i++) { session.querySession(HYP); update("Hypnotized", 1); }
+	near("  five reopenings of the panel add nothing", storage.skillCount() - before, 1.25);
+	update("Idle", 0);
+	update("InductionInProgress", 0);
+	update("Hypnotized", 1);
+	near("  a second real success still counts", storage.skillCount() - before, 2.5);
+	// The miss line, the same way.
+	const said = [];
+	const was = globalThis.ChatRoomSendLocal;
+	globalThis.ChatRoomSendLocal = (t) => said.push(String(t));
+	update("Idle", 0);
+	update("AttemptFailed", 1);
+	const first = said.length;
+	session.querySession(HYP);
+	update("AttemptFailed", 1);
+	globalThis.ChatRoomSendLocal = was;
+	check("  a miss is said once", first, 1);
+	check("  and not again on reopening", said.length, 1);
+}
+
+// --- a refusal to her own hypnotist keeps their view (v1.55.2) --------------------------------
+{
+	const hidden = (m) => messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: HYP, Dictionary: [{ message: m }] });
+	const last = () => sent.filter((m) => m.type === "session-update").at(-1);
+	session.safeword();
+	attempt(80);
+	session.answerPrompt("agree");
+	hidden({ type: "session-continue" });
+	check("retry mid-window is refused", /still running/.test(last().refusedReason), true);
+	check("  and the time left is still there", last().windowRemaining > 0, true);
+	session.safeword();
+	check("dropped into trance", session.dropIntoTrance(HYP, 50, 50), null);
+	const normal = last();
+	attempt(80);
+	check("a second attempt is refused", last().refusedReason, "Already under.");
+	check("  same band as before", last().depthBand, normal.depthBand);
+	check("  same gates as before", !!normal.gates && JSON.stringify(last().gates) === JSON.stringify(normal.gates), true);
+	messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: 999, Dictionary: [{ message: { type: "session-attempt", hypnotistName: "Other", skill: 0 } }] });
+	check("someone else still learns nothing", [last().phase, last().attempts, last().depthBand, last().gates ?? null], ["Idle", 0, null, null]);
+	session.safeword();
+}
+
 console.log(`skill: ${pass}/${pass + fail} passed`);
 if (fail) process.exit(1);
