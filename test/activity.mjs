@@ -74,6 +74,11 @@ check("a NEGATED line is not a command (block owns it)", voice.matchActivityComm
 check("'stop touching yourself' is not a command", voice.matchActivityCommand("stop touching yourself"), null);
 check("plain conversation is nothing", voice.matchActivityCommand("I might touch base later"), null);
 
+// --- "yourself" with no part (v1.56.2) --------------------------------------------------------
+check("'choke yourself' is her neck", voice.matchActivityCommand("Missy, choke yourself with your hands"), { kind: "part", activity: "Choke", word: "neck" });
+check("  twice", voice.matchActivityCommand("choke yourself twice")?.times, 2);
+check("  'choke yourself on' is not it, nor a negated one", ["choke yourself on it", "do not choke yourself"].map((l) => voice.matchActivityCommand(l)), [null, null]);
+
 // --- the handler: gated on permission and depth ---------------------------------------------
 storage.setFeature("hypnoEnabled", true);
 session.forceTrance(HYP, 80, 80);
@@ -281,6 +286,26 @@ say("strongone");
 check("a deep-enough trigger DOES fire its compel", lastRun(), { activity: "Caress", group: "ItemBreast" });
 storage.setDepthOverride("triggerControl", 60);
 storage.forgetAllTriggers();
+
+// --- "spank yourself": nothing to do, but the hypnotist is told (v1.56.2) ----------------------
+session.forceTrance(HYP, 80, 80);
+ALLOWED = { ItemNeck: ["Choke"], ItemButt: ["Spank"] };
+reset();
+say("Missy, choke yourself.");
+check("'choke yourself' chokes her neck", lastRun(), { activity: "Choke", group: "ItemNeck" });
+reset();
+say("Missy, spank yourself.");
+check("'spank yourself': nothing runs, and the hint names a part", [runCalls.length, /say which part, like "Missy, spank your butt"/.test(lastReport())], [0, true]);
+for (const l of ["Missy, pull yourself together.", "Missy, do not spank yourself.", "spank yourself."]) {
+	reset();
+	say(l);
+	check(`no hint for: ${l}`, [runCalls.length, toHyp.length], [0, 0]);
+}
+storage.setFeature("compelActivity", false);
+reset();
+say("Missy, spank yourself.");
+check("no Made to Act: the refusal, not the hint", /have not enabled/.test(lastReport()), true);
+storage.setFeature("compelActivity", true);
 
 session.safeword();
 console.log(`activity: ${pass}/${pass + fail} passed`);

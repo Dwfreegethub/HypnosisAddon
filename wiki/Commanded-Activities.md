@@ -84,6 +84,8 @@ Words grouped on the same row trigger the same underlying game activity. **First
 |---|---|
 | *"Missy, touch yourself"* | Her hands **wander** to a random, physically reachable zone, and the hypnotist receives a quiet prompt to be specific. |
 | *"Missy, finger yourself"* · *"masturbate"* · *"pleasure yourself"* | Directly targets the genitals. |
+| *"Missy, choke yourself"* | The same as *"choke your neck"*. |
+| *"Missy, spank yourself"* · *"tickle yourself"* · *"kiss yourself"* and the like | Nothing happens; the hypnotist is told to name a part, with an example. |
 
 The wandering version always executes something valid, subtly guiding the hypnotist toward more precise commands without stalling the scene.
 

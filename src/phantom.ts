@@ -234,6 +234,9 @@ export function describePhantom(t: PhantomTouch): string {
 	return `you feel ${VERB_WORDS[t.activity] ?? "a touch on"} your ${t.part || DEFAULT_PART[t.activity] || "skin"}`;
 }
 
+/** "nipples", "feet": more than one, so the line says "are". Not "ass". */
+const PLURAL_PART = /[^s]s$|^feet$/;
+
 const pick = <T>(list: T[], rnd: () => number): T => list[Math.floor(rnd() * list.length) % list.length];
 
 /** Her private line. Never says who: nobody is there. */
@@ -264,7 +267,7 @@ export function phantomLine(t: PhantomTouch, rnd: () => number = Math.random): s
 		MasturbateHand: [`Fingers slide slowly inside your ${p}, and nobody is there.`, `Unseen fingers push into your ${p}, curling, unhurried.`],
 		PenetrateSlow: [`Something hard fills your ${p}, slow and deep, and nobody is there.`, `You are taken slowly, inch by inch, your ${p} filled by no one at all.`],
 		PenetrateFast: [`You are fucked hard and fast, your ${p} filled again and again by no one you can see.`, `Something drives into your ${p}, rough and relentless, and nobody is there.`],
-		Suck: [`Warm lips close around your ${p} and suck, slow and hungry.`, `Your ${p} is drawn into a hot mouth that isn't there, and sucked.`],
+		Suck: [`Warm lips close around your ${p} and suck, slow and hungry.`, `Your ${p} ${PLURAL_PART.test(p) ? "are" : "is"} drawn into a hot mouth that isn't there, and sucked.`],
 		Cuddle: [`Arms wrap around you and hold you close, and nobody is there.`, `You are held, warm and tight, by arms that aren't there.`],
 		HandGag: [`A hand clamps over your mouth, firm, and stays there.`, `A palm presses over your lips, muffling you, from nowhere.`],
 		Choke: [`A hand closes around your throat, firm, and squeezes just enough.`, `Fingers wrap your throat and hold it, and nobody is there.`],
