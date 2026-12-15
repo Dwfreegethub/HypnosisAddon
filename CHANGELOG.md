@@ -13,6 +13,15 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.55.2 · 15 December 2026
+
+- **Fixed:** reopening someone's ECHS panel while they were under you counted as another success and
+  raised your hypnotist skill each time. It also repeated the "that one missed" message. Skill you
+  already have is left as it is.
+- **Fixed:** when a request of yours was refused (trying again too early, or trying someone already
+  under you), your countdown, how deep they are and the greyed-out suggestions went wrong until the
+  next update. They now stay right.
+
 ## v1.55.1 · 14 December 2026
 
 - **Changed:** in the ECHS popup's Access tab, a button you have to click twice (unlock their

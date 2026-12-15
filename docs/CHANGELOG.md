@@ -18,6 +18,21 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-15 (v1.55.2) — hypnotist's view of a session: skill paid twice, refusals blanking it
+
+Both found by a review-only read of session.ts and confirmed by a probe before fixing.
+- querySession() deletes the view so the panel reads "Checking", and the session-update handler then
+  compared the reply with nothing: a running trance looked like a new success. Probe: one success
+  1.25, five reopenings 7.5. lastReported now keeps the last view for that comparison; `views` is
+  still dropped, so the panel is unchanged. Left alone: a hypnotist's own page reload starts with no
+  memory, so the first update after it can still credit once; skill already gained cannot be told
+  from earned skill, so totals are not touched.
+- refuse() built a bare update (attempts 0, no window, band or gates) even for her own hypnotist,
+  whose client stored it as the truth. It now goes through pushUpdate(reason). Anyone else still gets
+  the bare one. The empty-reason fallback of session-query stays bare on purpose: it runs when the
+  full view failed to build.
+skill.mjs +12.
+
 ### Changed 2026-12-14 (v1.55.1) — popup.ts clean-up (/simplify popup.ts)
 
 Four reviews. Applied:

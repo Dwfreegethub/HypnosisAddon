@@ -636,11 +636,18 @@ function refuseAttempt(to: number, reason: string): void {
 }
 
 function refuse(to: number, reason: string): void {
+	// Our own hypnotist gets the real view with the reason on it (v1.55.2). A bare refusal replaced
+	// theirs with no attempts, no time left, no band and no gates until the next update. An empty
+	// reason is the session-query fallback for when the full view cannot be built: that stays bare.
+	if (reason && session.hypnotistId === to) {
+		pushUpdate(reason);
+		return;
+	}
 	sendHiddenMessage(
 		{
 			type: "session-update",
 			phase: session.hypnotistId === to ? session.phase : "Idle",
-			attempts: 0,
+			attempts: session.hypnotistId === to ? session.attempts : 0,
 			maxAttempts: maxAttempts(),
 			progressBand: null,
 			depthBand: null,
@@ -2634,6 +2641,10 @@ export interface SessionView {
 }
 
 const views = new Map<number, SessionView>();
+/** The last view each subject sent, kept when querySession() drops the one on show (v1.55.2). What
+ * is NEW in an update is judged against this: judged against `views`, every reopening of the panel
+ * looked like a fresh success, paid hypnotist skill again and repeated the miss line. */
+const lastReported = new Map<number, SessionView>();
 
 /** The subject's gate report, checked: it comes from another client, so anything malformed is
  * treated as no report (nothing greyed) rather than trusted. Strings only, at most a few dozen. */
@@ -3139,7 +3150,7 @@ export function installSession(): void {
 		// roll is +0.25, a success is +1 more. A refusal carries attempts=0 and credits nothing.
 		// NOTE: no rolling-hour practice cap yet — that is the anti-grind half of §5 and its own
 		// follow-up (it also owes DW a name). This is the progression, not the limiter.
-		const prev = views.get(sender);
+		const prev = lastReported.get(sender);
 		const newAttempts = Number(message.attempts ?? 0);
 		const gained = newAttempts - (prev?.attempts ?? 0);
 		if (gained > 0) addSkill(SKILL_ATTEMPT_CREDIT * gained);
@@ -3148,7 +3159,7 @@ export function installSession(): void {
 		reportMissToHypnotist(sender, message, prev);
 		reportExpiryToHypnotist(sender, message);
 		reportRefusalToHypnotist(sender, message);
-		views.set(sender, {
+		const view: SessionView = {
 			phase: (message.phase as SessionPhase) ?? "Idle",
 			attempts: Number(message.attempts ?? 0),
 			// The SUBJECT's limit, which they sent us — never our own setting. A hypnotist
@@ -3163,6 +3174,9 @@ export function installSession(): void {
 			refusedReason: (message.refusedReason as string) || null,
 			gates: readGates(message.gates),
 			receivedAt: Date.now(),
-		});
+		};
+		views.set(sender, view);
+		// A refusal from someone else's subject says Idle with no attempts, which is true of us and them.
+		lastReported.set(sender, view);
 	});
 }
