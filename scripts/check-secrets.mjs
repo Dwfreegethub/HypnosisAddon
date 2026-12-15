@@ -5,7 +5,7 @@
 //
 // Fails, and names the file and line (never the secret itself), when the text holds:
 //  1. any password actually in use: the values in the local, gitignored secrets files of the bots
-//     (testbot/secrets.json, classbot/secrets.json, ../GreeterBot/src/secrets.ts,
+//     (testbot, classbot and playbot secrets.json, ../GreeterBot/src/secrets.ts,
 //     ../StripDiceBot/src/secrets.ts), read here and never printed;
 //  2. something shaped like a credential: a password/token/secret/api key field with a real-looking
 //     value, a private key block, a GitHub or Anthropic token.
@@ -20,7 +20,7 @@ const all = process.argv.includes("--all");
 
 /** Password values from the bots' local secrets files. Never printed. */
 function knownSecrets() {
-	const files = ["testbot/secrets.json", "classbot/secrets.json", "../GreeterBot/src/secrets.ts", "../StripDiceBot/src/secrets.ts"];
+	const files = ["testbot/secrets.json", "classbot/secrets.json", "playbot/secrets.json", "../GreeterBot/src/secrets.ts", "../StripDiceBot/src/secrets.ts"];
 	const found = new Set();
 	for (const f of files) {
 		let text;
