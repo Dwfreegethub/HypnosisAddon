@@ -18,6 +18,15 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-15 (v1.56.4) — add-on markers read as items put on her
+
+A player's report. Echo marks cuddles, held leashes and grabbed luggage with Visible: false items in ItemMisc and
+ItemHandheld. New src/ignored-items.ts: a name list (DW chose a list over ignoring the slot, so a cat on her
+shoulder can still set off a compulsion) plus anything invisible in those two slots, for add-ons not checked.
+Only those two: eggs and plugs are invisible as well. Used by itemEventsOf and the without-ECHS record; an older
+record that still holds a marker is tolerated. Left alone: session-items.ts (the hypnotist's safeword may end a
+cuddle begun in that trance).
+
 ### Fixed 2026-12-15 (v1.56.3) — imagined arm rope that nobody could see
 
 Seen in a playbot picture. BC's first option for arm HempRope and Chains (WristTie, typed 0) has no front image,

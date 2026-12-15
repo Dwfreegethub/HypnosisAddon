@@ -70,6 +70,19 @@ clock += 5 * 3600_000;
 check("offline 5 hours, back: nothing found", relogin(), []);
 check("  nothing beeped or queued", [beeps.length, storage.getWithoutReports().length], [0, 0]);
 
+// --- a cuddle that came or went is no change (v1.56.4); a cat is ---
+const plain = Player.Appearance;
+const cuddle = item("ItemMisc", "贴贴");
+Player.Appearance = [...plain, cuddle];
+check("a cuddle while she was away: nothing", relogin(), []);
+w.writeSeen(clock);
+check("  and it isn't in the record", "ItemMisc" in w.parseSeen(Player.ExtensionSettings[SEEN]).items, false);
+const now = w.lookOf({ Appearance: plain, LastChatRoom: Player.LastChatRoom });
+check("  an older record with one in it: nothing", w.differences({ ...now, at: clock, items: { ...now.items, ItemMisc: "贴贴" } }, now, clock), []);
+check("  a cat is still reported", w.differences({ ...now, at: clock }, { ...now, items: { ...now.items, ItemMisc: "Cat" } }, clock).length, 1);
+Player.Appearance = plain;
+w.writeSeen(clock);
+
 // --- rejoined, left (last room cleared), no other change ---
 clear();
 Player.LastChatRoom = undefined;

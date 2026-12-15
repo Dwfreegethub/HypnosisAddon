@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.56.4 · 15 December 2026
+
+- **Fixed: cuddles no longer count as something put on you.** Echo's add-on keeps track of a cuddle with an unseen
+  item in the top left slot. ECHS could take it for a change in the "Played without ECHS" report, and it could
+  set off "whenever anyone puts something on you". Held leashes, pushed luggage and the bounty game's suitcases
+  are left out too. Real things in that slot, like a plushie or a cat, still count.
+
 ## v1.56.3 · 15 December 2026
 
 - **Fixed: imagined rope on your arms now shows.** *"Your wrists are bound in rope"* and *"you see yourself tied
