@@ -25,6 +25,7 @@
 
 import { log, warn } from "./log";
 import { displayNameOf } from "./names";
+import { isIgnoredItem, isIgnoredItemName } from "./ignored-items";
 import { tellPlayer } from "./notify";
 import { getReportWithout, getWithoutReports, setWithoutReports, getOwnerKeyMode, listKeyholders, type ReportWithout, type WithoutReport } from "./storage";
 
@@ -62,6 +63,7 @@ export function lookOf(C: any): Look {
 		const asset = item?.Asset?.Name;
 		if (typeof group !== "string" || typeof asset !== "string") continue;
 		if (group.startsWith("Item")) {
+			if (isIgnoredItem(group, item.Asset)) continue;
 			const lock = item?.Property?.LockedBy;
 			items[group] = typeof lock === "string" && lock ? `${asset}/${lock}` : asset;
 			const t = item?.Property?.RemoveTimer;
@@ -101,6 +103,8 @@ export function differences(before: Seen, now: Look, nowMs: number): string[] {
 		const was = before.items?.[g];
 		const is = now.items[g];
 		if (was === is) continue;
+		// A record from before v1.56.4 can still hold one.
+		if (was && isIgnoredItemName(g, was.split("/")[0]) && !is) continue;
 		const [wasAsset, wasLock] = (was ?? "").split("/");
 		const [isAsset, isLock] = (is ?? "").split("/");
 		const where = label(undefined, g);
