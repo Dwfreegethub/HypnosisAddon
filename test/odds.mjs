@@ -11,13 +11,8 @@
 //
 //   1. The failure is invisible at any value a person would try by hand. It survived two
 //      passes over the design doc. Only a sweep finds it.
-//   2. The skill ladder is NOT BUILT, so the inversion is not reachable through the live
-//      formula — no term it carries today can produce it. The invariant is inert and the
-//      only thing that can protect it until then is a test that supplies the proposed
-//      terms itself, through the `skill` seam on `inductionChance()`.
-//
-// The weights below are the PROPOSAL's (§A2, parked). This suite models them to prove the
-// rule; it does not settle them, and it must keep passing if they move.
+//   2. Since v1.56.0 (Part A) the rule holds by construction: Fight is Ignore's capped chance less 30
+//      and her experience. This is what catches a later term being added to one and not the other.
 const HYP = 246108;
 
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 } };
@@ -55,11 +50,9 @@ const RELATIONS = [null, "friend", "lover", "owner"];
 // 0-100, the whole range a transmitted skill value can take, and one step either side of
 // the 50 the inversion pivots on.
 const SKILLS = [0, 1, 5, 10, 20, 29, 30, 40, 49, 50, 51, 60, 70, 80, 90, 99, 100];
-// The proposal's two shapes for skill, with its proposed (parked) weights.
-const ADDITIVE_WEIGHT = 0.35;
-const FIGHT_FLOOR_WEIGHT = 0.25;
 const RESISTANCE_FLOOR = 5;
-const skillTerms = (v) => ({ additive: v * ADDITIVE_WEIGHT, fightFloor: RESISTANCE_FLOOR + v * FIGHT_FLOOR_WEIGHT });
+const SKILL_WEIGHT = 0.35;
+const skillTerms = (v) => v * SKILL_WEIGHT;
 // The honour rungs, as multipliers/caps on the transmitted value — rung 1 discards it,
 // rung 2 scales it by trust, rung 3 clamps to STRANGER_CEILING, rung 3b ("floored", the
 // v0.75.0 default) takes the larger of 2 and 3, and rung 4 passes it whole.
@@ -95,12 +88,12 @@ for (const trust of TRUSTS)
 		for (const arousal of AROUSALS)
 			for (const relation of RELATIONS) {
 				setState({ trust, experience, arousal, relation });
-				for (const earnedOnly of [false, true]) {
-					const fight = session.inductionChance(HYP, "fight", earnedOnly);
-					const ignore = session.inductionChance(HYP, "ignore", earnedOnly);
-					const agree = session.inductionChance(HYP, "agree", earnedOnly);
+				{
+					const fight = session.inductionChance(HYP, "fight");
+					const ignore = session.inductionChance(HYP, "ignore");
+					const agree = session.inductionChance(HYP, "agree");
 					sweptLive++;
-					const where = `trust=${trust} exp=${experience} arousal=${arousal} rel=${relation} earnedOnly=${earnedOnly}`;
+					const where = `trust=${trust} exp=${experience} arousal=${arousal} rel=${relation}`;
 					if (fight > ignore) liveViolations.push(`${where} — fight ${fight} > ignore ${ignore}`);
 					// Not the invariant, but the same ordering one step further: agreeing
 					// should never be worse for the hypnotist than being ignored either.
@@ -115,8 +108,8 @@ check("  and the sweep actually ran", sweptLive > 500, true);
 // --- 2. the whole skill range, every rung ----------------------------------------------
 //
 // The one that matters. Same states, with the proposed skill terms supplied, across every
-// skill value and every honour rung. WITHOUT the Math.min in inductionChance() this fails
-// on hundreds of states — every one below an honoured 50 — which is the regression.
+// skill value and every honour rung. Before v0.75.0 this
+// failed on every state below an honoured 50.
 let sweptSkill = 0, skillViolations = [];
 for (const trust of TRUSTS)
 	for (const experience of EXPERIENCES)
@@ -125,8 +118,8 @@ for (const trust of TRUSTS)
 			for (const value of SKILLS)
 				for (const rung of [1, 2, 3, 3.5, 4]) {
 					const skill = skillTerms(honoured(rung, value, trust));
-					const fight = session.inductionChance(HYP, "fight", false, skill);
-					const ignore = session.inductionChance(HYP, "ignore", false, skill);
+					const fight = session.inductionChance(HYP, "fight", skill);
+					const ignore = session.inductionChance(HYP, "ignore", skill);
 					sweptSkill++;
 					if (fight > ignore)
 						skillViolations.push(`trust=${trust} exp=${experience} rel=${relation} skill=${value} rung=${rung} — fight ${fight} > ignore ${ignore}`);
@@ -135,24 +128,15 @@ for (const trust of TRUSTS)
 check(`skill sweep: fight never beats ignore (${sweptSkill} states)`, skillViolations.slice(0, 3), []);
 check("  and the sweep actually ran", sweptSkill > 5000, true);
 
-// --- 3. the regression itself, named --------------------------------------------------
+// --- 3. the worked examples ------------------------------------------------------------
 //
-// Pin the worked example from the proposal so the suite says what it is defending, not just
-// that nothing is wrong. New subject, no RP, expert hypnotist, rung 3 (value capped at 30).
+// The old inversion (a skilled stranger did better against Fight than against Ignore), and the cap:
+// with everything stacked, Ignore stops at 95 and Fight at 65.
 setState({ trust: 0, experience: 0, arousal: 0, relation: null });
-const rung3 = skillTerms(honoured(3, 80, 0));
-const rawFight = Math.max(rung3.fightFloor, 0 - 25 + rung3.additive);
-const rawIgnore = Math.max(RESISTANCE_FLOOR, 0 + 0 + rung3.additive);
-check("the documented inversion is real: untreated, fight beats ignore", rawFight > rawIgnore, true);
-check("  at the doc's numbers — fight 12.5 vs ignore 10.5", [rawFight, rawIgnore], [12.5, 10.5]);
-check("the invariant caps it to a tie, not a win", session.inductionChance(HYP, "fight", false, rung3), rawIgnore);
-check("  and leaves ignore alone", session.inductionChance(HYP, "ignore", false, rung3), rawIgnore);
-
-// Above the pivot, skill is supposed to genuinely beat resistance (rung 4, real expert) —
-// the invariant must NOT be quietly flattening that, or it has broken the ladder's top rung.
-const rung4 = skillTerms(honoured(4, 80, 0));
-check("above the pivot the cap does not bite: fight 25 as the doc has it", session.inductionChance(HYP, "fight", false, rung4), 25);
-check("  and it is still below ignore", session.inductionChance(HYP, "ignore", false, rung4) >= 25, true);
+const at = (choice, skill) => Math.round(session.inductionChance(HYP, choice, skill) * 10) / 10;
+check("a stranger honoured at 30: Ignore 45.5, Fight 15.5", [at("ignore", 10.5), at("fight", 10.5)], [45.5, 15.5]);
+setState({ trust: 100, experience: 0, arousal: 99, relation: "owner" });
+check("everything stacked: Agree 95, Ignore 95, Fight 65", [at("agree", 35), at("ignore", 35), at("fight", 35)], [95, 95, 65]);
 
 // --- 4. the RP bonus is inside the invariant, not outside it ---------------------------
 //
@@ -173,8 +157,8 @@ check("the window is carrying a bonus", session.rpBonusFor(HYP), 15);
 let rpViolations = [];
 for (const value of SKILLS) {
 	const skill = skillTerms(honoured(4, value, 0));
-	const fight = session.inductionChance(HYP, "fight", false, skill);
-	const ignore = session.inductionChance(HYP, "ignore", false, skill);
+	const fight = session.inductionChance(HYP, "fight", skill);
+	const ignore = session.inductionChance(HYP, "ignore", skill);
 	if (fight > ignore) rpViolations.push(`skill=${value} — fight ${fight} > ignore ${ignore}`);
 }
 check("mid-roleplay, fight still never beats ignore", rpViolations, []);

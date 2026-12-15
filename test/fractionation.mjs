@@ -73,7 +73,8 @@ const reset = () => {
 	storage.setFractionation("on");
 	trust = 0;
 };
-/** An Agree induction by `who` that lands (roll 0), 2d10 = 12 (spread +1): a stranger lands at 21. */
+/** An Agree induction by `who` that lands (roll 0), 2d10 = 12 (spread +1): a stranger lands at 25,
+ * Part A's least for Agree (21 before it, which is still her earned depth). */
 let trust = 0;
 const induce = (seconds = 60, who = HYP) => {
 	// A landing adds trust, which would deepen the next one by itself: held still here.
@@ -93,7 +94,7 @@ check("on by default", storage.getFractionation(), "on");
 // Failure: a bonus with no wake before it.
 reset();
 induce();
-check("first trance: an ordinary landing", [phase(), depth.currentDepth()], ["Hypnotized", 21]);
+check("first trance: an ordinary landing", [phase(), depth.currentDepth()], ["Hypnotized", 25]);
 check("  nothing said about it", [herLine(), hypLine()], [false, false]);
 check("  no harder fight", fraction.fractionFightPenalty(), 0);
 
@@ -111,10 +112,10 @@ const cycle = (seconds, landsAt, penalty, label) => {
 	check("  no number in either line", /\d/.test(fraction.FRACTION_HER_LINE + fraction.FRACTION_HYPNOTIST_LINE), false);
 	check(`  fighting out ${penalty} harder`, fraction.fractionFightPenalty(), penalty);
 };
-cycle(45, 27, 10, "cycle 1");
-cycle(36, 31, 17, "cycle 2");
-cycle(30, 33, 20, "cycle 3");
-cycle(30, 33, 20, "a fourth adds nothing more");
+cycle(45, 31, 10, "cycle 1");
+cycle(36, 35, 17, "cycle 2");
+cycle(30, 37, 20, "cycle 3");
+cycle(30, 37, 20, "a fourth adds nothing more");
 
 // The fight, in her real chance. Failure: the penalty computed but never used.
 storage.setFractionation("off");
@@ -161,7 +162,7 @@ induce();
 session.wakeByHypnotist(HYP);
 storage.setFractionation("off");
 induce(60);
-check("her setting off: ordinary", [phase(), depth.currentDepth(), herLine()], ["Hypnotized", 21, false]);
+check("her setting off: ordinary", [phase(), depth.currentDepth(), herLine()], ["Hypnotized", 25, false]);
 check("  and no harder fight", fraction.fractionFightPenalty(), 0);
 
 reset();

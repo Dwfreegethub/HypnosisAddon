@@ -18,6 +18,30 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-15 (v1.56.0) — Part A of the induction rework: going under (job14, DW: "build A and put it on Dev")
+
+Why: a stranger's first Agree landed 1 time in 4 and Ignore 1 in 20, and half of those slipped away. That first
+meeting is where new players give up, and toy mode existed to get round it.
+- inductionChance(): 65 Agree / 35 Ignore, plus a trust STEP (+15/+35/+55 at 25/50/75; friend, lover, owner count
+  as 25/50/75), arousal and drugs (a quarter, as before), RP, and the skill bonus. Fight = Ignore's capped
+  chance - 30 - her experience, so "Fight never beats Ignore" holds by construction and the Math.min and the
+  Fight floor from skill are gone. Her experience is steps by inductions been through (3/5/10/15/20).
+- Skill: DW first agreed it would add nothing until Part B, on my wrong word that today's number was the
+  subject's own experience. It is its own counter (v0.66.0), so A keeps the bonus as it was (DW 2026-12-15).
+- Landing depth: today's formula with a least of 25 / 15 / 5, so "it slips away" is gone. FULL depth only:
+  earned depth keeps its old floors, or a stranger would get earned 25 for nothing (rule 4; Extreme's gates
+  sit at 20).
+- Two strengths in place of "Chemicals count". chemicalScope stays as the on/off it always was and
+  chemicalLevels holds Low/High beside it: nothing is converted, and stable reads the scope if she goes back.
+- Group offsets are off the one-on-one chance for the same answer: -5 / -10 / -25.
+- DEV_NOTE (update.ts): dev was silent by design (a beep per small version). Now one written note, once per
+  account, only when a version is worth it. The room name is in it because /bot feedback reaches whoever is
+  in the room. Links to dev's changelog, since main's has none of this yet.
+- The table DW signed off is in test/induction.mjs, worked out by hand from job14.md, not copied from output.
+To watch: lovers and owners with little built trust gain most on Ignore and Fight (lover, trust 20: 30 -> 70 and
+5 -> 40). Fractionation's roll bonus now sits on a higher base.
+Not done: session.ts was not split first, to keep this change small enough to test.
+
 ### Fixed 2026-12-15 (v1.55.2) — hypnotist's view of a session: skill paid twice, refusals blanking it
 
 Both found by a review-only read of session.ts and confirmed by a probe before fixing.

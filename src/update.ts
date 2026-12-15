@@ -11,8 +11,9 @@ import { getLastSeenVersion, setLastSeenVersion } from "./storage";
 //   - ECHS shows it itself, through BC's own ServerShowBeep (R134 Server.js: message, duration,
 //     options { onClick, silent, ... }, title). Nothing goes over the network; nobody else sees it.
 //   - The text is written into the build (UPDATE_NOTE below), not fetched, so it cannot fail to load.
-//   - Stable only. A dev build records the version silently: dev players would otherwise get a beep
-//     for every small version.
+//   - A dev build records most versions silently: dev players would otherwise get a beep for every
+//     small one. Since v1.56.0 (DW 2026-12-15) dev has its own note, DEV_NOTE, written only for big
+//     changes. Each account sees it once, on the first dev build from that version on.
 //   - The beep plus a chat line with the changelog link.
 //
 // When it fires: the version is newer than the one this account last saw. lastSeenVersion is in the
@@ -31,6 +32,24 @@ export const UPDATE_NOTE: { version: string; text: string } = {
 	text: "This week's stable update. New: group hypnosis for everyone in the room; a safeword button for the hypnotist; hard limits; waking on a count; compulsions at a time of day; later steps for triggers; Anonymous and Stay in the Room; forgetting, pet speech and repeat after me; Wake gently and fractionation. Your settings decide what is allowed.",
 };
 
+/** The note for dev builds, shown once to anyone who last saw a version before `version`. Leave it alone
+ * for small changes: those stay silent on dev. `beep` is the short pop-up, `text` the chat line. */
+export const DEV_NOTE: { version: string; beep: string; text: string } = {
+	version: "1.56.0",
+	beep: "This dev build has some big changes: going under is easier, and more. The details are in your chat.",
+	text:
+		"This dev build has some big changes, and they need testing. " +
+		"Going under is easier, above all with someone new: about 2 times in 3 if you Agree, 1 in 3 if you Ignore, and rarely if you Fight. " +
+		"Once it takes, it no longer slips away at the last moment. " +
+		"Arousal and drugs each have their own Off, Low, Medium or High on the Inductions tab. " +
+		"Your trust, skill, experience and settings are kept. " +
+		"Triggers and suggestions were also reorganised behind the scenes. " +
+		"If something acts up, you can go back: switch ECHS to stable in FUSAM and reload the game. " +
+		"Either way, please tell us how it went: go to the room Erotic Chat Hypnosis and type /bot feedback and your message.",
+};
+
+/** The changelog as it stands on dev: the one below is stable's, and does not have these changes yet. */
+export const DEV_CHANGELOG_URL = "https://github.com/Dwfreegethub/HypnosisAddon/blob/dev/CHANGELOG.md";
 export const CHANGELOG_URL = "https://github.com/Dwfreegethub/HypnosisAddon/blob/main/CHANGELOG.md";
 /** How long the beep stays up, in ms. BC's own beeps use about 10 s; this one has more to read. */
 export const UPDATE_BEEP_MS = 15_000;
@@ -53,9 +72,12 @@ export function updateNoteText(version: string): string {
 
 /** Is a notice due, and what should be recorded? Pure, for the suite. */
 export function updateNoticeDue(current: string, lastSeen: string | undefined, freshInstall: boolean, dev: boolean): boolean {
-	if (dev || freshInstall) return false;
+	if (freshInstall) return false;
+	// On dev only a written note counts, and only once this build has reached its version.
+	if (dev && compareVersions(current, DEV_NOTE.version) < 0) return false;
 	// Had ECHS before this feature: treat as having seen an older version.
 	if (!lastSeen) return true;
+	if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
 	return compareVersions(current, lastSeen) > 0;
 }
 
@@ -69,14 +91,17 @@ export function maybeShowUpdateNotice(freshInstall: boolean, current: string = _
 	const due = updateNoticeDue(current, lastSeen, freshInstall, dev);
 	if (lastSeen !== current) setLastSeenVersion(current);
 	if (!due) return false;
-	const text = updateNoteText(current);
+	const text = dev ? DEV_NOTE.text : updateNoteText(current);
+	const beep = dev ? DEV_NOTE.beep : text;
+	const url = dev ? DEV_CHANGELOG_URL : CHANGELOG_URL;
+	const name = dev ? `ECHS dev build updated to v${current}` : `ECHS updated to v${current}`;
 	log(`update notice for v${current} (last seen ${lastSeen ? `v${lastSeen}` : "none"})`);
 	try {
 		if (typeof ServerShowBeep === "function")
-			ServerShowBeep(`${text} Click here for everything that changed.`, UPDATE_BEEP_MS, { onClick: () => window.open(CHANGELOG_URL, "_blank", "noopener") }, `ECHS updated to v${current}`);
+			ServerShowBeep(`${beep} Click here for everything that changed.`, UPDATE_BEEP_MS, { onClick: () => window.open(url, "_blank", "noopener") }, name);
 	} catch (err) {
 		warn("could not show the update beep:", err);
 	}
-	tellPlayer(`ECHS updated to v${current}: ${text} <a href="${CHANGELOG_URL}" target="_blank" rel="noopener">What's new</a>`);
+	tellPlayer(`${name}: ${text} <a href="${url}" target="_blank" rel="noopener">What's new</a>`);
 	return true;
 }

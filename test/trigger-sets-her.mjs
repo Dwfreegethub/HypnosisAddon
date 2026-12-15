@@ -117,7 +117,7 @@ check("Balanced sets Ask", storage.getTriggerSetMode(), "ask");
 const choice = menu.remoteChoices().find((c) => c.key === "triggerSetMode");
 check("a keyholder has the choice", [choice?.tab, choice?.options.map((o) => o.key)], ["Triggers", ["ask", "accept", "refuse"]]);
 // Appended after everything an older keyholder knows; v1.29.0 added the removal choice after it.
-check("  and appended at the end, so an older keyholder's list is unchanged", menu.remoteChoices().slice(-8).map((c) => c.key), ["triggerSetMode", "triggerRemoval", "triggerProbe", "triggerClaim", "openToOthers", "fractionation", "chainSteps", "chainWait"]);
+check("  and appended at the end, so an older keyholder's list is unchanged", menu.remoteChoices().slice(-10).map((c) => c.key), ["triggerSetMode", "triggerRemoval", "triggerProbe", "triggerClaim", "openToOthers", "fractionation", "chainSteps", "chainWait", "arousalStrength", "drugStrength"]);
 
 // End to end: the lines a set keeps, said to her, plant what typing them did.
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction", "postureControl"]) storage.setFeature(k, true);
