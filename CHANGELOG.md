@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.56.3 · 15 December 2026
+
+- **Fixed: imagined rope on your arms now shows.** *"Your wrists are bound in rope"* and *"you see yourself tied
+  up"* put your arms behind you but drew no rope on them. You now see a box tie. The same for chains. Triggers
+  you already have show it too.
+- **Fixed: imagined items have their proper colours.** Ropes were grey; now they are rope-coloured.
+
 ## v1.56.2 · 15 December 2026
 
 - **Fixed: *"Missy, choke yourself"* now works**, the same as *"choke your neck"*. It used to do nothing.

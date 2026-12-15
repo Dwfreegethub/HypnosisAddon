@@ -39,7 +39,7 @@ globalThis.CharacterRefresh = (C, push) => { refreshed.push([C, push]); };
 const shadow = { Name: "", IsPlayer: () => false };
 globalThis.CharacterLoadSimple = () => shadow;
 const KNOWN = new Set(["ItemArms/HempRope", "ItemLegs/HempRope", "ItemFeet/HempRope", "ItemArms/MetalCuffs", "ItemFeet/SteelAnkleCuffs", "ItemLegs/LeatherLegCuffs", "ItemMouth/BallGag", "ItemMouth/DuctTape", "ItemHead/LeatherBlindfold", "ItemArms/Chains", "ItemFeet/Chains", "ItemArms/DuctTape", "ItemLegs/DuctTape", "ItemMouth/ClothGag", "ItemTorso/HempRopeHarness"]);
-globalThis.AssetGet = (_f, g, a) => (KNOWN.has(`${g}/${a}`) ? { Name: a, Group: grp(g, { Category: "Item" }), Extended: true } : null);
+globalThis.AssetGet = (_f, g, a) => (KNOWN.has(`${g}/${a}`) ? { Name: a, Group: grp(g, { Category: "Item" }), Extended: true, DefaultColor: ["#956B1C"] } : null);
 let inits = [];
 globalThis.ExtendedItemInit = (C, it, push, refresh) => { inits.push([C, it.Asset.Name, push, refresh]); it.Property = { TypeRecord: { typed: 0 } }; return true; };
 let records = [];
@@ -109,6 +109,16 @@ check("without your bra, then panties: both", names(drawn()).filter((n) => /Bra|
 check("  top and skirt still there", names(drawn()).includes("Cloth/TShirt") && names(drawn()).includes("ClothLower/Skirt"), true);
 check("  a new garment worn meanwhile shows", (Player.Appearance.push(item("Socks", "Socks1", { Clothing: true })), names(drawn()).includes("Socks/Socks1")), true);
 Player.Appearance = dressed();
+// v1.56.3: BC draws nothing for the first arm option of rope and chains.
+illusion.showSee(see.parseSeeId("see:bound:ItemArms/HempRope+ItemFeet/HempRope"));
+check("plain arm rope is the Box Tie, which shows; the feet keep their first option", records.map(([a, rec]) => [a, rec]), [["HempRope", { typed: 1 }]]);
+illusion.clearSee("bind");
+records = [];
+illusion.showSee(see.parseSeeId("see:bound:ItemArms/HempRope~typed=0"));
+check("  a picked Wrist Tie stays what was picked", records.map(([a, rec]) => [a, rec]), [["HempRope", { typed: 0 }]]);
+illusion.clearSee("bind");
+records = [];
+inits = [];
 const r = illusion.showSee(see.parseSeeId("see:bound:ItemArms/HempRope~typed=2+ItemNeck/HempRope+ItemFeet/HempRope"));
 const bound = names(drawn());
 check("bound: runs beside the strip one (v1.22.1), nothing replaced", r, "ok");
@@ -119,6 +129,7 @@ check("  what she really wears in a group wins over what she imagines there", na
 Player.Appearance = dressed();
 check("  set up on the shadow, never pushed", inits.every(([C, , push, refresh]) => C === shadow && push === false && refresh === false), true);
 check("  the options it was given", records.map(([a, rec, o]) => [a, rec, o.push]), [["HempRope", { typed: 2 }, false]]);
+check("  in its own colours, its own copy", drawn().Appearance.find((i) => i.Asset.Name === "HempRope")?.Color, ["#956B1C"]);
 check("  hides bondage messages, and clothing ones while the strip runs too", [illusion.illusionHides("bondage"), illusion.illusionHides("clothing")], [true, true]);
 illusion.clearSee("strip");
 check("  ending the strip only: rope stays, clothes back", [names(drawn()).includes("ItemArms/HempRope"), names(drawn()).includes("Bra/Bra1"), illusion.illusionHides("clothing")], [true, true, false]);

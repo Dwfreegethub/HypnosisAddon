@@ -1,6 +1,6 @@
 import { log, warn } from "./log";
 import { slotOf } from "./undress";
-import type { SeeIllusion, Ghost } from "./see";
+import { SHOWN_OPTION, type SeeIllusion, type Ghost } from "./see";
 import { isSuppressed } from "./suppression";
 import { getFeatures } from "./storage";
 
@@ -214,10 +214,13 @@ function buildGhosts(target: any, ghosts: Ghost[]): any[] {
 				warn(`illusion: no asset ${g.group}/${g.asset}`);
 				continue;
 			}
+			// In its own colours, as BC's InventoryWear gives a newly worn item: without them it is grey.
 			const item: any = { Asset: asset, Property: {} };
+			if (Array.isArray(asset.DefaultColor) && asset.DefaultColor.length) item.Color = [...asset.DefaultColor];
 			// Its first option, as BC sets a newly worn item up, but on the shadow and never sent.
 			if (typeof ExtendedItemInit === "function") ExtendedItemInit(target, item, false, false);
-			if (g.record && typeof ExtendedItemSetOptionByRecord === "function") ExtendedItemSetOptionByRecord(target, item, g.record, { push: false, refresh: false });
+			const record = g.record ?? SHOWN_OPTION[`${g.group}/${g.asset}`];
+			if (record && typeof ExtendedItemSetOptionByRecord === "function") ExtendedItemSetOptionByRecord(target, item, record, { push: false, refresh: false });
 			out.push(item);
 		} catch (err) {
 			warn(`illusion: could not build ${g.group}/${g.asset}:`, err);
