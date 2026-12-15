@@ -129,11 +129,11 @@ export const ACTIVITY_VERBS: ActivityVerb[] = [
 	// The universal — Caress reaches almost every zone, so "touch your <anything>" lands.
 	{ activity: "Caress", re: /\b(?:caress|stroke|touch|feel|rub)\b/ },
 ];
-/** Part words for activities: the self-touch dictionary plus two only the new verbs need (v1.16.5). */
 /** ACT_PARTS' words, longest first, so "clitoris" is not shadowed by "clit". Built once, after it. */
 let actPartWordsSorted: string[] | null = null;
 const actPartWords = (): string[] => (actPartWordsSorted ??= Object.keys(ACT_PARTS).sort((a, b) => b.length - a.length));
 
+/** Part words for activities: the self-touch dictionary plus two only the new verbs need (v1.16.5). */
 export const ACT_PARTS: Record<string, string[]> = {
 	...BODY_PARTS,
 	hand: ["ItemHands"],

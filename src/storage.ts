@@ -1127,7 +1127,6 @@ export function getTrust(memberId: number): TrustEntry | undefined {
 	return loadSettings().trust.find((t) => t.memberId === memberId);
 }
 
-/** Trust with this person as a 0-100 value, derived from their interaction count. */
 /** The floor of each tier, for turning a pre-v0.98.0 saved tier name into its number. Spelt out
  * here rather than imported from depth.ts so storage.ts stays a leaf that depth.ts can import;
  * test/depth.mjs checks the two agree. */
@@ -1269,6 +1268,7 @@ export function flushDecaySave(): void {
 	saveSettings();
 }
 
+/** Trust with this person as a 0-100 value, derived from their interaction count. */
 export function trustWith(memberId: number): number {
 	return valueFromCount(applyDecay(getTrust(memberId)), H_TRUST);
 }
@@ -1279,8 +1279,6 @@ function isRealName(name: string): boolean {
 	return !!name && !/^#\d+$/.test(name);
 }
 
-/** Add (or with a negative delta, remove) interactions. The only way trust moves —
- * conversation, the induction accelerator and decay all come through here. */
 /** The stored trust entry for this member, made (at zero) if there is none yet. */
 function trustEntryFor(memberId: number, memberName: string): TrustEntry {
 	const settings = loadSettings();
@@ -1292,6 +1290,8 @@ function trustEntryFor(memberId: number, memberName: string): TrustEntry {
 	return entry;
 }
 
+/** Add (or with a negative delta, remove) interactions. The only way trust moves —
+ * conversation, the induction accelerator and decay all come through here. */
 export function addInteractions(
 	memberId: number,
 	memberName: string,
@@ -1529,12 +1529,12 @@ export function saveTrigger(trigger: Trigger): void {
 	saveSettings();
 }
 
-/** Remove by key. Returns how many went. */
 /** Is `t` a reaction belonging to `parent` (v1.16.13)? */
 export function isReactionOf(t: Trigger, parent: Trigger): boolean {
 	return !!t.gate && t.gate === parent.key && t.installedBy === parent.installedBy && t.key !== parent.key;
 }
 
+/** Remove by key. Returns how many went. */
 export function forgetTrigger(key: string): number {
 	const settings = loadSettings();
 	const before = settings.triggers.length;

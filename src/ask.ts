@@ -65,8 +65,9 @@ export function answerAsk(answer: AskAnswer): void {
 }
 
 /** Ask the player. Resolves with her answer, or "timeout". Null when a question is already open or
- * there is no page to show it on: the caller treats that as not asked. */
-/** `more` (v1.28.0, trigger sets: "View lines"): a third button that shows more lines in the box,
+ * there is no page to show it on: the caller treats that as not asked.
+ *
+ * `more` (v1.28.0, trigger sets: "View lines"): a third button that shows more lines in the box,
  * in a scrolling list, without answering. */
 export function askPlayer(opts: { title: string; lines: string[]; accept?: string; decline?: string; timeoutMs?: number; more?: { label: string; lines: string[] } }): Promise<AskAnswer> | null {
 	if (pending || typeof document === "undefined" || !document.body) return null;

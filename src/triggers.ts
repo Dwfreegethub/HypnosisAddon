@@ -335,13 +335,6 @@ function decayPerDayFor(t: Trigger): number {
 	return base * (TIER_HOLD[tierOf(t.plantedDepth)] ?? 1);
 }
 
-/** Faded to nothing, and gone. Called on every read of the list rather than on a timer, for
- * the same reason the strength is derived: there is no moment we are guaranteed to be running.
- *
- * A trigger currently HOLDING the subject is spared — letting a decay tick silently drop the
- * thing that is gripping someone would leave the grip applied with nothing left to release it,
- * which is the stranded-effect bug this codebase has fixed twice already. It goes on the next
- * read after it lets go. */
 /** Is this trigger finished — used up, expired or faded to nothing — and no longer holding the
  * subject? Then it is no longer a trigger at all: it is pruned, and its word is no longer hidden
  * in chat (DW, 2026-09-25: option A — only live trigger words are concealed). */
@@ -349,6 +342,13 @@ export function triggerIsGone(t: Trigger, isHolding: (t: Trigger) => boolean): b
 	return (!!t.spent || triggerStrength(t) <= 0) && !isHolding(t);
 }
 
+/** Faded to nothing, and gone. Called on every read of the list rather than on a timer, for
+ * the same reason the strength is derived: there is no moment we are guaranteed to be running.
+ *
+ * A trigger currently HOLDING the subject is spared — letting a decay tick silently drop the
+ * thing that is gripping someone would leave the grip applied with nothing left to release it,
+ * which is the stranded-effect bug this codebase has fixed twice already. It goes on the next
+ * read after it lets go. */
 export function pruneFadedTriggers(isHolding: (t: Trigger) => boolean): number {
 	const all = listTriggers();
 	// A spent one-shot goes the same way and under the same rule: only once it has let go.
@@ -560,7 +560,6 @@ interface Recording {
 	keep?: boolean;
 }
 
-/** What a delayed compulsion waits for (trigger overhaul Build 6). Parsed in voice.ts. */
 /** The action ids in words. Handed over by trigger-actions.ts (v1.54.0) rather than imported: that
  * module imports this one, and this one used to import voice.ts for it, a cycle. */
 let describeAction: (id: string) => string = (id) => id;
@@ -568,6 +567,7 @@ export function registerActionDescriber(fn: (id: string) => string): void {
 	describeAction = fn;
 }
 
+/** What a delayed compulsion waits for (trigger overhaul Build 6). Parsed in voice.ts. */
 export interface TriggerCondition {
 	fireOn: "wake" | "arrive" | "speak" | "act" | "clock";
 	/** clock (v1.49.0): the time of day on her clock, minutes after midnight. */
@@ -1399,11 +1399,6 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 		: "It settles somewhere you won't think to look for it.";
 }
 
-/** Triggers this speaker could fire with this line. Matched on the normalised text so
- * punctuation and case don't matter, same as suggestions.
- *
- * No name gate here, unlike suggestions — "reacts without thinking" means the word itself
- * is the key. The narrowing that keeps this safe is installer-only scope. */
 /** The scope options, in the order the dropdown shows them: tightest first.
  *
  * Deliberately mirrors BC's own item-permission ladder (AllowedInteractions in
@@ -1445,6 +1440,11 @@ function speakerAllowedByScope(speaker: number, scope: TriggerScope): boolean {
 	return allowedByLadder(speaker, scope);
 }
 
+/** Triggers this speaker could fire with this line. Matched on the normalised text so
+ * punctuation and case don't matter, same as suggestions.
+ *
+ * No name gate here, unlike suggestions — "reacts without thinking" means the word itself
+ * is the key. The narrowing that keeps this safe is installer-only scope. */
 export function triggersFiredBy(speaker: number, normalisedText: string): Trigger[] {
 	if (!normalisedText) return [];
 	const matching = listTriggers().filter((t) => triggerCanFire(t) && phraseMatches(t, normalisedText));

@@ -787,9 +787,6 @@ export function announceOthersFade(kind: "voice" | "name"): void {
 	);
 }
 
-/** Body-part refusals name the part, so they can't come from the static table. Uses the
- * subject's hypnotist's own wording rather than a group name — being told "your breasts"
- * and refused about "ItemBreast" would break the spell rather badly. */
 /** A per-part block being PLACED, when the subject heard the instruction and so already
  * knows which part. Names it; nothing is revealed that they did not just hear.
  *
@@ -820,6 +817,9 @@ export function announceBodyPart(part: string): void {
 	);
 }
 
+/** Body-part refusals name the part, so they can't come from the static table. Uses the
+ * subject's hypnotist's own wording rather than a group name — being told "your breasts"
+ * and refused about "ItemBreast" would break the spell rather badly. */
 export function bodyPartFlavor(part: string): string {
 	const options = [
 		`Your hands move towards your ${part}, then you change your mind. You do not need to touch them.`,

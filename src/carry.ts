@@ -221,7 +221,6 @@ export function carryThroughWake(): string | null {
 	return "You wake up. Something they told you comes with you, and you do not question it.";
 }
 
-/** Drop one carried suggestion, after its release has already been spoken and run. */
 /** Who is carrying, for the saved snapshot. */
 export function carrierId(): number | null {
 	return carrier;
@@ -259,6 +258,7 @@ export function restoreCarried(savedIds: string[], until: number, who: number | 
 	log(`carry-forward restored ${ids.length} suggestion(s), ${remaining > 0 ? `${Math.round(remaining / 60_000)} min left` : "no clock"}`);
 }
 
+/** Drop one carried suggestion, after its release has already been spoken and run. */
 export function dropCarried(id: string): void {
 	const i = ids.indexOf(id);
 	if (i === -1) return;

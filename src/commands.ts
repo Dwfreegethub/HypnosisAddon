@@ -396,8 +396,9 @@ export function installCommands(): void {
  * `/bot next` still works for testing, through BC's own command: testbot/bot.mjs reads the
  * "ChatRoomBot" hidden message as well as ours.
  *
- * `!` in chat keeps working. Two ways in, and the one that survives a gag is the point. */
-/** Hand one line to the test bot, for `/echs bot`.
+ * `!` in chat keeps working. Two ways in, and the one that survives a gag is the point.
+ *
+ * Hand one line to the test bot, for `/echs bot`.
  *
  * IT SAYS WHAT IT DID, and that is the point of this version. The first one sent the message
  * and returned in silence, so "the command never ran" and "the command ran and the bot did not

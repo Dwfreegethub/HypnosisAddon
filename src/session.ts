@@ -299,8 +299,8 @@ interface SubjectSession {
 	attempts: number;
 	/** Score of the last failed roll, drives the vague progress band. */
 	progress: number;
-	/** Fixed at the moment of successful induction, per the design doc — going deeper
-	 * requires waking and running a fresh induction. */
+	/** Set when an induction lands, and moved since by deepening, fighting back up and waking gently
+	 * (moveTo). */
 	depth: number;
 	/** The same roll, resolved WITHOUT the chemical contribution.
 	 *
@@ -628,13 +628,13 @@ function pushUpdate(refusedReason?: string, ended?: EndedHow): void {
 	persistState();
 }
 
-/** Send a one-off refusal to someone who isn't (and isn't becoming) our hypnotist,
- * without disturbing whatever session state we're actually in. */
 /** refuse(), by a name takeAttempt's own `refuse` does not hide. */
 function refuseAttempt(to: number, reason: string): void {
 	refuse(to, reason);
 }
 
+/** Send a one-off refusal to someone who isn't (and isn't becoming) our hypnotist,
+ * without disturbing whatever session state we're actually in. */
 function refuse(to: number, reason: string): void {
 	// Our own hypnotist gets the real view with the reason on it (v1.55.2). A bare refusal replaced
 	// theirs with no attempts, no time left, no band and no gates until the next update. An empty
@@ -1135,7 +1135,7 @@ const NO_SKILL: SkillTerms = { additive: 0, fightFloor: 0 };
 
 /** The two weights skill enters the roll through. PARKED as numbers (§A2) — rung-4 tuning can
  * move them, and `test/odds.mjs` re-checks the Fight invariant if they do. 0.35 is chosen so
- * skill outweighs the subject's own experience (EXPERIENCE_WEIGHT 0.25), which design.md settles
+ * skill outweighs the subject's own experience (EXPERIENCE_WEIGHT 0.2), which design.md settles
  * it should. */
 const SKILL_ADDITIVE_WEIGHT = 0.35;
 const SKILL_FIGHT_FLOOR_WEIGHT = 0.25;
@@ -1145,9 +1145,9 @@ const SKILL_FIGHT_FLOOR_WEIGHT = 0.25;
  * earnedOnly gets NONE: skill counts toward `depthFull` only, never `depthEarned`. That is the
  * one place skill must not reach — `depthEarned` gates the three features that outlive the
  * session or lie to the subject about her own body, and an expert stranger winning a roll is a
- * different thing from planting a trigger that survives it (§4). resolveDepths() asks for the
- * earned chance with earnedOnly=true, so this returns NO_SKILL there and the earned depth is
- * skill-free by construction rather than by a later subtraction. */
+ * different thing from planting a trigger that survives it (§4). Since v0.97.0 depth has its own
+ * sum, and depthBases() leaves skill out of the earned half there; only the tests still ask for an
+ * earned-only chance. */
 function currentSkillTerms(earnedOnly: boolean): SkillTerms {
 	if (earnedOnly) return NO_SKILL;
 	const v = session.honouredSkill;
@@ -1237,8 +1237,9 @@ function chanceBeforeInvariant(
  *
  * The 5/95 clamps mean nothing is ever certain either way — a determined stranger keeps a
  * sliver, and a deeply trusted hypnotist can still miss. The floor is DW's settled call
- * and is meant to become a player setting. */
-/** THE INVARIANT — "fighting must never give the hypnotist a better chance than not
+ * and is meant to become a player setting.
+ *
+ * THE INVARIANT — "fighting must never give the hypnotist a better chance than not
  * fighting." Decided 2026-09-10 (declared-skill proposal §A1) and a flaw, not a choice.
  *
  * Compute Ignore's chance and use it as a hard upper bound on Fight's. Deliberately stated
@@ -2187,11 +2188,11 @@ function showPrompt(hypnotistName: string): void {
 		notify("You didn't respond — the induction proceeds without your intent either way.");
 		beginInductionWindow();
 	}, PROMPT_TIMEOUT_MS);
-	// The instinct clause, if she has any read on them — about her, never about him, and never a
-	// number. Its own sentence so it reads as a feeling rather than as a stat tacked on.
 	// A consent prompt has to be about someone who is here. If they leave while the box is up
 	// it comes down rather than sitting there for the full minute naming an empty chair.
 	startPresenceWatch();
+	// The instinct clause, if she has any read on them — about her, never about him, and never a
+	// number. Its own sentence so it reads as a feeling rather than as a stat tacked on.
 	const descriptor = skillDescriptor(session.honouredSkill);
 	notify(
 		`${hypnotistName} is attempting to hypnotize ${group ? "everyone in the room, you among them" : "you"}. Choose on the box in the room, or with /echs agree, /echs ignore, /echs fight — they will not be told which you chose. (${Math.round(PROMPT_TIMEOUT_MS / 1000)} seconds to answer.)` +
@@ -2300,18 +2301,6 @@ export function safeword(): void {
 	);
 }
 
-/** The other total stop: the subject switched hypnosis off entirely.
- *
- * Same teardown as the safeword, different wording — it is not an OOC panic signal, it is a
- * consent setting being withdrawn, and the hypnotist should read it as such.
- *
- * This exists because the hard floor was not one. onToggle() stripped every effect and left
- * the SESSION running: phase stayed Hypnotized, the hypnotist stayed attached, the timer kept
- * counting and the depths stayed in depth.ts. Two consequences, both found in one evening —
- * re-ticking the switch resumed the trance with no new induction, and the next induction
- * attempt was refused "Already under." by a subject who had turned the add-on off and back on.
- * The doc's wording is "clears active trance, suspends all effects"; only the second half was
- * happening. */
 /** The HYPNOTIST'S safeword (v1.51.0, DW 2026-12-13): "rewire the safeword button on the hypnotist to
  * issue a safeword to the subject. Something they can maybe do if they have to leave suddenly." The
  * same total stop as her own, plus the restraints this trance put on her (session-items.ts: only the
@@ -2331,6 +2320,18 @@ export function safewordByHypnotist(sender: number): boolean {
 	return true;
 }
 
+/** The other total stop: the subject switched hypnosis off entirely.
+ *
+ * Same teardown as the safeword, different wording — it is not an OOC panic signal, it is a
+ * consent setting being withdrawn, and the hypnotist should read it as such.
+ *
+ * This exists because the hard floor was not one. onToggle() stripped every effect and left
+ * the SESSION running: phase stayed Hypnotized, the hypnotist stayed attached, the timer kept
+ * counting and the depths stayed in depth.ts. Two consequences, both found in one evening —
+ * re-ticking the switch resumed the trance with no new induction, and the next induction
+ * attempt was refused "Already under." by a subject who had turned the add-on off and back on.
+ * The doc's wording is "clears active trance, suspends all effects"; only the second half was
+ * happening. */
 export function hardFloorStop(): void {
 	totalStop(
 		"They turned hypnosis off. Everything has been released.",
@@ -2418,13 +2419,6 @@ export function describeSession(): string {
 	return `${bits.join(" ")} | ${lasting} | ${perms}`;
 }
 
-/** Spoken wake-up keyword, per the design doc's "wake-up keyword (spoken in chat) or a
- * Wake Up button — always available". Same effect as the button.
- *
- * Deliberately ungated by any permission: ending a trance is always allowed, the same
- * principle that makes a remote release always honored. Works from any live phase, so
- * waking someone mid-induction cancels the attempt rather than being ignored.
- * Returns false if this person isn't running a session on us. */
 /** She blocked this person (v1.17.0): a trance or induction of theirs on her ends now, as an
  * ordinary end. Returns whether one did. */
 export function endSessionWith(member: number): boolean {
@@ -2433,14 +2427,19 @@ export function endSessionWith(member: number): boolean {
 	return true;
 }
 
+/** Spoken wake-up keyword, per the design doc's "wake-up keyword (spoken in chat) or a
+ * Wake Up button — always available". Same effect as the button.
+ *
+ * Deliberately ungated by any permission: ending a trance is always allowed, the same
+ * principle that makes a remote release always honored. Works from any live phase, so
+ * waking someone mid-induction cancels the attempt rather than being ignored.
+ * Returns false if this person isn't running a session on us. */
 export function wakeByHypnotist(sender: number): boolean {
 	if (session.hypnotistId !== sender || session.phase === "Idle") return false;
 	endSession("they woke you", false, undefined, true);
 	return true;
 }
 
-/** Are we in trance at all, regardless of who put us there? Used by the settings screen's
- * lock, which doesn't care which hypnotist is responsible. */
 /** Depth reached, and the earned half of it. Read by every depth gate; zero with no session,
  * which is the correct answer since every gated feature needs a trance. */
 export function currentTier(): DepthTier {
@@ -2589,6 +2588,8 @@ export function tranceStartedAt(): number {
 	return session.phase === "Hypnotized" ? session.hypnotizedAt || Date.now() : 0;
 }
 
+/** Are we in trance at all, regardless of who put us there? Used by the settings screen's
+ * lock, which doesn't care which hypnotist is responsible. */
 export function isHypnotized(): boolean {
 	return session.phase === "Hypnotized";
 }
@@ -2708,16 +2709,6 @@ function reportMissToHypnotist(sender: number, message: Record<string, any>, pre
 	}
 }
 
-/** Tell the hypnotist, in their own chat log, that a trance of theirs ran out on its own.
- *
- * Same hole reportMissToHypnotist closes, at the other end of the session: the timeout was
- * visible to them only as the subject's panel flipping back to idle, and with the panel closed
- * a trance simply stopped. Keyed on the `ended` marker rather than on a Hypnotized-to-Idle
- * transition, because every ending makes that transition and most of them are not ours to
- * narrate — a self-wake is the subject's, and the safeword already says itself.
- *
- * Fires once: the subject's client sets the marker only on the update that ends the trance,
- * and every later update (a re-query, a refusal) carries none. A refusal never counts. */
 /** Tell the hypnotist, in their own chat log, that the subject's client turned their request down.
  *
  * DW, 2026-09-27: "/echs induce is not recognizing when Missy is already in session or in a
@@ -2738,6 +2729,16 @@ function reportRefusalToHypnotist(sender: number, message: Record<string, any>):
 	tellPlayer(`${roomName(sender)} can't be hypnotized right now: ${said}${wait}`);
 }
 
+/** Tell the hypnotist, in their own chat log, that a trance of theirs ran out on its own.
+ *
+ * Same hole reportMissToHypnotist closes, at the other end of the session: the timeout was
+ * visible to them only as the subject's panel flipping back to idle, and with the panel closed
+ * a trance simply stopped. Keyed on the `ended` marker rather than on a Hypnotized-to-Idle
+ * transition, because every ending makes that transition and most of them are not ours to
+ * narrate — a self-wake is the subject's, and the safeword already says itself.
+ *
+ * Fires once: the subject's client sets the marker only on the update that ends the trance,
+ * and every later update (a re-query, a refusal) carries none. A refusal never counts. */
 function reportExpiryToHypnotist(sender: number, message: Record<string, any>): void {
 	if (message.refusedReason) return;
 	if (message.ended !== "timeout" || message.phase !== "Idle") return;
