@@ -71,7 +71,8 @@ export class Playbot {
 	async start() {
 		this.context = await chromium.launchPersistentContext(this.offline ? "" : this.profile, {
 			headless: this.headless,
-			viewport: { width: 1600, height: 800 },
+			// In a window, the game follows the window's size. With none, there is nothing to follow.
+			viewport: this.headless ? { width: 1600, height: 800 } : null,
 			bypassCSP: true,
 			// A hidden or covered window must keep its timers: ECHS's windows and triggers run on them.
 			args: ["--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"],
@@ -82,6 +83,7 @@ export class Playbot {
 		await this.context.route(/[?&]EIO=/, (route) => route.abort());
 		await this.context.routeWebSocket(/[?&]EIO=/, (ws) => this.wire(ws));
 		this.page = this.context.pages()[0] ?? (await this.context.newPage());
+		if (!this.headless) await this.sideBySide().catch((err) => this.note("error", `the window could not be placed: ${err.message}`));
 		this.page.on("console", (m) => {
 			// ECHS prints every message it hears, so the allowed list has to hold here too.
 			const sender = /ChatRoomMessage \{.*?Sender: (\d+)/.exec(m.text())?.[1];
@@ -92,6 +94,18 @@ export class Playbot {
 		// BC's "leave the page?" question would hang a reload.
 		this.page.on("dialog", (d) => (d.type() === "beforeunload" ? d.accept() : (this.note("dialog", `${d.type()}: ${d.message()}`), d.dismiss())).catch(() => {}));
 		await this.load();
+	}
+
+	/** Missy's window on the left half of the screen, any other bot's on the right. */
+	async sideBySide() {
+		const s = await this.page.evaluate(() => ({ left: screen.availLeft, top: screen.availTop, width: screen.availWidth, height: screen.availHeight }));
+		const width = Math.floor(s.width / 2);
+		const cdp = await this.context.newCDPSession(this.page);
+		const { windowId } = await cdp.send("Browser.getWindowForTarget");
+		// A maximized window can't be moved: make it an ordinary one first.
+		await cdp.send("Browser.setWindowBounds", { windowId, bounds: { windowState: "normal" } });
+		await cdp.send("Browser.setWindowBounds", { windowId, bounds: { left: s.left + (this.name === DEFAULT_NAME ? 0 : width), top: s.top, width, height: s.height } });
+		await cdp.detach();
 	}
 
 	wire(ws) {

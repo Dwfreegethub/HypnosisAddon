@@ -9,7 +9,8 @@ line. Run two, and one plays the subject (`missy`) and the other the hypnotist (
     node playbot.mjs --act                logs in and can be driven
     node playbot.mjs --as helper --act    the second one, in its own window, at the same time
 
-Add `--headless` for no window, and `--echs local|dev|stable|none` to choose the build (default: the one
+Missy's window opens on the left half of the screen and Helper's on the right; resize them as you like and the
+game follows. Add `--headless` for no window, and `--echs local|dev|stable|none` to choose the build (default: the one
 in `cdn/` here). Run `npm run release` first to test a change.
 
 **First live run:** copy `secrets.example.json` to `secrets.json` and fill in both logins. Log in to each account
