@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.60.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.60.1. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -1549,6 +1549,639 @@ One of mods you are using is using an old version of SDK. It will work for now b
       "use strict";
       H_TRUST = 25;
       H_EXPERIENCE = 25;
+    }
+  });
+
+  // src/settings.ts
+  function settingOf(key2) {
+    return byKey.get(key2);
+  }
+  function settingAllows(s, value2) {
+    return s.options.some((o) => o.key === value2) || !!s.alsoValid?.includes(value2);
+  }
+  var DECAY_RATES, ATTEMPT_LIMITS, SKILL_HONOUR_RUNGS, SKILL_HONOUR_OFFERED, DEFAULT_SKILL_HONOUR, DEFAULT_MAX_ATTEMPTS, INDUCTION_TIMES, DEFAULT_INDUCTION_SECONDS, MIN_INDUCTION_SECONDS, TRIGGER_SCOPE_KEYS, TRIGGER_SCOPES, DEEPEST_TIERS, DEFAULT_STANCES, AWAY_STANCES, TOY_SCOPES, PULSE_COLORS, TRANCE_EYES, TRANCE_EYE_COLORS, SCREEN_EFFECTS, ECHS_ICON_SPOTS, REPORT_WITHOUT, TRIGGER_LIFESPANS, DROP_MODES, TRIGGER_VIEWS, TRIGGER_SET_MODES, CHAIN_STEP_LIMITS, CHAIN_WAIT_LIMITS, TRIGGER_REMOVALS, TRIGGER_PROBES, OPEN_TO_OTHERS, ON_OFF, LASTING_SCOPES, CHEMICAL_STRENGTHS, ON_OR_OFF, numbers, setting, SETTINGS, byKey;
+  var init_settings = __esm({
+    "src/settings.ts"() {
+      "use strict";
+      DECAY_RATES = [
+        { key: "never", label: "Never" },
+        { key: "veryslow", label: "Very slowly" },
+        { key: "slow", label: "Slowly" },
+        { key: "typical", label: "Typical" },
+        { key: "fast", label: "Fast" },
+        { key: "veryfast", label: "Very fast" }
+      ];
+      ATTEMPT_LIMITS = [2, 3];
+      SKILL_HONOUR_RUNGS = [
+        { key: "ignore", label: "Ignore it" },
+        { key: "trusted", label: "Only from people I trust" },
+        { key: "capped", label: "Honour, capped" },
+        { key: "floored", label: "Full from people I trust, capped otherwise" },
+        { key: "full", label: "Skill can beat my resistance" }
+      ];
+      SKILL_HONOUR_OFFERED = SKILL_HONOUR_RUNGS.slice(0, 4);
+      DEFAULT_SKILL_HONOUR = "floored";
+      DEFAULT_MAX_ATTEMPTS = 2;
+      INDUCTION_TIMES = [60, 45, 30, 20, 10];
+      DEFAULT_INDUCTION_SECONDS = 60;
+      MIN_INDUCTION_SECONDS = 10;
+      TRIGGER_SCOPE_KEYS = [
+        "hypnotist",
+        "owner",
+        "lovers",
+        "friends",
+        "whitelist",
+        "dominants",
+        "notblack",
+        "everyone"
+      ];
+      TRIGGER_SCOPES = [
+        { key: "hypnotist", label: "Hypnotist only" },
+        { key: "owner", label: "Hypnotist and Owner" },
+        { key: "lovers", label: "Hypnotist, Owner and Lovers" },
+        { key: "friends", label: "Hypnotist, Owner, Lovers and friends" },
+        { key: "whitelist", label: "Hypnotist, Owner, Lovers, friends and whitelist" },
+        { key: "dominants", label: "Hypnotist, Owner, Lovers, friends, whitelist & Dominants" },
+        { key: "notblack", label: "Hypnotist and everyone, except blacklist" },
+        { key: "everyone", label: "Hypnotist and everyone, no exceptions" }
+      ];
+      DEEPEST_TIERS = [
+        { key: "never", label: "Never deeper" },
+        { key: "yielding", label: "Yielding" },
+        { key: "entranced", label: "Entranced" },
+        { key: "deep", label: "Deep" },
+        { key: "blank", label: "Blank" }
+      ];
+      DEFAULT_STANCES = [
+        { key: "prompt", label: "Ask me" },
+        { key: "agree", label: "Agree" },
+        { key: "ignore", label: "Ignore" },
+        { key: "fight", label: "Fight" }
+      ];
+      AWAY_STANCES = [
+        { key: "refuse", label: "Refuse" },
+        { key: "ignore", label: "Ignore" },
+        { key: "keep", label: "Keep my answer" }
+      ];
+      TOY_SCOPES = [
+        { key: "owner", label: "Owner only" },
+        { key: "lovers", label: "Owner and Lovers" },
+        { key: "friends", label: "Owner, Lovers and friends" },
+        { key: "whitelist", label: "Owner, Lovers, friends and whitelist" },
+        { key: "dominants", label: "Owner, Lovers, friends, whitelist & Dominants" },
+        { key: "notblack", label: "Everyone, except blacklist" },
+        { key: "everyone", label: "Everyone, no exceptions" }
+      ];
+      PULSE_COLORS = [
+        { key: "pink", label: "Pink", rgb: "255, 105, 180" },
+        { key: "purple", label: "Purple", rgb: "170, 90, 255" },
+        { key: "blue", label: "Blue", rgb: "80, 160, 255" },
+        { key: "white", label: "White", rgb: "255, 255, 255" },
+        /** Whatever hex code she typed: see getPulseCustom. */
+        { key: "custom", label: "Custom", rgb: "" }
+      ];
+      TRANCE_EYES = [
+        { key: "", label: "Unchanged" },
+        { key: "Dazed", label: "Dazed" },
+        { key: "Dizzy", label: "Spirals" },
+        { key: "Heart", label: "Hearts" }
+      ];
+      TRANCE_EYE_COLORS = [
+        { key: "", label: "Unchanged" },
+        { key: "#A2A2A2", label: "Grey" },
+        { key: "#FF69B4", label: "Pink" },
+        { key: "#AA5AFF", label: "Purple" },
+        { key: "#50A0FF", label: "Blue" }
+      ];
+      SCREEN_EFFECTS = [
+        { key: "none", label: "None" },
+        { key: "fade", label: "Grey fade" },
+        { key: "light", label: "Spiral, light" },
+        { key: "medium", label: "Spiral, medium" },
+        { key: "heavy", label: "Spiral, heavy" }
+      ];
+      ECHS_ICON_SPOTS = [
+        { key: "top", label: "Top row" },
+        { key: "left", label: "Below, on the left" },
+        { key: "off", label: "Off" }
+      ];
+      REPORT_WITHOUT = [
+        { key: "off", label: "Nobody (off)" },
+        { key: "owner", label: "My BC owner" },
+        { key: "full", label: "My full keyholders" },
+        { key: "both", label: "Owner and full keyholders" }
+      ];
+      TRIGGER_LIFESPANS = [
+        { minutes: 0, label: "No limit" },
+        { minutes: 15, label: "15 minutes" },
+        { minutes: 30, label: "30 minutes" },
+        { minutes: 60, label: "1 hour" },
+        { minutes: 120, label: "2 hours" },
+        { minutes: 360, label: "6 hours" },
+        { minutes: 1440, label: "1 day" }
+      ];
+      DROP_MODES = [
+        { key: "off", label: "Off" },
+        { key: "once", label: "One time" },
+        { key: "unlimited", label: "Unlimited" }
+      ];
+      TRIGGER_VIEWS = [
+        { key: "full", label: "Full" },
+        { key: "who", label: "Who only" },
+        { key: "hidden", label: "Hidden" }
+      ];
+      TRIGGER_SET_MODES = [
+        { key: "ask", label: "Ask me each time" },
+        { key: "accept", label: "Accept them" },
+        { key: "refuse", label: "Refuse them" }
+      ];
+      CHAIN_STEP_LIMITS = [
+        { key: "max", label: "No limit of my own" },
+        { key: "10", label: "10" },
+        { key: "5", label: "5" },
+        { key: "3", label: "3" },
+        { key: "1", label: "1" },
+        { key: "0", label: "None (no later steps)" }
+      ];
+      CHAIN_WAIT_LIMITS = [
+        { key: "max", label: "No limit of my own" },
+        { key: "240", label: "4 hours" },
+        { key: "60", label: "1 hour" },
+        { key: "30", label: "30 minutes" },
+        { key: "10", label: "10 minutes" }
+      ];
+      TRIGGER_REMOVALS = [
+        { key: "legacy", label: "It is removed" },
+        { key: "struggle", label: "Struggle (it may not go)" },
+        { key: "cant", label: "I can't remove them" }
+      ];
+      TRIGGER_PROBES = [
+        { key: "yes", label: "Yes" },
+        { key: "no", label: "No" }
+      ];
+      OPEN_TO_OTHERS = [
+        { key: "no", label: "No" },
+        { key: "yes", label: "Suggestions only" },
+        { key: "handover", label: "Suggestions and hand-over" }
+      ];
+      ON_OFF = [
+        { key: "on", label: "On" },
+        { key: "off", label: "Off" }
+      ];
+      LASTING_SCOPES = TOY_SCOPES;
+      CHEMICAL_STRENGTHS = [
+        { key: "off", label: "Off", factor: 0 },
+        { key: "low", label: "Low", factor: 0.5 },
+        { key: "medium", label: "Medium", factor: 1 },
+        { key: "high", label: "High", factor: 1.5 }
+      ];
+      ON_OR_OFF = [{ key: "off", label: "Off" }, { key: "on", label: "On" }];
+      numbers = (list, unit = "") => list.map((n) => ({ key: String(n), label: `${n}${unit}` }));
+      setting = (s) => s;
+      SETTINGS = [
+        // Inductions
+        setting({
+          key: "maxAttempts",
+          field: "maxAttempts",
+          number: true,
+          always: true,
+          standard: String(DEFAULT_MAX_ATTEMPTS),
+          options: numbers(ATTEMPT_LIMITS),
+          tab: "Inductions",
+          id: "HypnosisAddonAttempts",
+          label: "Attempts before they must wait",
+          // What the setting COSTS: a count on its own does not say what happens when it runs out.
+          caption: () => "When they run out, they cannot try you again for ten minutes.",
+          keyholder: { moderate: true },
+          setup: "leave"
+        }),
+        setting({
+          // v1.6.0 (DW, 2026-11-08). Before the answers, since they answer or skip part of it. Renamed
+          // v1.16.42 (review F11, DW): it starts after you answer, or after the minute to answer.
+          key: "inductionSeconds",
+          standard: String(DEFAULT_INDUCTION_SECONDS),
+          options: numbers(INDUCTION_TIMES, " seconds"),
+          tab: "Inductions",
+          id: "HypnosisAddonInductionTime",
+          label: "Time to go under (after you answer)",
+          caption: (v) => Number(v) >= 60 ? "Starts once you answer: how long they have before it lands or misses. Toy mode waits it too." : "Shorter than the usual minute: less time for their roleplay to count. Toy mode waits it too.",
+          keyholder: { moderate: true },
+          setup: "leave"
+        }),
+        setting({
+          key: "defaultStance",
+          field: "defaultStance",
+          standard: "prompt",
+          options: DEFAULT_STANCES,
+          tab: "Inductions",
+          id: "HypnosisAddonDefaultStance",
+          label: "When someone tries to hypnotize me",
+          caption: (v) => v === "prompt" ? "You choose Agree, Ignore or Fight each time." : `No box: you ${v === "agree" ? "go along with it" : v === "fight" ? "fight it" : "neither help nor resist"}. They are not told which.`,
+          keyholder: { off: "prompt" },
+          setup: "standard"
+        }),
+        setting({
+          key: "awayStance",
+          field: "awayStance",
+          standard: "refuse",
+          options: AWAY_STANCES,
+          tab: "Inductions",
+          id: "HypnosisAddonAwayStance",
+          label: "When I'm away",
+          caption: (v) => v === "refuse" ? "After 10 minutes with no input, the answer above and toy mode turn them away." : v === "ignore" ? "After 10 minutes with no input, you are treated as Ignore, and toy mode is off." : "Being away changes nothing: the answer above and toy mode still apply.",
+          keyholder: { off: "refuse" },
+          setup: "standard"
+        }),
+        setting({
+          key: "toyMode",
+          standard: "off",
+          options: ON_OR_OFF,
+          tab: "Inductions",
+          id: "HypnosisAddonToyMode",
+          label: "Toy mode",
+          caption: (v) => v === "on" ? 'No roll: when your time to go under is up, you go under to your "sink deeper" limit, triggers too.' : "Every induction rolls as usual.",
+          keyholder: { off: "off" },
+          setup: "standard"
+        }),
+        setting({
+          // v0.97.3: the Triggers tab's choices (DW: "use the same format as the one used on the triggers tab").
+          key: "toyScope",
+          field: "toyScope",
+          standard: "lovers",
+          options: TOY_SCOPES,
+          tab: "Inductions",
+          id: "HypnosisAddonToyScope",
+          label: "Toy mode is for",
+          caption: (v) => v === "everyone" || v === "notblack" ? "Anyone in the room, strangers too. Read from your BC relationships and lists." : "Read from your BC relationships and lists, the same as for triggers.",
+          keyholder: {},
+          setup: "standard"
+        }),
+        setting({
+          // Moved from the Depth tab (job3.md).
+          key: "deepestTier",
+          field: "deepestTier",
+          standard: "entranced",
+          options: DEEPEST_TIERS,
+          tab: "Inductions",
+          id: "HypnosisAddonDeepest",
+          label: '"Sink deeper" stops at',
+          caption: (v) => v === "never" ? "A hypnotist cannot talk you deeper once you are under." : "How far a hypnotist can talk you down mid-trance. Toy mode puts you straight here.",
+          keyholder: { off: "never", moderate: true },
+          setup: "standard"
+        }),
+        setting({
+          // Open to others (v1.32.0, DW; others.ts). No by default; Extreme sets hand-over.
+          key: "openToOthers",
+          field: "openToOthers",
+          standard: "no",
+          options: OPEN_TO_OTHERS,
+          tab: "Inductions",
+          id: "HypnosisAddonOpenToOthers",
+          label: "Others can command me when my hypnotist allows",
+          caption: (v) => v === "handover" ? "Others can give you suggestions, and you can be handed to someone who then has full control." : v === "yes" ? "Your hypnotist can let others give you suggestions, never more. Never anyone you blocked." : "Only whoever has you under can command you.",
+          keyholder: { since: "1.32.0" },
+          setup: "standard"
+        }),
+        setting({
+          // Fractionation (v1.42.0, DW; fractionation.ts, job13.md). On by default; Extreme holds it.
+          key: "fractionation",
+          field: "fractionation",
+          standard: "on",
+          options: ON_OFF,
+          tab: "Inductions",
+          id: "HypnosisAddonFractionation",
+          label: "Fractionation (each quick re-drop takes hold harder)",
+          caption: (v) => v === "off" ? "Going back under soon after waking is like any other time." : "Woken and dropped again within 5 minutes, it takes you faster, deeper and harder to fight.",
+          keyholder: { since: "1.42.0", label: "Fractionation" },
+          setup: "standard"
+        }),
+        setting({
+          // Part A (v1.56.0, job14.md A4): "Chemicals count" was one choice for both, on the Depth tab.
+          key: "arousalStrength",
+          standard: "medium",
+          options: CHEMICAL_STRENGTHS,
+          tab: "Inductions",
+          id: "HypnosisAddonArousalStrength",
+          label: "Arousal makes me easier to hypnotize",
+          caption: (v) => v === "off" ? "How aroused you are makes no difference to going under." : "The more aroused you are, the easier you go under and the deeper you sink.",
+          keyholder: { since: "1.56.0" },
+          setup: "standard"
+        }),
+        setting({
+          key: "drugStrength",
+          standard: "off",
+          options: CHEMICAL_STRENGTHS,
+          tab: "Inductions",
+          id: "HypnosisAddonDrugStrength",
+          label: "Drugs affect my trance",
+          caption: (v) => v === "off" ? "Drinks and cigarettes tagged for ECHS do nothing to you." : "Drinks and cigarettes tagged for ECHS make you easier, or harder, to put under.",
+          keyholder: { since: "1.56.0" },
+          setup: "standard"
+        }),
+        // Trance Defaults
+        setting({
+          key: "screenEffect",
+          standard: "fade",
+          options: SCREEN_EFFECTS,
+          tab: "Trance Defaults",
+          id: "HypnosisAddonScreenEffect",
+          label: "Screen effect",
+          caption: (v) => v === "none" ? "Nothing over your screen while you are under." : v === "fade" ? "A soft grey veil over the room while you are under. Only you see it." : "A spiral in your pulse colour turns over the room while you are under. Only you see it.",
+          keyholder: { off: "none", moderate: true },
+          setup: "leave"
+        }),
+        setting({
+          key: "tranceEyes",
+          field: "tranceEyes",
+          sparse: true,
+          standard: "",
+          options: TRANCE_EYES,
+          tab: "Trance Defaults",
+          id: "HypnosisAddonTranceEyes",
+          label: "Eyes while under",
+          caption: (v) => v === "Dizzy" ? "Spiral eyes while you are under, with your eye shadow hidden; both back when you wake. The room sees it." : v ? "Your eyes change while you are under, and back when you wake. Everyone in the room sees it." : "Your eyes stay as they are while you are under.",
+          keyholder: { off: "", moderate: true },
+          setup: "leave"
+        }),
+        setting({
+          key: "tranceEyeColor",
+          field: "tranceEyeColor",
+          sparse: true,
+          standard: "",
+          options: TRANCE_EYE_COLORS,
+          tab: "Trance Defaults",
+          id: "HypnosisAddonTranceEyeColor",
+          label: "Eye colour while under",
+          caption: (v) => v ? "Your real eye colour is saved first and put back when you wake, even after a crash. The room sees it." : "Your eye colour stays as it is while you are under.",
+          keyholder: { off: "", moderate: true },
+          setup: "leave"
+        }),
+        setting({
+          // Drawn last, with the hex box under it (menu-choices.ts drawPulseControls). Custom is not for a
+          // keyholder: it needs a code typed on her screen.
+          key: "pulseColor",
+          field: "pulseColor",
+          standard: "pink",
+          options: PULSE_COLORS.map(({ key: key2, label }) => ({ key: key2, label })),
+          tab: "Trance Defaults",
+          id: "HypnosisAddonPulseColor",
+          label: "Pulse colour",
+          keyholder: { moderate: true, options: PULSE_COLORS.filter((c) => c.key !== "custom").map(({ key: key2, label }) => ({ key: key2, label })) },
+          setup: "leave"
+        }),
+        // Triggers
+        setting({
+          // Part D (v1.60.0, lasting.ts). First: the rest only matter once someone may plant at all.
+          key: "lastingFor",
+          field: "lastingFor",
+          standard: "friends",
+          options: LASTING_SCOPES,
+          tab: "Triggers",
+          id: "HypnosisAddonLastingFor",
+          label: "Lasting effects are for",
+          caption: () => "Illusions, triggers, and suggestions that stay. Keyholders and trust of 65+ always count.",
+          keyholder: { since: "1.60.0" },
+          setup: "standard"
+        }),
+        setting({
+          key: "triggerScope",
+          field: "triggerScope",
+          always: true,
+          standard: "hypnotist",
+          options: TRIGGER_SCOPES,
+          tab: "Triggers",
+          id: "HypnosisAddonTriggerScope",
+          label: "Who else can fire your triggers",
+          caption: () => "Whoever planted a trigger can always fire it. This is who else can.",
+          keyholder: { label: "Who else can fire triggers planted in you" },
+          setup: "standard"
+        }),
+        setting({
+          // Applies at planting: a hypnotist asking for longer is clamped to it and told so.
+          key: "triggerLifespan",
+          field: "triggerLifespanMinutes",
+          number: true,
+          always: true,
+          standard: "0",
+          options: TRIGGER_LIFESPANS.map((l) => ({ key: String(l.minutes), label: l.label })),
+          tab: "Triggers",
+          id: "HypnosisAddonTriggerLifespan",
+          label: "Longest a new trigger lasts",
+          caption: () => "Someone asking for longer gets this. Lowering it doesn't shorten triggers already planted.",
+          keyholder: {},
+          setup: "standard"
+        }),
+        setting({
+          // A box to type in (menu-choices.ts drawDurationControl).
+          key: "triggerDuration",
+          standard: "5",
+          options: [],
+          range: { min: 0, max: 1440, steps: [-60, -5, 5, 60] },
+          tab: "Triggers",
+          id: "HypnosisAddonTriggerDuration",
+          label: "Minutes a fired trigger lasts",
+          keyholder: { label: "Minutes a fired trigger lasts (0 = until released)", read: (v) => v === "0" ? "until released" : `${v} min` },
+          setup: "leave"
+        }),
+        setting({
+          // Its own setting, apart from trust fading on Stats: trust is what someone built with you, a trigger
+          // is a thing they left inside you. OFF by default, as trust fading is: every stored trigger carries a
+          // reinforcedAt from when it was planted, so switching it on would fade what was planted under a
+          // promise it would not.
+          key: "triggerDecay",
+          field: "triggerDecayRate",
+          always: true,
+          standard: "never",
+          options: DECAY_RATES,
+          tab: "Triggers",
+          id: "HypnosisAddonTriggerDecay",
+          label: "Triggers fade without reinforcement",
+          keyholder: {},
+          setup: "standard"
+        }),
+        setting({
+          // v0.90.0, design.md "Trigger Overhaul", decision 10.
+          key: "dropTriggers",
+          field: "dropTriggers",
+          always: true,
+          standard: "off",
+          options: DROP_MODES,
+          tab: "Triggers",
+          id: "HypnosisAddonDropMode",
+          label: "Drop triggers",
+          caption: (v) => v === "off" ? "A trigger cannot drop you straight into trance." : v === "once" ? "A trigger may drop you into trance once, then it is gone." : "A trigger may drop you into trance each time, until it fades \u2014 if its hypnotist asked.",
+          keyholder: {},
+          setup: "standard"
+        }),
+        setting({
+          // How much of her own triggers she sees (v1.16.30, DW). Under the lock it is read-only like the rest.
+          key: "triggerView",
+          field: "triggerView",
+          standard: "full",
+          options: TRIGGER_VIEWS,
+          tab: "Triggers",
+          id: "HypnosisAddonTriggerView",
+          label: "My triggers list",
+          caption: (v) => v === "full" ? "Lists show who planted each trigger, what sets it off and what it does." : v === "who" ? "Lists show only who planted each and how strong it is. Details shows the rest." : "Only how many. No Planted tab and no details. The safeword still clears everything.",
+          keyholder: {},
+          setup: "leave"
+        }),
+        setting({
+          // Her own delay chain limits (v1.47.0, job7 decision 9). They only tighten ECHS's, for everyone.
+          key: "chainSteps",
+          field: "chainStepLimit",
+          number: true,
+          sparse: true,
+          standard: "max",
+          options: CHAIN_STEP_LIMITS,
+          tab: "Triggers",
+          id: "HypnosisAddonChainSteps",
+          label: "Later steps in a chain",
+          caption: (v) => v === "max" ? "Up to 10 later steps from anyone; 25 from your owner or a full keyholder." : v === "0" ? "Nobody can add later steps, your owner included. Chains in you keep going." : `At most ${v} later step${v === "1" ? "" : "s"} in a new chain, from anyone, your owner too.`,
+          keyholder: { since: "1.47.0" },
+          setup: "standard"
+        }),
+        setting({
+          key: "chainWait",
+          field: "chainWaitLimitMinutes",
+          number: true,
+          sparse: true,
+          standard: "max",
+          options: CHAIN_WAIT_LIMITS,
+          tab: "Triggers",
+          id: "HypnosisAddonChainWait",
+          label: "Longest wait between steps",
+          caption: (v) => v === "max" ? "Up to 4 hours between steps; longer from your owner or a full keyholder." : `At most ${CHAIN_WAIT_LIMITS.find((m) => m.key === v)?.label} between steps of a new chain, from anyone.`,
+          keyholder: { since: "1.47.0" },
+          setup: "standard"
+        }),
+        setting({
+          // Trigger sets (v1.26.0, DW): a hypnotist planting a saved set in one go. Extreme holds it at Accept.
+          key: "triggerSetMode",
+          field: "triggerSetMode",
+          standard: "ask",
+          options: TRIGGER_SET_MODES,
+          tab: "Triggers",
+          id: "HypnosisAddonTriggerSets",
+          label: "Trigger sets",
+          caption: (v) => v === "ask" ? "A hypnotist planting a saved set of triggers asks you first. Each trigger still needs your settings." : v === "accept" ? "A saved set of triggers goes in without asking. Each trigger still needs your settings." : "Saved sets are refused. Triggers planted one at a time are not affected.",
+          keyholder: { since: "1.26.0" },
+          setup: "standard"
+        }),
+        setting({
+          // Removing her own triggers (v1.29.0, DW; removal.ts). Extreme sets Can't.
+          key: "triggerRemoval",
+          field: "triggerRemoval",
+          standard: "legacy",
+          options: TRIGGER_REMOVALS,
+          tab: "Triggers",
+          id: "HypnosisAddonTriggerRemoval",
+          label: "When I try to remove a trigger",
+          caption: (v) => v === "legacy" ? "Forget removes it. Not while it holds you, or under Extreme." : v === "struggle" ? "A try may remove it, weaken it, set it off or make it stronger. One try every 30 minutes; strong ones fight back." : "You can't remove them. Whoever planted one can, by saying so, and so can a full keyholder.",
+          keyholder: { since: "1.29.0" },
+          setup: "standard"
+        }),
+        setting({
+          // Trigger discovery (v1.30.0, DW; discovery.ts). Extreme sets Yes.
+          key: "triggerProbe",
+          field: "triggerProbe",
+          standard: "yes",
+          options: TRIGGER_PROBES,
+          tab: "Triggers",
+          id: "HypnosisAddonTriggerProbe",
+          label: "Hypnotists can find my triggers",
+          caption: (v) => v === "yes" ? "Whoever has you under can ask what others planted. The deeper you are, the more slips out." : "Nobody can search you for what others planted.",
+          keyholder: { since: "1.30.0" },
+          setup: "standard"
+        }),
+        setting({
+          // Removing or taking over someone else's trigger (v1.31.0, DW; discovery.ts). Extreme sets Yes.
+          key: "triggerClaim",
+          field: "triggerClaim",
+          standard: "yes",
+          options: TRIGGER_PROBES,
+          tab: "Triggers",
+          id: "HypnosisAddonTriggerClaim",
+          label: "Other hypnotists can remove or take my triggers",
+          caption: (v) => v === "yes" ? "Whoever has you deep enough can try, by its word. A miss may set it off." : "Only whoever planted a trigger, or a full keyholder, can remove it.",
+          keyholder: { since: "1.31.0" },
+          setup: "standard"
+        }),
+        // General
+        setting({
+          // Playing without ECHS (v1.20.0, DW): off by default. Held by the settings locks, unlike the two below.
+          key: "reportWithout",
+          field: "reportWithout",
+          sparse: true,
+          standard: "off",
+          options: REPORT_WITHOUT,
+          tab: "General",
+          id: "HypnosisAddonReportWithout",
+          label: "Played without ECHS, tell",
+          caption: (v) => v === "off" ? "Nobody is told and nothing is kept. Pick someone and ECHS beeps them if you play without it." : "If BC shows something changed while ECHS was off, they get a beep. They need you as a friend.",
+          keyholder: {},
+          setup: "leave"
+        }),
+        setting({
+          // Where other players' ECHS icons are drawn (v1.7.0).
+          key: "echsIconSpot",
+          field: "echsIconSpot",
+          sparse: true,
+          standard: "top",
+          options: ECHS_ICON_SPOTS,
+          tab: "General",
+          id: "HypnosisAddonIconSpot",
+          label: "ECHS icons over others",
+          lockable: false,
+          caption: (v) => v === "off" ? "You see no spiral over anyone. Others still see yours, if the box above is ticked." : "A spiral over each player who runs ECHS. If another add-on's icon covers it, move it here.",
+          keyholder: false,
+          setup: "leave"
+        }),
+        setting({
+          // The floating ECHS window in chat rooms (job4.md). On by default.
+          key: "popup",
+          standard: "on",
+          options: ON_OFF,
+          tab: "General",
+          id: "HypnosisAddonPopupEnabled",
+          label: "ECHS popup in rooms",
+          lockable: false,
+          caption: (v) => v === "on" ? "A spiral button in chat rooms opens a window listing the commands. Drag either to move it." : "No spiral button in rooms. The /echs commands still work as typed.",
+          keyholder: false,
+          setup: "leave"
+        }),
+        // Stats (drawn by menu-stats.ts). OFF by default, deliberately: every entry carries a date from whenever it
+        // was last touched, so switched on it would have eaten months of stored trust on the first load.
+        setting({
+          key: "trustDecay",
+          field: "decayRate",
+          always: true,
+          standard: "never",
+          options: DECAY_RATES,
+          tab: "Stats",
+          id: "HypnosisAddonDecayRate",
+          label: "Trust fades when you don't see someone",
+          keyholder: {},
+          setup: "leave"
+        }),
+        // Depth
+        setting({
+          // The last rung ("skill can beat my resistance") is not offered: see SKILL_HONOUR_RUNGS.
+          key: "skillHonour",
+          field: "skillHonour",
+          sparse: true,
+          standard: DEFAULT_SKILL_HONOUR,
+          options: SKILL_HONOUR_OFFERED,
+          alsoValid: ["full"],
+          tab: "Depth",
+          id: "HypnosisAddonSkillHonour",
+          label: "A hypnotist's skill",
+          caption: () => "How much their own practice helps them put you under, and how deep.",
+          keyholder: {},
+          setup: "standard"
+        })
+      ];
+      byKey = new Map(SETTINGS.map((s) => [s.key, s]));
     }
   });
 
@@ -3173,7 +3806,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (depthAllows(key2, depth)) return null;
     return `needs ${depthLabel(requiredDepth(key2))}, at ${depthLabel(Math.floor(depth))}`;
   }
-  var DEPTH_TIERS, MAX_GATE_DEPTH, CHEMICAL_STRENGTHS, depthNow, DEPTH_GATES, SUGGESTION_GATE_KEYS;
+  var DEPTH_TIERS, MAX_GATE_DEPTH, depthNow, DEPTH_GATES, SUGGESTION_GATE_KEYS;
   var init_depth = __esm({
     "src/depth.ts"() {
       "use strict";
@@ -3186,12 +3819,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
         { key: "blank", label: "Blank", min: 80, blurb: "fully gone, complete receptivity" }
       ];
       MAX_GATE_DEPTH = 99;
-      CHEMICAL_STRENGTHS = [
-        { key: "off", label: "Off", factor: 0 },
-        { key: "low", label: "Low", factor: 0.5 },
-        { key: "medium", label: "Medium", factor: 1 },
-        { key: "high", label: "High", factor: 1.5 }
-      ];
       depthNow = 0;
       DEPTH_GATES = [
         // Mood: noticing less is the shallowest thing hypnosis does.
@@ -8844,29 +9471,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
       tranceClothingFreeze: false
     };
   }
+  function alwaysSaved() {
+    return Object.fromEntries(SETTINGS.filter((x) => x.always).map((x) => [x.field, toSaved(x, x.standard)]));
+  }
   function defaultSettings() {
     return {
+      ...alwaysSaved(),
       version: "0.4.0",
       trust: [],
       experience: 0,
       skill: 0,
       triggers: [],
-      triggerScope: "hypnotist",
       // A new or reset save already has the Friends rung, so nothing it later chooses is moved.
       friendsRung: true,
       usingSince: Date.now(),
       triggerDurationMinutes: 5,
-      triggerLifespanMinutes: 0,
-      dropTriggers: "off",
-      maxAttempts: DEFAULT_MAX_ATTEMPTS,
-      // OFF by default, deliberately. Every existing entry carries a `lastUpdated` from
-      // whenever it was last touched, so shipping this switched on would decay months of
-      // stored trust the first time someone loaded the new build. Opt in.
-      decayRate: "never",
-      // OFF by default for the same reason trust decay is: every stored trigger carries a
-      // reinforcedAt from whenever it was planted, so shipping this switched on would fade
-      // triggers that were planted under a promise they would not. Opt in.
-      triggerDecayRate: "never",
       depthGates: {},
       chemicalReach: {},
       chemicalScope: "arousal",
@@ -8874,11 +9493,40 @@ One of mods you are using is using an old version of SDK. It will work for now b
       features: defaultFeatures()
     };
   }
-  function saveChoice(field, list, key2, standard) {
-    const value2 = isChoice(list, key2) ? key2 : standard;
-    if (value2 !== void 0) loadSettings()[field] = value2;
-    saveSettings();
-    return value2 ?? key2;
+  function getChoice(key2) {
+    if (OWN_WAY[key2]) return OWN_WAY[key2].get();
+    const x = settingOf(key2);
+    const v = loadSettings()[x.field];
+    return v === void 0 ? x.standard : String(v);
+  }
+  function setChoice(key2, value2) {
+    const x = settingOf(key2);
+    const was = getChoice(key2);
+    if (x.range ? !Number.isFinite(Number(value2)) : !OWN_WAY[key2] && !settingAllows(x, value2)) return was;
+    if (OWN_WAY[key2]) OWN_WAY[key2].set(value2);
+    else {
+      const s = loadSettings();
+      if (x.sparse && value2 === x.standard) delete s[x.field];
+      else s[x.field] = toSaved(x, value2);
+      saveSettings();
+    }
+    const now = getChoice(key2);
+    if (now !== was) changeHooks[key2]?.(now);
+    return now;
+  }
+  function onChoiceChange(key2, fn) {
+    changeHooks[key2] = fn;
+  }
+  function checkChoices(s) {
+    const all = s;
+    for (const x of SETTINGS) {
+      if (!x.field) continue;
+      const v = all[x.field];
+      const good = typeof v === (x.number ? "number" : "string") && settingAllows(x, String(v));
+      if (good && !(x.sparse && String(v) === x.standard)) continue;
+      if (x.always) all[x.field] = toSaved(x, x.standard);
+      else delete all[x.field];
+    }
   }
   function normaliseSettings(settings) {
     const s = settings ?? defaultSettings();
@@ -8895,16 +9543,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (s.faceSaved !== void 0 && (typeof s.faceSaved !== "object" || s.faceSaved === null || typeof s.faceSaved.groups !== "object" || s.faceSaved.groups === null)) delete s.faceSaved;
     s.experience ?? (s.experience = 0);
     s.triggers ?? (s.triggers = []);
-    s.triggerScope ?? (s.triggerScope = "hypnotist");
     if (typeof s.triggerDurationMinutes !== "number") s.triggerDurationMinutes = 5;
-    if (!ATTEMPT_LIMITS.includes(s.maxAttempts)) s.maxAttempts = DEFAULT_MAX_ATTEMPTS;
-    if (!TRIGGER_LIFESPANS.some((l) => l.minutes === s.triggerLifespanMinutes)) s.triggerLifespanMinutes = 0;
-    if (!isChoice(DROP_MODES, s.dropTriggers)) s.dropTriggers = "off";
     if (typeof s.skill !== "number" || !(s.skill >= 0)) s.skill = 0;
     if (s.toyMode !== void 0 && typeof s.toyMode !== "boolean") delete s.toyMode;
     if (s.inductionSeconds !== void 0 && (typeof s.inductionSeconds !== "number" || !Number.isFinite(s.inductionSeconds))) delete s.inductionSeconds;
     if (s.toyScope !== void 0 && OLD_TOY_SCOPES[s.toyScope]) s.toyScope = OLD_TOY_SCOPES[s.toyScope];
-    for (const [field, list] of optionalChoices()) if (s[field] !== void 0 && !isChoice(list, s[field])) delete s[field];
+    checkChoices(s);
     if (s.withoutReports !== void 0) {
       s.withoutReports = Array.isArray(s.withoutReports) ? s.withoutReports.filter((r) => r && Number.isInteger(r.to) && r.to > 0 && typeof r.text === "string" && typeof r.at === "number" && typeof r.name === "string").slice(-20) : [];
       if (!s.withoutReports.length) delete s.withoutReports;
@@ -8929,8 +9573,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       else delete s.triggerSets;
     }
     if (s.hardLimits !== void 0 && !(Array.isArray(s.hardLimits) && s.hardLimits.every((k) => typeof k === "string"))) delete s.hardLimits;
-    if (s.chainStepLimit !== void 0 && !CHAIN_STEP_LIMITS.some((m) => m.key === String(s.chainStepLimit))) delete s.chainStepLimit;
-    if (s.chainWaitLimitMinutes !== void 0 && !CHAIN_WAIT_LIMITS.some((m) => m.key === String(s.chainWaitLimitMinutes))) delete s.chainWaitLimitMinutes;
     if (s.lastRemovalTry !== void 0 && !(typeof s.lastRemovalTry === "number" && s.lastRemovalTry > 0)) delete s.lastRemovalTry;
     if (s.foundNotes !== void 0 && (typeof s.foundNotes !== "object" || s.foundNotes === null || Array.isArray(s.foundNotes))) delete s.foundNotes;
     if (s.safewordOff !== void 0) {
@@ -8944,8 +9586,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (s.extremeLockUntil !== void 0 && s.lastingFor === void 0) s.lastingFor = "notblack";
     if (s.extremeLockUntil === void 0) delete s.extremeLockStage;
     else if (s.extremeLockStage !== "trial" && s.extremeLockStage !== "month") s.extremeLockStage = "trial";
-    if (!isChoice(DECAY_RATES, s.decayRate)) s.decayRate = "never";
-    if (!isChoice(DECAY_RATES, s.triggerDecayRate)) s.triggerDecayRate = "never";
     if (Array.isArray(s.triggers)) {
       for (const t of s.triggers) {
         if (typeof t.plantedDepth !== "number") t.plantedDepth = 60;
@@ -9068,20 +9708,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   }
   function getReportWithout() {
-    return loadSettings().reportWithout ?? "off";
-  }
-  function onReportWithoutChange(fn) {
-    reportWithoutListener = fn;
-  }
-  function setReportWithout(mode) {
-    const value2 = isChoice(REPORT_WITHOUT, mode) ? mode : "off";
-    const s = loadSettings();
-    const was = s.reportWithout ?? "off";
-    if (value2 === "off") delete s.reportWithout;
-    else s.reportWithout = value2;
-    saveSettings();
-    if (was !== value2) reportWithoutListener?.(value2);
-    return value2;
+    return getChoice("reportWithout");
   }
   function getWithoutReports() {
     const list = loadSettings().withoutReports;
@@ -9129,12 +9756,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function getChemicalScope() {
     return loadSettings().chemicalScope ?? "arousal";
   }
-  function setChemicalScope(scope) {
-    const settings = loadSettings();
-    settings.chemicalScope = scope;
-    delete settings.chemicalLevels;
-    saveSettings();
-  }
   function getChemicalStrength(which) {
     const scope = getChemicalScope();
     if (scope !== "both" && scope !== which) return "off";
@@ -9155,10 +9776,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     saveSettings();
   }
   function getTriggerDecayRate() {
-    return loadSettings().triggerDecayRate;
+    return getChoice("triggerDecay");
   }
-  function setTriggerDecayRate(rate) {
-    saveChoice("triggerDecayRate", DECAY_RATES, rate, "never");
+  function setTriggerDecayRate(key2) {
+    setChoice("triggerDecay", key2);
   }
   function updateTriggers() {
     saveSettings();
@@ -9167,10 +9788,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return (0, import_lz_string.compressToBase64)(JSON.stringify(loadSettings())).length;
   }
   function getDecayRate() {
-    return loadSettings().decayRate;
+    return getChoice("trustDecay");
   }
-  function setDecayRate(rate) {
-    saveChoice("decayRate", DECAY_RATES, rate, "never");
+  function setDecayRate(key2) {
+    setChoice("trustDecay", key2);
   }
   function applyDecay(entry) {
     if (!entry) return 0;
@@ -9387,17 +10008,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return count;
   }
   function getTriggerScope() {
-    return loadSettings().triggerScope;
-  }
-  function setTriggerScope(scope) {
-    loadSettings().triggerScope = scope;
-    saveSettings();
+    return getChoice("triggerScope");
   }
   function getMaxAttempts() {
-    return loadSettings().maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
+    return Number(getChoice("maxAttempts"));
   }
   function getSkillHonour() {
-    return loadSettings().skillHonour ?? DEFAULT_SKILL_HONOUR;
+    return getChoice("skillHonour");
   }
   function getStarterState() {
     const s = loadSettings().starterState;
@@ -9428,22 +10045,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return PERMISSION_KEYS.some((k) => f[k] === true);
   }
   function getDeepestTier() {
-    return loadSettings().deepestTier ?? DEFAULT_DEEPEST;
-  }
-  function setDeepestTier(key2) {
-    saveChoice("deepestTier", DEEPEST_TIERS, key2);
+    return getChoice("deepestTier");
   }
   function getDefaultStance() {
-    return loadSettings().defaultStance ?? DEFAULT_DEFAULT_STANCE;
-  }
-  function setDefaultStance(key2) {
-    saveChoice("defaultStance", DEFAULT_STANCES, key2);
+    return getChoice("defaultStance");
   }
   function getAwayStance() {
-    return loadSettings().awayStance ?? DEFAULT_AWAY_STANCE;
-  }
-  function setAwayStance(key2) {
-    saveChoice("awayStance", AWAY_STANCES, key2);
+    return getChoice("awayStance");
   }
   function getInductionSeconds() {
     const v = loadSettings().inductionSeconds;
@@ -9465,40 +10073,22 @@ One of mods you are using is using an old version of SDK. It will work for now b
     saveSettings();
   }
   function getToyScope() {
-    return loadSettings().toyScope ?? DEFAULT_TOY_SCOPE;
-  }
-  function setToyScope(key2) {
-    saveChoice("toyScope", TOY_SCOPES, key2);
+    return getChoice("toyScope");
   }
   function getLastingFor() {
-    return loadSettings().lastingFor ?? DEFAULT_LASTING_FOR;
-  }
-  function setLastingFor(key2) {
-    saveChoice("lastingFor", LASTING_SCOPES, key2);
-  }
-  function resetSkillHonour() {
-    delete loadSettings().skillHonour;
-    saveSettings();
+    return getChoice("lastingFor");
   }
   function getTranceEyes() {
-    return loadSettings().tranceEyes ?? "";
+    return getChoice("tranceEyes");
   }
   function setTranceEyes(key2) {
-    if (!isChoice(TRANCE_EYES, key2)) return;
-    const s = loadSettings();
-    if (key2) s.tranceEyes = key2;
-    else delete s.tranceEyes;
-    saveSettings();
+    setChoice("tranceEyes", key2);
   }
   function getTranceEyeColor() {
-    return loadSettings().tranceEyeColor ?? "";
+    return getChoice("tranceEyeColor");
   }
   function setTranceEyeColor(key2) {
-    if (!isChoice(TRANCE_EYE_COLORS, key2)) return;
-    const s = loadSettings();
-    if (key2) s.tranceEyeColor = key2;
-    else delete s.tranceEyeColor;
-    saveSettings();
+    setChoice("tranceEyeColor", key2);
   }
   function getEyesSaved() {
     return loadSettings().eyesSaved;
@@ -9528,7 +10118,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return SPIRAL_STRENGTHS.includes(e) ? e : "";
   }
   function setScreenEffect(key2) {
-    if (!isChoice(SCREEN_EFFECTS, key2)) return;
+    if (!settingAllows(settingOf("screenEffect"), key2)) return;
     const s = loadSettings();
     s.features.tranceScreenFade = key2 !== "none";
     if (SPIRAL_STRENGTHS.includes(key2)) s.spiralStrength = key2;
@@ -9536,14 +10126,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     saveSettings();
   }
   function getEchsIconSpot() {
-    const v = loadSettings().echsIconSpot;
-    return isChoice(ECHS_ICON_SPOTS, v) ? v : "top";
-  }
-  function setEchsIconSpot(key2) {
-    const s = loadSettings();
-    if (key2 === "top") delete s.echsIconSpot;
-    else if (isChoice(ECHS_ICON_SPOTS, key2)) s.echsIconSpot = key2;
-    saveSettings();
+    return getChoice("echsIconSpot");
   }
   function getPopupEnabled() {
     return loadSettings().popupOff !== true;
@@ -9645,10 +10228,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     saveSettings();
   }
   function getPulseColor() {
-    return loadSettings().pulseColor ?? PULSE_COLORS[0].key;
+    return getChoice("pulseColor");
   }
   function setPulseColor(key2) {
-    saveChoice("pulseColor", PULSE_COLORS, key2);
+    setChoice("pulseColor", key2);
   }
   function parsePulseHex(value2) {
     const m = /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec((value2 ?? "").trim());
@@ -9729,9 +10312,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     delete loadSettings()[lockField(kind)];
     saveSettings();
   }
-  function setSkillHonour(rung) {
-    saveChoice("skillHonour", SKILL_HONOUR_RUNGS, rung);
-  }
   function addSkill(delta) {
     const settings = loadSettings();
     settings.skill = Math.max(0, settings.skill + delta);
@@ -9744,32 +10324,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function skillCount() {
     return loadSettings().skill;
   }
-  function setMaxAttempts(limit) {
-    const value2 = ATTEMPT_LIMITS.includes(limit) ? limit : DEFAULT_MAX_ATTEMPTS;
-    loadSettings().maxAttempts = value2;
-    saveSettings();
-    return value2;
-  }
   function getDropMode() {
-    return loadSettings().dropTriggers;
-  }
-  function setDropMode(mode) {
-    return saveChoice("dropTriggers", DROP_MODES, mode, "off");
+    return getChoice("dropTriggers");
   }
   function getTriggerView() {
-    return loadSettings().triggerView ?? "full";
-  }
-  function setTriggerView(mode) {
-    return saveChoice("triggerView", TRIGGER_VIEWS, mode, "full");
+    return getChoice("triggerView");
   }
   function getTriggerLifespan() {
-    return loadSettings().triggerLifespanMinutes;
-  }
-  function setTriggerLifespan(minutes3) {
-    const value2 = TRIGGER_LIFESPANS.some((l) => l.minutes === minutes3) ? minutes3 : 0;
-    loadSettings().triggerLifespanMinutes = value2;
-    saveSettings();
-    return value2;
+    return Number(getChoice("triggerLifespan"));
   }
   function getTriggerDuration() {
     return loadSettings().triggerDurationMinutes;
@@ -9858,10 +10420,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return true;
   }
   function getTriggerSetMode() {
-    return loadSettings().triggerSetMode ?? "ask";
-  }
-  function setTriggerSetMode(mode) {
-    return saveChoice("triggerSetMode", TRIGGER_SET_MODES, mode, "ask");
+    return getChoice("triggerSetMode");
   }
   function getHardLimitKeys() {
     const v = loadSettings().hardLimits;
@@ -9872,28 +10431,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (keys.length) settings.hardLimits = [...keys];
     else delete settings.hardLimits;
     saveSettings();
-  }
-  function getChainStepLimit() {
-    const v = loadSettings().chainStepLimit;
-    return v === void 0 ? "max" : String(v);
-  }
-  function setChainStepLimit(key2) {
-    const settings = loadSettings();
-    if (key2 !== "max" && isChoice(CHAIN_STEP_LIMITS, key2)) settings.chainStepLimit = Number(key2);
-    else delete settings.chainStepLimit;
-    saveSettings();
-    return getChainStepLimit();
-  }
-  function getChainWaitLimit() {
-    const v = loadSettings().chainWaitLimitMinutes;
-    return v === void 0 ? "max" : String(v);
-  }
-  function setChainWaitLimit(key2) {
-    const settings = loadSettings();
-    if (key2 !== "max" && isChoice(CHAIN_WAIT_LIMITS, key2)) settings.chainWaitLimitMinutes = Number(key2);
-    else delete settings.chainWaitLimitMinutes;
-    saveSettings();
-    return getChainWaitLimit();
   }
   function ownChainLimits() {
     const s = loadSettings();
@@ -9918,10 +10455,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     saveSettings();
   }
   function getTriggerRemoval() {
-    return loadSettings().triggerRemoval ?? "legacy";
-  }
-  function setTriggerRemoval(mode) {
-    return saveChoice("triggerRemoval", TRIGGER_REMOVALS, mode, "legacy");
+    return getChoice("triggerRemoval");
   }
   function getLastRemovalTry() {
     return loadSettings().lastRemovalTry ?? 0;
@@ -9931,28 +10465,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
     saveSettings();
   }
   function getTriggerProbe() {
-    return loadSettings().triggerProbe ?? "yes";
-  }
-  function setTriggerProbe(mode) {
-    return saveChoice("triggerProbe", TRIGGER_PROBES, mode, "yes");
+    return getChoice("triggerProbe");
   }
   function getTriggerClaim() {
-    return loadSettings().triggerClaim ?? "yes";
-  }
-  function setTriggerClaim(mode) {
-    return saveChoice("triggerClaim", TRIGGER_PROBES, mode, "yes");
+    return getChoice("triggerClaim");
   }
   function getOpenToOthers() {
-    return loadSettings().openToOthers ?? "no";
-  }
-  function setOpenToOthers(mode) {
-    return saveChoice("openToOthers", OPEN_TO_OTHERS, mode, "no");
+    return getChoice("openToOthers");
   }
   function getFractionation() {
-    return loadSettings().fractionation ?? "on";
-  }
-  function setFractionation(mode) {
-    return saveChoice("fractionation", ON_OFF, mode, "on");
+    return getChoice("fractionation");
   }
   function listFoundNotes() {
     return loadSettings().foundNotes ?? {};
@@ -9967,7 +10489,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     settings.foundNotes = notes2;
     saveSettings();
   }
-  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, DECAY_RATES, ATTEMPT_LIMITS, SKILL_HONOUR_RUNGS, SKILL_HONOUR_OFFERED, DEFAULT_SKILL_HONOUR, DEFAULT_MAX_ATTEMPTS, TRIGGER_CONDITIONS, TRIGGER_SCOPE_KEYS, cached, cachedFromAccount, lastLoadError, isChoice, optionalChoices, accountSyncPending, REPORT_WITHOUT, reportWithoutListener, LEGACY_GATE_TIERS, SETTINGS_SAFE_SIZE, decaySavePending, PERMISSION_KEYS, DEEPEST_TIERS, DEFAULT_DEEPEST, DEFAULT_STANCES, DEFAULT_DEFAULT_STANCE, AWAY_STANCES, DEFAULT_AWAY_STANCE, TOY_SCOPES, DEFAULT_TOY_SCOPE, LASTING_SCOPES, DEFAULT_LASTING_FOR, OLD_TOY_SCOPES, INDUCTION_TIMES, DEFAULT_INDUCTION_SECONDS, MIN_INDUCTION_SECONDS, PULSE_COLORS, DEFAULT_PULSE_CUSTOM, TRANCE_EYES, OLD_TRANCE_EYES, TRANCE_EYE_COLORS, SPIRAL_STRENGTHS, SCREEN_EFFECTS, ECHS_ICON_SPOTS, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, TRIGGER_LIFESPANS, DROP_MODES, TRIGGER_VIEWS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText, TRIGGER_SET_MODES, CHAIN_STEP_LIMITS, CHAIN_WAIT_LIMITS, TRIGGER_REMOVALS, TRIGGER_PROBES, OPEN_TO_OTHERS, ON_OFF;
+  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, TRIGGER_CONDITIONS, cached, cachedFromAccount, lastLoadError, toSaved, changeHooks, OWN_WAY, accountSyncPending, LEGACY_GATE_TIERS, SETTINGS_SAFE_SIZE, decaySavePending, PERMISSION_KEYS, OLD_TOY_SCOPES, DEFAULT_PULSE_CUSTOM, OLD_TRANCE_EYES, SPIRAL_STRENGTHS, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText;
   var init_storage = __esm({
     "src/storage.ts"() {
       "use strict";
@@ -9975,7 +10497,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_log();
       init_compulsion_acts();
       init_curve();
+      init_settings();
       init_session();
+      init_settings();
       SETTINGS_KEY = "HypnosisAddon";
       DECAY_PER_DAY = {
         never: 0,
@@ -9985,67 +10509,22 @@ One of mods you are using is using an old version of SDK. It will work for now b
         fast: 5,
         veryfast: 12
       };
-      DECAY_RATES = [
-        { key: "never", label: "Never" },
-        { key: "veryslow", label: "Very slowly" },
-        { key: "slow", label: "Slowly" },
-        { key: "typical", label: "Typical" },
-        { key: "fast", label: "Fast" },
-        { key: "veryfast", label: "Very fast" }
-      ];
-      ATTEMPT_LIMITS = [2, 3];
-      SKILL_HONOUR_RUNGS = [
-        { key: "ignore", label: "Ignore it" },
-        { key: "trusted", label: "Only from people I trust" },
-        { key: "capped", label: "Honour, capped" },
-        { key: "floored", label: "Full from people I trust, capped otherwise" },
-        { key: "full", label: "Skill can beat my resistance" }
-      ];
-      SKILL_HONOUR_OFFERED = SKILL_HONOUR_RUNGS.slice(0, 4);
-      DEFAULT_SKILL_HONOUR = "floored";
-      DEFAULT_MAX_ATTEMPTS = 2;
       TRIGGER_CONDITIONS = ["wake", "arrive", "speak", "act", "clock"];
-      TRIGGER_SCOPE_KEYS = [
-        "hypnotist",
-        "owner",
-        "lovers",
-        "friends",
-        "whitelist",
-        "dominants",
-        "notblack",
-        "everyone"
-      ];
       cached = null;
       cachedFromAccount = false;
       lastLoadError = "";
-      isChoice = (list, key2) => list.some((o) => o.key === key2);
-      optionalChoices = () => [
-        ["tranceEyes", TRANCE_EYES.filter((e) => e.key)],
-        ["tranceEyeColor", TRANCE_EYE_COLORS.filter((c) => c.key)],
-        ["triggerView", TRIGGER_VIEWS],
-        ["skillHonour", SKILL_HONOUR_RUNGS],
-        ["deepestTier", DEEPEST_TIERS],
-        ["defaultStance", DEFAULT_STANCES],
-        ["awayStance", AWAY_STANCES],
-        ["toyScope", TOY_SCOPES],
-        ["lastingFor", LASTING_SCOPES],
-        ["reportWithout", REPORT_WITHOUT],
-        ["pulseColor", PULSE_COLORS],
-        ["triggerSetMode", TRIGGER_SET_MODES],
-        ["triggerRemoval", TRIGGER_REMOVALS],
-        ["triggerProbe", TRIGGER_PROBES],
-        ["triggerClaim", TRIGGER_PROBES],
-        ["openToOthers", OPEN_TO_OTHERS],
-        ["fractionation", ON_OFF]
-      ];
+      toSaved = (x, value2) => x.number ? Number(value2) : value2;
+      changeHooks = {};
+      OWN_WAY = {
+        inductionSeconds: { get: () => String(getInductionSeconds()), set: (v) => setInductionSeconds(Number(v)) },
+        toyMode: { get: () => getToyMode() ? "on" : "off", set: (v) => setToyMode(v === "on") },
+        arousalStrength: { get: () => getChemicalStrength("arousal"), set: (v) => setChemicalStrength("arousal", v) },
+        drugStrength: { get: () => getChemicalStrength("drugs"), set: (v) => setChemicalStrength("drugs", v) },
+        screenEffect: { get: getScreenEffect, set: setScreenEffect },
+        triggerDuration: { get: () => String(getTriggerDuration()), set: (v) => setTriggerDuration(Number(v)) },
+        popup: { get: () => getPopupEnabled() ? "on" : "off", set: (v) => setPopupEnabled(v === "on") }
+      };
       accountSyncPending = false;
-      REPORT_WITHOUT = [
-        { key: "off", label: "Nobody (off)" },
-        { key: "owner", label: "My BC owner" },
-        { key: "full", label: "My full keyholders" },
-        { key: "both", label: "Owner and full keyholders" }
-      ];
-      reportWithoutListener = null;
       LEGACY_GATE_TIERS = { drifting: 0, yielding: 20, entranced: 40, deep: 60, blank: 80 };
       SETTINGS_SAFE_SIZE = 12e4;
       decaySavePending = false;
@@ -10070,79 +10549,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "triggerControl",
         "carryForward"
       ];
-      DEEPEST_TIERS = [
-        { key: "never", label: "Never deeper" },
-        { key: "yielding", label: "Yielding" },
-        { key: "entranced", label: "Entranced" },
-        { key: "deep", label: "Deep" },
-        { key: "blank", label: "Blank" }
-      ];
-      DEFAULT_DEEPEST = "entranced";
-      DEFAULT_STANCES = [
-        { key: "prompt", label: "Ask me" },
-        { key: "agree", label: "Agree" },
-        { key: "ignore", label: "Ignore" },
-        { key: "fight", label: "Fight" }
-      ];
-      DEFAULT_DEFAULT_STANCE = "prompt";
-      AWAY_STANCES = [
-        { key: "refuse", label: "Refuse" },
-        { key: "ignore", label: "Ignore" },
-        { key: "keep", label: "Keep my answer" }
-      ];
-      DEFAULT_AWAY_STANCE = "refuse";
-      TOY_SCOPES = [
-        { key: "owner", label: "Owner only" },
-        { key: "lovers", label: "Owner and Lovers" },
-        { key: "friends", label: "Owner, Lovers and friends" },
-        { key: "whitelist", label: "Owner, Lovers, friends and whitelist" },
-        { key: "dominants", label: "Owner, Lovers, friends, whitelist & Dominants" },
-        { key: "notblack", label: "Everyone, except blacklist" },
-        { key: "everyone", label: "Everyone, no exceptions" }
-      ];
-      DEFAULT_TOY_SCOPE = "lovers";
-      LASTING_SCOPES = TOY_SCOPES;
-      DEFAULT_LASTING_FOR = "friends";
       OLD_TOY_SCOPES = { lover: "lovers", friend: "friends", anyone: "everyone" };
-      INDUCTION_TIMES = [60, 45, 30, 20, 10];
-      DEFAULT_INDUCTION_SECONDS = 60;
-      MIN_INDUCTION_SECONDS = 10;
-      PULSE_COLORS = [
-        { key: "pink", label: "Pink", rgb: "255, 105, 180" },
-        { key: "purple", label: "Purple", rgb: "170, 90, 255" },
-        { key: "blue", label: "Blue", rgb: "80, 160, 255" },
-        { key: "white", label: "White", rgb: "255, 255, 255" },
-        /** Whatever hex code she typed: see getPulseCustom. */
-        { key: "custom", label: "Custom", rgb: "" }
-      ];
       DEFAULT_PULSE_CUSTOM = "#FF69B4";
-      TRANCE_EYES = [
-        { key: "", label: "Unchanged" },
-        { key: "Dazed", label: "Dazed" },
-        { key: "Dizzy", label: "Spirals" },
-        { key: "Heart", label: "Hearts" }
-      ];
       OLD_TRANCE_EYES = { HeartPink: "Heart" };
-      TRANCE_EYE_COLORS = [
-        { key: "", label: "Unchanged" },
-        { key: "#A2A2A2", label: "Grey" },
-        { key: "#FF69B4", label: "Pink" },
-        { key: "#AA5AFF", label: "Purple" },
-        { key: "#50A0FF", label: "Blue" }
-      ];
       SPIRAL_STRENGTHS = ["light", "medium", "heavy"];
-      SCREEN_EFFECTS = [
-        { key: "none", label: "None" },
-        { key: "fade", label: "Grey fade" },
-        { key: "light", label: "Spiral, light" },
-        { key: "medium", label: "Spiral, medium" },
-        { key: "heavy", label: "Spiral, heavy" }
-      ];
-      ECHS_ICON_SPOTS = [
-        { key: "top", label: "Top row" },
-        { key: "left", label: "Below, on the left" },
-        { key: "off", label: "Off" }
-      ];
       lockField = (kind) => kind === "settings" ? "keyLock" : "keysLock";
       MAX_KEYHOLDERS = 10;
       MAX_REMOTE_LOG = 20;
@@ -10152,69 +10562,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       MAX_PLANTED_SUBJECTS = 50;
       EXTREME_TRIAL_DAYS = 7;
       EXTREME_MONTH_DAYS = 30;
-      TRIGGER_LIFESPANS = [
-        { minutes: 0, label: "No limit" },
-        { minutes: 15, label: "15 minutes" },
-        { minutes: 30, label: "30 minutes" },
-        { minutes: 60, label: "1 hour" },
-        { minutes: 120, label: "2 hours" },
-        { minutes: 360, label: "6 hours" },
-        { minutes: 1440, label: "1 day" }
-      ];
-      DROP_MODES = [
-        { key: "off", label: "Off" },
-        { key: "once", label: "One time" },
-        { key: "unlimited", label: "Unlimited" }
-      ];
-      TRIGGER_VIEWS = [
-        { key: "full", label: "Full" },
-        { key: "who", label: "Who only" },
-        { key: "hidden", label: "Hidden" }
-      ];
       MAX_SET_TRIGGERS = 10;
       MAX_SET_TRIGGER_LINES = 16;
       MAX_SET_LINE_LENGTH = 400;
       MAX_SET_NAME_LENGTH = 40;
       MAX_TRIGGER_SETS = 30;
       setText = (v, max) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
-      TRIGGER_SET_MODES = [
-        { key: "ask", label: "Ask me each time" },
-        { key: "accept", label: "Accept them" },
-        { key: "refuse", label: "Refuse them" }
-      ];
-      CHAIN_STEP_LIMITS = [
-        { key: "max", label: "No limit of my own" },
-        { key: "10", label: "10" },
-        { key: "5", label: "5" },
-        { key: "3", label: "3" },
-        { key: "1", label: "1" },
-        { key: "0", label: "None (no later steps)" }
-      ];
-      CHAIN_WAIT_LIMITS = [
-        { key: "max", label: "No limit of my own" },
-        { key: "240", label: "4 hours" },
-        { key: "60", label: "1 hour" },
-        { key: "30", label: "30 minutes" },
-        { key: "10", label: "10 minutes" }
-      ];
-      TRIGGER_REMOVALS = [
-        { key: "legacy", label: "It is removed" },
-        { key: "struggle", label: "Struggle (it may not go)" },
-        { key: "cant", label: "I can't remove them" }
-      ];
-      TRIGGER_PROBES = [
-        { key: "yes", label: "Yes" },
-        { key: "no", label: "No" }
-      ];
-      OPEN_TO_OTHERS = [
-        { key: "no", label: "No" },
-        { key: "yes", label: "Suggestions only" },
-        { key: "handover", label: "Suggestions and hand-over" }
-      ];
-      ON_OFF = [
-        { key: "on", label: "On" },
-        { key: "off", label: "Off" }
-      ];
     }
   });
 
@@ -10342,7 +10695,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.60.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.60.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -10391,7 +10744,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.60.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.60.1", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -10895,9 +11248,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const name = note2?.name ?? fallbackName;
     const lines2 = [`${name} (#${subject}): ${plantedHeading(subject, name, now)}`];
     const triggers = note2?.triggers ?? [];
-    const numbers = compulsionNumbers(triggers);
+    const numbers2 = compulsionNumbers(triggers);
     triggers.forEach((t, i) => {
-      lines2.push(`  ${i + 1}. ${plantedTitle(t, numbers[i])}: ${plantedState(t)}. ${t.does.join("; ")}.`);
+      lines2.push(`  ${i + 1}. ${plantedTitle(t, numbers2[i])}: ${plantedState(t)}. ${t.does.join("; ")}.`);
     });
     return lines2;
   }
@@ -11648,7 +12001,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function installerHasSession(trigger) {
     return isSessionActiveWith(trigger.installedBy);
   }
-  var heldNotes, statusFilter, MIN_PHRASE_LENGTH, MAX_ACTIONS, TRIGGER_DECAY_PER_DAY, DECAY_GRACE_DAYS, TIER_HOLD, CHEMICAL_DECAY_PER_DAY, FIRING_CREDIT_FRACTION, MAX_FIRING_CREDIT_FRACTION, TRIGGER_GHOST_THRESHOLD, describeAction, MAX_WAKE_DELAY_MS, MAX_REQUESTED_LIFESPAN_MS, recording, REACT_PREFIX, COLLISION_REFUSAL_CAP, COLLISION_WINDOW_MS, collisionRefusalCount, collisionWindowStart, COLLISION_FLAT, COLLISION_VAGUE, DROP_ACTION, SAY_PREFIX, MAX_SAY_TIMES, MAX_SAY_LENGTH, TRIGGER_SCOPES;
+  var heldNotes, statusFilter, MIN_PHRASE_LENGTH, MAX_ACTIONS, TRIGGER_DECAY_PER_DAY, DECAY_GRACE_DAYS, TIER_HOLD, CHEMICAL_DECAY_PER_DAY, FIRING_CREDIT_FRACTION, MAX_FIRING_CREDIT_FRACTION, TRIGGER_GHOST_THRESHOLD, describeAction, MAX_WAKE_DELAY_MS, MAX_REQUESTED_LIFESPAN_MS, recording, REACT_PREFIX, COLLISION_REFUSAL_CAP, COLLISION_WINDOW_MS, collisionRefusalCount, collisionWindowStart, COLLISION_FLAT, COLLISION_VAGUE, DROP_ACTION, SAY_PREFIX, MAX_SAY_TIMES, MAX_SAY_LENGTH;
   var init_triggers = __esm({
     "src/triggers.ts"() {
       "use strict";
@@ -11734,16 +12087,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       SAY_PREFIX = "say:";
       MAX_SAY_TIMES = 5;
       MAX_SAY_LENGTH = 200;
-      TRIGGER_SCOPES = [
-        { key: "hypnotist", label: "Hypnotist only" },
-        { key: "owner", label: "Hypnotist and Owner" },
-        { key: "lovers", label: "Hypnotist, Owner and Lovers" },
-        { key: "friends", label: "Hypnotist, Owner, Lovers and friends" },
-        { key: "whitelist", label: "Hypnotist, Owner, Lovers, friends and whitelist" },
-        { key: "dominants", label: "Hypnotist, Owner, Lovers, friends, whitelist & Dominants" },
-        { key: "notblack", label: "Hypnotist and everyone, except blacklist" },
-        { key: "everyone", label: "Hypnotist and everyone, no exceptions" }
-      ];
     }
   });
 
@@ -19153,85 +19496,62 @@ One of mods you are using is using an old version of SDK. It will work for now b
     restoreTranceEyes();
     applyTranceEyes();
   }
+  function pickSetting(key2, value2) {
+    if (ON_SCREEN[key2]?.set) ON_SCREEN[key2].set(value2);
+    else setChoice(key2, value2);
+  }
+  function rowOf(x) {
+    return {
+      id: x.id,
+      label: `${x.label}:`,
+      options: x.options,
+      get: () => getChoice(x.key),
+      set: (value2) => pickSetting(x.key, value2),
+      caption: () => (ON_SCREEN[x.key]?.caption ?? x.caption)?.(getChoice(x.key)) ?? "",
+      lockable: x.lockable
+    };
+  }
+  function dropdownsOf(tab2) {
+    return SETTINGS.filter((x) => x.tab === tab2 && !x.range).map(rowOf);
+  }
   function tranceDropdownsHeight() {
     return TRANCE_DROPDOWNS.length * dropdownSlot();
   }
   function remoteChoiceLabel(c, value2) {
     return c.labelOf?.(value2) ?? c.options.find((o) => o.key === value2)?.label ?? value2;
   }
-  function remoteChoices() {
-    const fromDropdown = (key2, label, id, off2) => {
-      const d = TRANCE_DROPDOWNS.find((x) => x.id === id);
-      return { key: key2, label, tab: "Trance Defaults", options: d.options, off: off2, moderate: true, get: d.get, set: d.set };
+  function remoteSetting(x) {
+    const k = x.keyholder || {};
+    return {
+      key: x.key,
+      label: k.label ?? x.label,
+      tab: x.tab,
+      options: k.options ?? x.options,
+      off: k.off,
+      moderate: k.moderate,
+      range: x.range,
+      labelOf: k.read,
+      get: () => getChoice(x.key),
+      set: (value2) => pickSetting(x.key, value2)
     };
-    const inductions = (key2, label, options, get, set, off2, moderate = false) => ({ key: key2, label, tab: "Inductions", options, off: off2, moderate, get, set });
-    return [
-      // The Inductions tab, in its screen order.
-      inductions("maxAttempts", "Attempts before they must wait", ATTEMPT_LIMITS.map((n) => ({ key: String(n), label: String(n) })), () => String(getMaxAttempts()), (v) => setMaxAttempts(Number(v)), void 0, true),
-      inductions("inductionSeconds", "Time to go under (after you answer)", INDUCTION_TIMES.map((n) => ({ key: String(n), label: `${n} seconds` })), () => String(getInductionSeconds()), (v) => setInductionSeconds(Number(v)), void 0, true),
-      inductions("defaultStance", "When someone tries to hypnotize me", DEFAULT_STANCES, getDefaultStance, setDefaultStance, "prompt"),
-      inductions("awayStance", "When I'm away", AWAY_STANCES, getAwayStance, setAwayStance, "refuse"),
-      inductions("toyMode", "Toy mode", [{ key: "off", label: "Off" }, { key: "on", label: "On" }], () => getToyMode() ? "on" : "off", (v) => setToyMode(v === "on"), "off"),
-      inductions("toyScope", "Toy mode is for", TOY_SCOPES, getToyScope, setToyScope),
-      inductions("deepestTier", '"Sink deeper" stops at', DEEPEST_TIERS, getDeepestTier, setDeepestTier, "never", true),
-      // Trance Defaults.
-      fromDropdown("screenEffect", "Screen effect", SCREEN_EFFECT_ID, "none"),
-      fromDropdown("tranceEyes", "Eyes while under", TRANCE_EYES_ID, ""),
-      fromDropdown("tranceEyeColor", "Eye colour while under", TRANCE_EYE_COLOR_ID, ""),
-      {
-        key: "pulseColor",
-        label: "Pulse colour",
-        tab: "Trance Defaults",
-        moderate: true,
-        options: PULSE_COLORS.filter((c) => c.key !== "custom").map((c) => ({ key: c.key, label: c.label })),
-        get: getPulseColor,
-        set: (value2) => {
-          setPulseColor(value2);
-          pulseHexError = "";
-        }
-      },
-      // Full keys only from here (v1.16.2, job6.md stage 3, DW): no `off`, no `moderate`. Appended,
-      // so a v1.16.1 keyholder, which keeps the first 20, still sees everything it knows.
-      ...fullOnlyChoices()
-    ];
   }
-  function fullOnlyChoices() {
-    const full = (tab2, key2, label, options, get, set) => ({ key: key2, label, tab: tab2, options, get, set });
-    const depthLabel2 = (v) => `${v} (${tierLabel(tierOf(Number(v)))})`;
-    const out = [
-      full("Triggers", "triggerScope", "Who else can fire triggers planted in you", TRIGGER_SCOPES, getTriggerScope, (v) => setTriggerScope(v)),
-      full("Triggers", "triggerLifespan", "Longest a new trigger lasts", TRIGGER_LIFESPANS.map((l) => ({ key: String(l.minutes), label: l.label })), () => String(getTriggerLifespan()), (v) => setTriggerLifespan(Number(v))),
-      {
-        key: "triggerDuration",
-        label: "Minutes a fired trigger lasts (0 = until released)",
-        tab: "Triggers",
-        options: [],
-        range: { min: 0, max: 1440, steps: [-60, -5, 5, 60] },
-        labelOf: (v) => v === "0" ? "until released" : `${v} min`,
-        get: () => String(getTriggerDuration()),
-        set: (v) => setTriggerDuration(Number(v))
-      },
-      full("Triggers", "triggerDecay", "Triggers fade without reinforcement", DECAY_RATES, getTriggerDecayRate, (v) => setTriggerDecayRate(v)),
-      full("Triggers", "dropTriggers", "Drop triggers", DROP_MODES, getDropMode, (v) => setDropMode(v)),
-      full("Triggers", "triggerView", "My triggers list", TRIGGER_VIEWS, getTriggerView, (v) => setTriggerView(v)),
-      full("General", "reportWithout", "Played without ECHS, tell", REPORT_WITHOUT, getReportWithout, (v) => setReportWithout(v)),
-      full("Stats", "trustDecay", "Trust fades when you don't see someone", DECAY_RATES, getDecayRate, (v) => setDecayRate(v))
-    ];
-    for (const gate3 of DEPTH_GATES) {
-      out.push({
+  function remoteChoices() {
+    const theirs = SETTINGS.filter((x) => x.keyholder);
+    const since = (x) => x.keyholder && x.keyholder.since || "";
+    const first = theirs.filter((x) => !since(x));
+    return [
+      ...first.filter((x) => x.tab !== "Depth").map(remoteSetting),
+      ...DEPTH_GATES.map((gate3) => ({
         key: `depth:${gate3.key}`,
         label: gate3.label,
         tab: "Depth",
         options: [],
         range: { min: 0, max: MAX_GATE_DEPTH, steps: [-20, -5, 5, 20] },
-        labelOf: depthLabel2,
+        labelOf: (v) => `${v} (${tierLabel(tierOf(Number(v)))})`,
         get: () => String(requiredDepth(gate3.key)),
-        set: (v) => setDepthOverride(gate3.key, Number(v))
-      });
-    }
-    out.push(
-      // The offered rungs only: the last ("skill can beat my resistance") is not on her own button either.
-      full("Depth", "skillHonour", "A hypnotist's skill", SKILL_HONOUR_OFFERED, getSkillHonour, setSkillHonour),
+        set: (v) => void setDepthOverride(gate3.key, Number(v))
+      })),
+      ...first.filter((x) => x.tab === "Depth").map(remoteSetting),
       {
         key: "depthDefaults",
         label: "Depth requirements",
@@ -19242,28 +19562,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         get: () => DEPTH_GATES.some((g) => getDepthOverride(g.key) !== void 0) ? "changed" : "defaults",
         set: () => clearDepthOverrides()
       },
-      // v1.26.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
-      full("Triggers", "triggerSetMode", "Trigger sets", TRIGGER_SET_MODES, getTriggerSetMode, (v) => setTriggerSetMode(v)),
-      // v1.29.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
-      full("Triggers", "triggerRemoval", "When I try to remove a trigger", TRIGGER_REMOVALS, getTriggerRemoval, (v) => setTriggerRemoval(v)),
-      // v1.30.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
-      full("Triggers", "triggerProbe", "Hypnotists can find my triggers", TRIGGER_PROBES, getTriggerProbe, (v) => setTriggerProbe(v)),
-      // v1.31.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
-      full("Triggers", "triggerClaim", "Other hypnotists can remove or take my triggers", TRIGGER_PROBES, getTriggerClaim, (v) => setTriggerClaim(v)),
-      // v1.32.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
-      full("Inductions", "openToOthers", "Others can command me when my hypnotist allows", OPEN_TO_OTHERS, getOpenToOthers, (v) => setOpenToOthers(v)),
-      // v1.42.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
-      full("Inductions", "fractionation", "Fractionation", ON_OFF, getFractionation, (v) => setFractionation(v)),
-      // v1.47.0 (job7 decision 9: her owner and full keyholders can change them). Last, so an older keyholder's list is unchanged.
-      full("Triggers", "chainSteps", "Later steps in a chain", CHAIN_STEP_LIMITS, getChainStepLimit, setChainStepLimit),
-      full("Triggers", "chainWait", "Longest wait between steps", CHAIN_WAIT_LIMITS, getChainWaitLimit, setChainWaitLimit),
-      // v1.56.0 (Part A): what "Chemicals count" on the Depth tab was. Last, as above.
-      full("Inductions", "arousalStrength", "Arousal makes me easier to hypnotize", CHEMICAL_STRENGTHS, () => getChemicalStrength("arousal"), (v) => setChemicalStrength("arousal", v)),
-      full("Inductions", "drugStrength", "Drugs affect my trance", CHEMICAL_STRENGTHS, () => getChemicalStrength("drugs"), (v) => setChemicalStrength("drugs", v)),
-      // v1.60.0 (Part D). Last, as above.
-      full("Triggers", "lastingFor", "Lasting effects are for", LASTING_SCOPES, getLastingFor, setLastingFor)
-    );
-    return out;
+      ...theirs.filter(since).sort((a, b) => versionOrder(since(a), since(b))).map(remoteSetting)
+    ];
   }
   function removePulseHexInput() {
     removeControls([PULSE_HEX_ID]);
@@ -19316,12 +19616,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     element.disabled = locked;
     ElementPosition(PULSE_HEX_ID, inputLeft + PULSE_HEX_WIDTH / 2, at2 + ATTEMPT_BUTTON_HEIGHT / 2, PULSE_HEX_WIDTH, ATTEMPT_BUTTON_HEIGHT);
   }
-  function dropCaption() {
-    const mode = getDropMode();
-    if (mode === "off") return "A trigger cannot drop you straight into trance.";
-    if (mode === "once") return "A trigger may drop you into trance once, then it is gone.";
-    return "A trigger may drop you into trance each time, until it fades \u2014 if its hypnotist asked.";
-  }
   function drawDurationControl(top, width) {
     const locked = settingsLocked();
     drawLeftTextFit("Minutes a fired trigger lasts:", BOX_LEFT, top + ATTEMPT_BUTTON_HEIGHT / 2, DROPDOWN_LABEL_WIDTH, locked ? "Gray" : "Black", DROPDOWN_LABEL_SIZE);
@@ -19355,7 +19649,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const left = BOX_LEFT + DROPDOWN_LABEL_WIDTH + 20;
     ElementPosition(DURATION_ID, left + DURATION_WIDTH / 2, top + ATTEMPT_BUTTON_HEIGHT / 2, DURATION_WIDTH, ATTEMPT_BUTTON_HEIGHT);
   }
-  var SCREEN_EFFECT_ID, TRANCE_EYES_ID, TRANCE_EYE_COLOR_ID, TRANCE_DROPDOWNS, PULSE_COLOR_ID, PULSE_COLOR_DROPDOWN, MODERATE_TABS, FULL_ONLY_TABS, PULSE_HEX_ID, PULSE_HEX_LABEL_WIDTH, PULSE_HEX_WIDTH, PULSE_SWATCH_SIZE, pulseHexError, TOY_SCOPE_ID, INDUCTION_DROPDOWNS, SCOPE_ID, LIFESPAN_ID, TRIGGER_DECAY_ID, DURATION_ID, DURATION_WIDTH, TRIGGER_DROPDOWNS;
+  var ON_SCREEN, TRANCE_DROPDOWNS, PULSE_COLOR_ID, PULSE_COLOR_DROPDOWN, MODERATE_TABS, FULL_ONLY_TABS, versionOrder, PULSE_HEX_ID, PULSE_HEX_LABEL_WIDTH, PULSE_HEX_WIDTH, PULSE_SWATCH_SIZE, pulseHexError, INDUCTION_DROPDOWNS, DURATION_ID, DURATION_WIDTH, TRIGGER_DROPDOWNS, ABOVE_DURATION;
   var init_menu_choices = __esm({
     "src/menu-choices.ts"() {
       "use strict";
@@ -19370,15 +19664,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_session();
       init_storage();
       init_triggers();
-      SCREEN_EFFECT_ID = "HypnosisAddonScreenEffect";
-      TRANCE_EYES_ID = "HypnosisAddonTranceEyes";
-      TRANCE_EYE_COLOR_ID = "HypnosisAddonTranceEyeColor";
-      TRANCE_DROPDOWNS = [
-        {
-          id: SCREEN_EFFECT_ID,
-          label: "Screen effect:",
-          options: SCREEN_EFFECTS,
-          get: getScreenEffect,
+      ON_SCREEN = {
+        screenEffect: {
           set: (key2) => {
             const was = getScreenEffect();
             setScreenEffect(key2);
@@ -19387,271 +19674,51 @@ One of mods you are using is using an old version of SDK. It will work for now b
             if (now === "none" && was !== "none") onToggle("tranceScreenFade", false);
             else if (was === "none" && now !== "none" && getScreenFade() === 0 && isHypnotized())
               tellPlayer("Your screen effect starts with your next trance.");
-          },
-          caption: () => {
-            const e = getScreenEffect();
-            if (e === "none") return "Nothing over your screen while you are under.";
-            if (e === "fade") return "A soft grey veil over the room while you are under. Only you see it.";
-            return "A spiral in your pulse colour turns over the room while you are under. Only you see it.";
           }
         },
-        {
-          id: TRANCE_EYES_ID,
-          label: "Eyes while under:",
-          options: TRANCE_EYES,
-          get: getTranceEyes,
+        tranceEyes: {
           set: (key2) => {
             setTranceEyes(key2);
             log(`trance eyes: ${key2 || "unchanged"}`);
             reapplyTranceEyes();
-          },
-          caption: () => getTranceEyes() ? getTranceEyes() === "Dizzy" ? "Spiral eyes while you are under, with your eye shadow hidden; both back when you wake. The room sees it." : "Your eyes change while you are under, and back when you wake. Everyone in the room sees it." : "Your eyes stay as they are while you are under."
+          }
         },
-        {
-          id: TRANCE_EYE_COLOR_ID,
-          label: "Eye colour while under:",
-          options: TRANCE_EYE_COLORS,
-          get: getTranceEyeColor,
+        tranceEyeColor: {
           set: (key2) => {
             setTranceEyeColor(key2);
             log(`trance eye colour: ${key2 || "unchanged"}`);
             reapplyTranceEyes();
-          },
-          caption: () => getTranceEyeColor() ? "Your real eye colour is saved first and put back when you wake, even after a crash. The room sees it." : "Your eye colour stays as it is while you are under."
-        }
-      ];
-      PULSE_COLOR_ID = "HypnosisAddonPulseColor";
-      PULSE_COLOR_DROPDOWN = {
-        id: PULSE_COLOR_ID,
-        label: "Pulse colour:",
-        options: PULSE_COLORS.map((c) => ({ key: c.key, label: c.label })),
-        get: getPulseColor,
-        set: (key2) => {
-          setPulseColor(key2);
-          pulseHexError = "";
+          }
         },
-        caption: () => !getFeatures().commandPulse && !getSpiralStrength() ? "The pulse is off and there is no spiral, so this does nothing until you choose one." : getPulseColor() === "custom" ? "Your own colour: type a hex code below, the kind BC's colour picker uses." : "The pulse (on the General tab) and the trance spiral, if on. Only you see them."
+        pulseColor: {
+          set: (key2) => {
+            setPulseColor(key2);
+            pulseHexError = "";
+          },
+          caption: (v) => !getFeatures().commandPulse && !getSpiralStrength() ? "The pulse is off and there is no spiral, so this does nothing until you choose one." : v === "custom" ? "Your own colour: type a hex code below, the kind BC's colour picker uses." : "The pulse (on the General tab) and the trance spiral, if on. Only you see them."
+        },
+        // What the setting COSTS: before v0.62.0 "Very fast" meant three weeks.
+        triggerDecay: { caption: (v) => decayLifetimeText(v) }
       };
+      TRANCE_DROPDOWNS = dropdownsOf("Trance Defaults").filter((r) => r.id !== settingOf("pulseColor").id);
+      PULSE_COLOR_ID = settingOf("pulseColor").id;
+      PULSE_COLOR_DROPDOWN = dropdownsOf("Trance Defaults").find((r) => r.id === PULSE_COLOR_ID);
       MODERATE_TABS = ["Trance Defaults", "Awareness"];
       FULL_ONLY_TABS = ["General"];
+      versionOrder = (a, b) => {
+        const [x, y] = [a, b].map((v) => v.split(".").map(Number));
+        return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+      };
       PULSE_HEX_ID = "HypnosisAddonPulseHex";
       PULSE_HEX_LABEL_WIDTH = 200;
       PULSE_HEX_WIDTH = 220;
       PULSE_SWATCH_SIZE = 50;
       pulseHexError = "";
-      TOY_SCOPE_ID = "HypnosisAddonToyScope";
-      INDUCTION_DROPDOWNS = [
-        {
-          id: "HypnosisAddonAttempts",
-          label: "Attempts before they must wait:",
-          options: ATTEMPT_LIMITS.map((n) => ({ key: String(n), label: String(n) })),
-          get: () => String(getMaxAttempts()),
-          set: (key2) => setMaxAttempts(Number(key2)),
-          // What the setting COSTS: a count on its own does not say what happens when it runs out.
-          caption: () => "When they run out, they cannot try you again for ten minutes."
-        },
-        {
-          // v1.6.0 (DW, 2026-11-08). Before the answers, since they answer or skip part of it.
-          id: "HypnosisAddonInductionTime",
-          // Renamed v1.16.42 (review F11, DW): it starts after you answer, or after the minute to answer.
-          label: "Time to go under (after you answer):",
-          options: INDUCTION_TIMES.map((n) => ({ key: String(n), label: `${n} seconds` })),
-          get: () => String(getInductionSeconds()),
-          set: (key2) => setInductionSeconds(Number(key2)),
-          caption: () => getInductionSeconds() >= 60 ? "Starts once you answer: how long they have before it lands or misses. Toy mode waits it too." : "Shorter than the usual minute: less time for their roleplay to count. Toy mode waits it too."
-        },
-        {
-          id: "HypnosisAddonDefaultStance",
-          label: "When someone tries to hypnotize me:",
-          options: DEFAULT_STANCES,
-          get: getDefaultStance,
-          set: (key2) => setDefaultStance(key2),
-          caption: () => getDefaultStance() === "prompt" ? "You choose Agree, Ignore or Fight each time." : `No box: you ${getDefaultStance() === "agree" ? "go along with it" : getDefaultStance() === "fight" ? "fight it" : "neither help nor resist"}. They are not told which.`
-        },
-        {
-          id: "HypnosisAddonAwayStance",
-          label: "When I'm away:",
-          options: AWAY_STANCES,
-          get: getAwayStance,
-          set: (key2) => setAwayStance(key2),
-          caption: () => getAwayStance() === "refuse" ? "After 10 minutes with no input, the answer above and toy mode turn them away." : getAwayStance() === "ignore" ? "After 10 minutes with no input, you are treated as Ignore, and toy mode is off." : "Being away changes nothing: the answer above and toy mode still apply."
-        },
-        {
-          id: "HypnosisAddonToyMode",
-          label: "Toy mode:",
-          options: [{ key: "off", label: "Off" }, { key: "on", label: "On" }],
-          get: () => getToyMode() ? "on" : "off",
-          set: (key2) => setToyMode(key2 === "on"),
-          caption: () => getToyMode() ? 'No roll: when your time to go under is up, you go under to your "sink deeper" limit, triggers too.' : "Every induction rolls as usual."
-        },
-        {
-          // v0.97.3: the Triggers tab's choices (DW: "use the same format as the one used on the triggers tab").
-          id: TOY_SCOPE_ID,
-          label: "Toy mode is for:",
-          options: TOY_SCOPES,
-          get: getToyScope,
-          set: (key2) => setToyScope(key2),
-          caption: () => getToyScope() === "everyone" || getToyScope() === "notblack" ? "Anyone in the room, strangers too. Read from your BC relationships and lists." : "Read from your BC relationships and lists, the same as for triggers."
-        },
-        {
-          // Moved from the Depth tab (job3.md).
-          id: "HypnosisAddonDeepest",
-          label: '"Sink deeper" stops at:',
-          options: DEEPEST_TIERS,
-          get: getDeepestTier,
-          set: (key2) => setDeepestTier(key2),
-          caption: () => getDeepestTier() === "never" ? "A hypnotist cannot talk you deeper once you are under." : "How far a hypnotist can talk you down mid-trance. Toy mode puts you straight here."
-        },
-        {
-          // Open to others (v1.32.0, DW; others.ts). No by default; Extreme sets Yes.
-          id: "HypnosisAddonOpenToOthers",
-          label: "Others can command me when my hypnotist allows:",
-          options: OPEN_TO_OTHERS,
-          get: getOpenToOthers,
-          set: (key2) => setOpenToOthers(key2),
-          caption: () => getOpenToOthers() === "handover" ? "Others can give you suggestions, and you can be handed to someone who then has full control." : getOpenToOthers() === "yes" ? "Your hypnotist can let others give you suggestions, never more. Never anyone you blocked." : "Only whoever has you under can command you."
-        },
-        {
-          // Fractionation (v1.42.0, DW; fractionation.ts, job13.md). On by default; Extreme holds it.
-          id: "HypnosisAddonFractionation",
-          label: "Fractionation (each quick re-drop takes hold harder):",
-          options: ON_OFF,
-          get: getFractionation,
-          set: (key2) => setFractionation(key2),
-          caption: () => getFractionation() === "off" ? "Going back under soon after waking is like any other time." : "Woken and dropped again within 5 minutes, it takes you faster, deeper and harder to fight."
-        },
-        {
-          // Part A (v1.56.0, job14.md A4): "Chemicals count" was one choice for both, on the Depth tab.
-          id: "HypnosisAddonArousalStrength",
-          label: "Arousal makes me easier to hypnotize:",
-          options: CHEMICAL_STRENGTHS,
-          get: () => getChemicalStrength("arousal"),
-          set: (key2) => setChemicalStrength("arousal", key2),
-          caption: () => getChemicalStrength("arousal") === "off" ? "How aroused you are makes no difference to going under." : "The more aroused you are, the easier you go under and the deeper you sink."
-        },
-        {
-          id: "HypnosisAddonDrugStrength",
-          label: "Drugs affect my trance:",
-          options: CHEMICAL_STRENGTHS,
-          get: () => getChemicalStrength("drugs"),
-          set: (key2) => setChemicalStrength("drugs", key2),
-          caption: () => getChemicalStrength("drugs") === "off" ? "Drinks and cigarettes tagged for ECHS do nothing to you." : "Drinks and cigarettes tagged for ECHS make you easier, or harder, to put under."
-        }
-      ];
-      SCOPE_ID = "HypnosisAddonTriggerScope";
-      LIFESPAN_ID = "HypnosisAddonTriggerLifespan";
-      TRIGGER_DECAY_ID = "HypnosisAddonTriggerDecay";
-      DURATION_ID = "HypnosisAddonTriggerDuration";
+      INDUCTION_DROPDOWNS = dropdownsOf("Inductions");
+      DURATION_ID = settingOf("triggerDuration").id;
       DURATION_WIDTH = 160;
-      TRIGGER_DROPDOWNS = [
-        {
-          // Part D (v1.60.0, lasting.ts). First: the rest only matter once someone may plant at all.
-          id: "HypnosisAddonLastingFor",
-          label: "Lasting effects are for:",
-          options: LASTING_SCOPES,
-          get: getLastingFor,
-          set: setLastingFor,
-          caption: () => "Illusions, triggers, and suggestions that stay. Keyholders and trust of 65+ always count."
-        },
-        {
-          id: SCOPE_ID,
-          label: "Who else can fire your triggers:",
-          options: TRIGGER_SCOPES,
-          get: getTriggerScope,
-          set: (key2) => setTriggerScope(key2),
-          caption: () => "Whoever planted a trigger can always fire it. This is who else can."
-        },
-        {
-          // Applies at planting: a hypnotist asking for longer is clamped to it and told so.
-          id: LIFESPAN_ID,
-          label: "Longest a new trigger lasts:",
-          options: TRIGGER_LIFESPANS.map((l) => ({ key: String(l.minutes), label: l.label })),
-          get: () => String(getTriggerLifespan()),
-          set: (key2) => setTriggerLifespan(Number(key2)),
-          caption: () => "Someone asking for longer gets this. Lowering it doesn't shorten triggers already planted."
-        },
-        {
-          // Its own setting, apart from trust fading on Stats: trust is what someone built with you, a
-          // trigger is a thing they left inside you.
-          id: TRIGGER_DECAY_ID,
-          label: "Triggers fade without reinforcement:",
-          options: DECAY_RATES,
-          get: getTriggerDecayRate,
-          set: (key2) => setTriggerDecayRate(key2),
-          // What the setting COSTS: before v0.62.0 "Very fast" meant three weeks.
-          caption: () => decayLifetimeText()
-        },
-        {
-          id: "HypnosisAddonDropMode",
-          label: "Drop triggers:",
-          options: DROP_MODES,
-          get: getDropMode,
-          set: (key2) => setDropMode(key2),
-          caption: dropCaption
-        },
-        {
-          // How much of her own triggers she sees (v1.16.30, DW). Under the lock it is read-only like the rest.
-          id: "HypnosisAddonTriggerView",
-          label: "My triggers list:",
-          options: TRIGGER_VIEWS,
-          get: getTriggerView,
-          set: (key2) => setTriggerView(key2),
-          caption: () => getTriggerView() === "full" ? "Lists show who planted each trigger, what sets it off and what it does." : getTriggerView() === "who" ? "Lists show only who planted each and how strong it is. Details shows the rest." : "Only how many. No Planted tab and no details. The safeword still clears everything."
-        },
-        {
-          // Her own delay chain limits (v1.47.0, job7 decision 9). They only tighten ECHS's, for everyone.
-          id: "HypnosisAddonChainSteps",
-          label: "Later steps in a chain:",
-          options: CHAIN_STEP_LIMITS,
-          get: getChainStepLimit,
-          set: setChainStepLimit,
-          caption: () => getChainStepLimit() === "max" ? "Up to 10 later steps from anyone; 25 from your owner or a full keyholder." : getChainStepLimit() === "0" ? "Nobody can add later steps, your owner included. Chains in you keep going." : `At most ${getChainStepLimit()} later step${getChainStepLimit() === "1" ? "" : "s"} in a new chain, from anyone, your owner too.`
-        },
-        {
-          id: "HypnosisAddonChainWait",
-          label: "Longest wait between steps:",
-          options: CHAIN_WAIT_LIMITS,
-          get: getChainWaitLimit,
-          set: setChainWaitLimit,
-          caption: () => getChainWaitLimit() === "max" ? "Up to 4 hours between steps; longer from your owner or a full keyholder." : `At most ${CHAIN_WAIT_LIMITS.find((m) => m.key === getChainWaitLimit())?.label} between steps of a new chain, from anyone.`
-        },
-        {
-          // Trigger sets (v1.26.0, DW): a hypnotist planting a saved set in one go. Extreme holds it at Accept.
-          id: "HypnosisAddonTriggerSets",
-          label: "Trigger sets:",
-          options: TRIGGER_SET_MODES,
-          get: getTriggerSetMode,
-          set: (key2) => setTriggerSetMode(key2),
-          caption: () => getTriggerSetMode() === "ask" ? "A hypnotist planting a saved set of triggers asks you first. Each trigger still needs your settings." : getTriggerSetMode() === "accept" ? "A saved set of triggers goes in without asking. Each trigger still needs your settings." : "Saved sets are refused. Triggers planted one at a time are not affected."
-        },
-        {
-          // Removing her own triggers (v1.29.0, DW; removal.ts). Extreme sets Can't.
-          id: "HypnosisAddonTriggerRemoval",
-          label: "When I try to remove a trigger:",
-          options: TRIGGER_REMOVALS,
-          get: getTriggerRemoval,
-          set: (key2) => setTriggerRemoval(key2),
-          caption: () => getTriggerRemoval() === "legacy" ? "Forget removes it. Not while it holds you, or under Extreme." : getTriggerRemoval() === "struggle" ? "A try may remove it, weaken it, set it off or make it stronger. One try every 30 minutes; strong ones fight back." : "You can't remove them. Whoever planted one can, by saying so, and so can a full keyholder."
-        },
-        {
-          // Trigger discovery (v1.30.0, DW; discovery.ts). Extreme sets Yes.
-          id: "HypnosisAddonTriggerProbe",
-          label: "Hypnotists can find my triggers:",
-          options: TRIGGER_PROBES,
-          get: getTriggerProbe,
-          set: (key2) => setTriggerProbe(key2),
-          caption: () => getTriggerProbe() === "yes" ? "Whoever has you under can ask what others planted. The deeper you are, the more slips out." : "Nobody can search you for what others planted."
-        },
-        {
-          // Removing or taking over someone else's trigger (v1.31.0, DW; discovery.ts). Extreme sets Yes.
-          id: "HypnosisAddonTriggerClaim",
-          label: "Other hypnotists can remove or take my triggers:",
-          options: TRIGGER_PROBES,
-          get: getTriggerClaim,
-          set: (key2) => setTriggerClaim(key2),
-          caption: () => getTriggerClaim() === "yes" ? "Whoever has you deep enough can try, by its word. A miss may set it off." : "Only whoever planted a trigger, or a full keyholder, can remove it."
-        }
-      ];
+      TRIGGER_DROPDOWNS = dropdownsOf("Triggers");
+      ABOVE_DURATION = SETTINGS.filter((x) => x.tab === "Triggers").findIndex((x) => x.key === "triggerDuration");
     }
   });
 
@@ -19735,6 +19802,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var init_menu_depth = __esm({
     "src/menu-depth.ts"() {
       "use strict";
+      init_menu_choices();
       init_depth();
       init_log();
       init_menu_parts();
@@ -19757,16 +19825,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       DEPTH_SUMMARY_GAP = 16;
       DEPTH_SUMMARY_HEIGHT = 70;
       DEFAULTS_BUTTON_WIDTH = 240;
-      DEPTH_DROPDOWNS = [
-        {
-          id: "HypnosisAddonSkillHonour",
-          label: "A hypnotist's skill:",
-          options: SKILL_HONOUR_OFFERED,
-          get: getSkillHonour,
-          set: (key2) => setSkillHonour(key2),
-          caption: () => "How much their own practice helps them put you under, and how deep."
-        }
-      ];
+      DEPTH_DROPDOWNS = dropdownsOf("Depth");
     }
   });
 
@@ -19896,6 +19955,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var init_menu_general = __esm({
     "src/menu-general.ts"() {
       "use strict";
+      init_menu_choices();
       init_extreme();
       init_hard_limits();
       init_hard_limits_window();
@@ -19909,37 +19969,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       DATA_BUTTONS = ["Export", "Import", "Reset"];
       resetArmedUntil = 0;
       RESET_ARM_MS = 5e3;
-      GENERAL_DROPDOWNS = [
-        {
-          // Playing without ECHS (v1.20.0, DW): off by default. Held by the settings locks, unlike the two below.
-          id: "HypnosisAddonReportWithout",
-          label: "Played without ECHS, tell:",
-          options: REPORT_WITHOUT,
-          get: getReportWithout,
-          set: (key2) => setReportWithout(key2),
-          caption: () => getReportWithout() === "off" ? "Nobody is told and nothing is kept. Pick someone and ECHS beeps them if you play without it." : "If BC shows something changed while ECHS was off, they get a beep. They need you as a friend."
-        },
-        {
-          // Where other players' ECHS icons are drawn (v1.7.0).
-          id: "HypnosisAddonIconSpot",
-          label: "ECHS icons over others:",
-          options: ECHS_ICON_SPOTS.map((s) => ({ key: s.key, label: s.label })),
-          get: getEchsIconSpot,
-          set: (key2) => setEchsIconSpot(key2),
-          caption: () => getEchsIconSpot() === "off" ? "You see no spiral over anyone. Others still see yours, if the box above is ticked." : "A spiral over each player who runs ECHS. If another add-on's icon covers it, move it here.",
-          lockable: false
-        },
-        {
-          // The floating ECHS window in chat rooms (job4.md). On by default.
-          id: "HypnosisAddonPopupEnabled",
-          label: "ECHS popup in rooms:",
-          options: [{ key: "on", label: "On" }, { key: "off", label: "Off" }],
-          get: () => getPopupEnabled() ? "on" : "off",
-          set: (key2) => setPopupEnabled(key2 === "on"),
-          caption: () => getPopupEnabled() ? "A spiral button in chat rooms opens a window listing the commands. Drag either to move it." : "No spiral button in rooms. The /echs commands still work as typed.",
-          lockable: false
-        }
-      ];
+      GENERAL_DROPDOWNS = dropdownsOf("General");
       IMPORT_LOCKED_MESSAGE = "Import refused: your settings are locked until this session ends.";
       SAFEWORD_BUTTON_WIDTH = 360;
       LIMITS_BUTTON_WIDTH = 360;
@@ -20898,26 +20928,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     if (cfg.allDepths === void 0) clearDepthOverrides();
     else for (const gate3 of DEPTH_GATES) setDepthOverride(gate3.key, cfg.allDepths);
-    setChemicalScope(cfg.chemicalScope ?? "arousal");
-    setLastingFor(cfg.lastingFor ?? DEFAULT_LASTING_FOR);
-    resetSkillHonour();
-    setDeepestTier(cfg.deepest);
-    setDefaultStance(cfg.stance);
-    setAwayStance(cfg.away ?? DEFAULT_AWAY_STANCE);
-    setToyMode(!!cfg.toyMode);
-    setToyScope(cfg.toyScope ?? DEFAULT_TOY_SCOPE);
-    setTriggerScope(cfg.triggerScope ?? "hypnotist");
-    setDropMode(cfg.drop ?? "off");
-    setTriggerSetMode(cfg.triggerSets ?? "ask");
-    setChainStepLimit("max");
-    setChainWaitLimit("max");
-    setTriggerRemoval(cfg.removal ?? "legacy");
-    setTriggerProbe(cfg.probe ?? "yes");
-    setTriggerClaim(cfg.claim ?? "yes");
-    setOpenToOthers(cfg.others ?? "no");
-    setFractionation(cfg.fractionation ?? "on");
-    setTriggerLifespan(0);
-    setTriggerDecayRate(cfg.triggerDecay ?? "never");
+    for (const x of SETTINGS) if (x.setup === "standard") setChoice(x.key, cfg.choices[x.key] ?? x.standard);
     setStarterState("done");
   }
   function applyPreset(key2) {
@@ -20933,25 +20944,26 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function wizardConfig(answers2) {
     if (answers2.role === "hypnotist") return PRESETS[0].config;
     const features = [];
-    const cfg = { hypnoEnabled: true, features, deepest: DEFAULT_DEEPEST, stance: "prompt" };
+    const cfg = { hypnoEnabled: true, features, choices: {} };
+    const pick3 = cfg.choices;
     if (answers2.induction === "trusted") {
-      cfg.toyMode = true;
-      cfg.toyScope = "lovers";
+      pick3.toyMode = "on";
+      pick3.toyScope = "lovers";
     } else if (answers2.induction === "submit") {
-      cfg.stance = "agree";
-      cfg.toyMode = true;
-      cfg.toyScope = "lovers";
-      cfg.away = "keep";
+      pick3.defaultStance = "agree";
+      pick3.toyMode = "on";
+      pick3.toyScope = "lovers";
+      pick3.awayStance = "keep";
     }
     features.push("movementRestriction", "postureControl");
-    cfg.deepest = "yielding";
+    pick3.deepestTier = "yielding";
     if (answers2.physical === "standard" || answers2.physical === "deep") {
       features.push("speechRestriction", "selfTouchControl", "undressControl", "arousalControl");
-      cfg.deepest = "entranced";
+      pick3.deepestTier = "entranced";
     }
     if (answers2.physical === "deep") {
       features.push("compelActivity", "compelTouchOthers", "followControl", "stayControl");
-      cfg.deepest = "deep";
+      pick3.deepestTier = "deep";
     }
     if (answers2.senses === "veil" || answers2.senses === "full") features.push("illusionControl");
     if (answers2.senses === "full") {
@@ -20959,11 +20971,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     if (answers2.triggers === "standard") {
       features.push("triggerControl");
-      cfg.triggerScope = "whitelist";
+      pick3.triggerScope = "whitelist";
     } else if (answers2.triggers === "deep") {
       features.push("triggerControl", "forcedSpeech", "carryForward");
-      cfg.triggerScope = "notblack";
-      cfg.drop = "unlimited";
+      pick3.triggerScope = "notblack";
+      pick3.dropTriggers = "unlimited";
     }
     return cfg;
   }
@@ -21071,6 +21083,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "You can change every one of these on the tabs afterward."
       ];
     }
+    const chosen = (k) => cfg.choices[k] ?? settingOf(k).standard;
     const has = (k) => cfg.features.includes(k);
     const allowed = [
       "poses and being held still",
@@ -21080,12 +21093,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       has("sightControl") && "sight, hearing and not noticing things",
       has("triggerControl") && (has("carryForward") ? "triggers, drops, made to speak and lasting suggestions" : "triggers")
     ].filter(Boolean);
-    const whoTriggers = cfg.triggerScope === "notblack" ? "almost anyone (not your blacklist)" : "your owner, lovers, friends and whitelist";
+    const whoTriggers = chosen("triggerScope") === "notblack" ? "almost anyone (not your blacklist)" : "your owner, lovers, friends and whitelist";
     return [
       "Allowed:",
       ...allowed.map((a) => `\u2022 ${a[0].toUpperCase()}${a.slice(1)}`),
-      `When someone tries: ${cfg.stance === "agree" ? "you agree without being asked" : "you are asked first"}${cfg.toyMode ? "; your owner and lovers put you straight under (toy mode)" : ""}.`,
-      `"Sink deeper" stops at: ${cfg.deepest[0].toUpperCase()}${cfg.deepest.slice(1)}.`,
+      `When someone tries: ${chosen("defaultStance") === "agree" ? "you agree without being asked" : "you are asked first"}${chosen("toyMode") === "on" ? "; your owner and lovers put you straight under (toy mode)" : ""}.`,
+      `"Sink deeper" stops at: ${settingOf("deepestTier").options.find((o) => o.key === chosen("deepestTier"))?.label}.`,
       has("triggerControl") ? `Triggers can be set off by ${whoTriggers}.` : "No triggers: nothing outlives the trance.",
       "You can change every one of these on the tabs afterward."
     ];
@@ -21217,7 +21230,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           key: "hypnotist",
           name: "Hypnotist only",
           blurb: "You drive, you are not a subject. Nobody can hypnotize you; you can still hypnotize others.",
-          config: { hypnoEnabled: false, features: [], deepest: DEFAULT_DEEPEST, stance: "fight" }
+          config: { hypnoEnabled: false, features: [], choices: { defaultStance: "fight" } }
         },
         {
           key: "light",
@@ -21227,8 +21240,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
             hypnoEnabled: true,
             features: ["movementRestriction", "postureControl"],
             trance: { tranceCannotSpeak: false },
-            deepest: "yielding",
-            stance: "prompt"
+            choices: { deepestTier: "yielding" }
           }
         },
         {
@@ -21247,9 +21259,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
               "clothingRestriction",
               "triggerControl"
             ],
-            deepest: "entranced",
-            stance: "prompt",
-            triggerScope: "whitelist"
+            choices: { triggerScope: "whitelist" }
           }
         },
         {
@@ -21285,29 +21295,31 @@ One of mods you are using is using an old version of SDK. It will work for now b
             ],
             trance: { tranceClothingFreeze: true },
             allDepths: 20,
-            deepest: "blank",
-            lastingFor: "notblack",
-            chemicalScope: "both",
-            stance: "agree",
-            toyMode: true,
-            toyScope: "notblack",
-            drop: "unlimited",
-            // DW 2026-11-28: held at Accept under Extreme (the lock keeps it there).
-            triggerSets: "accept",
-            // DW 2026-11-28: Extreme sets "I can't remove them".
-            removal: "cant",
-            // DW 2026-11-30: Extreme holds "Hypnotists can find my triggers" at Yes.
-            probe: "yes",
-            // DW 2026-11-30: and "Other hypnotists can remove or take my triggers" at Yes.
-            claim: "yes",
-            others: "handover",
-            // DW 2026-12-11: Extreme holds fractionation on (the lock keeps it there).
-            fractionation: "on",
-            away: "keep",
-            triggerScope: "notblack",
-            // DW, 2026-09-29: kept on purpose. The default is "never", so Extreme's triggers DO fade,
-            // slowly, unless reinforced (job2.md §5.5).
-            triggerDecay: "veryslow"
+            // The lock keeps every one of these where it is. Yes to finding and taking triggers (DW 2026-11-30)
+            // and fractionation on (DW 2026-12-11) are the standard anyway; named, as Extreme means them.
+            choices: {
+              deepestTier: "blank",
+              lastingFor: "notblack",
+              arousalStrength: "medium",
+              drugStrength: "medium",
+              defaultStance: "agree",
+              awayStance: "keep",
+              toyMode: "on",
+              toyScope: "notblack",
+              triggerScope: "notblack",
+              dropTriggers: "unlimited",
+              triggerSetMode: "accept",
+              // DW 2026-11-28
+              triggerRemoval: "cant",
+              // DW 2026-11-28
+              triggerProbe: "yes",
+              triggerClaim: "yes",
+              openToOthers: "handover",
+              fractionation: "on",
+              // DW, 2026-09-29: kept on purpose. The default is "never", so Extreme's triggers DO fade,
+              // slowly, unless reinforced (job2.md §5.5).
+              triggerDecay: "veryslow"
+            }
           }
         }
       ];
@@ -21484,7 +21496,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.60.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.60.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -21557,7 +21569,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.60.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.60.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -21870,9 +21882,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
           scrollExtra: {
             height: () => (TRIGGER_DROPDOWNS.length + 1) * dropdownSlot(),
             draw: (top, width) => {
-              drawDropdowns(TRIGGER_DROPDOWNS.slice(0, 3), top, width);
-              drawDurationControl(top + 3 * dropdownSlot(), width);
-              drawDropdowns(TRIGGER_DROPDOWNS.slice(3), top + 4 * dropdownSlot(), width);
+              drawDropdowns(TRIGGER_DROPDOWNS.slice(0, ABOVE_DURATION), top, width);
+              drawDurationControl(top + ABOVE_DURATION * dropdownSlot(), width);
+              drawDropdowns(TRIGGER_DROPDOWNS.slice(ABOVE_DURATION), top + (ABOVE_DURATION + 1) * dropdownSlot(), width);
             },
             click: () => false,
             hide: () => {
@@ -22000,7 +22012,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.60.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.60.1", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -25422,10 +25434,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const pages = plantedPageCount2(target);
     if (plantedPage2 >= pages) plantedPage2 = pages - 1;
     const start = plantedPage2 * PLANTED_ROWS_PER_PAGE2;
-    const numbers = compulsionNumbers(triggers);
+    const numbers2 = compulsionNumbers(triggers);
     triggers.slice(start, start + PLANTED_ROWS_PER_PAGE2).forEach((t, i) => {
       const top = PLANTED_FIRST_ROW_Y + i * PLANTED_ROW_HEIGHT2;
-      drawLeftTextFit(`${start + i + 1}. ${plantedTitle(t, numbers[start + i])}`, PLANTED_LEFT, top, PLANTED_TITLE_WIDTH, "Black");
+      drawLeftTextFit(`${start + i + 1}. ${plantedTitle(t, numbers2[start + i])}`, PLANTED_LEFT, top, PLANTED_TITLE_WIDTH, "Black");
       drawLeftTextFit(plantedState(t), PLANTED_LEFT + PLANTED_TITLE_WIDTH + 30, top, PLANTED_WIDTH - PLANTED_TITLE_WIDTH - 30, "#555");
       drawLeftTextFit(t.does.join("; "), PLANTED_LEFT + 40, top + 44, PLANTED_WIDTH - 40, "#555");
     });
@@ -27152,7 +27164,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.60.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.60.1"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -27857,11 +27869,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       triggerGroup(body2, `planted-${p.id}`, `What you planted in ${p.name}`, (list) => {
         list.appendChild(el3("div", "echs-pop-hint", plantedHeading(p.id, p.name)));
         const entries = plantedNote(p.id)?.triggers ?? [];
-        const numbers = compulsionNumbers(entries);
-        const compulsions = numbers.filter(Boolean).length;
+        const numbers2 = compulsionNumbers(entries);
+        const compulsions = numbers2.filter(Boolean).length;
         entries.forEach((t, i) => {
           const row = el3("div", "echs-pop-entry");
-          row.appendChild(el3("div", "echs-pop-person", plantedTitle(t, numbers[i])));
+          row.appendChild(el3("div", "echs-pop-person", plantedTitle(t, numbers2[i])));
           const detail = [plantedState(t), t.does.join("; ")].filter(Boolean).join(" \xB7 ");
           if (detail) row.appendChild(el3("div", "echs-pop-desc", detail));
           if (t.word) {
@@ -27873,7 +27885,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
             row.appendChild(chips);
           } else {
             const chips = el3("div", "echs-pop-buttons");
-            for (const line of compulsionLines(numbers[i])) {
+            for (const line of compulsionLines(numbers2[i])) {
               const text2 = suggestionText(p.name, line.phrase);
               chips.appendChild(chip(line.label, text2, () => typeIt(status, text2, `Typed. Press Enter to say it to ${p.name}.`)));
             }
@@ -28267,7 +28279,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.60.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.60.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -28294,7 +28306,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.60.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.60.1"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -28386,14 +28398,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.60.0"})`);
+      info(`script loaded (v${"1.60.1"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.60.0",
+          version: "1.60.1",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -28571,7 +28583,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         }));
       });
       safely("without-ECHS report", () => {
-        onReportWithoutChange(onSettingChanged);
+        onChoiceChange("reportWithout", (v) => onSettingChanged(v));
         installWithoutEchs(modApi);
       });
       safely("held items stay on", () => installNoRemove(modApi));
@@ -28583,10 +28595,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.60.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.60.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.60.0";
+    page2.__ECHS_LOADED__ = "1.60.1";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

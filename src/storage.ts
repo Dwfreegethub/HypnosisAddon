@@ -2,6 +2,30 @@ import { compressToBase64, decompressFromBase64 } from "lz-string";
 import { log, warn } from "./log";
 import { COMPULSION_ACT_KEYS } from "./compulsion-acts";
 import { valueFromCount, countFromValue, H_TRUST, H_EXPERIENCE } from "./curve";
+import {
+	ATTEMPT_LIMITS,
+	DEFAULT_MAX_ATTEMPTS,
+	DEFAULT_INDUCTION_SECONDS,
+	type DecayRate,
+	type DropMode,
+	MIN_INDUCTION_SECONDS,
+	type OnOff,
+	type OpenToOthers,
+	PULSE_COLORS,
+	type ReportWithout,
+	SETTINGS,
+	type Setting,
+	type SettingKey,
+	type ChemicalStrength,
+	TRIGGER_SCOPE_KEYS,
+	type TriggerProbe,
+	type TriggerRemoval,
+	type TriggerScope,
+	type TriggerSetMode,
+	type TriggerView,
+	settingAllows,
+	settingOf,
+} from "./settings";
 import type { ChainStep, ChainRun } from "./chain";
 // A deliberate cycle: session.ts imports this module, and this module imports it back. DW's
 // call, made 2026-09-12 with the cost stated — see the Known Bug #4 note in design.md. It is
@@ -11,6 +35,8 @@ import type { ChainStep, ChainRun } from "./chain";
 // If anything in this module ever needs session.ts at TOP LEVEL, this breaks — go back to
 // the registration hook rather than reordering imports and hoping.
 import { stopForReset } from "./session";
+// The lists and their types, for everyone who reads them from here.
+export * from "./settings";
 
 const SETTINGS_KEY = "HypnosisAddon";
 // The old un-keyed `HypnosisAddon_Backup` is abandoned rather than migrated: it was shared
@@ -38,7 +64,6 @@ function backupKey(): string | null {
  * so the numbers behind these can be retuned freely without anyone's saved choice changing
  * meaning. Same reasoning as triggerScope — a stored index or a stored magnitude both go
  * quietly wrong the moment the scale is edited. */
-export type DecayRate = "never" | "veryslow" | "slow" | "typical" | "fast" | "veryfast";
 
 /** Interactions lost per day of no contact.
  *
@@ -66,69 +91,7 @@ export const DECAY_PER_DAY: Record<DecayRate, number> = {
 	veryfast: 12,
 };
 
-export const DECAY_RATES: { key: DecayRate; label: string }[] = [
-	{ key: "never", label: "Never" },
-	{ key: "veryslow", label: "Very slowly" },
-	{ key: "slow", label: "Slowly" },
-	{ key: "typical", label: "Typical" },
-	{ key: "fast", label: "Fast" },
-	{ key: "veryfast", label: "Very fast" },
-];
 
-/** How many times one hypnotist may try an induction before the cooldown shuts them out.
- *
- * Two values, not a range. design.md records the decision as *"default 2, with 3 available
- * as a player setting"*, so this offers exactly what was decided and nothing more — a 1 or a
- * 5 would be re-deciding it in code rather than implementing it. Stored as the NUMBER rather
- * than as a name, unlike the decay rates, because unlike "Slowly" the number is the whole
- * meaning: what a player picks here is literally how many tries someone gets, and there is
- * nothing behind it left to retune.
- *
- * It is the SUBJECT's setting and nobody else's. A hypnotist is shown the subject's limit
- * only because the subject's own client sends it; see session.ts's push. */
-export const ATTEMPT_LIMITS = [2, 3];
-
-/** How much of a hypnotist's CLAIMED skill the subject's client lets reach the roll. A ladder,
- * not a switch — the subject decides in advance how much to believe a number that arrives from
- * someone else's machine, which is the whole of what makes "declared and visible" skill obey
- * the subject-authoritative rule (declared-skill-proposal.md §1). The LAST rung ("full") is
- * defined here so the honour function and the test sweep are complete, but it is NOT offered by
- * the settings cycle: it is the CNC rung, and the proposal gates OFFERING it on dual fatigue
- * existing (§4). SKILL_HONOUR_OFFERED is what the button walks, and is every rung but that one.
- *
- * Ordered by how much they let through, so the button's cycle reads as a ladder. "floored" is
- * `max(trusted, capped)` and therefore sits above both — see DEFAULT_SKILL_HONOUR below. */
-export const SKILL_HONOUR_RUNGS: { key: string; label: string }[] = [
-	{ key: "ignore", label: "Ignore it" },
-	{ key: "trusted", label: "Only from people I trust" },
-	{ key: "capped", label: "Honour, capped" },
-	{ key: "floored", label: "Full from people I trust, capped otherwise" },
-	{ key: "full", label: "Skill can beat my resistance" },
-];
-export const SKILL_HONOUR_OFFERED = SKILL_HONOUR_RUNGS.slice(0, 4);
-/** Rung 3b, and the default since v0.75.0 — `max(trusted, capped)`.
- *
- * Rung 2 was the default before, and it is worth EXACTLY ZERO to a stranger by construction:
- * it scales the claim by existing trust, and a new pair has none. So the whole skill ladder
- * was invisible on a first meeting, which is the one meeting where a practised hypnotist most
- * needs to read as practised. DW, 2026-09-17: make skill count, and make sure little or no
- * skill never LOWERS the chance.
- *
- * `max()` is what buys the second half. Rung 2 alone under-serves a stranger; rung 3 alone
- * under-serves an established pair (`min(v, 30)` is BELOW `v * trust/100` for any trust above
- * the ceiling, so defaulting everyone to rung 3 would have cut a trusted expert from +35 to
- * +10.5). Taking the larger of the two can only ever raise the honoured value relative to
- * either rung, and at a claim of zero both are zero, so the floor is free.
- *
- * This is deliberately the same shape as `effectiveAccess()`: a FLOOR, not a multiplier, for
- * the same settled reason — a multiplier on zero trust is still zero, and the stranger is the
- * case the mechanic exists to serve.
- *
- * Rung 2 is KEPT and still offered. Someone who chose "only from people I trust" meant
- * strangers get nothing, and quietly loosening a consent setting they picked on purpose is not
- * ours to do; only the default moves, and the setting is stored SPARSELY — written only when
- * the player changes it — so an existing explicit choice is untouched. See §2. */
-export const DEFAULT_SKILL_HONOUR = "floored";
 
 /** The starter set offered on first launch (proposal §9). Deliberately the mildest, most
  * obviously-reversible five: enough to show what the add-on does, nothing that persists past
@@ -142,9 +105,6 @@ export const STARTER_FEATURES: (keyof FeatureToggles)[] = [
 	"clothingRestriction",
 ];
 
-/** The decided default. Read by anyone who has to name a limit without one to read —
- * notably the hypnotist's view of a subject who has not told us theirs. */
-export const DEFAULT_MAX_ATTEMPTS = 2;
 
 /** A BC relationship, as it bears on trust. */
 export type RelationKind = "none" | "friend" | "lover" | "owner";
@@ -261,29 +221,7 @@ export interface Trigger {
 /** The non-phrase conditions a trigger can fire on. */
 export const TRIGGER_CONDITIONS = ["wake", "arrive", "speak", "act", "clock"] as const;
 
-export type TriggerScope =
-	| "hypnotist"
-	| "owner"
-	| "lovers"
-	| "friends"
-	| "whitelist"
-	| "dominants"
-	| "notblack"
-	| "everyone";
 
-/** Every scope, tightest first — the same order as TRIGGER_SCOPES in triggers.ts, which carries
- * the labels. Here so normalise can validate a stored per-trigger scope without importing
- * triggers.ts, which imports this module. "Narrower" means earlier in this list. */
-export const TRIGGER_SCOPE_KEYS: TriggerScope[] = [
-	"hypnotist",
-	"owner",
-	"lovers",
-	"friends",
-	"whitelist",
-	"dominants",
-	"notblack",
-	"everyone",
-];
 
 export interface FeatureToggles {
 	/** Master switch — see menu.ts's onToggle for the "turning this off suspends the
@@ -539,7 +477,7 @@ interface HypnoAddonSettings {
 	 * SKILL_HONOUR_RUNGS; an invalid stored value is dropped on load. */
 	skillHonour?: string;
 	/** The deepest a spoken "sink deeper" may take her (v0.95.0), one of DEEPEST_TIERS. Absent means
-	 * "never chose" and resolves to DEFAULT_DEEPEST in code, the same sparse pattern as skillHonour. */
+	 * "never chose" and resolves to its standard (settings.ts), the same sparse pattern as skillHonour. */
 	deepestTier?: string;
 	/** Auto-stance, away rule, toy mode and who toy mode is for (v0.97.0). All sparse: absent means
 	 * "never chose" and resolves to the DEFAULT_ in code, the same pattern as deepestTier. */
@@ -733,29 +671,23 @@ function defaultFeatures(): FeatureToggles {
 	};
 }
 
+/** The settings that are in every save, at their standard (settings.ts `always`). */
+function alwaysSaved(): Record<string, unknown> {
+	return Object.fromEntries((SETTINGS as Setting[]).filter((x) => x.always).map((x) => [x.field!, toSaved(x, x.standard)]));
+}
+
 function defaultSettings(): HypnoAddonSettings {
 	return {
+		...(alwaysSaved() as Pick<HypnoAddonSettings, "triggerScope" | "triggerLifespanMinutes" | "dropTriggers" | "maxAttempts" | "decayRate" | "triggerDecayRate">),
 		version: "0.4.0",
 		trust: [],
 		experience: 0,
 		skill: 0,
 		triggers: [],
-		triggerScope: "hypnotist",
 		// A new or reset save already has the Friends rung, so nothing it later chooses is moved.
 		friendsRung: true,
 		usingSince: Date.now(),
 		triggerDurationMinutes: 5,
-		triggerLifespanMinutes: 0,
-		dropTriggers: "off",
-		maxAttempts: DEFAULT_MAX_ATTEMPTS,
-		// OFF by default, deliberately. Every existing entry carries a `lastUpdated` from
-		// whenever it was last touched, so shipping this switched on would decay months of
-		// stored trust the first time someone loaded the new build. Opt in.
-		decayRate: "never",
-		// OFF by default for the same reason trust decay is: every stored trigger carries a
-		// reinforcedAt from whenever it was planted, so shipping this switched on would fade
-		// triggers that were planted under a promise they would not. Opt in.
-		triggerDecayRate: "never",
 		depthGates: {},
 		chemicalReach: {},
 		chemicalScope: "arousal",
@@ -772,40 +704,66 @@ let cachedFromAccount = false;
  * console line nobody saw. */
 let lastLoadError = "";
 
-type Choice = { key: string }[];
-const isChoice = (list: Choice, key: unknown): boolean => list.some((o) => o.key === key);
+// --- Settings picked from a list (settings.ts) ----------------------------------------------------------
+const toSaved = (x: Setting, value: string): unknown => (x.number ? Number(value) : value);
 
-/** Save a setting picked from a list. A key that is not on the list is never stored: `standard` is
- * saved in its place, or, without one, what was chosen before stays. */
-function saveChoice<K extends string>(field: keyof HypnoAddonSettings, list: Choice, key: K, standard?: K): K {
-	const value = isChoice(list, key) ? key : standard;
-	if (value !== undefined) (loadSettings() as unknown as Record<string, unknown>)[field] = value;
-	saveSettings();
-	return value ?? key;
+/** What a setting is now. Its standard, if she never chose. */
+export function getChoice(key: SettingKey): string {
+	if (OWN_WAY[key]) return OWN_WAY[key].get();
+	const x = settingOf(key);
+	const v = (loadSettings() as unknown as Record<string, unknown>)[x.field!];
+	return v === undefined ? x.standard : String(v);
 }
 
-/** The settings that are absent until she picks one, so the code's default keeps governing them. One
- * that is not on its list is dropped on load rather than defaulted: storing today's default would freeze
- * it into that install forever. A function, as the lists are declared further down. */
-const optionalChoices = (): [keyof HypnoAddonSettings, Choice][] => [
-	["tranceEyes", TRANCE_EYES.filter((e) => e.key)],
-	["tranceEyeColor", TRANCE_EYE_COLORS.filter((c) => c.key)],
-	["triggerView", TRIGGER_VIEWS],
-	["skillHonour", SKILL_HONOUR_RUNGS],
-	["deepestTier", DEEPEST_TIERS],
-	["defaultStance", DEFAULT_STANCES],
-	["awayStance", AWAY_STANCES],
-	["toyScope", TOY_SCOPES],
-	["lastingFor", LASTING_SCOPES],
-	["reportWithout", REPORT_WITHOUT],
-	["pulseColor", PULSE_COLORS],
-	["triggerSetMode", TRIGGER_SET_MODES],
-	["triggerRemoval", TRIGGER_REMOVALS],
-	["triggerProbe", TRIGGER_PROBES],
-	["triggerClaim", TRIGGER_PROBES],
-	["openToOthers", OPEN_TO_OTHERS],
-	["fractionation", ON_OFF],
-];
+/** Change a setting. A value it cannot hold is never stored: what was chosen before stays. Returns what it
+ * is afterwards. */
+export function setChoice(key: SettingKey, value: string): string {
+	const x = settingOf(key);
+	const was = getChoice(key);
+	if (x.range ? !Number.isFinite(Number(value)) : !OWN_WAY[key] && !settingAllows(x, value)) return was;
+	if (OWN_WAY[key]) OWN_WAY[key].set(value);
+	else {
+		const s = loadSettings() as unknown as Record<string, unknown>;
+		if (x.sparse && value === x.standard) delete s[x.field!];
+		else s[x.field!] = toSaved(x, value);
+		saveSettings();
+	}
+	const now = getChoice(key);
+	if (now !== was) changeHooks[key]?.(now);
+	return now;
+}
+
+/** Run something whenever a setting changes, whoever changes it. A hook, so storage stays a leaf. */
+const changeHooks: Partial<Record<SettingKey, (value: string) => void>> = {};
+export function onChoiceChange(key: SettingKey, fn: (value: string) => void): void {
+	changeHooks[key] = fn;
+}
+
+/** Settings that are not simply one field in the save, each read and changed by its own functions below. */
+const OWN_WAY: Partial<Record<SettingKey, { get: () => string; set: (value: string) => void }>> = {
+	inductionSeconds: { get: () => String(getInductionSeconds()), set: (v) => setInductionSeconds(Number(v)) },
+	toyMode: { get: () => (getToyMode() ? "on" : "off"), set: (v) => setToyMode(v === "on") },
+	arousalStrength: { get: () => getChemicalStrength("arousal"), set: (v) => setChemicalStrength("arousal", v as ChemicalStrength) },
+	drugStrength: { get: () => getChemicalStrength("drugs"), set: (v) => setChemicalStrength("drugs", v as ChemicalStrength) },
+	screenEffect: { get: getScreenEffect, set: setScreenEffect },
+	triggerDuration: { get: () => String(getTriggerDuration()), set: (v) => setTriggerDuration(Number(v)) },
+	popup: { get: () => (getPopupEnabled() ? "on" : "off"), set: (v) => setPopupEnabled(v === "on") },
+};
+
+/** On load: a saved setting that is not on its list is dropped, so the standard governs again, rather than
+ * saved as today's standard, which would freeze it into that install forever. The `always` ones are in
+ * every save, so those do get their standard. */
+function checkChoices(s: HypnoAddonSettings): void {
+	const all = s as unknown as Record<string, unknown>;
+	for (const x of SETTINGS as Setting[]) {
+		if (!x.field) continue;
+		const v = all[x.field];
+		const good = typeof v === (x.number ? "number" : "string") && settingAllows(x, String(v));
+		if (good && !(x.sparse && String(v) === x.standard)) continue;
+		if (x.always) all[x.field] = toSaved(x, x.standard);
+		else delete all[x.field];
+	}
+}
 
 /** Bring a settings blob up to the current schema. Shared by load and import, so a blob
  * exported from an older version is migrated on the way in rather than later.
@@ -833,23 +791,13 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 	if (s.faceSaved !== undefined && (typeof s.faceSaved !== "object" || s.faceSaved === null || typeof s.faceSaved.groups !== "object" || s.faceSaved.groups === null)) delete s.faceSaved;
 	s.experience ??= 0;
 	s.triggers ??= [];
-	s.triggerScope ??= "hypnotist";
 	if (typeof s.triggerDurationMinutes !== "number") s.triggerDurationMinutes = 5;
-	// Absent means "never chose", which takes the default — the same rule the depth gates and
-	// the chemical scope already follow, and the reason defaults live in code at all. So a
-	// blob saved before this setting existed moves from the old hardcoded 3 to the decided 2.
-	// Deliberately NOT the decay rates' treatment: those ship "never" because switching them
-	// on would have eaten stored trust, and there is no equivalent loss here — one fewer try
-	// per cooldown is a pace change, and it is the pace that was decided.
-	if (!ATTEMPT_LIMITS.includes(s.maxAttempts)) s.maxAttempts = DEFAULT_MAX_ATTEMPTS;
-	if (!TRIGGER_LIFESPANS.some((l) => l.minutes === s.triggerLifespanMinutes)) s.triggerLifespanMinutes = 0;
-	if (!isChoice(DROP_MODES, s.dropTriggers)) s.dropTriggers = "off";
 	if (typeof s.skill !== "number" || !(s.skill >= 0)) s.skill = 0;
 	if (s.toyMode !== undefined && typeof s.toyMode !== "boolean") delete s.toyMode;
 	if (s.inductionSeconds !== undefined && (typeof s.inductionSeconds !== "number" || !Number.isFinite(s.inductionSeconds))) delete s.inductionSeconds;
 	if (s.toyScope !== undefined && OLD_TOY_SCOPES[s.toyScope]) s.toyScope = OLD_TOY_SCOPES[s.toyScope];
 	// After the renamed keys are read, and before anything below looks at a choice.
-	for (const [field, list] of optionalChoices()) if (s[field] !== undefined && !isChoice(list, s[field])) delete s[field];
+	checkChoices(s);
 	// Not a time, or in the future: dropped, and it starts again from when it is next read.
 	if (s.withoutReports !== undefined) {
 		s.withoutReports = Array.isArray(s.withoutReports)
@@ -879,8 +827,6 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 		else delete s.triggerSets;
 	}
 	if (s.hardLimits !== undefined && !(Array.isArray(s.hardLimits) && s.hardLimits.every((k: unknown) => typeof k === "string"))) delete s.hardLimits;
-	if (s.chainStepLimit !== undefined && !CHAIN_STEP_LIMITS.some((m) => m.key === String(s.chainStepLimit))) delete s.chainStepLimit;
-	if (s.chainWaitLimitMinutes !== undefined && !CHAIN_WAIT_LIMITS.some((m) => m.key === String(s.chainWaitLimitMinutes))) delete s.chainWaitLimitMinutes;
 	if (s.lastRemovalTry !== undefined && !(typeof s.lastRemovalTry === "number" && s.lastRemovalTry > 0)) delete s.lastRemovalTry;
 	if (s.foundNotes !== undefined && (typeof s.foundNotes !== "object" || s.foundNotes === null || Array.isArray(s.foundNotes))) delete s.foundNotes;
 	if (s.safewordOff !== undefined) {
@@ -896,8 +842,6 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 	if (s.extremeLockUntil !== undefined && s.lastingFor === undefined) s.lastingFor = "notblack";
 	if (s.extremeLockUntil === undefined) delete s.extremeLockStage;
 	else if (s.extremeLockStage !== "trial" && s.extremeLockStage !== "month") s.extremeLockStage = "trial";
-	if (!isChoice(DECAY_RATES, s.decayRate)) s.decayRate = "never";
-	if (!isChoice(DECAY_RATES, s.triggerDecayRate)) s.triggerDecayRate = "never";
 	// Triggers planted before v0.60.0 have no strength history. Planting has always required
 	// Deep, so that is the honest floor to assume — generous readings would have old triggers
 	// outliving new ones, and a stricter one would quietly weaken work already done.
@@ -1080,35 +1024,13 @@ export function flushAccountSync(): void {
 	}
 }
 
-/** Telling her BC owner and/or full keyholders that she played without ECHS (v1.20.0, DW 2026-11-26:
- * "leave everything off by default"). Read-only under the settings locks like her other settings;
- * full keyholders can change it. See without-echs.ts. */
-export type ReportWithout = "off" | "owner" | "full" | "both";
-export const REPORT_WITHOUT: { key: ReportWithout; label: string }[] = [
-	{ key: "off", label: "Nobody (off)" },
-	{ key: "owner", label: "My BC owner" },
-	{ key: "full", label: "My full keyholders" },
-	{ key: "both", label: "Owner and full keyholders" },
-];
 export type WithoutReport = { to: number; name: string; text: string; at: number; beeped?: number };
 
 export function getReportWithout(): ReportWithout {
-	return loadSettings().reportWithout ?? "off";
+	return getChoice("reportWithout") as ReportWithout;
 }
-/** Hooks run on a change (without-echs.ts starts or ends its record); set by main so storage stays a leaf. */
-let reportWithoutListener: ((v: ReportWithout) => void) | null = null;
-export function onReportWithoutChange(fn: (v: ReportWithout) => void): void {
-	reportWithoutListener = fn;
-}
-export function setReportWithout(mode: ReportWithout): ReportWithout {
-	const value = isChoice(REPORT_WITHOUT, mode) ? mode : "off";
-	const s = loadSettings();
-	const was = s.reportWithout ?? "off";
-	if (value === "off") delete s.reportWithout;
-	else s.reportWithout = value;
-	saveSettings();
-	if (was !== value) reportWithoutListener?.(value);
-	return value;
+export function setReportWithout(key: ReportWithout): void {
+	setChoice("reportWithout", key);
 }
 export function getWithoutReports(): WithoutReport[] {
 	const list = loadSettings().withoutReports;
@@ -1190,7 +1112,6 @@ export function setChemicalScope(scope: string): void {
 }
 
 export type Chemical = "arousal" | "drugs";
-export type ChemicalStrength = "off" | "low" | "medium" | "high";
 
 /** How strongly arousal or drugs affect her (v1.56.0): off when the scope leaves it out. */
 export function getChemicalStrength(which: Chemical): ChemicalStrength {
@@ -1215,11 +1136,11 @@ export function setChemicalStrength(which: Chemical, strength: ChemicalStrength)
 }
 
 export function getTriggerDecayRate(): DecayRate {
-	return loadSettings().triggerDecayRate;
+	return getChoice("triggerDecay") as DecayRate;
 }
 
-export function setTriggerDecayRate(rate: DecayRate): void {
-	saveChoice("triggerDecayRate", DECAY_RATES, rate, "never");
+export function setTriggerDecayRate(key: DecayRate): void {
+	setChoice("triggerDecay", key);
 }
 
 /** Write a trigger back after its strength history changed. Kept beside saveTrigger rather
@@ -1238,11 +1159,11 @@ export function settingsSize(): number {
 export const SETTINGS_SAFE_SIZE = 120_000;
 
 export function getDecayRate(): DecayRate {
-	return loadSettings().decayRate;
+	return getChoice("trustDecay") as DecayRate;
 }
 
-export function setDecayRate(rate: DecayRate): void {
-	saveChoice("decayRate", DECAY_RATES, rate, "never");
+export function setDecayRate(key: DecayRate): void {
+	setChoice("trustDecay", key);
 }
 
 /** Charge an entry for the time since it was last touched.
@@ -1578,24 +1499,23 @@ export function forgetAllTriggers(): number {
 }
 
 export function getTriggerScope(): TriggerScope {
-	return loadSettings().triggerScope;
+	return getChoice("triggerScope") as TriggerScope;
 }
 
-export function setTriggerScope(scope: TriggerScope): void {
-	loadSettings().triggerScope = scope;
-	saveSettings();
+export function setTriggerScope(key: TriggerScope): void {
+	setChoice("triggerScope", key);
 }
 
 /** The subject's own attempt limit. Read live at every point that needs it rather than
  * captured once — changing it mid-session should take effect on the next roll, not the next
  * login, and the subject is the only authority on it. */
 export function getMaxAttempts(): number {
-	return loadSettings().maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
+	return Number(getChoice("maxAttempts"));
 }
 
 /** The subject's honour rung — the code default when they have never chosen. */
 export function getSkillHonour(): string {
-	return loadSettings().skillHonour ?? DEFAULT_SKILL_HONOUR;
+	return getChoice("skillHonour");
 }
 
 /** First-launch starter state: "new" until the subject either takes the offer or waves it off. */
@@ -1671,19 +1591,11 @@ export function hasAnyPermissionGranted(): boolean {
 // it always has. Default Entranced (DW): deepening works out of the box but going to Deep or Blank
 // this way is hers to open. "never" turns deepening off. Tier keys are spelt out here rather than
 // imported from depth.ts, which imports this module.
-export const DEEPEST_TIERS: { key: string; label: string }[] = [
-	{ key: "never", label: "Never deeper" },
-	{ key: "yielding", label: "Yielding" },
-	{ key: "entranced", label: "Entranced" },
-	{ key: "deep", label: "Deep" },
-	{ key: "blank", label: "Blank" },
-];
-export const DEFAULT_DEEPEST = "entranced";
 export function getDeepestTier(): string {
-	return loadSettings().deepestTier ?? DEFAULT_DEEPEST;
+	return getChoice("deepestTier");
 }
 export function setDeepestTier(key: string): void {
-	saveChoice("deepestTier", DEEPEST_TIERS, key);
+	setChoice("deepestTier", key);
 }
 
 // --- Auto-stance, being away, and toy mode (v0.97.0, trust.md §12, DW 2026-09-27) ------------
@@ -1693,57 +1605,22 @@ export function setDeepestTier(key: string): void {
 // mode, after ten minutes with no input from her: refused outright (the AFK backstop in
 // declared-skill-proposal.md §6), treated as Ignore, or kept. Toy mode skips the roll altogether
 // for the people she chooses: it lands at her "sink deeper" ceiling.
-export const DEFAULT_STANCES: { key: string; label: string }[] = [
-	{ key: "prompt", label: "Ask me" },
-	{ key: "agree", label: "Agree" },
-	{ key: "ignore", label: "Ignore" },
-	{ key: "fight", label: "Fight" },
-];
-export const DEFAULT_DEFAULT_STANCE = "prompt";
-export const AWAY_STANCES: { key: string; label: string }[] = [
-	{ key: "refuse", label: "Refuse" },
-	{ key: "ignore", label: "Ignore" },
-	{ key: "keep", label: "Keep my answer" },
-];
-export const DEFAULT_AWAY_STANCE = "refuse";
-/** Who toy mode is for (v0.97.3): the Triggers tab's ladder, tightest first, without its
- * "Hypnotist only" rung, which means nothing here. Keys are TriggerScope keys, decided by
- * allowedByLadder() in ladder.ts, so BC's whitelist, blacklist and Dominant reputation count here
- * exactly as they do for triggers (DW: "use the same format as the one used on the triggers tab"). */
-export const TOY_SCOPES: { key: TriggerScope; label: string }[] = [
-	{ key: "owner", label: "Owner only" },
-	{ key: "lovers", label: "Owner and Lovers" },
-	{ key: "friends", label: "Owner, Lovers and friends" },
-	{ key: "whitelist", label: "Owner, Lovers, friends and whitelist" },
-	{ key: "dominants", label: "Owner, Lovers, friends, whitelist & Dominants" },
-	{ key: "notblack", label: "Everyone, except blacklist" },
-	{ key: "everyone", label: "Everyone, no exceptions" },
-];
-export const DEFAULT_TOY_SCOPE: TriggerScope = "lovers";
-/** "Lasting effects are for" (v1.60.0, Part D, lasting.ts): the same ladder. Friends by default (DW). */
-export const LASTING_SCOPES = TOY_SCOPES;
-export const DEFAULT_LASTING_FOR: TriggerScope = "friends";
 /** v0.97.0-v0.97.2's keys, only ever saved by testers on the branch. Friends has had its own
  * rung since v1.8.0. */
 const OLD_TOY_SCOPES: Record<string, TriggerScope> = { lover: "lovers", friend: "friends", anyone: "everyone" };
 
 export function getDefaultStance(): string {
-	return loadSettings().defaultStance ?? DEFAULT_DEFAULT_STANCE;
+	return getChoice("defaultStance");
 }
 export function setDefaultStance(key: string): void {
-	saveChoice("defaultStance", DEFAULT_STANCES, key);
+	setChoice("defaultStance", key);
 }
 export function getAwayStance(): string {
-	return loadSettings().awayStance ?? DEFAULT_AWAY_STANCE;
+	return getChoice("awayStance");
 }
 export function setAwayStance(key: string): void {
-	saveChoice("awayStance", AWAY_STANCES, key);
+	setChoice("awayStance", key);
 }
-/** The induction lengths she can pick (v1.6.0, DW 2026-11-08): 60 is the default and the most,
- * 10 the least, so even toy mode always shows an induction rather than landing at once. */
-export const INDUCTION_TIMES: readonly number[] = [60, 45, 30, 20, 10];
-export const DEFAULT_INDUCTION_SECONDS = 60;
-export const MIN_INDUCTION_SECONDS = 10;
 
 export function getInductionSeconds(): number {
 	const v = loadSettings().inductionSeconds;
@@ -1769,54 +1646,25 @@ export function setToyMode(on: boolean): void {
 	saveSettings();
 }
 export function getToyScope(): TriggerScope {
-	return (loadSettings().toyScope as TriggerScope | undefined) ?? DEFAULT_TOY_SCOPE;
+	return getChoice("toyScope") as TriggerScope;
 }
 export function setToyScope(key: string): void {
-	saveChoice("toyScope", TOY_SCOPES, key);
+	setChoice("toyScope", key);
 }
 export function getLastingFor(): TriggerScope {
-	return (loadSettings().lastingFor as TriggerScope | undefined) ?? DEFAULT_LASTING_FOR;
+	return getChoice("lastingFor") as TriggerScope;
 }
 export function setLastingFor(key: string): void {
-	saveChoice("lastingFor", LASTING_SCOPES, key);
+	setChoice("lastingFor", key);
 }
 
-/** Back to the code default, stored as absence (the sparse rule), for the wizard's templates. */
-export function resetSkillHonour(): void {
-	delete loadSettings().skillHonour;
-	saveSettings();
-}
 
 // --- The command pulse's colour (v1.4.0) --------------------------------------------------------
-export const PULSE_COLORS: { key: string; label: string; rgb: string }[] = [
-	{ key: "pink", label: "Pink", rgb: "255, 105, 180" },
-	{ key: "purple", label: "Purple", rgb: "170, 90, 255" },
-	{ key: "blue", label: "Blue", rgb: "80, 160, 255" },
-	{ key: "white", label: "White", rgb: "255, 255, 255" },
-	/** Whatever hex code she typed: see getPulseCustom. */
-	{ key: "custom", label: "Custom", rgb: "" },
-];
 export const DEFAULT_PULSE_CUSTOM = "#FF69B4";
 
-/** Her eyes while under (v1.10.0). Keys are BC's own eye expression names (R133 Female3DCG, Eyes
- * AllowExpression); "" leaves them as they are. */
-export const TRANCE_EYES: { key: string; label: string }[] = [
-	{ key: "", label: "Unchanged" },
-	{ key: "Dazed", label: "Dazed" },
-	{ key: "Dizzy", label: "Spirals" },
-	{ key: "Heart", label: "Hearts" },
-];
 /** v1.10.0's choices that v1.10.1 dropped (DW: no Daydream, one Hearts). Pink hearts becomes Hearts;
  * Daydream has no near match, so it goes back to Unchanged. */
 const OLD_TRANCE_EYES: Record<string, string> = { HeartPink: "Heart" };
-/** Her eye colour while under. Grey is the dulled look LSCG uses by default. "" leaves it as it is. */
-export const TRANCE_EYE_COLORS: { key: string; label: string }[] = [
-	{ key: "", label: "Unchanged" },
-	{ key: "#A2A2A2", label: "Grey" },
-	{ key: "#FF69B4", label: "Pink" },
-	{ key: "#AA5AFF", label: "Purple" },
-	{ key: "#50A0FF", label: "Blue" },
-];
 export type EyesSaved = {
 	at: number;
 	eyes: Partial<Record<"Eyes" | "Eyes2", { color: unknown; expression: string | null; setColor?: string[]; setExpression?: string }>>;
@@ -1826,24 +1674,16 @@ export type EyesSaved = {
 	shadow?: { opacity?: unknown; removed?: { name: string; color: unknown; property: unknown; craft: unknown; difficulty: unknown } };
 };
 export function getTranceEyes(): string {
-	return loadSettings().tranceEyes ?? "";
+	return getChoice("tranceEyes");
 }
 export function setTranceEyes(key: string): void {
-	if (!isChoice(TRANCE_EYES, key)) return;
-	const s = loadSettings();
-	if (key) s.tranceEyes = key;
-	else delete s.tranceEyes;
-	saveSettings();
+	setChoice("tranceEyes", key);
 }
 export function getTranceEyeColor(): string {
-	return loadSettings().tranceEyeColor ?? "";
+	return getChoice("tranceEyeColor");
 }
 export function setTranceEyeColor(key: string): void {
-	if (!isChoice(TRANCE_EYE_COLORS, key)) return;
-	const s = loadSettings();
-	if (key) s.tranceEyeColor = key;
-	else delete s.tranceEyeColor;
-	saveSettings();
+	setChoice("tranceEyeColor", key);
 }
 export function getEyesSaved(): EyesSaved | undefined {
 	return loadSettings().eyesSaved;
@@ -1872,15 +1712,6 @@ export function setFaceSaved(saved: FaceSaved | undefined): void {
 
 /** The spiral's strengths (v1.9.1). Their opacities are effects.ts's SPIRAL_ALPHAS. */
 export const SPIRAL_STRENGTHS = ["light", "medium", "heavy"];
-/** What the screen does in a trance (v1.9.1, DW: "a selector box that has none, fade, and the 3
- * spiral options"). One choice over two stored values: the fade switch, and the spiral strength. */
-export const SCREEN_EFFECTS: { key: string; label: string }[] = [
-	{ key: "none", label: "None" },
-	{ key: "fade", label: "Grey fade" },
-	{ key: "light", label: "Spiral, light" },
-	{ key: "medium", label: "Spiral, medium" },
-	{ key: "heavy", label: "Spiral, heavy" },
-];
 export function getScreenEffect(): string {
 	const s = loadSettings();
 	if (!s.features.tranceScreenFade) return "none";
@@ -1892,7 +1723,7 @@ export function getSpiralStrength(): string {
 	return SPIRAL_STRENGTHS.includes(e) ? e : "";
 }
 export function setScreenEffect(key: string): void {
-	if (!isChoice(SCREEN_EFFECTS, key)) return;
+	if (!settingAllows(settingOf("screenEffect"), key)) return;
 	const s = loadSettings();
 	s.features.tranceScreenFade = key !== "none";
 	if (SPIRAL_STRENGTHS.includes(key)) s.spiralStrength = key;
@@ -1900,22 +1731,11 @@ export function setScreenEffect(key: string): void {
 	saveSettings();
 }
 
-/** Where the ECHS icon goes over other players (v1.7.0). The viewer's choice, because a clash
- * depends on which add-ons the VIEWER runs (docs/addon-icon-survey.md). */
-export const ECHS_ICON_SPOTS: { key: string; label: string }[] = [
-	{ key: "top", label: "Top row" },
-	{ key: "left", label: "Below, on the left" },
-	{ key: "off", label: "Off" },
-];
 export function getEchsIconSpot(): string {
-	const v = loadSettings().echsIconSpot;
-	return isChoice(ECHS_ICON_SPOTS, v) ? (v as string) : "top";
+	return getChoice("echsIconSpot");
 }
 export function setEchsIconSpot(key: string): void {
-	const s = loadSettings();
-	if (key === "top") delete s.echsIconSpot;
-	else if (isChoice(ECHS_ICON_SPOTS, key)) s.echsIconSpot = key;
-	saveSettings();
+	setChoice("echsIconSpot", key);
 }
 
 /** The ECHS popup (job4.md). A display choice for the viewer alone, so no lock applies to it. */
@@ -2066,10 +1886,10 @@ export function noteRemoteChange(change: RemoteChange): void {
 }
 
 export function getPulseColor(): string {
-	return loadSettings().pulseColor ?? PULSE_COLORS[0].key;
+	return getChoice("pulseColor");
 }
 export function setPulseColor(key: string): void {
-	saveChoice("pulseColor", PULSE_COLORS, key);
+	setChoice("pulseColor", key);
 }
 
 /** A hex code in the forms BC uses, as "#RRGGBB", or null if it isn't one. R132 CommonIsColor takes
@@ -2201,8 +2021,8 @@ export function clearKeyLock(kind: LockKind = "settings"): void {
 	saveSettings();
 }
 
-export function setSkillHonour(rung: string): void {
-	saveChoice("skillHonour", SKILL_HONOUR_RUNGS, rung);
+export function setSkillHonour(key: string): void {
+	setChoice("skillHonour", key);
 }
 
 /** The player's own derived skill, 0-100, and the count that feeds it. Mirrors experience
@@ -2223,71 +2043,34 @@ export function skillCount(): number {
 /** Clamped to the allowed set rather than rejected: the only caller is a button that cycles
  * through that set, so a value outside it is a bug here and not a player's typo. */
 export function setMaxAttempts(limit: number): number {
-	const value = ATTEMPT_LIMITS.includes(limit) ? limit : DEFAULT_MAX_ATTEMPTS;
-	loadSettings().maxAttempts = value;
-	saveSettings();
-	return value;
+	return Number(setChoice("maxAttempts", String(ATTEMPT_LIMITS.includes(limit) ? limit : DEFAULT_MAX_ATTEMPTS)));
 }
 
-/** The lifespan ceiling's choices. Named by minutes, stored by minutes; 0 is "no ceiling" and
- * the default, so nobody who leaves it alone sees any change. */
-export const TRIGGER_LIFESPANS: { minutes: number; label: string }[] = [
-	{ minutes: 0, label: "No limit" },
-	{ minutes: 15, label: "15 minutes" },
-	{ minutes: 30, label: "30 minutes" },
-	{ minutes: 60, label: "1 hour" },
-	{ minutes: 120, label: "2 hours" },
-	{ minutes: 360, label: "6 hours" },
-	{ minutes: 1440, label: "1 day" },
-];
 
-/** Whether a trigger may drop the subject straight into trance (v0.90.0, design.md "Trigger
- * Overhaul", decision 10). The subject's ceiling on what an installer asks for. */
-export type DropMode = "off" | "once" | "unlimited";
-export const DROP_MODES: { key: DropMode; label: string }[] = [
-	{ key: "off", label: "Off" },
-	{ key: "once", label: "One time" },
-	{ key: "unlimited", label: "Unlimited" },
-];
 
 export function getDropMode(): DropMode {
-	return loadSettings().dropTriggers;
+	return getChoice("dropTriggers") as DropMode;
 }
 
-export function setDropMode(mode: DropMode): DropMode {
-	return saveChoice("dropTriggers", DROP_MODES, mode, "off");
+export function setDropMode(key: DropMode): void {
+	setChoice("dropTriggers", key);
 }
 
-/** How much of her own triggers the subject sees (v1.16.30, DW 2026-11-24: "let people choose if
- * they want to make it harder to see what triggers you have. Even to the point of turning off that
- * tab"). full: who, what sets it off and what it does. who: who planted each and how strong, the
- * rest one step away in the detail view (the v0.88.0 list). hidden: a count only, no Planted tab,
- * no detail. Her own choice; read-only under the Extreme lock like every setting (DW), where her
- * keyholders can still change it. The safeword and forgettrigger work in every mode. */
-export type TriggerView = "full" | "who" | "hidden";
-export const TRIGGER_VIEWS: { key: TriggerView; label: string }[] = [
-	{ key: "full", label: "Full" },
-	{ key: "who", label: "Who only" },
-	{ key: "hidden", label: "Hidden" },
-];
 
 export function getTriggerView(): TriggerView {
-	return loadSettings().triggerView ?? "full";
+	return getChoice("triggerView") as TriggerView;
 }
 
-export function setTriggerView(mode: TriggerView): TriggerView {
-	return saveChoice("triggerView", TRIGGER_VIEWS, mode, "full");
+export function setTriggerView(key: TriggerView): void {
+	setChoice("triggerView", key);
 }
 
 export function getTriggerLifespan(): number {
-	return loadSettings().triggerLifespanMinutes;
+	return Number(getChoice("triggerLifespan"));
 }
 
 export function setTriggerLifespan(minutes: number): number {
-	const value = TRIGGER_LIFESPANS.some((l) => l.minutes === minutes) ? minutes : 0;
-	loadSettings().triggerLifespanMinutes = value;
-	saveSettings();
-	return value;
+	return Number(setChoice("triggerLifespan", String(minutes)));
 }
 
 export function getTriggerDuration(): number {
@@ -2420,21 +2203,13 @@ export function forgetTriggerSet(name: string): boolean {
 	return true;
 }
 
-/** Hers (DW 2026-11-28): "Trigger sets: Ask me each time / Accept them / Refuse them". Extreme sets
- * Accept and its lock holds it there; her keyholders can change it. */
-export type TriggerSetMode = "ask" | "accept" | "refuse";
-export const TRIGGER_SET_MODES: { key: TriggerSetMode; label: string }[] = [
-	{ key: "ask", label: "Ask me each time" },
-	{ key: "accept", label: "Accept them" },
-	{ key: "refuse", label: "Refuse them" },
-];
 
 export function getTriggerSetMode(): TriggerSetMode {
-	return loadSettings().triggerSetMode ?? "ask";
+	return getChoice("triggerSetMode") as TriggerSetMode;
 }
 
-export function setTriggerSetMode(mode: TriggerSetMode): TriggerSetMode {
-	return saveChoice("triggerSetMode", TRIGGER_SET_MODES, mode, "ask");
+export function setTriggerSetMode(key: TriggerSetMode): void {
+	setChoice("triggerSetMode", key);
 }
 
 // --- Her hard limits (v1.50.0, hard-limits.ts holds the list and the checks) ----------------------
@@ -2454,46 +2229,21 @@ export function setHardLimitKeys(keys: string[]): void {
 // They only tighten ECHS's own caps (chain.ts: 10 later steps and 4 hours between, or 25 steps and no
 // wait limit for her BC owner and full keyholders), and they hold for everyone, those two included.
 // Checked when a chain is planted, like "Longest a new trigger lasts": chains already in her keep going.
-export const CHAIN_STEP_LIMITS: { key: string; label: string }[] = [
-	{ key: "max", label: "No limit of my own" },
-	{ key: "10", label: "10" },
-	{ key: "5", label: "5" },
-	{ key: "3", label: "3" },
-	{ key: "1", label: "1" },
-	{ key: "0", label: "None (no later steps)" },
-];
-export const CHAIN_WAIT_LIMITS: { key: string; label: string }[] = [
-	{ key: "max", label: "No limit of my own" },
-	{ key: "240", label: "4 hours" },
-	{ key: "60", label: "1 hour" },
-	{ key: "30", label: "30 minutes" },
-	{ key: "10", label: "10 minutes" },
-];
 
 export function getChainStepLimit(): string {
-	const v = loadSettings().chainStepLimit;
-	return v === undefined ? "max" : String(v);
+	return getChoice("chainSteps");
 }
 
-export function setChainStepLimit(key: string): string {
-	const settings = loadSettings();
-	if (key !== "max" && isChoice(CHAIN_STEP_LIMITS, key)) settings.chainStepLimit = Number(key);
-	else delete settings.chainStepLimit;
-	saveSettings();
-	return getChainStepLimit();
+export function setChainStepLimit(key: string): void {
+	setChoice("chainSteps", key);
 }
 
 export function getChainWaitLimit(): string {
-	const v = loadSettings().chainWaitLimitMinutes;
-	return v === undefined ? "max" : String(v);
+	return getChoice("chainWait");
 }
 
-export function setChainWaitLimit(key: string): string {
-	const settings = loadSettings();
-	if (key !== "max" && isChoice(CHAIN_WAIT_LIMITS, key)) settings.chainWaitLimitMinutes = Number(key);
-	else delete settings.chainWaitLimitMinutes;
-	saveSettings();
-	return getChainWaitLimit();
+export function setChainWaitLimit(key: string): void {
+	setChoice("chainWait", key);
 }
 
 /** Her own limits as chain.ts takes them: absent = none of her own. */
@@ -2532,21 +2282,13 @@ export function clearSafewordOff(): void {
 }
 
 // --- Removing her own triggers (v1.29.0, removal.ts) ---------------------------------------------------
-/** DW 2026-11-28: Legacy (it is removed, as before; the default) / Struggle (one of four things
- * happens) / Can't (only its planter or a full keyholder can). Extreme sets Can't. */
-export type TriggerRemoval = "legacy" | "struggle" | "cant";
-export const TRIGGER_REMOVALS: { key: TriggerRemoval; label: string }[] = [
-	{ key: "legacy", label: "It is removed" },
-	{ key: "struggle", label: "Struggle (it may not go)" },
-	{ key: "cant", label: "I can't remove them" },
-];
 
 export function getTriggerRemoval(): TriggerRemoval {
-	return loadSettings().triggerRemoval ?? "legacy";
+	return getChoice("triggerRemoval") as TriggerRemoval;
 }
 
-export function setTriggerRemoval(mode: TriggerRemoval): TriggerRemoval {
-	return saveChoice("triggerRemoval", TRIGGER_REMOVALS, mode, "legacy");
+export function setTriggerRemoval(key: TriggerRemoval): void {
+	setChoice("triggerRemoval", key);
 }
 
 export function getLastRemovalTry(): number {
@@ -2559,65 +2301,41 @@ export function setLastRemovalTry(at: number): void {
 }
 
 // --- Trigger discovery (v1.30.0, discovery.ts) ------------------------------------------------------
-/** DW 2026-11-30: "Hypnotists can find my triggers", Yes by default; Extreme sets Yes and its lock
- * holds it there; her keyholders can change it. */
-export type TriggerProbe = "yes" | "no";
-export const TRIGGER_PROBES: { key: TriggerProbe; label: string }[] = [
-	{ key: "yes", label: "Yes" },
-	{ key: "no", label: "No" },
-];
 
 export function getTriggerProbe(): TriggerProbe {
-	return loadSettings().triggerProbe ?? "yes";
+	return getChoice("triggerProbe") as TriggerProbe;
 }
 
-export function setTriggerProbe(mode: TriggerProbe): TriggerProbe {
-	return saveChoice("triggerProbe", TRIGGER_PROBES, mode, "yes");
+export function setTriggerProbe(key: TriggerProbe): void {
+	setChoice("triggerProbe", key);
 }
 
 /** DW 2026-11-30: "Other hypnotists can remove or take my triggers", Yes by default; Extreme sets
  * Yes; her keyholders can change it. Same Yes / No as finding them. */
 export function getTriggerClaim(): TriggerProbe {
-	return loadSettings().triggerClaim ?? "yes";
+	return getChoice("triggerClaim") as TriggerProbe;
 }
 
-export function setTriggerClaim(mode: TriggerProbe): TriggerProbe {
-	return saveChoice("triggerClaim", TRIGGER_PROBES, mode, "yes");
+export function setTriggerClaim(key: TriggerProbe): void {
+	setChoice("triggerClaim", key);
 }
 
-/** DW 2026-12-01: "Others can command me when my hypnotist allows", No by default (it lets strangers
- * in); her keyholders can change it. Three ways since v1.33.1 (DW, after a review note that a
- * hand-over goes far past "suggestions only"): No, suggestions only ("yes", the v1.32.0 key, so a
- * saved Yes keeps meaning what it meant), or suggestions and hand-over. Extreme sets the last. */
-export type OpenToOthers = "no" | "yes" | "handover";
-export const OPEN_TO_OTHERS: { key: OpenToOthers; label: string }[] = [
-	{ key: "no", label: "No" },
-	{ key: "yes", label: "Suggestions only" },
-	{ key: "handover", label: "Suggestions and hand-over" },
-];
 
 export function getOpenToOthers(): OpenToOthers {
-	return loadSettings().openToOthers ?? "no";
+	return getChoice("openToOthers") as OpenToOthers;
 }
 
-export function setOpenToOthers(mode: OpenToOthers): OpenToOthers {
-	return saveChoice("openToOthers", OPEN_TO_OTHERS, mode, "no");
+export function setOpenToOthers(key: OpenToOthers): void {
+	setChoice("openToOthers", key);
 }
 
-/** DW 2026-12-11 (job13.md): fractionation, on by default; Extreme holds it on (the lock), keyholders
- * can change it. */
-export type OnOff = "on" | "off";
-export const ON_OFF: { key: OnOff; label: string }[] = [
-	{ key: "on", label: "On" },
-	{ key: "off", label: "Off" },
-];
 
 export function getFractionation(): OnOff {
-	return loadSettings().fractionation ?? "on";
+	return getChoice("fractionation") as OnOff;
 }
 
-export function setFractionation(mode: OnOff): OnOff {
-	return saveChoice("fractionation", ON_OFF, mode, "on");
+export function setFractionation(key: OnOff): void {
+	setChoice("fractionation", key);
 }
 
 /** One trigger a hypnotist has found in someone, as far as they know it. `id` is the subject's

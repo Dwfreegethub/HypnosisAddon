@@ -67,7 +67,7 @@ check("the detail view names it", voice.describeAction(triggers.DROP_ACTION), "y
 
 // --- the setting -----------------------------------------------------------------------------------
 check("off by default", storage.getDropMode(), "off");
-check("an invalid mode reads as off", storage.setDropMode("sometimes"), "off");
+check("an invalid mode is not stored", (storage.setDropMode("sometimes"), storage.getDropMode()), "off");
 {
 	const blob = { version: "0.89.0", trust: [], experience: 0, triggers: [], triggerScope: "hypnotist", triggerDurationMinutes: 5, decayRate: "never", triggerDecayRate: "never", depthGates: {}, chemicalScope: "arousal", relationshipOverride: {}, features: { hypnoEnabled: true }, dropTriggers: "always" };
 	storage.importSettings(lz.compressToBase64(JSON.stringify(blob)));

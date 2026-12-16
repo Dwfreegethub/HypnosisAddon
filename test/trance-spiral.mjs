@@ -199,7 +199,7 @@ const menu = ["menu", "menu-choices"].map((f) => readFileSync(new URL(`../src/${
 // DW: "instead of a check box we can have a selector box". Failure: either tick box is still there.
 check("the menu has no Screen Fade tick box", /key: "tranceScreenFade"/.test(menu), false);
 check("  nor v1.9.0's spiral tick box", /key: "tranceSpiral"/.test(menu), false);
-check("  but a dropdown of the five", /id: SCREEN_EFFECT_ID,\s*label: "Screen effect:",\s*options: SCREEN_EFFECTS,/.test(menu), true);
+check("  but a dropdown of the five", storage.settingOf("screenEffect").options, storage.SCREEN_EFFECTS);
 // v1.16.37: every tab's DOM controls are listed once (domIds) and removed off their tab and on
 // every exit from that list; menu-layout.mjs drives it. Here: the trance dropdowns are on that list.
 check("  removed off its tab and on every exit", /domIds: \(\) => \[\.\.\.TRANCE_DROPDOWNS\.map\(\(d\) => d\.id\)/.test(menu) && /removeDropdowns\(TRANCE_DROPDOWNS\)/.test(menu), true);

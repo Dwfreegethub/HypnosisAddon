@@ -1,4 +1,5 @@
 // The settings screen's Depth tab (split from menu.ts, v1.58.0).
+import { dropdownsOf } from "./menu-choices";
 import { DEPTH_GATES, MAX_GATE_DEPTH, currentDepth, depthLabel, requiredDepth, tierLabel, tierOf } from "./depth";
 import { log } from "./log";
 import {
@@ -17,12 +18,9 @@ import { drawLeftTextFit, mouseInScroll, tipButton } from "./panel";
 import { isHypnotized } from "./session";
 import {
 	FeatureToggles,
-	SKILL_HONOUR_OFFERED,
 	clearDepthOverrides,
 	getFeatures,
-	getSkillHonour,
 	setDepthOverride,
-	setSkillHonour,
 } from "./storage";
 
 // --- Depth tab ------------------------------------------------------------------------
@@ -52,16 +50,7 @@ const DEPTH_SUMMARY_HEIGHT = 70;
 const DEFAULTS_BUTTON_WIDTH = 240;
 
 /** How much a hypnotist's own practice counts. */
-const DEPTH_DROPDOWNS: DropdownRow[] = [
-	{
-		id: "HypnosisAddonSkillHonour",
-		label: "A hypnotist's skill:",
-		options: SKILL_HONOUR_OFFERED,
-		get: getSkillHonour,
-		set: (key) => setSkillHonour(key as Parameters<typeof setSkillHonour>[0]),
-		caption: () => "How much their own practice helps them put you under, and how deep.",
-	},
-];
+const DEPTH_DROPDOWNS: DropdownRow[] = dropdownsOf("Depth");
 
 function depthRowsHeight(): number {
 	return DEPTH_GATES.length * DEPTH_ROW_HEIGHT;

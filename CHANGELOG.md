@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.60.1 · 16 December 2026
+
+- Behind the scenes: every setting is now described in one place, so new ones are quicker to add and can't be left out
+  somewhere. Nothing you see or have chosen changes.
+
 ## v1.60.0 · 16 December 2026
 
 - **One depth.** Illusions, triggers and suggestions that outlive the trance used to need *earned depth*, a second number

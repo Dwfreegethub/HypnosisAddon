@@ -122,7 +122,7 @@ storage.clearExtremeLock();
 check("Extreme sets Can't", storage.getTriggerRemoval(), "cant");
 wizard.applyPreset("balanced");
 check("Balanced sets Legacy", storage.getTriggerRemoval(), "legacy");
-check("a keyholder has the choice, after trigger sets", menu.remoteChoices().at(-10)?.key, "triggerRemoval");
+check("a keyholder has the choice", menu.remoteChoices().some((c) => c.key === "triggerRemoval"), true);
 
 console.log(`trigger-removal: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

@@ -22,6 +22,7 @@ import {
 	Trigger,
 	TriggerScope,
 	TRIGGER_SCOPE_KEYS,
+	TRIGGER_SCOPES,
 } from "./storage";
 import { isSessionActiveWith } from "./session";
 import { allowedByLadder } from "./ladder";
@@ -1389,23 +1390,8 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 		: "It settles somewhere you won't think to look for it.";
 }
 
-/** The scope options, in the order the dropdown shows them: tightest first.
- *
- * Deliberately mirrors BC's own item-permission ladder (AllowedInteractions in
- * Character.js) so it reads familiar and behaves the way players already expect — the
- * relationship checks below use BC's own helper methods rather than reimplementing what
- * "owner" or "lover" means. The one addition is that the INSTALLER always counts,
- * whatever the level: they're the one who put it there. */
-export const TRIGGER_SCOPES: { key: TriggerScope; label: string }[] = [
-	{ key: "hypnotist", label: "Hypnotist only" },
-	{ key: "owner", label: "Hypnotist and Owner" },
-	{ key: "lovers", label: "Hypnotist, Owner and Lovers" },
-	{ key: "friends", label: "Hypnotist, Owner, Lovers and friends" },
-	{ key: "whitelist", label: "Hypnotist, Owner, Lovers, friends and whitelist" },
-	{ key: "dominants", label: "Hypnotist, Owner, Lovers, friends, whitelist & Dominants" },
-	{ key: "notblack", label: "Hypnotist and everyone, except blacklist" },
-	{ key: "everyone", label: "Hypnotist and everyone, no exceptions" },
-];
+
+export { TRIGGER_SCOPES };
 
 function scopeLabel(scope: TriggerScope): string {
 	return TRIGGER_SCOPES.find((s) => s.key === scope)?.label ?? scope;

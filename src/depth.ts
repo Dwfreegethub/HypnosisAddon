@@ -1,4 +1,6 @@
-import { FeatureToggles, getDepthOverride, getChemicalScope, getChemicalStrength, type Chemical, type ChemicalStrength } from "./storage";
+import { FeatureToggles, getDepthOverride, getChemicalScope, getChemicalStrength, type Chemical, CHEMICAL_STRENGTHS } from "./storage";
+
+export { CHEMICAL_STRENGTHS };
 
 // Trance depth as the feature gate — the design doc's ⚠ DESIGN CHANGE section, Phase 1.
 //
@@ -51,15 +53,6 @@ export function clampGateDepth(value: unknown): number | null {
 	return Math.min(MAX_GATE_DEPTH, Math.max(0, Math.round(n)));
 }
 
-/** How strongly arousal, and drugs, affect her (v1.56.0, Part A: one choice each on the Inductions tab,
- * where "Chemicals count" was one choice for both). Stored as names, so what sits behind them can be
- * retuned. Medium is what each always did. */
-export const CHEMICAL_STRENGTHS: { key: ChemicalStrength; label: string; factor: number }[] = [
-	{ key: "off", label: "Off", factor: 0 },
-	{ key: "low", label: "Low", factor: 0.5 },
-	{ key: "medium", label: "Medium", factor: 1 },
-	{ key: "high", label: "High", factor: 1.5 },
-];
 
 export function chemicalFactor(which: Chemical): number {
 	try {
