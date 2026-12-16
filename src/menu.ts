@@ -31,6 +31,26 @@ import {
 	safewordBlockHeight,
 } from "./menu-general";
 import {
+	GROUP_HEIGHT,
+	GROUP_INDENT,
+	GROUP_SEARCH_ID,
+	type ListItem,
+	type Row,
+	SEARCH_BAND,
+	clickGroupConfirm,
+	clickHeading,
+	drawGroupConfirm,
+	drawGroupSearch,
+	drawHeading,
+	drawRowMatch,
+	hasGroups,
+	isHeading,
+	itemHeight,
+	leaveGroupTab,
+	resetGroups,
+	shownItems,
+} from "./menu-groups";
+import {
 	BOX_LEFT,
 	type DropdownRow,
 	ROWS_TOP,
@@ -94,28 +114,6 @@ import { clickWizard, drawWizard, shouldShowWizard, startWizard } from "./wizard
 // rows; tabs mean the next group costs a tab rather than a redesign. The previous layout
 // is tagged `menu-checkbox-layout` in git if it needs to come back.
 
-interface Row {
-	key: keyof FeatureToggles;
-	label: string;
-	/** Drawn indented under the row it depends on, and greyed and inert while that one is off
-	 * (job3.md: Made to Touch Others under Made to Act). */
-	needs?: keyof FeatureToggles;
-	/** What it allows, shown when the pointer rests on the row (v1.16.37, review F8: the names alone
-	 * did not say). From the Settings Reference wiki page. */
-	tip?: string;
-}
-
-/** A group heading inside a checkbox list (job3.md §2B). Text only; it cannot be clicked. */
-interface Heading {
-	heading: string;
-}
-
-type ListItem = Row | Heading;
-
-function isHeading(item: ListItem): item is Heading {
-	return (item as Heading).heading !== undefined;
-}
-
 interface Tab {
 	name: string;
 	blurb: string;
@@ -152,7 +150,8 @@ const TABS: Tab[] = [
 		name: "Permissions",
 		blurb: "What others may do to you. All off by default. Triggers are persistent and outlive the session.",
 		// v0.100.0 (job3.md): the master switch and the lock held at the top, always in view, and the
-		// rest grouped under headings. How inductions reach you moved to its own tab.
+		// rest grouped under headings that fold (v1.59.0, menu-groups.ts). How inductions reach you moved to its own tab.
+		domIds: () => [GROUP_SEARCH_ID],
 		fixedRows: [
 			{ key: "hypnoEnabled", label: "Hypnosis Enabled", tip: "The master switch. Off: nobody can hypnotize you, and a trance on you now ends, the same as the safeword." },
 			{ key: "lockedWhileHypnotized", label: "Lock settings while a session is on you", tip: "While a session is on you, this screen is read-only until it ends. /echs safeword always works." },
@@ -172,13 +171,12 @@ const TABS: Tab[] = [
 			{ key: "sightControl", label: "Sight (dimmed, very dark, or blind)", tip: "Dimmed, very dark, or blind: Bondage Club's own blindness, capped by your BC sensory settings. Nobody else sees a change." },
 			{ key: "anonymousControl", label: "Anonymous (nobody has a name)", tip: "\"You don't know who anyone is\": on your screen everyone else gets a vague label instead of a name (Someone, A stranger, A figure...), one each and the same everywhere: in chat, actions and under their characters. Anything said OOC, in brackets, keeps its name. Nobody else sees a change." },
 			{ key: "forgetControl", label: "Forgetting (the trance is gone when you wake)", tip: "When you wake, that part of the trance folds away in your chat into one gap line. OOC lines stay. Your hypnotist can give it back; the safeword always does. Only your screen changes." },
+			{ key: "illusionControl", label: "Illusions (you see yourself otherwise)", tip: "Your own screen shows you otherwise than you are: still in clothes you were stripped of, naked while dressed, or tied up while free. Nobody else sees it." },
 			{ heading: "Touch & arousal" },
 			{ key: "selfTouchControl", label: "Self-Touch Control", tip: "\"You cannot touch yourself\" blocks your own touches on yourself; \"you cannot touch others\" your touches and items on anyone else." },
 			{ key: "compelActivity", label: "Made to Act (touch yourself on command)", tip: "Lets them have you act on yourself on command (\"touch your breasts\")." },
 			{ key: "compelTouchOthers", label: "Made to Touch Others", needs: "compelActivity", tip: "Lets them aim those commands at someone else in the room (\"kiss Rei\"). Not needed for the hypnotist themselves." },
 			{ key: "arousalControl", label: "Arousal & Orgasm", tip: "Arousal raised or lowered, orgasm denied or forced, and numbness." },
-			{ heading: "Mind" },
-			{ key: "illusionControl", label: "Illusions (you see yourself otherwise)", tip: "Your own screen shows you otherwise than you are: still in clothes you were stripped of, naked while dressed, or tied up while free. Nobody else sees it." },
 		],
 	},
 	{
@@ -411,8 +409,6 @@ function syncTabControls(tab: Tab): void {
 }
 /** The tab's blurb: up to two lines, centred just above the rows. */
 const BLURB_HEIGHT = 62;
-/** A group heading's slot: shorter than a checkbox row. */
-const HEADING_SPACING = 50;
 /** The fixed rows' band above the list: one row of checkboxes, and a gap under it. */
 const FIXED_BAND = 92;
 /** Where the second fixed checkbox starts, so two fit side by side. */
@@ -425,27 +421,40 @@ const ROWS_PAD = 10;
 const ROWS_FLOOR_GAP = 20;
 const ROWS_ON_SCREEN_MS = 500;
 
+/** Where the search box's band starts, under the fixed rows. */
+function searchTop(tab: Tab): number {
+	return ROWS_TOP + (tab.fixedRows?.length ? FIXED_BAND : 0);
+}
+
 function layoutRows(tab: Tab): void {
 	rowScroll.step = ROW_SPACING;
-	rowScroll.top = ROWS_TOP + (tab.fixedRows?.length ? FIXED_BAND : 0);
+	rowScroll.top = searchTop(tab) + (hasGroups(tab.rows ?? []) ? SEARCH_BAND : 0);
 	rowScroll.height = (tab.rowsBottom ?? PANEL_TOP + PANEL_HEIGHT - ROWS_FLOOR_GAP) - rowScroll.top;
-	rowScroll.content = ROWS_PAD + itemsHeight(tab.rows ?? [], (tab.rows ?? []).length) + (tab.scrollExtra?.height() ?? 0);
+	rowScroll.content = ROWS_PAD + itemsHeight(shownItems(tab.rows ?? [])) + (tab.scrollExtra?.height() ?? 0);
 	clampScroll(rowScroll);
 }
 
-function itemsHeight(items: ListItem[], count: number): number {
-	let h = 0;
-	for (let i = 0; i < count; i++) h += isHeading(items[i]) ? HEADING_SPACING : ROW_SPACING;
-	return h;
+function itemsHeight(items: ListItem[]): number {
+	return items.reduce((h, item) => h + itemHeight(item), 0);
 }
 
-/** Screen y of the list's item `index` (a heading or a row), scroll applied. */
-function rowTop(tab: Tab, index: number): number {
-	return scrollY(rowScroll, ROWS_PAD + itemsHeight(tab.rows ?? [], index));
+/** The items showing (rows of a folded group are not), each with its screen y, scroll applied. */
+function placedItems(tab: Tab): { item: ListItem; top: number }[] {
+	let y = ROWS_PAD;
+	return shownItems(tab.rows ?? []).map((item) => {
+		const top = scrollY(rowScroll, y);
+		y += itemHeight(item);
+		return { item, top };
+	});
+}
+
+/** A row's checkbox left edge: in from its group's heading, and from the row it needs. */
+function rowLeft(tab: Tab, row: Row): number {
+	return BOX_LEFT + (hasGroups(tab.rows ?? []) ? GROUP_INDENT : 0) + (row.needs ? INDENT : 0);
 }
 
 function scrollExtraTop(tab: Tab): number {
-	return rowTop(tab, tab.rows?.length ?? 0);
+	return scrollY(rowScroll, ROWS_PAD + itemsHeight(shownItems(tab.rows ?? [])));
 }
 
 /** The fixed rows' checkbox left edges. */
@@ -665,6 +674,8 @@ function runSettings(): void {
 	}
 	const features = getFeatures();
 	const rows = tab.rows ?? [];
+	// "Allow all of these?" takes the place of the boxes and the list until it is answered.
+	if (drawGroupConfirm(rows)) return;
 	layoutRows(tab);
 	const contentWidth = scrollContentWidth(rowScroll);
 	// The fixed rows, above the list and outside its clip: always in view (job3.md §2C).
@@ -674,17 +685,16 @@ function runSettings(): void {
 		if (row.tip) tipArea(left, ROWS_TOP, FIXED_COLUMN - 20, BOX_SIZE, row.tip);
 		drawLeftTextFit(row.label, left + BOX_SIZE + 20, ROWS_TOP + 26, FIXED_COLUMN - BOX_SIZE - 40, locked ? "Gray" : "Black");
 	});
+	if (hasGroups(rows)) drawGroupSearch(rows, searchTop(tab));
 	drawScrollArea(rowScroll, () => {
-		rows.forEach((item, i) => {
-			const top = rowTop(tab, i);
+		for (const { item, top } of placedItems(tab)) {
 			if (isHeading(item)) {
-				if (scrollShows(rowScroll, top, HEADING_SPACING)) {
-					drawLeftTextFit(item.heading, BOX_LEFT, top + HEADING_SPACING / 2, contentWidth, "#555");
-				}
-				return;
+				if (scrollShows(rowScroll, top, GROUP_HEIGHT)) drawHeading(rows, item.heading, top, contentWidth);
+				continue;
 			}
-			if (!scrollShows(rowScroll, top, BOX_SIZE)) return;
-			const left = item.needs ? BOX_LEFT + INDENT : BOX_LEFT;
+			if (!scrollShows(rowScroll, top, BOX_SIZE)) continue;
+			const left = rowLeft(tab, item);
+			drawRowMatch(item, top, BOX_SIZE, contentWidth);
 			// A dependent row is inert while the row it needs is off.
 			const inert = locked || (!!item.needs && !features[item.needs]);
 			// Empty label — DrawCheckbox centers its own at a fixed offset regardless of
@@ -694,7 +704,7 @@ function runSettings(): void {
 			// Only while the pointer is in the list: a row half scrolled out would raise it from its clipped half.
 			if (item.tip && mouseInScroll(rowScroll)) tipArea(left, top, Math.min(contentWidth - (left - BOX_LEFT), BOX_SIZE + 20 + 640), BOX_SIZE, item.tip);
 			drawLeftTextFit(item.label, left + BOX_SIZE + 20, top + 26, contentWidth - (left - BOX_LEFT) - BOX_SIZE - 20, inert ? "Gray" : "Black");
-		});
+		}
 		const extra = tab.scrollExtra;
 		if (extra) {
 			const top = scrollExtraTop(tab);
@@ -719,6 +729,7 @@ export function installMenu(): void {
 			activeTab = 0;
 			resetStats();
 			resetPlanted();
+			resetGroups();
 			rowScroll.offset = 0;
 			attachWheel();
 			removeScopeControl();
@@ -769,6 +780,7 @@ export function installMenu(): void {
 			if (hitTab !== null) {
 				activeTab = hitTab;
 				closePlantedDetail();
+				leaveGroupTab();
 				rowScroll.offset = 0;
 				removeScopeControl();
 				return;
@@ -777,6 +789,7 @@ export function installMenu(): void {
 			// click on the bar must never reach a row under it.
 			const tab = tabs[activeTab];
 			if (tab.rows) {
+				if (clickGroupConfirm(tab.rows)) return;
 				layoutRows(tab);
 				if (clickScrollBar(rowScroll)) return;
 			}
@@ -801,22 +814,23 @@ export function installMenu(): void {
 			// view still has coordinates, and they are wherever it WOULD be drawn.
 			if (!mouseInScroll(rowScroll)) return;
 			if (tab.scrollExtra?.click(scrollExtraTop(tab))) return;
-			if (settingsLocked()) return;
 			// Only the visible tab's rows are clickable — hidden tabs' rows occupy the same
 			// coordinates, so without this a single click would toggle one row per tab.
+			const items = placedItems(tab);
+			// A heading folds under the locks too; it checks them itself before it ticks anything.
+			if (items.some(({ item, top }) => isHeading(item) && clickHeading(tab.rows ?? [], item.heading, top, scrollContentWidth(rowScroll)))) return;
+			if (settingsLocked()) return;
 			const features = getFeatures();
-			const clickRows = tab.rows ?? [];
-			clickRows.forEach((item, i) => {
-				if (isHeading(item)) return;
-				if (item.needs && !features[item.needs]) return; // inert while what it needs is off
-				const left = item.needs ? BOX_LEFT + INDENT : BOX_LEFT;
-				if (MouseIn(left, rowTop(tab, i), BOX_SIZE, BOX_SIZE)) {
-					const next = !features[item.key];
-					setFeature(item.key, next);
-					onToggle(item.key, next);
-					log(`${item.key} set to ${next}`);
-				}
-			});
+			for (const { item, top } of items) {
+				if (isHeading(item)) continue;
+				if (item.needs && !features[item.needs]) continue; // inert while what it needs is off
+				if (!MouseIn(rowLeft(tab, item), top, BOX_SIZE, BOX_SIZE)) continue;
+				const next = !features[item.key];
+				setFeature(item.key, next);
+				onToggle(item.key, next);
+				log(`${item.key} set to ${next}`);
+				return;
+			}
 		},
 		// Both exit paths matter: exit() for our own back button, unload() for BC tearing
 		// the screen down some other way. Missing either leaves the dropdown floating.

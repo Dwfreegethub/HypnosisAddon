@@ -117,6 +117,38 @@ check("grant: switch on works", f().postureControl === true && r?.settingsResult
 r = req(KAY, { action: "set", key: "compelTouchOthers", value: true });
 check("needs its parent on first", f().compelTouchOthers === false && /needs "Made to Act/.test(r?.settingsResult?.text ?? ""), `refused while Made to Act is off, got ${JSON.stringify(r?.settingsResult)}`);
 
+// A whole group at once (v1.59.0). Failure: part of it done past their level; a line per box; a box
+// on without the one it needs.
+{
+	const GROUP = ["selfTouchControl", "compelTouchOthers", "compelActivity", "arousalControl"];
+	const on = () => GROUP.filter((k) => f()[k]);
+	GROUP.forEach((k) => storage.setFeature(k, false));
+	local = [];
+	r = req(KAY, { action: "set-many", keys: GROUP, value: true });
+	check("full: a whole group on, the dependent one too", on().length === 4 && r?.settingsResult?.text === "Done: 4 switched on.", `four on, got ${on()} ${JSON.stringify(r?.settingsResult)}`);
+	check("  she is told once, with every name", local.filter((l) => /your keyholder/.test(l)).length === 1 && ["Self-Touch Control", "Made to Act", "Made to Touch Others", "Arousal & Orgasm"].every((l) => local.join(" ").includes(l)), `one line, got ${JSON.stringify(local)}`);
+	check("  and it is one change in the log", /^turned on Self-Touch Control, Made to Act.*Arousal & Orgasm$/.test(storage.listRemoteChanges().at(-1)?.what ?? ""), JSON.stringify(storage.listRemoteChanges().at(-1)));
+	echs("add Kay");
+	r = req(KAY, { action: "set-many", keys: ["arousalControl", "compelActivity"], value: false });
+	check("minimal: a group off works", !f().arousalControl && !f().compelActivity && f().selfTouchControl === true && r?.settingsResult?.ok === true, `two off, got ${on()}`);
+	r = req(KAY, { action: "set-many", keys: GROUP, value: true });
+	check("minimal: a group on is refused whole", !f().arousalControl && r?.settingsResult?.ok === false && /needs full keys, so nothing changed/.test(r.settingsResult.text), `refused, got ${JSON.stringify(r?.settingsResult)}`);
+	storage.setFeature("showEchsIcon", true);
+	r = req(KAY, { action: "set-many", keys: ["selfTouchControl", "showEchsIcon"], value: false });
+	check("minimal: a General box among them refuses it all", f().showEchsIcon === true && f().selfTouchControl === true && r?.settingsResult?.ok === false, `nothing changed, got ${JSON.stringify(r?.settingsResult)}`);
+	r = req(KAY, { action: "set-many", keys: ["extremeLockUntil", 5], value: false });
+	check("keys it does not know: refused", r?.settingsResult?.ok === false, JSON.stringify(r?.settingsResult));
+	r = req(KAY, { action: "set-many", value: false });
+	check("no keys at all: refused", r?.settingsResult?.ok === false, JSON.stringify(r?.settingsResult));
+	r = req(STRANGER, { action: "set-many", keys: GROUP, value: false });
+	check("a stranger: refused", f().selfTouchControl === true && r?.settingsResult?.ok === false, "kept on");
+	echs("add Kay full");
+	r = req(KAY, { action: "set-many", keys: ["compelTouchOthers"], value: false });
+	r = req(KAY, { action: "set-many", keys: ["compelTouchOthers"], value: true });
+	check("one whose parent is off stays off", !f().compelTouchOthers, "off while Made to Act is off");
+	GROUP.forEach((k) => storage.setFeature(k, false));
+}
+
 // The hard floor through the same path: hypnosis off ends a trance.
 session.forceTrance(KAY, 40, 40);
 check("fixture: under", session.isHypnotized(), "a trance to end");

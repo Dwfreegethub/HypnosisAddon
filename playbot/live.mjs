@@ -1090,6 +1090,9 @@ const TESTS = {
 			await openPopup(helper);
 			await popTab(helper, "Access");
 			check("they arrive", await helperSees(/[☑☐] /));
+			check("  in groups, folded", await helperSees(/\+ Body: 1 of 6/), await popText(helper));
+			await popClick(helper, /^\+ Body/);
+			await popClick(helper, /^\+ Voice & senses/);
 			const ticked = async () => Object.values((await savedSettings()).features).filter(Boolean).length;
 			const tickedBefore = await ticked();
 			const label = await popClick(helper, /^☐ .*(wardrobe|move|movement|speech|speak)/i);
@@ -1343,6 +1346,61 @@ const TESTS = {
 			check("the trigger is forgotten", !(await savedSettings()).triggers.length, (await savedSettings()).triggers);
 			check("nothing went wrong", !(await errors()).length, await errors());
 			await backToRoom();
+		},
+	},
+	32: {
+		title: "Permission groups: fold, count, tick all, undo, search; and from Helper's keys (v1.59.0)",
+		async run({ h }) {
+			// The list starts at y 430 with everything folded; a group every 78.
+			const BODY = 462, VOICE = 540, TOUCH = 618, BOX = 572, NAME = 800;
+			const click = async (x, y) => {
+				await missy("click", String(x), String(y));
+				await pause(500);
+			};
+			const on = async (...keys) => { const f = (await savedSettings()).features; return keys.filter((k) => f[k]); };
+			const TOUCHES = ["selfTouchControl", "compelActivity", "compelTouchOthers", "arousalControl"];
+			const shot = (name) => missy("shot", `test32-${name}`);
+			await newSubject(["postureControl", "selfTouchControl"], `delete s.access; delete s.keyLock; delete s.keysLock;`);
+			// By the command, not into the settings: it is what tells Helper they hold keys.
+			await missy("say", `/echs keyholder add ${h.number} full`);
+			await pause(1000);
+			if (!(await missy("eval", '!!document.querySelector(".echs-pop-gear")?.offsetParent'))) await missy("press", "#echs-popup-launcher");
+			await missy("press", ".echs-pop-gear");
+			await pause(2500);
+			await shot("folded");
+			step("Missy opens a group, and folds it.");
+			await click(NAME, BODY);
+			await shot("open");
+			await click(NAME, BODY);
+			step("The partly ticked group: one click unticks it, Undo brings it back.");
+			await click(BOX, TOUCH);
+			check("unticked", !(await on(...TOUCHES)).length, await on(...TOUCHES));
+			await shot("undo");
+			await click(1650, TOUCH);
+			check("Undo: just the one that was on", (await on(...TOUCHES)).join() === "selfTouchControl", await on(...TOUCHES));
+			step("Ticking them all asks first.");
+			await click(BOX, TOUCH);
+			await click(BOX, TOUCH);
+			await shot("ask");
+			check("nothing ticked while it asks", !(await on(...TOUCHES)).length, await on(...TOUCHES));
+			await click(690, 832);
+			check("Allow all: all four", (await on(...TOUCHES)).length === 4, await on(...TOUCHES));
+			check("  and nothing else", (await on("postureControl", "movementRestriction", "speechRestriction", "illusionControl")).join() === "postureControl");
+			step("The search opens the group that matches.");
+			await missy("eval", 'const e = document.getElementById("HypnosisAddonPermissionSearch"); e.value = "illusions"; e.dispatchEvent(new Event("input")); 1');
+			await pause(500);
+			await shot("search");
+			await backToRoom();
+			step("Helper, with full keys, switches the whole group off.");
+			await openPopup(helper);
+			await popTab(helper, "Access");
+			check("the groups arrive with counts", await popShows(helper, /\+ Touch & arousal: 4 of 4/, 12), await popText(helper));
+			await popClick(helper, /^\+ Touch & arousal/);
+			await popClick(helper, /^all off$/);
+			check("one click only asks", (await on(...TOUCHES)).length === 4);
+			await popClick(helper, /^click again: all off$/);
+			check("the second does it", await popShows(helper, /Touch & arousal: 0 of 4/, 12), await popText(helper));
+			check("  in Missy's settings too", !(await on(...TOUCHES)).length, await on(...TOUCHES));
 		},
 	},
 };

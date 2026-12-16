@@ -104,15 +104,122 @@ const rowLabels = () => texts.filter((t) => t.clip);
 
 // --- Permissions: fixed rows, headings, the list (v0.100.0, job3.md) ---------------------------
 // Hypnosis Enabled and the settings lock sit ABOVE the list, outside its clip, always in view; the
-// rest scroll under four group headings. Failure: a fixed row inside the clip, overlapping the
+// rest scroll under three group headings. Failure: a fixed row inside the clip, overlapping the
 // list or each other; a heading missing or out of order; anything in the list overlapping.
 frame();
 const fixedBoxes = () => boxes.filter((b) => !b.clip);
 const listBoxes = () => boxes.filter((b) => b.clip);
 const FIXED_LABELS = ["Hypnosis Enabled", "Lock settings while a session is on you"];
-const HEADINGS = ["Body", "Voice & senses", "Touch & arousal", "Mind"];
 check("two fixed checkboxes above the list", fixedBoxes().length, 2);
 check("  labelled, outside the clip", texts.filter((t) => !t.clip && FIXED_LABELS.includes(t.text)).map((t) => t.text), FIXED_LABELS);
+// --- The groups (v1.59.0, menu-groups.ts): fold, count, tick all, undo, search ---------------------
+// Failure looked like: a group ticked without asking; Undo bringing back more or less than was there;
+// a lock that a group box gets round; a folded row still clickable.
+const headText = (name) => rowLabels().find((t) => t.text.includes(`${name}: `));
+const headBox = (name) => { const t = headText(name); return t && listBoxes().find((b) => b.width === 50 && Math.abs(b.top + 25 - (t.top + t.height / 2)) < 2); };
+const clickHead = (name) => { const t = headText(name); clickAt(t.left + 10, t.top + 5); frame(); };
+const clickHeadBox = (name) => { const b = headBox(name); clickAt(b.left + 25, b.top + 25); frame(); };
+const press = (label) => { const b = buttons.find((x) => x.label === label); if (b) clickAt(b.left + 5, b.top + 5); frame(); return !!b; };
+const BODY = ["movementRestriction", "postureControl", "followControl", "stayControl", "clothingRestriction", "undressControl"];
+const TOUCH = ["selfTouchControl", "compelActivity", "compelTouchOthers", "arousalControl"];
+const ticked = () => Object.entries(storage.getFeatures()).filter(([, v]) => v).map(([k]) => k).sort();
+const SEARCH_BOX = "HypnosisAddonPermissionSearch";
+{
+	const start = ticked();
+	check("groups: all folded, each with its count", rowLabels().map((t) => t.text), ["▶  Body: 0 of 6", "▶  Voice & senses: 0 of 7", "▶  Touch & arousal: 0 of 4"]);
+	check("  they fit: no scroll bar", [!!up(), !!down()], [false, false]);
+	check("  the search box is there, between the fixed boxes and the list", !!elements[SEARCH_BOX] && placed[SEARCH_BOX].y - placed[SEARCH_BOX].h / 2 >= fixedBoxes()[0].top + fixedBoxes()[0].height && placed[SEARCH_BOX].y + placed[SEARCH_BOX].h / 2 <= listBoxes()[0].clip.top, true);
+	clickHead("Body");
+	check("a click on a heading opens it, and only it", [headText("Body").text[0], rowLabels().some((t) => t.text === "Movement Restriction"), rowLabels().some((t) => t.text === "Speech Restriction")], ["▼", true, false]);
+	check("  ticking nothing", ticked(), start);
+	clickHead("Body");
+	check("  and again folds it", rowLabels().length, 3);
+
+	// Tick all asks first.
+	clickHeadBox("Touch & arousal");
+	check("ticking an empty group changes nothing yet", ticked(), start);
+	check("  it lists everything it would allow", ["Self-Touch Control", "Made to Act", "Made to Touch Others", "Arousal & Orgasm"].every((l) => texts.some((t) => t.text.includes(l))), true);
+	check("  in place of the boxes and the search", [boxes.length, !!elements[SEARCH_BOX]], [0, false]);
+	check("  inside the panel", buttons.filter((b) => /^(Allow all|Cancel)/.test(b.label)).every((b) => b.top + b.height <= PANEL_BOTTOM), true);
+	clickAt(panel.CONTENT_LEFT + 20, 290);
+	check("  a click where the master switch was does nothing", ticked(), start);
+	frame();
+	press("Cancel");
+	check("  Cancel: nothing ticked, back to the list", [ticked(), rowLabels().length], [start, 3]);
+	clickHeadBox("Touch & arousal");
+	press("Allow all 4");
+	check("  Allow all: those four and no other", ticked(), [...start, ...TOUCH].sort());
+	check("  and the heading says so", [headText("Touch & arousal").text, headBox("Touch & arousal").checked], ["▶  Touch & arousal: 4 of 4", true]);
+
+	// Partly ticked: the first click unticks all, at once, with Undo.
+	storage.setFeature("selfTouchControl", false);
+	storage.setFeature("movementRestriction", true);
+	const before = ticked();
+	frame();
+	check("partly ticked: not shown as ticked", [headText("Touch & arousal").text, headBox("Touch & arousal").checked], ["▶  Touch & arousal: 3 of 4", false]);
+	clickHeadBox("Touch & arousal");
+	check("  the first click unticks it all", ticked(), [...start, "movementRestriction"].sort());
+	check("  Undo is offered, once", buttons.filter((b) => b.label === "Undo").length, 1);
+	press("Undo");
+	check("  Undo brings back exactly what was on", ticked(), before);
+	check("  and goes", buttons.some((b) => b.label === "Undo"), false);
+	clickHeadBox("Touch & arousal");
+	storage.setFeature("arousalControl", true);
+	frame();
+	check("  something ticked since: no Undo", buttons.some((b) => b.label === "Undo"), false);
+	storage.setFeature("arousalControl", false);
+	frame();
+	clickHeadBox("Touch & arousal");
+	check("  the next click asks to tick all", buttons.some((b) => b.label === "Allow all 4"), true);
+	openTab(3); frame();
+	openTab(0); frame();
+	check("  leaving the tab drops the question", buttons.some((b) => b.label === "Allow all 4"), false);
+
+	// A box whose parent is off does nothing, so it is not counted; unticking all clears it too.
+	storage.setFeature("compelTouchOthers", true);
+	frame();
+	check("Made to Touch Others without Made to Act is not counted", headText("Touch & arousal").text, "▶  Touch & arousal: 0 of 4");
+	storage.setFeature("compelTouchOthers", false);
+
+	// Locked: reading still works, ticking does not.
+	storage.setFeature("movementRestriction", true);
+	frame();
+	clickHeadBox("Touch & arousal"); // the question is open as the lock begins
+	const allow = buttons.find((b) => b.label === "Allow all 4");
+	storage.startExtremeLock("trial");
+	const locked = ticked();
+	clickAt(allow.left + 5, allow.top + 5); frame();
+	check("locked while it asks: Allow all does nothing", ticked(), locked);
+	clickHeadBox("Body");
+	clickHeadBox("Voice & senses");
+	check("locked: a group box does nothing", [ticked(), buttons.some((b) => /^Allow all/.test(b.label))], [locked, false]);
+	clickHead("Body");
+	check("  but the groups still open", rowLabels().some((t) => t.text === "Posture Control"), true);
+	clickHead("Body");
+	storage.clearExtremeLock();
+	storage.setFeature("movementRestriction", false);
+	frame();
+	check("back to where it began", ticked(), start);
+
+	// The search.
+	const type = (text) => { elements[SEARCH_BOX].value = text; elements[SEARCH_BOX].listeners.input.call(elements[SEARCH_BOX]); frame(); };
+	const opened = () => ["Body", "Voice & senses", "Touch & arousal"].filter((h) => headText(h)?.text.startsWith("▼"));
+	type("ORGASM");
+	check("search: opens the group that matches, any case", opened(), ["Touch & arousal"]);
+	check("  with its rows", rowLabels().some((t) => t.text === "Arousal & Orgasm"), true);
+	type("wardrobe");
+	check("  by what a row says it allows", opened(), ["Body"]);
+	type("zzz");
+	check("  no match: says so, all folded", [texts.some((t) => /Nothing here matches "zzz"/.test(t.text)), opened()], [true, []]);
+	type("illusions");
+	check("Illusions is under Voice & senses, and scrolled wholly into view", [!!listBoxes().find((b) => b.width === 70 && inside(b, b.clip) && Math.abs(b.top + 26 - ((rowLabels().find((t) => /^Illusions/.test(t.text))?.top ?? 0) + 18)) < 2), rowLabels().some((t) => t.text === "Undressing" || t.text === "Self-Touch Control")], [true, false]);
+	type("");
+	check("  emptied: folded as before", opened(), []);
+	check("searching ticks nothing", ticked(), start);
+	// The checks below read the whole list.
+	for (const h of ["Touch & arousal", "Voice & senses", "Body"]) clickHead(h);
+}
+
 const area = listBoxes()[0]?.clip;
 check("the rest are drawn under a clip", !!area, true);
 check("  every list checkbox under the same clip", listBoxes().every((b) => b.clip === area), true);
@@ -122,7 +229,7 @@ check("  the clip is inside the panel", inside(area, { left: panel.PANEL_LEFT, t
 check("  and stops 20px above its floor", area.top + area.height <= PANEL_BOTTOM - 20, true);
 check("a scroll bar is drawn (the list does not fit)", [!!up(), !!down()], [true, true]);
 check("  the bar is outside the clipped list", !overlaps(up(), area) && !overlaps(down(), area), true);
-check("the list starts with the Body heading", rowLabels()[0]?.text, "Body");
+check("the list starts with the Body heading", rowLabels()[0]?.text, "▼  Body: 0 of 6");
 {
 	const shown = [...listBoxes().map((b) => ({ name: "box", ...b })), ...rowLabels().map((t) => ({ name: t.text, ...t }))];
 	const hits = [];
@@ -134,11 +241,10 @@ check("the list starts with the Body heading", rowLabels()[0]?.text, "Body");
 
 // The whole list, read top to bottom by wheeling through it.
 const ORDER = [
-	"Body", "Movement Restriction", "Posture Control", "Follow / Leash", "Stay in the Room", "Clothing Restriction", "Undressing",
-	"Voice & senses", "Speech Restriction", "Made to Speak (words said for you, or that you must say)",
-	"Hearing (hear only one voice, or only your name)", "Sight (dimmed, very dark, or blind)", "Anonymous (nobody has a name)", "Forgetting (the trance is gone when you wake)",
-	"Touch & arousal", "Self-Touch Control", "Made to Act (touch yourself on command)", "Made to Touch Others", "Arousal & Orgasm",
-	"Mind", "Illusions (you see yourself otherwise)",
+	"▼  Body: 0 of 6", "Movement Restriction", "Posture Control", "Follow / Leash", "Stay in the Room", "Clothing Restriction", "Undressing",
+	"▼  Voice & senses: 0 of 7", "Speech Restriction", "Made to Speak (words said for you, or that you must say)",
+	"Hearing (hear only one voice, or only your name)", "Sight (dimmed, very dark, or blind)", "Anonymous (nobody has a name)", "Forgetting (the trance is gone when you wake)", "Illusions (you see yourself otherwise)",
+	"▼  Touch & arousal: 0 of 4", "Self-Touch Control", "Made to Act (touch yourself on command)", "Made to Touch Others", "Arousal & Orgasm",
 ];
 {
 	const seen = [];
@@ -195,8 +301,8 @@ const ROWS = [
 	["followControl", "Follow / Leash"], ["stayControl", "Stay in the Room"], ["clothingRestriction", "Clothing Restriction"], ["undressControl", "Undressing"],
 	["speechRestriction", "Speech Restriction"], ["forcedSpeech", "Made to Speak (words said for you, or that you must say)"],
 	["hearingControl", "Hearing (hear only one voice, or only your name)"], ["sightControl", "Sight (dimmed, very dark, or blind)"], ["anonymousControl", "Anonymous (nobody has a name)"], ["forgetControl", "Forgetting (the trance is gone when you wake)"],
-	["selfTouchControl", "Self-Touch Control"], ["compelActivity", "Made to Act (touch yourself on command)"],
-	["arousalControl", "Arousal & Orgasm"], ["illusionControl", "Illusions (you see yourself otherwise)"],
+	["illusionControl", "Illusions (you see yourself otherwise)"], ["selfTouchControl", "Self-Touch Control"], ["compelActivity", "Made to Act (touch yourself on command)"],
+	["arousalControl", "Arousal & Orgasm"],
 ];
 /** The list checkbox drawn level with this label, if it is wholly in view. */
 const boxFor = (label) => {
@@ -256,10 +362,11 @@ check("  and the down arrow did the scrolling", arrowClicks > 0, true);
 	check("the up arrow moves the list back", rowLabels()[0].text !== firstBefore, true);
 	MouseX = area.left + 200; MouseY = area.top + 100;
 	for (let i = 0; i < 30; i++) { wheel(-100); frame(); }
-	check("the wheel scrolls to the top", rowLabels()[0].text, "Body");
-	const firstBox = listBoxes()[0].top;
+	check("the wheel scrolls to the top", rowLabels()[0].text, "▼  Body: 0 of 6");
+	const rowAt = () => rowLabels().find((t) => t.text === "Posture Control").top;
+	const firstBox = rowAt();
 	wheel(100); frame();
-	check("one wheel notch is one row", listBoxes()[0].top, firstBox - 78);
+	check("one wheel notch is one row", rowAt(), firstBox - 78);
 	MouseX = 100; MouseY = 500;
 	const top = listBoxes()[0].top;
 	wheel(100); frame();
@@ -826,7 +933,7 @@ openTab(0); frame();
 	wheel(100); wheel(100);
 	clickAt(panel.BACK_LEFT + 10, panel.BACK_TOP + 10); // help's own back button
 	frame();
-	check("a wheel turned over the help page does not scroll the list behind it", rowLabels()[0]?.text, "Body");
+	check("a wheel turned over the help page does not scroll the list behind it", rowLabels()[0]?.text, "▼  Body: 0 of 6");
 }
 
 screen.exit();

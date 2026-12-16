@@ -698,6 +698,10 @@ popup.popupTick();
 check("held-keys group for Bea", byText("−  Settings you hold keys to").length === 1 && findAll(win(), (n) => n.className === "echs-pop-hint" && n.textContent.startsWith("Bea's settings. You hold minimal keys")).length === 1, "Bea's settings, minimal wording (an older subject's take)");
 check("  asked her once for fresh settings", hidden.filter((m) => m.to === B && m.type === "remote-request" && m.action === "read").length === 1, "one read request to Bea");
 const box = (start) => findAll(win(), (n) => n.className.startsWith("echs-pop-item") && n.textContent.startsWith(start))[0];
+// v1.59.0: folded into groups, as on the settings screen. Only what their ECHS sent is counted.
+check("their groups start folded, with counts", !box("☑ Sight") && !!box("+ Voice & senses: 1 of 1") && !!box("+ Body: 0 of 1"), "two folded headings");
+box("+ Voice & senses").click();
+box("+ Body").click();
 check("on box ticked, off box faded for take", box("☑ Sight")?.className.includes("echs-pop-off") === false && box("☐ Posture Control")?.className.includes("echs-pop-off"), "Sight ticked and live, Posture unticked and faded");
 const typedBefore = chatBox.value;
 hidden = [];
@@ -718,6 +722,17 @@ hidden = [];
 box("☐ Posture Control").click();
 check("faded box: sends nothing", hidden.filter((m) => m.type === "remote-request").length === 0, `no request, got ${JSON.stringify(hidden)}`);
 check("  and says why", /^Your minimal keys can't switch "Posture Control" on: that needs (moderate|full) keys\.$/.test(status()), `why, got "${status()}"`);
+// A whole group: two clicks, one request naming the boxes shown; what the keys can't do is refused here.
+const chipNamed = (text) => findAll(win(), (n) => n.tagName === "BUTTON" && n.textContent === text)[0];
+hidden = [];
+chipNamed("all off").click();
+check("all off: the first click sends nothing", !hidden.some((m) => m.type === "remote-request") && /^Click again within 5 seconds to switch 1 off: Sight/.test(status()), `a question, got "${status()}"`);
+chipNamed("click again: all off").click();
+const groupReq = hidden.find((m) => m.type === "remote-request");
+check("  the second sends the group", groupReq?.action === "set-many" && groupReq.value === false && JSON.stringify(groupReq.keys) === '["sightControl"]', `set-many for Sight, got ${JSON.stringify(groupReq)}`);
+hidden = [];
+chipNamed("all on").click();
+check("all on: refused here for minimal keys", !hidden.some((m) => m.type === "remote-request") && /can't switch these on: that needs full keys/.test(status()), `why, got "${status()}"`);
 // What you hold comes first on the tab.
 const groupOrder = () => findAll(win(), (n) => n.className === "echs-pop-group").map((n) => n.textContent.replace(/^[−+]\s+/, ""));
 check("held keys: first group on the tab", groupOrder()[0] === "Settings you hold keys to", `held first, got ${JSON.stringify(groupOrder())}`);

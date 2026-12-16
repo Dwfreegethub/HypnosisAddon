@@ -59,7 +59,12 @@ What others may do to you. Everything here is off until you turn it on.
 | **Hypnosis Enabled** | The master toggle and absolute floor. Disabling this shuts down the add-on, immediately breaks active trances, and purges all effects (identical to the safeword). Re-enabling it later restores your toggles without reapplying old effects. |
 | **Lock settings while a session is on you** | Toggles whether this settings menu is locked during an active session. Locked, the screen still opens so you can read every setting, with a yellow *Read-only* banner across the top; nothing on it can be changed until the session ends. |
 
-**Below them, in groups (scroll for the rest):**
+**Below them, in three groups, folded when the screen opens (since v1.59.0):**
+
+* Each group says how many are ticked, such as *Body: 2 of 6*. Click it to open or fold it.
+* **The box on a group** unticks everything in it if anything is ticked; **Undo** then brings back what was. If nothing is ticked, it lists what you would be allowing and asks before ticking them all.
+* **Find** opens the groups that match what you type, by name or by what a permission does (*leash*, *wardrobe*, *blind*).
+* While your settings are locked you can still open groups and search, but not tick.
 
 *Body*
 
@@ -82,6 +87,7 @@ What others may do to you. Everything here is off until you turn it on.
 | **Sight (dimmed, very dark, or blind)** | Allows *"your vision is dimming"*, *"you can barely see"* and *"you cannot see"*. This is Bondage Club's own blindness, so your own BC settings cap it: with *Sensory Deprivation* on Light it never goes past very dark. Nobody else sees a change. Off by default; of the setup templates only Extreme turns it on, as does the strongest senses answer in the setup questions. See [Sensory Modulation](Sensory-Modulation#sight). |
 | **Anonymous (nobody has a name)** | Allows *"you don't know who anyone is"* and similar. On your own screen everyone else in the room loses their name and gets a vague label instead, one each for the whole trance: *Someone*, *A stranger*, *A figure*, *A voice*, *A shadow*, *A person*, *A visitor*, *A passerby* (with more people than that: *A stranger 2* and so on). The label is used everywhere: chat, whispers, emotes, actions, join and leave lines, under their characters, the whisper box, the map view and the window that opens when you click them. Their pronouns read *they*. Names can't be clicked and profiles won't open. Anything said out of character, in brackets, keeps its name, and you can answer an OOC whisper. Nobody else sees a change. Ends on waking, release words (*"you know who everyone is again"*), a trigger's time or the safeword. Off by default; Extreme and the strongest senses answer in the setup questions turn it on. |
 | **Forgetting (the trance is gone when you wake)** | Allows *"you will forget this"* (from now until you wake) and *"you will forget all of this"* (the whole trance). When you wake, that part of your chat folds into one grey gap line, your own lines too. Out-of-character lines in brackets and ECHS's own notices stay. The hypnotist who said it can give it back with *"you remember everything now"*, even after you woke, and the safeword always does. Only your screen changes. Off by default; Extreme and the strongest senses answer in the setup questions turn it on. |
+| **Illusions (you see yourself otherwise)** | Called *Clothing Illusion* before v1.21.0. Allows false reflections: your screen renders clothes you have been stripped of, you naked while dressed, or tied up while free ([what to say](What-to-Say#the-clothing-illusion--clothing-illusion--deep-60-earned-only)). Nobody else sees it. |
 
 *Touch & arousal*
 
@@ -91,12 +97,6 @@ What others may do to you. Everything here is off until you turn it on.
 | **Made to Act (Touch Yourself on Command)** | Allows the hypnotist to command physical self-actions (*"touch your breasts"*). See [Commanded Activities](Commanded-Activities). |
 | **Made to Touch Others** | Indented under Made to Act, and greyed until Made to Act is ticked. Allows the hypnotist to aim those commands at someone else in the room (*"kiss Rei"*). Not needed for the hypnotist themselves (*"kiss me"*). Off by default. See [Commanded Activities](Commanded-Activities#touching-someone-else). |
 | **Arousal & Orgasm** | Allows arousal manipulation, orgasm denial, forced climaxes, and sexual numbness. |
-
-*Mind*
-
-| Setting | What It Allows |
-|---|---|
-| **Illusions (you see yourself otherwise)** | Called *Clothing Illusion* before v1.21.0. Allows false reflections: your screen renders clothes you have been stripped of, you naked while dressed, or tied up while free ([what to say](What-to-Say#the-clothing-illusion--clothing-illusion--deep-60-earned-only)). Nobody else sees it. |
 
 *(Note: How inductions reach you — attempts, answering ahead of time, toy mode and "sink deeper" — is on the **Inductions** tab. Planted triggers and carry-forward suggestions are managed on the **Triggers** tab, and the triggers already planted in you on the **Planted** tab.)*
 
