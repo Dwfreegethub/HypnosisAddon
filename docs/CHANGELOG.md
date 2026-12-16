@@ -18,6 +18,18 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-16 (v1.65.1) — every touch described once (`src/touches.ts`), one gate for spoken commands
+
+- **`touches.ts`:** a touch was spread over nine lists in four files (its verb, its name, its phantom nouns, verbs, zones, fallback, words and
+  lines, its picker chip, its hard limit). Each is one entry. The picker keeps its chip order through `at`.
+- **`command-gate.ts`:** who is speaking, her name, the permission, recording, hard limits, lasting effects and depth were written out in each
+  handler. Now `saidToHer` and `mayLand`. landCommand's own path in voice.ts (releases, carrying) keeps its checks.
+- **`voice-illusions.ts`** holds the spoken illusions and the bondage picker's item, out of voice-activities.ts.
+- **One difference:** the verbs are tried in a slightly different order, so a line naming two touches on one part ("kiss and lick your thighs")
+  may do the other one. A trigger now lists the hair phantom as "a hand tugging your hair": "a tug on your hair" was not read back when said.
+  Otherwise identical on 800 random mixes and 9,024 lines.
+- **`test/touches.mjs`:** an entry whose order, phantom, chip or limit is not read back fails.
+
 ### Fixed 2026-12-16 (v1.65.0) — the touch review: lines ABOUT a touch are not orders (`src/order-line.ts`)
 
 Third batch of the file-by-file review (activities, touch, undressing). Every fault was run through a simulated trance first.

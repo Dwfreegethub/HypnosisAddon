@@ -6,22 +6,18 @@ import { log } from "./log";
 import { displayNameOf } from "./names";
 import { heldByUs } from "./effects";
 import { BODY_PARTS, beginCommandedActivity, endCommandedActivity } from "./selftouch";
-import { getFeatures, FeatureToggles } from "./storage";
+import { getFeatures } from "./storage";
 import { isSessionActiveWith } from "./session";
 import { canCommand } from "./others";
-import { depthRefusal } from "./depth";
-import { lastingRefusal } from "./lasting";
+import { saidToHer, granted, mayLand, deepEnough } from "./command-gate";
 import { tellPlayer } from "./notify";
-import { showSee, clearSee, currentSee } from "./illusion";
-import { matchSeeRelease, matchSeeIllusion, seeActionId, parseSeeId, seeLine, type SeeIllusion } from "./see";
-import { matchFeelReal, makeReal, unmakeReal, isReal, bindingsShown, realReport, realTook, REAL_ACTION } from "./feel-real";
-import { isCarrierOf, dropCarried, noteApplied, noteReleased, appliedSuggestions, carriedIds } from "./carry";
 import { scheduleTimer, cancelTimer } from "./timers";
 import { orderIndex, orderText } from "./order-line";
+import { TOUCHES, touchOf, type OrderWords } from "./touches";
 import { matchPhantomTouch, phantomActionId, feelPhantom } from "./phantom";
-import { isRecording, recordAction } from "./trigger-record";
+import { isRecording } from "./trigger-record";
 import { tellHypnotist } from "./trigger-notes";
-import { isHardLimited, isActivityLimited, HARD_LIMIT_WORDS } from "./hard-limits";
+import { isActivityLimited, HARD_LIMIT_WORDS } from "./hard-limits";
 import {
 	pulse,
 	noteLanded,
@@ -42,98 +38,13 @@ import {
 // offered. One standardized grammar: <verb> your <part>. Learn "touch your breasts" and
 // "pinch your nipples", "lick your thighs", "spank your bottom" all follow.
 //
-// The verb picks the BC activity; "your <part>" picks the zone, reusing BODY_PARTS. First match
-// wins, so the specific verbs sit above the catch-all Caress. Bare "touch yourself" is handled
-// separately (a random spot). No held-item activities here — those want a "with the <toy>"
-// extension later.
-export type ActivityVerb = {
-	activity: string;
-	re: RegExp;
-	/** Only as "<verb> your <part>", side by side (v1.16.5): shake, sway and bounce are patter too. */
-	adjacent?: boolean;
-	/** BC offers it only on herself, or only on someone else. */
-	selfOnly?: boolean;
-	othersOnly?: boolean;
-	/** Only these part words. A verb with a list never claims an unknown part: it falls through. */
-	parts?: string[];
-	/** Where it lands on someone else when no part is named. Only when nothing follows the name
-	 * ("grab me", "hug Rei"), so "grab me a drink" is left alone. */
-	defaultPart?: string;
-};
-/** The mouth, for the hand over it. */
-const MOUTH_WORDS = ["mouth", "lips"];
-/** Where a strap-on goes (v1.16.17). BC's PenetrateSlow/Fast target ItemVulva, ItemButt, ItemMouth. */
-const PENETRATE_WORDS = ["pussy", "vulva", "cunt", "ass", "butt", "bottom", "mouth"];
+// The verb picks the BC activity (touches.ts, the table of every touch); "your <part>" picks the zone,
+// reusing BODY_PARTS. First match wins. Bare "touch yourself" is handled separately (a random spot). No
+// held-item activities here — those want a "with the <toy>" extension later.
+export type ActivityVerb = OrderWords & { activity: string };
+export const ACTIVITY_VERBS: ActivityVerb[] = TOUCHES.flatMap((t) => (t.order ?? []).map((o) => ({ activity: t.activity, ...o })));
 /** Said anywhere on a "fuck me" line, it is the fast one. */
 const PENETRATE_FAST = /\b(?:hard|harder|rough|roughly|fast|faster)\b/;
-/** Where Step lands (v1.34.0): R134 targets breast, butt, head, neck, nose, pelvis and torso. */
-const STEP_WORDS = ["back", "breasts", "breast", "chest", "butt", "ass", "bottom", "head", "face", "hair", "neck", "nose", "hips", "belly", "stomach", "tummy", "waist", "ribs"];
-/** A lap: BC's ItemLegs, for Sit and RestHead. */
-const LAP_WORDS = ["lap", "thighs", "legs"];
-/** Activities BC allows only on someone kneeling (R134 Prerequisite TargetKneeling). */
-export const NEEDS_KNEELING = new Set(["Step", "Sit", "RestHead"]);
-/** Of those, the ones that also need her feet (UseFeet, which is BC's CanWalk). */
-const NEEDS_FEET = new Set(["Step", "Sit"]);
-export const ACTIVITY_VERBS: ActivityVerb[] = [
-	// v1.16.5 (DW 2026-11-22): BC's own movements. Wiggle is BC's self-only "wiggle" on most of the
-	// body (R134 Female3DCG TargetSelf); "wiggle your hips", "shake your breasts", "sway your hips".
-	{ activity: "Wiggle", re: /\b(?:wiggle|wriggle|shake|sway|jiggle|bounce|shimmy)\b/, adjacent: true, selfOnly: true },
-	// A hand over the mouth: hers or someone else's. "hand gag Rei" needs no part; "cover" does.
-	{ activity: "HandGag", re: /\bhand ?gag\b/, parts: MOUTH_WORDS, defaultPart: "mouth" },
-	{ activity: "HandGag", re: /\b(?:cover|(?:put|clamp|press) your hand (?:over|on))\b/, parts: MOUTH_WORDS, adjacent: true },
-	// BC's CollarGrab: the neck, and only on someone wearing a collar (BC's own check).
-	{ activity: "CollarGrab", re: /\bgrab\b/, parts: ["collar"], defaultPart: "collar" },
-	// Cuddle has no TargetSelf in BC: arms, or the nose for a nuzzle.
-	{ activity: "Cuddle", re: /\b(?:cuddle|hug|snuggle)\b/, othersOnly: true, parts: ["arms", "shoulders"], defaultPart: "arms" },
-	{ activity: "Cuddle", re: /\bnuzzle\b/, othersOnly: true, parts: ["nose"], defaultPart: "nose" },
-	{ activity: "Kick", re: /\bkick\b/, othersOnly: true, defaultPart: "legs" },
-	// v1.34.0 (DW): BC's Step, Sit and RestHead, done to someone KNEELING (see NEEDS_KNEELING). BC
-	// has no TargetSelf for them. Every alternative is two words or more, so a bare "stand" or
-	// "sit" never becomes an object verb (touch-others checks the single words).
-	{ activity: "Step", re: /\b(?:step on|stand on|walk on|trample)\b/, othersOnly: true, parts: STEP_WORDS, defaultPart: "back" },
-	{ activity: "Sit", re: /\b(?:sit on|sit in|sit down on|sit down in)\b/, othersOnly: true, parts: LAP_WORDS, defaultPart: "lap" },
-	{
-		activity: "RestHead",
-		re: /\b(?:rest your head|lay your head|put your head|lean your head) (?:on|in|against)\b/,
-		othersOnly: true,
-		parts: [...LAP_WORDS, "breasts", "breast", "chest"],
-		defaultPart: "lap",
-	},
-	// A polite kiss: hands, feet, lips. "kiss my hand" stays an ordinary kiss.
-	{ activity: "PoliteKiss", re: /\b(?:peck|politely kiss)\b/, parts: ["hand", "hands", "feet", "toes", "lips", "mouth"], defaultPart: "hand" },
-	// v1.16.17 (DW, from a player's suggestion): "Missy, fuck me", "fuck Rei's ass", "fuck me hard".
-	// BC's PenetrateSlow, swapped for PenetrateFast when the line says hard/rough/fast (see
-	// matchTargetedActivityCommand). R134 Female3DCG: Needs-PenetrateItem (a strap-on or other worn
-	// item that allows it), the target's zone naked and empty, mouth open; no UseHands, so a worn
-	// strap-on works while she is bound (a hand-held dildo needs her hands: Activity.js).
-	{ activity: "PenetrateSlow", re: /\b(?:fuck|penetrate|screw|pound)\b/, othersOnly: true, parts: PENETRATE_WORDS, defaultPart: "pussy" },
-	// v1.16.18 (DW): "Missy, suck my strap-on". BC's SuckPenetrateItem: on ItemVulva, needs the
-	// TARGET's strap-on (TargetNeeds-PenetrateItem), her tongue (UseTongue: not gagged) and the zone
-	// bare. v1.16.31 (DW): "suck my cock/dick/penis" too. BC's plain Suck never reaches a penis (R134
-	// Suck targets ItemBoots/ItemHands/ItemNipples only), while a real penis allows PenetrateItem
-	// (Female3DCG Pussy > Penis), so SuckPenetrateItem lands on it as it does on a strap-on.
-	{ activity: "SuckPenetrateItem", re: /\bsuck(?: on)?\b/, othersOnly: true, parts: ["strap", "strapon", "dildo", "cock", "dick", "penis"] },
-	{ activity: "Grope", re: /\b(?:grope|squeeze|fondle)\b/ },
-	// v1.65.0: "cup your breasts", "grab your ass". With a list, so "grab me a drink" is left alone.
-	{ activity: "Grope", re: /\b(?:grab|cup)\b/, parts: ["breasts", "breast", "tits", "boobs", "butt", "ass", "bottom", "bum"] },
-	{ activity: "Pinch", re: /\bpinch\b/ },
-	{ activity: "Spank", re: /\b(?:spank|smack)\b/ },
-	{ activity: "Slap", re: /\bslap\b/ },
-	{ activity: "Scratch", re: /\bscratch\b/ },
-	{ activity: "Tickle", re: /\btickle\b/ },
-	{ activity: "Pull", re: /\b(?:pull|tug)\b/ },
-	{ activity: "Choke", re: /\bchoke\b/ },
-	{ activity: "MassageHands", re: /\b(?:massage|knead)\b/ },
-	{ activity: "Nibble", re: /\bnibble\b/ },
-	{ activity: "Lick", re: /\blick\b/ },
-	{ activity: "Kiss", re: /\bkiss\b/ },
-	{ activity: "Suck", re: /\bsuck\b/ },
-	{ activity: "Bite", re: /\bbite\b/ },
-	{ activity: "Pet", re: /\bpet\b/ },
-	{ activity: "MasturbateHand", re: /\b(?:finger|masturbate|pleasure|play with)\b/ },
-	// The universal — Caress reaches almost every zone, so "touch your <anything>" lands.
-	{ activity: "Caress", re: /\b(?:caress|stroke|touch|feel|rub)\b/ },
-];
 /** ACT_PARTS' words, longest first, so "clitoris" is not shadowed by "clit". Built once, after it. */
 let actPartWordsSorted: string[] | null = null;
 const actPartWords = (): string[] => (actPartWordsSorted ??= Object.keys(ACT_PARTS).sort((a, b) => b.length - a.length));
@@ -166,22 +77,8 @@ export function partGroups(word: string | null | undefined): string[] {
 	return word ? ACT_PARTS[word] ?? [] : [];
 }
 /** What the hypnotist and the trigger list call an activity. */
-const ACT_WORD: Record<string, string> = {
-	MasturbateHand: "finger",
-	PenetrateSlow: "fuck",
-	PenetrateFast: "fuck",
-	SuckPenetrateItem: "suck",
-	MassageHands: "massage",
-	HandGag: "put a hand over",
-	CollarGrab: "grab",
-	PoliteKiss: "kiss",
-	Cuddle: "cuddle",
-	Step: "step on",
-	Sit: "sit on",
-	RestHead: "rest your head on",
-};
 export function activityWord(activity: string): string {
-	return ACT_WORD[activity] ?? activity.toLowerCase();
+	return touchOf(activity)?.say ?? activity.toLowerCase();
 }
 
 /** Moves with no part to name (v1.16.5, DW 2026-11-22), each a real BC activity on herself; the
@@ -422,245 +319,14 @@ function runBareAct(key: string): boolean {
 	return act.tries.some(([activity, group]) => runCommandedActivity(activity, [group]) != null);
 }
 
-/** What the hypnotist is told once a bondage illusion lands (DW: "remind the tist that the illusion
- * does not restrict movement"). */
-export function bindReminder(name: string): string {
-	return `[suggestion] Only they see it, and it doesn't hold them: they can still move and use their hands, and the room sees them free. To make it hold, say "${name}, the ropes feel real".`;
-}
-
-/** Her permissions and depth, for "the ropes feel real" said aloud: null, or why not. */
-function realAllowedNow(key: keyof FeatureToggles): string | null {
-	if (!getFeatures()[key]) return "not enabled";
-	return depthRefusal(key);
-}
-
-/** "Missy, the ropes feel real" / "…are not real" (v1.22.0, feel-real.ts). Returns true when the
- * line was one. A bare "it feels real" is only taken while she sees bindings, or while planting. */
-export function handleFeelReal(sender: number, content: string): boolean {
-	const kind = matchFeelReal(content);
-	if (!kind) return false;
-	const generic = !/\b(?:ropes?|cuffs|handcuffs|chains?|tape|gag|blindfold|bonds|bindings|restraints|knots)\b/.test(content.toLowerCase());
-	if (generic && !bindingsShown() && !isRecording() && !isReal()) return false;
-	if (!canCommand(sender, "feel-real")) {
-		log(`heard "feel real" from ${sender} but no active session with them`);
-		return true;
-	}
-	if (!mentionsAnyName(content, playerOwnNames())) return true;
-	if (!getFeatures().hypnoEnabled) return true;
-	if (kind === "unreal") {
-		if (unmakeReal()) {
-			tellPlayer("The bindings are only a picture again. Nothing holds you.");
-			noteReleased(REAL_ACTION);
-			dropCarried(REAL_ACTION);
-			noteLanded(sender);
-		} else tellHypnotist(sender, "[suggestion] Nothing to let go: the bindings weren't holding them.");
-		return true;
-	}
-	const recorded = recordAction(REAL_ACTION);
-	if (recorded) {
-		tellPlayer(recorded);
-		return true;
-	}
-	if (!bindingsShown()) {
-		tellHypnotist(sender, '[suggestion] Nothing to make real: they don\'t see any bindings right now. Show them first ("you see yourself tied up").');
-		return true;
-	}
-	const r = makeReal(realAllowedNow);
-	tellHypnotist(sender, realReport(r));
-	if (realTook(r)) {
-		tellPlayer("The bindings stop being a picture. They hold you.");
-		noteApplied(REAL_ACTION);
-		noteLanded(sender);
-	}
-	return true;
-}
-
-/** Which kind a see: action id is: a strip, a bind, or "the ropes feel real" (with the binds). */
-function seeKindOf(id: string): "strip" | "bind" | null {
-	if (id === REAL_ACTION) return "bind";
-	return parseSeeId(id)?.kind ?? null;
-}
-
-/** After an illusion changes: what was said for that kind is now the one id that draws it all, so
- * "all of this stays with you" keeps one entry per kind, not every step that built it (v1.22.1). */
-function trackSee(kind: "strip" | "bind"): void {
-	for (const a of appliedSuggestions()) if (a !== REAL_ACTION && seeKindOf(a) === kind) noteReleased(a);
-	const cur = currentSee(kind);
-	if (cur) noteApplied(seeActionId(cur));
-}
-
-/** "Missy, the ropes are gone" / "you see yourself dressed" (v1.22.1): ends that kind only, the
- * other keeps running. Not taken when that kind isn't showing, so "you see you are dressed" still
- * reaches the frozen-outfit illusion's release in the table. */
-export function handleSeeRelease(sender: number, content: string): boolean {
-	const kind = matchSeeRelease(content);
-	if (!kind || !currentSee(kind)) return false;
-	const carriedKind = carriedIds().some((c) => seeKindOf(c) === kind);
-	if (!canCommand(sender, "illusion") && !(isCarrierOf(sender) && carriedKind)) {
-		log(`heard an illusion release from ${sender} but no active session with them`);
-		return true;
-	}
-	if (!mentionsAnyName(content, playerOwnNames())) return true;
-	clearSee(kind);
-	for (const a of [...appliedSuggestions(), ...carriedIds()]) {
-		if (seeKindOf(a) !== kind) continue;
-		noteReleased(a);
-		dropCarried(a);
-	}
-	tellPlayer(kind === "bind" ? "You look again, and there is nothing on you holding you at all." : "You look down, and your clothes are there after all.");
-	noteLanded(sender);
-	return true;
-}
-
-/** "Missy, you see yourself naked", "your wrists are bound in rope" (v1.21.0, see.ts): her own view
- * changes, nobody else's. Under "Illusions", at its depth, from someone she lets use lasting effects. */
-export function handleSeeIllusion(sender: number, content: string): boolean {
-	const see: SeeIllusion | null = matchSeeIllusion(content);
-	if (!see) return false;
-	if (!canCommand(sender, "illusion")) {
-		log(`heard an illusion from ${sender} but no active session with them`);
-		return true;
-	}
-	if (!mentionsAnyName(content, playerOwnNames())) {
-		log(`heard an illusion from ${sender} but they didn't say your name — ignoring`);
-		return true;
-	}
-	landSee(sender, see);
-	return true;
-}
-
-/** An illusion from the hypnotist's bondage picker (v1.23.0, popup-items.ts): the exact item and
- * options, sent privately when the line they typed went out. The same checks as a spoken one. One
- * item, an Item slot, an asset her own client knows. */
-export function handlePickedItem(sender: number, message: any): void {
-	const see = typeof message?.id === "string" ? parseSeeId(message.id) : null;
-	if (!see || see.kind !== "bind" || see.ghosts.length !== 1) {
-		log(`see-item from ${sender}: not one item`);
-		return;
-	}
-	const g = see.ghosts[0];
-	const asset = typeof AssetGet === "function" ? AssetGet(Player?.AssetFamily ?? "Female3DCG", g.group, g.asset) : null;
-	if (!asset || asset?.Group?.Category !== "Item") {
-		tellHypnotist(sender, `[suggestion] Their client doesn't know that item (${g.group}/${g.asset}).`);
-		return;
-	}
-	if (!canCommand(sender, "picked-item")) {
-		log(`see-item from ${sender} but no active session with them`);
-		return;
-	}
-	// Ahead of a compulsion line (v1.35.0): kept for that line, not shown now.
-	if (message?.compulsion === true) {
-		heldPick = { sender, see, at: Date.now() };
-		log(`see-item from ${sender} held for the compulsion line that follows`);
-		return;
-	}
-	landSee(sender, see);
-}
-
-/** A picked item sent ahead of the compulsion line it finishes (v1.35.0), until that line is read. */
-let heldPick: { sender: number; see: SeeIllusion; at: number } | null = null;
-/** How long a held pick waits for its line. The two are sent back to back. */
-export const HELD_PICK_MS = 30_000;
-/** The words the picker types: "you see a Leather Armbinder on you" (popup-items.ts pickLine). */
-const PICK_LINE = /\byou see (?:an? )?.+ on you\b/;
-
-/** The rest of a compulsion line just read: if it carries the picker's words and this sender's item
- * is held, record that item into the open compulsion, with the checks an illusion always has.
- * Returns whether it was used. */
-export function recordHeldPick(sender: number, rest: string, now: number = Date.now()): boolean {
-	const held = heldPick;
-	if (!held || held.sender !== sender) return false;
-	if (now - held.at > HELD_PICK_MS) {
-		heldPick = null;
-		return false;
-	}
-	if (!PICK_LINE.test(normalize(rest))) return false;
-	heldPick = null;
-	landSee(sender, held.see);
-	return true;
-}
-
-/** Lands an illusion: permission, recording, depth, then drawn, with what the hypnotist is told. */
-function landSee(sender: number, see: SeeIllusion): void {
-	const f = getFeatures();
-	if (!f.hypnoEnabled || !f.illusionControl) {
-		tellHypnotist(sender, '[suggestion] Refused — they have not enabled "Illusions".');
-		return;
-	}
-	const id = seeActionId(see);
-	const recorded = recordAction(id);
-	if (recorded) {
-		tellPlayer(recorded);
-		return;
-	}
-	if (isHardLimited(id)) {
-		tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
-		return;
-	}
-	const notTheirs = lastingRefusal("illusionControl", sender);
-	if (notTheirs) {
-		tellHypnotist(sender, `[suggestion] Refused — they don't let you give them illusions: ${notTheirs}.`);
-		return;
-	}
-	const refusal = depthRefusal("illusionControl");
-	if (refusal) {
-		tellHypnotist(sender, `[suggestion] Refused — an illusion ${refusal}.`);
-		return;
-	}
-	const result = showSee(see);
-	if (!result) {
-		tellHypnotist(sender, "[suggestion] It didn't take: their client couldn't draw it.");
-		return;
-	}
-	tellPlayer(seeLine(see));
-	trackSee(see.kind);
-	if (result === "replaced") {
-		noteReleased("illusion-block");
-		dropCarried("illusion-block");
-	}
-	noteLanded(sender);
-	if (result === "replaced") tellHypnotist(sender, "[suggestion] It replaces the frozen-outfit illusion they had.");
-	if (see.kind === "bind") {
-		// Already real (v1.22.0): what was just added holds too. Otherwise the reminder that it doesn't.
-		if (isReal()) tellHypnotist(sender, realReport(makeReal(realAllowedNow)));
-		else tellHypnotist(sender, bindReminder(displayNameOf(Player) || "Missy"));
-	}
-	return;
-}
-
 /** "Missy, you feel a hand on your thigh" (v1.19.0): a touch nobody gives her, felt as a real one
  * (phantom.ts). Under "Arousal & Orgasm", at its depth, as the arousal suggestions are. Returns true
  * when the line was one. */
 export function handlePhantomTouch(sender: number, content: string): boolean {
 	const touch = matchPhantomTouch(content);
 	if (!touch) return false;
-	if (!canCommand(sender, "phantom")) {
-		log(`heard a phantom touch from ${sender} but no active session with them`);
-		return true;
-	}
-	if (!mentionsAnyName(content, playerOwnNames())) {
-		log(`heard a phantom touch from ${sender} but they didn't say your name — ignoring`);
-		return true;
-	}
-	const f = getFeatures();
-	if (!f.hypnoEnabled || !f.arousalControl) {
-		tellHypnotist(sender, '[suggestion] Refused — they have not enabled "Arousal & Orgasm".');
-		return true;
-	}
-	const recorded = recordAction(phantomActionId(touch));
-	if (recorded) {
-		tellPlayer(recorded);
-		return true;
-	}
-	if (isHardLimited(phantomActionId(touch))) {
-		tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
-		return true;
-	}
-	const refusal = depthRefusal("arousalControl");
-	if (refusal) {
-		tellHypnotist(sender, `[suggestion] Refused — a phantom touch ${refusal}.`);
-		return true;
-	}
+	if (!saidToHer(sender, "phantom", content, "a phantom touch")) return true;
+	if (!mayLand(sender, { tag: "suggestion", permission: "arousalControl", called: "Arousal & Orgasm", id: phantomActionId(touch), what: "a phantom touch" })) return true;
 	const result = feelPhantom(touch);
 	if (result === "numb") tellHypnotist(sender, "[suggestion] It lands on nothing: they're numb to touch right now.");
 	else {
@@ -686,11 +352,7 @@ export function partlessSelfTouch(content: string): string | null {
 export function hintNameAPart(sender: number, content: string): void {
 	const example = partlessSelfTouch(content);
 	if (!example || !canCommand(sender, "activity") || !mentionsAnyName(content, playerOwnNames())) return;
-	const f = getFeatures();
-	if (!f.hypnoEnabled || !f.compelActivity) {
-		tellHypnotist(sender, '[command] Refused — they have not enabled "Made to act".');
-		return;
-	}
+	if (!granted(sender, { tag: "command", permission: "compelActivity", called: "Made to act" })) return;
 	tellHypnotist(sender, `[command] Nothing happened: say which part, like "${displayNameOf(Player) || "Missy"}, ${example}".`);
 }
 
@@ -703,38 +365,11 @@ export function handleActivityCommand(sender: number, content: string): boolean 
 		const act = BARE_ACTS.find((a) => a.key === "moan");
 		if (act && !bareActPossible(act)) return false;
 	}
-	if (!canCommand(sender, "activity")) {
-		log(`heard an activity command from ${sender} but no active session with them`);
-		return true;
-	}
-	if (!mentionsAnyName(content, playerOwnNames())) {
-		log(`heard an activity command from ${sender} but they didn't say your name — ignoring`);
-		return true;
-	}
-	const f = getFeatures();
-	if (!f.hypnoEnabled || !f.compelActivity) {
-		tellHypnotist(sender, '[command] Refused — they have not enabled "Made to act".');
-		return true;
-	}
-	// Recordable into a trigger, captured not performed, while one is being built — the same
-	// reason handleBodyPartLine records before it acts. Without this, "touch your breasts" said
-	// during trigger setup fired the touch instead of joining the trigger (DW, 2026-09-13). After
-	// the permission check (so recording needs "Made to act" like firing does) and before the
-	// perform-time gates below, which are about doing it NOW, not planting it.
-	const recorded = recordAction(activityActionId(cmd));
-	if (recorded) {
-		tellPlayer(recorded);
-		return true;
-	}
-	if (isHardLimited(activityActionId(cmd))) {
-		tellHypnotist(sender, `[command] ${HARD_LIMIT_WORDS}`);
-		return true;
-	}
-	const refusal = depthRefusal("compelActivity");
-	if (refusal) {
-		tellHypnotist(sender, `[command] Refused — ${refusal}.`);
-		return true;
-	}
+	if (!saidToHer(sender, "activity", content, "an activity command")) return true;
+	// Recordable into a trigger: captured, not performed, while one is being built. Without this, "touch
+	// your breasts" said during trigger setup fired the touch instead of joining the trigger (DW,
+	// 2026-09-13).
+	if (!mayLand(sender, { tag: "command", permission: "compelActivity", called: "Made to act", id: activityActionId(cmd) })) return true;
 	// Command always wins over OUR OWN spoken restrictions (DW, 2026-09-12). "You cannot move"
 	// is a hypnotic freeze WE applied, and a commanded touch is involuntary — the hypnotist is
 	// driving her hand — so it pierces our freeze exactly as it pierces the self-touch block.
@@ -1040,19 +675,9 @@ export function handleTargetedActivityCommand(sender: number, content: string): 
 	const roster = roomOthers();
 	const cmd = matchTargetedActivityCommand(content, roster.flatMap(namesOf));
 	if (!cmd) return false;
-	if (!canCommand(sender, "touch-other")) {
-		log(`heard a targeted activity command from ${sender} but no active session with them`);
-		return true;
-	}
-	if (!mentionsAnyName(content, playerOwnNames())) {
-		log(`heard a targeted activity command from ${sender} but they didn't say your name — ignoring`);
-		return true;
-	}
-	const f = getFeatures();
-	if (!f.hypnoEnabled || !f.compelActivity) {
-		tellHypnotist(sender, '[command] Refused — they have not enabled "Made to act".');
-		return true;
-	}
+	if (!saidToHer(sender, "touch-other", content, "a targeted activity command")) return true;
+	const act = { tag: "command", permission: "compelActivity", called: "Made to act" } as const;
+	if (!granted(sender, act)) return true;
 	let target: any;
 	if (cmd.target === "me") {
 		target = roster.find((c) => c.MemberNumber === sender);
@@ -1072,10 +697,7 @@ export function handleTargetedActivityCommand(sender: number, content: string): 
 	// hypnotist is spared "Made to touch others".
 	const onHypnotist = target.MemberNumber === sender;
 	const verb = activityWord(cmd.activity);
-	if (!(onHypnotist && isSessionActiveWith(sender)) && !f.compelTouchOthers) {
-		tellHypnotist(sender, '[command] Refused — they have not enabled "Made to touch others".');
-		return true;
-	}
+	if (!(onHypnotist && isSessionActiveWith(sender)) && !granted(sender, { tag: "command", permission: "compelTouchOthers", called: "Made to touch others" })) return true;
 	if (isRecording()) {
 		tellHypnotist(sender, "[command] Not recorded — a trigger can't aim at a person yet, only at themselves.");
 		return true;
@@ -1084,11 +706,7 @@ export function handleTargetedActivityCommand(sender: number, content: string): 
 		tellHypnotist(sender, `[command] ${HARD_LIMIT_WORDS}`);
 		return true;
 	}
-	const refusal = depthRefusal("compelActivity");
-	if (refusal) {
-		tellHypnotist(sender, `[command] Refused — ${refusal}.`);
-		return true;
-	}
+	if (!deepEnough(sender, act)) return true;
 	// Same rule as the self grammar: OUR freeze yields to a command, a real restraint does not.
 	if (Player?.HasEffect?.("Freeze") && !heldByUs("Freeze")) {
 		tellHypnotist(sender, "[command] Refused — a restraint has them frozen; they cannot move to.");
@@ -1126,11 +744,11 @@ export function handleTargetedActivityCommand(sender: number, content: string): 
 			return true;
 		}
 		// Kneeling is a pose everyone in the room can see, so naming it tells nobody's settings.
-		if (NEEDS_KNEELING.has(cmd.activity) && typeof target.IsKneeling === "function" && !target.IsKneeling()) {
+		if (touchOf(cmd.activity)?.needsKneeling && typeof target.IsKneeling === "function" && !target.IsKneeling()) {
 			tellHypnotist(sender, `[command] "${verb}" didn't land — ${onHypnotist ? "you have" : `${displayNameOf(target)} has`} to be kneeling first.`);
 			return true;
 		}
-		if (NEEDS_FEET.has(cmd.activity) && typeof Player?.CanWalk === "function" && !Player.CanWalk()) {
+		if (touchOf(cmd.activity)?.needsFeet && typeof Player?.CanWalk === "function" && !Player.CanWalk()) {
 			tellHypnotist(sender, `[command] "${verb}" didn't land — their legs are bound, so they can't get up to do it.`);
 			return true;
 		}

@@ -13,6 +13,10 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.65.1 · 16 December 2026
+
+- Behind the scenes: every touch is now described in one place, so new ones are easier to add. Nothing changes in play.
+
 ## v1.65.0 · 16 December 2026
 
 Lines that only describe something no longer make your character do it.

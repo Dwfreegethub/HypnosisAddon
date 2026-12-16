@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.65.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.65.1. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -10389,8 +10389,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function describeSession() {
     const f = getFeatures();
-    const granted = Object.keys(f).filter((k) => f[k]).join(", ") || "none";
-    const perms = `permissions: ${granted}`;
+    const granted2 = Object.keys(f).filter((k) => f[k]).join(", ") || "none";
+    const perms = `permissions: ${granted2}`;
     const lasting = `${describeIllusion()} | ${describeCarry()}`;
     if (session.phase === "Idle") return `session: Idle | ${lasting} | ${perms}`;
     const bits = [`session: ${session.phase}`];
@@ -11909,6 +11909,342 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/touches.ts
+  function touchOf(activity) {
+    return TOUCHES.find((t) => t.activity === activity);
+  }
+  function limitedTouches(limit) {
+    return TOUCHES.filter((t) => t.limit === limit).map((t) => t.activity);
+  }
+  var MOUTH_WORDS, PENETRATE_WORDS, PENETRATE_ZONES, STEP_WORDS, LAP_WORDS, PLURAL_PART, TOUCHES;
+  var init_touches = __esm({
+    "src/touches.ts"() {
+      "use strict";
+      MOUTH_WORDS = ["mouth", "lips"];
+      PENETRATE_WORDS = ["pussy", "vulva", "cunt", "ass", "butt", "bottom", "mouth"];
+      PENETRATE_ZONES = ["ItemButt", "ItemMouth", "ItemVulva"];
+      STEP_WORDS = ["back", "breasts", "breast", "chest", "butt", "ass", "bottom", "head", "face", "hair", "neck", "nose", "hips", "belly", "stomach", "tummy", "waist", "ribs"];
+      LAP_WORDS = ["lap", "thighs", "legs"];
+      PLURAL_PART = /[^s]s$|^feet$/;
+      TOUCHES = [
+        // v1.16.5 (DW 2026-11-22): BC's own movements. Wiggle is BC's self-only "wiggle" on most of the
+        // body (R134 Female3DCG TargetSelf); "wiggle your hips", "shake your breasts", "sway your hips".
+        { activity: "Wiggle", order: [{ re: /\b(?:wiggle|wriggle|shake|sway|jiggle|bounce|shimmy)\b/, adjacent: true, selfOnly: true }] },
+        // A hand over the mouth: hers or someone else's. "hand gag Rei" needs no part; "cover" does.
+        {
+          activity: "HandGag",
+          order: [
+            { re: /\bhand ?gag\b/, parts: MOUTH_WORDS, defaultPart: "mouth" },
+            { re: /\b(?:cover|(?:put|clamp|press) your hand (?:over|on))\b/, parts: MOUTH_WORDS, adjacent: true }
+          ],
+          say: "put a hand over",
+          limit: "handgag",
+          imagined: {
+            zones: ["ItemMouth"],
+            part: "mouth",
+            words: "a hand over",
+            lines: () => [`A hand clamps over your mouth, firm, and stays there.`, `A palm presses over your lips, muffling you, from nowhere.`]
+          }
+        },
+        // BC's CollarGrab: the neck, and only on someone wearing a collar (BC's own check).
+        { activity: "CollarGrab", order: [{ re: /\bgrab\b/, parts: ["collar"], defaultPart: "collar" }], say: "grab" },
+        // Cuddle has no TargetSelf in BC: arms, or the nose for a nuzzle.
+        {
+          activity: "Cuddle",
+          order: [
+            { re: /\b(?:cuddle|hug|snuggle)\b/, othersOnly: true, parts: ["arms", "shoulders"], defaultPart: "arms" },
+            { re: /\bnuzzle\b/, othersOnly: true, parts: ["nose"], defaultPart: "nose" }
+          ],
+          imagined: {
+            noun: /\b(?:arms)\b/,
+            verb: /\b(?:hug|hugs|hugging|embrace|embraces|embracing|cuddle|cuddles|cuddling|nuzzle|nuzzles|nuzzling)\b/,
+            strong: true,
+            zones: ["ItemArms", "ItemNose"],
+            otherwise: "Caress",
+            part: "arms",
+            words: "arms around",
+            lines: () => [`Arms wrap around you and hold you close, and nobody is there.`, `You are held, warm and tight, by arms that aren't there.`]
+          }
+        },
+        { activity: "Kick", order: [{ re: /\bkick\b/, othersOnly: true, defaultPart: "legs" }], limit: "trample" },
+        // v1.34.0 (DW): BC's Step, Sit and RestHead, done to someone KNEELING. BC has no TargetSelf for
+        // them. Every alternative is two words or more, so a bare "stand" or "sit" never becomes an object
+        // verb (touch-others checks the single words).
+        { activity: "Step", order: [{ re: /\b(?:step on|stand on|walk on|trample)\b/, othersOnly: true, parts: STEP_WORDS, defaultPart: "back" }], say: "step on", limit: "trample", needsKneeling: true, needsFeet: true },
+        { activity: "Sit", order: [{ re: /\b(?:sit on|sit in|sit down on|sit down in)\b/, othersOnly: true, parts: LAP_WORDS, defaultPart: "lap" }], say: "sit on", limit: "trample", needsKneeling: true, needsFeet: true },
+        {
+          activity: "RestHead",
+          order: [{ re: /\b(?:rest your head|lay your head|put your head|lean your head) (?:on|in|against)\b/, othersOnly: true, parts: [...LAP_WORDS, "breasts", "breast", "chest"], defaultPart: "lap" }],
+          say: "rest your head on",
+          needsKneeling: true
+        },
+        // A polite kiss: hands, feet, lips. "kiss my hand" stays an ordinary kiss.
+        { activity: "PoliteKiss", order: [{ re: /\b(?:peck|politely kiss)\b/, parts: ["hand", "hands", "feet", "toes", "lips", "mouth"], defaultPart: "hand" }], say: "kiss", limit: "kiss" },
+        // v1.16.17 (DW, from a player's suggestion): "Missy, fuck me", "fuck Rei's ass", "fuck me hard".
+        // BC's PenetrateSlow, swapped for PenetrateFast when the line says hard/rough/fast (see
+        // matchTargetedActivityCommand). R134 Female3DCG: Needs-PenetrateItem (a strap-on or other worn
+        // item that allows it), the target's zone naked and empty, mouth open; no UseHands, so a worn
+        // strap-on works while she is bound (a hand-held dildo needs her hands: Activity.js).
+        {
+          activity: "PenetrateSlow",
+          order: [{ re: /\b(?:fuck|penetrate|screw|pound)\b/, othersOnly: true, parts: PENETRATE_WORDS, defaultPart: "pussy" }],
+          say: "fuck",
+          limit: "penetration",
+          imagined: {
+            zones: PENETRATE_ZONES,
+            part: "pussy",
+            words: "a cock inside",
+            lines: (p) => [`Something hard fills your ${p}, slow and deep, and nobody is there.`, `You are taken slowly, inch by inch, your ${p} filled by no one at all.`]
+          }
+        },
+        {
+          activity: "PenetrateFast",
+          say: "fuck",
+          limit: "penetration",
+          imagined: {
+            zones: PENETRATE_ZONES,
+            part: "pussy",
+            words: "a cock pounding",
+            lines: (p) => [`You are fucked hard and fast, your ${p} filled again and again by no one you can see.`, `Something drives into your ${p}, rough and relentless, and nobody is there.`]
+          }
+        },
+        // v1.16.18 (DW): "Missy, suck my strap-on". BC's SuckPenetrateItem: on ItemVulva, needs the
+        // TARGET's strap-on (TargetNeeds-PenetrateItem), her tongue (UseTongue: not gagged) and the zone
+        // bare. v1.16.31 (DW): "suck my cock/dick/penis" too. BC's plain Suck never reaches a penis (R134
+        // Suck targets ItemBoots/ItemHands/ItemNipples only), while a real penis allows PenetrateItem
+        // (Female3DCG Pussy > Penis), so SuckPenetrateItem lands on it as it does on a strap-on.
+        { activity: "SuckPenetrateItem", order: [{ re: /\bsuck(?: on)?\b/, othersOnly: true, parts: ["strap", "strapon", "dildo", "cock", "dick", "penis"] }], say: "suck", limit: "oral" },
+        {
+          activity: "Grope",
+          order: [
+            { re: /\b(?:grope|squeeze|fondle)\b/ },
+            // v1.65.0: "cup your breasts", "grab your ass". With a list, so "grab me a drink" is left alone.
+            { re: /\b(?:grab|cup)\b/, parts: ["breasts", "breast", "tits", "boobs", "butt", "ass", "bottom", "bum"] }
+          ],
+          limit: "grope",
+          imagined: {
+            verb: /\b(?:grope|gropes|groping|squeeze|squeezes|squeezing|fondle|fondles|fondling|grab|grabs|grabbing|knead|kneads)\b/,
+            part: "breasts",
+            words: "a hand squeezing",
+            lines: (p) => [`A hand squeezes your ${p}, greedy and sure.`]
+          },
+          picker: [{ at: 5, word: "grope", phantom: "a hand squeeze", phantomAreas: ["hair", "face", "ears", "nose", "lips", "shoulders", "arms", "hands", "breasts", "nipples", "belly", "waist", "hips", "butt", "pussy", "clit", "cock", "thighs", "legs", "feet", "toes"] }]
+        },
+        {
+          activity: "Pinch",
+          order: [{ re: /\bpinch\b/ }],
+          limit: "pinch",
+          imagined: {
+            noun: /\b(?:pinch)\b/,
+            verb: /\b(?:pinch|pinches|pinching|twist|twists|tweak|tweaks)\b/,
+            part: "butt",
+            words: "a pinch on",
+            lines: (p) => [`Fingers pinch your ${p}, sharp and sudden.`]
+          },
+          picker: [{ at: 6, word: "pinch", phantom: "fingers pinch" }]
+        },
+        {
+          activity: "Spank",
+          order: [{ re: /\b(?:spank|smack)\b/ }],
+          limit: "spank",
+          imagined: {
+            noun: /\b(?:spank|smack|swat)\b/,
+            verb: /\b(?:spank|spanks|spanking|smack|smacks|swat|swats)\b/,
+            part: "butt",
+            words: "a spank on",
+            lines: (p) => [`A sharp smack lands on your ${p}, and the sting blooms.`]
+          },
+          picker: [{ at: 7, word: "spank", phantom: "a hand spank" }]
+        },
+        {
+          activity: "Slap",
+          order: [{ re: /\bslap\b/ }],
+          limit: "slap",
+          imagined: {
+            noun: /\b(?:slap)\b/,
+            verb: /\b(?:slap|slaps|slapping)\b/,
+            part: "butt",
+            words: "a slap on",
+            lines: (p) => [`A slap stings your ${p}.`]
+          },
+          picker: [{ at: 8, word: "slap", phantom: "a hand slap" }]
+        },
+        {
+          activity: "Tickle",
+          order: [{ re: /\btickle\b/ }],
+          imagined: {
+            verb: /\b(?:tickle|tickles|tickling)\b/,
+            part: "ribs",
+            words: "fingers tickling",
+            lines: (p) => [`Fingers dance over your ${p}, tickling, and you can't squirm away from no one.`]
+          },
+          picker: [{ at: 9, word: "tickle", phantom: "fingers tickle" }]
+        },
+        {
+          activity: "Scratch",
+          order: [{ re: /\bscratch\b/ }],
+          limit: "pinch",
+          imagined: {
+            noun: /\b(?:nails|scratch)\b/,
+            verb: /\b(?:scratch|scratches|scratching|rake|rakes)\b/,
+            part: "back",
+            words: "nails on",
+            lines: (p) => [`Nails drag slowly down your ${p}.`]
+          },
+          picker: [{ at: 12, word: "scratch", phantom: "nails scratch" }]
+        },
+        {
+          activity: "Pull",
+          order: [{ re: /\b(?:pull|tug)\b/ }],
+          imagined: {
+            verb: /\b(?:tug|tugs|tugging|pull|pulls|pulling|yank|yanks)\b(?=.*\bhair\b)/,
+            strong: true,
+            part: "hair",
+            words: "a hand tugging",
+            lines: () => [`A hand closes in your hair and tugs.`]
+          },
+          picker: [{ at: 15, word: "pull", phantom: "a hand tug", areas: ["hair"] }]
+        },
+        {
+          activity: "Choke",
+          order: [{ re: /\bchoke\b/ }],
+          limit: "choke",
+          imagined: {
+            zones: ["ItemNeck", "ItemNose"],
+            part: "throat",
+            words: "a hand around",
+            lines: () => [`A hand closes around your throat, firm, and squeezes just enough.`, `Fingers wrap your throat and hold it, and nobody is there.`]
+          }
+        },
+        {
+          activity: "Suck",
+          order: [{ re: /\bsuck\b/ }],
+          limit: "suck",
+          imagined: {
+            verb: /\b(?:suck|sucks|sucking|suckle|suckles|suckling)\b/,
+            strong: true,
+            zones: ["ItemBoots", "ItemHands", "ItemNipples"],
+            otherwise: "Kiss",
+            part: "nipples",
+            words: "lips sucking",
+            lines: (p) => [`Warm lips close around your ${p} and suck, slow and hungry.`, `Your ${p} ${PLURAL_PART.test(p) ? "are" : "is"} drawn into a hot mouth that isn't there, and sucked.`]
+          },
+          picker: [{ at: 16, word: "suck", phantom: "lips suck", phantomAreas: ["hands", "breasts", "nipples", "feet", "toes"], byArea: { cock: "SuckPenetrateItem" } }]
+        },
+        {
+          activity: "Nibble",
+          order: [{ re: /\bnibble\b/ }],
+          limit: "bite",
+          imagined: {
+            verb: /\b(?:nibble|nibbles|nibbling)\b/,
+            strong: true,
+            zones: ["ItemArms", "ItemBoots", "ItemEars", "ItemFeet", "ItemHands", "ItemLegs", "ItemMouth", "ItemNeck", "ItemNipples", "ItemNose", "ItemPelvis", "ItemTorso", "ItemTorso2", "ItemVulva", "ItemVulvaPiercings"],
+            otherwise: "Bite",
+            part: "neck",
+            words: "teeth nibbling",
+            lines: (p) => [`Teeth nibble at your ${p}, teasing.`, `Little bites tease along your ${p}, from nowhere.`]
+          },
+          picker: [{ at: 11, word: "nibble", phantom: "teeth nibble", phantomAreas: ["ears", "nose", "lips", "neck", "shoulders", "arms", "hands", "breasts", "nipples", "belly", "waist", "hips", "pussy", "clit", "cock", "thighs", "legs", "feet", "toes"] }]
+        },
+        {
+          activity: "MassageHands",
+          order: [{ re: /\b(?:massage|knead)\b/ }],
+          say: "massage",
+          imagined: {
+            verb: /\b(?:massage|massages|massaging)\b/,
+            zones: ["ItemArms", "ItemBoots", "ItemButt", "ItemFeet", "ItemLegs", "ItemNeck", "ItemPelvis", "ItemTorso", "ItemTorso2"],
+            otherwise: "Grope",
+            part: "back",
+            words: "hands massaging",
+            lines: (p) => [`Strong hands knead your ${p}, slow and deep, and the tension melts.`, `Unseen hands work slowly into your ${p}.`]
+          },
+          picker: [{ at: 13, word: "massage", phantom: "hands massage", phantomAreas: ["neck", "shoulders", "arms", "belly", "waist", "hips", "butt", "thighs", "legs", "feet", "toes"] }]
+        },
+        {
+          activity: "Kiss",
+          order: [{ re: /\bkiss\b/ }],
+          limit: "kiss",
+          imagined: {
+            noun: /\b(?:lips|kiss|kisses|mouth)\b/,
+            verb: /\b(?:kiss|kisses|kissing)\b/,
+            part: "neck",
+            words: "lips on",
+            lines: (p) => [`Soft lips press to your ${p}.`, `A slow kiss lands on your ${p}, from nowhere.`]
+          },
+          picker: [{ at: 3, word: "kiss", phantom: "lips on" }]
+        },
+        {
+          activity: "Lick",
+          order: [{ re: /\blick\b/ }],
+          limit: "lick",
+          imagined: {
+            noun: /\b(?:tongue|lick|licks)\b/,
+            verb: /\b(?:lick|licks|licking)\b/,
+            part: "neck",
+            words: "a tongue on",
+            lines: (p) => [`A warm tongue drags slowly across your ${p}.`]
+          },
+          picker: [{ at: 4, word: "lick", phantom: "a tongue on" }]
+        },
+        {
+          activity: "Bite",
+          order: [{ re: /\bbite\b/ }],
+          limit: "bite",
+          imagined: {
+            noun: /\b(?:teeth|bite|bites|nip)\b/,
+            verb: /\b(?:bite|bites|biting)\b/,
+            part: "neck",
+            words: "teeth on",
+            lines: (p) => [`Teeth graze your ${p}, just hard enough.`]
+          },
+          picker: [{ at: 10, word: "bite", phantom: "teeth on" }]
+        },
+        // After the rest: "pet, kiss your hand" is said to a pet.
+        {
+          activity: "Pet",
+          order: [{ re: /\bpet\b/ }],
+          imagined: {
+            verb: /\b(?:pat|pats|patting|pet|pets|petting|headpat|headpats)\b/,
+            zones: ["ItemHead", "ItemNose"],
+            otherwise: "Caress",
+            part: "head",
+            words: "a hand patting",
+            lines: () => [`A hand pats your head, gentle and approving.`, `Someone strokes your hair, slow and fond, like a good pet's.`]
+          },
+          picker: [{ at: 14, word: "pet", phantom: "a hand pat", phantomAreas: ["hair", "face"] }]
+        },
+        {
+          activity: "MasturbateHand",
+          order: [{ re: /\b(?:finger|masturbate|pleasure|play with)\b/ }],
+          say: "finger",
+          limit: "fingering",
+          imagined: {
+            zones: ["ItemBreast", "ItemButt", "ItemVulva", "ItemVulvaPiercings", "ItemMouth"],
+            part: "pussy",
+            words: "fingers inside",
+            lines: (p) => [`Fingers slide slowly inside your ${p}, and nobody is there.`, `Unseen fingers push into your ${p}, curling, unhurried.`]
+          },
+          picker: [{ at: 17, word: "finger", phantom: "fingers inside", phantomAreas: ["butt", "pussy"] }]
+        },
+        // The universal — Caress reaches almost every zone, so "touch your <anything>" lands.
+        {
+          activity: "Caress",
+          order: [{ re: /\b(?:caress|stroke|touch|feel|rub)\b/ }],
+          imagined: {
+            noun: /\b(?:hand|hands|palm|palms|finger|fingers|fingertips|touch(?! of\b)|touches|caress|caresses)\b/,
+            part: "thighs",
+            words: "a hand on",
+            lines: (p) => [`A warm hand slides slowly along your ${p}.`, `Fingertips trace your ${p}, light as breath, and nobody is there.`, `Someone's palm rests on your ${p}, warm and certain.`]
+          },
+          picker: [
+            { at: 1, word: "touch", phantom: "a hand on" },
+            { at: 2, word: "caress", phantom: "fingers caress" }
+          ]
+        }
+      ];
+    }
+  });
+
   // src/hard-limits.ts
   function getHardLimits() {
     return getHardLimitKeys().filter((k) => BY_KEY.has(k));
@@ -11948,23 +12284,24 @@ One of mods you are using is using an old version of SDK. It will work for now b
     "src/hard-limits.ts"() {
       "use strict";
       init_storage();
+      init_touches();
       HARD_LIMITS = [
         // Touch and pain
-        { key: "choke", group: "Touch and pain", label: "Choking (a hand on the throat)", activities: ["Choke"] },
-        { key: "handgag", group: "Touch and pain", label: "A hand over the mouth", activities: ["HandGag"] },
-        { key: "slap", group: "Touch and pain", label: "Slapping", activities: ["Slap"] },
-        { key: "spank", group: "Touch and pain", label: "Spanking", activities: ["Spank"] },
-        { key: "bite", group: "Touch and pain", label: "Biting and nibbling", activities: ["Bite", "Nibble"] },
-        { key: "pinch", group: "Touch and pain", label: "Pinching and scratching", activities: ["Pinch", "Scratch"] },
-        { key: "trample", group: "Touch and pain", label: "Kicking, stepping or sitting on someone", activities: ["Kick", "Step", "Sit"] },
+        { key: "choke", group: "Touch and pain", label: "Choking (a hand on the throat)", activities: limitedTouches("choke") },
+        { key: "handgag", group: "Touch and pain", label: "A hand over the mouth", activities: limitedTouches("handgag") },
+        { key: "slap", group: "Touch and pain", label: "Slapping", activities: limitedTouches("slap") },
+        { key: "spank", group: "Touch and pain", label: "Spanking", activities: limitedTouches("spank") },
+        { key: "bite", group: "Touch and pain", label: "Biting and nibbling", activities: limitedTouches("bite") },
+        { key: "pinch", group: "Touch and pain", label: "Pinching and scratching", activities: limitedTouches("pinch") },
+        { key: "trample", group: "Touch and pain", label: "Kicking, stepping or sitting on someone", activities: limitedTouches("trample") },
         // Sex
-        { key: "penetration", group: "Sex", label: "Penetration (fucking or being fucked)", activities: ["PenetrateSlow", "PenetrateFast"] },
-        { key: "fingering", group: "Sex", label: "Fingering", activities: ["MasturbateHand"] },
-        { key: "oral", group: "Sex", label: "Sucking a strap-on or cock", activities: ["SuckPenetrateItem"] },
-        { key: "lick", group: "Sex", label: "Licking", activities: ["Lick"] },
-        { key: "suck", group: "Sex", label: "Sucking (nipples, fingers, toes)", activities: ["Suck"] },
-        { key: "grope", group: "Sex", label: "Groping", activities: ["Grope"] },
-        { key: "kiss", group: "Sex", label: "Kissing", activities: ["Kiss", "PoliteKiss"] },
+        { key: "penetration", group: "Sex", label: "Penetration (fucking or being fucked)", activities: limitedTouches("penetration") },
+        { key: "fingering", group: "Sex", label: "Fingering", activities: limitedTouches("fingering") },
+        { key: "oral", group: "Sex", label: "Sucking a strap-on or cock", activities: limitedTouches("oral") },
+        { key: "lick", group: "Sex", label: "Licking", activities: limitedTouches("lick") },
+        { key: "suck", group: "Sex", label: "Sucking (nipples, fingers, toes)", activities: limitedTouches("suck") },
+        { key: "grope", group: "Sex", label: "Groping", activities: limitedTouches("grope") },
+        { key: "kiss", group: "Sex", label: "Kissing", activities: limitedTouches("kiss") },
         // Orgasm and arousal
         { key: "cum", group: "Orgasm and arousal", label: "Being made to cum", ids: ["orgasm-force"] },
         { key: "denial", group: "Orgasm and arousal", label: "Orgasm denial", ids: ["orgasm-deny"] },
@@ -12019,7 +12356,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.65.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.65.1", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -12098,7 +12435,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.65.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.65.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -12147,7 +12484,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.65.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.65.1", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -13780,19 +14117,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return BODY_PARTS[word] ?? (EXTRA_ZONES[word] ? [EXTRA_ZONES[word]] : []);
   }
   function phantomZoneFor(t) {
-    const zones = partZones(t.part || DEFAULT_PART[t.activity] || "");
-    const allowed = TARGETS[t.activity];
+    const zones = partZones(t.part || imagined(t.activity)?.part || "");
+    const allowed = imagined(t.activity)?.zones;
     return (allowed ? zones.find((z) => allowed.includes(z)) : void 0) ?? zones[0] ?? null;
   }
   function fit(t) {
     if (t.activity === "Cuddle") return { activity: t.part === "all" || !t.part || t.part === "arms" ? "Cuddle" : "Caress", part: t.part === "arms" ? "" : t.part };
-    const allowed = TARGETS[t.activity];
+    const allowed = imagined(t.activity)?.zones;
     if (!allowed || t.part === "all" || !t.part) return t;
     const zones = partZones(t.part);
     if (!zones.length || zones.some((z) => allowed.includes(z))) return t;
     if ((t.activity === "Suck" || t.activity === "Nibble") && (zones.includes("ItemVulva") || zones.includes("ItemVulvaPiercings"))) return { activity: "Lick", part: t.part };
     if (t.activity === "MassageHands" && !zones.includes("ItemBreast")) return { activity: "Caress", part: t.part };
-    return { activity: FALLBACK[t.activity] ?? "Caress", part: t.part };
+    return { activity: imagined(t.activity)?.otherwise ?? "Caress", part: t.part };
   }
   function phantomZone(word) {
     return BODY_PARTS[word]?.[0] ?? EXTRA_ZONES[word] ?? null;
@@ -13807,21 +14144,20 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (special) return special;
     if (/\bbetween your (?:legs|thighs)\b/.test(rest)) {
       const toucherOnly = rest.replace(/\bbetween your (?:legs|thighs)\b/, " ");
-      const n = NOUNS.find(([re]) => re.test(toucherOnly));
+      const n = nounIn(toucherOnly);
       if (!n) return null;
-      const v = VERBS.find(([re]) => re.test(rest));
-      return fit({ activity: v && (n[1] === "Caress" || STRONG_VERBS.has(v[1])) ? v[1] : n[1], part: "crotch" });
+      return fit({ activity: withVerb(n, verbIn(rest)), part: "crotch" });
     }
     if (/^your\b/.test(rest)) return null;
     const toucher = rest.replace(/\byour [a-z]+\b/g, " ");
-    const noun = NOUNS.find(([re]) => re.test(toucher));
-    const verb = VERBS.find(([re]) => re.test(rest));
+    const noun = nounIn(toucher);
+    const verb = verbIn(rest);
     const doer = /\b(?:someone|somebody|something|me)\b/.test(toucher) && (!!verb || STROKE2.test(rest));
-    const kind = noun?.[1] ?? (doer ? "Caress" : null);
+    const kind = noun ?? (doer ? "Caress" : null);
     if (!kind) return null;
     if (/\byour (?:mind|thoughts?|soul|brain|heart|memory|memories|dreams?|will|breath|subconscious|name)\b/.test(rest)) return null;
     if (!PLACE.test(rest) && !ALL_OVER.test(rest) && !verb && !STROKE2.test(rest)) return null;
-    const activity = verb && (kind === "Caress" || STRONG_VERBS.has(verb[1])) ? verb[1] : kind;
+    const activity = withVerb(kind, verb);
     if (ALL_OVER.test(rest)) return fit({ activity, part: "all" });
     const words = /\byour ([a-z]+)\b/g;
     let w;
@@ -13842,8 +14178,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function describePhantom(t) {
     if (t.activity === "Cuddle") return "you feel arms around you";
-    if (t.part === "all") return t.activity === "Caress" ? "you feel hands all over you" : `you feel ${VERB_WORDS[t.activity] ?? "a touch on"} you, all over`;
-    return `you feel ${VERB_WORDS[t.activity] ?? "a touch on"} your ${t.part || DEFAULT_PART[t.activity] || "skin"}`;
+    if (t.part === "all") return t.activity === "Caress" ? "you feel hands all over you" : `you feel ${imagined(t.activity)?.words ?? "a touch on"} you, all over`;
+    return `you feel ${imagined(t.activity)?.words ?? "a touch on"} your ${t.part || imagined(t.activity)?.part || "skin"}`;
   }
   function phantomLine(t, rnd = Math.random) {
     if (t.part === "all") {
@@ -13856,31 +14192,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         rnd
       );
     }
-    const p = t.part || DEFAULT_PART[t.activity] || "skin";
-    const lines2 = {
-      Caress: [`A warm hand slides slowly along your ${p}.`, `Fingertips trace your ${p}, light as breath, and nobody is there.`, `Someone's palm rests on your ${p}, warm and certain.`],
-      Kiss: [`Soft lips press to your ${p}.`, `A slow kiss lands on your ${p}, from nowhere.`],
-      Lick: [`A warm tongue drags slowly across your ${p}.`],
-      Bite: [`Teeth graze your ${p}, just hard enough.`],
-      Spank: [`A sharp smack lands on your ${p}, and the sting blooms.`],
-      Slap: [`A slap stings your ${p}.`],
-      Pinch: [`Fingers pinch your ${p}, sharp and sudden.`],
-      Scratch: [`Nails drag slowly down your ${p}.`],
-      Tickle: [`Fingers dance over your ${p}, tickling, and you can't squirm away from no one.`],
-      Grope: [`A hand squeezes your ${p}, greedy and sure.`],
-      Pull: [`A hand closes in your hair and tugs.`],
-      MasturbateHand: [`Fingers slide slowly inside your ${p}, and nobody is there.`, `Unseen fingers push into your ${p}, curling, unhurried.`],
-      PenetrateSlow: [`Something hard fills your ${p}, slow and deep, and nobody is there.`, `You are taken slowly, inch by inch, your ${p} filled by no one at all.`],
-      PenetrateFast: [`You are fucked hard and fast, your ${p} filled again and again by no one you can see.`, `Something drives into your ${p}, rough and relentless, and nobody is there.`],
-      Suck: [`Warm lips close around your ${p} and suck, slow and hungry.`, `Your ${p} ${PLURAL_PART.test(p) ? "are" : "is"} drawn into a hot mouth that isn't there, and sucked.`],
-      Cuddle: [`Arms wrap around you and hold you close, and nobody is there.`, `You are held, warm and tight, by arms that aren't there.`],
-      HandGag: [`A hand clamps over your mouth, firm, and stays there.`, `A palm presses over your lips, muffling you, from nowhere.`],
-      Choke: [`A hand closes around your throat, firm, and squeezes just enough.`, `Fingers wrap your throat and hold it, and nobody is there.`],
-      Pet: [`A hand pats your head, gentle and approving.`, `Someone strokes your hair, slow and fond, like a good pet's.`],
-      MassageHands: [`Strong hands knead your ${p}, slow and deep, and the tension melts.`, `Unseen hands work slowly into your ${p}.`],
-      Nibble: [`Teeth nibble at your ${p}, teasing.`, `Little bites tease along your ${p}, from nowhere.`]
-    };
-    return pick3(lines2[t.activity] ?? lines2.Caress, rnd);
+    const p = t.part || imagined(t.activity)?.part || "skin";
+    return pick3((imagined(t.activity) ?? imagined("Caress")).lines(p), rnd);
   }
   function feelPhantom(t, rnd = Math.random, now = Date.now()) {
     if (isNumb()) {
@@ -13889,7 +14202,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return "numb";
     }
     tellPlayer(phantomLine(t, rnd));
-    const allowed = TARGETS[t.activity];
+    const allowed = imagined(t.activity)?.zones;
     const allZones = allowed ? ALL_ZONES.filter((z) => allowed.includes(z)).length ? ALL_ZONES.filter((z) => allowed.includes(z)) : [allowed[0]] : ALL_ZONES;
     const zones = t.part === "all" ? allZones : [phantomZoneFor(t) ?? "ItemTorso"];
     const active4 = Player?.ArousalSettings?.Active;
@@ -13910,7 +14223,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     log(`phantom ${t.activity}:${t.part}${arousal ? "" : " (no arousal)"}`);
     return arousal ? "felt" : "no-arousal";
   }
-  var PHANTOM_PREFIX, NOUNS, VERBS, STRONG_VERBS, HAND, FINGERS, INSIDE, COCK, SEX, FUCK, ENTER, HARD, OVER_MOUTH, ON_THROAT, TARGETS, FALLBACK, LEAD2, NEGATED, PLACE, STROKE2, ALL_OVER, DEFAULT_PART, EXTRA_ZONES, ALL_ZONES, VERB_WORDS, PLURAL_PART, pick3, ROOM_LINES, ROOM_CHANCE, ROOM_GAP_MS, lastRoomAt;
+  var PHANTOM_PREFIX, IMAGINED, imagined, nounIn, verbIn, HAND, FINGERS, INSIDE, COCK, SEX, FUCK, ENTER, HARD, OVER_MOUTH, ON_THROAT, LEAD2, NEGATED, PLACE, STROKE2, ALL_OVER, EXTRA_ZONES, ALL_ZONES, withVerb, pick3, ROOM_LINES, ROOM_CHANCE, ROOM_GAP_MS, lastRoomAt;
   var init_phantom = __esm({
     "src/phantom.ts"() {
       "use strict";
@@ -13919,36 +14232,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_suppression();
       init_notify();
       init_order_line();
+      init_touches();
       PHANTOM_PREFIX = "feel:";
-      NOUNS = [
-        [/\b(?:arms)\b/, "Cuddle"],
-        [/\b(?:lips|kiss|kisses|mouth)\b/, "Kiss"],
-        [/\b(?:tongue|lick|licks)\b/, "Lick"],
-        [/\b(?:teeth|bite|bites|nip)\b/, "Bite"],
-        [/\b(?:spank|smack|swat)\b/, "Spank"],
-        [/\b(?:slap)\b/, "Slap"],
-        [/\b(?:pinch)\b/, "Pinch"],
-        [/\b(?:nails|scratch)\b/, "Scratch"],
-        [/\b(?:hand|hands|palm|palms|finger|fingers|fingertips|touch(?! of\b)|touches|caress|caresses)\b/, "Caress"]
-      ];
-      VERBS = [
-        [/\b(?:grope|gropes|groping|squeeze|squeezes|squeezing|fondle|fondles|fondling|grab|grabs|grabbing|knead|kneads)\b/, "Grope"],
-        [/\b(?:pinch|pinches|pinching|twist|twists|tweak|tweaks)\b/, "Pinch"],
-        [/\b(?:spank|spanks|spanking|smack|smacks|swat|swats)\b/, "Spank"],
-        [/\b(?:slap|slaps|slapping)\b/, "Slap"],
-        [/\b(?:tickle|tickles|tickling)\b/, "Tickle"],
-        [/\b(?:scratch|scratches|scratching|rake|rakes)\b/, "Scratch"],
-        [/\b(?:tug|tugs|tugging|pull|pulls|pulling|yank|yanks)\b(?=.*\bhair\b)/, "Pull"],
-        [/\b(?:suck|sucks|sucking|suckle|suckles|suckling)\b/, "Suck"],
-        [/\b(?:nibble|nibbles|nibbling)\b/, "Nibble"],
-        [/\b(?:hug|hugs|hugging|embrace|embraces|embracing|cuddle|cuddles|cuddling|nuzzle|nuzzles|nuzzling)\b/, "Cuddle"],
-        [/\b(?:pat|pats|patting|pet|pets|petting|headpat|headpats)\b/, "Pet"],
-        [/\b(?:massage|massages|massaging)\b/, "MassageHands"],
-        [/\b(?:kiss|kisses|kissing)\b/, "Kiss"],
-        [/\b(?:lick|licks|licking)\b/, "Lick"],
-        [/\b(?:bite|bites|biting)\b/, "Bite"]
-      ];
-      STRONG_VERBS = /* @__PURE__ */ new Set(["Pull", "Suck", "Nibble", "Cuddle"]);
+      IMAGINED = TOUCHES.filter((t) => t.imagined).map((t) => ({ activity: t.activity, ...t.imagined }));
+      imagined = (activity) => IMAGINED.find((t) => t.activity === activity);
+      nounIn = (text2) => IMAGINED.find((t) => t.noun?.test(text2))?.activity;
+      verbIn = (text2) => IMAGINED.find((t) => t.verb?.test(text2));
       HAND = /\b(?:hand|hands|palm|palms|finger|fingers|fingertips|someone|somebody)\b/;
       FINGERS = /\b(?:finger|fingers|fingertips|fingering)\b/;
       INSIDE = /\b(?:inside|into|in) (?:you\b|your (?:pussy|cunt|vulva|crotch|ass|butt|bottom|bum|mouth|throat)\b)/;
@@ -13961,72 +14250,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       HARD = /\b(?:hard|harder|fast|faster|rough|roughly|pound|pounds|pounding)\b/;
       OVER_MOUTH = /\b(?:over|covers?|covering|clamps?|clamping|muffles?|muffling) (?:your )?(?:mouth|lips)\b|\bcovers? your (?:mouth|lips)\b/;
       ON_THROAT = /\b(?:on|around|round|against) your throat\b|\b(?:around|round) your neck\b|\b(?:choke|chokes|choking|tighten|tightens|tightening|grip|grips|gripping|squeeze|squeezes|squeezing|wrap|wraps|wrapping|close|closes|closing)\b.*\byour (?:throat|neck)\b/;
-      TARGETS = {
-        MasturbateHand: ["ItemBreast", "ItemButt", "ItemVulva", "ItemVulvaPiercings", "ItemMouth"],
-        PenetrateSlow: ["ItemButt", "ItemMouth", "ItemVulva"],
-        PenetrateFast: ["ItemButt", "ItemMouth", "ItemVulva"],
-        Suck: ["ItemBoots", "ItemHands", "ItemNipples"],
-        Cuddle: ["ItemArms", "ItemNose"],
-        HandGag: ["ItemMouth"],
-        Choke: ["ItemNeck", "ItemNose"],
-        Pet: ["ItemHead", "ItemNose"],
-        MassageHands: ["ItemArms", "ItemBoots", "ItemButt", "ItemFeet", "ItemLegs", "ItemNeck", "ItemPelvis", "ItemTorso", "ItemTorso2"],
-        Nibble: ["ItemArms", "ItemBoots", "ItemEars", "ItemFeet", "ItemHands", "ItemLegs", "ItemMouth", "ItemNeck", "ItemNipples", "ItemNose", "ItemPelvis", "ItemTorso", "ItemTorso2", "ItemVulva", "ItemVulvaPiercings"]
-      };
-      FALLBACK = { Suck: "Kiss", Nibble: "Bite", MassageHands: "Grope", Pet: "Caress", Cuddle: "Caress" };
       LEAD2 = /\byou (?:can |will |suddenly |slowly |begin to |start to |now )?feel (.+)$/;
       NEGATED = /\b(?:not|never|nothing|no|nobody|cannot|stop)\b/;
       PLACE = /\b(?:on|against|over|along|across|between|around|up|down|in|inside|at|under|through|behind) (?:the (?:back|side|nape|small|top|front|inside|tip|curve) of )?(?:you|your)\b/;
       STROKE2 = /\b(?:strokes?|stroking|brush(?:es)?|slides?|runs?|traces?|rubs?|caress(?:es)?|massages?|brushing|sliding|running|tracing|rubbing|caressing|touching)\b/;
       ALL_OVER = /\b(?:all over (?:you|your body)|everywhere|all of you)\b/;
-      DEFAULT_PART = {
-        Caress: "thighs",
-        Kiss: "neck",
-        Lick: "neck",
-        Bite: "neck",
-        Spank: "butt",
-        Slap: "butt",
-        Pinch: "butt",
-        Scratch: "back",
-        Tickle: "ribs",
-        Grope: "breasts",
-        Pull: "hair",
-        MasturbateHand: "pussy",
-        PenetrateSlow: "pussy",
-        PenetrateFast: "pussy",
-        Suck: "nipples",
-        Cuddle: "arms",
-        HandGag: "mouth",
-        Choke: "throat",
-        Pet: "head",
-        MassageHands: "back",
-        Nibble: "neck"
-      };
       EXTRA_ZONES = { back: "ItemTorso", thigh: "ItemLegs", hand: "ItemHands", arm: "ItemArms", foot: "ItemBoots", hip: "ItemPelvis", shoulder: "ItemArms", cheek: "ItemHead", cheeks: "ItemHead", skin: "ItemTorso", body: "ItemTorso", fingers: "ItemHands", finger: "ItemHands", shoulders: "ItemArms", hips: "ItemPelvis" };
       ALL_ZONES = ["ItemNeck", "ItemArms", "ItemTorso", "ItemLegs", "ItemBreast", "ItemButt"];
-      VERB_WORDS = {
-        Caress: "a hand on",
-        Kiss: "lips on",
-        Lick: "a tongue on",
-        Bite: "teeth on",
-        Spank: "a spank on",
-        Slap: "a slap on",
-        Pinch: "a pinch on",
-        Scratch: "nails on",
-        Tickle: "fingers tickling",
-        Grope: "a hand squeezing",
-        Pull: "a tug on",
-        MasturbateHand: "fingers inside",
-        PenetrateSlow: "a cock inside",
-        PenetrateFast: "a cock pounding",
-        Suck: "lips sucking",
-        HandGag: "a hand over",
-        Choke: "a hand around",
-        Pet: "a hand patting",
-        MassageHands: "hands massaging",
-        Nibble: "teeth nibbling"
-      };
-      PLURAL_PART = /[^s]s$|^feet$/;
+      withVerb = (noun, verb) => verb && (noun === "Caress" || verb.strong) ? verb.activity : noun;
       pick3 = (list, rnd) => list[Math.floor(rnd() * list.length) % list.length];
       ROOM_LINES = [
         "{name} shivers, though nobody is touching {them}.",
@@ -14296,6 +14527,64 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/command-gate.ts
+  function saidToHer(sender, kind, content, what) {
+    if (!canCommand(sender, kind)) {
+      log(`heard ${what} from ${sender} but no active session with them`);
+      return false;
+    }
+    if (!mentionsAnyName(content, playerOwnNames())) {
+      log(`heard ${what} from ${sender} but they didn't say your name \u2014 ignoring`);
+      return false;
+    }
+    return true;
+  }
+  function granted(sender, gate3) {
+    const f = getFeatures();
+    if (f.hypnoEnabled && f[gate3.permission]) return true;
+    tellHypnotist2(sender, `[${gate3.tag}] Refused \u2014 they have not enabled "${gate3.called}".`);
+    return false;
+  }
+  function deepEnough(sender, gate3) {
+    const refusal = depthRefusal(gate3.permission);
+    if (!refusal) return true;
+    tellHypnotist2(sender, `[${gate3.tag}] Refused \u2014 ${gate3.what ? `${gate3.what} ` : ""}${refusal}.`);
+    return false;
+  }
+  function mayLand(sender, gate3) {
+    if (!granted(sender, gate3)) return false;
+    const recorded = recordAction(gate3.id);
+    if (recorded) {
+      tellPlayer(recorded);
+      return false;
+    }
+    if (isHardLimited(gate3.id)) {
+      tellHypnotist2(sender, `[${gate3.tag}] ${HARD_LIMIT_WORDS}`);
+      return false;
+    }
+    const notTheirs = gate3.lasting ? lastingRefusal(gate3.permission, sender) : null;
+    if (notTheirs) {
+      tellHypnotist2(sender, `[${gate3.tag}] Refused \u2014 ${gate3.lasting}: ${notTheirs}.`);
+      return false;
+    }
+    return deepEnough(sender, gate3);
+  }
+  var init_command_gate = __esm({
+    "src/command-gate.ts"() {
+      "use strict";
+      init_log();
+      init_others();
+      init_storage();
+      init_depth();
+      init_lasting();
+      init_trigger_record();
+      init_trigger_notes();
+      init_notify();
+      init_hard_limits();
+      init_voice_common();
+    }
+  });
+
   // src/voice-activities.ts
   function verbParts(v) {
     const words = actPartWords();
@@ -14305,7 +14594,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return word ? ACT_PARTS[word] ?? [] : [];
   }
   function activityWord(activity) {
-    return ACT_WORD[activity] ?? activity.toLowerCase();
+    return touchOf(activity)?.say ?? activity.toLowerCase();
   }
   function repeatCount(raw) {
     const m = REPEAT_RAW.exec(raw);
@@ -14412,203 +14701,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!act) return false;
     return act.tries.some(([activity, group]) => runCommandedActivity(activity, [group]) != null);
   }
-  function bindReminder(name) {
-    return `[suggestion] Only they see it, and it doesn't hold them: they can still move and use their hands, and the room sees them free. To make it hold, say "${name}, the ropes feel real".`;
-  }
-  function realAllowedNow(key2) {
-    if (!getFeatures()[key2]) return "not enabled";
-    return depthRefusal(key2);
-  }
-  function handleFeelReal(sender, content) {
-    const kind = matchFeelReal(content);
-    if (!kind) return false;
-    const generic = !/\b(?:ropes?|cuffs|handcuffs|chains?|tape|gag|blindfold|bonds|bindings|restraints|knots)\b/.test(content.toLowerCase());
-    if (generic && !bindingsShown() && !isRecording() && !isReal()) return false;
-    if (!canCommand(sender, "feel-real")) {
-      log(`heard "feel real" from ${sender} but no active session with them`);
-      return true;
-    }
-    if (!mentionsAnyName(content, playerOwnNames())) return true;
-    if (!getFeatures().hypnoEnabled) return true;
-    if (kind === "unreal") {
-      if (unmakeReal()) {
-        tellPlayer("The bindings are only a picture again. Nothing holds you.");
-        noteReleased(REAL_ACTION);
-        dropCarried(REAL_ACTION);
-        noteLanded(sender);
-      } else tellHypnotist2(sender, "[suggestion] Nothing to let go: the bindings weren't holding them.");
-      return true;
-    }
-    const recorded = recordAction(REAL_ACTION);
-    if (recorded) {
-      tellPlayer(recorded);
-      return true;
-    }
-    if (!bindingsShown()) {
-      tellHypnotist2(sender, `[suggestion] Nothing to make real: they don't see any bindings right now. Show them first ("you see yourself tied up").`);
-      return true;
-    }
-    const r = makeReal(realAllowedNow);
-    tellHypnotist2(sender, realReport(r));
-    if (realTook(r)) {
-      tellPlayer("The bindings stop being a picture. They hold you.");
-      noteApplied(REAL_ACTION);
-      noteLanded(sender);
-    }
-    return true;
-  }
-  function seeKindOf(id) {
-    if (id === REAL_ACTION) return "bind";
-    return parseSeeId(id)?.kind ?? null;
-  }
-  function trackSee(kind) {
-    for (const a of appliedSuggestions()) if (a !== REAL_ACTION && seeKindOf(a) === kind) noteReleased(a);
-    const cur = currentSee(kind);
-    if (cur) noteApplied(seeActionId(cur));
-  }
-  function handleSeeRelease(sender, content) {
-    const kind = matchSeeRelease(content);
-    if (!kind || !currentSee(kind)) return false;
-    const carriedKind = carriedIds().some((c) => seeKindOf(c) === kind);
-    if (!canCommand(sender, "illusion") && !(isCarrierOf(sender) && carriedKind)) {
-      log(`heard an illusion release from ${sender} but no active session with them`);
-      return true;
-    }
-    if (!mentionsAnyName(content, playerOwnNames())) return true;
-    clearSee(kind);
-    for (const a of [...appliedSuggestions(), ...carriedIds()]) {
-      if (seeKindOf(a) !== kind) continue;
-      noteReleased(a);
-      dropCarried(a);
-    }
-    tellPlayer(kind === "bind" ? "You look again, and there is nothing on you holding you at all." : "You look down, and your clothes are there after all.");
-    noteLanded(sender);
-    return true;
-  }
-  function handleSeeIllusion(sender, content) {
-    const see = matchSeeIllusion(content);
-    if (!see) return false;
-    if (!canCommand(sender, "illusion")) {
-      log(`heard an illusion from ${sender} but no active session with them`);
-      return true;
-    }
-    if (!mentionsAnyName(content, playerOwnNames())) {
-      log(`heard an illusion from ${sender} but they didn't say your name \u2014 ignoring`);
-      return true;
-    }
-    landSee(sender, see);
-    return true;
-  }
-  function handlePickedItem(sender, message) {
-    const see = typeof message?.id === "string" ? parseSeeId(message.id) : null;
-    if (!see || see.kind !== "bind" || see.ghosts.length !== 1) {
-      log(`see-item from ${sender}: not one item`);
-      return;
-    }
-    const g = see.ghosts[0];
-    const asset = typeof AssetGet === "function" ? AssetGet(Player?.AssetFamily ?? "Female3DCG", g.group, g.asset) : null;
-    if (!asset || asset?.Group?.Category !== "Item") {
-      tellHypnotist2(sender, `[suggestion] Their client doesn't know that item (${g.group}/${g.asset}).`);
-      return;
-    }
-    if (!canCommand(sender, "picked-item")) {
-      log(`see-item from ${sender} but no active session with them`);
-      return;
-    }
-    if (message?.compulsion === true) {
-      heldPick = { sender, see, at: Date.now() };
-      log(`see-item from ${sender} held for the compulsion line that follows`);
-      return;
-    }
-    landSee(sender, see);
-  }
-  function recordHeldPick(sender, rest, now = Date.now()) {
-    const held = heldPick;
-    if (!held || held.sender !== sender) return false;
-    if (now - held.at > HELD_PICK_MS) {
-      heldPick = null;
-      return false;
-    }
-    if (!PICK_LINE.test(normalize(rest))) return false;
-    heldPick = null;
-    landSee(sender, held.see);
-    return true;
-  }
-  function landSee(sender, see) {
-    const f = getFeatures();
-    if (!f.hypnoEnabled || !f.illusionControl) {
-      tellHypnotist2(sender, '[suggestion] Refused \u2014 they have not enabled "Illusions".');
-      return;
-    }
-    const id = seeActionId(see);
-    const recorded = recordAction(id);
-    if (recorded) {
-      tellPlayer(recorded);
-      return;
-    }
-    if (isHardLimited(id)) {
-      tellHypnotist2(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
-      return;
-    }
-    const notTheirs = lastingRefusal("illusionControl", sender);
-    if (notTheirs) {
-      tellHypnotist2(sender, `[suggestion] Refused \u2014 they don't let you give them illusions: ${notTheirs}.`);
-      return;
-    }
-    const refusal = depthRefusal("illusionControl");
-    if (refusal) {
-      tellHypnotist2(sender, `[suggestion] Refused \u2014 an illusion ${refusal}.`);
-      return;
-    }
-    const result = showSee(see);
-    if (!result) {
-      tellHypnotist2(sender, "[suggestion] It didn't take: their client couldn't draw it.");
-      return;
-    }
-    tellPlayer(seeLine(see));
-    trackSee(see.kind);
-    if (result === "replaced") {
-      noteReleased("illusion-block");
-      dropCarried("illusion-block");
-    }
-    noteLanded(sender);
-    if (result === "replaced") tellHypnotist2(sender, "[suggestion] It replaces the frozen-outfit illusion they had.");
-    if (see.kind === "bind") {
-      if (isReal()) tellHypnotist2(sender, realReport(makeReal(realAllowedNow)));
-      else tellHypnotist2(sender, bindReminder(displayNameOf(Player) || "Missy"));
-    }
-    return;
-  }
   function handlePhantomTouch(sender, content) {
     const touch = matchPhantomTouch(content);
     if (!touch) return false;
-    if (!canCommand(sender, "phantom")) {
-      log(`heard a phantom touch from ${sender} but no active session with them`);
-      return true;
-    }
-    if (!mentionsAnyName(content, playerOwnNames())) {
-      log(`heard a phantom touch from ${sender} but they didn't say your name \u2014 ignoring`);
-      return true;
-    }
-    const f = getFeatures();
-    if (!f.hypnoEnabled || !f.arousalControl) {
-      tellHypnotist2(sender, '[suggestion] Refused \u2014 they have not enabled "Arousal & Orgasm".');
-      return true;
-    }
-    const recorded = recordAction(phantomActionId(touch));
-    if (recorded) {
-      tellPlayer(recorded);
-      return true;
-    }
-    if (isHardLimited(phantomActionId(touch))) {
-      tellHypnotist2(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
-      return true;
-    }
-    const refusal = depthRefusal("arousalControl");
-    if (refusal) {
-      tellHypnotist2(sender, `[suggestion] Refused \u2014 a phantom touch ${refusal}.`);
-      return true;
-    }
+    if (!saidToHer(sender, "phantom", content, "a phantom touch")) return true;
+    if (!mayLand(sender, { tag: "suggestion", permission: "arousalControl", called: "Arousal & Orgasm", id: phantomActionId(touch), what: "a phantom touch" })) return true;
     const result = feelPhantom(touch);
     if (result === "numb") tellHypnotist2(sender, "[suggestion] It lands on nothing: they're numb to touch right now.");
     else {
@@ -14629,11 +14726,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function hintNameAPart(sender, content) {
     const example = partlessSelfTouch(content);
     if (!example || !canCommand(sender, "activity") || !mentionsAnyName(content, playerOwnNames())) return;
-    const f = getFeatures();
-    if (!f.hypnoEnabled || !f.compelActivity) {
-      tellHypnotist2(sender, '[command] Refused \u2014 they have not enabled "Made to act".');
-      return;
-    }
+    if (!granted(sender, { tag: "command", permission: "compelActivity", called: "Made to act" })) return;
     tellHypnotist2(sender, `[command] Nothing happened: say which part, like "${displayNameOf(Player) || "Missy"}, ${example}".`);
   }
   function handleActivityCommand(sender, content) {
@@ -14643,33 +14736,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const act = BARE_ACTS.find((a) => a.key === "moan");
       if (act && !bareActPossible(act)) return false;
     }
-    if (!canCommand(sender, "activity")) {
-      log(`heard an activity command from ${sender} but no active session with them`);
-      return true;
-    }
-    if (!mentionsAnyName(content, playerOwnNames())) {
-      log(`heard an activity command from ${sender} but they didn't say your name \u2014 ignoring`);
-      return true;
-    }
-    const f = getFeatures();
-    if (!f.hypnoEnabled || !f.compelActivity) {
-      tellHypnotist2(sender, '[command] Refused \u2014 they have not enabled "Made to act".');
-      return true;
-    }
-    const recorded = recordAction(activityActionId(cmd));
-    if (recorded) {
-      tellPlayer(recorded);
-      return true;
-    }
-    if (isHardLimited(activityActionId(cmd))) {
-      tellHypnotist2(sender, `[command] ${HARD_LIMIT_WORDS}`);
-      return true;
-    }
-    const refusal = depthRefusal("compelActivity");
-    if (refusal) {
-      tellHypnotist2(sender, `[command] Refused \u2014 ${refusal}.`);
-      return true;
-    }
+    if (!saidToHer(sender, "activity", content, "an activity command")) return true;
+    if (!mayLand(sender, { tag: "command", permission: "compelActivity", called: "Made to act", id: activityActionId(cmd) })) return true;
     if (Player?.HasEffect?.("Freeze") && !heldByUs("Freeze")) {
       tellHypnotist2(sender, "[command] Refused \u2014 a restraint has them frozen; they cannot move to.");
       return true;
@@ -14844,19 +14912,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const roster = roomOthers2();
     const cmd = matchTargetedActivityCommand(content, roster.flatMap(namesOf));
     if (!cmd) return false;
-    if (!canCommand(sender, "touch-other")) {
-      log(`heard a targeted activity command from ${sender} but no active session with them`);
-      return true;
-    }
-    if (!mentionsAnyName(content, playerOwnNames())) {
-      log(`heard a targeted activity command from ${sender} but they didn't say your name \u2014 ignoring`);
-      return true;
-    }
-    const f = getFeatures();
-    if (!f.hypnoEnabled || !f.compelActivity) {
-      tellHypnotist2(sender, '[command] Refused \u2014 they have not enabled "Made to act".');
-      return true;
-    }
+    if (!saidToHer(sender, "touch-other", content, "a targeted activity command")) return true;
+    const act = { tag: "command", permission: "compelActivity", called: "Made to act" };
+    if (!granted(sender, act)) return true;
     let target;
     if (cmd.target === "me") {
       target = roster.find((c) => c.MemberNumber === sender);
@@ -14874,10 +14932,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     const onHypnotist = target.MemberNumber === sender;
     const verb = activityWord(cmd.activity);
-    if (!(onHypnotist && isSessionActiveWith(sender)) && !f.compelTouchOthers) {
-      tellHypnotist2(sender, '[command] Refused \u2014 they have not enabled "Made to touch others".');
-      return true;
-    }
+    if (!(onHypnotist && isSessionActiveWith(sender)) && !granted(sender, { tag: "command", permission: "compelTouchOthers", called: "Made to touch others" })) return true;
     if (isRecording()) {
       tellHypnotist2(sender, "[command] Not recorded \u2014 a trigger can't aim at a person yet, only at themselves.");
       return true;
@@ -14886,11 +14941,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       tellHypnotist2(sender, `[command] ${HARD_LIMIT_WORDS}`);
       return true;
     }
-    const refusal = depthRefusal("compelActivity");
-    if (refusal) {
-      tellHypnotist2(sender, `[command] Refused \u2014 ${refusal}.`);
-      return true;
-    }
+    if (!deepEnough(sender, act)) return true;
     if (Player?.HasEffect?.("Freeze") && !heldByUs("Freeze")) {
       tellHypnotist2(sender, "[command] Refused \u2014 a restraint has them frozen; they cannot move to.");
       return true;
@@ -14899,7 +14950,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       tellHypnotist2(sender, `[command] I don't know "${cmd.unknownPart}" as a body part, so nothing happened.`);
       return true;
     }
-    const word = cmd.word ?? DEFAULT_PART2[cmd.activity] ?? null;
+    const word = cmd.word ?? DEFAULT_PART[cmd.activity] ?? null;
     if (!word) {
       const who = onHypnotist ? "my" : `${cmd.target}'s`;
       tellHypnotist2(sender, `[command] Name a part \u2014 "${verb}" has no obvious spot. For example: "${verb} ${who} arms".`);
@@ -14923,11 +14974,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
         tellHypnotist2(sender, `[command] "${verb}" didn't land on you \u2014 your ${word} has to be bare and empty (no clothing, belt or toy in the way, and an open mouth for a mouth), and your BC settings have to allow it there. A dildo in hand needs their hands free; a dildo gag needs nothing else over their mouth.`);
         return true;
       }
-      if (NEEDS_KNEELING.has(cmd.activity) && typeof target.IsKneeling === "function" && !target.IsKneeling()) {
+      if (touchOf(cmd.activity)?.needsKneeling && typeof target.IsKneeling === "function" && !target.IsKneeling()) {
         tellHypnotist2(sender, `[command] "${verb}" didn't land \u2014 ${onHypnotist ? "you have" : `${displayNameOf(target)} has`} to be kneeling first.`);
         return true;
       }
-      if (NEEDS_FEET.has(cmd.activity) && typeof Player?.CanWalk === "function" && !Player.CanWalk()) {
+      if (touchOf(cmd.activity)?.needsFeet && typeof Player?.CanWalk === "function" && !Player.CanWalk()) {
         tellHypnotist2(sender, `[command] "${verb}" didn't land \u2014 their legs are bound, so they can't get up to do it.`);
         return true;
       }
@@ -14950,7 +15001,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     );
     return true;
   }
-  var MOUTH_WORDS, PENETRATE_WORDS, PENETRATE_FAST, STEP_WORDS, LAP_WORDS, NEEDS_KNEELING, NEEDS_FEET, ACTIVITY_VERBS, actPartWordsSorted, actPartWords, ACT_PARTS, LISTED_ONLY, ACT_WORD, bareNot, BARE_ACTS, COMMAND_NEGATION, GENITAL_SELF, VAGUE_SELF, CHOKE_SELF, PARTLESS_SELF, SIP_SELF, MAX_TOUCH_TIMES, REPEAT_RAW, VAGUE_ZONES, heldPick, HELD_PICK_MS, PICK_LINE, DEFAULT_PART2, TOOL_WORDS, TOOL_GROUPS, TOOL_NAME, namesOf;
+  var ACTIVITY_VERBS, PENETRATE_FAST, actPartWordsSorted, actPartWords, ACT_PARTS, LISTED_ONLY, bareNot, BARE_ACTS, COMMAND_NEGATION, GENITAL_SELF, VAGUE_SELF, CHOKE_SELF, PARTLESS_SELF, SIP_SELF, MAX_TOUCH_TIMES, REPEAT_RAW, VAGUE_ZONES, DEFAULT_PART, TOOL_WORDS, TOOL_GROUPS, TOOL_NAME, namesOf;
   var init_voice_activities = __esm({
     "src/voice-activities.ts"() {
       "use strict";
@@ -14961,87 +15012,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_session();
       init_others();
-      init_depth();
-      init_lasting();
+      init_command_gate();
       init_notify();
-      init_illusion();
-      init_see();
-      init_feel_real();
-      init_carry();
       init_timers();
       init_order_line();
+      init_touches();
       init_phantom();
       init_trigger_record();
       init_trigger_notes();
       init_hard_limits();
       init_voice_common();
-      MOUTH_WORDS = ["mouth", "lips"];
-      PENETRATE_WORDS = ["pussy", "vulva", "cunt", "ass", "butt", "bottom", "mouth"];
+      ACTIVITY_VERBS = TOUCHES.flatMap((t) => (t.order ?? []).map((o) => ({ activity: t.activity, ...o })));
       PENETRATE_FAST = /\b(?:hard|harder|rough|roughly|fast|faster)\b/;
-      STEP_WORDS = ["back", "breasts", "breast", "chest", "butt", "ass", "bottom", "head", "face", "hair", "neck", "nose", "hips", "belly", "stomach", "tummy", "waist", "ribs"];
-      LAP_WORDS = ["lap", "thighs", "legs"];
-      NEEDS_KNEELING = /* @__PURE__ */ new Set(["Step", "Sit", "RestHead"]);
-      NEEDS_FEET = /* @__PURE__ */ new Set(["Step", "Sit"]);
-      ACTIVITY_VERBS = [
-        // v1.16.5 (DW 2026-11-22): BC's own movements. Wiggle is BC's self-only "wiggle" on most of the
-        // body (R134 Female3DCG TargetSelf); "wiggle your hips", "shake your breasts", "sway your hips".
-        { activity: "Wiggle", re: /\b(?:wiggle|wriggle|shake|sway|jiggle|bounce|shimmy)\b/, adjacent: true, selfOnly: true },
-        // A hand over the mouth: hers or someone else's. "hand gag Rei" needs no part; "cover" does.
-        { activity: "HandGag", re: /\bhand ?gag\b/, parts: MOUTH_WORDS, defaultPart: "mouth" },
-        { activity: "HandGag", re: /\b(?:cover|(?:put|clamp|press) your hand (?:over|on))\b/, parts: MOUTH_WORDS, adjacent: true },
-        // BC's CollarGrab: the neck, and only on someone wearing a collar (BC's own check).
-        { activity: "CollarGrab", re: /\bgrab\b/, parts: ["collar"], defaultPart: "collar" },
-        // Cuddle has no TargetSelf in BC: arms, or the nose for a nuzzle.
-        { activity: "Cuddle", re: /\b(?:cuddle|hug|snuggle)\b/, othersOnly: true, parts: ["arms", "shoulders"], defaultPart: "arms" },
-        { activity: "Cuddle", re: /\bnuzzle\b/, othersOnly: true, parts: ["nose"], defaultPart: "nose" },
-        { activity: "Kick", re: /\bkick\b/, othersOnly: true, defaultPart: "legs" },
-        // v1.34.0 (DW): BC's Step, Sit and RestHead, done to someone KNEELING (see NEEDS_KNEELING). BC
-        // has no TargetSelf for them. Every alternative is two words or more, so a bare "stand" or
-        // "sit" never becomes an object verb (touch-others checks the single words).
-        { activity: "Step", re: /\b(?:step on|stand on|walk on|trample)\b/, othersOnly: true, parts: STEP_WORDS, defaultPart: "back" },
-        { activity: "Sit", re: /\b(?:sit on|sit in|sit down on|sit down in)\b/, othersOnly: true, parts: LAP_WORDS, defaultPart: "lap" },
-        {
-          activity: "RestHead",
-          re: /\b(?:rest your head|lay your head|put your head|lean your head) (?:on|in|against)\b/,
-          othersOnly: true,
-          parts: [...LAP_WORDS, "breasts", "breast", "chest"],
-          defaultPart: "lap"
-        },
-        // A polite kiss: hands, feet, lips. "kiss my hand" stays an ordinary kiss.
-        { activity: "PoliteKiss", re: /\b(?:peck|politely kiss)\b/, parts: ["hand", "hands", "feet", "toes", "lips", "mouth"], defaultPart: "hand" },
-        // v1.16.17 (DW, from a player's suggestion): "Missy, fuck me", "fuck Rei's ass", "fuck me hard".
-        // BC's PenetrateSlow, swapped for PenetrateFast when the line says hard/rough/fast (see
-        // matchTargetedActivityCommand). R134 Female3DCG: Needs-PenetrateItem (a strap-on or other worn
-        // item that allows it), the target's zone naked and empty, mouth open; no UseHands, so a worn
-        // strap-on works while she is bound (a hand-held dildo needs her hands: Activity.js).
-        { activity: "PenetrateSlow", re: /\b(?:fuck|penetrate|screw|pound)\b/, othersOnly: true, parts: PENETRATE_WORDS, defaultPart: "pussy" },
-        // v1.16.18 (DW): "Missy, suck my strap-on". BC's SuckPenetrateItem: on ItemVulva, needs the
-        // TARGET's strap-on (TargetNeeds-PenetrateItem), her tongue (UseTongue: not gagged) and the zone
-        // bare. v1.16.31 (DW): "suck my cock/dick/penis" too. BC's plain Suck never reaches a penis (R134
-        // Suck targets ItemBoots/ItemHands/ItemNipples only), while a real penis allows PenetrateItem
-        // (Female3DCG Pussy > Penis), so SuckPenetrateItem lands on it as it does on a strap-on.
-        { activity: "SuckPenetrateItem", re: /\bsuck(?: on)?\b/, othersOnly: true, parts: ["strap", "strapon", "dildo", "cock", "dick", "penis"] },
-        { activity: "Grope", re: /\b(?:grope|squeeze|fondle)\b/ },
-        // v1.65.0: "cup your breasts", "grab your ass". With a list, so "grab me a drink" is left alone.
-        { activity: "Grope", re: /\b(?:grab|cup)\b/, parts: ["breasts", "breast", "tits", "boobs", "butt", "ass", "bottom", "bum"] },
-        { activity: "Pinch", re: /\bpinch\b/ },
-        { activity: "Spank", re: /\b(?:spank|smack)\b/ },
-        { activity: "Slap", re: /\bslap\b/ },
-        { activity: "Scratch", re: /\bscratch\b/ },
-        { activity: "Tickle", re: /\btickle\b/ },
-        { activity: "Pull", re: /\b(?:pull|tug)\b/ },
-        { activity: "Choke", re: /\bchoke\b/ },
-        { activity: "MassageHands", re: /\b(?:massage|knead)\b/ },
-        { activity: "Nibble", re: /\bnibble\b/ },
-        { activity: "Lick", re: /\blick\b/ },
-        { activity: "Kiss", re: /\bkiss\b/ },
-        { activity: "Suck", re: /\bsuck\b/ },
-        { activity: "Bite", re: /\bbite\b/ },
-        { activity: "Pet", re: /\bpet\b/ },
-        { activity: "MasturbateHand", re: /\b(?:finger|masturbate|pleasure|play with)\b/ },
-        // The universal — Caress reaches almost every zone, so "touch your <anything>" lands.
-        { activity: "Caress", re: /\b(?:caress|stroke|touch|feel|rub)\b/ }
-      ];
       actPartWordsSorted = null;
       actPartWords = () => actPartWordsSorted ?? (actPartWordsSorted = Object.keys(ACT_PARTS).sort((a, b) => b.length - a.length));
       ACT_PARTS = {
@@ -15060,20 +15042,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
         lap: ["ItemLegs"]
       };
       LISTED_ONLY = /* @__PURE__ */ new Set(["back", "lap"]);
-      ACT_WORD = {
-        MasturbateHand: "finger",
-        PenetrateSlow: "fuck",
-        PenetrateFast: "fuck",
-        SuckPenetrateItem: "suck",
-        MassageHands: "massage",
-        HandGag: "put a hand over",
-        CollarGrab: "grab",
-        PoliteKiss: "kiss",
-        Cuddle: "cuddle",
-        Step: "step on",
-        Sit: "sit on",
-        RestHead: "rest your head on"
-      };
       bareNot = (word, after = "") => new RegExp(String.raw`${NOT_HERS}\b(?:${word})\b${after}`);
       BARE_ACTS = [
         // Not "nod off", which is drifting to sleep.
@@ -15141,10 +15109,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "ItemFeet",
         "ItemNipples"
       ];
-      heldPick = null;
-      HELD_PICK_MS = 3e4;
-      PICK_LINE = /\byou see (?:an? )?.+ on you\b/;
-      DEFAULT_PART2 = { Kiss: "lips", Spank: "bottom", Pet: "head" };
+      DEFAULT_PART = { Kiss: "lips", Spank: "bottom", Pet: "head" };
       TOOL_WORDS = [
         [/\bwith (?:your|her|the|that|a) (?:dildo )?gag\b/, "gag"],
         [/\bwith (?:your|her|the|that|a) strap ?on\b|\bwith (?:your|her|the|that|a) strapon\b/, "strap"],
@@ -16893,6 +16858,171 @@ One of mods you are using is using an old version of SDK. It will work for now b
         /\b(?:keep|take|get) your (?:hands|fingers) (?:off|away from|off of) yourself\b/
       ];
       SELF_RELEASE = [/\byou (?:can|may) touch yourself\b/];
+    }
+  });
+
+  // src/voice-illusions.ts
+  function bindReminder(name) {
+    return `[suggestion] Only they see it, and it doesn't hold them: they can still move and use their hands, and the room sees them free. To make it hold, say "${name}, the ropes feel real".`;
+  }
+  function realAllowedNow(key2) {
+    if (!getFeatures()[key2]) return "not enabled";
+    return depthRefusal(key2);
+  }
+  function handleFeelReal(sender, content) {
+    const kind = matchFeelReal(content);
+    if (!kind) return false;
+    const generic = !/\b(?:ropes?|cuffs|handcuffs|chains?|tape|gag|blindfold|bonds|bindings|restraints|knots)\b/.test(content.toLowerCase());
+    if (generic && !bindingsShown() && !isRecording() && !isReal()) return false;
+    if (!saidToHer(sender, "feel-real", content, '"feel real"')) return true;
+    if (!getFeatures().hypnoEnabled) return true;
+    if (kind === "unreal") {
+      if (unmakeReal()) {
+        tellPlayer("The bindings are only a picture again. Nothing holds you.");
+        noteReleased(REAL_ACTION);
+        dropCarried(REAL_ACTION);
+        noteLanded(sender);
+      } else tellHypnotist2(sender, "[suggestion] Nothing to let go: the bindings weren't holding them.");
+      return true;
+    }
+    const recorded = recordAction(REAL_ACTION);
+    if (recorded) {
+      tellPlayer(recorded);
+      return true;
+    }
+    if (!bindingsShown()) {
+      tellHypnotist2(sender, `[suggestion] Nothing to make real: they don't see any bindings right now. Show them first ("you see yourself tied up").`);
+      return true;
+    }
+    const r = makeReal(realAllowedNow);
+    tellHypnotist2(sender, realReport(r));
+    if (realTook(r)) {
+      tellPlayer("The bindings stop being a picture. They hold you.");
+      noteApplied(REAL_ACTION);
+      noteLanded(sender);
+    }
+    return true;
+  }
+  function seeKindOf(id) {
+    if (id === REAL_ACTION) return "bind";
+    return parseSeeId(id)?.kind ?? null;
+  }
+  function trackSee(kind) {
+    for (const a of appliedSuggestions()) if (a !== REAL_ACTION && seeKindOf(a) === kind) noteReleased(a);
+    const cur = currentSee(kind);
+    if (cur) noteApplied(seeActionId(cur));
+  }
+  function handleSeeRelease(sender, content) {
+    const kind = matchSeeRelease(content);
+    if (!kind || !currentSee(kind)) return false;
+    const carriedKind = carriedIds().some((c) => seeKindOf(c) === kind);
+    if (!canCommand(sender, "illusion") && !(isCarrierOf(sender) && carriedKind)) {
+      log(`heard an illusion release from ${sender} but no active session with them`);
+      return true;
+    }
+    if (!mentionsAnyName(content, playerOwnNames())) return true;
+    clearSee(kind);
+    for (const a of [...appliedSuggestions(), ...carriedIds()]) {
+      if (seeKindOf(a) !== kind) continue;
+      noteReleased(a);
+      dropCarried(a);
+    }
+    tellPlayer(kind === "bind" ? "You look again, and there is nothing on you holding you at all." : "You look down, and your clothes are there after all.");
+    noteLanded(sender);
+    return true;
+  }
+  function handleSeeIllusion(sender, content) {
+    const see = matchSeeIllusion(content);
+    if (!see) return false;
+    if (!saidToHer(sender, "illusion", content, "an illusion")) return true;
+    landSee(sender, see);
+    return true;
+  }
+  function handlePickedItem(sender, message) {
+    const see = typeof message?.id === "string" ? parseSeeId(message.id) : null;
+    if (!see || see.kind !== "bind" || see.ghosts.length !== 1) {
+      log(`see-item from ${sender}: not one item`);
+      return;
+    }
+    const g = see.ghosts[0];
+    const asset = typeof AssetGet === "function" ? AssetGet(Player?.AssetFamily ?? "Female3DCG", g.group, g.asset) : null;
+    if (!asset || asset?.Group?.Category !== "Item") {
+      tellHypnotist2(sender, `[suggestion] Their client doesn't know that item (${g.group}/${g.asset}).`);
+      return;
+    }
+    if (!canCommand(sender, "picked-item")) {
+      log(`see-item from ${sender} but no active session with them`);
+      return;
+    }
+    if (message?.compulsion === true) {
+      heldPick = { sender, see, at: Date.now() };
+      log(`see-item from ${sender} held for the compulsion line that follows`);
+      return;
+    }
+    landSee(sender, see);
+  }
+  function recordHeldPick(sender, rest, now = Date.now()) {
+    const held = heldPick;
+    if (!held || held.sender !== sender) return false;
+    if (now - held.at > HELD_PICK_MS) {
+      heldPick = null;
+      return false;
+    }
+    if (!PICK_LINE.test(normalize(rest))) return false;
+    heldPick = null;
+    landSee(sender, held.see);
+    return true;
+  }
+  function landSee(sender, see) {
+    const allowed = mayLand(sender, {
+      tag: "suggestion",
+      permission: "illusionControl",
+      called: "Illusions",
+      id: seeActionId(see),
+      lasting: "they don't let you give them illusions",
+      what: "an illusion"
+    });
+    if (!allowed) return;
+    const result = showSee(see);
+    if (!result) {
+      tellHypnotist2(sender, "[suggestion] It didn't take: their client couldn't draw it.");
+      return;
+    }
+    tellPlayer(seeLine(see));
+    trackSee(see.kind);
+    if (result === "replaced") {
+      noteReleased("illusion-block");
+      dropCarried("illusion-block");
+    }
+    noteLanded(sender);
+    if (result === "replaced") tellHypnotist2(sender, "[suggestion] It replaces the frozen-outfit illusion they had.");
+    if (see.kind === "bind") {
+      if (isReal()) tellHypnotist2(sender, realReport(makeReal(realAllowedNow)));
+      else tellHypnotist2(sender, bindReminder(displayNameOf(Player) || "Missy"));
+    }
+    return;
+  }
+  var heldPick, HELD_PICK_MS, PICK_LINE;
+  var init_voice_illusions = __esm({
+    "src/voice-illusions.ts"() {
+      "use strict";
+      init_log();
+      init_names();
+      init_storage();
+      init_others();
+      init_depth();
+      init_command_gate();
+      init_notify();
+      init_illusion();
+      init_see();
+      init_feel_real();
+      init_carry();
+      init_trigger_record();
+      init_trigger_notes();
+      init_voice_common();
+      heldPick = null;
+      HELD_PICK_MS = 3e4;
+      PICK_LINE = /\byou see (?:an? )?.+ on you\b/;
     }
   });
 
@@ -19284,6 +19414,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_voice_suggestions();
       init_voice_common();
       init_voice_activities();
+      init_voice_illusions();
+      init_voice_illusions();
       init_voice_activities();
       init_compulsion_acts();
       init_planted();
@@ -20907,15 +21039,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const tip = (text2) => mouseInScroll(rowScroll) ? text2 : "";
     DEPTH_GATES.forEach((gate3, i) => {
       const top = top0 + i * DEPTH_ROW_HEIGHT;
-      const granted = !!features[gate3.key];
-      drawLeftTextFit(gate3.label, BOX_LEFT, top + DEPTH_BUTTON_HEIGHT / 2, DEPTH_LABEL_MAX, granted ? "Black" : "Gray", DROPDOWN_LABEL_SIZE);
+      const granted2 = !!features[gate3.key];
+      drawLeftTextFit(gate3.label, BOX_LEFT, top + DEPTH_BUTTON_HEIGHT / 2, DEPTH_LABEL_MAX, granted2 ? "Black" : "Gray", DROPDOWN_LABEL_SIZE);
       const need = requiredDepth(gate3.key);
-      const stepColor = locked ? "#ddd" : granted ? "White" : "#eee";
+      const stepColor = locked ? "#ddd" : granted2 ? "White" : "#eee";
       tipButton(DEPTH_CTRL_LEFT, top, DEPTH_STEP_WIDTH, DEPTH_BUTTON_HEIGHT, `-${DEPTH_STEP}`, stepColor, "", "", locked || need <= 0);
       if (wholeInView(top, DEPTH_BUTTON_HEIGHT)) drawDepthInput(gate3.key, top, need, locked);
       else removeControls([DEPTH_INPUT_PREFIX + gate3.key]);
       tipButton(DEPTH_PLUS_LEFT, top, DEPTH_STEP_WIDTH, DEPTH_BUTTON_HEIGHT, `+${DEPTH_STEP}`, stepColor, "", "", locked || need >= MAX_GATE_DEPTH);
-      drawLeftTextFit(`[${tierLabel(tierOf(need))}]`, DEPTH_TIER_TEXT_LEFT, top + DEPTH_BUTTON_HEIGHT / 2, DEPTH_TIER_TEXT_MAX, granted ? "Black" : "Gray", DROPDOWN_LABEL_SIZE);
+      drawLeftTextFit(`[${tierLabel(tierOf(need))}]`, DEPTH_TIER_TEXT_LEFT, top + DEPTH_BUTTON_HEIGHT / 2, DEPTH_TIER_TEXT_MAX, granted2 ? "Black" : "Gray", DROPDOWN_LABEL_SIZE);
     });
     const summary = top0 + depthRowsHeight() + DEPTH_SUMMARY_GAP;
     tipButton(BOX_LEFT, summary, DEFAULTS_BUTTON_WIDTH, DEPTH_BUTTON_HEIGHT, "Reset to defaults", locked ? "#ddd" : "White", "", tip("Forget every depth you have changed"), locked);
@@ -22746,7 +22878,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.65.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.65.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -22819,7 +22951,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.65.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.65.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -25174,9 +25306,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
             const features = getFeatures();
             const lastingFor = LASTING_SCOPES.find((s) => s.key === getLastingFor())?.label ?? "";
             for (const gate3 of DEPTH_GATES) {
-              const granted = !!features[gate3.key];
+              const granted2 = !!features[gate3.key];
               const deep = depthAllows(gate3.key, now);
-              const verdict = !granted ? "OFF (permission)" : deep ? "ready" : "too shallow";
+              const verdict = !granted2 ? "OFF (permission)" : deep ? "ready" : "too shallow";
               reply2(
                 `  ${verdict.padEnd(16)} ${gate3.label} \u2014 needs ${depthLabel(requiredDepth(gate3.key))}${isLasting(gate3.key) ? `, and only for: ${lastingFor}` : ""}`
               );
@@ -27775,25 +27907,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var init_popup_touch = __esm({
     "src/popup-touch.ts"() {
       "use strict";
-      TOUCH_VERBS = [
-        { activity: "Caress", word: "touch", phantom: "a hand on" },
-        { activity: "Caress", word: "caress", phantom: "fingers caress" },
-        { activity: "Kiss", word: "kiss", phantom: "lips on" },
-        { activity: "Lick", word: "lick", phantom: "a tongue on" },
-        { activity: "Grope", word: "grope", phantom: "a hand squeeze", phantomAreas: ["hair", "face", "ears", "nose", "lips", "shoulders", "arms", "hands", "breasts", "nipples", "belly", "waist", "hips", "butt", "pussy", "clit", "cock", "thighs", "legs", "feet", "toes"] },
-        { activity: "Pinch", word: "pinch", phantom: "fingers pinch" },
-        { activity: "Spank", word: "spank", phantom: "a hand spank" },
-        { activity: "Slap", word: "slap", phantom: "a hand slap" },
-        { activity: "Tickle", word: "tickle", phantom: "fingers tickle" },
-        { activity: "Bite", word: "bite", phantom: "teeth on" },
-        { activity: "Nibble", word: "nibble", phantom: "teeth nibble", phantomAreas: ["ears", "nose", "lips", "neck", "shoulders", "arms", "hands", "breasts", "nipples", "belly", "waist", "hips", "pussy", "clit", "cock", "thighs", "legs", "feet", "toes"] },
-        { activity: "Scratch", word: "scratch", phantom: "nails scratch" },
-        { activity: "MassageHands", word: "massage", phantom: "hands massage", phantomAreas: ["neck", "shoulders", "arms", "belly", "waist", "hips", "butt", "thighs", "legs", "feet", "toes"] },
-        { activity: "Pet", word: "pet", phantom: "a hand pat", phantomAreas: ["hair", "face"] },
-        { activity: "Pull", word: "pull", phantom: "a hand tug", areas: ["hair"] },
-        { activity: "Suck", word: "suck", phantom: "lips suck", phantomAreas: ["hands", "breasts", "nipples", "feet", "toes"], byArea: { cock: "SuckPenetrateItem" } },
-        { activity: "MasturbateHand", word: "finger", phantom: "fingers inside", phantomAreas: ["butt", "pussy"] }
-      ];
+      init_touches();
+      TOUCH_VERBS = TOUCHES.flatMap((t) => (t.picker ?? []).map((p) => ({ ...p, activity: t.activity }))).sort((a, b) => a.at - b.at);
       TOUCH_AREAS = [
         { word: "hair", zones: ["ItemHead"] },
         { word: "face", zones: ["ItemHead"] },
@@ -28223,7 +28338,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.65.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.65.1"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -29340,7 +29455,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.65.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.65.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -29367,7 +29482,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.65.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.65.1"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -29461,14 +29576,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.65.0"})`);
+      info(`script loaded (v${"1.65.1"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.65.0",
+          version: "1.65.1",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -29659,10 +29774,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.65.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.65.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.65.0";
+    page2.__ECHS_LOADED__ = "1.65.1";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();
