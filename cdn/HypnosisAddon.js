@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.65.1. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.65.2. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -9512,7 +9512,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     sendHiddenMessage({ type: "session-continue" }, memberNumber);
     log(`sent session-continue to ${memberNumber}`);
   }
+  function lastInducedPerson() {
+    return lastInduced;
+  }
   function requestInduction(memberNumber) {
+    lastInduced = { id: memberNumber, name: roomName(memberNumber) };
     if (views.get(memberNumber)?.phase === "AttemptFailed") requestContinue(memberNumber);
     else requestAttempt(memberNumber);
   }
@@ -9571,7 +9575,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       lastReported.set(sender, view);
     });
   }
-  var SKILL_ATTEMPT_CREDIT, SKILL_SUCCESS_CREDIT, views, lastReported;
+  var SKILL_ATTEMPT_CREDIT, SKILL_SUCCESS_CREDIT, views, lastReported, lastInduced;
   var init_session_view = __esm({
     "src/session-view.ts"() {
       "use strict";
@@ -9585,6 +9589,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       SKILL_SUCCESS_CREDIT = 1;
       views = /* @__PURE__ */ new Map();
       lastReported = /* @__PURE__ */ new Map();
+      lastInduced = null;
     }
   });
 
@@ -12356,7 +12361,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.65.1", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.65.2", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -12435,7 +12440,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.65.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.65.2", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -12484,7 +12489,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.65.1", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.65.2", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -18744,7 +18749,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return `${who}: ${when2} \u2192 ${does}${tags.length ? ` \xB7 ${tags.join(" \xB7 ")}` : ""}`;
   }
   function triggersHiddenLine(count) {
-    return `You have ${plural(count, "trigger")} planted. Your "My triggers list" setting (Triggers tab) hides them. /echs forgettrigger all still forgets them.`;
+    return `You have ${plural(count, "trigger")} planted. Your "My triggers list" setting (Triggers tab) hides them.${getTriggerRemoval() === "legacy" ? " /echs forgettrigger all still forgets them." : ""}`;
   }
   function sweptTriggers() {
     pruneFadedTriggers(isTriggerInEffect);
@@ -20121,7 +20126,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("the emotes off entirely."),
       gap(),
       head("Getting out"),
-      body2("The Wake Up button \xB7 a spoken wake word \xB7 /echs wake while the trance is still shallow \xB7 the check-in about every half hour (every hour under an Extreme lock), which asks whether you are still OK: stay under (/echs stay), wake gently (/echs gentle) or wake now \xB7 and /echs safeword, which no setting and no suggestion can ever take away."),
+      body2("The Wake Up button \xB7 a spoken wake word \xB7 /echs wake while the trance is still shallow \xB7 the check-in about every half hour (every hour under an Extreme lock), which asks whether you are still OK: stay under (/echs stay), wake gently (/echs gentle) or wake now \xB7 and /echs safeword, which nobody else can take away: it works from any state unless you agreed to turn it off."),
       dim("A hypnotist who has to go can use the safeword for you from their popup: your trance and effects end, and the restraints they (or you, while under) put on you come off.")
     ];
   }
@@ -20249,7 +20254,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body2("roleplay raise it. Practice helps you go under, or resist."),
       body2(`You get ${getMaxAttempts()} tries at a time, then a ten-minute wait. That count is`),
       body2("your setting, on the Inductions tab."),
-      dim("/echs chance <name> shows the real numbers for each choice."),
+      dim("/echs chance <name> shows your real numbers with them, for each choice."),
       gap(),
       head("How deep it lands"),
       body2("The roll only says whether it lands. How deep comes from your trust"),
@@ -20267,7 +20272,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body2('you under to your "sink deeper" limit when the time to go under is up:'),
       body2("no roll, no tries. Time to go under (60 seconds, or as low as 10) is"),
       body2("how long every induction runs once you answer, toy mode's too."),
-      dim("Toy mode reaches triggers too. The safeword always works."),
+      dim("Toy mode reaches triggers too. The safeword still works."),
       dim("One person Blocked, or Toy even with toy mode off: popup Access tab."),
       gap(),
       head("Their skill, and whether you believe it"),
@@ -20453,7 +20458,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("or full keyholders if BC shows something changed while ECHS was off."),
       gap(),
       head("If something is holding you"),
-      body2("Wait for it to wear off \xB7 have whoever set it release you \xB7 /echs safeword, which always works from any state."),
+      body2("Wait for it to wear off \xB7 have whoever set it release you \xB7 /echs safeword, from any state (unless you turned it off)."),
       dim("/echs forgettrigger REFUSES while a trigger has hold of you \u2014"),
       dim("deleting it would be too quiet an escape. Chat commands survive"),
       dim("being silenced, so the safeword stays reachable when speech does not."),
@@ -20466,7 +20471,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function commandLines() {
     const ORDER = ["Session", "Diagnostics", "Data", "Testing"];
     const NOTE = {
-      Session: "In a scene. Usable from any state; the safeword never fails.",
+      Session: "In a scene. Usable from any state.",
       Diagnostics: "Look without changing anything.",
       Data: "Your stored settings and stats.",
       Testing: "Development only \u2014 these work only in the Hypno Testing room."
@@ -20683,6 +20688,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function ownLocked() {
     return getFeatures().lockedWhileHypnotized && isSessionLive() || extremeLocked();
+  }
+  function settingsLockRefusal(sessionWords = "Your settings are locked while a session is on you.") {
+    if (extremeLocked()) return extremeRefusal();
+    if (keyLocked()) return keyLockRefusal();
+    return settingsLocked() ? sessionWords : null;
   }
   function lockedTip() {
     return extremeLocked() ? extremeRefusal() : keyLocked() ? keyLockRefusal() : "Locked until this session ends";
@@ -21152,13 +21162,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     if (name === "Import") {
       if (settingsLocked()) {
-        notifyLocal(extremeLocked() ? extremeRefusal() : IMPORT_LOCKED_MESSAGE);
+        notifyLocal(settingsLockRefusal(IMPORT_LOCKED_MESSAGE) ?? IMPORT_LOCKED_MESSAGE);
         return;
       }
       navigator.clipboard?.readText().then(
         (text2) => {
           if (settingsLocked()) {
-            notifyLocal(extremeLocked() ? extremeRefusal() : IMPORT_LOCKED_MESSAGE);
+            notifyLocal(settingsLockRefusal(IMPORT_LOCKED_MESSAGE) ?? IMPORT_LOCKED_MESSAGE);
             return;
           }
           const result = importSettings(text2);
@@ -21260,7 +21270,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     "src/menu-general.ts"() {
       "use strict";
       init_menu_choices();
-      init_extreme();
       init_hard_limits();
       init_hard_limits_window();
       init_menu_parts();
@@ -22878,7 +22887,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.65.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.65.2"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -22951,7 +22960,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.65.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.65.2"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -24092,16 +24101,32 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const id = Number(t);
       return { id, name: nameOrNumber(roomCharacter(id), id) };
     }
-    const lower = t.toLowerCase();
-    const names = (c) => [c?.Name, c?.Nickname].filter(Boolean).map((n) => n.toLowerCase());
-    const pool = others();
-    const exact = pool.filter((c) => names(c).includes(lower));
-    const matches2 = exact.length ? exact : pool.filter((c) => names(c).some((n) => n.startsWith(lower)));
+    const matches2 = matchesFor(t);
     if (matches2.length !== 1) return null;
     return { id: matches2[0].MemberNumber, name: displayNameOf(matches2[0]) };
   }
+  function matchesFor(token) {
+    const lower = token.trim().toLowerCase();
+    if (!lower) return [];
+    const names = (c) => [c?.Name, c?.Nickname].filter(Boolean).map((n) => n.toLowerCase());
+    const pool = others();
+    const exact = pool.filter((c) => names(c).includes(lower));
+    return exact.length ? exact : pool.filter((c) => names(c).some((n) => n.startsWith(lower)));
+  }
+  function noMatch(token) {
+    const fits = matchesFor(token);
+    if (fits.length < 2) return `No one here matches "${token.trim()}".`;
+    return `More than one person here matches "${token.trim()}": ${fits.map((c) => `${displayNameOf(c)} (${c.MemberNumber})`).join(", ")}. Use more of the name, or the member number.`;
+  }
   function startInduction(target) {
-    lastInduced = target;
+    if (target.id === Player?.MemberNumber) {
+      reply2("That's you. Give someone else's name or member number.");
+      return;
+    }
+    if (!others().some((c) => c.MemberNumber === target.id)) {
+      reply2(`${target.name} isn't in this room.`);
+      return;
+    }
     const view = getSessionView(target.id);
     requestInduction(target.id);
     const opening = view?.phase === "AttemptFailed" ? `Trying ${target.name} again.` : `Attempting an induction on ${target.name}.`;
@@ -24114,7 +24139,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!token.trim() && pool.length === 1) {
       return { id: pool[0].MemberNumber, name: displayNameOf(pool[0]) };
     }
-    reply2(token.trim() ? `No one here matches "${token.trim()}".` : "Who? Give a name or member number.");
+    reply2(token.trim() ? noMatch(token) : "Who? Give a name or member number.");
     reply2(usage);
     if (!pool.length) reply2("Nobody else is in the room \u2014 you'll need a member number.");
     else reply2(`In the room: ${pool.map((c) => `${displayNameOf(c)} (${c.MemberNumber})`).join(", ")}`);
@@ -24161,7 +24186,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function commandListLines() {
     const ORDER = ["Session", "Diagnostics", "Data", "Testing"];
     const NOTE = {
-      Session: "safeword never fails",
+      Session: "usable in any state",
       Diagnostics: "look, change nothing",
       Data: "your settings & stats",
       Testing: "Hypno Testing room only"
@@ -24196,42 +24221,48 @@ One of mods you are using is using an old version of SDK. It will work for now b
         }
       }
     ];
-    const hypnoCommand = (Tag) => ({
-      Tag,
-      Description: Tag === "echs" ? "Erotic Chat Hypnosis Suite \u2014 session control, diagnostics and test commands" : "Same as /echs",
-      // An unknown subcommand reaches here with its words as `args` (R132 CommandExecute stops the
-      // chain at the first unmatched word). That is where the undocumented `exit_extreme` lives,
-      // on purpose: a registered subcommand would be listed by BC's own /help (DW: keep it hidden).
-      Action: (args) => {
-        if ((args ?? "").trim().toLowerCase() === "exit_extreme") {
-          reply2(exitExtreme());
-          return;
-        }
-        for (const line of menuLines()) reply2(line);
-      },
-      // Fold the argument hint into the Description BC renders, so its own help screen
-      // shows it too rather than only our summary line.
-      //
-      // Every Testing-group command is gated to the testing room HERE, at the one place they
-      // are all registered — so the gate covers the whole group at once, including the ones
-      // (settrust, relate, …) that never carried their own runtime check and any added later,
-      // rather than depending on each Action to remember to check. The help screen already
-      // hides the group outside the room; this is what actually stops them running.
-      Subcommands: [
-        ...metaCommands.map((c) => ({ ...c })),
-        ...COMMANDS.map(({ group, args, Description, ...cmd }) => ({
-          ...cmd,
-          Description: args ? `${args} \u2014 ${Description}` : Description,
-          Action: group === "Testing" ? (a) => {
-            if (!isTestingMode()) {
-              reply2("Not available \u2014 join the Hypno Testing room to use this test command.");
-              return;
-            }
-            cmd.Action(a);
-          } : cmd.Action
-        }))
-      ]
-    });
+    const buildSubcommands = () => [
+      ...metaCommands.map((c) => ({ ...c })),
+      ...COMMANDS.map(({ group, args, Description, ...cmd }) => ({
+        ...cmd,
+        Description: args ? `${args} \u2014 ${Description}` : Description,
+        Action: group === "Testing" ? (a) => {
+          if (!isTestingMode()) {
+            reply2("Not available \u2014 join the Hypno Testing room to use this test command.");
+            return;
+          }
+          cmd.Action(a);
+        } : cmd.Action
+      }))
+    ];
+    const hypnoCommand = (Tag) => {
+      const subcommands = buildSubcommands();
+      return {
+        Tag,
+        Description: Tag === "echs" ? "Erotic Chat Hypnosis Suite \u2014 session control, diagnostics and test commands" : "Same as /echs",
+        // An unknown subcommand reaches here with its words as `args` (R132 CommandExecute stops the
+        // chain at the first unmatched word). That is where the undocumented `exit_extreme` lives,
+        // on purpose: a registered subcommand would be listed by BC's own /help (DW: keep it hidden).
+        //
+        // BC compares subcommands letter for letter, so "/echs Safeword" (a phone's capital) lands here
+        // too: run the command it names. Its words come in small letters, as BC's own would.
+        Action: (args) => {
+          const typed = firstWord(args).toLowerCase();
+          if (typed === "exit_extreme" && wholeName(args).toLowerCase() === typed) {
+            reply2(exitExtreme());
+            return;
+          }
+          const meant = subcommands.find((c) => c.Tag === typed);
+          if (meant) {
+            meant.Action((args ?? "").trim().slice(typed.length).trim());
+            return;
+          }
+          if (typed) reply2(`There is no /echs ${typed}. /echs commands lists them all.`);
+          for (const line of menuLines()) reply2(line);
+        },
+        Subcommands: subcommands
+      };
+    };
     for (const tag of COMMAND_TAGS) CommandCombine(hypnoCommand(tag));
   }
   function sendToBot(args) {
@@ -24266,7 +24297,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       description: c.Description
     }));
   }
-  var suppressNextAction, lastInduced, isNumber, COMMAND_TAGS, KEY_MODE_WORDS, KEY_LEVEL_ARGS, GUIDE_LOCATION, COMMANDS;
+  var suppressNextAction, isNumber, COMMAND_TAGS, KEY_MODE_WORDS, KEY_LEVEL_ARGS, GUIDE_LOCATION, COMMANDS;
   var init_commands = __esm({
     "src/commands.ts"() {
       "use strict";
@@ -24306,7 +24337,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_keylock();
       init_depth();
       suppressNextAction = false;
-      lastInduced = null;
       isNumber = (w) => w !== "" && Number.isFinite(Number(w));
       COMMAND_TAGS = ["echs", "hypno"];
       KEY_MODE_WORDS = KEY_LEVEL_WORDS;
@@ -24538,12 +24568,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
               reply2(`usage: /echs decay <${DECAY_RATES.map((r) => r.key).join("|")}>`);
               return;
             }
-            if (extremeLocked()) {
-              reply2(extremeRefusal());
-              return;
-            }
-            if (keyLocked()) {
-              reply2(keyLockRefusal());
+            const refusal = settingsLockRefusal();
+            if (refusal) {
+              reply2(refusal);
               return;
             }
             setDecayRate(token);
@@ -24557,7 +24584,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           Description: "Jump subject experience to a value",
           Action: (args) => {
             const value2 = Number(firstWord(args));
-            if (!Number.isFinite(value2)) {
+            if (!isNumber(firstWord(args))) {
               reply2("usage: /echs setexp <0-100>");
               return;
             }
@@ -24582,8 +24609,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
           PreserveCase: true,
           Description: "Replace all settings with a previously exported blob",
           Action: (args) => {
-            if (settingsLocked()) {
-              reply2(extremeLocked() ? extremeRefusal() : keyLocked() && !ownLocked() ? keyLockRefusal() : IMPORT_LOCKED_MESSAGE);
+            const refusal = settingsLockRefusal(IMPORT_LOCKED_MESSAGE);
+            if (refusal) {
+              reply2(refusal);
               return;
             }
             const result = importSettings(args);
@@ -24631,12 +24659,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
               reply2(`No such rate "${token}". Options: ${DECAY_RATES.map((r) => r.key).join(", ")}.`);
               return;
             }
-            if (extremeLocked()) {
-              reply2(extremeRefusal());
-              return;
-            }
-            if (keyLocked()) {
-              reply2(keyLockRefusal());
+            const refusal = settingsLockRefusal();
+            if (refusal) {
+              reply2(refusal);
               return;
             }
             setTriggerDecayRate(rate.key);
@@ -24668,7 +24693,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
             const listed = accessList().find((e) => e.name.toLowerCase() === token.toLowerCase());
             const target = resolveTarget(token) ?? (listed ? { id: listed.id, name: listed.name } : null);
             if (!target) {
-              reply2(`No one here matches "${token}". Use their member number if they are not in the room.`);
+              reply2(matchesFor(token).length > 1 ? noMatch(token) : `No one here matches "${token}". Use their member number if they are not in the room.`);
               return;
             }
             reply2(changeAccess(target.id, target.name, level2));
@@ -24692,7 +24717,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
               const token = words.slice(1, typedLevel ? -1 : void 0).join(" ");
               const target = token ? resolveTarget(token) : null;
               if (!target) {
-                reply2(token ? `No one here matches "${token}".` : `Usage: /echs keyholder request <name> [${KEY_LEVEL_ARGS}]`);
+                reply2(token ? noMatch(token) : `Usage: /echs keyholder request <name> [${KEY_LEVEL_ARGS}]`);
                 return;
               }
               if (target.id === Player?.MemberNumber) {
@@ -24758,7 +24783,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
               }
               const target = resolveTarget(token);
               if (!target) {
-                reply2(`No one here matches "${token}". Use their member number if they are not in the room.`);
+                reply2(matchesFor(token).length > 1 ? noMatch(token) : `No one here matches "${token}". Use their member number if they are not in the room.`);
                 return;
               }
               if (target.id === Player?.MemberNumber) {
@@ -24982,23 +25007,24 @@ One of mods you are using is using an old version of SDK. It will work for now b
           group: "Session",
           Description: "Try again on the last person you attempted",
           Action: () => {
-            if (!lastInduced) {
+            const last = lastInducedPerson();
+            if (!last) {
               reply2("You haven't attempted anyone yet this session \u2014 use /echs induce [name].");
               return;
             }
-            const still = others().some((c) => c?.MemberNumber === lastInduced.id);
+            const still = others().some((c) => c?.MemberNumber === last.id);
             if (!still) {
-              reply2(`${lastInduced.name} isn't in the room any more.`);
+              reply2(`${last.name} isn't in the room any more.`);
               return;
             }
-            startInduction(lastInduced);
+            startInduction({ id: last.id, name: nameOrNumber(roomCharacter(last.id), last.id) });
           }
         },
         {
           Tag: "chance",
           group: "Diagnostics",
           args: "[name|number]",
-          Description: "Show the induction chance for each choice against someone",
+          Description: "Show the odds if that person tries to hypnotize you, for each answer you could give",
           Action: (args) => {
             if (extremeLocked()) {
               reply2(extremeRefusal());
@@ -25162,13 +25188,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
           Action: (args) => {
             const token = wholeName(args);
             if (!token) {
-              reply2("Usage: /echs forgettrust <name|number>. /echs logtrust lists them with their numbers.");
+              reply2("Usage: /echs forgettrust <name|number>. The Stats tab lists them.");
               return;
             }
             const byNumber = /^\d+$/.test(token) ? Number(token) : null;
             const entry = byNumber ? listTrustRaw().find((t) => t.memberId === byNumber) : listTrustRaw().find((t) => t.memberName?.toLowerCase() === token.toLowerCase());
             if (!entry) {
-              reply2(`No stored trust entry matches "${token}". /echs logtrust shows what is stored.`);
+              reply2(`No stored trust entry matches "${token}". The Stats tab lists them.`);
+              return;
+            }
+            const refusal = settingsLockRefusal();
+            if (refusal) {
+              reply2(refusal);
               return;
             }
             forgetTrust(entry.memberId);
@@ -25189,12 +25220,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
               return;
             }
             const parts = (args ?? "").trim().split(/\s+/).filter(Boolean);
-            if (!parts.length) {
+            if (!parts.length || !isNumber(parts[0])) {
               reply2(`Depth now: ${currentDepth()} (${tierLabel(tierOf(currentDepth()))}).`);
               reply2("Usage: /echs depth <0-100>.");
               return;
             }
-            setCurrentDepth(Math.max(0, Math.min(100, Number(parts[0]) || 0)));
+            setCurrentDepth(Math.max(0, Math.min(100, Number(parts[0]))));
             reply2(
               `Depth forced to ${currentDepth()} \u2014 ${tierLabel(tierOf(currentDepth()))}. This does NOT start a session; it only sets the number gates read. For suggestions to land you also need a live session \u2014 see /echs trance.`
             );
@@ -28338,7 +28369,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.65.1"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.65.2"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -29455,7 +29486,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.65.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.65.2"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -29482,7 +29513,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.65.1"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.65.2"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -29576,14 +29607,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.65.1"})`);
+      info(`script loaded (v${"1.65.2"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.65.1",
+          version: "1.65.2",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -29774,10 +29805,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.65.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.65.2"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.65.1";
+    page2.__ECHS_LOADED__ = "1.65.2";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

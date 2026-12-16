@@ -13,6 +13,15 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.65.2 · 16 December 2026
+
+- **Fixed:** commands typed with a capital letter, such as `/echs Safeword`, only showed the menu. They work now.
+- **Fixed:** `/echs retry` works after you started with the **Attempt Hypnosis** button, not only after `/echs induce`.
+- **Fixed:** `/echs induce` with the number of someone who isn't in the room says so, instead of "Attempting" and then nothing.
+- **Fixed:** `/echs forgettrust` and `/echs triggerdecay` no longer get round your locked settings.
+- **Changed:** a name that fits two people lists both, and a mistyped command says there is no such command.
+- **Changed:** the help says that `/echs chance` shows the odds of someone hypnotizing *you*.
+
 ## v1.65.1 · 16 December 2026
 
 - Behind the scenes: every touch is now described in one place, so new ones are easier to add. Nothing changes in play.

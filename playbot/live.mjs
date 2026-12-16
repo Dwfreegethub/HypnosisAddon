@@ -1010,8 +1010,8 @@ const TESTS = {
 				await openPopup(helper);
 				await popTab(helper, "People");
 				check("the People tab says so too", await popShows(helper, /missed: you can try again/));
-				step(`${h.player}: /echs retry. She fights that off as well.`);
-				const second = await doThen(() => helper("say", "/echs retry"), { missy: "They try again", helper: "attempt 2 of 2" }, 25);
+				step(`${h.player}: /echs Retry, with a capital (v1.65.2). She fights that off as well.`);
+				const second = await doThen(() => helper("say", "/echs Retry"), { missy: "They try again", helper: "attempt 2 of 2" }, 25);
 				check("she isn't asked twice: the same answer stands", !!second.missy, await missy("chat", "4"));
 				check("Helper is told she is out of reach for a while", /out of reach/.test(second.helper ?? ""), await helper("chat", "4"));
 				await pause(1000);
@@ -1024,6 +1024,8 @@ const TESTS = {
 			step("Missy's safeword ends the wait.");
 			await wakeUp();
 			check("Helper can try again", !!(await doThen(() => helper("say", `/echs induce ${h.target}`), { missy: "is attempting to hypnotize you" }, 8)).missy);
+			await missy("say", "/echs Safeword");
+			check("/echs Safeword, with a capital, frees her too", /session: Idle/.test(await typed("/echs session", "session: ")));
 			await wakeUp();
 		},
 	},

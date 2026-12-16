@@ -18,6 +18,20 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-16 (v1.65.2) — the commands and help review
+
+Fourth batch of the file-by-file review (`commands.ts`, `help.ts`).
+
+- **Capitals:** BC compares a subcommand letter for letter (R134 `resolveCommandChain`), so `/echs Safeword` fell to the top command and printed
+  the menu. The top command now runs the subcommand it names, through the same testing-room gate. `/echs Import` still fails: BC has already put
+  the blob in small letters, and the refusal says nothing was changed.
+- **Locks:** `forgettrust` had no lock check at all, and `decay` and `triggerdecay` missed "Lock settings while a session is on you", though the tabs
+  grey all three out. `settingsLockRefusal()` (menu-parts.ts) is the one answer; import uses it too, so the Import button names the keyholder
+  lock instead of "until this session ends".
+- **Retry** is remembered in `requestInduction`, which the panel button shares.
+- **Induce** by member number never looked whether they were here, or whether it was you.
+- **Help:** lines still promised a safeword that always works, and `forgettrust` pointed at `/echs logtrust`, which only runs in the testing room.
+
 ### Changed 2026-12-16 (v1.65.1) — every touch described once (`src/touches.ts`), one gate for spoken commands
 
 - **`touches.ts`:** a touch was spread over nine lists in four files (its verb, its name, its phantom nouns, verbs, zones, fallback, words and

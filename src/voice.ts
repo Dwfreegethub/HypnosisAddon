@@ -2116,7 +2116,7 @@ export function triggerRow(t: Trigger, reveal: boolean, all: Trigger[] = [t]): s
 /** What a list says when her setting hides her triggers: that they exist, how many, and where the
  * setting is. Never what they are. */
 export function triggersHiddenLine(count: number): string {
-	return `You have ${plural(count, "trigger")} planted. Your "My triggers list" setting (Triggers tab) hides them. /echs forgettrigger all still forgets them.`;
+	return `You have ${plural(count, "trigger")} planted. Your "My triggers list" setting (Triggers tab) hides them.${getTriggerRemoval() === "legacy" ? " /echs forgettrigger all still forgets them." : ""}`;
 }
 
 /** The list after sweeping out the dead. Reading the list is the natural moment for it — there

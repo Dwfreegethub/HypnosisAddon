@@ -1,7 +1,6 @@
 // The settings screen's General tab below its tick boxes (split from menu.ts, v1.58.0): its dropdowns,
 // the safeword, hard limits, and Export / Import / Reset.
 import { dropdownsOf } from "./menu-choices";
-import { extremeLocked, extremeRefusal } from "./extreme";
 import { getHardLimits } from "./hard-limits";
 import { openHardLimits } from "./hard-limits-window";
 import {
@@ -16,6 +15,7 @@ import {
 	notifyLocal,
 	rowScroll,
 	settingsLocked,
+	settingsLockRefusal,
 } from "./menu-parts";
 import { drawLeftTextFit, drawLeftTextWrap, mouseInScroll, tipButton } from "./panel";
 import { offerSafewordOff, safewordIsOff, safewordStatusLine } from "./safeword-off";
@@ -73,7 +73,7 @@ export function clickDataButton(index: number): void {
 		// clipboard prompt for nothing, and said out loud because the button being grey is easy
 		// to miss (rule 5).
 		if (settingsLocked()) {
-			notifyLocal(extremeLocked() ? extremeRefusal() : IMPORT_LOCKED_MESSAGE);
+			notifyLocal(settingsLockRefusal(IMPORT_LOCKED_MESSAGE) ?? IMPORT_LOCKED_MESSAGE);
 			return;
 		}
 		navigator.clipboard?.readText().then(
@@ -81,7 +81,7 @@ export function clickDataButton(index: number): void {
 				// Again here: the clipboard read is async, and a session can start while the
 				// browser is still asking.
 				if (settingsLocked()) {
-					notifyLocal(extremeLocked() ? extremeRefusal() : IMPORT_LOCKED_MESSAGE);
+					notifyLocal(settingsLockRefusal(IMPORT_LOCKED_MESSAGE) ?? IMPORT_LOCKED_MESSAGE);
 					return;
 				}
 				const result = importSettings(text);
