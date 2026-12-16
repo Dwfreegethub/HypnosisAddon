@@ -89,8 +89,9 @@ checklist, and it is the same one `CLAUDE.md` carries.
    teardown (`hardFloorStop()`).
 3. **Never write `Player.Appearance` for the illusion.** It is server-synced and corruptible. The
    illusion is a shadow character on the subject's own screen.
-4. **Chemical depth never writes anything permanent nor lies to the subject about their own state.**
-   That is the `earnedOnly` split in `depth.ts`.
+4. **Anything that outlives the trance, or lies to the subject about their own state, comes only from
+   someone the subject chose.** `lastingRefusal()` in `lasting.ts` (v1.60.0); it replaced the
+   `earnedOnly` depth split.
 5. **A silent success is indistinguishable from a silent failure.** Anything that refuses, or runs
    without landing, says so.
 6. **If a step cannot fail, it is not testing anything.** Every harness step states its expected

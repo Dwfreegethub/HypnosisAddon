@@ -1,7 +1,7 @@
 // Not noticing clothes keeps the old outfit on her own screen (v1.53.3, DW 2026-12-13, a player's
 // report: under "you notice nothing" her clothes were changed, she did not see it, and then the new
 // outfit appeared when her arms went up). DW: keep the old outfit, on purpose. It is the illusion's
-// lie, so it needs what the illusion needs: Illusions allowed and deep enough (60, earned).
+// lie, so it needs what the illusion needs: Illusions allowed and deep enough (60).
 //
 // Failures this catches: the outfit not held under "you notice nothing" or "you will not notice
 // being undressed"; held without the Illusions permission, or too shallow; not let go by "you
@@ -68,6 +68,7 @@ const under = (depth) => {
 	check(`forced under at ${depth}`, session.forceTrance(HYP, depth, depth), null);
 };
 
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 storage.setFeature("hypnoEnabled", true);
 for (const k of ["suppressClothing", "suppressBondage", "suppressActivities", "illusionControl"]) storage.setFeature(k, true);
 

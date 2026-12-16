@@ -3,9 +3,10 @@ about A trigger planted deep still fires later, with no trance at all
 needs 1.42.1
 setup Settings: tick "Planting triggers" and "Movement Restriction".
 setup Depth tab: press "Reset to defaults" at the bottom (every test works at the defaults).
+setup Triggers tab: "Lasting effects are for" must include the bot, for example "Everyone, except blacklist".
 setup Or keep your own depths if both need 80 or less.
 
-trance 80 80
+trance 80
 say {name}, your trigger word is buttercup.
 expect hidden trigger-status recording
 say {name}, you cannot move.

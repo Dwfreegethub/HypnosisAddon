@@ -49,7 +49,7 @@ export const GROUP_OFFSET: Record<SessionChoice, number> = { agree: -5, ignore: 
 const RELATION_DEPTH_FLOOR: Record<string, number> = {
 	friend: 0,
 	lover: 40, // Entranced — arousal, always
-	owner: 60, // Deep — the illusion and triggers, always; Blank still has to be earned
+	owner: 60, // Deep — the illusion and triggers, always; Blank still takes work
 };
 
 // --- How deep a landed induction goes (v0.97.0, trust.md §12, DW 2026-09-27) ---------------
@@ -59,18 +59,17 @@ const RELATION_DEPTH_FLOOR: Record<string, number> = {
 // the roll only decides whether it lands; depth is worked out from trust, the relationship, skill,
 // arousal and her stance, with a small 2d10 spread (-9 to +9, mostly within 4).
 //
-// Earned depth is the same sum and the SAME 2d10 without skill and arousal (rule 4), and never
-// more than full. Her trust gift adds nothing here: it counts as Agree, and Agree's bonus is hers.
-/** Her stance's part of the depth. Agree +20 is what lets long trust reach earned Deep without a
+// One sum since v1.60.0 (Part D): the "earned" one without skill and arousal is gone. Her trust gift adds nothing here: it counts as Agree, and Agree's bonus is hers.
+/** Her stance's part of the depth. Agree +20 is what lets long trust reach Deep without a
  * relationship (trust.md §11c); Fight -20 is the price of resisting and still going under. */
 const STANCE_DEPTH: Record<SessionChoice, number> = { agree: 20, ignore: 0, fight: -20 };
 const DEPTH_TRUST_WEIGHT = 0.5;
 const DEPTH_RELATION_WEIGHT = 0.5;
 const DEPTH_SKILL_WEIGHT = 0.2;
-/** Up to +15 at a full meter. Full depth only. */
+/** Up to +15 at a full meter. */
 const DEPTH_AROUSAL_WEIGHT = 0.15;
 /** The shallowest a landed induction leaves her (Part A, v1.56.0), so one that takes never slips away to
- * nothing. Full depth only: earned depth keeps the floors trust and the relationship give it. */
+ * nothing. */
 const LANDED_DEPTH_MIN: Record<SessionChoice, number> = { agree: 25, ignore: 15, fight: 5 };
 /** Trust holds her at least half its value deep, unless she fights. */
 const TRUST_DEPTH_FLOOR_WEIGHT = 0.5;
@@ -109,10 +108,8 @@ const RP_BONUS_CAP = 15;
  * own arousal handler). A player who turned the meter off gets no floor at all — their
  * setting, respected.
  *
- * IMPORTANT, per the doc: arousal is for SESSION-ONLY effects. It must never reach
- * persistent triggers or anything that writes lasting state. Its consumers are the landing
- * chance, full depth (never earned), deepening and surfacing — check this comment before
- * wiring it anywhere else.
+ * Its consumers are the landing chance, depth, deepening and surfacing. Through depth it helps
+ * reach the lasting effects too (v1.60.0, DW), which is why those ask WHO as well (lasting.ts).
  *
  * v0.97.0: the level itself, 0-100, rather than a floor capped at 30. Each consumer takes its
  * own share of it (trust.md §12). */
@@ -145,17 +142,17 @@ function trustStep(memberId: number): number {
 	return stepFor(TRUST_STEPS, trust);
 }
 
-/** The two depth sums before the 2d10, and the floor under each. Exported for /echs chance and
+/** The depth sum before the 2d10, and the floor under it. Exported for /echs chance and
  * the tests. */
-export function depthBases(hypnotistId: number, choice: SessionChoice): { full: number; earned: number; floor: number; earnedFloor: number } {
+export function depthBase(hypnotistId: number, choice: SessionChoice): { base: number; floor: number } {
 	const trust = trustWith(hypnotistId);
 	const relation = RELATION_DEPTH_FLOOR[relationshipWith(hypnotistId)] ?? 0;
-	const earned = trust * DEPTH_TRUST_WEIGHT + relation * DEPTH_RELATION_WEIGHT + STANCE_DEPTH[choice];
-	const full = earned + session.honouredSkill * DEPTH_SKILL_WEIGHT + chemicalLevel() * DEPTH_AROUSAL_WEIGHT;
+	const base =
+		trust * DEPTH_TRUST_WEIGHT + relation * DEPTH_RELATION_WEIGHT + STANCE_DEPTH[choice] + session.honouredSkill * DEPTH_SKILL_WEIGHT + chemicalLevel() * DEPTH_AROUSAL_WEIGHT;
 	// Rounded: trust is rarely a whole number, and an unrounded floor became the depth itself
 	// ("Depth 31.34328358208955", DW 2026-09-27, v0.97.1).
-	const earnedFloor = choice === "fight" ? 0 : Math.round(Math.max(relation, trust * TRUST_DEPTH_FLOOR_WEIGHT));
-	return { full, earned, floor: Math.max(earnedFloor, LANDED_DEPTH_MIN[choice]), earnedFloor };
+	const known = choice === "fight" ? 0 : Math.round(Math.max(relation, trust * TRUST_DEPTH_FLOOR_WEIGHT));
+	return { base, floor: Math.max(known, LANDED_DEPTH_MIN[choice]) };
 }
 
 /** 2d10 - 11: -9 to +9, piled up in the middle. */
@@ -164,14 +161,15 @@ function depthSpread(): number {
 	return d10() + d10() - 11;
 }
 
-/** Where a landed induction puts her, full and earned, from ONE spread so earned never passes
- * full. */
-export function resolveDepths(hypnotistId: number, choice: SessionChoice): { full: number; earned: number } {
-	const b = depthBases(hypnotistId, choice);
-	const spread = depthSpread();
-	const at = (base: number, floor: number) => Math.min(LANDED_DEPTH_MAX, Math.max(floor, Math.round(base + spread)));
-	const full = at(b.full, b.floor);
-	return { full, earned: Math.max(0, Math.min(full, at(b.earned, b.earnedFloor))) };
+/** Where a landing with this spread puts her. */
+function landingAt(hypnotistId: number, choice: SessionChoice, spread: number): number {
+	const { base, floor } = depthBase(hypnotistId, choice);
+	return Math.min(LANDED_DEPTH_MAX, Math.max(floor, Math.round(base + spread)));
+}
+
+/** Where a landed induction puts her. */
+export function resolveDepth(hypnotistId: number, choice: SessionChoice): number {
+	return landingAt(hypnotistId, choice, depthSpread());
 }
 
 /** What each point of honoured skill adds to the landing chance. Part A (v1.56.0) kept skill as it was
@@ -264,14 +262,8 @@ export function describeChances(memberId: number): string[] {
 	const chemical = chemicalLevel();
 	const exp = experienceValue();
 	const perSession = (c: number) => 100 * (1 - Math.pow(1 - c / 100, getMaxAttempts()));
-	/** Where a landing would put her, lowest to highest spread, full and earned. */
-	const landsAt = (choice: SessionChoice): string => {
-		const b = depthBases(memberId, choice);
-		const at = (base: number, spread: number, floor: number) => Math.min(LANDED_DEPTH_MAX, Math.max(floor, Math.round(base + spread)));
-		const lo = at(b.full, -9, b.floor), hi = at(b.full, 9, b.floor);
-		const elo = Math.min(lo, at(b.earned, -9, b.earnedFloor)), ehi = Math.min(hi, at(b.earned, 9, b.earnedFloor));
-		return `lands ${lo}–${hi} (earned ${Math.max(0, elo)}–${Math.max(0, ehi)})`;
-	};
+	/** Where a landing would put her, lowest to highest spread. */
+	const landsAt = (choice: SessionChoice): string => `lands ${landingAt(memberId, choice, -9)}–${landingAt(memberId, choice, 9)}`;
 	return [
 		`vs [${memberId}] — trust ${trust.toFixed(1)}, arousal ${arousal.toFixed(0)}, drugs ${drug.toFixed(0)} ` +
 			`(chemical ${chemical.toFixed(0)}: ${chemical >= 0 ? "+" : ""}${(chemical * AROUSAL_ACCESS_WEIGHT).toFixed(1)}) ` +

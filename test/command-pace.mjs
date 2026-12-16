@@ -80,10 +80,11 @@ const under = () => {
 	timers.clearAllTimers();
 	Player.ActivePose = [];
 	room = []; local = []; toHyp = [];
-	session.forceTrance(HYP, 80, 80);
+	session.forceTrance(HYP, 80);
 	now += 1;
 };
 
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "postureControl", "movementRestriction", "carryForward"]) storage.setFeature(k, true);
 for (const k of ["tranceCannotMove", "tranceCannotSpeak", "tranceScreenFade"]) storage.setFeature(k, false);
 storage.setTriggerScope("anyone");
@@ -311,7 +312,7 @@ check("  and going back finds hers", storage.getPulseCustom(), "#00FF80");
 storage.setPulseColor("pink");
 
 const plantHold = (phrase, action = "movement-block") => {
-	depth.setCurrentDepths(80, 80);
+	depth.setCurrentDepth(80);
 	triggers.beginRecording(HYP, "GameBot", phrase);
 	triggers.recordAction(action);
 	triggers.commitRecording();
@@ -339,7 +340,7 @@ advance(0);
 check("setup: it holds", holds("frozen"), true);
 now += 1;
 advance(MIN); // one minute into its five
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 check("a trance carries it", holds("frozen"), true);
 now += 1;
 session.wakeByHypnotist(HYP);
@@ -358,7 +359,7 @@ check("  and the freeze with it", effects.hasOwnEffect("Freeze"), false);
 reset();
 plantHold("frozen");
 session.safeword();
-session.forceTrance(OTHER, 80, 80);
+session.forceTrance(OTHER, 80);
 now += 1;
 say("frozen");
 advance(0);
@@ -374,7 +375,7 @@ session.safeword();
 say("frozen");
 advance(0);
 now += 1;
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 now += 1;
 session.safeword();
 check("the safeword clears it all", [holds("frozen"), effects.hasOwnEffect("Freeze")], [false, false]);
@@ -388,7 +389,7 @@ say("frozen");
 advance(0);
 check("setup: a one-shot holding, used up", [holds("frozen"), find("frozen")?.spent], [true, true]);
 now += 1;
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 now += 1;
 session.wakeByHypnotist(HYP);
 check("a used-up one-shot still finishes", holds("frozen"), true);

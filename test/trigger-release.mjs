@@ -53,18 +53,19 @@ const check = (label, got, want) => {
 	if (!ok) console.log(`  FAIL ${label}\n    want ${JSON.stringify(want)}\n    got  ${JSON.stringify(got)}`);
 };
 
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction", "forcedSpeech", "selfTouchControl"]) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
 storage.setTriggerDuration(0);
 const find = (phrase) => storage.listTriggers().find((t) => t.phrase === phrase);
 const plant = (phrase, ...actions) => {
-	depth.setCurrentDepths(80, 80);
+	depth.setCurrentDepth(80);
 	triggers.beginRecording(HYP, "GameBot", phrase);
 	for (const a of actions) triggers.recordAction(a);
 	triggers.commitRecording();
 };
 const plantArrival = (...actions) => {
-	depth.setCurrentDepths(80, 80);
+	depth.setCurrentDepth(80);
 	triggers.beginRecording(HYP, "GameBot", "", () => false, { fireOn: "arrive", watchName: "*" });
 	for (const a of actions) triggers.recordAction(a);
 	triggers.commitRecording();
@@ -82,7 +83,7 @@ plant("frozen", "movement-block");
 check("a word can still be planted beside a compulsion", [storage.listTriggers().length, !!find("frozen")], [2, true]);
 check("  with no 'overlaps' refusal", toHyp.some((t) => /overlaps/.test(t)), false);
 reset();
-depth.setCurrentDepths(80, 80);
+depth.setCurrentDepth(80);
 triggers.beginRecording(ELLA, "Ella", "", () => false, { fireOn: "arrive", watchName: "*" });
 triggers.recordAction("movement-block");
 triggers.commitRecording();

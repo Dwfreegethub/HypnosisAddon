@@ -26,6 +26,7 @@ globalThis.setInterval = () => 0;
 
 const { storage, session, depth, commands } = await import("./harness-bundle.mjs");
 commands.installCommands();
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 storage.setFeature("hypnoEnabled", true);
 
 let pass = 0, fail = 0;
@@ -39,24 +40,24 @@ const run = (sub, args) => {
 	Commands.find((c) => c.Tag === "hypno").Subcommands.find((s) => s.Tag === sub).Action(args);
 	return said.join(" | ");
 };
-const under = () => [session.isHypnotized(), session.currentHypnotistId(), depth.currentDepth(), depth.currentDepthEarned()];
+const under = () => [session.isHypnotized(), session.currentHypnotistId(), depth.currentDepth()];
 
 // --- trance: DW's report ---------------------------------------------------------------------------
 // Failure: depth 0 (the name's second word read as the depth), or the wrong hypnotist.
 run("trance", "Missys Helper 80");
-check("trance Missys Helper 80 → under with the helper at 80", under(), [true, HELPER, 80, 80]);
+check("trance Missys Helper 80 → under with the helper at 80", under(), [true, HELPER, 80]);
 session.safeword();
-run("trance", "Missys Helper 70 40");
-check("  with an earned depth too", under(), [true, HELPER, 70, 40]);
+run("trance", "Missys Helper 70");
+check("  and at 70", under(), [true, HELPER, 70]);
 session.safeword();
 run("trance", "Missys Helper");
-check("  no depth → the default 80", under(), [true, HELPER, 80, 80]);
+check("  no depth → the default 80", under(), [true, HELPER, 80]);
 session.safeword();
 run("trance", "Rei 60");
-check("a one-word name still works", under(), [true, REI, 60, 60]);
+check("a one-word name still works", under(), [true, REI, 60]);
 session.safeword();
 run("trance", `${HELPER} 55`);
-check("a member number still works (too big to be a depth)", under(), [true, HELPER, 55, 55]);
+check("a member number still works (too big to be a depth)", under(), [true, HELPER, 55]);
 session.safeword();
 
 // --- two names sharing a first word ---------------------------------------------------------------
@@ -69,7 +70,7 @@ check("typed by account name → says the nickname", [/Attempting an induction o
 check("induce Missys (ambiguous) → says who is here", /No one here matches "Missys"/.test(run("induce", "Missys")), true);
 check("chance Missys Helper → resolves", /No one here matches/.test(run("chance", "Missys Helper")), false);
 run("trance", "Missys Maid 65");
-check("trance Missys Maid 65 → the maid at 65", under(), [true, MAID, 65, 65]);
+check("trance Missys Maid 65 → the maid at 65", under(), [true, MAID, 65]);
 session.safeword();
 
 // --- trust commands --------------------------------------------------------------------------------

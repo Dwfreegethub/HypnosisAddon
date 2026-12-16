@@ -39,10 +39,11 @@ const check = (label, got, want) => {
 	ok ? pass++ : fail++;
 	if (!ok) console.log(`  FAIL ${label}\n    want ${JSON.stringify(want)}\n    got  ${JSON.stringify(got)}`);
 };
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction"]) storage.setFeature(k, true);
 /** Plant "word" at this depth, then wake her (removal is refused while a session runs). */
 const plant = (word) => {
-	session.forceTrance(HYP, 85, 85);
+	session.forceTrance(HYP, 85);
 	for (const l of [`Missy, your trigger word is ${word}`, "Missy, you cannot move", "Missy, remember trigger"]) voice.handleSpokenLine(HYP, l);
 	session.safeword();
 };
@@ -121,7 +122,7 @@ storage.clearExtremeLock();
 check("Extreme sets Can't", storage.getTriggerRemoval(), "cant");
 wizard.applyPreset("balanced");
 check("Balanced sets Legacy", storage.getTriggerRemoval(), "legacy");
-check("a keyholder has the choice, after trigger sets", menu.remoteChoices().at(-9)?.key, "triggerRemoval");
+check("a keyholder has the choice, after trigger sets", menu.remoteChoices().at(-10)?.key, "triggerRemoval");
 
 console.log(`trigger-removal: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

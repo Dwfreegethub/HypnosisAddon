@@ -11,6 +11,7 @@ export * as session from "./harness-session";
 export * as selftouch from "../src/selftouch";
 export * as denial from "../src/denial";
 export * as carry from "../src/carry";
+export * as lasting from "../src/lasting";
 export * as suppression from "../src/suppression";
 export * as timers from "../src/timers";
 export * as notify from "../src/notify";

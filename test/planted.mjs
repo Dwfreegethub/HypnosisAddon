@@ -71,10 +71,11 @@ remote.installRemote({ hookFunction: (name, _p, fn) => (hooks[name] = fn) });
 commands.installCommands();
 const deliver = (from, message) => messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: from, Dictionary: [{ message }] });
 
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction", "postureControl"]) storage.setFeature(k, true);
 storage.setTriggerScope("anyone");
 const plant = (phrase, who = HYP, ...actions) => {
-	depth.setCurrentDepths(80, 80);
+	depth.setCurrentDepth(80);
 	triggers.beginRecording(who, who === HYP ? "GameBot" : "Vex", phrase);
 	for (const a of actions.length ? actions : ["kneel"]) triggers.recordAction(a);
 	triggers.commitRecording();
@@ -100,7 +101,7 @@ deliver(HYP, { type: "state-query" });
 // Failure: an older client's query now gets a list it did not ask for.
 check("not asked for: no list", sent.find((m) => m.type === "state-response")?.planted, undefined);
 storage.forgetAllTriggers();
-depth.setCurrentDepths(80, 80);
+depth.setCurrentDepth(80);
 triggers.beginRecording(HYP, "GameBot", "", () => false, { fireOn: "arrive", watchName: "*" });
 triggers.recordAction("kneel");
 triggers.commitRecording();
@@ -238,7 +239,7 @@ check("nothing planted: it says so", texts.some((t) => /nothing you planted is i
 
 // An older hypnotist's button. Failure: raw JSON on her screen, or the effect still applied.
 local = [];
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 const before = JSON.stringify(Player.Appearance);
 deliver(HYP, { type: "remote-request", feature: "movement", enable: true });
 check("an old button press is ignored", JSON.stringify(Player.Appearance), before);

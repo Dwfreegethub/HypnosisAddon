@@ -12,7 +12,7 @@ This add-on alters your game client and character behavior. This page breaks dow
 
 * **[Safety vs. CNC Headspace](#a-quick-word-on-safety-vs-cnc-play)**
 * **[The Core Architectural Rules](#1-your-client-decides-everything)**
-* **[High-Impact Features (Earned Only)](#4-the-high-impact-stuff)**
+* **[High-Impact Features](#4-the-high-impact-stuff)**
 * **[Arousal Limits & Toy Mode](#5-what-arousal-can-and-cant-do)**
 * **[Every Way Out (Emergency Exits)](#6-every-way-out)**
 * **[Perception vs. Room Emotes](#7-what-you-and-the-room-see)**
@@ -83,7 +83,7 @@ These features alter perception, outlive the session, or simulate involuntary ac
 * **Compulsions:** Triggers with no word, waiting for a time after waking or for a person to arrive/speak. They never go off while you are in a trance.
 * **Carry-Forward Suggestions:** Effects set to stay active after waking.
 
-These features default to requiring **Deep (60)** trance earned through genuine **Earned Depth** (built over time through trust and interaction).
+These features need a **Deep (60)** trance by default, and they only work for **the people you choose**: *Lasting effects are for*, on the **Triggers** tab (since v1.60.0; default: *Owner, Lovers and friends*). Your owner, anyone holding your keys, anyone you have built trust of 65 with, and whoever toy mode is for always count. Anyone you blocked never does.
 
 **Awareness Suppression** (hiding clothing, bondage, or touch notices from your chat log) is the opposite case: it is the shallowest effect, available from **Drifting (0)**, because the actions still happen in the room; only your client's notice of them is hidden.
 
@@ -92,11 +92,11 @@ These features default to requiring **Deep (60)** trance earned through genuine 
 ## 5. What Arousal Can (and Can't) Do
 
 Being worked up lowers resistance: it helps an induction land and takes you somewhat deeper in the moment.
-* Arousal counts toward current depth, **never toward earned depth**.
-* Arousal **never** unlocks Deep-tier features, triggers, clothing illusions, or carry-forward effects by default.
+* It can help take you deep enough for triggers, illusions and carry-forward suggestions, but **never for someone you have not chosen** for them: a stranger cannot plant anything in you by default, however aroused or deep you are.
+* If you want arousal to make no difference, set *Arousal makes me easier to hypnotize* to *Off* (**Inductions** tab).
 
 ### Answering Ahead of Time & Toy Mode
-On the **Inductions** tab you can answer every induction ahead of time, decide what happens while you are away from the keyboard, and let chosen people put you under with no roll (**toy mode**, which counts as earned depth). All of it is explained on [How an Induction Works](How-Inductions-Work#7-answering-ahead-of-time-being-away-and-toy-mode).
+On the **Inductions** tab you can answer every induction ahead of time, decide what happens while you are away from the keyboard, and let chosen people put you under with no roll (**toy mode**, which also lets them use triggers and illusions). All of it is explained on [How an Induction Works](How-Inductions-Work#7-answering-ahead-of-time-being-away-and-toy-mode).
 
 ### Blocking someone, or giving one person toy access
 Since v1.17.0 you can give anyone a level of their own, separate from Bondage Club's blacklist (which blocks far more than hypnosis):

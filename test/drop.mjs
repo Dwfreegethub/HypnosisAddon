@@ -4,7 +4,7 @@
 // no roll. The subject's setting is Off (default) / One time / Unlimited and is the ceiling; a
 // drop trigger is one-time unless its installer said "every time". Who may drop her is the
 // induction attempt's own gate. The speaker becomes the hypnotist; the depth is the trigger's
-// strength, with the earned half 0 for a chemically seeded trigger (rule 4).
+// strength.
 //
 // Every block states what failure looks like.
 const HYP = 246108, OTHER = 999, AWAY = 777;
@@ -75,14 +75,15 @@ check("an invalid mode reads as off", storage.setDropMode("sometimes"), "off");
 }
 
 // --- setup -----------------------------------------------------------------------------------------
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "movementRestriction", "triggerControl", "tranceCannotMove"]) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
 storage.forgetAllTriggers();
-depth.setCurrentDepths(80, 80);
+depth.setCurrentDepth(80);
 const find = (phrase) => storage.listTriggers().find((t) => t.phrase === phrase);
 /** Plant through the recorder, as a spoken plant would. Returns the stored trigger or undefined. */
 const plant = (phrase, { every = false, actions = [] } = {}) => {
-	depth.setCurrentDepths(80, 80); // a safeword zeroes depth, and planting needs Deep
+	depth.setCurrentDepth(80); // a safeword zeroes depth, and planting needs Deep
 	triggers.beginRecording(HYP, "GameBot", phrase);
 	triggers.recordAction(triggers.DROP_ACTION);
 	for (const a of actions) triggers.recordAction(a);
@@ -125,7 +126,7 @@ plant("ember glow", { every: true });
 voice.handleSpokenLine(HYP, "ember glow");
 check("the drop puts her under", session.isHypnotized(), true);
 check("  with the speaker as her hypnotist", session.currentHypnotistId(), HYP);
-check("  at the trigger's strength", [depth.currentDepth(), depth.currentDepthEarned()], [80, 80]);
+check("  at the trigger's strength", depth.currentDepth(), 80);
 check("  the speaker is told", /drop straight into trance/.test(lastTo(HYP)), true);
 check("  she is told", said.some((s) => /drop straight under/.test(s)), true);
 check("unlimited: the trigger is still there", !!find("ember glow"), true);
@@ -184,17 +185,9 @@ check("her own voice: no trance", session.isHypnotized(), false);
 storage.setFeature("selfTrigger", false);
 // A speaker not in the room. Failure: a drop from nobody there.
 storage.setTriggerScope("everyone");
-check("the gate refuses someone not in the room", session.dropIntoTrance(AWAY, 60, 60), "you aren't in the room with them");
+check("the gate refuses someone not in the room", session.dropIntoTrance(AWAY, 60), "you aren't in the room with them");
 check("  and nothing started", session.isHypnotized(), false);
 storage.setTriggerScope("hypnotist");
-idle();
-
-// --- chemical seeding earns nothing ---------------------------------------------------------------
-// Failure: the earned half equals the full depth, laundering arousal into earned depth.
-storage.setDropMode("unlimited");
-storage.saveTrigger({ phrase: "warm haze", actions: [triggers.DROP_ACTION], installedBy: HYP, installedByName: "GameBot", installedAt: Date.now(), plantedDepth: 70, plantedChemical: true, reinforcedAt: Date.now(), firings: 0, oneShot: false });
-voice.handleSpokenLine(HYP, "warm haze");
-check("a chemically seeded drop: full depth only", [depth.currentDepth(), depth.currentDepthEarned()], [70, 0]);
 idle();
 
 // --- a drop with other actions ------------------------------------------------------------------------

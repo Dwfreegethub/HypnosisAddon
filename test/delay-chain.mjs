@@ -94,13 +94,14 @@ check("settings: an unknown choice is no limit", storage.getChainStepLimit(), "m
 storage.setChainWaitLimit("max");
 
 // --- planting by speech ------------------------------------------------------------------------------
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction", "forcedSpeech"]) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
 storage.setTriggerDuration(10);
 voice.setCommandPacing(false);
 let clock = Date.now();
 Date.now = () => clock;
-const under = (who = HYP) => session.forceTrance(who, 80, 80);
+const under = (who = HYP) => session.forceTrance(who, 80);
 const say = (line, who = HYP) => { voice.handleSpokenLine(who, line); drainPaced(); };
 const find = (w) => storage.listTriggers().find((t) => t.phrase === w);
 const plant = (lines, wake = true) => {

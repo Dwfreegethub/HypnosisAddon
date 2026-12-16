@@ -186,14 +186,8 @@ export interface Trigger {
 	 * and its ceiling. The doc's rule that "a trigger planted at Blank decays more slowly
 	 * than one at Drifting" needs the planting depth kept, not just the fact it was allowed. */
 	plantedDepth: number;
-	/** Planted on a chemically-elevated floor: it would NOT have been permitted on earned
-	 * depth alone. Such triggers use the fixed fast rate whatever tier they were planted at —
-	 * the price of the shortcut, and deliberately not configurable.
-	 *
-	 * Today this is always false, because triggerControl is earned-only and the chemical half
-	 * cannot reach it at all. It is recorded rather than assumed because the earned-only
-	 * default is becoming player-adjustable, and on that day a trigger planted at 80 full /
-	 * 20 earned has to already know what it was. */
+	/** Planted with arousal's help before v1.60.0, when that was a shortcut paid for in fast fading
+	 * (CHEMICAL_DECAY_PER_DAY). Those keep their fast rate (DW 2026-12-16); none are made now. */
 	plantedChemical: boolean;
 	/** Last FULL reinforcement — a re-induction by the installer. Decay is measured from
 	 * here, not from installedAt. */
@@ -536,14 +530,8 @@ interface HypnoAddonSettings {
 	 * choice — the same principle as the decay rates. A stored copy of every default would
 	 * freeze the design at whatever it was the day somebody first opened the screen. */
 	depthGates: Record<string, number>;
-	/** Which earned-only features the subject has chosen to let CHEMICAL depth reach — the
-	 * per-feature toggle decided 2026-09-08. Sparse and true-only: a key present with `true`
-	 * means "arousal may take me here"; absence means the earned-only default. Only the two
-	 * chemically-toggleable gates (`illusionControl`, `triggerControl`) are ever written here;
-	 * carry-forward stays earned-only until it has a decay clock of its own. The safeguard for
-	 * anything seeded this way is that it fades fast — which for triggers is `plantedChemical`
-	 * driving `CHEMICAL_DECAY_PER_DAY`, and for the session-scoped illusion is simply that it
-	 * does not outlive the trance. */
+	/** Which of the earned-depth features arousal could reach, until v1.60.0 took earned depth out. Not
+	 * read or changed any more; kept as saved, so going back to an older build finds it. */
 	chemicalReach: Record<string, boolean>;
 	/** How much of another hypnotist's claimed skill this subject's client honours. Absent means
 	 * "never chose" and resolves to DEFAULT_SKILL_HONOUR in code — stored only on change, so the
@@ -559,6 +547,9 @@ interface HypnoAddonSettings {
 	awayStance?: string;
 	toyMode?: boolean;
 	toyScope?: string;
+	/** Who may use illusions, triggers and suggestions that outlive the trance on her (v1.60.0,
+	 * lasting.ts). Absent = owner, lovers and friends. */
+	lastingFor?: string;
 	/** The fade drawn as a turning spiral, at this strength (v1.9.1): one of SPIRAL_STRENGTHS. Absent
 	 * means the plain grey fade. Only drawn while features.tranceScreenFade is on; the two together are
 	 * the Trance Defaults tab's one "Screen effect" choice (getScreenEffect). Off by default: moving
@@ -805,6 +796,7 @@ const optionalChoices = (): [keyof HypnoAddonSettings, Choice][] => [
 	["defaultStance", DEFAULT_STANCES],
 	["awayStance", AWAY_STANCES],
 	["toyScope", TOY_SCOPES],
+	["lastingFor", LASTING_SCOPES],
 	["reportWithout", REPORT_WITHOUT],
 	["pulseColor", PULSE_COLORS],
 	["triggerSetMode", TRIGGER_SET_MODES],
@@ -899,6 +891,9 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 	if (s.extremeLockUntil !== undefined && !(typeof s.extremeLockUntil === "number" && s.extremeLockUntil > 0)) {
 		delete s.extremeLockUntil;
 	}
+	// Extreme holds this one wide open, and its lock is already on: without this she would be stuck on
+	// the new default (v1.60.0) with no way to change it. Only while nothing is chosen.
+	if (s.extremeLockUntil !== undefined && s.lastingFor === undefined) s.lastingFor = "notblack";
 	if (s.extremeLockUntil === undefined) delete s.extremeLockStage;
 	else if (s.extremeLockStage !== "trial" && s.extremeLockStage !== "month") s.extremeLockStage = "trial";
 	if (!isChoice(DECAY_RATES, s.decayRate)) s.decayRate = "never";
@@ -1166,19 +1161,6 @@ export function migrateDepthGates(gates: Record<string, unknown>): void {
 export function getDepthOverride(key: string): number | undefined {
 	const value = loadSettings().depthGates[key];
 	return typeof value === "number" ? value : undefined;
-}
-
-/** Whether the subject has opened this feature to chemical depth. True-only + sparse: setting
- * it false DELETES the key so the earned-only default keeps governing, the same reversibility
- * the depth-gate overrides have. */
-export function getChemicalReach(key: string): boolean {
-	return loadSettings().chemicalReach[key] === true;
-}
-export function setChemicalReach(key: string, allowed: boolean): void {
-	const reach = loadSettings().chemicalReach;
-	if (allowed) reach[key] = true;
-	else delete reach[key];
-	saveSettings();
 }
 
 /** Returns what was saved, after rounding and clamping to 0-99. */
@@ -1710,7 +1692,7 @@ export function setDeepestTier(key: string): void {
 // the hypnotist is never told which. "When I'm away" says what happens to that answer, and to toy
 // mode, after ten minutes with no input from her: refused outright (the AFK backstop in
 // declared-skill-proposal.md §6), treated as Ignore, or kept. Toy mode skips the roll altogether
-// for the people she chooses: it lands at her "sink deeper" ceiling, full and earned alike.
+// for the people she chooses: it lands at her "sink deeper" ceiling.
 export const DEFAULT_STANCES: { key: string; label: string }[] = [
 	{ key: "prompt", label: "Ask me" },
 	{ key: "agree", label: "Agree" },
@@ -1738,6 +1720,9 @@ export const TOY_SCOPES: { key: TriggerScope; label: string }[] = [
 	{ key: "everyone", label: "Everyone, no exceptions" },
 ];
 export const DEFAULT_TOY_SCOPE: TriggerScope = "lovers";
+/** "Lasting effects are for" (v1.60.0, Part D, lasting.ts): the same ladder. Friends by default (DW). */
+export const LASTING_SCOPES = TOY_SCOPES;
+export const DEFAULT_LASTING_FOR: TriggerScope = "friends";
 /** v0.97.0-v0.97.2's keys, only ever saved by testers on the branch. Friends has had its own
  * rung since v1.8.0. */
 const OLD_TOY_SCOPES: Record<string, TriggerScope> = { lover: "lovers", friend: "friends", anyone: "everyone" };
@@ -1788,6 +1773,12 @@ export function getToyScope(): TriggerScope {
 }
 export function setToyScope(key: string): void {
 	saveChoice("toyScope", TOY_SCOPES, key);
+}
+export function getLastingFor(): TriggerScope {
+	return (loadSettings().lastingFor as TriggerScope | undefined) ?? DEFAULT_LASTING_FOR;
+}
+export function setLastingFor(key: string): void {
+	saveChoice("lastingFor", LASTING_SCOPES, key);
 }
 
 /** Back to the code default, stored as absence (the sparse rule), for the wizard's templates. */

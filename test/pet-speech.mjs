@@ -99,8 +99,9 @@ check("  OOC kept word for word", (t.send ?? "").endsWith("(seriously)"), true);
 check("nothing set: everything goes out", pet.petOutcome("hello", null), { send: "hello" });
 
 // --- live, in a trance -----------------------------------------------------------------------
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 storage.setFeature("hypnoEnabled", true);
-check("setup: under", session.forceTrance(HYP, 60, 60), null);
+check("setup: under", session.forceTrance(HYP, 60), null);
 say("Missy, you can only meow");
 check("without Speech Restriction ticked: refused", pet.currentPet(), null);
 check("  the hypnotist is told", toHyp.some((t) => /Speech Restriction/.test(t)), true);
@@ -142,7 +143,7 @@ check("waking ends it", pet.currentPet(), null);
 
 // --- carried past the wake --------------------------------------------------------------------
 clock += 60_000;
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 storage.setFeature("carryForward", true);
 say("Missy, you can only moo");
 say("Missy, that will stay with you");
@@ -154,7 +155,7 @@ check("  the one who carried it can end it after the wake", pet.currentPet(), nu
 
 // --- a trigger --------------------------------------------------------------------------------
 clock += 60_000;
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 storage.setFeature("triggerControl", true);
 storage.setTriggerScope("hypnotist");
 say("Missy, your trigger word is kitty");

@@ -67,10 +67,11 @@ for (const line of ["Missy, you cannot move", "Missy, your trigger word is ember
 check("'when you hear X's voice' is a condition, not a trigger word", voice.parseTriggerControl("Missy, when you hear Rei's voice, you cannot move")?.kind, "condition");
 
 // --- setup ---------------------------------------------------------------------------------------
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction", "forcedSpeech"]) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
 storage.setTriggerDuration(0);
-const under = (who = HYP) => session.forceTrance(who, 80, 80);
+const under = (who = HYP) => session.forceTrance(who, 80);
 const say = (line, who = HYP) => { voice.handleSpokenLine(who, line); drainPaced(); };
 const compulsions = () => storage.listTriggers().filter((t) => t.fireOn);
 const only = () => compulsions()[0];
@@ -131,7 +132,7 @@ check("safeword: a dormant one too", compulsions().length, 0);
 reset();
 plant("Missy, ten minutes after you wake, you cannot move");
 // Replace GameBot's trance with Vex's directly (no wake event in between), then Vex wakes her.
-session.forceTrance(OTHER_HYP, 60, 60);
+session.forceTrance(OTHER_HYP, 60);
 const vexWoke = Date.now();
 session.wakeByHypnotist(OTHER_HYP);
 check("another hypnotist's wake arms it too", typeof only()?.dueAt === "number" && only().dueAt >= vexWoke + 10 * MIN - 50, true);

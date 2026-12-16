@@ -232,7 +232,7 @@ const TABS: Tab[] = [
 		// permission, a scope and a duration. DW asked where the duration belonged, and
 		// the honest answer was "nowhere yet".
 		name: "Triggers",
-		blurb: "Things that outlast the session. Both need a Deep trance by default, on earned depth — though the Depth tab can let arousal reach them, at the price of fading fast.",
+		blurb: "Things that outlast the session. Both need a Deep trance by default, and someone you let use lasting effects.",
 		domIds: () => [...TRIGGER_DROPDOWNS.map((d) => d.id), DURATION_ID],
 		rows: [
 			{ key: "triggerControl", label: "Allow triggers to be planted in you" },
@@ -247,9 +247,9 @@ const TABS: Tab[] = [
 		scrollExtra: {
 			height: () => (TRIGGER_DROPDOWNS.length + 1) * dropdownSlot(),
 			draw: (top, width) => {
-				drawDropdowns(TRIGGER_DROPDOWNS.slice(0, 2), top, width);
-				drawDurationControl(top + 2 * dropdownSlot(), width);
-				drawDropdowns(TRIGGER_DROPDOWNS.slice(2), top + 3 * dropdownSlot(), width);
+				drawDropdowns(TRIGGER_DROPDOWNS.slice(0, 3), top, width);
+				drawDurationControl(top + 3 * dropdownSlot(), width);
+				drawDropdowns(TRIGGER_DROPDOWNS.slice(3), top + 4 * dropdownSlot(), width);
 			},
 			click: () => false,
 			hide: () => {

@@ -199,7 +199,7 @@ notify.setRoomVoice(() => true);
 // --- 3. only the timeout carries the marker ------------------------------------------------------
 const endedBy = (end) => {
 	session.safeword();
-	session.forceTrance(HYP, 10, 10);
+	session.forceTrance(HYP, 10);
 	wire = []; room = [];
 	end();
 	return { ended: updates().at(-1)?.ended ?? null, room: room.length };
@@ -235,7 +235,7 @@ check("a marker on a live phase is ignored", update({ phase: "Hypnotized", ended
 // The trance is saved by its heartbeat at 28 minutes, the page dies, and the subject is back three
 // minutes later: inside recovery's five-minute window, so recovery resumes — but past the timeout.
 session.safeword();
-session.forceTrance(HYP, 60, 60);
+session.forceTrance(HYP, 60);
 now += 28 * 60_000;
 heartbeat();
 const savedCopy = JSON.parse(store[KEY] ?? "null");
@@ -256,7 +256,7 @@ check("  the hypnotist is told", updates().at(-1)?.ended, "timeout");
 
 // A reconnect inside the timeout is unaffected: still under, still says so, no marker.
 two.session.safeword();
-two.session.forceTrance(HYP, 60, 60);
+two.session.forceTrance(HYP, 60);
 now += 10 * 60_000;
 heartbeat();
 killPage();

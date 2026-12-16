@@ -1,6 +1,6 @@
 // The dropdowns and boxes of the Inductions, Trance Defaults and Triggers tabs, and the same choices as
 // a keyholder may set them (split from menu.ts, v1.58.0).
-import { CHEMICAL_STRENGTHS, DEPTH_GATES, MAX_GATE_DEPTH, isChemicalToggleable, requiredDepth, tierLabel, tierOf } from "./depth";
+import { CHEMICAL_STRENGTHS, DEPTH_GATES, MAX_GATE_DEPTH, requiredDepth, tierLabel, tierOf } from "./depth";
 import { getScreenFade } from "./effects";
 import { applyTranceEyes, restoreTranceEyes } from "./eyes";
 import { log } from "./log";
@@ -62,7 +62,6 @@ import {
 	getAwayStance,
 	getChainStepLimit,
 	getChainWaitLimit,
-	getChemicalReach,
 	getChemicalStrength,
 	getDecayRate,
 	getDeepestTier,
@@ -82,6 +81,9 @@ import {
 	getSpiralStrength,
 	getToyMode,
 	getToyScope,
+	getLastingFor,
+	setLastingFor,
+	LASTING_SCOPES,
 	getTranceEyeColor,
 	getTranceEyes,
 	getTriggerClaim,
@@ -96,7 +98,6 @@ import {
 	setAwayStance,
 	setChainStepLimit,
 	setChainWaitLimit,
-	setChemicalReach,
 	setChemicalStrength,
 	setDecayRate,
 	setDeepestTier,
@@ -331,11 +332,6 @@ function fullOnlyChoices(): RemoteChoice[] {
 			get: () => String(requiredDepth(gate.key)),
 			set: (v) => setDepthOverride(gate.key, Number(v)),
 		});
-		if (isChemicalToggleable(gate.key)) {
-			out.push(
-				full("Depth", `reach:${gate.key}`, `${gate.label}: may arousal reach it`, [{ key: "earned", label: "Earned only" }, { key: "arousal", label: "Arousal ok" }], () => (getChemicalReach(gate.key) ? "arousal" : "earned"), (v) => setChemicalReach(gate.key, v === "arousal")),
-			);
-		}
 	}
 	out.push(
 		// The offered rungs only: the last ("skill can beat my resistance") is not on her own button either.
@@ -368,6 +364,8 @@ function fullOnlyChoices(): RemoteChoice[] {
 		// v1.56.0 (Part A): what "Chemicals count" on the Depth tab was. Last, as above.
 		full("Inductions", "arousalStrength", "Arousal makes me easier to hypnotize", CHEMICAL_STRENGTHS, () => getChemicalStrength("arousal"), (v) => setChemicalStrength("arousal", v as ChemicalStrength)),
 		full("Inductions", "drugStrength", "Drugs affect my trance", CHEMICAL_STRENGTHS, () => getChemicalStrength("drugs"), (v) => setChemicalStrength("drugs", v as ChemicalStrength)),
+		// v1.60.0 (Part D). Last, as above.
+		full("Triggers", "lastingFor", "Lasting effects are for", LASTING_SCOPES, getLastingFor, setLastingFor),
 	);
 	return out;
 }
@@ -589,8 +587,17 @@ const TRIGGER_DECAY_ID = "HypnosisAddonTriggerDecay";
 export const DURATION_ID = "HypnosisAddonTriggerDuration";
 const DURATION_WIDTH = 160;
 
-/** In screen order; the minutes box (drawDurationControl) goes between the second and third. */
+/** In screen order; the minutes box (drawDurationControl) goes after the third. */
 export const TRIGGER_DROPDOWNS: DropdownRow[] = [
+	{
+		// Part D (v1.60.0, lasting.ts). First: the rest only matter once someone may plant at all.
+		id: "HypnosisAddonLastingFor",
+		label: "Lasting effects are for:",
+		options: LASTING_SCOPES,
+		get: getLastingFor,
+		set: setLastingFor,
+		caption: () => "Illusions, triggers, and suggestions that stay. Keyholders and trust of 65+ always count.",
+	},
 	{
 		id: SCOPE_ID,
 		label: "Who else can fire your triggers:",

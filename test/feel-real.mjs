@@ -71,9 +71,10 @@ const REAL = ["Block", "Prone", "Slow", "CuffedArms", "CuffedLegs", "CuffedFeet"
 const held = () => REAL.filter((e) => effects.heldByUs(e));
 let clock = Date.now();
 Date.now = () => clock;
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "illusionControl", "movementRestriction"]) storage.setFeature(k, true);
 const say = (line) => { voice.handleSpokenLine(HYP, line); drainPaced(); };
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 
 // --- the reminder ---
 toHyp = [];
@@ -134,7 +135,7 @@ effects.removeEffect("GagMedium");
 for (const k of ["hypnoEnabled", "illusionControl", "movementRestriction", "speechRestriction", "triggerControl"]) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
 clock += 60_000;
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 say("Missy, your trigger word is ribbon");
 say("Missy, you see yourself tied up");
 say("Missy, the ropes feel real");
@@ -173,7 +174,7 @@ check("a Freeze that was already on (\"you cannot move\") stays", effects.heldBy
 effects.removeEffect("Freeze");
 // One the shackles put on, wanted by the trance by the time they let go, stays too.
 feelReal.makeReal(all);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 feelReal.unmakeReal();
 check("a Freeze the trance needs by then stays", effects.heldByUs("Freeze"), true);
 session.hardFloorStop();

@@ -49,12 +49,13 @@ const check = (label, got, want) => {
     want ${JSON.stringify(want)}
     got  ${JSON.stringify(got)}`);
 };
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction", "forcedSpeech"]) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
 storage.setTriggerDuration(10);
 let clock = Date.now();
 Date.now = () => clock;
-const under = () => session.forceTrance(HYP, 80, 80);
+const under = () => session.forceTrance(HYP, 80);
 const say = (line, who = HYP) => { voice.handleSpokenLine(who, line); drainPaced(); };
 const word = () => storage.listTriggers().find((t) => t.phrase === "sensitive");
 const reacts = () => storage.listTriggers().filter((t) => t.gate);

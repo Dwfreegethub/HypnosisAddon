@@ -70,16 +70,17 @@ const frozen = () => Player.Appearance[0].Property.Effect.includes("Freeze");
 
 // --- page one: plant, wake, fire ------------------------------------------------------------
 const one = await import("./harness-bundle.mjs");
+one.storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "movementRestriction", "speechRestriction", "triggerControl"]) one.storage.setFeature(k, true);
 one.storage.setTriggerDuration(10);
 one.storage.setTrustValue(HYP, "GameBot", 70);
-one.depth.setCurrentDepths(80, 80);
+one.depth.setCurrentDepth(80);
 one.triggers.beginRecording(HYP, "GameBot", "sleepy time");
 one.triggers.recordAction("movement-block");
 one.triggers.commitRecording();
 check("the trigger is planted", one.storage.listTriggers().length, 1);
 // Woken: no trance from here on, which is how a trigger normally fires.
-one.depth.setCurrentDepths(0, 0);
+one.depth.setCurrentDepth(0);
 
 said = [];
 one.voice.handleSpokenLine(HYP, "sleepy time");
@@ -143,11 +144,11 @@ check("  leaving nothing saved", saved(), null);
 // --- two triggers, one ran out while away ------------------------------------------------
 // The leftover Freeze must come off even when something else DOES come back: the restore puts
 // back only what still has time on it, and must not leave the expired one's grip behind.
-four.depth.setCurrentDepths(80, 80);
+four.depth.setCurrentDepth(80);
 four.triggers.beginRecording(HYP, "GameBot", "hush now");
 four.triggers.recordAction("speech-block");
 four.triggers.commitRecording();
-four.depth.setCurrentDepths(0, 0);
+four.depth.setCurrentDepth(0);
 four.voice.handleSpokenLine(HYP, "sleepy time");
 drainPaced();
 now += 6 * 60_000;

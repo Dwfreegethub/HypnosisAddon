@@ -86,7 +86,7 @@ storage.setFeature("selfTouchControl", true);
 storage.setFeature("movementRestriction", true);
 
 const enterAndBlock = () => {
-	session.forceTrance(HYP, 80, 80);
+	session.forceTrance(HYP, 80);
 	selftouch.setAllSelfTouchBlocked(true);
 	realItemEffects = ["Freeze"];
 };

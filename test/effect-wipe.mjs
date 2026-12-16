@@ -121,7 +121,7 @@ check("wiped, then the safeword: free", [Player.HasEffect("Freeze"), Player.CanW
 // --- rule 5: a freeze that does not land says so ------------------------------------------------------
 // Failure: the flavour line plays and the hypnotist is told nothing.
 for (const k of ["hypnoEnabled", "movementRestriction"]) storage.setFeature(k, true);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 const realHas = Player.HasEffect;
 Player.HasEffect = () => false; // BC refuses to report it, whatever we do
 toHyp = [];

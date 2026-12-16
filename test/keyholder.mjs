@@ -150,7 +150,7 @@ check("needs its parent on first", f().compelTouchOthers === false && /needs "Ma
 }
 
 // The hard floor through the same path: hypnosis off ends a trance.
-session.forceTrance(KAY, 40, 40);
+session.forceTrance(KAY, 40);
 check("fixture: under", session.isHypnotized(), "a trance to end");
 req(KAY, { action: "set", key: "hypnoEnabled", value: false });
 check("hypnosis off by a keyholder ends the trance (onToggle ran)", !session.isHypnotized() && f().hypnoEnabled === false, "no trance and hypnosis off");

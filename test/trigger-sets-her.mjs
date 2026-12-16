@@ -57,18 +57,19 @@ const askSet = async (name = "Pet Kit", count = 3) => { hidden = []; local = [];
 const box = () => document.getElementById(ask.ASK_ID);
 const button = (label) => { const find = (n) => (n.tagName === "BUTTON" && n.textContent === label ? n : n.children.map(find).find(Boolean)); return box() ? find(box()) : null; };
 
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 storage.setFeature("hypnoEnabled", true);
 check("Ask is where it starts", storage.getTriggerSetMode(), "ask");
 let a = await askSet();
 check("not under: no", [a.type, a.answer, a.why], ["trigger-set-answer", "refuse", "they are not under with you"]);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 a = await askSet();
 check("Triggers not allowed: no", a.why, "they have not allowed triggers");
 storage.setFeature("triggerControl", true);
-session.forceTrance(HYP, 20, 20);
+session.forceTrance(HYP, 20);
 a = await askSet();
 check("not deep enough: no, saying why", [a.answer, /^planting a trigger /.test(a.why)], ["refuse", true]);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 
 // Refuse.
 storage.setTriggerSetMode("refuse");
@@ -117,11 +118,12 @@ check("Balanced sets Ask", storage.getTriggerSetMode(), "ask");
 const choice = menu.remoteChoices().find((c) => c.key === "triggerSetMode");
 check("a keyholder has the choice", [choice?.tab, choice?.options.map((o) => o.key)], ["Triggers", ["ask", "accept", "refuse"]]);
 // Appended after everything an older keyholder knows; v1.29.0 added the removal choice after it.
-check("  and appended at the end, so an older keyholder's list is unchanged", menu.remoteChoices().slice(-10).map((c) => c.key), ["triggerSetMode", "triggerRemoval", "triggerProbe", "triggerClaim", "openToOthers", "fractionation", "chainSteps", "chainWait", "arousalStrength", "drugStrength"]);
+check("  and appended at the end, so an older keyholder's list is unchanged", menu.remoteChoices().slice(-11).map((c) => c.key), ["triggerSetMode", "triggerRemoval", "triggerProbe", "triggerClaim", "openToOthers", "fractionation", "chainSteps", "chainWait", "arousalStrength", "drugStrength", "lastingFor"]);
 
 // End to end: the lines a set keeps, said to her, plant what typing them did.
+storage.setLastingFor("everyone"); // the template just put it back to its default
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction", "postureControl"]) storage.setFeature(k, true);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 const set = { name: "Pet Kit", madeAt: 1, triggers: [
 	{ label: '"sleepy time"', lines: ["your trigger word is sleepy time", "you cannot move", "this trigger works only once", "remember trigger"] },
 	{ label: '"velvet"', lines: ["your trigger word is velvet, kneel", "remember trigger"] },

@@ -5,7 +5,7 @@
 // routing is driven through recorded DrawButton rectangles, so a button drawn but not wired fails.
 //
 // The safety properties first: Hypnotist only leaves the subject side off; Light never silences;
-// only Extreme opens the earned-only features to arousal; Extreme's lock starts ONLY on confirming
+// only Extreme lets nearly anyone use lasting effects; Extreme's lock starts ONLY on confirming
 // its warning; and nobody who chose the old Extreme before v0.99.0 is locked by upgrading.
 globalThis.Player = { MemberNumber: 1, ExtensionSettings: {}, ArousalSettings: {} };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
@@ -73,7 +73,7 @@ check("  triggers from owner, lovers and whitelist", storage.getTriggerScope(), 
 check("  no lifespan cap (DW, §5.1)", storage.getTriggerLifespan(), 0);
 check("  drop triggers off", storage.getDropMode(), "off");
 check("  trigger fade at its default", storage.getTriggerDecayRate(), "never");
-check("  arousal reaches nothing earned-only", [storage.getChemicalReach("illusionControl"), storage.getChemicalReach("triggerControl")], [false, false]);
+check("  lasting effects for owner, lovers and friends", storage.getLastingFor(), "friends");
 
 // Extreme's settings (applyPreset only — the lock is confirmExtreme's).
 reset();
@@ -81,7 +81,7 @@ wizard.applyPreset("extreme");
 check("extreme: every grant on", onList(ALL_GRANTS), ALL_GRANTS);
 check("  every depth gate at 20 (DW)", depth.DEPTH_GATES.every((g) => storage.getDepthOverride(g.key) === 20), true);
 check("  sink deeper stops at Blank", storage.getDeepestTier(), "blank");
-check("  arousal opened to the illusion and triggers", [storage.getChemicalReach("illusionControl"), storage.getChemicalReach("triggerControl")], [true, true]);
+check("  lasting effects for everyone but the blacklist", storage.getLastingFor(), "notblack");
 check("  agrees without asking", storage.getDefaultStance(), "agree");
 check("  toy mode on, for everyone except the blacklist (DW, 2026-11-05)", [storage.getToyMode(), storage.getToyScope()], [true, "notblack"]);
 check("  drop triggers unlimited", storage.getDropMode(), "unlimited");
@@ -105,13 +105,14 @@ check("confirm: the settings are locked", extreme.extremeLocked(), true);
 storage.clearExtremeLock();
 wizard.applyPreset("light");
 check("light after extreme: depth overrides cleared", storage.getDepthOverride("triggerControl"), undefined);
-check("  arousal reach closed", storage.getChemicalReach("triggerControl"), false);
+check("  lasting effects back to owner, lovers and friends", storage.getLastingFor(), "friends");
 check("  toy mode off, back to asking", [storage.getToyMode(), storage.getDefaultStance()], [false, "prompt"]);
 check("  trigger scope and fade back to defaults", [storage.getTriggerScope(), storage.getTriggerDecayRate()], ["hypnotist", "never"]);
 check("  settings lock off again", on("lockedWhileHypnotized"), false);
 
 // The player's own preferences are not a template's business.
 reset();
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["showTriggerWords", "releaseOnDisconnect", "selfTrigger", "strictTriggerMatch"]) storage.setFeature(k, true);
 wizard.applyPreset("balanced");
 check("preferences survive a template", ["showTriggerWords", "releaseOnDisconnect", "selfTrigger", "strictTriggerMatch"].every(on), true);

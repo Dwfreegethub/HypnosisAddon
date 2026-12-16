@@ -35,15 +35,14 @@ export const UPDATE_NOTE: { version: string; text: string } = {
 /** The note for dev builds, shown once to anyone who last saw a version before `version`. Leave it alone
  * for small changes: those stay silent on dev. `beep` is the short pop-up, `text` the chat line. */
 export const DEV_NOTE: { version: string; beep: string; text: string } = {
-	version: "1.56.0",
-	beep: "This dev build has some big changes: going under is easier, and more. The details are in your chat.",
+	version: "1.60.0",
+	beep: "This dev build changes who can plant triggers in you. Please check one setting: the details are in your chat.",
 	text:
-		"This dev build has some big changes, and they need testing. " +
-		"Going under is easier, above all with someone new: about 2 times in 3 if you Agree, 1 in 3 if you Ignore, and rarely if you Fight. " +
-		"Once it takes, it no longer slips away at the last moment. " +
-		"Arousal and drugs each have their own Off, Low, Medium or High on the Inductions tab. " +
-		"Your trust, skill, experience and settings are kept. " +
-		"Triggers and suggestions were also reorganised behind the scenes. " +
+		"This dev build changes who can give you illusions, triggers and suggestions that stay after you wake. " +
+		"Please check one setting: Lasting effects are for, on the Triggers tab of your ECHS settings. It starts at your owner, lovers and friends. " +
+		"Your keyholders, and anyone you trust a lot (65 or more), always count. " +
+		"Those effects used to need a second kind of depth, earned depth. That is gone: there is one depth now, and sinking deeper counts. " +
+		"Triggers you already have stay. " +
 		"If something acts up, you can go back: switch ECHS to stable in FUSAM and reload the game. " +
 		"Either way, please tell us how it went: go to the room Erotic Chat Hypnosis and type /bot feedback and your message.",
 };

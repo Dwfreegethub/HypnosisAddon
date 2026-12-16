@@ -41,6 +41,7 @@ const runWindow = (seconds) => {
 
 const { session, messaging, storage, depth, away, fraction } = await import("./harness-bundle.mjs");
 session.installSession();
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 storage.setFeature("hypnoEnabled", true);
 storage.setFeature("tranceCannotMove", false);
 
@@ -74,7 +75,7 @@ const reset = () => {
 	trust = 0;
 };
 /** An Agree induction by `who` that lands (roll 0), 2d10 = 12 (spread +1): a stranger lands at 25,
- * Part A's least for Agree (21 before it, which is still her earned depth). */
+ * Part A's least for Agree. */
 let trust = 0;
 const induce = (seconds = 60, who = HYP) => {
 	// A landing adds trust, which would deepen the next one by itself: held still here.
@@ -106,7 +107,6 @@ const cycle = (seconds, landsAt, penalty, label) => {
 	clock += 60_000;
 	induce(seconds);
 	check(`  a ${seconds}s window, lands at ${landsAt}`, [phase(), depth.currentDepth()], ["Hypnotized", landsAt]);
-	check("  earned depth does not move", depth.currentDepthEarned(), 21);
 	check("  she feels it", herLine(), true);
 	check("  the hypnotist is told, in words", hypLine(), true);
 	check("  no number in either line", /\d/.test(fraction.FRACTION_HER_LINE + fraction.FRACTION_HYPNOTIST_LINE), false);
@@ -236,8 +236,8 @@ reset();
 induce();
 session.wakeByHypnotist(HYP);
 quiet();
-check("a drop trigger within the window", session.dropIntoTrance(HYP, 30, 30), null);
-check("  lands 6 deeper, earned unmoved", [depth.currentDepth(), depth.currentDepthEarned()], [36, 30]);
+check("a drop trigger within the window", session.dropIntoTrance(HYP, 30), null);
+check("  lands 6 deeper", depth.currentDepth(), 36);
 check("  and is felt", [herLine(), hypLine()], [true, true]);
 
 // --- Wake gently opens a chain too ------------------------------------------------------------------

@@ -24,7 +24,8 @@ import {
 	setDeepestTier,
 	DEFAULT_DEEPEST,
 	setTriggerDecayRate,
-	setChemicalReach,
+	setLastingFor,
+	DEFAULT_LASTING_FOR,
 	getStarterState,
 	setStarterState,
 	setDefaultStance,
@@ -126,8 +127,8 @@ export interface SetupConfig {
 	/** Fractionation (v1.42.0). Absent = on. */
 	fractionation?: OnOff;
 	triggerDecay?: DecayRate;
-	/** Let arousal reach the illusion and planting triggers (the earned-only shortcut). */
-	openChemical?: boolean;
+	/** Who lasting effects are for (v1.60.0). Absent: owner, lovers and friends. */
+	lastingFor?: TriggerScope;
 	/** What may push her deeper besides trust. Absent: arousal only, the default. */
 	chemicalScope?: string;
 }
@@ -150,8 +151,7 @@ export function applySetup(cfg: SetupConfig): void {
 	else for (const gate of DEPTH_GATES) setDepthOverride(gate.key, cfg.allDepths);
 
 	setChemicalScope(cfg.chemicalScope ?? "arousal");
-	setChemicalReach("illusionControl", !!cfg.openChemical);
-	setChemicalReach("triggerControl", !!cfg.openChemical);
+	setLastingFor(cfg.lastingFor ?? DEFAULT_LASTING_FOR);
 	resetSkillHonour();
 	setDeepestTier(cfg.deepest);
 	setDefaultStance(cfg.stance);
@@ -255,7 +255,7 @@ export const PRESETS: Preset[] = [
 			trance: { tranceClothingFreeze: true },
 			allDepths: 20,
 			deepest: "blank",
-			openChemical: true,
+			lastingFor: "notblack",
 			chemicalScope: "both",
 			stance: "agree",
 			toyMode: true,

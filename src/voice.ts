@@ -1393,9 +1393,8 @@ function drainTriggerSteps(trigger: Trigger, steps: (() => void)[]): void {
  * in her, the same way revoking a permission disarms that action (gate 2 in triggers.ts). Who may
  * drop her is session.ts's attempt gate; the trigger's own scope was already checked to get here.
  *
- * Depth is the trigger's strength, both halves — except a chemically seeded trigger, whose earned
- * half is 0. Earned depth gates planting, carrying and the illusion; a drop must not turn arousal
- * spent on planting a trigger into earned depth later (rule 4).
+ * Depth is the trigger's strength. What the speaker may then do with it is asked of them afresh
+ * (lasting.ts), so a drop gives nobody a lasting effect they could not have given before.
  *
  * The speaker is told why a drop did not take, since they cannot see her side (rule 5). */
 function fireDrop(trigger: Trigger, speaker: number, strength: number): void {
@@ -1406,7 +1405,7 @@ function fireDrop(trigger: Trigger, speaker: number, strength: number): void {
 		tellPlayer("Something pulls at you, toward trance, and lets go.");
 		return;
 	}
-	const refusal = dropIntoTrance(speaker, strength, trigger.plantedChemical ? 0 : strength);
+	const refusal = dropIntoTrance(speaker, strength);
 	if (refusal) {
 		log(`trigger "${trigger.phrase}": drop refused — ${refusal}`);
 		tellHypnotist(speaker, `[trigger] The drop did not take — ${refusal}.`);
@@ -1978,12 +1977,12 @@ function repeatWornActions(t: Trigger, kind: WornRepeatKind): void {
 		if (wornRepeatKind(id) !== kind) continue;
 		const phantom = parsePhantomId(id);
 		if (phantom) {
-			if (features.arousalControl && depthAllows("arousalControl", strength, strength)) feelPhantom(phantom);
+			if (features.arousalControl && depthAllows("arousalControl", strength)) feelPhantom(phantom);
 			continue;
 		}
 		const suggestion = SUGGESTIONS.find((s) => s.id === id);
 		if (!suggestion || permissionReason(suggestion, features)) continue;
-		if (!depthAllows(keyFor(suggestion, features), strength, strength)) continue;
+		if (!depthAllows(keyFor(suggestion, features), strength)) continue;
 		const outcome = suggestion.run(t.installedBy) || suggestion.id;
 		announce(outcome);
 		log(`worn hold on ${t.key}: ${id} again`);
@@ -2132,7 +2131,7 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 			log(`trigger "${trigger.phrase}": ${what} skipped, ${key} not granted`);
 			return false;
 		}
-		if (!depthAllows(key, strength, strength)) {
+		if (!depthAllows(key, strength)) {
 			log(`trigger "${trigger.phrase}": ${what} too weak at ${strength}`);
 			tooWeak++;
 			return false;
@@ -2180,11 +2179,8 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 			log(`trigger "${trigger.phrase}": ${id} skipped, ${blocked}`);
 			continue;
 		}
-		// Both halves are the trigger's strength: what it was planted on is what it carries,
-		// so there is no separate earned number to keep. A chemically seeded trigger is the
-		// one case where that is generous — and it pays for the generosity in the fast decay
-		// rate, which is the whole design of the tradeoff.
-		if (!depthAllows(keyFor(suggestion, features), strength, strength)) {
+		// The trigger's strength is its depth: what it was planted on is what it carries.
+		if (!depthAllows(keyFor(suggestion, features), strength)) {
 			log(`trigger "${trigger.phrase}": ${id} too weak at ${strength}`);
 			tooWeak++;
 			continue;
@@ -3769,7 +3765,7 @@ function landCommand(sender: number, line: string): void {
 	const features = getFeatures();
 	// Permission and trust gate restrictions, not releases — a revoked permission should
 	// never leave an already-applied effect stuck on.
-	const blocked = blockedReason(suggestion, features);
+	const blocked = blockedReason(suggestion, features, sender);
 	if (blocked) {
 		log(`heard "${id}" from ${sender} but ${blocked}`);
 		// TELL THE HYPNOTIST. This was console-only, and the silence cost a whole test run:
@@ -3781,7 +3777,7 @@ function landCommand(sender: number, line: string): void {
 		// It is not just a testing affordance either. A hypnotist saying something that does
 		// nothing, with no feedback at all, cannot tell a refusal from a typo. Nothing new is
 		// disclosed: the remote panel already shows which features are granted, and trigger
-		// refusals already name the depth and the earned rule in these words.
+		// refusals already name the depth, or who it is for, in these words.
 		tellHypnotist(sender, `[suggestion] Refused — "${suggestion.id}" ${blocked}.`);
 		return;
 	}
@@ -3810,7 +3806,7 @@ function landCommand(sender: number, line: string): void {
 		tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
 		return;
 	}
-	clearOutfitResult();
+	clearOutfitResult(sender);
 	const outcome = suggestion.run(sender) || id;
 	if (outcome !== id) tellHypnotist(sender, `[suggestion] "${id}" matched but did not land: ${outcome}.`);
 	else noteLanded(sender);

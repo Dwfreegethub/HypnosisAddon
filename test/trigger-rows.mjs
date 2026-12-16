@@ -46,12 +46,13 @@ const check = (label, ok, failure) => {
 	if (!ok) console.log(`  FAIL ${label} — expected ${failure}`);
 };
 globalThis.ActivityExpression ??= () => {};
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of Object.keys(storage.getFeatures())) if (!/extreme|lock/i.test(k)) storage.setFeature(k, true);
 storage.setFeature("showTriggerWords", false);
 storage.setDropMode("unlimited");
 storage.setTriggerScope("hypnotist");
 const say = (line) => { voice.handleSpokenLine(HYP, line); drainPaced(); };
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 say("Missy, when you hear sleepy doll, you will drop into trance");
 say("Missy, remember trigger");
 say("Missy, when anyone kisses you, kneel");

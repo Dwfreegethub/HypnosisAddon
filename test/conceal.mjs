@@ -56,6 +56,7 @@ check("longest first: a phrase inside another is masked whole",
 check("an empty phrase masks nothing", c("anything", ""), "anything");
 
 // --- setup --------------------------------------------------------------------------------------
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "movementRestriction", "triggerControl"]) storage.setFeature(k, true);
 storage.forgetAllTriggers();
 const plant = (phrase, extra = {}) =>
@@ -124,8 +125,8 @@ storage.forgetAllTriggers();
 // --- the planting line --------------------------------------------------------------------------
 // The line is drawn BEFORE the add-on reacts to it (main.ts), so nothing is stored or recording
 // yet. Failure: "your trigger word is ..." shows the word.
-depth.setCurrentDepths(80, 80);
-session.forceTrance(HYP, 80, 80);
+depth.setCurrentDepth(80);
+session.forceTrance(HYP, 80);
 check("the planting line is masked, from her hypnotist in trance",
 	run(msg("Missy, your trigger word is velvet dark")), { msg: "Missy, your trigger word is ..." });
 check("  'when I say' form too", run(msg("Missy, when I say velvet dark")), { msg: "Missy, when I say ..." });
@@ -134,7 +135,7 @@ session.safeword();
 check("  and not with no trance", run(msg("Missy, your trigger word is velvet dark")), false);
 // While recording, the phrase is concealed from everyone's lines. Failure: the hypnotist repeating
 // it mid-setup shows it.
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 triggers.beginRecording(HYP, "GameBot", "velvet dark");
 check("the phrase being recorded is masked", run(msg("velvet dark, remember that", "Chat", OTHER)), { msg: "..., remember that" });
 triggers.cancelRecording();
@@ -147,7 +148,7 @@ check("a cancelled recording is no longer masked", run(msg("velvet dark")), fals
 // letting go must end the same. Failure: after the safeword or a wake, still stored or still "...".
 const plantOnce = () => {
 	storage.forgetAllTriggers();
-	depth.setCurrentDepths(80, 80);
+	depth.setCurrentDepth(80);
 	triggers.beginRecording(HYP, "GameBot", "ember glow");
 	triggers.recordAction("movement-block");
 	triggers.applyRecordingOption({ kind: "once", value: true });
@@ -169,7 +170,7 @@ plantOnce();
 	const started = Date.now();
 	while (Date.now() === started);
 }
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 voice.handleSpokenLine(HYP, "Missy, wake up");
 // DW, 2026-11-05: a hold from before the trance outlives the wake, so it is still a trigger.
 check("an ordinary wake: it still holds her, so it stays", storage.listTriggers().length, 1);

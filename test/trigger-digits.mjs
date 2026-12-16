@@ -43,11 +43,12 @@ check("punctuation still goes", p("Missy, your trigger word is test1!"), "test1"
 
 // --- planting --------------------------------------------------------------------------------------
 // Failure: "test1" refused as too short, or stored without its digit.
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "movementRestriction", "triggerControl", "tranceCannotMove"]) storage.setFeature(k, true);
 storage.setTriggerScope("everyone");
 storage.setDropMode("unlimited");
 storage.forgetAllTriggers();
-depth.setCurrentDepths(80, 80);
+depth.setCurrentDepth(80);
 triggers.beginRecording(HYP, "GameBot", "test1");
 check("test1 is not refused as too short", toSpeaker.some((m) => /too short/.test(m.text)), false);
 triggers.recordAction(triggers.DROP_ACTION);
@@ -58,7 +59,7 @@ session.safeword();
 
 // --- firing ----------------------------------------------------------------------------------------
 // Failure: "test" or "test2" sets off a "test1" trigger, or "test1" itself does not.
-depth.setCurrentDepths(0, 0);
+depth.setCurrentDepth(0);
 voice.handleSpokenLine(OTHER, "test");
 check("'test' does not fire test1", session.isHypnotized(), false);
 voice.handleSpokenLine(OTHER, "test2");

@@ -24,7 +24,7 @@
 //   status            where we are
 //   <anything>        the answer, when the bot asked a question
 //
-// Tools outside a test: trance [depth] [earned], wake, say <text>, hidden <type>, skill <n>,
+// Tools outside a test: trance [depth], wake, say <text>, hidden <type>, skill <n>,
 // age <days> [n], rooms, join, help.
 
 import { io } from "socket.io-client";
@@ -610,9 +610,8 @@ function command(text) {
 		case "trance": {
 			const nums = arg.split(/\s+/).filter(Boolean).map(Number);
 			const depth = Number.isFinite(nums[0]) ? nums[0] : 80;
-			const earned = Number.isFinite(nums[1]) ? nums[1] : depth;
-			hidden({ type: "test-trance", depth, earned });
-			return note(`Forcing a trance at ${depth}/${earned}.`);
+			hidden({ type: "test-trance", depth });
+			return note(`Forcing a trance at ${depth}.`);
 		}
 		case "wake":
 			return hidden({ type: "session-wake" });

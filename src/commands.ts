@@ -24,6 +24,8 @@ import {
 	importSettings,
 	resetSettings,
 	getFeatures,
+	getLastingFor,
+	LASTING_SCOPES,
 	setRelationshipOverride,
 	listRelationshipOverrides,
 	getDecayRate,
@@ -46,6 +48,7 @@ import { announceKeysTo, KEY_LEVEL_WORDS, requestKeys } from "./keyholder";
 import { offerSafewordOff } from "./safeword-off";
 import { tryForgetTrigger } from "./removal";
 import { changeAccess, describeAccess, accessList } from "./access";
+import { isLasting } from "./lasting";
 import { describeTrust, describeRelationship, accessFor, trustEntryLabel } from "./trust";
 import { skillValue, skillCount, getSkillHonour, SKILL_HONOUR_RUNGS } from "./storage";
 import { describeDecayPace, ageTriggers } from "./triggers";
@@ -80,9 +83,8 @@ import {
 	depthLabel,
 	requiredDepth,
 	depthAllows,
-	setCurrentDepths,
+	setCurrentDepth,
 	currentDepth,
-	currentDepthEarned,
 	arousalCounts,
 } from "./depth";
 
@@ -1400,14 +1402,10 @@ const COMMANDS: HypnoCommand[] = [
 		// TESTING ONLY. Depth normally comes from the induction roll, which means every check
 		// of a depth gate is at the mercy of chance — you cannot ask "does Deep unlock the
 		// illusion" without rolling until you get a Deep. This sets it directly.
-		//
-		// Two numbers, because one would hide the thing most worth testing: `full earned`
-		// lets the earned-only rule be exercised deliberately. `/echs depth 80 20` is a
-		// subject who is deep because they are aroused, and must still be refused a trigger.
 		Tag: "depth",
 		group: "Testing",
-		args: "<0-100> [earned]",
-		Description: "TESTING: force the current trance depth, and optionally the earned half",
+		args: "<0-100>",
+		Description: "TESTING: force the current trance depth",
 		Action: (args: string) => {
 			if (!isTestingMode()) {
 				reply("Not available — join the Hypno Testing room to use this.");
@@ -1415,15 +1413,13 @@ const COMMANDS: HypnoCommand[] = [
 			}
 			const parts = (args ?? "").trim().split(/\s+/).filter(Boolean);
 			if (!parts.length) {
-				reply(`Depth now: ${currentDepth()} full / ${currentDepthEarned()} earned (${tierLabel(tierOf(currentDepth()))}).`);
-				reply("Usage: /echs depth <0-100> [earned]. Try `/echs depth 80 20` for an aroused-but-unearned trance.");
+				reply(`Depth now: ${currentDepth()} (${tierLabel(tierOf(currentDepth()))}).`);
+				reply("Usage: /echs depth <0-100>.");
 				return;
 			}
-			const full = Math.max(0, Math.min(100, Number(parts[0]) || 0));
-			const earned = parts.length > 1 ? Math.max(0, Math.min(100, Number(parts[1]) || 0)) : full;
-			setCurrentDepths(full, earned);
+			setCurrentDepth(Math.max(0, Math.min(100, Number(parts[0]) || 0)));
 			reply(
-				`Depth forced to ${currentDepth()} full / ${currentDepthEarned()} earned — ` +
+				`Depth forced to ${currentDepth()} — ` +
 					`${tierLabel(tierOf(currentDepth()))}. This does NOT start a session; it only sets the number gates read. ` +
 					`For suggestions to land you also need a live session — see /echs trance.`,
 			);
@@ -1446,7 +1442,7 @@ const COMMANDS: HypnoCommand[] = [
 		// a chosen depth in one step, which is what the depth scenarios actually need.
 		Tag: "trance",
 		group: "Testing",
-		args: "[who] [depth] [earned]",
+		args: "[who] [depth]",
 		Description: "TESTING: go straight under with someone, at a chosen depth, skipping the roll",
 		Action: (args: string) => {
 			if (!isTestingMode()) {
@@ -1459,17 +1455,17 @@ const COMMANDS: HypnoCommand[] = [
 			// rule pick who.
 			const isDepth = (w: string) => /^\d{1,3}$/.test(w) && Number(w) <= 100;
 			const { name: token, tail: depths } = splitNameAndTail(args, 2, isDepth);
-			const target = targetOrAsk(token, "Usage: /echs trance [who] [depth] [earned]");
+			const target = targetOrAsk(token, "Usage: /echs trance [who] [depth]");
 			if (!target) return;
-			const full = depths.length ? Number(depths[0]) : 80;
-			const earned = depths.length > 1 ? Number(depths[1]) : full;
-			const refused = forceTrance(target.id, full, earned);
+			// A second number was the earned depth, until v1.60.0: older test lines still send one.
+			const depth = depths.length ? Number(depths[0]) : 80;
+			const refused = forceTrance(target.id, depth);
 			if (refused) {
 				reply(`Can't: ${refused}.`);
 				return;
 			}
 			reply(
-				`Under with ${target.name} (${target.id}) at depth ${full} full / ${Math.min(full, earned)} earned — ` +
+				`Under with ${target.name} (${target.id}) at depth ${depth} — ` +
 					`${tierLabel(tierOf(currentDepth()))}. No roll, no trust awarded. /echs wake to come out.`,
 			);
 		},
@@ -1552,22 +1548,22 @@ const COMMANDS: HypnoCommand[] = [
 				reply(extremeRefusal());
 				return;
 			}
-			const full = currentDepth();
-			const earned = currentDepthEarned();
+			const now = currentDepth();
 			reply(
-				`Depth ${full} full / ${earned} earned — ${tierLabel(tierOf(full))}. ` +
+				`Depth ${now} — ${tierLabel(tierOf(now))}. ` +
 					`Chemicals: ${arousalCounts() ? "arousal counts" : "arousal does NOT count"}. ${describeDrugs()}`,
 			);
 			const features = getFeatures();
+			const lastingFor = LASTING_SCOPES.find((s) => s.key === getLastingFor())?.label ?? "";
 			for (const gate of DEPTH_GATES) {
 				const granted = !!features[gate.key];
-				const deep = depthAllows(gate.key, full, earned);
+				const deep = depthAllows(gate.key, now);
 				// Both halves reported, because "off" and "not deep enough" are different
 				// problems with different fixes and look identical from outside.
 				const verdict = !granted ? "OFF (permission)" : deep ? "ready" : "too shallow";
 				reply(
 					`  ${verdict.padEnd(16)} ${gate.label} — needs ${depthLabel(requiredDepth(gate.key))}` +
-						`${gate.earnedOnly ? ", earned only" : ""}`,
+						`${isLasting(gate.key) ? `, and only for: ${lastingFor}` : ""}`,
 				);
 			}
 		},

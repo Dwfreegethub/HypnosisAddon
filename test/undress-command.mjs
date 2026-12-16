@@ -64,7 +64,7 @@ const setRealFreeze = (on) => { realItemEffects = on ? ["Freeze"] : []; reload()
 
 storage.setFeature("hypnoEnabled", true);
 storage.setFeature("undressControl", true);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 
 // --- our freeze does NOT stop a strip command ------------------------------------------------
 // The bug DW reported: "you cannot move" took priority over a strip. It should not — the strip

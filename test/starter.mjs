@@ -10,6 +10,7 @@ globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, s
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 
 const { storage, depth } = await import("./harness-bundle.mjs");
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 
 let pass = 0, fail = 0;
 const check = (label, got, want) => {
@@ -26,11 +27,11 @@ check("the starter set is the five session-scoped basics", [...set].sort(), [
 ].sort());
 
 // --- the safety property, checked against the gates rather than a hand-list ------------------
-// Nothing in the set may be earned-only (those either outlive the session or deceive the
+// Nothing in the set may be a lasting effect (those either outlive the session or deceive the
 // subject). depth.ts is the authority on which those are, so this cannot drift from it.
 for (const key of set) {
 	const gate = depth.gateFor(key);
-	check(`  ${key} is not an earned-only (persistent/deceiving) feature`, gate ? gate.earnedOnly : false, false);
+	check(`  ${key} is not a lasting (persistent/deceiving) feature`, !!gate && ["illusionControl", "triggerControl", "carryForward"].includes(key), false);
 }
 
 // The specific flags the proposal argues OUT must never creep in.

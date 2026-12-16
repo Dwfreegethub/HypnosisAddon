@@ -52,19 +52,20 @@ const check = (label, got, want) => {
 	if (!ok) console.log(`  FAIL ${label}\n    want ${JSON.stringify(want)}\n    got  ${JSON.stringify(got)}`);
 };
 
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction", "selfTouchControl"]) storage.setFeature(k, true);
 // Anyone may fire them: so a non-installer COULD set the word off, and removal must still refuse.
 storage.setTriggerScope("anyone");
 storage.setTriggerDuration(0);
 const find = (phrase) => storage.listTriggers().find((t) => t.phrase === phrase);
 const plant = (phrase, who = HYP, ...actions) => {
-	depth.setCurrentDepths(80, 80);
+	depth.setCurrentDepth(80);
 	triggers.beginRecording(who, who === HYP ? "GameBot" : "Vex", phrase);
 	for (const a of actions.length ? actions : ["movement-block"]) triggers.recordAction(a);
 	triggers.commitRecording();
 };
 const plantArrival = (who = HYP) => {
-	depth.setCurrentDepths(80, 80);
+	depth.setCurrentDepth(80);
 	triggers.beginRecording(who, "GameBot", "", () => false, { fireOn: "arrive", watchName: "*" });
 	triggers.recordAction("movement-block");
 	triggers.commitRecording();
@@ -163,7 +164,7 @@ check("again: told there is nothing", /Nothing you planted is in them/.test(hypH
 
 // --- 5. setting up and conversation are left alone -----------------------------------------------------
 reset();
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 triggers.beginRecording(HYP, "GameBot", "ember glow");
 check("setup: recording", triggers.isRecording(), true);
 voice.handleSpokenLine(HYP, "Missy, forget the trigger");

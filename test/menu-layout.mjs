@@ -72,6 +72,7 @@ let localLines = [];
 globalThis.ChatRoomSendLocal = (m) => localLines.push(String(m));
 const lastLocal = () => localLines[localLines.length - 1] ?? "";
 const { menu, storage, panel, session, triggers, depth } = await import("./harness-bundle.mjs");
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 
 let pass = 0, fail = 0;
 const check = (label, got, want) => {
@@ -510,20 +511,6 @@ check("  and no sink deeper (it is on Inductions)", buttons.some((b) => /Sink de
 	clickAt(plus().left + 5, plus().top + 5); frame();
 	check("  locked: +5 changes nothing", storage.getDepthOverride(first), now);
 	storage.clearExtremeLock();
-	// The earned-only rows' "may arousal reach it", as dropdowns: one opens, carry-forward can't.
-	const earned = gates.filter((g) => g.earnedOnly);
-	const openable = earned.find((g) => depth.isChemicalToggleable(g.key));
-	const shut = earned.find((g) => !depth.isChemicalToggleable(g.key));
-	const chem = (g) => `HypnosisAddonChem-${g.key}`;
-	scrollTo(chem(openable));
-	choose(chem(openable), 1);
-	check("  arousal ok on an earned-only row saves it", storage.getChemicalReach(openable.key), true);
-	choose(chem(openable), 0);
-	check("    and back", storage.getChemicalReach(openable.key), false);
-	if (shut) {
-		scrollTo(chem(shut));
-		check("  carry-forward's is greyed", elements[chem(shut)]?.disabled, true);
-	}
 	// Reset, then the dropdown, last on the page.
 	toEnd();
 	check("  Reset to defaults reachable at the end", buttons.some((b) => b.label === "Reset to defaults" && inside(b, b.clip)), true);
@@ -532,7 +519,7 @@ check("  and no sink deeper (it is on Inductions)", buttons.some((b) => /Sink de
 	], () => ({ honour: storage.getSkillHonour() }));
 	storage.clearDepthOverrides();
 	openTab(0); frame();
-	check("  another tab: its boxes and dropdowns go", Object.keys(elements).filter((id) => /Depth-|Chem-|SkillHonour/.test(id)), []);
+	check("  another tab: its boxes and dropdowns go", Object.keys(elements).filter((id) => /Depth-|SkillHonour/.test(id)), []);
 }
 
 // --- tabs that fit, and the tab with DOM controls under its rows -----------------------------
@@ -839,7 +826,7 @@ openTab(4); frame(); // Triggers
 	storage.setFeature("hypnoEnabled", true);
 	globalThis.ServerSend ??= () => {};
 	globalThis.ServerPlayerIsInChatRoom ??= () => false;
-	session.forceTrance(1234, 60, 60);
+	session.forceTrance(1234, 60);
 	frame();
 	check("setup: the session lock is really on", menu.settingsLocked(), true);
 	clickX(0);

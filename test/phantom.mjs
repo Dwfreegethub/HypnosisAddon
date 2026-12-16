@@ -92,10 +92,11 @@ check("each listed wording reads back the same", ["feel:MasturbateHand:pussy", "
 check("zones the game allows", [phantom.phantomZoneFor({ activity: "Suck", part: "breasts" }), phantom.phantomZoneFor({ activity: "Cuddle", part: "" }), phantom.phantomZoneFor({ activity: "PenetrateSlow", part: "ass" }), phantom.phantomZoneFor({ activity: "Choke", part: "throat" })], ["ItemNipples", "ItemArms", "ItemButt", "ItemNeck"]);
 
 // --- feeling it --------------------------------------------------------------------------------------
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "arousalControl", "compelActivity"]) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
 storage.setTriggerDuration(0);
-const under = () => session.forceTrance(HYP, 80, 80);
+const under = () => session.forceTrance(HYP, 80);
 const say = (line) => { voice.handleSpokenLine(HYP, line); drainPaced(); };
 const fresh = () => { effects = []; ran = []; said = []; emotes = []; toHyp = []; };
 

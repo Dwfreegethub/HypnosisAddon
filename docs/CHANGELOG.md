@@ -18,6 +18,27 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-16 (v1.60.0) — one depth; "Lasting effects are for" (job14 Part D)
+
+DW: earned versus full depth confuses people. Earned depth existed so an aroused stranger could not leave something
+behind. That protection is now a question she can see and answer: who may use illusions, triggers and carried
+suggestions (`src/lasting.ts`, `lastingRefusal`). Default friends (DW). Owner, any keyholder, built trust 65+ and toy mode
+always pass; Blocked never does. An "I trust you" does not count, since it is for one induction and these outlast it.
+
+- **Where it is asked:** when something is GIVEN, about whoever is speaking (others she is open to included): planting,
+  trigger sets, carrying, the clothing and seeing illusions, and not-noticing's held outfit. Before depth, so nobody is sent
+  to deepen for nothing. Not asked when a trigger fires or is reinforced: that was settled at planting.
+- **What really changes in play:** deepening now counts, so a friend can reach planting in one scene. Her "sink deeper" limit
+  still applies, and at its default (Entranced) it stops short of Deep.
+- **Taking another hypnotist's word** compares her one depth with the depth it was planted at.
+- **Fading (DW):** `plantedChemical` is never set any more; triggers that have it keep their fast rate.
+- **Migration:** nobody's choice is converted; everyone starts at the default, with a DEV_NOTE saying where it is (stable needs
+  the same in UPDATE_NOTE). Under a running Extreme lock it starts at everyone-but-blacklist, as Extreme sets it, because she
+  could not change it. `chemicalReach` stays in the settings unread, and recovery still writes `depthEarned`, so an older
+  build works on the same account.
+- **Popup:** the gate report has an optional `who` list, so "not for you" is not shown as "not allowed" or "deeper".
+- **Classes** 4, 13, 15 and 17 still explain earned depth. They teach stable, so they change with the stable release.
+
 ### Added 2026-12-16 (v1.59.1) — Next, in the permission search
 
 DW asked for it on seeing v1.59.0. Next, or Enter in the box, goes round the matching rows, opening a group folded

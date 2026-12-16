@@ -80,8 +80,9 @@ check("  twice", voice.matchActivityCommand("choke yourself twice")?.times, 2);
 check("  'choke yourself on' is not it, nor a negated one", ["choke yourself on it", "do not choke yourself"].map((l) => voice.matchActivityCommand(l)), [null, null]);
 
 // --- the handler: gated on permission and depth ---------------------------------------------
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 storage.setFeature("hypnoEnabled", true);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 ALLOWED = { ItemBreast: ["Caress", "Grope"], ItemNipples: ["Pinch"], ItemVulva: ["MasturbateHand"] };
 
 reset();
@@ -221,12 +222,12 @@ say("Missy, you cannot cum until I allow you to cum.");
 check("a denial naming its own end still denies", Player.Effect.includes("DenialMode"), true);
 session.safeword();
 check("the safeword clears denial from BC's cache", Player.Effect.includes("DenialMode"), false);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 
 // --- depth gate: too shallow refuses --------------------------------------------------------
 reset();
 session.safeword();
-session.forceTrance(HYP, 10, 10); // Drifting; compelActivity needs Yielding
+session.forceTrance(HYP, 10); // Drifting; compelActivity needs Yielding
 say("Missy, touch your breasts.");
 check("too shallow: refused for depth", runCalls.length, 0);
 check("  named as a depth refusal", /needs 20 \[Yielding\]/.test(lastReport()), true);
@@ -241,7 +242,7 @@ emoticon.Property.Effect = []; realItemEffects = []; CharacterLoadEffect(Player)
 ALLOWED = { ItemBreast: ["Caress", "Grope"], ItemNipples: ["Pinch"], ItemVulva: ["MasturbateHand"] };
 storage.setFeature("triggerControl", true);
 storage.setFeature("compelActivity", true);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 
 say("Missy, your trigger word is sleepy."); // begin recording
 reset();
@@ -266,7 +267,7 @@ storage.forgetAllTriggers();
 storage.setTriggerDecayRate("never"); // strength == planted depth, no decay to reason about
 storage.setDepthOverride("triggerControl", 0); // so we can deliberately plant shallow
 
-session.forceTrance(HYP, 15, 15);
+session.forceTrance(HYP, 15);
 say("Missy, your trigger word is weakone.");
 say("Missy, touch your breasts.");
 say("Missy, remember trigger.");
@@ -276,7 +277,7 @@ say("weakone");
 check("a below-Yielding trigger does NOT fire its compel", runCalls.length, 0);
 
 storage.forgetAllTriggers();
-session.forceTrance(HYP, 40, 40);
+session.forceTrance(HYP, 40);
 say("Missy, your trigger word is strongone.");
 say("Missy, touch your breasts.");
 say("Missy, remember trigger.");
@@ -288,7 +289,7 @@ storage.setDepthOverride("triggerControl", 60);
 storage.forgetAllTriggers();
 
 // --- "spank yourself": nothing to do, but the hypnotist is told (v1.56.2) ----------------------
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 ALLOWED = { ItemNeck: ["Choke"], ItemButt: ["Spank"] };
 reset();
 say("Missy, choke yourself.");

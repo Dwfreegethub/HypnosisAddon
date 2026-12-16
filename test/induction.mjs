@@ -55,6 +55,7 @@ const check = (label, got, want) => {
 	if (!ok) console.log(`  FAIL ${label}\n    want ${JSON.stringify(want)}\n    got  ${JSON.stringify(got)}`);
 };
 
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 storage.setFeature("hypnoEnabled", true);
 storage.setFeature("tranceCannotMove", false);
 const incoming = (from, message) =>
@@ -92,27 +93,27 @@ const induce = (stance, rolls, opts) => {
 // --- the depth sums ------------------------------------------------------------------------------------
 // Failure: a weight wrong, the relationship not halved into the base, or the floor not cleared by Fight.
 reset();
-check("stranger, Agree: 20, never under 25 (v1.56.0), earned not held up", session.depthBases(HYP, "agree"), { full: 20, earned: 20, floor: 25, earnedFloor: 0 });
-check("  Ignore: 0", session.depthBases(HYP, "ignore"), { full: 0, earned: 0, floor: 15, earnedFloor: 0 });
-check("  Fight: -20", session.depthBases(HYP, "fight"), { full: -20, earned: -20, floor: 5, earnedFloor: 0 });
+check("stranger, Agree: 20, never under 25 (v1.56.0)", session.depthBase(HYP, "agree"), { base: 20, floor: 25 });
+check("  Ignore: 0", session.depthBase(HYP, "ignore"), { base: 0, floor: 15 });
+check("  Fight: -20", session.depthBase(HYP, "fight"), { base: -20, floor: 5 });
 reset({ trust: 50 });
-check("trust 50, Agree: 25 + 20, floor 25", session.depthBases(HYP, "agree"), { full: 45, earned: 45, floor: 25, earnedFloor: 25 });
-check("  Fight: 25 - 20, and only Fight's least under it", session.depthBases(HYP, "fight"), { full: 5, earned: 5, floor: 5, earnedFloor: 0 });
+check("trust 50, Agree: 25 + 20, floor 25", session.depthBase(HYP, "agree"), { base: 45, floor: 25 });
+check("  Fight: 25 - 20, and only Fight's least under it", session.depthBase(HYP, "fight"), { base: 5, floor: 5 });
 reset({ relation: "lover" });
-check("a lover: 40 x 0.5 in the base, 40 under it", session.depthBases(HYP, "ignore"), { full: 20, earned: 20, floor: 40, earnedFloor: 40 });
+check("a lover: 40 x 0.5 in the base, 40 under it", session.depthBase(HYP, "ignore"), { base: 20, floor: 40 });
 reset({ relation: "owner" });
-check("an owner, Agree: 30 + 20, 60 under it", session.depthBases(HYP, "agree"), { full: 50, earned: 50, floor: 60, earnedFloor: 60 });
+check("an owner, Agree: 30 + 20, 60 under it", session.depthBase(HYP, "agree"), { base: 50, floor: 60 });
 reset();
 Player.ArousalSettings.Progress = 100;
-check("a full meter: +15 to full, nothing to earned", session.depthBases(HYP, "agree"), { full: 35, earned: 20, floor: 25, earnedFloor: 0 });
+check("a full meter: +15", session.depthBase(HYP, "agree"), { base: 35, floor: 25 });
 Player.ArousalSettings.Active = "Manual";
-check("  the meter off: nothing", session.depthBases(HYP, "agree").full, 20);
+check("  the meter off: nothing", session.depthBase(HYP, "agree").base, 20);
 Player.ArousalSettings.Active = "Hybrid";
 
 // --- landing through a real induction ------------------------------------------------------------------
-// Failure: depth from the roll again, the spread outside -9..+9, earned above full, or the floor ignored.
+// Failure: depth from the roll again, the spread outside -9..+9, or the floor ignored.
 induce("agree", LOWEST, { trust: 50 });
-check("trust 50, Agree, the lowest spread: 45 - 9 = 36", [phase(), depth.currentDepth(), depth.currentDepthEarned()], ["Hypnotized", 36, 36]);
+check("trust 50, Agree, the lowest spread: 45 - 9 = 36", [phase(), depth.currentDepth()], ["Hypnotized", 36]);
 induce("agree", HIGHEST, { trust: 50 });
 check("  the highest: 45 + 9 = 54", depth.currentDepth(), 54);
 induce("ignore", LOWEST, { trust: 50 });
@@ -120,7 +121,7 @@ check("Ignore at the lowest spread is held up by trust: floor 25", depth.current
 // v0.97.1: the trust floor is rounded. Trust is rarely whole (62.7 here, half of it 31.35), and the
 // floor used to become the depth unrounded. Failure: a fractional depth.
 induce("ignore", LOWEST, { trust: 62.7 });
-check("the trust floor is a whole number: 62.7 x 0.5 → 31", [depth.currentDepth(), depth.currentDepthEarned()], [31, 31]);
+check("the trust floor is a whole number: 62.7 x 0.5 → 31", [depth.currentDepth()], [31]);
 induce("agree", LOWEST, { relation: "owner" });
 check("an owner never lands under 60", depth.currentDepth(), 60);
 reset({ trust: 50 });
@@ -129,24 +130,23 @@ attempt();
 session.answerPrompt("agree");
 LOWEST();
 runRoll();
-check("aroused: full 36 + 15, earned stays 36", [depth.currentDepth(), depth.currentDepthEarned()], [51, 36]);
+check("aroused: 36 + 15", [depth.currentDepth()], [51]);
 reset({ trust: 50 });
 storage.setSkillHonour("capped");
 attempt(HYP, 100);
 session.answerPrompt("agree");
 LOWEST();
 runRoll();
-check("skilled (30 honoured): full +6, earned stays 36", [depth.currentDepth(), depth.currentDepthEarned()], [42, 36]);
+check("skilled (30 honoured): +6", [depth.currentDepth()], [42]);
 storage.setSkillHonour("floored");
 
 // --- it never slips away (v1.56.0, Part A) --------------------------------------------------------------
-// Failure: a roll that landed told as a miss, or her earned depth lifted by the new least.
+// Failure: a roll that landed told as a miss.
 for (const [stance, least] of [["agree", 25], ["ignore", 15], ["fight", 5]]) {
 	induce(stance, LOWEST);
 	check(`a stranger, ${stance}, the lowest spread: lands at ${least}`, [phase(), depth.currentDepth()], ["Hypnotized", least]);
 	check("  and nothing about slipping away", said.some((s) => /slips away/.test(s)), false);
 }
-check("  earned depth gets none of that", depth.currentDepthEarned(), 0);
 
 // --- the landing chance ----------------------------------------------------------------------------------
 // The numbers DW signed off in job14.md (Part A, 2026-12-14), as [Agree, Ignore, Fight].
@@ -188,8 +188,8 @@ Player.ArousalSettings.Progress = 0;
 
 // --- /hypno chance --------------------------------------------------------------------------------------
 reset({ trust: 50 });
-check("/hypno chance says where each answer would land", session.describeChances(HYP).some((l) => /agree .*lands 36–54 \(earned 36–54\)/.test(l)), true);
-check("  and Fight's least", session.describeChances(HYP).some((l) => /fight .*lands 5–14 \(earned 0–14\)/.test(l)), true);
+check("/hypno chance says where each answer would land", session.describeChances(HYP).some((l) => /agree .*lands 36–54/.test(l)), true);
+check("  and Fight's least", session.describeChances(HYP).some((l) => /fight .*lands 5–14/.test(l)), true);
 
 // --- auto-stance -------------------------------------------------------------------------------------------
 // Failure: the box still shows, the wrong stance, the hypnotist told which, or no way to change it.
@@ -239,7 +239,7 @@ away.noteActivity();
 check("any input and she is back", away.isAway(), false);
 
 // --- toy mode -------------------------------------------------------------------------------------------------
-// Failure: toy mode for someone outside her choice, a roll, a cooldown, earned depth held back,
+// Failure: toy mode for someone outside her choice, a roll, a cooldown,
 // or a depth past her ceiling.
 reset();
 storage.setToyMode(true);
@@ -259,7 +259,7 @@ check("  fighting mid-window: told it takes her anyway", said.some((s) => /takes
 check("  and nothing else said", said.some((s) => /brace against it/.test(s)), false);
 runRoll();
 check("  when it ends: under, no roll", [phase(), boxUp()], ["Hypnotized", false]);
-check("  to the top of her ceiling (Entranced), full and earned", [depth.currentDepth(), depth.currentDepthEarned()], [59, 59]);
+check("  to the top of her ceiling (Entranced)", [depth.currentDepth()], [59]);
 check("  no attempt spent", attempts(), "0");
 check("  she is told it was toy mode", said.some((s) => /toy mode/.test(s)), true);
 storage.setDeepestTier("blank");

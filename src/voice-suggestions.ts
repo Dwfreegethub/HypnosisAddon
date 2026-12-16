@@ -46,6 +46,7 @@ import { describeAction } from "./trigger-actions";
 // Kept on voice.ts's surface: the tests and older callers read it from here.
 export { describeAction };
 import { depthAllows, depthRefusal, requiredDepth, tierOf, tierLabel } from "./depth";
+import { lastingRefusal } from "./lasting";
 import { setFace, clearFace, FaceGroup } from "./face";
 import { FlavorKey } from "./flavor";
 import { tellPlayer } from "./notify";
@@ -226,10 +227,15 @@ export function permissionReason(suggestion: Suggestion, features: FeatureToggle
 /** Why this suggestion cannot run for this speaker, or null if it can. Returns a reason
  * string rather than a boolean so the log can say which gate stopped it — the same
  * "a silent rejection is a bug in its own right" rule the rest of this file follows. */
-export function blockedReason(suggestion: Suggestion, features: FeatureToggles): string | null {
+export function blockedReason(suggestion: Suggestion, features: FeatureToggles, sender: number): string | null {
 	const permission = permissionReason(suggestion, features);
 	if (permission) return permission;
 	if (suggestion.release) return null;
+	// Who, for the illusion (lasting.ts): said before depth, so nobody tries to take her deeper for it.
+	for (const key of permissionKeys(suggestion)) {
+		const notTheirs = lastingRefusal(key, sender);
+		if (notTheirs) return `isn't yours to give, and ${notTheirs}`;
+	}
 	// DEPTH, not trust. Trust decided how deep this induction could go; the feature asks only
 	// whether they got there. See depth.ts — and note the check is per PERMISSION rather than
 	// per suggestion, so "you notice nothing" answers to whichever of its three categories is
@@ -353,7 +359,7 @@ function applySight(level: SightLevel): FlavorKey | void {
 
 // Not noticing clothes keeps the old outfit on her own screen (v1.53.3, DW 2026-12-13: a player's
 // report, the new outfit showed only when her arms went up). It is the illusion's lie, so it needs
-// what the illusion needs: Illusions allowed, and deep enough for it (60, earned). Without that her
+// what the illusion needs: Illusions allowed, deep enough for it (60), and someone she lets use it. Without that her
 // screen shows what she really wears, and only the chat lines about it are hidden. An illusion
 // already running (frozen, or a seeing one) is left alone: that line decides what she sees.
 // Who froze it is kept by illusion.ts (illusionHeldBy), so the illusion line taking it over, or
@@ -361,6 +367,8 @@ function applySight(level: SightLevel): FlavorKey | void {
 /** What the last hold did, for reportOutfit: "held", or why her screen still shows the change.
  * v1.53.4 (DW 2026-12-13, testing with a player: "it did not complain to either of us"). */
 let lastOutfitResult: { held: true } | { held: false; why: string; hers: string } | null = null;
+/** Who is saying the line that holds it. Null from a trigger, whose planter was asked at planting. */
+let outfitSpeaker: number | null = null;
 function holdOutfitForNotice(): void {
 	if (outfitIllusionRunning()) {
 		lastOutfitResult = { held: true };
@@ -373,16 +381,26 @@ function holdOutfitForNotice(): void {
 		lastOutfitResult = { held: false, why: `Illusions ${skip.why}`, hers };
 		return;
 	}
+	if (outfitSpeaker !== null && lastingRefusal("illusionControl", outfitSpeaker)) {
+		lastOutfitResult = {
+			held: false,
+			why: 'Illusions are not for you under their "Lasting effects are for" setting',
+			hers: 'they are not one of the people your "Lasting effects are for" setting names',
+		};
+		return;
+	}
 	lastOutfitResult = freezeAppearance("notice")
 		? { held: true }
 		: { held: false, why: "could not draw it", hers: "it could not be drawn" };
 }
 /** landCommand clears the last hold's result before a suggestion runs (trigger paths run() too). */
-export function clearOutfitResult(): void {
+export function clearOutfitResult(sender: number): void {
 	lastOutfitResult = null;
+	outfitSpeaker = sender;
 }
 /** Rule 5: tell both of them whether her own screen keeps the outfit, as the categories are told. */
 export function reportOutfit(sender: number): void {
+	outfitSpeaker = null;
 	const r = lastOutfitResult;
 	if (!r) return;
 	if (r.held) {

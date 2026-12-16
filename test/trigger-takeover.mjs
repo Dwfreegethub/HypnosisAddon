@@ -39,6 +39,7 @@ const check = (label, got, want) => {
 	ok ? pass++ : fail++;
 	if (!ok) console.log(`  FAIL ${label}\n    want ${JSON.stringify(want)}\n    got  ${JSON.stringify(got)}`);
 };
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction"]) storage.setFeature(k, true);
 // Planting reaches down to Yielding here, so triggers can be planted at every level.
 storage.setDepthOverride("triggerControl", 20);
@@ -78,7 +79,7 @@ const toRei = () => hidden.filter((m) => m.to === HYP).map((m) => m.text).join("
 
 check("not under: nothing here applies", tryIt("missy velvet", "remove"), false);
 
-session.forceTrance(HYP, 45, 45); // Entranced
+session.forceTrance(HYP, 45); // Entranced
 tryIt("missy velvet", "remove");
 check("too shallow for a Deep trigger: a miss, it stays", [toRei(), !!find("velvet"), ops.fired], ['[trigger] Nothing called "velvet" gives way.', true, []]);
 now += 60_000;
@@ -90,7 +91,7 @@ check("a made-up word reads exactly like a miss", toRei(), '[trigger] Nothing ca
 
 // Blank: remove velvet (Deep, one deeper, unrevealed: 65%).
 session.safeword();
-session.forceTrance(HYP, 85, 85);
+session.forceTrance(HYP, 85);
 now += 10 * 60_000;
 tryIt("missy velvet", "remove", [0.64]);
 check("Blank vs Deep, roll 64 < 65: removed", [ops.removed, !!find("velvet")], [["velvet"], false]);
@@ -126,7 +127,7 @@ session.safeword();
 
 // --- spoken, through voice.ts ---
 plantBy(OTHER, "ribbon", 25); // Yielding
-session.forceTrance(HYP, 85, 85);
+session.forceTrance(HYP, 85);
 const realRandom = Math.random;
 Math.random = () => 0;
 hidden = [];
@@ -146,6 +147,6 @@ storage.setTriggerClaim("no");
 wizard.applyPreset("extreme");
 storage.clearExtremeLock();
 check("Extreme sets Yes", storage.getTriggerClaim(), "yes");
-check("a keyholder has the choice, before opening to others", menu.remoteChoices().at(-7)?.key, "triggerClaim");
+check("a keyholder has the choice, before opening to others", menu.remoteChoices().at(-8)?.key, "triggerClaim");
 
 console.log(`trigger-takeover: ${pass} passed, ${fail} failed`);

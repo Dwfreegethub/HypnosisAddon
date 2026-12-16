@@ -67,6 +67,7 @@ async function newSubject(allowed = [], more = "") {
 		for (const k of ["toyMode", "awayStance", "defaultStance", "hardLimits", "chainStepLimit", "chainWaitLimitMinutes", "keyholders"]) delete s[k];
 		s.starterState = "done"; // or the settings button opens the setup instead
 		s.fractionation = "off"; // or a wake by Helper in the test before makes the next landing deeper
+		s.lastingFor = "everyone"; // test 33 is the one about who
 		s.inductionSeconds = 10; ${more}`);
 	await missy("eval", "Player.ArousalSettings.Progress = 0");
 }
@@ -1405,6 +1406,36 @@ const TESTS = {
 			await popClick(helper, /^click again: all off$/);
 			check("the second does it", await popShows(helper, /Touch & arousal: 0 of 4/, 12), await popText(helper));
 			check("  in Missy's settings too", !(await on(...TOUCHES)).length, await on(...TOUCHES));
+		},
+	},
+	33: {
+		title: "Lasting effects are for: one depth, and who may plant, carry and give illusions (v1.60.0)",
+		async run({ m, h }) {
+			await newSubject(["triggerControl", "illusionControl", "carryForward", "movementRestriction", "postureControl"], 'delete s.lastingFor; delete s.access; s.deepestTier = "blank";');
+			step(`${h.player} is not her friend. Under, as deep as it goes.`);
+			await putUnder(h, 90);
+			const no = await tell(`${m.player}, your trigger word is silver bells`, "\\[trigger\\] ");
+			check("no trigger, and it says why", /Refused.*Lasting effects are for/.test(no) && !/Take them deeper/.test(no), no);
+			const blind = await tell(`${m.player}, you see yourself naked`, "\\[suggestion\\] Refused");
+			check("no illusion either", /Lasting effects are for/.test(blind), blind);
+			await openPopup(helper);
+			await popTab(helper, "Suggestions");
+			await missy("shot", "test33-refused");
+			await helper("shot", "test33-popup");
+			await wakeUp();
+			step("Missy's setting is now everyone but her blacklist.");
+			await newSubject(["triggerControl", "postureControl"], 's.lastingFor = "notblack"; s.deepestTier = "blank";');
+			check("saved by name", (await savedSettings()).lastingFor === "notblack", (await savedSettings()).lastingFor);
+			step("At 50, then deeper: the same depth now counts.");
+			await putUnder(h, 50);
+			const shallow = await tell(`${m.player}, your trigger word is silver bells`, "\\[trigger\\] ");
+			check("at 50: take her deeper", /needs 60.*Take them deeper first/.test(shallow), shallow);
+			await wakeUp();
+			await putUnder(h, 65);
+			await plant(m, "your trigger word is silver bells", "kneel");
+			const t = (await savedSettings()).triggers[0];
+			check("at 65: planted at that depth, with the usual fading", t?.plantedDepth === 65 && t?.plantedChemical === false, t);
+			await wakeUp();
 		},
 	},
 };

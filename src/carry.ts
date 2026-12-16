@@ -1,7 +1,8 @@
 import { log, warn } from "./log";
 import { tellPlayer } from "./notify";
 import { getFeatures, getTriggerDuration } from "./storage";
-import { depthRefusal, deeperHint } from "./depth";
+import { depthRefusal } from "./depth";
+import { lastingRefusal } from "./lasting";
 import { scheduleTimer, cancelTimer } from "./timers";
 
 // Carry-forward: suggestions given under trance that survive waking.
@@ -29,7 +30,7 @@ import { scheduleTimer, cancelTimer } from "./timers";
 // all-of-it wording for the rare case where the blunt version really is what you want.
 //
 // Gates match triggers exactly, and for the same reason: this outlives the session, so it
-// needs its own permission and relationship trust, and the arousal floor must not reach it.
+// needs its own permission and a hypnotist she lets use lasting effects (lasting.ts).
 //
 // Every way out of a trance still clears this: the safeword takes it with everything else,
 // it wears off on the shared effect duration, and the person who carried it can release it
@@ -164,11 +165,12 @@ export function carryThese(sender: number, name: string, wanted: string[]): { su
 	const features = getFeatures();
 	if (!features.hypnoEnabled) return { refusal: "They have hypnosis switched off." };
 	if (!features.carryForward) return { refusal: `They have not enabled "Suggestions that outlive the trance".` };
-	// Depth against the EARNED half, exactly as a trigger. Both outlive the session, so
-	// neither may be bought with arousal — the structural rule, not a tunable one.
+	// Who, then depth, exactly as a trigger.
+	const notTheirs = lastingRefusal("carryForward", sender);
+	if (notTheirs) return { refusal: `They don't let you make a suggestion outlive the trance: ${notTheirs}.` };
 	const refusal = depthRefusal("carryForward");
 	if (refusal)
-		return { refusal: `Making a suggestion outlive the trance ${refusal}.${deeperHint("carryForward")}` };
+		return { refusal: `Making a suggestion outlive the trance ${refusal}. Take them deeper first.` };
 	if (!wanted.length)
 		return { refusal: "Nothing to keep — give the suggestion first, then say it stays with them." };
 

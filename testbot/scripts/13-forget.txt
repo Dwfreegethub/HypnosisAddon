@@ -6,7 +6,7 @@ setup Settings: tick "Forgetting".
 setup Depth tab: press "Reset to defaults" at the bottom (every test works at the defaults).
 setup Or keep your own depths if "Forgetting" needs 80 or less.
 
-trance 80 80
+trance 80
 say {name}, you will forget this.
 say {name}, kneel.
 ask Before waking: can you still read the kneel line in your chat? (yes/no)

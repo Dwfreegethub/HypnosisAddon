@@ -38,7 +38,7 @@ const drainPaced = () => {
 
 const { depth, voice, storage, triggers, timers } = await import("./harness-bundle.mjs");
 const lz = (await import("lz-string")).default;
-depth.setCurrentDepths(80, 80);
+depth.setCurrentDepth(80);
 
 let pass = 0, fail = 0;
 const check = (label, got, want) => {
@@ -129,6 +129,7 @@ check("start still parses", p("Missy, your trigger word is sleepy time"), { kind
 check("commit still parses", p("Missy, remember trigger"), { kind: "commit" });
 
 // --- setup -----------------------------------------------------------------------------------
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "movementRestriction", "speechRestriction", "triggerControl"]) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
 storage.setTriggerDuration(5);

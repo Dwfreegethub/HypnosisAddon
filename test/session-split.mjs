@@ -68,17 +68,18 @@ globalThis.setTimeout = () => 0;
 globalThis.clearTimeout = () => {};
 
 const { session, popup, storage, keyholder } = await import("./harness-bundle.mjs");
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 storage.setFeature("hypnoEnabled", true);
 
 // 3. Asking for the odds changes nothing.
-session.forceTrance(KAY, 50, 30);
+session.forceTrance(KAY, 50);
 session.giveTrust(KAY, "Kay");
 const held = () => JSON.stringify(session.session);
 const before = held();
 const dice = Math.random;
 let rolls = 0;
 Math.random = () => (rolls++, dice());
-for (const c of ["agree", "ignore", "fight"]) session.inductionChance(KAY, c), session.depthBases(KAY, c);
+for (const c of ["agree", "ignore", "fight"]) session.inductionChance(KAY, c), session.depthBase(KAY, c);
 session.deepenChance(KAY), session.surfaceChance(KAY), session.describeChances(KAY);
 Math.random = dice;
 check("the session is as it was", held(), before);
@@ -88,7 +89,7 @@ check("the safeword takes her trust back", (session.giveTrust(KAY, "Kay"), sessi
 
 // 4. The tabs.
 check("the tabs, with nothing going on", popup.availableTabs(), ["people", "triggers", "sets", "keys", "commands"]);
-session.forceTrance(KAY, 50, 30);
+session.forceTrance(KAY, 50);
 check("under: Me comes first", popup.availableTabs()[0], "me");
 session.safeword();
 popup.setPopupOpen(true);

@@ -70,10 +70,11 @@ const check = (label, got, want) => {
 	if (!ok) console.log(`  FAIL ${label}\n    want ${JSON.stringify(want)}\n    got  ${JSON.stringify(got)}`);
 };
 
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "postureControl"]) storage.setFeature(k, true);
 storage.setTriggerScope("anyone");
 const plantWhen = (watch) => {
-	depth.setCurrentDepths(80, 80);
+	depth.setCurrentDepth(80);
 	triggers.beginRecording(HYP, "GameBot", "", () => false, watch);
 	triggers.recordAction("kneel");
 	triggers.commitRecording();
@@ -81,7 +82,7 @@ const plantWhen = (watch) => {
 	delete storage.listTriggers().at(-1).oneShot;
 };
 const plantWord = (phrase) => {
-	depth.setCurrentDepths(80, 80);
+	depth.setCurrentDepth(80);
 	triggers.beginRecording(HYP, "GameBot", phrase);
 	triggers.recordAction("kneel");
 	triggers.commitRecording();
