@@ -13,6 +13,10 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.61.1 · 16 December 2026
+
+- Clearer wording in the setup questions: letting triggers drop you into trance *requires triggers*.
+
 ## v1.61.0 · 16 December 2026
 
 - **New setup questions.** You now tick exactly what you allow, instead of picking a bundle: your body, touch, your voice
