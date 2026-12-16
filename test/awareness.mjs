@@ -39,7 +39,7 @@ globalThis.ServerSend = (_type, data) => {
 	if (m?.type === "trigger-status") toHypnotist.push(m.text);
 };
 
-const { voice, storage, session, suppression, depth } = await import("./harness-bundle.mjs");
+const { voice, storage, session, suppression, depth, held } = await import("./harness-bundle.mjs");
 session.installSession();
 
 let pass = 0, fail = 0;
@@ -51,7 +51,7 @@ const check = (label, got, want) => {
 // The category report only: the outfit line (v1.53.4, notice-outfit.mjs) is tested there.
 const lastReport = () => toHypnotist.filter((t) => t.startsWith("[suggestion]") && !/own screen/.test(t)).at(-1) ?? "";
 const reset = () => {
-	suppression.clearAllSuppression();
+	held.letGoOfTrance();
 	toHypnotist.length = 0;
 };
 

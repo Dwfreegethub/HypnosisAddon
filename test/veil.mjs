@@ -34,7 +34,7 @@ const check = (label, got, want) => {
 
 // --- no trance, no paint ------------------------------------------------------------------
 // Failure looks like: one rect here, a faint white box on every awake player's screen.
-effects.clearTranceStates();
+effects.setScreenFade(0);
 rects = [];
 effects.drawTranceVeil();
 check("nothing painted with the fade at zero", rects.length, 0);
@@ -58,7 +58,7 @@ effects.drawTranceVeil();
 check("walking veil uses the same rect", rects[0]?.w, 1003);
 check("  at the thin opacity", rects[0]?.style, "rgba(255, 255, 255, 0.08)");
 
-effects.clearTranceStates();
+effects.setScreenFade(0);
 rects = [];
 effects.drawTranceVeil();
 check("waking clears it", rects.length, 0);

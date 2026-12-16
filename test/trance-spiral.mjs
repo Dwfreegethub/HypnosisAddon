@@ -177,7 +177,7 @@ check("while BC darkens her screen: no spiral", [frame({ spiral: MEDIUM, rgb: PI
 dark = 1;
 
 // --- awake: nothing -------------------------------------------------------------------------
-effects.clearTranceStates();
+effects.setScreenFade(0);
 check("awake: nothing at all", [frame({ spiral: MEDIUM, rgb: PINK, now: 0 }), calls.length], [false, 0]);
 
 // --- no canvas to build on: the plain fade -----------------------------------------------------
@@ -188,7 +188,7 @@ effects.setScreenFade(effects.TRANCE_FADE_OPACITY);
 check("no canvas: reports no spiral", frame({ spiral: MEDIUM, rgb: PINK, now: 0 }), false);
 check("  and falls back to the grey veil rather than nothing", named("fillRect").map((c) => c.style), ["rgba(255, 255, 255, 0.3)"]);
 globalThis.document = doc;
-effects.clearTranceStates();
+effects.setScreenFade(0);
 
 // --- the wiring in main.ts and the menu --------------------------------------------------------
 // Failure: main.ts never passes her strength, or the pulse is not told the spiral drew.

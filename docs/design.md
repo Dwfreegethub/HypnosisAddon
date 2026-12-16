@@ -163,6 +163,7 @@ reasoning, and the evidence it was checked rather than assumed, is under Known B
 | `suppression.ts` | Hides messages about things done to the subject, without changing what they do |
 | `conceal.ts` | Shows the subject's trigger words as `...` in their own chat, via BC's message-handler chain at priority 50. Changes only what is drawn |
 | `effects.ts` | The Emoticon-item technique for injecting BC effects (`Freeze`, `BlockWardrobe`, `DenialMode`) |
+| `held.ts` | Everything that can hold her, one entry each: saved, restored, let go of, its permission, its `/echs effects` line |
 | `recovery.ts` | Surviving a disconnect; clearing orphaned effects on every load |
 | `remote.ts` | The hypnotist's panel, hooked onto the subject's Information Sheet |
 | `popup.ts` | The ECHS popup (v1.13.0): launcher, draggable window, its five tabs. See *The ECHS Popup* |
@@ -3874,7 +3875,7 @@ the trance-defaults table stranded between Stage 3 and Stage 4.
   before BC's deafness garble (100) and chat-log save (110), keeping only OOC. BC's own deafness
   was checked first (R132 `SpeechTransformDeafenIntensity` and the handler at 100): it only garbles
   and cannot let one voice through, so it could not be used. Not carried by "that will stay with
-  you" (a carried re-apply has no speaker). Spoken, it ends with the trance (`clearAllSuppression`);
+  you" (a carried re-apply has no speaker). Spoken, it ends with the trance (`held.ts`);
   a trigger's lasts as long as its effects. `test/hearing.mjs`.
   **Sight, built alongside it (v0.93.0, DW 2026-09-26).** The vision ladder below, as BC's own three
   levels: `sight-dim` 1, `sight-dark` 2, `sight-blind` 3, `sight-release`; permission `sightControl`
@@ -3886,7 +3887,7 @@ the trance-defaults table stranded between Stage 3 and Stage 4.
   hook adds `BlindLight`/`BlindNormal`/`BlindHeavy` when BC asks about those groups. BC's clamp,
   and everything BC hangs off blindness (Blind Adjacent, Blind Disable Examine, SensDep name hiding,
   map range, struggling), follow her settings with nothing of ours in the way. Nothing is written to
-  the Emoticon item, so it does not sync. Cleared in `clearTranceStates()`; since v1.62.1 it comes
+  the Emoticon item, so it does not sync. Cleared by its entry in `held.ts`; since v1.62.1 it comes
   back with a trance that resumes after a reload, as the other live suggestions do. A level BC caps lower is reported (`sight-capped`, rule 5).
   `test/sight.mjs` models R132's GetBlindLevel.
   **Decided (DW, 2026-09-26): it stays on when the one voice leaves the room.** She hears no one

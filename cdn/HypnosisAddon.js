@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.62.1. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.63.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -576,14 +576,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function parseSeeId(id) {
     if (!id.startsWith(SEE_PREFIX)) return null;
-    const body2 = id.slice(SEE_PREFIX.length);
-    if (body2 === "naked") return { kind: "strip", slots: "all" };
-    if (body2.startsWith("off:")) {
-      const slots = body2.slice(4).split("+").filter((s) => /^\w+$/.test(s));
+    const body3 = id.slice(SEE_PREFIX.length);
+    if (body3 === "naked") return { kind: "strip", slots: "all" };
+    if (body3.startsWith("off:")) {
+      const slots = body3.slice(4).split("+").filter((s) => /^\w+$/.test(s));
       return slots.length ? { kind: "strip", slots } : null;
     }
-    if (body2.startsWith("bound:")) {
-      const ghosts = body2.slice(6).split("+").map((p) => {
+    if (body3.startsWith("bound:")) {
+      const ghosts = body3.slice(6).split("+").map((p) => {
         const [main, rec] = p.split("~");
         const [group, asset] = main.split("/");
         if (!group || !asset || !/^Item\w+$/.test(group) || !/^\w+$/.test(asset)) return null;
@@ -4969,12 +4969,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function getSight() {
     return sightLevel;
   }
-  function clearTranceStates() {
-    speechBlocked = false;
-    screenFade = 0;
-    if (sightLevel) setSight(0);
-    walkingTrance = false;
-  }
   function reassertItemEffects() {
     var _a;
     if (!OWN_EFFECTS.size) return false;
@@ -5786,12 +5780,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function isNumb() {
     return numb;
-  }
-  function clearAllSuppression() {
-    active.clear();
-    numb = false;
-    hearing = null;
-    veiledFrom = null;
   }
   function setVeiled(member) {
     veiledFrom = member;
@@ -6746,7 +6734,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return result;
     });
   }
-  var ACK_TIMEOUT_MS, followActive, followTarget, ackTimer, followingTo, TRAPPING_EFFECTS, clearFollow, followers;
+  var ACK_TIMEOUT_MS, followActive, followTarget, ackTimer, followingTo, TRAPPING_EFFECTS, followers;
   var init_follow = __esm({
     "src/follow.ts"() {
       "use strict";
@@ -6761,7 +6749,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       ackTimer = null;
       followingTo = null;
       TRAPPING_EFFECTS = ["Tethered", "Mounted", "Enclose", "OneWayEnclose"];
-      clearFollow = releaseFollow;
       followers = /* @__PURE__ */ new Set();
     }
   });
@@ -7828,6 +7815,336 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/held.ts
+  function restoreIllusions(saved) {
+    const sees = (Array.isArray(saved.sees) ? saved.sees : typeof saved.see === "string" ? [saved.see] : []).map((id) => typeof id === "string" ? parseSeeId(id) : null).filter((x) => !!x);
+    let lost = false;
+    for (const see of sees) if (!showSee(see)) lost = true;
+    if (saved.seeReal && sees.some((x) => x.kind === "bind")) {
+      makeReal((k) => getFeatures()[k] ? null : "not enabled");
+      adoptOwnedShared(saved.seeRealOwned);
+    }
+    if (saved.illusion?.length && !restoreIllusion(saved.illusion)) lost = true;
+    if (lost) tellPlayer("Coming back, you catch sight of yourself as you actually are.");
+  }
+  function saveHeld() {
+    const out = {
+      // Our record, not the shared item (v0.100.4): the restore re-adopts whatever is saved here as
+      // ours, so saving another add-on's Freeze would make it ours after a reload.
+      effects: HELD_STATES.flatMap((h) => h.effect && heldByUs(h.effect) ? [h.effect] : []),
+      suppressed: ["clothing", "bondage", "activity"].filter(isSuppressed),
+      pose: null,
+      selfTouch: { all: false, groups: [] },
+      speechBlocked: false,
+      screenFade: 0,
+      numb: false,
+      illusion: null
+    };
+    for (const h of HELD_STATES) Object.assign(out, h.save?.());
+    return out;
+  }
+  function restoreHeld(saved, hypnotistId) {
+    for (const h of HELD_STATES) {
+      if (h.effect && saved.effects?.includes(h.effect)) applyEffect(h.effect);
+      h.restore?.(saved, hypnotistId);
+    }
+  }
+  function letGo(h) {
+    if (h.release) h.release();
+    else if (h.effect) removeEffect(h.effect);
+  }
+  function letGoOfAll() {
+    for (const h of HELD_STATES) letGo(h);
+  }
+  function letGoOfTrance() {
+    for (const h of HELD_STATES) if (!h.ownEnd) letGo(h);
+  }
+  function revokeHeld(key2) {
+    for (const h of HELD_STATES) {
+      if (!h.permissions?.includes(key2)) continue;
+      if (h.revoke) h.revoke();
+      else letGo(h);
+    }
+  }
+  function hasOrphanedEffects() {
+    return HELD_STATES.some((h) => [...h.effect ? [h.effect] : [], ...h.onItem ?? []].some(hasOwnEffect));
+  }
+  function describeHeld() {
+    const said = HELD_STATES.flatMap((h) => h.says ?? []).map((r) => ({ ...r, isOn: r.on() }));
+    if (!said.some((r) => r.isOn)) return ["Nothing is holding you right now."];
+    const lines2 = (about) => said.filter((r) => r.about === about).map((r) => {
+      const detail = r.isOn ? r.detail?.() : "";
+      return `  ${r.isOn ? "ON " : "-  "} ${r.label}${detail ? ` (${detail})` : ""}`;
+    });
+    return ["Currently in force:", "body:", ...lines2("body"), "perception:", ...lines2("perception")];
+  }
+  var body, sense, untold, HELD_STATES;
+  var init_held = __esm({
+    "src/held.ts"() {
+      "use strict";
+      init_log();
+      init_notify();
+      init_storage();
+      init_effects();
+      init_suppression();
+      init_selftouch();
+      init_illusion();
+      init_see();
+      init_real_effects();
+      init_feel_real();
+      init_arousal();
+      init_follow();
+      init_stay();
+      init_anonymous();
+      init_forget();
+      init_must_say();
+      init_pet_speech();
+      init_eyes();
+      init_face();
+      body = (label, on2, detail) => ({ about: "body", label, on: on2, detail });
+      sense = (label, on2, detail) => ({ about: "perception", label, on: on2, detail });
+      untold = (category, permission, label) => ({
+        name: `untold-${category}`,
+        save: () => ({}),
+        // all three share one list: see saveHeld
+        restore: (s) => {
+          if (s.suppressed?.includes(category)) setSuppressed(category, true);
+        },
+        release: () => setSuppressed(category, false),
+        permissions: [permission],
+        says: [sense(label, () => isSuppressed(category))]
+      });
+      HELD_STATES = [
+        {
+          name: "freeze",
+          effect: "Freeze",
+          save: () => isHeldFully() ? { holdFully: true } : {},
+          restore: (s) => {
+            if (s.holdFully && heldByUs("Freeze")) setHoldFully(true);
+          },
+          permissions: ["movementRestriction", "tranceCannotMove"],
+          says: [body("frozen", () => hasOwnEffect("Freeze"), () => isHeldFully() ? "no one else can move you" : "")]
+        },
+        {
+          name: "wardrobe",
+          effect: "BlockWardrobe",
+          permissions: ["clothingRestriction"],
+          says: [body("wardrobe blocked", () => hasOwnEffect("BlockWardrobe"))]
+        },
+        {
+          name: "denial",
+          effect: "DenialMode",
+          // The LOCK only. The arousal LEVEL is a number she now carries, not something still being done to her.
+          release: clearOrgasmDenial,
+          permissions: ["arousalControl"],
+          ownEnd: true,
+          says: [body("orgasm denied", () => hasOwnEffect("DenialMode"))]
+        },
+        {
+          name: "follow",
+          // What it was before v1.1.0, which no longer puts any effect on.
+          onItem: ["Leash"],
+          save: () => isFollowActive() ? { follow: { leader: followTargetId() } } : {},
+          // In follow.ts's memory, so it comes back from the save, with its leader. A save from v1.0.1 or earlier
+          // has only the "Leash" effect, and its leader was the hypnotist. Quiet: the leader's ECHS is told again
+          // once they are seen in the room. With leashing since switched off, applyFollow refuses it.
+          restore: (s, hypnotistId) => {
+            if (!s.follow && !s.effects?.includes("Leash") && !hasOwnEffect("Leash")) return;
+            const why2 = applyFollow(s.follow ? s.follow.leader : hypnotistId, { quiet: true });
+            if (why2) log(`recovery: follow not restored, ${why2}`);
+            if (hasOwnEffect("Leash")) removeEffect("Leash");
+          },
+          release: releaseFollow,
+          permissions: ["followControl"],
+          says: [body("compelled to follow", () => isFollowActive() || hasOwnEffect("Leash"))]
+        },
+        {
+          name: "stay",
+          save: () => isStayActive() && stayRoom() ? { stay: { room: stayRoom() } } : {},
+          // For the room it was for, usually the one the reload rejoins; anywhere else it waits, as it does when
+          // she is led out.
+          restore: (s) => {
+            if (s.stay?.room) applyStay(s.stay.room);
+          },
+          release: releaseStay,
+          permissions: ["stayControl"],
+          says: [body("cannot leave the room", isStayActive, () => stayRoom() ?? "")]
+        },
+        {
+          name: "anonymous",
+          save: () => isAnonymousActive() ? { anonymous: true, anonymousLabels: anonymousLabels() } : {},
+          restore: (s) => {
+            if (s.anonymous) applyAnonymous(s.anonymousLabels);
+          },
+          release: releaseAnonymous,
+          permissions: ["anonymousControl"],
+          says: [body("nobody has a name (anonymous)", isAnonymousActive)]
+        },
+        {
+          name: "forget",
+          save: () => isForgetPending() ? { forget: pendingForget() } : {},
+          restore: (s) => {
+            if (s.forget && getFeatures().forgetControl) startForget(s.forget.hypnotist, s.forget.from);
+          },
+          // A trance that ends with no wake (nobody came back): what she was to forget of it folds all the same.
+          release: () => {
+            foldPending();
+          },
+          permissions: ["forgetControl"],
+          revoke: () => {
+            rememberAll();
+          },
+          ownEnd: true,
+          // folds at the wake; the safeword brings everything back (forget.ts)
+          says: [body("will forget this trance on waking", isForgetPending)]
+        },
+        {
+          name: "pet",
+          save: () => currentPet() ? { pet: petActionId(currentPet().animal, currentPet().level) } : {},
+          restore: (s) => {
+            const pet = typeof s.pet === "string" ? parsePetId(s.pet) : null;
+            if (pet) applyPet(pet.animal, pet.level);
+          },
+          release: () => {
+            releasePet();
+          },
+          permissions: ["speechRestriction"],
+          says: [body("pet speech", () => !!currentPet(), () => describePet(currentPet()))]
+        },
+        {
+          name: "must-say",
+          save: () => currentMustSay() ? { mustSay: currentMustSay() } : {},
+          restore: (s) => {
+            if (s.mustSay && getFeatures().forcedSpeech) restoreMustSay(s.mustSay);
+          },
+          release: () => {
+            clearMustSay();
+          },
+          permissions: ["forcedSpeech"],
+          says: [body("words you must say", () => !!currentMustSay(), () => `"${currentMustSay().text}"`)]
+        },
+        {
+          name: "pose",
+          save: () => ({ pose: suggestedPose() }),
+          restore: (s) => {
+            if (s.pose) restoreSuggestedPose(s.pose);
+          },
+          release: () => clearSuggestedPose(),
+          permissions: ["postureControl"],
+          says: [body("posed by suggestion", () => !!suggestedPose(), () => String(suggestedPose()))]
+        },
+        {
+          name: "self-touch",
+          save: () => ({ selfTouch: selfTouchSnapshot() }),
+          restore: (s) => restoreSelfTouch(s.selfTouch ?? { all: false, groups: [] }),
+          release: clearSelfTouchBlocks,
+          permissions: ["selfTouchControl"],
+          says: [body("self-touch blocked", () => selfTouchSnapshot().all || selfTouchSnapshot().groups.length > 0, describeSelfTouchBlocks)]
+        },
+        {
+          name: "silence",
+          save: () => ({ speechBlocked: isSpeechBlocked() }),
+          restore: (s) => setSpeechBlocked(!!s.speechBlocked),
+          release: () => setSpeechBlocked(false),
+          permissions: ["speechRestriction", "tranceCannotSpeak"],
+          says: [sense("cannot speak", isSpeechBlocked)]
+        },
+        {
+          name: "sight",
+          save: () => getSight() ? { sight: getSight() } : {},
+          restore: (s) => {
+            if (getFeatures().sightControl && (s.sight === 1 || s.sight === 2 || s.sight === 3)) setSight(s.sight);
+          },
+          release: () => {
+            if (getSight()) setSight(0);
+          },
+          permissions: ["sightControl"],
+          says: [sense("cannot see", () => getSight() > 0, () => ["", "dim", "very dark", "black"][getSight()])]
+        },
+        {
+          name: "fade",
+          save: () => ({ screenFade: getScreenFade() }),
+          restore: (s) => setScreenFade(Number(s.screenFade) || 0),
+          release: () => setScreenFade(0),
+          permissions: ["tranceScreenFade"],
+          says: [sense("screen faded", () => getScreenFade() > 0, () => `${Math.round(getScreenFade() * 100)}%${isWalkingTrance() ? ", walking trance" : ""}`)]
+        },
+        {
+          // A MODE of a trance, so it cannot outlive one: a woken subject would still be "walking under".
+          name: "walking",
+          save: () => isWalkingTrance() ? { walking: true } : {},
+          restore: (s) => {
+            if (s.walking) setWalkingTrance(true);
+          },
+          release: () => setWalkingTrance(false)
+        },
+        {
+          name: "numb",
+          save: () => ({ numb: isNumb() }),
+          restore: (s) => setNumb(!!s.numb),
+          release: () => setNumb(false),
+          // The permission is arousal's: see suppression.ts for why.
+          permissions: ["arousalControl"],
+          says: [sense("numb to touch", isNumb)]
+        },
+        {
+          name: "hearing",
+          save: () => hearingMode() ? { hearing: hearingMode() } : {},
+          restore: (s) => {
+            const h = s.hearing;
+            if (h && getFeatures().hearingControl && (h.kind === "name" || h.kind === "voice" && typeof h.member === "number")) setHearing(h);
+          },
+          release: () => setHearing(null),
+          permissions: ["hearingControl"],
+          says: [
+            sense("hearing only one voice", () => hearingMode()?.kind === "voice"),
+            sense("hearing only your name", () => hearingMode()?.kind === "name")
+          ]
+        },
+        {
+          name: "veiled",
+          save: () => veiledBy() !== null ? { veiled: veiledBy() } : {},
+          restore: (s) => {
+            if (typeof s.veiled === "number" && getFeatures().hearingControl) setVeiled(s.veiled);
+          },
+          release: () => setVeiled(null),
+          permissions: ["hearingControl"],
+          says: [sense("someone's words slip past you", () => veiledBy() !== null)]
+        },
+        untold("clothing", "suppressClothing", "not told about clothing changes"),
+        untold("bondage", "suppressBondage", "not told about bondage changes"),
+        untold("activity", "suppressActivities", "not told about touches"),
+        {
+          // The clothes freeze, the seeing illusions, and what "they feel real" put on her for them.
+          name: "illusion",
+          onItem: REAL_EFFECT_NAMES,
+          save: () => ({
+            illusion: illusionSnapshot(),
+            ...currentSees().length ? { sees: currentSees().map(seeActionId) } : {},
+            ...isReal() ? { seeReal: true, seeRealOwned: ownedSharedList() } : {}
+          }),
+          restore: restoreIllusions,
+          release: () => {
+            clearIllusion();
+            for (const e of REAL_EFFECT_NAMES) removeEffect(e);
+          },
+          permissions: ["illusionControl"],
+          ownEnd: true,
+          // carried past a wake, the original picture has to stay rather than be taken again
+          says: [sense("clothing illusion (cannot SEE the change)", isIllusionActive, () => describeIllusion().replace(/^clothing illusion: (ON, |off; )?/, ""))]
+        },
+        { name: "face", release: () => {
+          clearFace();
+        }, permissions: ["postureControl"] },
+        // On her real eye items, which BC saves with her character: recovery.ts puts them back on every load that
+        // is not resuming.
+        { name: "eyes", release: () => {
+          restoreTranceEyes();
+        } }
+      ];
+    }
+  });
+
   // src/recovery.ts
   function stateKey() {
     const member = Player?.MemberNumber;
@@ -7862,100 +8179,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   }
   function snapshotLocalState() {
-    const suppressed = ["clothing", "bondage", "activity"].filter(
-      (c) => isSuppressed(c)
-    );
-    return {
-      speechBlocked: isSpeechBlocked(),
-      screenFade: getScreenFade(),
-      suppressed,
-      numb: isNumb(),
-      ...hearingMode() ? { hearing: hearingMode() } : {},
-      ...veiledBy() !== null ? { veiled: veiledBy() } : {},
-      selfTouch: selfTouchSnapshot(),
-      illusion: illusionSnapshot(),
-      ...currentSees().length ? { sees: currentSees().map(seeActionId) } : {},
-      ...isReal() ? { seeReal: true, seeRealOwned: ownedSharedList() } : {},
-      // Our record, not the shared item (v0.100.4): the restore re-adopts whatever is saved here as
-      // ours, so saving another add-on's Freeze would make it ours after a reload.
-      effects: OUR_EFFECTS.filter((e) => heldByUs(e)),
-      pose: suggestedPose(),
-      ...isFollowActive() ? { follow: { leader: followTargetId() } } : {},
-      ...isStayActive() && stayRoom() ? { stay: { room: stayRoom() } } : {},
-      ...isAnonymousActive() ? { anonymous: true, anonymousLabels: anonymousLabels() } : {},
-      ...getSight() ? { sight: getSight() } : {},
-      ...isWalkingTrance() ? { walking: true } : {},
-      ...isHeldFully() ? { holdFully: true } : {},
-      ...currentMustSay() ? { mustSay: currentMustSay() } : {},
-      ...pendingForget() ? { forget: pendingForget() } : {},
-      ...currentPet() ? { pet: petActionId(currentPet().animal, currentPet().level) } : {}
-    };
+    return saveHeld();
   }
   function releaseEverything(reason) {
-    releaseOurEffects();
-    clearTranceStates();
-    clearAllSuppression();
-    releasePet();
-    clearMustSay();
-    foldPending();
-    clearSelfTouchBlocks();
-    clearIllusion();
-    clearSuggestedPose();
-    clearFace();
-    restoreTranceEyes();
+    letGoOfAll();
     clearSaved();
     log(`recovery: released everything \u2014 ${reason}`);
   }
-  function releaseOurEffects() {
-    removeEffect("Freeze");
-    removeEffect("BlockWardrobe");
-    for (const e of REAL_EFFECT_NAMES) removeEffect(e);
-    releaseFollow();
-    releaseStay();
-    releaseAnonymous();
-    clearOrgasmDenial();
-  }
-  function hasOrphanedEffects() {
-    return hasOwnEffect("Freeze") || hasOwnEffect("BlockWardrobe") || hasOwnEffect("DenialMode") || hasOwnEffect("Leash") || REAL_EFFECT_NAMES.some((e) => hasOwnEffect(e));
-  }
   function describeCurrentState() {
-    const st = snapshotLocalState();
-    const on2 = (label, active4, detail = "") => `  ${active4 ? "ON " : "-  "} ${label}${detail && active4 ? ` (${detail})` : ""}`;
-    const body2 = [
-      on2("frozen", hasOwnEffect("Freeze"), isHeldFully() ? "no one else can move you" : ""),
-      on2("wardrobe blocked", hasOwnEffect("BlockWardrobe")),
-      on2("orgasm denied", hasOwnEffect("DenialMode")),
-      on2("compelled to follow", isFollowActive() || hasOwnEffect("Leash")),
-      on2("cannot leave the room", isStayActive(), stayRoom() ?? ""),
-      on2("nobody has a name (anonymous)", isAnonymousActive()),
-      on2("will forget this trance on waking", isForgetPending()),
-      on2("pet speech", !!currentPet(), currentPet() ? describePet(currentPet()) : ""),
-      on2("words you must say", !!currentMustSay(), currentMustSay() ? `"${currentMustSay().text}"` : ""),
-      on2("posed by suggestion", !!st.pose, String(st.pose)),
-      on2("self-touch blocked", st.selfTouch.all || st.selfTouch.groups.length > 0, describeSelfTouchBlocks())
-    ];
-    const senses = [
-      on2("cannot speak", st.speechBlocked),
-      on2("cannot see", !!st.sight, ["", "dim", "very dark", "black"][st.sight ?? 0]),
-      on2("screen faded", st.screenFade > 0, `${Math.round(st.screenFade * 100)}%${isWalkingTrance() ? ", walking trance" : ""}`),
-      on2("numb to touch", st.numb),
-      on2("hearing only one voice", st.hearing?.kind === "voice"),
-      on2("hearing only your name", st.hearing?.kind === "name"),
-      on2("someone's words slip past you", typeof st.veiled === "number"),
-      // "Unaware of clothing" read as "cannot see her own clothes", which is the ILLUSION,
-      // a different feature on the line below. These three hide the chat MESSAGE and nothing
-      // else — she is not told her shirt came off, but she can still look down. DW read the
-      // old wording the other way, which is the wording's fault rather than DW's.
-      on2("not told about clothing changes", st.suppressed.includes("clothing")),
-      on2("not told about bondage changes", st.suppressed.includes("bondage")),
-      on2("not told about touches", st.suppressed.includes("activity")),
-      on2("clothing illusion (cannot SEE the change)", isIllusionActive(), describeIllusion().replace(/^clothing illusion: (ON, )?/, ""))
-    ];
-    const anything = [...body2, ...senses].some((l) => l.startsWith("  ON"));
-    return [
-      anything ? "Currently in force:" : "Nothing is holding you right now.",
-      ...anything ? ["body:", ...body2, "perception:", ...senses] : []
-    ];
+    return describeHeld();
   }
   function describeSavedState() {
     const saved = read();
@@ -8021,47 +8253,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return triggers > 0 || carried > 0;
   }
-  function restoreLocalState(saved) {
-    setSpeechBlocked(!!saved.speechBlocked);
-    setScreenFade(Number(saved.screenFade) || 0);
-    for (const c of saved.suppressed ?? []) setSuppressed(c, true);
-    setNumb(!!saved.numb);
-    const hearingOk = !!getFeatures().hearingControl;
-    const h = saved.hearing;
-    if (hearingOk && h && (h.kind === "name" || h.kind === "voice" && typeof h.member === "number")) setHearing(h);
-    if (hearingOk && typeof saved.veiled === "number") setVeiled(saved.veiled);
-    if (getFeatures().sightControl && (saved.sight === 1 || saved.sight === 2 || saved.sight === 3)) setSight(saved.sight);
-    if (getFeatures().forcedSpeech && saved.mustSay) restoreMustSay(saved.mustSay);
-    if (getFeatures().forgetControl && saved.forget) startForget(saved.forget.hypnotist, saved.forget.from);
-    if (saved.walking) setWalkingTrance(true);
-    restoreSelfTouch(saved.selfTouch ?? { all: false, groups: [] });
-    for (const e of saved.effects ?? []) if (e !== "Leash") applyEffect(e);
-    if (saved.holdFully && heldByUs("Freeze")) setHoldFully(true);
-    const legacyFollow = (saved.effects ?? []).includes("Leash") || hasOwnEffect("Leash");
-    if (saved.follow || legacyFollow) {
-      const why2 = applyFollow(saved.follow ? saved.follow.leader : saved.hypnotistId ?? null, { quiet: true });
-      if (why2) log(`recovery: follow not restored, ${why2}`);
-      if (hasOwnEffect("Leash")) removeEffect("Leash");
-    }
-    if (saved.stay?.room) applyStay(saved.stay.room);
-    if (saved.anonymous) applyAnonymous(saved.anonymousLabels);
-    const pet = typeof saved.pet === "string" ? parsePetId(saved.pet) : null;
-    if (pet) applyPet(pet.animal, pet.level);
-    if (saved.pose) restoreSuggestedPose(saved.pose);
-    const sees = (Array.isArray(saved.sees) ? saved.sees : typeof saved.see === "string" ? [saved.see] : []).map((id) => typeof id === "string" ? parseSeeId(id) : null).filter((x) => !!x);
-    let lost = false;
-    for (const see of sees) if (!showSee(see)) lost = true;
-    if (lost) tellPlayer("Coming back, you catch sight of yourself as you actually are.");
-    if (saved.seeReal && sees.some((x) => x.kind === "bind")) {
-      makeReal((k) => getFeatures()[k] ? null : "not enabled");
-      adoptOwnedShared(saved.seeRealOwned);
-    }
-    if (saved.illusion?.length) {
-      if (!restoreIllusion(saved.illusion)) {
-        tellPlayer("Coming back, you catch sight of yourself as you actually are.");
-      }
-    }
-  }
   function startRecovery() {
     const startedAt = Date.now();
     const since = () => Date.now() - startedAt;
@@ -8112,7 +8303,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const away = Date.now() - (saved.savedAt || 0);
     if (!saved.sessionLive) {
       const stranded = hasOrphanedEffects();
-      releaseOurEffects();
+      letGoOfAll();
       const durable = restoreDurable(saved);
       if (durable) {
         tellPlayer("Something that was already true of you is still true.");
@@ -8154,7 +8345,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function waitForHypnotist(saved) {
     const here = !!saved.hypnotistId && !!handlers2?.inRoom(saved.hypnotistId);
     waitingFor = saved;
-    restoreLocalState(saved);
+    restoreHeld(saved, saved.hypnotistId ?? null);
     expireTriggers(saved);
     try {
       handlers2?.restoreCarried(saved);
@@ -8201,27 +8392,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function isWaitingForHypnotist() {
     return waitTimer !== null;
   }
-  var RECOVERY_WINDOW_MS, WAIT_POLL_MS, STARTUP_POLL_MS, NO_ROOM_FALLBACK_MS, GIVE_UP_MS, OUR_EFFECTS, handlers2, waitTimer, waitingFor, triggerSnapshot, triggerRestore, triggerExpire;
+  var RECOVERY_WINDOW_MS, WAIT_POLL_MS, STARTUP_POLL_MS, NO_ROOM_FALLBACK_MS, GIVE_UP_MS, handlers2, waitTimer, waitingFor, triggerSnapshot, triggerRestore, triggerExpire;
   var init_recovery = __esm({
     "src/recovery.ts"() {
       "use strict";
       init_log();
       init_notify();
       init_storage();
-      init_effects();
-      init_suppression();
-      init_selftouch();
-      init_illusion();
-      init_see();
-      init_real_effects();
-      init_feel_real();
-      init_arousal();
-      init_follow();
-      init_stay();
-      init_anonymous();
-      init_forget();
-      init_must_say();
-      init_pet_speech();
+      init_held();
       init_eyes();
       init_face();
       RECOVERY_WINDOW_MS = 5 * 6e4;
@@ -8229,7 +8407,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       STARTUP_POLL_MS = 250;
       NO_ROOM_FALLBACK_MS = 2e4;
       GIVE_UP_MS = 12e4;
-      OUR_EFFECTS = ["Freeze", "BlockWardrobe", "DenialMode", "Leash"];
       handlers2 = null;
       waitTimer = null;
       waitingFor = null;
@@ -9312,19 +9489,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     );
   }
   function clearSessionEffects() {
-    removeEffect("Freeze");
-    removeEffect("BlockWardrobe");
-    clearFollow();
-    releaseStay();
-    releaseAnonymous();
-    releasePet();
-    clearMustSay();
-    clearSuggestedPose();
-    clearTranceStates();
-    clearFace();
-    restoreTranceEyes();
-    clearAllSuppression();
-    clearSelfTouchBlocks();
+    letGoOfTrance();
     clearActiveSuggestions();
   }
   function endSession(reason, quiet = false, expiry, fraction = false) {
@@ -10240,19 +10405,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_fractionation();
       init_depth();
       init_recovery();
-      init_suppression();
-      init_selftouch();
       init_arousal();
       init_illusion();
       init_carry();
       init_effects();
-      init_follow();
-      init_stay();
-      init_anonymous();
-      init_pet_speech();
-      init_must_say();
       init_eyes();
-      init_face();
+      init_held();
       init_count_wake();
       init_session_state();
       init_trust_gift();
@@ -11516,7 +11674,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.62.1", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.63.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -11595,7 +11753,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.62.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.63.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -11644,7 +11802,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.62.1", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.63.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -16805,8 +16963,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (floating) return { text: null, scoped: true, ambiguous: true };
     if (forMe.length) {
       const spoken = mine.map(String).find((n) => mineSet.has(bareWord(n))) ?? "";
-      const body2 = forMe.map((o) => o.body).join(". ");
-      return { text: `${spoken}, ${body2}`.trim(), scoped: true, ambiguous: false };
+      const body3 = forMe.map((o) => o.body).join(". ");
+      return { text: `${spoken}, ${body3}`.trim(), scoped: true, ambiguous: false };
     }
     if (namedMe) return { text: null, scoped: true, ambiguous: true };
     return { text: null, scoped: true, ambiguous: false };
@@ -19390,65 +19548,65 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function startedLines() {
     return [
       head("The short version"),
-      body("Almost nothing here is a command. You SPEAK to someone, and their"),
-      body("own client decides whether anything lands. Nobody is ever made to"),
-      body("do anything \u2014 their settings answer for them."),
+      body2("Almost nothing here is a command. You SPEAK to someone, and their"),
+      body2("own client decides whether anything lands. Nobody is ever made to"),
+      body2("do anything \u2014 their settings answer for them."),
       gap(),
       head("The ECHS popup"),
-      body("In a chat room, the round spiral button on the left opens a window"),
-      body("that TYPES for you: who you can hypnotize, what to say to someone"),
-      body("under you, your own answers, triggers, and every command. Nothing"),
-      body("is sent until you press Enter. Drag it anywhere; switch it off on the General tab (ECHS popup in rooms)."),
+      body2("In a chat room, the round spiral button on the left opens a window"),
+      body2("that TYPES for you: who you can hypnotize, what to say to someone"),
+      body2("under you, your own answers, triggers, and every command. Nothing"),
+      body2("is sent until you press Enter. Drag it anywhere; switch it off on the General tab (ECHS popup in rooms)."),
       gap(),
       head("As the subject"),
-      body("1. Tick the permissions you want to allow. Everything is off until"),
-      body("   you say so \u2014 a fresh install does nothing on purpose."),
-      body("2. Someone attempts hypnosis; you privately choose Agree, Ignore or"),
-      body("   Fight. They are never told which."),
-      body("3. If it lands, they can suggest things simply by talking to you."),
-      body("4. /echs safeword ends everything, from any state, always (unless you"),
-      body("   chose to turn it off with /echs safewordoff)."),
+      body2("1. Tick the permissions you want to allow. Everything is off until"),
+      body2("   you say so \u2014 a fresh install does nothing on purpose."),
+      body2("2. Someone attempts hypnosis; you privately choose Agree, Ignore or"),
+      body2("   Fight. They are never told which."),
+      body2("3. If it lands, they can suggest things simply by talking to you."),
+      body2("4. /echs safeword ends everything, from any state, always (unless you"),
+      body2("   chose to turn it off with /echs safewordoff)."),
       gap(),
       head("As the hypnotist"),
-      body("1. Open their profile, click the spiral icon, Attempt Hypnosis"),
-      body("   (or type /echs induce <name>)."),
+      body2("1. Open their profile, click the spiral icon, Attempt Hypnosis"),
+      body2("   (or type /echs induce <name>)."),
       dim("   /echs group reaches for everyone in the room at once; then"),
       dim('   "everyone, kneel" reaches the whole group (/echs group for more).'),
       dim("   The icon shows on everyone \u2014 it cannot know who has the add-on"),
       dim("   until it asks. The panel says within 3 seconds whether they do."),
-      body("2. Wait out the induction window \u2014 that time is for roleplay, and"),
-      body("   roleplaying it well improves the roll."),
-      body("3. Then just talk. Use their NAME, or whisper to them, or nothing lands."),
+      body2("2. Wait out the induction window \u2014 that time is for roleplay, and"),
+      body2("   roleplaying it well improves the roll."),
+      body2("3. Then just talk. Use their NAME, or whisper to them, or nothing lands."),
       dim("   Each suggestion takes hold 2 to 5 seconds after you say it."),
       gap(),
       head("Why nothing happened"),
-      body("Every suggestion is gated, and the checks run in this order:"),
-      body("  1. their permission for that feature is on"),
-      body("  2. a live trance with YOU specifically"),
-      body("  3. their name is in the line, or you whispered it to them"),
-      body("  4. they are deep enough \u2014 the deeper the effect, the deeper the"),
-      body("     trance it needs (see Depth & Trust)"),
+      body2("Every suggestion is gated, and the checks run in this order:"),
+      body2("  1. their permission for that feature is on"),
+      body2("  2. a live trance with YOU specifically"),
+      body2("  3. their name is in the line, or you whispered it to them"),
+      body2("  4. they are deep enough \u2014 the deeper the effect, the deeper the"),
+      body2("     trance it needs (see Depth & Trust)"),
       dim("/echs match <phrase> reports whether the words matched; a refused"),
       dim("suggestion tells the hypnotist which gate stopped it."),
       gap(),
       head("Who sees what"),
-      body("[Text in square brackets] reached only you \u2014 nobody else saw it and"),
-      body("nothing in the room reacted. Anything the room could really have"),
-      body("seen is emoted instead, so everyone present reads it: reaching for"),
-      body("yourself and stopping, going still, opening your mouth and failing."),
+      body2("[Text in square brackets] reached only you \u2014 nobody else saw it and"),
+      body2("nothing in the room reacted. Anything the room could really have"),
+      body2("seen is emoted instead, so everyone present reads it: reaching for"),
+      body2("yourself and stopping, going still, opening your mouth and failing."),
       dim("Perception effects are never emoted \u2014 nobody can watch you fail to"),
       dim("notice something. Trance Defaults > Others See Your Reactions turns"),
       dim("the emotes off entirely."),
       gap(),
       head("Getting out"),
-      body("The Wake Up button \xB7 a spoken wake word \xB7 /echs wake while the trance is still shallow \xB7 the check-in about every half hour (every hour under an Extreme lock), which asks whether you are still OK: stay under (/echs stay), wake gently (/echs gentle) or wake now \xB7 and /echs safeword, which no setting and no suggestion can ever take away."),
+      body2("The Wake Up button \xB7 a spoken wake word \xB7 /echs wake while the trance is still shallow \xB7 the check-in about every half hour (every hour under an Extreme lock), which asks whether you are still OK: stay under (/echs stay), wake gently (/echs gentle) or wake now \xB7 and /echs safeword, which no setting and no suggestion can ever take away."),
       dim("A hypnotist who has to go can use the safeword for you from their popup: your trance and effects end, and the restraints they (or you, while under) put on you come off.")
     ];
   }
   function vocabularyLines() {
     const lines2 = [
-      body("Generated from the pattern library, so it can never fall behind the"),
-      body("code. Say these WITH the subject's name, or whisper them. Releases dim."),
+      body2("Generated from the pattern library, so it can never fall behind the"),
+      body2("code. Say these WITH the subject's name, or whisper them. Releases dim."),
       dim("Each gate shows the permission it needs and, where it matters, the"),
       dim("least depth \u2014 so a line can match perfectly and still wait for a"),
       dim("deeper trance. Contractions and punctuation are ignored."),
@@ -19468,25 +19626,25 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     lines2.push(gap());
     lines2.push(head("Not in the table"));
-    lines2.push(body(`"wake up" \xB7 "you are awake" \xB7 "come back to me" \u2014 ending a trance,`));
+    lines2.push(body2(`"wake up" \xB7 "you are awake" \xB7 "come back to me" \u2014 ending a trance,`));
     lines2.push(dim("   always allowed, gated by no permission."));
-    lines2.push(body(`"on the count of five you will wake up", then "one", "two"... \u2014 each`));
+    lines2.push(body2(`"on the count of five you will wake up", then "one", "two"... \u2014 each`));
     lines2.push(dim("   number lifts them a share; the last wakes them. No deepening meanwhile."));
-    lines2.push(body(`"walk with me" \xB7 "be still" \u2014 walking trance: still under, but on`));
+    lines2.push(body2(`"walk with me" \xB7 "be still" \u2014 walking trance: still under, but on`));
     lines2.push(dim(`   your feet with the veil thinned; "be still" puts the stillness back.`));
-    lines2.push(body(`"you cannot touch your breasts" \xB7 "...touch yourself"`));
+    lines2.push(body2(`"you cannot touch your breasts" \xB7 "...touch yourself"`));
     lines2.push(dim("   (Self-Touch Control) \u2014 around 40 body words are understood."));
     lines2.push(dim(`"you can touch your breasts" \xB7 "...touch yourself" \u2014 releases it.`));
-    lines2.push(body(`"touch your breasts" \xB7 "pinch your nipples" \xB7 "lick your thighs"`));
+    lines2.push(body2(`"touch your breasts" \xB7 "pinch your nipples" \xB7 "lick your thighs"`));
     lines2.push(dim("   (Made to Act) \u2014 one grammar: <verb> your <part>. touch \xB7 caress \xB7 rub \xB7"));
     lines2.push(dim("   pinch \xB7 spank \xB7 slap \xB7 scratch \xB7 tickle \xB7 pull \xB7 lick \xB7 kiss \xB7 bite \xB7"));
     lines2.push(dim('   massage \xB7 pet. Bare "touch yourself" wanders; name a part to steer it.'));
     lines2.push(dim(`   Add "three times" to repeat a touch, up to five.`));
-    lines2.push(body(`"take a sip" \xB7 "drink up"   (Made to Act) \u2014 she sips the drink in her hand.`));
-    lines2.push(body(`"wiggle your hips" \xB7 "shake your breasts" \xB7 "nod" \xB7 "struggle"   (Made to Act)`));
+    lines2.push(body2(`"take a sip" \xB7 "drink up"   (Made to Act) \u2014 she sips the drink in her hand.`));
+    lines2.push(body2(`"wiggle your hips" \xB7 "shake your breasts" \xB7 "nod" \xB7 "struggle"   (Made to Act)`));
     lines2.push(dim(`   wiggle, shake, sway, jiggle, bounce + your <part>. "struggle" only while tied.`));
     lines2.push(dim(`   Gagged: "moan" \xB7 "whimper" \xB7 "groan" \xB7 "giggle" \xB7 "growl" \xB7 "mumble".`));
-    lines2.push(body(`"kiss Rei" \xB7 "kiss Rei's nipples" \xB7 "kiss me" \xB7 "pinch my nipples"`));
+    lines2.push(body2(`"kiss Rei" \xB7 "kiss Rei's nipples" \xB7 "kiss me" \xB7 "pinch my nipples"`));
     lines2.push(dim("   (Made to Act, + Made to Touch Others for anyone but you) \u2014 the same verbs"));
     lines2.push(dim("   aimed at someone. Exact name or nickname. Kiss, spank, pet need no part."));
     lines2.push(dim(`   Also "hug Rei" \xB7 "nuzzle me" \xB7 "kick Rei" \xB7 "grab Rei by the collar" \xB7`));
@@ -19495,11 +19653,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     lines2.push(dim(`   "fuck me" \xB7 "fuck Rei's ass" \xB7 "fuck me hard" (fast) \u2014 her strap-on, a dildo`));
     lines2.push(dim(`   in hand or a dildo gag; pick with "with your dildo" / "strap-on" / "gag".`));
     lines2.push(dim(`   On yours: "suck my strap-on" / "suck my cock".`));
-    lines2.push(body(`"you feel a hand on your thigh" \xB7 "you feel lips on your neck"`));
+    lines2.push(body2(`"you feel a hand on your thigh" \xB7 "you feel lips on your neck"`));
     lines2.push(dim("   (Arousal & Orgasm) \u2014 a touch only she feels, with a real touch's arousal."));
     lines2.push(dim(`   Also "hands all over you", "a hand squeeze your breasts". The room sees`));
     lines2.push(dim("   a reaction now and then, never where. Numbness stops it too."));
-    lines2.push(body(`"you see yourself naked" \xB7 "your wrists are bound in rope"`));
+    lines2.push(body2(`"you see yourself naked" \xB7 "your wrists are bound in rope"`));
     lines2.push(dim("   (Illusions) \u2014 only her own screen changes. Also topless, without your bra,"));
     lines2.push(dim("   in your underwear; tied up, cuffed, chained, taped, gagged, blindfolded."));
     lines2.push(dim(`   Only a picture until "the ropes feel real": then the items' own restrictions`));
@@ -19525,121 +19683,121 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function depthTrustLines() {
     return [
       head("Two questions, kept separate"),
-      body("A permission asks may they EVER do this to me. Depth asks how far"),
-      body("UNDER I have to be before it can. Both must be satisfied, always."),
+      body2("A permission asks may they EVER do this to me. Depth asks how far"),
+      body2("UNDER I have to be before it can. Both must be satisfied, always."),
       gap(),
       ...depthLadder(),
       gap(),
       head("Trust sets how deep they can take you"),
-      body("Trust is per-person and lives on YOUR client, counted from your"),
-      body("interactions. A message in ordinary talk builds a little \u2014 at most"),
-      body("one every 5 minutes, double when they use your name \u2014 and a"),
-      body("successful induction is worth five of those."),
+      body2("Trust is per-person and lives on YOUR client, counted from your"),
+      body2("interactions. A message in ordinary talk builds a little \u2014 at most"),
+      body2("one every 5 minutes, double when they use your name \u2014 and a"),
+      body2("successful induction is worth five of those."),
       dim("Minutes to be reachable, an evening to be usable, a long time to be"),
       dim("deeply trusted. The value is derived from the count, so retuning the"),
       dim("curve never corrupts what you built."),
       gap(),
       head("Arousal and drugs help, for the moment"),
-      body("Being worked up makes you easier to put under and takes you a"),
-      body("little deeper, for this trance only. So can a tagged drink."),
-      body("Each has its own Off, Low, Medium or High on the Inductions tab."),
+      body2("Being worked up makes you easier to put under and takes you a"),
+      body2("little deeper, for this trance only. So can a tagged drink."),
+      body2("Each has its own Off, Low, Medium or High on the Inductions tab."),
       gap(),
       head("Lasting effects: who, as well as how deep"),
-      body("Illusions, planting triggers, and carrying a suggestion past waking"),
-      body("outlive the session or lie to you about your own body. So they also"),
-      body('need someone you chose: "Lasting effects are for", on the Triggers'),
-      body("tab. Owner, lovers and friends unless you change it."),
+      body2("Illusions, planting triggers, and carrying a suggestion past waking"),
+      body2("outlive the session or lie to you about your own body. So they also"),
+      body2('need someone you chose: "Lasting effects are for", on the Triggers'),
+      body2("tab. Owner, lovers and friends unless you change it."),
       dim("Always: your owner, anyone holding your keys, trust of 65 or more,"),
       dim("and whoever toy mode is for. Never: anyone you blocked."),
       gap(),
       head("Relationships give a floor"),
-      body("Friend 15 \xB7 Lover 30 \xB7 Owner 65, under whatever you have earned, so"),
-      body("a relationship is never re-earned. A friend gets in the door; a"),
-      body("lover also reaches arousal; an owner reaches everything."),
+      body2("Friend 15 \xB7 Lover 30 \xB7 Owner 65, under whatever you have earned, so"),
+      body2("a relationship is never re-earned. A friend gets in the door; a"),
+      body2("lover also reaches arousal; an owner reaches everything."),
       dim("Read from BC's own friend list, lovership and ownership."),
       gap(),
       head("Trust fades without contact"),
-      body("On the Stats tab: Never \xB7 Very slowly \xB7 Slowly \xB7 Typical \xB7 Fast \xB7 Very fast. Off unless you choose."),
+      body2("On the Stats tab: Never \xB7 Very slowly \xB7 Slowly \xB7 Typical \xB7 Fast \xB7 Very fast. Off unless you choose."),
       dim("A casual acquaintance fades far faster than a deep bond, and a"),
       dim("relationship floor is what decay can never take."),
       gap(),
       head("The roll, when they attempt"),
-      body("With someone new: about 2 in 3 if you Agree, 1 in 3 if you Ignore,"),
-      body("and rarely if you Fight. Trust, arousal, their skill and their"),
-      body("roleplay raise it. Practice helps you go under, or resist."),
-      body(`You get ${getMaxAttempts()} tries at a time, then a ten-minute wait. That count is`),
-      body("your setting, on the Inductions tab."),
+      body2("With someone new: about 2 in 3 if you Agree, 1 in 3 if you Ignore,"),
+      body2("and rarely if you Fight. Trust, arousal, their skill and their"),
+      body2("roleplay raise it. Practice helps you go under, or resist."),
+      body2(`You get ${getMaxAttempts()} tries at a time, then a ten-minute wait. That count is`),
+      body2("your setting, on the Inductions tab."),
       dim("/echs chance <name> shows the real numbers for each choice."),
       gap(),
       head("How deep it lands"),
-      body("The roll only says whether it lands. How deep comes from your trust"),
-      body("in them, your relationship, their skill, your arousal and your"),
-      body("answer (Agree +20, Fight -20), give or take a few points. Trust and a"),
-      body("relationship hold you at least that deep, unless you fight. Once it"),
-      body("takes, it always takes you at least a little way down."),
+      body2("The roll only says whether it lands. How deep comes from your trust"),
+      body2("in them, your relationship, their skill, your arousal and your"),
+      body2("answer (Agree +20, Fight -20), give or take a few points. Trust and a"),
+      body2("relationship hold you at least that deep, unless you fight. Once it"),
+      body2("takes, it always takes you at least a little way down."),
       gap(),
       head("Answering without the box"),
-      body("On the Inductions tab you can answer every induction ahead of time:"),
-      body("Agree, Ignore or Fight. They are never told which. After 10 minutes"),
-      body("with no key, click or touch you count as away, and your away"),
-      body("setting decides: turn them away (the default), Ignore, or keep it."),
-      body("Toy mode, for who you choose (Owner and Lovers by default), puts"),
-      body('you under to your "sink deeper" limit when the time to go under is up:'),
-      body("no roll, no tries. Time to go under (60 seconds, or as low as 10) is"),
-      body("how long every induction runs once you answer, toy mode's too."),
+      body2("On the Inductions tab you can answer every induction ahead of time:"),
+      body2("Agree, Ignore or Fight. They are never told which. After 10 minutes"),
+      body2("with no key, click or touch you count as away, and your away"),
+      body2("setting decides: turn them away (the default), Ignore, or keep it."),
+      body2("Toy mode, for who you choose (Owner and Lovers by default), puts"),
+      body2('you under to your "sink deeper" limit when the time to go under is up:'),
+      body2("no roll, no tries. Time to go under (60 seconds, or as low as 10) is"),
+      body2("how long every induction runs once you answer, toy mode's too."),
       dim("Toy mode reaches triggers too. The safeword always works."),
       dim("One person Blocked, or Toy even with toy mode off: popup Access tab."),
       gap(),
       head("Their skill, and whether you believe it"),
-      body("Practised hypnotists are better at it. Their client tells yours how"),
-      body("practised; YOUR Depth-tab setting decides how much to believe \u2014"),
-      body("ignore it, believe it only from people you trust, cap it for everyone,"),
-      body("or the default: full weight once you know someone, capped before that."),
-      body("You feel it as a read on their manner at the prompt, never a number,"),
-      body("and it never decides who lasting effects are for."),
+      body2("Practised hypnotists are better at it. Their client tells yours how"),
+      body2("practised; YOUR Depth-tab setting decides how much to believe \u2014"),
+      body2("ignore it, believe it only from people you trust, cap it for everyone,"),
+      body2("or the default: full weight once you know someone, capped before that."),
+      body2("You feel it as a read on their manner at the prompt, never a number,"),
+      body2("and it never decides who lasting effects are for."),
       gap(),
       head("Going deeper, mid-trance"),
-      body('"Missy, sink deeper" (go / drop / fall / sleep / relax deeper,'),
-      body('"deeper and deeper") takes you deeper, if it takes: a long way'),
-      body("when you are shallow, only a little when you are already deep."),
-      body("Your trust, their skill, arousal, how long you have been under and"),
-      body("your answer all count; the deeper you are, the harder."),
-      body("A minute apart, with a suggestion that landed in between."),
+      body2('"Missy, sink deeper" (go / drop / fall / sleep / relax deeper,'),
+      body2('"deeper and deeper") takes you deeper, if it takes: a long way'),
+      body2("when you are shallow, only a little when you are already deep."),
+      body2("Your trust, their skill, arousal, how long you have been under and"),
+      body2("your answer all count; the deeper you are, the harder."),
+      body2("A minute apart, with a suggestion that landed in between."),
       gap(),
       head("Finding what others planted"),
-      body('"Missy, what has been planted in you?" while she is under with you:'),
-      body("what others planted slips out, more the deeper she is, never for"),
-      body("certain. Only you hear it. Once every 10 minutes; after a find each"),
-      body("search is harder and brings her up a level. Her setting can refuse it."),
-      body('Knowing a word, deep enough, you may try "forget the trigger velvet" or'),
-      body('"the trigger velvet is mine now". Never certain; a miss may set it off.'),
+      body2('"Missy, what has been planted in you?" while she is under with you:'),
+      body2("what others planted slips out, more the deeper she is, never for"),
+      body2("certain. Only you hear it. Once every 10 minutes; after a find each"),
+      body2("search is harder and brings her up a level. Her setting can refuse it."),
+      body2('Knowing a word, deep enough, you may try "forget the trigger velvet" or'),
+      body2('"the trigger velvet is mine now". Never certain; a miss may set it off.'),
       gap(),
       head("Letting others command her"),
-      body('"Missy, you obey Rei too", or "you obey everyone in the room": they can'),
-      body("give her suggestions too, never plant, deepen or wake her. Their"),
-      body("commands wait their turn, a few seconds apart; yours go first."),
-      body('"Missy, Rei no longer commands you" or "only I command you" ends it,'),
-      body("and so does the trance ending. Her setting decides; No by default."),
-      body('"Missy, I give you to Ella" offers her; "I take Missy" from Ella within'),
-      body('2 minutes makes Ella her only hypnotist. "I keep you" takes it back.'),
-      body("Hand-over needs her setting at Suggestions and hand-over."),
+      body2('"Missy, you obey Rei too", or "you obey everyone in the room": they can'),
+      body2("give her suggestions too, never plant, deepen or wake her. Their"),
+      body2("commands wait their turn, a few seconds apart; yours go first."),
+      body2('"Missy, Rei no longer commands you" or "only I command you" ends it,'),
+      body2("and so does the trance ending. Her setting decides; No by default."),
+      body2('"Missy, I give you to Ella" offers her; "I take Missy" from Ella within'),
+      body2('2 minutes makes Ella her only hypnotist. "I keep you" takes it back.'),
+      body2("Hand-over needs her setting at Suggestions and hand-over."),
       gap(),
       head("Fighting it, once under"),
-      body("/echs fight while under means you resist from then on (/echs agree"),
-      body("or ignore to stop), and you push back at once. A deepening that"),
-      body("misses may bring you up too, and past the surface, awake. At most one"),
-      body("push a minute. The shallower you are, and the more practised, the"),
-      body("better; their skill, your trust and your arousal hold you down."),
+      body2("/echs fight while under means you resist from then on (/echs agree"),
+      body2("or ignore to stop), and you push back at once. A deepening that"),
+      body2("misses may bring you up too, and past the surface, awake. At most one"),
+      body2("push a minute. The shallower you are, and the more practised, the"),
+      body2("better; their skill, your trust and your arousal hold you down."),
       dim("/echs chance <name> shows both odds while you are under with them."),
       gap(),
       dim('Your Inductions tab says how far: "Sink deeper" stops at Entranced unless'),
       dim("you open it. Lasting effects need Deep by default."),
       gap(),
       head("Giving your trust"),
-      body('Say "I trust you, Eri", or whisper "I trust you" to them. If Eri'),
-      body("reaches for you within 5 minutes, you are not asked: it goes ahead"),
-      body("as Agree, and your trust in them counts as at least 65 for that one"),
-      body("induction and the trance it leads to. Then it is spent."),
+      body2('Say "I trust you, Eri", or whisper "I trust you" to them. If Eri'),
+      body2("reaches for you within 5 minutes, you are not asked: it goes ahead"),
+      body2("as Agree, and your trust in them counts as at least 65 for that one"),
+      body2("induction and the trance it leads to. Then it is spent."),
       dim("It doesn't let them use lasting effects. /echs trust <name> does the"),
       dim("same; the safeword clears it.")
     ];
@@ -19650,31 +19808,31 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const scopeLabel2 = TRIGGER_SCOPES.find((sc) => sc.key === scope)?.label ?? scope;
     return [
       head("Two ways to outlast a session"),
-      body("A TRIGGER sleeps until someone says its word. A CARRIED suggestion"),
-      body("is simply still true when you wake."),
+      body2("A TRIGGER sleeps until someone says its word. A CARRIED suggestion"),
+      body2("is simply still true when you wake."),
       dim("Both need a Deep trance and someone you chose: see Depth & Trust. Firing"),
       dim("your OWN trigger is off unless you tick it on the Triggers tab."),
       gap(),
       head("Planting a trigger \u2014 while they are under"),
-      body(`"Missy, your trigger word is sleepy time"`),
-      body(`"Missy, you cannot move"      (and any others)`),
-      body(`"Missy, remember trigger"`),
+      body2(`"Missy, your trigger word is sleepy time"`),
+      body2(`"Missy, you cannot move"      (and any others)`),
+      body2(`"Missy, remember trigger"`),
       dim("The subject never sees the phrase. With Awareness > Trigger setup"),
       dim("on, they see none of the exchange at all."),
       gap(),
       head('Shaping it \u2014 before "remember trigger"'),
-      body(`"Missy, this trigger works only once"`),
-      body(`"Missy, it lasts 2 hours"     "Missy, anyone can use it"`),
-      body(`"Missy, only I can use it"    "your owner / lovers / friends can use it"`),
-      body(`"Missy, only when you hear it exactly"   \u2190 whole words only`),
+      body2(`"Missy, this trigger works only once"`),
+      body2(`"Missy, it lasts 2 hours"     "Missy, anyone can use it"`),
+      body2(`"Missy, only I can use it"    "your owner / lovers / friends can use it"`),
+      body2(`"Missy, only when you hear it exactly"   \u2190 whole words only`),
       dim("Their own settings still cap how long it lasts and who may fire it."),
       dim("Lines marked instant (cum, undress, arousal, made to act, say) are over"),
       dim("when they land: no timer. A trigger of only those is done once it fires."),
-      body(`"Missy, you will drop into trance"   \u2190 an instant drop`),
+      body2(`"Missy, you will drop into trance"   \u2190 an instant drop`),
       dim("Drops need Drop triggers on (Triggers tab); each works once unless they allow more."),
-      body(`"Missy, you will say 'I obey' three times"   \u2190 words, aloud`),
+      body2(`"Missy, you will say 'I obey' three times"   \u2190 words, aloud`),
       dim("Words need Made to Speak on; a gag still garbles them."),
-      body(`"Missy, kneel, 30 minutes later you will stand"   \u2190 a later step`),
+      body2(`"Missy, kneel, 30 minutes later you will stand"   \u2190 a later step`),
       dim(`Or a line of its own: "Missy, 30 minutes later, stand". Up to 10 steps,`),
       dim("4 hours apart (25, any wait: their owner or a full keyholder). Offline"),
       dim(`time doesn't count. "kneel for 10 minutes" sets how long a step holds.`),
@@ -19682,16 +19840,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("right after one fires in your trance, keeps it going past the wake."),
       gap(),
       head("Compulsions \u2014 waiting for something, not a word"),
-      body(`"Missy, five minutes after you wake, you will kneel"`),
-      body(`"Missy, at 9pm, you will kneel"   "Missy, every day at 9pm, ..."`),
+      body2(`"Missy, five minutes after you wake, you will kneel"`),
+      body2(`"Missy, at 9pm, you will kneel"   "Missy, every day at 9pm, ..."`),
       dim("Their own clock. Up to an hour late if they weren't in a room, else skipped."),
-      body(`"Missy, after you wake up, ..."   "Missy, when you open your eyes, ..."`),
-      body(`"Missy, when Rei comes in, ..."   "Missy, when I speak, ..."`),
-      body(`"Missy, when anyone kisses you, ..."   "when Rei spanks you, ..."`),
+      body2(`"Missy, after you wake up, ..."   "Missy, when you open your eyes, ..."`),
+      body2(`"Missy, when Rei comes in, ..."   "Missy, when I speak, ..."`),
+      body2(`"Missy, when anyone kisses you, ..."   "when Rei spanks you, ..."`),
       dim("Or touches, hugs, pets, slaps, tickles, pinches, gropes, licks, bites,"),
       dim("kicks you, pulls your hair, fucks you, sucks you, sucks your strap-on or cock,"),
       dim("or does anything to you (any activity)."),
-      body(`"Missy, whenever anyone gags you, ..."   "when Rei ties your arms, ..."`),
+      body2(`"Missy, whenever anyone gags you, ..."   "when Rei ties your arms, ..."`),
       dim("Or blindfolds, collars, ties your legs, ties you up (any restraint), locks"),
       dim("you in chastity, plugs you, puts a vibrator in you, or locks something on you:"),
       dim(`items put on through the game's item menu. Add "this trigger holds while you`),
@@ -19699,12 +19857,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("5, then every 10 minutes) and orgasm too (5, 10, then every 20)."),
       dim(`Anyone includes them binding themselves. Add "you cannot take it off" and they`),
       dim("can't remove, struggle out of or swap it while it holds; others still can."),
-      body(`"Missy, whenever anyone undresses you, ..."   "whenever you take your bra off"`),
+      body2(`"Missy, whenever anyone undresses you, ..."   "whenever you take your bra off"`),
       dim("Or takes your top, skirt, panties, shoes or socks off; or dresses you, puts"),
       dim("a top, skirt, bra, panties, shoes or socks on you. Anyone includes them, unless"),
       dim(`a name is said. "this trigger holds while you are undressed" holds until it`),
       dim('goes back on; for one put on, "while you wear it" holds until it comes off.'),
-      body(`"Missy, whenever you kneel, ..."   "whenever you raise your arms, ..."`),
+      body2(`"Missy, whenever you kneel, ..."   "whenever you raise your arms, ..."`),
       dim("Or stand up, get on all fours, are hogtied, spread or close your legs, put"),
       dim("your arms behind your back, hold them out, lower them, or just move. Whoever"),
       dim(`moves them counts, them too; ECHS's own posing never does. Add "this trigger`),
@@ -19715,8 +19873,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("after-waking ones; their safeword clears them."),
       gap(),
       head("Reactions: a word that switches something on"),
-      body(`"Missy, your trigger word is sensitive"`),
-      body(`"Missy, whenever anyone gropes you, come for me"   "...remember trigger"`),
+      body2(`"Missy, your trigger word is sensitive"`),
+      body2(`"Missy, whenever anyone gropes you, come for me"   "...remember trigger"`),
       dim('Said while planting a word, a "whenever" line becomes part of it: once'),
       dim("the word is said, every grope sets it off, in or out of trance, until"),
       dim("the word lets go (their trigger duration, a release, or the safeword)."),
@@ -19730,41 +19888,41 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("ask for one. Both always agree. Settings > Sets: read, rename, forget."),
       gap(),
       head("Firing, releasing and removing one"),
-      body(`Say the phrase \u2014 it works with no session, which is the point.`),
-      body(`"Missy, you are released from sleepy time" releases that one by name.`),
+      body2(`Say the phrase \u2014 it works with no session, which is the point.`),
+      body2(`"Missy, you are released from sleepy time" releases that one by name.`),
       dim("General release wording does nothing outside a trance."),
-      body(`"Missy, forget the trigger sleepy time": she forgets it for good.`),
-      body(`"Missy, forget every trigger I gave you": she forgets all of yours.`),
-      body(`"Missy, you are released from the compulsion" lets yours go; they stay.`),
+      body2(`"Missy, forget the trigger sleepy time": she forgets it for good.`),
+      body2(`"Missy, forget every trigger I gave you": she forgets all of yours.`),
+      body2(`"Missy, you are released from the compulsion" lets yours go; they stay.`),
       dim("Whoever set one off (the kiss, the grope) can say it too, while it holds."),
-      body(`"Missy, forget your compulsions": she forgets them; your words stay.`),
-      body(`"Missy, forget the second compulsion": just that one (or release it).`),
+      body2(`"Missy, forget your compulsions": she forgets them; your words stay.`),
+      body2(`"Missy, forget the second compulsion": just that one (or release it).`),
       dim("Numbered as /echs planted and the popup list yours."),
       dim("Only the one who planted it; no trance needed. One holding them lets go first."),
       dim("Refused while they are under an Extreme lock: triggers can only be added then."),
-      body("/echs planted [name], or Planted triggers on the panel, lists what you planted."),
+      body2("/echs planted [name], or Planted triggers on the panel, lists what you planted."),
       gap(),
       head("Triggers fade unless kept up"),
-      body("A planted trigger loses strength over time and eventually goes; the"),
-      body("rate is on the Triggers tab (Never by default). A deep planting"),
-      body("lasts longer than a shallow one, and neglect compounds."),
-      body(`"Missy, that trigger holds" \u2014 said while under with the one who`),
-      body("planted it \u2014 resets the clock. Firing it only slows the fade."),
+      body2("A planted trigger loses strength over time and eventually goes; the"),
+      body2("rate is on the Triggers tab (Never by default). A deep planting"),
+      body2("lasts longer than a shallow one, and neglect compounds."),
+      body2(`"Missy, that trigger holds" \u2014 said while under with the one who`),
+      body2("planted it \u2014 resets the clock. Firing it only slows the fade."),
       dim("A trigger opened to arousal (above) fades fast whatever the rate."),
       dim("/echs triggers lists each one's strength; add its number to see what it does."),
       gap(),
       head("Carrying a suggestion past waking"),
-      body(`"Missy, you cannot tell what you are wearing"`),
-      body(`"Missy, that will stay with you"     \u2190 keeps that ONE`),
-      body(`"Missy, all of this stays with you"  \u2190 keeps everything`),
-      body(`"Missy, forget what I said"          \u2190 takes it back`),
+      body2(`"Missy, you cannot tell what you are wearing"`),
+      body2(`"Missy, that will stay with you"     \u2190 keeps that ONE`),
+      body2(`"Missy, all of this stays with you"  \u2190 keeps everything`),
+      body2(`"Missy, forget what I said"          \u2190 takes it back`),
       dim("Trance defaults can never be carried, so you always wake with your"),
       dim("movement and your voice back."),
       gap(),
       head("Keyholders"),
-      body("/echs keyholder add <name> [minimal|moderate|full] gives someone your keys:"),
-      body("they can change your settings while you share a room, even under Extreme,"),
-      body("and end the lock. minimal = only switch off; moderate = also shape your trance; full = everything."),
+      body2("/echs keyholder add <name> [minimal|moderate|full] gives someone your keys:"),
+      body2("they can change your settings while you share a room, even under Extreme,"),
+      body2("and end the lock. minimal = only switch off; moderate = also shape your trance; full = everything."),
       dim("Their General tab needs full keys. Your BC owner: /echs keyholder owner <level>."),
       dim("Ask someone for theirs: /echs keyholder request <name> <level>."),
       dim("Full keys can ask to lock your settings, or who holds your keys, or to start"),
@@ -19773,13 +19931,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("or full keyholders if BC shows something changed while ECHS was off."),
       gap(),
       head("If something is holding you"),
-      body("Wait for it to wear off \xB7 have whoever set it release you \xB7 /echs safeword, which always works from any state."),
+      body2("Wait for it to wear off \xB7 have whoever set it release you \xB7 /echs safeword, which always works from any state."),
       dim("/echs forgettrigger REFUSES while a trigger has hold of you \u2014"),
       dim("deleting it would be too quiet an escape. Chat commands survive"),
       dim("being silenced, so the safeword stays reachable when speech does not."),
       gap(),
       head("Right now, on this character"),
-      body(`A fired trigger lasts ${minutes > 0 ? `${minutes} min` : "until released"}, and triggers fire for: ${scopeLabel2}.`),
+      body2(`A fired trigger lasts ${minutes > 0 ? `${minutes} min` : "until released"}, and triggers fire for: ${scopeLabel2}.`),
       dim("Both are on the Triggers tab of the settings screen.")
     ];
   }
@@ -19855,7 +20013,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return MouseIn(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT);
   }
-  var open2, activeTab, page, head, body, dim, gap, item, TABS, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT, PAGE_BUTTON_TOP, PAGE_PREV_LEFT, PAGE_NEXT_LEFT;
+  var open2, activeTab, page, head, body2, dim, gap, item, TABS, PAGE_BUTTON_WIDTH, PAGE_BUTTON_HEIGHT, PAGE_BUTTON_TOP, PAGE_PREV_LEFT, PAGE_NEXT_LEFT;
   var init_help = __esm({
     "src/help.ts"() {
       "use strict";
@@ -19871,7 +20029,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       activeTab = 0;
       page = 0;
       head = (text2) => ({ text: text2, style: "head" });
-      body = (text2) => ({ text: text2 });
+      body2 = (text2) => ({ text: text2 });
       dim = (text2) => ({ text: text2, style: "dim" });
       gap = () => ({ text: "", style: "gap" });
       item = (text2, style) => ({ text: text2, style, keep: true });
@@ -20093,112 +20251,23 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/menu-toggle.ts
   function onToggle(key2, enabled) {
-    if (!enabled) dropRealFor(key2);
-    switch (key2) {
-      case "hypnoEnabled":
-        if (!enabled) hardFloorStop();
-        break;
-      case "movementRestriction":
-        if (!enabled) removeEffect("Freeze");
-        break;
-      case "clothingRestriction":
-        if (!enabled) removeEffect("BlockWardrobe");
-        break;
-      case "postureControl":
-        if (!enabled) {
-          clearSuggestedPose();
-          clearFace();
-        }
-        break;
-      // Both were missing until v1.60.2: the tick went, and she stayed leashed, or kept in the room.
-      case "followControl":
-        if (!enabled) releaseFollow();
-        break;
-      case "stayControl":
-        if (!enabled) releaseStay();
-        break;
-      case "forcedSpeech":
-        if (!enabled) clearMustSay();
-        break;
-      case "speechRestriction":
-        if (!enabled) releasePet();
-        if (!enabled) setSpeechBlocked(false);
-        break;
-      case "tranceCannotSpeak":
-        if (!enabled) setSpeechBlocked(false);
-        break;
-      case "tranceCannotMove":
-        if (!enabled) removeEffect("Freeze");
-        break;
-      // Unticked mid-trance: the hold she is in eases to the ordinary one. Ticking it waits for the next trance.
-      case "tranceNoOneMoves":
-        if (!enabled) setHoldFully(false);
-        break;
-      case "tranceScreenFade":
-        if (!enabled) setScreenFade(0);
-        break;
-      case "selfTouchControl":
-        if (!enabled) clearSelfTouchBlocks();
-        break;
-      case "hearingControl":
-        if (!enabled) {
-          setHearing(null);
-          setVeiled(null);
-        }
-        break;
-      case "sightControl":
-        if (!enabled) setSight(0);
-        break;
-      case "anonymousControl":
-        if (!enabled) releaseAnonymous();
-        break;
-      case "forgetControl":
-        if (!enabled) rememberAll();
-        break;
-      // One being set up stops too (v1.61.2): "remember trigger" still saved it. Planted ones stay, unable
-      // to fire (triggersArmed) until it is ticked again.
-      case "triggerControl":
-        if (!enabled) abandonRecording();
-        break;
-      case "suppressClothing":
-        if (!enabled) setSuppressed("clothing", false);
-        break;
-      case "suppressBondage":
-        if (!enabled) setSuppressed("bondage", false);
-        break;
-      case "suppressActivities":
-        if (!enabled) setSuppressed("activity", false);
-        break;
-      case "arousalControl":
-        if (!enabled) {
-          setNumb(false);
-          clearOrgasmDenial();
-        }
-        break;
-      case "illusionControl":
-        if (!enabled) clearIllusion();
-        break;
-      case "lockedWhileHypnotized":
-        break;
+    if (enabled) return;
+    if (key2 === "hypnoEnabled") {
+      hardFloorStop();
+      return;
     }
+    dropRealFor(key2);
+    revokeHeld(key2);
+    if (key2 === "tranceNoOneMoves") setHoldFully(false);
+    if (key2 === "triggerControl") abandonRecording();
   }
   var init_menu_toggle = __esm({
     "src/menu-toggle.ts"() {
       "use strict";
-      init_anonymous();
-      init_arousal();
       init_effects();
-      init_face();
       init_feel_real();
-      init_follow();
-      init_forget();
-      init_illusion();
-      init_must_say();
-      init_pet_speech();
-      init_selftouch();
+      init_held();
       init_session();
-      init_stay();
-      init_suppression();
       init_triggers();
     }
   });
@@ -22285,7 +22354,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.62.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.63.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -22358,7 +22427,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.62.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.63.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -23376,9 +23445,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (at2 == null) return null;
     return now - at2 < SETTINGS_ASK_MS ? "asking" : "silent";
   }
-  function ask(member, body2) {
+  function ask(member, body3) {
     askedAt2.set(member, Date.now());
-    sendHiddenMessage({ type: "remote-request", feature: "settings", ...body2 }, member);
+    sendHiddenMessage({ type: "remote-request", feature: "settings", ...body3 }, member);
   }
   function requestSettings(member) {
     ask(member, { action: "read" });
@@ -26357,8 +26426,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
       parts.push(wordPattern(words[i]));
     }
-    const body2 = parts.join("[^a-z]+");
-    return strict ? `(?<![a-z])${body2}(?![a-z])` : body2;
+    const body3 = parts.join("[^a-z]+");
+    return strict ? `(?<![a-z])${body3}(?![a-z])` : body3;
   }
   function concealPhrases(text2, phrases) {
     const sorted = phrases.slice().sort((a, b) => b.phrase.length - a.phrase.length);
@@ -26530,11 +26599,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     parent.appendChild(head2);
     return isOpen;
   }
-  function foldGroup(body2, open5, key2, title, fill) {
-    if (!foldHead(body2, open5, key2, title)) return;
+  function foldGroup(body3, open5, key2, title, fill) {
+    if (!foldHead(body3, open5, key2, title)) return;
     const list = el3("div", "echs-pop-list");
     fill(list);
-    body2.appendChild(list);
+    body3.appendChild(list);
   }
   var redraw, STATUS_START, statusText, lastTyped, currentStatus;
   var init_popup_parts = __esm({
@@ -26686,19 +26755,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const held = new Map(heldKeys().map((h) => [h.id, h.mode]));
     return popupPeople().filter((p) => canRequestKeys(p.id) && held.get(p.id) !== "full");
   }
-  function keysGroup(body2, key2, title, fill) {
-    foldGroup(body2, keysOpen, key2, title, fill);
+  function keysGroup(body3, key2, title, fill) {
+    foldGroup(body3, keysOpen, key2, title, fill);
   }
-  function renderKeys(body2, status) {
-    body2.textContent = "";
+  function renderKeys(body3, status) {
+    body3.textContent = "";
     const keysLocker = keysLockHolder();
     const locked = ownLocked() || !!keysLocker;
     const why2 = extremeLocked() ? "Your Extreme lock is on: who holds your keys can't change until it ends." : keysLocker ? `${keysLocker.name} locked who holds your keys: you can't give or take back keys until a full keyholder unlocks it.` : "Your settings are locked while a session is on you.";
     const locker = keyLockHolder();
     const typed = (text2) => typeIt(status, text2, locked ? `Typed, but it will be refused. ${why2}` : "Typed. Press Enter to do it.");
     const held = heldKeys();
-    if (held.length) renderHeld(body2, status, held);
-    keysGroup(body2, "mine", "Your keyholders", (list) => {
+    if (held.length) renderHeld(body3, status, held);
+    keysGroup(body3, "mine", "Your keyholders", (list) => {
       list.appendChild(el3("div", "echs-pop-hint", "A keyholder can change your ECHS settings while you're in a room together, even under Extreme, and can end your Extreme lock."));
       list.appendChild(el3("div", "echs-pop-hint", LEVEL_HINT));
       if (locked) list.appendChild(el3("div", "echs-pop-hint", why2));
@@ -26739,10 +26808,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
         for (const c of recent) list.appendChild(el3("div", "echs-pop-desc", `${c.byName} ${c.what}`));
       }
     });
-    keysGroup(body2, "access", "Who can hypnotize you", (list) => renderAccess(list, status));
+    keysGroup(body3, "access", "Who can hypnotize you", (list) => renderAccess(list, status));
     const canAsk = askable();
     if (canAsk.length) {
-      keysGroup(body2, "ask", "Ask for keys", (list) => {
+      keysGroup(body3, "ask", "Ask for keys", (list) => {
         list.appendChild(el3("div", "echs-pop-hint", "Ask someone here for their keys. They get a popup to accept or decline; no answer in 30 seconds is a no."));
         const heldNow = new Map(heldKeys().map((h) => [h.id, h.mode]));
         for (const p of canAsk) {
@@ -26765,7 +26834,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         }
       });
     }
-    keysGroup(body2, "safeword", safewordIsOff() ? "Your safeword: off" : "Your safeword: on", (list) => {
+    keysGroup(body3, "safeword", safewordIsOff() ? "Your safeword: off" : "Your safeword: on", (list) => {
       if (safewordIsOff()) {
         list.appendChild(el3("div", "echs-pop-hint", safewordOffShort()));
         return;
@@ -26813,10 +26882,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       list.appendChild(row);
     }
   }
-  function renderHeld(body2, status, held) {
+  function renderHeld(body3, status, held) {
     const who = currentHolder();
     const now = Date.now();
-    keysGroup(body2, "held", `Settings you hold keys to`, (list) => {
+    keysGroup(body3, "held", `Settings you hold keys to`, (list) => {
       if (held.length > 1) {
         const row = el3("div", "echs-pop-buttons");
         for (const h of held) {
@@ -27802,7 +27871,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.62.1"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.63.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -27892,10 +27961,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     drawnTab = tab;
     shownKey = viewKey();
   }
-  function renderMe(body2, status) {
-    body2.textContent = "";
+  function renderMe(body3, status) {
+    body3.textContent = "";
     const v = meView();
-    for (const line of v.lines) body2.appendChild(el3("div", "echs-pop-hint", line));
+    for (const line of v.lines) body3.appendChild(el3("div", "echs-pop-hint", line));
     const row = el3("div", "echs-pop-buttons");
     for (const x of v.buttons) {
       const btn = el3("button", "echs-pop-chip", x.label);
@@ -27904,16 +27973,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
       btn.addEventListener("click", () => typeIt(status, x.text, "Typed. Press Enter to send it."));
       row.appendChild(btn);
     }
-    body2.appendChild(row);
-    if (safewordIsOff()) body2.appendChild(el3("div", "echs-pop-hint", safewordOffShort()));
-    else body2.appendChild(chip("turn my safeword off\u2026", "Types /echs safewordoff. Two warnings follow; only your BC owner or a full keyholder can turn it back on.", () => typeIt(status, "/echs safewordoff", "Typed. Press Enter: two warnings follow before anything changes.")));
+    body3.appendChild(row);
+    if (safewordIsOff()) body3.appendChild(el3("div", "echs-pop-hint", safewordOffShort()));
+    else body3.appendChild(chip("turn my safeword off\u2026", "Types /echs safewordoff. Two warnings follow; only your BC owner or a full keyholder can turn it back on.", () => typeIt(status, "/echs safewordoff", "Typed. Press Enter: two warnings follow before anything changes.")));
   }
-  function renderSuggest(body2, status) {
-    body2.textContent = "";
+  function renderSuggest(body3, status) {
+    body3.textContent = "";
     const subs = popupSubjects();
     const who = currentSubject();
     if (!who) {
-      body2.appendChild(el3("div", "echs-pop-empty", "Nobody is under you right now."));
+      body3.appendChild(el3("div", "echs-pop-empty", "Nobody is under you right now."));
       return;
     }
     if (subs.length > 1) {
@@ -27924,12 +27993,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
         chip2.addEventListener("click", () => chooseSubject(s.id));
         row.appendChild(chip2);
       }
-      body2.appendChild(row);
+      body3.appendChild(row);
     }
     const start = finishingStart();
     if (start) {
       const banner = el3("div", "echs-pop-finish", `Finishing: "${start.trimEnd()} \u2026". Click what they will do and it is added to the line. Greyed lines can't go in a trigger.`);
-      body2.appendChild(banner);
+      body3.appendChild(banner);
       const row = el3("div", "echs-pop-buttons");
       row.appendChild(
         chip("start over", "Leave the chat box as it is and type lines on their own again", () => {
@@ -27938,19 +28007,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
           setStatus(status, "Clicks type lines on their own again.");
         })
       );
-      body2.appendChild(row);
-    } else body2.appendChild(el3("div", "echs-pop-hint", `Speaking to ${who.name}. Click a line to type it with their name. \u21BA gives something back.`));
+      body3.appendChild(row);
+    } else body3.appendChild(el3("div", "echs-pop-hint", `Speaking to ${who.name}. Click a line to type it with their name. \u21BA gives something back.`));
     const gates = getSessionView(who.id)?.gates ?? null;
-    if (!gates) body2.appendChild(el3("div", "echs-pop-hint", `${who.name}'s ECHS doesn't say what they allow (an older version), so nothing is greyed.`));
+    if (!gates) body3.appendChild(el3("div", "echs-pop-hint", `${who.name}'s ECHS doesn't say what they allow (an older version), so nothing is greyed.`));
     for (const cat of suggestCategories()) {
       const gated = cat.items.filter((i) => !i.release && i.permission);
       const noneLand = gates !== null && gated.length > 0 && gated.every((i) => ["off", "who"].includes(gateOf(i, gates)));
-      if (!foldHead(body2, suggestOpen, cat.key, `${cat.title}${noneLand ? "  (not allowed)" : ""}`, { cls: noneLand ? " echs-pop-off" : "" })) continue;
+      if (!foldHead(body3, suggestOpen, cat.key, `${cat.title}${noneLand ? "  (not allowed)" : ""}`, { cls: noneLand ? " echs-pop-off" : "" })) continue;
       const list = el3("div", "echs-pop-list");
       if (cat.key === "touch") list.appendChild(touchPicker(who, status, gates));
       if (cat.key === "clothes") list.appendChild(itemPicker(who, status, gates));
       for (const it of cat.items) list.appendChild(suggestButton(it, who.name, status, gateOf(it, gates)));
-      body2.appendChild(list);
+      body3.appendChild(list);
     }
   }
   function touchPicker(subject, status, gates) {
@@ -28227,8 +28296,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const found = foundPeople().map((p) => `${p.id}:${foundNote(p.id)?.updatedAt ?? 0}`);
     return [who?.id ?? "", planted.join(","), mine.join(","), getTriggerDecayRate(), getTriggerView(), extremeLocked() ? "x" : "", getTriggerRemoval(), found.join(",")].join("|");
   }
-  function triggerGroup(body2, key2, title, fill) {
-    foldGroup(body2, triggerOpen, key2, title, fill);
+  function triggerGroup(body3, key2, title, fill) {
+    foldGroup(body3, triggerOpen, key2, title, fill);
   }
   function triggerLineButton(line, name, status) {
     const text2 = suggestionText(name, line.phrase);
@@ -28244,14 +28313,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function traders() {
     return roomOthers3().filter((c) => canTrade(c.MemberNumber)).map((c) => ({ id: c.MemberNumber, name: shownName(c) }));
   }
-  function renderSets(body2, status, who) {
+  function renderSets(body3, status, who) {
     const sets = listTriggerSets();
     const rec = setRecording();
     const play = setPlaying();
     const title = rec ? `Recording "${rec.name}"` : play ? `Planting "${play.name}"` : `Your trigger sets (${sets.length})`;
-    body2.appendChild(el3("div", "echs-pop-person", title));
+    body3.appendChild(el3("div", "echs-pop-person", title));
     const list = el3("div", "echs-pop-list");
-    body2.appendChild(list);
+    body3.appendChild(list);
     {
       if (rec) {
         list.appendChild(el3("div", "echs-pop-hint", `Recording from what you plant in ${rec.subjectName}. Plant triggers the usual way, each ending with "remember trigger". Up to ${MAX_SET_TRIGGERS}. ${rec.kept.length} kept so far${rec.open ? `, ${rec.open.label} open` : ""}.`));
@@ -28372,16 +28441,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
       list.appendChild(rowRec);
     }
   }
-  function renderSetsTab(body2, status) {
-    body2.textContent = "";
-    renderSets(body2, status, currentSubject());
+  function renderSetsTab(body3, status) {
+    body3.textContent = "";
+    renderSets(body3, status, currentSubject());
   }
-  function renderTriggers(body2, status) {
-    body2.textContent = "";
+  function renderTriggers(body3, status) {
+    body3.textContent = "";
     const mine = sweptTriggers();
     const drawMine = () => {
       const locked = extremeLocked();
-      triggerGroup(body2, "mine", `Triggers in you (${mine.length})`, (list) => {
+      triggerGroup(body3, "mine", `Triggers in you (${mine.length})`, (list) => {
         if (!mine.length) list.appendChild(el3("div", "echs-pop-empty", "Nothing is planted in you."));
         const reveal = triggerPhrasesVisible(false);
         const hidden = getTriggerView() === "hidden";
@@ -28435,9 +28504,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (mine.length) drawMine();
     const who = currentSubject();
     if (who) {
-      body2.appendChild(el3("div", "echs-pop-hint", `Planting in ${who.name}. Needs a Deep trance, and to be someone their "Lasting effects are for" setting lets in.`));
+      body3.appendChild(el3("div", "echs-pop-hint", `Planting in ${who.name}. Needs a Deep trance, and to be someone their "Lasting effects are for" setting lets in.`));
       for (const g of PLANT_GROUPS)
-        triggerGroup(body2, g.key, g.title, (list) => {
+        triggerGroup(body3, g.key, g.title, (list) => {
           if (g.hint) list.appendChild(el3("div", "echs-pop-hint", g.hint));
           for (const line of g.lines) {
             if (!line.choices) {
@@ -28471,7 +28540,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           }
         });
     } else {
-      triggerGroup(body2, "plant-preview", "Planting triggers (put someone under first)", (outer) => {
+      triggerGroup(body3, "plant-preview", "Planting triggers (put someone under first)", (outer) => {
         outer.appendChild(el3("div", "echs-pop-hint", "To plant a trigger, put someone under first (a Deep trance). The lines are here to read."));
         for (const g of PLANT_GROUPS)
           triggerGroup(outer, g.key, g.title, (list) => {
@@ -28504,7 +28573,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       });
     }
     for (const p of plantedPeople()) {
-      triggerGroup(body2, `planted-${p.id}`, `What you planted in ${p.name}`, (list) => {
+      triggerGroup(body3, `planted-${p.id}`, `What you planted in ${p.name}`, (list) => {
         list.appendChild(el3("div", "echs-pop-hint", plantedHeading(p.id, p.name)));
         const entries = plantedNote(p.id)?.triggers ?? [];
         const numbers2 = compulsionNumbers(entries);
@@ -28546,7 +28615,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       });
     }
     for (const p of foundPeople()) {
-      triggerGroup(body2, `found-${p.id}`, `What you found in ${p.name}`, (list) => {
+      triggerGroup(body3, `found-${p.id}`, `What you found in ${p.name}`, (list) => {
         const note2 = foundNote(p.id);
         list.appendChild(
           el3(
@@ -28567,15 +28636,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
       });
     }
   }
-  function renderPeople(body2, status) {
-    body2.textContent = "";
+  function renderPeople(body3, status) {
+    body3.textContent = "";
     const people = popupPeople();
     if (!people.length) {
-      body2.appendChild(el3("div", "echs-pop-empty", "Nobody else here is running ECHS, or those who are have chosen not to be shown."));
+      body3.appendChild(el3("div", "echs-pop-empty", "Nobody else here is running ECHS, or those who are have chosen not to be shown."));
       return;
     }
-    body2.appendChild(el3("div", "echs-pop-hint", "Click someone to type an induction for them. They decide, on their own screen, how to respond."));
-    renderGroup(body2, status, people);
+    body3.appendChild(el3("div", "echs-pop-hint", "Click someone to type an induction for them. They decide, on their own screen, how to respond."));
+    renderGroup(body3, status, people);
     for (const p of people) {
       const item2 = el3("button", "echs-pop-item");
       item2.type = "button";
@@ -28585,10 +28654,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (p.version) line.appendChild(el3("span", "echs-pop-peer-ver", `v${p.version}`));
       item2.appendChild(line);
       item2.addEventListener("click", () => typeIt(status, p.text, `Typed. Press Enter to start the induction on ${p.name}.`));
-      body2.appendChild(item2);
+      body3.appendChild(item2);
     }
   }
-  function renderGroup(body2, status, people) {
+  function renderGroup(body3, status, people) {
     const members2 = groupMembers();
     if (!members2.length) {
       const all = el3("button", "echs-pop-item");
@@ -28598,12 +28667,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (groupCalling()) line.appendChild(el3("span", "echs-pop-state", "answering\u2026"));
       all.appendChild(line);
       all.addEventListener("click", () => typeIt(status, "/echs group", "Typed. Press Enter to reach for everyone here at once. Each decides on their own screen; you get one summary."));
-      body2.appendChild(all);
+      body3.appendChild(all);
       return;
     }
     const name = currentGroupName();
     const named = (id) => people.find((p) => p.id === id)?.name ?? `#${id}`;
-    body2.appendChild(el3("div", "echs-pop-hint", `Your group${name ? ` ("${name}")` : ""}: ${members2.map(named).join(", ")}. Speak to them all with "${name || "everyone"}, \u2026"; their own names still reach one.`));
+    body3.appendChild(el3("div", "echs-pop-hint", `Your group${name ? ` ("${name}")` : ""}: ${members2.map(named).join(", ")}. Speak to them all with "${name || "everyone"}, \u2026"; their own names still reach one.`));
     const chips = el3("div", "echs-pop-buttons");
     chips.appendChild(chip("name the group\u2026", 'Types /echs group name; add the name and press Enter. After that only the name reaches the group, not "everyone".', () => typeIt(status, "/echs group name ", "Typed. Add the name, then press Enter.")));
     chips.appendChild(chip("dismiss the group", "Types /echs group disband. Nobody wakes: each stays under you, one-on-one.", () => typeIt(status, "/echs group disband", "Typed. Press Enter: the group ends, and everyone stays under you one-on-one.")));
@@ -28614,12 +28683,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (members2.includes(p.id)) chips.appendChild(chip(`remove ${p.name}`, `Types /echs group remove. ${p.name} stays under you, one-on-one.`, () => typeIt(status, `/echs group remove ${induceTarget(c, pool)}`, "Typed. Press Enter to take them out of the group.")));
       else if (getSessionView(p.id)?.phase === "Hypnotized") chips.appendChild(chip(`add ${p.name}`, `Types /echs group add. ${p.name} is under you; this makes them one of the group.`, () => typeIt(status, `/echs group add ${induceTarget(c, pool)}`, "Typed. Press Enter to add them to the group.")));
     }
-    body2.appendChild(chips);
+    body3.appendChild(chips);
   }
-  function renderCommands(body2, status) {
-    body2.textContent = "";
+  function renderCommands(body3, status) {
+    body3.textContent = "";
     for (const g of popupGroups(isTestingMode())) {
-      if (!foldHead(body2, expanded, g.group, g.title, { redraw: () => renderCommands(body2, status) })) continue;
+      if (!foldHead(body3, expanded, g.group, g.title, { redraw: () => renderCommands(body3, status) })) continue;
       const list = el3("div", "echs-pop-list");
       for (const c of g.commands) {
         const item2 = el3("button", "echs-pop-item");
@@ -28632,7 +28701,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         );
         list.appendChild(item2);
       }
-      body2.appendChild(list);
+      body3.appendChild(list);
     }
   }
   function ensureStyle() {
@@ -28919,7 +28988,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.62.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.63.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -28946,7 +29015,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.62.1"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.63.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -29038,14 +29107,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.62.1"})`);
+      info(`script loaded (v${"1.63.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.62.1",
+          version: "1.63.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -29235,10 +29304,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.62.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.63.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.62.1";
+    page2.__ECHS_LOADED__ = "1.63.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

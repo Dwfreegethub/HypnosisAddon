@@ -1,67 +1,12 @@
 import { log, warn } from "./log";
 import { tellPlayer } from "./notify";
 import { getFeatures } from "./storage";
-import {
-	isSpeechBlocked,
-	getScreenFade,
-	setSpeechBlocked,
-	setScreenFade,
-	applyEffect,
-	removeEffect,
-	hasOwnEffect, heldByUs,
-	suggestedPose,
-	restoreSuggestedPose,
-	clearSuggestedPose,
-	isWalkingTrance,
-	setWalkingTrance,
-	getSight,
-	setSight,
-	SightLevel,
-	isHeldFully,
-	setHoldFully,
-	clearTranceStates,
-} from "./effects";
-import {
-	isSuppressed,
-	setSuppressed,
-	isNumb,
-	setNumb,
-	SuppressionCategory,
-	HearingMode,
-	hearingMode,
-	setHearing,
-	veiledBy,
-	setVeiled,
-	clearAllSuppression,
-} from "./suppression";
-import {
-	selfTouchSnapshot,
-	restoreSelfTouch,
-	clearSelfTouchBlocks,
-	describeSelfTouchBlocks,
-} from "./selftouch";
-import {
-	clearIllusion,
-	isIllusionActive,
-	illusionSnapshot,
-	currentSees,
-	showSee,
-	restoreIllusion,
-	describeIllusion,
-	FrozenItem,
-} from "./illusion";
-import { seeActionId, parseSeeId } from "./see";
-import { REAL_EFFECT_NAMES } from "./real-effects";
-import { isReal, makeReal, ownedSharedList, adoptOwnedShared } from "./feel-real";
-import { clearOrgasmDenial } from "./arousal";
-import { applyFollow, releaseFollow, isFollowActive, followTargetId } from "./follow";
-import { applyStay, releaseStay, isStayActive, stayRoom } from "./stay";
-import { applyAnonymous, releaseAnonymous, isAnonymousActive, anonymousLabels } from "./anonymous";
-import { isForgetPending, pendingForget, startForget, foldPending } from "./forget";
-import { currentMustSay, restoreMustSay, clearMustSay } from "./must-say";
-import { currentPet, applyPet, releasePet, describePet, petActionId, parsePetId } from "./pet-speech";
+import { saveHeld, restoreHeld, letGoOfAll, hasOrphanedEffects, describeHeld, type SavedHeld } from "./held";
 import { restoreTranceEyes } from "./eyes";
 import { clearFace } from "./face";
+
+// Its part of the surface stays here: the tests and session.ts read these from recovery.
+export { hasOrphanedEffects };
 
 // Surviving a disconnect.
 //
@@ -69,6 +14,9 @@ import { clearFace } from "./face";
 // into the scene they left rather than have it end for a technical reason. What must NOT
 // happen is the opposite failure: somebody left frozen and silent with nothing running that
 // would ever release them.
+//
+// What can be on her, and how each is saved, restored and let go of, is the table in held.ts (v1.63.0).
+// This file decides WHEN.
 //
 // WHAT THIS FIXES IS NOT "state is lost" — it is worse than that today. The local half of a
 // trance (speech block, screen fade, suppression, numbness, self-touch blocks, the session
@@ -107,10 +55,6 @@ const STARTUP_POLL_MS = 250;
  * a tick count, so changing the poll rate cannot silently change the deadline. */
 const NO_ROOM_FALLBACK_MS = 20_000;
 const GIVE_UP_MS = 120_000;
-/** The BC effects this add-on applies. Everything else on the Emoticon item is somebody
- * else's, and hasOwnEffect is what tells the difference. */
-const OUR_EFFECTS = ["Freeze", "BlockWardrobe", "DenialMode", "Leash"];
-
 /** Storage key, per account.
  *
  * Deliberately its OWN localStorage key rather than a field in the synced settings blob.
@@ -134,7 +78,8 @@ export interface SavedTrigger {
 	until: number;
 }
 
-export interface SavedSession {
+/** The whole save: what is on her (held.ts), and the trance and the lasting things around it. */
+export interface SavedSession extends SavedHeld {
 	savedAt: number;
 	/** Was a trance actually running? Carried suggestions and triggers can be in force
 	 * with no session at all — that is what they are for. */
@@ -149,58 +94,6 @@ export interface SavedSession {
 	/** Her stance for the trance (agree / ignore / fight), which "sink deeper" rolls against and
 	 * fighting back up reads (v0.96.1). Absent in saves from before it; restored as no stance. */
 	choice?: string | null;
-	speechBlocked: boolean;
-	screenFade: number;
-	suppressed: SuppressionCategory[];
-	numb: boolean;
-	/** Hearing only one voice or only her name (v1.24.1: a player's report, it was not saved, so a
-	 * reload let her hear everyone while everything else held). Absent when off. */
-	hearing?: HearingMode;
-	/** "My words slip past you" (v1.24.1), as the member number whose words she can't catch. */
-	veiled?: number;
-	selfTouch:{ all: boolean; groups: [string, string][] };
-	/** The frozen garments themselves, so the ORIGINAL lie comes back rather than a fresh
-	 * snapshot of the truth. Null when no illusion was running. */
-	illusion: FrozenItem[] | null;
-	/** A seeing illusion (v1.21.0), as its action id ("see:naked"). Read only: v1.22.1 saves `sees`. */
-	see?: string;
-	/** The seeing illusions (v1.22.1: strip and bind can run together), as action ids. */
-	sees?: string[];
-	/** "The ropes feel real" was on (v1.22.0). */
-	seeReal?: true;
-	/** Which of Freeze / BlockWardrobe it put on itself (v1.23.1), so letting go still takes them off. */
-	seeRealOwned?: string[];
-	/** Which of OUR BC effects were applied. These ride on the Emoticon item and usually
-	 * survive a reload on their own — but an appearance sync that lands before the
-	 * AllowEffect patch strips them, so re-asserting is the difference between usually and
-	 * always. */
-	effects: string[];
-	/** The follow compulsion (v1.1.0), with who it follows. Absent when none was on. It holds no BC
-	 * effect any more, so nothing on the appearance would bring it back. Saves from v1.0.1 and
-	 * earlier carry "Leash" in `effects` instead, which the restore converts. */
-	follow?: { leader: number | null };
-	/** The stay-in-the-room hold (v1.36.0), with the room it is for. Absent when none was on. */
-	stay?: { room: string };
-	/** Anonymous (v1.37.0): everyone else is "Someone" to her. Absent when off. */
-	anonymous?: boolean;
-	/** Anonymous labels (v1.45.0): member number -> the label she knows them by, kept over a reload. */
-	anonymousLabels?: Record<string, string>;
-	/** Pet speech (v1.40.0), as its action id "pet:<animal>:<level>". */
-	pet?: string;
-	/** The five below since v1.62.1: a reload quietly let go of them. All absent when off. */
-	/** "You cannot see", as its level 1 to 3. */
-	sight?: SightLevel;
-	/** Walking trance: without it "be still" did nothing after a reload. */
-	walking?: true;
-	/** The Freeze is the full hold: no one else can move her either. */
-	holdFully?: true;
-	/** Words she must say, with the count she had left. */
-	mustSay?: { text: string; left: number; from: number };
-	/** "You will forget this", waiting for her to wake. */
-	forget?: { hypnotist: number; from: number };
-	/** Poses a suggestion put them in, so waking still knows to undo them. A single string in
-	 * saves written before v0.85.0. */
-	pose: string[] | string | null;
 	/** Suggestions given this session, in order — what "that will stay with you" points at.
 	 * Holds no effect itself, which is exactly why it was missed the first time. */
 	applied: string[];
@@ -248,50 +141,8 @@ export function persist(state: Omit<SavedSession, "savedAt">, savedAt: number = 
 /** Everything currently in force on this client, gathered for persist(). Session-owned
  * fields are passed in, since session.ts holds them and this module must not import it —
  * session.ts already imports plenty and a cycle here would be easy to create. */
-export function snapshotLocalState(): Omit<
-	SavedSession,
-	| "savedAt"
-	| "sessionLive"
-	| "hypnotistId"
-	| "hypnotistName"
-	| "depth"
-	| "depthEarned"
-	| "sessionEndsAt"
-	| "applied"
-	| "carried"
-	| "carriedUntil"
-	| "carrierId"
-	| "carrierName"
-	| "triggers"
-> {
-	const suppressed: SuppressionCategory[] = (["clothing", "bondage", "activity"] as SuppressionCategory[]).filter(
-		(c) => isSuppressed(c),
-	);
-	return {
-		speechBlocked: isSpeechBlocked(),
-		screenFade: getScreenFade(),
-		suppressed,
-		numb: isNumb(),
-		...(hearingMode() ? { hearing: hearingMode()! } : {}),
-		...(veiledBy() !== null ? { veiled: veiledBy()! } : {}),
-		selfTouch: selfTouchSnapshot(),
-		illusion: illusionSnapshot(),
-		...(currentSees().length ? { sees: currentSees().map(seeActionId) } : {}),
-		...(isReal() ? { seeReal: true as const, seeRealOwned: ownedSharedList() } : {}),
-		// Our record, not the shared item (v0.100.4): the restore re-adopts whatever is saved here as
-		// ours, so saving another add-on's Freeze would make it ours after a reload.
-		effects: OUR_EFFECTS.filter((e) => heldByUs(e)),
-		pose: suggestedPose(),
-		...(isFollowActive() ? { follow: { leader: followTargetId() } } : {}),
-		...(isStayActive() && stayRoom() ? { stay: { room: stayRoom() as string } } : {}),
-		...(isAnonymousActive() ? { anonymous: true, anonymousLabels: anonymousLabels() } : {}),
-		...(getSight() ? { sight: getSight() } : {}),
-		...(isWalkingTrance() ? { walking: true as const } : {}),
-		...(isHeldFully() ? { holdFully: true as const } : {}),
-		...(currentMustSay() ? { mustSay: currentMustSay()! } : {}),
-		...(pendingForget() ? { forget: pendingForget()! } : {}),
-		...(currentPet() ? { pet: petActionId(currentPet()!.animal, currentPet()!.level) } : {}),
-	};
+export function snapshotLocalState(): SavedHeld {
+	return saveHeld();
 }
 
 /** Take everything off, for the paths where recovery is refused or has run out of time.
@@ -299,96 +150,15 @@ export function snapshotLocalState(): Omit<
  * This is the "never leave anybody helpless" half, and it has to cover the BC effects as
  * well as the local ones precisely because those are the ones that survived on their own. */
 export function releaseEverything(reason: string): void {
-	releaseOurEffects();
-	clearTranceStates();
-	clearAllSuppression();
-	releasePet();
-	clearMustSay();
-	// The trance is over, so what she was to forget of it folds, as at a wake.
-	foldPending();
-	clearSelfTouchBlocks();
-	clearIllusion();
-	clearSuggestedPose();
-	clearFace();
-	restoreTranceEyes();
+	letGoOfAll();
 	clearSaved();
 	log(`recovery: released everything — ${reason}`);
 }
 
-/** Our effects that ride the Emoticon item, and so outlive the page that put them on. */
-function releaseOurEffects(): void {
-	removeEffect("Freeze");
-	removeEffect("BlockWardrobe");
-	for (const e of REAL_EFFECT_NAMES) removeEffect(e);
-	releaseFollow();
-	releaseStay();
-	releaseAnonymous();
-	clearOrgasmDenial();
-}
-
-/** Do we appear to be wearing our OWN effects with nothing to explain them?
- *
- * Runs even when there is no saved state, and that is the point: an orphaned Freeze from a
- * crash we never got to write down is exactly the case that leaves somebody stuck. */
-export function hasOrphanedEffects(): boolean {
-	return (
-		hasOwnEffect("Freeze") ||
-		hasOwnEffect("BlockWardrobe") ||
-		hasOwnEffect("DenialMode") ||
-		hasOwnEffect("Leash") ||
-		REAL_EFFECT_NAMES.some((e) => hasOwnEffect(e))
-	);
-}
-
-/** Everything currently in force, in the order a subject would think of it: what my body is
- * doing, then what I can perceive, then what will outlast this.
- *
- * Built from snapshotLocalState() — the same function the saved copy is written from — so
- * this readout and what a reconnect would restore cannot drift apart. A second hand-written
- * list of "things that can be on you" would be wrong within two features.
- *
- * Reports the OFF states too. "Nothing is holding you" is the answer most worth being able
- * to trust, and a readout that only ever lists problems cannot give it. */
+/** Everything on her now, for /echs effects. From the same table the save is written from, so this
+ * readout and what a reconnect would restore cannot drift apart. */
 export function describeCurrentState(): string[] {
-	const st = snapshotLocalState();
-	const on = (label: string, active: boolean, detail = "") =>
-		`  ${active ? "ON " : "-  "} ${label}${detail && active ? ` (${detail})` : ""}`;
-
-	const body = [
-		on("frozen", hasOwnEffect("Freeze"), isHeldFully() ? "no one else can move you" : ""),
-		on("wardrobe blocked", hasOwnEffect("BlockWardrobe")),
-		on("orgasm denied", hasOwnEffect("DenialMode")),
-		on("compelled to follow", isFollowActive() || hasOwnEffect("Leash")),
-		on("cannot leave the room", isStayActive(), stayRoom() ?? ""),
-		on("nobody has a name (anonymous)", isAnonymousActive()),
-		on("will forget this trance on waking", isForgetPending()),
-		on("pet speech", !!currentPet(), currentPet() ? describePet(currentPet()!) : ""),
-		on("words you must say", !!currentMustSay(), currentMustSay() ? `"${currentMustSay()!.text}"` : ""),
-		on("posed by suggestion", !!st.pose, String(st.pose)),
-		on("self-touch blocked", st.selfTouch.all || st.selfTouch.groups.length > 0, describeSelfTouchBlocks()),
-	];
-	const senses = [
-		on("cannot speak", st.speechBlocked),
-		on("cannot see", !!st.sight, ["", "dim", "very dark", "black"][st.sight ?? 0]),
-		on("screen faded", st.screenFade > 0, `${Math.round(st.screenFade * 100)}%${isWalkingTrance() ? ", walking trance" : ""}`),
-		on("numb to touch", st.numb),
-		on("hearing only one voice", st.hearing?.kind === "voice"),
-		on("hearing only your name", st.hearing?.kind === "name"),
-		on("someone's words slip past you", typeof st.veiled === "number"),
-		// "Unaware of clothing" read as "cannot see her own clothes", which is the ILLUSION,
-		// a different feature on the line below. These three hide the chat MESSAGE and nothing
-		// else — she is not told her shirt came off, but she can still look down. DW read the
-		// old wording the other way, which is the wording's fault rather than DW's.
-		on("not told about clothing changes", st.suppressed.includes("clothing")),
-		on("not told about bondage changes", st.suppressed.includes("bondage")),
-		on("not told about touches", st.suppressed.includes("activity")),
-		on("clothing illusion (cannot SEE the change)", isIllusionActive(), describeIllusion().replace(/^clothing illusion: (ON, )?/, "")),
-	];
-	const anything = [...body, ...senses].some((l) => l.startsWith("  ON"));
-	return [
-		anything ? "Currently in force:" : "Nothing is holding you right now.",
-		...(anything ? ["body:", ...body, "perception:", ...senses] : []),
-	];
+	return describeHeld();
 }
 
 /** What a reconnect would find, for when the question is specifically about carry-over. */
@@ -535,75 +305,6 @@ function restoreDurable(saved: SavedSession): boolean {
 	return triggers > 0 || carried > 0;
 }
 
-function restoreLocalState(saved: SavedSession): void {
-	setSpeechBlocked(!!saved.speechBlocked);
-	setScreenFade(Number(saved.screenFade) || 0);
-	for (const c of saved.suppressed ?? []) setSuppressed(c, true);
-	setNumb(!!saved.numb);
-	// Only while Hearing is still allowed: she may have unticked it while away.
-	const hearingOk = !!getFeatures().hearingControl;
-	const h = saved.hearing;
-	if (hearingOk && h && (h.kind === "name" || (h.kind === "voice" && typeof h.member === "number"))) setHearing(h);
-	if (hearingOk && typeof saved.veiled === "number") setVeiled(saved.veiled);
-	// Each only while still allowed, as hearing.
-	if (getFeatures().sightControl && (saved.sight === 1 || saved.sight === 2 || saved.sight === 3)) setSight(saved.sight);
-	if (getFeatures().forcedSpeech && saved.mustSay) restoreMustSay(saved.mustSay);
-	if (getFeatures().forgetControl && saved.forget) startForget(saved.forget.hypnotist, saved.forget.from);
-	if (saved.walking) setWalkingTrance(true);
-	restoreSelfTouch(saved.selfTouch ?? { all: false, groups: [] });
-	// Re-assert our BC effects rather than trusting them to have survived. They ride on the
-	// Emoticon item and usually do come back, but a sync landing before the AllowEffect patch
-	// strips them — and applyEffect is idempotent, so asserting costs nothing when they did.
-	// ALWAYS applied, not only when missing (v0.100.4): applyEffect is also what puts the effect
-	// back in our own record, and the code that narrates or acts on "our" freeze reads only that
-	// record now (effects.ts heldByUs). Skipping it because the item still showed the effect left
-	// a resumed trance's freeze out of the record.
-	// "Leash" is the follow mechanism before v1.1.0, which no longer puts any effect on.
-	for (const e of saved.effects ?? []) if (e !== "Leash") applyEffect(e);
-	if (saved.holdFully && heldByUs("Freeze")) setHoldFully(true);
-	// The follow compulsion lives in follow.ts's memory, so it comes back from the save, with its
-	// leader. A save from v1.0.1 or earlier recorded it only as the "Leash" effect, and its leader
-	// was the hypnotist. Quiet: the leader's ECHS is told again once they are seen in the room.
-	// If leashing has since been switched off, applyFollow refuses and the compulsion stays off.
-	const legacyFollow = (saved.effects ?? []).includes("Leash") || hasOwnEffect("Leash");
-	if (saved.follow || legacyFollow) {
-		const why = applyFollow(saved.follow ? saved.follow.leader : saved.hypnotistId ?? null, { quiet: true });
-		if (why) log(`recovery: follow not restored, ${why}`);
-		if (hasOwnEffect("Leash")) removeEffect("Leash");
-	}
-	// The stay hold lives only in stay.ts's memory too. It comes back for the room it was for, which
-	// is usually the room the reload rejoins; anywhere else it waits, as it does when she is led out.
-	if (saved.stay?.room) applyStay(saved.stay.room);
-	if (saved.anonymous) applyAnonymous(saved.anonymousLabels);
-	const pet = typeof saved.pet === "string" ? parsePetId(saved.pet) : null;
-	if (pet) applyPet(pet.animal, pet.level);
-	if (saved.pose) restoreSuggestedPose(saved.pose);
-	// The illusion comes back as the ORIGINAL frozen clothes, rebuilt from their stored
-	// identities. Re-freezing instead would snapshot whatever is worn at this moment — the
-	// truth — which is the same trap carry.ts documents for waking, and would quietly turn
-	// the illusion into a lie about nothing.
-	//
-	// Only if the assets still resolve. They normally will; a BC release that removed one is
-	// the case that would not, and there the honest thing is to say so rather than to show
-	// something other than what was frozen.
-	const sees = (Array.isArray(saved.sees) ? saved.sees : typeof saved.see === "string" ? [saved.see] : [])
-		.map((id) => (typeof id === "string" ? parseSeeId(id) : null))
-		.filter((x): x is NonNullable<typeof x> => !!x);
-	let lost = false;
-	for (const see of sees) if (!showSee(see)) lost = true;
-	if (lost) tellPlayer("Coming back, you catch sight of yourself as you actually are.");
-	// The hold comes back with the picture, under her permissions as they are now.
-	if (saved.seeReal && sees.some((x) => x.kind === "bind")) {
-		makeReal((k) => (getFeatures()[k] ? null : "not enabled"));
-		adoptOwnedShared(saved.seeRealOwned);
-	}
-	if (saved.illusion?.length) {
-		if (!restoreIllusion(saved.illusion)) {
-			tellPlayer("Coming back, you catch sight of yourself as you actually are.");
-		}
-	}
-}
-
 /** Kick recovery off, waiting until we know who we are.
  *
  * attemptRecovery() cannot run at install time. The add-on loads before login, so
@@ -691,7 +392,7 @@ function decideRecovery(): RecoveryOutcome {
 		// the restore put back only what still has time on it. The saved copy is kept: the
 		// restore re-saves what comes back, and nothing else here reads it.
 		const stranded = hasOrphanedEffects();
-		releaseOurEffects();
+		letGoOfAll();
 		const durable = restoreDurable(saved);
 		if (durable) {
 			tellPlayer("Something that was already true of you is still true.");
@@ -746,7 +447,7 @@ function waitForHypnotist(saved: SavedSession): RecoveryOutcome {
 	const here = !!saved.hypnotistId && !!handlers?.inRoom(saved.hypnotistId);
 	// Before anything below can save: a save while waiting keeps this trance (session.ts).
 	waitingFor = saved;
-	restoreLocalState(saved);
+	restoreHeld(saved, saved.hypnotistId ?? null);
 	// Their clocks run whether or not the hypnotist comes back.
 	expireTriggers(saved);
 	try {

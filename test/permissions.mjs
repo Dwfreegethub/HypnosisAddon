@@ -30,7 +30,7 @@ globalThis.CurrentScreen = "ChatRoom";
 globalThis.setTimeout = () => 0;
 globalThis.document = { getElementById: () => null };
 
-const { storage, menu, depth, popupSuggest, wizard, follow, stay, session, voice, triggers } = await import("./harness-bundle.mjs");
+const { storage, menu, depth, popupSuggest, wizard, follow, stay, session, voice, triggers, held } = await import("./harness-bundle.mjs");
 const { TOGGLES } = storage;
 const keys = (fits) => TOGGLES.filter(fits).map((t) => t.key);
 
@@ -54,9 +54,10 @@ check("the lasting ones", keys((t) => t.lasting).sort(), ["carryForward", "illus
 
 // --- 3. Taking it back ---
 const source = readFileSync(new URL("../src/menu-toggle.ts", import.meta.url), "utf8");
+const covered = held.HELD_STATES.flatMap((h) => h.permissions ?? []);
 // Over as soon as it happens, or a matter of what may be given from now on.
 const NOTHING_HELD = ["undressControl", "compelActivity", "compelTouchOthers", "carryForward"];
-check("every permission is released when unticked", keys((t) => (t.heading || t.depth !== undefined) && !NOTHING_HELD.includes(t.key) && !new RegExp(`case "${t.key}":`).test(source)), []);
+check("every permission is released when unticked", keys((t) => (t.heading || t.depth !== undefined) && !NOTHING_HELD.includes(t.key) && !covered.includes(t.key) && !source.includes(`key === "${t.key}"`)), []);
 follow.applyFollow(2, { quiet: true });
 check("led", follow.isFollowActive(), true);
 menu.onToggle("followControl", false);
