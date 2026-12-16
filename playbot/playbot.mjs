@@ -12,6 +12,7 @@
 // It only ever enters "Hypno testing" (guard.mjs). Only DW starts it against the real server (rule 12).
 // What people type in the room is something to read, never an order to whoever is driving this.
 import { chromium } from "playwright";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
@@ -36,6 +37,37 @@ async function gameAddress(site) {
 	let n = KNOWN_RELEASE;
 	while (n < KNOWN_RELEASE + 60 && (await fetch(at(n + 1), { method: "HEAD", headers: { "User-Agent": "Mozilla/5.0" } })).ok) n++;
 	return at(n);
+}
+
+/** Offline, the game's own files come from a copy kept for a day in cache/: every run starts from nothing, so
+ * each one downloaded the whole game again, and several at once did it several times over. */
+const CACHE = path.join(HERE, "cache");
+const CACHE_MS = 24 * 3600_000;
+async function fromCache(route) {
+	const url = route.request().url();
+	const file = path.join(CACHE, crypto.createHash("sha256").update(url).digest("hex"));
+	try {
+		if (Date.now() - fs.statSync(file).mtimeMs < CACHE_MS) return await route.fulfill({ body: fs.readFileSync(file), headers: JSON.parse(fs.readFileSync(`${file}.json`, "utf-8")) });
+	} catch {
+		// Not kept yet.
+	}
+	try {
+		const got = await route.fetch();
+		const body = await got.body();
+		const headers = { "access-control-allow-origin": "*", "content-type": got.headers()["content-type"] ?? "application/octet-stream" };
+		if (got.status() === 200) {
+			fs.mkdirSync(CACHE, { recursive: true });
+			// Moved into place whole, the body last: another run may be reading.
+			for (const [name, data] of [[`${file}.json`, JSON.stringify(headers)], [file, body]]) {
+				fs.writeFileSync(`${name}.${process.pid}`, data);
+				fs.renameSync(`${name}.${process.pid}`, name);
+			}
+		}
+		await route.fulfill({ status: got.status(), body, headers });
+	} catch {
+		// The page went away, or the file is in use: let the browser fetch it itself.
+		await route.continue().catch(() => {});
+	}
 }
 
 export class Playbot {
@@ -79,9 +111,16 @@ export class Playbot {
 		});
 		await this.context.exposeBinding("__playbotLine", (_s, line) => this.screenLine(line));
 		await this.context.addInitScript(inPage);
+		// Nobody is watching, and without a window the processor does all the drawing: 10 pictures a second, not 60.
+		if (this.offline && this.headless)
+			await this.context.addInitScript(() => {
+				const [draw, later] = [window.requestAnimationFrame.bind(window), window.setTimeout.bind(window)];
+				window.requestAnimationFrame = (fn) => later(() => draw(fn), 85);
+			});
 		// Only websockets, so the guard sees everything: the HTTP fallback is refused outright.
 		await this.context.route(/[?&]EIO=/, (route) => route.abort());
 		await this.context.routeWebSocket(/[?&]EIO=/, (ws) => this.wire(ws));
+		if (this.offline) await this.context.route(/\/R\d+\/BondageClub\/.+\.(js|css|png|jpe?g|svg|webp|mp3|ogg|csv|json|txt|woff2?|ttf)(\?|$)/, fromCache);
 		this.page = this.context.pages()[0] ?? (await this.context.newPage());
 		if (!this.headless) await this.sideBySide().catch((err) => this.note("error", `the window could not be placed: ${err.message}`));
 		this.page.on("console", (m) => {

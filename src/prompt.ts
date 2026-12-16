@@ -1,6 +1,7 @@
 import { log } from "./log";
 import { wrapToWidth } from "./panel";
-import { answerPrompt, getPendingPrompt, SessionChoice, getPendingExtend, answerExtend, type ExtendAnswer } from "./session";
+import { answerPrompt, getPendingPrompt, getPendingExtend, answerExtend, type ExtendAnswer } from "./session";
+import type { SessionChoice } from "./session-state";
 
 // The in-room choice box for an induction attempt.
 //

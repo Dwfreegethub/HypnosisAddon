@@ -18,17 +18,11 @@
 // removed by a light timer: it shows only on the chat room screen, only while the setting is on.
 
 import { log, isTestingMode, RELEASE_SUFFIX } from "./log";
-import { nameOrNumber, roomName, roomCharacter } from "./names";
+import { roomName } from "./names";
 import { commandHelp } from "./commands";
-import { openSettingsScreen, EXTENSION_BUTTON_TEXT, remoteRows, remoteChoices, remoteChoiceLabel, REMOTE_TABS, MODERATE_TABS, FULL_ONLY_TABS, settingsLocked, ownLocked } from "./menu";
-import { keyLockHolder, keysLockHolder } from "./keylock";
-import { heldKeys, settingsOf, lastResult, askState, requestSettings, requestSetting, requestChoice, requestEndExtreme, requestRemoveTrigger, requestLock, requestUnlock, requestLockKeys, requestUnlockKeys, requestExtreme, requestRemoveKeyholder, keyLevelAllows, canRequestKeys } from "./keyholder";
+import { openSettingsScreen, EXTENSION_BUTTON_TEXT } from "./menu";
 import {
 	safeword,
-	subjectsUnderUs,
-	requestSafewordFor,
-	getSessionView,
-	countdownRemaining,
 	getPendingPrompt,
 	getPendingExtend,
 	isRisingGently,
@@ -38,6 +32,10 @@ import {
 	currentTier,
 	inductionStanding,
 } from "./session";
+import { subjectsUnderUs, requestSafewordFor, getSessionView } from "./session-view";
+import { el, chip, setStatus, currentStatus, clearTypedStatus, typeIt, fillChat, chatValue, foldHead, foldGroup, onRedraw } from "./popup-parts";
+import { roomOthers, shownName, induceTarget, popupPeople, PopupPerson } from "./popup-people";
+import { keysKey, askHeldSettings, renderKeys } from "./popup-keys";
 import { tierLabel } from "./depth";
 import { groupMembers, currentGroupName, groupCalling } from "./group";
 import { extremeLocked } from "./extreme";
@@ -48,15 +46,13 @@ import { PLANT_GROUPS, plantedLines, FORGET_ALL, COMPULSION_LINES, compulsionLin
 import { askPlanted, plantedNote, plantedStatus, plantedHeading, plantedTitle, plantedState, compulsionNumbers, foundNote } from "./planted";
 import { foundLine, PROBE_LINE } from "./discovery";
 import { sweptTriggers, triggerRow, triggersHiddenLine, triggerPhrasesVisible, isTriggerInEffect } from "./voice";
-import { listTriggers, getTriggerView, getTriggerDecayRate, DECAY_RATES, getOwnerKeyMode, listKeyholders, listRemoteChanges, KeyMode, KEY_LEVELS, listAccess, accessLevelOf, ACCESS_LEVELS, AccessLevel } from "./storage";
+import { listTriggers, getTriggerView, getTriggerDecayRate, DECAY_RATES } from "./storage";
 import { getPopupEnabled, getPopupPos, setPopupPos, PopupSpot, getPopupSize, setPopupSize } from "./storage";
 import { SPIRAL_ICON } from "./icon";
 import { peerFor } from "./badge";
 import { setsKey, setRecording, setPlaying, lastSetSummary, startSetRecording, stopSetRecording, cancelSetRecording, plantSet, stopSet, SETS_VERSION, TEACH_VERSION, versionAtLeast, canTrade, teachSet, askSetList, requestSet, theirSetList } from "./trigger-sets";
 import { listTriggerSets, forgetTriggerSet, MAX_SET_TRIGGERS, getTriggerRemoval } from "./storage";
 import { safewordIsOff, safewordOffShort } from "./safeword-off";
-import { requestSafewordOff, requestSafewordOn } from "./keyholder";
-import { accessLockRefusal, accessList, ACCESS_LABELS, ACCESS_WORDS } from "./access";
 
 export const POPUP_ID = "echs-popup";
 export const LAUNCHER_ID = "echs-popup-launcher";
@@ -92,11 +88,6 @@ let open = false;
 let timer: any = null;
 /** Which +/- groups are expanded. Session starts open: it is what a newcomer needs first. */
 const expanded = new Set<string>(["Session"]);
-const STATUS_START = "Click anything to type it into the chat box. Nothing is sent until you press Enter.";
-let statusText = STATUS_START;
-/** What a click last typed, until the chat box is sent or cleared (v1.16.29, UI lab review F4):
- * then its "Typed. Press Enter…" is out of date and the status goes back to the start. */
-let lastTyped: string | null = null;
 export type PopupTab = "me" | "people" | "suggest" | "triggers" | "sets" | "keys" | "commands";
 let tab: PopupTab = "people";
 /** Which Suggestions groups are open. Trance first: waking and going deeper are needed most. */
@@ -127,96 +118,6 @@ let tabsEl: any = null;
 let shownKey = "";
 
 // --- Pure parts (tested directly) -----------------------------------------------------------
-
-// THE PEOPLE TAB (stage 2). Everyone else in the room running ECHS, found by the room-wide ask
-// every build already makes on joining (badge.ts), so opening this sends nothing. Anyone who unticked
-// "Show others that I run ECHS" is left out: the same tick box hides them here (DW, 2026-11-21).
-// DW chose to list ECHS players knowingly; it reverses the old rule that presence is never shown
-// (job4.md §3). Their client still answers, because the profile remote needs that, so leaving them
-// out is this client's courtesy, the same as the spiral over them.
-//
-// Clicking a name TYPES the induction (DW): `/echs induce Name`. The name as the room shows it, or
-// the member number when that name would match more than one person, so it can never go to the
-// wrong one. Each row shows only what is already known about a session with them; it asks nothing.
-
-export type PopupPerson = { id: number; name: string; text: string; status: string; version: string };
-
-/** Who sees each player's ECHS version on the People tab (v1.16.44, DW 2026-11-26): DW's own test
- * accounts only, to tell at a glance who is on an old build. Not a permission: the version already
- * reaches every client in the room (badge.ts presenceFields); this only decides who is shown it. */
-export const VERSION_VIEWERS = [208543, 252905];
-
-/** Does this client show versions on the People tab? */
-function showsVersions(): boolean {
-	return VERSION_VIEWERS.includes(Player?.MemberNumber);
-}
-
-function roomOthers(): any[] {
-	const me = typeof Player !== "undefined" ? Player?.MemberNumber : undefined;
-	return (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).filter((c: any) => c?.MemberNumber && c.MemberNumber !== me);
-}
-
-const shownName = (c: any): string => nameOrNumber(c, c?.MemberNumber);
-
-/** What `/echs induce` should be given so it means exactly this person (commands.ts resolveTarget:
- * Name or Nickname, case-insensitive, exact match first). */
-function induceTarget(c: any, pool: any[]): string {
-	const name = shownName(c);
-	const lower = name.toLowerCase();
-	const hits = pool.filter((o) => [o?.Name, o?.Nickname].filter(Boolean).some((n: string) => n.toLowerCase() === lower));
-	// The command squeezes spaces (commands.ts wholeName), so a name it would change cannot be typed
-	// back; nor can one that is all digits, which it reads as a member number.
-	const survives = name === name.trim().replace(/\s+/g, " ") && !/^\d+$/.test(name);
-	return hits.length === 1 && survives ? name : String(c.MemberNumber);
-}
-
-/** What is known of a session with them, from their last report to us. Empty when nothing is. */
-export function personStatus(memberNumber: number): string {
-	const v = getSessionView(memberNumber);
-	if (!v) return "";
-	switch (v.phase) {
-		case "Hypnotized":
-			return "under you";
-		case "AttemptMade":
-		case "InductionInProgress":
-			return "induction under way";
-		case "AttemptFailed":
-			return "missed: you can try again";
-		case "CooldownRequired": {
-			const mins = Math.ceil(countdownRemaining(v, "cooldownRemaining") / 60_000);
-			return mins > 0 ? `resting: ${mins} min` : "";
-		}
-		default:
-			return v.refusedReason ? "refused last time" : "";
-	}
-}
-
-/** What the row says: a session first, else whether they are open to hypnosis (v1.16.34, review
- * F10). Someone who never set up, or chose Hypnotist only, used to look exactly like a subject; you
- * found out only by trying. Nothing is said for an older build, which does not tell us. */
-export function personTag(memberNumber: number): string {
-	const status = personStatus(memberNumber);
-	if (status) return status;
-	const open = peerFor(memberNumber)?.open;
-	return open === false ? "not open to hypnosis" : open === true ? "open to hypnosis" : "";
-}
-
-/** The People list: everyone else here running ECHS who has not asked to be left out. */
-export function popupPeople(): PopupPerson[] {
-	const pool = roomOthers();
-	return pool
-		.filter((c) => {
-			const p = peerFor(c.MemberNumber);
-			return p !== undefined && p.show !== false;
-		})
-		.map((c) => ({
-			id: c.MemberNumber,
-			name: shownName(c),
-			text: `/echs induce ${induceTarget(c, pool)}`,
-			status: personTag(c.MemberNumber),
-			version: showsVersions() ? peerFor(c.MemberNumber)?.version || "" : "",
-		}));
-}
 
 export type PopupCommand = { tag: string; args: string; description: string; text: string };
 
@@ -253,36 +154,6 @@ export function clampPos(x: number, y: number, w: number, h: number, vw: number,
 	return { x: Math.min(Math.max(x, minX), maxX), y: Math.min(Math.max(y, 0), maxY) };
 }
 
-// --- Chat box -------------------------------------------------------------------------------
-
-/** Puts `text` in BC's chat box, cursor at the end, focused. Fires BC's own input handler so its
- * length counter keeps up (R134 ChatRoom.js: InputChat's `input` listener). Never sends.
- * Returns false when there is no chat box to type into — said out loud by the caller (rule 5). */
-export function fillChat(text: string): boolean {
-	const input: any = typeof document !== "undefined" ? document.getElementById("InputChat") : null;
-	if (!input) return false;
-	input.value = text;
-	lastTyped = text;
-	try {
-		input.dispatchEvent(new Event("input", { bubbles: true }));
-	} catch {
-		/* older engines without Event: the counter is cosmetic */
-	}
-	input.focus?.();
-	try {
-		input.setSelectionRange?.(text.length, text.length);
-	} catch {
-		/* not a text field after all; the text is still in it */
-	}
-	return true;
-}
-
-/** The chat box as it stands, or null with no chat box. */
-function chatValue(): string | null {
-	const input: any = typeof document !== "undefined" ? document.getElementById("InputChat") : null;
-	return input ? String(input.value ?? "") : null;
-}
-
 // --- Finishing a compulsion (v1.16.27) -----------------------------------------------------------
 // The Triggers tab types the start of a compulsion ("Sena, when anyone kisses you, "); what it does
 // comes from the Suggestions tab. A click there used to replace the line (UI lab review, F2). Now,
@@ -315,6 +186,9 @@ function typeStart(status: any, text: string): void {
 	setStatus(status, "Typed the start. Now click what they will do: it is added to the line.");
 }
 
+// The tabs' own files draw the window again through this (popup-parts.ts).
+onRedraw(renderBody);
+
 // --- Visibility -------------------------------------------------------------------------------
 
 /** The chat room itself (R134 Common.js `CurrentScreen`), with no character's item menu open over
@@ -343,11 +217,7 @@ export function popupTick(): void {
 	autoSwitch();
 	stepAside();
 	labelSafewordButton();
-	// The line a click typed has been sent (or cleared): its "Press Enter" status is done with.
-	if (lastTyped !== null && chatValue() === "") {
-		lastTyped = null;
-		if (statusEl) setStatus(statusEl, STATUS_START);
-	}
+	clearTypedStatus(statusEl);
 	// People come and go, and sessions change: redraw when what the window would show has changed.
 	if (open && document.getElementById(POPUP_ID) && viewKey() !== shownKey) renderBody();
 }
@@ -384,34 +254,52 @@ function autoSwitch(): void {
 	hadSubjects = subs;
 }
 
-export function availableTabs(): PopupTab[] {
-	const t: PopupTab[] = [];
-	if (subjectSide() !== null) t.push("me");
-	t.push("people");
-	if (popupSubjects().length) t.push("suggest");
-	t.push("triggers");
+/** One tab of the window. A new tab is a row in TABS and nothing else here. */
+interface Tab {
+	id: PopupTab;
+	label: string;
+	/** Left out: always there. */
+	shown?: () => boolean;
+	/** What it shows, as one string: it is drawn again when this changes. */
+	key?: () => string;
+	/** Sent as the tab is about to be drawn, if it needs anything from someone else. Drawing itself
+	 * never sends. */
+	ask?: () => void;
+	render: (body: any, status: any) => void;
+}
+
+/** The tabs, in order. */
+const TABS: Tab[] = [
+	{ id: "me", label: "Me", shown: () => subjectSide() !== null, key: () => [subjectSide(), getPendingExtend() ? "extend" : isRisingGently() ? "rising" : "", JSON.stringify(inductionStanding())].join("#"), render: renderMe },
+	{ id: "people", label: "People", key: peopleKey, render: renderPeople },
+	{ id: "suggest", label: "Suggestions", shown: () => popupSubjects().length > 0, key: suggestKey, render: renderSuggest },
+	{ id: "triggers", label: "Triggers", key: triggersKey, ask: () => askPlantedLists(), render: renderTriggers },
 	// Trigger sets on a tab of their own (v1.29.1, DW: "move trigger sets to it's own tab in the Window").
-	t.push("sets");
-	t.push("keys");
-	t.push("commands");
-	return t;
+	{ id: "sets", label: "Sets", key: () => [setsKey(), currentSubject()?.id ?? "", traders().map((t) => t.id).join(",")].join("#"), render: renderSetsTab },
+	{ id: "keys", label: "Access", key: keysKey, ask: () => askHeldSettings(), render: renderKeys },
+	{ id: "commands", label: "Commands", render: renderCommands },
+];
+
+const shownTabs = (): Tab[] => TABS.filter((t) => t.shown?.() ?? true);
+
+export function availableTabs(): PopupTab[] {
+	return shownTabs().map((t) => t.id);
+}
+
+function suggestKey(): string {
+	const who = currentSubject();
+	return [
+		popupSubjects().map((s) => `${s.id}:${s.name}`).join("|"),
+		String(chosenSubject),
+		JSON.stringify(who ? (getSessionView(who.id)?.gates ?? null) : null),
+		finishingStart() ?? "",
+		`${String(pickWho)}:${pickPhantom}:${pickVerb}`,
+		roomOthers().map((c) => `${c.MemberNumber}:${shownName(c)}`).join(","),
+	].join("#");
 }
 
 function viewKey(): string {
-	const parts = [availableTabs().join(","), tab, safewordIsOff() ? "nosw" : ""];
-	if (tab === "people") parts.push(peopleKey());
-	if (tab === "suggest") {
-		const who = currentSubject();
-		parts.push(popupSubjects().map((s) => `${s.id}:${s.name}`).join("|"), String(chosenSubject));
-		parts.push(JSON.stringify(who ? (getSessionView(who.id)?.gates ?? null) : null));
-		parts.push(finishingStart() ?? "");
-		parts.push(`${String(pickWho)}:${pickPhantom}:${pickVerb}`, roomOthers().map((c) => `${c.MemberNumber}:${shownName(c)}`).join(","));
-	}
-	if (tab === "me") parts.push(String(subjectSide()), getPendingExtend() ? "extend" : isRisingGently() ? "rising" : "", JSON.stringify(inductionStanding()));
-	if (tab === "triggers") parts.push(triggersKey());
-	if (tab === "sets") parts.push(setsKey(), String(currentSubject()?.id ?? ""), traders().map((t) => t.id).join(","));
-	if (tab === "keys") parts.push(keysKey());
-	return parts.join("#");
+	return [availableTabs().join(","), tab, safewordIsOff() ? "nosw" : "", TABS.find((t) => t.id === tab)?.key?.() ?? ""].join("#");
 }
 
 // --- Me (stage 3): the subject's own side ------------------------------------------------------
@@ -622,13 +510,6 @@ export function setPopupOpen(value: boolean): void {
 
 // --- Building -----------------------------------------------------------------------------------
 
-function el(tag: string, cls: string, text?: string): any {
-	const e: any = document.createElement(tag);
-	if (cls) e.className = cls;
-	if (text !== undefined) e.textContent = text;
-	return e;
-}
-
 function viewSize(): { vw: number; vh: number } {
 	return { vw: window.innerWidth || 1280, vh: window.innerHeight || 720 };
 }
@@ -728,7 +609,7 @@ function buildWindow(): void {
 	win.appendChild(tabsEl);
 	bodyEl = el("div", "echs-pop-body");
 	win.appendChild(bodyEl);
-	const status = el("div", "echs-pop-status", statusText);
+	const status = el("div", "echs-pop-status", currentStatus());
 	statusEl = status;
 	win.appendChild(status);
 	renderBody();
@@ -768,13 +649,6 @@ function buildWindow(): void {
 	watchSize(win);
 }
 
-function setStatus(node: any, text: string): void {
-	statusText = text;
-	node.textContent = text;
-}
-
-const TAB_LABELS: Record<PopupTab, string> = { me: "Me", people: "People", suggest: "Suggestions", triggers: "Triggers", sets: "Sets", keys: "Access", commands: "Commands" };
-
 /** The pinned safeword button, so its words follow whether it is off. */
 let safewordBtn: any = null;
 function labelSafewordButton(): void {
@@ -804,24 +678,21 @@ function hypnotistSafewordFor(): number[] {
 function renderBody(): void {
 	if (!bodyEl || !statusEl) return;
 	labelSafewordButton();
-	if (!availableTabs().includes(tab)) tab = "people";
+	const tabs = shownTabs();
+	if (!tabs.some((t) => t.id === tab)) tab = "people";
 	if (tabsEl) {
 		tabsEl.textContent = "";
-		for (const t of availableTabs()) {
-			const b = el("button", `echs-pop-tab${t === tab ? " echs-pop-tab-on" : ""}`, TAB_LABELS[t]);
+		for (const t of tabs) {
+			const b = el("button", `echs-pop-tab${t.id === tab ? " echs-pop-tab-on" : ""}`, t.label);
 			b.type = "button";
-			b.addEventListener("click", () => setPopupTab(t));
+			b.addEventListener("click", () => setPopupTab(t.id));
 			tabsEl.appendChild(b);
 		}
 	}
 	const keep = drawnTab === tab ? bodyEl.scrollTop || 0 : 0;
-	if (tab === "people") renderPeople(bodyEl, statusEl);
-	else if (tab === "suggest") renderSuggest(bodyEl, statusEl);
-	else if (tab === "me") renderMe(bodyEl, statusEl);
-	else if (tab === "triggers") renderTriggers(bodyEl, statusEl);
-	else if (tab === "sets") renderSetsTab(bodyEl, statusEl);
-	else if (tab === "keys") renderKeys(bodyEl, statusEl);
-	else renderCommands(bodyEl, statusEl);
+	const shown = tabs.find((t) => t.id === tab)!;
+	shown.ask?.();
+	shown.render(bodyEl, statusEl);
 	bodyEl.scrollTop = keep;
 	drawnTab = tab;
 	shownKey = viewKey();
@@ -1219,30 +1090,6 @@ function triggersKey(): string {
 	return [who?.id ?? "", planted.join(","), mine.join(","), getTriggerDecayRate(), getTriggerView(), extremeLocked() ? "x" : "", getTriggerRemoval(), found.join(",")].join("|");
 }
 
-/** A fold-open group heading ("+  title" / "−  title"): toggles `key` in `open` and redraws. Returns
- * whether it is open. One heading for every tab (v1.55.1: written out by hand nine times). */
-function foldHead(parent: any, open: Set<string>, key: string, title: string, opts: { cls?: string; redraw?: () => void } = {}): boolean {
-	const isOpen = open.has(key);
-	const head = el("button", `echs-pop-group${opts.cls ?? ""}`, `${isOpen ? "−" : "+"}  ${title}`);
-	head.type = "button";
-	head.setAttribute?.("aria-expanded", String(isOpen));
-	head.addEventListener("click", () => {
-		if (open.has(key)) open.delete(key);
-		else open.add(key);
-		(opts.redraw ?? renderBody)();
-	});
-	parent.appendChild(head);
-	return isOpen;
-}
-
-/** A heading and, when open, its list, filled by `fill`. */
-function foldGroup(body: any, open: Set<string>, key: string, title: string, fill: (list: any) => void): void {
-	if (!foldHead(body, open, key, title)) return;
-	const list = el("div", "echs-pop-list");
-	fill(list);
-	body.appendChild(list);
-}
-
 function triggerGroup(body: any, key: string, title: string, fill: (list: any) => void): void {
 	foldGroup(body, triggerOpen, key, title, fill);
 }
@@ -1415,17 +1262,8 @@ function renderSetsTab(body: any, status: any): void {
 	renderSets(body, status, currentSubject());
 }
 
-function chip(label: string, tip: string, onClick: () => void, faded = false): any {
-	const c = el("button", `echs-pop-chip${faded ? " echs-pop-off" : ""}`, label);
-	c.type = "button";
-	c.title = tip;
-	c.addEventListener("click", onClick);
-	return c;
-}
-
 function renderTriggers(body: any, status: any): void {
 	body.textContent = "";
-	askPlantedLists();
 	// Triggers in you (v1.16.42, review F11, DW): first when you have any, and not shown at all
 	// when you have none (it was an empty "(0)" with fade buttons at the bottom, under tools
 	// for planting in others).
@@ -1645,568 +1483,6 @@ function renderTriggers(body: any, status: any): void {
 			list.appendChild(chips);
 		});
 	}
-}
-
-// --- Keys (v1.14.0, job5.md) --------------------------------------------------------------------
-// Two parts. YOUR KEYHOLDERS: who may change your settings, typed as /echs keyholder commands like
-// everything else here (read-only under your own locks: the command refuses and says why). SETTINGS
-// YOU HOLD KEYS TO: the other person's tick boxes. A click there ACTS rather than types (there is no
-// chat line for it, the same exception as the Safeword button): it sends a request their ECHS
-// decides on, and the answer shows in the status line.
-
-const keysOpen = new Set<string>(["mine", "held", "ask", "access"]);
-/** Which of a held person's tabs are folded shut (v1.16.2). Depth and Stats start shut: Depth alone
- * is some twenty rows, and full keys are the only ones that can use them. */
-const heldTabsShut = new Set<string>(["Depth", "Stats", "Planted"]);
-let chosenHolder: number | null = null;
-/** When we last asked each person for their settings from here: at most every KEYS_REASK_MS. */
-const keysAskedAt = new Map<number, number>();
-const KEYS_REASK_MS = 30_000;
-/** A two-click button needs its second click within this long. */
-const END_EXTREME_ARM_MS = 5_000;
-/** The two-click button clicked once (v1.16.2-v1.27.0; one slot since v1.55.1): which, for whom, and
- * when. One at a time: arming another disarms it, and each is armed for one person. */
-let armed = { key: "", at: 0 };
-function isArmed(key: string): boolean {
-	return armed.key === key && Date.now() - armed.at < END_EXTREME_ARM_MS;
-}
-/** A two-click button's click: the second within the time acts; the first arms, says so, and redraws. */
-function twoClick(status: any, key: string, armHint: string, act: () => void): void {
-	if (isArmed(key)) {
-		armed = { key: "", at: 0 };
-		act();
-		return;
-	}
-	armed = { key, at: Date.now() };
-	setStatus(status, armHint);
-	renderBody();
-}
-/** A request from the held-keys list waiting for its answer (v1.16.36, review F6): whose, and when.
- * The status line said "Asked…" and stayed that way; now the answer replaces it. */
-let awaiting: { id: number; at: number } | null = null;
-function askedStatus(status: any, member: number, text: string): void {
-	awaiting = { id: member, at: Date.now() };
-	setStatus(status, text);
-}
-
-// "Give keys: minimal · moderate · full" (v1.16.43, review F6, DW): three buttons per person, each
-// typing its own level. It was one button that cycled minimal → moderate → full, so a second click
-// meant to repeat the first typed the next level instead. Still typed, never done on click: Enter
-// applies it. The level they hold now is marked.
-/** A "Give keys:" or "Request keys:" label and its three level buttons, onto `row`. */
-function levelChips(row: any, title: string, held: KeyMode | null, tip: string, onPick: (level: KeyMode) => void, faded = false): void {
-	row.appendChild(el("span", "echs-pop-keys-label", title));
-	for (const level of KEY_LEVELS) {
-		const c = chip(level, held === level ? `They hold ${level} keys now. ${tip}` : tip, () => onPick(level), faded);
-		if (held === level) c.className += " echs-pop-chip-on";
-		row.appendChild(c);
-	}
-}
-
-const LEVEL_HINT = "minimal = only switch things off · moderate = also shape your trance · full = everything";
-
-function currentHolder(): { id: number; name: string; mode: KeyMode } | null {
-	const held = heldKeys();
-	return held.find((h) => h.id === chosenHolder) ?? held[0] ?? null;
-}
-
-function keysKey(): string {
-	const h = currentHolder();
-	const snap = h ? settingsOf(h.id) : null;
-	const res = h ? lastResult(h.id) : null;
-	return [
-		heldKeys().map((k) => `${k.id}:${k.mode}`).join(","),
-		// The Ask for keys group: who is here to ask, and their answers as they come.
-		askable().map((p) => `${p.id}:${lastResult(p.id)?.at ?? 0}`).join(","),
-		h?.id ?? "",
-		JSON.stringify(snap),
-		res?.at ?? 0,
-		// The text too, and a request waiting for its answer: the status line follows them (review F6).
-		res?.text ?? "",
-		awaiting ? `${awaiting.id}@${awaiting.at}` : "",
-		h ? askState(h.id) : "",
-		JSON.stringify(listKeyholders()),
-		getOwnerKeyMode() ?? "",
-		listRemoteChanges().length,
-		extremeLocked() ? "x" : "",
-		settingsLocked() ? "l" : "",
-		// The access group (v1.17.0): who has a level, and who is here to give one.
-		JSON.stringify(listAccess()),
-		accessCandidates().map((c) => c.MemberNumber).join(","),
-	].join("|");
-}
-
-/** Are we this person's BC owner? BC's own check (R134 Character.js IsOwnedByPlayer). Only for the
- * words on a button: their ECHS decides whether we are. */
-function isOwnerOf(member: number): boolean {
-	try {
-		return roomCharacter(member)?.IsOwnedByPlayer?.() === true;
-	} catch {
-		return false;
-	}
-}
-
-/** Everyone here we could ask for keys (v1.16.1): runs a new enough ECHS, and we don't hold their full keys. */
-function askable(): { id: number; name: string }[] {
-	const held = new Map(heldKeys().map((h) => [h.id, h.mode]));
-	return popupPeople().filter((p) => canRequestKeys(p.id) && held.get(p.id) !== "full");
-}
-
-function keysGroup(body: any, key: string, title: string, fill: (list: any) => void): void {
-	foldGroup(body, keysOpen, key, title, fill);
-}
-
-function renderKeys(body: any, status: any): void {
-	body.textContent = "";
-	// Her own locks hold the list; the keyholder lock (v1.16.2) only keeps its keyholder's keys full.
-	const keysLocker = keysLockHolder();
-	const locked = ownLocked() || !!keysLocker;
-	const why = extremeLocked()
-		? "Your Extreme lock is on: who holds your keys can't change until it ends."
-		: keysLocker
-			? `${keysLocker.name} locked who holds your keys: you can't give or take back keys until a full keyholder unlocks it.`
-			: "Your settings are locked while a session is on you.";
-	const locker = keyLockHolder();
-	const typed = (text: string) => typeIt(status, text, locked ? `Typed, but it will be refused. ${why}` : "Typed. Press Enter to do it.");
-	const held = heldKeys();
-	if (held.length) renderHeld(body, status, held);
-
-	// 1. Your keyholders.
-	keysGroup(body, "mine", "Your keyholders", (list) => {
-		list.appendChild(el("div", "echs-pop-hint", "A keyholder can change your ECHS settings while you're in a room together, even under Extreme, and can end your Extreme lock."));
-		list.appendChild(el("div", "echs-pop-hint", LEVEL_HINT));
-		if (locked) list.appendChild(el("div", "echs-pop-hint", why));
-		if (locker) list.appendChild(el("div", "echs-pop-hint", `${locker.name} locked your settings: you can't change them, or take ${locker.name}'s keys back, until a full keyholder unlocks them. It ends on its own if ${locker.name} isn't in a room with you for 7 days.`));
-		const give = (row: any, held: KeyMode | null, command: (level: KeyMode) => string) =>
-			levelChips(row, "Give keys:", held, "Nothing happens until you press Enter.", (level) => typed(command(level)), locked);
-		const owner = getOwnerKeyMode();
-		list.appendChild(el("div", "echs-pop-person", owner ? `Your BC owner · ${owner}` : "Your BC owner · no keys"));
-		const ownerRow = el("div", "echs-pop-buttons");
-		give(ownerRow, owner, (level) => `/echs keyholder owner ${level}`);
-		if (owner) ownerRow.appendChild(chip("Take keys back", "", () => typed("/echs keyholder owner off"), locked));
-		list.appendChild(ownerRow);
-		const named = listKeyholders();
-		for (const k of named) {
-			const row = el("div", "echs-pop-entry");
-			row.appendChild(el("div", "echs-pop-person", `${k.name} · ${k.mode}`));
-			const chips = el("div", "echs-pop-buttons");
-			give(chips, k.mode, (level) => `/echs keyholder add ${k.id} ${level}`);
-			chips.appendChild(chip("Take keys back", "", () => typed(`/echs keyholder remove ${k.id}`), locked));
-			row.appendChild(chips);
-			list.appendChild(row);
-		}
-		const candidates = popupPeople().filter((p) => !named.some((k) => k.id === p.id));
-		if (candidates.length) {
-			list.appendChild(el("div", "echs-pop-hint", "Give someone here your keys:"));
-			for (const p of candidates) {
-				const row = el("div", "echs-pop-entry");
-				row.appendChild(el("div", "echs-pop-person", p.name));
-				const chips = el("div", "echs-pop-buttons");
-				const target = induceTarget(roomOthers().find((c) => c.MemberNumber === p.id), roomOthers());
-				give(chips, null, (level) => `/echs keyholder add ${target} ${level}`);
-				row.appendChild(chips);
-				list.appendChild(row);
-			}
-		}
-		const recent = listRemoteChanges().slice(-3).reverse();
-		if (recent.length) {
-			list.appendChild(el("div", "echs-pop-hint", "Last changes to your settings:"));
-			for (const c of recent) list.appendChild(el("div", "echs-pop-desc", `${c.byName} ${c.what}`));
-		}
-	});
-
-	// 2. Who can hypnotize you (v1.17.0, DW 2026-11-26): Blocked / Normal / Toy per person. Typed like
-	// Give keys, so nothing changes until Enter. People not here are in their own folded group.
-	keysGroup(body, "access", "Who can hypnotize you", (list) => renderAccess(list, status));
-
-	// 3. Ask for someone's keys (v1.16.1, job6.md §3). Typed like Give keys, with the same three buttons;
-	// their ECHS shows them a popup, and the answer comes back in chat and under their name here.
-	const canAsk = askable();
-	if (canAsk.length) {
-		keysGroup(body, "ask", "Ask for keys", (list) => {
-			list.appendChild(el("div", "echs-pop-hint", "Ask someone here for their keys. They get a popup to accept or decline; no answer in 30 seconds is a no."));
-			const heldNow = new Map(heldKeys().map((h) => [h.id, h.mode]));
-			for (const p of canAsk) {
-				const row = el("div", "echs-pop-entry");
-				const has = heldNow.get(p.id) ?? null;
-				row.appendChild(el("div", "echs-pop-person", has ? `${p.name} · you hold ${has}` : p.name));
-				const chips = el("div", "echs-pop-buttons");
-				const target = induceTarget(roomOthers().find((c) => c.MemberNumber === p.id), roomOthers());
-				levelChips(chips, "Request keys:", has, "Nothing is sent until you press Enter.", (level) =>
-					typeIt(status, `/echs keyholder request ${target} ${level}`, "Typed. Press Enter to ask."),
-				);
-				row.appendChild(chips);
-				list.appendChild(row);
-				const res = lastResult(p.id);
-				if (res && Date.now() - res.at < 30_000) list.appendChild(el("div", "echs-pop-desc", res.text));
-			}
-		});
-	}
-	// Your safeword (v1.28.2): here as well as on Me, which shows only while you are being hypnotized
-	// (DW couldn't find the Me tab). Typed, and two warnings follow before anything changes.
-	keysGroup(body, "safeword", safewordIsOff() ? "Your safeword: off" : "Your safeword: on", (list) => {
-		if (safewordIsOff()) {
-			list.appendChild(el("div", "echs-pop-hint", safewordOffShort()));
-			return;
-		}
-		list.appendChild(el("div", "echs-pop-hint", "/echs safeword ends a trance and every effect at once. You can turn it off; only your BC owner or a full keyholder can turn it back on."));
-		list.appendChild(chip("turn my safeword off…", "Types /echs safewordoff. Two warnings follow.", () => typeIt(status, "/echs safewordoff", "Typed. Press Enter: two warnings follow before anything changes.")));
-	});
-}
-
-/** Everyone here running ECHS, icon hidden or not: someone who hides it can still hypnotize her. */
-function accessCandidates(): any[] {
-	return roomOthers().filter((c) => peerFor(c.MemberNumber) !== undefined);
-}
-
-function accessChips(row: any, level: AccessLevel, faded: boolean, onPick: (level: AccessLevel) => void): void {
-	for (const l of ACCESS_LEVELS) {
-		const c = chip(ACCESS_LABELS[l], `${ACCESS_LABELS[l]}: they ${l === "normal" ? "get what your usual settings allow" : ACCESS_WORDS[l]}. Nothing happens until you press Enter.`, () => onPick(l), faded);
-		if (level === l) c.className += " echs-pop-chip-on";
-		row.appendChild(c);
-	}
-}
-
-/** The "Who can hypnotize you" group. */
-function renderAccess(list: any, status: any): void {
-	const refusal = accessLockRefusal();
-	const typed = (text: string) => typeIt(status, text, refusal ? `Typed, but it will be refused. ${refusal}` : "Typed. Press Enter to do it.");
-	list.appendChild(el("div", "echs-pop-hint", "Blocked: never hypnotizes, commands or plants in you, and sets nothing off · Normal: your usual settings · Toy: toy mode for them, even when it is off."));
-	if (refusal) list.appendChild(el("div", "echs-pop-hint", refusal));
-	const listed = accessList();
-	const here = accessCandidates();
-	for (const c of here) {
-		const row = el("div", "echs-pop-entry");
-		row.appendChild(el("div", "echs-pop-person", shownName(c)));
-		const chips = el("div", "echs-pop-buttons");
-		const target = induceTarget(c, roomOthers());
-		accessChips(chips, accessLevelOf(c.MemberNumber), !!refusal, (l) => typed(`/echs access ${target} ${l}`));
-		row.appendChild(chips);
-		list.appendChild(row);
-	}
-	if (!here.length) list.appendChild(el("div", "echs-pop-desc", "Nobody else here is running ECHS."));
-	const away = listed.filter((e) => !here.some((c) => c.MemberNumber === e.id));
-	if (!away.length) return;
-	if (!foldHead(list, keysOpen, "access-away", `Not here (${away.length})`)) return;
-	for (const e of away) {
-		const row = el("div", "echs-pop-entry");
-		row.appendChild(el("div", "echs-pop-person", e.name === `#${e.id}` ? e.name : `${e.name} · #${e.id}`));
-		const chips = el("div", "echs-pop-buttons");
-		accessChips(chips, e.level, !!refusal, (l) => typed(`/echs access ${e.id} ${l}`));
-		row.appendChild(chips);
-		list.appendChild(row);
-	}
-}
-
-/** "Settings you hold keys to". First on the tab when you hold anyone's keys (v1.16.36, review F6):
- * it is what a keyholder opens the tab for, and it sat under their own keyholders and Ask for keys. */
-function renderHeld(body: any, status: any, held: { id: number; name: string; mode: KeyMode }[]): void {
-	const who = currentHolder()!;
-	const now = Date.now();
-	if (now - (keysAskedAt.get(who.id) ?? 0) >= KEYS_REASK_MS) {
-		keysAskedAt.set(who.id, now);
-		requestSettings(who.id);
-	}
-	keysGroup(body, "held", `Settings you hold keys to`, (list) => {
-		if (held.length > 1) {
-			const row = el("div", "echs-pop-buttons");
-			for (const h of held) {
-				const c = chip(h.name, "", () => {
-					chosenHolder = h.id;
-					renderBody();
-				});
-				if (h.id === who.id) c.className += " echs-pop-chip-on";
-				row.appendChild(c);
-			}
-			list.appendChild(row);
-		}
-		list.appendChild(
-			el(
-				"div",
-				"echs-pop-hint",
-				who.mode === "full"
-					? `${who.name}'s settings. You hold full keys: you can switch them on and off, and set their Triggers choices, trust fading, Depth and General (open those below).`
-					: who.mode === "moderate"
-						? `${who.name}'s settings. You hold moderate keys: you can switch things off (not on General), and shape their trance (Trance Defaults, Awareness, how it looks and its pace).`
-						: `${who.name}'s settings. You hold minimal keys: you can only switch things off (not on General).`,
-			),
-		);
-		const snap = settingsOf(who.id);
-		const asking = askState(who.id);
-		if (!snap) {
-			list.appendChild(el("div", "echs-pop-empty", asking === "silent" ? `${who.name}'s ECHS did not answer.` : "Asking them…"));
-			return;
-		}
-		const res = lastResult(who.id);
-		if (res && now - res.at < 15_000) list.appendChild(el("div", "echs-pop-hint", res.text));
-		if (awaiting?.id === who.id) {
-			if (res && res.at >= awaiting.at) {
-				setStatus(status, res.ok ? res.text : `Refused: ${res.text}`);
-				awaiting = null;
-			} else if (asking === "silent") {
-				setStatus(status, `${who.name}'s ECHS did not answer. Try again, or press refresh.`);
-				awaiting = null;
-			}
-		}
-		const on = new Map(snap.boxes.map((b) => [b.key, b.on]));
-		// Tab by tab, in screen order: its tick boxes, then its choices (v1.14.1: Inductions and
-		// Trance Defaults), one row of chips each with the current one lit. What the keys' level can't
-		// set is faded (keyLevelAllows); her ECHS would refuse it anyway.
-		const chosen = new Map(snap.choices.map((c) => [c.key, c.value]));
-		for (const tab of REMOTE_TABS) {
-			const rows = remoteRows().filter((r) => r.tab === tab && on.has(r.key));
-			const choices = remoteChoices().filter((c) => c.tab === tab && chosen.has(c.key));
-			if (!rows.length && !choices.length) continue;
-			const shut = heldTabsShut.has(tab);
-			const head = el("button", "echs-pop-item echs-pop-person", `${shut ? "+" : "−"} ${tab}`);
-			head.type = "button";
-			head.title = shut ? `Show ${tab}` : `Hide ${tab}`;
-			head.addEventListener("click", () => {
-				if (heldTabsShut.has(tab)) heldTabsShut.delete(tab);
-				else heldTabsShut.add(tab);
-				renderBody();
-			});
-			list.appendChild(head);
-			if (shut) continue;
-			for (const r of rows) {
-				const isOn = on.get(r.key) === true;
-				const fullOnly = FULL_ONLY_TABS.includes(r.tab);
-				const blocked = !keyLevelAllows(who.mode, isOn, MODERATE_TABS.includes(r.tab), fullOnly);
-				const b = el("button", `echs-pop-item echs-pop-say${blocked ? " echs-pop-off" : ""}`, `${isOn ? "☑" : "☐"} ${r.label}`);
-				b.type = "button";
-				b.title = blocked ? (fullOnly ? `Your ${who.mode} keys can't change the General tab: it needs full keys.` : `Your ${who.mode} keys can't switch this on.`) : `Switch ${isOn ? "off" : "on"}`;
-				b.addEventListener("click", () => {
-					// v1.16.36 (review F6): a faded box sent anyway and got no visible answer. Said here
-					// instead, without sending: their ECHS would only refuse it.
-					if (blocked) {
-						setStatus(
-							status,
-							fullOnly
-								? `Your ${who.mode} keys can't change "${r.label}": the General tab needs full keys.`
-								: `Your ${who.mode} keys can't switch "${r.label}" on: that needs ${MODERATE_TABS.includes(r.tab) ? "moderate" : "full"} keys.`,
-						);
-						return;
-					}
-					requestSetting(who.id, r.key, !isOn);
-					askedStatus(status, who.id, `Asked ${who.name}'s ECHS to switch ${isOn ? "off" : "on"} "${r.label}"…`);
-				});
-				list.appendChild(b);
-			}
-			for (const c of choices) {
-				const value = chosen.get(c.key)!;
-				list.appendChild(el("div", "echs-pop-desc", `${c.label}: ${remoteChoiceLabel(c, value)}`));
-				const row = el("div", "echs-pop-buttons");
-				// A number (v1.16.2: a depth, the trigger duration): step buttons from where it is now.
-				if (c.range) {
-					const r = c.range;
-					const blocked = !keyLevelAllows(who.mode, false, !!c.moderate);
-					const at = Number(value);
-					for (const step of r.steps) {
-						const next = String(Math.min(r.max, Math.max(r.min, (Number.isFinite(at) ? at : r.min) + step)));
-						const label = step > 0 ? `+${step}` : String(step);
-						row.appendChild(
-							chip(label, blocked ? `Your ${who.mode} keys can't change this.` : `Set ${c.label} to ${remoteChoiceLabel(c, next)}`, () => {
-								if (next === value) return;
-								requestChoice(who.id, c.key, next);
-								askedStatus(status, who.id, `Asked ${who.name}'s ECHS to set ${c.label} to ${remoteChoiceLabel(c, next)}…`);
-							}, blocked || next === value),
-						);
-					}
-					list.appendChild(row);
-					continue;
-				}
-				for (const o of c.options) {
-					const blocked = !keyLevelAllows(who.mode, o.key === c.off, !!c.moderate);
-					const ch = chip(o.label, blocked ? `Your ${who.mode} keys can't choose this.` : `Set ${c.label} to ${o.label}`, () => {
-						if (o.key === value) return;
-						requestChoice(who.id, c.key, o.key);
-						askedStatus(status, who.id, `Asked ${who.name}'s ECHS to set ${c.label} to ${o.label}…`);
-					}, blocked && o.key !== value);
-					if (o.key === value) ch.className += " echs-pop-chip-on";
-					row.appendChild(ch);
-				}
-				list.appendChild(row);
-			}
-		}
-		// What is planted in them (v1.16.2, job6.md §4): full keys only, so only a full snapshot has it.
-		if (who.mode === "full" && snap.planted) {
-			const shut = heldTabsShut.has("Planted");
-			const head = el("button", "echs-pop-item echs-pop-person", `${shut ? "+" : "−"} Planted in them (${snap.planted.length})`);
-			head.type = "button";
-			head.title = shut ? "Show what is planted in them" : "Hide it";
-			head.addEventListener("click", () => {
-				if (heldTabsShut.has("Planted")) heldTabsShut.delete("Planted");
-				else heldTabsShut.add("Planted");
-				renderBody();
-			});
-			list.appendChild(head);
-			if (!shut) {
-				if (!snap.planted.length) list.appendChild(el("div", "echs-pop-desc", "Nothing is planted in them."));
-				else
-					list.appendChild(
-						el("div", "echs-pop-hint", "You can make them forget one only if they trust you more than whoever planted it. Never one they planted in themselves, and never under their Extreme lock."),
-					);
-				for (const t of snap.planted) {
-					const title = t.word ? `"${t.word}"` : t.when || "A trigger word you can't see";
-					const state = [t.strength, t.once ? "works once" : "", t.holding ? "holding them now" : ""].filter(Boolean).join(", ");
-					list.appendChild(el("div", "echs-pop-person", `${title} · planted by ${t.by}`));
-					list.appendChild(el("div", "echs-pop-desc", [state, t.does.join("; ")].filter(Boolean).join(". ")));
-					const forgetKey = `forget:${who.id}:${t.id}`;
-					const row = el("div", "echs-pop-buttons");
-					row.appendChild(
-						chip(isArmed(forgetKey) ? "click again to forget it" : "forget", t.removable ? "Makes them forget this trigger. Click twice." : t.why, () => {
-							if (!t.removable) {
-								setStatus(status, t.why);
-								return;
-							}
-							twoClick(status, forgetKey, "Click again within 5 seconds to forget it.", () => {
-								requestRemoveTrigger(who.id, t.id);
-								askedStatus(status, who.id, `Asked ${who.name}'s ECHS to forget that trigger…`);
-							});
-						}, !t.removable),
-					);
-					list.appendChild(row);
-				}
-			}
-		}
-		const refresh = chip("refresh", "Ask for their settings again", () => {
-			keysAskedAt.set(who.id, Date.now());
-			requestSettings(who.id);
-			setStatus(status, `Asked ${who.name}'s ECHS for their settings.`);
-		});
-		const tail = el("div", "echs-pop-buttons");
-		tail.appendChild(refresh);
-		// The keyholder lock (v1.16.2, job6.md §5): full keys ask to lock (she must accept), and any
-		// full keyholder may unlock.
-		if (snap.keyLock) list.appendChild(el("div", "echs-pop-hint", `Their settings are locked by ${snap.keyLock}: only keyholders can change them.`));
-		if (who.mode === "full") {
-			if (snap.keyLock) {
-				const key = `unlock:${who.id}`;
-				tail.appendChild(
-					chip(isArmed(key) ? "click again to unlock" : "unlock their settings", "Gives them back their own settings. Click twice.", () =>
-						twoClick(status, key, "Click again within 5 seconds to unlock their settings.", () => {
-							requestUnlock(who.id);
-							askedStatus(status, who.id, `Asked ${who.name}'s ECHS to unlock their settings…`);
-						}),
-					),
-				);
-			} else {
-				tail.appendChild(
-					chip("lock their settings", "Asks them to let only their keyholders change their settings. They get a popup and must accept.", () => {
-						requestLock(who.id);
-						setStatus(status, `Asked ${who.name} to let you lock their settings. They have 30 seconds to accept.`);
-					}),
-				);
-			}
-			// The keys lock (v1.16.3): their BC owner sets it outright; anyone else, they must accept.
-			const owner = isOwnerOf(who.id);
-			if (snap.keysLock) {
-				const key = `unlock-keys:${who.id}`;
-				tail.appendChild(
-					chip(isArmed(key) ? "click again to unlock their keys" : "unlock who holds their keys", "Lets them give and take back keys again. Click twice.", () =>
-						twoClick(status, key, "Click again within 5 seconds to unlock who holds their keys.", () => {
-							requestUnlockKeys(who.id);
-							askedStatus(status, who.id, `Asked ${who.name}'s ECHS to unlock who holds their keys…`);
-						}),
-					),
-				);
-			} else {
-				tail.appendChild(
-					chip(
-						"lock who holds their keys",
-						owner ? "As their owner, this locks it at once: they can't give or take back keys." : "Asks them to stop giving and taking back keys. They get a popup and must accept.",
-						() => {
-							requestLockKeys(who.id);
-							setStatus(status, owner ? `Locking who holds ${who.name}'s keys…` : `Asked ${who.name} to let you lock who holds their keys. They have 30 seconds to accept.`);
-						},
-					),
-				);
-			}
-			// Their safeword (v1.27.0, DW): off by their owner at once (two clicks) or with their Accept; back on
-			// by any full keyholder (two clicks).
-			const swKey = `safeword:${who.id}`;
-			const swArmed = isArmed(swKey);
-			if (snap.safewordOff) {
-				tail.appendChild(
-					chip(swArmed ? "click again to turn it on" : "turn their safeword back on", "Their /echs safeword works again, at once. Click twice.", () =>
-						twoClick(status, swKey, "Click again within 5 seconds to turn their safeword back on.", () => {
-							requestSafewordOn(who.id);
-							askedStatus(status, who.id, `Asked ${who.name}'s ECHS to turn their safeword back on…`);
-						}),
-					),
-				);
-			} else {
-				tail.appendChild(
-					chip(
-						swArmed ? "click again to turn it off" : "turn their safeword off",
-						owner ? "As their owner, this turns it off at once: /echs safeword stops working until a full keyholder turns it back on. Click twice." : "They get the full warning in a popup and must accept. Click twice.",
-						() =>
-							twoClick(status, swKey, "Click again within 5 seconds to turn their safeword off.", () => {
-								requestSafewordOff(who.id);
-								setStatus(status, owner ? `Turning ${who.name}'s safeword off…` : `Asked ${who.name} to let you turn their safeword off. They have 30 seconds to accept.`);
-							}),
-					),
-				);
-			}
-			// Extreme (job6.md §6): start it, or extend it by 30 days; they see the full warning and must accept.
-			tail.appendChild(
-				chip(snap.extreme ? "extend their Extreme lock" : "start Extreme for them", "They get the Extreme warning in a popup and must accept.", () => {
-					requestExtreme(who.id);
-					setStatus(status, `Asked ${who.name} to ${snap.extreme ? "extend their Extreme lock" : "go under Extreme"}. They have 30 seconds to accept.`);
-				}),
-			);
-		}
-		if (snap.keysLock) list.appendChild(el("div", "echs-pop-hint", `Who holds their keys is locked by ${snap.keysLock}.`));
-		if (snap.safewordOff) list.appendChild(el("div", "echs-pop-hint", "Their safeword is off."));
-		// Who else holds their keys, each with "take their keys back" (v1.16.3 owner, v1.16.4 any full
-		// keyholder): their owner's is at once (two clicks); anyone else's asks them (one click).
-		if (snap.keyholders && who.mode === "full") {
-			const owner = isOwnerOf(who.id);
-			list.appendChild(el("div", "echs-pop-person", owner ? "Their other keyholders (you're their owner)" : "Their other keyholders"));
-			if (!snap.keyholders.length) list.appendChild(el("div", "echs-pop-desc", "Nobody else holds their keys."));
-			for (const k of snap.keyholders) {
-				const takeKey = `take-keys:${who.id}:${k.id}`;
-				const isLocker = snap.keyLock !== undefined && snap.keyLock === k.name;
-				const row = el("div", "echs-pop-buttons");
-				row.appendChild(el("div", "echs-pop-desc", `${k.name} · ${k.mode}`));
-				row.appendChild(
-					chip(isArmed(takeKey) ? "click again" : "take their keys back", isLocker ? `${k.name} locked their settings, so they keep their keys until it is unlocked.` : owner ? "As their owner, their keys are taken back at once. Click twice." : `Asks ${who.name} to take ${k.name}'s keys back. They must accept.`, () => {
-						if (isLocker) {
-							setStatus(status, `${k.name} locked their settings, so they keep their keys until it is unlocked.`);
-							return;
-						}
-						if (!owner) {
-							requestRemoveKeyholder(who.id, k.id);
-							setStatus(status, `Asked ${who.name} to take ${k.name}'s keys back. They have 30 seconds to accept.`);
-							return;
-						}
-						twoClick(status, takeKey, `Click again within 5 seconds to take ${k.name}'s keys back.`, () => {
-							requestRemoveKeyholder(who.id, k.id);
-							setStatus(status, `Taking ${k.name}'s keys to ${who.name}'s settings back…`);
-						});
-					}, isLocker),
-				);
-				list.appendChild(row);
-			}
-		}
-		if (snap.extreme) {
-			const key = `end-extreme:${who.id}`;
-			tail.appendChild(
-				chip(isArmed(key) ? "click again to end it" : "end their Extreme lock", "Ends their Extreme lock early; their settings stay as they are.", () =>
-					twoClick(status, key, "Click again within 5 seconds to end their Extreme lock.", () => {
-						requestEndExtreme(who.id);
-						askedStatus(status, who.id, `Asked ${who.name}'s ECHS to end their Extreme lock…`);
-					}),
-				),
-			);
-		}
-		list.appendChild(tail);
-	});
-}
-
-function typeIt(status: any, text: string, done: string): void {
-	if (fillChat(text)) setStatus(status, done);
-	else setStatus(status, "No chat box to type into. This works in a chat room.");
 }
 
 function renderPeople(body: any, status: any): void {

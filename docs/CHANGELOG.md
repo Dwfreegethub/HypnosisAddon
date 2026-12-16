@@ -18,6 +18,20 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-16 (v1.57.0) — session.ts and popup.ts split, and faster tests
+
+The second half of the session.ts clean-up, with popup.ts in the same round (DW: do what can be done together, the
+tests take long). Moves only; compared line by line with the old files. No behaviour change intended.
+session.ts 3,034 → 2,110 lines: `session-state.ts` (the record, a leaf; only session.ts writes it), `session-odds.ts`,
+`session-answers.ts`, `trust-gift.ts` and `session-view.ts` (the hypnotist's side, which never reads our own session).
+popup.ts 2,371 → 1,647: `popup-parts.ts`, `popup-people.ts`, `popup-keys.ts` (Access tab), and one TABS table for which
+tabs show, when they redraw and what they ask for as they open. `test/session-split.mjs` holds the files to this.
+Tests: `npm test` runs suites side by side (28 s → 5 s). The playbot runs 8 pairs at once offline; with no window it
+draws 10 frames a second, since full-speed drawing by 12 games took all the processor and made tests time out. Offline
+game files are kept a day in `playbot/cache/`. New playbot tests 24-30: misses and retries, toy mode, trust, drop
+trigger, reload, Access tab, deepening and fighting, being checked on, trigger sets, trigger discovery. They passed on
+the v1.56.7 build too. Not run on the real server yet.
+
 ### Changed 2026-12-16 (v1.56.7) — session.ts: one copy of each repeated step
 
 The clean-up half of the 2026-12-15 review, held until the new odds were on stable. No behaviour change intended.

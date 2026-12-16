@@ -136,6 +136,11 @@ reasoning, and the evidence it was checked rather than assumed, is under Known B
 | `index.ts` | The real entry point (since v1.0.1): claims the page with `window.__ECHS_LOADED__` and starts `main.ts` only if no other copy has, so two loaders (Tampermonkey, FUSAM, bookmark) never run ECHS twice |
 | `main.ts` | Installs every hook, wires the modules, runs load-time recovery. Started by `index.ts` |
 | `session.ts` | The induction state machine — attempt → private prompt → RP window → roll → trance → wake. Resolves both depths and pushes them into `depth.ts`. Owns `safeword()` / `hardFloorStop()` |
+| `session-state.ts` | Her session record and what a fresh one is (v1.57.0). **Leaf**; only `session.ts` may change it, everyone else reads |
+| `session-odds.ts` | The maths: both depths, the chances of an induction, a deepening and a fight, `/echs chance`. Changes nothing |
+| `session-answers.ts` | Who skips the question, and what she answers then (toy mode, stances) |
+| `trust-gift.ts` | The one-time `/echs trust` gift: who holds it, until when |
+| `session-view.ts` | The hypnotist's side: what subjects report, asking for things, skill credit. Never reads our own session, nor imports `session.ts` |
 | `voice.ts` | Parses the hypnotist's chat: the suggestion pattern library, the name gate, trigger firing |
 | `voice-activities.ts` | Compelled activities: "touch your breasts" on herself, "kiss me" / "fuck me" on someone else (split from voice.ts, v1.29.7) |
 | `voice-common.ts` | Shared by both: normalize, unstutter, stripOOC, her names, the command pulse, the step timings. Imports nothing from voice.ts |
@@ -159,6 +164,7 @@ reasoning, and the evidence it was checked rather than assumed, is under Known B
 | `recovery.ts` | Surviving a disconnect; clearing orphaned effects on every load |
 | `remote.ts` | The hypnotist's panel, hooked onto the subject's Information Sheet |
 | `popup.ts` | The ECHS popup (v1.13.0): launcher, draggable window, its five tabs. See *The ECHS Popup* |
+| `popup-keys.ts`, `popup-people.ts`, `popup-parts.ts` | Split from `popup.ts` (v1.57.0): the Access tab; who is listed and how; the buttons, status line and folds they share. None imports `popup.ts`: they ask for a redraw through `popup-parts.ts` |
 | `popup-suggest.ts`, `popup-triggers.ts` | Pure: the popup's suggestion groups (from voice.ts) and trigger wordings |
 | `menu.ts` | The subject's settings screen — seven tabs: Permissions, Trance Defaults, Awareness, Triggers, Planted, Depth, and Stats behind Advanced |
 | `panel.ts` | Shared canvas chrome for the settings and help screens: tab geometry, borders, `CONTENT_LEFT` |
