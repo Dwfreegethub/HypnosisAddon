@@ -18,6 +18,20 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-16 (v1.60.2) — every tick box described once (`src/permissions.ts`), and two that did not let go
+
+The same as v1.60.1 did for choices. A new permission had to go in up to eight lists: the type, the defaults, the first-run check, the
+settings tab, the depth gates, what the popup is told, where the popup lists it, and the wizard. Now it is one entry in `TOGGLES`.
+
+- **Found by comparing the lists:** `onToggle` had no case for `followControl` or `stayControl`, so revoking either while it held her
+  changed nothing until the trance ended. Fixed, and `test/permissions.mjs` fails for any permission without a release that is not listed
+  there as having nothing to let go of.
+- **Compared before and after** like v1.60.1. Only the order of the Depth tab differs: shallow to deep, then as on the
+  Permissions tab. `/echs gates`, the help and a keyholder's Depth list follow it.
+- **The wizard's `trance` overrides are gone:** a setup names boxes to tick (`features`) and standards to untick (`off`).
+- **Still by hand:** what unticking releases (`onToggle`), the templates and wizard answers that should include it, the suggestions
+  that use it, and the wiki.
+
 ### Changed 2026-12-16 (v1.60.1) — every setting described once (`src/settings.ts`)
 
 A new choice had to be added to the settings screen, the keyholder's list, the check on load, its getter and setter, and the

@@ -13,6 +13,14 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.60.2 · 16 December 2026
+
+- **Fixed:** unticking *Follow / Leash* or *Stay in the Room* while one was holding you did not let you go until the
+  trance ended. Now it does at once, like every other permission.
+- The Depth tab lists things in the same order as the Permissions tab: *Speech Restriction* and *Undressing* moved. Your
+  numbers are unchanged.
+- Behind the scenes: every permission is now described in one place too, so new ones are quicker to add.
+
 ## v1.60.1 · 16 December 2026
 
 - Behind the scenes: every setting is now described in one place, so new ones are quicker to add and can't be left out

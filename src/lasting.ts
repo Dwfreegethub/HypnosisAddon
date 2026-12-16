@@ -15,13 +15,13 @@ import { allowedByLadder } from "./ladder";
 import { relationshipWith } from "./trust";
 import { trustWith } from "./storage";
 import { toyModeFor } from "./session-answers";
-import { LASTING_SCOPES, accessLevelOf, getLastingFor, listKeyholders, type FeatureToggles } from "./storage";
+import { LASTING_SCOPES, accessLevelOf, getLastingFor, listKeyholders, togglesWhere, type FeatureToggles } from "./storage";
 
 /** Trust built with her that counts whatever the setting says (DW). An "I trust you" does not: it is
  * for one induction, and these outlast it. */
 export const LASTING_TRUST = 65;
 
-const LASTING_KEYS = new Set<keyof FeatureToggles>(["illusionControl", "triggerControl", "carryForward"]);
+const LASTING_KEYS = new Set(togglesWhere((t) => !!t.lasting));
 
 export function isLasting(key: keyof FeatureToggles): boolean {
 	return LASTING_KEYS.has(key);

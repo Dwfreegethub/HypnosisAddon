@@ -6,8 +6,8 @@
 // storage.ts. Then say what it does in the wiki's Settings-Reference.
 //
 // Pure data, importing nothing, so storage.ts can read it. A setting whose change does something at once
-// (her eyes redone mid-trance) has that in menu-choices.ts ON_SCREEN. Tick boxes are FeatureToggles in
-// storage.ts; the depth numbers are DEPTH_GATES in depth.ts.
+// (her eyes redone mid-trance) has that in menu-choices.ts ON_SCREEN. Tick boxes, and the depth each
+// needs, are in permissions.ts.
 
 export type Option<K extends string = string> = { key: K; label: string };
 

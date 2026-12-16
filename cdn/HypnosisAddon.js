@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.60.1. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.60.2. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -2185,6 +2185,522 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/permissions.ts
+  function togglesWhere(fits) {
+    return TOGGLES.filter(fits).map((t) => t.key);
+  }
+  function standardToggles() {
+    return Object.fromEntries(TOGGLES.map((t) => [t.key, !!t.on]));
+  }
+  var toggle, TOGGLES, PERMISSION_KEYS, STARTER_FEATURES;
+  var init_permissions = __esm({
+    "src/permissions.ts"() {
+      "use strict";
+      toggle = (t) => t;
+      TOGGLES = [
+        // --- Permissions ---
+        toggle({
+          // Master switch — see menu.ts's onToggle for the "turning this off suspends the
+          // others" behavior, matching the design doc's hard-floor philosophy.
+          key: "hypnoEnabled",
+          tab: "Permissions",
+          held: true,
+          label: "Hypnosis Enabled",
+          tip: "The master switch. Off: nobody can hypnotize you, and a trance on you now ends, the same as the safeword.",
+          starter: true,
+          setup: "leave"
+        }),
+        toggle({
+          // Freeze this settings screen for the duration of a session: every checkbox greys out
+          // and clicks are ignored until it ends. Replaced a "Hidden Activities" toggle that ended
+          // up gating nothing (see messaging.ts).
+          //
+          // THE WHOLE SESSION, not only the trance — widened in v0.65.1 on DW's call. It used to
+          // bite only once the subject was actually under, which left the induction itself editable:
+          // a hypnotist could be mid-attempt and the subject could still grant the permission they
+          // were about to reach for, or move `maxAttempts` to hand them another try. The field keeps
+          // its old name because renaming a stored key costs a migration for nothing.
+          //
+          // Deliberately locks ITSELF too — being able to switch the lock off mid-session would
+          // make it decorative. `/echs safeword` is the way out, and it's a chat command rather
+          // than a menu action, so this can never trap anyone.
+          key: "lockedWhileHypnotized",
+          tab: "Permissions",
+          held: true,
+          label: "Lock settings while a session is on you",
+          tip: "While a session is on you, this screen is read-only until it ends. /echs safeword always works.",
+          setup: "standard"
+        }),
+        // --- Permissions: Body ---
+        toggle({
+          // Freeze effect.
+          key: "movementRestriction",
+          tab: "Permissions",
+          heading: "Body",
+          label: "Movement Restriction",
+          tip: "Lets you be held still: you cannot change your own pose, leave the room or walk on a map. Others can still adjust you.",
+          depth: 20,
+          popup: "moving",
+          starter: true,
+          setup: "standard"
+        }),
+        toggle({
+          // Posture suggestions: every leg and arm pose (kneel, stand, sit, hands behind back...). Separate from movementRestriction because
+          // being posed and being unable to move are quite different things to consent to.
+          key: "postureControl",
+          tab: "Permissions",
+          heading: "Body",
+          label: "Posture Control",
+          tip: "Lets them pose you: kneel, stand, all fours, lie down, arm poses. Also your face: eyes closed, mouth open, a smile, a blush.",
+          depth: 20,
+          popup: "body",
+          starter: true,
+          setup: "standard"
+        }),
+        toggle({
+          // Follow / leash: a compulsion to trail the hypnotist, including across room changes.
+          // Its own permission rather than a corner of movementRestriction — being unable to move
+          // and being unable to leave someone's side are opposite kinds of restriction (one roots
+          // you, the other drags you), and are different things to consent to. Session-only: it
+          // makes the subject leashable via BC's own leash while entranced and cuts the leash on
+          // waking. See follow.ts.
+          key: "followControl",
+          tab: "Permissions",
+          heading: "Body",
+          label: "Follow / Leash",
+          tip: `"Follow me": you stay at their side, across room changes, on Bondage Club's own leash. Needs your BC setting that lets others leash you.`,
+          depth: 40,
+          popup: "moving",
+          setup: "standard"
+        }),
+        toggle({
+          // Stay in the room (v1.36.0): "you cannot leave this room" blocks BC's Leave button while she
+          // is in that room, without freezing her. Its own permission beside followControl (DW). See stay.ts.
+          key: "stayControl",
+          tab: "Permissions",
+          heading: "Body",
+          label: "Stay in the Room",
+          tip: '"You cannot leave this room": the Leave button stays blocked while you are in that room, but you can still move. It holds even after they leave.',
+          depth: 40,
+          popup: "moving",
+          setup: "standard"
+        }),
+        toggle({
+          // BlockWardrobe effect only. Message suppression used to ride on this flag too — the
+          // design doc groups both under "Clothing Confusion" — but that made granting a
+          // permission silently eat Action messages during ordinary play, outside any session,
+          // with nothing in the settings admitting to it. Suppression is getting its own explicit
+          // toggles; this is now just the wardrobe block.
+          key: "clothingRestriction",
+          tab: "Permissions",
+          heading: "Body",
+          label: "Clothing Restriction",
+          tip: "Locks you out of the wardrobe while you are under.",
+          depth: 20,
+          popup: "clothes",
+          starter: true,
+          setup: "standard"
+        }),
+        toggle({
+          // Taking the subject's own clothes off, one garment at a time.
+          //
+          // Its own permission rather than a corner of clothingRestriction, which is only the
+          // wardrobe BLOCK. Being undressed by somebody and being unable to open your wardrobe are
+          // quite different things to agree to, and this one is the only effect in the add-on that
+          // changes what the whole room can see rather than only what the subject experiences.
+          key: "undressControl",
+          tab: "Permissions",
+          heading: "Body",
+          label: "Undressing",
+          tip: 'Lets them have you take clothes off ("take something off", "strip").',
+          depth: 40,
+          popup: "clothes",
+          setup: "standard"
+        }),
+        // --- Permissions: Voice & senses ---
+        toggle({
+          // Silencing suggestions ("you cannot speak").
+          key: "speechRestriction",
+          tab: "Permissions",
+          heading: "Voice & senses",
+          label: "Speech Restriction",
+          tip: '"You cannot speak": mutes your room chat. Slash commands always get through.',
+          depth: 20,
+          popup: "senses",
+          starter: true,
+          setup: "standard"
+        }),
+        toggle({
+          // May a planted trigger make the subject SAY something aloud (v0.90.0, trigger overhaul Build 5).
+          // Its own consent: words in the subject's mouth, in front of the room, are a different thing from
+          // a restriction on them. Sent through BC's own chat path, so a gag still garbles it.
+          key: "forcedSpeech",
+          tab: "Permissions",
+          heading: "Voice & senses",
+          label: "Made to Speak (words said for you, or that you must say)",
+          tip: `"You will say 'I obey'" says the words for you, now or from a trigger. "Repeat after me: I obey" makes you say them yourself: nothing else comes out until you do (emotes, OOC and commands still work). A gag still garbles them.`,
+          depth: 40,
+          depthLabel: "Made to Speak",
+          setup: "standard"
+        }),
+        toggle({
+          // May a hypnotist narrow what the subject HEARS to one voice, or to lines that use her name
+          // (v0.93.0). Its own consent, as the design has it: being blinded is not being deafened, and
+          // neither is being made to speak. Everything else said in the room is hidden from her.
+          key: "hearingControl",
+          tab: "Permissions",
+          heading: "Voice & senses",
+          label: "Hearing (hear only one voice, or only your name)",
+          tip: '"You hear only my voice", or only lines with your name in them. Emotes and (out of character) text still get through.',
+          depth: 40,
+          depthLabel: "Hearing",
+          popup: "senses",
+          setup: "standard"
+        }),
+        toggle({
+          // May a hypnotist take the subject's sight: dim, very dark, or blind (v0.93.0). BC's own
+          // blindness levels, capped by her own Sensory Deprivation setting exactly as BC caps a blindfold.
+          key: "sightControl",
+          tab: "Permissions",
+          heading: "Voice & senses",
+          label: "Sight (dimmed, very dark, or blind)",
+          tip: "Dimmed, very dark, or blind: Bondage Club's own blindness, capped by your BC sensory settings. Nobody else sees a change.",
+          depth: 40,
+          depthLabel: "Sight",
+          popup: "senses",
+          setup: "standard"
+        }),
+        toggle({
+          // Anonymous (v1.37.0, DW): "you don't know who anyone is". Everyone else in the room is
+          // "Someone" on her own screen; OOC keeps names. See anonymous.ts.
+          key: "anonymousControl",
+          tab: "Permissions",
+          heading: "Voice & senses",
+          label: "Anonymous (nobody has a name)",
+          tip: `"You don't know who anyone is": on your screen everyone else gets a vague label instead of a name (Someone, A stranger, A figure...), one each and the same everywhere: in chat, actions and under their characters. Anything said OOC, in brackets, keeps its name. Nobody else sees a change.`,
+          depth: 40,
+          depthLabel: "Anonymous",
+          popup: "senses",
+          setup: "standard"
+        }),
+        toggle({
+          // "You will forget this" (v1.39.0, DW): when she wakes, that stretch of her chat folds into one
+          // gap line on her own screen; OOC stays. See forget.ts.
+          key: "forgetControl",
+          tab: "Permissions",
+          heading: "Voice & senses",
+          label: "Forgetting (the trance is gone when you wake)",
+          tip: "When you wake, that part of the trance folds away in your chat into one gap line. OOC lines stay. Your hypnotist can give it back; the safeword always does. Only your screen changes.",
+          depth: 40,
+          depthLabel: "Forgetting",
+          popup: "awareness",
+          setup: "standard"
+        }),
+        toggle({
+          // The clothing illusion: the subject's own screen keeps showing how they looked when it was applied,
+          // while everyone else sees the truth; and the seeing illusions (see.ts). Deceptive rather than
+          // restricting, so it is one of the lasting effects.
+          key: "illusionControl",
+          tab: "Permissions",
+          heading: "Voice & senses",
+          label: "Illusions (you see yourself otherwise)",
+          tip: "Your own screen shows you otherwise than you are: still in clothes you were stripped of, naked while dressed, or tied up while free. Nobody else sees it.",
+          depth: 60,
+          depthLabel: "Illusions",
+          lasting: true,
+          popup: "clothes",
+          setup: "standard"
+        }),
+        // --- Permissions: Touch & arousal ---
+        toggle({
+          // Blocking the subject from touching themselves, or named body parts.
+          key: "selfTouchControl",
+          tab: "Permissions",
+          heading: "Touch & arousal",
+          label: "Self-Touch Control",
+          tip: '"You cannot touch yourself" blocks your own touches on yourself; "you cannot touch others" your touches and items on anyone else.',
+          depth: 20,
+          popup: "touch",
+          setup: "standard"
+        }),
+        toggle({
+          // May a hypnotist make the subject PERFORM activities (touch themselves, on command).
+          // The mirror of selfTouchControl, which only ever BLOCKS: this compels. Separate consent,
+          // because being driven to act is a different thing from being stopped.
+          key: "compelActivity",
+          tab: "Permissions",
+          heading: "Touch & arousal",
+          label: "Made to Act (touch yourself on command)",
+          tip: 'Lets them have you act on yourself on command ("touch your breasts").',
+          depth: 20,
+          depthLabel: "Made to Act",
+          popup: "touch",
+          setup: "standard"
+        }),
+        toggle({
+          // May a hypnotist make the subject act on SOMEONE ELSE in the room — "kiss Rei", "pinch
+          // Rei's nipples" (v0.84.0). Needs compelActivity as well. Its own consent because being
+          // made to act is not the same as being made to act on a stranger. Aiming at the hypnotist
+          // ("kiss me") does NOT need this: they asked for it, and compelActivity already covers it
+          // (DW, 2026-09-23). The TARGET's consent is BC's own — see handleTargetedActivityCommand.
+          key: "compelTouchOthers",
+          tab: "Permissions",
+          heading: "Touch & arousal",
+          label: "Made to Touch Others",
+          tip: 'Lets them aim those commands at someone else in the room ("kiss Rei"). Not needed for the hypnotist themselves.',
+          needs: "compelActivity",
+          setup: "standard"
+        }),
+        toggle({
+          // Arousal level, forced orgasm and orgasm denial — one permission for all six, per
+          // DW. They're deliberately NOT split the way kneel was split out of movement: kneeling
+          // and being frozen are different things to consent to, whereas "someone may move my
+          // arousal around" covers the whole set as one decision. Drives BC's own arousal system,
+          // so it does nothing at all for a player whose meter is set to Inactive.
+          key: "arousalControl",
+          tab: "Permissions",
+          heading: "Touch & arousal",
+          label: "Arousal & Orgasm",
+          tip: "Arousal raised or lowered, orgasm denied or forced, and numbness.",
+          depth: 40,
+          popup: "arousal",
+          setup: "standard"
+        }),
+        // --- Trance Defaults ---
+        // A different KIND of setting from the permissions above, and the standards are inverted for a reason.
+        // The permissions answer "may someone else do this to me", so they start off. These answer "what is
+        // being under actually like for me", the baseline of a trance she already consented to by accepting an
+        // induction, so per the design doc they start ON. They gate on hypnoEnabled only, NOT on the matching
+        // permission: a player who wants trance to feel like nothing can switch them off.
+        toggle({
+          // Freeze on entering trance.
+          key: "tranceCannotMove",
+          tab: "Trance Defaults",
+          label: "Cannot Move",
+          on: true,
+          setup: "standard"
+        }),
+        toggle({
+          // With tranceCannotMove: the trance's freeze is the full hold, so no one else can move her either
+          // (v1.12.0, DW 2026-11-14). Off by default: under, others may still adjust her.
+          key: "tranceNoOneMoves",
+          tab: "Trance Defaults",
+          label: "...and no one else can move you either",
+          needs: "tranceCannotMove",
+          setup: "leave"
+        }),
+        toggle({
+          // Block outgoing room chat while under.
+          key: "tranceCannotSpeak",
+          tab: "Trance Defaults",
+          label: "Cannot Speak",
+          on: true,
+          setup: "standard"
+        }),
+        toggle({
+          // Whether being silenced ALSO gags out-of-character asides — text in parentheses,
+          // BC's own OOC convention: "(brb, dog needs out)".
+          //
+          // OFF by default (DW, 2026-09-16): stepping out of a scene to say something practical is
+          // not part of the fiction, and silencing it strands people mid-scene with no way to say
+          // "back in five" short of the safeword. So while the subject cannot speak, a message that
+          // is ENTIRELY OOC still goes through; a line with any in-character content left after the
+          // asides are stripped is blocked as before, so this cannot be used to smuggle real speech
+          // past the block. Someone who wants total silence — no lifeline — ticks this. Governs both
+          // the speechRestriction permission and the tranceCannotSpeak default, since both silence
+          // the same way.
+          key: "blockOOC",
+          tab: "Trance Defaults",
+          label: "Silence OOC too (text in parentheses)",
+          setup: "leave"
+        }),
+        toggle({
+          // Freeze-frame the subject's own view of their clothes on entering trance.
+          //
+          // DELIBERATELY OFF by default, unlike the three above. Those three are things the
+          // subject *feels* happening to them; this one makes their own screen tell them
+          // something untrue, which is a larger step and should not arrive unannounced on an
+          // upgrade. Opt in.
+          key: "tranceClothingFreeze",
+          tab: "Trance Defaults",
+          label: "Clothes Look Unchanged",
+          setup: "standard"
+        }),
+        toggle({
+          // Whether the room sees your reactions, as emotes.
+          //
+          // On by default: without it the add-on narrates a great deal that nobody but you can
+          // read, so a scene that is rich from the inside is silent from the outside. Only things
+          // somebody standing there could actually observe are ever emoted — perception effects
+          // stay private by construction, since nobody can watch you fail to notice something.
+          //
+          // Worth being able to switch off all the same: emoting in a public room tells everyone
+          // present that you are running this, and describes fairly intimate behaviour while it
+          // does so.
+          key: "roomSeesReactions",
+          tab: "Trance Defaults",
+          label: "Others See Your Reactions",
+          on: true,
+          setup: "leave"
+        }),
+        // --- Awareness ---
+        toggle({
+          // Permission to hide messages about clothing changes done to you.
+          key: "suppressClothing",
+          tab: "Awareness",
+          label: "Clothing Changes",
+          depth: 0,
+          depthLabel: "Not noticing clothing changes",
+          popup: "awareness",
+          setup: "standard"
+        }),
+        toggle({
+          // Permission to hide messages about restraints applied to or removed from you.
+          key: "suppressBondage",
+          tab: "Awareness",
+          label: "Bondage Changes",
+          depth: 0,
+          depthLabel: "Not noticing bondage changes",
+          popup: "awareness",
+          setup: "standard"
+        }),
+        toggle({
+          // v1.29.5: while she does not notice bondage, her own screen leaves her restraints out too
+          // (keeping the pose they force). Off by default. illusion.ts restraintsHidden.
+          key: "hideBondageSight",
+          tab: "Awareness",
+          label: "...and hide the bondage on your own screen",
+          setup: "leave"
+        }),
+        toggle({
+          // Permission to hide messages about activities done to you (touching, kissing).
+          // Hides the message only — arousal still applies.
+          key: "suppressActivities",
+          tab: "Awareness",
+          label: "Touches / Activities",
+          depth: 0,
+          depthLabel: "Not noticing touches",
+          popup: "awareness",
+          setup: "standard"
+        }),
+        toggle({
+          // Hide the hypnotist's trigger-setup lines while a trigger is being planted, so the
+          // subject knows something is being given but not what, and never sees the phrase.
+          // Lives with the other awareness settings because it is the same kind of thing:
+          // choosing not to be shown something that is happening to you.
+          key: "suppressTriggerSetup",
+          tab: "Awareness",
+          label: "Trigger setup (hide what is planted)",
+          setup: "leave"
+        }),
+        // --- Triggers ---
+        toggle({
+          // Letting a hypnotist plant persistent triggers. Separate from everything else
+          // because a trigger outlives the session that created it — the individual actions a
+          // trigger fires still answer to their own permissions when it goes off.
+          key: "triggerControl",
+          tab: "Triggers",
+          label: "Allow triggers to be planted in you",
+          depth: 60,
+          depthLabel: "Planting triggers",
+          lasting: true,
+          setup: "standard"
+        }),
+        toggle({
+          // Letting a suggestion given under trance survive waking. Separate from triggerControl
+          // because they are different bargains: a trigger lies dormant until someone says a word,
+          // while a carried suggestion is simply still true when you wake up.
+          key: "carryForward",
+          tab: "Triggers",
+          label: "Suggestions that outlive the trance",
+          depth: 60,
+          lasting: true,
+          setup: "standard"
+        }),
+        toggle({
+          // Whether YOU may fire triggers planted in you, by saying the phrase yourself.
+          //
+          // Its own setting rather than a rung on the scope ladder, because the ladder answers
+          // "which OTHER people may fire this" and evaluating it against yourself gave answers
+          // nobody chose: `everyone` and `notblack` trivially include you, and `dominants`
+          // compared your own reputation against itself plus 25, which is always true. So three
+          // scopes allowed self-firing and four did not, for no reason a player could predict.
+          //
+          // Off by default. A trigger's whole fiction is that someone else put it there and it
+          // fires outside your control; someone who wants to reinforce their own conditioning can
+          // tick this, while someone who does not would otherwise have to discover it happening.
+          key: "selfTrigger",
+          tab: "Triggers",
+          label: "You can fire your own triggers",
+          setup: "leave"
+        }),
+        toggle({
+          // Whether `/echs triggers` shows you the phrases that fire your own triggers.
+          //
+          // OFF by default, which is the design doc's "trigger words hidden by default, with a
+          // player setting to show them". Hiding is the interesting default — you cannot decide
+          // not to react to a word you have not read — but it is a preference rather than a
+          // protection, and it is the subject's own to set. Anyone determined to see their
+          // triggers can tick this, which is the same "feels locked, isn't literally" layer the
+          // doc describes everywhere else.
+          key: "showTriggerWords",
+          tab: "Triggers",
+          label: "Show trigger words when you list them",
+          setup: "leave"
+        }),
+        toggle({
+          // Every trigger matches whole words only, whatever the installer chose — so a trigger
+          // cannot go off in the middle of an ordinary word. Off by default: substring matching is
+          // what every trigger did before v0.87.0.
+          key: "strictTriggerMatch",
+          tab: "Triggers",
+          label: "Triggers fire only on whole words",
+          setup: "leave"
+        }),
+        // --- General ---
+        toggle({
+          // Come back CLEAR after a disconnect instead of resuming where you left off.
+          //
+          // Off by default, because BC drops people constantly and losing a scene to a thirty-second
+          // network blip is the worse outcome. On, nothing survives a reconnect — no trance, no
+          // carried suggestion, and no remaining trigger time. The escape hatch for anyone who does
+          // not want a technical failure to be a way of being held.
+          key: "releaseOnDisconnect",
+          tab: "General",
+          label: "Release everything if you disconnect",
+          setup: "leave"
+        }),
+        toggle({
+          // A glow and a light wash of colour over the room view when a spoken command lands or a trigger
+          // fires (JAX, 2026-11-02; DW 2026-11-05): something for the eyes to follow besides text. Hers alone.
+          key: "commandPulse",
+          tab: "General",
+          label: "Pulse when a command lands or a trigger fires",
+          on: true,
+          setup: "leave"
+        }),
+        toggle({
+          // Let other ECHS players see a spiral over you in a room (v1.7.0; Biker, Lianne; DW 2026-11-08:
+          // on by default). Off, your client still answers their panel, but says not to draw the icon.
+          key: "showEchsIcon",
+          tab: "General",
+          label: "Show others that I run ECHS (a spiral over you in rooms)",
+          on: true,
+          setup: "leave"
+        }),
+        // --- Not a tick box ---
+        toggle({
+          // Dreamlike veil over the screen while under.
+          key: "tranceScreenFade",
+          on: true,
+          setup: "standard"
+        })
+      ];
+      PERMISSION_KEYS = togglesWhere((t) => !!t.heading || !!t.lasting);
+      STARTER_FEATURES = togglesWhere((t) => !!t.starter);
+    }
+  });
+
   // src/ladder.ts
   function allowedByLadder(memberId, scope) {
     if (scope === "hypnotist") return false;
@@ -2447,7 +2963,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_session_answers();
       init_storage();
       LASTING_TRUST = 65;
-      LASTING_KEYS = /* @__PURE__ */ new Set(["illusionControl", "triggerControl", "carryForward"]);
+      LASTING_KEYS = new Set(togglesWhere((t) => !!t.lasting));
     }
   });
 
@@ -3820,54 +4336,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       ];
       MAX_GATE_DEPTH = 99;
       depthNow = 0;
-      DEPTH_GATES = [
-        // Mood: noticing less is the shallowest thing hypnosis does.
-        { key: "suppressClothing", label: "Not noticing clothing changes", depth: 0 },
-        { key: "suppressBondage", label: "Not noticing bondage changes", depth: 0 },
-        { key: "suppressActivities", label: "Not noticing touches", depth: 0 },
-        // Behavioural, session-only.
-        { key: "movementRestriction", label: "Movement Restriction", depth: 20 },
-        { key: "speechRestriction", label: "Speech Restriction", depth: 20 },
-        { key: "postureControl", label: "Posture Control", depth: 20 },
-        { key: "clothingRestriction", label: "Clothing Restriction", depth: 20 },
-        { key: "selfTouchControl", label: "Self-Touch Control", depth: 20 },
-        { key: "compelActivity", label: "Made to Act", depth: 20 },
-        // Deeper, still session-only.
-        { key: "followControl", label: "Follow / Leash", depth: 40 },
-        { key: "stayControl", label: "Stay in the Room", depth: 40 },
-        // Words in the subject's mouth, said to the room: past a behavioural block, so a tier deeper.
-        { key: "forcedSpeech", label: "Made to Speak", depth: 40 },
-        { key: "hearingControl", label: "Hearing", depth: 40 },
-        { key: "sightControl", label: "Sight", depth: 40 },
-        { key: "anonymousControl", label: "Anonymous", depth: 40 },
-        { key: "forgetControl", label: "Forgetting", depth: 40 },
-        { key: "undressControl", label: "Undressing", depth: 40 },
-        { key: "arousalControl", label: "Arousal & Orgasm", depth: 40 },
-        // The lasting effects (lasting.ts): two outlive the session, one lies to the subject.
-        { key: "illusionControl", label: "Illusions", depth: 60 },
-        { key: "triggerControl", label: "Planting triggers", depth: 60 },
-        { key: "carryForward", label: "Suggestions that outlive the trance", depth: 60 }
-      ];
-      SUGGESTION_GATE_KEYS = [
-        "postureControl",
-        "movementRestriction",
-        "followControl",
-        "stayControl",
-        "speechRestriction",
-        "hearingControl",
-        "sightControl",
-        "anonymousControl",
-        "forgetControl",
-        "clothingRestriction",
-        "undressControl",
-        "illusionControl",
-        "suppressClothing",
-        "suppressBondage",
-        "suppressActivities",
-        "arousalControl",
-        "selfTouchControl",
-        "compelActivity"
-      ];
+      DEPTH_GATES = TOGGLES.filter((t) => t.depth !== void 0).map((t) => ({ key: t.key, label: t.depthLabel ?? t.label, depth: t.depth })).sort((a, b) => a.depth - b.depth);
+      SUGGESTION_GATE_KEYS = togglesWhere((t) => t.popup !== void 0);
     }
   });
 
@@ -9424,53 +9894,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const member = Player?.MemberNumber;
     return typeof member === "number" && member > 0 ? `${SETTINGS_KEY}_Backup_${member}` : null;
   }
-  function defaultFeatures() {
-    return {
-      hypnoEnabled: false,
-      movementRestriction: false,
-      clothingRestriction: false,
-      postureControl: false,
-      followControl: false,
-      stayControl: false,
-      speechRestriction: false,
-      selfTouchControl: false,
-      compelActivity: false,
-      compelTouchOthers: false,
-      forcedSpeech: false,
-      hearingControl: false,
-      sightControl: false,
-      anonymousControl: false,
-      forgetControl: false,
-      arousalControl: false,
-      illusionControl: false,
-      undressControl: false,
-      releaseOnDisconnect: false,
-      carryForward: false,
-      showTriggerWords: false,
-      // Off by default — OOC asides pass even while silenced. See the interface note.
-      blockOOC: false,
-      selfTrigger: false,
-      strictTriggerMatch: false,
-      triggerControl: false,
-      suppressClothing: false,
-      suppressBondage: false,
-      hideBondageSight: false,
-      suppressActivities: false,
-      suppressTriggerSetup: false,
-      lockedWhileHypnotized: false,
-      // On by default — see the note on the interface.
-      tranceCannotMove: true,
-      // Off: the trance holds her, and others may still adjust her (v1.12.0).
-      tranceNoOneMoves: false,
-      tranceCannotSpeak: true,
-      tranceScreenFade: true,
-      commandPulse: true,
-      showEchsIcon: true,
-      roomSeesReactions: true,
-      // The one trance default that starts off — see the note on the interface.
-      tranceClothingFreeze: false
-    };
-  }
   function alwaysSaved() {
     return Object.fromEntries(SETTINGS.filter((x) => x.always).map((x) => [x.field, toSaved(x, x.standard)]));
   }
@@ -9490,7 +9913,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       chemicalReach: {},
       chemicalScope: "arousal",
       relationshipOverride: {},
-      features: defaultFeatures()
+      features: standardToggles()
     };
   }
   function getChoice(key2) {
@@ -9531,7 +9954,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function normaliseSettings(settings) {
     const s = settings ?? defaultSettings();
     const stored = s.features ?? {};
-    const merged = defaultFeatures();
+    const merged = standardToggles();
     for (const key2 of Object.keys(merged)) {
       if (typeof stored[key2] === "boolean") merged[key2] = stored[key2];
     }
@@ -10489,7 +10912,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     settings.foundNotes = notes2;
     saveSettings();
   }
-  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, TRIGGER_CONDITIONS, cached, cachedFromAccount, lastLoadError, toSaved, changeHooks, OWN_WAY, accountSyncPending, LEGACY_GATE_TIERS, SETTINGS_SAFE_SIZE, decaySavePending, PERMISSION_KEYS, OLD_TOY_SCOPES, DEFAULT_PULSE_CUSTOM, OLD_TRANCE_EYES, SPIRAL_STRENGTHS, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText;
+  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, TRIGGER_CONDITIONS, cached, cachedFromAccount, lastLoadError, toSaved, changeHooks, OWN_WAY, accountSyncPending, LEGACY_GATE_TIERS, SETTINGS_SAFE_SIZE, decaySavePending, OLD_TOY_SCOPES, DEFAULT_PULSE_CUSTOM, OLD_TRANCE_EYES, SPIRAL_STRENGTHS, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText;
   var init_storage = __esm({
     "src/storage.ts"() {
       "use strict";
@@ -10498,8 +10921,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_compulsion_acts();
       init_curve();
       init_settings();
+      init_permissions();
       init_session();
       init_settings();
+      init_permissions();
       SETTINGS_KEY = "HypnosisAddon";
       DECAY_PER_DAY = {
         never: 0,
@@ -10528,27 +10953,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       LEGACY_GATE_TIERS = { drifting: 0, yielding: 20, entranced: 40, deep: 60, blank: 80 };
       SETTINGS_SAFE_SIZE = 12e4;
       decaySavePending = false;
-      PERMISSION_KEYS = [
-        "movementRestriction",
-        "clothingRestriction",
-        "postureControl",
-        "followControl",
-        "stayControl",
-        "speechRestriction",
-        "selfTouchControl",
-        "compelActivity",
-        "compelTouchOthers",
-        "forcedSpeech",
-        "hearingControl",
-        "sightControl",
-        "anonymousControl",
-        "forgetControl",
-        "arousalControl",
-        "illusionControl",
-        "undressControl",
-        "triggerControl",
-        "carryForward"
-      ];
       OLD_TOY_SCOPES = { lover: "lovers", friend: "friends", anyone: "everyone" };
       DEFAULT_PULSE_CUSTOM = "#FF69B4";
       OLD_TRANCE_EYES = { HeartPink: "Heart" };
@@ -10695,7 +11099,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.60.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.60.2", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -10744,7 +11148,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.60.1", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.60.2", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -19413,6 +19817,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
           clearFace();
         }
         break;
+      // Both were missing until v1.60.2: the tick went, and she stayed leashed, or kept in the room.
+      case "followControl":
+        if (!enabled) releaseFollow();
+        break;
+      case "stayControl":
+        if (!enabled) releaseStay();
+        break;
       case "forcedSpeech":
         if (!enabled) clearMustSay();
         break;
@@ -19480,12 +19891,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_arousal();
       init_effects();
       init_face();
+      init_follow();
       init_forget();
       init_illusion();
       init_must_say();
       init_pet_speech();
       init_selftouch();
       init_session();
+      init_stay();
       init_suppression();
     }
   });
@@ -20922,10 +21335,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const held = !cfg.hypnoEnabled && safewordIsOff() && getFeatures().hypnoEnabled;
     setFeature("hypnoEnabled", cfg.hypnoEnabled || held);
     if (held) tellPlayer("Hypnosis stays on: your safeword is off, so it can't be switched off. Only your BC owner or a full keyholder can.");
-    for (const key2 of MANAGED_FEATURES) setFeature(key2, on2.has(key2));
-    for (const [key2, value2] of Object.entries({ ...TRANCE_DEFAULTS, ...cfg.trance ?? {} })) {
-      setFeature(key2, value2);
-    }
+    for (const t of TOGGLES)
+      if (t.setup === "standard") setFeature(t.key, on2.has(t.key) || !!t.on && !cfg.off?.includes(t.key));
     if (cfg.allDepths === void 0) clearDepthOverrides();
     else for (const gate3 of DEPTH_GATES) setDepthOverride(gate3.key, cfg.allDepths);
     for (const x of SETTINGS) if (x.setup === "standard") setChoice(x.key, cfg.choices[x.key] ?? x.standard);
@@ -21183,7 +21594,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function navBackHit() {
     return MouseIn(CONTENT_X, NAV_TOP, 160, NAV_HEIGHT);
   }
-  var MANAGED_FEATURES, TRANCE_DEFAULTS, PRESETS, QUESTIONS, forced, stage, answers, WZ_LEFT, WZ_WIDTH, WZ_TOP, WZ_HEIGHT, CONTENT_X, CONTENT_MAX, OPT_TOP, OPT_HEIGHT, OPT_GAP, OPT_WIDTH, NAV_TOP, NAV_HEIGHT, NAV_FORWARD_WIDTH, FORWARD_WAITING, NAV_FORWARD_LEFT, CONFIRM_WIDTH, CONFIRM_LEFT, NAV_CANCEL_WIDTH, NAV_CANCEL_LEFT, CONFIRM_CANCEL_LEFT2, PRESET_ROW, PRESET_TOP, PRESET_BUTTON_WIDTH, PRESET_BUTTON_HEIGHT, QUESTIONS_BUTTON_WIDTH, SKIP_BUTTON_WIDTH, SUMMARY_TOP, SUMMARY_BOTTOM, SUMMARY_INDENT, SUMMARY_GAP;
+  var PRESETS, QUESTIONS, forced, stage, answers, WZ_LEFT, WZ_WIDTH, WZ_TOP, WZ_HEIGHT, CONTENT_X, CONTENT_MAX, OPT_TOP, OPT_HEIGHT, OPT_GAP, OPT_WIDTH, NAV_TOP, NAV_HEIGHT, NAV_FORWARD_WIDTH, FORWARD_WAITING, NAV_FORWARD_LEFT, CONFIRM_WIDTH, CONFIRM_LEFT, NAV_CANCEL_WIDTH, NAV_CANCEL_LEFT, CONFIRM_CANCEL_LEFT2, PRESET_ROW, PRESET_TOP, PRESET_BUTTON_WIDTH, PRESET_BUTTON_HEIGHT, QUESTIONS_BUTTON_WIDTH, SKIP_BUTTON_WIDTH, SUMMARY_TOP, SUMMARY_BOTTOM, SUMMARY_INDENT, SUMMARY_GAP;
   var init_wizard = __esm({
     "src/wizard.ts"() {
       "use strict";
@@ -21194,37 +21605,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_notify();
       init_safeword_off();
       init_panel();
-      MANAGED_FEATURES = [
-        "movementRestriction",
-        "clothingRestriction",
-        "postureControl",
-        "followControl",
-        "stayControl",
-        "speechRestriction",
-        "selfTouchControl",
-        "compelActivity",
-        "compelTouchOthers",
-        "forcedSpeech",
-        "hearingControl",
-        "sightControl",
-        "anonymousControl",
-        "forgetControl",
-        "arousalControl",
-        "illusionControl",
-        "undressControl",
-        "triggerControl",
-        "carryForward",
-        "suppressClothing",
-        "suppressBondage",
-        "suppressActivities",
-        "lockedWhileHypnotized"
-      ];
-      TRANCE_DEFAULTS = {
-        tranceCannotMove: true,
-        tranceCannotSpeak: true,
-        tranceScreenFade: true,
-        tranceClothingFreeze: false
-      };
       PRESETS = [
         {
           key: "hypnotist",
@@ -21239,7 +21619,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           config: {
             hypnoEnabled: true,
             features: ["movementRestriction", "postureControl"],
-            trance: { tranceCannotSpeak: false },
+            off: ["tranceCannotSpeak"],
             choices: { deepestTier: "yielding" }
           }
         },
@@ -21291,9 +21671,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
               "suppressActivities",
               "triggerControl",
               "carryForward",
-              "lockedWhileHypnotized"
+              "lockedWhileHypnotized",
+              "tranceClothingFreeze"
             ],
-            trance: { tranceClothingFreeze: true },
             allDepths: 20,
             // The lock keeps every one of these where it is. Yes to finding and taking triggers (DW 2026-11-30)
             // and fractionation on (DW 2026-12-11) are the standard anyway; named, as Extreme means them.
@@ -21406,6 +21786,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
   });
 
   // src/menu.ts
+  function boxesOf(tab2) {
+    const rows = [];
+    const fixedRows = [];
+    let heading;
+    for (const t of TOGGLES) {
+      if (t.tab !== tab2) continue;
+      const row = { key: t.key, label: t.label, needs: t.needs, tip: t.tip };
+      if (t.held) fixedRows.push(row);
+      else {
+        if (t.heading && t.heading !== heading) rows.push({ heading: heading = t.heading });
+        rows.push(row);
+      }
+    }
+    return fixedRows.length ? { rows, fixedRows } : { rows };
+  }
   function remoteRows() {
     const out = [];
     for (const tab2 of TABS2.filter((t) => REMOTE_TABS.includes(t.name))) {
@@ -21496,7 +21891,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.60.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.60.2"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -21569,7 +21964,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.60.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.60.2"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -21788,32 +22183,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           // v0.100.0 (job3.md): the master switch and the lock held at the top, always in view, and the
           // rest grouped under headings that fold (v1.59.0, menu-groups.ts). How inductions reach you moved to its own tab.
           domIds: () => [GROUP_SEARCH_ID],
-          fixedRows: [
-            { key: "hypnoEnabled", label: "Hypnosis Enabled", tip: "The master switch. Off: nobody can hypnotize you, and a trance on you now ends, the same as the safeword." },
-            { key: "lockedWhileHypnotized", label: "Lock settings while a session is on you", tip: "While a session is on you, this screen is read-only until it ends. /echs safeword always works." }
-          ],
-          rows: [
-            { heading: "Body" },
-            { key: "movementRestriction", label: "Movement Restriction", tip: "Lets you be held still: you cannot change your own pose, leave the room or walk on a map. Others can still adjust you." },
-            { key: "postureControl", label: "Posture Control", tip: "Lets them pose you: kneel, stand, all fours, lie down, arm poses. Also your face: eyes closed, mouth open, a smile, a blush." },
-            { key: "followControl", label: "Follow / Leash", tip: `"Follow me": you stay at their side, across room changes, on Bondage Club's own leash. Needs your BC setting that lets others leash you.` },
-            { key: "stayControl", label: "Stay in the Room", tip: '"You cannot leave this room": the Leave button stays blocked while you are in that room, but you can still move. It holds even after they leave.' },
-            { key: "clothingRestriction", label: "Clothing Restriction", tip: "Locks you out of the wardrobe while you are under." },
-            { key: "undressControl", label: "Undressing", tip: 'Lets them have you take clothes off ("take something off", "strip").' },
-            { heading: "Voice & senses" },
-            { key: "speechRestriction", label: "Speech Restriction", tip: '"You cannot speak": mutes your room chat. Slash commands always get through.' },
-            { key: "forcedSpeech", label: "Made to Speak (words said for you, or that you must say)", tip: `"You will say 'I obey'" says the words for you, now or from a trigger. "Repeat after me: I obey" makes you say them yourself: nothing else comes out until you do (emotes, OOC and commands still work). A gag still garbles them.` },
-            { key: "hearingControl", label: "Hearing (hear only one voice, or only your name)", tip: '"You hear only my voice", or only lines with your name in them. Emotes and (out of character) text still get through.' },
-            { key: "sightControl", label: "Sight (dimmed, very dark, or blind)", tip: "Dimmed, very dark, or blind: Bondage Club's own blindness, capped by your BC sensory settings. Nobody else sees a change." },
-            { key: "anonymousControl", label: "Anonymous (nobody has a name)", tip: `"You don't know who anyone is": on your screen everyone else gets a vague label instead of a name (Someone, A stranger, A figure...), one each and the same everywhere: in chat, actions and under their characters. Anything said OOC, in brackets, keeps its name. Nobody else sees a change.` },
-            { key: "forgetControl", label: "Forgetting (the trance is gone when you wake)", tip: "When you wake, that part of the trance folds away in your chat into one gap line. OOC lines stay. Your hypnotist can give it back; the safeword always does. Only your screen changes." },
-            { key: "illusionControl", label: "Illusions (you see yourself otherwise)", tip: "Your own screen shows you otherwise than you are: still in clothes you were stripped of, naked while dressed, or tied up while free. Nobody else sees it." },
-            { heading: "Touch & arousal" },
-            { key: "selfTouchControl", label: "Self-Touch Control", tip: '"You cannot touch yourself" blocks your own touches on yourself; "you cannot touch others" your touches and items on anyone else.' },
-            { key: "compelActivity", label: "Made to Act (touch yourself on command)", tip: 'Lets them have you act on yourself on command ("touch your breasts").' },
-            { key: "compelTouchOthers", label: "Made to Touch Others", needs: "compelActivity", tip: 'Lets them aim those commands at someone else in the room ("kiss Rei"). Not needed for the hypnotist themselves.' },
-            { key: "arousalControl", label: "Arousal & Orgasm", tip: "Arousal raised or lowered, orgasm denied or forced, and numbness." }
-          ]
+          ...boxesOf("Permissions")
         },
         {
           // v0.100.0 (job3.md §2A): how someone gets you under, out of the Permissions list where these
@@ -21828,14 +22198,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           name: "Trance Defaults",
           blurb: "What being under is like, and what the room sees of it. On by default \u2014 this is the trance itself, not something granted.",
           domIds: () => [...TRANCE_DROPDOWNS.map((d) => d.id), PULSE_COLOR_ID, PULSE_HEX_ID],
-          rows: [
-            { key: "tranceCannotMove", label: "Cannot Move" },
-            { key: "tranceNoOneMoves", label: "...and no one else can move you either", needs: "tranceCannotMove" },
-            { key: "tranceCannotSpeak", label: "Cannot Speak" },
-            { key: "blockOOC", label: "Silence OOC too (text in parentheses)" },
-            { key: "tranceClothingFreeze", label: "Clothes Look Unchanged" },
-            { key: "roomSeesReactions", label: "Others See Your Reactions" }
-          ],
+          ...boxesOf("Trance Defaults"),
           scrollExtra: {
             // The screen effect and the eyes (v1.9.1, v1.10.0), then the pulse colour. Where others'
             // icons go and the popup moved to General (v1.16.37).
@@ -21854,13 +22217,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         {
           name: "Awareness",
           blurb: "What you can be made unaware of. Hides the chat message only, unless you tick the screen box: your own screen still shows the truth (that is Illusions), and arousal still applies.",
-          rows: [
-            { key: "suppressClothing", label: "Clothing Changes" },
-            { key: "suppressBondage", label: "Bondage Changes" },
-            { key: "hideBondageSight", label: "...and hide the bondage on your own screen" },
-            { key: "suppressActivities", label: "Touches / Activities" },
-            { key: "suppressTriggerSetup", label: "Trigger setup (hide what is planted)" }
-          ]
+          ...boxesOf("Awareness")
         },
         {
           // Triggers earned their own tab once there were three settings for them — a
@@ -21869,13 +22226,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           name: "Triggers",
           blurb: "Things that outlast the session. Both need a Deep trance by default, and someone you let use lasting effects.",
           domIds: () => [...TRIGGER_DROPDOWNS.map((d) => d.id), DURATION_ID],
-          rows: [
-            { key: "triggerControl", label: "Allow triggers to be planted in you" },
-            { key: "carryForward", label: "Suggestions that outlive the trance" },
-            { key: "selfTrigger", label: "You can fire your own triggers" },
-            { key: "showTriggerWords", label: "Show trigger words when you list them" },
-            { key: "strictTriggerMatch", label: "Triggers fire only on whole words" }
-          ],
+          ...boxesOf("Triggers"),
           // v1.16.37 (review F8): one scrolling page. The tick boxes had a box about four rows tall, the
           // fifth cut through by the label of the dropdowns fixed under it. Who else may fire them, the
           // longest a new one lasts, how long a fired one lasts, fading, drops, and her own list.
@@ -21944,11 +22295,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           name: "General",
           blurb: "How ECHS behaves for you: a safety net, what you see, and what others see of you. Only a full keyholder can change these.",
           domIds: () => GENERAL_DROPDOWNS.map((d) => d.id),
-          rows: [
-            { key: "releaseOnDisconnect", label: "Release everything if you disconnect" },
-            { key: "commandPulse", label: "Pulse when a command lands or a trigger fires" },
-            { key: "showEchsIcon", label: "Show others that I run ECHS (a spiral over you in rooms)" }
-          ],
+          ...boxesOf("General"),
           // The two dropdowns, then the safeword (v1.28.1, DW), then Export / Import / Reset (v1.16.38, DW;
           // on Stats before).
           scrollExtra: {
@@ -22012,7 +22359,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.60.1", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.60.2", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -26557,6 +26904,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var init_popup_suggest = __esm({
     "src/popup-suggest.ts"() {
       "use strict";
+      init_permissions();
       init_voice();
       CATEGORY_TITLES = [
         ["trance", "Trance"],
@@ -26570,26 +26918,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         ["touch", "Touch"],
         ["other", "Other"]
       ];
-      BY_PERMISSION = {
-        postureControl: "body",
-        movementRestriction: "moving",
-        followControl: "moving",
-        stayControl: "moving",
-        speechRestriction: "senses",
-        hearingControl: "senses",
-        sightControl: "senses",
-        anonymousControl: "senses",
-        forgetControl: "awareness",
-        clothingRestriction: "clothes",
-        undressControl: "clothes",
-        illusionControl: "clothes",
-        suppressClothing: "awareness",
-        suppressBondage: "awareness",
-        suppressActivities: "awareness",
-        arousalControl: "arousal",
-        // v1.44.0: "you cannot touch others", the one suggestion under Self-Touch Control.
-        selfTouchControl: "touch"
-      };
+      BY_PERMISSION = Object.fromEntries(TOGGLES.map((t) => [t.key, t.popup]));
       FACE_ID = /^(tongue|mouth|lip|smile|grin|smirk|pout|moan|eyes|blush|face|frown|wince|brows?|drool|tears)\b/;
       EXTRA_ITEMS = [
         { cat: "trance", item: { id: "x-deeper", label: "sink deeper", phrase: "sink deeper", release: false, permission: "", alternates: ["deeper and deeper", "drift deeper"] } },
@@ -27164,7 +27493,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.60.1"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.60.2"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -28279,7 +28608,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.60.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.60.2"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -28306,7 +28635,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.60.1"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.60.2"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -28398,14 +28727,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.60.1"})`);
+      info(`script loaded (v${"1.60.2"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.60.1",
+          version: "1.60.2",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -28595,10 +28924,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.60.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.60.2"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.60.1";
+    page2.__ECHS_LOADED__ = "1.60.2";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();
