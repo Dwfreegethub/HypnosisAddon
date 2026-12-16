@@ -65,7 +65,7 @@ check("  not with the word at the end, nor without an induction line", [W.isGrou
 // --- Her side ----------------------------------------------------------------------------
 storage.setFeature("hypnoEnabled", true);
 check("not in a group: nothing", voice.groupAddressedLine(KAY, "everyone, kneel"), null);
-session.forceTrance(KAY, 60, 60);
+session.forceTrance(KAY, 60);
 check("under, but not in the group: still nothing", voice.groupAddressedLine(KAY, "everyone, kneel"), null);
 deliver(MOE, { type: "group-join", name: "" });
 check("only her own hypnotist can add her", session.inGroupOf(MOE) || session.inGroupOf(KAY), false);

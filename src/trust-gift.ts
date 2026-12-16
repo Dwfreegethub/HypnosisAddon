@@ -14,8 +14,8 @@ import { session, SubjectSession } from "./session-state";
 // Where it reaches, and why here: it is in trustStep(), so it helps the induction LAND, and
 // it makes deepening certain. Since v0.97.0 it adds nothing to depth itself: depth no longer comes
 // from the chance, and the gift's only part in it is that she goes along with it (Agree), which is
-// her own stance and so counts toward earned depth as well (trust.md §11a). Nothing is stored: a
-// gift is a moment, and a reload forgets it.
+// her own stance (trust.md §11a). It does not open the lasting effects (lasting.ts): those outlast it.
+// Nothing is stored: a gift is a moment, and a reload forgets it.
 //
 // It is her own client, reading her own words (rule 1). The safeword clears it (rule 2).
 const TRUST_GIFT_MINUTES = 5;

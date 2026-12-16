@@ -1,0 +1,18 @@
+title Lasting effects: who
+about Someone she has not chosen gets no illusion and no trigger, however deep she is
+needs 1.60.0
+setup Settings: tick "Illusions", "Planting triggers" and "Movement Restriction".
+setup Depth tab: press "Reset to defaults" at the bottom (every test works at the defaults).
+setup Triggers tab: set "Lasting effects are for" to "Owner only". Put it back after.
+setup The bot must not hold your keys, have trust of 65 or more with you, or be one toy mode is for.
+
+trance 80
+say {name}, you can move again.
+expect not effect Freeze
+say {name}, you cannot move.
+expect effect Freeze
+say {name}, you cannot tell what you are wearing.
+expect refused Lasting effects are for
+say {name}, your trigger word is nightfall.
+expect refused Lasting effects are for
+wake

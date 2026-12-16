@@ -79,7 +79,7 @@ check("nothing on: their item menu opens", focus(other), true);
 
 // --- our Freeze ("you cannot move") ---------------------------------------------------------------
 // DW's live report. Failure: any of these still runs.
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 effects.applyEffect("Freeze");
 local.length = 0;
 check("frozen: touching them is refused", touch(other), false);
@@ -128,7 +128,7 @@ selftouch.clearSelfTouchBlocks();
 check("cleared with the other self-touch blocks", selftouch.othersTouchBlocked(), false);
 
 // Without the permission it does not land (rule 5 is the suggestion path's). Failure: applied.
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 storage.setFeature("selfTouchControl", false);
 voice.handleSpokenLine(HYP, "Missy, you cannot touch others");
 check("no permission: not applied", selftouch.othersTouchBlocked(), false);
@@ -137,15 +137,15 @@ check("no permission: not applied", selftouch.othersTouchBlocked(), false);
 // skipped the depth check). Failure: blocked at 10, or the letting-go refused when shallow.
 storage.setFeature("selfTouchControl", true);
 selftouch.clearSelfTouchBlocks();
-session.forceTrance(HYP, 10, 10);
+session.forceTrance(HYP, 10);
 voice.handleSpokenLine(HYP, "Missy, you cannot touch your breasts");
 check("body part at 10: not blocked", selftouch.selfTouchSnapshot().groups.length, 0);
 voice.handleSpokenLine(HYP, "Missy, you cannot touch yourself");
 check("all of her at 10: not blocked", selftouch.selfTouchSnapshot().all, false);
-session.forceTrance(HYP, 30, 30);
+session.forceTrance(HYP, 30);
 voice.handleSpokenLine(HYP, "Missy, you cannot touch your breasts");
 check("body part at 30: blocked", selftouch.selfTouchSnapshot().groups.length > 0, true);
-session.forceTrance(HYP, 10, 10);
+session.forceTrance(HYP, 10);
 voice.handleSpokenLine(HYP, "Missy, you can touch your breasts");
 check("letting go at 10 still works", selftouch.selfTouchSnapshot().groups.length, 0);
 

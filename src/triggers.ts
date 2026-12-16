@@ -25,7 +25,8 @@ import {
 } from "./storage";
 import { isSessionActiveWith } from "./session";
 import { allowedByLadder } from "./ladder";
-import { depthRefusal, deeperHint, depthAllows, currentDepth, currentDepthEarned, tierOf, tierLabel } from "./depth";
+import { depthRefusal, currentDepth, tierOf, tierLabel } from "./depth";
+import { lastingRefusal } from "./lasting";
 import { sendHiddenMessage, registerHiddenHandler } from "./messaging";
 import { onTeardown, onWake, onTotalStop } from "./teardown";
 import { plantedEntriesFor, receivePlanted, receiveFound } from "./planted";
@@ -139,12 +140,9 @@ export function installTriggers(): void {
 //
 // THREE GATES, and they're deliberately different from everything else in the add-on:
 //
-// 1. Planting needs DEPTH — the tier set for `triggerControl`, Deep by default — measured
-//    against depthEARNED rather than the full depth. The design doc is explicit that the
-//    arousal/drug chemical floor must never reach persistent features no matter how high the
-//    Stranger ceiling goes: a trigger outlives the state that created it, so it cannot be
-//    bought with arousal. Under the depth model that is the earned/full split rather than a
-//    trust-vs-access one, but it is the same rule and it protects the same thing.
+// 1. Planting needs DEPTH — the tier set for `triggerControl`, Deep by default — and someone she
+//    lets use lasting effects (lasting.ts). A trigger outlives the state that created it, so who
+//    leaves it there is hers to choose. Until v1.60.0 this was a second, "earned" depth instead.
 // 2. Each action re-checks its OWN permission when the trigger fires, not when it was
 //    planted. Revoking movement permission has to disarm the movement half of a trigger
 //    planted last week.
@@ -242,7 +240,7 @@ const TIER_HOLD: Record<string, number> = {
  * and a rate the subject could turn down would make the tradeoff decorative.
  *
  * Between "fast" and "very fast", and with no tier discount at all — so a trigger bought with
- * arousal at Deep is gone in about nine hours where an earned one at the same tier and the same
+ * arousal at Deep is gone in about nine hours where any other at the same tier and the same
  * setting would have days. That is the trade stated in the design doc, priced. */
 const CHEMICAL_DECAY_PER_DAY = 150;
 
@@ -537,7 +535,6 @@ interface Recording {
 	 * that allowed the planting is the depth it was planted at, and the subject may well have
 	 * drifted between the two. */
 	plantedDepth: number;
-	plantedChemical: boolean;
 	/** Options the installer spoke while recording. See TriggerOption. */
 	oneShot?: boolean;
 	lifespanMs?: number;
@@ -970,7 +967,7 @@ export function applyRecordingOption(option: TriggerOption): string | null {
 // two because firing matches on `normalisedText.includes(phrase)`, so an overlap would fire
 // both. What a collision does:
 //   exact + same installer         -> override (maintenance; allowed even shallower)
-//   exact + different installer     -> override iff earned depth > the stored plantedDepth
+//   exact + different installer     -> override iff her depth > the stored plantedDepth
 //   containment (anyone)            -> always refused; there is nothing he named to take
 //   conflicting trigger holding her -> refused (replacing it would strand its effects)
 //
@@ -1024,9 +1021,9 @@ function phraseAvailability(sender: number, phrase: string, isHolding: (t: Trigg
 			}
 			return null; // override own
 		}
-		// Someone else's word. Taking it costs more than they paid — earned depth must exceed
+		// Someone else's word. Taking it costs more than they paid — her depth must exceed
 		// the depth it was planted at. NEVER state that depth: it is another hypnotist's.
-		if (currentDepthEarned() <= exact.plantedDepth) {
+		if (currentDepth() <= exact.plantedDepth) {
 			return collisionRateLimited() ? COLLISION_FLAT : "[trigger] Refused — you are not deep enough with her to take that word.";
 		}
 		if (isHolding(exact)) {
@@ -1108,38 +1105,32 @@ export function beginRecording(
 		log("trigger plant refused: triggerControl not granted");
 		return refuse('[trigger] Refused — they have not enabled "Triggers" in their Hypnosis Add-on settings.');
 	}
-	// Depth, against the EARNED half — see the gate note above.
+	// Who, then depth — see the gate note above. In that order, so a refusal never sends someone off
+	// to take her deeper for nothing.
+	const notTheirs = lastingRefusal("triggerControl", hypnotistId);
+	if (notTheirs) {
+		log(`trigger plant refused: ${hypnotistId} is not among those she allows lasting effects`);
+		return refuse(`[trigger] Refused — they don't let you plant triggers: ${notTheirs}.`);
+	}
 	const refusal = depthRefusal("triggerControl");
 	if (refusal) {
 		log(`trigger plant refused: ${refusal}`);
-		return refuse(`[trigger] Refused — planting a trigger ${refusal}.${deeperHint("triggerControl")}`);
+		return refuse(`[trigger] Refused — planting a trigger ${refusal}. Take them deeper first.`);
 	}
 	if (!condition && phrase.length < MIN_PHRASE_LENGTH) {
 		return refuse(`[trigger] Refused — "${phrase}" is too short; a trigger phrase must be at least ${MIN_PHRASE_LENGTH} characters.`);
 	}
-	// "Chemically seeded" means exactly: it would NOT have been permitted on earned depth
-	// alone. Asked that way rather than by reading the chemical-scope setting, so it stays
-	// correct in both regimes — today triggerControl is earned-only and this is always false,
-	// and on the day the earned-only default becomes adjustable it starts being true without
-	// this line changing.
-	const plantedChemical = !depthAllows("triggerControl", currentDepthEarned(), currentDepthEarned());
-	const plantedDepth = plantedChemical ? currentDepth() : currentDepthEarned();
+	const plantedDepth = currentDepth();
 	// A trigger's firing strength IS its planted depth (see triggerStrength). Planted below the
 	// ghost threshold it is born dead — it can never fire more than a vague pull. That only
 	// happens when the triggerControl depth gate has been set low enough to plant at Drifting;
 	// refuse it here rather than silently save something that will never work. DW hit exactly this
 	// (planted at 0, fired nothing but flavour), 2026-09-15.
-	//
-	// The advice follows which depth it would be planted at (DW, 2026-11-05). Only a chemical plant
-	// reads full depth, which "sink deeper" can raise. Whether the feature is opened to arousal does
-	// not settle it: opened, with earned clearing the gate, it still plants at earned.
 	if (plantedDepth < TRIGGER_GHOST_THRESHOLD) {
 		log(`trigger plant refused: would be born a ghost at depth ${plantedDepth}`);
 		return refuse(
 			`[trigger] Refused — at this depth a trigger is too faint to ever fire (it would be a ghost). ` +
-				(plantedChemical
-					? "Take them deeper first."
-					: "It would be planted at their earned depth, so going deeper will not help: that takes more trust and a new induction."),
+				"Take them deeper first.",
 		);
 	}
 	// Uniqueness last, once we know the plant is otherwise allowed. Refusal wording is
@@ -1155,7 +1146,6 @@ export function beginRecording(
 		phrase,
 		actions: [],
 		plantedDepth,
-		plantedChemical,
 		condition,
 	};
 	log(`recording ${recordingLabel()} for ${hypnotistName}`);
@@ -1279,7 +1269,7 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 		installedByName: recording.hypnotistName,
 		installedAt: Date.now(),
 		plantedDepth: recording.plantedDepth,
-		plantedChemical: recording.plantedChemical,
+		plantedChemical: false,
 		reinforcedAt: Date.now(),
 		firings: 0,
 		key: recording.phrase,

@@ -45,13 +45,14 @@ const check = (label, got, want) => {
 	if (!ok) console.log(`  FAIL ${label}\n    want ${JSON.stringify(want)}\n    got  ${JSON.stringify(got)}`);
 };
 
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "hearingControl", "movementRestriction", "triggerControl"]) storage.setFeature(k, true);
 storage.setTriggerScope("everyone");
 storage.setTriggerDuration(0);
 // The trance's own Cannot Move default would freeze her on going under, and then no freeze check
 // below could tell a command that landed from one that did not.
 storage.setFeature("tranceCannotMove", false);
-const under = () => session.forceTrance(HYP, 80, 80);
+const under = () => session.forceTrance(HYP, 80);
 const say = (line, who = HYP) => { voice.handleSpokenLine(who, line); drain(); };
 const mode = () => suppression.hearingMode();
 const frozen = () => effects.isHeldStill();

@@ -98,7 +98,7 @@ While someone is under you, their ECHS tells yours which kinds of suggestion the
 
 Three parts. Each line types with the right name, as on Suggestions. **Triggers in you** comes first when anything is planted in you, and isn't shown when nothing is.
 
-**Planting** (while someone is under you; it needs a Deep trance, on earned depth). With nobody under you, the same lines are folded under **Planting triggers (put someone under first)**: click it to read them, greyed; clicking one says to put someone under first:
+**Planting** (while someone is under you; it needs a Deep trance, and to be someone they let use lasting effects). With nobody under you, the same lines are folded under **Planting triggers (put someone under first)**: click it to read them, greyed; clicking one says to put someone under first:
 
 1. **Plant a trigger:** *your trigger word is …* (type the word, then Enter), then what it does, picked from Suggestions, then *remember trigger*. *↺ cancel the trigger* starts again.
 2. **Shape it** (before *remember trigger*): a **reaction** (*whenever anyone … you, …*, a pick-list like the compulsion one: it works only while this trigger holds them), works only once, works every time, lasts 2 hours, who can use it (anyone, only you, their owner, lovers or friends), only when they hear it exactly, a drop into trance, or making them say something three times.

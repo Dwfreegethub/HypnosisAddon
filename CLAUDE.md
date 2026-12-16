@@ -61,7 +61,7 @@ The reasoning for each is in the Orientation section; this is the checklist.
    - **Safeword off (v1.27.0, DW 2026-11-28, `src/safeword-off.ts`):** she may turn her own safeword off after two warnings; her BC owner holding full keys may do it without asking; another full keyholder needs her Accept. Only her owner or a full keyholder turns it back on. While off, unticking Hypnosis Enabled, importing settings and a setup that switches hypnosis off are held too. `/echs reset confirm` and switching the userscript off remain; keyholders can still untick Hypnosis Enabled. A refused safeword always says so and how out.
    - Never mention `exit_extreme` in help, the wiki or changelogs.
 3. **Never write `Player.Appearance` for the illusion.** It is server-synced and corruptible. The illusion is a shadow character on the subject's own screen.
-4. **Chemical depth never writes anything permanent nor lies to the subject about their own state.** That is the `earnedOnly` split in `depth.ts`.
+4. **Anything that outlives the trance, or lies to the subject about their own state, comes only from someone the subject chose.** That is "Lasting effects are for" (`lasting.ts`, v1.60.0, DW): every way of giving an illusion, a trigger or a carried suggestion asks `lastingRefusal()`. It replaced the `earnedOnly` depth split; there is one depth now, arousal and deepening included.
 5. **A silent success is indistinguishable from a silent failure.** Anything that refuses, or runs without landing, says so.
 6. **If a step cannot fail, it is not testing anything.** Every harness step states its expected result and what failure looks like.
 7. **No BCX or LSCG code, ever.** Technique reference only, with the source named in a comment.

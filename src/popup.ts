@@ -36,7 +36,7 @@ import { subjectsUnderUs, requestSafewordFor, getSessionView } from "./session-v
 import { el, chip, setStatus, currentStatus, clearTypedStatus, typeIt, fillChat, chatValue, foldHead, foldGroup, onRedraw } from "./popup-parts";
 import { roomOthers, shownName, induceTarget, popupPeople, PopupPerson } from "./popup-people";
 import { keysKey, askHeldSettings, renderKeys } from "./popup-keys";
-import { tierLabel } from "./depth";
+import { tierLabel, type GateReport } from "./depth";
 import { groupMembers, currentGroupName, groupCalling } from "./group";
 import { extremeLocked } from "./extreme";
 import { suggestCategories, suggestionText, SuggestItem, notInTrigger } from "./popup-suggest";
@@ -386,13 +386,15 @@ export function meView(): { lines: string[]; buttons: { label: string; text: str
  * sent none: an older build, so nothing is greyed. Releases and the always-allowed lines (wake,
  * deeper) are always "ok": a release skips the permission check and is never depth-gated
  * (voice.ts). A line needing any of several permissions lands if any one does. */
-export type Gate = "ok" | "deeper" | "off" | "unknown";
-function gateOf(it: SuggestItem, gates: { ok: string[]; deeper: string[] } | null): Gate {
+export type Gate = "ok" | "deeper" | "who" | "off" | "unknown";
+function gateOf(it: SuggestItem, gates: GateReport | null): Gate {
 	if (!gates) return "unknown";
 	if (it.release || !it.permission) return "ok";
 	const keys = it.permission.split(" / ");
 	if (keys.some((k) => gates.ok.includes(k))) return "ok";
 	if (keys.some((k) => gates.deeper.includes(k))) return "deeper";
+	// v1.60.0: allowed, but not from you (their "Lasting effects are for").
+	if (keys.some((k) => gates.who?.includes(k))) return "who";
 	return "off";
 }
 
@@ -754,7 +756,7 @@ function renderSuggest(body: any, status: any): void {
 		// Judged on what needs a permission: releases and wake/deeper always land, so they say nothing
 		// about whether the group is allowed. A group of only those (Trance) is never "not allowed".
 		const gated = cat.items.filter((i) => !i.release && i.permission);
-		const noneLand = gates !== null && gated.length > 0 && gated.every((i) => gateOf(i, gates) === "off");
+		const noneLand = gates !== null && gated.length > 0 && gated.every((i) => ["off", "who"].includes(gateOf(i, gates)));
 		if (!foldHead(body, suggestOpen, cat.key, `${cat.title}${noneLand ? "  (not allowed)" : ""}`, { cls: noneLand ? " echs-pop-off" : "" })) continue;
 		const list = el("div", "echs-pop-list");
 		if (cat.key === "touch") list.appendChild(touchPicker(who, status, gates));
@@ -766,7 +768,7 @@ function renderSuggest(body: any, status: any): void {
 
 /** The touch picker (v1.19.2, DW): who, real or phantom, the touch, then a click on an area types
  * the line (popup-touch.ts). Areas BC won't allow that touch on are greyed, not hidden. */
-function touchPicker(subject: { id: number; name: string }, status: any, gates: { ok: string[]; deeper: string[] } | null): any {
+function touchPicker(subject: { id: number; name: string }, status: any, gates: GateReport | null): any {
 	const box = el("div", "echs-pop-picker");
 	box.appendChild(el("div", "echs-pop-hint", "Touch picker: who, the touch, then click where. Phantom: only they feel it, with a real touch's arousal."));
 	const others = roomOthers().filter((c) => c.MemberNumber !== subject.id);
@@ -862,7 +864,7 @@ function touchPicker(subject: { id: number; name: string }, status: any, gates: 
  * only they see. Clicking types the line; pressing Enter on it sends her ECHS the exact item
  * (popup-items.ts). Not while finishing a compulsion: that line goes into the chat box as words, and
  * the picked item can't ride in it. */
-function itemPicker(subject: { id: number; name: string }, status: any, gates: { ok: string[]; deeper: string[] } | null): any {
+function itemPicker(subject: { id: number; name: string }, status: any, gates: GateReport | null): any {
 	const box = el("div", "echs-pop-picker");
 	box.appendChild(el("div", "echs-pop-hint", "Bondage picker: any item and its options. Only they see it, until you say it feels real."));
 	const slots = pickSlots();
@@ -971,7 +973,7 @@ function itemPicker(subject: { id: number; name: string }, status: any, gates: {
 			typeIt(
 				status,
 				text,
-				gate === "off" ? `Typed, but ${subject.name} hasn't allowed illusions. It won't land.` : gate === "deeper" ? `Typed, but ${subject.name} isn't deep enough for this yet.` : `Typed. Press Enter: ${subject.name}'s ECHS gets the exact item and options as it's said.`,
+				gate === "off" ? `Typed, but ${subject.name} hasn't allowed illusions. It won't land.` : gate === "who" ? `Typed, but ${notForYou(subject.name)} It won't land.` : gate === "deeper" ? `Typed, but ${subject.name} isn't deep enough for this yet.` : `Typed. Press Enter: ${subject.name}'s ECHS gets the exact item and options as it's said.`,
 			);
 		}, gate === "off"),
 	);
@@ -980,18 +982,25 @@ function itemPicker(subject: { id: number; name: string }, status: any, gates: {
 
 /** One suggestion: the line itself types its first wording; a + beside it opens the other wordings
  * one level down, each of which types itself (DW, 2026-11-21). */
+/** Why a lasting effect is greyed for this hypnotist alone. */
+function notForYou(name: string): string {
+	return `${name}'s "Lasting effects are for" setting doesn't include you.`;
+}
+
 function suggestButton(it: SuggestItem, name: string, status: any, gate: Gate): any {
-	const wrap = el("div", `echs-pop-sug${gate === "off" ? " echs-pop-off" : gate === "deeper" ? " echs-pop-deeper" : ""}`);
+	const wrap = el("div", `echs-pop-sug${gate === "off" || gate === "who" ? " echs-pop-off" : gate === "deeper" ? " echs-pop-deeper" : ""}`);
 	const row = el("div", "echs-pop-row");
 	// Greyed, not disabled: the subject's client decides (rule 1), and the hint may be a beat stale.
 	// What the status says on a click is the honest part (rule 5).
 	const done =
 		gate === "off"
 			? `Typed, but ${name} hasn't allowed this. It won't land.`
+			: gate === "who"
+				? `Typed, but ${notForYou(name)} It won't land.`
 			: gate === "deeper"
 				? `Typed, but ${name} isn't deep enough for this yet. Take them deeper first.`
 				: `Typed. Press Enter to say it to ${name}.`;
-	const why = gate === "off" ? `${name} hasn't allowed this. ` : gate === "deeper" ? `Needs ${name} deeper. ` : "";
+	const why = gate === "off" ? `${name} hasn't allowed this. ` : gate === "who" ? `${notForYou(name)} ` : gate === "deeper" ? `Needs ${name} deeper. ` : "";
 	const start = finishingStart();
 	const say = (phrase: string, label: string, cls: string) => {
 		// Finishing a compulsion (v1.16.27): add to the line, or grey what a trigger can't hold.
@@ -1009,7 +1018,7 @@ function suggestButton(it: SuggestItem, name: string, status: any, gate: Gate): 
 			typeIt(
 				status,
 				text,
-				`${gate === "off" ? `Added, but ${name} hasn't allowed this. It won't land. ` : gate === "deeper" ? `Added, but ${name} isn't deep enough for this yet. ` : "Added. "}Press Enter, add any more lines or options, then "remember trigger" (Triggers tab) keeps it.`,
+				`${gate === "off" ? `Added, but ${name} hasn't allowed this. It won't land. ` : gate === "who" ? `Added, but ${notForYou(name)} It won't land. ` : gate === "deeper" ? `Added, but ${name} isn't deep enough for this yet. ` : "Added. "}Press Enter, add any more lines or options, then "remember trigger" (Triggers tab) keeps it.`,
 			);
 			renderBody();
 		});
@@ -1335,7 +1344,7 @@ function renderTriggers(body: any, status: any): void {
 	const who = currentSubject();
 	// 1. Planting, for whoever is under you.
 	if (who) {
-		body.appendChild(el("div", "echs-pop-hint", `Planting in ${who.name}. Needs a Deep trance, on earned depth.`));
+		body.appendChild(el("div", "echs-pop-hint", `Planting in ${who.name}. Needs a Deep trance, and to be someone their "Lasting effects are for" setting lets in.`));
 		for (const g of PLANT_GROUPS)
 			triggerGroup(body, g.key, g.title, (list) => {
 				if (g.hint) list.appendChild(el("div", "echs-pop-hint", g.hint));
@@ -1375,7 +1384,7 @@ function renderTriggers(body: any, status: any): void {
 		// Folded under one heading while nobody is under you (v1.16.42, review F11, DW): readable in
 		// one click, out of the way otherwise.
 		triggerGroup(body, "plant-preview", "Planting triggers (put someone under first)", (outer) => {
-			outer.appendChild(el("div", "echs-pop-hint", "To plant a trigger, put someone under first (a Deep trance, on earned depth). The lines are here to read."));
+			outer.appendChild(el("div", "echs-pop-hint", "To plant a trigger, put someone under first (a Deep trance). The lines are here to read."));
 			for (const g of PLANT_GROUPS)
 				triggerGroup(outer, g.key, g.title, (list) => {
 					if (g.hint) list.appendChild(el("div", "echs-pop-hint", g.hint));

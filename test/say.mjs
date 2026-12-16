@@ -83,13 +83,14 @@ check("id round-trip", triggers.parseSayAction(triggers.sayActionId("I obey: alw
 check("a malformed id is not a say", triggers.parseSayAction("say:x"), null);
 
 // --- setup -------------------------------------------------------------------------------------------
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl"]) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
 storage.forgetAllTriggers();
-depth.setCurrentDepths(80, 80);
+depth.setCurrentDepth(80);
 const find = (phrase) => storage.listTriggers().find((t) => t.phrase === phrase);
 const plantSay = (phrase, text, times = 1) => {
-	depth.setCurrentDepths(80, 80);
+	depth.setCurrentDepth(80);
 	triggers.beginRecording(HYP, "GameBot", phrase);
 	const line = triggers.recordAction(triggers.sayActionId(text, times));
 	triggers.commitRecording();
@@ -109,7 +110,7 @@ check("no permission: nothing saved", find("ember glow"), undefined);
 check("  and the hypnotist told which setting", /"Made to Speak"/.test(toHyp.join(" ")), true);
 storage.setFeature("forcedSpeech", true);
 triggers.beginRecording(HYP, "GameBot", "ember glow"); // planting itself needs Deep
-depth.setCurrentDepths(30, 30); // then Yielding; Made to Speak needs Entranced
+depth.setCurrentDepth(30); // then Yielding; Made to Speak needs Entranced
 toHyp = [];
 triggers.recordAction(triggers.sayActionId("I obey", 1));
 check("too shallow: refused", /making them speak needs 40 \[Entranced\]/.test(lastToHyp()), true);

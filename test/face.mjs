@@ -87,9 +87,10 @@ const check = (label, got, want) => {
 	if (!ok) console.log(`  FAIL ${label}\n    want ${JSON.stringify(want)}\n    got  ${JSON.stringify(got)}`);
 };
 
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "postureControl", "carryForward", "triggerControl"]) storage.setFeature(k, true);
 storage.setFeature("tranceCannotMove", false);
-const under = () => session.forceTrance(HYP, 80, 80);
+const under = () => session.forceTrance(HYP, 80);
 const say = (line, who = HYP) => { voice.handleSpokenLine(who, line); drain(); };
 const face = (g) => InventoryGet(Player, g).Property.Expression;
 const faces = () => ({ eyes: face("Eyes"), eyes2: face("Eyes2"), mouth: face("Mouth"), blush: face("Blush") });

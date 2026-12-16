@@ -78,7 +78,7 @@ check("locked: /echs gates refuses", /Locked by Extreme until /.test(run("gates"
 check("locked: /echs stand refuses", /Locked by Extreme until /.test(run("stand")), true);
 check("locked: /echs kneel refuses", /Locked by Extreme until /.test(run("kneel")), true);
 // Failure: the depth is still one command away. Forced under so there is a depth to hide.
-session.forceTrance(HELPER, 60, 60);
+session.forceTrance(HELPER, 60);
 check("locked: /echs session still says she is under", /session: Hypnotized/.test(run("session")), true);
 check("  but not how deep", /depth=/.test(run("session")), false);
 session.safeword();
@@ -106,7 +106,7 @@ check("exit_extreme with no lock says so", runTop("exit_extreme"), "No Extreme l
 check("no lock: /echs carry drop answers", /Locked by Extreme/.test(run("carry", "drop")), false);
 check("no lock: /echs skill shows the number", /Your skill reads/.test(run("skill")), true);
 check("no lock: /echs gates answers", /Locked by Extreme/.test(run("gates")), false);
-session.forceTrance(HELPER, 60, 60);
+session.forceTrance(HELPER, 60);
 check("no lock: /echs session shows the depth", /depth=60/.test(run("session")), true);
 session.safeword();
 // Failure: Extreme's changes leaked into a template that never asked for them.

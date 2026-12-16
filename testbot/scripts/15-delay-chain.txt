@@ -4,9 +4,10 @@ about A trigger says one thing now and two more by itself, 20 seconds apart
 needs 1.43.0
 setup Settings: tick "Planting triggers" and "Made to Speak".
 setup Depth tab: press "Reset to defaults" at the bottom (every test works at the defaults).
+setup Triggers tab: "Lasting effects are for" must include the bot, for example "Everyone, except blacklist".
 setup Or keep your own depths if both need 80 or less.
 
-trance 80 80
+trance 80
 say {name}, your trigger word is lanterns, you will say 'one', 20 seconds later you will say 'two', 20 seconds later you will say 'three'.
 expect hidden trigger-status recording
 say {name}, remember trigger.

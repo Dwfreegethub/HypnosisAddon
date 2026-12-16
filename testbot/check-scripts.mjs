@@ -181,6 +181,8 @@ for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".txt")).sort())
 	session.safeword();
 	timers.clearAllTimers?.();
 	storage.forgetAllTriggers?.();
+	// Who may use lasting effects (v1.60.0): as the setup lines have her set it.
+	storage.setLastingFor(script.setup.some((t) => /"Owner only"/.test(t)) ? "owner" : "everyone");
 	let inducing = false;
 	let checked = 0;
 	// After a `pause` the subject has done something by hand (unticked a setting, say) that this
@@ -213,12 +215,12 @@ for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".txt")).sort())
 			}
 			return;
 		}
-		if (step.cmd === "trance") session.forceTrance(BOT, step.depth, step.earned);
+		if (step.cmd === "trance") session.forceTrance(BOT, step.depth);
 		if (step.cmd === "wake") session.wakeByHypnotist(BOT);
 		if (step.cmd === "induce") inducing = true;
 		if (step.cmd === "expect" && step.kind === "phase" && step.what === "Hypnotized" && inducing) {
 			inducing = false;
-			session.forceTrance(BOT, 40, 40);
+			session.forceTrance(BOT, 40);
 		}
 		if (step.cmd !== "say") return;
 		const text = step.arg.replace(/\{name\}/gi, "Sam");

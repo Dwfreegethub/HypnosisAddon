@@ -10,6 +10,7 @@ import { getFeatures, FeatureToggles } from "./storage";
 import { isSessionActiveWith } from "./session";
 import { canCommand } from "./others";
 import { depthRefusal } from "./depth";
+import { lastingRefusal } from "./lasting";
 import { tellPlayer } from "./notify";
 import { showSee, clearSee, currentSee } from "./illusion";
 import { matchSeeRelease, matchSeeIllusion, seeActionId, parseSeeId, seeLine, type SeeIllusion } from "./see";
@@ -500,7 +501,7 @@ export function handleSeeRelease(sender: number, content: string): boolean {
 }
 
 /** "Missy, you see yourself naked", "your wrists are bound in rope" (v1.21.0, see.ts): her own view
- * changes, nobody else's. Under "Illusions", at its depth (earned, as the clothing illusion). */
+ * changes, nobody else's. Under "Illusions", at its depth, from someone she lets use lasting effects. */
 export function handleSeeIllusion(sender: number, content: string): boolean {
 	const see: SeeIllusion | null = matchSeeIllusion(content);
 	if (!see) return false;
@@ -582,6 +583,11 @@ function landSee(sender: number, see: SeeIllusion): void {
 	}
 	if (isHardLimited(id)) {
 		tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
+		return;
+	}
+	const notTheirs = lastingRefusal("illusionControl", sender);
+	if (notTheirs) {
+		tellHypnotist(sender, `[suggestion] Refused — they don't let you give them illusions: ${notTheirs}.`);
 		return;
 	}
 	const refusal = depthRefusal("illusionControl");

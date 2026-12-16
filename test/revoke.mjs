@@ -15,7 +15,7 @@ globalThis.Player = {
 	],
 };
 globalThis.Asset = [{ Name: "Emoticon", AllowEffect: [] }];
-globalThis.ChatRoomCharacter = [Player];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: 246108, Name: "GameBot" }];
 globalThis.localStorage = {
 	_d: {},
 	getItem(k) { return this._d[k] ?? null; },
@@ -43,6 +43,7 @@ const check = (label, got, want) => {
 // --- Clothing Illusion ------------------------------------------------------------------
 // The one that mattered most: the subject is looking at a lie about her own body, and the
 // switch that permitted it is now off.
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 storage.setFeature("illusionControl", true);
 illusion.freezeAppearance();
 check("illusion running", illusion.isIllusionActive(), true);
@@ -89,7 +90,7 @@ check("  and the freeze", effects.hasOwnEffect("Freeze"), false);
 // happening, and this suite could not see it because it only ever looked at effects.
 const HYP = 246108;
 storage.setFeature("hypnoEnabled", true);
-check("forced under for the test", session.forceTrance(HYP, 80, 80), null);
+check("forced under for the test", session.forceTrance(HYP, 80), null);
 check("  under, at depth", [session.isHypnotized(), depth.currentDepth()], [true, 80]);
 menu.onToggle("hypnoEnabled", false);
 check("the hard floor ends the session", session.isHypnotized(), false);
@@ -100,7 +101,7 @@ check("  and detaches the hypnotist", session.currentHypnotistId(), null);
 // deliberately re-applies them, and a total stop is not an ordinary session end.
 storage.setFeature("hypnoEnabled", true);
 storage.setFeature("carryForward", true);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 storage.setFeature("movementRestriction", true);
 carry.noteApplied("movement-block");
 carry.carryThese(HYP, "GameBot", ["movement-block"]);
@@ -124,7 +125,7 @@ storage.setFeature("hypnoEnabled", true);
 storage.setFeature("carryForward", true);
 storage.setFeature("illusionControl", true);
 storage.setFeature("movementRestriction", true);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 illusion.freezeAppearance();
 effects.applyEffect("Freeze");
 effects.applyEffect("BlockWardrobe");

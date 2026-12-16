@@ -153,7 +153,7 @@ check("not named at all is silent, not ambiguous", [notMine.text, notMine.ambigu
 // Everything above is text in, text out. This half proves the subject's actual state, which
 // is what the bug was reported as: the wrong person frozen.
 for (const k of ["hypnoEnabled", "movementRestriction", "speechRestriction", "postureControl"]) storage.setFeature(k, true);
-check("forced under", session.forceTrance(HYP, 80, 80), null);
+check("forced under", session.forceTrance(HYP, 80), null);
 const say = (line) => voice.handleSpokenLine(HYP, line);
 const frozen = () => effects.hasOwnEffect("Freeze");
 

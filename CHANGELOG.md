@@ -13,6 +13,20 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.60.0 · 16 December 2026
+
+- **One depth.** Illusions, triggers and suggestions that outlive the trance used to need *earned depth*, a second number
+  that arousal and *"sink deeper"* did not move. It is gone. How deep you are is how deep you are.
+- **You choose who instead.** *Lasting effects are for*, a new choice on the **Triggers** tab, says who can use those
+  three on you. It starts at *Owner, Lovers and friends*. Your owner, your keyholders, trust of 65 or more and whoever
+  toy mode is for always count. Anyone you blocked never does.
+- **What to check:** if someone else plants triggers in you, add them as a friend or pick a wider choice. If you would
+  rather your friends could not, pick a narrower one. Triggers you already have stay and work as before.
+- **Hypnotists** who are not on someone's list are told so, instead of being sent to take them deeper. The popup greys
+  those lines for the same reason.
+- *Earned only / Arousal ok* is gone from the Depth tab. New triggers all fade at the speed you chose; ones planted with
+  arousal's help before this still fade fast.
+
 ## v1.59.1 · 16 December 2026
 
 - **Next match.** When *Find* on the Permissions tab finds more than one, it says how many, and **Next** (or Enter)

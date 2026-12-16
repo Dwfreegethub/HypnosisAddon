@@ -312,7 +312,7 @@ check("  and the button is hers again", PoseCanChangeUnaidedStatus(Player, "Knee
 later();
 for (const k of ["hypnoEnabled", "tranceCannotMove", "movementRestriction"]) storage.setFeature(k, true);
 storage.setFeature("tranceNoOneMoves", false);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 asHer(() => PoseSetActive(Player, "Kneel"));
 check("in trance with Cannot Move: her own kneel is refused", Player.ActivePose, ["BaseUpper", "BaseLower"]);
 check("  the ordinary hold by default: others may adjust her", effects.isHeldFully(), false);
@@ -321,7 +321,7 @@ voice.handleSpokenLine(HYP, "Missy, walk with me");
 asHer(() => PoseSetActive(Player, "Kneel"));
 check("walking trance: she can move again", Player.ActivePose, ["BaseUpper", "Kneel"]);
 // The safeword always ends it.
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 session.safeword();
 asHer(() => PoseSetActive(Player, "BaseLower"));
 check("after the safeword: hers again", Player.ActivePose, ["BaseUpper", "BaseLower"]);
@@ -330,7 +330,7 @@ check("  nothing held", [effects.isHeldStill(), Player.HasEffect("MapImmobile")]
 // --- "...and no one else can move you either" (tranceNoOneMoves, v1.12.0) ---------------------------
 // Failure: the trance's hold is the ordinary one with the box ticked, or it outlives the walk.
 storage.setFeature("tranceNoOneMoves", true);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 check("ticked: the trance holds her fully", [effects.isHeldStill(), effects.isHeldFully()], [true, true]);
 voice.handleSpokenLine(HYP, "Missy, walk with me");
 check("  walking lifts it all", [effects.isHeldStill(), effects.isHeldFully()], [false, false]);
@@ -354,7 +354,7 @@ for (const [line, id] of [
 	["Missy, you can move again", "movement-release"],
 ]) check(`"${line}"`, voice.matchSuggestion(line), id);
 storage.setFeature("tranceCannotMove", false);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 voice.handleSpokenLine(HYP, "Missy, no one can move you");
 check("'no one can move you': held fully", [effects.isHeldStill(), effects.isHeldFully()], [true, true]);
 voice.handleSpokenLine(HYP, "Missy, you cannot move");

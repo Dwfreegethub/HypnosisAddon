@@ -6,7 +6,7 @@ setup Settings: tick "Made to Speak".
 setup Depth tab: press "Reset to defaults" at the bottom (every test works at the defaults).
 setup Or keep your own depths if "Made to Speak" needs 80 or less.
 
-trance 80 80
+trance 80
 say {name}, you will say 'thank you'.
 expect said thank you
 say {name}, repeat after me: I obey.

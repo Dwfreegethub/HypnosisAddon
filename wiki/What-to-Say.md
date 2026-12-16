@@ -26,7 +26,7 @@ For a worked example of these phrases used in a live scene, see [A Sample Sessio
 * **[Clothing](#clothing)**
 * **[Arousal and Orgasm](#arousal-and-orgasm--all-require-arousal--orgasm--entranced-40)**
 * **[Suppressed Awareness](#suppressed-awareness)**
-* **[The Clothing Illusion](#the-clothing-illusion--clothing-illusion--deep-60-earned-only)**
+* **[The Clothing Illusion](#the-clothing-illusion--clothing-illusion--deep-60)**
 * **[Blocking Self-Touch](#blocking-self-touch--self-touch-control--yielding-20)**
 * **[Making Them Act](#making-them-act)**
 * **[Making It Last](#making-it-last)**
@@ -256,7 +256,7 @@ There are two kinds, picked by how you say it. Both need the **Made to Speak** p
 
 While she has to say something, the line she tries stays in her chat box and she is told what she must say. **Emotes, anything out of character in (parentheses) and `/echs` commands still work.** The words themselves get past a silence or pet speech. It holds until she says them, wakes, is released, or uses the safeword. (*"Tell me"* and *"say it"* need the words in quotes or after a colon, so *"tell me how you feel"* is just a question.)
 
-Both kinds can also be **planted in a trigger**: you plant the words, and every time the trigger word is spoken afterwards they are said for her, or she has to say them. Like every trigger, planting needs a trance deep enough (**Deep (60)** on earned depth by default). Plant the second kind step by step (trigger word, then *"repeat after me: …"*, then *"remember trigger"*).
+Both kinds can also be **planted in a trigger**: you plant the words, and every time the trigger word is spoken afterwards they are said for her, or she has to say them. Like every trigger, planting needs a trance deep enough (**Deep (60)** by default), and someone she lets use lasting effects. Plant the second kind step by step (trigger word, then *"repeat after me: …"*, then *"remember trigger"*).
 
 In one line, then saved:
 
@@ -365,7 +365,7 @@ Native chastity items or locked edging crafts will still prevent forced climaxes
 
 ### Suppressed Awareness
 
-Awareness hides the **chat messages** about what is done to you. Seeing your own body otherwise is the clothing illusion, below, with its own permission. **Since v1.53.3:** if you allow **Illusions** and are deep enough for them (Deep, 60, earned), not noticing clothing changes (*"you notice nothing"* or *"you will not notice being undressed"*) also keeps your outfit as it was on your own screen, until you notice again. Without Illusions, or not that deep, you see what you really wear and only the messages are hidden. **Since v1.53.4** the hypnotist is told which it was, and you get a note when your screen will still show the change. (*Clothes Look Unchanged* under Trance Defaults is a different setting: it holds your outfit from the moment you go under, for the whole trance.)
+Awareness hides the **chat messages** about what is done to you. Seeing your own body otherwise is the clothing illusion, below, with its own permission. **Since v1.53.3:** if you allow **Illusions** and are deep enough for them (Deep, 60), and the hypnotist is someone you let use them, not noticing clothing changes (*"you notice nothing"* or *"you will not notice being undressed"*) also keeps your outfit as it was on your own screen, until you notice again. Without Illusions, or not that deep, you see what you really wear and only the messages are hidden. **Since v1.53.4** the hypnotist is told which it was, and you get a note when your screen will still show the change. (*Clothes Look Unchanged* under Trance Defaults is a different setting: it holds your outfit from the moment you go under, for the whole trance.)
 
 | Say | Needs (Default Depth) |
 |---|---|
@@ -382,7 +382,7 @@ Awareness hides the **chat messages** about what is done to you. Seeing your own
 
 ---
 
-### The Clothing Illusion — Clothing Illusion · Deep (60), Earned Only
+### The Clothing Illusion — Clothing Illusion · Deep (60)
 
 | Say | Effect |
 |---|---|
@@ -458,7 +458,7 @@ To configure subconscious triggers that activate days later or suggestions that 
 
 Every trigger, including a compulsion or one named and filled on a single line (*"Missy, when you hear ember glow, kneel"*), is saved only by *"Missy, remember trigger"*. *"Missy, forget the trigger"* cancels it.
 
-**Carrying a suggestion past waking** (needs **Deep (60)** earned depth, like planting):
+**Carrying a suggestion past waking** (needs **Deep (60)**, and [someone you let use them](Depth-and-Trust#lasting-effects-who-may-use-them), like planting):
 
 | Say | What It Does |
 |---|---|

@@ -53,7 +53,7 @@ check("releases", ["you can understand my words again", "my words are clear to y
 check("the hearing lines are still theirs", ["you hear only my voice", "you can hear everyone again"].map(id), ["hear-voice", "hear-release"]);
 
 for (const k of ["hypnoEnabled", "hearingControl", "movementRestriction"]) storage.setFeature(k, true);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 say("Missy, my words slip past you");
 check("on: locked to the hypnotist", suppression.veiledBy(), HYP);
 // The display half.
@@ -81,13 +81,13 @@ say("Missy, my words slip past you");
 session.wakeByHypnotist(HYP);
 drainPaced();
 check("the wake ends it", suppression.veiledBy(), null);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 say("Missy, my words slip past you");
 session.hardFloorStop();
 check("the safeword ends it", suppression.veiledBy(), null);
 // Without Hearing.
 for (const k of ["hypnoEnabled", "hearingControl"]) storage.setFeature(k, k === "hypnoEnabled");
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 toHyp = [];
 say("Missy, my words slip past you");
 check("without Hearing: refused, said so", [suppression.veiledBy(), toHyp.some((t) => /Refused/.test(t))], [null, true]);

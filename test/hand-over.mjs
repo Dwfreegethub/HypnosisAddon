@@ -63,7 +63,7 @@ check(
 check("not hand-over lines", ["Missy, you belong to me now", "Missy, I give you a gift", "Missy, kneel", "I take a sip"].map(P), [null, null, null, null]);
 
 // --- her setting at No (the default) ---
-session.forceTrance(HYP, 85, 85);
+session.forceTrance(HYP, 85);
 hidden = [];
 say(HYP, "Missy, I give you to Ella");
 check("No: refused", /does not let a hypnotist hand her/.test(toWho(HYP)), true);
@@ -139,7 +139,7 @@ session.safeword();
 check("the trance ends: no offer left", session.handOffer(), null);
 
 // --- "you hear only my voice" is the hypnotist's alone ---
-session.forceTrance(HYP, 85, 85);
+session.forceTrance(HYP, 85);
 say(HYP, "Missy, you obey Ella too");
 hidden = [];
 say(ELLA, "Missy, you hear only my voice");

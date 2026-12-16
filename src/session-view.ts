@@ -50,7 +50,9 @@ function readGates(raw: any): GateReport | null {
 	if (!raw || typeof raw !== "object") return null;
 	const ok = list(raw.ok);
 	const deeper = list(raw.deeper);
-	return ok && deeper ? { ok, deeper } : null;
+	// Absent from a subject older than v1.60.0, and when it holds nobody back.
+	const who = list(raw.who);
+	return ok && deeper ? { ok, deeper, ...(who ? { who } : {}) } : null;
 }
 
 export function getSessionView(memberNumber: number): SessionView | undefined {

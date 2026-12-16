@@ -68,7 +68,7 @@ check("ordinary chat is never changed", voice.asAddressed("kneel", false), "knee
 // --- in a session -------------------------------------------------------------------------------
 storage.setFeature("hypnoEnabled", true);
 storage.setFeature("postureControl", true);
-check("setup: under with the hypnotist", session.forceTrance(HYP, 50, 50), null);
+check("setup: under with the hypnotist", session.forceTrance(HYP, 50), null);
 
 // Failure: a nameless line said ALOUD starts working. Only whispers lose the name requirement.
 hear("kneel", false);

@@ -75,7 +75,7 @@ check("no denial: BC's Prepare runs", prepared, 1);
 check("  and the meter is not touched", Player.ArousalSettings.Progress, 100);
 
 // --- the live-run case: "you cannot cum", then her own touch reaches the top ----------------
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 say("Missy, you cannot cum.");
 reset();
 ActivityOrgasmPrepare(Player); // what BC calls when the meter reaches the top
@@ -195,7 +195,7 @@ check("a throwing check falls through to BC", prepared, 1);
 // after release gave her a full orgasm. The natural way in: the denial lands inside BC's 5-second
 // window, i.e. after Prepare had already armed it.
 storage.setFeature("hypnoEnabled", true);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 reset();
 ActivityOrgasmPrepare(Player);
 check("setup: BC's orgasm window is open before the denial", Player.ArousalSettings.OrgasmTimer > 0, true);

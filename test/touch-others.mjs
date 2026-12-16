@@ -99,8 +99,9 @@ const verbWords = voice.ACTIVITY_VERBS.flatMap((v) =>
 check("OBJECT_VERBS covers every activity verb", verbWords.filter((w) => !voice.OBJECT_VERBS.has(w)), []);
 
 // --- the handler ----------------------------------------------------------------------------
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 storage.setFeature("hypnoEnabled", true);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 ALLOWED = {
 	[HYP]: { ItemMouth: ["Kiss"], ItemNipples: ["Pinch", "Kiss"] },
 	[REI]: { ItemMouth: ["Kiss"], ItemNipples: ["Kiss"], ItemButt: ["Spank"] },
@@ -244,7 +245,7 @@ storage.setDepthOverride("triggerControl", "deep");
 
 // --- depth -------------------------------------------------------------------------------
 session.safeword();
-session.forceTrance(HYP, 10, 10);
+session.forceTrance(HYP, 10);
 reset();
 say("Missy, kiss Rei.");
 check("too shallow: refused for depth", runCalls.length, 0);

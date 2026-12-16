@@ -77,10 +77,11 @@ for (const a of compulsionActs.COMPULSION_ACTS) {
 check("every act on the list parses", listWrong, []);
 
 // --- setup -----------------------------------------------------------------------------------------
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction", "forcedSpeech"]) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
 storage.setTriggerDuration(0);
-const under = (who = HYP) => session.forceTrance(who, 80, 80);
+const under = (who = HYP) => session.forceTrance(who, 80);
 const say = (line, who = HYP) => { voice.handleSpokenLine(who, line); drainPaced(); };
 const compulsions = () => storage.listTriggers().filter((t) => t.fireOn);
 const only = () => compulsions()[0];

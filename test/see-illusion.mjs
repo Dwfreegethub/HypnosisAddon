@@ -142,9 +142,10 @@ check("nothing known to draw: refused", illusion.showSee({ kind: "bind", ghosts:
 // --- spoken ---
 let clock = Date.now();
 Date.now = () => clock;
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "illusionControl"]) storage.setFeature(k, true);
 const say = (line) => { voice.handleSpokenLine(HYP, line); drainPaced(); };
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 toHyp = []; said = [];
 say("Missy, you see yourself naked");
 check("spoken: naked lands, she is told", [!!illusion.currentSee("strip"), said.some((l) => /nothing on you at all/.test(l))], [true, true]);
@@ -173,7 +174,7 @@ session.wakeByHypnotist(HYP);
 drainPaced();
 check("woke: still naked and still tied", [!!illusion.currentSee("strip"), !!illusion.currentSee("bind")], [true, true]);
 say("Missy, you can see yourself again");
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 say("Missy, you can see yourself again");
 say("Missy, you see yourself gagged");
 say("Missy, you can see yourself again");
@@ -186,7 +187,7 @@ check("without Illusions: refused, said so", [illusion.isIllusionActive(), toHyp
 storage.setFeature("illusionControl", true);
 session.wakeByHypnotist(HYP);
 drainPaced();
-session.forceTrance(HYP, 30, 30);
+session.forceTrance(HYP, 30);
 toHyp = [];
 say("Missy, you see yourself naked");
 check("too shallow: refused with the depth", [illusion.isIllusionActive(), toHyp.some((t) => /Refused — an illusion/.test(t))], [false, true]);
@@ -194,7 +195,7 @@ session.wakeByHypnotist(HYP);
 drainPaced();
 // a trigger
 clock += 60_000;
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 storage.setFeature("triggerControl", true);
 storage.setTriggerScope("hypnotist");
 say("Missy, your trigger word is ribbon");

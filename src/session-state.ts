@@ -25,14 +25,6 @@ export interface SubjectSession {
 	/** Set when an induction lands, and moved since by deepening, fighting back up and waking gently
 	 * (moveTo). */
 	depth: number;
-	/** The same roll, resolved WITHOUT the chemical contribution.
-	 *
-	 * Two numbers rather than one because the structural rule — drugs and arousal may never
-	 * write anything permanent nor reach a feature that lies to the subject — is about where
-	 * the depth came from, not how much of it there is. A single number cannot carry that:
-	 * if arousal feeds depth and depth gates everything, an aroused stranger reaches
-	 * persistent triggers by construction. Never higher than `depth`. */
-	depthEarned: number;
 	cooldownUntil: number;
 	hypnotizedAt: number;
 	/** In-session deepening (v0.95.0): when the last deepening was tried, and whether a suggestion
@@ -102,7 +94,6 @@ function freshSession(): SubjectSession {
 		attempts: 0,
 		progress: 0,
 		depth: 0,
-		depthEarned: 0,
 		cooldownUntil: 0,
 		hypnotizedAt: 0,
 		lastDeepenAt: 0,

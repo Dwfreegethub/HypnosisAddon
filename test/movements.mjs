@@ -132,8 +132,9 @@ check("dry your eyes", sug("Missy, dry your eyes"), "face-dry");
 check("wipe your mouth", sug("Missy, wipe your mouth"), "face-dry");
 
 // --- the handler --------------------------------------------------------------------------------
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 storage.setFeature("hypnoEnabled", true);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 storage.setFeature("compelActivity", false);
 reset();
 ALLOWED = { 1: { ItemPelvis: ["Wiggle"] } };

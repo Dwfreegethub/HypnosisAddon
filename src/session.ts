@@ -1,3 +1,4 @@
+import { lastingRefusal } from "./lasting";
 import { log, isTestingMode } from "./log";
 import { displayNameOf, nameOrNumber, roomName, escapeRegExp, memberInRoom } from "./names";
 import { extremeLocked, EXTREME_SESSION_MINUTES } from "./extreme";
@@ -35,8 +36,8 @@ import {
 	tierLabel,
 	DepthTier,
 	tierMinimum,
-	setCurrentDepths,
-	clearCurrentDepths,
+	setCurrentDepth,
+	clearCurrentDepth,
 	gateReport,
 	GateReport,
 } from "./depth";
@@ -93,7 +94,7 @@ import { session, newSession, SessionPhase, SessionChoice } from "./session-stat
 import { trustGiftWaiting, trustGiftSpent, spendTrustGift, offerTrustGift, clearTrustGift } from "./trust-gift";
 import { answerWithoutAsking } from "./session-answers";
 import {
-	CHANCE_CEILING, LANDED_DEPTH_MAX, TIER_ORDER, inductionChance, resolveDepths, fractionLanding, ceilingDepth, rpBonusFor,
+	CHANCE_CEILING, LANDED_DEPTH_MAX, TIER_ORDER, inductionChance, resolveDepth, fractionLanding, ceilingDepth, rpBonusFor,
 	honourSkill, skillDescriptor, deepenChance, deepenStep, deepenBonus, surfaceChance, surfaceDrop,
 } from "./session-odds";
 import { installSessionView, dropOwnInductions } from "./session-view";
@@ -329,7 +330,8 @@ function persistState(): void {
 		hypnotistId: session.hypnotistId,
 		hypnotistName: roomName(session.hypnotistId),
 		depth: session.depth,
-		depthEarned: session.depthEarned,
+		// Stable before v1.60.0 reads both: kept, so going back to it mid-trance changes nothing.
+		depthEarned: session.depth,
 		sessionEndsAt,
 		choice: session.choice,
 		applied: appliedSuggestions(),
@@ -364,7 +366,7 @@ type EndedHow = "timeout";
 let sentGates = "";
 
 function currentGates(): GateReport | null {
-	return session.phase === "Hypnotized" ? gateReport(getFeatures()) : null;
+	return session.phase === "Hypnotized" ? gateReport(getFeatures(), (key) => session.hypnotistId != null && lastingRefusal(key, session.hypnotistId) !== null) : null;
 }
 
 /** The heartbeat: re-send the update if what would land has changed since we last said — a
@@ -644,7 +646,7 @@ function endSession(reason: string, quiet = false, expiry?: Expiry, fraction = f
 	// Everything a session could have applied comes off together — a session ending must
 	// never leave an effect stranded with no way to reach it.
 	clearSessionEffects();
-	clearCurrentDepths();
+	clearCurrentDepth();
 	stopWaiting();
 	// NOT clearSaved() — carryThroughWake() below may put things back that are meant to
 	// outlive this session, and persistState() at the end decides what is left to save.
@@ -805,11 +807,11 @@ function runInductionRoll(): void {
 	const detail = `chance=${chance.toFixed(1)} roll=${roll.toFixed(1)} choice=${choice} trust=${trustWith(session.hypnotistId).toFixed(1)} exp=${experienceValue().toFixed(1)}`;
 
 	// Depth no longer falls out of the roll (v0.97.0): the roll says whether it lands, and
-	// resolveDepths() says how deep, from trust, relationship, skill, arousal and her stance.
-	const depths = roll < chance ? resolveDepths(session.hypnotistId, choice) : null;
+	// resolveDepth() says how deep, from trust, relationship, skill, arousal and her stance.
+	const landed = roll < chance ? resolveDepth(session.hypnotistId, choice) : null;
 
-	if (depths) {
-		goUnder(fractionLanding(depths.full, session.fraction), depths.earned);
+	if (landed !== null) {
+		goUnder(fractionLanding(landed, session.fraction));
 		// The accelerator, and the practice. Both halves only on success.
 		noteInductionSuccess(session.hypnotistId, trustNameFor(session.hypnotistId));
 		notify(`You slip under. (${tierLabel(tierOf(session.depth)).toLowerCase()})`);
@@ -818,7 +820,7 @@ function runInductionRoll(): void {
 		// above is the subject's alone. Here rather than in applyTranceState so a reconnect,
 		// which reuses that path, does not re-announce the drop.
 		announceTranceEnter();
-		log(`induction SUCCEEDED: ${detail} depth=${session.depth}/${session.depthEarned}`);
+		log(`induction SUCCEEDED: ${detail} depth=${session.depth}`);
 		if (session.groupCall) joinedGroup();
 	} else if (session.groupCall) {
 		// A group call has no retry and uses up none of her tries (DW): back to nothing at all.
@@ -848,16 +850,14 @@ function runInductionRoll(): void {
 	pushUpdate();
 }
 
-/** Put her under at these depths, with everything a trance starts with: the induction, toy mode, a
+/** Put her under at this depth, with everything a trance starts with: the induction, toy mode, a
  * trigger drop and a forced test trance. The caller has set the hypnotist, and sends the update once
  * it has said its own lines. Only a reload's restore has its own copy (restoreSavedSession): it keeps
  * the old clock, and recovery.ts puts the effects back. */
-function goUnder(full: number, earned: number): void {
+function goUnder(depth: number): void {
 	session.phase = "Hypnotized";
-	session.depth = Math.max(0, Math.min(100, full));
-	// You cannot have earned more than you have.
-	session.depthEarned = Math.max(0, Math.min(session.depth, earned));
-	setCurrentDepths(session.depth, session.depthEarned);
+	session.depth = Math.max(0, Math.min(100, depth));
+	setCurrentDepth(session.depth);
 	session.hypnotizedAt = Date.now();
 	armSessionTimer(sessionTimeoutMs());
 	// The trance defaults: freeze, silence, fade, whatever she accepted for being under.
@@ -867,8 +867,8 @@ function goUnder(full: number, earned: number): void {
 	startPresenceWatch();
 }
 
-/** Toy mode: no box, no roll, no attempt limit. She lands at her "sink deeper" ceiling, full and
- * earned alike (DW: "Player accepts the risk"). Set to "Never deeper", there is no ceiling to snap
+/** Toy mode: no box, no roll, no attempt limit. She lands at her "sink deeper" ceiling
+ * (DW: "Player accepts the risk"). Set to "Never deeper", there is no ceiling to snap
  * to, so it lands as a sure Agree would, without the roll. Not counted as practice or trust:
  * nothing was attempted, the same as a trigger drop.
  *
@@ -889,21 +889,13 @@ function toyInduction(who: string): void {
 function toyLand(): void {
 	const who = hypnotistLabel();
 	const ceiling = ceilingDepth();
-	let full: number, earned: number;
-	if (ceiling == null) {
-		const d = resolveDepths(session.hypnotistId!, "agree");
-		full = Math.max(1, d.full);
-		earned = Math.max(0, d.earned);
-	} else {
-		full = earned = Math.min(LANDED_DEPTH_MAX, ceiling);
-	}
-	goUnder(full, earned);
+	goUnder(ceiling == null ? Math.max(1, resolveDepth(session.hypnotistId!, "agree")) : Math.min(LANDED_DEPTH_MAX, ceiling));
 	notify(`You are theirs. (${tierLabel(tierOf(session.depth)).toLowerCase()}, toy mode)`);
 	fractionLanded(session.hypnotistId, session.fraction);
 	announceTranceEnter();
 	if (session.groupCall) joinedGroup();
 	pushUpdate();
-	log(`toy mode: ${who} [${session.hypnotistId}] put us under at ${session.depth}/${session.depthEarned}`);
+	log(`toy mode: ${who} [${session.hypnotistId}] put us under at ${session.depth}`);
 }
 
 /** Return the subject to Idle when the cooldown runs out, and push one last view.
@@ -965,14 +957,14 @@ export function keysGivenTo(memberNumber: number, name: string): boolean {
  * belt-and-braces: a remote party being able to force a trance with no consent step is
  * precisely the thing the whole subject-authoritative design exists to prevent, so it must
  * be impossible outside the testing room rather than merely unreachable. */
-export function forceTrance(hypnotistId: number, full: number, earned: number): string | null {
+export function forceTrance(hypnotistId: number, depth: number): string | null {
 	if (!isTestingMode()) return "not available outside the testing room";
 	if (!getFeatures().hypnoEnabled) return "hypnoEnabled is off — turn hypnosis on first";
 	clearTimers();
 	session.hypnotistId = hypnotistId;
-	goUnder(full, earned);
+	goUnder(depth);
 	pushUpdate();
-	log(`TESTING: forced trance with ${hypnotistId}, depth ${session.depth}/${session.depthEarned}`);
+	log(`TESTING: forced trance with ${hypnotistId}, depth ${session.depth}`);
 	return null;
 }
 
@@ -989,8 +981,8 @@ export function forceTrance(hypnotistId: number, full: number, earned: number): 
  * button, the presence watch and the session timeout all key on them.
  *
  * Not counted as practice or trust (no noteInductionAttempt / noteInductionSuccess): nothing was
- * attempted. The trigger was earned when it was planted. */
-export function dropIntoTrance(hypnotistId: number, full: number, earned: number): string | null {
+ * attempted. The work was done when the trigger was planted. */
+export function dropIntoTrance(hypnotistId: number, depth: number): string | null {
 	if (!getFeatures().hypnoEnabled) return "they aren't open to hypnosis";
 	if (hypnotistId === Player?.MemberNumber) return "a drop needs someone else to go under for";
 	if (memberInRoom(hypnotistId) === false) return "you aren't in the room with them";
@@ -1007,12 +999,12 @@ export function dropIntoTrance(hypnotistId: number, full: number, earned: number
 	const cycle = fractionCycleFor(hypnotistId);
 	newSession();
 	session.hypnotistId = hypnotistId;
-	goUnder(Math.round(fractionLanding(full, cycle)), Math.round(earned));
+	goUnder(Math.round(fractionLanding(depth, cycle)));
 	notify(`You drop straight under. (${tierLabel(tierOf(session.depth)).toLowerCase()})`);
 	fractionLanded(hypnotistId, cycle);
 	announceTranceEnter();
 	pushUpdate();
-	log(`dropped into trance by ${hypnotistId}'s trigger, depth ${session.depth}/${session.depthEarned}`);
+	log(`dropped into trance by ${hypnotistId}'s trigger, depth ${session.depth}`);
 	return null;
 }
 
@@ -1023,8 +1015,8 @@ export function dropIntoTrance(hypnotistId: number, full: number, earned: number
 // (wake and re-induce) stays planned beside it. DW's decisions:
 //  - Never past HER "deepest I go" setting (storage.getDeepestTier, default Entranced). A
 //    per-hypnotist ceiling is on the todo list. How far a success goes is v0.97.0's, below.
-//  - FULL depth only. Earned depth does not move, so the Deep-tier features that outlive the
-//    trance or lie to her (triggers, carry-forward, the illusion) still need depth earned by trust.
+//  - It counts for everything that needs depth since v1.60.0 (Part D), the lasting effects too: who
+//    may use those is her "Lasting effects are for" setting (lasting.ts).
 //  - The chance is v0.97.0's, below. Her trust gift, spent on this trance, makes it certain.
 //  - 60 seconds between tries AND a suggestion from them that landed in between.
 //  - The hypnotist sees bands only, never the tier (the existing rule).
@@ -1068,12 +1060,10 @@ function between(lo: number, hi: number): number {
 
 const STRUGGLE_COOLDOWN_MS = 60_000;
 
-/** Move her to a new full depth, keeping earned at or under it, and tell the hypnotist's view. */
+/** Move her to a new depth, and tell the hypnotist's view. */
 function moveTo(depth: number): void {
 	session.depth = Math.max(0, Math.min(100, Math.round(depth)));
-	// Earned never exceeds full, and deepening never raises it (v0.95.0).
-	session.depthEarned = Math.min(session.depthEarned, session.depth);
-	setCurrentDepths(session.depth, session.depthEarned);
+	setCurrentDepth(session.depth);
 	pushUpdate();
 }
 
@@ -1556,7 +1546,7 @@ function totalStop(hypnotistMessage: string, localMessage: string): void {
 	// next reload would faithfully restore the very thing the safeword was used to escape.
 	// Explicit rather than relying on pushUpdate below, which is skipped entirely when there
 	// is no hypnotist to tell.
-	clearCurrentDepths();
+	clearCurrentDepth();
 	stopWaiting();
 	stopPersistHeartbeat();
 	clearSaved();
@@ -1622,7 +1612,7 @@ export function wakeByHypnotist(sender: number): boolean {
 	return true;
 }
 
-/** Depth reached, and the earned half of it. Read by every depth gate; zero with no session,
+/** The tier of the depth reached. Read by every depth gate; zero with no session,
  * which is the correct answer since every gated feature needs a trance. */
 export function currentTier(): DepthTier {
 	return tierOf(session.phase === "Hypnotized" ? session.depth : 0);
@@ -1799,11 +1789,10 @@ function restoreSavedSession(saved: SavedSession): boolean {
 	session.phase = "Hypnotized";
 	session.hypnotistId = saved.hypnotistId;
 	session.depth = Number(saved.depth) || 0;
-	session.depthEarned = Number(saved.depthEarned) || 0;
 	// Her stance survives the reload (v0.96.1): a fight chosen at the prompt must not quietly turn
 	// into Ignore because the page reloaded.
 	session.choice = saved.choice === "agree" || saved.choice === "ignore" || saved.choice === "fight" ? saved.choice : null;
-	setCurrentDepths(session.depth, session.depthEarned);
+	setCurrentDepth(session.depth);
 	session.hypnotizedAt = Date.now();
 	// The session keeps the time it had left, not a fresh allowance. Reconnecting is not a way
 	// to extend a trance, and a stale deadline that has already passed ends it immediately.
@@ -2046,14 +2035,13 @@ export function installSession(): void {
 	// scenario needs — a live session at a known depth — in one message instead of a handshake,
 	// a 60-second window, a dice roll and a plea to the RNG for the tier you wanted.
 	registerHiddenHandler("test-trance", (sender, message) => {
-		const full = Number(message.depth ?? 80);
-		const earned = Number(message.earned ?? full);
-		const refused = forceTrance(sender, full, earned);
+		const depth = Number(message.depth ?? 80);
+		const refused = forceTrance(sender, depth);
 		if (refused) {
 			refuse(sender, refused);
 			return;
 		}
-		notify(`TESTING: forced under by ${roomName(sender)} at depth ${full}/${earned}.`);
+		notify(`TESTING: forced under by ${roomName(sender)} at depth ${depth}.`);
 	});
 
 	registerHiddenHandler("session-continue", (sender) => {

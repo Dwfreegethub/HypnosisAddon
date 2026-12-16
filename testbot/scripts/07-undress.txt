@@ -6,7 +6,7 @@ setup Wear a top, a bottom, underwear and shoes.
 setup Depth tab: press "Reset to defaults" at the bottom (every test works at the defaults).
 setup Or keep your own depths if both need 60 or less.
 
-trance 60 60
+trance 60
 say {name}, you can move again.
 expect not effect Freeze
 say {name}, take something off.

@@ -42,6 +42,7 @@ import { peerFor } from "./badge";
 import { askPlanted, plantedEntriesFor, plantedNote, receivePlanted, PLANTED_ASK_MS } from "./planted";
 import { askPlayer } from "./ask";
 import { depthRefusal } from "./depth";
+import { lastingRefusal } from "./lasting";
 import { nameOrNumber, displayNameOf, escapeRegExp } from "./names";
 import {
 	getFeatures,
@@ -479,6 +480,8 @@ async function decide(sender: number, name: string, count: number): Promise<{ an
 	if (!f.hypnoEnabled) return { answer: "refuse", why: "their hypnosis is off" };
 	if (!isSessionActiveWith(sender)) return { answer: "refuse", why: "they are not under with you" };
 	if (!f.triggerControl) return { answer: "refuse", why: "they have not allowed triggers" };
+	const notTheirs = lastingRefusal("triggerControl", sender);
+	if (notTheirs) return { answer: "refuse", why: notTheirs };
 	const depth = depthRefusal("triggerControl");
 	if (depth) return { answer: "refuse", why: `planting a trigger ${depth}` };
 	const who = nameOrNumber(charFor(sender), sender);

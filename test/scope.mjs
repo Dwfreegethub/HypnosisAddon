@@ -27,7 +27,7 @@ const { depth, storage, triggers } = await import("./harness-bundle.mjs");
 // so these suites have to say how deep the subject is, the way a real induction would. Set
 // once here: every case below assumes a trance deep enough to work in, and the ones that
 // test the gate itself lower it explicitly.
-depth.setCurrentDepths(80, 80);
+depth.setCurrentDepth(80);
 
 let pass = 0, fail = 0;
 const check = (label, got, want) => {
@@ -37,6 +37,7 @@ const check = (label, got, want) => {
 };
 
 rel.owner = OWNER; rel.lover = LOVER; rel.white = [WHITE]; rel.black = [BLACK]; rel.friends = [FRIEND];
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 storage.setFeature("hypnoEnabled", true);
 storage.setFeature("triggerControl", true);
 storage.setTrustValue(HYP, "GameBot", 70);

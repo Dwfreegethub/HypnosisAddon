@@ -59,9 +59,8 @@ export function parseScript(text, file = "script") {
 		}
 		if (cmd === "trance") {
 			const nums = arg ? arg.split(/\s+/).map(Number) : [];
-			if (nums.some((n) => !Number.isFinite(n) || n < 0 || n > 100)) return err(`"trance" takes a depth 0-100, and optionally an earned depth`);
+			if (nums.some((n) => !Number.isFinite(n) || n < 0 || n > 100)) return err(`"trance" takes a depth 0-100`);
 			step.depth = nums[0] ?? 80;
-			step.earned = nums[1] ?? step.depth;
 		}
 		if (cmd === "hidden") {
 			const m = arg.match(/^(\S+)\s*(.*)$/);
@@ -345,9 +344,9 @@ export class Run {
 				return null;
 			case "trance": {
 				this.mark();
-				io.hidden({ type: "test-trance", depth: step.depth, earned: step.earned });
+				io.hidden({ type: "test-trance", depth: step.depth });
 				const ok = await this.until(() => io.state().phase === "Hypnotized", DEFAULT_WITHIN);
-				return ok ? { ok: true, text: `under at ${step.depth}/${step.earned}` } : { ok: false, text: `expected her under at ${step.depth}, saw phase ${io.state().phase ?? "none"} (is she in the testing room?)` };
+				return ok ? { ok: true, text: `under at ${step.depth}` } : { ok: false, text: `expected her under at ${step.depth}, saw phase ${io.state().phase ?? "none"} (is she in the testing room?)` };
 			}
 			case "wake": {
 				this.allowWake = true;

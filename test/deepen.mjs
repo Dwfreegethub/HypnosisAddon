@@ -1,7 +1,7 @@
 // "Sink deeper", v0.95.0 (DW, 2026-09-26, from job.md), as reworked by v0.97.0 (trust.md §12).
 //
 // The hypnotist takes her deeper mid-trance, never past HER "deepest I go" setting (default
-// Entranced); FULL depth only, so earned depth and the Deep-tier features it gates do not move; her
+// Entranced); her
 // spent trust gift makes it certain; 60 seconds AND a landed suggestion between tries; the
 // hypnotist sees bands, never the tier. v0.97.0: the chance is 40 + trust x0.3 + skill x0.25 +
 // arousal x0.15 + stance + time + experience x0.15 on Agree - depth x0.3, 10-95; a hit is 15-25
@@ -44,6 +44,7 @@ const check = (label, got, want) => {
 	if (!ok) console.log(`  FAIL ${label}\n    want ${JSON.stringify(want)}\n    got  ${JSON.stringify(got)}`);
 };
 
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "postureControl", "triggerControl", "movementRestriction", "suppressClothing"]) storage.setFeature(k, true);
 storage.setFeature("tranceCannotMove", false);
 const say = (line, who = HYP) => { toHyp = []; room = []; said = []; voice.handleSpokenLine(who, line); };
@@ -83,7 +84,7 @@ const expCount = () => storage.experienceValue();
 
 // --- a success: full depth only, bands to the hypnotist ------------------------------------------------
 // A random of 0 hits, and takes the least of the step. Failure: the step outside 15-25 below 40,
-// earned depth moving, no experience for her, or the tier name leaking to the hypnotist.
+// no experience for her, or the tier name leaking to the hypnotist.
 reset();
 storage.setExperienceValue(0);
 under(25); // Yielding
@@ -91,7 +92,6 @@ Math.random = () => 0;
 say("Missy, sink deeper");
 check("a hit below 40 is at least 15: 25 → 40", depth.currentDepth(), 40);
 check("  Yielding → Entranced", tier(), "entranced");
-check("  earned depth untouched", depth.currentDepthEarned(), 25);
 check("  she gains experience from it", expCount() > 0, true);
 check("  the hypnotist is told, in a band", /\[deepen\] It takes\. They are deeply under\./.test(lastHyp()), true);
 check("  never the tier name", /entranced/i.test(lastHyp()), false);
@@ -118,7 +118,7 @@ check("a minute on, but no command since: refused", [depth.currentDepth(), /sugg
 say("Missy, you cannot move");
 say("Missy, sink deeper");
 check("after a landed command: 10-15 at 40-69, so 40 → 50", depth.currentDepth(), 50);
-check("  earned still 25: the Deep-tier features stay shut", [depth.currentDepthEarned(), depth.depthAllows("triggerControl")], [25, false]);
+check("  not yet Deep: no planting", depth.depthAllows("triggerControl"), false);
 reset();
 storage.setDeepestTier("blank");
 under(75);

@@ -86,7 +86,7 @@ check("'stand Missy' still splits", voice.scopeToAddressee("Natalia, stand Missy
 // --- the handler -----------------------------------------------------------------------------------
 // Failure: it doesn't land on someone kneeling, lands on someone standing, or the reason is wrong.
 for (const k of ["hypnoEnabled", "compelActivity", "compelTouchOthers"]) storage.setFeature(k, true);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 const say = (line) => voice.handleSpokenLine(HYP, line);
 const lastRun = () => runCalls.at(-1);
 const lastReport = () => toHyp.filter((x) => x.startsWith("[command]")).at(-1) ?? "";

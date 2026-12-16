@@ -134,7 +134,7 @@ export interface SavedSession {
 	hypnotistId: number | null;
 	hypnotistName: string;
 	depth: number;
-	/** The earned half, which cannot be recomputed after the fact — the roll is gone. */
+	/** Not read since v1.60.0 (one depth). Written for a stable build that still does. */
 	depthEarned: number;
 	/** Absolute deadline of the session timeout, so a resume does not get a fresh 30 minutes. */
 	sessionEndsAt: number;

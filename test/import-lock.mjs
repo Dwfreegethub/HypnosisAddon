@@ -96,7 +96,7 @@ const restore = () => {
 	storage.setFeature("lockedWhileHypnotized", true);
 };
 
-check("forceTrance started a session", session.forceTrance(HYP, 80, 80), null);
+check("forceTrance started a session", session.forceTrance(HYP, 80), null);
 check("  and the settings screen reads as locked", menu.settingsLocked(), true);
 
 // --- the typed command is refused -------------------------------------------------------------
@@ -132,7 +132,7 @@ quiet();
 reads = 0;
 menu.clickDataButton(IMPORT);
 check("with no session the button reads the clipboard", reads, 1);
-check("forceTrance started a second session mid-read", session.forceTrance(HYP, 80, 80), null);
+check("forceTrance started a second session mid-read", session.forceTrance(HYP, 80), null);
 pendingRead?.(blob);
 await flush();
 check("an import that lands after the session started changes nothing", state(), LOCKED_STATE);
@@ -156,7 +156,7 @@ check("lock ticked but no session: the button imports", state(), IMPORTED_STATE)
 restore();
 
 storage.setFeature("lockedWhileHypnotized", false);
-check("forceTrance started a session with the lock unticked", session.forceTrance(HYP, 80, 80), null);
+check("forceTrance started a session with the lock unticked", session.forceTrance(HYP, 80), null);
 check("  and the screen does not read as locked", menu.settingsLocked(), false);
 quiet();
 importCmd?.Action(blob);

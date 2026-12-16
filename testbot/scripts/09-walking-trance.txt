@@ -3,7 +3,7 @@ about Still under but on your feet, and back to stillness on command
 needs 1.42.1
 setup Trance Defaults: leave "Cannot move during trance" and "Screen fade" ticked.
 
-trance 80 80
+trance 80
 expect effect Freeze
 say {name}, walk with me.
 expect not effect Freeze

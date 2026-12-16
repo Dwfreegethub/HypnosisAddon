@@ -6,7 +6,7 @@ setup Settings: tick "Speech Restriction".
 setup Depth tab: press "Reset to defaults" at the bottom (every test works at the defaults).
 setup Or keep your own depths if "Speech Restriction" needs 80 or less.
 
-trance 80 80
+trance 80
 say {name}, your words come out as meows.
 ask Say "please let me go" aloud. Did it go out as cat sounds, punctuation kept? (yes/no)
 say {name}, you can speak normally again.

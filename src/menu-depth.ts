@@ -1,5 +1,5 @@
 // The settings screen's Depth tab (split from menu.ts, v1.58.0).
-import { DEPTH_GATES, MAX_GATE_DEPTH, currentDepth, depthLabel, isChemicalToggleable, requiredDepth, tierLabel, tierOf } from "./depth";
+import { DEPTH_GATES, MAX_GATE_DEPTH, currentDepth, depthLabel, requiredDepth, tierLabel, tierOf } from "./depth";
 import { log } from "./log";
 import {
 	BOX_LEFT,
@@ -11,7 +11,6 @@ import {
 	removeControls,
 	rowScroll,
 	settingsLocked,
-	showSelect,
 	wholeInView,
 } from "./menu-parts";
 import { drawLeftTextFit, mouseInScroll, tipButton } from "./panel";
@@ -20,10 +19,8 @@ import {
 	FeatureToggles,
 	SKILL_HONOUR_OFFERED,
 	clearDepthOverrides,
-	getChemicalReach,
 	getFeatures,
 	getSkillHonour,
-	setChemicalReach,
 	setDepthOverride,
 	setSkillHonour,
 } from "./storage";
@@ -47,10 +44,6 @@ const DEPTH_PLUS_LEFT = DEPTH_INPUT_LEFT + DEPTH_INPUT_WIDTH + 8;
 const DEPTH_TIER_TEXT_LEFT = DEPTH_PLUS_LEFT + DEPTH_STEP_WIDTH + 14;
 const DEPTH_TIER_TEXT_MAX = 150;
 const DEPTH_BUTTON_HEIGHT = 44;
-/** The per-row "may arousal reach this" dropdown, on the earned-only rows only. */
-const CHEM_LEFT = BOX_LEFT + 940;
-const CHEM_WIDTH = 230;
-const CHEM_PREFIX = "HypnosisAddonChem-";
 const DEPTH_INPUT_PREFIX = "HypnosisAddonDepth-";
 const DEPTH_INPUT_IDS = DEPTH_GATES.map((g) => DEPTH_INPUT_PREFIX + g.key);
 /** The band under the rows: where you are now, and Reset to defaults. */
@@ -66,28 +59,9 @@ const DEPTH_DROPDOWNS: DropdownRow[] = [
 		options: SKILL_HONOUR_OFFERED,
 		get: getSkillHonour,
 		set: (key) => setSkillHonour(key as Parameters<typeof setSkillHonour>[0]),
-		caption: () => "How much their own practice helps them put you under. Never past the earned-only rows.",
+		caption: () => "How much their own practice helps them put you under, and how deep.",
 	},
 ];
-
-/** The earned-only rows' "may arousal reach it" choice, as dropdowns. Carry-forward is shown, but
- * cannot be opened: it has no decay clock yet to price the shortcut with. */
-function chemDropdowns(): DropdownRow[] {
-	return DEPTH_GATES.filter((g) => g.earnedOnly).map((g) => ({
-		id: CHEM_PREFIX + g.key,
-		label: "",
-		options: [{ key: "earned", label: "Earned only" }, { key: "arousal", label: "Arousal ok" }],
-		get: () => (isChemicalToggleable(g.key) && getChemicalReach(g.key) ? "arousal" : "earned"),
-		set: (key) => {
-			if (!isChemicalToggleable(g.key)) return;
-			const now = key === "arousal";
-			if (now === getChemicalReach(g.key)) return;
-			setChemicalReach(g.key, now);
-			notifyLocal(now ? `${g.label}: arousal may reach this now — anything seeded this way fades fast.` : `${g.label}: back to trust only.`);
-		},
-		caption: () => "",
-	}));
-}
 
 function depthRowsHeight(): number {
 	return DEPTH_GATES.length * DEPTH_ROW_HEIGHT;
@@ -101,7 +75,6 @@ export function drawDepthGates(top0: number, width: number): void {
 	const locked = settingsLocked();
 	const features = getFeatures();
 	const tip = (text: string) => (mouseInScroll(rowScroll) ? text : "");
-	const chems = new Map(chemDropdowns().map((d) => [d.id, d]));
 	DEPTH_GATES.forEach((gate, i) => {
 		const top = top0 + i * DEPTH_ROW_HEIGHT;
 		// A feature whose permission is off can never happen whatever the tier says, and
@@ -115,8 +88,6 @@ export function drawDepthGates(top0: number, width: number): void {
 		else removeControls([DEPTH_INPUT_PREFIX + gate.key]);
 		tipButton(DEPTH_PLUS_LEFT, top, DEPTH_STEP_WIDTH, DEPTH_BUTTON_HEIGHT, `+${DEPTH_STEP}`, stepColor, "", "", locked || need >= MAX_GATE_DEPTH);
 		drawLeftTextFit(`[${tierLabel(tierOf(need))}]`, DEPTH_TIER_TEXT_LEFT, top + DEPTH_BUTTON_HEIGHT / 2, DEPTH_TIER_TEXT_MAX, granted ? "Black" : "Gray", DROPDOWN_LABEL_SIZE);
-		const chem = chems.get(CHEM_PREFIX + gate.key);
-		if (chem) drawChemDropdown(chem, top, locked || !isChemicalToggleable(gate.key));
 	});
 
 	// Where they are RIGHT NOW, so the numbers above mean something, beside Reset.
@@ -125,15 +96,6 @@ export function drawDepthGates(top0: number, width: number): void {
 	const here = isHypnotized() ? `You are ${depthLabel(Math.floor(currentDepth()))} right now.` : "You are not under.";
 	drawLeftTextFit(here, BOX_LEFT + DEFAULTS_BUTTON_WIDTH + 40, summary + DEPTH_BUTTON_HEIGHT / 2, width - DEFAULTS_BUTTON_WIDTH - 40, "Gray", DROPDOWN_LABEL_SIZE);
 	drawDropdowns(DEPTH_DROPDOWNS, summary + DEPTH_SUMMARY_HEIGHT, width);
-}
-
-/** One earned-only row's dropdown, right of its tier, only while wholly in view. */
-function drawChemDropdown(row: DropdownRow, top: number, locked: boolean): void {
-	if (!wholeInView(top, DEPTH_BUTTON_HEIGHT)) return removeControls([row.id]);
-	const pick = (key: string) => {
-		if (!settingsLocked()) row.set(key);
-	};
-	showSelect(row.id, row.options, row.get(), pick, locked, CHEM_LEFT, top, CHEM_WIDTH, DEPTH_BUTTON_HEIGHT);
 }
 
 /** One row's number box. Commits on blur or Enter, not per keystroke, so typing "45" never saves
@@ -171,7 +133,7 @@ function drawDepthInput(key: keyof FeatureToggles, top: number, need: number, lo
 
 /** Every DOM control the tab can own. */
 export function depthControlIds(): string[] {
-	return [...DEPTH_INPUT_IDS, ...[...chemDropdowns(), ...DEPTH_DROPDOWNS].map((d) => d.id)];
+	return [...DEPTH_INPUT_IDS, ...DEPTH_DROPDOWNS.map((d) => d.id)];
 }
 
 /** A click inside the Depth list (the scroll area already checked the pointer is in view). */

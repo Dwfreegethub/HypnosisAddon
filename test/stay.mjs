@@ -78,7 +78,7 @@ check("walking trance: a bare 'stay' still is", voice.walkingLineKind("stay"), "
 storage.setFeature("hypnoEnabled", true);
 // The trance's own Cannot Move would freeze her anyway; off, so "not frozen" tests the hold alone.
 storage.setFeature("tranceCannotMove", false);
-check("setup: under with the hypnotist", session.forceTrance(HYP, 50, 50), null);
+check("setup: under with the hypnotist", session.forceTrance(HYP, 50), null);
 
 // Permission off: nothing lands.
 hear("Missy, you cannot leave this room");
@@ -161,7 +161,7 @@ check("the safeword ends it", stay.isStayActive(), false);
 check("  and she can leave", canLeave(), true);
 
 // --- trance end ---------------------------------------------------------------------------------
-check("setup: under again", session.forceTrance(HYP, 50, 50), null);
+check("setup: under again", session.forceTrance(HYP, 50), null);
 hear("Missy, you cannot leave this room");
 check("setup: held", stay.isStayActive(), true);
 hear("Missy, wake up");

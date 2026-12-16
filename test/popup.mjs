@@ -346,7 +346,7 @@ storage.setDepthOverride("postureControl", 10);
 storage.setDepthOverride("arousalControl", 90);
 storage.setDepthOverride("sightControl", 10);
 hidden = [];
-const forced = session.forceTrance(HYP, 40, 40);
+const forced = session.forceTrance(HYP, 40);
 check("test trance started", forced === null, `forceTrance to start the fixture, refused: ${forced}`);
 popup.popupTick();
 check("under: Me, chosen by itself", popup.getPopupTab() === "me" && popup.subjectSide() === "under", `Me tab chosen once we are under, got "${popup.getPopupTab()}" / ${popup.subjectSide()}`);

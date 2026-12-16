@@ -71,9 +71,9 @@ Fighting removes those floors. Whoever they are, one that takes always leaves yo
 
 The deepest an induction ever lands is 95.
 
-### Earned depth and "in the moment" depth
+### Deep is not enough for everyone
 
-Skill and arousal take you deeper **for now**, but they never count toward **earned depth**. Triggers, the clothing illusion and suggestions that outlive the trance need earned depth by default. A skilled stranger can't plant anything in you, and nor can arousal on its own. See [Depth and Trust](Depth-and-Trust).
+Triggers, illusions and suggestions that outlive the trance need a Deep trance **and** [someone you let use them](Depth-and-Trust#lasting-effects-who-may-use-them). A skilled stranger can't plant anything in you by default, however deep you are.
 
 ---
 
@@ -108,7 +108,7 @@ Once you are under, the hypnotist can take you deeper by saying *"Missy, sink de
 * **A success takes you 15–25 deeper** while you are below Entranced, 10–15 from Entranced, and 5–10 from Deep. It takes you 5 more if your trust in them is over 60, or they own you. A miss does nothing (unless you are fighting; see below).
 * **They see bands, never your exact depth:** *"It takes. They are deeply under."* or *"It does not take hold this time."* The room may see you sag or breathe slower, if you let the room see your reactions.
 
-**It never raises earned depth.** Spoken deepening never unlocks the earned-only three (triggers, suggestions that outlive the trance, the clothing illusion). A trigger cannot hold a deepening; the instant drop (*"...you will drop into trance"*) is a trigger's way under.
+**It counts for everything** (since v1.60.0), triggers and illusions included, for [someone you let use them](Depth-and-Trust#lasting-effects-who-may-use-them). A trigger cannot hold a deepening; the instant drop (*"...you will drop into trance"*) is a trigger's way under.
 
 See [What to Say](What-to-Say#going-deeper-mid-trance) for the phrases.
 
@@ -133,7 +133,7 @@ Since v1.42.0. When your hypnotist wakes you (*"wake up"*), or you come all the 
 
 * **The induction runs shorter:** 75% of your time to go under, then 60%, then 50%.
 * **It takes more easily:** the roll gets +12, then +20, then +24 in all.
-* **You land a little deeper:** +6, then +10, then +12 (full depth only; earned depth, which gates triggers, does not move). Never past your *"sink deeper"* limit, and never shallower than you would have landed anyway. With *Never deeper*, you don't land any deeper.
+* **You land a little deeper:** +6, then +10, then +12. Never past your *"sink deeper"* limit, and never shallower than you would have landed anyway. With *Never deeper*, you don't land any deeper.
 * **It is harder to fight your way up:** −10, then −17, then −20 for the rest of that trance.
 
 After three times it stops growing. In **toy mode** you already go straight to your limit, so for you only the shorter time and the harder fight apply.
@@ -154,7 +154,7 @@ All on the **Inductions** tab. See [Settings Reference](Settings-Reference#2-ind
   * *Ignore*: you are treated as Ignore, and toy mode is off.
   * *Keep my answer*: being away changes nothing.
 * **Time to go under (after you answer)** (60 seconds by default; 45, 30, 20 or 10): how long every induction runs before it lands or misses. It starts once you answer, or once the minute you have to answer runs out; the box's countdown is that minute, not this. The hypnotist's countdown shows your time, and their roleplay counts only within it.
-* **Toy mode** (off by default): for the people you choose, an induction runs your time to go under and then puts you **under to your "sink deeper" limit**, with no box, no roll and no attempt limit. To the hypnotist and the room it looks like any other induction. Typing Agree, Ignore or Fight while it runs changes nothing; the safeword stops it. It counts as earned depth, so if your limit is Deep or Blank, that includes triggers. If your limit is *Never deeper*, it still takes without a roll, as if you had agreed.
+* **Toy mode** (off by default): for the people you choose, an induction runs your time to go under and then puts you **under to your "sink deeper" limit**, with no box, no roll and no attempt limit. To the hypnotist and the room it looks like any other induction. Typing Agree, Ignore or Fight while it runs changes nothing; the safeword stops it. If your limit is Deep or Blank, that includes triggers. If your limit is *Never deeper*, it still takes without a roll, as if you had agreed.
 * **Toy mode is for:** the same choices as trigger scope: *Owner only*, *Owner and Lovers* (default), adding your friends, adding your whitelist, adding Dominants, *Everyone except blacklist*, or *Everyone*.
 
 The safeword always works, in every one of these.

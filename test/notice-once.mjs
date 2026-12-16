@@ -61,13 +61,14 @@ globalThis.CurrentTime = Date.now();
 globalThis.ActivityExpression = () => {};
 Player.ArousalSettings.AffectExpression = false;
 
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction", "arousalControl", "postureControl"]) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
 storage.setTriggerDuration(10); // a timer that WOULD release an ordinary hold after 10 minutes
 let clock = Date.now();
 Date.now = () => clock;
 const MIN = 60_000;
-const under = () => session.forceTrance(HYP, 80, 80);
+const under = () => session.forceTrance(HYP, 80);
 const say = (line, who = HYP) => { voice.handleSpokenLine(who, line); drainPaced(); };
 const only = () => storage.listTriggers().find((t) => t.fireOn);
 const reset = () => { session.safeword(); timers.clearAllTimers(); storage.forgetAllTriggers(); toHyp = []; said = []; arousalSet = []; for (const k of Object.keys(wearing)) delete wearing[k]; clock += MIN; };

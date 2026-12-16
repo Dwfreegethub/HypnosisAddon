@@ -112,7 +112,7 @@ let clock = Date.now();
 Date.now = () => clock;
 for (const k of ["hypnoEnabled", "illusionControl", "movementRestriction", "postureControl"]) storage.setFeature(k, true);
 const say = (line) => { voice.handleSpokenLine(HYP, line); drainPaced(); };
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 
 // --- poses ---
 illusion.showSee({ kind: "bind", ghosts: [{ group: "ItemFeet", asset: "FloorShackles" }, { group: "ItemArms", asset: "HempRope" }] });

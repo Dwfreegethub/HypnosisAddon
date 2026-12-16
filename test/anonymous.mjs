@@ -102,7 +102,7 @@ check("'you remember everyone's names again'", m("Missy, you remember everyone's
 
 // --- setup ----------------------------------------------------------------------------------------
 storage.setFeature("hypnoEnabled", true);
-check("setup: under with the hypnotist", session.forceTrance(HYP, 50, 50), null);
+check("setup: under with the hypnotist", session.forceTrance(HYP, 50), null);
 hear("Missy, you do not know who anyone is");
 check("without Anonymous ticked, nothing changes", anonymous.isAnonymousActive(), false);
 storage.setFeature("anonymousControl", true);
@@ -246,13 +246,13 @@ hear("Missy, you do not know who anyone is");
 session.safeword();
 check("the safeword ends it", anonymous.isAnonymousActive(), false);
 
-check("setup: under again", session.forceTrance(HYP, 50, 50), null);
+check("setup: under again", session.forceTrance(HYP, 50), null);
 hear("Missy, nobody has a name");
 check("setup: on", anonymous.isAnonymousActive(), true);
 hear("Missy, wake up");
 check("waking ends it", anonymous.isAnonymousActive(), false);
 
-check("setup: under again", session.forceTrance(HYP, 50, 50), null);
+check("setup: under again", session.forceTrance(HYP, 50), null);
 hear("Missy, nobody has a name");
 const before = anonymous.labelFor(OTHER);
 const kept = recovery.snapshotLocalState().anonymousLabels;

@@ -235,7 +235,7 @@ export const ACTION_KINDS: ActionKind[] = [
 				() => {
 					if (!bindingsShown()) return;
 					const now = getFeatures();
-					const r = makeReal((k) => (!now[k] ? "not enabled" : depthAllows(k, ctx.strength, ctx.strength) ? null : "too weak a trigger"));
+					const r = makeReal((k) => (!now[k] ? "not enabled" : depthAllows(k, ctx.strength) ? null : "too weak a trigger"));
 					if (realTook(r)) tellPlayer("The bindings stop being a picture. They hold you.");
 				},
 			],

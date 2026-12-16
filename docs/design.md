@@ -83,9 +83,10 @@ even when it is otherwise good.
 3. **Never write `Player.Appearance` for the illusion.** That array is real, server-synced and
    corruptible, and BC character data is fragile. The clothing illusion draws a shadow character on
    the subject's own screen and never edits what they are actually wearing (`illusion.ts`).
-4. **Chemical depth may never write anything permanent, nor lie to the subject about their own
-   state.** This is the `earnedOnly` split in `depth.ts` and the entire reason two depth numbers
-   are resolved from one roll rather than one.
+4. **Anything that outlives the trance, or lies to the subject about their own state, comes only
+   from someone the subject chose.** `lastingRefusal()` in `lasting.ts`, her "Lasting effects are for"
+   setting (v1.60.0, DW). Until then it was "chemical depth may never do it", kept by a second,
+   *earned* depth: **wherever this document says `depthEarned` or earned-only, that is the older rule.**
 5. **A silent success is indistinguishable from a silent failure.** Anything that refuses, or runs
    without landing, must say so — to the hypnotist, to the subject, or at minimum to the log. This
    was learned expensively across v0.54.0–v0.59.0: suggestion refusals, `/bot`, `session-continue`,
@@ -719,6 +720,9 @@ Each feature has an on/off toggle (master consent gate) plus a depth tier select
 > gates that do (the three awareness categories, self-touch, carry-forward). `DEPTH_GATES` in
 > `depth.ts` is what is actually gated, and the Depth tab draws from it. When a row here gets built,
 > it gets a `DEPTH_GATES` entry and this note gets shorter.
+
+> **SUPERSEDED in v1.60.0: one depth, and the question is WHO.** See rule 4 and docs/CHANGELOG.md.
+> Kept for the reasoning.
 
 **Two depths, not one.** The structural exclusion — drugs and arousal may never write anything permanent, nor reach a feature that lies to the subject about their own state — is not a *how deep are you* rule. It is a *where did the depth come from* rule, and a single depth number cannot carry it: if arousal contributes to depth and depth gates everything, then an aroused stranger reaches persistent triggers and the clothing illusion by construction, which this doc forbids everywhere else. So depth is computed twice:
 

@@ -4,9 +4,10 @@ needs 1.42.1
 setup Settings: tick "Made to Act", "Self-Touch Control", "Arousal & Orgasm" and "Planting triggers".
 setup Turn your arousal meter on.
 setup Depth tab: press "Reset to defaults" at the bottom (every test works at the defaults).
+setup Triggers tab: "Lasting effects are for" must include the bot, for example "Everyone, except blacklist".
 setup Or keep your own depths if those four need 80 or less.
 
-trance 80 80
+trance 80
 say {name}, touch your breasts.
 expect said breast
 say {name}, pinch your nipples.

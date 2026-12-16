@@ -94,7 +94,7 @@ check("suck my nipples is still plain Suck", m("Missy, suck my nipples")?.activi
 // --- the handler ----------------------------------------------------------------------------------
 storage.setFeature("hypnoEnabled", true);
 storage.setFeature("compelActivity", true);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 ALLOWED[HYP] = { ItemVulva: ["PenetrateSlow", "PenetrateFast"], ItemButt: ["PenetrateSlow", "PenetrateFast"] };
 
 reset();

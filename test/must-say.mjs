@@ -85,8 +85,9 @@ check("'say it for me' is not this", p("Missy, say it for me"), null);
 check("'you will say' is the other kind (said for her)", p("Missy, you will say 'I obey'"), null);
 
 // --- the permission -----------------------------------------------------------------------------
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 storage.setFeature("hypnoEnabled", true);
-check("setup: under", session.forceTrance(HYP, 60, 60), null);
+check("setup: under", session.forceTrance(HYP, 60), null);
 say("Missy, repeat after me: I obey");
 check("without Made to Speak: refused", mustSay.currentMustSay(), null);
 check("  the hypnotist is told", toHyp.some((t) => /Made to Speak/.test(t)), true);
@@ -148,14 +149,14 @@ session.wakeByHypnotist(HYP);
 drainPaced();
 check("waking ends it", mustSay.currentMustSay(), null);
 clock += 60_000;
-session.forceTrance(HYP, 60, 60);
+session.forceTrance(HYP, 60);
 say("Missy, you must say 'please'");
 session.safeword();
 check("the safeword ends it", mustSay.currentMustSay(), null);
 
 // --- live: "you will say" says it for her now -------------------------------------------------------
 clock += 60_000;
-session.forceTrance(HYP, 60, 60);
+session.forceTrance(HYP, 60);
 spoken = [];
 say("Missy, you will say 'I obey'");
 check("'you will say' in a trance: said for her at once", spoken, ["I obey"]);
@@ -168,7 +169,7 @@ check("  from someone with no trance on her: nothing", spoken, []);
 
 // --- planted in a trigger -------------------------------------------------------------------------
 clock += 60_000;
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 storage.setFeature("triggerControl", true);
 storage.setTriggerScope("hypnotist");
 say("Missy, your trigger word is silver bell");
@@ -188,7 +189,7 @@ check("  held until she does", sendChat("what?"), null);
 check("  then free", [sendChat("I hear and obey"), mustSay.currentMustSay()], ["I hear and obey", null]);
 // A start line with "you must say" is trigger control's, never applied live.
 clock += 60_000;
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 say("Missy, when you hear chime, you must say 'yes'");
 check("a start line is never applied live", mustSay.currentMustSay(), null);
 

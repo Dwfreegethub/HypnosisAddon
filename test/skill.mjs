@@ -36,6 +36,7 @@ const near = (label, got, want, tol = 0.05) => {
 const attempt = (skill) => messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: HYP, Dictionary: [{ message: { type: "session-attempt", hypnotistName: "GameBot", skill } }] });
 const update = (phase, attempts) => messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: HYP, Dictionary: [{ message: { type: "session-update", phase, attempts } }] });
 
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 storage.setFeature("hypnoEnabled", true);
 
 // --- the honour function, each rung ----------------------------------------------------------
@@ -104,8 +105,7 @@ near("capped: Fight 45.5 - 30", session.inductionChance(HYP, "fight"), 15.5);
 near("  Ignore 35 + 10.5", session.inductionChance(HYP, "ignore"), 45.5);
 check("  fight never beats ignore", session.inductionChance(HYP, "fight") <= session.inductionChance(HYP, "ignore"), true);
 
-// The one place skill must not reach: the earned depth excludes it entirely.
-check("skill takes her deeper for now (30 x 0.2), never in earned depth", (({ full, earned }) => [full, earned])(session.depthBases(HYP, "agree")), [26, 20]);
+check("skill takes her deeper for now (30 x 0.2)", session.depthBase(HYP, "agree").base, 26);
 
 // Rung ignore: the same claim does nothing at all.
 session.safeword();
@@ -142,7 +142,6 @@ check("  and the chances line says nothing about skill", session.describeChances
 // winning on declared skill still cannot plant anything that outlives the session.
 session.safeword();
 attempt(80);
-check("earned depth ignores skill entirely", session.depthBases(HYP, "agree").earned, 20);
 session.safeword();
 storage.setSkillHonour("floored");
 
@@ -235,7 +234,7 @@ session.safeword();
 	check("retry mid-window is refused", /still running/.test(last().refusedReason), true);
 	check("  and the time left is still there", last().windowRemaining > 0, true);
 	session.safeword();
-	check("dropped into trance", session.dropIntoTrance(HYP, 50, 50), null);
+	check("dropped into trance", session.dropIntoTrance(HYP, 50), null);
 	const normal = last();
 	attempt(80);
 	check("a second attempt is refused", last().refusedReason, "Already under.");

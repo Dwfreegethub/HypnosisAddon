@@ -54,7 +54,7 @@ const put = (by, group, name) => {
 };
 const trance = (who) => {
 	now += 60_000;
-	check(`forced under by ${who}`, session.forceTrance(who, 60, 60), null);
+	check(`forced under by ${who}`, session.forceTrance(who, 60), null);
 	SI.settleRestraints(null);
 };
 

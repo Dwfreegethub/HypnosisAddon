@@ -60,7 +60,7 @@ ones marked ✓ and names the rule when a script breaks it. Run it before every 
 | `say <text>` | The bot says it in the room. This is the line under test. |
 | `whisper <text>` | The bot whispers it to her. |
 | `emote <text>` | The bot emotes it. |
-| `trance [depth] [earned]` | Forces her under (testing room only), then checks she is under. Default 80. |
+| `trance [depth]` | Forces her under (testing room only), then checks she is under. Default 80. |
 | `induce` | Starts a real induction: she gets the box. |
 | `wake` | Wakes her, then checks she is awake. |
 | `hidden <type> [json]` | Sends a raw ECHS message, e.g. `hidden session-continue`. |
