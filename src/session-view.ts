@@ -162,6 +162,14 @@ export function requestContinue(memberNumber: number): void {
 	log(`sent session-continue to ${memberNumber}`);
 }
 
+/** Who `/echs retry` means: the last person reached for, by the command or the panel's button. Not
+ * saved: a convenience for the next thirty seconds, not state. */
+let lastInduced: { id: number; name: string } | null = null;
+
+export function lastInducedPerson(): { id: number; name: string } | null {
+	return lastInduced;
+}
+
 /** Start or resume an induction against someone, picking the right message for where they
  * already are. A fresh attempt is `session-attempt`; one that follows a miss is
  * `session-continue`, and sending the wrong one desyncs the two sides.
@@ -173,6 +181,7 @@ export function requestContinue(memberNumber: number): void {
  * default, since the subject's client re-checks its own phase and refuses anything that does
  * not fit. Being wrong here costs a refusal, never a bypass. */
 export function requestInduction(memberNumber: number): void {
+	lastInduced = { id: memberNumber, name: roomName(memberNumber) };
 	if (views.get(memberNumber)?.phase === "AttemptFailed") requestContinue(memberNumber);
 	else requestAttempt(memberNumber);
 }

@@ -188,6 +188,14 @@ export function ownLocked(): boolean {
 	return (getFeatures().lockedWhileHypnotized && isSessionLive()) || extremeLocked();
 }
 
+/** Why a typed or clicked change to a setting is refused now, or null. For anything that changes what
+ * a settings tab greys out under settingsLocked(), so a command is never the way round the lock. */
+export function settingsLockRefusal(sessionWords = "Your settings are locked while a session is on you."): string | null {
+	if (extremeLocked()) return extremeRefusal();
+	if (keyLocked()) return keyLockRefusal();
+	return settingsLocked() ? sessionWords : null;
+}
+
 /** The hover text on a locked control: which lock, and until when. */
 export function lockedTip(): string {
 	return extremeLocked() ? extremeRefusal() : keyLocked() ? keyLockRefusal() : "Locked until this session ends";

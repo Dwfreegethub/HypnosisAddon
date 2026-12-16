@@ -115,7 +115,7 @@ function startedLines(): HelpLine[] {
 		dim("the emotes off entirely."),
 		gap(),
 		head("Getting out"),
-		body("The Wake Up button · a spoken wake word · /echs wake while the trance is still shallow · the check-in about every half hour (every hour under an Extreme lock), which asks whether you are still OK: stay under (/echs stay), wake gently (/echs gentle) or wake now · and /echs safeword, which no setting and no suggestion can ever take away."),
+		body("The Wake Up button · a spoken wake word · /echs wake while the trance is still shallow · the check-in about every half hour (every hour under an Extreme lock), which asks whether you are still OK: stay under (/echs stay), wake gently (/echs gentle) or wake now · and /echs safeword, which nobody else can take away: it works from any state unless you agreed to turn it off."),
 		dim("A hypnotist who has to go can use the safeword for you from their popup: your trance and effects end, and the restraints they (or you, while under) put on you come off."),
 	];
 }
@@ -248,7 +248,7 @@ function depthTrustLines(): HelpLine[] {
 		body("roleplay raise it. Practice helps you go under, or resist."),
 		body(`You get ${getMaxAttempts()} tries at a time, then a ten-minute wait. That count is`),
 		body("your setting, on the Inductions tab."),
-		dim("/echs chance <name> shows the real numbers for each choice."),
+		dim("/echs chance <name> shows your real numbers with them, for each choice."),
 		gap(),
 		head("How deep it lands"),
 		body("The roll only says whether it lands. How deep comes from your trust"),
@@ -266,7 +266,7 @@ function depthTrustLines(): HelpLine[] {
 		body('you under to your "sink deeper" limit when the time to go under is up:'),
 		body("no roll, no tries. Time to go under (60 seconds, or as low as 10) is"),
 		body("how long every induction runs once you answer, toy mode's too."),
-		dim("Toy mode reaches triggers too. The safeword always works."),
+		dim("Toy mode reaches triggers too. The safeword still works."),
 		dim("One person Blocked, or Toy even with toy mode off: popup Access tab."),
 		gap(),
 		head("Their skill, and whether you believe it"),
@@ -453,7 +453,7 @@ function lastingLines(): HelpLine[] {
 		dim("or full keyholders if BC shows something changed while ECHS was off."),
 		gap(),
 		head("If something is holding you"),
-		body("Wait for it to wear off · have whoever set it release you · /echs safeword, which always works from any state."),
+		body("Wait for it to wear off · have whoever set it release you · /echs safeword, from any state (unless you turned it off)."),
 		dim("/echs forgettrigger REFUSES while a trigger has hold of you —"),
 		dim("deleting it would be too quiet an escape. Chat commands survive"),
 		dim("being silenced, so the safeword stays reachable when speech does not."),
@@ -471,7 +471,7 @@ function commandLines(): HelpLine[] {
 	// in a scene, then what you read, then your data, then the dev-only ones.
 	const ORDER = ["Session", "Diagnostics", "Data", "Testing"];
 	const NOTE: Record<string, string> = {
-		Session: "In a scene. Usable from any state; the safeword never fails.",
+		Session: "In a scene. Usable from any state.",
 		Diagnostics: "Look without changing anything.",
 		Data: "Your stored settings and stats.",
 		Testing: "Development only — these work only in the Hypno Testing room.",

@@ -12,7 +12,7 @@ Most features are **spoken**, not typed — see [What to Say](What-to-Say). Thes
 * `/echs commands` lists every registered command.
 * **Rather not type them?** The **Commands** tab of **[the ECHS popup](The-ECHS-Popup)** lists them all and types the one you click.
 
-**Every command starts with `/echs`.**
+**Every command starts with `/echs`.** Capitals don't matter: `/echs Safeword` works too.
 
 ---
 
@@ -27,9 +27,9 @@ Most features are **spoken**, not typed — see [What to Say](What-to-Say). Thes
 | `/echs group add <name>` · `/echs group remove <name>` | Adds someone already under you to the group, or takes someone out (they stay under you). |
 | `/echs group disband` | Dismisses the group. Nobody wakes. |
 | `/echs group list` | Who is in your group, and its name. |
-| **`/echs retry`** | Tries again on the last person you attempted — for your second attempt after a miss. |
+| **`/echs retry`** | Tries again on the last person you attempted, by command or with the button — for your second attempt after a miss. |
 
-You are told the attempt went out; what happens next is the other player's choice, made privately on their own client. `/echs chance <name>` (under Diagnostics) shows your odds first.
+You are told the attempt went out; what happens next is the other player's choice, made privately on their own client. Nobody's client tells you their odds: `/echs chance` (under Diagnostics) is about your own.
 
 | Command | What It Does |
 |---|---|
@@ -70,7 +70,7 @@ The **Planted triggers** button on their profile's spiral panel shows the same l
 | Command | What It Does | When You Would Use It |
 |---|---|---|
 | `/echs match <phrase>` | Reports what that phrase would trigger, or why it failed. | Quickly diagnosing whether phrasing was invalid or a permission/depth gate blocked it. Reports the name gate separately. |
-| `/echs chance [name]` | Displays the calculated induction probability for each response against a target. Refused during your own Extreme lock. | Deciding whether an attempt is mathematically viable or tuning trust. |
+| `/echs chance [name]` | Shows the odds if **that person tries to hypnotize you**, for each answer you could give. Refused during your own Extreme lock. | Deciding how to answer them, or seeing what your trust in them does. |
 | `/echs gates` | Lists every depth gate, its threshold, and whether you are deep enough right now. Refused during your Extreme lock. | Checking *"How deep do I need to be for this to work?"* |
 | `/echs triggers` | Lists the triggers planted in you: who planted each, what sets it off and what it does, and flags any holding you now. Your *My triggers list* setting can show less: only who and how strong, or only how many. | Telling your triggers apart. |
 | `/echs triggers <number>` | Shows that one trigger in full: what it does, its options, and what a compulsion is waiting for. | Choosing to see what a trigger does. (The trigger word shows only if you ticked *Show trigger words*). |
@@ -100,7 +100,7 @@ The **Planted triggers** button on their profile's spiral panel shows the same l
 | `/echs keyholder remove <name\|number>` | Takes their keys back. |
 | `/echs keyholder owner <off\|minimal\|moderate\|full>` | Whether your BC owner holds your keys, and at what level. |
 | `/echs keyholder request <name> [minimal\|moderate\|full]` | Asks someone here for their keys. They get a popup to accept or decline; no answer in 30 seconds is a no. One ask per person every 3 minutes. They need ECHS v1.16.1 or newer. |
-| `/echs forgettrust <name\|number>` | Permanently deletes a saved player trust record from your history. The **[x]** on the Stats tab does the same. |
+| `/echs forgettrust <name\|number>` | Permanently deletes a saved player trust record from your history. The **[x]** on the Stats tab does the same. Refused while your settings are locked. |
 
 ---
 
