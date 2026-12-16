@@ -130,7 +130,6 @@ import { depthAllows, depthRefusal, tierOf, tierLabel, gateFor } from "./depth";
 import { flavor, announce, announceBodyPartApplied, gentleRiseLine } from "./flavor";
 import { countStart, countNumber } from "./count-wake";
 import { isHardLimited, HARD_LIMIT_WORDS } from "./hard-limits";
-import { clockState, describeClock } from "./clock";
 import { tellPlayer } from "./notify";
 import { matchSeeIllusion, SEE_PREFIX } from "./see";
 import { registerHiddenHandler } from "./messaging";
@@ -192,18 +191,15 @@ import {
 	isExpired,
 } from "./trigger-strength";
 import {
-	TriggerCondition,
-	MAX_WAKE_DELAY_MS,
 	resolveWatch,
 	compulsionsFor,
 	describeConditionFor,
-	dueCompulsions,
 	describeCondition,
 } from "./trigger-conditions";
+import { compulsionKind, type ParsedCondition, type PersonKind, type TriggerCondition } from "./compulsion-kinds";
 
 import {
 	COMPULSION_RELEASE,
-	type ParsedCondition,
 	REINFORCE,
 	SAY_NORM,
 	TRIGGER_DROP,
@@ -221,7 +217,6 @@ import {
 } from "./trigger-words";
 // Kept on voice.ts's surface (v1.63.1 split): the tests read these from here.
 export {
-	type ParsedCondition,
 	type PlantingLine,
 	type TriggerControl,
 	type TriggerRemoval,
@@ -695,11 +690,11 @@ function recordRest(sender: number, rest: string, raw: string): void {
 	}
 }
 
-/** A person condition resolved against the room, or null when it names nobody we can watch for ("when
+/** What a condition line asks for, as it is kept, or null when it names nobody we can watch for ("when
  * she comes in"). */
-function watchCondition(parsed: Extract<ParsedCondition, { who: string }>, sender: number): TriggerCondition | null {
-	const watch = resolveWatch(parsed.who, sender);
-	return watch && { fireOn: parsed.fireOn, ...watch, ...(parsed.fireOn === "act" ? { act: parsed.act } : {}) };
+function conditionFrom(parsed: ParsedCondition, sender: number): TriggerCondition | null {
+	const watch = "who" in parsed ? resolveWatch(parsed.who, sender) : {};
+	return watch && { fireOn: parsed.fireOn, ...watch, ...compulsionKind(parsed.fireOn)!.keep(parsed) };
 }
 
 /** A condition line said while a WORD trigger is being recorded (v1.16.13; DW, "sensitive"): a
@@ -707,8 +702,7 @@ function watchCondition(parsed: Extract<ParsedCondition, { who: string }>, sende
  * recording: groping makes her come, every time, but only while "sensitive" holds her. The whole
  * reaction is one line; options in it are dropped (a reaction is every time, while the word is on). */
 function handleReactionLine(sender: number, content: string, parsed: ParsedCondition): boolean {
-	if (parsed.fireOn === "wake" || parsed.fireOn === "clock") return false;
-	const condition = watchCondition(parsed, sender);
+	const condition = conditionFrom(parsed, sender);
 	if (!condition) return false;
 	const refused = reactionRefusal();
 	if (refused) {
@@ -739,23 +733,16 @@ function handleReactionLine(sender: number, content: string, parsed: ParsedCondi
 function handleConditionStart(sender: number, content: string, parsed: ParsedCondition): boolean {
 	// "when you wake up you will feel refreshed, now wake up": the line also wakes her, so it is a
 	// wake-up with some patter, not a compulsion. Left to the wake handler, as before.
-	if (parsed.fireOn === "wake" && parsed.rest && isWakeLine(parsed.rest)) return false;
+	const kind = compulsionKind(parsed.fireOn)!;
+	if (kind.soundsLikeWaking && parsed.rest && isWakeLine(parsed.rest)) return false;
 	if (isRecording()) {
 		// While a word is being recorded, a person condition is a reaction of it (v1.16.13).
-		if (parsed.fireOn !== "wake" && parsed.fireOn !== "clock" && isRecordingWord()) return handleReactionLine(sender, content, parsed);
+		if (kind.person && isRecordingWord()) return handleReactionLine(sender, content, parsed);
 		tellHypnotist(sender, '[trigger] Finish the one you are setting up first: say "remember trigger" to keep it, or "forget the trigger".');
 		return true;
 	}
-	let condition: TriggerCondition;
-	if (parsed.fireOn === "wake") {
-		condition = { fireOn: "wake", delayMs: Math.min(parsed.delayMs, MAX_WAKE_DELAY_MS) };
-	} else if (parsed.fireOn === "clock") {
-		condition = { fireOn: "clock", clockMinute: parsed.minute };
-	} else {
-		const watching = watchCondition(parsed, sender);
-		if (!watching) return false;
-		condition = watching;
-	}
+	const condition = conditionFrom(parsed, sender);
+	if (!condition) return false;
 	// One answer per line (v1.16.33): a clause that already failed on this line is not tried again
 	// by the second trigger-control pass in handleSpokenLine, which repeated every notice.
 	if (conditionFailedOnLine) return false;
@@ -844,7 +831,7 @@ function conditionStartHeld(
 		// v1.16.33 (review F2): one answer. Dropped: "RECORDING..." and "Noted...", since nothing was
 		// recorded. Kept: whatever the rest of the line said about itself (a refusal saying why).
 		const unknown = `"${parsed.rest}" isn't something ECHS knows how to do, so no compulsion was set up.`;
-		if (parsed.fireOn === "wake") {
+		if (compulsionKind(parsed.fireOn)!.soundsLikeWaking) {
 			// v0.92.4: this used to fall through and WAKE her, since the line contains "wake". A
 			// hypnotist planting something for after the trance does not mean "wake up now", and
 			// losing the trance to a misheard suggestion is the worse failure. She stays under, and
@@ -1090,24 +1077,23 @@ function speakForSubject(text: string): void {
 // Scope is not asked (nobody said anything to fire it); every action still re-checks its own
 // permission and the trigger's strength in fireTrigger, as every trigger does.
 
-/** Arrival, speech or an activity: fire whatever this member's arrival, voice or touch was waiting
- * for. An activity compulsion rests ACT_REST_MS after it fires (v1.16.9), so one that answers a
- * kiss with a kiss can't ping-pong between two clients, nor a run of clicks fire it ten times. */
-const ACT_REST_MS = 15_000;
+/** Something a person did: fire whatever was waiting for it. A kind with a rest (`restMs`) does not go
+ * off again until it is over. */
 const actFiredAt = new Map<string, number>();
 /** Who last set off each arrival, speech or activity compulsion (v1.16.10): they may release it
  * while it holds her. In memory only; after a reload only the planter can. */
 const compulsionSetOffBy = new Map<string, number>();
-function fireEventCompulsions(event: "arrive" | "speak" | "act", member: number, activity = ""): void {
+function fireEventCompulsions(event: PersonKind, member: number, activity = ""): void {
 	// A compulsion is post-hypnotic and waits for her to be awake; a reaction (v1.16.13) works while
 	// its word holds her, in or out of trance, as the word itself does.
 	const under = isHypnotized();
 	const now = Date.now();
+	const restMs = compulsionKind(event)?.restMs ?? 0;
 	const due = compulsionsFor(event, member, activity, isTriggerInEffect)
 		.filter((t) => !under || !!t.gate)
-		.filter((t) => event !== "act" || now - (actFiredAt.get(t.key) ?? -Infinity) >= ACT_REST_MS);
+		.filter((t) => now - (actFiredAt.get(t.key) ?? -Infinity) >= restMs);
 	for (const t of due) {
-		const slot = event === "act" ? eventSlot(activity) : null;
+		const slot = eventSlot(activity);
 		// Held while worn (v1.16.20): what to watch. One already holding follows the new item rather
 		// than fire again on top of itself (a gag swapped for another).
 		// A garment taken off (v1.18.0) holds while its slot stays empty.
@@ -1125,7 +1111,7 @@ function fireEventCompulsions(event: "arrive" | "speak" | "act", member: number,
 			updateTriggers();
 			continue;
 		}
-		if (event === "act") actFiredAt.set(t.key, now);
+		if (restMs) actFiredAt.set(t.key, now);
 		// Her own undressing (v1.18.0) never makes her the one who may release it.
 		if (member !== Player?.MemberNumber) compulsionSetOffBy.set(t.key, member);
 		log(`compulsion (${event}) set off by ${member}`);
@@ -1354,54 +1340,34 @@ function handleChainLine(sender: number, content: string): boolean {
 	return true;
 }
 
-/** Wake compulsions whose time has come, fired. Waits while she is under (a new trance started
- * first) and while she is not in a room — due is "at or after", and the clock never stops. */
+/** Fire the compulsions whose time has come: after waking, or at a time of day. One waits while she is
+ * under (a new trance started first) and while she is not in a room: due is "at or after". One whose time
+ * went by is dealt with wherever she is, so it goes even if she never comes back in time: a one-time one
+ * is used up, the rest wait for the next. Returns how many fired. */
 export function checkDueCompulsions(now: number = Date.now()): number {
-	// Clock compulsions (v1.49.0) whose hour has slipped past while she was away are dealt with
-	// first, in or out of a room, so a missed one-time one goes even if she never comes back in time.
-	const fired = checkClockCompulsions(now);
-	if (isHypnotized()) return fired;
-	if (typeof ServerPlayerIsInChatRoom === "function" && !ServerPlayerIsInChatRoom()) return fired;
-	const due = dueCompulsions(now);
-	for (const t of due) {
-		// An every-time compulsion goes back to waiting for the next wake; a one-time one is used
-		// up by fireTrigger (markSpent). Cleared first so a throw below cannot fire it twice.
-		if (!t.oneShot) {
-			t.dueAt = undefined;
-			updateTriggers();
-		}
-		log(`compulsion due: ${describeCondition(t)}`);
-		fireTrigger(t, t.installedBy);
-	}
-	return due.length + fired;
-}
-
-/** Clock compulsions (v1.49.0, clock.ts; DW: her clock, up to an hour late, else skipped that day).
- * A due one fires only while she is in a room and not in a trance, like a wake compulsion; one more
- * than an hour past its time is skipped: a one-time one is used up, an every-day one waits for
- * tomorrow. Returns how many fired. */
-function checkClockCompulsions(now: number): number {
 	const inRoom = typeof ServerPlayerIsInChatRoom !== "function" || ServerPlayerIsInChatRoom();
 	let fired = 0;
-	let changed = false;
-	for (const t of listTriggers().filter((x) => x.fireOn === "clock" && x.clockMinute !== undefined && !x.spent)) {
-		const st = clockState(t.clockMinute!, t.clockFrom ?? t.installedAt, now);
-		if (st.kind === "wait") continue;
-		if (st.kind === "missed") {
-			log(`clock compulsion at ${describeClock(t.clockMinute!)} missed (more than an hour late)`);
+	for (const t of listTriggers().slice()) {
+		const kind = compulsionKind(t.fireOn);
+		const state = t.spent ? "wait" : (kind?.state?.(t, now) ?? "wait");
+		if (state === "wait") continue;
+		if (state === "missed") {
+			log(`compulsion missed: ${describeCondition(t)}`);
 			if (t.oneShot) forgetTrigger(t.key);
-			else t.clockFrom = st.slot;
-			changed = true;
+			else {
+				kind!.next?.(t, now);
+				updateTriggers();
+			}
 			continue;
 		}
 		if (!inRoom || isHypnotized() || !triggerCanFire(t)) continue;
-		t.clockFrom = st.slot;
-		changed = true;
 		log(`compulsion due: ${describeCondition(t)}`);
+		// First, so a throw below cannot fire it twice.
+		kind!.next?.(t, now);
+		updateTriggers();
 		fireTrigger(t, t.installedBy);
 		fired++;
 	}
-	if (changed) updateTriggers();
 	return fired;
 }
 

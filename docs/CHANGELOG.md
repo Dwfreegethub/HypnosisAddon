@@ -18,6 +18,22 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-16 (v1.64.0) — what sets off a compulsion described once (`src/compulsion-kinds.ts`)
+
+The five kinds (waking, a time of day, arriving, speaking, an act) were told apart by name in about twenty places over seven files. Each
+is now one entry: its lines, what is kept and how a save is checked, its words, what sets it off, its popup lines. A new kind is an entry and
+its fields on `Trigger`; one set off by time needs nothing else, one set off by a person needs the call that reports it.
+
+- **One poll, not two.** Wake and clock compulsions had a loop each in `voice.ts`. They are one, asking each entry for its `state`. It asks whether
+  she is under before each one, which fixes the second of two going off after the first dropped her. Two due in the same five seconds now go in the
+  order they were planted, where the clock used to go first.
+- **`person`** is said once. A trigger set took "at 9pm" for a person's doing, kept it as a reaction, and her client refused it.
+- **`test/compulsion-kinds.mjs`** plants each kind, sets it off under and awake, reloads it, gives it bad saved values, and says the safeword. An
+  entry with no sample there fails.
+- **Compared before and after** on 800 random mixes and 9,024 lines: identical but for the points above.
+- **Tests:** `held`, `reconnect` and `option-table` were never on the list `npm test` runs; now they are. `run.mjs` builds `dist/` once, where
+  three suites built it at the same time and one could read it half written.
+
 ### Changed 2026-12-16 (v1.63.1) — `effects.ts` and `triggers.ts` split, trigger wording out of `voice.ts`
 
 Code moves only; DW asked for both splits before one table for what sets off a compulsion. The module map in `design.md` has the new files.

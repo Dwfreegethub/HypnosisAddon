@@ -1,0 +1,329 @@
+// What can set off a compulsion: waking, someone arriving or speaking, something done to her, a time of
+// day (one table since v1.64.0). Each entry is the whole of one kind: the lines that ask for it, what is
+// kept on the trigger and how a save is checked, its words, what sets it off, and its lines in the popup.
+// trigger-words.ts, trigger-conditions.ts, trigger-record.ts, voice.ts, storage.ts and popup-triggers.ts
+// read the table.
+//
+// A new kind is an entry here, what it asks for in `Asks`, its fields on Trigger (storage.ts), and a
+// sample in test/compulsion-kinds.mjs. There are two sorts:
+//   - set off by a PERSON (`person`): call fireEventCompulsions in voice.ts when it happens;
+//   - set off by TIME (`state`): the 5 s poll in voice.ts asks, and nothing else is needed.
+// For a new thing done TO her, see compulsion-acts.ts instead: that is an act, not a kind.
+//
+// A leaf but for other leaves: storage.ts imports it.
+
+import { compulsionAct, actMatches, compulsionActList, poseActList, COMPULSION_ACTS, COMPULSION_ACT_KEYS, DEFAULT_ACT_OBJECT } from "./compulsion-acts";
+import { clockState, describeClock, nextSlot, parseClock, CLOCK_LATE_MS } from "./clock";
+import { OPT_NUM, OPT_UNIT, spanMs } from "./trigger-options";
+import { describeSpan } from "./words";
+import type { Trigger } from "./storage";
+import type { TriggerLine } from "./popup-triggers";
+
+/** What a line asks for, per kind, before a name is looked up in the room. */
+interface Asks {
+	wake: { delayMs: number };
+	clock: { minute: number };
+	arrive: { who: string };
+	speak: { who: string };
+	act: { who: string; act: string };
+}
+export type CompulsionKind = keyof Asks;
+/** The kinds a person sets off. */
+export type PersonKind = { [K in CompulsionKind]: Asks[K] extends { who: string } ? K : never }[CompulsionKind];
+
+/** A condition line as read. `rest` is what follows the clause ("you will kneel"), lower-cased; "" when
+ * the line ends there. `every`: it works every time without being told ("whenever …", "every day"). */
+export type ParsedCondition = { [K in CompulsionKind]: { fireOn: K } & Asks[K] & { rest: string; every?: true } }[CompulsionKind];
+
+/** What a compulsion waits for, as it is kept on the trigger (storage.ts says what each field is).
+ * `gate`: a reaction, switched on by the word trigger with that key (v1.16.13). */
+export type TriggerCondition = { fireOn: CompulsionKind } & Pick<Trigger, "delayMs" | "clockMinute" | "watchName" | "watchMember" | "act" | "gate">;
+
+/** Where a clause was found in a line, and what it asks for. Null: the words are this kind's but make no
+ * sense ("0 minutes after you wake"), so the line is no condition at all. */
+interface Clause<K extends CompulsionKind> {
+	index: number;
+	length: number;
+	asks: Asks[K] | null;
+	every?: boolean;
+}
+
+/** How a condition is put in words. */
+interface Teller {
+	/** Who is being told: the hypnotist, about "they", or she herself. */
+	subject: "they" | "you";
+	/** The one it waits for: "anyone", "Rei", "you", "the one who set it". */
+	who: string;
+	/** That one is the hypnotist being told, so the verb goes with "you". */
+	toDoer: boolean;
+}
+
+interface KindDef<K extends CompulsionKind> {
+	kind: K;
+	/** Where it is kept on the trigger, and a saved value that is any good. Anything else is dropped on load. */
+	fields: { [F in keyof Trigger]?: (value: any) => boolean };
+	/** Every place a normalised line may ask for it, likeliest first. The caller leaves out a clause that
+	 * follows a suggestion ("you feel nothing when I touch you"). */
+	read: (text: string) => Generator<Clause<K>>;
+	/** Common in chat: only read when nothing but her name comes before it. */
+	startsLine?: true;
+	/** The clause has the words that wake her in it, so a line that could not be kept must not go on to be
+	 * read as "wake up". */
+	soundsLikeWaking?: true;
+	/** What is kept from what was asked. A person is looked up by the caller. */
+	keep: (asks: Asks[K]) => Partial<TriggerCondition>;
+	/** "5 minutes after they wake", "when Rei comes in". */
+	says: (c: TriggerCondition, to: Teller) => string;
+	/** The popup's lines for it. */
+	popup: TriggerLine[];
+
+	// --- set off by a person ---
+	/** A person sets it off, named or anyone. So it can be a reaction of a word, and its line is read whole
+	 * (the name in it is not who is spoken to). */
+	person?: true;
+	/** Is this what it waits for? Absent: the kind says it all. */
+	matches?: (t: Trigger, activity: string) => boolean;
+	/** She can set it off herself. */
+	byHerself?: (t: Trigger) => boolean;
+	/** How long it rests after going off. */
+	restMs?: number;
+
+	// --- set off by time ---
+	/** Asked every 5 seconds. "missed": its time went by while it could not go off. */
+	state?: (t: Trigger, now: number) => "wait" | "due" | "missed";
+	/** It is going off, or was missed: wait for the next time. */
+	next?: (t: Trigger, now: number) => void;
+	/** In her list: "due in 5 minutes", or "" when there is nothing to say. */
+	left?: (t: Trigger, now: number) => string;
+	/** It has just been planted. */
+	begin?: (t: Trigger, now: number) => void;
+	/** She has woken. True when that started its clock. */
+	wake?: (t: Trigger, now: number) => boolean;
+	/** The safeword takes it out of her (rule 2): nothing that waited for her to wake goes off after it. */
+	endsWithSafeword?: true;
+}
+const kindOf = <K extends CompulsionKind>(def: KindDef<K>): KindDef<K> => def;
+
+/** The longest "after you wake" an installer may ask for. */
+const MAX_WAKE_DELAY_MS = 86_400_000;
+
+// v1.16.12 (DW 2026-11-22): "whenever" / "every time" / "each time" / "any time" start one too,
+// and mean it works every time without being told (EVERY_LEAD).
+const COND_LEAD = String.raw`(?:whenever|every time|each time|any time|when|as soon as|the moment|once)`;
+const EVERY_LEAD = /^\s*(?:whenever|every time|each time|any time)\b/;
+// v0.92.4 (DW, 2026-09-26: "after you wake" lines woke her instead of planting). These all plant
+// now: "after you wake", "upon waking", "when you awaken", "once you are awake again". Not "on
+// waking": "come on, you, wake up" would read as a condition.
+const WAKE_VERB = String.raw`(?:you (?:wake(?: up)?|awaken|awake|are (?:wide )?awake(?: again)?|open your eyes|come out of (?:it|trance|the trance|this))|waking(?: up)?|awakening)`;
+const WAKE_LEAD = String.raw`(?:${COND_LEAD}|(?:right |just |soon |straight )?after|upon)`;
+const COND_WAKE_DELAY = new RegExp(String.raw`\b(?:in |exactly |about |some )?${OPT_NUM} ${OPT_UNIT} after ${WAKE_VERB}\b`);
+const COND_WAKE_NOW = new RegExp(String.raw`\b${WAKE_LEAD} ${WAKE_VERB}\b`);
+const COND_ARRIVE = new RegExp(
+	String.raw`\b${COND_LEAD} ([a-z]+) (?:comes? (?:in|back|here)|arrives?|enters?|walks? in|joins? us|shows? up|gets? here)\b`,
+);
+const COND_SPEAK = new RegExp(
+	String.raw`\b${COND_LEAD} ([a-z]+) (?:speaks?|talks?|says (?:anything|something)|speaks? to you|talks? to you)\b|\b(?:when|as soon as) you hear ([a-z]+) s voice\b`,
+);
+
+// "when anyone kisses you, ..." (v1.16.9): something done TO her with a BC activity. The verb list is
+// compulsion-acts.ts's; the body part after "your" is not checked. "you" as the doer is no one.
+// Clothing (v1.18.0) can also be said with no doer ("whenever you take your top off"): anyone.
+const COND_ACTS = COMPULSION_ACTS.map((a) => ({
+	key: a.key,
+	re: new RegExp(String.raw`\b${COND_LEAD} (?!you\b)([a-z]+) ${a.phrase ?? `${a.verb} ${a.object ?? DEFAULT_ACT_OBJECT}`}\b`),
+	anyone: a.anyonePhrase ? new RegExp(String.raw`\b${COND_LEAD} ${a.anyonePhrase}\b`) : null,
+}));
+
+function* clause<K extends CompulsionKind>(re: RegExp, text: string, asks: (m: RegExpExecArray) => Asks[K] | null): Generator<Clause<K>> {
+	const m = re.exec(text);
+	if (m) yield { index: m.index, length: m[0].length, asks: asks(m), every: EVERY_LEAD.test(m[0]) };
+}
+
+const isPositive = (v: unknown) => typeof v === "number" && v > 0;
+const WATCHED = { watchName: (v: unknown) => typeof v === "string", watchMember: (v: unknown) => typeof v === "number" };
+/** `words` is what an act entry says: one that comes up in the popup with a list to pick from. */
+const pick = (from: typeof COMPULSION_ACTS, lead: string, words = (a: (typeof COMPULSION_ACTS)[number]) => a.label) =>
+	from.map((a) => ({ label: words(a), phrase: `${lead} ${words(a)}, ` }));
+
+/** Tried in this order, and shown in it in the popup. */
+export const COMPULSION_KINDS: KindDef<any>[] = [
+	kindOf({
+		kind: "wake",
+		fields: { delayMs: (v) => typeof v === "number" && v >= 0, dueAt: isPositive },
+		*read(text) {
+			yield* clause<"wake">(COND_WAKE_DELAY, text, (m) => {
+				const delayMs = spanMs(m);
+				return delayMs ? { delayMs } : null;
+			});
+			yield* clause<"wake">(COND_WAKE_NOW, text, () => ({ delayMs: 0 }));
+		},
+		soundsLikeWaking: true,
+		keep: ({ delayMs }) => ({ delayMs: Math.min(delayMs, MAX_WAKE_DELAY_MS) }),
+		says: (c, { subject }) => (c.delayMs ? `${describeSpan(c.delayMs)} after ${subject} wake` : `the moment ${subject} wake`),
+		popup: [
+			{ id: "after-wake", label: "five minutes after you wake, …", phrase: "five minutes after you wake, ", finish: "what they will do", sample: "five minutes after you wake, you will kneel" },
+			{ id: "on-wake", label: "when you open your eyes, …", phrase: "when you open your eyes, ", finish: "what they will do", sample: "when you open your eyes, you will kneel" },
+		],
+		// A stored time, not a timer, so it outlives the page and the trance, and runs on while she is
+		// logged out (DW, 2026-09-25).
+		wake: (t, now) => {
+			if (t.dueAt) return false;
+			t.dueAt = now + (t.delayMs ?? 0);
+			return true;
+		},
+		state: (t, now) => (t.dueAt && t.dueAt <= now ? "due" : "wait"),
+		// An every-time one goes back to waiting for the next wake; a one-time one is used up by firing.
+		next: (t) => {
+			if (!t.oneShot) delete t.dueAt;
+		},
+		left: (t, now) => (!t.dueAt ? "" : t.dueAt > now ? `due in ${describeSpan(t.dueAt - now)}` : "due now"),
+		endsWithSafeword: true,
+	}),
+	// A time of day on her clock (v1.49.0, clock.ts): "at 9pm, kneel", "every day at 9pm, kneel".
+	kindOf({
+		kind: "clock",
+		fields: { clockMinute: (v) => Number.isInteger(v) && v >= 0 && v < 1440, clockFrom: isPositive },
+		*read(text) {
+			const c = parseClock(text);
+			if (c) yield { index: c.index, length: c.length, asks: { minute: c.minute }, every: c.every };
+		},
+		startsLine: true,
+		keep: ({ minute }) => ({ clockMinute: minute }),
+		says: (c, { subject }) => `at ${describeClock(c.clockMinute ?? 0)}${subject === "they" ? " their time" : ""}`,
+		popup: [
+			{ id: "clock", label: "at 9pm, … (their own clock; \"every day at 9pm\" repeats)", phrase: "at 9pm, ", finish: "what they will do, at that time on their clock", sample: "at 9pm, you will kneel" },
+		],
+		begin: (t, now) => {
+			t.clockFrom = now;
+		},
+		// DW: up to an hour late, else skipped that day. A one-time one is then used up, an every-day one
+		// waits for tomorrow.
+		state: (t, now) => {
+			if (t.clockMinute === undefined) return "wait";
+			const { kind } = clockState(t.clockMinute, t.clockFrom ?? t.installedAt, now);
+			return kind === "fire" ? "due" : kind;
+		},
+		next: (t, now) => {
+			t.clockFrom = clockState(t.clockMinute!, t.clockFrom ?? t.installedAt, now).slot;
+		},
+		left: (t, now) => {
+			if (t.clockMinute === undefined) return "";
+			const left = nextSlot(t.clockMinute, Math.max(t.clockFrom ?? 0, now - CLOCK_LATE_MS)) - now;
+			return left > 0 ? `next in ${describeSpan(left)}` : "due now";
+		},
+	}),
+	kindOf({
+		kind: "arrive",
+		fields: WATCHED,
+		read: (text) => clause<"arrive">(COND_ARRIVE, text, (m) => ({ who: m[1] })),
+		keep: () => ({}),
+		says: (_c, { who }) => `when ${who} comes in`,
+		popup: [{ id: "arrive", label: "when … comes in, …", phrase: "when ", finish: "who, then comes in, then what they will do", sample: "when Rei comes in, you will kneel" }],
+		person: true,
+	}),
+	kindOf({
+		kind: "speak",
+		fields: WATCHED,
+		read: (text) => clause<"speak">(COND_SPEAK, text, (m) => ({ who: m[1] ?? m[2] })),
+		keep: () => ({}),
+		says: (_c, { who }) => `when ${who} speaks`,
+		popup: [{ id: "speak", label: "when I speak, …", phrase: "when I speak, ", finish: "what they will do", sample: "when I speak, you will kneel" }],
+		person: true,
+	}),
+	kindOf({
+		kind: "act",
+		fields: { ...WATCHED, act: (v) => COMPULSION_ACT_KEYS.includes(v) },
+		*read(text) {
+			for (const a of COND_ACTS) {
+				yield* clause<"act">(a.re, text, (m) => ({ who: m[1], act: a.key }));
+				if (a.anyone) yield* clause<"act">(a.anyone, text, () => ({ who: "anyone", act: a.key }));
+			}
+		},
+		keep: ({ act }) => ({ act }),
+		says: (c, { who, subject, toDoer }) => {
+			const act = compulsionAct(c.act);
+			// A pose (v1.19.7) by anyone reads as hers: "when you kneel", "when they kneel".
+			if (act?.pose && c.watchName === "*") {
+				return `when ${subject === "they" ? act.pose.self.replace(/\byou\b/g, "they").replace(/\byour\b/g, "their") : act.pose.self}`;
+			}
+			const words = act ? (toDoer ? act.base : act.label) : "does something to you";
+			return `when ${who} ${subject === "they" ? words.replace(/\byou\b/, "them").replace(/\byour\b/, "their") : words}`;
+		},
+		popup: [
+			{
+				id: "act",
+				label: "when anyone … you, … (pick what they do)",
+				phrase: "when anyone kisses you, ",
+				finish: "what they will do. Change \"anyone\" to a name or \"I\" if you like",
+				sample: "when anyone kisses you, you will kneel",
+				choices: pick(COMPULSION_ACTS.filter((a) => !a.items && !a.clothes && !a.pose), "when anyone"),
+			},
+			// The items on a line of their own (v1.16.22, DW: "I don't see them in the window"; they
+			// were at the end of the list above).
+			{
+				id: "item",
+				label: "whenever anyone puts an item on you, … (pick the item: gag, rope, chastity…)",
+				phrase: "whenever anyone gags you, ",
+				finish: "what they will do. Add \"this trigger holds while you wear it\" to keep it on until the item comes off",
+				sample: "whenever anyone gags you, you will kneel",
+				choices: pick(COMPULSION_ACTS.filter((a) => a.items), "whenever anyone"),
+			},
+			// Clothing (v1.18.0, DW): anyone counts, them included, unless a name is said instead.
+			{
+				id: "clothes",
+				label: "whenever anyone undresses you, … (pick the garment, off or on)",
+				phrase: "whenever anyone undresses you, ",
+				finish: "what they will do. Anyone includes them. Add \"this trigger holds while you are undressed\" to keep it on until the garment goes back on",
+				sample: "whenever anyone undresses you, you will kneel",
+				// Off before on, and "undresses you" / "dresses you" first in each (the table lists them
+				// after the single garments, so those match first).
+				choices: pick(
+					COMPULSION_ACTS.filter((a) => a.clothes)
+						.sort((x, y) => Number(x.clothes!.dir === "on") - Number(y.clothes!.dir === "on") || Number(x.clothes!.slots.length > 0) - Number(y.clothes!.slots.length > 0)),
+					"whenever anyone",
+				),
+			},
+			// Poses (v1.19.7, DW): whoever moves them, them included; never ECHS.
+			{
+				id: "pose",
+				label: "whenever you kneel, … (pick the pose: kneel, stand, arms…)",
+				phrase: "whenever you kneel, ",
+				finish: `what they will do. Whoever moves them counts, them included; ECHS's own posing never does. Poses: ${poseActList()}`,
+				sample: "whenever you kneel, you will kneel",
+				choices: pick(COMPULSION_ACTS.filter((a) => a.pose), "whenever", (a) => a.pose!.self),
+			},
+		],
+		person: true,
+		matches: (t, activity) => actMatches(t.act, activity),
+		// For anyone, her own clothing, items and poses count (v1.18.0 and v1.19.4, DW: who took it off
+		// doesn't matter unless the hypnotist names someone; "work if someone self binds themself").
+		byHerself: (t) => {
+			const act = compulsionAct(t.act);
+			return t.watchName === "*" && !!(act?.clothes || act?.items || act?.pose);
+		},
+		// v1.16.9: so one that answers a kiss with a kiss can't ping-pong between two clients, nor a run of
+		// clicks fire it ten times.
+		restMs: 15_000,
+	}),
+];
+
+/** The entry for a kind, or undefined for a word trigger. */
+export function compulsionKind(kind: CompulsionKind | undefined): KindDef<any> | undefined {
+	return COMPULSION_KINDS.find((k) => k.kind === kind);
+}
+
+/** A saved trigger, with whatever its kind can't use dropped. */
+export function cleanCompulsion(t: Trigger): void {
+	if (t.fireOn !== undefined && !compulsionKind(t.fireOn)) delete t.fireOn;
+	for (const { fields } of COMPULSION_KINDS) {
+		for (const [field, ok] of Object.entries(fields) as [keyof Trigger, (value: unknown) => boolean][]) {
+			if (t[field] !== undefined && !ok(t[field])) delete t[field];
+		}
+	}
+}
+
+/** The popup's lines for starting one, and what "when anyone …" can be. */
+export const COMPULSION_STARTS: { hint: string; lines: TriggerLine[] } = {
+	hint: `Then the suggestion, then remember trigger. Once, unless you say it works every time (or start with "whenever"). "When anyone …" can be: ${compulsionActList()}. Or a name instead of anyone.`,
+	lines: COMPULSION_KINDS.flatMap((k) => k.popup),
+};

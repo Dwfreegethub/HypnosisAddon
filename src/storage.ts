@@ -1,7 +1,7 @@
 import { cleanOptions } from "./trigger-options";
 import { compressToBase64, decompressFromBase64 } from "lz-string";
 import { log, warn } from "./log";
-import { COMPULSION_ACT_KEYS } from "./compulsion-acts";
+import { cleanCompulsion, type CompulsionKind } from "./compulsion-kinds";
 import { valueFromCount, countFromValue, H_TRUST, H_EXPERIENCE } from "./curve";
 import {
 	ATTEMPT_LIMITS,
@@ -165,10 +165,9 @@ export interface Trigger {
 	strict?: boolean;
 	// --- delayed compulsions (trigger overhaul Build 6, inside v0.90.0) ---------------------
 	/** What fires it, when it is not a phrase. Absent = a phrase trigger, as every trigger was.
-	 * `wake`: `delayMs` after the subject wakes from a trance with its installer.
-	 * `arrive`: when the watched person enters the room. `speak`: when they speak.
+	 * Each kind is an entry in compulsion-kinds.ts, which also checks the fields below on load.
 	 * These have `phrase: ""` and a synthetic `key` — design.md, "Trigger Storage". */
-	fireOn?: "wake" | "arrive" | "speak" | "act" | "clock";
+	fireOn?: CompulsionKind;
 	/** `clock` (v1.49.0, clock.ts): the time of day on HER clock, minutes after midnight (0..1439). */
 	clockMinute?: number;
 	/** `clock`: the moment after which its next slot counts (planting, then the last slot used). */
@@ -208,9 +207,6 @@ export interface Trigger {
 	/** A chain on its way. Saved, so a reload carries on (at most a minute late, never early). */
 	chainRun?: ChainRun;
 }
-
-/** The non-phrase conditions a trigger can fire on. */
-export const TRIGGER_CONDITIONS = ["wake", "arrive", "speak", "act", "clock"] as const;
 
 
 
@@ -600,14 +596,7 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 			// skillHonour rule.
 			cleanOptions(t);
 			if (typeof t.spent !== "boolean") delete t.spent;
-			if (t.fireOn !== undefined && !TRIGGER_CONDITIONS.includes(t.fireOn)) delete t.fireOn;
-			if (t.delayMs !== undefined && !(typeof t.delayMs === "number" && t.delayMs >= 0)) delete t.delayMs;
-			if (t.dueAt !== undefined && !(typeof t.dueAt === "number" && t.dueAt > 0)) delete t.dueAt;
-			if (t.clockMinute !== undefined && !(Number.isInteger(t.clockMinute) && t.clockMinute >= 0 && t.clockMinute < 1440)) delete t.clockMinute;
-			if (t.clockFrom !== undefined && !(typeof t.clockFrom === "number" && t.clockFrom > 0)) delete t.clockFrom;
-			if (t.watchName !== undefined && typeof t.watchName !== "string") delete t.watchName;
-			if (t.watchMember !== undefined && typeof t.watchMember !== "number") delete t.watchMember;
-			if (t.act !== undefined && !COMPULSION_ACT_KEYS.includes(t.act)) delete t.act;
+			cleanCompulsion(t);
 			if (t.gate !== undefined && typeof t.gate !== "string") delete t.gate;
 			if (t.wornHold !== undefined && (typeof t.wornHold?.group !== "string" || typeof t.wornHold?.asset !== "string")) delete t.wornHold;
 			if (t.wornHold?.pose !== undefined && typeof t.wornHold.pose !== "string") delete t.wornHold;

@@ -12,7 +12,8 @@ import { lastingRefusal } from "./lasting";
 import { onTeardown } from "./teardown";
 import { tellHypnotistWithList, tellHypnotist } from "./trigger-notes";
 import { TRIGGER_GHOST_THRESHOLD } from "./trigger-strength";
-import { describeConditionFor, type TriggerCondition } from "./trigger-conditions";
+import { describeConditionFor } from "./trigger-conditions";
+import { compulsionKind, type TriggerCondition } from "./compulsion-kinds";
 import { describeOptions, herLimits } from "./triggers";
 /** Shortest phrase we'll accept. Went 3 → 6 with the uniqueness decision, then 6 → 5
  * (DW, 2026-09-17: six felt too restrictive in play — trying five to see how it wears). A
@@ -512,11 +513,10 @@ export function recordAction(id: string): string | null {
 	return "That settles into place, waiting.";
 }
 
-/** Who a compulsion watches, and for what. Absent fields stay absent, so they are not stored. */
-function copyWatch(from: TriggerCondition, to: Trigger): void {
-	if (from.watchName !== undefined) to.watchName = from.watchName;
-	if (from.watchMember !== undefined) to.watchMember = from.watchMember;
-	if (from.act !== undefined) to.act = from.act;
+/** Keep what a compulsion waits for on its trigger. Absent fields stay absent, so they are not stored. */
+function keepCondition(condition: TriggerCondition, to: Trigger): void {
+	for (const [field, value] of Object.entries(condition)) if (value !== undefined) Object.assign(to, { [field]: value });
+	compulsionKind(condition.fireOn)?.begin?.(to, to.installedAt);
 }
 
 /** Commit. Returns a message for the subject. */
@@ -568,13 +568,7 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 	const condition = recording.condition;
 	if (condition) {
 		trigger.key = `${condition.fireOn}:${recording.hypnotistId}:${trigger.installedAt}`;
-		trigger.fireOn = condition.fireOn;
-		if (condition.fireOn === "wake") trigger.delayMs = condition.delayMs ?? 0;
-		if (condition.fireOn === "clock") {
-			trigger.clockMinute = condition.clockMinute ?? 0;
-			trigger.clockFrom = trigger.installedAt;
-		}
-		copyWatch(condition, trigger);
+		keepCondition(condition, trigger);
 	}
 	// What was asked for, within her settings; `notes` is whatever they changed about it, told to the
 	// hypnotist plainly. The trigger works, just not quite as asked, and they cannot see her settings.
@@ -598,10 +592,8 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 			reinforcedAt: trigger.reinforcedAt,
 			firings: 0,
 			key: `react-${trigger.installedBy}-${trigger.installedAt}-${i}`,
-			fireOn: r.condition.fireOn,
-			gate: trigger.key,
 		};
-		copyWatch(r.condition, child);
+		keepCondition({ ...r.condition, gate: trigger.key }, child);
 		if (trigger.expiresAt) child.expiresAt = trigger.expiresAt;
 		trigger.actions.push(`${REACT_PREFIX}${child.key}`);
 		return child;
