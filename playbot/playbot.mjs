@@ -4,6 +4,7 @@
 //   npm install && npm run setup     once
 //   node playbot.mjs                 watch: it logs in, enters the testing room, and can only be read
 //   node playbot.mjs --act           and it can be driven: say, click, key, eval
+//   node playbot.mjs --as helper     which bot in secrets.json (default: missy). One of each can run at once
 //   node playbot.mjs --offline       no login: a pretend server (offline-server.mjs)
 //   --echs local|dev|stable|none     which ECHS (default local: cdn/HypnosisAddon.js in this repo)
 //   --headless                       no window
@@ -19,7 +20,10 @@ import { Guard, ROOM, readFrame, sameRoom } from "./guard.mjs";
 import { OfflineServer, HER, OTHER } from "./offline-server.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const PIPE = process.platform === "win32" ? "\\\\.\\pipe\\echs-playbot" : path.join(HERE, "playbot.sock");
+/** Each bot has a name, and with it its own login, browser profile, log and pipe. */
+export const DEFAULT_NAME = "missy";
+export const goodName = (name) => /^[a-z0-9]{1,20}$/.test(name ?? "");
+export const pipeOf = (name) => (process.platform === "win32" ? `\\\\.\\pipe\\echs-playbot-${name}` : path.join(HERE, `playbot-${name}.sock`));
 const PAGES = "https://dwfreegethub.github.io/HypnosisAddon/";
 const KEEP = 5000;
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -44,8 +48,8 @@ export class Playbot {
 	/** Offline: what the pretend server has saved, kept over a reload. */
 	account = {};
 
-	constructor({ act = false, offline = false, headless = false, echs = "local", secrets = {}, log = null, quiet = false, profile = path.join(HERE, "profile") } = {}) {
-		Object.assign(this, { act, offline, headless, echs, secrets, logFile: log, quiet, profile });
+	constructor({ name = DEFAULT_NAME, act = false, offline = false, headless = false, echs = "local", secrets = {}, log = null, quiet = false, who = HER, hub = null, profile = path.join(HERE, "profile", name) } = {}) {
+		Object.assign(this, { who, hub, name, act, offline, headless, echs, secrets, logFile: log, quiet, profile });
 		this.site = secrets.site ?? "https://www.bondageprojects.elementfx.com/";
 		this.allowed = new Set([...(secrets.allowed ?? []), ...(offline ? [HER.number, OTHER.number] : [])]);
 	}
@@ -67,7 +71,8 @@ export class Playbot {
 	async start() {
 		this.context = await chromium.launchPersistentContext(this.offline ? "" : this.profile, {
 			headless: this.headless,
-			viewport: { width: 1600, height: 800 },
+			// In a window, the game follows the window's size. With none, there is nothing to follow.
+			viewport: this.headless ? { width: 1600, height: 800 } : null,
 			bypassCSP: true,
 			// A hidden or covered window must keep its timers: ECHS's windows and triggers run on them.
 			args: ["--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"],
@@ -78,6 +83,7 @@ export class Playbot {
 		await this.context.route(/[?&]EIO=/, (route) => route.abort());
 		await this.context.routeWebSocket(/[?&]EIO=/, (ws) => this.wire(ws));
 		this.page = this.context.pages()[0] ?? (await this.context.newPage());
+		if (!this.headless) await this.sideBySide().catch((err) => this.note("error", `the window could not be placed: ${err.message}`));
 		this.page.on("console", (m) => {
 			// ECHS prints every message it hears, so the allowed list has to hold here too.
 			const sender = /ChatRoomMessage \{.*?Sender: (\d+)/.exec(m.text())?.[1];
@@ -90,6 +96,18 @@ export class Playbot {
 		await this.load();
 	}
 
+	/** Missy's window on the left half of the screen, any other bot's on the right. */
+	async sideBySide() {
+		const s = await this.page.evaluate(() => ({ left: screen.availLeft, top: screen.availTop, width: screen.availWidth, height: screen.availHeight }));
+		const width = Math.floor(s.width / 2);
+		const cdp = await this.context.newCDPSession(this.page);
+		const { windowId } = await cdp.send("Browser.getWindowForTarget");
+		// A maximized window can't be moved: make it an ordinary one first.
+		await cdp.send("Browser.setWindowBounds", { windowId, bounds: { windowState: "normal" } });
+		await cdp.send("Browser.setWindowBounds", { windowId, bounds: { left: s.left + (this.name === DEFAULT_NAME ? 0 : width), top: s.top, width, height: s.height } });
+		await cdp.detach();
+	}
+
 	wire(ws) {
 		const guard = this.guard;
 		const hear = (frame) => {
@@ -98,10 +116,12 @@ export class Playbot {
 		};
 		if (this.offline) {
 			ws.onMessage((f) => this.outgoing(f) && this.server.receive(f));
-			this.server = new OfflineServer((f) => {
+			ws.onClose(() => this.hub?.leave(server));
+			const server = new OfflineServer((f) => {
 				hear(f);
 				ws.send(f);
-			}, this.account);
+			}, this.account, this.who, this.hub);
+			this.server = server;
 			return;
 		}
 		const server = ws.connectToServer();
@@ -222,7 +242,7 @@ export class Playbot {
 		const rest = args.join(" ");
 		const last = (re, n) => this.show(this.events.filter((e) => re.test(e.kind)).slice(-n));
 		const reads = {
-			status: async () => ({ mode: this.act ? "act" : "watch", offline: this.offline, echs: this.echs, room: this.guard.room, ...(await this.page.evaluate(() => ({ game: GameVersion, screen: CurrentScreen, player: typeof Player === "undefined" ? null : Player.Name }))) }),
+			status: async () => ({ bot: this.name, number: this.me, mode: this.act ? "act" : "watch", offline: this.offline, echs: this.echs, room: this.guard.room, ...(await this.page.evaluate(() => ({ game: GameVersion, screen: CurrentScreen, player: typeof Player === "undefined" ? null : Player.Name }))) }),
 			chat: () => last(/^screen$/, Number(args[0]) || 30),
 			net: () => last(/^net|^room|^BLOCKED/, Number(args[0]) || 30),
 			console: () => last(/^console|^error|^dialog/, Number(args[0]) || 30),
@@ -234,10 +254,13 @@ export class Playbot {
 			}))),
 			shot: async () => {
 				fs.mkdirSync(path.join(HERE, "shots"), { recursive: true });
-				const file = path.join(HERE, "shots", `${(args[0] ?? new Date().toISOString()).replace(/[^\w-]/g, "_")}.png`);
+				const file = path.join(HERE, "shots", `${this.name}-${(args[0] ?? new Date().toISOString()).replace(/[^\w-]/g, "_")}.png`);
 				await this.page.screenshot({ path: file });
 				return file;
 			},
+			// For watching one bot while another acts: take `seq` first, then wait from there.
+			seq: () => this.seq,
+			waitfrom: async () => (await this.wait(new RegExp(args.slice(2).join(" "), "i"), Number(args[1]), Number(args[0])))?.text ?? null,
 			wait: async () => {
 				const hit = await this.wait(new RegExp(args.slice(1).join(" "), "i"), Number(args[0]));
 				return hit ? this.show([hit]) : `nothing in ${args[0]}s`;
@@ -276,7 +299,21 @@ export class Playbot {
 				this.server.from(OTHER, hidden ? { Type: "Hidden", Content: "HypnoMsg", Dictionary: [{ message: JSON.parse(rest) }] } : { Type: "Chat", Content: rest });
 				return hidden ? "sent" : "said";
 			},
-			reload: async () => (await this.load(), await this.login(), await this.enter(), "reloaded, and back in the room"),
+			// `choose <selector> = <option>`: a dropdown.
+			choose: async () => {
+				const [, selector, option] = /^(.*?) = (.*)$/.exec(rest) ?? [];
+				if (!selector) return "choose <selector> = <option>";
+				await this.page.locator(selector).first().selectOption({ label: option }, { timeout: 5000 });
+				return `chose ${option}`;
+			},
+			// `reload stable` also changes which ECHS it runs from now on.
+			reload: async () => {
+				if (["local", "dev", "stable", "none"].includes(rest)) this.echs = rest;
+				await this.load();
+				await this.login();
+				await this.enter();
+				return `reloaded with ECHS ${this.echs}, and back in the room`;
+			},
 		};
 		if (Object.hasOwn(reads, cmd)) return reads[cmd]();
 		if (!Object.hasOwn(acts, cmd)) return `commands: ${Object.keys(reads).join(", ")}; with --act: ${Object.keys(acts).join(", ")}`;
@@ -312,7 +349,7 @@ function inPage() {
 }
 
 /** One JSON line in, one out. A named pipe, so no web page can reach it as it could a local port. */
-export function listen(bot, pipe = PIPE) {
+export function listen(bot, pipe = pipeOf(bot.name)) {
 	const server = net.createServer((socket) => {
 		let text = "";
 		socket.on("error", () => {});
@@ -334,22 +371,44 @@ export function listen(bot, pipe = PIPE) {
 	return new Promise((resolve, reject) => server.once("error", reject).listen(pipe, () => resolve(server)));
 }
 
+/** Ask a running bot something, from another program. */
+export function ask(name, cmd, args = []) {
+	return new Promise((resolve, reject) => {
+		let text = "";
+		const socket = net.connect(pipeOf(name), () => socket.write(JSON.stringify({ cmd, args }) + "\n"));
+		socket.on("data", (d) => (text += d));
+		socket.on("error", () => reject(new Error(`playbot "${name}" isn't running (node playbot.mjs --as ${name})`)));
+		socket.on("end", () => {
+			const { ok, result } = JSON.parse(text || '{"result":"it closed without an answer"}');
+			if (ok) resolve(result);
+			else reject(new Error(result));
+		});
+	});
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 	const argv = process.argv.slice(2);
 	const flag = (name) => argv.includes(`--${name}`);
+	const name = flag("as") ? argv[argv.indexOf("--as") + 1] : DEFAULT_NAME;
+	if (!goodName(name)) throw new Error("--as a name in small letters, as in secrets.json");
 	const echs = flag("echs") ? argv[argv.indexOf("--echs") + 1] : "local";
 	if (!["local", "dev", "stable", "none"].includes(echs)) throw new Error("--echs local, dev, stable or none");
 	let secrets = {};
 	if (!flag("offline")) {
 		try {
-			secrets = JSON.parse(fs.readFileSync(path.join(HERE, "secrets.json"), "utf-8"));
+			const { bots, ...shared } = JSON.parse(fs.readFileSync(path.join(HERE, "secrets.json"), "utf-8"));
+			if (!Object.hasOwn(bots ?? {}, name)) {
+				console.error(`No "${name}" under "bots" in secrets.json.`);
+				process.exit(1);
+			}
+			secrets = { ...shared, ...bots[name] };
 		} catch (err) {
 			// Never err.message: a JSON error quotes the text around the mistake, which may be the password.
 			console.error(err?.code === "ENOENT" ? "No secrets.json: copy secrets.example.json and fill it in." : "secrets.json can't be read: usually a missing or extra comma.");
 			process.exit(1);
 		}
 	}
-	const bot = new Playbot({ act: flag("act"), offline: flag("offline"), headless: flag("headless"), echs, secrets, log: path.join(HERE, "session.log") });
+	const bot = new Playbot({ name, act: flag("act"), offline: flag("offline"), headless: flag("headless"), echs, secrets, log: path.join(HERE, `session-${name}.log`) });
 	try {
 		await listen(bot);
 		await bot.start();
@@ -357,7 +416,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 		await bot.enter();
 		bot.note("game", `ready (${bot.act ? "act" : "watch"})`);
 	} catch (err) {
-		bot.note("error", String(err?.message ?? err));
+		bot.note("error", err?.code === "EADDRINUSE" ? `${name} is already running` : String(err?.message ?? err));
 		await bot.stop();
 		process.exit(1);
 	}

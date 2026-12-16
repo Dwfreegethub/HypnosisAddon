@@ -1,5 +1,6 @@
 secrets.json
-session.log
+session*.log
 profile/
 shots/
 node_modules/
+backup-*.txt
