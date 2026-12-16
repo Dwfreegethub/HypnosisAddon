@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.59.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.59.1. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -10348,7 +10348,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.59.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.59.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -10397,7 +10397,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.59.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.59.1", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -20010,14 +20010,26 @@ One of mods you are using is using an old version of SDK. It will work for now b
     openBeforeSearch ?? (openBeforeSearch = new Set(open3));
     const headings = items.filter(isHeading).map((h) => h.heading);
     open3 = new Set(headings.filter((h) => h.toLowerCase().includes(query.toLowerCase()) || groupRows(items, h).some(rowMatches)));
-    let y = 0;
-    for (const item2 of shownItems(items)) {
-      if (!isHeading(item2) && rowMatches(item2)) {
-        rowScroll.offset = Math.max(0, y + ROW_SPACING + 12 - rowScroll.height);
-        break;
-      }
-      y += itemHeight(item2);
-    }
+    goToMatch(items, 0);
+  }
+  function matches(items) {
+    return items.filter(isHeading).flatMap(({ heading }) => groupRows(items, heading).filter(rowMatches).map((row) => ({ row, heading })));
+  }
+  function goToMatch(items, index) {
+    const found = matches(items);
+    if (!found.length) return;
+    matchAt = index % found.length;
+    const { row, heading } = found[matchAt];
+    open3.add(heading);
+    const shown2 = shownItems(items);
+    const y = shown2.slice(0, shown2.indexOf(row)).reduce((h, item2) => h + itemHeight(item2), 0);
+    const lowest = y + ROW_SPACING + 12 - rowScroll.height;
+    rowScroll.offset = Math.max(0, lowest, Math.min(rowScroll.offset, y));
+  }
+  function clickGroupSearch(items, top) {
+    if (matches(items).length < 2 || !MouseIn(NEXT_LEFT, top, NEXT_WIDTH, SEARCH_HEIGHT)) return false;
+    goToMatch(items, matchAt + 1);
+    return true;
   }
   function drawGroupSearch(items, top) {
     const middle = top + SEARCH_HEIGHT / 2;
@@ -20028,15 +20040,22 @@ One of mods you are using is using an old version of SDK. It will work for now b
       element.addEventListener("input", function() {
         search(items, this.value);
       });
+      element.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") goToMatch(items, matchAt + 1);
+      });
     }
     ElementPosition(GROUP_SEARCH_ID, SEARCH_LEFT + SEARCH_WIDTH / 2, middle, SEARCH_WIDTH, SEARCH_HEIGHT);
-    if (query && !open3.size) {
-      const left = SEARCH_LEFT + SEARCH_WIDTH + 24;
-      drawLeftTextFit(`Nothing here matches "${query}".`, left, middle, PANEL_LEFT + PANEL_WIDTH - 40 - left, "#555", 24);
-    }
+    if (!query) return;
+    const found = matches(items).length;
+    const say2 = (text2, left) => drawLeftTextFit(text2, left, middle, PANEL_LEFT + PANEL_WIDTH - 40 - left, "#555", 24);
+    if (found > 1) {
+      tipButton(NEXT_LEFT, top, NEXT_WIDTH, SEARCH_HEIGHT, "Next", "White", "", "");
+      say2(`${matchAt + 1} of ${found} matches`, NEXT_LEFT + NEXT_WIDTH + 20);
+    } else if (found) say2("1 match", NEXT_LEFT);
+    else if (!open3.size) say2(`Nothing here matches "${query}".`, NEXT_LEFT);
   }
-  function drawRowMatch(row, top, height, width) {
-    if (rowMatches(row)) DrawRect(BOX_LEFT, top - 3, width, height + 6, "#fff3bf");
+  function drawRowMatch(items, row, top, height, width) {
+    if (rowMatches(row)) DrawRect(BOX_LEFT, top - 3, width, height + 6, matches(items)[matchAt]?.row === row ? "#ffdf70" : "#fff3bf");
   }
   function itemHeight(item2) {
     return isHeading(item2) ? GROUP_SPACING : ROW_SPACING;
@@ -20127,7 +20146,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return true;
   }
-  var open3, query, openBeforeSearch, undo, confirming, GROUP_SEARCH_ID, SEARCH_BAND, SEARCH_LEFT, SEARCH_WIDTH, SEARCH_HEIGHT, GROUP_HEIGHT, GROUP_SPACING, GROUP_INDENT, GROUP_BOX, GROUP_PAD, GROUP_TEXT_LEFT, UNDO_WIDTH, UNDO_HEIGHT, CONFIRM_LIST_TOP, CONFIRM_ROW, CONFIRM_BUTTON_TOP, CONFIRM_BUTTON_WIDTH, CONFIRM_BUTTON_HEIGHT, CONFIRM_CANCEL_LEFT;
+  var open3, query, matchAt, openBeforeSearch, undo, confirming, GROUP_SEARCH_ID, SEARCH_BAND, SEARCH_LEFT, SEARCH_WIDTH, SEARCH_HEIGHT, NEXT_LEFT, NEXT_WIDTH, GROUP_HEIGHT, GROUP_SPACING, GROUP_INDENT, GROUP_BOX, GROUP_PAD, GROUP_TEXT_LEFT, UNDO_WIDTH, UNDO_HEIGHT, CONFIRM_LIST_TOP, CONFIRM_ROW, CONFIRM_BUTTON_TOP, CONFIRM_BUTTON_WIDTH, CONFIRM_BUTTON_HEIGHT, CONFIRM_CANCEL_LEFT;
   var init_menu_groups = __esm({
     "src/menu-groups.ts"() {
       "use strict";
@@ -20138,6 +20157,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       open3 = /* @__PURE__ */ new Set();
       query = "";
+      matchAt = 0;
       openBeforeSearch = null;
       undo = null;
       confirming = null;
@@ -20146,6 +20166,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       SEARCH_LEFT = BOX_LEFT + 90;
       SEARCH_WIDTH = 420;
       SEARCH_HEIGHT = 44;
+      NEXT_LEFT = SEARCH_LEFT + SEARCH_WIDTH + 20;
+      NEXT_WIDTH = 110;
       GROUP_HEIGHT = 64;
       GROUP_SPACING = ROW_SPACING;
       GROUP_INDENT = 40;
@@ -21470,7 +21492,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.59.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.59.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -21543,7 +21565,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.59.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.59.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -21591,7 +21613,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         }
         if (!scrollShows(rowScroll, top, BOX_SIZE)) continue;
         const left = rowLeft(tab2, item2);
-        drawRowMatch(item2, top, BOX_SIZE, contentWidth);
+        drawRowMatch(rows, item2, top, BOX_SIZE, contentWidth);
         const inert = locked || !!item2.needs && !features[item2.needs];
         DrawCheckbox(left, top, BOX_SIZE, BOX_SIZE, "", features[item2.key], inert);
         if (item2.tip && mouseInScroll(rowScroll)) tipArea(left, top, Math.min(contentWidth - (left - BOX_LEFT), BOX_SIZE + 20 + 640), BOX_SIZE, item2.tip);
@@ -21681,6 +21703,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           if (clickGroupConfirm(tab2.rows)) return;
           layoutRows(tab2);
           if (clickScrollBar(rowScroll)) return;
+          if (hasGroups(tab2.rows) && clickGroupSearch(tab2.rows, searchTop(tab2))) return;
         }
         const fixed = (tab2.fixedRows ?? []).find((_, i) => MouseIn(fixedLeft(i), ROWS_TOP, BOX_SIZE, BOX_SIZE));
         if (fixed) {
@@ -21985,7 +22008,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.59.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.59.1", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -22797,9 +22820,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const names = (c) => [c?.Name, c?.Nickname].filter(Boolean).map((n) => n.toLowerCase());
     const pool = others();
     const exact = pool.filter((c) => names(c).includes(lower));
-    const matches = exact.length ? exact : pool.filter((c) => names(c).some((n) => n.startsWith(lower)));
-    if (matches.length !== 1) return null;
-    return { id: matches[0].MemberNumber, name: displayNameOf(matches[0]) };
+    const matches2 = exact.length ? exact : pool.filter((c) => names(c).some((n) => n.startsWith(lower)));
+    if (matches2.length !== 1) return null;
+    return { id: matches2[0].MemberNumber, name: displayNameOf(matches2[0]) };
   }
   function startInduction(target) {
     lastInduced = target;
@@ -27139,7 +27162,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.59.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.59.1"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -28251,7 +28274,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.59.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.59.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -28278,7 +28301,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.59.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.59.1"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -28370,14 +28393,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.59.0"})`);
+      info(`script loaded (v${"1.59.1"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.59.0",
+          version: "1.59.1",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -28567,10 +28590,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.59.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.59.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.59.0";
+    page2.__ECHS_LOADED__ = "1.59.1";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

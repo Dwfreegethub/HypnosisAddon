@@ -18,6 +18,11 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-16 (v1.59.1) — Next, in the permission search
+
+DW asked for it on seeing v1.59.0. Next, or Enter in the box, goes round the matching rows, opening a group folded
+since and scrolling only when the row is out of view; the current one is marked more strongly.
+
 ### Added 2026-12-16 (v1.59.0) — permission groups that fold
 
 DW's idea of 2026-12-15, with his answers: start folded; on a partly ticked group the first click unticks all and the

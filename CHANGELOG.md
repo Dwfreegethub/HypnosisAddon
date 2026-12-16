@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.59.1 · 16 December 2026
+
+- **Next match.** When *Find* on the Permissions tab finds more than one, it says how many, and **Next** (or Enter)
+  goes through them one by one.
+
 ## v1.59.0 · 16 December 2026
 
 - **The Permissions tab is shorter.** Its boxes are in three groups that start folded: Body, Voice & senses, and

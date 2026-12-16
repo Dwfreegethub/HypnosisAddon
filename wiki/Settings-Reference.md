@@ -63,7 +63,7 @@ What others may do to you. Everything here is off until you turn it on.
 
 * Each group says how many are ticked, such as *Body: 2 of 6*. Click it to open or fold it.
 * **The box on a group** unticks everything in it if anything is ticked; **Undo** then brings back what was. If nothing is ticked, it lists what you would be allowing and asks before ticking them all.
-* **Find** opens the groups that match what you type, by name or by what a permission does (*leash*, *wardrobe*, *blind*).
+* **Find** opens the groups that match what you type, by name or by what a permission does (*leash*, *wardrobe*, *blind*). With more than one match, **Next** or Enter goes through them.
 * While your settings are locked you can still open groups and search, but not tick.
 
 *Body*

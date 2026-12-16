@@ -60,6 +60,8 @@ export function countOn(rows: { key: string; needs?: string }[], isOn: (key: str
 // --- State: this visit to the screen only ---------------------------------------------------------
 let open = new Set<string>();
 let query = "";
+/** Which of the rows it found was gone to last. */
+let matchAt = 0;
 /** What was open before a search opened its matches; put back when the box is emptied. */
 let openBeforeSearch: Set<string> | null = null;
 /** The last group unticked whole, and what was on in it. */
@@ -101,6 +103,8 @@ export const SEARCH_BAND = 58;
 const SEARCH_LEFT = BOX_LEFT + 90;
 const SEARCH_WIDTH = 420;
 const SEARCH_HEIGHT = 44;
+const NEXT_LEFT = SEARCH_LEFT + SEARCH_WIDTH + 20;
+const NEXT_WIDTH = 110;
 
 /** Is this row what she is looking for? Every word typed, in its name or what it says it allows. */
 function rowMatches(row: Row): boolean {
@@ -120,15 +124,33 @@ function search(items: ListItem[], text: string): void {
 	openBeforeSearch ??= new Set(open);
 	const headings = items.filter(isHeading).map((h) => h.heading);
 	open = new Set(headings.filter((h) => h.toLowerCase().includes(query.toLowerCase()) || groupRows(items, h).some(rowMatches)));
-	// The first match can be below what shows: scroll just far enough.
-	let y = 0;
-	for (const item of shownItems(items)) {
-		if (!isHeading(item) && rowMatches(item)) {
-			rowScroll.offset = Math.max(0, y + ROW_SPACING + 12 - rowScroll.height);
-			break;
-		}
-		y += itemHeight(item);
-	}
+	goToMatch(items, 0);
+}
+
+/** The rows the search found, in screen order, each with its group. */
+function matches(items: ListItem[]): { row: Row; heading: string }[] {
+	return items.filter(isHeading).flatMap(({ heading }) => groupRows(items, heading).filter(rowMatches).map((row) => ({ row, heading })));
+}
+
+/** Show match number `index`, round again past the last: open its group if it was folded since, and
+ * scroll just far enough when it is not wholly in view. */
+function goToMatch(items: ListItem[], index: number): void {
+	const found = matches(items);
+	if (!found.length) return;
+	matchAt = index % found.length;
+	const { row, heading } = found[matchAt];
+	open.add(heading);
+	const shown = shownItems(items);
+	const y = shown.slice(0, shown.indexOf(row)).reduce((h, item) => h + itemHeight(item), 0);
+	const lowest = y + ROW_SPACING + 12 - rowScroll.height;
+	rowScroll.offset = Math.max(0, lowest, Math.min(rowScroll.offset, y));
+}
+
+/** A click on Next. Searching is reading, so it works under the locks. */
+export function clickGroupSearch(items: ListItem[], top: number): boolean {
+	if (matches(items).length < 2 || !MouseIn(NEXT_LEFT, top, NEXT_WIDTH, SEARCH_HEIGHT)) return false;
+	goToMatch(items, matchAt + 1);
+	return true;
 }
 
 /** `top` is the band's. */
@@ -141,17 +163,25 @@ export function drawGroupSearch(items: ListItem[], top: number): void {
 		element.addEventListener("input", function (this: HTMLInputElement) {
 			search(items, this.value);
 		});
+		element.addEventListener("keydown", (event: KeyboardEvent) => {
+			if (event.key === "Enter") goToMatch(items, matchAt + 1);
+		});
 	}
 	ElementPosition(GROUP_SEARCH_ID, SEARCH_LEFT + SEARCH_WIDTH / 2, middle, SEARCH_WIDTH, SEARCH_HEIGHT);
-	if (query && !open.size) {
-		const left = SEARCH_LEFT + SEARCH_WIDTH + 24;
-		drawLeftTextFit(`Nothing here matches "${query}".`, left, middle, PANEL_LEFT + PANEL_WIDTH - 40 - left, "#555", 24);
-	}
+	if (!query) return;
+	const found = matches(items).length;
+	const say = (text: string, left: number) => drawLeftTextFit(text, left, middle, PANEL_LEFT + PANEL_WIDTH - 40 - left, "#555", 24);
+	if (found > 1) {
+		tipButton(NEXT_LEFT, top, NEXT_WIDTH, SEARCH_HEIGHT, "Next", "White", "", ""); // no tip: it would cover the box
+		say(`${matchAt + 1} of ${found} matches`, NEXT_LEFT + NEXT_WIDTH + 20);
+	} else if (found) say("1 match", NEXT_LEFT);
+	// A group's own name can match with none of its rows: it is open, which is the answer.
+	else if (!open.size) say(`Nothing here matches "${query}".`, NEXT_LEFT);
 }
 
-/** A pale band behind a row the search found. */
-export function drawRowMatch(row: Row, top: number, height: number, width: number): void {
-	if (rowMatches(row)) DrawRect(BOX_LEFT, top - 3, width, height + 6, "#fff3bf");
+/** A pale band behind each row the search found, stronger on the one gone to last. */
+export function drawRowMatch(items: ListItem[], row: Row, top: number, height: number, width: number): void {
+	if (rowMatches(row)) DrawRect(BOX_LEFT, top - 3, width, height + 6, matches(items)[matchAt]?.row === row ? "#ffdf70" : "#fff3bf");
 }
 
 // --- The heading ----------------------------------------------------------------------------------
