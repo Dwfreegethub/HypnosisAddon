@@ -58,14 +58,13 @@ import {
 	selfWake,
 	safeword,
 	describeSession,
-	describeChances,
 	forceTrance,
 	currentHypnotistId,
 	isHypnotized,
-	requestInduction,
-	getSessionView,
 	keysGivenTo,
 } from "./session";
+import { describeChances } from "./session-odds";
+import { requestInduction, getSessionView } from "./session-view";
 import { describeCurrentState, describeSavedState } from "./recovery";
 import { extremeLocked, extremeRefusal, exitExtreme } from "./extreme";
 import { describeIcons, peerFor } from "./badge";

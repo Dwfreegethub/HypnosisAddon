@@ -11,8 +11,9 @@
 //
 // RUN THIS AFTER ANY CHANGE TO voice.ts PATTERNS. Adding a suggestion whose wording
 // overlaps an existing one is the easiest mistake to make here and the hardest to notice.
-import { execFileSync } from "node:child_process";
-const suites = ["voicetest", "speech", "sup", "part", "wake", "triggers", "scope", "arousal", "carry", "notify", "presence", "relation", "rp", "undress", "ooc", "revoke", "recovery", "illusion", "depth", "odds", "attempts", "awareness", "skill", "walking", "chemical-reach", "help-layout", "starter", "welcome", "wizard", "activity", "undress-command", "miss", "alias", "addressee", "departure", "banner", "selftouch", "denial", "relog", "veil", "console", "toast", "expiry", "loader", "touch-others", "first-run-login", "import-lock", "poses", "stutter", "menu-layout", "command-namespace", "trigger-options", "trigger-inspector", "conceal", "drop", "say", "compulsion", "command-names", "effect-wipe", "held-still", "held-wce", "room-line", "hearing", "sight", "trust-gift", "deepen", "induction", "stance-reload", "repeat-touch", "bookmarklet", "trust-names", "extreme", "whisper", "drugs", "echs-name", "load-once", "follow", "stay", "anonymous", "forget", "pet-speech", "must-say", "fractionation", "extend", "trigger-release", "trigger-remove", "compulsion-refused", "command-pace", "planted", "echs-icon", "trance-spiral", "trance-eyes", "face", "profile-button", "trust-burst", "settings-sync", "popup", "version-label", "keyholder", "update-notice", "key-request", "full-keys", "keyholder-triggers", "keylock", "keyholder-extreme", "movements", "hypnotist-interrupted", "using-since", "act-compulsion", "instant", "reactions", "last-interacted", "item-compulsion", "fuck-command", "worn-hold", "popup-finish", "induction-view", "trigger-rows", "notice-once", "prompt-box", "access", "clothing-compulsion", "phantom", "popup-touch", "no-remove", "one-compulsion", "pose-compulsion", "without-echs", "see-illusion", "feel-real", "item-picker", "words-veil", "feel-real-more", "trigger-sets", "trigger-sets-her", "safeword-off", "trigger-sets-trade", "trigger-removal", "hide-bondage", "trigger-discovery", "trigger-takeover", "open-to-others", "hand-over", "trigger-digits", "kneel-acts", "test-bot-effects", "delay-chain", "hands-off", "count-wake", "clock", "hard-limits", "hypnotist-safeword", "group", "group-address", "notice-outfit", "action-table", "chat-log-wait"];
+import { execFile } from "node:child_process";
+import os from "node:os";
+const suites = ["voicetest", "speech", "sup", "part", "wake", "triggers", "scope", "arousal", "carry", "notify", "presence", "relation", "rp", "undress", "ooc", "revoke", "recovery", "illusion", "depth", "odds", "attempts", "awareness", "skill", "walking", "chemical-reach", "help-layout", "starter", "welcome", "wizard", "activity", "undress-command", "miss", "alias", "addressee", "departure", "banner", "selftouch", "denial", "relog", "veil", "console", "toast", "expiry", "loader", "touch-others", "first-run-login", "import-lock", "poses", "stutter", "menu-layout", "command-namespace", "trigger-options", "trigger-inspector", "conceal", "drop", "say", "compulsion", "command-names", "effect-wipe", "held-still", "held-wce", "room-line", "hearing", "sight", "trust-gift", "deepen", "induction", "stance-reload", "repeat-touch", "bookmarklet", "trust-names", "extreme", "whisper", "drugs", "echs-name", "load-once", "follow", "stay", "anonymous", "forget", "pet-speech", "must-say", "fractionation", "extend", "trigger-release", "trigger-remove", "compulsion-refused", "command-pace", "planted", "echs-icon", "trance-spiral", "trance-eyes", "face", "profile-button", "trust-burst", "settings-sync", "popup", "version-label", "keyholder", "update-notice", "key-request", "full-keys", "keyholder-triggers", "keylock", "keyholder-extreme", "movements", "hypnotist-interrupted", "using-since", "act-compulsion", "instant", "reactions", "last-interacted", "item-compulsion", "fuck-command", "worn-hold", "popup-finish", "induction-view", "trigger-rows", "notice-once", "prompt-box", "access", "clothing-compulsion", "phantom", "popup-touch", "no-remove", "one-compulsion", "pose-compulsion", "without-echs", "see-illusion", "feel-real", "item-picker", "words-veil", "feel-real-more", "trigger-sets", "trigger-sets-her", "safeword-off", "trigger-sets-trade", "trigger-removal", "hide-bondage", "trigger-discovery", "trigger-takeover", "open-to-others", "hand-over", "trigger-digits", "kneel-acts", "test-bot-effects", "delay-chain", "hands-off", "count-wake", "clock", "hard-limits", "hypnotist-safeword", "group", "group-address", "notice-outfit", "action-table", "chat-log-wait", "session-split"];
 
 // A failure is caught two ways, because the suites are not uniform. Most guard their exit —
 // they print diagnostics AND `process.exit(1)`, which makes execFileSync throw. A handful of
@@ -27,20 +28,31 @@ const suites = ["voicetest", "speech", "sup", "part", "wake", "triggers", "scope
 const FAILURE_MARKER = /\bwant\b|\bexpected\b|MISMATCH/;
 const stripAddonLogs = (out) => out.split("\n").filter((l) => !l.includes("[HypnosisAddon]")).join("\n");
 
-let failed = false;
-for (const s of suites) {
-	const path = new URL(`${s}.mjs`, import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
-	let out = "";
-	try {
-		out = execFileSync(process.execPath, [path], { encoding: "utf8" });
-	} catch (err) {
-		// Non-zero exit is a failure, full stop — but keep running the rest so one broken suite
-		// does not hide the others.
-		out = (err.stdout ?? "") + (err.stderr ?? "");
-		failed = true;
-		console.log(`>>> suite "${s}" exited non-zero (status ${err.status ?? "?"})`);
+// Each suite is its own process and shares nothing, so they run side by side (v1.57.0: 28 s to about
+// 4). Printed in the order of the list all the same, and the failures named again at the end, where
+// they can't scroll away.
+const run = (s) =>
+	new Promise((done) => {
+		const path = new URL(`${s}.mjs`, import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+		execFile(process.execPath, [path], { encoding: "utf8", maxBuffer: 64 << 20 }, (err, stdout, stderr) => {
+			// Non-zero exit is a failure, full stop — but keep running the rest so one broken suite
+			// does not hide the others.
+			const out = err ? `>>> suite "${s}" exited non-zero (status ${err.code ?? err.signal ?? "?"})\n${stdout}${stderr}` : stdout;
+			done({ s, out, bad: !!err || FAILURE_MARKER.test(stripAddonLogs(stdout)) });
+		});
+	});
+
+const results = new Array(suites.length);
+let next = 0;
+const worker = async () => {
+	while (next < suites.length) {
+		const i = next++;
+		results[i] = await run(suites[i]);
 	}
-	process.stdout.write(out);
-	if (FAILURE_MARKER.test(stripAddonLogs(out))) failed = true;
-}
-process.exit(failed ? 1 : 0);
+};
+await Promise.all(Array.from({ length: Math.max(2, os.availableParallelism() - 2) }, worker));
+for (const r of results) process.stdout.write(r.out);
+const bad = results.filter((r) => r.bad).map((r) => r.s);
+console.log(bad.length ? `\nFAILED: ${bad.join(", ")}` : `\nAll ${suites.length} suites passed`);
+// Not process.exit: that can cut off output still on its way to a pipe.
+process.exitCode = bad.length ? 1 : 0;

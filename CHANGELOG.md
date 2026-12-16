@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.57.0 · 16 December 2026
+
+- **More tidying behind the scenes.** The two biggest parts of ECHS, the one that runs a trance and the popup, were
+  split into smaller pieces. Nothing should look or play differently. If something does, please report it.
+
 ## v1.56.7 · 16 December 2026
 
 - **Tidying behind the scenes.** The part that runs a trance (going under, waking, the safeword) was made simpler.

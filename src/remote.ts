@@ -15,7 +15,7 @@ import {
 	requestWake,
 	querySession,
 	SessionView,
-} from "./session";
+} from "./session-view";
 
 // Mechanism learned from reading LSCG's src/Modules/remoteUI.ts (technique only, not
 // copied — see memory: hypnosis-addon-dev-practices): hook the Information Sheet screen

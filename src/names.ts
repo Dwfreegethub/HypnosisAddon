@@ -34,3 +34,26 @@ export function roomName(member: number | null | undefined): string {
 export function escapeRegExp(text: string): string {
 	return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
+
+/** Are we somewhere we could see the roster at all?
+ *
+ * The distinction matters more than it looks. "Not in a room" and "in a room they have left"
+ * produce the same empty answer from a naive lookup, and treating the first as a departure
+ * would end a trance every time the SUBJECT walked out, or during the gap at load before
+ * ChatRoomCharacter exists. recovery.ts draws the same line for the same reason. */
+function rosterReadable(): boolean {
+	return typeof ChatRoomCharacter !== "undefined" && Array.isArray(ChatRoomCharacter) && ChatRoomCharacter.length > 0;
+}
+
+/** Is this member number in the room with us right now?
+ *
+ * Three states, not two: true, false, and `null` for "cannot tell". Callers must decide what
+ * to do about null themselves, because the safe answer differs — a gate on an incoming
+ * request lets it through (the message physically arrived, so they were here to send it),
+ * while the watcher holds its clock rather than starting one. Collapsing null into false
+ * would end every trance the moment the subject stepped out of the room. */
+export function memberInRoom(memberId: number | null): boolean | null {
+	if (memberId == null) return null;
+	if (!rosterReadable()) return null;
+	return (ChatRoomCharacter as any[]).some((c: any) => c?.MemberNumber === memberId);
+}
