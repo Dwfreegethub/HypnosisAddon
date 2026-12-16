@@ -74,7 +74,7 @@ check("the word is planted", !!word(), true);
 check("  with one reaction, not a separate compulsion", reacts().length, 1);
 check("  the reaction waits for a grope, gated on the word", [reacts()[0]?.fireOn, reacts()[0]?.act, reacts()[0]?.gate, reacts()[0]?.actions], ["act", "grope", "sensitive", ["say:1:Oh!"]]);
 check("  the word carries it", word()?.actions, [`react:${reacts()[0]?.key}`]);
-check("  the planter told", /Added a reaction to "sensitive": when anyone gropes them, say:1:Oh!/.test(toHyp.join(" ")), true);
+check("  the planter told", /Added a reaction to "sensitive": when anyone gropes them: you say "Oh!"/.test(toHyp.join(" ")), true);
 check("  the save names the reaction", /Saved "sensitive"/.test(toHyp.join(" ")), true);
 check("  the detail reads it", voice.describeAction(word().actions[0]), 'while it holds you, when anyone gropes you: you say "Oh!"');
 
@@ -118,6 +118,18 @@ toHyp = [];
 say("Missy, whenever anyone gropes you,");
 check("a bare clause: told it needs the action on the line", /needs what they will do on the same line/.test(toHyp.join(" ")), true);
 say("Missy, forget the trigger");
+session.wakeByHypnotist(HYP);
+
+// --- a reaction after a later step (v1.61.2) -----------------------------------------------------------------
+// Failure: told it was not kept, while its action went into the step and ran with the chain.
+under();
+toHyp = [];
+for (const l of ["Missy, your trigger word is tingle", "Missy, you cannot move", "Missy, 5 minutes later, you will say 'Two'", "Missy, whenever anyone gropes you, you will say 'Oh!'"]) say(l);
+check("after a later step: told why not", /Reaction not added: a trigger with later steps can't have reactions/.test(toHyp.join(" ")), true);
+say("Missy, remember trigger");
+const tingle = storage.listTriggers().find((t) => t.phrase === "tingle");
+check("  the step holds only its own action", tingle?.then?.map((s) => s.actions), [["say:1:Two"]]);
+check("  and no reaction is left", reacts().filter((r) => r.gate === "tingle").length, 0);
 session.wakeByHypnotist(HYP);
 
 // --- an ordinary compulsion is unchanged ------------------------------------------------------------------

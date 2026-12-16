@@ -24,12 +24,13 @@
 import { log } from "./log";
 import { tellPlayer, tellRoom } from "./notify";
 import { sendHiddenMessage } from "./messaging";
-import { displayNameOf, nameOrNumber, roomCharacter } from "./names";
+import { displayNameOf, roomName } from "./names";
+import { minutesLeft, plural } from "./words";
 import { normalize, mentionsAnyName, playerOwnNames } from "./voice-common";
 import { plantedEntryFor, plantedEntriesFor } from "./planted";
 import { tierLabel, tierOf, DEPTH_TIERS, type DepthTier } from "./depth";
 import { isSessionActiveWith, isHypnotized, currentTier, probeRecord, noteProbe, liftOneTier, claimRecord, noteClaim } from "./session";
-import { getFeatures, getTriggerProbe, getTriggerClaim, getTriggerView, updateTriggers, type Trigger, type FoundEntry } from "./storage";
+import { getFeatures, getTriggerProbe, getTriggerClaim, getTriggerView, reassignTrigger, type Trigger, type FoundEntry } from "./storage";
 import { extremeLocked } from "./extreme";
 
 export const PROBE_GAP_MS = 10 * 60_000;
@@ -158,11 +159,6 @@ export function isProbeLine(content: string): boolean {
 	return PROBE.some((p) => p.test(text));
 }
 
-function minutes(ms: number): string {
-	const m = Math.max(1, Math.ceil(ms / 60_000));
-	return `${m} minute${m === 1 ? "" : "s"}`;
-}
-
 function tell(hypnotist: number, text: string, payload?: ProbeResult): void {
 	sendHiddenMessage({ type: "trigger-status", text: `[trigger] ${text}`, ...(payload ? { found: payload } : {}) }, hypnotist);
 }
@@ -187,7 +183,7 @@ export function handleProbe(sender: number, line: string, others: () => Trigger[
 	const record = probeRecord();
 	const wait = record.lastProbeAt + PROBE_GAP_MS - now;
 	if (record.lastProbeAt && wait > 0) {
-		tell(sender, `${her} is still settling from the last search. Try again in ${minutes(wait)}.`);
+		tell(sender, `${her} is still settling from the last search. Try again in ${minutesLeft(wait)}.`);
 		return true;
 	}
 	const tier = currentTier();
@@ -205,13 +201,13 @@ export function handleProbe(sender: number, line: string, others: () => Trigger[
 	const lines = describeProbe(result, her);
 	tell(sender, lines[0], result);
 	for (const l of lines.slice(1)) tell(sender, l);
-	const asker = nameOrNumber(roomCharacter(sender), sender);
+	const asker = roomName(sender);
 	tellRoom(`${her} murmurs something only ${asker} can hear.`);
 	// Hers to know that she let something slip, unless she keeps her own triggers from herself.
 	const quiet = getTriggerView() === "hidden" || !getFeatures().showTriggerWords;
 	if (!found) tellPlayer(`${asker} searches your mind for what was planted there. Nothing comes loose.`);
 	else if (quiet) tellPlayer(`${asker} searches your mind for what was planted there, and something answers through you. You don't keep hold of what.`);
-	else tellPlayer(`${asker} searches your mind for what was planted there. You hear yourself let slip ${result.sensed ? "that something is there" : `${result.found.length} thing${result.found.length === 1 ? "" : "s"} about them`}.`);
+	else tellPlayer(`${asker} searches your mind for what was planted there. You hear yourself let slip ${result.sensed ? "that something is there" : `${plural(result.found.length, "thing")} about them`}.`);
 
 	if (lift) {
 		const up = liftOneTier();
@@ -310,7 +306,7 @@ export function tryClaim(
 	const record = claimRecord();
 	const wait = record.lastClaimAt + CLAIM_GAP_MS - now;
 	if (record.lastClaimAt && wait > 0) {
-		tell(sender, `${her} is still settling from the last try. Try again in ${minutes(wait)}.`);
+		tell(sender, `${her} is still settling from the last try. Try again in ${minutesLeft(wait)}.`);
 		return true;
 	}
 	noteClaim(now);
@@ -344,9 +340,7 @@ export function tryClaim(
 		return true;
 	}
 	// Taken over: theirs alone now, at the strength it had. The planter is not told (DW).
-	t.installedBy = sender;
-	t.installedByName = nameOrNumber(roomCharacter(sender), sender).slice(0, 60);
-	updateTriggers();
+	reassignTrigger(t, sender, roomName(sender).slice(0, 60));
 	sendHiddenMessage(
 		{ type: "trigger-status", text: `[trigger] "${t.phrase}" answers to you now, and only to you.`, planted: plantedEntriesFor(sender) },
 		sender,

@@ -98,6 +98,7 @@ reset();
 plant(["Missy, whenever anyone gags you, you are very aroused and you cannot move", "Missy, this trigger holds while you wear it"]);
 check("stored with the option", [only()?.act, only()?.whileWorn], ["gag", true]);
 check("  the hypnotist was told", /holds for as long as they wear the item/.test(toHyp.join(" ")), true);
+check("  and the Saved line says so", /Saved .*Options: holds while worn\./.test(toHyp.join(" ")), true);
 putOn("ItemMouth", "BallGag");
 check("gagged: aroused, held, watching the gag", [arousalSet.length, voice.isTriggerInEffect(only()), only()?.wornHold], [1, true, { group: "ItemMouth", asset: "BallGag" }]);
 // Failure: the 10-minute trigger duration releases it with the gag still on.

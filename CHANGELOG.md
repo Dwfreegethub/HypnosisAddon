@@ -13,6 +13,16 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.61.2 · 16 December 2026
+
+- **Fixed:** setting a trigger word again with later steps could lose the old trigger, if the new one was too big to save. The old one
+  now stays.
+- **Fixed:** taking over someone's trigger left its reactions ("whenever anyone gropes you…") behind, not working and impossible to
+  remove. They now go with the word, and ones already left behind are put right.
+- **Fixed:** a reaction said after a later step was reported as not kept, but its action still ran with that step.
+- **Fixed:** turning off *Triggers* while one was being set up didn't stop it from being saved. It does now.
+- The "Saved" message to the hypnotist now includes *holds while worn* and *can't take it off*.
+
 ## v1.61.1 · 16 December 2026
 
 - Clearer wording in the setup questions: letting triggers drop you into trance *requires triggers*.

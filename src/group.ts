@@ -14,6 +14,7 @@
 // One group per hypnotist (job9 §5): no new call while one is answering or anyone it put under is
 // still under you in it.
 
+import { versionAtLeast } from "./update";
 import { log } from "./log";
 import { registerHiddenHandler, sendHiddenMessage } from "./messaging";
 import { tellPlayer } from "./notify";
@@ -66,15 +67,6 @@ function roomOthers(): any[] {
 function nameOf(member: number): string {
 	const c = roomOthers().find((x: any) => x.MemberNumber === member);
 	return nameOrNumber(c, member);
-}
-
-export function versionAtLeast(version: string | undefined, min: string): boolean {
-	const parse = (v: string) => v.split(/[^0-9]+/).filter(Boolean).slice(0, 3).map(Number);
-	const a = parse(version ?? "");
-	const b = parse(min);
-	if (a.length < 3) return false;
-	for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
-	return true;
 }
 
 /** Who is in our group right now: went under in it, still under us, still here. Leaves on its own

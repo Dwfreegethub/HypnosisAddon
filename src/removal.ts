@@ -14,7 +14,8 @@
 // what a Struggle try did (DW).
 
 import { log } from "./log";
-import { displayNameOf } from "./names";
+import { displayNameOf, roomCharacter } from "./names";
+import { minutesLeft } from "./words";
 import { tellPlayer } from "./notify";
 import { extremeLocked, extremeRefusal } from "./extreme";
 import { tellHypnotist, describeCondition, triggerStrength, TRIGGER_GHOST_THRESHOLD } from "./triggers";
@@ -52,14 +53,8 @@ export function pickOutcome(strength: number, roll: number): RemovalOutcome {
 
 /** Why she may not remove triggers herself at all, or null. Shared with Forget All. */
 export function removalModeRefusal(): string | null {
-	const mode = getTriggerRemoval();
-	if (mode === "cant") return "You can't remove triggers planted in you (your Triggers tab setting). Whoever planted one can, by saying so, and so can a full keyholder.";
+	if (getTriggerRemoval() === "cant") return "You can't remove triggers planted in you (your Triggers tab setting). Whoever planted one can, by saying so, and so can a full keyholder.";
 	return null;
-}
-
-function minutes(ms: number): string {
-	const m = Math.max(1, Math.ceil(ms / 60_000));
-	return `${m} minute${m === 1 ? "" : "s"}`;
 }
 
 /** The trigger as its planter knows it. */
@@ -91,7 +86,7 @@ export function tryForgetTrigger(index: number, now: number = Date.now(), roll: 
 		return `Trigger ${index} forgotten.`;
 	}
 	const since = now - getLastRemovalTry();
-	if (since < STRUGGLE_GAP_MS) return `You tried to pull one out ${minutes(since)} ago. You can try again in ${minutes(STRUGGLE_GAP_MS - since)}.`;
+	if (since < STRUGGLE_GAP_MS) return `You tried to pull one out ${minutesLeft(since)} ago. You can try again in ${minutesLeft(STRUGGLE_GAP_MS - since)}.`;
 	setLastRemovalTry(now);
 	const strength = triggerStrength(t);
 	let outcome = pickOutcome(strength, roll);
@@ -123,7 +118,7 @@ export function tryForgetTrigger(index: number, now: number = Date.now(), roll: 
 	}
 	log(`removal try on trigger ${index}: ${outcome} (strength ${strength}, odds ${struggleOdds(strength).join("/")})`);
 	tellPlayer(her);
-	if (typeof ChatRoomCharacter !== "undefined" && ChatRoomCharacter?.some?.((c: any) => c?.MemberNumber === t.installedBy) && t.installedBy !== Player?.MemberNumber) {
+	if (roomCharacter(t.installedBy) && t.installedBy !== Player?.MemberNumber) {
 		tellHypnotist(t.installedBy, `[trigger] ${herName()} tried to remove ${plantersName(t)}: ${them}.`);
 	}
 	// Fired last, so she reads why before it takes hold.

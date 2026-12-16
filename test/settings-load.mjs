@@ -67,6 +67,15 @@ storage.importSettings(empty);
 
 load({ toyScope: "whitelist", triggerScope: "whitelist", friendsRung: undefined });
 check("from before the Friends rung: whitelist meant friends", [storage.getToyScope(), storage.getTriggerScope()], ["friends", "friends"]);
+// A take-over before v1.61.2 left a word's reactions with its old planter.
+const kept = { actions: [], installedAt: 1, plantedDepth: 60, plantedChemical: false, reinforcedAt: 1, firings: 0 };
+load({ triggers: [
+	{ ...kept, key: "velvet", phrase: "velvet", installedBy: 7, installedByName: "Rei" },
+	{ ...kept, key: "react-8-1-0", phrase: "", fireOn: "act", act: "grope", gate: "velvet", installedBy: 8, installedByName: "Ella" },
+	{ ...kept, key: "react-8-1-1", phrase: "", fireOn: "act", act: "grope", gate: "gone", installedBy: 8, installedByName: "Ella" },
+] });
+check("a reaction follows its word's planter, and goes when the word has gone", storage.listTriggers().map((t) => [t.key, t.installedBy, t.installedByName]), [["velvet", 7, "Rei"], ["react-8-1-0", 7, "Rei"]]);
+
 load({ tranceEyes: "HeartPink" });
 check("v1.10.0's pink hearts are Hearts", storage.getTranceEyes(), "Heart");
 

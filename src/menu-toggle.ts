@@ -13,6 +13,7 @@ import { hardFloorStop } from "./session";
 import { releaseStay } from "./stay";
 import { FeatureToggles } from "./storage";
 import { setHearing, setNumb, setSuppressed, setVeiled } from "./suppression";
+import { abandonRecording } from "./triggers";
 
 // These are PERMISSION settings, not self-triggers — "do I allow someone else to do this
 // to me", checked when a remote request or spoken suggestion arrives. Checking a box never
@@ -94,6 +95,11 @@ export function onToggle(key: keyof FeatureToggles, enabled: boolean): void {
 			break;
 		case "forgetControl":
 			if (!enabled) rememberAll();
+			break;
+		// One being set up stops too (v1.61.2): "remember trigger" still saved it. Planted ones stay, unable
+		// to fire (triggersArmed) until it is ticked again.
+		case "triggerControl":
+			if (!enabled) abandonRecording();
 			break;
 		case "suppressClothing":
 			if (!enabled) setSuppressed("clothing", false);

@@ -64,6 +64,11 @@ export function compareVersions(a: string, b: string): number {
 	return 0;
 }
 
+/** "1.26.0" >= "1.25.3"? For what another player's ECHS says it is: missing or unreadable is too old. */
+export function versionAtLeast(version: string | undefined, min: string): boolean {
+	return /^\D*\d+\D+\d+\D+\d/.test(version ?? "") && compareVersions(version!.replace(/^\D+/, ""), min) >= 0;
+}
+
 /** The words for this version: the note if it was written for it, otherwise just that it updated. */
 export function updateNoteText(version: string): string {
 	return UPDATE_NOTE.version === version ? UPDATE_NOTE.text : `ECHS was updated to v${version}.`;
