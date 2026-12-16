@@ -1,11 +1,12 @@
 // The popup's Access tab: who holds your keys, who may hypnotize you, and the settings you hold keys to.
 // Split from popup.ts (v1.57.0).
 import { roomCharacter } from "./names";
-import { remoteRows, REMOTE_TABS } from "./menu";
+import { remoteRows, REMOTE_TABS, type RemoteRow } from "./menu";
+import { countOn } from "./menu-groups";
 import { remoteChoices, remoteChoiceLabel, MODERATE_TABS, FULL_ONLY_TABS } from "./menu-choices";
 import { settingsLocked, ownLocked } from "./menu-parts";
 import { keyLockHolder, keysLockHolder } from "./keylock";
-import { heldKeys, settingsOf, lastResult, askState, requestSettings, requestSetting, requestChoice, requestEndExtreme, requestRemoveTrigger, requestLock, requestUnlock, requestLockKeys, requestUnlockKeys, requestExtreme, requestRemoveKeyholder, requestSafewordOff, requestSafewordOn, keyLevelAllows, canRequestKeys } from "./keyholder";
+import { heldKeys, settingsOf, lastResult, askState, requestSettings, requestSetting, requestSettingGroup, requestChoice, requestEndExtreme, requestRemoveTrigger, requestLock, requestUnlock, requestLockKeys, requestUnlockKeys, requestExtreme, requestRemoveKeyholder, requestSafewordOff, requestSafewordOn, keyLevelAllows, canRequestKeys } from "./keyholder";
 import { extremeLocked } from "./extreme";
 import { getOwnerKeyMode, listKeyholders, listRemoteChanges, KeyMode, KEY_LEVELS, listAccess, accessLevelOf, ACCESS_LEVELS, AccessLevel } from "./storage";
 import { peerFor } from "./badge";
@@ -25,6 +26,8 @@ const keysOpen = new Set<string>(["mine", "held", "ask", "access"]);
 /** Which of a held person's tabs are folded shut (v1.16.2). Depth and Stats start shut: Depth alone
  * is some twenty rows, and full keys are the only ones that can use them. */
 const heldTabsShut = new Set<string>(["Depth", "Stats", "Planted"]);
+/** Which of a tab's groups are open (v1.59.0). They start folded, as on the settings screen. */
+const heldGroupsOpen = new Set<string>();
 let chosenHolder: number | null = null;
 /** When we last asked each person for their settings from here: at most every KEYS_REASK_MS. */
 const keysAskedAt = new Map<number, number>();
@@ -341,7 +344,7 @@ function renderHeld(body: any, status: any, held: { id: number; name: string; mo
 			});
 			list.appendChild(head);
 			if (shut) continue;
-			for (const r of rows) {
+			const drawRow = (r: RemoteRow) => {
 				const isOn = on.get(r.key) === true;
 				const fullOnly = FULL_ONLY_TABS.includes(r.tab);
 				const blocked = !keyLevelAllows(who.mode, isOn, MODERATE_TABS.includes(r.tab), fullOnly);
@@ -364,6 +367,44 @@ function renderHeld(body: any, status: any, held: { id: number; name: string; mo
 					askedStatus(status, who.id, `Asked ${who.name}'s ECHS to switch ${isOn ? "off" : "on"} "${r.label}"…`);
 				});
 				list.appendChild(b);
+			};
+			rows.filter((r) => !r.heading).forEach(drawRow);
+			for (const heading of new Set(rows.map((r) => r.heading).filter(Boolean))) {
+				const group = rows.filter((r) => r.heading === heading);
+				const count = countOn(group, (key) => on.get(key) === true);
+				const open = heldGroupsOpen.has(heading);
+				const groupHead = el("button", "echs-pop-item", `${open ? "−" : "+"} ${heading}: ${count} of ${group.length}`);
+				groupHead.type = "button";
+				groupHead.title = open ? `Hide ${heading}` : `Show ${heading}`;
+				groupHead.addEventListener("click", () => {
+					if (open) heldGroupsOpen.delete(heading);
+					else heldGroupsOpen.add(heading);
+					redraw();
+				});
+				list.appendChild(groupHead);
+				if (!open) continue;
+				const all = el("div", "echs-pop-buttons");
+				for (const value of [false, true]) {
+					const word = value ? "on" : "off";
+					const left = group.filter((r) => (on.get(r.key) === true) !== value);
+					if (!left.length) continue;
+					const blocked = left.some((r) => !keyLevelAllows(who.mode, !value, MODERATE_TABS.includes(r.tab), FULL_ONLY_TABS.includes(r.tab)));
+					const key = `group:${who.id}:${heading}:${word}`;
+					all.appendChild(
+						chip(isArmed(key) ? `click again: all ${word}` : `all ${word}`, blocked ? `Your ${who.mode} keys can't switch these ${word}.` : `Switch everything under ${heading} ${word}. Click twice.`, () => {
+							if (blocked) {
+								setStatus(status, `Your ${who.mode} keys can't switch these ${word}: that needs full keys.`);
+								return;
+							}
+							twoClick(status, key, `Click again within 5 seconds to switch ${left.length} ${word}: ${left.map((r) => r.label).join(", ")}.`, () => {
+								requestSettingGroup(who.id, left.map((r) => r.key), value);
+								askedStatus(status, who.id, `Asked ${who.name}'s ECHS to switch everything under ${heading} ${word}…`);
+							});
+						}, blocked),
+					);
+				}
+				list.appendChild(all);
+				group.forEach(drawRow);
 			}
 			for (const c of choices) {
 				const value = chosen.get(c.key)!;

@@ -582,6 +582,45 @@ function handleUnlock(sender: number, mode: KeyMode, who: string, kind: LockKind
 	return "unlocked";
 }
 
+/** Several boxes at once: a whole group, from the popup's Access tab (v1.59.0). The keyholder names
+ * each box, so one their ECHS does not know of is never switched unseen. All or nothing on their
+ * level, as a single box is; said and logged as one change. */
+function handleSetMany(sender: number, mode: KeyMode, who: string, message: any): string {
+	const value = message?.value === true;
+	const keys: unknown[] = Array.isArray(message?.keys) ? message.keys : [];
+	const rows = remoteRows().filter((r) => keys.includes(r.key));
+	if (!rows.length) {
+		const text = "That is not something a keyholder can change.";
+		reply(sender, mode, { ok: false, text });
+		return text;
+	}
+	const refused = rows.find((r) => !keyLevelAllows(mode, !value, MODERATE_TABS.includes(r.tab), FULL_ONLY_TABS.includes(r.tab)));
+	if (refused) {
+		const text = `Your keys are ${mode}: turning ${value ? "on" : "off"} "${refused.label}" needs ${levelNeeded(!FULL_ONLY_TABS.includes(refused.tab) && MODERATE_TABS.includes(refused.tab))} keys, so nothing changed.`;
+		reply(sender, mode, { ok: false, text });
+		return text;
+	}
+	const changed: string[] = [];
+	// In screen order, so a box that needs another comes after it.
+	for (const row of rows) {
+		if (!!getFeatures()[row.key] === value) continue;
+		if (value && row.needs && !getFeatures()[row.needs]) continue;
+		setFeature(row.key, value);
+		onToggle(row.key, value);
+		changed.push(row.label);
+	}
+	if (!changed.length) {
+		reply(sender, mode, { ok: true, text: `They are already ${value ? "on" : "off"}.` });
+		return "unchanged";
+	}
+	const what = `turned ${value ? "on" : "off"} ${changed.join(", ")}`;
+	noteRemoteChange({ at: Date.now(), by: sender, byName: who, what });
+	tellPlayer(`${who} (your keyholder) ${what}.`);
+	log(`keyholder ${sender} ${what}`);
+	reply(sender, mode, { ok: true, text: `Done: ${changed.length} switched ${value ? "on" : "off"}.` });
+	return "set";
+}
+
 /** A keyholder's request, on this client as the SUBJECT. Returns what was said back, for the suite. */
 export function handleSettingsRequest(sender: number, message: any): string {
 	// A request for her keys comes from someone who does not hold them yet, so before the check below.
@@ -635,6 +674,7 @@ export function handleSettingsRequest(sender: number, message: any): string {
 		reply(sender, mode, { ok: true, text: `Done: ${row.label} is now ${value ? "on" : "off"}.` });
 		return "set";
 	}
+	if (action === "set-many") return handleSetMany(sender, mode, who, message);
 	if (action === "choose") {
 		const choice = remoteChoices().find((c) => c.key === message?.key);
 		if (!choice) {
@@ -875,6 +915,10 @@ export function requestSettings(member: number): void {
 }
 export function requestSetting(member: number, key: string, value: boolean): void {
 	ask(member, { action: "set", key, value });
+}
+/** Several boxes at once (v1.59.0). An older ECHS answers that it did not understand. */
+export function requestSettingGroup(member: number, keys: string[], value: boolean): void {
+	ask(member, { action: "set-many", keys, value });
 }
 export function requestChoice(member: number, key: string, value: string): void {
 	ask(member, { action: "choose", key, value });

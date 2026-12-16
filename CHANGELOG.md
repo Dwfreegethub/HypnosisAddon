@@ -13,6 +13,17 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.59.0 · 16 December 2026
+
+- **The Permissions tab is shorter.** Its boxes are in three groups that start folded: Body, Voice & senses, and
+  Touch & arousal. Each says how many you have ticked, such as *Body: 2 of 6*. Click a group to open it.
+- **Tick or untick a whole group.** Click the box on the group. If anything in it is ticked, that unticks it all, and
+  **Undo** brings it back. If nothing is, ECHS shows you the list and asks before it ticks them.
+- **Find a permission.** Type in the new box, such as *leash* or *blind*, and the right group opens.
+- **Keyholders** see the same groups on the popup's Access tab, and can switch a whole group on or off, as far as their
+  keys allow. You are told in one line. The person whose settings they are needs this version too.
+- **Illusions** moved to Voice & senses. Nothing you have ticked changes.
+
 ## v1.58.0 · 16 December 2026
 
 - **More tidying behind the scenes.** The settings screen and the way your choices are saved were made simpler.

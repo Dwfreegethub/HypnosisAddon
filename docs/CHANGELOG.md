@@ -18,6 +18,20 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-16 (v1.59.0) — permission groups that fold
+
+DW's idea of 2026-12-15, with his answers: start folded; on a partly ticked group the first click unticks all and the
+next ticks all; ticking all shows the list and asks; Undo after unticking; a search that opens the matching group.
+`menu-groups.ts` does it for any tab with `{ heading }` rows; only Permissions has them. The confirm and Undo are
+uneven on purpose: allowing more asks first, allowing less is at once and can be taken back. Undo goes as soon as
+anything in the group is on again, so it can never add to a newer choice. Folding and searching are reading, so they
+work under the locks; ticking and Undo do not. A box whose `needs` is off is not counted.
+"Mind" held only Illusions, so Illusions went to Voice & senses and the heading is gone (DW agreed).
+Keyholders: the Access tab folds the same groups. A whole group goes as one `set-many` request naming each box, so
+her client never switches one the keyholder did not see; all or nothing on their level, one line to her, one log
+entry. An older client answers that it did not understand. Two clicks either way, as there is no Undo from afar.
+Left flat: the short tabs, and Depth, which is in order of depth. Playbot test 32.
+
 ### Changed 2026-12-16 (v1.58.0) — menu.ts split, and one way to save a choice
 
 Before Part D and the permission groups rather than after (DW agreed), since both add to these files. No behaviour
