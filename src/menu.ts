@@ -68,8 +68,9 @@ import {
 	DECAY_RATES,
 	setDepthOverride,
 	clearDepthOverrides,
-	getChemicalScope,
-	setChemicalScope,
+	getChemicalStrength,
+	setChemicalStrength,
+	type ChemicalStrength,
 	getMaxAttempts,
 	setMaxAttempts,
 	getSkillHonour,
@@ -141,14 +142,13 @@ import { applyTranceEyes, restoreTranceEyes } from "./eyes";
 import { clearFace } from "./face";
 import {
 	DEPTH_GATES,
-	CHEMICAL_SCOPES,
+	CHEMICAL_STRENGTHS,
 	requiredDepth,
 	tierLabel,
 	tierOf,
 	depthLabel,
 	currentDepth,
 	MAX_GATE_DEPTH,
-	ChemicalScope,
 	isChemicalToggleable,
 } from "./depth";
 import { isHelpOpen, openHelp, closeHelp, drawHelp, clickHelp } from "./help";
@@ -1215,7 +1215,6 @@ function fullOnlyChoices(): RemoteChoice[] {
 		}
 	}
 	out.push(
-		full("Depth", "chemicalScope", "Chemicals count", CHEMICAL_SCOPES, () => getChemicalScope(), (v) => setChemicalScope(v)),
 		// The offered rungs only: the last ("skill can beat my resistance") is not on her own button either.
 		full("Depth", "skillHonour", "A hypnotist's skill", SKILL_HONOUR_OFFERED, getSkillHonour, setSkillHonour),
 		{
@@ -1243,6 +1242,9 @@ function fullOnlyChoices(): RemoteChoice[] {
 		// v1.47.0 (job7 decision 9: her owner and full keyholders can change them). Last, so an older keyholder's list is unchanged.
 		full("Triggers", "chainSteps", "Later steps in a chain", CHAIN_STEP_LIMITS, getChainStepLimit, setChainStepLimit),
 		full("Triggers", "chainWait", "Longest wait between steps", CHAIN_WAIT_LIMITS, getChainWaitLimit, setChainWaitLimit),
+		// v1.56.0 (Part A): what "Chemicals count" on the Depth tab was. Last, as above.
+		full("Inductions", "arousalStrength", "Arousal makes me easier to hypnotize", CHEMICAL_STRENGTHS, () => getChemicalStrength("arousal"), (v) => setChemicalStrength("arousal", v as ChemicalStrength)),
+		full("Inductions", "drugStrength", "Drugs affect my trance", CHEMICAL_STRENGTHS, () => getChemicalStrength("drugs"), (v) => setChemicalStrength("drugs", v as ChemicalStrength)),
 	);
 	return out;
 }
@@ -1470,6 +1472,29 @@ const INDUCTION_DROPDOWNS: DropdownRow[] = [
 				? "Going back under soon after waking is like any other time."
 				: "Woken and dropped again within 5 minutes, it takes you faster, deeper and harder to fight.",
 	},
+	{
+		// Part A (v1.56.0, job14.md A4): "Chemicals count" was one choice for both, on the Depth tab.
+		id: "HypnosisAddonArousalStrength",
+		label: "Arousal makes me easier to hypnotize:",
+		options: CHEMICAL_STRENGTHS,
+		get: () => getChemicalStrength("arousal"),
+		set: (key) => setChemicalStrength("arousal", key as ChemicalStrength),
+		caption: () =>
+			getChemicalStrength("arousal") === "off"
+				? "How aroused you are makes no difference to going under."
+				: "The more aroused you are, the easier you go under and the deeper you sink.",
+	},
+	{
+		id: "HypnosisAddonDrugStrength",
+		label: "Drugs affect my trance:",
+		options: CHEMICAL_STRENGTHS,
+		get: () => getChemicalStrength("drugs"),
+		set: (key) => setChemicalStrength("drugs", key as ChemicalStrength),
+		caption: () =>
+			getChemicalStrength("drugs") === "off"
+				? "Drinks and cigarettes tagged for ECHS do nothing to you."
+				: "Drinks and cigarettes tagged for ECHS make you easier, or harder, to put under.",
+	},
 ];
 
 // --- Triggers tab (v1.16.37, review F8): its choices, all dropdowns, scrolling with the tick boxes -----
@@ -1665,7 +1690,7 @@ function drawDurationControl(top: number, width: number): void {
 // --- Depth tab ------------------------------------------------------------------------
 // Each gate is a number 0-99 since v0.98.0 (job.md): a typed box between -5 and +5 steps, with the
 // tier it falls in beside it. v1.16.37 (review F8): one scrolling page, not Prev/Next pages; the
-// rows, then where you are now with Reset, then two dropdowns (what may push you deeper, and a
+// rows, then where you are now with Reset, then one dropdown (a
 // hypnotist's skill). The boxes and dropdowns are DOM, so each exists only while its row is wholly
 // in view, and goes off the tab with the rest (tabDomIds).
 const DEPTH_ROW_HEIGHT = 56;
@@ -1692,16 +1717,8 @@ const DEPTH_SUMMARY_GAP = 16;
 const DEPTH_SUMMARY_HEIGHT = 70;
 const DEFAULTS_BUTTON_WIDTH = 240;
 
-/** What may push you deeper besides trust, and how much a hypnotist's own practice counts. */
+/** How much a hypnotist's own practice counts. */
 const DEPTH_DROPDOWNS: DropdownRow[] = [
-	{
-		id: "HypnosisAddonChemicalScope",
-		label: "Chemicals count:",
-		options: CHEMICAL_SCOPES,
-		get: getChemicalScope,
-		set: (key) => setChemicalScope(key as ChemicalScope),
-		caption: () => "What may push you deeper besides trust. Never the rows above marked earned only.",
-	},
 	{
 		id: "HypnosisAddonSkillHonour",
 		label: "A hypnotist's skill:",
@@ -2188,8 +2205,6 @@ function drawTrustSearch(): void {
 	ElementPosition(TRUST_SEARCH_ID, TRUST_SEARCH_LEFT + TRUST_SEARCH_WIDTH / 2, STAT_HEADER_Y, TRUST_SEARCH_WIDTH, TRUST_SEARCH_HEIGHT);
 }
 
-/** A list rather than a pick-one dropdown, deliberately: the ranking IS the information — who you
- * are closest to, and how far ahead of everyone else. Scrolls since v1.16.38 (DW); paged before. */
 /** "3 Nov 2026", the same on every browser. */
 export function usingSinceText(at: number): string {
 	const d = new Date(at);
@@ -2197,6 +2212,8 @@ export function usingSinceText(at: number): string {
 	return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
 }
 
+/** A list rather than a pick-one dropdown, deliberately: the ranking IS the information — who you
+ * are closest to, and how far ahead of everyone else. Scrolls since v1.16.38 (DW); paged before. */
 function drawStats(): void {
 	const line = (y: number, name: string, value: string, detail: string, color = "Black", detailMax = STAT_DETAIL_MAX) => {
 		drawLeftTextFit(name, STAT_NAME_X, y, STAT_NAME_MAX, color);

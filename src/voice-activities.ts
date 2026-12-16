@@ -129,11 +129,11 @@ export const ACTIVITY_VERBS: ActivityVerb[] = [
 	// The universal — Caress reaches almost every zone, so "touch your <anything>" lands.
 	{ activity: "Caress", re: /\b(?:caress|stroke|touch|feel|rub)\b/ },
 ];
-/** Part words for activities: the self-touch dictionary plus two only the new verbs need (v1.16.5). */
 /** ACT_PARTS' words, longest first, so "clitoris" is not shadowed by "clit". Built once, after it. */
 let actPartWordsSorted: string[] | null = null;
 const actPartWords = (): string[] => (actPartWordsSorted ??= Object.keys(ACT_PARTS).sort((a, b) => b.length - a.length));
 
+/** Part words for activities: the self-touch dictionary plus two only the new verbs need (v1.16.5). */
 export const ACT_PARTS: Record<string, string[]> = {
 	...BODY_PARTS,
 	hand: ["ItemHands"],
@@ -221,6 +221,20 @@ const COMMAND_NEGATION = /\b(?:not|never|cannot|can ?not|dont|do ?not|wont|will 
 const GENITAL_SELF = /\b(?:finger|masturbate|pleasure|play with) yourself\b/;
 /** Bare generic self-touch — too vague, so it wanders (see handleActivityCommand). */
 const VAGUE_SELF = /\b(?:touch|feel|caress|stroke|rub|please) yourself\b/;
+/** "Choke yourself" names no part but can only mean one (v1.56.2). Not "choke yourself on ...". */
+const CHOKE_SELF = /\bchoke yourself\b(?! on\b)/;
+/** Verbs that need a part, said with "yourself" instead, and a part BC lets her do each to on
+ * herself (R134 TargetSelf), for the hint. Not pull: "pull yourself together" is patter. */
+const PARTLESS_SELF: [RegExp, string][] = [
+	[/\b(grope|squeeze|fondle) yourself\b/, "breasts"],
+	[/\b(pinch) yourself\b/, "nipples"],
+	[/\b(spank|smack) yourself\b/, "butt"],
+	[/\b(slap) yourself\b/, "face"],
+	[/\b(scratch|massage|knead|nibble|lick|kiss|bite) yourself\b/, "arms"],
+	[/\b(tickle) yourself\b/, "feet"],
+	[/\b(suck) yourself\b/, "nipples"],
+	[/\b(pet) yourself\b/, "head"],
+];
 /** "Take a sip" (v1.13.5; a player's report, DW 2026-11-21): she sips the drink in her hand. BC's
  * own SipItem, on her own mouth, with herself as actor, exactly as if she clicked it (R134
  * Female3DCG.js: Target ItemMouth, TargetSelf, Prerequisite TargetCanUseTongue + Needs-SipItem +
@@ -268,6 +282,7 @@ export function matchActivityCommand(content: string): ActivityCommand | null {
 	if (SIP_SELF.some((p) => p.test(text))) return withTimes({ kind: "sip" as const });
 	if (GENITAL_SELF.test(text)) return withTimes({ kind: "genital" as const });
 	if (VAGUE_SELF.test(text)) return withTimes({ kind: "vague" as const });
+	if (CHOKE_SELF.test(text)) return withTimes({ kind: "part" as const, activity: "Choke", word: "neck" });
 	for (const v of ACTIVITY_VERBS) {
 		if (v.othersOnly || !v.re.test(text)) continue;
 		for (const word of verbParts(v)) {
@@ -635,6 +650,30 @@ export function handlePhantomTouch(sender: number, content: string): boolean {
 		noteLanded(sender);
 	}
 	return true;
+}
+
+/** "Spank yourself" with no part named: the same command with one, to suggest, or null. Pure. */
+export function partlessSelfTouch(content: string): string | null {
+	const text = normalize(content);
+	if (!text || isSelfReferential(text) || COMMAND_NEGATION.test(text) || matchActivityCommand(content)) return null;
+	for (const [re, part] of PARTLESS_SELF) {
+		const m = re.exec(text);
+		if (m) return `${m[1]} your ${part}`;
+	}
+	return null;
+}
+
+/** "Missy, spank yourself" does nothing without a part; tell the hypnotist so (v1.56.2, rule 5).
+ * Asked last, once nothing else has claimed the line. */
+export function hintNameAPart(sender: number, content: string): void {
+	const example = partlessSelfTouch(content);
+	if (!example || !canCommand(sender, "activity") || !mentionsAnyName(content, playerOwnNames())) return;
+	const f = getFeatures();
+	if (!f.hypnoEnabled || !f.compelActivity) {
+		tellHypnotist(sender, '[command] Refused — they have not enabled "Made to act".');
+		return;
+	}
+	tellHypnotist(sender, `[command] Nothing happened: say which part, like "${displayNameOf(Player) || "Missy"}, ${example}".`);
 }
 
 /** Returns true if the line was a compelled-activity command and has been dealt with. */

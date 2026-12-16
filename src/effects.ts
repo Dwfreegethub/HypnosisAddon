@@ -1075,10 +1075,6 @@ function refreshOwnEffects(): void {
 	if (typeof CharacterLoadEffect === "function") CharacterLoadEffect(Player);
 }
 
-/** Is this effect one WE put on, as opposed to a real item doing the same thing? Reads our
- * own Emoticon carrier rather than Character.HasEffect, which cannot tell the difference —
- * and the difference matters whenever we are about to narrate something, since describing a
- * player's actual chastity belt as hypnosis would be both wrong and confusing. */
 /** Does the Emoticon ITEM itself carry this effect right now — what the room sees? Separate from
  * hasOwnEffect, which also counts our own record: code that repairs the item after another add-on
  * wiped it has to ask about the item alone. */
@@ -1086,10 +1082,6 @@ export function itemCarriesEffect(effectName: string): boolean {
 	return !!findEmoticonItem(Player)?.Property?.Effect?.includes(effectName);
 }
 
-//
-// Our record OR the item: the item alone is not enough (other add-ons wipe it), and our record alone
-// is not enough either — after a reload the record starts empty while the server hands back an item
-// still carrying a Freeze we put on before, and recovery has to be able to see that.
 /** Every effect ECHS holds on her now, for the test bot (v1.42.1). BC leaves item effects out of
  * what it sends other players (live R134 ItemPropertiesCompress bundles Effect only for assets that
  * allow IsLeashed, and the Emoticon does not), so the bot cannot see them in the room and asks. */
@@ -1098,6 +1090,14 @@ export function ownEffectNames(): string[] {
 	return [...new Set([...OWN_EFFECTS, ...item.filter((e) => MANAGED_EFFECTS.includes(e))])];
 }
 
+/** Is this effect one WE put on, as opposed to a real item doing the same thing? Reads our
+ * own Emoticon carrier rather than Character.HasEffect, which cannot tell the difference —
+ * and the difference matters whenever we are about to narrate something, since describing a
+ * player's actual chastity belt as hypnosis would be both wrong and confusing.
+ *
+ * Our record OR the item: the item alone is not enough (other add-ons wipe it), and our record alone
+ * is not enough either — after a reload the record starts empty while the server hands back an item
+ * still carrying a Freeze we put on before, and recovery has to be able to see that. */
 export function hasOwnEffect(effectName: string): boolean {
 	return OWN_EFFECTS.has(effectName) || !!findEmoticonItem(Player)?.Property?.Effect?.includes(effectName);
 }

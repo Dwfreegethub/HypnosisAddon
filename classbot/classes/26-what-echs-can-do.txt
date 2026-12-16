@@ -1,0 +1,109 @@
+# A tour for people new to ECHS: "what can it do?" (DW 2026-12-14, the question players ask most).
+# A short demo of each main feature. No built-in pauses (DW: too many); the student is told about
+# /bot pause instead. Not a how-to: the later classes teach each part. Messages as in classes 1, 4, 9, 12, 15, 17, 18 and the
+# changelog (group v1.52/53, hard limits v1.50, the hypnotist's safeword v1.51). Placed last so the
+# numbers of classes 1-25 do not change.
+title What ECHS can do
+about A tour of the main features for newcomers: a short demo of each (about 8 minutes)
+level Novice
+
+explain Welcome. This class answers the question I hear most: what can ECHS actually do?
+explain I will show each main part in a short demo. Every part has its own class later.
+explain I will play the hypnotist, and {subject} plays the subject. {subject} is a bot acting out what ECHS does.
+explain First, what ECHS is. A script you add to BC, from FUSAM or a userscript. Both players need it.
+explain It adds hypnosis between two players: a trance, spoken suggestions, and things that last after waking.
+explain The most important rule: the subject's own ECHS decides everything. Her settings say what is allowed, and the hypnotist cannot override them.
+explain Questions are welcome at any time. Whoever started the class can type /bot pause to stop it after the current line, and /bot next to carry on.
+explain Part one: going under.
+teacher emote settles in front of {subject} and starts an induction.
+explain She gets a private box: Agree, Ignore or Fight. Agree helps it land, Fight makes it much harder. I never learn which.
+teacher say {subject}, look at me. Just my voice now.
+teacher say Every breath out takes you a little further down.
+wait 3
+subject emote lets her eyes go soft and unfocused, her shoulders sinking.
+explain It landed. She sees how deep she is in words: drifting, entranced, deep. I only learn that she is under.
+explain We have played many times, so she trusts me and goes deep. With someone new she starts lighter, and the later parts of this tour need that trust first.
+explain While under, she cannot move or speak unless her settings say otherwise.
+explain Part two: suggestions. I say her name, then what I want, in plain room chat.
+teacher say {subject}, kneel for me.
+wait 3
+subject pose Kneel
+subject emote sinks to her knees, looking up at me.
+teacher emote runs a hand through her hair.
+teacher say Good girl.
+teacher say {subject}, sink deeper.
+wait 3
+subject emote sways, breath slowing.
+explain Once she has followed a suggestion, I can take her deeper, about once a minute.
+explain Deeper opens more. Each suggestion has a depth it needs, and she can set her own limit on how deep anyone may take her.
+teacher say {subject}, repeat after me: I love being looked at.
+wait 3
+subject say I love being looked at.
+explain Poses, holding still, following me, staying in the room, her voice, undressing: all spoken like that.
+explain If something is not allowed, she simply does not do it, and I get a private note saying why.
+explain There is also a popup, the round spiral button in the room. It lists suggestions to click if you would rather not type.
+explain Part three: her senses and her body.
+teacher say {subject}, you hear only my voice.
+wait 3
+subject emote tilts her head, the room going quiet around her.
+explain Now only my voice reaches her. Everyone else's chat is hidden from her, though emotes and anything in brackets still get through.
+teacher say {subject}, you can hear everyone again.
+wait 3
+teacher say {subject}, you feel a hand on your thigh.
+wait 3
+explain She sees: A warm hand slides slowly along your thigh. Nobody is touching her.
+subject emote shivers, though nobody is touching her.
+teacher say {subject}, you are very aroused.
+wait 3
+subject emote flushes, pressing her thighs together.
+explain Her real arousal meter rises. ECHS can also hold back an orgasm until I allow it, or make her cum on command.
+explain There is more: dimming her sight, taking everyone's names away, making her forget the trance.
+explain Part four: illusions. Things only she sees.
+teacher say {subject}, you see yourself naked.
+wait 3
+explain She sees: You glance down at yourself, and there is nothing on you at all.
+subject emote glances down and gasps, her hands flying up to cover herself.
+explain The room still sees her fully dressed. Only her own screen changes. Ropes and toys that are not there work the same way.
+teacher say {subject}, you see yourself dressed.
+wait 3
+subject emote lets out a shaky breath, hands dropping.
+explain Illusions and triggers need that trust: depth she has earned with this hypnotist.
+explain Part five: triggers. A word that waits until after she wakes.
+teacher say {subject}, your trigger word is velvetspire.
+teacher say {subject}, kneel.
+teacher say {subject}, remember trigger.
+wait 3
+explain She does not kneel now. The line is recorded, not done. She never sees her own trigger word.
+explain I am told: Saved "velvetspire": kneel. Planted at Deep depth. Saying it will now fire them, in or out of trance.
+teacher say {subject}, stand. Slowly.
+wait 3
+subject pose reset
+subject emote rises, eyes still half closed.
+teacher say {subject}, wake up now, rested and easy.
+wait 3
+subject emote blinks awake and stretches.
+subject say Mm. Did anything happen?
+teacher say Nothing at all. Velvetspire.
+wait 3
+subject pose Kneel
+subject emote slides to her knees before she knows why, a flush rising up her throat.
+explain That is a trigger. Compulsions are the same idea with no word: at a time of day, or when someone kisses her.
+teacher say {subject}, you are released from velvetspire.
+wait 3
+subject pose reset
+subject emote gets back to her feet, laughing a little.
+explain Part six: more than two people.
+explain A hypnotist can open her to the room, so others can command her too, or hand her over to someone else.
+explain And /echs group starts an induction on everyone in the room at once. Each gets their own box. Then Everyone, kneel reaches all who went under.
+explain Each person's own settings still decide what reaches them.
+explain Part seven: staying safe. This is the part to remember.
+explain She chooses what is allowed, in her ECHS settings. A first-time setup asks, and she can change it any time.
+explain Hard limits: single acts she never wants, refused at any depth, by anyone.
+explain Blocked: a person who can never hypnotize her. Keys: trusted people who may change her settings.
+explain Her safeword, /echs safeword, ends everything at once, unless she chose to turn it off. The hypnotist has one too, the red button in the popup, for leaving in a hurry.
+explain And talk first. ECHS handles the rules, but asking out of character what someone wants tonight is still the best part.
+explain Where next: /bot classes lists every class. Classes 1 to 6 are the place to start.
+explain The ECHS wiki has the full list of what to say, and /echs help in game.
+explain Thank you for coming.
+subject say Thank you for having me.
+subject emote curtsies.

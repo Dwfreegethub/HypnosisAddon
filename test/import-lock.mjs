@@ -166,5 +166,25 @@ check("  and is not refused", saw(menu.IMPORT_LOCKED_MESSAGE), false);
 // A suite that leaves a trance running never exits: its timers hold the event loop open.
 session.safeword();
 
+// --- typed through BC, as a player does (v1.56.1) -----------------------------------------------
+// Failure: BC's small letters reach the import and the backup is refused, which is how it always was.
+// The rule is BC R134 Commands.js CommandExecute: lower case unless a command in the chain has PreserveCase.
+for (const tag of ["echs", "hypno"]) {
+	const top = registered.find((c) => c.Tag === tag);
+	const sub = top.Subcommands.find((s) => s.Tag === "import");
+	const typed = (args) => sub.Action([top, sub].every((c) => !c.PreserveCase) ? args.toLowerCase() : args);
+	session.safeword();
+	for (const [how, text] of [["as exported", blob], ["copied with its brackets", `[${blob}]`], ["broken over lines", `${blob.slice(0, 40)}\n ${blob.slice(40)}`]]) {
+		restore();
+		quiet();
+		typed(text);
+		check(`/${tag} import, ${how}`, [state(), saw("Imported:")], [IMPORTED_STATE, true]);
+	}
+	restore();
+	quiet();
+	typed(blob.slice(0, 30));
+	check(`/${tag} import, cut short: refused, nothing changed, and what to do`, [state(), saw("Import failed"), saw("Nothing was changed"), saw("Import button")], [LOCKED_STATE, true, true, true]);
+}
+
 console.log(`import-lock: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

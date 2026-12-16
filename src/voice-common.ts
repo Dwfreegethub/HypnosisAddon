@@ -23,7 +23,28 @@ export function noteLanded(sender: number): void {
 // Doing this well is most of what buys wording flexibility: expand contractions and strip
 // punctuation FIRST, so each pattern below only has to describe one canonical phrasing
 // instead of every typographic variant of it.
+/** When the line being acted on now was said: its arrival for a command that waited its beat, or now
+ * for one acted on at once. Found live (v1.42.2): "you will forget this" marked its start when it
+ * LANDED, so the next line, "kneel", said in the 2 to 5 s before that, stayed on her screen above
+ * the gap. Set by voice.ts's command queue; read by forgetting (voice-suggestions.ts). Here since
+ * v1.55.0, so the suggestion table need not import voice.ts. */
+let landingHeardAt: number | null = null;
+export function lineHeardAt(): number {
+	return landingHeardAt ?? Date.now();
+}
+export function setLineHeardAt(at: number | null): void {
+	landingHeardAt = at;
+}
+
+// Remembers the last line: every handler normalises the same chat line again (~25 times a line).
+let lastRaw: string | null = null;
+let lastNormal = "";
 export function normalize(text: string): string {
+	if (text === lastRaw) return lastNormal;
+	lastRaw = text;
+	return (lastNormal = normalizeOnce(text));
+}
+function normalizeOnce(text: string): string {
 	return text
 		.toLowerCase()
 		.replace(/[‘’ʼ]/g, "'") // curly apostrophes → straight

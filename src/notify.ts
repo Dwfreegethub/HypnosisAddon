@@ -36,7 +36,40 @@ export function setRoomVoice(fn: RoomVoice): void {
 /** Text only the subject can see. Bracketed so it is obvious it went nowhere else. */
 export function tellPlayer(message: string): void {
 	if (typeof ChatRoomSendLocal !== "function") return;
+	if (waiting.length || chatLogMissing()) {
+		waiting.push(message);
+		waitForChatLog();
+		return;
+	}
 	ChatRoomSendLocal(`[${message}]`);
+}
+
+/** Lines said on the way into a room, before BC has built its chat log. */
+const waiting: string[] = [];
+let waitingSince = 0;
+const CHAT_LOG_POLL_MS = 250;
+/** After this long the room is not coming up, and the lines are dropped. */
+const CHAT_LOG_GIVE_UP_MS = 60_000;
+
+/** BC counts her as in the room from the server's answer, but builds the chat log only once the screen has
+ * loaded. A line in between is dropped with no error (found live 2026-12-15: the update notice was lost, and
+ * already marked as seen). */
+function chatLogMissing(): boolean {
+	return typeof document !== "undefined" && typeof ServerPlayerIsInChatRoom === "function" && ServerPlayerIsInChatRoom()
+		&& !document.getElementById("TextAreaChatLog");
+}
+
+function waitForChatLog(): void {
+	if (waitingSince) return;
+	waitingSince = Date.now();
+	const poll = setInterval(() => {
+		const ready = !!document.getElementById("TextAreaChatLog");
+		if (!ready && Date.now() - waitingSince < CHAT_LOG_GIVE_UP_MS) return;
+		clearInterval(poll);
+		waitingSince = 0;
+		const lines = waiting.splice(0);
+		if (ready) for (const line of lines) ChatRoomSendLocal(`[${line}]`);
+	}, CHAT_LOG_POLL_MS);
 }
 
 /** Text the room sees, as an emote from the subject.

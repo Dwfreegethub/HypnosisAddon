@@ -54,6 +54,33 @@ reset();
 shown = update.maybeShowUpdateNotice(false, "1.15.0", false);
 check("never twice", shown === false && beeps.length === 0 && local.length === 0, "nothing on the second load");
 
+// Dev (v1.56.0, DW): silent for ordinary versions, and one written note, once.
+{
+	const { version, text, beep } = update.DEV_NOTE;
+	const due = (current, last, fresh = false) => update.updateNoticeDue(current, last, fresh, true);
+	check("dev note: due on its own version", due(version, "1.55.2") === true, "due");
+	check("  and on a later build, for someone who missed it", due("99.0.0", "1.55.2") === true, "due");
+	check("  not once it has been seen", due(version, version) === false && due("99.0.0", version) === false, "once only");
+	check("  not before that version", due("1.55.3", "1.55.2") === false, "silent");
+	check("  not on a fresh install", due(version, undefined, true) === false, "the first-run notice owns that");
+	check("dev note has no HTML of its own", !/[<>&]/.test(text + beep), "plain words");
+	check("  it says how to go back and where to report", /stable in FUSAM/.test(text) && /\/bot feedback/.test(text) && /Erotic Chat Hypnosis/.test(text), "all three");
+	storage.setLastSeenVersion("1.55.2");
+	reset();
+	check("dev: shown once, beep and chat", update.maybeShowUpdateNotice(false, version, true) === true && beeps.length === 1 && local.length === 1, `one each, got ${beeps.length} / ${local.length}`);
+	check("  the short words on the beep, the long ones in chat", beeps[0].message.startsWith(beep) && beeps[0].title === `ECHS dev build updated to v${version}` && local[0].includes(text), JSON.stringify(beeps[0]));
+	beeps[0].options.onClick();
+	check("  linked to dev's changelog", opened[0] === update.DEV_CHANGELOG_URL && local[0].includes(update.DEV_CHANGELOG_URL), JSON.stringify(opened));
+	reset();
+	check("  and never again", update.maybeShowUpdateNotice(false, version, true) === false && local.length === 0, "silent");
+	// The same build on stable says stable's note, never dev's.
+	storage.setLastSeenVersion("1.53.5");
+	reset();
+	update.maybeShowUpdateNotice(false, version, false);
+	check("stable never gets dev's note", local.length === 1 && !local[0].includes(text), local[0]);
+}
+storage.setLastSeenVersion("1.15.0");
+
 // Dev: recorded, silent.
 reset();
 shown = update.maybeShowUpdateNotice(false, "1.15.1", true);

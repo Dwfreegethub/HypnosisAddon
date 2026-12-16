@@ -55,8 +55,10 @@ choose(KAY, "dropTriggers", "once");
 check("full: drop triggers", storage.getDropMode() === "once", `once, got ${storage.getDropMode()}`);
 choose(KAY, "trustDecay", "slow");
 check("full: trust fading", storage.getDecayRate() === "slow", `slow, got ${storage.getDecayRate()}`);
-choose(KAY, "chemicalScope", "none");
-check("full: chemicals count", storage.getChemicalScope() === "none", `none, got ${storage.getChemicalScope()}`);
+choose(KAY, "arousalStrength", "low");
+check("full: how strongly arousal counts", storage.getChemicalStrength("arousal") === "low", `low, got ${storage.getChemicalStrength("arousal")}`);
+choose(KAY, "drugStrength", "high");
+check("full: how strongly drugs count", storage.getChemicalStrength("drugs") === "high", `high, got ${storage.getChemicalStrength("drugs")}`);
 choose(KAY, "skillHonour", "capped");
 check("full: a hypnotist's skill", storage.getSkillHonour() === "capped", `capped, got ${storage.getSkillHonour()}`);
 r = choose(KAY, "depth:sightControl", "55");
@@ -76,7 +78,8 @@ for (const [who, name] of [[MOE, "moderate"], [MIN, "minimal"]]) {
 		["triggerDecay", "never", () => storage.getTriggerDecayRate(), "fast"],
 		["dropTriggers", "off", () => storage.getDropMode(), "once"],
 		["trustDecay", "never", () => storage.getDecayRate(), "slow"],
-		["chemicalScope", "both", () => storage.getChemicalScope(), "none"],
+		["arousalStrength", "off", () => storage.getChemicalStrength("arousal"), "low"],
+		["drugStrength", "off", () => storage.getChemicalStrength("drugs"), "high"],
 		["skillHonour", "ignore", () => storage.getSkillHonour(), "capped"],
 		["depth:sightControl", "80", () => String(depth.requiredDepth("sightControl")), "55"],
 		["triggerDuration", "0", () => String(storage.getTriggerDuration()), "45"],
@@ -125,7 +128,7 @@ check("  'changed' can't be picked", r?.settingsResult?.ok === false, "refused")
 r = req(KAY, { action: "read" });
 const sent = r?.settings?.choices ?? [];
 const keysSent = new Set(sent.map((c) => c.key));
-check("snapshot carries the new choices", ["triggerScope", "triggerDuration", "trustDecay", "depth:sightControl", "reach:triggerControl", "chemicalScope", "skillHonour", "depthDefaults"].every((k) => keysSent.has(k)), `all of them, got ${[...keysSent].join(",")}`);
+check("snapshot carries the new choices", ["triggerScope", "triggerDuration", "trustDecay", "depth:sightControl", "reach:triggerControl", "arousalStrength", "drugStrength", "skillHonour", "depthDefaults"].every((k) => keysSent.has(k)), `all of them, got ${[...keysSent].join(",")}`);
 check("  the old choices come first (a v1.16.1 keyholder keeps 20)", sent.slice(0, 11).every((c) => !/^(depth|reach):|trigger|trust|chemical|skill/.test(c.key)), `the original 11 first, got ${sent.slice(0, 11).map((c) => c.key).join(",")}`);
 check("  fits the keyholder's 80", sent.length > 20 && sent.length <= 80 && sent.every((c) => c.key.length <= 40 && c.value.length <= 40), `21-80 short choices, got ${sent.length}`);
 check("  every choice on a reachable tab", menu.remoteChoices().every((c) => menu.REMOTE_TABS.includes(c.tab)), "each tab in REMOTE_TABS");

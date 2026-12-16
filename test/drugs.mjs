@@ -63,7 +63,7 @@ check("default scope is Arousal only", storage.getChemicalScope(), "arousal");
 wear(helper, "ItemHandheld", cup("Calm Tea [echs:relax]"));
 drugs.handleSip(helper);
 check("  the level does not move", level(), 0);
-check("  she is told why, naming the setting", said.some((m) => /does nothing/.test(m) && /Arousal only/.test(m) && /Depth tab/.test(m)), true);
+check("  she is told why, naming the setting", said.some((m) => /does nothing/.test(m) && /Drugs affect my trance/.test(m) && /Inductions tab/.test(m)), true);
 
 storage.setChemicalScope("both");
 
@@ -150,13 +150,24 @@ check("arousal alone", session.chemicalLevel(), 60);
 wear(helper, "ItemHandheld", cup("Calm Tea [echs:relax]"));
 drugs.handleSip(helper); drugs.handleSip(helper);
 check("arousal 60 + relax 30 = 90, they add", session.chemicalLevel(), 90);
-const withDrug = session.effectiveAccess(HYP);
+Player.ArousalSettings.Progress = 0;
+const withDrug = session.inductionChance(HYP, "ignore");
 drugs.clearDrugs();
-check("  and the drink lifts access by a quarter of itself (+7.5)", Math.round((withDrug - session.effectiveAccess(HYP)) * 10) / 10, 7.5);
+check("  and the drink lifts the chance by a quarter of itself (+7.5)", Math.round((withDrug - session.inductionChance(HYP, "ignore")) * 10) / 10, 7.5);
 Player.ArousalSettings.Progress = 0;
 wear(Player, "ItemHandheld", cup("Espresso [echs:stimulate]"));
 drugs.handleSip(Player); drugs.handleSip(Player);
 check("no arousal, stimulate 30: chemical -30", session.chemicalLevel(), -30);
+
+// How strongly (v1.56.0): Low is half, High half again, each on its own.
+Player.ArousalSettings.Progress = 40;
+storage.setChemicalStrength("drugs", "low");
+check("drugs Low: 40 - 15", session.chemicalLevel(), 25);
+storage.setChemicalStrength("drugs", "high");
+check("drugs High: 40 - 45", session.chemicalLevel(), -5);
+storage.setChemicalStrength("arousal", "high");
+check("arousal High as well: 60 - 45", session.chemicalLevel(), 15);
+Player.ArousalSettings.Progress = 0;
 
 // Scope decides: "Arousal only" ignores a level already in her.
 storage.setChemicalScope("arousal");

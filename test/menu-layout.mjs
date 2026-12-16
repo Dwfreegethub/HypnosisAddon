@@ -393,21 +393,20 @@ check("  and no sink deeper (it is on Inductions)", buttons.some((b) => /Sink de
 		scrollTo(chem(shut));
 		check("  carry-forward's is greyed", elements[chem(shut)]?.disabled, true);
 	}
-	// Reset, then the two dropdowns, last on the page.
+	// Reset, then the dropdown, last on the page.
 	toEnd();
 	check("  Reset to defaults reachable at the end", buttons.some((b) => b.label === "Reset to defaults" && inside(b, b.clip)), true);
 	dropdownTab("Depth", [
-		{ id: "HypnosisAddonChemicalScope", label: "Chemicals count:", key: "scope", count: depth.CHEMICAL_SCOPES.length },
 		{ id: "HypnosisAddonSkillHonour", label: "A hypnotist's skill:", key: "honour", count: storage.SKILL_HONOUR_OFFERED.length },
-	], () => ({ scope: storage.getChemicalScope(), honour: storage.getSkillHonour() }));
+	], () => ({ honour: storage.getSkillHonour() }));
 	storage.clearDepthOverrides();
 	openTab(0); frame();
-	check("  another tab: its boxes and dropdowns go", Object.keys(elements).filter((id) => /Depth-|Chem-|ChemicalScope|SkillHonour/.test(id)), []);
+	check("  another tab: its boxes and dropdowns go", Object.keys(elements).filter((id) => /Depth-|Chem-|SkillHonour/.test(id)), []);
 }
 
 // --- tabs that fit, and the tab with DOM controls under its rows -----------------------------
 openTab(3); frame(); // Awareness: four rows
-check("another tab: the Inductions dropdowns go", Object.keys(elements).filter((id) => /Attempts|InductionTime|Stance|ToyMode|ToyScope|Deepest/.test(id)), []);
+check("another tab: the Inductions dropdowns go", Object.keys(elements).filter((id) => /Attempts|InductionTime|Stance|ToyMode|ToyScope|Deepest|ArousalStrength|DrugStrength/.test(id)), []);
 check("a tab that fits has no scroll bar", [!!up(), !!down()], [false, false]);
 check("  and its rows start at the top again", rowLabels()[0].text, "Clothing Changes");
 openTab(2); frame(); // Trance Defaults: eight rows and the pulse colour, once two columns

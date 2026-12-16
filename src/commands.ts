@@ -221,6 +221,9 @@ interface HypnoCommand {
 	 * the description, so a glance at `/echs` tells you which commands take something —
 	 * a bare list of names doesn't, which is what made `chance` look like it took nothing. */
 	args?: string;
+	/** BC puts everything typed after a command in small letters unless this is set (R134 Commands.js
+	 * CommandExecute). Needed wherever the words themselves are kept, not just compared. */
+	PreserveCase?: boolean;
 	Action: (args: string) => void;
 }
 
@@ -396,8 +399,9 @@ export function installCommands(): void {
  * `/bot next` still works for testing, through BC's own command: testbot/bot.mjs reads the
  * "ChatRoomBot" hidden message as well as ours.
  *
- * `!` in chat keeps working. Two ways in, and the one that survives a gag is the point. */
-/** Hand one line to the test bot, for `/echs bot`.
+ * `!` in chat keeps working. Two ways in, and the one that survives a gag is the point.
+ *
+ * Hand one line to the test bot, for `/echs bot`.
  *
  * IT SAYS WHAT IT DID, and that is the point of this version. The first one sent the message
  * and returned in silence, so "the command never ran" and "the command ran and the bot did not
@@ -729,6 +733,9 @@ const COMMANDS: HypnoCommand[] = [
 		Tag: "import",
 		group: "Data",
 		args: "<blob>",
+		// The blob is base64: in small letters it is a different, broken one. Without this, typed
+		// imports never worked (found by the playbot, v1.56.1).
+		PreserveCase: true,
 		Description: "Replace all settings with a previously exported blob",
 		Action: (args: string) => {
 			// The same lock as the Data tab's Import button. Without it this is the way round the
@@ -738,7 +745,7 @@ const COMMANDS: HypnoCommand[] = [
 				return;
 			}
 			const result = importSettings(args);
-			reply(result.ok ? `Imported: ${result.message}` : `Import failed: ${result.message}`);
+			reply(result.ok ? `Imported: ${result.message}` : `Import failed: ${result.message}. Nothing was changed. Copy the whole export line, or copy it and use the Import button in the ECHS settings (a very long one doesn't fit in the chat box).`);
 		},
 	},
 	{

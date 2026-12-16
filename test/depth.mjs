@@ -153,8 +153,29 @@ storage.setChemicalScope("both");
 check("  both includes it", depth.arousalCounts(), true);
 storage.setChemicalScope("arousal");
 
-// Cycling is what the settings screen does; it must come back round rather than dead-end.
-check("scopes cycle", depth.nextScope("none"), "both");
+// --- how strongly each counts (v1.56.0, Part A) ---------------------------------------------
+// Failure: an existing choice read as something else, one row moving the other, or a strength that
+// an older build (which knows only the scope) would misread.
+const both = () => [storage.getChemicalStrength("arousal"), storage.getChemicalStrength("drugs")];
+for (const [scope, want] of [["arousal", ["medium", "off"]], ["drugs", ["off", "medium"]], ["both", ["medium", "medium"]], ["none", ["off", "off"]]]) {
+	storage.setChemicalScope(scope);
+	check(`old choice "${scope}" carries over`, both(), want);
+}
+storage.setChemicalScope("arousal");
+storage.setChemicalStrength("drugs", "high");
+check("drugs High, arousal untouched", both(), ["medium", "high"]);
+check("  an older build reads it as both", storage.getChemicalScope(), "both");
+storage.setChemicalStrength("arousal", "low");
+check("arousal Low, drugs untouched", both(), ["low", "high"]);
+storage.setChemicalStrength("drugs", "off");
+check("drugs Off, arousal still Low", [both(), storage.getChemicalScope()], [["low", "off"], "arousal"]);
+storage.setChemicalStrength("arousal", "off");
+check("both off", [both(), storage.getChemicalScope()], [["off", "off"], "none"]);
+storage.setChemicalStrength("arousal", "medium");
+check("back to Medium", [both(), storage.getChemicalScope()], [["medium", "off"], "arousal"]);
+check("Low is half, High half again", ["off", "low", "medium", "high"].map((k) => { storage.setChemicalStrength("arousal", k); return depth.chemicalFactor("arousal"); }), [0, 0.5, 1, 1.5]);
+storage.setChemicalScope("arousal");
+check("the setup wizard's scope puts each at Medium", both(), ["medium", "off"]);
 
 console.log(`depth: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

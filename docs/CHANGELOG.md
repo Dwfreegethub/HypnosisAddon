@@ -18,6 +18,203 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-16 (v1.56.6) — update note for the mid-week stable
+
+DW's call to release mid-week: all 23 playbot tests have passed on the real server. UPDATE_NOTE names this version and
+leads with the new odds, the one change every player will notice. No other code change since v1.56.5.
+
+### Fixed 2026-12-15 (v1.56.5) — lines said before the chat log exists
+
+Found by the first live playbot run (test 5). ServerPlayerIsInChatRoom() is true from ChatRoomSync, but
+#TextAreaChatLog is built in ChatRoomLoad, after the screen has loaded, and ChatRoomAppendChat returns without an
+error when it is missing. The banner's poll landed in that gap (about 60 ms here), so the update notice was lost and
+recorded as seen. Stable has the same gap. Fixed in tellPlayer, not the banner, because recovery and the without-ECHS
+report speak at the same moment: in a room with no chat log, lines queue in order and go out once it exists, or are
+dropped after a minute. Out of a room nothing changes.
+
+### Fixed 2026-12-15 (v1.56.4) — add-on markers read as items put on her
+
+A player's report. Echo marks cuddles, held leashes and grabbed luggage with Visible: false items in ItemMisc and
+ItemHandheld. New src/ignored-items.ts: a name list (DW chose a list over ignoring the slot, so a cat on her
+shoulder can still set off a compulsion) plus anything invisible in those two slots, for add-ons not checked.
+Only those two: eggs and plugs are invisible as well. Used by itemEventsOf and the without-ECHS record; an older
+record that still holds a marker is tolerated. Left alone: session-items.ts (the hypnotist's safeword may end a
+cuddle begun in that trance).
+
+### Fixed 2026-12-15 (v1.56.3) — imagined arm rope that nobody could see
+
+Seen in a playbot picture. BC's first option for arm HempRope and Chains (WristTie, typed 0) has no front image,
+worn for real or imagined. SHOWN_OPTION draws typed 1, BoxTie (DW chose a box tie): same pose, same effects, so
+"feel real" is unchanged. Applied when drawn, not written into the id, so planted triggers and the recorded ids
+stay as they are, and an option chosen in the picker is respected. Ghost items also had no Color, which BC draws
+as the grey template; they now get the asset's DefaultColor, as InventoryWear does.
+
+### Fixed 2026-12-15 (v1.56.2) — "choke yourself", and partless self-touch saying nothing
+
+Both found writing the playbot tests. Self-touch verbs need "your <part>", so "choke yourself" matched nothing
+and, against rule 5, said nothing. Choking has one obvious place, so it is now act:Choke:neck (triggers and hard
+limits included). The other verbs have no obvious place and a guess could be unwelcome, so the hypnotist is told
+to name one. The hint is asked last in landCommand, so it can never take a line from a real command. Left out:
+"pull yourself together", "choke yourself on ...", and hugging or kicking, which BC has no self version of.
+Also phantomLine's Suck line: "are" for a plural part.
+
+### Fixed 2026-12-15 (v1.56.1) — /echs import, typed, never worked
+
+BC's CommandExecute lower-cases every argument unless a command in the chain has PreserveCase, and the blob is
+base64. Broken since v0.17.0; the suite called Action() directly and never saw it. Found by the playbot, the
+first test to type it into the real game. Now PreserveCase on that one subcommand (the rest compare words
+without case and some rely on small letters), brackets and line breaks from a copied chat line are dropped, and
+a failure says nothing changed and points at the Import button. The test applies BC's rule to the registered command.
+
+### Changed 2026-12-15 (v1.56.0) — Part A of the induction rework: going under (job14, DW: "build A and put it on Dev")
+
+Why: a stranger's first Agree landed 1 time in 4 and Ignore 1 in 20, and half of those slipped away. That first
+meeting is where new players give up, and toy mode existed to get round it.
+- inductionChance(): 65 Agree / 35 Ignore, plus a trust STEP (+15/+35/+55 at 25/50/75; friend, lover, owner count
+  as 25/50/75), arousal and drugs (a quarter, as before), RP, and the skill bonus. Fight = Ignore's capped
+  chance - 30 - her experience, so "Fight never beats Ignore" holds by construction and the Math.min and the
+  Fight floor from skill are gone. Her experience is steps by inductions been through (3/5/10/15/20).
+- Skill: DW first agreed it would add nothing until Part B, on my wrong word that today's number was the
+  subject's own experience. It is its own counter (v0.66.0), so A keeps the bonus as it was (DW 2026-12-15).
+- Landing depth: today's formula with a least of 25 / 15 / 5, so "it slips away" is gone. FULL depth only:
+  earned depth keeps its old floors, or a stranger would get earned 25 for nothing (rule 4; Extreme's gates
+  sit at 20).
+- Two strengths in place of "Chemicals count". chemicalScope stays as the on/off it always was and
+  chemicalLevels holds Low/High beside it: nothing is converted, and stable reads the scope if she goes back.
+- Group offsets are off the one-on-one chance for the same answer: -5 / -10 / -25.
+- DEV_NOTE (update.ts): dev was silent by design (a beep per small version). Now one written note, once per
+  account, only when a version is worth it. The room name is in it because /bot feedback reaches whoever is
+  in the room. Links to dev's changelog, since main's has none of this yet.
+- The table DW signed off is in test/induction.mjs, worked out by hand from job14.md, not copied from output.
+To watch: lovers and owners with little built trust gain most on Ignore and Fight (lover, trust 20: 30 -> 70 and
+5 -> 40). Fractionation's roll bonus now sits on a higher base.
+Not done: session.ts was not split first, to keep this change small enough to test.
+
+### Fixed 2026-12-15 (v1.55.2) — hypnotist's view of a session: skill paid twice, refusals blanking it
+
+Both found by a review-only read of session.ts and confirmed by a probe before fixing.
+- querySession() deletes the view so the panel reads "Checking", and the session-update handler then
+  compared the reply with nothing: a running trance looked like a new success. Probe: one success
+  1.25, five reopenings 7.5. lastReported now keeps the last view for that comparison; `views` is
+  still dropped, so the panel is unchanged. Left alone: a hypnotist's own page reload starts with no
+  memory, so the first update after it can still credit once; skill already gained cannot be told
+  from earned skill, so totals are not touched.
+- refuse() built a bare update (attempts 0, no window, band or gates) even for her own hypnotist,
+  whose client stored it as the truth. It now goes through pushUpdate(reason). Anyone else still gets
+  the bare one. The empty-reason fallback of session-query stays bare on purpose: it runs when the
+  full view failed to build.
+skill.mjs +12.
+
+### Changed 2026-12-14 (v1.55.1) — popup.ts clean-up (/simplify popup.ts)
+
+Four reviews. Applied:
+- foldHead() / foldGroup(): one fold-open group heading for the suggestion categories, triggerGroup,
+  keysGroup, "Not here" and the Commands groups (five hand copies; keysGroup and "Not here" lacked
+  aria-expanded). renderCommands keeps its own redraw. The three item-style toggles (a line's
+  choices, held tabs, Planted) are a different shape (tooltips, a "shut" set) and stay.
+- twoClick() / isArmed(): one armed slot for the six two-click buttons (forget a planted trigger,
+  unlock settings, unlock keys, safeword on/off, take keys back, end Extreme), replacing six module
+  variables. Labels and "within 5 seconds" texts word for word. Keys include the person, so arming no
+  longer carries across people or buttons (before: unlock armed for A, then unlock for B within 5 s,
+  unlocked B at once) — the one behaviour change, safer.
+- memberName -> names.ts roomName; isOwnerOf via roomCharacter; TEACH_VERSION imported from
+  trigger-sets.ts (was a copied "1.28.0"); safewordBtn cleared with the window; 13 exports nothing
+  imports made local; four stale comments (STAGE 1, "six tabs", "Planting first", "Exported for the
+  suite") and an orphan doc comment fixed.
+Caught on the way: memberName was also passed by reference (them.map(memberName)) in the hypnotist
+safeword click; tsc caught it, no suite did. popup.mjs +2 clicks that path (fails with a
+ReferenceError on the broken build).
+Skipped: the TABS table and an Access-tab split (popup-keys.ts, ~600 lines) — worth it, structural,
+for DW; drawing that also sends requests (renderHeld/renderTriggers re-ask) — moving it changes when
+requests go out, needs a live test; the Sets tab's forget arming never expiring (menu's does after
+5 s) — behaviour, DW's call; the leftover { } block in renderSets (re-indents ~120 lines for nothing);
+per-tick efficiency items (the popup ticks 4x a second on a dirty key; nothing measurable).
+
+### Changed 2026-12-14 (v1.55.0) — voice.ts split, first cut: voice-suggestions.ts (DW: "lets split it up")
+
+The altitude review's best single cut. Moved, unchanged: the Suggestion type and apply helpers,
+the gates (permissionReason, blockedReason, depthReason, reachableCategories, permissionKeys,
+keyFor), sight and the notice-outfit hold, poses, faces, SUGGESTIONS, matchSuggestion, the
+body-part commands, suggestionHelp and describeMatch. voice.ts 5,514 -> 3,845 lines; the new file
+1,750 (the rest is each file's own imports).
+What crossed the cut, and how: forgetting needed lineHeardAt, which is the command queue's state,
+so it moved to voice-common.ts (setLineHeardAt from the queue); landCommand's reset of the outfit
+result became clearOutfitResult(). Nothing else in the moved code reached back into voice.ts.
+voice.ts re-exports matchSuggestion, matchBodyPartCommand, suggestionHelp, describeMatch and
+SuggestionHelp, so help.ts, popup-suggest.ts, commands.ts and the tests are unchanged.
+Checked: neither voice-suggestions.ts nor trigger-actions.ts reaches voice.ts through any import
+chain (walked the graph); action-table.mjs checks the direct import. Full suite passes unchanged.
+Next cuts, if wanted (the altitude plan): trigger parsing (~550, pure), trigger planting/removal
+(~1,300), trance moves (~350), addressee scoping (~220, pure).
+
+### Changed 2026-12-14 (v1.54.1) — The action table, part 2: firing (DW: "Do that")
+
+Each ActionKind gets a `fire` spec: gate (permission key), strengthGated (false for self-touch,
+which never checked strength), holds (hold vs one-off), reaction, logAs ("say" / "must-say", the
+old log names), usable (pre-gate skip), steps(id, ctx). fireTrigger's ~150-line chain of
+per-prefix blocks becomes one generic branch; it keeps the drop, hard limits, the suggestion path
+(SUGGESTIONS, permissionReason, keyFor, tellPoseRefused), pacing, auto-release and saving. The one
+voice.ts helper the steps need, speakForSubject, comes in FireContext.speak.
+Checked, not assumed: one trigger holding 15 ids of every kind, fired three ways (all on deep, all on
+at 25, four permissions off), against v1.53.7's build: the first attempt differed for a bare "see:"
+(old: ignored before any gate, since parseSeeId failed and no suggestion matched; new: gated, so
+logged and counted too weak). FireSpec.usable restores the old order; then every log line and count
+matched. action-table.mjs pins those 20 lines (129 checks).
+
+### Changed 2026-12-14 (v1.54.0) — The action table, part 1 (DW: "start the first PR for the action table")
+
+The /simplify altitude finding: trigger action ids were taken apart by prefix in five places in
+voice.ts (fireTrigger, applyActionById, undoActionById, undoHold, describeAction), and every new kind
+(pet, see, phantom, real) had to be added to each by hand. New src/trigger-actions.ts: ACTION_KINDS,
+one entry per kind with match / describe / reapply / undo, tried in the old order (REAL_ACTION is
+"see:real", so real must come before see). Suggestion ids are the fallback, handed over by voice.ts
+(registerSuggestionActions) since the table must not import voice.ts. applyActionById and
+undoActionById are gone (reapplyAction / undoAction, registered with carry.ts from the table);
+undoHold keeps only its reaction branch and calls undoAction; describeAction lives in the table and
+voice.ts re-exports it.
+The import cycle: triggers.ts imported describeAction from voice.ts, which imports triggers.ts. It now
+gets it by registerActionDescriber. (The module map's note that session.ts imports triggers.ts is
+out of date: it no longer does; the real cycle was triggers.ts <-> voice.ts.)
+Checked, not assumed: v1.53.7's describeAction and the table give the same words for 25 ids across
+every kind (test/action-table.mjs pins them, 108 checks). Part 2 (fireTrigger onto the table) is next.
+
+### Changed 2026-12-14 (v1.53.7) — voice.ts clean-up (/simplify on the whole file)
+
+DW asked for /simplify on src/voice.ts. Four reviews; the small, same-behaviour fixes applied:
+- refuseLive(): one permission → depth → hard-limit gate for must-say, live "you will say" and pet
+  speech (three hand copies), the feature name from depth.ts gateFor().label.
+- fireTrigger: a local gate(key, what) for the six permission + strength copies (same log lines).
+- permissionKeys() replaces four hand-normalised permission arrays; blockedReason returns
+  depthReason directly; two doc comments moved back onto their functions.
+- voice-common.ts normalize() remembers the last line (~25 calls per chat line, pure).
+Behaviour fix found by the reuse pass: handleBodyPartLine ("don't touch your breasts", and also "you
+cannot touch yourself", which goes the same way) never asked depthRefusal("selfTouchControl"), so
+it landed below the gate's 20. Blocks now refuse below it; releases never do. hands-off.mjs +4 (two
+fail on v1.53.6).
+Left for DW (bigger): one action-kind registry for fireTrigger / applyActionById / undoActionById /
+describeAction (the four prefix chains; REAL_ACTION's depth is already gated differently in two);
+a per-line context instead of rereadingRest; Suggestion fields for landCommand's per-id exceptions;
+the split of voice.ts (first cut: SUGGESTIONS + gates into voice-suggestions.ts, ~1,950 lines);
+the existing triggers.ts → voice.ts → session.ts → triggers.ts import cycle (describeAction).
+Skipped as small: the name-gate log helper, the hand-built "Name, rest" prefixes, the face-release
+factory, bareWord vs normalize, parseCondition run twice per line.
+
+### Changed 2026-12-14 (v1.53.6) — Clean-up of v1.53.1-v1.53.5 (/simplify)
+
+DW asked for /simplify on the day's code. Four reviews (reuse, simplification, efficiency, altitude).
+- Reuse found a real divergence: must-say.ts parseMustSay had its own copy of the name-strip and
+  quote-unwrap, without the v1.53.1 trailing-punctuation fix. Both now call must-say.ts unwrapSaid.
+- The notice outfit's owner lives in illusion.ts (freezeAppearance(owner), illusionHeldBy()) instead
+  of a voice.ts flag reset by hand in three places; the illusion line taking over is just a new owner.
+- holdOutfitForNotice gates through reachableCategories, so its words match the category report
+  ("Illusions not permitted", or the depthRefusal text). reportOutfit no longer clears twice.
+- illusion.ts: isIllusionActive and four hand-written !frozen && !seeingOn() tests use
+  outfitIllusionRunning(). Tests: two helpers in notice-outfit.mjs; must-say.mjs +2 (fail on v1.53.5).
+Skipped: run() returning report lines (sprawls across ~100 suggestions; only one needs it); a dirty
+flag for the per-frame signature (microseconds); dispatcher reorder for count-wake. Noted, not fixed:
+a "notice nothing" carried past waking loses its held outfit at the wake (session.ts clears the
+illusion unless illusion-block is carried), while clothing messages stay hidden.
+
 ### Release 2026-12-13 (v1.53.5) — v1.53.4 to stable the same day
 
 DW asked for v1.53.4 on stable at once, while testing with a player. UPDATE_NOTE moved to

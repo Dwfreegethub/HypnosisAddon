@@ -38,10 +38,10 @@ Depth is measured on a scale from 0 to 100, divided into five recognizable tiers
 
 1. **Familiarity & Trust:** Talking in room chat and going under together builds a trust score for that person, kept on your own machine. It is the biggest part of both the chance and the depth: you land at least **half your trust** deep, unless you fight.
 2. **Relationships:** Your Bondage Club relationships give a head start:
-   * **Friends:** count as trust of at least 15 for the chance.
-   * **Lovers:** count as trust of at least 30, and you land at least **Entranced** (40).
-   * **Owners:** count as trust of at least 65, and you land at least **Deep** (60).
-3. **Your Answer:** Agree takes you about 20 deeper, Fight about 20 shallower and removes those floors. Fighting can make an induction slip away altogether, and while under it can bring you **up**.
+   * **Friends:** count as trust of at least 25 for the chance.
+   * **Lovers:** count as trust of at least 50 for the chance, and you land at least **Entranced** (40).
+   * **Owners:** count as trust of at least 75 for the chance, and you land at least **Deep** (60).
+3. **Your Answer:** Agree takes you about 20 deeper, Fight about 20 shallower and removes those floors. While you are under, fighting can bring you **up**.
 4. **Arousal (The Heat of the Moment):** Being worked up helps an induction take and takes you a little deeper, but only for now. Arousal *never* counts toward earned depth, so it can never leave triggers behind or alter your perception.
 
 **Going deeper once under:** A hypnotist can say *"Missy, sink deeper"* to take you further, as a roll, at most once a minute and only after a suggestion of theirs has landed. Shallow, one success goes a long way; already deep, only a little. Your Inductions tab's *"Sink deeper" stops at* setting is how far it can go (Entranced unless you change it, or off). It never raises earned depth. See [What to Say](What-to-Say#going-deeper-mid-trance).

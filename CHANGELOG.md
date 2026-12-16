@@ -13,6 +13,107 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.56.6 · 16 December 2026
+
+- **The stable update.** Everything from v1.53.6 to v1.56.5 below is now on stable. The biggest change is that
+  going under is easier; see v1.56.0. Your trust, skill, experience and settings are kept.
+
+## v1.56.5 · 15 December 2026
+
+- **Fixed: ECHS's first lines could go missing when you log in.** If ECHS spoke in the moment before the chat window
+  was ready, the line never appeared and did not come back. That could lose the version line, the "ECHS updated"
+  message, the first set-up hint, the "played without ECHS" line and the lines about a trance you came back to.
+  They now wait for the chat window.
+
+## v1.56.4 · 15 December 2026
+
+- **Fixed: cuddles no longer count as something put on you.** Echo's add-on keeps track of a cuddle with an unseen
+  item in the top left slot. ECHS could take it for a change in the "Played without ECHS" report, and it could
+  set off "whenever anyone puts something on you". Held leashes, pushed luggage and the bounty game's suitcases
+  are left out too. Real things in that slot, like a plushie or a cat, still count.
+
+## v1.56.3 · 15 December 2026
+
+- **Fixed: imagined rope on your arms now shows.** *"Your wrists are bound in rope"* and *"you see yourself tied
+  up"* put your arms behind you but drew no rope on them. You now see a box tie. The same for chains. Triggers
+  you already have show it too.
+- **Fixed: imagined items have their proper colours.** Ropes were grey; now they are rope-coloured.
+
+## v1.56.2 · 15 December 2026
+
+- **Fixed: *"Missy, choke yourself"* now works**, the same as *"choke your neck"*. It used to do nothing.
+- **Fixed: *"spank yourself"*, *"tickle yourself"* and the like no longer fail in silence.** They need a body
+  part, so the hypnotist is now told to name one, with an example.
+- **Fixed: a wording slip** in an imagined touch: "Your nipples is drawn into a hot mouth" now says "are".
+
+## v1.56.1 · 15 December 2026
+
+- **Fixed: `/echs import` now works.** Typing it to restore a backup always failed, because Bondage Club changed
+  the backup's capital letters on the way. Backups you made with `/echs export` were never the problem: they
+  are good, and you can use them now. It also no longer matters if you copy the square brackets around it.
+
+## v1.56.0 · 15 December 2026
+
+A big one. If something doesn't feel right, tell us with `/bot feedback` in the room *Erotic Chat Hypnosis*.
+
+- **Changed: going under is easier, above all with someone new.** About 2 times in 3 if you Agree, 1 in 3
+  if you Ignore, and rarely if you Fight. With people you have built trust with, it stays close to what
+  it was. A BC friend, lover or owner now counts for more, even before you have built trust together.
+  `/echs chance <name>` shows your own numbers.
+- **Changed: an induction that takes no longer slips away at the last moment.** It always leaves you at least a
+  little way under.
+- **Changed: fighting is simpler.** It is always well below what ignoring would be, and never above about 2
+  in 3, however much you trust them.
+- **New: Arousal makes me easier to hypnotize** and **Drugs affect my trance**, each *Off · Low · Medium ·
+  High*, on the Inductions tab. They replace *Chemicals count* on the Depth tab. What you had carries over,
+  at the same strength.
+- **Kept:** your trust, skill, experience and other settings. What needs *earned* depth (triggers, the clothing
+  illusion, suggestions that outlive the trance) needs just as much as before.
+- **New on dev builds:** a message when a dev build has big changes, shown once. Small dev updates stay quiet.
+
+## v1.55.2 · 15 December 2026
+
+- **Fixed:** reopening someone's ECHS panel while they were under you counted as another success and
+  raised your hypnotist skill each time. It also repeated the "that one missed" message. Skill you
+  already have is left as it is.
+- **Fixed:** when a request of yours was refused (trying again too early, or trying someone already
+  under you), your countdown, how deep they are and the greyed-out suggestions went wrong until the
+  next update. They now stay right.
+
+## v1.55.1 · 14 December 2026
+
+- **Changed:** in the ECHS popup's Access tab, a button you have to click twice (unlock their
+  settings, end their Extreme lock, take keys back, and the like) is now armed for that one person
+  and that one button. Before, arming one and then clicking the same button for someone else within
+  5 seconds acted at once.
+- The Access tab's fold-open headings now tell screen readers whether they are open, as the other
+  tabs' do.
+
+## v1.55.0 · 14 December 2026
+
+- Behind the scenes: the list of suggestions moved into its own file. Nothing changes for players.
+
+## v1.54.1 · 14 December 2026
+
+- Behind the scenes: firing a trigger now uses the same table. Nothing changes for players.
+
+## v1.54.0 · 14 December 2026
+
+- Behind the scenes: the kinds of things a trigger can do (say words, pet speech, illusions,
+  touch blocks, actions) now live in one table instead of five separate lists. Nothing changes for
+  players; adding a new kind later is one entry instead of five edits.
+
+## v1.53.7 · 14 December 2026
+
+- **Fixed:** *"you cannot touch yourself"* and *"don't touch your breasts"* now need the depth Self
+  Touch is set to, like every other suggestion. Before, they landed at any depth. Letting go (*"you
+  can touch yourself"*) still works at any depth.
+
+## v1.53.6 · 14 December 2026
+
+- **Fixed:** *"repeat after me: 'thank you'."* made her say the quote marks and the full stop as
+  well. The same fix as *"you will say"* in v1.53.1, which had missed this one.
+
 ## v1.53.5 · 13 December 2026
 
 - **This week's stable release now includes v1.53.4**, so you are told whether *"you notice

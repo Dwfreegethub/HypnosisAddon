@@ -690,6 +690,10 @@ interface HypnoAddonSettings {
 	 * regression dressed as a default. "Arousal only" IS the current behaviour; the wizard can
 	 * set it to something else the day it exists. */
 	chemicalScope: string;
+	/** How strongly each one that counts does (v1.56.0), when it is not the usual Medium. Beside the
+	 * scope rather than replacing it, so nothing had to be converted and an older build, stable
+	 * included, still reads the part it knows. */
+	chemicalLevels?: { arousal?: "low" | "high"; drugs?: "low" | "high" };
 	/** TESTING ONLY: pretend a relationship exists, keyed by member number as a string
 	 * because JSON object keys always are. Set with `/echs relate`. Lets the relationship
 	 * floors be exercised without actually collaring anyone. */
@@ -956,6 +960,7 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 	migrateDepthGates(s.depthGates);
 	if (!s.chemicalReach || typeof s.chemicalReach !== "object") s.chemicalReach = {};
 	if (typeof s.chemicalScope !== "string") s.chemicalScope = "arousal";
+	if (s.chemicalLevels !== undefined && (!s.chemicalLevels || typeof s.chemicalLevels !== "object")) delete s.chemicalLevels;
 	if (!s.relationshipOverride || typeof s.relationshipOverride !== "object") s.relationshipOverride = {};
 	s.trust ??= [];
 	// Purge any entry for ourselves. Nothing should ever have created one — see the guard in
@@ -1127,7 +1132,6 @@ export function getTrust(memberId: number): TrustEntry | undefined {
 	return loadSettings().trust.find((t) => t.memberId === memberId);
 }
 
-/** Trust with this person as a 0-100 value, derived from their interaction count. */
 /** The floor of each tier, for turning a pre-v0.98.0 saved tier name into its number. Spelt out
  * here rather than imported from depth.ts so storage.ts stays a leaf that depth.ts can import;
  * test/depth.mjs checks the two agree. */
@@ -1186,8 +1190,36 @@ export function getChemicalScope(): any {
 	return loadSettings().chemicalScope ?? "arousal";
 }
 
+/** Sets what counts, each at Medium. The setup wizard's way in; her own dropdowns are below. */
 export function setChemicalScope(scope: string): void {
-	loadSettings().chemicalScope = scope;
+	const settings = loadSettings();
+	settings.chemicalScope = scope;
+	delete settings.chemicalLevels;
+	saveSettings();
+}
+
+export type Chemical = "arousal" | "drugs";
+export type ChemicalStrength = "off" | "low" | "medium" | "high";
+
+/** How strongly arousal or drugs affect her (v1.56.0): off when the scope leaves it out. */
+export function getChemicalStrength(which: Chemical): ChemicalStrength {
+	const scope = getChemicalScope();
+	if (scope !== "both" && scope !== which) return "off";
+	const level = loadSettings().chemicalLevels?.[which];
+	return level === "low" || level === "high" ? level : "medium";
+}
+
+export function setChemicalStrength(which: Chemical, strength: ChemicalStrength): void {
+	const other: Chemical = which === "arousal" ? "drugs" : "arousal";
+	const otherOn = getChemicalStrength(other) !== "off";
+	const settings = loadSettings();
+	const on = strength !== "off";
+	settings.chemicalScope = on && otherOn ? "both" : on ? which : otherOn ? other : "none";
+	const levels = { ...(settings.chemicalLevels ?? {}) };
+	if (strength === "low" || strength === "high") levels[which] = strength;
+	else delete levels[which];
+	if (Object.keys(levels).length) settings.chemicalLevels = levels;
+	else delete settings.chemicalLevels;
 	saveSettings();
 }
 
@@ -1269,6 +1301,7 @@ export function flushDecaySave(): void {
 	saveSettings();
 }
 
+/** Trust with this person as a 0-100 value, derived from their interaction count. */
 export function trustWith(memberId: number): number {
 	return valueFromCount(applyDecay(getTrust(memberId)), H_TRUST);
 }
@@ -1279,8 +1312,6 @@ function isRealName(name: string): boolean {
 	return !!name && !/^#\d+$/.test(name);
 }
 
-/** Add (or with a negative delta, remove) interactions. The only way trust moves —
- * conversation, the induction accelerator and decay all come through here. */
 /** The stored trust entry for this member, made (at zero) if there is none yet. */
 function trustEntryFor(memberId: number, memberName: string): TrustEntry {
 	const settings = loadSettings();
@@ -1292,6 +1323,8 @@ function trustEntryFor(memberId: number, memberName: string): TrustEntry {
 	return entry;
 }
 
+/** Add (or with a negative delta, remove) interactions. The only way trust moves —
+ * conversation, the induction accelerator and decay all come through here. */
 export function addInteractions(
 	memberId: number,
 	memberName: string,
@@ -1435,7 +1468,9 @@ export function exportSettings(): string {
 /** Replace everything with a previously exported blob. Validated before it's applied:
  * a bad paste must fail cleanly rather than half-import and leave a mess. */
 export function importSettings(blob: string): { ok: boolean; message: string } {
-	const trimmed = (blob ?? "").trim();
+	// /echs export is shown as "[blob]" and wraps over lines, so a copied line can bring those along.
+	// None of them can be part of a blob.
+	const trimmed = (blob ?? "").replace(/[\s[\]]/g, "");
 	if (!trimmed) return { ok: false, message: "nothing to import" };
 	// v1.27.0 (DW): with her safeword off, only her owner or a full keyholder brings it back. An import
 	// would replace it, so it is refused. /echs reset confirm still works.
@@ -1529,12 +1564,12 @@ export function saveTrigger(trigger: Trigger): void {
 	saveSettings();
 }
 
-/** Remove by key. Returns how many went. */
 /** Is `t` a reaction belonging to `parent` (v1.16.13)? */
 export function isReactionOf(t: Trigger, parent: Trigger): boolean {
 	return !!t.gate && t.gate === parent.key && t.installedBy === parent.installedBy && t.key !== parent.key;
 }
 
+/** Remove by key. Returns how many went. */
 export function forgetTrigger(key: string): number {
 	const settings = loadSettings();
 	const before = settings.triggers.length;
