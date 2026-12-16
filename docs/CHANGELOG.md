@@ -18,6 +18,22 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-16 (v1.65.0) — the touch review: lines ABOUT a touch are not orders (`src/order-line.ts`)
+
+Third batch of the file-by-file review (activities, touch, undressing). Every fault was run through a simulated trance first.
+
+- **The cause of most of it:** each reader looked for its verb and "your <part>" anywhere in the line and never asked who was doing it.
+  `orderIndex` answers that once: someone else does it ("I", "my fingers", "let me", "Rei will"), told not to, or only felt. Self-touches,
+  aimed touches, the bare moves, a sip and the undress suggestions (`order: true`) go through it. "And don't stop" is not a negation.
+- **"feel"** orders a touch only when nothing follows the part. The wiki used to warn about this.
+- **The part is the first one named after the verb**, not the longest word anywhere in the line, so "fingers" could become a part.
+  Words like left, own and pretty are dropped in front of a part (`plainParts`), for blocks and phantom touches too.
+- **Phantom touch:** being fucked has to be done to her, and "your heart …" is her own body. Someone, something or "me" counts only when doing it.
+- **Garments by name** are suggestions (`undress:bra`), so triggers, help, hard limits and depth have them for free; the popup and help show one line.
+  "Take your clothes off" was one garment and is now all (DW). A saved trigger keeps what it recorded.
+- **`strip`, `undress` and `cup`** joined `OBJECT_VERBS`: "Missy, strip Rei" was cut down to "Missy, strip".
+- **Compared before and after** on 9,024 lines: 17 read differently, each intended.
+
 ### Changed 2026-12-16 (v1.64.0) — what sets off a compulsion described once (`src/compulsion-kinds.ts`)
 
 The five kinds (waking, a time of day, arriving, speaking, an act) were told apart by name in about twenty places over seven files. Each

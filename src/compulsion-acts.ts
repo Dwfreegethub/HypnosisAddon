@@ -248,7 +248,7 @@ const CLOTHING_ACTS: CompulsionAct[] = [
 export const COMPULSION_ACTS: CompulsionAct[] = [
 	// Poses (v1.19.7) first: "pulls your arms behind your back" is not the hair pull.
 	...POSE_ACTS,
-	{ key: "kiss", label: "kisses you", base: "kiss you", verb: String.raw`(?:kiss|kisses|pecks?)`, activities: ["Kiss", "FrenchKiss", "PoliteKiss"] },
+	{ key: "kiss", label: "kisses you", base: "kiss you", verb: String.raw`(?:kiss|kisses|pecks?)`, activities: ["Kiss", "FrenchKiss", "PoliteKiss", "GaggedKiss"] },
 	{
 		key: "touch",
 		label: "touches you",
@@ -263,7 +263,7 @@ export const COMPULSION_ACTS: CompulsionAct[] = [
 	{ key: "tickle", label: "tickles you", base: "tickle you", verb: String.raw`(?:tickles?)`, activities: ["Tickle"] },
 	{ key: "pinch", label: "pinches you", base: "pinch you", verb: String.raw`(?:pinch|pinches)`, activities: ["Pinch"] },
 	{ key: "grope", label: "gropes you", base: "grope you", verb: String.raw`(?:gropes?|fondles?|squeezes?)`, activities: ["Grope"] },
-	{ key: "lick", label: "licks you", base: "lick you", verb: String.raw`(?:licks?)`, activities: ["Lick"] },
+	{ key: "lick", label: "licks you", base: "lick you", verb: String.raw`(?:licks?)`, activities: ["Lick", "MasturbateTongue"] },
 	{ key: "bite", label: "bites you", base: "bite you", verb: String.raw`(?:bites?|nibbles?)`, activities: ["Bite", "Nibble"] },
 	// Clothing (v1.18.0): before "pull", whose "pulls your …" would otherwise claim "pulls your top off".
 	...CLOTHING_ACTS,

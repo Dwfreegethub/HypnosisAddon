@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.64.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.65.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -1020,7 +1020,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       COMPULSION_ACTS = [
         // Poses (v1.19.7) first: "pulls your arms behind your back" is not the hair pull.
         ...POSE_ACTS,
-        { key: "kiss", label: "kisses you", base: "kiss you", verb: String.raw`(?:kiss|kisses|pecks?)`, activities: ["Kiss", "FrenchKiss", "PoliteKiss"] },
+        { key: "kiss", label: "kisses you", base: "kiss you", verb: String.raw`(?:kiss|kisses|pecks?)`, activities: ["Kiss", "FrenchKiss", "PoliteKiss", "GaggedKiss"] },
         {
           key: "touch",
           label: "touches you",
@@ -1035,7 +1035,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         { key: "tickle", label: "tickles you", base: "tickle you", verb: String.raw`(?:tickles?)`, activities: ["Tickle"] },
         { key: "pinch", label: "pinches you", base: "pinch you", verb: String.raw`(?:pinch|pinches)`, activities: ["Pinch"] },
         { key: "grope", label: "gropes you", base: "grope you", verb: String.raw`(?:gropes?|fondles?|squeezes?)`, activities: ["Grope"] },
-        { key: "lick", label: "licks you", base: "lick you", verb: String.raw`(?:licks?)`, activities: ["Lick"] },
+        { key: "lick", label: "licks you", base: "lick you", verb: String.raw`(?:licks?)`, activities: ["Lick", "MasturbateTongue"] },
         { key: "bite", label: "bites you", base: "bite you", verb: String.raw`(?:bites?|nibbles?)`, activities: ["Bite", "Nibble"] },
         // Clothing (v1.18.0): before "pull", whose "pulls your …" would otherwise claim "pulls your top off".
         ...CLOTHING_ACTS,
@@ -3831,10 +3831,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return options[Math.floor(Math.random() * options.length)];
   }
   function flavor(key2) {
-    return pick2(LINES[key2]);
+    return pick2(LINES[lineKey(key2)]);
   }
   function publicFlavor(key2) {
-    const options = PUBLIC_LINES[key2];
+    const options = PUBLIC_LINES[lineKey(key2)];
     return options ? fillTokens(pick2(options)) : null;
   }
   function announce(key2) {
@@ -3988,7 +3988,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       `${subject} drifts back up out of trance.`
     ]);
   }
-  var PUBLIC_LINES, LINES;
+  var PUBLIC_LINES, LINES, lineKey;
   var init_flavor = __esm({
     "src/flavor.ts"() {
       "use strict";
@@ -4389,6 +4389,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
           "Your hands go looking for something to take off and find nothing there.",
           "There is nothing left to remove. Your hands settle again."
         ],
+        "undress-missing": [
+          "Your hands go to take it off, and find you aren't wearing one."
+        ],
         "undress-blocked": [
           "Your hands try, and something holds them where they are.",
           "You go to undress and find you cannot \u2014 something else has that decision."
@@ -4553,6 +4556,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           "The thought dissolves before it reaches your lips."
         ]
       };
+      lineKey = (key2) => key2.startsWith("undress:") ? "undress" : key2;
     }
   });
 
@@ -5702,11 +5706,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return worn.sort((a, b) => a.rank - b.rank || Number(a.copy) - Number(b.copy)).map((w) => w.group);
   }
-  function undress(count) {
+  function undress(count, slots) {
     const blocked = undressBlockedReason();
     if (blocked) return { removed: [], refusal: blocked };
     const kept = limitedSlots();
-    const worn = wornGarments().filter((g) => !kept.includes(slotOf(g) ?? g));
+    const worn = wornGarments().filter((g) => !kept.includes(slotOf(g) ?? g) && (!slots || slots.includes(slotOf(g) ?? g)));
     if (!worn.length) return { removed: [], refusal: "already bare" };
     const removed = [];
     for (const group of worn.slice(0, count)) {
@@ -5727,7 +5731,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     log(`undressed: ${removed.join(", ")}`);
     return { removed };
   }
-  var UNDRESS_ORDER, ECHO_EXTRA_SLOTS;
+  var UNDRESS_ORDER, ECHO_EXTRA_SLOTS, NAMED_GARMENTS;
   var init_undress = __esm({
     "src/undress.ts"() {
       "use strict";
@@ -5752,6 +5756,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "Gloves"
       ];
       ECHO_EXTRA_SLOTS = { \u957F\u8896\u5B50_Luzi: "Cloth" };
+      NAMED_GARMENTS = [
+        { id: "undress:jacket", say: "jacket", words: "jacket|coat|hoodie|cardigan", slots: ["ClothOuter"] },
+        { id: "undress:top", say: "top", words: "top|shirt|t shirt|blouse|sweater|dress", slots: ["Cloth"] },
+        { id: "undress:skirt", say: "skirt", words: "skirt|pants|trousers|shorts|jeans|bottoms", slots: ["ClothLower"] },
+        { id: "undress:undershirt", say: "undershirt", words: "undershirt|bodysuit", slots: ["Suit"] },
+        { id: "undress:leggings", say: "leggings", words: "leggings", slots: ["SuitLower"] },
+        { id: "undress:corset", say: "corset", words: "corset", slots: ["Corset"] },
+        { id: "undress:bra", say: "bra", words: "bra", slots: ["Bra"] },
+        { id: "undress:panties", say: "panties", words: "panties|underwear|knickers|thong", slots: ["Panties"] },
+        { id: "undress:socks", say: "socks", words: "socks|stockings|tights", slots: ["Socks", "SocksLeft", "SocksRight"] },
+        { id: "undress:shoes", say: "shoes", words: "shoes|heels|boots", slots: ["Shoes"] },
+        { id: "undress:gloves", say: "gloves", words: "gloves", slots: ["Gloves"] }
+      ];
     }
   });
 
@@ -6473,6 +6490,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         breasts: ["ItemBreast", "ItemNipples"],
         breast: ["ItemBreast", "ItemNipples"],
         chest: ["ItemBreast", "ItemNipples"],
+        tits: ["ItemBreast", "ItemNipples"],
+        boobs: ["ItemBreast", "ItemNipples"],
         nipples: ["ItemNipples"],
         nipple: ["ItemNipples"],
         // The broad words cover the clitoris too; the specific ones don't reach back.
@@ -6490,6 +6509,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         butt: ["ItemButt"],
         ass: ["ItemButt"],
         bottom: ["ItemButt"],
+        bum: ["ItemButt"],
         mouth: ["ItemMouth"],
         lips: ["ItemMouth"],
         face: ["ItemHead"],
@@ -6504,11 +6524,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
         legs: ["ItemLegs", "ItemFeet"],
         leg: ["ItemLegs", "ItemFeet"],
         thighs: ["ItemLegs"],
+        thigh: ["ItemLegs"],
         feet: ["ItemBoots"],
+        foot: ["ItemBoots"],
         toes: ["ItemBoots"],
         hands: ["ItemHands"],
         arms: ["ItemArms"],
+        arm: ["ItemArms"],
         shoulders: ["ItemArms"],
+        shoulder: ["ItemArms"],
         belly: ["ItemPelvis", "ItemTorso"],
         stomach: ["ItemPelvis", "ItemTorso"],
         tummy: ["ItemPelvis", "ItemTorso"],
@@ -11946,9 +11970,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
         { key: "denial", group: "Orgasm and arousal", label: "Orgasm denial", ids: ["orgasm-deny"] },
         { key: "arousal", group: "Orgasm and arousal", label: "Being made highly aroused", ids: ["arousal-high", "arousal-full"] },
         // Clothes and body
-        { key: "strip", group: "Clothes and body", label: "Being stripped (taking clothes off)", ids: ["undress", "undress-all"] },
-        { key: "panties", group: "Clothes and body", label: "My panties stay on", slots: ["Panties"] },
-        { key: "bra", group: "Clothes and body", label: "My bra stays on", slots: ["Bra"] },
+        { key: "strip", group: "Clothes and body", label: "Being stripped (taking clothes off)", ids: ["undress", "undress-all"], prefixes: ["undress:"] },
+        { key: "panties", group: "Clothes and body", label: "My panties stay on", ids: ["undress:panties"], slots: ["Panties"] },
+        { key: "bra", group: "Clothes and body", label: "My bra stays on", ids: ["undress:bra"], slots: ["Bra"] },
         { key: "see-naked", group: "Clothes and body", label: "Seeing myself naked (illusion)", ids: ["see:naked"] },
         { key: "spread", group: "Clothes and body", label: "Spread poses (legs apart, kneeling spread)", ids: ["kneel-spread", "legs-spread"] },
         { key: "all-fours", group: "Clothes and body", label: "On all fours", ids: ["all-fours"] },
@@ -11995,7 +12019,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.64.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.65.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -12074,7 +12098,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.64.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.65.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -12123,7 +12147,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.64.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.65.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -13664,13 +13688,83 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/order-line.ts
+  function plainParts(text2) {
+    return text2.replace(ADJECTIVES, "$1 ");
+  }
+  function orderText(content) {
+    let text2 = normalize(content);
+    for (const re of CHEERING) text2 = text2.replace(re, " ");
+    return plainParts(text2.replace(/\s+/g, " ").trim());
+  }
+  function othersHere() {
+    if (typeof Player === "undefined") return [];
+    const roster = typeof ChatRoomCharacter !== "undefined" && Array.isArray(ChatRoomCharacter) ? ChatRoomCharacter : [];
+    const own = ownNames();
+    return roster.filter((c) => c?.MemberNumber !== Player?.MemberNumber).flatMap((c) => [c?.Name, c?.Nickname]).map((n) => normalize(String(n ?? ""))).filter((n) => n && !own.includes(n));
+  }
+  function otherDoes(before) {
+    const others2 = othersHere().map(escapeRegExp);
+    const name = others2.length ? `|${others2.join("|")}` : "";
+    const tail = (subject) => new RegExp(String.raw`(?:^|\s)(?:${subject})${AUX}$`).test(before);
+    if (tail(`i|we|he|she|they|it|${MY}`)) return true;
+    if (tail(`(?:let|watch|see|feel|hear|have|help|make) (?:me|us|him|her|them${name})`)) return true;
+    if (others2.length && new RegExp(String.raw`(?:^|\s)(?:${others2.join("|")}) (?:will|is going to|gets to|can|may|is about to)${AUX}$`).test(before)) return true;
+    const and = new RegExp(String.raw`^(.*) (?:and|then)${AUX}$`).exec(before);
+    if (!and) return false;
+    let first = ` ${and[1]} `;
+    for (const n of ownNames()) first = first.split(` ${n} `).join(" ");
+    return new RegExp(String.raw`^ (?:i|we|${MY})${AUX} (?!want\b|need\b|order\b|command\b|tell\b|ask\b)[a-z]+ (?:on )?your\b`).test(first);
+  }
+  function orderIndex(text2, verb, onHerself = false) {
+    for (const m of text2.matchAll(new RegExp(verb.source, "g"))) {
+      const before = text2.slice(0, m.index).trimEnd();
+      if (NEGATION.test(before) || otherDoes(before) || FELT.test(before)) continue;
+      if (NOUN_BEFORE.test(before) || /^pet\b/.test(m[0]) && PET_BEFORE.test(before)) continue;
+      if (onHerself && othersHere().some((n) => text2.slice(m.index + m[0].length).startsWith(` ${n}`))) continue;
+      if (/^feel\b/.test(m[0])) {
+        let rest = text2.slice(m.index + 4);
+        for (const n of ownNames()) if (rest.endsWith(` ${n}`)) rest = rest.slice(0, -n.length - 1);
+        if (/\byou(?: (?:can|will|may|suddenly|slowly|begin to|start to|now|ll))*$/.test(before)) continue;
+        if (!/^ yourself\b/.test(rest) && !AFTER_FEEL.test(rest)) continue;
+      }
+      return m.index;
+    }
+    return -1;
+  }
+  var CHEERING, PART_WORD, ADJECTIVE, ADJECTIVES, AUX, MY, ownNames, NEGATION, FELT, AFTER_FEEL, NOUN_BEFORE, PET_BEFORE;
+  var init_order_line = __esm({
+    "src/order-line.ts"() {
+      "use strict";
+      init_voice_common();
+      init_names();
+      CHEERING = [
+        /\b(?:and |but |so |please )?(?:do not|never|will not|not) (?:you )?(?:(?:ever|even|dare) )?(?:stop|quit|hesitate|worry|think|hold back|be (?:shy|afraid|scared|nervous|embarrassed))\b(?! (?:me|him|her|them|us)\b)/g,
+        /\buntil (?:i|you are) (?:say|tell you|told|let you)(?: to)?(?: stop)?\b/g,
+        /\bcannot help but\b/g
+      ];
+      PART_WORD = "breasts?|chest|nipples?|tits?|boobs?|pussy|vulva|cunt|clit|clitoris|cock|penis|dick|tip|crotch|butt|ass|bum|booty|bottom|mouth|lips?|face|head|hair|ears?|nose|neck|throat|legs?|thighs?|feet|foot|toes?|hands?|fingers?|arms?|shoulders?|belly|stomach|tummy|waist|ribs|hips?|back|lap|cheeks?|skin|collar";
+      ADJECTIVE = "own|left|right|inner|outer|upper|lower|bare|naked|exposed|wet|dripping|soaked|soft|smooth|silky|pretty|beautiful|lovely|gorgeous|perfect|cute|sweet|sexy|little|small|tiny|big|huge|full|heavy|round|plump|juicy|tight|firm|hard|stiff|erect|warm|hot|cold|tender|sensitive|swollen|aching|throbbing|needy|slutty|greedy|empty|poor|delicate|slender|long";
+      ADJECTIVES = new RegExp(String.raw`\b(your|my|s|her|his|their) (?:(?:${ADJECTIVE}) )+(?=(?:${PART_WORD})\b)`, "g");
+      AUX = String.raw`(?: (?:m|ll|d|ve|am|is|are|will|would|can|could|may|might|shall|must|going to|gonna|about to|want to|wanna|like to|love to|need to|get to|gets to|have to|begin to|start to|just|now|then|also|always|soon|reach out and|reach down and|lean in and|lean over and|[a-z]+ly))*`;
+      MY = "my (?:own )?(?:hands?|fingers?|fingertips?|palms?|lips|mouth|tongue|teeth|nails|voice|words|breath|cock|dick|strap ?on|foot|feet)";
+      ownNames = () => typeof Player === "undefined" ? [] : playerOwnNames().map(normalize).filter(Boolean);
+      NEGATION = /\b(?:not|never|cannot|no longer)(?: (?:you|to|be|ever|even|dare|want|need|have|going|allowed|able|start|begin|get|yet|just|[a-z]+ly))*$/;
+      FELT = /\bfeel(?:s|ing)?\b(?!.*\b(?:and|then|but|to|so)\b)/;
+      AFTER_FEEL = new RegExp(String.raw`^ your [a-z]+(?: (?:now|please|slowly|gently|softly|lightly|firmly|again|for me|up|all over|(?:one|two|three|four|five|\d+) times?|once|twice|thrice))*$`);
+      NOUN_BEFORE = /\b(?:my|your|a|an|the|his|her|their|another)(?: (?:good|little|sweet|obedient|cute|pretty|dear|lovely))?$/;
+      PET_BEFORE = /\b(?:good|little|sweet|obedient|cute|pretty|dear|be)$/;
+    }
+  });
+
   // src/phantom.ts
   function insidePart(rest) {
-    if (/\byour (?:ass|butt|bottom)\b/.test(rest)) return "ass";
+    if (/\byour (?:ass|butt|bottom|bum)\b/.test(rest)) return "ass";
     if (/\byour (?:mouth|throat|lips)\b/.test(rest)) return "mouth";
     return "pussy";
   }
   function matchSpecial(rest) {
+    if (new RegExp(`^your (?!(?:${SEX})\\b)`).test(rest)) return null;
     const toucher = rest.replace(/\byour [a-z]+\b/g, " ");
     if (FUCK.test(rest) || COCK.test(toucher) && (INSIDE.test(rest) || ENTER.test(rest))) {
       return { activity: HARD.test(rest) ? "PenetrateFast" : "PenetrateSlow", part: insidePart(rest) };
@@ -13707,7 +13801,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const text2 = content.toLowerCase().replace(/[‘’ʼ']/g, "").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
     const m = LEAD2.exec(text2);
     if (!m) return null;
-    const rest = m[1].split(/\s(?:and|then|but|while|as)\s(?=you\b|your\b)/)[0];
+    const rest = plainParts(m[1]).split(/\s(?:and|then|but|while|as)\s(?=you\b|your\b)/)[0];
     if (NEGATED.test(rest)) return null;
     const special = matchSpecial(rest);
     if (special) return special;
@@ -13721,10 +13815,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (/^your\b/.test(rest)) return null;
     const toucher = rest.replace(/\byour [a-z]+\b/g, " ");
     const noun = NOUNS.find(([re]) => re.test(toucher));
-    if (!noun) return null;
     const verb = VERBS.find(([re]) => re.test(rest));
+    const doer = /\b(?:someone|somebody|something|me)\b/.test(toucher) && (!!verb || STROKE2.test(rest));
+    const kind = noun?.[1] ?? (doer ? "Caress" : null);
+    if (!kind) return null;
+    if (/\byour (?:mind|thoughts?|soul|brain|heart|memory|memories|dreams?|will|breath|subconscious|name)\b/.test(rest)) return null;
     if (!PLACE.test(rest) && !ALL_OVER.test(rest) && !verb && !STROKE2.test(rest)) return null;
-    const activity = verb && (noun[1] === "Caress" || STRONG_VERBS.has(verb[1])) ? verb[1] : noun[1];
+    const activity = verb && (kind === "Caress" || STRONG_VERBS.has(verb[1])) ? verb[1] : kind;
     if (ALL_OVER.test(rest)) return fit({ activity, part: "all" });
     const words = /\byour ([a-z]+)\b/g;
     let w;
@@ -13813,7 +13910,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     log(`phantom ${t.activity}:${t.part}${arousal ? "" : " (no arousal)"}`);
     return arousal ? "felt" : "no-arousal";
   }
-  var PHANTOM_PREFIX, NOUNS, VERBS, STRONG_VERBS, HAND, FINGERS, INSIDE, COCK, FUCK, ENTER, HARD, OVER_MOUTH, ON_THROAT, TARGETS, FALLBACK, LEAD2, NEGATED, PLACE, STROKE2, ALL_OVER, DEFAULT_PART, EXTRA_ZONES, ALL_ZONES, VERB_WORDS, PLURAL_PART, pick3, ROOM_LINES, ROOM_CHANCE, ROOM_GAP_MS, lastRoomAt;
+  var PHANTOM_PREFIX, NOUNS, VERBS, STRONG_VERBS, HAND, FINGERS, INSIDE, COCK, SEX, FUCK, ENTER, HARD, OVER_MOUTH, ON_THROAT, TARGETS, FALLBACK, LEAD2, NEGATED, PLACE, STROKE2, ALL_OVER, DEFAULT_PART, EXTRA_ZONES, ALL_ZONES, VERB_WORDS, PLURAL_PART, pick3, ROOM_LINES, ROOM_CHANCE, ROOM_GAP_MS, lastRoomAt;
   var init_phantom = __esm({
     "src/phantom.ts"() {
       "use strict";
@@ -13821,6 +13918,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_selftouch();
       init_suppression();
       init_notify();
+      init_order_line();
       PHANTOM_PREFIX = "feel:";
       NOUNS = [
         [/\b(?:arms)\b/, "Cuddle"],
@@ -13831,7 +13929,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         [/\b(?:slap)\b/, "Slap"],
         [/\b(?:pinch)\b/, "Pinch"],
         [/\b(?:nails|scratch)\b/, "Scratch"],
-        [/\b(?:hand|hands|palm|palms|finger|fingers|fingertips|touch|touches|caress|caresses|someone|somebody|something)\b/, "Caress"]
+        [/\b(?:hand|hands|palm|palms|finger|fingers|fingertips|touch(?! of\b)|touches|caress|caresses)\b/, "Caress"]
       ];
       VERBS = [
         [/\b(?:grope|gropes|groping|squeeze|squeezes|squeezing|fondle|fondles|fondling|grab|grabs|grabbing|knead|kneads)\b/, "Grope"],
@@ -13853,9 +13951,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       STRONG_VERBS = /* @__PURE__ */ new Set(["Pull", "Suck", "Nibble", "Cuddle"]);
       HAND = /\b(?:hand|hands|palm|palms|finger|fingers|fingertips|someone|somebody)\b/;
       FINGERS = /\b(?:finger|fingers|fingertips|fingering)\b/;
-      INSIDE = /\b(?:inside|into|in) (?:you\b|your (?:pussy|cunt|vulva|crotch|ass|butt|bottom|mouth|throat))/;
+      INSIDE = /\b(?:inside|into|in) (?:you\b|your (?:pussy|cunt|vulva|crotch|ass|butt|bottom|bum|mouth|throat)\b)/;
       COCK = /\b(?:cock|cocks|dick|dicks|strap ?on|strapon|shaft)\b/;
-      FUCK = /\b(?:fuck|fucks|fucking|fucked|thrust|thrusts|thrusting|penetrate|penetrates|penetrating|pound|pounds|pounding)\b/;
+      SEX = "pussy|cunt|vulva|crotch|ass|butt|bottom|bum|mouth|throat";
+      FUCK = new RegExp(
+        String.raw`(?<!\b(?:so|too|really|very|how|feel) )\b(?:fuck(?:s|ing|ed)?|penetrat(?:es?|ing|ed))\b(?= (?:you|your|yourself|in|into|inside|hard|deep|deeply|rough|roughly|fast|slow|slowly|by|from|again)\b|$)` + String.raw`|\b(?:thrust(?:s|ing)?|pound(?:s|ing)?)\b(?: (?:in|into|inside|deep|deeper|hard|harder|at))* (?:you\b|your (?:${SEX})\b)`
+      );
       ENTER = /\b(?:enter|enters|entering|slide|slides|sliding|push|pushes|pushing|fill|fills|filling|stretch|stretches|stretching)\b/;
       HARD = /\b(?:hard|harder|fast|faster|rough|roughly|pound|pounds|pounding)\b/;
       OVER_MOUTH = /\b(?:over|covers?|covering|clamps?|clamping|muffles?|muffling) (?:your )?(?:mouth|lips)\b|\bcovers? your (?:mouth|lips)\b/;
@@ -13875,8 +13976,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       FALLBACK = { Suck: "Kiss", Nibble: "Bite", MassageHands: "Grope", Pet: "Caress", Cuddle: "Caress" };
       LEAD2 = /\byou (?:can |will |suddenly |slowly |begin to |start to |now )?feel (.+)$/;
       NEGATED = /\b(?:not|never|nothing|no|nobody|cannot|stop)\b/;
-      PLACE = /\b(?:on|against|over|along|across|between|around|up|down|in|inside|at|under|through|behind) (?:you|your)\b/;
-      STROKE2 = /\b(?:strokes?|stroking|brush(?:es)?|slides?|runs?|traces?|rubs?|caress(?:es)?|massages?)\b/;
+      PLACE = /\b(?:on|against|over|along|across|between|around|up|down|in|inside|at|under|through|behind) (?:the (?:back|side|nape|small|top|front|inside|tip|curve) of )?(?:you|your)\b/;
+      STROKE2 = /\b(?:strokes?|stroking|brush(?:es)?|slides?|runs?|traces?|rubs?|caress(?:es)?|massages?|brushing|sliding|running|tracing|rubbing|caressing|touching)\b/;
       ALL_OVER = /\b(?:all over (?:you|your body)|everywhere|all of you)\b/;
       DEFAULT_PART = {
         Caress: "thighs",
@@ -14214,22 +14315,25 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return Math.max(1, Math.min(MAX_TOUCH_TIMES, n));
   }
   function matchActivityCommand(content) {
-    const text2 = normalize(content);
+    const text2 = orderText(content);
     if (!text2 || isSelfReferential(text2) || COMMAND_NEGATION.test(text2)) return null;
+    const told = (re) => orderIndex(text2, re) >= 0;
     const times = repeatCount(content);
     const withTimes = (cmd) => times > 1 ? { ...cmd, times } : cmd;
-    if (SIP_SELF.some((p) => p.test(text2))) return withTimes({ kind: "sip" });
-    if (GENITAL_SELF.test(text2)) return withTimes({ kind: "genital" });
-    if (VAGUE_SELF.test(text2)) return withTimes({ kind: "vague" });
-    if (CHOKE_SELF.test(text2)) return withTimes({ kind: "part", activity: "Choke", word: "neck" });
+    if (SIP_SELF.some(told)) return withTimes({ kind: "sip" });
+    if (told(GENITAL_SELF)) return withTimes({ kind: "genital" });
+    if (told(VAGUE_SELF)) return withTimes({ kind: "vague" });
+    if (told(CHOKE_SELF)) return withTimes({ kind: "part", activity: "Choke", word: "neck" });
     for (const v of ACTIVITY_VERBS) {
-      if (v.othersOnly || !v.re.test(text2)) continue;
-      for (const word of verbParts(v)) {
-        const at2 = v.adjacent ? new RegExp(`${v.re.source} your ${word}\\b`) : new RegExp(`\\byour ${word}\\b`);
-        if (at2.test(text2)) return withTimes({ kind: "part", activity: v.activity, word });
-      }
+      if (v.othersOnly) continue;
+      const at2 = orderIndex(text2, v.re);
+      if (at2 < 0) continue;
+      const rest = text2.slice(at2).replace(/\bwith (?:both )?your (?:hands?|fingers?|fingertips|tongue|lips|mouth|teeth|nails)\b/g, " ");
+      const part = `your (${verbParts(v).join("|")})\\b`;
+      const m = new RegExp(v.adjacent ? `^${v.re.source} ${part}` : `\\b${part}`).exec(rest);
+      if (m) return withTimes({ kind: "part", activity: v.activity, word: m[m.length - 1] });
     }
-    const b = BARE_ACTS.find((a) => a.patterns.some((p) => p.test(text2)));
+    const b = BARE_ACTS.find((a) => a.patterns.some(told));
     if (b) return withTimes({ kind: "bare", key: b.key });
     return null;
   }
@@ -14514,10 +14618,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return true;
   }
   function partlessSelfTouch(content) {
-    const text2 = normalize(content);
+    const text2 = orderText(content);
     if (!text2 || isSelfReferential(text2) || COMMAND_NEGATION.test(text2) || matchActivityCommand(content)) return null;
     for (const [re, part] of PARTLESS_SELF) {
-      const m = re.exec(text2);
+      const m = orderIndex(text2, re) >= 0 ? re.exec(text2) : null;
       if (m) return `${m[1]} your ${part}`;
     }
     return null;
@@ -14571,8 +14675,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return true;
     }
     if (cmd.kind === "vague") {
-      runVagueTouch(sender);
-      repeatTouch(sender, cmd.times, () => {
+      if (runVagueTouch(sender)) repeatTouch(sender, cmd.times, () => {
         const pick4 = pickVagueZone();
         return pick4 ? runCommandedActivity("Caress", [pick4]) != null : false;
       });
@@ -14612,11 +14715,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     repeatTouch(sender, cmd.times, () => runCommandedActivity(activity, groups) != null);
     return true;
   }
-  function repeatTouch(sender, times, touch) {
+  function repeatTouch(sender, times, touch, allowed = () => true) {
     let left = (times ?? 1) - 1;
     if (left <= 0) return;
     const tick2 = () => {
-      if (!canCommand(sender, "activity") || !getFeatures().compelActivity || Player?.HasEffect?.("Freeze") && !heldByUs("Freeze")) {
+      if (!canCommand(sender, "activity") || !allowed() || !getFeatures().compelActivity || Player?.HasEffect?.("Freeze") && !heldByUs("Freeze")) {
         log(`repeated touch stopped with ${left} to go \u2014 no longer allowed`);
         return;
       }
@@ -14629,15 +14732,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
     };
     scheduleTimer("compel-repeat", TRIGGER_STEP_BASE_MS + Math.random() * TRIGGER_STEP_JITTER_MS, tick2);
   }
+  function stopRepeatedTouch() {
+    cancelTimer("compel-repeat");
+  }
   function runVagueTouch(sender) {
     const pick4 = pickVagueZone();
     if (!pick4) {
       tellHypnotist2(sender, "[command] Too vague \u2014 and nothing is within reach right now anyway.");
-      return true;
+      return false;
     }
-    const landed = runCommandedActivity("Caress", [pick4]);
-    tellHypnotist2(sender, "[command] Too vague \u2014 her hands wander on their own. Name a part to steer them.");
-    if (landed) tellPlayer("Your hands move on their own, with no place in mind.");
+    if (!runCommandedActivity("Caress", [pick4])) return false;
+    tellHypnotist2(sender, "[command] Too vague \u2014 their hands wander on their own. Name a part to steer them.");
+    tellPlayer("Your hands move on their own, with no place in mind.");
+    noteLanded(sender);
     return true;
   }
   function toolRank(item2) {
@@ -14653,45 +14760,48 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return !tool || TOOL_GROUPS[tool](String(item2?.Asset?.Group?.Name ?? ""));
   }
   function matchTargetedActivityCommand(content, roster) {
-    const cmd = matchTargetedRaw(content, roster);
-    if (!cmd?.activity.startsWith("Penetrate")) return cmd;
+    const raw = matchTargetedRaw(content, roster);
+    if (!raw) return null;
+    const times = repeatCount(content);
+    const cmd = times > 1 ? { ...raw, times } : raw;
+    if (!cmd.activity.startsWith("Penetrate")) return cmd;
     const text2 = normalize(content);
     const tool = TOOL_WORDS.find(([re]) => re.test(text2))?.[1];
     const fast = PENETRATE_FAST.test(text2);
     return { ...cmd, ...fast ? { activity: "PenetrateFast" } : {}, ...tool ? { tool } : {} };
   }
   function matchTargetedRaw(content, roster) {
-    const text2 = normalize(content);
+    const text2 = orderText(content).replace(/ (?:(?:one|two|three|four|five|\d+) times?|twice|thrice)\b/g, "");
     if (!text2 || isSelfReferential(text2) || COMMAND_NEGATION.test(text2)) return null;
     const names = [...new Set(roster.map((n) => normalize(String(n ?? ""))).filter((n) => n && n !== "me" && n !== "my"))].sort((a, b) => b.length - a.length);
     for (const v of ACTIVITY_VERBS) {
       if (v.selfOnly) continue;
       const part = `(${verbParts(v).join("|")})`;
-      const hit = (rest, lead) => {
-        const m = new RegExp(`^${lead}(?: s)? ${part}\\b`).exec(rest) ?? new RegExp(`^${lead} (?:on|by|in) (?:the|her|his|their|my) ${part}\\b`).exec(rest);
-        if (m) return { word: m[1] };
+      const hit = (rest2, lead) => {
+        const m2 = new RegExp(`^${lead}(?: s)? ${part}\\b`).exec(rest2) ?? new RegExp(`^${lead} (?:on|by|in) (?:the|her|his|their|my) ${part}\\b`).exec(rest2);
+        if (m2) return { word: m2[1] };
         if (!v.parts) {
-          const other = new RegExp(`^${lead}(?: s| on (?:the|her|his|their|my)) ([a-z]+)`).exec(rest);
+          const other = new RegExp(`^${lead}(?: s| on (?:the|her|his|their|my)) ([a-z]+)`).exec(rest2);
           if (other) return { word: null, unknownPart: other[1] };
         }
         if (v.defaultPart) {
-          const adv = "(?: (?:now|please|gently|softly|tight|tightly|close|closer|hard|harder|rough|roughly|slowly|slow|fast|faster|deep|deeply|for me|for us))*";
-          return new RegExp(`^${lead}${adv}(?: with (?:your|her|his|their|the|that|a) [a-z]+(?: on| gag)?)?${adv}$`).test(rest) ? { word: v.defaultPart } : null;
+          const adv = "(?: (?:now|please|gently|softly|tight|tightly|close|closer|again|hard|harder|rough|roughly|slowly|slow|fast|faster|deep|deeply|for me|for us))*";
+          return new RegExp(`^${lead}${adv}(?: with (?:your|her|his|their|the|that|a) [a-z]+(?: on| gag)?)?${adv}$`).test(rest2) ? { word: v.defaultPart } : null;
         }
         if (v.parts) return null;
-        return new RegExp(`^${lead}\\b`).test(rest) ? { word: null } : null;
+        return new RegExp(`^${lead}\\b`).test(rest2) ? { word: null } : null;
       };
-      for (const m of text2.matchAll(new RegExp(`${v.re.source} (.+)$`, "g"))) {
-        const rest = m[m.length - 1];
-        if (/^feel\b/.test(m[0])) continue;
-        const mine = new RegExp(`^my ${part}\\b`).exec(rest);
-        if (mine) return { activity: v.activity, target: "me", word: mine[1] };
-        const me4 = hit(rest, "me");
-        if (me4) return { activity: v.activity, target: "me", ...me4 };
-        for (const n of names) {
-          const got = hit(rest, n);
-          if (got) return { activity: v.activity, target: n, ...got };
-        }
+      const at2 = orderIndex(text2, v.re);
+      const m = at2 < 0 ? null : new RegExp(`^${v.re.source} (.+)$`).exec(text2.slice(at2));
+      if (!m || /^feel\b/.test(m[0])) continue;
+      const rest = m[m.length - 1];
+      const mine = new RegExp(`^my ${part}\\b`).exec(rest);
+      if (mine) return { activity: v.activity, target: "me", word: mine[1] };
+      const me4 = hit(rest, "me");
+      if (me4) return { activity: v.activity, target: "me", ...me4 };
+      for (const n of names) {
+        const got = hit(rest, n);
+        if (got) return { activity: v.activity, target: n, ...got };
       }
     }
     return null;
@@ -14828,6 +14938,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
     log(`commanded ${cmd.activity} on ${target.MemberNumber}'s ${landed}`);
     tellPlayer("Your body moves to them without waiting for you to decide.");
     pulse();
+    const member = target.MemberNumber;
+    repeatTouch(
+      sender,
+      cmd.times,
+      () => {
+        const there = roomOthers2().find((c) => c.MemberNumber === member);
+        return !!there && !itemPermissionBlocks(there) && runCommandedActivity(cmd.activity, groups, there, cmd.tool) != null;
+      },
+      () => member === sender && isSessionActiveWith(sender) || !!getFeatures().compelTouchOthers
+    );
     return true;
   }
   var MOUTH_WORDS, PENETRATE_WORDS, PENETRATE_FAST, STEP_WORDS, LAP_WORDS, NEEDS_KNEELING, NEEDS_FEET, ACTIVITY_VERBS, actPartWordsSorted, actPartWords, ACT_PARTS, LISTED_ONLY, ACT_WORD, bareNot, BARE_ACTS, COMMAND_NEGATION, GENITAL_SELF, VAGUE_SELF, CHOKE_SELF, PARTLESS_SELF, SIP_SELF, MAX_TOUCH_TIMES, REPEAT_RAW, VAGUE_ZONES, heldPick, HELD_PICK_MS, PICK_LINE, DEFAULT_PART2, TOOL_WORDS, TOOL_GROUPS, TOOL_NAME, namesOf;
@@ -14849,6 +14969,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_feel_real();
       init_carry();
       init_timers();
+      init_order_line();
       init_phantom();
       init_trigger_record();
       init_trigger_notes();
@@ -14901,6 +15022,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         // (Female3DCG Pussy > Penis), so SuckPenetrateItem lands on it as it does on a strap-on.
         { activity: "SuckPenetrateItem", re: /\bsuck(?: on)?\b/, othersOnly: true, parts: ["strap", "strapon", "dildo", "cock", "dick", "penis"] },
         { activity: "Grope", re: /\b(?:grope|squeeze|fondle)\b/ },
+        // v1.65.0: "cup your breasts", "grab your ass". With a list, so "grab me a drink" is left alone.
+        { activity: "Grope", re: /\b(?:grab|cup)\b/, parts: ["breasts", "breast", "tits", "boobs", "butt", "ass", "bottom", "bum"] },
         { activity: "Pinch", re: /\bpinch\b/ },
         { activity: "Spank", re: /\b(?:spank|smack)\b/ },
         { activity: "Slap", re: /\bslap\b/ },
@@ -14924,6 +15047,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       ACT_PARTS = {
         ...BODY_PARTS,
         hand: ["ItemHands"],
+        fingers: ["ItemHands"],
+        thumb: ["ItemHands"],
         collar: ["ItemNeck"],
         // A strap-on is worn over the vulva; BC's SuckPenetrateItem targets ItemVulva (v1.16.18).
         strap: ["ItemVulva"],
@@ -14997,7 +15122,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       SIP_SELF = [
         /\b(?:take|have) (?:a |another )?(?:sip|drink|swallow)\b/,
         /\bsip (?:your|from your|it|that|some)\b/,
-        /\bdrink (?:up|your|some|it|that|from your)\b/
+        /\bdrink (?:up|your|some|from your)\b/,
+        // Nothing more after it: "drink it in" is patter.
+        /\bdrink (?:it|that)(?: (?:all|up|down|now|for me|slowly|please|drink|\w+ times|twice))*(?=$| and\b)/
       ];
       MAX_TOUCH_TIMES = 5;
       REPEAT_RAW = /\b(one|two|three|four|five|\d+)\s+times?\b|\b(twice|thrice)\b/i;
@@ -15310,7 +15437,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function applyArousal(level2) {
     if (!setArousalLevel(level2)) return "arousal-unavailable";
   }
-  function applyUndress(count) {
+  function applyUndress(count, garment) {
     const liftedOwnFreeze = heldByUs("Freeze");
     const wasHeldFully = isHeldFully();
     if (liftedOwnFreeze) {
@@ -15318,11 +15445,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (typeof CharacterLoadEffect === "function") CharacterLoadEffect(Player);
     }
     try {
-      const result = undress(count);
-      if (result.refusal === "already bare") return "undress-bare";
+      const result = undress(count, garment?.slots);
+      if (result.refusal === "already bare") return garment ? "undress-missing" : "undress-bare";
       if (result.refusal === "frozen") return "undress-frozen";
       if (result.refusal) return "undress-blocked";
-      return count === 1 ? "undress" : "undress-all";
+      return garment?.id ?? (count === 1 ? "undress" : "undress-all");
     } finally {
       if (liftedOwnFreeze) {
         applyEffect("Freeze");
@@ -15489,12 +15616,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!text2 || isSelfReferential(text2)) return null;
     for (const suggestion of SUGGESTIONS) {
       if (suggestion.unless?.some((p) => p.test(text2))) continue;
-      if (suggestion.patterns.some((p) => p.test(text2))) return suggestion.id;
+      const ordered2 = suggestion.order ? orderText(content) : "";
+      if (suggestion.patterns.some((p) => suggestion.order ? orderIndex(ordered2, p, true) >= 0 : p.test(text2))) return suggestion.id;
     }
     return null;
   }
   function matchBodyPartCommand(content) {
-    const text2 = normalize(content);
+    const text2 = orderText(content);
     if (!text2 || isSelfReferential(text2)) return null;
     for (const re of SELF_RELEASE) if (re.test(text2)) return { word: "yourself", groups: [], block: false, all: true };
     for (const re of SELF_BLOCK) if (re.test(text2)) return { word: "yourself", groups: [], block: true, all: true };
@@ -15518,7 +15646,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return Number.isFinite(shallowest) ? tierLabel(tierOf(shallowest)) : void 0;
   }
   function suggestionHelp() {
-    return SUGGESTIONS.map((s) => ({
+    const garments = SUGGESTIONS.filter((s) => s.id.startsWith("undress:"));
+    const shown = SUGGESTIONS.filter((s) => !garments.includes(s) || s === garments[0]).map(
+      (s) => s === garments[0] ? { ...s, examples: garments.flatMap((g) => g.examples), displayExamples: [`${s.examples[0]} (or your ${NAMED_GARMENTS.slice(1).map((g) => g.say).join(", ")})`] } : s
+    );
+    return shown.map((s) => ({
       id: s.id,
       permission: Array.isArray(s.permission) ? s.permission.join(" / ") : String(s.permission),
       examples: s.examples,
@@ -15562,6 +15694,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_illusion();
       init_see();
       init_undress();
+      init_order_line();
       init_carry();
       init_trigger_notes();
       ORGASM_DENIED_UNTIL = /\b(?:cannot|will not|may not|must not|not allowed|not permitted|forbidden|do not|never|no)\b.*\b(?:come|cum|orgasm|climax|finish|coming|cumming)\b.*\b(?:until|unless|till|before)\b/;
@@ -16272,18 +16405,22 @@ One of mods you are using is using an old version of SDK. It will work for now b
         {
           id: "undress-all",
           instant: true,
-          examples: ["take everything off", "strip"],
+          examples: ["take everything off", "strip", "take your clothes off"],
+          order: true,
           permission: "undressControl",
           patterns: [
             /\btake (everything|it all) off\b/,
-            /\btake off (everything|all your clothes)\b/,
+            /\b(?:take|pull) off (everything|(?:all )?(?:of )?your (?:clothes|clothing))\b/,
+            /\b(?:take|pull) (?:all )?(?:of )?your (?:clothes|clothing) off\b/,
+            /\bslip out of (?:all )?your (?:clothes|clothing)\b/,
+            /\bget (?:undressed|naked)\b/,
             /\b(strip|undress) (completely|entirely|all the way)\b/,
             /\byou are (getting|going) completely undressed\b/,
-            /\bremove (everything|all your clothes)\b/,
+            /\bremove (everything|(?:all )?(?:of )?your (?:clothes|clothing))\b/,
             /\bnothing stays on\b/,
             // Bare, and safe to be bare: the name gate already requires the line to address
             // the subject, so "comic strip" only fires if somebody says "Missy, comic strip".
-            /\bstrip\b/
+            /\bstrip\b(?! (?:you|me|him|her|them|us)\b)/
           ],
           unless: UNDRESS_IS_THE_OBJECT,
           run: () => applyUndress(Infinity)
@@ -16292,6 +16429,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           id: "undress",
           instant: true,
           examples: ["take something off", "undress"],
+          order: true,
           permission: "undressControl",
           patterns: [
             /\btake (something|a piece|one thing|another|it) off\b/,
@@ -16299,13 +16437,28 @@ One of mods you are using is using an old version of SDK. It will work for now b
             /\b(you )?(start|begin) (to )?undress(ing)?\b/,
             /\byou (want|need) to undress\b/,
             /\bundress (for me|yourself|now)\b/,
-            /\bundress\b/,
-            /\btake your clothes off\b/,
+            /\bundress\b(?! (?:you|me|him|her|them|us)\b)/,
             /\bremove (a|one) (piece|garment|item)\b/
           ],
           unless: UNDRESS_IS_THE_OBJECT,
           run: () => applyUndress(1)
         },
+        // One garment by name (v1.65.0). After "take everything off".
+        ...NAMED_GARMENTS.map(
+          (g) => ({
+            id: g.id,
+            instant: true,
+            examples: [`take your ${g.say} off`],
+            order: true,
+            permission: "undressControl",
+            patterns: [
+              new RegExp(String.raw`\b(?:take|pull|slip|peel) your (?:\w+ )?(?:${g.words}) off\b`),
+              new RegExp(String.raw`\b(?:(?:take|pull|slip|peel) off|remove|slip out of) your (?:\w+ )?(?:${g.words})\b`)
+            ],
+            unless: UNDRESS_IS_THE_OBJECT,
+            run: () => applyUndress(Infinity, g)
+          })
+        ),
         // PER-CATEGORY awareness, and they sit BEFORE the broad pair below because the broad
         // block's /you (do not|will not) notice/ has no right-hand anchor and would take "you will
         // not notice your clothing" first — which is exactly what happened in play: the line
@@ -16724,7 +16877,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
         // "you will not be able to touch your breasts" matched nothing at all and looked like
         // the command had simply been ignored.
         /\byou will (?:not be able|be unable) to touch your ([a-z]+)\b/,
-        /\b(?:do not|never) touch your ([a-z]+)\b/
+        /\b(?:do not|never) touch your ([a-z]+)\b/,
+        /\bstop touching your ([a-z]+)\b/,
+        /\b(?:keep|take|get) your (?:hands|fingers) (?:off|away from|off of) your ([a-z]+)\b/
       ];
       PART_RELEASE = [
         /\byou (?:can|may) touch your ([a-z]+)\b/,
@@ -16733,7 +16888,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       SELF_BLOCK = [
         /\byou (?:cannot|will not|do not) touch yourself\b/,
         /\byou will (?:not be able|be unable) to touch yourself\b/,
-        /\b(?:do not|never) touch yourself\b/
+        /\b(?:do not|never) touch yourself\b/,
+        /\bstop touching yourself\b/,
+        /\b(?:keep|take|get) your (?:hands|fingers) (?:off|away from|off of) yourself\b/
       ];
       SELF_RELEASE = [/\byou (?:can|may) touch yourself\b/];
     }
@@ -18860,6 +19017,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       tellHypnotist2(sender, `[suggestion] Refused \u2014 "${label}" ${shallow}.`);
       return true;
     }
+    if (cmd.block) stopRepeatedTouch();
     if (cmd.all) setAllSelfTouchBlocked(cmd.block);
     else setBodyPartBlocked(cmd.word, cmd.groups, cmd.block);
     noteLanded(sender);
@@ -19266,7 +19424,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
         // v1.34.0: "trample Rei", "sit in Rei's lap", "rest your head against Rei's chest".
         "trample",
         "in",
-        "against"
+        "against",
+        // v1.65.0: "cup Rei's breasts"; and "strip Rei" is no order to strip herself.
+        "cup",
+        "strip",
+        "undress"
       ]);
       bareWord = (w) => w.replace(/[^A-Za-z]/g, "").toLowerCase();
       rereadingRest = false;
@@ -22584,7 +22746,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.64.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.65.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -22657,7 +22819,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.64.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.65.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -28061,7 +28223,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.64.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.65.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -29178,7 +29340,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.64.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.65.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -29205,7 +29367,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.64.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.65.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -29299,14 +29461,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.64.0"})`);
+      info(`script loaded (v${"1.65.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.64.0",
+          version: "1.65.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -29497,10 +29659,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.64.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.65.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.64.0";
+    page2.__ECHS_LOADED__ = "1.65.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();
