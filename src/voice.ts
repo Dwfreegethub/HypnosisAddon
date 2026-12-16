@@ -2482,7 +2482,8 @@ registerHiddenHandler("see-item", handlePickedItem);
 // (v1.23.1): "you cannot move", the wardrobe block, or the trance itself.
 setSharedHeldElsewhere((e) => {
 	const said = appliedSuggestions();
-	if (e === "Freeze") return isHypnotized() || said.includes("movement-block") || said.includes("movement-lock") || carriedIds().some((c) => c === "movement-block" || c === "movement-lock");
+	// The trance itself only where it holds her still (v1.66.0): not on her feet, nor with Cannot Move off.
+	if (e === "Freeze") return (isHypnotized() && getFeatures().tranceCannotMove && !isWalkingTrance()) || said.includes("movement-block") || said.includes("movement-lock") || carriedIds().some((c) => c === "movement-block" || c === "movement-lock");
 	if (e === "BlockWardrobe") return said.includes("clothing-block") || carriedIds().includes("clothing-block");
 	return false;
 });

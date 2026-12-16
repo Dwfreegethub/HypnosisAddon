@@ -71,22 +71,8 @@ export function slotOf(group: string): string | null {
 }
 
 /** A garment named: "take your bra off" (v1.65.0). Each is a suggestion (voice-suggestions.ts), recorded
- * and described like any other. Everything in its slots comes off, a pair of socks at once. `words` in a
- * regex, on normalised text. */
-export type GarmentId = `undress:${string}`;
-export const NAMED_GARMENTS: { id: GarmentId; say: string; words: string; slots: string[] }[] = [
-	{ id: "undress:jacket", say: "jacket", words: "jacket|coat|hoodie|cardigan", slots: ["ClothOuter"] },
-	{ id: "undress:top", say: "top", words: "top|shirt|t shirt|blouse|sweater|dress", slots: ["Cloth"] },
-	{ id: "undress:skirt", say: "skirt", words: "skirt|pants|trousers|shorts|jeans|bottoms", slots: ["ClothLower"] },
-	{ id: "undress:undershirt", say: "undershirt", words: "undershirt|bodysuit", slots: ["Suit"] },
-	{ id: "undress:leggings", say: "leggings", words: "leggings", slots: ["SuitLower"] },
-	{ id: "undress:corset", say: "corset", words: "corset", slots: ["Corset"] },
-	{ id: "undress:bra", say: "bra", words: "bra", slots: ["Bra"] },
-	{ id: "undress:panties", say: "panties", words: "panties|underwear|knickers|thong", slots: ["Panties"] },
-	{ id: "undress:socks", say: "socks", words: "socks|stockings|tights", slots: ["Socks", "SocksLeft", "SocksRight"] },
-	{ id: "undress:shoes", say: "shoes", words: "shoes|heels|boots", slots: ["Shoes"] },
-	{ id: "undress:gloves", say: "gloves", words: "gloves", slots: ["Gloves"] },
-];
+ * and described like any other. Everything in its slots comes off. */
+export { NAMED_GARMENTS, type GarmentId } from "./garments";
 
 /** Why undressing cannot happen, or null if it can. A reason string rather than a boolean so
  * the caller can say WHICH obstacle stopped it — the same rule the rest of the codebase

@@ -144,6 +144,8 @@ reasoning, and the evidence it was checked rather than assumed, is under Known B
 | `session-view.ts` | The hypnotist's side: what subjects report, asking for things, skill credit. Never reads our own session, nor imports `session.ts` |
 | `voice.ts` | Parses the hypnotist's chat: the suggestion pattern library, the name gate, trigger firing |
 | `touches.ts` | The table of every touch (v1.65.1): the words that order it, its name, its hard limit, how it is imagined, its popup chip. A leaf: `voice-activities.ts`, `phantom.ts`, `popup-touch.ts` and `hard-limits.ts` read it |
+| `bindings.ts` | The table of every binding an illusion can show (v1.66.0): its words, its verbs, the BC item per part of her. A leaf: `see.ts` and `feel-real.ts` read it |
+| `garments.ts` | Clothes by name (v1.66.0), for `undress.ts` and `see.ts`. A leaf |
 | `command-gate.ts` | What every spoken command passes before it lands: who, her name, permission, recording, hard limits, who may use lasting effects, depth (v1.65.1) |
 | `voice-illusions.ts` | Spoken illusions and "the ropes feel real", and the bondage picker's item (split from voice-activities.ts, v1.65.1) |
 | `order-line.ts` | Is a line an order to her? Who does it, told not to, only felt (v1.65.0). Read by `voice-activities.ts` and the suggestions marked `order` |

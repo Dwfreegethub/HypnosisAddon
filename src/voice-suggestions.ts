@@ -856,7 +856,10 @@ export const SUGGESTIONS: Suggestion[] = [
 			// The illusion line owns the frozen outfit now: "you notice your clothes again" leaves it.
 			freezeAppearance();
 		},
-		undo: () => clearIllusion(),
+		// Only the frozen outfit: a seeing illusion said since took its place, and is not this one's to end.
+		undo: () => {
+			if (illusionHeldBy() === "line") clearIllusion();
+		},
 	},
 	{
 		id: "movement-release",

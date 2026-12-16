@@ -55,7 +55,7 @@ import {
 	SavedSession,
 } from "./recovery";
 import { clearOrgasmDenial } from "./arousal";
-import { freezeAppearance, clearIllusion, describeIllusion } from "./illusion";
+import { freezeAppearance, clearIllusion, describeIllusion, currentSees } from "./illusion";
 import {
 	carryThroughWake,
 	releaseCarried,
@@ -1144,7 +1144,8 @@ function applyTranceState(): void {
 	// Snapshot at the moment of going under, so the clothes the subject keeps seeing are
 	// the ones they were wearing when they lost track — not whatever they had on at some
 	// arbitrary later point.
-	if (f.tranceClothingFreeze) freezeAppearance();
+	// Not over an illusion that stayed from the last trance (v1.66.0): it hid that one until she woke.
+	if (f.tranceClothingFreeze && !currentSees().length) freezeAppearance();
 	// After the snapshot, so her own frozen view keeps the eyes she went under with.
 	applyTranceEyes();
 	log(

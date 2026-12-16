@@ -21,7 +21,7 @@ import * as screen from "./screen-effects";
 import * as senses from "./suppression";
 import { selfTouchSnapshot, restoreSelfTouch, clearSelfTouchBlocks, describeSelfTouchBlocks } from "./selftouch";
 import {
-	clearIllusion, isIllusionActive, illusionSnapshot, currentSees, showSee, restoreIllusion, describeIllusion, type FrozenItem,
+	clearIllusion, isIllusionActive, illusionSnapshot, illusionHeldBy, currentSees, showSee, restoreIllusion, describeIllusion, type FrozenItem,
 } from "./illusion";
 import { seeActionId, parseSeeId } from "./see";
 import { REAL_EFFECT_NAMES } from "./real-effects";
@@ -80,6 +80,8 @@ export interface SavedHeld {
 	/** The frozen garments themselves, so the ORIGINAL lie comes back rather than a fresh
 	 * snapshot of the truth. Null when no illusion was running. */
 	illusion: FrozenItem[] | null;
+	/** Who froze it (illusion.ts illusionHeldBy), so the right words still end it. */
+	illusionBy?: string;
 	/** A seeing illusion (v1.21.0), as its action id ("see:naked"). Read only: v1.22.1 saves `sees`. */
 	see?: string;
 	/** The seeing illusions (v1.22.1: strip and bind can run together), as action ids. */
@@ -312,6 +314,7 @@ export const HELD_STATES: readonly HeldState[] = [
 		onItem: REAL_EFFECT_NAMES,
 		save: () => ({
 			illusion: illusionSnapshot(),
+			...(illusionHeldBy() ? { illusionBy: illusionHeldBy()! } : {}),
 			...(currentSees().length ? { sees: currentSees().map(seeActionId) } : {}),
 			...(isReal() ? { seeReal: true as const, seeRealOwned: ownedSharedList() } : {}),
 		}),
@@ -348,7 +351,7 @@ function restoreIllusions(saved: SavedHeld): void {
 		makeReal((k) => (getFeatures()[k] ? null : "not enabled"));
 		adoptOwnedShared(saved.seeRealOwned);
 	}
-	if (saved.illusion?.length && !restoreIllusion(saved.illusion)) lost = true;
+	if (saved.illusion && !restoreIllusion(saved.illusion, saved.illusionBy)) lost = true;
 	if (lost) tellPlayer("Coming back, you catch sight of yourself as you actually are.");
 }
 
