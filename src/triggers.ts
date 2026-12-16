@@ -1,5 +1,6 @@
 import { log, isTestingMode } from "./log";
-import { displayNameOf, nameOrNumber, roomCharacter } from "./names";
+import { displayNameOf, roomCharacter, roomName } from "./names";
+import { plural } from "./words";
 import { tellPlayer } from "./notify";
 import { compulsionAct, actMatches } from "./compulsion-acts";
 import { type ChainStep, stepRefusal, describeWait } from "./chain";
@@ -8,7 +9,7 @@ import { isHardLimited, HARD_LIMIT_WORDS } from "./hard-limits";
 import {
 	getFeatures,
 	listTriggers,
-	saveTrigger,
+	saveTriggers,
 	forgetTrigger,
 	updateTriggers,
 	isReactionOf,
@@ -17,7 +18,6 @@ import {
 	getTriggerLifespan,
 	getDropMode,
 	ownChainLimits,
-	settingsSize,
 	SETTINGS_SAFE_SIZE,
 	Trigger,
 	TriggerScope,
@@ -87,10 +87,10 @@ export function installTriggers(): void {
 		// tellPlayer brackets the line itself. Dropped here, so an older subject's notices read the same.
 		const shown = text.replace(/^\[(?:trigger|trance)\]\s*/, "");
 		if (shown && !statusFilter?.(sender, shown)) tellPlayer(shown);
-		if (message.planted !== undefined) receivePlanted(sender, nameOrNumber(roomCharacter(sender), sender), message.planted);
+		if (message.planted !== undefined) receivePlanted(sender, roomName(sender), message.planted);
 		// What a probe found (v1.30.0). Rides on this message too, so an older ECHS shows the words
 		// and ignores the rest (planted.ts says why there are no new message types for this).
-		if (message.found !== undefined) receiveFound(sender, nameOrNumber(roomCharacter(sender), sender), message.found);
+		if (message.found !== undefined) receiveFound(sender, roomName(sender), message.found);
 	});
 
 	// TESTING ONLY. Registered unconditionally — it has to already exist when you enter the
@@ -118,7 +118,7 @@ export function installTriggers(): void {
 		);
 		// The subject is told too. Nothing may happen to their triggers unseen, and a
 		// testing affordance is not an exception to that.
-		const who = nameOrNumber(roomCharacter(sender), sender);
+		const who = roomName(sender);
 		tellPlayer(`TESTING: ${who} aged ${result.aged} trigger(s) by ${days} day(s).`);
 		result.lines.forEach(tellPlayer);
 	});
@@ -147,8 +147,8 @@ export function installTriggers(): void {
 // 2. Each action re-checks its OWN permission when the trigger fires, not when it was
 //    planted. Revoking movement permission has to disarm the movement half of a trigger
 //    planted last week.
-// 3. A trigger fires only for the person who installed it. The doc lists wider scopes
-//    (per-list, trust-threshold, anyone) as future work; installer-only is the safe start.
+// 3. A trigger fires for the person who installed it and whoever the subject's "who can fire" setting
+//    adds, never more; the installer can narrow that for one trigger, not widen it (effectiveScope).
 
 /** Shortest phrase we'll accept. Went 3 → 6 with the uniqueness decision, then 6 → 5
  * (DW, 2026-09-17: six felt too restrictive in play — trying five to see how it wears). A
@@ -406,10 +406,17 @@ export function phraseMatches(t: Trigger, normalisedText: string): boolean {
 /** "45 minutes", "2 hours", "3 days" — for a known, exact span. */
 export function describeSpan(ms: number): string {
 	const minutes = Math.max(1, Math.round(ms / 60_000));
-	if (minutes < 120) return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+	if (minutes < 120) return plural(minutes, "minute");
 	const hours = Math.round(minutes / 60);
 	if (hours < 48) return `${hours} hours`;
 	return `${Math.round(hours / 24)} days`;
+}
+
+/** "holds while worn, can't take it off", or "" for a trigger that holds by time. */
+export function describeWorn(t: Trigger): string {
+	if (!t.whileWorn) return "";
+	if (compulsionAct(t.act)?.pose) return "holds while in the pose";
+	return t.noRemove ? "holds while worn, can't take it off" : "holds while worn";
 }
 
 /** A trigger's options beyond its actions, in words, or "" for a plain trigger. Used by the list
@@ -423,6 +430,7 @@ export function describeOptions(t: Trigger): string {
 		parts.push(left > 0 ? `ends in ${describeSpan(left)}` : "expired");
 	}
 	if (t.strict) parts.push("whole words only");
+	if (t.whileWorn) parts.push(describeWorn(t));
 	if (t.scope) parts.push(`fired by: ${scopeLabel(effectiveScope(t))}`);
 	return parts.join(", ");
 }
@@ -598,20 +606,18 @@ export function describeConditionFor(c: TriggerCondition, installerId: number, s
 				: c.watchName
 					? c.watchName.replace(/(^|\s)([a-z])/g, (_m: string, sp: string, ch: string) => sp + ch.toUpperCase()) // "rei" reads "Rei" (v1.16.9)
 					: "someone";
+	const gated = c.gate ? (subject === "they" ? `, while "${c.gate}" is on` : ", while one of your triggers is on") : "";
 	if (c.fireOn === "act") {
 		const act = compulsionAct(c.act);
 		// A pose (v1.19.7) by anyone reads as hers: "when you kneel", "when they kneel".
 		if (act?.pose && c.watchName === "*") {
-			const gatedPose = c.gate ? (subject === "they" ? `, while "${c.gate}" is on` : ", while one of your triggers is on") : "";
 			const self = subject === "they" ? act.pose.self.replace(/\byou\b/g, "they").replace(/\byour\b/g, "their") : act.pose.self;
-			return `when ${self}${gatedPose}`;
+			return `when ${self}${gated}`;
 		}
 		const plural = c.watchName !== "*" && c.watchMember === installerId && subject === "they";
 		const words = act ? (plural ? act.base : act.label) : "does something to you";
-		const gated = c.gate ? (subject === "they" ? `, while "${c.gate}" is on` : ", while one of your triggers is on") : "";
 		return `when ${who} ${subject === "they" ? words.replace(/\byou\b/, "them").replace(/\byour\b/, "their") : words}${gated}`;
 	}
-	const gated = c.gate ? (subject === "they" ? `, while "${c.gate}" is on` : ", while one of your triggers is on") : "";
 	return (c.fireOn === "arrive" ? `when ${who} comes in` : `when ${who} speaks`) + gated;
 }
 
@@ -667,6 +673,14 @@ export function recordingPhrase(): string | null {
 }
 
 export function cancelRecording(): void {
+	recording = null;
+}
+
+/** She no longer allows triggers, with one being set up: it stops here, and its hypnotist is told. */
+export function abandonRecording(): void {
+	if (!recording) return;
+	tellHypnotist(recording.hypnotistId, `[trigger] They have just turned "Triggers" off, so ${recordingLabel()} was not kept.`);
+	log(`triggers turned off mid-recording — abandoning ${recordingLabel()}`);
 	recording = null;
 }
 
@@ -878,6 +892,12 @@ export function recordedActionCount(): number {
 	return recording?.actions.length ?? 0;
 }
 
+/** Why the word being recorded can't take a reaction, or null. The other half of openRecordingStep's
+ * rule, so neither order gets round it (v1.61.2: a reaction said after a step went into that step). */
+export function reactionRefusal(): string | null {
+	return recording?.steps?.length ? "a trigger with later steps can't have reactions" : null;
+}
+
 /** Move the actions recorded since `from` out of the word and into a new reaction. Returns the
  * subject's line, or null when there was nothing to move (the caller tells the hypnotist). */
 export function addReaction(condition: TriggerCondition, from: number): string | null {
@@ -887,7 +907,7 @@ export function addReaction(condition: TriggerCondition, from: number): string |
 	(recording.reactions ??= []).push({ condition, actions });
 	tellHypnotist(
 		recording.hypnotistId,
-		`[trigger] Added a reaction to "${recording.phrase}": ${describeConditionFor(condition, recording.hypnotistId, "they")}, ${actions.join(", ")}. It works every time, but only while "${recording.phrase}" holds them.`,
+		`[trigger] Added a reaction to "${recording.phrase}": ${describeConditionFor(condition, recording.hypnotistId, "they")}: ${actions.map(describeAction).join("; ")}. It works every time, but only while "${recording.phrase}" holds them.`,
 	);
 	return "Something in you waits to be switched on.";
 }
@@ -986,7 +1006,7 @@ let collisionWindowStart = 0;
 
 const COLLISION_FLAT = "[trigger] Refused — too many trigger attempts just now. Try again in a little while.";
 const COLLISION_VAGUE =
-	"[trigger] Refused — that phrase is too close to something already set aside in her. Choose a different, more distinctive word.";
+	"[trigger] Refused — that phrase is too close to something already set aside in them. Choose a different, more distinctive word.";
 
 /** Count one *characterised* collision refusal (the kind that leaks a single bit) and report
  * whether the cap is now exceeded. Refusals that leak nothing — length, or naming his own
@@ -1018,17 +1038,17 @@ function phraseAvailability(sender: number, phrase: string, isHolding: (t: Trigg
 			// one bar is that it must not be holding her right now: replacing it live would
 			// strand the effects it is applying, with nothing left to release them.
 			if (isHolding(exact)) {
-				return `[trigger] "${phrase}" is one of yours and is holding her right now — it can't be replaced until it lets go (she can wake or safeword to clear it).`;
+				return `[trigger] "${phrase}" is one of yours and is holding them right now — it can't be replaced until it lets go (they can wake or safeword to clear it).`;
 			}
 			return null; // override own
 		}
 		// Someone else's word. Taking it costs more than they paid — her depth must exceed
 		// the depth it was planted at. NEVER state that depth: it is another hypnotist's.
 		if (currentDepth() <= exact.plantedDepth) {
-			return collisionRateLimited() ? COLLISION_FLAT : "[trigger] Refused — you are not deep enough with her to take that word.";
+			return collisionRateLimited() ? COLLISION_FLAT : "[trigger] Refused — they are not deep enough for you to take that word.";
 		}
 		if (isHolding(exact)) {
-			return "[trigger] Refused — that word is holding her right now and can't be replaced until it lets go.";
+			return "[trigger] Refused — that word is holding them right now and can't be replaced until it lets go.";
 		}
 		return null; // override other (entitled)
 	}
@@ -1080,6 +1100,17 @@ export function renameRecording(sender: number, phrase: string, isHolding: (t: T
 	tellHypnotist(recording.hypnotistId, `[trigger] Renamed to "${phrase}"; ${kept === 1 ? "its 1 suggestion is" : `its ${kept} suggestions are`} kept.`);
 }
 
+/** Why this hypnotist may plant nothing here at all, or null: her permission, and who she lets use
+ * lasting effects. Asked when setting up begins and again when it is saved, since either can be
+ * changed in between. Her depth is not: what counts is how deep she was when it began. */
+function plantingRefusal(hypnotistId: number): string | null {
+	const features = getFeatures();
+	if (!features.hypnoEnabled) return "they have not enabled Hypnosis.";
+	if (!features.triggerControl) return 'they have not enabled "Triggers" in their Hypnosis Add-on settings.';
+	const notTheirs = lastingRefusal("triggerControl", hypnotistId);
+	return notTheirs ? `they don't let you plant triggers: ${notTheirs}.` : null;
+}
+
 /** Begin recording. Returns a message to show the subject, or "" if not allowed. */
 export function beginRecording(
 	hypnotistId: number,
@@ -1088,7 +1119,11 @@ export function beginRecording(
 	isHolding: (t: Trigger) => boolean = () => false,
 	condition?: TriggerCondition,
 ): string {
-	const refuse = (why: string): string => { tellHypnotist(hypnotistId, why); return ""; };
+	const refuse = (why: string): string => {
+		log(`trigger plant refused: ${why}`);
+		tellHypnotist(hypnotistId, `[trigger] Refused — ${why}`);
+		return "";
+	};
 	// A delayed compulsion (Build 6) passes every gate below except the two about a WORD: it has
 	// none, so neither the length floor nor phrase uniqueness applies. Depth, permission and the
 	// ghost floor apply in full — it outlives the session exactly as a phrase trigger does.
@@ -1097,29 +1132,14 @@ export function beginRecording(
 	// is almost always a SETUP problem — an unchecked box, not enough trust — and
 	// atmospheric text for that just leaves you guessing, which is exactly what happened
 	// the first time this shipped.
-	const features = getFeatures();
-	if (!features.hypnoEnabled) {
-		log("trigger plant refused: hypnoEnabled off");
-		return refuse("[trigger] Refused — they have not enabled Hypnosis.");
-	}
-	if (!features.triggerControl) {
-		log("trigger plant refused: triggerControl not granted");
-		return refuse('[trigger] Refused — they have not enabled "Triggers" in their Hypnosis Add-on settings.');
-	}
 	// Who, then depth — see the gate note above. In that order, so a refusal never sends someone off
 	// to take her deeper for nothing.
-	const notTheirs = lastingRefusal("triggerControl", hypnotistId);
-	if (notTheirs) {
-		log(`trigger plant refused: ${hypnotistId} is not among those she allows lasting effects`);
-		return refuse(`[trigger] Refused — they don't let you plant triggers: ${notTheirs}.`);
-	}
-	const refusal = depthRefusal("triggerControl");
-	if (refusal) {
-		log(`trigger plant refused: ${refusal}`);
-		return refuse(`[trigger] Refused — planting a trigger ${refusal}. Take them deeper first.`);
-	}
+	const notAllowed = plantingRefusal(hypnotistId);
+	if (notAllowed) return refuse(notAllowed);
+	const tooShallow = depthRefusal("triggerControl");
+	if (tooShallow) return refuse(`planting a trigger ${tooShallow}. Take them deeper first.`);
 	if (!condition && phrase.length < MIN_PHRASE_LENGTH) {
-		return refuse(`[trigger] Refused — "${phrase}" is too short; a trigger phrase must be at least ${MIN_PHRASE_LENGTH} characters.`);
+		return refuse(`"${phrase}" is too short; a trigger phrase must be at least ${MIN_PHRASE_LENGTH} characters.`);
 	}
 	const plantedDepth = currentDepth();
 	// A trigger's firing strength IS its planted depth (see triggerStrength). Planted below the
@@ -1128,18 +1148,15 @@ export function beginRecording(
 	// refuse it here rather than silently save something that will never work. DW hit exactly this
 	// (planted at 0, fired nothing but flavour), 2026-09-15.
 	if (plantedDepth < TRIGGER_GHOST_THRESHOLD) {
-		log(`trigger plant refused: would be born a ghost at depth ${plantedDepth}`);
-		return refuse(
-			`[trigger] Refused — at this depth a trigger is too faint to ever fire (it would be a ghost). ` +
-				"Take them deeper first.",
-		);
+		return refuse("at this depth a trigger is too faint to ever fire (it would be a ghost). Take them deeper first.");
 	}
 	// Uniqueness last, once we know the plant is otherwise allowed. Refusal wording is
 	// disclosure-safe (see phraseAvailability); null means proceed, override included.
 	const unavailable = condition ? null : phraseAvailability(hypnotistId, phrase, isHolding);
 	if (unavailable) {
 		log(`trigger plant refused: phrase "${phrase}" is unavailable`);
-		return refuse(unavailable);
+		tellHypnotist(hypnotistId, unavailable); // framed already: it is not always "Refused"
+		return "";
 	}
 	recording = {
 		hypnotistId,
@@ -1238,12 +1255,26 @@ export function recordAction(id: string): string | null {
 	return "That settles into place, waiting.";
 }
 
+/** Who a compulsion watches, and for what. Absent fields stay absent, so they are not stored. */
+function copyWatch(from: TriggerCondition, to: Trigger): void {
+	if (from.watchName !== undefined) to.watchName = from.watchName;
+	if (from.watchMember !== undefined) to.watchMember = from.watchMember;
+	if (from.act !== undefined) to.act = from.act;
+}
+
 /** Commit. Returns a message for the subject. */
 export function commitRecording(isHolding: (t: Trigger) => boolean = () => false): string {
 	if (!recording) return "";
 	const steps = (recording.steps ?? []).filter((st) => st.actions.length);
 	if (!recording.actions.length && !recording.reactions?.length && !steps.length) {
 		tellHypnotist(recording.hypnotistId, `[trigger] Nothing was recorded for ${recordingLabel()}, so nothing was saved.`);
+		recording = null;
+		return "Whatever it was, it comes to nothing.";
+	}
+	const notAllowed = plantingRefusal(recording.hypnotistId);
+	if (notAllowed) {
+		tellHypnotist(recording.hypnotistId, `[trigger] Not saved — ${notAllowed}`);
+		log(`trigger not saved: ${notAllowed}`);
 		recording = null;
 		return "Whatever it was, it comes to nothing.";
 	}
@@ -1286,9 +1317,7 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 			trigger.clockMinute = condition.clockMinute ?? 0;
 			trigger.clockFrom = trigger.installedAt;
 		}
-		if (condition.watchName !== undefined) trigger.watchName = condition.watchName;
-		if (condition.watchMember !== undefined) trigger.watchMember = condition.watchMember;
-		if (condition.act !== undefined) trigger.act = condition.act;
+		copyWatch(condition, trigger);
 	}
 	// A drop trigger is one-time unless its installer said "every time" AND she allows more than
 	// once (decision 10: unspecified means one-time, and her setting is the ceiling).
@@ -1321,16 +1350,16 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 	// works, just not quite as asked, and he cannot see her settings screen to find out why.
 	const notes: string[] = [];
 	if (ceilingMs > 0 && (asked === undefined || asked > ceilingMs)) {
-		notes.push(`Her settings let a trigger live at most ${describeSpan(ceilingMs)}, so it ends then.`);
+		notes.push(`Their settings let a trigger live at most ${describeSpan(ceilingMs)}, so it ends then.`);
 	}
 	if (trigger.scope && scopeIsWider(trigger.scope, getTriggerScope())) {
-		notes.push(`Her settings only allow "${scopeLabel(getTriggerScope())}", so that is who can fire it.`);
+		notes.push(`Their settings only allow "${scopeLabel(getTriggerScope())}", so that is who can fire it.`);
 	}
 	if (isDrop && recording.oneShot === false && getDropMode() === "once") {
-		notes.push("Her settings let a drop trigger work only once, so it will.");
+		notes.push("Their settings let a drop trigger work only once, so it will.");
 	}
 	if (getFeatures().strictTriggerMatch && !trigger.strict) {
-		notes.push("Her settings make every trigger fire on the whole words only.");
+		notes.push("Their settings make every trigger fire on the whole words only.");
 	}
 	// Reactions (v1.16.13): each its own compulsion, gated on this word. The word carries one
 	// react: id per reaction, which is what makes it hold while they are on.
@@ -1350,22 +1379,19 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 			fireOn: r.condition.fireOn,
 			gate: trigger.key,
 		};
-		if (r.condition.watchName !== undefined) child.watchName = r.condition.watchName;
-		if (r.condition.watchMember !== undefined) child.watchMember = r.condition.watchMember;
-		if (r.condition.act !== undefined) child.act = r.condition.act;
+		copyWatch(r.condition, child);
 		if (trigger.expiresAt) child.expiresAt = trigger.expiresAt;
 		trigger.actions.push(`${REACT_PREFIX}${child.key}`);
 		return child;
 	});
-	saveTrigger(trigger);
-	for (const child of children) saveTrigger(child);
 	// A chain as long as the blob can bear (v1.43.0, job7 8a): one message carries every setting, and
-	// BC drops one that is too big. Taken back, and the recording kept, so it can be made shorter.
-	if (trigger.then && settingsSize() > SETTINGS_SAFE_SIZE) {
-		forgetTrigger(trigger.key);
+	// BC drops one that is too big. Then nothing changes, a trigger it would have replaced included
+	// (v1.61.2: that one used to be lost), and the recording is kept, so it can be made shorter.
+	const replacing = !condition && listTriggers().some((t) => t.key === trigger.key);
+	if (!saveTriggers([trigger, ...children], trigger.then ? SETTINGS_SAFE_SIZE : undefined)) {
 		tellHypnotist(
 			trigger.installedBy,
-			`[trigger] Not saved: they have so much planted that this chain would make their ECHS settings too big for BC to save. Take some steps out, or forget older triggers, then say "remember trigger" again.`,
+			`[trigger] Not saved: they have so much planted that this chain would make their ECHS settings too big for BC to save.${replacing ? ` The "${trigger.phrase}" they already had stays as it was.` : ""} Take some steps out, or forget older triggers, then say "remember trigger" again.`,
 		);
 		return "";
 	}
@@ -1420,7 +1446,7 @@ function speakerAllowedByScope(speaker: number, scope: TriggerScope): boolean {
  * punctuation and case don't matter, same as suggestions.
  *
  * No name gate here, unlike suggestions — "reacts without thinking" means the word itself
- * is the key. The narrowing that keeps this safe is installer-only scope. */
+ * is the key. What narrows it is who may fire it (effectiveScope). */
 export function triggersFiredBy(speaker: number, normalisedText: string): Trigger[] {
 	if (!normalisedText) return [];
 	const matching = listTriggers().filter((t) => triggerCanFire(t) && phraseMatches(t, normalisedText));

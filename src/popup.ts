@@ -17,8 +17,10 @@
 // and other add-ons' windows, so it can be dragged without fighting BC's click handling. Built and
 // removed by a light timer: it shows only on the chat room screen, only while the setting is on.
 
+import { plural } from "./words";
 import { log, isTestingMode, RELEASE_SUFFIX } from "./log";
 import { roomName } from "./names";
+import { versionAtLeast } from "./update";
 import { commandHelp } from "./commands";
 import { openSettingsScreen, EXTENSION_BUTTON_TEXT } from "./menu";
 import {
@@ -50,7 +52,7 @@ import { listTriggers, getTriggerView, getTriggerDecayRate, DECAY_RATES } from "
 import { getPopupEnabled, getPopupPos, setPopupPos, PopupSpot, getPopupSize, setPopupSize } from "./storage";
 import { SPIRAL_ICON } from "./icon";
 import { peerFor } from "./badge";
-import { setsKey, setRecording, setPlaying, lastSetSummary, startSetRecording, stopSetRecording, cancelSetRecording, plantSet, stopSet, SETS_VERSION, TEACH_VERSION, versionAtLeast, canTrade, teachSet, askSetList, requestSet, theirSetList } from "./trigger-sets";
+import { setsKey, setRecording, setPlaying, lastSetSummary, startSetRecording, stopSetRecording, cancelSetRecording, plantSet, stopSet, SETS_VERSION, TEACH_VERSION, canTrade, teachSet, askSetList, requestSet, theirSetList } from "./trigger-sets";
 import { listTriggerSets, forgetTriggerSet, MAX_SET_TRIGGERS, getTriggerRemoval } from "./storage";
 import { safewordIsOff, safewordOffShort } from "./safeword-off";
 
@@ -905,7 +907,7 @@ function itemPicker(subject: { id: number; name: string }, status: any, gates: G
 	const fill = () => {
 		itemSel.textContent = "";
 		const items = pickItems(itemSlot, itemFilter);
-		const first = el("option", "", items.length ? `${items.length} item${items.length === 1 ? "" : "s"}…` : "nothing matches");
+		const first = el("option", "", items.length ? `${plural(items.length, "item")}…` : "nothing matches");
 		first.value = "";
 		itemSel.appendChild(first);
 		for (const it of items) {
@@ -1168,7 +1170,7 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 		if (!sets.length) list.appendChild(el("div", "echs-pop-empty", "No sets yet. Put someone under, name a set below and press record, then plant triggers the usual way."));
 		for (const s of sets) {
 			const row = el("div", "echs-pop-entry");
-			row.appendChild(el("div", "echs-pop-person", `${s.name} · ${s.triggers.length} trigger${s.triggers.length === 1 ? "" : "s"}${s.from ? ` · from ${s.from}` : ""}`));
+			row.appendChild(el("div", "echs-pop-person", `${s.name} · ${plural(s.triggers.length, "trigger")}${s.from ? ` · from ${s.from}` : ""}`));
 			const chips = el("div", "echs-pop-buttons");
 			const why = !who ? "Put someone under first." : tooOld ? `${who.name}'s ECHS is too old for sets (needs v${SETS_VERSION}).` : "";
 			chips.appendChild(
@@ -1475,7 +1477,7 @@ function renderTriggers(body: any, status: any): void {
 						: note.count === 0
 							? "Nothing besides yours, when last asked."
 							: note.count > 0
-								? `${note.count} trigger${note.count === 1 ? "" : "s"} besides yours, when last asked.`
+								? `${plural(note.count, "trigger")} besides yours, when last asked.`
 								: note.sensed
 									? "Something is there. Ask when they are deeper."
 									: "",

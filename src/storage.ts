@@ -638,6 +638,16 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 				else if (r.session !== undefined && typeof r.session !== "number") delete r.session;
 			}
 		}
+		// Reactions left behind by a take-over before v1.61.2: they follow their word to its new planter,
+		// and one whose word is gone goes too, since nothing else could ever set it off or remove it.
+		s.triggers = (s.triggers as Trigger[]).filter((t) => {
+			if (!t.gate) return true;
+			const word = (s.triggers as Trigger[]).find((p) => p.key === t.gate);
+			if (!word) return false;
+			t.installedBy = word.installedBy;
+			t.installedByName = word.installedByName;
+			return true;
+		});
 	}
 	// Anyone with evidence of having been through setup has already met the add-on, so mark the
 	// first-run notice as shown for them — otherwise every existing user gets greeted on the next
@@ -1203,14 +1213,38 @@ export function listTriggers(): Trigger[] {
  * beside it. Whether an override is *allowed* is decided upstream in triggers.ts; by the time a
  * trigger reaches here, it has been. */
 export function saveTrigger(trigger: Trigger): void {
+	saveTriggers([trigger]);
+}
+
+/** Store several as one change (a word and its reactions). With `maxSize`, all or nothing: when the
+ * settings would come out bigger than that, nothing changes, so a trigger that would have been
+ * replaced is still there, and the answer is false. */
+export function saveTriggers(added: Trigger[], maxSize = Infinity): boolean {
 	const settings = loadSettings();
-	// A record built without a key is a phrase trigger; say so here too, not only in normalise,
-	// or a key-less save would match every other key-less record and delete them all.
-	if (!trigger.key) trigger.key = trigger.phrase;
-	// A replaced trigger takes its reactions with it (v1.16.13): they belonged to the old one.
-	const replaced = settings.triggers.find((t) => t.key === trigger.key);
-	settings.triggers = settings.triggers.filter((t) => t.key !== trigger.key && !(replaced && isReactionOf(t, replaced)));
-	settings.triggers.push(trigger);
+	const before = settings.triggers;
+	for (const trigger of added) {
+		// A record built without a key is a phrase trigger; say so here too, not only in normalise,
+		// or a key-less save would match every other key-less record and delete them all.
+		if (!trigger.key) trigger.key = trigger.phrase;
+		// A replaced trigger takes its reactions with it (v1.16.13): they belonged to the old one.
+		const replaced = settings.triggers.find((t) => t.key === trigger.key);
+		settings.triggers = [...settings.triggers.filter((t) => t.key !== trigger.key && !(replaced && isReactionOf(t, replaced))), trigger];
+	}
+	if (maxSize !== Infinity && settingsSize() > maxSize) {
+		settings.triggers = before;
+		return false;
+	}
+	saveSettings();
+	return true;
+}
+
+/** Someone else is this trigger's planter now, and its reactions' (v1.61.2: they used to stay behind,
+ * where nothing could set them off or remove them). */
+export function reassignTrigger(trigger: Trigger, member: number, name: string): void {
+	for (const t of [...listTriggers().filter((r) => isReactionOf(r, trigger)), trigger]) {
+		t.installedBy = member;
+		t.installedByName = name;
+	}
 	saveSettings();
 }
 

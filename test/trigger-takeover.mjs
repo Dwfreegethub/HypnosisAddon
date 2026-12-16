@@ -142,6 +142,21 @@ hidden = [];
 voice.handleSpokenLine(OTHER, "Missy, forget the trigger ribbon");
 check("Ella can no longer remove it as its planter", [!!find("ribbon"), hidden.some((m) => /Nothing of yours called "ribbon"/.test(m.text))], [true, true]);
 
+// --- reactions go with their word (v1.61.2) ---
+// Failure: they stay the old planter's, so they never go off again and outlive the word.
+session.forceTrance(OTHER, 45, 45);
+for (const l of ["Missy, your trigger word is sensitive", "Missy, whenever anyone gropes you, you cannot move", "Missy, remember trigger"]) voice.handleSpokenLine(OTHER, l);
+session.safeword();
+const reaction = () => storage.listTriggers().find((x) => x.gate === "sensitive");
+check("Ella's word has a reaction", reaction()?.installedBy, OTHER);
+session.forceTrance(HYP, 85);
+now += 10 * 60_000;
+tryIt("missy sensitive", "take", [0]);
+check("taken over: the reaction is Rei's too", [find("sensitive")?.installedBy, reaction()?.installedBy, storage.isReactionOf(reaction(), find("sensitive"))], [HYP, HYP, true]);
+storage.forgetTrigger("sensitive");
+check("  and goes when the word goes", reaction(), undefined);
+session.safeword();
+
 // --- the setting ---
 storage.setTriggerClaim("no");
 wizard.applyPreset("extreme");

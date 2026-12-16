@@ -18,6 +18,22 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-16 (v1.61.2) — the triggers review: five bugs, and the small tidying
+
+First batch of the file-by-file review DW asked for (triggers, trigger-sets, discovery, planted, removal). Each bug was reproduced first.
+
+- **A re-plant too big to save lost the old trigger.** It was saved, measured, then forgotten again by key. `saveTriggers` stores a word
+  and its reactions as one change, all or nothing.
+- **A take-over left the reactions behind.** A reaction belongs to its word by key *and* planter, and only the word's planter changed.
+  `reassignTrigger` moves both; loading repairs older ones, and drops a reaction whose word is gone.
+- **A reaction after a later step** was taken out of step 1's list while its action had gone into the open step. Steps after reactions
+  were already refused; `reactionRefusal` is the other half.
+- **Unticking Triggers mid-setup** now abandons it (`onToggle`), and `plantingRefusal` is asked again at "remember trigger", so changing who
+  lasting effects are for counts too. Her depth is not asked again: how deep she was when it began is what counts.
+- **The Saved line** left out "holds while worn". `describeWorn` now words it there and in the lists.
+- **Tidied:** one `plural`, `minutesLeft` (`words.ts`) and `versionAtLeast` (`update.ts`); room lookups through `names.ts`; notices to a
+  hypnotist say "they" throughout.
+
 ### Changed 2026-12-16 (v1.61.1) — setup wording
 
 The drop answer says "(requires triggers)", the answer it is greyed without (DW).

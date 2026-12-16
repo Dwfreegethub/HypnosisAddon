@@ -20,13 +20,17 @@ globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, s
 globalThis.Player = { MemberNumber: 1, Name: "Missy", Nickname: "", ExtensionSettings: {}, Appearance: [], OnlineSharedSettings: { AllowPlayerLeashing: true } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ServerSend = () => {};
+globalThis.ServerPlayerIsInChatRoom = () => false;
+globalThis.ChatRoomSendLocal = () => {};
+globalThis.CharacterRefresh = () => {};
+globalThis.CharacterSetActivePose = () => {};
 globalThis.ChatRoomCharacter = [{ MemberNumber: 2, Name: "Helper" }];
 globalThis.ChatRoomData = { Name: "Testing", BlockCategory: [] };
 globalThis.CurrentScreen = "ChatRoom";
 globalThis.setTimeout = () => 0;
 globalThis.document = { getElementById: () => null };
 
-const { storage, menu, depth, popupSuggest, wizard, follow, stay } = await import("./harness-bundle.mjs");
+const { storage, menu, depth, popupSuggest, wizard, follow, stay, session, voice, triggers } = await import("./harness-bundle.mjs");
 const { TOGGLES } = storage;
 const keys = (fits) => TOGGLES.filter(fits).map((t) => t.key);
 
@@ -51,7 +55,7 @@ check("the lasting ones", keys((t) => t.lasting).sort(), ["carryForward", "illus
 // --- 3. Taking it back ---
 const source = readFileSync(new URL("../src/menu-toggle.ts", import.meta.url), "utf8");
 // Over as soon as it happens, or a matter of what may be given from now on.
-const NOTHING_HELD = ["undressControl", "compelActivity", "compelTouchOthers", "triggerControl", "carryForward"];
+const NOTHING_HELD = ["undressControl", "compelActivity", "compelTouchOthers", "carryForward"];
 check("every permission is released when unticked", keys((t) => (t.heading || t.depth !== undefined) && !NOTHING_HELD.includes(t.key) && !new RegExp(`case "${t.key}":`).test(source)), []);
 follow.applyFollow(2, { quiet: true });
 check("led", follow.isFollowActive(), true);
@@ -61,6 +65,23 @@ stay.applyStay("Testing");
 check("kept in the room", stay.isStayActive(), true);
 menu.onToggle("stayControl", false);
 check("  Stay in the Room unticked: free to leave", stay.isStayActive(), false);
+storage.setLastingFor("everyone");
+for (const k of ["hypnoEnabled", "triggerControl"]) storage.setFeature(k, true);
+const startOne = () => { session.forceTrance(2, 85); voice.handleSpokenLine(2, "Missy, your trigger word is sleepy"); voice.handleSpokenLine(2, "Missy, you cannot move"); };
+startOne();
+check("a trigger is being set up", triggers.isRecording(), true);
+storage.setFeature("triggerControl", false);
+menu.onToggle("triggerControl", false);
+check("  Triggers unticked: the setting up stops", triggers.isRecording(), false);
+voice.handleSpokenLine(2, "Missy, remember trigger");
+check("  and nothing is saved", storage.listTriggers().length, 0);
+storage.setFeature("triggerControl", true);
+startOne();
+storage.setLastingFor("owner");
+voice.handleSpokenLine(2, "Missy, remember trigger");
+check("  nor once its hypnotist may not give lasting effects", [storage.listTriggers().length, triggers.isRecording()], [0, false]);
+session.safeword();
+storage.setLastingFor("everyone");
 
 // --- 4. A setup ---
 for (const t of TOGGLES) storage.setFeature(t.key, !t.on); // everything the other way round

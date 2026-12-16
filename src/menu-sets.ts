@@ -1,4 +1,5 @@
 // The settings screen's Sets tab (split from menu.ts, v1.58.0).
+import { plural } from "./words";
 import {
 	CLEAR_ALL_ARM_MS,
 	CLEAR_ALL_HEIGHT,
@@ -45,7 +46,7 @@ export function setDetailLines(set: TriggerSet): string[] {
 
 /** One set's row: its name, size and where it came from. Exported for the suite. */
 export function setRowText(set: TriggerSet, n: number): string {
-	const size = `${set.triggers.length} trigger${set.triggers.length === 1 ? "" : "s"}`;
+	const size = plural(set.triggers.length, "trigger");
 	return `${n}. ${set.name} · ${size} · ${set.from ? `learned from ${set.from}` : "recorded by you"}`;
 }
 

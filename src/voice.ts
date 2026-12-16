@@ -1,3 +1,4 @@
+import { plural } from "./words";
 import { isIgnoredItem } from "./ignored-items";
 import { log, warn, isTestingMode, isUnitTestBundle } from "./log";
 import { nameOrNumber, roomCharacter, escapeRegExp } from "./names";
@@ -75,7 +76,6 @@ import {
 	KIND_VIBE,
 	kindEvent,
 	eventSlot,
-	compulsionAct,
 } from "./compulsion-acts";
 import { registerPlantedSource, registerPlantedDescriber, MAX_PLANTED_ENTRIES, ORDINALS } from "./planted";
 import { handleProbe, tryClaim, parseTakeover, type ClaimKind } from "./discovery";
@@ -193,6 +193,8 @@ import {
 	describeRecording,
 	compulsionsFor,
 	addReaction,
+	reactionRefusal,
+	describeWorn,
 	recordedActionCount,
 	isRecordingWord,
 	REACT_PREFIX,
@@ -368,7 +370,7 @@ function handleRemember(sender: number, line: string): boolean {
 	if (!r) return false;
 	if (r.restored) {
 		tellPlayer("It all comes back to you, every moment of it, clear again.");
-		tellHypnotist(sender, `[forget] They remember it all again (${r.restored} line${r.restored === 1 ? "" : "s"} back).`);
+		tellHypnotist(sender, `[forget] They remember it all again (${plural(r.restored, "line")} back).`);
 	} else {
 		tellPlayer("Whatever was going to slip away stays with you after all.");
 		tellHypnotist(sender, "[forget] They will remember this after all.");
@@ -1099,15 +1101,26 @@ function recordRest(sender: number, rest: string, raw: string): void {
 	}
 }
 
+/** A person condition resolved against the room, or null when it names nobody we can watch for ("when
+ * she comes in"). */
+function watchCondition(parsed: Extract<ParsedCondition, { who: string }>, sender: number): TriggerCondition | null {
+	const watch = resolveWatch(parsed.who, sender);
+	return watch && { fireOn: parsed.fireOn, ...watch, ...(parsed.fireOn === "act" ? { act: parsed.act } : {}) };
+}
+
 /** A condition line said while a WORD trigger is being recorded (v1.16.13; DW, "sensitive"): a
  * reaction of that word. "Missy, whenever anyone gropes you, come for me" while "sensitive" is
  * recording: groping makes her come, every time, but only while "sensitive" holds her. The whole
  * reaction is one line; options in it are dropped (a reaction is every time, while the word is on). */
 function handleReactionLine(sender: number, content: string, parsed: ParsedCondition): boolean {
 	if (parsed.fireOn === "wake" || parsed.fireOn === "clock") return false;
-	const watch = resolveWatch(parsed.who, sender);
-	if (!watch) return false;
-	const condition: TriggerCondition = { fireOn: parsed.fireOn, ...watch, ...(parsed.fireOn === "act" ? { act: parsed.act } : {}) };
+	const condition = watchCondition(parsed, sender);
+	if (!condition) return false;
+	const refused = reactionRefusal();
+	if (refused) {
+		tellHypnotist(sender, `[trigger] Reaction not added: ${refused}.`);
+		return true;
+	}
 	const taken = takeOptions(parsed.rest, content);
 	if (!taken.rest) {
 		tellHypnotist(sender, '[trigger] A reaction needs what they will do on the same line: "Missy, whenever anyone gropes you, come for me".');
@@ -1145,9 +1158,9 @@ function handleConditionStart(sender: number, content: string, parsed: ParsedCon
 	} else if (parsed.fireOn === "clock") {
 		condition = { fireOn: "clock", clockMinute: parsed.minute };
 	} else {
-		const watch = resolveWatch(parsed.who, sender);
-		if (!watch) return false; // "when she comes in" names nobody we can watch for
-		condition = { fireOn: parsed.fireOn, ...watch, ...(parsed.fireOn === "act" ? { act: parsed.act } : {}) };
+		const watching = watchCondition(parsed, sender);
+		if (!watching) return false;
+		condition = watching;
 	}
 	// One answer per line (v1.16.33): a clause that already failed on this line is not tried again
 	// by the second trigger-control pass in handleSpokenLine, which repeated every notice.
@@ -2594,7 +2607,7 @@ export function describeTriggerList(fullRequested: boolean): string[] {
 	if (getTriggerView() === "hidden") return [triggersHiddenLine(all.length)];
 	const reveal = triggerPhrasesVisible(fullRequested);
 	return [
-		`You have ${all.length} trigger${all.length === 1 ? "" : "s"} planted:`,
+		`You have ${plural(all.length, "trigger")} planted:`,
 		...all.map((t, i) => `${i + 1}. ${triggerRow(t, reveal, all)}`),
 	];
 }
@@ -2649,7 +2662,7 @@ export function triggerRow(t: Trigger, reveal: boolean, all: Trigger[] = [t]): s
 	if (t.spent) tags.push("used up");
 	else if (t.oneShot) tags.push("works once");
 	if (t.then) tags.push(t.chainRun ? `next step in ${describeWait(Math.max(0, t.chainRun.leftMs))}` : `${t.then.length + 1} steps`);
-	if (t.whileWorn) tags.push(compulsionAct(t.act)?.pose ? "holds while in the pose" : t.noRemove ? "holds while worn, can't take it off" : "holds while worn");
+	if (t.whileWorn) tags.push(describeWorn(t));
 	const strength = describeStrength(t);
 	if (!strength.startsWith("full strength")) tags.push(/faded|expired|vague/.test(strength) ? strength.replace(/\s*\(\d+\)$/, "") : "fading");
 	if (holding) tags.push("holding you now");
@@ -2659,7 +2672,7 @@ export function triggerRow(t: Trigger, reveal: boolean, all: Trigger[] = [t]): s
 /** What a list says when her setting hides her triggers: that they exist, how many, and where the
  * setting is. Never what they are. */
 export function triggersHiddenLine(count: number): string {
-	return `You have ${count} trigger${count === 1 ? "" : "s"} planted. Your "My triggers list" setting (Triggers tab) hides them. /echs forgettrigger all still forgets them.`;
+	return `You have ${plural(count, "trigger")} planted. Your "My triggers list" setting (Triggers tab) hides them. /echs forgettrigger all still forgets them.`;
 }
 
 /** The list after sweeping out the dead. Reading the list is the natural moment for it — there
