@@ -85,14 +85,9 @@ check("  distinct from the 50-79 band", session.skillDescriptor(20) !== session.
 check("  distinct from the 80+ band", session.skillDescriptor(50) !== session.skillDescriptor(80), true);
 check("80 is the top band", /sit down/.test(session.skillDescriptor(80) ?? ""), true);
 
-// --- the setting cycles the OFFERED rungs only ------------------------------------------------
+// --- the setting offers the OFFERED rungs only ------------------------------------------------
 check("default is 'floored' as of v0.75.0", storage.getSkillHonour(), "floored");
 check("  and 'trusted' is still offered, so an explicit choice survives", storage.SKILL_HONOUR_OFFERED.some((r) => r.key === "trusted"), true);
-check("cycle: trusted -> capped", storage.nextSkillHonour("trusted"), "capped");
-check("  capped -> floored", storage.nextSkillHonour("capped"), "floored");
-check("  floored -> ignore (wraps, four only)", storage.nextSkillHonour("floored"), "ignore");
-check("  ignore -> trusted", storage.nextSkillHonour("ignore"), "trusted");
-check("the CNC rung is never reached by the cycle", storage.nextSkillHonour("full"), "ignore");
 check("  and is not in the offered list", storage.SKILL_HONOUR_OFFERED.some((r) => r.key === "full"), false);
 storage.setSkillHonour("full"); // a hand-set CNC rung still sticks if chosen deliberately
 check("the CNC rung can still be set directly", storage.getSkillHonour(), "full");

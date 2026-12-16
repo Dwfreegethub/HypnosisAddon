@@ -1277,6 +1277,74 @@ const TESTS = {
 			await wakeUp();
 		},
 	},
+	31: {
+		title: "The settings screen: every tab opens, and Planted, Sets, Depth and Stats answer clicks (v1.58.0)",
+		async run({ m, h }) {
+			const TABS = ["Permissions", "Inductions", "Trance Defaults", "Awareness", "Triggers", "Planted", "Sets", "Depth", "Stats", "General"];
+			const tab = async (name) => {
+				await missy("click", "340", String(221 + 72 * TABS.indexOf(name)));
+				await pause(700);
+			};
+			const there = (id) => missy("eval", `!!document.getElementById("HypnosisAddon${id}")`);
+			const mine = () => missy("eval", '[...document.querySelectorAll("[id^=HypnosisAddon]")].map((e) => e.id)');
+			const errors = () => missy("eval", "window.__settingsErrors ?? []");
+			await newSubject(["triggerControl", "postureControl"], `s.trust = [{ memberId: ${h.number}, memberName: ${JSON.stringify(h.player)}, interactions: 60 }]; delete s.access; s.depthGates = {};
+				s.triggerSets = [{ name: "Playbot set", triggers: [{ label: '"glass harbor"', lines: ["your trigger word is glass harbor", "kneel", "remember trigger"] }], madeAt: Date.now() }];`);
+			await putUnder(h, 90);
+			await plant(m, "your trigger word is copper lantern", "kneel");
+			await wakeUp();
+			await missy("eval", 'window.__settingsErrors = []; window.addEventListener("error", (e) => window.__settingsErrors.push(e.message)); 1');
+			if (!(await missy("eval", '!!document.querySelector(".echs-pop-gear")?.offsetParent'))) await missy("press", "#echs-popup-launcher");
+			await missy("press", ".echs-pop-gear");
+			await pause(2500);
+			step("Missy opens every tab in turn.");
+			for (const name of TABS) {
+				await tab(name);
+				await missy("shot", `test31-${name.toLowerCase().replace(" ", "-")}`);
+			}
+			check("nothing went wrong drawing them", !(await errors()).length, await errors());
+			console.log("    pictures: shots/missy-test31-*.png");
+			step("Each tab's boxes go when it does.");
+			await tab("Stats");
+			check("Stats has its search and its dropdown", (await there("TrustSearch")) && (await there("DecayRate")), await mine());
+			await tab("Awareness");
+			check("  gone on a tab with none", !(await mine()).length, await mine());
+			step("Stats: Toy for Helper, then Normal.");
+			await tab("Stats");
+			await missy("click", "1588", "376");
+			await pause(500);
+			check("Helper has toy access", /"toy"/.test(JSON.stringify((await savedSettings()).access ?? [])), (await savedSettings()).access);
+			await missy("click", "1510", "376");
+			await pause(500);
+			check("  and then not", !/"toy"/.test(JSON.stringify((await savedSettings()).access ?? [])), (await savedSettings()).access);
+			step("Depth: the first row's +5.");
+			const gates = async () => (await savedSettings()).depthGates ?? {};
+			await tab("Depth");
+			await missy("click", "1268", "302");
+			await pause(500);
+			check("one depth changed", Object.keys(await gates()).length === 1, await gates());
+			step("Sets: its lines, and a new name.");
+			await tab("Sets");
+			await missy("click", "1509", "319");
+			await pause(700);
+			check("the name box is there", await there("SetRename"), await mine());
+			await missy("eval", 'document.getElementById("HypnosisAddonSetRename").value = "Renamed set"; 1');
+			await missy("click", "1335", "800");
+			await pause(500);
+			check("renamed", (await savedSettings()).triggerSets?.[0]?.name === "Renamed set", (await savedSettings()).triggerSets);
+			step("Planted: Details, Back, Forget.");
+			await tab("Planted");
+			await missy("click", "1509", "319");
+			await pause(500);
+			await missy("click", "615", "800");
+			await pause(500);
+			await missy("click", "1675", "319");
+			await pause(500);
+			check("the trigger is forgotten", !(await savedSettings()).triggers.length, (await savedSettings()).triggers);
+			check("nothing went wrong", !(await errors()).length, await errors());
+			await backToRoom();
+		},
+	},
 };
 
 // --- running them ------------------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.57.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.58.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -8881,6 +8881,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       features: defaultFeatures()
     };
   }
+  function saveChoice(field, list, key2, standard) {
+    const value2 = isChoice(list, key2) ? key2 : standard;
+    if (value2 !== void 0) loadSettings()[field] = value2;
+    saveSettings();
+    return value2 ?? key2;
+  }
   function normaliseSettings(settings) {
     const s = settings ?? defaultSettings();
     const stored = s.features ?? {};
@@ -8892,8 +8898,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (stored.tranceSpiral === true && s.spiralStrength === void 0) s.spiralStrength = "medium";
     if (s.spiralStrength !== void 0 && !SPIRAL_STRENGTHS.includes(s.spiralStrength)) delete s.spiralStrength;
     if (s.tranceEyes !== void 0 && OLD_TRANCE_EYES[s.tranceEyes]) s.tranceEyes = OLD_TRANCE_EYES[s.tranceEyes];
-    if (s.tranceEyes !== void 0 && !TRANCE_EYES.some((e) => e.key === s.tranceEyes && e.key)) delete s.tranceEyes;
-    if (s.tranceEyeColor !== void 0 && !TRANCE_EYE_COLORS.some((c) => c.key === s.tranceEyeColor && c.key)) delete s.tranceEyeColor;
     if (s.eyesSaved !== void 0 && (typeof s.eyesSaved !== "object" || s.eyesSaved === null || typeof s.eyesSaved.eyes !== "object")) delete s.eyesSaved;
     if (s.faceSaved !== void 0 && (typeof s.faceSaved !== "object" || s.faceSaved === null || typeof s.faceSaved.groups !== "object" || s.faceSaved.groups === null)) delete s.faceSaved;
     s.experience ?? (s.experience = 0);
@@ -8902,20 +8906,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (typeof s.triggerDurationMinutes !== "number") s.triggerDurationMinutes = 5;
     if (!ATTEMPT_LIMITS.includes(s.maxAttempts)) s.maxAttempts = DEFAULT_MAX_ATTEMPTS;
     if (!TRIGGER_LIFESPANS.some((l) => l.minutes === s.triggerLifespanMinutes)) s.triggerLifespanMinutes = 0;
-    if (!DROP_MODES.some((m) => m.key === s.dropTriggers)) s.dropTriggers = "off";
-    if (s.triggerView !== void 0 && !TRIGGER_VIEWS.some((m) => m.key === s.triggerView)) delete s.triggerView;
+    if (!isChoice(DROP_MODES, s.dropTriggers)) s.dropTriggers = "off";
     if (typeof s.skill !== "number" || !(s.skill >= 0)) s.skill = 0;
-    if (s.skillHonour !== void 0 && !SKILL_HONOUR_RUNGS.some((r) => r.key === s.skillHonour)) {
-      delete s.skillHonour;
-    }
-    if (s.deepestTier !== void 0 && !DEEPEST_TIERS.some((r) => r.key === s.deepestTier)) delete s.deepestTier;
-    if (s.defaultStance !== void 0 && !DEFAULT_STANCES.some((r) => r.key === s.defaultStance)) delete s.defaultStance;
-    if (s.awayStance !== void 0 && !AWAY_STANCES.some((r) => r.key === s.awayStance)) delete s.awayStance;
     if (s.toyMode !== void 0 && typeof s.toyMode !== "boolean") delete s.toyMode;
     if (s.inductionSeconds !== void 0 && (typeof s.inductionSeconds !== "number" || !Number.isFinite(s.inductionSeconds))) delete s.inductionSeconds;
     if (s.toyScope !== void 0 && OLD_TOY_SCOPES[s.toyScope]) s.toyScope = OLD_TOY_SCOPES[s.toyScope];
-    if (s.toyScope !== void 0 && !TOY_SCOPES.some((r) => r.key === s.toyScope)) delete s.toyScope;
-    if (s.reportWithout !== void 0 && !REPORT_WITHOUT.some((m) => m.key === s.reportWithout)) delete s.reportWithout;
+    for (const [field, list] of optionalChoices()) if (s[field] !== void 0 && !isChoice(list, s[field])) delete s[field];
     if (s.withoutReports !== void 0) {
       s.withoutReports = Array.isArray(s.withoutReports) ? s.withoutReports.filter((r) => r && Number.isInteger(r.to) && r.to > 0 && typeof r.text === "string" && typeof r.at === "number" && typeof r.name === "string").slice(-20) : [];
       if (!s.withoutReports.length) delete s.withoutReports;
@@ -8926,7 +8922,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (s.toyScope === "whitelist") s.toyScope = "friends";
       s.friendsRung = true;
     }
-    if (s.pulseColor !== void 0 && !PULSE_COLORS.some((c) => c.key === s.pulseColor)) delete s.pulseColor;
     if (s.pulseCustom !== void 0) {
       const hex = typeof s.pulseCustom === "string" ? parsePulseHex(s.pulseCustom) : null;
       if (hex) s.pulseCustom = hex;
@@ -8940,16 +8935,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (sets.length) s.triggerSets = sets;
       else delete s.triggerSets;
     }
-    if (s.triggerSetMode !== void 0 && !TRIGGER_SET_MODES.some((m) => m.key === s.triggerSetMode)) delete s.triggerSetMode;
     if (s.hardLimits !== void 0 && !(Array.isArray(s.hardLimits) && s.hardLimits.every((k) => typeof k === "string"))) delete s.hardLimits;
     if (s.chainStepLimit !== void 0 && !CHAIN_STEP_LIMITS.some((m) => m.key === String(s.chainStepLimit))) delete s.chainStepLimit;
     if (s.chainWaitLimitMinutes !== void 0 && !CHAIN_WAIT_LIMITS.some((m) => m.key === String(s.chainWaitLimitMinutes))) delete s.chainWaitLimitMinutes;
-    if (s.triggerRemoval !== void 0 && !TRIGGER_REMOVALS.some((m) => m.key === s.triggerRemoval)) delete s.triggerRemoval;
     if (s.lastRemovalTry !== void 0 && !(typeof s.lastRemovalTry === "number" && s.lastRemovalTry > 0)) delete s.lastRemovalTry;
-    if (s.triggerProbe !== void 0 && !TRIGGER_PROBES.some((m) => m.key === s.triggerProbe)) delete s.triggerProbe;
-    if (s.triggerClaim !== void 0 && !TRIGGER_PROBES.some((m) => m.key === s.triggerClaim)) delete s.triggerClaim;
-    if (s.openToOthers !== void 0 && !OPEN_TO_OTHERS.some((m) => m.key === s.openToOthers)) delete s.openToOthers;
-    if (s.fractionation !== void 0 && !ON_OFF.some((m) => m.key === s.fractionation)) delete s.fractionation;
     if (s.foundNotes !== void 0 && (typeof s.foundNotes !== "object" || s.foundNotes === null || Array.isArray(s.foundNotes))) delete s.foundNotes;
     if (s.safewordOff !== void 0) {
       const o = s.safewordOff;
@@ -8961,8 +8950,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     if (s.extremeLockUntil === void 0) delete s.extremeLockStage;
     else if (s.extremeLockStage !== "trial" && s.extremeLockStage !== "month") s.extremeLockStage = "trial";
-    if (!DECAY_RATES.some((r) => r.key === s.decayRate)) s.decayRate = "never";
-    if (!DECAY_RATES.some((r) => r.key === s.triggerDecayRate)) s.triggerDecayRate = "never";
+    if (!isChoice(DECAY_RATES, s.decayRate)) s.decayRate = "never";
+    if (!isChoice(DECAY_RATES, s.triggerDecayRate)) s.triggerDecayRate = "never";
     if (Array.isArray(s.triggers)) {
       for (const t of s.triggers) {
         if (typeof t.plantedDepth !== "number") t.plantedDepth = 60;
@@ -9091,7 +9080,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     reportWithoutListener = fn;
   }
   function setReportWithout(mode) {
-    const value2 = REPORT_WITHOUT.some((m) => m.key === mode) ? mode : "off";
+    const value2 = isChoice(REPORT_WITHOUT, mode) ? mode : "off";
     const s = loadSettings();
     const was = s.reportWithout ?? "off";
     if (value2 === "off") delete s.reportWithout;
@@ -9184,8 +9173,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return loadSettings().triggerDecayRate;
   }
   function setTriggerDecayRate(rate) {
-    loadSettings().triggerDecayRate = rate;
-    saveSettings();
+    saveChoice("triggerDecayRate", DECAY_RATES, rate, "never");
   }
   function updateTriggers() {
     saveSettings();
@@ -9197,8 +9185,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return loadSettings().decayRate;
   }
   function setDecayRate(rate) {
-    loadSettings().decayRate = rate;
-    saveSettings();
+    saveChoice("decayRate", DECAY_RATES, rate, "never");
   }
   function applyDecay(entry) {
     if (!entry) return 0;
@@ -9459,22 +9446,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return loadSettings().deepestTier ?? DEFAULT_DEEPEST;
   }
   function setDeepestTier(key2) {
-    if (DEEPEST_TIERS.some((r) => r.key === key2)) loadSettings().deepestTier = key2;
-    saveSettings();
+    saveChoice("deepestTier", DEEPEST_TIERS, key2);
   }
   function getDefaultStance() {
     return loadSettings().defaultStance ?? DEFAULT_DEFAULT_STANCE;
   }
   function setDefaultStance(key2) {
-    if (DEFAULT_STANCES.some((r) => r.key === key2)) loadSettings().defaultStance = key2;
-    saveSettings();
+    saveChoice("defaultStance", DEFAULT_STANCES, key2);
   }
   function getAwayStance() {
     return loadSettings().awayStance ?? DEFAULT_AWAY_STANCE;
   }
   function setAwayStance(key2) {
-    if (AWAY_STANCES.some((r) => r.key === key2)) loadSettings().awayStance = key2;
-    saveSettings();
+    saveChoice("awayStance", AWAY_STANCES, key2);
   }
   function getInductionSeconds() {
     const v = loadSettings().inductionSeconds;
@@ -9499,8 +9483,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return loadSettings().toyScope ?? DEFAULT_TOY_SCOPE;
   }
   function setToyScope(key2) {
-    if (TOY_SCOPES.some((r) => r.key === key2)) loadSettings().toyScope = key2;
-    saveSettings();
+    saveChoice("toyScope", TOY_SCOPES, key2);
   }
   function resetSkillHonour() {
     delete loadSettings().skillHonour;
@@ -9510,7 +9493,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return loadSettings().tranceEyes ?? "";
   }
   function setTranceEyes(key2) {
-    if (!TRANCE_EYES.some((e) => e.key === key2)) return;
+    if (!isChoice(TRANCE_EYES, key2)) return;
     const s = loadSettings();
     if (key2) s.tranceEyes = key2;
     else delete s.tranceEyes;
@@ -9520,7 +9503,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return loadSettings().tranceEyeColor ?? "";
   }
   function setTranceEyeColor(key2) {
-    if (!TRANCE_EYE_COLORS.some((c) => c.key === key2)) return;
+    if (!isChoice(TRANCE_EYE_COLORS, key2)) return;
     const s = loadSettings();
     if (key2) s.tranceEyeColor = key2;
     else delete s.tranceEyeColor;
@@ -9554,7 +9537,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return SPIRAL_STRENGTHS.includes(e) ? e : "";
   }
   function setScreenEffect(key2) {
-    if (!SCREEN_EFFECTS.some((e) => e.key === key2)) return;
+    if (!isChoice(SCREEN_EFFECTS, key2)) return;
     const s = loadSettings();
     s.features.tranceScreenFade = key2 !== "none";
     if (SPIRAL_STRENGTHS.includes(key2)) s.spiralStrength = key2;
@@ -9563,12 +9546,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function getEchsIconSpot() {
     const v = loadSettings().echsIconSpot;
-    return ECHS_ICON_SPOTS.some((s) => s.key === v) ? v : "top";
+    return isChoice(ECHS_ICON_SPOTS, v) ? v : "top";
   }
   function setEchsIconSpot(key2) {
     const s = loadSettings();
     if (key2 === "top") delete s.echsIconSpot;
-    else if (ECHS_ICON_SPOTS.some((r) => r.key === key2)) s.echsIconSpot = key2;
+    else if (isChoice(ECHS_ICON_SPOTS, key2)) s.echsIconSpot = key2;
     saveSettings();
   }
   function getPopupEnabled() {
@@ -9674,8 +9657,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return loadSettings().pulseColor ?? PULSE_COLORS[0].key;
   }
   function setPulseColor(key2) {
-    if (PULSE_COLORS.some((c) => c.key === key2)) loadSettings().pulseColor = key2;
-    saveSettings();
+    saveChoice("pulseColor", PULSE_COLORS, key2);
   }
   function parsePulseHex(value2) {
     const m = /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec((value2 ?? "").trim());
@@ -9757,8 +9739,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     saveSettings();
   }
   function setSkillHonour(rung) {
-    if (SKILL_HONOUR_RUNGS.some((r) => r.key === rung)) loadSettings().skillHonour = rung;
-    saveSettings();
+    saveChoice("skillHonour", SKILL_HONOUR_RUNGS, rung);
   }
   function addSkill(delta) {
     const settings = loadSettings();
@@ -9782,19 +9763,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return loadSettings().dropTriggers;
   }
   function setDropMode(mode) {
-    const value2 = DROP_MODES.some((m) => m.key === mode) ? mode : "off";
-    loadSettings().dropTriggers = value2;
-    saveSettings();
-    return value2;
+    return saveChoice("dropTriggers", DROP_MODES, mode, "off");
   }
   function getTriggerView() {
     return loadSettings().triggerView ?? "full";
   }
   function setTriggerView(mode) {
-    const value2 = TRIGGER_VIEWS.some((m) => m.key === mode) ? mode : "full";
-    loadSettings().triggerView = value2;
-    saveSettings();
-    return value2;
+    return saveChoice("triggerView", TRIGGER_VIEWS, mode, "full");
   }
   function getTriggerLifespan() {
     return loadSettings().triggerLifespanMinutes;
@@ -9895,10 +9870,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return loadSettings().triggerSetMode ?? "ask";
   }
   function setTriggerSetMode(mode) {
-    const value2 = TRIGGER_SET_MODES.some((m) => m.key === mode) ? mode : "ask";
-    loadSettings().triggerSetMode = value2;
-    saveSettings();
-    return value2;
+    return saveChoice("triggerSetMode", TRIGGER_SET_MODES, mode, "ask");
   }
   function getHardLimitKeys() {
     const v = loadSettings().hardLimits;
@@ -9916,7 +9888,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function setChainStepLimit(key2) {
     const settings = loadSettings();
-    if (key2 !== "max" && CHAIN_STEP_LIMITS.some((m) => m.key === key2)) settings.chainStepLimit = Number(key2);
+    if (key2 !== "max" && isChoice(CHAIN_STEP_LIMITS, key2)) settings.chainStepLimit = Number(key2);
     else delete settings.chainStepLimit;
     saveSettings();
     return getChainStepLimit();
@@ -9927,7 +9899,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function setChainWaitLimit(key2) {
     const settings = loadSettings();
-    if (key2 !== "max" && CHAIN_WAIT_LIMITS.some((m) => m.key === key2)) settings.chainWaitLimitMinutes = Number(key2);
+    if (key2 !== "max" && isChoice(CHAIN_WAIT_LIMITS, key2)) settings.chainWaitLimitMinutes = Number(key2);
     else delete settings.chainWaitLimitMinutes;
     saveSettings();
     return getChainWaitLimit();
@@ -9958,10 +9930,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return loadSettings().triggerRemoval ?? "legacy";
   }
   function setTriggerRemoval(mode) {
-    const value2 = TRIGGER_REMOVALS.some((m) => m.key === mode) ? mode : "legacy";
-    loadSettings().triggerRemoval = value2;
-    saveSettings();
-    return value2;
+    return saveChoice("triggerRemoval", TRIGGER_REMOVALS, mode, "legacy");
   }
   function getLastRemovalTry() {
     return loadSettings().lastRemovalTry ?? 0;
@@ -9974,37 +9943,25 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return loadSettings().triggerProbe ?? "yes";
   }
   function setTriggerProbe(mode) {
-    const value2 = TRIGGER_PROBES.some((m) => m.key === mode) ? mode : "yes";
-    loadSettings().triggerProbe = value2;
-    saveSettings();
-    return value2;
+    return saveChoice("triggerProbe", TRIGGER_PROBES, mode, "yes");
   }
   function getTriggerClaim() {
     return loadSettings().triggerClaim ?? "yes";
   }
   function setTriggerClaim(mode) {
-    const value2 = TRIGGER_PROBES.some((m) => m.key === mode) ? mode : "yes";
-    loadSettings().triggerClaim = value2;
-    saveSettings();
-    return value2;
+    return saveChoice("triggerClaim", TRIGGER_PROBES, mode, "yes");
   }
   function getOpenToOthers() {
     return loadSettings().openToOthers ?? "no";
   }
   function setOpenToOthers(mode) {
-    const value2 = OPEN_TO_OTHERS.some((m) => m.key === mode) ? mode : "no";
-    loadSettings().openToOthers = value2;
-    saveSettings();
-    return value2;
+    return saveChoice("openToOthers", OPEN_TO_OTHERS, mode, "no");
   }
   function getFractionation() {
     return loadSettings().fractionation ?? "on";
   }
   function setFractionation(mode) {
-    const value2 = ON_OFF.some((m) => m.key === mode) ? mode : "on";
-    loadSettings().fractionation = value2;
-    saveSettings();
-    return value2;
+    return saveChoice("fractionation", ON_OFF, mode, "on");
   }
   function listFoundNotes() {
     return loadSettings().foundNotes ?? {};
@@ -10019,7 +9976,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     settings.foundNotes = notes2;
     saveSettings();
   }
-  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, DECAY_RATES, ATTEMPT_LIMITS, SKILL_HONOUR_RUNGS, SKILL_HONOUR_OFFERED, DEFAULT_SKILL_HONOUR, DEFAULT_MAX_ATTEMPTS, TRIGGER_CONDITIONS, TRIGGER_SCOPE_KEYS, cached, cachedFromAccount, lastLoadError, accountSyncPending, REPORT_WITHOUT, reportWithoutListener, LEGACY_GATE_TIERS, SETTINGS_SAFE_SIZE, decaySavePending, PERMISSION_KEYS, DEEPEST_TIERS, DEFAULT_DEEPEST, DEFAULT_STANCES, DEFAULT_DEFAULT_STANCE, AWAY_STANCES, DEFAULT_AWAY_STANCE, TOY_SCOPES, DEFAULT_TOY_SCOPE, OLD_TOY_SCOPES, INDUCTION_TIMES, DEFAULT_INDUCTION_SECONDS, MIN_INDUCTION_SECONDS, PULSE_COLORS, DEFAULT_PULSE_CUSTOM, TRANCE_EYES, OLD_TRANCE_EYES, TRANCE_EYE_COLORS, SPIRAL_STRENGTHS, SCREEN_EFFECTS, ECHS_ICON_SPOTS, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, TRIGGER_LIFESPANS, DROP_MODES, TRIGGER_VIEWS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText, TRIGGER_SET_MODES, CHAIN_STEP_LIMITS, CHAIN_WAIT_LIMITS, TRIGGER_REMOVALS, TRIGGER_PROBES, OPEN_TO_OTHERS, ON_OFF;
+  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, DECAY_RATES, ATTEMPT_LIMITS, SKILL_HONOUR_RUNGS, SKILL_HONOUR_OFFERED, DEFAULT_SKILL_HONOUR, DEFAULT_MAX_ATTEMPTS, TRIGGER_CONDITIONS, TRIGGER_SCOPE_KEYS, cached, cachedFromAccount, lastLoadError, isChoice, optionalChoices, accountSyncPending, REPORT_WITHOUT, reportWithoutListener, LEGACY_GATE_TIERS, SETTINGS_SAFE_SIZE, decaySavePending, PERMISSION_KEYS, DEEPEST_TIERS, DEFAULT_DEEPEST, DEFAULT_STANCES, DEFAULT_DEFAULT_STANCE, AWAY_STANCES, DEFAULT_AWAY_STANCE, TOY_SCOPES, DEFAULT_TOY_SCOPE, OLD_TOY_SCOPES, INDUCTION_TIMES, DEFAULT_INDUCTION_SECONDS, MIN_INDUCTION_SECONDS, PULSE_COLORS, DEFAULT_PULSE_CUSTOM, TRANCE_EYES, OLD_TRANCE_EYES, TRANCE_EYE_COLORS, SPIRAL_STRENGTHS, SCREEN_EFFECTS, ECHS_ICON_SPOTS, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, TRIGGER_LIFESPANS, DROP_MODES, TRIGGER_VIEWS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText, TRIGGER_SET_MODES, CHAIN_STEP_LIMITS, CHAIN_WAIT_LIMITS, TRIGGER_REMOVALS, TRIGGER_PROBES, OPEN_TO_OTHERS, ON_OFF;
   var init_storage = __esm({
     "src/storage.ts"() {
       "use strict";
@@ -10070,6 +10027,25 @@ One of mods you are using is using an old version of SDK. It will work for now b
       cached = null;
       cachedFromAccount = false;
       lastLoadError = "";
+      isChoice = (list, key2) => list.some((o) => o.key === key2);
+      optionalChoices = () => [
+        ["tranceEyes", TRANCE_EYES.filter((e) => e.key)],
+        ["tranceEyeColor", TRANCE_EYE_COLORS.filter((c) => c.key)],
+        ["triggerView", TRIGGER_VIEWS],
+        ["skillHonour", SKILL_HONOUR_RUNGS],
+        ["deepestTier", DEEPEST_TIERS],
+        ["defaultStance", DEFAULT_STANCES],
+        ["awayStance", AWAY_STANCES],
+        ["toyScope", TOY_SCOPES],
+        ["reportWithout", REPORT_WITHOUT],
+        ["pulseColor", PULSE_COLORS],
+        ["triggerSetMode", TRIGGER_SET_MODES],
+        ["triggerRemoval", TRIGGER_REMOVALS],
+        ["triggerProbe", TRIGGER_PROBES],
+        ["triggerClaim", TRIGGER_PROBES],
+        ["openToOthers", OPEN_TO_OTHERS],
+        ["fractionation", ON_OFF]
+      ];
       accountSyncPending = false;
       REPORT_WITHOUT = [
         { key: "off", label: "Nobody (off)" },
@@ -10372,7 +10348,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.57.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.58.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -10421,7 +10397,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.57.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.58.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -17990,270 +17966,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
-  // src/removal.ts
-  function struggleOdds(strength) {
-    const i = DEPTH_TIERS.findIndex((t) => t.key === tierOf(strength));
-    const f = Math.max(0, i) / (DEPTH_TIERS.length - 1);
-    return WEAK.map((w, k) => Math.round(w + (STRONG[k] - w) * f));
-  }
-  function pickOutcome(strength, roll) {
-    const odds = struggleOdds(strength);
-    const total = odds.reduce((a, b) => a + b, 0);
-    let at2 = roll * total;
-    for (let k = 0; k < odds.length; k++) {
-      if (at2 < odds[k]) return OUTCOMES[k];
-      at2 -= odds[k];
-    }
-    return OUTCOMES[OUTCOMES.length - 1];
-  }
-  function removalModeRefusal() {
-    const mode = getTriggerRemoval();
-    if (mode === "cant") return "You can't remove triggers planted in you (your Triggers tab setting). Whoever planted one can, by saying so, and so can a full keyholder.";
-    return null;
-  }
-  function minutes2(ms) {
-    const m = Math.max(1, Math.ceil(ms / 6e4));
-    return `${m} minute${m === 1 ? "" : "s"}`;
-  }
-  function plantersName(t) {
-    return t.phrase ? `"${t.phrase}"` : describeCondition(t) ?? "a compulsion";
-  }
-  function herName() {
-    return displayNameOf(Player) || "They";
-  }
-  function tryForgetTrigger(index, now = Date.now(), roll = Math.random()) {
-    const all = sweptTriggers();
-    const t = all[index - 1];
-    if (!t) return `There is no trigger ${index}.`;
-    if (extremeLocked()) return extremeRefusal();
-    if (isTriggerInEffect(t)) {
-      return `Trigger ${index} is holding you right now, so it can't be removed. Wait for it to wear off, have whoever set it release you, or use /echs safeword.`;
-    }
-    const refusal = removalModeRefusal();
-    if (refusal) return refusal;
-    if (getTriggerRemoval() === "legacy") {
-      forgetTrigger(t.key);
-      log(`forgot trigger ${index} (by ${t.installedByName})`);
-      return `Trigger ${index} forgotten.`;
-    }
-    const since = now - getLastRemovalTry();
-    if (since < STRUGGLE_GAP_MS) return `You tried to pull one out ${minutes2(since)} ago. You can try again in ${minutes2(STRUGGLE_GAP_MS - since)}.`;
-    setLastRemovalTry(now);
-    const strength = triggerStrength(t);
-    let outcome = pickOutcome(strength, roll);
-    let her = "";
-    let them = "";
-    if (outcome === "lowered") {
-      const after = triggerStrength({ ...t, plantedDepth: t.plantedDepth - TIER_STEP });
-      if (after < TRIGGER_GHOST_THRESHOLD) outcome = "removed";
-      else {
-        t.plantedDepth -= TIER_STEP;
-        updateTriggers();
-        her = `Trigger ${index} loosens but holds on: it is weaker now (${tierLabel(tierOf(after))}).`;
-        them = `it weakened (${tierLabel(tierOf(after))})`;
-      }
-    }
-    if (outcome === "removed") {
-      forgetTrigger(t.key);
-      her = `Trigger ${index} comes loose. It is gone.`;
-      them = "it came out: it is gone";
-    } else if (outcome === "raised") {
-      t.plantedDepth = Math.min(MAX_GATE_DEPTH, t.plantedDepth + TIER_STEP);
-      updateTriggers();
-      const now2 = tierLabel(tierOf(triggerStrength(t)));
-      her = `Trigger ${index} digs in deeper. It is stronger now (${now2}).`;
-      them = `it dug in deeper (${now2})`;
-    } else if (outcome === "fired") {
-      her = `Pulling at trigger ${index} sets it off.`;
-      them = "it went off";
-    }
-    log(`removal try on trigger ${index}: ${outcome} (strength ${strength}, odds ${struggleOdds(strength).join("/")})`);
-    tellPlayer(her);
-    if (typeof ChatRoomCharacter !== "undefined" && ChatRoomCharacter?.some?.((c) => c?.MemberNumber === t.installedBy) && t.installedBy !== Player?.MemberNumber) {
-      tellHypnotist2(t.installedBy, `[trigger] ${herName()} tried to remove ${plantersName(t)}: ${them}.`);
-    }
-    if (outcome === "fired") fireTriggerAsPlanter(t);
-    return "";
-  }
-  var STRUGGLE_GAP_MS, TIER_STEP, WEAK, STRONG, OUTCOMES;
-  var init_removal = __esm({
-    "src/removal.ts"() {
-      "use strict";
-      init_log();
-      init_names();
-      init_notify();
-      init_extreme();
-      init_triggers();
-      init_voice();
-      init_depth();
-      init_storage();
-      STRUGGLE_GAP_MS = 30 * 6e4;
-      TIER_STEP = 20;
-      WEAK = [40, 35, 15, 10];
-      STRONG = [10, 25, 35, 30];
-      OUTCOMES = ["removed", "lowered", "fired", "raised"];
-    }
-  });
-
-  // src/keylock.ts
-  function lockerHere(by) {
-    const room = typeof ChatRoomCharacter !== "undefined" && Array.isArray(ChatRoomCharacter) ? ChatRoomCharacter : [];
-    return room.some((c) => c?.MemberNumber === by);
-  }
-  function keyLockHolder(now = Date.now(), kind = "settings") {
-    const l = getKeyLock(kind);
-    if (!l) return null;
-    if (lockerHere(l.by)) {
-      if (now - l.seenAt > SEEN_SAVE_MS) touchKeyLock(now, kind);
-      return { id: l.by, name: l.byName };
-    }
-    if (now - l.seenAt >= KEY_LOCK_IDLE_MS) {
-      clearKeyLock(kind);
-      log(`keyholder ${kind} lock by ${l.by} ended: not seen for 7 days`);
-      tellPlayer(
-        kind === "settings" ? `Your keyholder lock has ended: ${l.byName} hasn't been in a room with you for 7 days. Your settings are yours to change again.` : `Your keys lock has ended: ${l.byName} hasn't been in a room with you for 7 days. You can give and take back keys again.`
-      );
-      return null;
-    }
-    return { id: l.by, name: l.byName };
-  }
-  function keyLocked(now = Date.now()) {
-    return keyLockHolder(now) !== null;
-  }
-  function keysLockHolder(now = Date.now()) {
-    return keyLockHolder(now, "keys");
-  }
-  function keysLocked(now = Date.now()) {
-    return keysLockHolder(now) !== null;
-  }
-  function keysLockRefusal() {
-    const h = keysLockHolder();
-    return `${h?.name ?? "Your keyholder"} locked who holds your keys: you can't give or take back keys until a full keyholder unlocks it. /echs safeword always works.`;
-  }
-  function keyLockRefusal() {
-    const h = keyLockHolder();
-    return `${h?.name ?? "Your keyholder"} locked your settings: only your keyholders can change them. Any of your full keyholders can unlock them. /echs safeword always works.`;
-  }
-  function keyLockBannerText() {
-    const h = keyLockHolder();
-    return `Read-only: ${h?.name ?? "your keyholder"} locked your settings. Any full keyholder can unlock them. /echs safeword always works.`;
-  }
-  var KEY_LOCK_IDLE_MS, SEEN_SAVE_MS;
-  var init_keylock = __esm({
-    "src/keylock.ts"() {
-      "use strict";
-      init_log();
-      init_notify();
-      init_storage();
-      KEY_LOCK_IDLE_MS = 7 * 24 * 60 * 60 * 1e3;
-      SEEN_SAVE_MS = 6e4;
-    }
-  });
-
-  // src/access.ts
-  function accessLockRefusal() {
-    if (extremeLocked()) return extremeRefusal();
-    if (keyLocked()) return keyLockRefusal();
-    if (getFeatures().lockedWhileHypnotized && isSessionLive()) return "Your settings are locked while a session is on you, and so is who you have blocked.";
-    return null;
-  }
-  function changeAccess(id, name, level2) {
-    if (!Number.isInteger(id) || id <= 0) return "That isn't a member number.";
-    if (id === Player?.MemberNumber) return "That's you.";
-    const refusal = accessLockRefusal();
-    if (refusal) return refusal;
-    const before = accessLevelOf(id);
-    if (before === level2) return `${name} is already ${ACCESS_LABELS[level2]}.`;
-    if (!setAccessLevel(id, name, level2)) return `Your list is full (${MAX_ACCESS} people). Set someone back to Normal first.`;
-    log(`access: ${id} ${before} -> ${level2}`);
-    if (level2 !== "blocked") return `${name} is now ${ACCESS_LABELS[level2]}: ${ACCESS_WORDS[level2]}.`;
-    const ended = endSessionWith(id);
-    const forgot = forgetEverythingFrom(id);
-    if (carrierId() === id) releaseCarried("blocked");
-    offerKeysBack(id, name);
-    const bits = [ended ? "your trance with them ended" : "", forgot ? `${forgot === 1 ? "1 trigger" : `${forgot} triggers`} they planted ${forgot === 1 ? "is" : "are"} forgotten` : ""].filter(Boolean);
-    return `${name} is now Blocked: they ${ACCESS_WORDS.blocked}.${bits.length ? ` ${bits.join(", and ").replace(/^./, (c) => c.toUpperCase())}.` : ""}`;
-  }
-  function offerKeysBack(id, name) {
-    if (!keyModeFor(id)) return "none";
-    const named = listKeyholders().some((k) => k.id === id);
-    const asOwner = !named && !!getOwnerKeyMode();
-    if (keysLocked()) {
-      tellPlayer(`${name} still holds your keys: ${keysLockRefusal()}`);
-      return "locked";
-    }
-    if (keyLockHolder()?.id === id) {
-      tellPlayer(`${name} still holds your keys: they locked your settings, so they keep their keys until a full keyholder unlocks them.`);
-      return "locked";
-    }
-    const asked = askPlayer({
-      title: `Take ${name}'s keys back too?`,
-      lines: [
-        `${name} is blocked from hypnotizing you, but still holds your keys${asOwner ? " as your BC owner" : ""}, so they can still change your ECHS settings.`,
-        asOwner ? "Taking them back means your BC owner no longer holds your keys." : "You can give them keys again later."
-      ],
-      accept: "Take their keys back",
-      decline: "Keep their keys"
-    });
-    if (!asked) {
-      tellPlayer(`${name} still holds your keys. /echs keyholder remove ${id} takes them back.`);
-      return "busy";
-    }
-    asked.then((answer) => {
-      if (answer !== "accept") {
-        tellPlayer(`${name} keeps your keys.`);
-        return;
-      }
-      if (keysLocked() || keyLockHolder()?.id === id) {
-        tellPlayer(`${name} still holds your keys: a lock came on while you were deciding.`);
-        return;
-      }
-      if (named) removeKeyholder(id);
-      else setOwnerKeyMode(null);
-      announceKeysTo(id);
-      log(`access: took ${id}'s keys back after blocking`);
-      tellPlayer(`${name} no longer holds your keys.`);
-    });
-    return "asked";
-  }
-  function accessList() {
-    return listAccess().sort((a, b) => a.level === b.level ? a.name.localeCompare(b.name) : a.level === "blocked" ? -1 : 1);
-  }
-  function describeAccess() {
-    const list = accessList();
-    if (!list.length) return ["Everyone is Normal: your usual settings decide. /echs access <name or number> blocked|normal|toy sets someone."];
-    const of = (level2) => list.filter((e) => e.level === level2).map((e) => `${e.name} (#${e.id})`);
-    const lines2 = [];
-    const blocked = of("blocked");
-    const toy = of("toy");
-    if (blocked.length) lines2.push(`Blocked: ${blocked.join(", ")}.`);
-    if (toy.length) lines2.push(`Toy: ${toy.join(", ")}.`);
-    lines2.push("Everyone else is Normal. /echs access <name or number> normal sets someone back.");
-    return lines2;
-  }
-  var ACCESS_LABELS, ACCESS_WORDS;
-  var init_access = __esm({
-    "src/access.ts"() {
-      "use strict";
-      init_log();
-      init_storage();
-      init_extreme();
-      init_keylock();
-      init_session();
-      init_voice();
-      init_carry();
-      init_keyholder();
-      init_ask();
-      init_notify();
-      ACCESS_LABELS = { blocked: "Blocked", normal: "Normal", toy: "Toy" };
-      ACCESS_WORDS = {
-        blocked: "can never hypnotize you, command you, plant in you or set off anything planted in you",
-        normal: "your usual settings decide",
-        toy: "toy mode for them, even when your toy mode is off or doesn't include them"
-      };
-    }
-  });
-
   // src/panel.ts
   function tabTop(index) {
     return PANEL_TOP + index * (TAB_HEIGHT + TAB_GAP);
@@ -19127,6 +18839,1829 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/keylock.ts
+  function lockerHere(by) {
+    const room = typeof ChatRoomCharacter !== "undefined" && Array.isArray(ChatRoomCharacter) ? ChatRoomCharacter : [];
+    return room.some((c) => c?.MemberNumber === by);
+  }
+  function keyLockHolder(now = Date.now(), kind = "settings") {
+    const l = getKeyLock(kind);
+    if (!l) return null;
+    if (lockerHere(l.by)) {
+      if (now - l.seenAt > SEEN_SAVE_MS) touchKeyLock(now, kind);
+      return { id: l.by, name: l.byName };
+    }
+    if (now - l.seenAt >= KEY_LOCK_IDLE_MS) {
+      clearKeyLock(kind);
+      log(`keyholder ${kind} lock by ${l.by} ended: not seen for 7 days`);
+      tellPlayer(
+        kind === "settings" ? `Your keyholder lock has ended: ${l.byName} hasn't been in a room with you for 7 days. Your settings are yours to change again.` : `Your keys lock has ended: ${l.byName} hasn't been in a room with you for 7 days. You can give and take back keys again.`
+      );
+      return null;
+    }
+    return { id: l.by, name: l.byName };
+  }
+  function keyLocked(now = Date.now()) {
+    return keyLockHolder(now) !== null;
+  }
+  function keysLockHolder(now = Date.now()) {
+    return keyLockHolder(now, "keys");
+  }
+  function keysLocked(now = Date.now()) {
+    return keysLockHolder(now) !== null;
+  }
+  function keysLockRefusal() {
+    const h = keysLockHolder();
+    return `${h?.name ?? "Your keyholder"} locked who holds your keys: you can't give or take back keys until a full keyholder unlocks it. /echs safeword always works.`;
+  }
+  function keyLockRefusal() {
+    const h = keyLockHolder();
+    return `${h?.name ?? "Your keyholder"} locked your settings: only your keyholders can change them. Any of your full keyholders can unlock them. /echs safeword always works.`;
+  }
+  function keyLockBannerText() {
+    const h = keyLockHolder();
+    return `Read-only: ${h?.name ?? "your keyholder"} locked your settings. Any full keyholder can unlock them. /echs safeword always works.`;
+  }
+  var KEY_LOCK_IDLE_MS, SEEN_SAVE_MS;
+  var init_keylock = __esm({
+    "src/keylock.ts"() {
+      "use strict";
+      init_log();
+      init_notify();
+      init_storage();
+      KEY_LOCK_IDLE_MS = 7 * 24 * 60 * 60 * 1e3;
+      SEEN_SAVE_MS = 6e4;
+    }
+  });
+
+  // src/menu-parts.ts
+  function plantedPageCount(count) {
+    return Math.max(1, Math.ceil(count / PLANTED_ROWS_PER_PAGE));
+  }
+  function plantedRowTop(slot) {
+    return PLANTED_ROW_TOP + slot * PLANTED_ROW_STEP;
+  }
+  function attemptControlHeight() {
+    return ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT;
+  }
+  function dropdownSlot() {
+    return attemptControlHeight() + CYCLE_GAP;
+  }
+  function removeDropdowns(rows) {
+    removeControls(rows.map((r) => r.id));
+  }
+  function drawDropdowns(rows, top, width) {
+    rows.forEach((row, i) => drawDropdownRow(row, top + i * dropdownSlot(), width, row.lockable === false ? false : settingsLocked()));
+  }
+  function drawDropdownRow(row, top, width, locked) {
+    drawLeftTextFit(row.label, BOX_LEFT, top + ATTEMPT_BUTTON_HEIGHT / 2, DROPDOWN_LABEL_WIDTH, locked ? "Gray" : "Black", DROPDOWN_LABEL_SIZE);
+    drawLeftTextWrap(
+      row.caption(),
+      BOX_LEFT,
+      top + ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
+      width,
+      ATTEMPT_CAPTION_HEIGHT,
+      locked ? "Gray" : "#555",
+      CAPTION_SIZE,
+      18
+    );
+    if (!wholeInView(top, ATTEMPT_BUTTON_HEIGHT)) return removeControls([row.id]);
+    const pick3 = (key2, label) => {
+      if (row.lockable !== false && settingsLocked()) return;
+      row.set(key2);
+      log(`setting now: ${row.label} ${label}`);
+    };
+    showSelect(row.id, row.options, row.get(), pick3, locked, BOX_LEFT + DROPDOWN_LABEL_WIDTH + 20, top, DROPDOWN_WIDTH, ATTEMPT_BUTTON_HEIGHT);
+  }
+  function wholeInView(top, height) {
+    return top >= rowScroll.top && top + height <= rowScroll.top + rowScroll.height;
+  }
+  function notifyLocal(message) {
+    log(message);
+    tellPlayer(message);
+  }
+  function noteRowsDrawn(at2 = Date.now()) {
+    rowsDrawnAt = at2;
+  }
+  function settingsLocked() {
+    return ownLocked() || keyLocked();
+  }
+  function ownLocked() {
+    return getFeatures().lockedWhileHypnotized && isSessionLive() || extremeLocked();
+  }
+  function lockedTip() {
+    return extremeLocked() ? extremeRefusal() : keyLocked() ? keyLockRefusal() : "Locked until this session ends";
+  }
+  function drawPager(page3, pages) {
+    if (pages <= 1) return;
+    tipButton(PAGE_PREV_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2, "Prev", "White", "", "", page3 === 0);
+    tipButton(PAGE_NEXT_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2, "Next", "White", "", "", page3 >= pages - 1);
+    drawLeftText(`${page3 + 1} / ${pages}`, PAGE_NEXT_LEFT2 + PAGE_BUTTON_WIDTH2 + 20, PLANTED_PAGE_TOP + PAGE_BUTTON_HEIGHT2 / 2, "Gray");
+  }
+  function clickPager(page3, pages) {
+    if (pages <= 1) return null;
+    if (MouseIn(PAGE_PREV_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2)) return Math.max(0, page3 - 1);
+    if (MouseIn(PAGE_NEXT_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2)) return Math.min(pages - 1, page3 + 1);
+    return null;
+  }
+  function showSelect(id, options, now, pick3, locked, left, top, width, height) {
+    let element = document.getElementById(id);
+    if (!element) {
+      element = ElementCreateDropdown(
+        id,
+        options.map((o) => o.label),
+        function() {
+          const picked = options[this.selectedIndex];
+          if (picked) pick3(picked.key, picked.label);
+        }
+      );
+    }
+    const index = options.findIndex((o) => o.key === now);
+    if (index >= 0 && element.selectedIndex !== index) element.selectedIndex = index;
+    element.disabled = locked;
+    ElementPosition(id, left + width / 2, top + height / 2, width, height);
+  }
+  function removeControls(ids2) {
+    for (const id of ids2) if (document.getElementById(id)) ElementRemove(id);
+  }
+  var BOX_LEFT, ROW_SPACING, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2, PAGE_PREV_LEFT2, PAGE_NEXT_LEFT2, PLANTED_ROW_TOP, PLANTED_ROW_STEP, PLANTED_ROW_HEIGHT, PLANTED_ROWS_PER_PAGE, PLANTED_BUTTON_WIDTH, PLANTED_PURGE_LEFT, PLANTED_DETAILS_LEFT, PLANTED_TEXT_MAX, PLANTED_PAGE_TOP, CLEAR_ALL_TOP, CLEAR_ALL_HEIGHT, DETAIL_PURGE_LEFT, CLEAR_ALL_ARM_MS, ATTEMPT_BUTTON_HEIGHT, ATTEMPT_CAPTION_HEIGHT, ATTEMPT_CAPTION_GAP, DROPDOWN_LABEL_WIDTH, DROPDOWN_WIDTH, DROPDOWN_LABEL_SIZE, CAPTION_SIZE, CYCLE_GAP, ROWS_TOP, rowScroll, rowsDrawnAt;
+  var init_menu_parts = __esm({
+    "src/menu-parts.ts"() {
+      "use strict";
+      init_extreme();
+      init_keylock();
+      init_log();
+      init_notify();
+      init_panel();
+      init_session();
+      init_storage();
+      BOX_LEFT = CONTENT_LEFT;
+      ROW_SPACING = 78;
+      PAGE_BUTTON_WIDTH2 = 110;
+      PAGE_BUTTON_HEIGHT2 = 46;
+      PAGE_PREV_LEFT2 = BOX_LEFT;
+      PAGE_NEXT_LEFT2 = BOX_LEFT + 130;
+      PLANTED_ROW_TOP = 295;
+      PLANTED_ROW_STEP = 62;
+      PLANTED_ROW_HEIGHT = 48;
+      PLANTED_ROWS_PER_PAGE = 6;
+      PLANTED_BUTTON_WIDTH = 150;
+      PLANTED_PURGE_LEFT = CONTENT_LEFT + 1060;
+      PLANTED_DETAILS_LEFT = PLANTED_PURGE_LEFT - PLANTED_BUTTON_WIDTH - 16;
+      PLANTED_TEXT_MAX = PLANTED_DETAILS_LEFT - CONTENT_LEFT - 20;
+      PLANTED_PAGE_TOP = 680;
+      CLEAR_ALL_TOP = 770;
+      CLEAR_ALL_HEIGHT = 60;
+      DETAIL_PURGE_LEFT = CONTENT_LEFT + PLANTED_BUTTON_WIDTH + 20;
+      CLEAR_ALL_ARM_MS = 5e3;
+      ATTEMPT_BUTTON_HEIGHT = 44;
+      ATTEMPT_CAPTION_HEIGHT = 44;
+      ATTEMPT_CAPTION_GAP = 8;
+      DROPDOWN_LABEL_WIDTH = 520;
+      DROPDOWN_WIDTH = 630;
+      DROPDOWN_LABEL_SIZE = 28;
+      CAPTION_SIZE = 22;
+      CYCLE_GAP = 16;
+      ROWS_TOP = 270;
+      rowScroll = {
+        left: BOX_LEFT,
+        top: ROWS_TOP,
+        width: PANEL_LEFT + PANEL_WIDTH - 20 - BOX_LEFT,
+        height: 0,
+        content: 0,
+        offset: 0,
+        step: ROW_SPACING
+      };
+      rowsDrawnAt = 0;
+    }
+  });
+
+  // src/menu-toggle.ts
+  function onToggle(key2, enabled) {
+    switch (key2) {
+      case "hypnoEnabled":
+        if (!enabled) hardFloorStop();
+        break;
+      case "movementRestriction":
+        if (!enabled) removeEffect("Freeze");
+        break;
+      case "clothingRestriction":
+        if (!enabled) removeEffect("BlockWardrobe");
+        break;
+      case "postureControl":
+        if (!enabled) {
+          clearSuggestedPose();
+          clearFace();
+        }
+        break;
+      case "forcedSpeech":
+        if (!enabled) clearMustSay();
+        break;
+      case "speechRestriction":
+        if (!enabled) releasePet();
+        if (!enabled) setSpeechBlocked(false);
+        break;
+      case "tranceCannotSpeak":
+        if (!enabled) setSpeechBlocked(false);
+        break;
+      case "tranceCannotMove":
+        if (!enabled) removeEffect("Freeze");
+        break;
+      // Unticked mid-trance: the hold she is in eases to the ordinary one. Ticking it waits for the next trance.
+      case "tranceNoOneMoves":
+        if (!enabled) setHoldFully(false);
+        break;
+      case "tranceScreenFade":
+        if (!enabled) setScreenFade(0);
+        break;
+      case "selfTouchControl":
+        if (!enabled) clearSelfTouchBlocks();
+        break;
+      case "hearingControl":
+        if (!enabled) {
+          setHearing(null);
+          setVeiled(null);
+        }
+        break;
+      case "sightControl":
+        if (!enabled) setSight(0);
+        break;
+      case "anonymousControl":
+        if (!enabled) releaseAnonymous();
+        break;
+      case "forgetControl":
+        if (!enabled) rememberAll();
+        break;
+      case "suppressClothing":
+        if (!enabled) setSuppressed("clothing", false);
+        break;
+      case "suppressBondage":
+        if (!enabled) setSuppressed("bondage", false);
+        break;
+      case "suppressActivities":
+        if (!enabled) setSuppressed("activity", false);
+        break;
+      case "arousalControl":
+        if (!enabled) {
+          setNumb(false);
+          clearOrgasmDenial();
+        }
+        break;
+      case "illusionControl":
+        if (!enabled) clearIllusion();
+        break;
+      case "lockedWhileHypnotized":
+        break;
+    }
+  }
+  var init_menu_toggle = __esm({
+    "src/menu-toggle.ts"() {
+      "use strict";
+      init_anonymous();
+      init_arousal();
+      init_effects();
+      init_face();
+      init_forget();
+      init_illusion();
+      init_must_say();
+      init_pet_speech();
+      init_selftouch();
+      init_session();
+      init_suppression();
+    }
+  });
+
+  // src/menu-choices.ts
+  function reapplyTranceEyes() {
+    if (!isHypnotized()) return;
+    restoreTranceEyes();
+    applyTranceEyes();
+  }
+  function tranceDropdownsHeight() {
+    return TRANCE_DROPDOWNS.length * dropdownSlot();
+  }
+  function remoteChoiceLabel(c, value2) {
+    return c.labelOf?.(value2) ?? c.options.find((o) => o.key === value2)?.label ?? value2;
+  }
+  function remoteChoices() {
+    const fromDropdown = (key2, label, id, off2) => {
+      const d = TRANCE_DROPDOWNS.find((x) => x.id === id);
+      return { key: key2, label, tab: "Trance Defaults", options: d.options, off: off2, moderate: true, get: d.get, set: d.set };
+    };
+    const inductions = (key2, label, options, get, set, off2, moderate = false) => ({ key: key2, label, tab: "Inductions", options, off: off2, moderate, get, set });
+    return [
+      // The Inductions tab, in its screen order.
+      inductions("maxAttempts", "Attempts before they must wait", ATTEMPT_LIMITS.map((n) => ({ key: String(n), label: String(n) })), () => String(getMaxAttempts()), (v) => setMaxAttempts(Number(v)), void 0, true),
+      inductions("inductionSeconds", "Time to go under (after you answer)", INDUCTION_TIMES.map((n) => ({ key: String(n), label: `${n} seconds` })), () => String(getInductionSeconds()), (v) => setInductionSeconds(Number(v)), void 0, true),
+      inductions("defaultStance", "When someone tries to hypnotize me", DEFAULT_STANCES, getDefaultStance, setDefaultStance, "prompt"),
+      inductions("awayStance", "When I'm away", AWAY_STANCES, getAwayStance, setAwayStance, "refuse"),
+      inductions("toyMode", "Toy mode", [{ key: "off", label: "Off" }, { key: "on", label: "On" }], () => getToyMode() ? "on" : "off", (v) => setToyMode(v === "on"), "off"),
+      inductions("toyScope", "Toy mode is for", TOY_SCOPES, getToyScope, setToyScope),
+      inductions("deepestTier", '"Sink deeper" stops at', DEEPEST_TIERS, getDeepestTier, setDeepestTier, "never", true),
+      // Trance Defaults.
+      fromDropdown("screenEffect", "Screen effect", SCREEN_EFFECT_ID, "none"),
+      fromDropdown("tranceEyes", "Eyes while under", TRANCE_EYES_ID, ""),
+      fromDropdown("tranceEyeColor", "Eye colour while under", TRANCE_EYE_COLOR_ID, ""),
+      {
+        key: "pulseColor",
+        label: "Pulse colour",
+        tab: "Trance Defaults",
+        moderate: true,
+        options: PULSE_COLORS.filter((c) => c.key !== "custom").map((c) => ({ key: c.key, label: c.label })),
+        get: getPulseColor,
+        set: (value2) => {
+          setPulseColor(value2);
+          pulseHexError = "";
+        }
+      },
+      // Full keys only from here (v1.16.2, job6.md stage 3, DW): no `off`, no `moderate`. Appended,
+      // so a v1.16.1 keyholder, which keeps the first 20, still sees everything it knows.
+      ...fullOnlyChoices()
+    ];
+  }
+  function fullOnlyChoices() {
+    const full = (tab2, key2, label, options, get, set) => ({ key: key2, label, tab: tab2, options, get, set });
+    const depthLabel2 = (v) => `${v} (${tierLabel(tierOf(Number(v)))})`;
+    const out = [
+      full("Triggers", "triggerScope", "Who else can fire triggers planted in you", TRIGGER_SCOPES, getTriggerScope, (v) => setTriggerScope(v)),
+      full("Triggers", "triggerLifespan", "Longest a new trigger lasts", TRIGGER_LIFESPANS.map((l) => ({ key: String(l.minutes), label: l.label })), () => String(getTriggerLifespan()), (v) => setTriggerLifespan(Number(v))),
+      {
+        key: "triggerDuration",
+        label: "Minutes a fired trigger lasts (0 = until released)",
+        tab: "Triggers",
+        options: [],
+        range: { min: 0, max: 1440, steps: [-60, -5, 5, 60] },
+        labelOf: (v) => v === "0" ? "until released" : `${v} min`,
+        get: () => String(getTriggerDuration()),
+        set: (v) => setTriggerDuration(Number(v))
+      },
+      full("Triggers", "triggerDecay", "Triggers fade without reinforcement", DECAY_RATES, getTriggerDecayRate, (v) => setTriggerDecayRate(v)),
+      full("Triggers", "dropTriggers", "Drop triggers", DROP_MODES, getDropMode, (v) => setDropMode(v)),
+      full("Triggers", "triggerView", "My triggers list", TRIGGER_VIEWS, getTriggerView, (v) => setTriggerView(v)),
+      full("General", "reportWithout", "Played without ECHS, tell", REPORT_WITHOUT, getReportWithout, (v) => setReportWithout(v)),
+      full("Stats", "trustDecay", "Trust fades when you don't see someone", DECAY_RATES, getDecayRate, (v) => setDecayRate(v))
+    ];
+    for (const gate3 of DEPTH_GATES) {
+      out.push({
+        key: `depth:${gate3.key}`,
+        label: gate3.label,
+        tab: "Depth",
+        options: [],
+        range: { min: 0, max: MAX_GATE_DEPTH, steps: [-20, -5, 5, 20] },
+        labelOf: depthLabel2,
+        get: () => String(requiredDepth(gate3.key)),
+        set: (v) => setDepthOverride(gate3.key, Number(v))
+      });
+      if (isChemicalToggleable(gate3.key)) {
+        out.push(
+          full("Depth", `reach:${gate3.key}`, `${gate3.label}: may arousal reach it`, [{ key: "earned", label: "Earned only" }, { key: "arousal", label: "Arousal ok" }], () => getChemicalReach(gate3.key) ? "arousal" : "earned", (v) => setChemicalReach(gate3.key, v === "arousal"))
+        );
+      }
+    }
+    out.push(
+      // The offered rungs only: the last ("skill can beat my resistance") is not on her own button either.
+      full("Depth", "skillHonour", "A hypnotist's skill", SKILL_HONOUR_OFFERED, getSkillHonour, setSkillHonour),
+      {
+        key: "depthDefaults",
+        label: "Depth requirements",
+        tab: "Depth",
+        // Only "defaults" can be picked; "changed" is how it reads once anyone has moved one.
+        options: [{ key: "defaults", label: "Reset to defaults" }],
+        labelOf: (v) => v === "defaults" ? "all at their defaults" : "some changed",
+        get: () => DEPTH_GATES.some((g) => getDepthOverride(g.key) !== void 0) ? "changed" : "defaults",
+        set: () => clearDepthOverrides()
+      },
+      // v1.26.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
+      full("Triggers", "triggerSetMode", "Trigger sets", TRIGGER_SET_MODES, getTriggerSetMode, (v) => setTriggerSetMode(v)),
+      // v1.29.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
+      full("Triggers", "triggerRemoval", "When I try to remove a trigger", TRIGGER_REMOVALS, getTriggerRemoval, (v) => setTriggerRemoval(v)),
+      // v1.30.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
+      full("Triggers", "triggerProbe", "Hypnotists can find my triggers", TRIGGER_PROBES, getTriggerProbe, (v) => setTriggerProbe(v)),
+      // v1.31.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
+      full("Triggers", "triggerClaim", "Other hypnotists can remove or take my triggers", TRIGGER_PROBES, getTriggerClaim, (v) => setTriggerClaim(v)),
+      // v1.32.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
+      full("Inductions", "openToOthers", "Others can command me when my hypnotist allows", OPEN_TO_OTHERS, getOpenToOthers, (v) => setOpenToOthers(v)),
+      // v1.42.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
+      full("Inductions", "fractionation", "Fractionation", ON_OFF, getFractionation, (v) => setFractionation(v)),
+      // v1.47.0 (job7 decision 9: her owner and full keyholders can change them). Last, so an older keyholder's list is unchanged.
+      full("Triggers", "chainSteps", "Later steps in a chain", CHAIN_STEP_LIMITS, getChainStepLimit, setChainStepLimit),
+      full("Triggers", "chainWait", "Longest wait between steps", CHAIN_WAIT_LIMITS, getChainWaitLimit, setChainWaitLimit),
+      // v1.56.0 (Part A): what "Chemicals count" on the Depth tab was. Last, as above.
+      full("Inductions", "arousalStrength", "Arousal makes me easier to hypnotize", CHEMICAL_STRENGTHS, () => getChemicalStrength("arousal"), (v) => setChemicalStrength("arousal", v)),
+      full("Inductions", "drugStrength", "Drugs affect my trance", CHEMICAL_STRENGTHS, () => getChemicalStrength("drugs"), (v) => setChemicalStrength("drugs", v))
+    );
+    return out;
+  }
+  function removePulseHexInput() {
+    removeControls([PULSE_HEX_ID]);
+  }
+  function pulseControlsHeight() {
+    return dropdownSlot() * (getPulseColor() === "custom" ? 2 : 1);
+  }
+  function drawPulseControls(top, width) {
+    const locked = settingsLocked();
+    drawDropdownRow(PULSE_COLOR_DROPDOWN, top, width, locked);
+    if (getPulseColor() !== "custom") {
+      removePulseHexInput();
+      return;
+    }
+    const at2 = top + dropdownSlot();
+    const inputLeft = BOX_LEFT + PULSE_HEX_LABEL_WIDTH + 20;
+    drawLeftTextFit("Colour code:", BOX_LEFT, at2 + ATTEMPT_BUTTON_HEIGHT / 2, PULSE_HEX_LABEL_WIDTH, locked ? "Gray" : "Black");
+    DrawRect(inputLeft + PULSE_HEX_WIDTH + 20, at2 + (ATTEMPT_BUTTON_HEIGHT - PULSE_SWATCH_SIZE) / 2, PULSE_SWATCH_SIZE, PULSE_SWATCH_SIZE, getPulseCustom());
+    drawLeftTextWrap(
+      pulseHexError || "For example #FF69B4. Saves when you click away or press Enter.",
+      BOX_LEFT,
+      at2 + ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
+      width,
+      ATTEMPT_CAPTION_HEIGHT,
+      pulseHexError ? "#a00000" : locked ? "Gray" : "#555",
+      CAPTION_SIZE,
+      18
+    );
+    if (!wholeInView(at2, ATTEMPT_BUTTON_HEIGHT)) {
+      removePulseHexInput();
+      return;
+    }
+    let element = document.getElementById(PULSE_HEX_ID);
+    if (!element) {
+      element = ElementCreateInput(PULSE_HEX_ID, "text", getPulseCustom(), 9);
+      element.addEventListener("blur", function() {
+        if (settingsLocked()) return;
+        const saved = setPulseCustom(this.value);
+        pulseHexError = saved ? "" : `"${this.value.trim().slice(0, 12)}" is not a colour code, so your colour is unchanged. Try one like #FF69B4.`;
+        if (saved) {
+          this.value = saved;
+          log(`pulse colour now ${saved}`);
+        }
+      });
+      element.addEventListener("keydown", function(event) {
+        if (event.key === "Enter") this.blur();
+      });
+    }
+    if (document.activeElement !== element && !pulseHexError) element.value = getPulseCustom();
+    element.disabled = locked;
+    ElementPosition(PULSE_HEX_ID, inputLeft + PULSE_HEX_WIDTH / 2, at2 + ATTEMPT_BUTTON_HEIGHT / 2, PULSE_HEX_WIDTH, ATTEMPT_BUTTON_HEIGHT);
+  }
+  function dropCaption() {
+    const mode = getDropMode();
+    if (mode === "off") return "A trigger cannot drop you straight into trance.";
+    if (mode === "once") return "A trigger may drop you into trance once, then it is gone.";
+    return "A trigger may drop you into trance each time, until it fades \u2014 if its hypnotist asked.";
+  }
+  function drawDurationControl(top, width) {
+    const locked = settingsLocked();
+    drawLeftTextFit("Minutes a fired trigger lasts:", BOX_LEFT, top + ATTEMPT_BUTTON_HEIGHT / 2, DROPDOWN_LABEL_WIDTH, locked ? "Gray" : "Black", DROPDOWN_LABEL_SIZE);
+    drawLeftTextWrap(
+      "0 keeps it until it is released, or until the safeword. Up to 1440 (a day).",
+      BOX_LEFT,
+      top + ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
+      width,
+      ATTEMPT_CAPTION_HEIGHT,
+      locked ? "Gray" : "#555",
+      CAPTION_SIZE,
+      18
+    );
+    if (!wholeInView(top, ATTEMPT_BUTTON_HEIGHT)) return removeControls([DURATION_ID]);
+    let element = document.getElementById(DURATION_ID);
+    if (!element) {
+      element = ElementCreateInput(DURATION_ID, "number", String(getTriggerDuration()), 4);
+      element.min = "0";
+      element.max = "1440";
+      element.inputMode = "numeric";
+      element.addEventListener("blur", function(event) {
+        ElementNumberInputBlur.call(this, event);
+        if (settingsLocked()) return;
+        const saved = setTriggerDuration(Number(this.value));
+        this.value = String(saved);
+        log(`trigger duration set to ${saved} min`);
+      });
+    }
+    if (document.activeElement !== element) element.value = element.defaultValue = String(getTriggerDuration());
+    element.disabled = locked;
+    const left = BOX_LEFT + DROPDOWN_LABEL_WIDTH + 20;
+    ElementPosition(DURATION_ID, left + DURATION_WIDTH / 2, top + ATTEMPT_BUTTON_HEIGHT / 2, DURATION_WIDTH, ATTEMPT_BUTTON_HEIGHT);
+  }
+  var SCREEN_EFFECT_ID, TRANCE_EYES_ID, TRANCE_EYE_COLOR_ID, TRANCE_DROPDOWNS, PULSE_COLOR_ID, PULSE_COLOR_DROPDOWN, MODERATE_TABS, FULL_ONLY_TABS, PULSE_HEX_ID, PULSE_HEX_LABEL_WIDTH, PULSE_HEX_WIDTH, PULSE_SWATCH_SIZE, pulseHexError, TOY_SCOPE_ID, INDUCTION_DROPDOWNS, SCOPE_ID, LIFESPAN_ID, TRIGGER_DECAY_ID, DURATION_ID, DURATION_WIDTH, TRIGGER_DROPDOWNS;
+  var init_menu_choices = __esm({
+    "src/menu-choices.ts"() {
+      "use strict";
+      init_depth();
+      init_effects();
+      init_eyes();
+      init_log();
+      init_menu_parts();
+      init_menu_toggle();
+      init_notify();
+      init_panel();
+      init_session();
+      init_storage();
+      init_triggers();
+      SCREEN_EFFECT_ID = "HypnosisAddonScreenEffect";
+      TRANCE_EYES_ID = "HypnosisAddonTranceEyes";
+      TRANCE_EYE_COLOR_ID = "HypnosisAddonTranceEyeColor";
+      TRANCE_DROPDOWNS = [
+        {
+          id: SCREEN_EFFECT_ID,
+          label: "Screen effect:",
+          options: SCREEN_EFFECTS,
+          get: getScreenEffect,
+          set: (key2) => {
+            const was = getScreenEffect();
+            setScreenEffect(key2);
+            const now = getScreenEffect();
+            log(`screen effect: ${was} -> ${now}`);
+            if (now === "none" && was !== "none") onToggle("tranceScreenFade", false);
+            else if (was === "none" && now !== "none" && getScreenFade() === 0 && isHypnotized())
+              tellPlayer("Your screen effect starts with your next trance.");
+          },
+          caption: () => {
+            const e = getScreenEffect();
+            if (e === "none") return "Nothing over your screen while you are under.";
+            if (e === "fade") return "A soft grey veil over the room while you are under. Only you see it.";
+            return "A spiral in your pulse colour turns over the room while you are under. Only you see it.";
+          }
+        },
+        {
+          id: TRANCE_EYES_ID,
+          label: "Eyes while under:",
+          options: TRANCE_EYES,
+          get: getTranceEyes,
+          set: (key2) => {
+            setTranceEyes(key2);
+            log(`trance eyes: ${key2 || "unchanged"}`);
+            reapplyTranceEyes();
+          },
+          caption: () => getTranceEyes() ? getTranceEyes() === "Dizzy" ? "Spiral eyes while you are under, with your eye shadow hidden; both back when you wake. The room sees it." : "Your eyes change while you are under, and back when you wake. Everyone in the room sees it." : "Your eyes stay as they are while you are under."
+        },
+        {
+          id: TRANCE_EYE_COLOR_ID,
+          label: "Eye colour while under:",
+          options: TRANCE_EYE_COLORS,
+          get: getTranceEyeColor,
+          set: (key2) => {
+            setTranceEyeColor(key2);
+            log(`trance eye colour: ${key2 || "unchanged"}`);
+            reapplyTranceEyes();
+          },
+          caption: () => getTranceEyeColor() ? "Your real eye colour is saved first and put back when you wake, even after a crash. The room sees it." : "Your eye colour stays as it is while you are under."
+        }
+      ];
+      PULSE_COLOR_ID = "HypnosisAddonPulseColor";
+      PULSE_COLOR_DROPDOWN = {
+        id: PULSE_COLOR_ID,
+        label: "Pulse colour:",
+        options: PULSE_COLORS.map((c) => ({ key: c.key, label: c.label })),
+        get: getPulseColor,
+        set: (key2) => {
+          setPulseColor(key2);
+          pulseHexError = "";
+        },
+        caption: () => !getFeatures().commandPulse && !getSpiralStrength() ? "The pulse is off and there is no spiral, so this does nothing until you choose one." : getPulseColor() === "custom" ? "Your own colour: type a hex code below, the kind BC's colour picker uses." : "The pulse (on the General tab) and the trance spiral, if on. Only you see them."
+      };
+      MODERATE_TABS = ["Trance Defaults", "Awareness"];
+      FULL_ONLY_TABS = ["General"];
+      PULSE_HEX_ID = "HypnosisAddonPulseHex";
+      PULSE_HEX_LABEL_WIDTH = 200;
+      PULSE_HEX_WIDTH = 220;
+      PULSE_SWATCH_SIZE = 50;
+      pulseHexError = "";
+      TOY_SCOPE_ID = "HypnosisAddonToyScope";
+      INDUCTION_DROPDOWNS = [
+        {
+          id: "HypnosisAddonAttempts",
+          label: "Attempts before they must wait:",
+          options: ATTEMPT_LIMITS.map((n) => ({ key: String(n), label: String(n) })),
+          get: () => String(getMaxAttempts()),
+          set: (key2) => setMaxAttempts(Number(key2)),
+          // What the setting COSTS: a count on its own does not say what happens when it runs out.
+          caption: () => "When they run out, they cannot try you again for ten minutes."
+        },
+        {
+          // v1.6.0 (DW, 2026-11-08). Before the answers, since they answer or skip part of it.
+          id: "HypnosisAddonInductionTime",
+          // Renamed v1.16.42 (review F11, DW): it starts after you answer, or after the minute to answer.
+          label: "Time to go under (after you answer):",
+          options: INDUCTION_TIMES.map((n) => ({ key: String(n), label: `${n} seconds` })),
+          get: () => String(getInductionSeconds()),
+          set: (key2) => setInductionSeconds(Number(key2)),
+          caption: () => getInductionSeconds() >= 60 ? "Starts once you answer: how long they have before it lands or misses. Toy mode waits it too." : "Shorter than the usual minute: less time for their roleplay to count. Toy mode waits it too."
+        },
+        {
+          id: "HypnosisAddonDefaultStance",
+          label: "When someone tries to hypnotize me:",
+          options: DEFAULT_STANCES,
+          get: getDefaultStance,
+          set: (key2) => setDefaultStance(key2),
+          caption: () => getDefaultStance() === "prompt" ? "You choose Agree, Ignore or Fight each time." : `No box: you ${getDefaultStance() === "agree" ? "go along with it" : getDefaultStance() === "fight" ? "fight it" : "neither help nor resist"}. They are not told which.`
+        },
+        {
+          id: "HypnosisAddonAwayStance",
+          label: "When I'm away:",
+          options: AWAY_STANCES,
+          get: getAwayStance,
+          set: (key2) => setAwayStance(key2),
+          caption: () => getAwayStance() === "refuse" ? "After 10 minutes with no input, the answer above and toy mode turn them away." : getAwayStance() === "ignore" ? "After 10 minutes with no input, you are treated as Ignore, and toy mode is off." : "Being away changes nothing: the answer above and toy mode still apply."
+        },
+        {
+          id: "HypnosisAddonToyMode",
+          label: "Toy mode:",
+          options: [{ key: "off", label: "Off" }, { key: "on", label: "On" }],
+          get: () => getToyMode() ? "on" : "off",
+          set: (key2) => setToyMode(key2 === "on"),
+          caption: () => getToyMode() ? 'No roll: when your time to go under is up, you go under to your "sink deeper" limit, triggers too.' : "Every induction rolls as usual."
+        },
+        {
+          // v0.97.3: the Triggers tab's choices (DW: "use the same format as the one used on the triggers tab").
+          id: TOY_SCOPE_ID,
+          label: "Toy mode is for:",
+          options: TOY_SCOPES,
+          get: getToyScope,
+          set: (key2) => setToyScope(key2),
+          caption: () => getToyScope() === "everyone" || getToyScope() === "notblack" ? "Anyone in the room, strangers too. Read from your BC relationships and lists." : "Read from your BC relationships and lists, the same as for triggers."
+        },
+        {
+          // Moved from the Depth tab (job3.md).
+          id: "HypnosisAddonDeepest",
+          label: '"Sink deeper" stops at:',
+          options: DEEPEST_TIERS,
+          get: getDeepestTier,
+          set: (key2) => setDeepestTier(key2),
+          caption: () => getDeepestTier() === "never" ? "A hypnotist cannot talk you deeper once you are under." : "How far a hypnotist can talk you down mid-trance. Toy mode puts you straight here."
+        },
+        {
+          // Open to others (v1.32.0, DW; others.ts). No by default; Extreme sets Yes.
+          id: "HypnosisAddonOpenToOthers",
+          label: "Others can command me when my hypnotist allows:",
+          options: OPEN_TO_OTHERS,
+          get: getOpenToOthers,
+          set: (key2) => setOpenToOthers(key2),
+          caption: () => getOpenToOthers() === "handover" ? "Others can give you suggestions, and you can be handed to someone who then has full control." : getOpenToOthers() === "yes" ? "Your hypnotist can let others give you suggestions, never more. Never anyone you blocked." : "Only whoever has you under can command you."
+        },
+        {
+          // Fractionation (v1.42.0, DW; fractionation.ts, job13.md). On by default; Extreme holds it.
+          id: "HypnosisAddonFractionation",
+          label: "Fractionation (each quick re-drop takes hold harder):",
+          options: ON_OFF,
+          get: getFractionation,
+          set: (key2) => setFractionation(key2),
+          caption: () => getFractionation() === "off" ? "Going back under soon after waking is like any other time." : "Woken and dropped again within 5 minutes, it takes you faster, deeper and harder to fight."
+        },
+        {
+          // Part A (v1.56.0, job14.md A4): "Chemicals count" was one choice for both, on the Depth tab.
+          id: "HypnosisAddonArousalStrength",
+          label: "Arousal makes me easier to hypnotize:",
+          options: CHEMICAL_STRENGTHS,
+          get: () => getChemicalStrength("arousal"),
+          set: (key2) => setChemicalStrength("arousal", key2),
+          caption: () => getChemicalStrength("arousal") === "off" ? "How aroused you are makes no difference to going under." : "The more aroused you are, the easier you go under and the deeper you sink."
+        },
+        {
+          id: "HypnosisAddonDrugStrength",
+          label: "Drugs affect my trance:",
+          options: CHEMICAL_STRENGTHS,
+          get: () => getChemicalStrength("drugs"),
+          set: (key2) => setChemicalStrength("drugs", key2),
+          caption: () => getChemicalStrength("drugs") === "off" ? "Drinks and cigarettes tagged for ECHS do nothing to you." : "Drinks and cigarettes tagged for ECHS make you easier, or harder, to put under."
+        }
+      ];
+      SCOPE_ID = "HypnosisAddonTriggerScope";
+      LIFESPAN_ID = "HypnosisAddonTriggerLifespan";
+      TRIGGER_DECAY_ID = "HypnosisAddonTriggerDecay";
+      DURATION_ID = "HypnosisAddonTriggerDuration";
+      DURATION_WIDTH = 160;
+      TRIGGER_DROPDOWNS = [
+        {
+          id: SCOPE_ID,
+          label: "Who else can fire your triggers:",
+          options: TRIGGER_SCOPES,
+          get: getTriggerScope,
+          set: (key2) => setTriggerScope(key2),
+          caption: () => "Whoever planted a trigger can always fire it. This is who else can."
+        },
+        {
+          // Applies at planting: a hypnotist asking for longer is clamped to it and told so.
+          id: LIFESPAN_ID,
+          label: "Longest a new trigger lasts:",
+          options: TRIGGER_LIFESPANS.map((l) => ({ key: String(l.minutes), label: l.label })),
+          get: () => String(getTriggerLifespan()),
+          set: (key2) => setTriggerLifespan(Number(key2)),
+          caption: () => "Someone asking for longer gets this. Lowering it doesn't shorten triggers already planted."
+        },
+        {
+          // Its own setting, apart from trust fading on Stats: trust is what someone built with you, a
+          // trigger is a thing they left inside you.
+          id: TRIGGER_DECAY_ID,
+          label: "Triggers fade without reinforcement:",
+          options: DECAY_RATES,
+          get: getTriggerDecayRate,
+          set: (key2) => setTriggerDecayRate(key2),
+          // What the setting COSTS: before v0.62.0 "Very fast" meant three weeks.
+          caption: () => decayLifetimeText()
+        },
+        {
+          id: "HypnosisAddonDropMode",
+          label: "Drop triggers:",
+          options: DROP_MODES,
+          get: getDropMode,
+          set: (key2) => setDropMode(key2),
+          caption: dropCaption
+        },
+        {
+          // How much of her own triggers she sees (v1.16.30, DW). Under the lock it is read-only like the rest.
+          id: "HypnosisAddonTriggerView",
+          label: "My triggers list:",
+          options: TRIGGER_VIEWS,
+          get: getTriggerView,
+          set: (key2) => setTriggerView(key2),
+          caption: () => getTriggerView() === "full" ? "Lists show who planted each trigger, what sets it off and what it does." : getTriggerView() === "who" ? "Lists show only who planted each and how strong it is. Details shows the rest." : "Only how many. No Planted tab and no details. The safeword still clears everything."
+        },
+        {
+          // Her own delay chain limits (v1.47.0, job7 decision 9). They only tighten ECHS's, for everyone.
+          id: "HypnosisAddonChainSteps",
+          label: "Later steps in a chain:",
+          options: CHAIN_STEP_LIMITS,
+          get: getChainStepLimit,
+          set: setChainStepLimit,
+          caption: () => getChainStepLimit() === "max" ? "Up to 10 later steps from anyone; 25 from your owner or a full keyholder." : getChainStepLimit() === "0" ? "Nobody can add later steps, your owner included. Chains in you keep going." : `At most ${getChainStepLimit()} later step${getChainStepLimit() === "1" ? "" : "s"} in a new chain, from anyone, your owner too.`
+        },
+        {
+          id: "HypnosisAddonChainWait",
+          label: "Longest wait between steps:",
+          options: CHAIN_WAIT_LIMITS,
+          get: getChainWaitLimit,
+          set: setChainWaitLimit,
+          caption: () => getChainWaitLimit() === "max" ? "Up to 4 hours between steps; longer from your owner or a full keyholder." : `At most ${CHAIN_WAIT_LIMITS.find((m) => m.key === getChainWaitLimit())?.label} between steps of a new chain, from anyone.`
+        },
+        {
+          // Trigger sets (v1.26.0, DW): a hypnotist planting a saved set in one go. Extreme holds it at Accept.
+          id: "HypnosisAddonTriggerSets",
+          label: "Trigger sets:",
+          options: TRIGGER_SET_MODES,
+          get: getTriggerSetMode,
+          set: (key2) => setTriggerSetMode(key2),
+          caption: () => getTriggerSetMode() === "ask" ? "A hypnotist planting a saved set of triggers asks you first. Each trigger still needs your settings." : getTriggerSetMode() === "accept" ? "A saved set of triggers goes in without asking. Each trigger still needs your settings." : "Saved sets are refused. Triggers planted one at a time are not affected."
+        },
+        {
+          // Removing her own triggers (v1.29.0, DW; removal.ts). Extreme sets Can't.
+          id: "HypnosisAddonTriggerRemoval",
+          label: "When I try to remove a trigger:",
+          options: TRIGGER_REMOVALS,
+          get: getTriggerRemoval,
+          set: (key2) => setTriggerRemoval(key2),
+          caption: () => getTriggerRemoval() === "legacy" ? "Forget removes it. Not while it holds you, or under Extreme." : getTriggerRemoval() === "struggle" ? "A try may remove it, weaken it, set it off or make it stronger. One try every 30 minutes; strong ones fight back." : "You can't remove them. Whoever planted one can, by saying so, and so can a full keyholder."
+        },
+        {
+          // Trigger discovery (v1.30.0, DW; discovery.ts). Extreme sets Yes.
+          id: "HypnosisAddonTriggerProbe",
+          label: "Hypnotists can find my triggers:",
+          options: TRIGGER_PROBES,
+          get: getTriggerProbe,
+          set: (key2) => setTriggerProbe(key2),
+          caption: () => getTriggerProbe() === "yes" ? "Whoever has you under can ask what others planted. The deeper you are, the more slips out." : "Nobody can search you for what others planted."
+        },
+        {
+          // Removing or taking over someone else's trigger (v1.31.0, DW; discovery.ts). Extreme sets Yes.
+          id: "HypnosisAddonTriggerClaim",
+          label: "Other hypnotists can remove or take my triggers:",
+          options: TRIGGER_PROBES,
+          get: getTriggerClaim,
+          set: (key2) => setTriggerClaim(key2),
+          caption: () => getTriggerClaim() === "yes" ? "Whoever has you deep enough can try, by its word. A miss may set it off." : "Only whoever planted a trigger, or a full keyholder, can remove it."
+        }
+      ];
+    }
+  });
+
+  // src/menu-depth.ts
+  function chemDropdowns() {
+    return DEPTH_GATES.filter((g) => g.earnedOnly).map((g) => ({
+      id: CHEM_PREFIX + g.key,
+      label: "",
+      options: [{ key: "earned", label: "Earned only" }, { key: "arousal", label: "Arousal ok" }],
+      get: () => isChemicalToggleable(g.key) && getChemicalReach(g.key) ? "arousal" : "earned",
+      set: (key2) => {
+        if (!isChemicalToggleable(g.key)) return;
+        const now = key2 === "arousal";
+        if (now === getChemicalReach(g.key)) return;
+        setChemicalReach(g.key, now);
+        notifyLocal(now ? `${g.label}: arousal may reach this now \u2014 anything seeded this way fades fast.` : `${g.label}: back to trust only.`);
+      },
+      caption: () => ""
+    }));
+  }
+  function depthRowsHeight() {
+    return DEPTH_GATES.length * DEPTH_ROW_HEIGHT;
+  }
+  function depthHeight() {
+    return depthRowsHeight() + DEPTH_SUMMARY_GAP + DEPTH_SUMMARY_HEIGHT + DEPTH_DROPDOWNS.length * dropdownSlot();
+  }
+  function drawDepthGates(top0, width) {
+    const locked = settingsLocked();
+    const features = getFeatures();
+    const tip = (text2) => mouseInScroll(rowScroll) ? text2 : "";
+    const chems = new Map(chemDropdowns().map((d) => [d.id, d]));
+    DEPTH_GATES.forEach((gate3, i) => {
+      const top = top0 + i * DEPTH_ROW_HEIGHT;
+      const granted = !!features[gate3.key];
+      drawLeftTextFit(gate3.label, BOX_LEFT, top + DEPTH_BUTTON_HEIGHT / 2, DEPTH_LABEL_MAX, granted ? "Black" : "Gray", DROPDOWN_LABEL_SIZE);
+      const need = requiredDepth(gate3.key);
+      const stepColor = locked ? "#ddd" : granted ? "White" : "#eee";
+      tipButton(DEPTH_CTRL_LEFT, top, DEPTH_STEP_WIDTH, DEPTH_BUTTON_HEIGHT, `-${DEPTH_STEP}`, stepColor, "", "", locked || need <= 0);
+      if (wholeInView(top, DEPTH_BUTTON_HEIGHT)) drawDepthInput(gate3.key, top, need, locked);
+      else removeControls([DEPTH_INPUT_PREFIX + gate3.key]);
+      tipButton(DEPTH_PLUS_LEFT, top, DEPTH_STEP_WIDTH, DEPTH_BUTTON_HEIGHT, `+${DEPTH_STEP}`, stepColor, "", "", locked || need >= MAX_GATE_DEPTH);
+      drawLeftTextFit(`[${tierLabel(tierOf(need))}]`, DEPTH_TIER_TEXT_LEFT, top + DEPTH_BUTTON_HEIGHT / 2, DEPTH_TIER_TEXT_MAX, granted ? "Black" : "Gray", DROPDOWN_LABEL_SIZE);
+      const chem = chems.get(CHEM_PREFIX + gate3.key);
+      if (chem) drawChemDropdown(chem, top, locked || !isChemicalToggleable(gate3.key));
+    });
+    const summary = top0 + depthRowsHeight() + DEPTH_SUMMARY_GAP;
+    tipButton(BOX_LEFT, summary, DEFAULTS_BUTTON_WIDTH, DEPTH_BUTTON_HEIGHT, "Reset to defaults", locked ? "#ddd" : "White", "", tip("Forget every depth you have changed"), locked);
+    const here = isHypnotized() ? `You are ${depthLabel(Math.floor(currentDepth()))} right now.` : "You are not under.";
+    drawLeftTextFit(here, BOX_LEFT + DEFAULTS_BUTTON_WIDTH + 40, summary + DEPTH_BUTTON_HEIGHT / 2, width - DEFAULTS_BUTTON_WIDTH - 40, "Gray", DROPDOWN_LABEL_SIZE);
+    drawDropdowns(DEPTH_DROPDOWNS, summary + DEPTH_SUMMARY_HEIGHT, width);
+  }
+  function drawChemDropdown(row, top, locked) {
+    if (!wholeInView(top, DEPTH_BUTTON_HEIGHT)) return removeControls([row.id]);
+    const pick3 = (key2) => {
+      if (!settingsLocked()) row.set(key2);
+    };
+    showSelect(row.id, row.options, row.get(), pick3, locked, CHEM_LEFT, top, CHEM_WIDTH, DEPTH_BUTTON_HEIGHT);
+  }
+  function drawDepthInput(key2, top, need, locked) {
+    const id = DEPTH_INPUT_PREFIX + key2;
+    let element = document.getElementById(id);
+    if (!element) {
+      element = ElementCreateInput(id, "number", String(need), 2);
+      element.min = "0";
+      element.max = String(MAX_GATE_DEPTH);
+      element.inputMode = "numeric";
+      element.addEventListener("blur", function(event) {
+        if (settingsLocked()) return;
+        ElementNumberInputBlur.call(this, event);
+        const saved = setDepthOverride(key2, Number(this.value));
+        this.value = String(saved);
+        log(`${key2} now needs ${saved}`);
+      });
+      element.addEventListener("keydown", function(event) {
+        if (event.key === "Enter") this.blur();
+      });
+    }
+    if (document.activeElement !== element) element.value = element.defaultValue = String(need);
+    element.disabled = locked;
+    ElementPosition(id, DEPTH_INPUT_LEFT + DEPTH_INPUT_WIDTH / 2, top + DEPTH_BUTTON_HEIGHT / 2, DEPTH_INPUT_WIDTH, DEPTH_BUTTON_HEIGHT);
+  }
+  function depthControlIds() {
+    return [...DEPTH_INPUT_IDS, ...[...chemDropdowns(), ...DEPTH_DROPDOWNS].map((d) => d.id)];
+  }
+  function clickDepthGates(top0) {
+    const summary = top0 + depthRowsHeight() + DEPTH_SUMMARY_GAP;
+    const onReset = MouseIn(BOX_LEFT, summary, DEFAULTS_BUTTON_WIDTH, DEPTH_BUTTON_HEIGHT);
+    for (let i = 0; i < DEPTH_GATES.length; i++) {
+      const top = top0 + i * DEPTH_ROW_HEIGHT;
+      const step = MouseIn(DEPTH_CTRL_LEFT, top, DEPTH_STEP_WIDTH, DEPTH_BUTTON_HEIGHT) ? -DEPTH_STEP : MouseIn(DEPTH_PLUS_LEFT, top, DEPTH_STEP_WIDTH, DEPTH_BUTTON_HEIGHT) ? DEPTH_STEP : 0;
+      if (!step) continue;
+      if (settingsLocked()) return true;
+      const gate3 = DEPTH_GATES[i];
+      const saved = setDepthOverride(gate3.key, requiredDepth(gate3.key) + step);
+      log(`${gate3.key} now needs ${saved}`);
+      return true;
+    }
+    if (onReset) {
+      if (settingsLocked()) return true;
+      clearDepthOverrides();
+      notifyLocal("Depth requirements reset to their defaults.");
+      return true;
+    }
+    return false;
+  }
+  var DEPTH_ROW_HEIGHT, DEPTH_CTRL_LEFT, DEPTH_LABEL_MAX, DEPTH_STEP_WIDTH, DEPTH_STEP, DEPTH_INPUT_LEFT, DEPTH_INPUT_WIDTH, DEPTH_PLUS_LEFT, DEPTH_TIER_TEXT_LEFT, DEPTH_TIER_TEXT_MAX, DEPTH_BUTTON_HEIGHT, CHEM_LEFT, CHEM_WIDTH, CHEM_PREFIX, DEPTH_INPUT_PREFIX, DEPTH_INPUT_IDS, DEPTH_SUMMARY_GAP, DEPTH_SUMMARY_HEIGHT, DEFAULTS_BUTTON_WIDTH, DEPTH_DROPDOWNS;
+  var init_menu_depth = __esm({
+    "src/menu-depth.ts"() {
+      "use strict";
+      init_depth();
+      init_log();
+      init_menu_parts();
+      init_panel();
+      init_session();
+      init_storage();
+      DEPTH_ROW_HEIGHT = 56;
+      DEPTH_CTRL_LEFT = BOX_LEFT + 520;
+      DEPTH_LABEL_MAX = 520 - 30;
+      DEPTH_STEP_WIDTH = 64;
+      DEPTH_STEP = 5;
+      DEPTH_INPUT_LEFT = DEPTH_CTRL_LEFT + DEPTH_STEP_WIDTH + 8;
+      DEPTH_INPUT_WIDTH = 96;
+      DEPTH_PLUS_LEFT = DEPTH_INPUT_LEFT + DEPTH_INPUT_WIDTH + 8;
+      DEPTH_TIER_TEXT_LEFT = DEPTH_PLUS_LEFT + DEPTH_STEP_WIDTH + 14;
+      DEPTH_TIER_TEXT_MAX = 150;
+      DEPTH_BUTTON_HEIGHT = 44;
+      CHEM_LEFT = BOX_LEFT + 940;
+      CHEM_WIDTH = 230;
+      CHEM_PREFIX = "HypnosisAddonChem-";
+      DEPTH_INPUT_PREFIX = "HypnosisAddonDepth-";
+      DEPTH_INPUT_IDS = DEPTH_GATES.map((g) => DEPTH_INPUT_PREFIX + g.key);
+      DEPTH_SUMMARY_GAP = 16;
+      DEPTH_SUMMARY_HEIGHT = 70;
+      DEFAULTS_BUTTON_WIDTH = 240;
+      DEPTH_DROPDOWNS = [
+        {
+          id: "HypnosisAddonSkillHonour",
+          label: "A hypnotist's skill:",
+          options: SKILL_HONOUR_OFFERED,
+          get: getSkillHonour,
+          set: (key2) => setSkillHonour(key2),
+          caption: () => "How much their own practice helps them put you under. Never past the earned-only rows."
+        }
+      ];
+    }
+  });
+
+  // src/menu-general.ts
+  function dataButtonLeft(index) {
+    return BOX_LEFT + index * (DATA_BUTTON_WIDTH + DATA_BUTTON_GAP);
+  }
+  function clickDataButton(index) {
+    const name = DATA_BUTTONS[index];
+    if (name === "Export") {
+      const blob = exportSettings();
+      navigator.clipboard?.writeText(blob).then(
+        () => notifyLocal("Settings copied to clipboard. Keep it somewhere safe."),
+        () => {
+          notifyLocal("Could not reach the clipboard \u2014 copy the line below instead:");
+          notifyLocal(blob);
+        }
+      );
+      return;
+    }
+    if (name === "Import") {
+      if (settingsLocked()) {
+        notifyLocal(extremeLocked() ? extremeRefusal() : IMPORT_LOCKED_MESSAGE);
+        return;
+      }
+      navigator.clipboard?.readText().then(
+        (text2) => {
+          if (settingsLocked()) {
+            notifyLocal(extremeLocked() ? extremeRefusal() : IMPORT_LOCKED_MESSAGE);
+            return;
+          }
+          const result = importSettings(text2);
+          notifyLocal(result.ok ? `Imported: ${result.message}` : `Import failed: ${result.message}`);
+        },
+        () => notifyLocal("Could not read the clipboard \u2014 use /echs import <blob> instead.")
+      );
+      return;
+    }
+    if (Date.now() > resetArmedUntil) {
+      resetArmedUntil = Date.now() + RESET_ARM_MS;
+      notifyLocal("Click Reset again within 5 seconds to erase all trust, experience and settings.");
+      return;
+    }
+    resetArmedUntil = 0;
+    notifyLocal(resetSettings());
+  }
+  function safewordBlockHeight() {
+    return DATA_HEADING_HEIGHT + (safewordIsOff() ? 0 : DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP) + ATTEMPT_CAPTION_HEIGHT + 10;
+  }
+  function drawSafewordBlock(top, width) {
+    const off2 = safewordIsOff();
+    drawLeftTextFit(off2 ? "Your safeword: OFF" : "Your safeword: on", BOX_LEFT, top + DATA_HEADING_HEIGHT / 2, DROPDOWN_LABEL_WIDTH + 200, off2 ? "#a00000" : "Black", DROPDOWN_LABEL_SIZE);
+    let y = top + DATA_HEADING_HEIGHT;
+    if (!off2) {
+      tipButton(BOX_LEFT, y, SAFEWORD_BUTTON_WIDTH, DATA_BUTTON_HEIGHT, "Turn my safeword off\u2026", "#ffe0e0", "", !mouseInScroll(rowScroll) ? "" : "Two warnings first. Only your BC owner or a full keyholder can turn it back on.");
+      y += DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP;
+    }
+    drawLeftTextWrap(safewordStatusLine(), BOX_LEFT, y + ATTEMPT_CAPTION_HEIGHT / 2, width, ATTEMPT_CAPTION_HEIGHT, off2 ? "#a00000" : "#555", CAPTION_SIZE, 18);
+  }
+  function clickSafewordBlock(top) {
+    if (safewordIsOff()) return false;
+    if (!MouseIn(BOX_LEFT, top + DATA_HEADING_HEIGHT, SAFEWORD_BUTTON_WIDTH, DATA_BUTTON_HEIGHT)) return false;
+    offerSafewordOff();
+    return true;
+  }
+  function limitsBlockHeight() {
+    return DATA_HEADING_HEIGHT + DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT + 10;
+  }
+  function drawLimitsBlock(top, width) {
+    const n = getHardLimits().length;
+    drawLeftTextFit(`Your hard limits: ${n || "none"}`, BOX_LEFT, top + DATA_HEADING_HEIGHT / 2, DROPDOWN_LABEL_WIDTH + 200, "Black", DROPDOWN_LABEL_SIZE);
+    const y = top + DATA_HEADING_HEIGHT;
+    tipButton(BOX_LEFT, y, LIMITS_BUTTON_WIDTH, DATA_BUTTON_HEIGHT, "Hard limits\u2026", "#e8dcff", "", !mouseInScroll(rowScroll) ? "" : "Acts you never do, whatever else is set");
+    drawLeftTextWrap("Acts nobody can make you do: not your keyholders, your owner or Extreme. Only you change them.", BOX_LEFT, y + DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2, width, ATTEMPT_CAPTION_HEIGHT, "#555", CAPTION_SIZE, 18);
+  }
+  function clickLimitsBlock(top) {
+    if (!MouseIn(BOX_LEFT, top + DATA_HEADING_HEIGHT, LIMITS_BUTTON_WIDTH, DATA_BUTTON_HEIGHT)) return false;
+    openHardLimits();
+    return true;
+  }
+  function dataBlockHeight() {
+    return DATA_HEADING_HEIGHT + DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT + 10;
+  }
+  function drawDataBlock(top, width) {
+    drawLeftTextFit("Your data:", BOX_LEFT, top + DATA_HEADING_HEIGHT / 2, DROPDOWN_LABEL_WIDTH, "Black", DROPDOWN_LABEL_SIZE);
+    drawDataButtons(top + DATA_HEADING_HEIGHT);
+    drawLeftTextWrap(
+      "Export copies your settings to the clipboard; Import puts them back. Reset erases everything.",
+      BOX_LEFT,
+      top + DATA_HEADING_HEIGHT + DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
+      width,
+      ATTEMPT_CAPTION_HEIGHT,
+      "#555",
+      CAPTION_SIZE,
+      18
+    );
+  }
+  function clickDataBlock(top) {
+    for (let i = 0; i < DATA_BUTTONS.length; i++) {
+      if (MouseIn(dataButtonLeft(i), top + DATA_HEADING_HEIGHT, DATA_BUTTON_WIDTH, DATA_BUTTON_HEIGHT)) {
+        clickDataButton(i);
+        return true;
+      }
+    }
+    return false;
+  }
+  function drawDataButtons(top) {
+    const armed2 = Date.now() < resetArmedUntil;
+    const importLocked = settingsLocked();
+    DATA_BUTTONS.forEach((name, i) => {
+      const isReset = name === "Reset";
+      const locked = name === "Import" && importLocked;
+      tipButton(
+        dataButtonLeft(i),
+        top,
+        DATA_BUTTON_WIDTH,
+        DATA_BUTTON_HEIGHT,
+        isReset && armed2 ? "Confirm?" : name,
+        isReset ? armed2 ? "#ffb3b3" : "#ffe0e0" : locked ? "#ddd" : "White",
+        "",
+        !mouseInScroll(rowScroll) ? "" : isReset ? "Erases everything \u2014 asks once first" : locked ? lockedTip() : `${name} via clipboard`,
+        locked
+      );
+    });
+  }
+  var DATA_BUTTON_WIDTH, DATA_BUTTON_HEIGHT, DATA_BUTTON_GAP, DATA_BUTTONS, resetArmedUntil, RESET_ARM_MS, GENERAL_DROPDOWNS, IMPORT_LOCKED_MESSAGE, SAFEWORD_BUTTON_WIDTH, LIMITS_BUTTON_WIDTH, DATA_HEADING_HEIGHT;
+  var init_menu_general = __esm({
+    "src/menu-general.ts"() {
+      "use strict";
+      init_extreme();
+      init_hard_limits();
+      init_hard_limits_window();
+      init_menu_parts();
+      init_panel();
+      init_safeword_off();
+      init_storage();
+      DATA_BUTTON_WIDTH = 200;
+      DATA_BUTTON_HEIGHT = 60;
+      DATA_BUTTON_GAP = 20;
+      DATA_BUTTONS = ["Export", "Import", "Reset"];
+      resetArmedUntil = 0;
+      RESET_ARM_MS = 5e3;
+      GENERAL_DROPDOWNS = [
+        {
+          // Playing without ECHS (v1.20.0, DW): off by default. Held by the settings locks, unlike the two below.
+          id: "HypnosisAddonReportWithout",
+          label: "Played without ECHS, tell:",
+          options: REPORT_WITHOUT,
+          get: getReportWithout,
+          set: (key2) => setReportWithout(key2),
+          caption: () => getReportWithout() === "off" ? "Nobody is told and nothing is kept. Pick someone and ECHS beeps them if you play without it." : "If BC shows something changed while ECHS was off, they get a beep. They need you as a friend."
+        },
+        {
+          // Where other players' ECHS icons are drawn (v1.7.0).
+          id: "HypnosisAddonIconSpot",
+          label: "ECHS icons over others:",
+          options: ECHS_ICON_SPOTS.map((s) => ({ key: s.key, label: s.label })),
+          get: getEchsIconSpot,
+          set: (key2) => setEchsIconSpot(key2),
+          caption: () => getEchsIconSpot() === "off" ? "You see no spiral over anyone. Others still see yours, if the box above is ticked." : "A spiral over each player who runs ECHS. If another add-on's icon covers it, move it here.",
+          lockable: false
+        },
+        {
+          // The floating ECHS window in chat rooms (job4.md). On by default.
+          id: "HypnosisAddonPopupEnabled",
+          label: "ECHS popup in rooms:",
+          options: [{ key: "on", label: "On" }, { key: "off", label: "Off" }],
+          get: () => getPopupEnabled() ? "on" : "off",
+          set: (key2) => setPopupEnabled(key2 === "on"),
+          caption: () => getPopupEnabled() ? "A spiral button in chat rooms opens a window listing the commands. Drag either to move it." : "No spiral button in rooms. The /echs commands still work as typed.",
+          lockable: false
+        }
+      ];
+      IMPORT_LOCKED_MESSAGE = "Import refused: your settings are locked until this session ends.";
+      SAFEWORD_BUTTON_WIDTH = 360;
+      LIMITS_BUTTON_WIDTH = 360;
+      DATA_HEADING_HEIGHT = 44;
+    }
+  });
+
+  // src/removal.ts
+  function struggleOdds(strength) {
+    const i = DEPTH_TIERS.findIndex((t) => t.key === tierOf(strength));
+    const f = Math.max(0, i) / (DEPTH_TIERS.length - 1);
+    return WEAK.map((w, k) => Math.round(w + (STRONG[k] - w) * f));
+  }
+  function pickOutcome(strength, roll) {
+    const odds = struggleOdds(strength);
+    const total = odds.reduce((a, b) => a + b, 0);
+    let at2 = roll * total;
+    for (let k = 0; k < odds.length; k++) {
+      if (at2 < odds[k]) return OUTCOMES[k];
+      at2 -= odds[k];
+    }
+    return OUTCOMES[OUTCOMES.length - 1];
+  }
+  function removalModeRefusal() {
+    const mode = getTriggerRemoval();
+    if (mode === "cant") return "You can't remove triggers planted in you (your Triggers tab setting). Whoever planted one can, by saying so, and so can a full keyholder.";
+    return null;
+  }
+  function minutes2(ms) {
+    const m = Math.max(1, Math.ceil(ms / 6e4));
+    return `${m} minute${m === 1 ? "" : "s"}`;
+  }
+  function plantersName(t) {
+    return t.phrase ? `"${t.phrase}"` : describeCondition(t) ?? "a compulsion";
+  }
+  function herName() {
+    return displayNameOf(Player) || "They";
+  }
+  function tryForgetTrigger(index, now = Date.now(), roll = Math.random()) {
+    const all = sweptTriggers();
+    const t = all[index - 1];
+    if (!t) return `There is no trigger ${index}.`;
+    if (extremeLocked()) return extremeRefusal();
+    if (isTriggerInEffect(t)) {
+      return `Trigger ${index} is holding you right now, so it can't be removed. Wait for it to wear off, have whoever set it release you, or use /echs safeword.`;
+    }
+    const refusal = removalModeRefusal();
+    if (refusal) return refusal;
+    if (getTriggerRemoval() === "legacy") {
+      forgetTrigger(t.key);
+      log(`forgot trigger ${index} (by ${t.installedByName})`);
+      return `Trigger ${index} forgotten.`;
+    }
+    const since = now - getLastRemovalTry();
+    if (since < STRUGGLE_GAP_MS) return `You tried to pull one out ${minutes2(since)} ago. You can try again in ${minutes2(STRUGGLE_GAP_MS - since)}.`;
+    setLastRemovalTry(now);
+    const strength = triggerStrength(t);
+    let outcome = pickOutcome(strength, roll);
+    let her = "";
+    let them = "";
+    if (outcome === "lowered") {
+      const after = triggerStrength({ ...t, plantedDepth: t.plantedDepth - TIER_STEP });
+      if (after < TRIGGER_GHOST_THRESHOLD) outcome = "removed";
+      else {
+        t.plantedDepth -= TIER_STEP;
+        updateTriggers();
+        her = `Trigger ${index} loosens but holds on: it is weaker now (${tierLabel(tierOf(after))}).`;
+        them = `it weakened (${tierLabel(tierOf(after))})`;
+      }
+    }
+    if (outcome === "removed") {
+      forgetTrigger(t.key);
+      her = `Trigger ${index} comes loose. It is gone.`;
+      them = "it came out: it is gone";
+    } else if (outcome === "raised") {
+      t.plantedDepth = Math.min(MAX_GATE_DEPTH, t.plantedDepth + TIER_STEP);
+      updateTriggers();
+      const now2 = tierLabel(tierOf(triggerStrength(t)));
+      her = `Trigger ${index} digs in deeper. It is stronger now (${now2}).`;
+      them = `it dug in deeper (${now2})`;
+    } else if (outcome === "fired") {
+      her = `Pulling at trigger ${index} sets it off.`;
+      them = "it went off";
+    }
+    log(`removal try on trigger ${index}: ${outcome} (strength ${strength}, odds ${struggleOdds(strength).join("/")})`);
+    tellPlayer(her);
+    if (typeof ChatRoomCharacter !== "undefined" && ChatRoomCharacter?.some?.((c) => c?.MemberNumber === t.installedBy) && t.installedBy !== Player?.MemberNumber) {
+      tellHypnotist2(t.installedBy, `[trigger] ${herName()} tried to remove ${plantersName(t)}: ${them}.`);
+    }
+    if (outcome === "fired") fireTriggerAsPlanter(t);
+    return "";
+  }
+  var STRUGGLE_GAP_MS, TIER_STEP, WEAK, STRONG, OUTCOMES;
+  var init_removal = __esm({
+    "src/removal.ts"() {
+      "use strict";
+      init_log();
+      init_names();
+      init_notify();
+      init_extreme();
+      init_triggers();
+      init_voice();
+      init_depth();
+      init_storage();
+      STRUGGLE_GAP_MS = 30 * 6e4;
+      TIER_STEP = 20;
+      WEAK = [40, 35, 15, 10];
+      STRONG = [10, 25, 35, 30];
+      OUTCOMES = ["removed", "lowered", "fired", "raised"];
+    }
+  });
+
+  // src/menu-planted.ts
+  function drawPurgeButton(left, top, height, holding) {
+    const mode = getTriggerRemoval();
+    const off2 = holding || extremeLocked() || mode === "cant";
+    tipButton(
+      left,
+      top,
+      PLANTED_BUTTON_WIDTH,
+      height,
+      holding ? "Holding" : mode === "struggle" ? "Try" : "Forget",
+      off2 ? "#ddd" : "#ffe0e0",
+      "",
+      extremeLocked() ? lockedTip() : holding ? "It is holding you. /echs safeword clears it" : mode === "cant" ? "You can't remove triggers (Triggers tab). Its planter or a full keyholder can" : mode === "struggle" ? "Try to pull it out: it may go, weaken, go off or dig in. One try every 30 minutes" : "Forget this trigger",
+      off2
+    );
+  }
+  function drawPlanted() {
+    const all = sweptTriggers();
+    if (plantedDetail > all.length) plantedDetail = 0;
+    if (plantedDetail) {
+      drawPlantedDetail(isTriggerInEffect(all[plantedDetail - 1]));
+      return;
+    }
+    const pages = plantedPageCount(all.length);
+    if (plantedPage >= pages) plantedPage = pages - 1;
+    if (!all.length) drawLeftTextFit("No triggers are planted in you.", CONTENT_LEFT, PLANTED_ROW_TOP + 24, PLANTED_TEXT_MAX, "Gray");
+    const reveal = triggerPhrasesVisible(false);
+    const start = plantedPage * PLANTED_ROWS_PER_PAGE;
+    all.slice(start, start + PLANTED_ROWS_PER_PAGE).forEach((t, slot) => {
+      const top = plantedRowTop(slot);
+      const holding = isTriggerInEffect(t);
+      drawLeftTextFit(
+        `${start + slot + 1}. ${triggerRow(t, reveal, all)}`,
+        CONTENT_LEFT,
+        top + PLANTED_ROW_HEIGHT / 2,
+        PLANTED_TEXT_MAX,
+        holding ? "#a00000" : "Black"
+      );
+      tipButton(PLANTED_DETAILS_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT, "Details", "White", "", "What it does");
+      drawPurgeButton(PLANTED_PURGE_LEFT, top, PLANTED_ROW_HEIGHT, holding);
+    });
+    drawPager(plantedPage, pages);
+    drawClearAll(all.length);
+  }
+  function drawClearAll(count) {
+    if (!count) return;
+    const refusal = clearAllRefusal();
+    const armed2 = !refusal && Date.now() < clearAllArmedUntil;
+    tipButton(
+      CONTENT_LEFT,
+      CLEAR_ALL_TOP,
+      CLEAR_ALL_WIDTH,
+      CLEAR_ALL_HEIGHT,
+      armed2 ? "Confirm?" : "Forget All",
+      refusal ? "#ddd" : armed2 ? "#ffb3b3" : "#ffe0e0",
+      "",
+      refusal ? "Not while anything has hold of you" : "Forgets every trigger, asks once first",
+      !!refusal
+    );
+    drawLeftTextWrap(
+      refusal ?? (armed2 ? `Click again to forget ${count === 1 ? "it" : `all ${count}`}, including any you cannot see. This cannot be undone.` : `Forgets ${count === 1 ? "the 1 trigger" : `all ${count} triggers`}, including any you cannot see.`),
+      CLEAR_ALL_NOTE_X,
+      CLEAR_ALL_TOP + CLEAR_ALL_HEIGHT / 2,
+      CLEAR_ALL_NOTE_WIDTH,
+      CLEAR_ALL_HEIGHT + 20,
+      refusal || armed2 ? "#a00000" : "Gray"
+    );
+  }
+  function drawPlantedDetail(holding) {
+    let y = PLANTED_ROW_TOP + 20;
+    for (const line of describeTriggerDetail(plantedDetail, false)) {
+      drawLeftTextWrap(line, CONTENT_LEFT, y, PANEL_WIDTH - 120, 64, "Black");
+      y += 70;
+    }
+    tipButton(CONTENT_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT, "Back", "White", "", "Back to the list");
+    drawPurgeButton(DETAIL_PURGE_LEFT, CLEAR_ALL_TOP, CLEAR_ALL_HEIGHT, holding);
+  }
+  function purgePlanted(index) {
+    return tryForgetTrigger(index);
+  }
+  function clickClearAll() {
+    const refusal = clearAllRefusal();
+    if (refusal) {
+      clearAllArmedUntil = 0;
+      return refusal;
+    }
+    if (Date.now() > clearAllArmedUntil) {
+      clearAllArmedUntil = Date.now() + CLEAR_ALL_ARM_MS;
+      return "Click Forget All again within 5 seconds to forget every trigger planted in you.";
+    }
+    clearAllArmedUntil = 0;
+    const n = forgetAllTriggers();
+    return `Forgot ${n === 1 ? "1 trigger" : `${n} triggers`}.`;
+  }
+  function clickPlanted() {
+    const all = sweptTriggers();
+    if (plantedDetail) {
+      if (MouseIn(CONTENT_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT)) {
+        plantedDetail = 0;
+      } else if (MouseIn(DETAIL_PURGE_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT)) {
+        const before = all.length;
+        const said = purgePlanted(plantedDetail);
+        if (said) notifyLocal(said);
+        if (sweptTriggers().length < before) plantedDetail = 0;
+      }
+      return true;
+    }
+    const pages = plantedPageCount(all.length);
+    const to = clickPager(plantedPage, pages);
+    if (to !== null) {
+      plantedPage = to;
+      return true;
+    }
+    const start = plantedPage * PLANTED_ROWS_PER_PAGE;
+    const onPage = Math.min(PLANTED_ROWS_PER_PAGE, all.length - start);
+    for (let slot = 0; slot < onPage; slot++) {
+      const top = plantedRowTop(slot);
+      if (MouseIn(PLANTED_DETAILS_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
+        plantedDetail = start + slot + 1;
+        return true;
+      }
+      if (MouseIn(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
+        const said = purgePlanted(start + slot + 1);
+        if (said) notifyLocal(said);
+        return true;
+      }
+    }
+    if (all.length && MouseIn(CONTENT_LEFT, CLEAR_ALL_TOP, CLEAR_ALL_WIDTH, CLEAR_ALL_HEIGHT)) {
+      notifyLocal(clickClearAll());
+    }
+    return true;
+  }
+  function closePlantedDetail() {
+    plantedDetail = 0;
+    clearAllArmedUntil = 0;
+  }
+  function resetPlanted() {
+    closePlantedDetail();
+    plantedPage = 0;
+  }
+  var CLEAR_ALL_WIDTH, CLEAR_ALL_NOTE_X, CLEAR_ALL_NOTE_WIDTH, plantedPage, plantedDetail, clearAllArmedUntil;
+  var init_menu_planted = __esm({
+    "src/menu-planted.ts"() {
+      "use strict";
+      init_extreme();
+      init_menu_parts();
+      init_panel();
+      init_removal();
+      init_storage();
+      init_voice();
+      CLEAR_ALL_WIDTH = 260;
+      CLEAR_ALL_NOTE_X = CONTENT_LEFT + CLEAR_ALL_WIDTH + 30;
+      CLEAR_ALL_NOTE_WIDTH = PANEL_LEFT + PANEL_WIDTH - 40 - CLEAR_ALL_NOTE_X;
+      plantedPage = 0;
+      plantedDetail = 0;
+      clearAllArmedUntil = 0;
+    }
+  });
+
+  // src/menu-sets.ts
+  function setDetailLines(set) {
+    const out = [];
+    set.triggers.forEach((t, i) => {
+      out.push(`${i + 1}. ${t.label.split("{me}").join("[planter]")}`);
+      for (const l of t.lines) out.push(`      ${l.split("{me}").join("[planter]")}`);
+    });
+    return out;
+  }
+  function setRowText(set, n) {
+    const size = `${set.triggers.length} trigger${set.triggers.length === 1 ? "" : "s"}`;
+    return `${n}. ${set.name} \xB7 ${size} \xB7 ${set.from ? `learned from ${set.from}` : "recorded by you"}`;
+  }
+  function removeSetRename() {
+    removeControls([SET_RENAME_ID]);
+  }
+  function drawSets() {
+    const all = listTriggerSets();
+    if (setDetail > all.length) setDetail = 0;
+    if (setDetail) return drawSetDetail(all[setDetail - 1]);
+    removeSetRename();
+    const pages = plantedPageCount(all.length);
+    if (setsPage >= pages) setsPage = pages - 1;
+    if (!all.length) drawLeftTextWrap("No sets yet. On the popup's Sets tab, name a set and press record while someone is under you, or learn one from someone.", CONTENT_LEFT, PLANTED_ROW_TOP + 24, PANEL_WIDTH - 120, 80, "Gray");
+    const start = setsPage * PLANTED_ROWS_PER_PAGE;
+    all.slice(start, start + PLANTED_ROWS_PER_PAGE).forEach((s, slot) => {
+      const top = plantedRowTop(slot);
+      const armed2 = setForgetArmed.index === start + slot + 1 && Date.now() < setForgetArmed.until;
+      drawLeftTextFit(setRowText(s, start + slot + 1), CONTENT_LEFT, top + PLANTED_ROW_HEIGHT / 2, PLANTED_TEXT_MAX, "Black");
+      tipButton(PLANTED_DETAILS_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT, "Lines", "White", "", "What it says, and rename it");
+      tipButton(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT, armed2 ? "Sure?" : "Forget", armed2 ? "#ffb3b3" : "#ffe0e0", "", "Forget this set (click twice)");
+    });
+    drawPager(setsPage, pages);
+  }
+  function drawSetDetail(set) {
+    const lines2 = setDetailLines(set);
+    const pages = Math.max(1, Math.ceil(lines2.length / SET_LINES_PER_PAGE));
+    if (setLinesPage >= pages) setLinesPage = pages - 1;
+    drawLeftTextFit(`${set.name} \xB7 ${set.from ? `learned from ${set.from}` : "recorded by you"}`, CONTENT_LEFT, PLANTED_ROW_TOP - 10, PANEL_WIDTH - 120, "Black");
+    lines2.slice(setLinesPage * SET_LINES_PER_PAGE, (setLinesPage + 1) * SET_LINES_PER_PAGE).forEach((l, i) => {
+      drawLeftTextFit(l, CONTENT_LEFT, PLANTED_ROW_TOP + 40 + i * SET_LINE_STEP, PANEL_WIDTH - 120, l.startsWith(" ") ? "#444" : "Black");
+    });
+    drawPager(setLinesPage, pages);
+    tipButton(CONTENT_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT, "Back", "White", "", "Back to the list");
+    let element = document.getElementById(SET_RENAME_ID);
+    if (!element) {
+      element = ElementCreateInput(SET_RENAME_ID, "text", set.name, MAX_SET_NAME_LENGTH);
+      element.placeholder = "new name";
+    }
+    ElementPosition(SET_RENAME_ID, RENAME_LEFT + RENAME_WIDTH / 2, CLEAR_ALL_TOP + CLEAR_ALL_HEIGHT / 2, RENAME_WIDTH, CLEAR_ALL_HEIGHT);
+    tipButton(RENAME_BUTTON_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT, "Rename", "White", "", "Give it the name in the box");
+  }
+  function clickForgetSet(index, now = Date.now()) {
+    const set = listTriggerSets()[index - 1];
+    if (!set) return `There is no set ${index}.`;
+    if (setForgetArmed.index !== index || now > setForgetArmed.until) {
+      setForgetArmed = { index, until: now + CLEAR_ALL_ARM_MS };
+      return `Click Forget again within 5 seconds to forget "${set.name}".`;
+    }
+    setForgetArmed = { index: 0, until: 0 };
+    forgetTriggerSet(set.name);
+    return `Forgot the set "${set.name}".`;
+  }
+  function renameSetAt(index, to) {
+    const set = listTriggerSets()[index - 1];
+    if (!set) return `There is no set ${index}.`;
+    return renameTriggerSet(set.name, to) ?? `Renamed to "${to.trim()}".`;
+  }
+  function clickSets() {
+    const all = listTriggerSets();
+    if (setDetail) {
+      const set = all[setDetail - 1];
+      const lines2 = set ? setDetailLines(set) : [];
+      const pages2 = Math.max(1, Math.ceil(lines2.length / SET_LINES_PER_PAGE));
+      const to2 = clickPager(setLinesPage, pages2);
+      if (to2 !== null) setLinesPage = to2;
+      else if (MouseIn(CONTENT_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT)) {
+        setDetail = 0;
+        removeSetRename();
+      } else if (set && MouseIn(RENAME_BUTTON_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT)) {
+        const typed = String(document.getElementById(SET_RENAME_ID)?.value ?? "");
+        notifyLocal(renameSetAt(setDetail, typed));
+      }
+      return true;
+    }
+    const pages = plantedPageCount(all.length);
+    const to = clickPager(setsPage, pages);
+    if (to !== null) {
+      setsPage = to;
+      return true;
+    }
+    const start = setsPage * PLANTED_ROWS_PER_PAGE;
+    const onPage = Math.min(PLANTED_ROWS_PER_PAGE, all.length - start);
+    for (let slot = 0; slot < onPage; slot++) {
+      const top = plantedRowTop(slot);
+      if (MouseIn(PLANTED_DETAILS_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
+        setDetail = start + slot + 1;
+        setLinesPage = 0;
+        removeSetRename();
+        return true;
+      }
+      if (MouseIn(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
+        notifyLocal(clickForgetSet(start + slot + 1));
+        return true;
+      }
+    }
+    return true;
+  }
+  var SET_RENAME_ID, SET_LINES_PER_PAGE, SET_LINE_STEP, setsPage, setDetail, setLinesPage, setForgetArmed, RENAME_LEFT, RENAME_WIDTH, RENAME_BUTTON_LEFT;
+  var init_menu_sets = __esm({
+    "src/menu-sets.ts"() {
+      "use strict";
+      init_menu_parts();
+      init_panel();
+      init_storage();
+      SET_RENAME_ID = "HypnosisAddonSetRename";
+      SET_LINES_PER_PAGE = 8;
+      SET_LINE_STEP = 46;
+      setsPage = 0;
+      setDetail = 0;
+      setLinesPage = 0;
+      setForgetArmed = { index: 0, until: 0 };
+      RENAME_LEFT = DETAIL_PURGE_LEFT + PLANTED_BUTTON_WIDTH + 40;
+      RENAME_WIDTH = 360;
+      RENAME_BUTTON_LEFT = RENAME_LEFT + RENAME_WIDTH + 20;
+    }
+  });
+
+  // src/access.ts
+  function accessLockRefusal() {
+    if (extremeLocked()) return extremeRefusal();
+    if (keyLocked()) return keyLockRefusal();
+    if (getFeatures().lockedWhileHypnotized && isSessionLive()) return "Your settings are locked while a session is on you, and so is who you have blocked.";
+    return null;
+  }
+  function changeAccess(id, name, level2) {
+    if (!Number.isInteger(id) || id <= 0) return "That isn't a member number.";
+    if (id === Player?.MemberNumber) return "That's you.";
+    const refusal = accessLockRefusal();
+    if (refusal) return refusal;
+    const before = accessLevelOf(id);
+    if (before === level2) return `${name} is already ${ACCESS_LABELS[level2]}.`;
+    if (!setAccessLevel(id, name, level2)) return `Your list is full (${MAX_ACCESS} people). Set someone back to Normal first.`;
+    log(`access: ${id} ${before} -> ${level2}`);
+    if (level2 !== "blocked") return `${name} is now ${ACCESS_LABELS[level2]}: ${ACCESS_WORDS[level2]}.`;
+    const ended = endSessionWith(id);
+    const forgot = forgetEverythingFrom(id);
+    if (carrierId() === id) releaseCarried("blocked");
+    offerKeysBack(id, name);
+    const bits = [ended ? "your trance with them ended" : "", forgot ? `${forgot === 1 ? "1 trigger" : `${forgot} triggers`} they planted ${forgot === 1 ? "is" : "are"} forgotten` : ""].filter(Boolean);
+    return `${name} is now Blocked: they ${ACCESS_WORDS.blocked}.${bits.length ? ` ${bits.join(", and ").replace(/^./, (c) => c.toUpperCase())}.` : ""}`;
+  }
+  function offerKeysBack(id, name) {
+    if (!keyModeFor(id)) return "none";
+    const named = listKeyholders().some((k) => k.id === id);
+    const asOwner = !named && !!getOwnerKeyMode();
+    if (keysLocked()) {
+      tellPlayer(`${name} still holds your keys: ${keysLockRefusal()}`);
+      return "locked";
+    }
+    if (keyLockHolder()?.id === id) {
+      tellPlayer(`${name} still holds your keys: they locked your settings, so they keep their keys until a full keyholder unlocks them.`);
+      return "locked";
+    }
+    const asked = askPlayer({
+      title: `Take ${name}'s keys back too?`,
+      lines: [
+        `${name} is blocked from hypnotizing you, but still holds your keys${asOwner ? " as your BC owner" : ""}, so they can still change your ECHS settings.`,
+        asOwner ? "Taking them back means your BC owner no longer holds your keys." : "You can give them keys again later."
+      ],
+      accept: "Take their keys back",
+      decline: "Keep their keys"
+    });
+    if (!asked) {
+      tellPlayer(`${name} still holds your keys. /echs keyholder remove ${id} takes them back.`);
+      return "busy";
+    }
+    asked.then((answer) => {
+      if (answer !== "accept") {
+        tellPlayer(`${name} keeps your keys.`);
+        return;
+      }
+      if (keysLocked() || keyLockHolder()?.id === id) {
+        tellPlayer(`${name} still holds your keys: a lock came on while you were deciding.`);
+        return;
+      }
+      if (named) removeKeyholder(id);
+      else setOwnerKeyMode(null);
+      announceKeysTo(id);
+      log(`access: took ${id}'s keys back after blocking`);
+      tellPlayer(`${name} no longer holds your keys.`);
+    });
+    return "asked";
+  }
+  function accessList() {
+    return listAccess().sort((a, b) => a.level === b.level ? a.name.localeCompare(b.name) : a.level === "blocked" ? -1 : 1);
+  }
+  function describeAccess() {
+    const list = accessList();
+    if (!list.length) return ["Everyone is Normal: your usual settings decide. /echs access <name or number> blocked|normal|toy sets someone."];
+    const of = (level2) => list.filter((e) => e.level === level2).map((e) => `${e.name} (#${e.id})`);
+    const lines2 = [];
+    const blocked = of("blocked");
+    const toy = of("toy");
+    if (blocked.length) lines2.push(`Blocked: ${blocked.join(", ")}.`);
+    if (toy.length) lines2.push(`Toy: ${toy.join(", ")}.`);
+    lines2.push("Everyone else is Normal. /echs access <name or number> normal sets someone back.");
+    return lines2;
+  }
+  var ACCESS_LABELS, ACCESS_WORDS;
+  var init_access = __esm({
+    "src/access.ts"() {
+      "use strict";
+      init_log();
+      init_storage();
+      init_extreme();
+      init_keylock();
+      init_session();
+      init_voice();
+      init_carry();
+      init_keyholder();
+      init_ask();
+      init_notify();
+      ACCESS_LABELS = { blocked: "Blocked", normal: "Normal", toy: "Toy" };
+      ACCESS_WORDS = {
+        blocked: "can never hypnotize you, command you, plant in you or set off anything planted in you",
+        normal: "your usual settings decide",
+        toy: "toy mode for them, even when your toy mode is off or doesn't include them"
+      };
+    }
+  });
+
+  // src/menu-stats.ts
+  function drawDecayControl() {
+    const locked = settingsLocked();
+    drawLeftTextFit("Trust fades when you don't see someone:", BOX_LEFT, STAT_DECAY_Y, DROPDOWN_LABEL_WIDTH, locked ? "Gray" : "Black", DROPDOWN_LABEL_SIZE);
+    const pick3 = (key2) => {
+      setDecayRate(key2);
+      log(`trust decay set to ${getDecayRate()}`);
+    };
+    showSelect(DECAY_ID, DECAY_RATES, getDecayRate(), pick3, locked, BOX_LEFT + DROPDOWN_LABEL_WIDTH + 20, STAT_DECAY_Y - DECAY_HEIGHT / 2, DROPDOWN_WIDTH, DECAY_HEIGHT);
+  }
+  function layoutStats(count) {
+    rowScroll.top = STAT_LIST_TOP;
+    rowScroll.height = STAT_LIST_BOTTOM - STAT_LIST_TOP;
+    rowScroll.content = count * STAT_LINE_HEIGHT + 8;
+    rowScroll.step = STAT_LINE_HEIGHT;
+    clampScroll(rowScroll);
+  }
+  function statRowY(slot) {
+    return scrollY(rowScroll, 4 + slot * STAT_LINE_HEIGHT + STAT_LINE_HEIGHT / 2);
+  }
+  function statForgetTop(slot) {
+    return statRowY(slot) - STAT_FORGET_HEIGHT / 2;
+  }
+  function statAccessLeft(index) {
+    return STAT_ACCESS_LEFT + index * (STAT_ACCESS_WIDTH + STAT_ACCESS_GAP);
+  }
+  function clickStatAccess() {
+    if (!mouseInScroll(rowScroll)) return false;
+    const rows = trustStatRows(trustSearch);
+    layoutStats(rows.length);
+    for (let i = 0; i < rows.length; i++) {
+      const li = ACCESS_LEVELS.findIndex((_, j) => MouseIn(statAccessLeft(j), statForgetTop(i), STAT_ACCESS_WIDTH, STAT_FORGET_HEIGHT));
+      if (li < 0) continue;
+      if (settingsLocked()) return true;
+      const row = rows[i];
+      const level2 = ACCESS_LEVELS[li];
+      if (level2 === "blocked" && accessLevelOf(row.memberId) !== "blocked" && !(statBlockArmed === row.memberId && Date.now() < statBlockArmedUntil)) {
+        statBlockArmed = row.memberId;
+        statBlockArmedUntil = Date.now() + CLEAR_ALL_ARM_MS;
+        return true;
+      }
+      statBlockArmed = 0;
+      notifyLocal(changeAccess(row.memberId, row.name.replace(/\s*\(#\d+\)$/, ""), level2));
+      return true;
+    }
+    return false;
+  }
+  function clickStatForget() {
+    if (!mouseInScroll(rowScroll)) return false;
+    const rows = trustStatRows(trustSearch);
+    layoutStats(rows.length);
+    const slot = rows.findIndex((_, i) => MouseIn(STAT_FORGET_LEFT, statForgetTop(i), STAT_FORGET_WIDTH, STAT_FORGET_HEIGHT));
+    if (slot < 0) return false;
+    if (settingsLocked()) return true;
+    const row = rows[slot];
+    if (statForgetArmed === row.memberId && Date.now() < statForgetArmedUntil) {
+      statForgetArmed = 0;
+      forgetTrust(row.memberId);
+      notifyLocal(`Forgot ${row.name}.`);
+      return true;
+    }
+    statForgetArmed = row.memberId;
+    statForgetArmedUntil = Date.now() + CLEAR_ALL_ARM_MS;
+    return true;
+  }
+  function removeTrustSearch() {
+    removeControls([TRUST_SEARCH_ID]);
+  }
+  function drawTrustSearch() {
+    drawLeftTextFit("Find:", TRUST_SEARCH_LABEL_X, STAT_HEADER_Y, TRUST_SEARCH_LEFT - TRUST_SEARCH_LABEL_X - 10, "Black");
+    let element = document.getElementById(TRUST_SEARCH_ID);
+    if (!element) {
+      element = ElementCreateInput(TRUST_SEARCH_ID, "text", trustSearch, 40);
+      element.placeholder = "Name or number";
+      element.addEventListener("input", function() {
+        trustSearch = this.value;
+        rowScroll.offset = 0;
+        statForgetArmed = 0;
+      });
+    }
+    ElementPosition(TRUST_SEARCH_ID, TRUST_SEARCH_LEFT + TRUST_SEARCH_WIDTH / 2, STAT_HEADER_Y, TRUST_SEARCH_WIDTH, TRUST_SEARCH_HEIGHT);
+  }
+  function usingSinceText(at2) {
+    const d = new Date(at2);
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+  }
+  function drawStats() {
+    const line = (y, name, value2, detail, color = "Black", detailMax = STAT_DETAIL_MAX) => {
+      drawLeftTextFit(name, STAT_NAME_X, y, STAT_NAME_MAX, color);
+      if (value2) drawLeftText(value2, STAT_VALUE_X, y, color);
+      if (detail) drawLeftTextFit(detail, STAT_DETAIL_X, y, detailMax, "Gray");
+    };
+    drawDecayControl();
+    if (extremeLocked()) {
+      removeTrustSearch();
+      drawLeftTextFit("Your Extreme lock hides these numbers until it ends.", STAT_NAME_X, STAT_FIRST_ROW_Y, PANEL_LEFT + PANEL_WIDTH - STAT_NAME_X - 40, "Gray");
+      return;
+    }
+    line(STAT_EXPERIENCE_Y, "Experience", experienceValue().toFixed(1), `${rawExperience().toFixed(2)} from inductions \xB7 using ECHS since ${usingSinceText(getUsingSince())}`, "Black", STAT_FORGET_LEFT + STAT_FORGET_WIDTH - STAT_DETAIL_X);
+    const listed = trustStatRows(trustSearch).length;
+    const anyone = trustStatRows().length > 0;
+    line(STAT_HEADER_Y, anyone ? `Trust \xB7 ${listed} ${listed === 1 ? "person" : "people"}` : "Trust", "", "", "Gray");
+    if (anyone) {
+      drawLeftTextFit("value", STAT_VALUE_X, STAT_HEADER_Y, STAT_DETAIL_X - STAT_VALUE_X - 8, "Gray");
+      drawLeftTextFit("detail", STAT_DETAIL_X, STAT_HEADER_Y, STAT_DETAIL_MAX, "Gray");
+    }
+    if (!trustStatRows().length) {
+      removeTrustSearch();
+      drawLeftText("Nobody yet \u2014 trust builds from conversation in the same room.", STAT_NAME_X, STAT_FIRST_ROW_Y, "Gray");
+      return;
+    }
+    drawTrustSearch();
+    const rows = trustStatRows(trustSearch);
+    if (!rows.length) {
+      drawLeftTextFit(`Nobody here matches "${trustSearch.trim()}".`, STAT_NAME_X, STAT_FIRST_ROW_Y, PANEL_LEFT + PANEL_WIDTH - STAT_NAME_X - 40, "Gray");
+      return;
+    }
+    const locked = settingsLocked();
+    layoutStats(rows.length);
+    drawScrollArea(rowScroll, () => {
+      rows.forEach((row, i) => {
+        const y = statRowY(i);
+        if (!scrollShows(rowScroll, y - STAT_LINE_HEIGHT / 2, STAT_LINE_HEIGHT)) return;
+        line(y, row.name, row.trust, row.detail);
+        const level2 = accessLevelOf(row.memberId);
+        ACCESS_LEVELS.forEach((l, j) => {
+          const blockArmed = l === "blocked" && statBlockArmed === row.memberId && Date.now() < statBlockArmedUntil;
+          tipButton(
+            statAccessLeft(j),
+            statForgetTop(i),
+            STAT_ACCESS_WIDTH,
+            STAT_FORGET_HEIGHT,
+            blockArmed ? "Sure?" : ACCESS_LABELS[l],
+            locked ? "#ddd" : blockArmed ? "#ffb3b3" : level2 === l ? STAT_ACCESS_COLORS[l] : "White",
+            "",
+            !mouseInScroll(rowScroll) ? "" : locked ? lockedTip() : blockArmed ? "Click again to block them. Anything they planted in you is forgotten." : `${ACCESS_LABELS[l]}${level2 === l ? " (now)" : ""}: they ${l === "normal" ? "get what your usual settings allow" : ACCESS_WORDS[l]}`,
+            locked
+          );
+        });
+        const armed2 = statForgetArmed === row.memberId && Date.now() < statForgetArmedUntil;
+        tipButton(
+          STAT_FORGET_LEFT,
+          statForgetTop(i),
+          STAT_FORGET_WIDTH,
+          STAT_FORGET_HEIGHT,
+          armed2 ? "Sure?" : "[x]",
+          locked ? "#ddd" : armed2 ? "#ffb3b3" : "White",
+          "",
+          !mouseInScroll(rowScroll) ? "" : locked ? lockedTip() : armed2 ? "Click again to delete this person's trust. It cannot be undone." : "Forget this person: deletes their trust",
+          locked
+        );
+      });
+    });
+    noteRowsDrawn();
+  }
+  function clickStats() {
+    if (!extremeLocked()) {
+      layoutStats(trustStatRows(trustSearch).length);
+      if (!clickScrollBar(rowScroll) && !clickStatAccess()) clickStatForget();
+    }
+    return true;
+  }
+  function resetStats() {
+    trustSearch = "";
+    statForgetArmed = 0;
+  }
+  var STAT_NAME_X, STAT_VALUE_X, STAT_DETAIL_X, STAT_NAME_MAX, STAT_LINE_HEIGHT, STAT_EXPERIENCE_Y, STAT_HEADER_Y, STAT_LIST_TOP, STAT_LIST_BOTTOM, STAT_FIRST_ROW_Y, STAT_DECAY_Y, TRUST_SEARCH_ID, TRUST_SEARCH_LABEL_X, TRUST_SEARCH_LEFT, TRUST_SEARCH_WIDTH, TRUST_SEARCH_HEIGHT, STAT_FORGET_WIDTH, STAT_FORGET_HEIGHT, STAT_FORGET_LEFT, STAT_ACCESS_WIDTH, STAT_ACCESS_GAP, STAT_ACCESS_LEFT, STAT_ACCESS_COLORS, STAT_DETAIL_MAX, statBlockArmed, statBlockArmedUntil, trustSearch, statForgetArmed, statForgetArmedUntil, DECAY_ID, DECAY_HEIGHT;
+  var init_menu_stats = __esm({
+    "src/menu-stats.ts"() {
+      "use strict";
+      init_access();
+      init_extreme();
+      init_log();
+      init_menu_parts();
+      init_panel();
+      init_storage();
+      init_trust();
+      STAT_NAME_X = BOX_LEFT;
+      STAT_VALUE_X = BOX_LEFT + 420;
+      STAT_DETAIL_X = BOX_LEFT + 500;
+      STAT_NAME_MAX = 400;
+      STAT_LINE_HEIGHT = 40;
+      STAT_EXPERIENCE_Y = 290;
+      STAT_HEADER_Y = 330;
+      STAT_LIST_TOP = 352;
+      STAT_LIST_BOTTOM = 800;
+      STAT_FIRST_ROW_Y = STAT_LIST_TOP + 20;
+      STAT_DECAY_Y = 848;
+      TRUST_SEARCH_ID = "HypnosisAddonTrustSearch";
+      TRUST_SEARCH_LABEL_X = BOX_LEFT + 760;
+      TRUST_SEARCH_LEFT = BOX_LEFT + 850;
+      TRUST_SEARCH_WIDTH = 380;
+      TRUST_SEARCH_HEIGHT = 40;
+      STAT_FORGET_WIDTH = 90;
+      STAT_FORGET_HEIGHT = 34;
+      STAT_FORGET_LEFT = PANEL_LEFT + PANEL_WIDTH - 20 - 44 - STAT_FORGET_WIDTH - 12;
+      STAT_ACCESS_WIDTH = 72;
+      STAT_ACCESS_GAP = 6;
+      STAT_ACCESS_LEFT = STAT_FORGET_LEFT - ACCESS_LEVELS.length * (STAT_ACCESS_WIDTH + STAT_ACCESS_GAP) - 4;
+      STAT_ACCESS_COLORS = { blocked: "#ffb3b3", normal: "#cfe8cf", toy: "#d8c7ff" };
+      STAT_DETAIL_MAX = STAT_ACCESS_LEFT - STAT_DETAIL_X - 12;
+      statBlockArmed = 0;
+      statBlockArmedUntil = 0;
+      trustSearch = "";
+      statForgetArmed = 0;
+      statForgetArmedUntil = 0;
+      DECAY_ID = "HypnosisAddonDecayRate";
+      DECAY_HEIGHT = 44;
+    }
+  });
+
   // src/wizard.ts
   function applySetup(cfg) {
     const on2 = new Set(cfg.features);
@@ -19655,289 +21190,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const tabs = TABS2;
     return getTriggerView() === "hidden" ? tabs.filter((t) => t.name !== "Planted") : tabs;
   }
-  function dataButtonLeft(index) {
-    return BOX_LEFT + index * (DATA_BUTTON_WIDTH + DATA_BUTTON_GAP);
-  }
-  function plantedPageCount(count) {
-    return Math.max(1, Math.ceil(count / PLANTED_ROWS_PER_PAGE));
-  }
-  function plantedRowTop(slot) {
-    return PLANTED_ROW_TOP + slot * PLANTED_ROW_STEP;
-  }
-  function drawPurgeButton(left, top, height, holding) {
-    const mode = getTriggerRemoval();
-    const off2 = holding || extremeLocked() || mode === "cant";
-    tipButton(
-      left,
-      top,
-      PLANTED_BUTTON_WIDTH,
-      height,
-      holding ? "Holding" : mode === "struggle" ? "Try" : "Forget",
-      off2 ? "#ddd" : "#ffe0e0",
-      "",
-      extremeLocked() ? lockedTip() : holding ? "It is holding you. /echs safeword clears it" : mode === "cant" ? "You can't remove triggers (Triggers tab). Its planter or a full keyholder can" : mode === "struggle" ? "Try to pull it out: it may go, weaken, go off or dig in. One try every 30 minutes" : "Forget this trigger",
-      off2
-    );
-  }
-  function drawPlanted() {
-    const all = sweptTriggers();
-    if (plantedDetail > all.length) plantedDetail = 0;
-    if (plantedDetail) {
-      drawPlantedDetail(isTriggerInEffect(all[plantedDetail - 1]));
-      return;
-    }
-    const pages = plantedPageCount(all.length);
-    if (plantedPage >= pages) plantedPage = pages - 1;
-    if (!all.length) drawLeftTextFit("No triggers are planted in you.", CONTENT_LEFT, PLANTED_ROW_TOP + 24, PLANTED_TEXT_MAX, "Gray");
-    const reveal = triggerPhrasesVisible(false);
-    const start = plantedPage * PLANTED_ROWS_PER_PAGE;
-    all.slice(start, start + PLANTED_ROWS_PER_PAGE).forEach((t, slot) => {
-      const top = plantedRowTop(slot);
-      const holding = isTriggerInEffect(t);
-      drawLeftTextFit(
-        `${start + slot + 1}. ${triggerRow(t, reveal, all)}`,
-        CONTENT_LEFT,
-        top + PLANTED_ROW_HEIGHT / 2,
-        PLANTED_TEXT_MAX,
-        holding ? "#a00000" : "Black"
-      );
-      tipButton(PLANTED_DETAILS_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT, "Details", "White", "", "What it does");
-      drawPurgeButton(PLANTED_PURGE_LEFT, top, PLANTED_ROW_HEIGHT, holding);
-    });
-    if (pages > 1) {
-      tipButton(PAGE_PREV_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2, "Prev", "White", "", "", plantedPage === 0);
-      tipButton(PAGE_NEXT_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2, "Next", "White", "", "", plantedPage >= pages - 1);
-      drawLeftText(`${plantedPage + 1} / ${pages}`, PAGE_NEXT_LEFT2 + PAGE_BUTTON_WIDTH2 + 20, PLANTED_PAGE_TOP + PAGE_BUTTON_HEIGHT2 / 2, "Gray");
-    }
-    drawClearAll(all.length);
-  }
-  function drawClearAll(count) {
-    if (!count) return;
-    const refusal = clearAllRefusal();
-    const armed2 = !refusal && Date.now() < clearAllArmedUntil;
-    tipButton(
-      CONTENT_LEFT,
-      CLEAR_ALL_TOP,
-      CLEAR_ALL_WIDTH,
-      CLEAR_ALL_HEIGHT,
-      armed2 ? "Confirm?" : "Forget All",
-      refusal ? "#ddd" : armed2 ? "#ffb3b3" : "#ffe0e0",
-      "",
-      refusal ? "Not while anything has hold of you" : "Forgets every trigger, asks once first",
-      !!refusal
-    );
-    drawLeftTextWrap(
-      refusal ?? (armed2 ? `Click again to forget ${count === 1 ? "it" : `all ${count}`}, including any you cannot see. This cannot be undone.` : `Forgets ${count === 1 ? "the 1 trigger" : `all ${count} triggers`}, including any you cannot see.`),
-      CLEAR_ALL_NOTE_X,
-      CLEAR_ALL_TOP + CLEAR_ALL_HEIGHT / 2,
-      CLEAR_ALL_NOTE_WIDTH,
-      CLEAR_ALL_HEIGHT + 20,
-      refusal || armed2 ? "#a00000" : "Gray"
-    );
-  }
-  function drawPlantedDetail(holding) {
-    let y = PLANTED_ROW_TOP + 20;
-    for (const line of describeTriggerDetail(plantedDetail, false)) {
-      drawLeftTextWrap(line, CONTENT_LEFT, y, PANEL_WIDTH - 120, 64, "Black");
-      y += 70;
-    }
-    tipButton(CONTENT_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT, "Back", "White", "", "Back to the list");
-    drawPurgeButton(DETAIL_PURGE_LEFT, CLEAR_ALL_TOP, CLEAR_ALL_HEIGHT, holding);
-  }
-  function purgePlanted(index) {
-    return tryForgetTrigger(index);
-  }
-  function clickClearAll() {
-    const refusal = clearAllRefusal();
-    if (refusal) {
-      clearAllArmedUntil = 0;
-      return refusal;
-    }
-    if (Date.now() > clearAllArmedUntil) {
-      clearAllArmedUntil = Date.now() + CLEAR_ALL_ARM_MS;
-      return "Click Forget All again within 5 seconds to forget every trigger planted in you.";
-    }
-    clearAllArmedUntil = 0;
-    const n = forgetAllTriggers();
-    return `Forgot ${n === 1 ? "1 trigger" : `${n} triggers`}.`;
-  }
-  function clickPlanted() {
-    const all = sweptTriggers();
-    if (plantedDetail) {
-      if (MouseIn(CONTENT_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT)) {
-        plantedDetail = 0;
-      } else if (MouseIn(DETAIL_PURGE_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT)) {
-        const before = all.length;
-        const said = purgePlanted(plantedDetail);
-        if (said) notifyLocal(said);
-        if (sweptTriggers().length < before) plantedDetail = 0;
-      }
-      return true;
-    }
-    const pages = plantedPageCount(all.length);
-    if (pages > 1) {
-      if (MouseIn(PAGE_PREV_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2)) {
-        plantedPage = Math.max(0, plantedPage - 1);
-        return true;
-      }
-      if (MouseIn(PAGE_NEXT_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2)) {
-        plantedPage = Math.min(pages - 1, plantedPage + 1);
-        return true;
-      }
-    }
-    const start = plantedPage * PLANTED_ROWS_PER_PAGE;
-    const onPage = Math.min(PLANTED_ROWS_PER_PAGE, all.length - start);
-    for (let slot = 0; slot < onPage; slot++) {
-      const top = plantedRowTop(slot);
-      if (MouseIn(PLANTED_DETAILS_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
-        plantedDetail = start + slot + 1;
-        return true;
-      }
-      if (MouseIn(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
-        const said = purgePlanted(start + slot + 1);
-        if (said) notifyLocal(said);
-        return true;
-      }
-    }
-    if (all.length && MouseIn(CONTENT_LEFT, CLEAR_ALL_TOP, CLEAR_ALL_WIDTH, CLEAR_ALL_HEIGHT)) {
-      notifyLocal(clickClearAll());
-    }
-    return true;
-  }
-  function setDetailLines(set) {
-    const out = [];
-    set.triggers.forEach((t, i) => {
-      out.push(`${i + 1}. ${t.label.split("{me}").join("[planter]")}`);
-      for (const l of t.lines) out.push(`      ${l.split("{me}").join("[planter]")}`);
-    });
-    return out;
-  }
-  function setRowText(set, n) {
-    const size = `${set.triggers.length} trigger${set.triggers.length === 1 ? "" : "s"}`;
-    return `${n}. ${set.name} \xB7 ${size} \xB7 ${set.from ? `learned from ${set.from}` : "recorded by you"}`;
-  }
-  function removeSetRename() {
-    if (document.getElementById(SET_RENAME_ID)) ElementRemove(SET_RENAME_ID);
-  }
-  function drawSets() {
-    const all = listTriggerSets();
-    if (setDetail > all.length) setDetail = 0;
-    if (setDetail) return drawSetDetail(all[setDetail - 1]);
-    removeSetRename();
-    const pages = plantedPageCount(all.length);
-    if (setsPage >= pages) setsPage = pages - 1;
-    if (!all.length) drawLeftTextWrap("No sets yet. On the popup's Sets tab, name a set and press record while someone is under you, or learn one from someone.", CONTENT_LEFT, PLANTED_ROW_TOP + 24, PANEL_WIDTH - 120, 80, "Gray");
-    const start = setsPage * PLANTED_ROWS_PER_PAGE;
-    all.slice(start, start + PLANTED_ROWS_PER_PAGE).forEach((s, slot) => {
-      const top = plantedRowTop(slot);
-      const armed2 = setForgetArmed.index === start + slot + 1 && Date.now() < setForgetArmed.until;
-      drawLeftTextFit(setRowText(s, start + slot + 1), CONTENT_LEFT, top + PLANTED_ROW_HEIGHT / 2, PLANTED_TEXT_MAX, "Black");
-      tipButton(PLANTED_DETAILS_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT, "Lines", "White", "", "What it says, and rename it");
-      tipButton(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT, armed2 ? "Sure?" : "Forget", armed2 ? "#ffb3b3" : "#ffe0e0", "", "Forget this set (click twice)");
-    });
-    if (pages > 1) {
-      tipButton(PAGE_PREV_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2, "Prev", "White", "", "", setsPage === 0);
-      tipButton(PAGE_NEXT_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2, "Next", "White", "", "", setsPage >= pages - 1);
-      drawLeftText(`${setsPage + 1} / ${pages}`, PAGE_NEXT_LEFT2 + PAGE_BUTTON_WIDTH2 + 20, PLANTED_PAGE_TOP + PAGE_BUTTON_HEIGHT2 / 2, "Gray");
-    }
-  }
-  function drawSetDetail(set) {
-    const lines2 = setDetailLines(set);
-    const pages = Math.max(1, Math.ceil(lines2.length / SET_LINES_PER_PAGE));
-    if (setLinesPage >= pages) setLinesPage = pages - 1;
-    drawLeftTextFit(`${set.name} \xB7 ${set.from ? `learned from ${set.from}` : "recorded by you"}`, CONTENT_LEFT, PLANTED_ROW_TOP - 10, PANEL_WIDTH - 120, "Black");
-    lines2.slice(setLinesPage * SET_LINES_PER_PAGE, (setLinesPage + 1) * SET_LINES_PER_PAGE).forEach((l, i) => {
-      drawLeftTextFit(l, CONTENT_LEFT, PLANTED_ROW_TOP + 40 + i * SET_LINE_STEP, PANEL_WIDTH - 120, l.startsWith(" ") ? "#444" : "Black");
-    });
-    if (pages > 1) {
-      tipButton(PAGE_PREV_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2, "Prev", "White", "", "", setLinesPage === 0);
-      tipButton(PAGE_NEXT_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2, "Next", "White", "", "", setLinesPage >= pages - 1);
-      drawLeftText(`${setLinesPage + 1} / ${pages}`, PAGE_NEXT_LEFT2 + PAGE_BUTTON_WIDTH2 + 20, PLANTED_PAGE_TOP + PAGE_BUTTON_HEIGHT2 / 2, "Gray");
-    }
-    tipButton(CONTENT_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT, "Back", "White", "", "Back to the list");
-    let element = document.getElementById(SET_RENAME_ID);
-    if (!element) {
-      element = ElementCreateInput(SET_RENAME_ID, "text", set.name, MAX_SET_NAME_LENGTH);
-      element.placeholder = "new name";
-    }
-    ElementPosition(SET_RENAME_ID, RENAME_LEFT + RENAME_WIDTH / 2, CLEAR_ALL_TOP + CLEAR_ALL_HEIGHT / 2, RENAME_WIDTH, CLEAR_ALL_HEIGHT);
-    tipButton(RENAME_BUTTON_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT, "Rename", "White", "", "Give it the name in the box");
-  }
-  function clickForgetSet(index, now = Date.now()) {
-    const set = listTriggerSets()[index - 1];
-    if (!set) return `There is no set ${index}.`;
-    if (setForgetArmed.index !== index || now > setForgetArmed.until) {
-      setForgetArmed = { index, until: now + CLEAR_ALL_ARM_MS };
-      return `Click Forget again within 5 seconds to forget "${set.name}".`;
-    }
-    setForgetArmed = { index: 0, until: 0 };
-    forgetTriggerSet(set.name);
-    return `Forgot the set "${set.name}".`;
-  }
-  function renameSetAt(index, to) {
-    const set = listTriggerSets()[index - 1];
-    if (!set) return `There is no set ${index}.`;
-    return renameTriggerSet(set.name, to) ?? `Renamed to "${to.trim()}".`;
-  }
-  function clickSets() {
-    const all = listTriggerSets();
-    if (setDetail) {
-      const set = all[setDetail - 1];
-      const lines2 = set ? setDetailLines(set) : [];
-      const pages2 = Math.max(1, Math.ceil(lines2.length / SET_LINES_PER_PAGE));
-      if (pages2 > 1 && MouseIn(PAGE_PREV_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2)) setLinesPage = Math.max(0, setLinesPage - 1);
-      else if (pages2 > 1 && MouseIn(PAGE_NEXT_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2)) setLinesPage = Math.min(pages2 - 1, setLinesPage + 1);
-      else if (MouseIn(CONTENT_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT)) {
-        setDetail = 0;
-        removeSetRename();
-      } else if (set && MouseIn(RENAME_BUTTON_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT)) {
-        const to = String(document.getElementById(SET_RENAME_ID)?.value ?? "");
-        notifyLocal(renameSetAt(setDetail, to));
-      }
-      return true;
-    }
-    const pages = plantedPageCount(all.length);
-    if (pages > 1) {
-      if (MouseIn(PAGE_PREV_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2)) {
-        setsPage = Math.max(0, setsPage - 1);
-        return true;
-      }
-      if (MouseIn(PAGE_NEXT_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2)) {
-        setsPage = Math.min(pages - 1, setsPage + 1);
-        return true;
-      }
-    }
-    const start = setsPage * PLANTED_ROWS_PER_PAGE;
-    const onPage = Math.min(PLANTED_ROWS_PER_PAGE, all.length - start);
-    for (let slot = 0; slot < onPage; slot++) {
-      const top = plantedRowTop(slot);
-      if (MouseIn(PLANTED_DETAILS_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
-        setDetail = start + slot + 1;
-        setLinesPage = 0;
-        removeSetRename();
-        return true;
-      }
-      if (MouseIn(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
-        notifyLocal(clickForgetSet(start + slot + 1));
-        return true;
-      }
-    }
-    return true;
-  }
-  function attemptControlHeight() {
-    return ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT;
-  }
-  function dropdownSlot() {
-    return attemptControlHeight() + CYCLE_GAP;
-  }
-  function reapplyTranceEyes() {
-    if (!isHypnotized()) return;
-    restoreTranceEyes();
-    applyTranceEyes();
-  }
-  function removeDropdowns(rows) {
-    for (const r of rows) if (document.getElementById(r.id)) ElementRemove(r.id);
-  }
   function dropdownsExtra(rows) {
     return {
       height: () => rows().length * dropdownSlot(),
@@ -19946,691 +21198,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
       hide: () => removeDropdowns(rows())
     };
   }
-  function drawDropdowns(rows, top, width) {
-    rows.forEach((row, i) => drawDropdownRow(row, top + i * dropdownSlot(), width, row.lockable === false ? false : settingsLocked()));
-  }
-  function drawDropdownRow(row, top, width, locked) {
-    drawLeftTextFit(row.label, BOX_LEFT, top + ATTEMPT_BUTTON_HEIGHT / 2, DROPDOWN_LABEL_WIDTH, locked ? "Gray" : "Black", DROPDOWN_LABEL_SIZE);
-    drawLeftTextWrap(
-      row.caption(),
-      BOX_LEFT,
-      top + ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
-      width,
-      ATTEMPT_CAPTION_HEIGHT,
-      locked ? "Gray" : "#555",
-      CAPTION_SIZE,
-      18
-    );
-    const inView = top >= rowScroll.top && top + ATTEMPT_BUTTON_HEIGHT <= rowScroll.top + rowScroll.height;
-    let element = document.getElementById(row.id);
-    if (!inView) {
-      if (element) ElementRemove(row.id);
-      return;
-    }
-    if (!element) {
-      element = ElementCreateDropdown(
-        row.id,
-        row.options.map((o) => o.label),
-        function() {
-          if (row.lockable !== false && settingsLocked()) return;
-          const picked = row.options[this.selectedIndex];
-          if (picked) {
-            row.set(picked.key);
-            log(`setting now: ${row.label} ${picked.label}`);
-          }
-        }
-      );
-    }
-    const index = row.options.findIndex((o) => o.key === row.get());
-    if (index >= 0 && element.selectedIndex !== index) element.selectedIndex = index;
-    element.disabled = locked;
-    const left = BOX_LEFT + DROPDOWN_LABEL_WIDTH + 20;
-    ElementPosition(row.id, left + DROPDOWN_WIDTH / 2, top + ATTEMPT_BUTTON_HEIGHT / 2, DROPDOWN_WIDTH, ATTEMPT_BUTTON_HEIGHT);
-  }
-  function tranceDropdownsHeight() {
-    return TRANCE_DROPDOWNS.length * dropdownSlot();
-  }
-  function remoteChoiceLabel(c, value2) {
-    return c.labelOf?.(value2) ?? c.options.find((o) => o.key === value2)?.label ?? value2;
-  }
-  function remoteChoices() {
-    const fromDropdown = (key2, label, id, off2) => {
-      const d = TRANCE_DROPDOWNS.find((x) => x.id === id);
-      return { key: key2, label, tab: "Trance Defaults", options: d.options, off: off2, moderate: true, get: d.get, set: d.set };
-    };
-    const inductions = (key2, label, options, get, set, off2, moderate = false) => ({ key: key2, label, tab: "Inductions", options, off: off2, moderate, get, set });
-    return [
-      // The Inductions tab, in its screen order.
-      inductions("maxAttempts", "Attempts before they must wait", ATTEMPT_LIMITS.map((n) => ({ key: String(n), label: String(n) })), () => String(getMaxAttempts()), (v) => setMaxAttempts(Number(v)), void 0, true),
-      inductions("inductionSeconds", "Time to go under (after you answer)", INDUCTION_TIMES.map((n) => ({ key: String(n), label: `${n} seconds` })), () => String(getInductionSeconds()), (v) => setInductionSeconds(Number(v)), void 0, true),
-      inductions("defaultStance", "When someone tries to hypnotize me", DEFAULT_STANCES, getDefaultStance, setDefaultStance, "prompt"),
-      inductions("awayStance", "When I'm away", AWAY_STANCES, getAwayStance, setAwayStance, "refuse"),
-      inductions("toyMode", "Toy mode", [{ key: "off", label: "Off" }, { key: "on", label: "On" }], () => getToyMode() ? "on" : "off", (v) => setToyMode(v === "on"), "off"),
-      inductions("toyScope", "Toy mode is for", TOY_SCOPES, getToyScope, setToyScope),
-      inductions("deepestTier", '"Sink deeper" stops at', DEEPEST_TIERS, getDeepestTier, setDeepestTier, "never", true),
-      // Trance Defaults.
-      fromDropdown("screenEffect", "Screen effect", SCREEN_EFFECT_ID, "none"),
-      fromDropdown("tranceEyes", "Eyes while under", TRANCE_EYES_ID, ""),
-      fromDropdown("tranceEyeColor", "Eye colour while under", TRANCE_EYE_COLOR_ID, ""),
-      {
-        key: "pulseColor",
-        label: "Pulse colour",
-        tab: "Trance Defaults",
-        moderate: true,
-        options: PULSE_COLORS.filter((c) => c.key !== "custom").map((c) => ({ key: c.key, label: c.label })),
-        get: getPulseColor,
-        set: (value2) => {
-          setPulseColor(value2);
-          pulseHexError = "";
-        }
-      },
-      // Full keys only from here (v1.16.2, job6.md stage 3, DW): no `off`, no `moderate`. Appended,
-      // so a v1.16.1 keyholder, which keeps the first 20, still sees everything it knows.
-      ...fullOnlyChoices()
-    ];
-  }
-  function fullOnlyChoices() {
-    const full = (tab2, key2, label, options, get, set) => ({ key: key2, label, tab: tab2, options, get, set });
-    const depthLabel2 = (v) => `${v} (${tierLabel(tierOf(Number(v)))})`;
-    const out = [
-      full("Triggers", "triggerScope", "Who else can fire triggers planted in you", TRIGGER_SCOPES, getTriggerScope, (v) => setTriggerScope(v)),
-      full("Triggers", "triggerLifespan", "Longest a new trigger lasts", TRIGGER_LIFESPANS.map((l) => ({ key: String(l.minutes), label: l.label })), () => String(getTriggerLifespan()), (v) => setTriggerLifespan(Number(v))),
-      {
-        key: "triggerDuration",
-        label: "Minutes a fired trigger lasts (0 = until released)",
-        tab: "Triggers",
-        options: [],
-        range: { min: 0, max: 1440, steps: [-60, -5, 5, 60] },
-        labelOf: (v) => v === "0" ? "until released" : `${v} min`,
-        get: () => String(getTriggerDuration()),
-        set: (v) => setTriggerDuration(Number(v))
-      },
-      full("Triggers", "triggerDecay", "Triggers fade without reinforcement", DECAY_RATES, getTriggerDecayRate, (v) => setTriggerDecayRate(v)),
-      full("Triggers", "dropTriggers", "Drop triggers", DROP_MODES, getDropMode, (v) => setDropMode(v)),
-      full("Triggers", "triggerView", "My triggers list", TRIGGER_VIEWS, getTriggerView, (v) => setTriggerView(v)),
-      full("General", "reportWithout", "Played without ECHS, tell", REPORT_WITHOUT, getReportWithout, (v) => setReportWithout(v)),
-      full("Stats", "trustDecay", "Trust fades when you don't see someone", DECAY_RATES, getDecayRate, (v) => setDecayRate(v))
-    ];
-    for (const gate3 of DEPTH_GATES) {
-      out.push({
-        key: `depth:${gate3.key}`,
-        label: gate3.label,
-        tab: "Depth",
-        options: [],
-        range: { min: 0, max: MAX_GATE_DEPTH, steps: [-20, -5, 5, 20] },
-        labelOf: depthLabel2,
-        get: () => String(requiredDepth(gate3.key)),
-        set: (v) => setDepthOverride(gate3.key, Number(v))
-      });
-      if (isChemicalToggleable(gate3.key)) {
-        out.push(
-          full("Depth", `reach:${gate3.key}`, `${gate3.label}: may arousal reach it`, [{ key: "earned", label: "Earned only" }, { key: "arousal", label: "Arousal ok" }], () => getChemicalReach(gate3.key) ? "arousal" : "earned", (v) => setChemicalReach(gate3.key, v === "arousal"))
-        );
-      }
-    }
-    out.push(
-      // The offered rungs only: the last ("skill can beat my resistance") is not on her own button either.
-      full("Depth", "skillHonour", "A hypnotist's skill", SKILL_HONOUR_OFFERED, getSkillHonour, setSkillHonour),
-      {
-        key: "depthDefaults",
-        label: "Depth requirements",
-        tab: "Depth",
-        // Only "defaults" can be picked; "changed" is how it reads once anyone has moved one.
-        options: [{ key: "defaults", label: "Reset to defaults" }],
-        labelOf: (v) => v === "defaults" ? "all at their defaults" : "some changed",
-        get: () => DEPTH_GATES.some((g) => getDepthOverride(g.key) !== void 0) ? "changed" : "defaults",
-        set: () => clearDepthOverrides()
-      },
-      // v1.26.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
-      full("Triggers", "triggerSetMode", "Trigger sets", TRIGGER_SET_MODES, getTriggerSetMode, (v) => setTriggerSetMode(v)),
-      // v1.29.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
-      full("Triggers", "triggerRemoval", "When I try to remove a trigger", TRIGGER_REMOVALS, getTriggerRemoval, (v) => setTriggerRemoval(v)),
-      // v1.30.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
-      full("Triggers", "triggerProbe", "Hypnotists can find my triggers", TRIGGER_PROBES, getTriggerProbe, (v) => setTriggerProbe(v)),
-      // v1.31.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
-      full("Triggers", "triggerClaim", "Other hypnotists can remove or take my triggers", TRIGGER_PROBES, getTriggerClaim, (v) => setTriggerClaim(v)),
-      // v1.32.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
-      full("Inductions", "openToOthers", "Others can command me when my hypnotist allows", OPEN_TO_OTHERS, getOpenToOthers, (v) => setOpenToOthers(v)),
-      // v1.42.0 (DW: keyholders can change it). Last, so an older keyholder's list is unchanged.
-      full("Inductions", "fractionation", "Fractionation", ON_OFF, getFractionation, (v) => setFractionation(v)),
-      // v1.47.0 (job7 decision 9: her owner and full keyholders can change them). Last, so an older keyholder's list is unchanged.
-      full("Triggers", "chainSteps", "Later steps in a chain", CHAIN_STEP_LIMITS, getChainStepLimit, setChainStepLimit),
-      full("Triggers", "chainWait", "Longest wait between steps", CHAIN_WAIT_LIMITS, getChainWaitLimit, setChainWaitLimit),
-      // v1.56.0 (Part A): what "Chemicals count" on the Depth tab was. Last, as above.
-      full("Inductions", "arousalStrength", "Arousal makes me easier to hypnotize", CHEMICAL_STRENGTHS, () => getChemicalStrength("arousal"), (v) => setChemicalStrength("arousal", v)),
-      full("Inductions", "drugStrength", "Drugs affect my trance", CHEMICAL_STRENGTHS, () => getChemicalStrength("drugs"), (v) => setChemicalStrength("drugs", v))
-    );
-    return out;
-  }
-  function removePulseHexInput() {
-    if (document.getElementById(PULSE_HEX_ID)) ElementRemove(PULSE_HEX_ID);
-  }
-  function pulseControlsHeight() {
-    return dropdownSlot() * (getPulseColor() === "custom" ? 2 : 1);
-  }
-  function drawPulseControls(top, width) {
-    const locked = settingsLocked();
-    drawDropdownRow(PULSE_COLOR_DROPDOWN, top, width, locked);
-    if (getPulseColor() !== "custom") {
-      removePulseHexInput();
-      return;
-    }
-    const at2 = top + dropdownSlot();
-    const inputLeft = BOX_LEFT + PULSE_HEX_LABEL_WIDTH + 20;
-    drawLeftTextFit("Colour code:", BOX_LEFT, at2 + ATTEMPT_BUTTON_HEIGHT / 2, PULSE_HEX_LABEL_WIDTH, locked ? "Gray" : "Black");
-    DrawRect(inputLeft + PULSE_HEX_WIDTH + 20, at2 + (ATTEMPT_BUTTON_HEIGHT - PULSE_SWATCH_SIZE) / 2, PULSE_SWATCH_SIZE, PULSE_SWATCH_SIZE, getPulseCustom());
-    drawLeftTextWrap(
-      pulseHexError || "For example #FF69B4. Saves when you click away or press Enter.",
-      BOX_LEFT,
-      at2 + ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
-      width,
-      ATTEMPT_CAPTION_HEIGHT,
-      pulseHexError ? "#a00000" : locked ? "Gray" : "#555",
-      CAPTION_SIZE,
-      18
-    );
-    if (at2 < rowScroll.top || at2 + ATTEMPT_BUTTON_HEIGHT > rowScroll.top + rowScroll.height) {
-      removePulseHexInput();
-      return;
-    }
-    let element = document.getElementById(PULSE_HEX_ID);
-    if (!element) {
-      element = ElementCreateInput(PULSE_HEX_ID, "text", getPulseCustom(), 9);
-      element.addEventListener("blur", function() {
-        if (settingsLocked()) return;
-        const saved = setPulseCustom(this.value);
-        pulseHexError = saved ? "" : `"${this.value.trim().slice(0, 12)}" is not a colour code, so your colour is unchanged. Try one like #FF69B4.`;
-        if (saved) {
-          this.value = saved;
-          log(`pulse colour now ${saved}`);
-        }
-      });
-      element.addEventListener("keydown", function(event) {
-        if (event.key === "Enter") this.blur();
-      });
-    }
-    if (document.activeElement !== element && !pulseHexError) element.value = getPulseCustom();
-    element.disabled = locked;
-    ElementPosition(PULSE_HEX_ID, inputLeft + PULSE_HEX_WIDTH / 2, at2 + ATTEMPT_BUTTON_HEIGHT / 2, PULSE_HEX_WIDTH, ATTEMPT_BUTTON_HEIGHT);
-  }
-  function dropCaption() {
-    const mode = getDropMode();
-    if (mode === "off") return "A trigger cannot drop you straight into trance.";
-    if (mode === "once") return "A trigger may drop you into trance once, then it is gone.";
-    return "A trigger may drop you into trance each time, until it fades \u2014 if its hypnotist asked.";
-  }
-  function drawDurationControl(top, width) {
-    const locked = settingsLocked();
-    drawLeftTextFit("Minutes a fired trigger lasts:", BOX_LEFT, top + ATTEMPT_BUTTON_HEIGHT / 2, DROPDOWN_LABEL_WIDTH, locked ? "Gray" : "Black", DROPDOWN_LABEL_SIZE);
-    drawLeftTextWrap(
-      "0 keeps it until it is released, or until the safeword. Up to 1440 (a day).",
-      BOX_LEFT,
-      top + ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
-      width,
-      ATTEMPT_CAPTION_HEIGHT,
-      locked ? "Gray" : "#555",
-      CAPTION_SIZE,
-      18
-    );
-    if (top < rowScroll.top || top + ATTEMPT_BUTTON_HEIGHT > rowScroll.top + rowScroll.height) {
-      if (document.getElementById(DURATION_ID)) ElementRemove(DURATION_ID);
-      return;
-    }
-    let element = document.getElementById(DURATION_ID);
-    if (!element) {
-      element = ElementCreateInput(DURATION_ID, "number", String(getTriggerDuration()), 4);
-      element.min = "0";
-      element.max = "1440";
-      element.inputMode = "numeric";
-      element.addEventListener("blur", function(event) {
-        ElementNumberInputBlur.call(this, event);
-        if (settingsLocked()) return;
-        const saved = setTriggerDuration(Number(this.value));
-        this.value = String(saved);
-        log(`trigger duration set to ${saved} min`);
-      });
-    }
-    if (document.activeElement !== element) element.value = element.defaultValue = String(getTriggerDuration());
-    element.disabled = locked;
-    const left = BOX_LEFT + DROPDOWN_LABEL_WIDTH + 20;
-    ElementPosition(DURATION_ID, left + DURATION_WIDTH / 2, top + ATTEMPT_BUTTON_HEIGHT / 2, DURATION_WIDTH, ATTEMPT_BUTTON_HEIGHT);
-  }
-  function chemDropdowns() {
-    return DEPTH_GATES.filter((g) => g.earnedOnly).map((g) => ({
-      id: CHEM_PREFIX + g.key,
-      label: "",
-      options: [{ key: "earned", label: "Earned only" }, { key: "arousal", label: "Arousal ok" }],
-      get: () => isChemicalToggleable(g.key) && getChemicalReach(g.key) ? "arousal" : "earned",
-      set: (key2) => {
-        if (!isChemicalToggleable(g.key)) return;
-        const now = key2 === "arousal";
-        if (now === getChemicalReach(g.key)) return;
-        setChemicalReach(g.key, now);
-        notifyLocal(now ? `${g.label}: arousal may reach this now \u2014 anything seeded this way fades fast.` : `${g.label}: back to trust only.`);
-      },
-      caption: () => ""
-    }));
-  }
-  function depthRowsHeight() {
-    return DEPTH_GATES.length * DEPTH_ROW_HEIGHT;
-  }
-  function depthHeight() {
-    return depthRowsHeight() + DEPTH_SUMMARY_GAP + DEPTH_SUMMARY_HEIGHT + DEPTH_DROPDOWNS.length * dropdownSlot();
-  }
-  function wholeInView(top, height) {
-    return top >= rowScroll.top && top + height <= rowScroll.top + rowScroll.height;
-  }
-  function drawDepthGates(top0, width) {
-    const locked = settingsLocked();
-    const features = getFeatures();
-    const tip = (text2) => mouseInScroll(rowScroll) ? text2 : "";
-    const chems = new Map(chemDropdowns().map((d) => [d.id, d]));
-    DEPTH_GATES.forEach((gate3, i) => {
-      const top = top0 + i * DEPTH_ROW_HEIGHT;
-      const granted = !!features[gate3.key];
-      drawLeftTextFit(gate3.label, BOX_LEFT, top + DEPTH_BUTTON_HEIGHT / 2, DEPTH_LABEL_MAX, granted ? "Black" : "Gray", DROPDOWN_LABEL_SIZE);
-      const need = requiredDepth(gate3.key);
-      const stepColor = locked ? "#ddd" : granted ? "White" : "#eee";
-      tipButton(DEPTH_CTRL_LEFT, top, DEPTH_STEP_WIDTH, DEPTH_BUTTON_HEIGHT, `-${DEPTH_STEP}`, stepColor, "", "", locked || need <= 0);
-      const id = DEPTH_INPUT_PREFIX + gate3.key;
-      if (wholeInView(top, DEPTH_BUTTON_HEIGHT)) drawDepthInput(gate3.key, top, need, locked);
-      else if (document.getElementById(id)) ElementRemove(id);
-      tipButton(DEPTH_PLUS_LEFT, top, DEPTH_STEP_WIDTH, DEPTH_BUTTON_HEIGHT, `+${DEPTH_STEP}`, stepColor, "", "", locked || need >= MAX_GATE_DEPTH);
-      drawLeftTextFit(`[${tierLabel(tierOf(need))}]`, DEPTH_TIER_TEXT_LEFT, top + DEPTH_BUTTON_HEIGHT / 2, DEPTH_TIER_TEXT_MAX, granted ? "Black" : "Gray", DROPDOWN_LABEL_SIZE);
-      const chem = chems.get(CHEM_PREFIX + gate3.key);
-      if (chem) drawChemDropdown(chem, top, locked || !isChemicalToggleable(gate3.key));
-    });
-    const summary = top0 + depthRowsHeight() + DEPTH_SUMMARY_GAP;
-    tipButton(BOX_LEFT, summary, DEFAULTS_BUTTON_WIDTH, DEPTH_BUTTON_HEIGHT, "Reset to defaults", locked ? "#ddd" : "White", "", tip("Forget every depth you have changed"), locked);
-    const here = isHypnotized() ? `You are ${depthLabel(Math.floor(currentDepth()))} right now.` : "You are not under.";
-    drawLeftTextFit(here, BOX_LEFT + DEFAULTS_BUTTON_WIDTH + 40, summary + DEPTH_BUTTON_HEIGHT / 2, width - DEFAULTS_BUTTON_WIDTH - 40, "Gray", DROPDOWN_LABEL_SIZE);
-    drawDropdowns(DEPTH_DROPDOWNS, summary + DEPTH_SUMMARY_HEIGHT, width);
-  }
-  function drawChemDropdown(row, top, locked) {
-    let element = document.getElementById(row.id);
-    if (!wholeInView(top, DEPTH_BUTTON_HEIGHT)) {
-      if (element) ElementRemove(row.id);
-      return;
-    }
-    if (!element) {
-      element = ElementCreateDropdown(
-        row.id,
-        row.options.map((o) => o.label),
-        function() {
-          if (settingsLocked()) return;
-          const picked = row.options[this.selectedIndex];
-          if (picked) row.set(picked.key);
-        }
-      );
-    }
-    const index = row.options.findIndex((o) => o.key === row.get());
-    if (index >= 0 && element.selectedIndex !== index) element.selectedIndex = index;
-    element.disabled = locked;
-    ElementPosition(row.id, CHEM_LEFT + CHEM_WIDTH / 2, top + DEPTH_BUTTON_HEIGHT / 2, CHEM_WIDTH, DEPTH_BUTTON_HEIGHT);
-  }
-  function drawDepthInput(key2, top, need, locked) {
-    const id = DEPTH_INPUT_PREFIX + key2;
-    let element = document.getElementById(id);
-    if (!element) {
-      element = ElementCreateInput(id, "number", String(need), 2);
-      element.min = "0";
-      element.max = String(MAX_GATE_DEPTH);
-      element.inputMode = "numeric";
-      element.addEventListener("blur", function(event) {
-        if (settingsLocked()) return;
-        ElementNumberInputBlur.call(this, event);
-        const saved = setDepthOverride(key2, Number(this.value));
-        this.value = String(saved);
-        log(`${key2} now needs ${saved}`);
-      });
-      element.addEventListener("keydown", function(event) {
-        if (event.key === "Enter") this.blur();
-      });
-    }
-    if (document.activeElement !== element) element.value = element.defaultValue = String(need);
-    element.disabled = locked;
-    ElementPosition(id, DEPTH_INPUT_LEFT + DEPTH_INPUT_WIDTH / 2, top + DEPTH_BUTTON_HEIGHT / 2, DEPTH_INPUT_WIDTH, DEPTH_BUTTON_HEIGHT);
-  }
-  function removeDepthInputs() {
-    for (const id of DEPTH_INPUT_IDS) if (document.getElementById(id)) ElementRemove(id);
-  }
-  function clickDepthGates(top0) {
-    const summary = top0 + depthRowsHeight() + DEPTH_SUMMARY_GAP;
-    const onReset = MouseIn(BOX_LEFT, summary, DEFAULTS_BUTTON_WIDTH, DEPTH_BUTTON_HEIGHT);
-    for (let i = 0; i < DEPTH_GATES.length; i++) {
-      const top = top0 + i * DEPTH_ROW_HEIGHT;
-      const step = MouseIn(DEPTH_CTRL_LEFT, top, DEPTH_STEP_WIDTH, DEPTH_BUTTON_HEIGHT) ? -DEPTH_STEP : MouseIn(DEPTH_PLUS_LEFT, top, DEPTH_STEP_WIDTH, DEPTH_BUTTON_HEIGHT) ? DEPTH_STEP : 0;
-      if (!step) continue;
-      if (settingsLocked()) return true;
-      const gate3 = DEPTH_GATES[i];
-      const saved = setDepthOverride(gate3.key, requiredDepth(gate3.key) + step);
-      log(`${gate3.key} now needs ${saved}`);
-      return true;
-    }
-    if (onReset) {
-      if (settingsLocked()) return true;
-      clearDepthOverrides();
-      notifyLocal("Depth requirements reset to their defaults.");
-      return true;
-    }
-    return false;
-  }
-  function notifyLocal(message) {
-    log(message);
-    tellPlayer(message);
-  }
-  function clickDataButton(index) {
-    const name = DATA_BUTTONS[index];
-    if (name === "Export") {
-      const blob = exportSettings();
-      navigator.clipboard?.writeText(blob).then(
-        () => notifyLocal("Settings copied to clipboard. Keep it somewhere safe."),
-        () => {
-          notifyLocal("Could not reach the clipboard \u2014 copy the line below instead:");
-          notifyLocal(blob);
-        }
-      );
-      return;
-    }
-    if (name === "Import") {
-      if (settingsLocked()) {
-        notifyLocal(extremeLocked() ? extremeRefusal() : IMPORT_LOCKED_MESSAGE);
-        return;
-      }
-      navigator.clipboard?.readText().then(
-        (text2) => {
-          if (settingsLocked()) {
-            notifyLocal(extremeLocked() ? extremeRefusal() : IMPORT_LOCKED_MESSAGE);
-            return;
-          }
-          const result = importSettings(text2);
-          notifyLocal(result.ok ? `Imported: ${result.message}` : `Import failed: ${result.message}`);
-        },
-        () => notifyLocal("Could not read the clipboard \u2014 use /echs import <blob> instead.")
-      );
-      return;
-    }
-    if (Date.now() > resetArmedUntil) {
-      resetArmedUntil = Date.now() + RESET_ARM_MS;
-      notifyLocal("Click Reset again within 5 seconds to erase all trust, experience and settings.");
-      return;
-    }
-    resetArmedUntil = 0;
-    notifyLocal(resetSettings());
-  }
-  function safewordBlockHeight() {
-    return DATA_HEADING_HEIGHT + (safewordIsOff() ? 0 : DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP) + ATTEMPT_CAPTION_HEIGHT + 10;
-  }
-  function drawSafewordBlock(top, width) {
-    const off2 = safewordIsOff();
-    drawLeftTextFit(off2 ? "Your safeword: OFF" : "Your safeword: on", BOX_LEFT, top + DATA_HEADING_HEIGHT / 2, DROPDOWN_LABEL_WIDTH + 200, off2 ? "#a00000" : "Black", DROPDOWN_LABEL_SIZE);
-    let y = top + DATA_HEADING_HEIGHT;
-    if (!off2) {
-      tipButton(BOX_LEFT, y, SAFEWORD_BUTTON_WIDTH, DATA_BUTTON_HEIGHT, "Turn my safeword off\u2026", "#ffe0e0", "", !mouseInScroll(rowScroll) ? "" : "Two warnings first. Only your BC owner or a full keyholder can turn it back on.");
-      y += DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP;
-    }
-    drawLeftTextWrap(safewordStatusLine(), BOX_LEFT, y + ATTEMPT_CAPTION_HEIGHT / 2, width, ATTEMPT_CAPTION_HEIGHT, off2 ? "#a00000" : "#555", CAPTION_SIZE, 18);
-  }
-  function clickSafewordBlock(top) {
-    if (safewordIsOff()) return false;
-    if (!MouseIn(BOX_LEFT, top + DATA_HEADING_HEIGHT, SAFEWORD_BUTTON_WIDTH, DATA_BUTTON_HEIGHT)) return false;
-    offerSafewordOff();
-    return true;
-  }
-  function limitsBlockHeight() {
-    return DATA_HEADING_HEIGHT + DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT + 10;
-  }
-  function drawLimitsBlock(top, width) {
-    const n = getHardLimits().length;
-    drawLeftTextFit(`Your hard limits: ${n || "none"}`, BOX_LEFT, top + DATA_HEADING_HEIGHT / 2, DROPDOWN_LABEL_WIDTH + 200, "Black", DROPDOWN_LABEL_SIZE);
-    const y = top + DATA_HEADING_HEIGHT;
-    tipButton(BOX_LEFT, y, LIMITS_BUTTON_WIDTH, DATA_BUTTON_HEIGHT, "Hard limits\u2026", "#e8dcff", "", !mouseInScroll(rowScroll) ? "" : "Acts you never do, whatever else is set");
-    drawLeftTextWrap("Acts nobody can make you do: not your keyholders, your owner or Extreme. Only you change them.", BOX_LEFT, y + DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2, width, ATTEMPT_CAPTION_HEIGHT, "#555", CAPTION_SIZE, 18);
-  }
-  function clickLimitsBlock(top) {
-    if (!MouseIn(BOX_LEFT, top + DATA_HEADING_HEIGHT, LIMITS_BUTTON_WIDTH, DATA_BUTTON_HEIGHT)) return false;
-    openHardLimits();
-    return true;
-  }
-  function dataBlockHeight() {
-    return DATA_HEADING_HEIGHT + DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT + 10;
-  }
-  function drawDataBlock(top, width) {
-    drawLeftTextFit("Your data:", BOX_LEFT, top + DATA_HEADING_HEIGHT / 2, DROPDOWN_LABEL_WIDTH, "Black", DROPDOWN_LABEL_SIZE);
-    drawDataButtons(top + DATA_HEADING_HEIGHT);
-    drawLeftTextWrap(
-      "Export copies your settings to the clipboard; Import puts them back. Reset erases everything.",
-      BOX_LEFT,
-      top + DATA_HEADING_HEIGHT + DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
-      width,
-      ATTEMPT_CAPTION_HEIGHT,
-      "#555",
-      CAPTION_SIZE,
-      18
-    );
-  }
-  function clickDataBlock(top) {
-    for (let i = 0; i < DATA_BUTTONS.length; i++) {
-      if (MouseIn(dataButtonLeft(i), top + DATA_HEADING_HEIGHT, DATA_BUTTON_WIDTH, DATA_BUTTON_HEIGHT)) {
-        clickDataButton(i);
-        return true;
-      }
-    }
-    return false;
-  }
-  function drawDataButtons(top) {
-    const armed2 = Date.now() < resetArmedUntil;
-    const importLocked = settingsLocked();
-    DATA_BUTTONS.forEach((name, i) => {
-      const isReset = name === "Reset";
-      const locked = name === "Import" && importLocked;
-      tipButton(
-        dataButtonLeft(i),
-        top,
-        DATA_BUTTON_WIDTH,
-        DATA_BUTTON_HEIGHT,
-        isReset && armed2 ? "Confirm?" : name,
-        isReset ? armed2 ? "#ffb3b3" : "#ffe0e0" : locked ? "#ddd" : "White",
-        "",
-        !mouseInScroll(rowScroll) ? "" : isReset ? "Erases everything \u2014 asks once first" : locked ? lockedTip() : `${name} via clipboard`,
-        locked
-      );
-    });
-  }
-  function tabDomIds(tabName) {
-    switch (tabName) {
-      case "Inductions":
-        return INDUCTION_DROPDOWNS.map((d) => d.id);
-      case "Trance Defaults":
-        return [...TRANCE_DROPDOWNS.map((d) => d.id), PULSE_COLOR_ID, PULSE_HEX_ID];
-      case "Triggers":
-        return [...TRIGGER_DROPDOWNS.map((d) => d.id), DURATION_ID];
-      case "General":
-        return GENERAL_DROPDOWNS.map((d) => d.id);
-      case "Stats":
-        return [DECAY_ID, TRUST_SEARCH_ID];
-      case "Sets":
-        return [SET_RENAME_ID];
-      case "Depth":
-        return [...DEPTH_INPUT_IDS, ...chemDropdowns().map((d) => d.id), ...DEPTH_DROPDOWNS.map((d) => d.id)];
-      default:
-        return [];
-    }
-  }
   function ownedControlIds() {
-    return [...new Set(TABS2.flatMap((t) => tabDomIds(t.name)))];
+    return [...new Set(TABS2.flatMap((t) => t.domIds?.() ?? []))];
   }
   function removeScopeControl() {
-    for (const id of ownedControlIds()) if (document.getElementById(id)) ElementRemove(id);
+    removeControls(ownedControlIds());
   }
-  function syncTabControls(tabName) {
-    const keep2 = new Set(tabDomIds(tabName));
-    for (const id of ownedControlIds()) if (!keep2.has(id) && document.getElementById(id)) ElementRemove(id);
-  }
-  function drawDecayControl() {
-    const locked = settingsLocked();
-    drawLeftTextFit("Trust fades when you don't see someone:", BOX_LEFT, STAT_DECAY_Y, DROPDOWN_LABEL_WIDTH, locked ? "Gray" : "Black", DROPDOWN_LABEL_SIZE);
-    let element = document.getElementById(DECAY_ID);
-    if (!element) {
-      element = ElementCreateDropdown(
-        DECAY_ID,
-        DECAY_RATES.map((r) => r.label),
-        function() {
-          setDecayRate(DECAY_RATES[this.selectedIndex]?.key ?? "never");
-          log(`trust decay set to ${getDecayRate()}`);
-        }
-      );
-    }
-    const index = DECAY_RATES.findIndex((r) => r.key === getDecayRate());
-    if (index >= 0 && element.selectedIndex !== index) element.selectedIndex = index;
-    element.disabled = locked;
-    ElementPosition(DECAY_ID, BOX_LEFT + DROPDOWN_LABEL_WIDTH + 20 + DROPDOWN_WIDTH / 2, STAT_DECAY_Y, DROPDOWN_WIDTH, DECAY_HEIGHT);
-  }
-  function layoutStats(count) {
-    rowScroll.top = STAT_LIST_TOP;
-    rowScroll.height = STAT_LIST_BOTTOM - STAT_LIST_TOP;
-    rowScroll.content = count * STAT_LINE_HEIGHT + 8;
-    rowScroll.step = STAT_LINE_HEIGHT;
-    clampScroll(rowScroll);
-  }
-  function statRowY(slot) {
-    return scrollY(rowScroll, 4 + slot * STAT_LINE_HEIGHT + STAT_LINE_HEIGHT / 2);
-  }
-  function statForgetTop(slot) {
-    return statRowY(slot) - STAT_FORGET_HEIGHT / 2;
-  }
-  function statAccessLeft(index) {
-    return STAT_ACCESS_LEFT + index * (STAT_ACCESS_WIDTH + STAT_ACCESS_GAP);
-  }
-  function clickStatAccess() {
-    if (!mouseInScroll(rowScroll)) return false;
-    const rows = trustStatRows(trustSearch);
-    layoutStats(rows.length);
-    for (let i = 0; i < rows.length; i++) {
-      const li = ACCESS_LEVELS.findIndex((_, j) => MouseIn(statAccessLeft(j), statForgetTop(i), STAT_ACCESS_WIDTH, STAT_FORGET_HEIGHT));
-      if (li < 0) continue;
-      if (settingsLocked()) return true;
-      const row = rows[i];
-      const level2 = ACCESS_LEVELS[li];
-      if (level2 === "blocked" && accessLevelOf(row.memberId) !== "blocked" && !(statBlockArmed === row.memberId && Date.now() < statBlockArmedUntil)) {
-        statBlockArmed = row.memberId;
-        statBlockArmedUntil = Date.now() + CLEAR_ALL_ARM_MS;
-        return true;
-      }
-      statBlockArmed = 0;
-      notifyLocal(changeAccess(row.memberId, row.name.replace(/\s*\(#\d+\)$/, ""), level2));
-      return true;
-    }
-    return false;
-  }
-  function clickStatForget() {
-    if (!mouseInScroll(rowScroll)) return false;
-    const rows = trustStatRows(trustSearch);
-    layoutStats(rows.length);
-    const slot = rows.findIndex((_, i) => MouseIn(STAT_FORGET_LEFT, statForgetTop(i), STAT_FORGET_WIDTH, STAT_FORGET_HEIGHT));
-    if (slot < 0) return false;
-    if (settingsLocked()) return true;
-    const row = rows[slot];
-    if (statForgetArmed === row.memberId && Date.now() < statForgetArmedUntil) {
-      statForgetArmed = 0;
-      forgetTrust(row.memberId);
-      notifyLocal(`Forgot ${row.name}.`);
-      return true;
-    }
-    statForgetArmed = row.memberId;
-    statForgetArmedUntil = Date.now() + CLEAR_ALL_ARM_MS;
-    return true;
-  }
-  function removeTrustSearch() {
-    if (document.getElementById(TRUST_SEARCH_ID)) ElementRemove(TRUST_SEARCH_ID);
-  }
-  function drawTrustSearch() {
-    drawLeftTextFit("Find:", TRUST_SEARCH_LABEL_X, STAT_HEADER_Y, TRUST_SEARCH_LEFT - TRUST_SEARCH_LABEL_X - 10, "Black");
-    let element = document.getElementById(TRUST_SEARCH_ID);
-    if (!element) {
-      element = ElementCreateInput(TRUST_SEARCH_ID, "text", trustSearch, 40);
-      element.placeholder = "Name or number";
-      element.addEventListener("input", function() {
-        trustSearch = this.value;
-        rowScroll.offset = 0;
-        statForgetArmed = 0;
-      });
-    }
-    ElementPosition(TRUST_SEARCH_ID, TRUST_SEARCH_LEFT + TRUST_SEARCH_WIDTH / 2, STAT_HEADER_Y, TRUST_SEARCH_WIDTH, TRUST_SEARCH_HEIGHT);
-  }
-  function usingSinceText(at2) {
-    const d = new Date(at2);
-    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
-  }
-  function drawStats() {
-    const line = (y, name, value2, detail, color = "Black", detailMax = STAT_DETAIL_MAX) => {
-      drawLeftTextFit(name, STAT_NAME_X, y, STAT_NAME_MAX, color);
-      if (value2) drawLeftText(value2, STAT_VALUE_X, y, color);
-      if (detail) drawLeftTextFit(detail, STAT_DETAIL_X, y, detailMax, "Gray");
-    };
-    drawDecayControl();
-    if (extremeLocked()) {
-      removeTrustSearch();
-      drawLeftTextFit("Your Extreme lock hides these numbers until it ends.", STAT_NAME_X, STAT_FIRST_ROW_Y, PANEL_LEFT + PANEL_WIDTH - STAT_NAME_X - 40, "Gray");
-      return;
-    }
-    line(STAT_EXPERIENCE_Y, "Experience", experienceValue().toFixed(1), `${rawExperience().toFixed(2)} from inductions \xB7 using ECHS since ${usingSinceText(getUsingSince())}`, "Black", STAT_FORGET_LEFT + STAT_FORGET_WIDTH - STAT_DETAIL_X);
-    const listed = trustStatRows(trustSearch).length;
-    const anyone = trustStatRows().length > 0;
-    line(STAT_HEADER_Y, anyone ? `Trust \xB7 ${listed} ${listed === 1 ? "person" : "people"}` : "Trust", "", "", "Gray");
-    if (anyone) {
-      drawLeftTextFit("value", STAT_VALUE_X, STAT_HEADER_Y, STAT_DETAIL_X - STAT_VALUE_X - 8, "Gray");
-      drawLeftTextFit("detail", STAT_DETAIL_X, STAT_HEADER_Y, STAT_DETAIL_MAX, "Gray");
-    }
-    if (!trustStatRows().length) {
-      removeTrustSearch();
-      drawLeftText("Nobody yet \u2014 trust builds from conversation in the same room.", STAT_NAME_X, STAT_FIRST_ROW_Y, "Gray");
-      return;
-    }
-    drawTrustSearch();
-    const rows = trustStatRows(trustSearch);
-    if (!rows.length) {
-      drawLeftTextFit(`Nobody here matches "${trustSearch.trim()}".`, STAT_NAME_X, STAT_FIRST_ROW_Y, PANEL_LEFT + PANEL_WIDTH - STAT_NAME_X - 40, "Gray");
-      return;
-    }
-    const locked = settingsLocked();
-    layoutStats(rows.length);
-    drawScrollArea(rowScroll, () => {
-      rows.forEach((row, i) => {
-        const y = statRowY(i);
-        if (!scrollShows(rowScroll, y - STAT_LINE_HEIGHT / 2, STAT_LINE_HEIGHT)) return;
-        line(y, row.name, row.trust, row.detail);
-        const level2 = accessLevelOf(row.memberId);
-        ACCESS_LEVELS.forEach((l, j) => {
-          const blockArmed = l === "blocked" && statBlockArmed === row.memberId && Date.now() < statBlockArmedUntil;
-          tipButton(
-            statAccessLeft(j),
-            statForgetTop(i),
-            STAT_ACCESS_WIDTH,
-            STAT_FORGET_HEIGHT,
-            blockArmed ? "Sure?" : ACCESS_LABELS[l],
-            locked ? "#ddd" : blockArmed ? "#ffb3b3" : level2 === l ? STAT_ACCESS_COLORS[l] : "White",
-            "",
-            !mouseInScroll(rowScroll) ? "" : locked ? lockedTip() : blockArmed ? "Click again to block them. Anything they planted in you is forgotten." : `${ACCESS_LABELS[l]}${level2 === l ? " (now)" : ""}: they ${l === "normal" ? "get what your usual settings allow" : ACCESS_WORDS[l]}`,
-            locked
-          );
-        });
-        const armed2 = statForgetArmed === row.memberId && Date.now() < statForgetArmedUntil;
-        tipButton(
-          STAT_FORGET_LEFT,
-          statForgetTop(i),
-          STAT_FORGET_WIDTH,
-          STAT_FORGET_HEIGHT,
-          armed2 ? "Sure?" : "[x]",
-          locked ? "#ddd" : armed2 ? "#ffb3b3" : "White",
-          "",
-          !mouseInScroll(rowScroll) ? "" : locked ? lockedTip() : armed2 ? "Click again to delete this person's trust. It cannot be undone." : "Forget this person: deletes their trust",
-          locked
-        );
-      });
-    });
-    rowsDrawnAt = Date.now();
+  function syncTabControls(tab2) {
+    const keep2 = new Set(tab2.domIds?.() ?? []);
+    removeControls(ownedControlIds().filter((id) => !keep2.has(id)));
   }
   function layoutRows(tab2) {
     rowScroll.step = ROW_SPACING;
@@ -20671,24 +21247,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
     } catch {
     }
   }
-  function settingsLocked() {
-    return ownLocked() || keyLocked();
-  }
-  function ownLocked() {
-    return getFeatures().lockedWhileHypnotized && isSessionLive() || extremeLocked();
-  }
   function fixedRowLocked(key2, next) {
     if (key2 === "hypnoEnabled" && !next && safewordIsOff()) return true;
     if (!settingsLocked()) return false;
     return !(key2 === "hypnoEnabled" && !next && !ownLocked());
   }
-  function lockedTip() {
-    return extremeLocked() ? extremeRefusal() : keyLocked() ? keyLockRefusal() : "Locked until this session ends";
-  }
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.57.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.58.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -20744,7 +21311,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   }
   function runSettings() {
-    rowsDrawnAt = 0;
+    noteRowsDrawn(0);
     if (isHelpOpen()) {
       removeScopeControl();
       drawHelp("Erotic Chat Hypnosis Suite (ECHS) \u2014 help");
@@ -20761,7 +21328,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.57.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.58.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -20784,7 +21351,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     } else {
       drawLeftTextWrap(tab2.blurb, BOX_LEFT, BLURB_Y - 3, PANEL_LEFT + PANEL_WIDTH - BOX_LEFT - 40, BLURB_HEIGHT, "Gray", 26, 20);
     }
-    syncTabControls(tab2.name);
+    syncTabControls(tab2);
     if (tab2.render) {
       tab2.render();
       return;
@@ -20822,7 +21389,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         else extra.hide?.();
       }
     });
-    rowsDrawnAt = Date.now();
+    noteRowsDrawn();
     tab2.extra?.();
   }
   function installMenu() {
@@ -20836,11 +21403,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       // previous visit's navigation is disorienting.
       load: () => {
         activeTab2 = 0;
-        trustSearch = "";
-        statForgetArmed = 0;
-        plantedPage = 0;
-        plantedDetail = 0;
-        clearAllArmedUntil = 0;
+        resetStats();
+        resetPlanted();
         rowScroll.offset = 0;
         attachWheel();
         removeScopeControl();
@@ -20890,8 +21454,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         const hitTab = tabHitIndex(tabs.length);
         if (hitTab !== null) {
           activeTab2 = hitTab;
-          plantedDetail = 0;
-          clearAllArmedUntil = 0;
+          closePlantedDetail();
           rowScroll.offset = 0;
           removeScopeControl();
           return;
@@ -20913,16 +21476,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           log(`${fixed.key} set to ${next}`);
           return;
         }
-        if (tab2.clickExtra?.()) return;
-        if (tabs[activeTab2].render) {
-          if (tab2.name === "Stats" && !extremeLocked()) {
-            layoutStats(trustStatRows(trustSearch).length);
-            if (clickScrollBar(rowScroll)) return;
-            if (clickStatAccess()) return;
-            if (clickStatForget()) return;
-          }
-          return;
-        }
+        if (tab2.clickExtra?.() || tab2.render) return;
         if (!mouseInScroll(rowScroll)) return;
         if (tab2.scrollExtra?.click(scrollExtraTop(tab2))) return;
         if (settingsLocked()) return;
@@ -20958,120 +21512,29 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
     });
   }
-  function onToggle(key2, enabled) {
-    switch (key2) {
-      case "hypnoEnabled":
-        if (!enabled) hardFloorStop();
-        break;
-      case "movementRestriction":
-        if (!enabled) removeEffect("Freeze");
-        break;
-      case "clothingRestriction":
-        if (!enabled) removeEffect("BlockWardrobe");
-        break;
-      case "postureControl":
-        if (!enabled) {
-          clearSuggestedPose();
-          clearFace();
-        }
-        break;
-      case "forcedSpeech":
-        if (!enabled) clearMustSay();
-        break;
-      case "speechRestriction":
-        if (!enabled) releasePet();
-        if (!enabled) setSpeechBlocked(false);
-        break;
-      case "tranceCannotSpeak":
-        if (!enabled) setSpeechBlocked(false);
-        break;
-      case "tranceCannotMove":
-        if (!enabled) removeEffect("Freeze");
-        break;
-      // Unticked mid-trance: the hold she is in eases to the ordinary one. Ticking it waits for the next trance.
-      case "tranceNoOneMoves":
-        if (!enabled) setHoldFully(false);
-        break;
-      case "tranceScreenFade":
-        if (!enabled) setScreenFade(0);
-        break;
-      case "selfTouchControl":
-        if (!enabled) clearSelfTouchBlocks();
-        break;
-      case "hearingControl":
-        if (!enabled) {
-          setHearing(null);
-          setVeiled(null);
-        }
-        break;
-      case "sightControl":
-        if (!enabled) setSight(0);
-        break;
-      case "anonymousControl":
-        if (!enabled) releaseAnonymous();
-        break;
-      case "forgetControl":
-        if (!enabled) rememberAll();
-        break;
-      case "suppressClothing":
-        if (!enabled) setSuppressed("clothing", false);
-        break;
-      case "suppressBondage":
-        if (!enabled) setSuppressed("bondage", false);
-        break;
-      case "suppressActivities":
-        if (!enabled) setSuppressed("activity", false);
-        break;
-      case "arousalControl":
-        if (!enabled) {
-          setNumb(false);
-          clearOrgasmDenial();
-        }
-        break;
-      case "illusionControl":
-        if (!enabled) clearIllusion();
-        break;
-      case "lockedWhileHypnotized":
-        break;
-    }
-  }
-  var TABS2, REMOTE_TABS, activeTab2, HELP_LEFT2, SETUP_WIDTH, SETUP_LEFT, HELP_TOP2, HELP_SIZE, BOX_LEFT, BOX_SIZE, ROW_SPACING, STAT_NAME_X, STAT_VALUE_X, STAT_DETAIL_X, STAT_NAME_MAX, STAT_LINE_HEIGHT, STAT_EXPERIENCE_Y, STAT_HEADER_Y, STAT_LIST_TOP, STAT_LIST_BOTTOM, STAT_FIRST_ROW_Y, STAT_DECAY_Y, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2, PAGE_PREV_LEFT2, PAGE_NEXT_LEFT2, TRUST_SEARCH_ID, TRUST_SEARCH_LABEL_X, TRUST_SEARCH_LEFT, TRUST_SEARCH_WIDTH, TRUST_SEARCH_HEIGHT, STAT_FORGET_WIDTH, STAT_FORGET_HEIGHT, STAT_FORGET_LEFT, STAT_ACCESS_WIDTH, STAT_ACCESS_GAP, STAT_ACCESS_LEFT, STAT_ACCESS_COLORS, STAT_DETAIL_MAX, statBlockArmed, statBlockArmedUntil, trustSearch, statForgetArmed, statForgetArmedUntil, DATA_BUTTON_WIDTH, DATA_BUTTON_HEIGHT, DATA_BUTTON_GAP, DATA_BUTTONS, resetArmedUntil, RESET_ARM_MS, PLANTED_ROW_TOP, PLANTED_ROW_STEP, PLANTED_ROW_HEIGHT, PLANTED_ROWS_PER_PAGE, PLANTED_BUTTON_WIDTH, PLANTED_PURGE_LEFT, PLANTED_DETAILS_LEFT, PLANTED_TEXT_MAX, PLANTED_PAGE_TOP, CLEAR_ALL_TOP, CLEAR_ALL_WIDTH, CLEAR_ALL_HEIGHT, CLEAR_ALL_NOTE_X, CLEAR_ALL_NOTE_WIDTH, DETAIL_PURGE_LEFT, plantedPage, plantedDetail, clearAllArmedUntil, CLEAR_ALL_ARM_MS, SET_RENAME_ID, SET_LINES_PER_PAGE, SET_LINE_STEP, setsPage, setDetail, setLinesPage, setForgetArmed, RENAME_LEFT, RENAME_WIDTH, RENAME_BUTTON_LEFT, ATTEMPT_BUTTON_HEIGHT, ATTEMPT_CAPTION_HEIGHT, ATTEMPT_CAPTION_GAP, SCREEN_EFFECT_ID, TRANCE_EYES_ID, TRANCE_EYE_COLOR_ID, DROPDOWN_LABEL_WIDTH, DROPDOWN_WIDTH, DROPDOWN_LABEL_SIZE, CAPTION_SIZE, TRANCE_DROPDOWNS, PULSE_COLOR_ID, PULSE_COLOR_DROPDOWN, MODERATE_TABS, FULL_ONLY_TABS, GENERAL_DROPDOWNS, PULSE_HEX_ID, PULSE_HEX_LABEL_WIDTH, PULSE_HEX_WIDTH, PULSE_SWATCH_SIZE, pulseHexError, CYCLE_GAP, TOY_SCOPE_ID, INDUCTION_DROPDOWNS, SCOPE_ID, LIFESPAN_ID, TRIGGER_DECAY_ID, DURATION_ID, DURATION_WIDTH, TRIGGER_DROPDOWNS, DEPTH_ROW_HEIGHT, DEPTH_CTRL_LEFT, DEPTH_LABEL_MAX, DEPTH_STEP_WIDTH, DEPTH_STEP, DEPTH_INPUT_LEFT, DEPTH_INPUT_WIDTH, DEPTH_PLUS_LEFT, DEPTH_TIER_TEXT_LEFT, DEPTH_TIER_TEXT_MAX, DEPTH_BUTTON_HEIGHT, CHEM_LEFT, CHEM_WIDTH, CHEM_PREFIX, DEPTH_INPUT_PREFIX, DEPTH_INPUT_IDS, DEPTH_SUMMARY_GAP, DEPTH_SUMMARY_HEIGHT, DEFAULTS_BUTTON_WIDTH, DEPTH_DROPDOWNS, IMPORT_LOCKED_MESSAGE, SAFEWORD_BUTTON_WIDTH, LIMITS_BUTTON_WIDTH, DATA_HEADING_HEIGHT, DECAY_ID, DECAY_HEIGHT, ROWS_TOP, BLURB_HEIGHT, HEADING_SPACING, FIXED_BAND, FIXED_COLUMN, INDENT, ROWS_PAD, ROWS_FLOOR_GAP, rowScroll, rowsDrawnAt, ROWS_ON_SCREEN_MS, LOCK_BANNER_BACK, LOCK_BANNER_TEXT, RENEW_LEFT, RENEW_TOP, RENEW_WIDTH, RENEW_HEIGHT, RENEW_GAP, EXTENSION_ID, EXTENSION_BUTTON_TEXT;
+  var TABS2, REMOTE_TABS, activeTab2, HELP_LEFT2, SETUP_WIDTH, SETUP_LEFT, HELP_TOP2, HELP_SIZE, BOX_SIZE, BLURB_HEIGHT, HEADING_SPACING, FIXED_BAND, FIXED_COLUMN, INDENT, ROWS_PAD, ROWS_FLOOR_GAP, ROWS_ON_SCREEN_MS, LOCK_BANNER_BACK, LOCK_BANNER_TEXT, RENEW_LEFT, RENEW_TOP, RENEW_WIDTH, RENEW_HEIGHT, RENEW_GAP, EXTENSION_ID, EXTENSION_BUTTON_TEXT;
   var init_menu = __esm({
     "src/menu.ts"() {
       "use strict";
-      init_hard_limits();
-      init_hard_limits_window();
-      init_log();
-      init_icon();
       init_badge();
-      init_notify();
-      init_safeword_off();
-      init_removal();
-      init_effects();
-      init_anonymous();
-      init_forget();
-      init_pet_speech();
-      init_must_say();
-      init_storage();
-      init_access();
-      init_storage();
-      init_storage();
-      init_suppression();
-      init_selftouch();
-      init_arousal();
-      init_illusion();
-      init_trust();
-      init_triggers();
-      init_voice();
-      init_session();
-      init_eyes();
-      init_face();
-      init_depth();
-      init_help();
-      init_wizard();
       init_extreme();
+      init_help();
+      init_icon();
       init_keylock();
+      init_log();
+      init_menu_choices();
+      init_menu_depth();
+      init_menu_general();
+      init_menu_parts();
+      init_menu_planted();
+      init_menu_sets();
+      init_menu_stats();
+      init_menu_toggle();
+      init_notify();
       init_panel();
+      init_safeword_off();
+      init_storage();
+      init_wizard();
       TABS2 = [
         {
           name: "Permissions",
@@ -21112,11 +21575,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
           name: "Inductions",
           blurb: "How someone gets you under: how many tries they get, whether you are asked, and how deep they can take you.",
           rows: [],
+          domIds: () => INDUCTION_DROPDOWNS.map((d) => d.id),
           scrollExtra: dropdownsExtra(() => INDUCTION_DROPDOWNS)
         },
         {
           name: "Trance Defaults",
           blurb: "What being under is like, and what the room sees of it. On by default \u2014 this is the trance itself, not something granted.",
+          domIds: () => [...TRANCE_DROPDOWNS.map((d) => d.id), PULSE_COLOR_ID, PULSE_HEX_ID],
           rows: [
             { key: "tranceCannotMove", label: "Cannot Move" },
             { key: "tranceNoOneMoves", label: "...and no one else can move you either", needs: "tranceCannotMove" },
@@ -21157,6 +21622,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           // the honest answer was "nowhere yet".
           name: "Triggers",
           blurb: "Things that outlast the session. Both need a Deep trance by default, on earned depth \u2014 though the Depth tab can let arousal reach them, at the price of fading fast.",
+          domIds: () => [...TRIGGER_DROPDOWNS.map((d) => d.id), DURATION_ID],
           rows: [
             { key: "triggerControl", label: "Allow triggers to be planted in you" },
             { key: "carryForward", label: "Suggestions that outlive the trance" },
@@ -21177,7 +21643,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
             click: () => false,
             hide: () => {
               removeDropdowns(TRIGGER_DROPDOWNS);
-              if (document.getElementById(DURATION_ID)) ElementRemove(DURATION_ID);
+              removeControls([DURATION_ID]);
             }
           }
         },
@@ -21196,6 +21662,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           // locks: a set is the hypnotist's own words, not something that may be done to her.
           name: "Sets",
           blurb: "Your trigger sets. Record, plant and teach them from the popup's Sets tab.",
+          domIds: () => [SET_RENAME_ID],
           render: drawSets,
           clickExtra: clickSets
         },
@@ -21206,6 +21673,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           // this asks "how far under do I have to be first".
           name: "Depth",
           blurb: "How deep you must be before each thing can reach you. The checkbox still has to be on.",
+          domIds: depthControlIds,
           // v1.16.37 (review F8): scrolls like every other tab; it used Prev/Next pages.
           rows: [],
           scrollExtra: {
@@ -21213,21 +21681,23 @@ One of mods you are using is using an old version of SDK. It will work for now b
             draw: drawDepthGates,
             click: clickDepthGates,
             hide: () => {
-              removeDepthInputs();
-              removeDropdowns([...DEPTH_DROPDOWNS, ...chemDropdowns()]);
+              removeControls(depthControlIds());
             }
           }
         },
         {
           name: "Stats",
           blurb: "Trust and experience. Counts are shown because they are what is actually stored.",
-          render: drawStats
+          domIds: () => [DECAY_ID, TRUST_SEARCH_ID],
+          render: drawStats,
+          clickExtra: clickStats
         },
         // v1.16.37 (review F8, DW): how ECHS behaves for you, moved off Trance Defaults, which is about
         // the trance. Last in the column (DW). Keyholders reach it with full keys only (DW).
         {
           name: "General",
           blurb: "How ECHS behaves for you: a safety net, what you see, and what others see of you. Only a full keyholder can change these.",
+          domIds: () => GENERAL_DROPDOWNS.map((d) => d.id),
           rows: [
             { key: "releaseOnDisconnect", label: "Release everything if you disconnect" },
             { key: "commandPulse", label: "Pulse when a command lands or a trigger fires" },
@@ -21256,425 +21726,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       SETUP_LEFT = HELP_LEFT2 - SETUP_WIDTH - 20;
       HELP_TOP2 = BACK_TOP;
       HELP_SIZE = BACK_SIZE;
-      BOX_LEFT = CONTENT_LEFT;
       BOX_SIZE = 70;
-      ROW_SPACING = 78;
-      STAT_NAME_X = BOX_LEFT;
-      STAT_VALUE_X = BOX_LEFT + 420;
-      STAT_DETAIL_X = BOX_LEFT + 500;
-      STAT_NAME_MAX = 400;
-      STAT_LINE_HEIGHT = 40;
-      STAT_EXPERIENCE_Y = 290;
-      STAT_HEADER_Y = 330;
-      STAT_LIST_TOP = 352;
-      STAT_LIST_BOTTOM = 800;
-      STAT_FIRST_ROW_Y = STAT_LIST_TOP + 20;
-      STAT_DECAY_Y = 848;
-      PAGE_BUTTON_WIDTH2 = 110;
-      PAGE_BUTTON_HEIGHT2 = 46;
-      PAGE_PREV_LEFT2 = BOX_LEFT;
-      PAGE_NEXT_LEFT2 = BOX_LEFT + 130;
-      TRUST_SEARCH_ID = "HypnosisAddonTrustSearch";
-      TRUST_SEARCH_LABEL_X = BOX_LEFT + 760;
-      TRUST_SEARCH_LEFT = BOX_LEFT + 850;
-      TRUST_SEARCH_WIDTH = 380;
-      TRUST_SEARCH_HEIGHT = 40;
-      STAT_FORGET_WIDTH = 90;
-      STAT_FORGET_HEIGHT = 34;
-      STAT_FORGET_LEFT = PANEL_LEFT + PANEL_WIDTH - 20 - 44 - STAT_FORGET_WIDTH - 12;
-      STAT_ACCESS_WIDTH = 72;
-      STAT_ACCESS_GAP = 6;
-      STAT_ACCESS_LEFT = STAT_FORGET_LEFT - ACCESS_LEVELS.length * (STAT_ACCESS_WIDTH + STAT_ACCESS_GAP) - 4;
-      STAT_ACCESS_COLORS = { blocked: "#ffb3b3", normal: "#cfe8cf", toy: "#d8c7ff" };
-      STAT_DETAIL_MAX = STAT_ACCESS_LEFT - STAT_DETAIL_X - 12;
-      statBlockArmed = 0;
-      statBlockArmedUntil = 0;
-      trustSearch = "";
-      statForgetArmed = 0;
-      statForgetArmedUntil = 0;
-      DATA_BUTTON_WIDTH = 200;
-      DATA_BUTTON_HEIGHT = 60;
-      DATA_BUTTON_GAP = 20;
-      DATA_BUTTONS = ["Export", "Import", "Reset"];
-      resetArmedUntil = 0;
-      RESET_ARM_MS = 5e3;
-      PLANTED_ROW_TOP = 295;
-      PLANTED_ROW_STEP = 62;
-      PLANTED_ROW_HEIGHT = 48;
-      PLANTED_ROWS_PER_PAGE = 6;
-      PLANTED_BUTTON_WIDTH = 150;
-      PLANTED_PURGE_LEFT = CONTENT_LEFT + 1060;
-      PLANTED_DETAILS_LEFT = PLANTED_PURGE_LEFT - PLANTED_BUTTON_WIDTH - 16;
-      PLANTED_TEXT_MAX = PLANTED_DETAILS_LEFT - CONTENT_LEFT - 20;
-      PLANTED_PAGE_TOP = 680;
-      CLEAR_ALL_TOP = 770;
-      CLEAR_ALL_WIDTH = 260;
-      CLEAR_ALL_HEIGHT = 60;
-      CLEAR_ALL_NOTE_X = CONTENT_LEFT + CLEAR_ALL_WIDTH + 30;
-      CLEAR_ALL_NOTE_WIDTH = PANEL_LEFT + PANEL_WIDTH - 40 - CLEAR_ALL_NOTE_X;
-      DETAIL_PURGE_LEFT = CONTENT_LEFT + PLANTED_BUTTON_WIDTH + 20;
-      plantedPage = 0;
-      plantedDetail = 0;
-      clearAllArmedUntil = 0;
-      CLEAR_ALL_ARM_MS = 5e3;
-      SET_RENAME_ID = "HypnosisAddonSetRename";
-      SET_LINES_PER_PAGE = 8;
-      SET_LINE_STEP = 46;
-      setsPage = 0;
-      setDetail = 0;
-      setLinesPage = 0;
-      setForgetArmed = { index: 0, until: 0 };
-      RENAME_LEFT = DETAIL_PURGE_LEFT + PLANTED_BUTTON_WIDTH + 40;
-      RENAME_WIDTH = 360;
-      RENAME_BUTTON_LEFT = RENAME_LEFT + RENAME_WIDTH + 20;
-      ATTEMPT_BUTTON_HEIGHT = 44;
-      ATTEMPT_CAPTION_HEIGHT = 44;
-      ATTEMPT_CAPTION_GAP = 8;
-      SCREEN_EFFECT_ID = "HypnosisAddonScreenEffect";
-      TRANCE_EYES_ID = "HypnosisAddonTranceEyes";
-      TRANCE_EYE_COLOR_ID = "HypnosisAddonTranceEyeColor";
-      DROPDOWN_LABEL_WIDTH = 520;
-      DROPDOWN_WIDTH = 630;
-      DROPDOWN_LABEL_SIZE = 28;
-      CAPTION_SIZE = 22;
-      TRANCE_DROPDOWNS = [
-        {
-          id: SCREEN_EFFECT_ID,
-          label: "Screen effect:",
-          options: SCREEN_EFFECTS,
-          get: getScreenEffect,
-          set: (key2) => {
-            const was = getScreenEffect();
-            setScreenEffect(key2);
-            const now = getScreenEffect();
-            log(`screen effect: ${was} -> ${now}`);
-            if (now === "none" && was !== "none") onToggle("tranceScreenFade", false);
-            else if (was === "none" && now !== "none" && getScreenFade() === 0 && isHypnotized())
-              tellPlayer("Your screen effect starts with your next trance.");
-          },
-          caption: () => {
-            const e = getScreenEffect();
-            if (e === "none") return "Nothing over your screen while you are under.";
-            if (e === "fade") return "A soft grey veil over the room while you are under. Only you see it.";
-            return "A spiral in your pulse colour turns over the room while you are under. Only you see it.";
-          }
-        },
-        {
-          id: TRANCE_EYES_ID,
-          label: "Eyes while under:",
-          options: TRANCE_EYES,
-          get: getTranceEyes,
-          set: (key2) => {
-            setTranceEyes(key2);
-            log(`trance eyes: ${key2 || "unchanged"}`);
-            reapplyTranceEyes();
-          },
-          caption: () => getTranceEyes() ? getTranceEyes() === "Dizzy" ? "Spiral eyes while you are under, with your eye shadow hidden; both back when you wake. The room sees it." : "Your eyes change while you are under, and back when you wake. Everyone in the room sees it." : "Your eyes stay as they are while you are under."
-        },
-        {
-          id: TRANCE_EYE_COLOR_ID,
-          label: "Eye colour while under:",
-          options: TRANCE_EYE_COLORS,
-          get: getTranceEyeColor,
-          set: (key2) => {
-            setTranceEyeColor(key2);
-            log(`trance eye colour: ${key2 || "unchanged"}`);
-            reapplyTranceEyes();
-          },
-          caption: () => getTranceEyeColor() ? "Your real eye colour is saved first and put back when you wake, even after a crash. The room sees it." : "Your eye colour stays as it is while you are under."
-        }
-      ];
-      PULSE_COLOR_ID = "HypnosisAddonPulseColor";
-      PULSE_COLOR_DROPDOWN = {
-        id: PULSE_COLOR_ID,
-        label: "Pulse colour:",
-        options: PULSE_COLORS.map((c) => ({ key: c.key, label: c.label })),
-        get: getPulseColor,
-        set: (key2) => {
-          setPulseColor(key2);
-          pulseHexError = "";
-        },
-        caption: () => !getFeatures().commandPulse && !getSpiralStrength() ? "The pulse is off and there is no spiral, so this does nothing until you choose one." : getPulseColor() === "custom" ? "Your own colour: type a hex code below, the kind BC's colour picker uses." : "The pulse (on the General tab) and the trance spiral, if on. Only you see them."
-      };
-      MODERATE_TABS = ["Trance Defaults", "Awareness"];
-      FULL_ONLY_TABS = ["General"];
-      GENERAL_DROPDOWNS = [
-        {
-          // Playing without ECHS (v1.20.0, DW): off by default. Held by the settings locks, unlike the two below.
-          id: "HypnosisAddonReportWithout",
-          label: "Played without ECHS, tell:",
-          options: REPORT_WITHOUT,
-          get: getReportWithout,
-          set: (key2) => setReportWithout(key2),
-          caption: () => getReportWithout() === "off" ? "Nobody is told and nothing is kept. Pick someone and ECHS beeps them if you play without it." : "If BC shows something changed while ECHS was off, they get a beep. They need you as a friend."
-        },
-        {
-          // Where other players' ECHS icons are drawn (v1.7.0).
-          id: "HypnosisAddonIconSpot",
-          label: "ECHS icons over others:",
-          options: ECHS_ICON_SPOTS.map((s) => ({ key: s.key, label: s.label })),
-          get: getEchsIconSpot,
-          set: (key2) => setEchsIconSpot(key2),
-          caption: () => getEchsIconSpot() === "off" ? "You see no spiral over anyone. Others still see yours, if the box above is ticked." : "A spiral over each player who runs ECHS. If another add-on's icon covers it, move it here.",
-          lockable: false
-        },
-        {
-          // The floating ECHS window in chat rooms (job4.md). On by default.
-          id: "HypnosisAddonPopupEnabled",
-          label: "ECHS popup in rooms:",
-          options: [{ key: "on", label: "On" }, { key: "off", label: "Off" }],
-          get: () => getPopupEnabled() ? "on" : "off",
-          set: (key2) => setPopupEnabled(key2 === "on"),
-          caption: () => getPopupEnabled() ? "A spiral button in chat rooms opens a window listing the commands. Drag either to move it." : "No spiral button in rooms. The /echs commands still work as typed.",
-          lockable: false
-        }
-      ];
-      PULSE_HEX_ID = "HypnosisAddonPulseHex";
-      PULSE_HEX_LABEL_WIDTH = 200;
-      PULSE_HEX_WIDTH = 220;
-      PULSE_SWATCH_SIZE = 50;
-      pulseHexError = "";
-      CYCLE_GAP = 16;
-      TOY_SCOPE_ID = "HypnosisAddonToyScope";
-      INDUCTION_DROPDOWNS = [
-        {
-          id: "HypnosisAddonAttempts",
-          label: "Attempts before they must wait:",
-          options: ATTEMPT_LIMITS.map((n) => ({ key: String(n), label: String(n) })),
-          get: () => String(getMaxAttempts()),
-          set: (key2) => setMaxAttempts(Number(key2)),
-          // What the setting COSTS: a count on its own does not say what happens when it runs out.
-          caption: () => "When they run out, they cannot try you again for ten minutes."
-        },
-        {
-          // v1.6.0 (DW, 2026-11-08). Before the answers, since they answer or skip part of it.
-          id: "HypnosisAddonInductionTime",
-          // Renamed v1.16.42 (review F11, DW): it starts after you answer, or after the minute to answer.
-          label: "Time to go under (after you answer):",
-          options: INDUCTION_TIMES.map((n) => ({ key: String(n), label: `${n} seconds` })),
-          get: () => String(getInductionSeconds()),
-          set: (key2) => setInductionSeconds(Number(key2)),
-          caption: () => getInductionSeconds() >= 60 ? "Starts once you answer: how long they have before it lands or misses. Toy mode waits it too." : "Shorter than the usual minute: less time for their roleplay to count. Toy mode waits it too."
-        },
-        {
-          id: "HypnosisAddonDefaultStance",
-          label: "When someone tries to hypnotize me:",
-          options: DEFAULT_STANCES,
-          get: getDefaultStance,
-          set: (key2) => setDefaultStance(key2),
-          caption: () => getDefaultStance() === "prompt" ? "You choose Agree, Ignore or Fight each time." : `No box: you ${getDefaultStance() === "agree" ? "go along with it" : getDefaultStance() === "fight" ? "fight it" : "neither help nor resist"}. They are not told which.`
-        },
-        {
-          id: "HypnosisAddonAwayStance",
-          label: "When I'm away:",
-          options: AWAY_STANCES,
-          get: getAwayStance,
-          set: (key2) => setAwayStance(key2),
-          caption: () => getAwayStance() === "refuse" ? "After 10 minutes with no input, the answer above and toy mode turn them away." : getAwayStance() === "ignore" ? "After 10 minutes with no input, you are treated as Ignore, and toy mode is off." : "Being away changes nothing: the answer above and toy mode still apply."
-        },
-        {
-          id: "HypnosisAddonToyMode",
-          label: "Toy mode:",
-          options: [{ key: "off", label: "Off" }, { key: "on", label: "On" }],
-          get: () => getToyMode() ? "on" : "off",
-          set: (key2) => setToyMode(key2 === "on"),
-          caption: () => getToyMode() ? 'No roll: when your time to go under is up, you go under to your "sink deeper" limit, triggers too.' : "Every induction rolls as usual."
-        },
-        {
-          // v0.97.3: the Triggers tab's choices (DW: "use the same format as the one used on the triggers tab").
-          id: TOY_SCOPE_ID,
-          label: "Toy mode is for:",
-          options: TOY_SCOPES,
-          get: getToyScope,
-          set: (key2) => setToyScope(key2),
-          caption: () => getToyScope() === "everyone" || getToyScope() === "notblack" ? "Anyone in the room, strangers too. Read from your BC relationships and lists." : "Read from your BC relationships and lists, the same as for triggers."
-        },
-        {
-          // Moved from the Depth tab (job3.md).
-          id: "HypnosisAddonDeepest",
-          label: '"Sink deeper" stops at:',
-          options: DEEPEST_TIERS,
-          get: getDeepestTier,
-          set: (key2) => setDeepestTier(key2),
-          caption: () => getDeepestTier() === "never" ? "A hypnotist cannot talk you deeper once you are under." : "How far a hypnotist can talk you down mid-trance. Toy mode puts you straight here."
-        },
-        {
-          // Open to others (v1.32.0, DW; others.ts). No by default; Extreme sets Yes.
-          id: "HypnosisAddonOpenToOthers",
-          label: "Others can command me when my hypnotist allows:",
-          options: OPEN_TO_OTHERS,
-          get: getOpenToOthers,
-          set: (key2) => setOpenToOthers(key2),
-          caption: () => getOpenToOthers() === "handover" ? "Others can give you suggestions, and you can be handed to someone who then has full control." : getOpenToOthers() === "yes" ? "Your hypnotist can let others give you suggestions, never more. Never anyone you blocked." : "Only whoever has you under can command you."
-        },
-        {
-          // Fractionation (v1.42.0, DW; fractionation.ts, job13.md). On by default; Extreme holds it.
-          id: "HypnosisAddonFractionation",
-          label: "Fractionation (each quick re-drop takes hold harder):",
-          options: ON_OFF,
-          get: getFractionation,
-          set: (key2) => setFractionation(key2),
-          caption: () => getFractionation() === "off" ? "Going back under soon after waking is like any other time." : "Woken and dropped again within 5 minutes, it takes you faster, deeper and harder to fight."
-        },
-        {
-          // Part A (v1.56.0, job14.md A4): "Chemicals count" was one choice for both, on the Depth tab.
-          id: "HypnosisAddonArousalStrength",
-          label: "Arousal makes me easier to hypnotize:",
-          options: CHEMICAL_STRENGTHS,
-          get: () => getChemicalStrength("arousal"),
-          set: (key2) => setChemicalStrength("arousal", key2),
-          caption: () => getChemicalStrength("arousal") === "off" ? "How aroused you are makes no difference to going under." : "The more aroused you are, the easier you go under and the deeper you sink."
-        },
-        {
-          id: "HypnosisAddonDrugStrength",
-          label: "Drugs affect my trance:",
-          options: CHEMICAL_STRENGTHS,
-          get: () => getChemicalStrength("drugs"),
-          set: (key2) => setChemicalStrength("drugs", key2),
-          caption: () => getChemicalStrength("drugs") === "off" ? "Drinks and cigarettes tagged for ECHS do nothing to you." : "Drinks and cigarettes tagged for ECHS make you easier, or harder, to put under."
-        }
-      ];
-      SCOPE_ID = "HypnosisAddonTriggerScope";
-      LIFESPAN_ID = "HypnosisAddonTriggerLifespan";
-      TRIGGER_DECAY_ID = "HypnosisAddonTriggerDecay";
-      DURATION_ID = "HypnosisAddonTriggerDuration";
-      DURATION_WIDTH = 160;
-      TRIGGER_DROPDOWNS = [
-        {
-          id: SCOPE_ID,
-          label: "Who else can fire your triggers:",
-          options: TRIGGER_SCOPES,
-          get: getTriggerScope,
-          set: (key2) => setTriggerScope(key2),
-          caption: () => "Whoever planted a trigger can always fire it. This is who else can."
-        },
-        {
-          // Applies at planting: a hypnotist asking for longer is clamped to it and told so.
-          id: LIFESPAN_ID,
-          label: "Longest a new trigger lasts:",
-          options: TRIGGER_LIFESPANS.map((l) => ({ key: String(l.minutes), label: l.label })),
-          get: () => String(getTriggerLifespan()),
-          set: (key2) => setTriggerLifespan(Number(key2)),
-          caption: () => "Someone asking for longer gets this. Lowering it doesn't shorten triggers already planted."
-        },
-        {
-          // Its own setting, apart from trust fading on Stats: trust is what someone built with you, a
-          // trigger is a thing they left inside you.
-          id: TRIGGER_DECAY_ID,
-          label: "Triggers fade without reinforcement:",
-          options: DECAY_RATES,
-          get: getTriggerDecayRate,
-          set: (key2) => setTriggerDecayRate(key2),
-          // What the setting COSTS: before v0.62.0 "Very fast" meant three weeks.
-          caption: () => decayLifetimeText()
-        },
-        {
-          id: "HypnosisAddonDropMode",
-          label: "Drop triggers:",
-          options: DROP_MODES,
-          get: getDropMode,
-          set: (key2) => setDropMode(key2),
-          caption: dropCaption
-        },
-        {
-          // How much of her own triggers she sees (v1.16.30, DW). Under the lock it is read-only like the rest.
-          id: "HypnosisAddonTriggerView",
-          label: "My triggers list:",
-          options: TRIGGER_VIEWS,
-          get: getTriggerView,
-          set: (key2) => setTriggerView(key2),
-          caption: () => getTriggerView() === "full" ? "Lists show who planted each trigger, what sets it off and what it does." : getTriggerView() === "who" ? "Lists show only who planted each and how strong it is. Details shows the rest." : "Only how many. No Planted tab and no details. The safeword still clears everything."
-        },
-        {
-          // Her own delay chain limits (v1.47.0, job7 decision 9). They only tighten ECHS's, for everyone.
-          id: "HypnosisAddonChainSteps",
-          label: "Later steps in a chain:",
-          options: CHAIN_STEP_LIMITS,
-          get: getChainStepLimit,
-          set: setChainStepLimit,
-          caption: () => getChainStepLimit() === "max" ? "Up to 10 later steps from anyone; 25 from your owner or a full keyholder." : getChainStepLimit() === "0" ? "Nobody can add later steps, your owner included. Chains in you keep going." : `At most ${getChainStepLimit()} later step${getChainStepLimit() === "1" ? "" : "s"} in a new chain, from anyone, your owner too.`
-        },
-        {
-          id: "HypnosisAddonChainWait",
-          label: "Longest wait between steps:",
-          options: CHAIN_WAIT_LIMITS,
-          get: getChainWaitLimit,
-          set: setChainWaitLimit,
-          caption: () => getChainWaitLimit() === "max" ? "Up to 4 hours between steps; longer from your owner or a full keyholder." : `At most ${CHAIN_WAIT_LIMITS.find((m) => m.key === getChainWaitLimit())?.label} between steps of a new chain, from anyone.`
-        },
-        {
-          // Trigger sets (v1.26.0, DW): a hypnotist planting a saved set in one go. Extreme holds it at Accept.
-          id: "HypnosisAddonTriggerSets",
-          label: "Trigger sets:",
-          options: TRIGGER_SET_MODES,
-          get: getTriggerSetMode,
-          set: (key2) => setTriggerSetMode(key2),
-          caption: () => getTriggerSetMode() === "ask" ? "A hypnotist planting a saved set of triggers asks you first. Each trigger still needs your settings." : getTriggerSetMode() === "accept" ? "A saved set of triggers goes in without asking. Each trigger still needs your settings." : "Saved sets are refused. Triggers planted one at a time are not affected."
-        },
-        {
-          // Removing her own triggers (v1.29.0, DW; removal.ts). Extreme sets Can't.
-          id: "HypnosisAddonTriggerRemoval",
-          label: "When I try to remove a trigger:",
-          options: TRIGGER_REMOVALS,
-          get: getTriggerRemoval,
-          set: (key2) => setTriggerRemoval(key2),
-          caption: () => getTriggerRemoval() === "legacy" ? "Forget removes it. Not while it holds you, or under Extreme." : getTriggerRemoval() === "struggle" ? "A try may remove it, weaken it, set it off or make it stronger. One try every 30 minutes; strong ones fight back." : "You can't remove them. Whoever planted one can, by saying so, and so can a full keyholder."
-        },
-        {
-          // Trigger discovery (v1.30.0, DW; discovery.ts). Extreme sets Yes.
-          id: "HypnosisAddonTriggerProbe",
-          label: "Hypnotists can find my triggers:",
-          options: TRIGGER_PROBES,
-          get: getTriggerProbe,
-          set: (key2) => setTriggerProbe(key2),
-          caption: () => getTriggerProbe() === "yes" ? "Whoever has you under can ask what others planted. The deeper you are, the more slips out." : "Nobody can search you for what others planted."
-        },
-        {
-          // Removing or taking over someone else's trigger (v1.31.0, DW; discovery.ts). Extreme sets Yes.
-          id: "HypnosisAddonTriggerClaim",
-          label: "Other hypnotists can remove or take my triggers:",
-          options: TRIGGER_PROBES,
-          get: getTriggerClaim,
-          set: (key2) => setTriggerClaim(key2),
-          caption: () => getTriggerClaim() === "yes" ? "Whoever has you deep enough can try, by its word. A miss may set it off." : "Only whoever planted a trigger, or a full keyholder, can remove it."
-        }
-      ];
-      DEPTH_ROW_HEIGHT = 56;
-      DEPTH_CTRL_LEFT = BOX_LEFT + 520;
-      DEPTH_LABEL_MAX = 520 - 30;
-      DEPTH_STEP_WIDTH = 64;
-      DEPTH_STEP = 5;
-      DEPTH_INPUT_LEFT = DEPTH_CTRL_LEFT + DEPTH_STEP_WIDTH + 8;
-      DEPTH_INPUT_WIDTH = 96;
-      DEPTH_PLUS_LEFT = DEPTH_INPUT_LEFT + DEPTH_INPUT_WIDTH + 8;
-      DEPTH_TIER_TEXT_LEFT = DEPTH_PLUS_LEFT + DEPTH_STEP_WIDTH + 14;
-      DEPTH_TIER_TEXT_MAX = 150;
-      DEPTH_BUTTON_HEIGHT = 44;
-      CHEM_LEFT = BOX_LEFT + 940;
-      CHEM_WIDTH = 230;
-      CHEM_PREFIX = "HypnosisAddonChem-";
-      DEPTH_INPUT_PREFIX = "HypnosisAddonDepth-";
-      DEPTH_INPUT_IDS = DEPTH_GATES.map((g) => DEPTH_INPUT_PREFIX + g.key);
-      DEPTH_SUMMARY_GAP = 16;
-      DEPTH_SUMMARY_HEIGHT = 70;
-      DEFAULTS_BUTTON_WIDTH = 240;
-      DEPTH_DROPDOWNS = [
-        {
-          id: "HypnosisAddonSkillHonour",
-          label: "A hypnotist's skill:",
-          options: SKILL_HONOUR_OFFERED,
-          get: getSkillHonour,
-          set: (key2) => setSkillHonour(key2),
-          caption: () => "How much their own practice helps them put you under. Never past the earned-only rows."
-        }
-      ];
-      IMPORT_LOCKED_MESSAGE = "Import refused: your settings are locked until this session ends.";
-      SAFEWORD_BUTTON_WIDTH = 360;
-      LIMITS_BUTTON_WIDTH = 360;
-      DATA_HEADING_HEIGHT = 44;
-      DECAY_ID = "HypnosisAddonDecayRate";
-      DECAY_HEIGHT = 44;
-      ROWS_TOP = 270;
       BLURB_HEIGHT = 62;
       HEADING_SPACING = 50;
       FIXED_BAND = 92;
@@ -21682,16 +21734,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       INDENT = 60;
       ROWS_PAD = 10;
       ROWS_FLOOR_GAP = 20;
-      rowScroll = {
-        left: BOX_LEFT,
-        top: ROWS_TOP,
-        width: PANEL_LEFT + PANEL_WIDTH - 20 - BOX_LEFT,
-        height: 0,
-        content: 0,
-        offset: 0,
-        step: ROW_SPACING
-      };
-      rowsDrawnAt = 0;
       ROWS_ON_SCREEN_MS = 500;
       LOCK_BANNER_BACK = "#ffe3a3";
       LOCK_BANNER_TEXT = "#5c3d00";
@@ -21725,7 +21767,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.57.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.58.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -22446,6 +22488,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_voice();
       init_session();
       init_menu();
+      init_menu_choices();
+      init_menu_parts();
+      init_menu_toggle();
       init_keylock();
       init_extreme();
       init_ask();
@@ -22699,6 +22744,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_badge();
       init_planted();
       init_menu();
+      init_menu_parts();
+      init_menu_general();
       init_keylock();
       init_depth();
       suppressNextAction = false;
@@ -26110,6 +26157,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       "use strict";
       init_names();
       init_menu();
+      init_menu_choices();
+      init_menu_parts();
       init_keylock();
       init_keyholder();
       init_extreme();
@@ -26794,7 +26843,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.57.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.58.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -27906,7 +27955,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.57.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.58.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -27933,7 +27982,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.57.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.58.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -28025,14 +28074,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.57.0"})`);
+      info(`script loaded (v${"1.58.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.57.0",
+          version: "1.58.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -28222,10 +28271,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.57.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.58.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.57.0";
+    page2.__ECHS_LOADED__ = "1.58.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

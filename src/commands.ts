@@ -69,7 +69,9 @@ import { describeCurrentState, describeSavedState } from "./recovery";
 import { extremeLocked, extremeRefusal, exitExtreme } from "./extreme";
 import { describeIcons, peerFor } from "./badge";
 import { askPlanted, describePlanted, findPlantedSubject, forgetAsked, plantedSubjects, PLANTED_ASK_MS } from "./planted";
-import { openHelpScreen, EXTENSION_BUTTON_TEXT, settingsLocked, ownLocked, IMPORT_LOCKED_MESSAGE } from "./menu";
+import { openHelpScreen, EXTENSION_BUTTON_TEXT } from "./menu";
+import { settingsLocked, ownLocked } from "./menu-parts";
+import { IMPORT_LOCKED_MESSAGE } from "./menu-general";
 import { keyLocked, keyLockHolder, keyLockRefusal, keysLocked, keysLockRefusal } from "./keylock";
 import {
 	DEPTH_GATES,

@@ -166,7 +166,11 @@ reasoning, and the evidence it was checked rather than assumed, is under Known B
 | `popup.ts` | The ECHS popup (v1.13.0): launcher, draggable window, its five tabs. See *The ECHS Popup* |
 | `popup-keys.ts`, `popup-people.ts`, `popup-parts.ts` | Split from `popup.ts` (v1.57.0): the Access tab; who is listed and how; the buttons, status line and folds they share. None imports `popup.ts`: they ask for a redraw through `popup-parts.ts` |
 | `popup-suggest.ts`, `popup-triggers.ts` | Pure: the popup's suggestion groups (from voice.ts) and trigger wordings |
-| `menu.ts` | The subject's settings screen — seven tabs: Permissions, Trance Defaults, Awareness, Triggers, Planted, Depth, and Stats behind Advanced |
+| `menu.ts` | The subject's settings screen: the tab table, tick boxes, drawing and clicks, opening it. Adding a tab or a permission starts here |
+| `menu-parts.ts` | What its tabs share: the locks (`settingsLocked`), the scroll area, dropdown rows, Prev/Next (v1.58.0). Imports no tab |
+| `menu-choices.ts` | The Inductions, Trance Defaults and Triggers dropdowns, and `remoteChoices()`: what a keyholder may set |
+| `menu-planted.ts`, `menu-sets.ts`, `menu-depth.ts`, `menu-stats.ts`, `menu-general.ts` | One tab each. None imports `menu.ts` |
+| `menu-toggle.ts` | `onToggle()`: what unticking a permission lets go of at once |
 | `panel.ts` | Shared canvas chrome for the settings and help screens: tab geometry, borders, `CONTENT_LEFT` |
 | `help.ts` | The help screen, generated *from* the pattern library and command table so it cannot fall behind them |
 | `commands.ts` | Every `/hypno` subcommand, registered as `/hypno` and `/echs` (no top-level `/bot` since v0.86.1) |

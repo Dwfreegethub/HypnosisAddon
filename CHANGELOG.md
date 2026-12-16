@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.58.0 · 16 December 2026
+
+- **More tidying behind the scenes.** The settings screen and the way your choices are saved were made simpler.
+  Everything you have set stays as it is, and the screen should look the same. If something is different, please report it.
+
 ## v1.57.0 · 16 December 2026
 
 - **More tidying behind the scenes.** The two biggest parts of ECHS, the one that runs a trance and the popup, were
