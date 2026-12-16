@@ -640,9 +640,26 @@ function pushUpdate(refusedReason?: string, ended?: EndedHow): void {
 	persistState();
 }
 
-/** refuse(), by a name takeAttempt's own `refuse` does not hide. */
-function refuseAttempt(to: number, reason: string): void {
-	refuse(to, reason);
+/** Back to no session at all, and one last view so the hypnotist's panel follows. pushUpdate() needs
+ * a hypnotist, which a fresh session has none of, so theirs is kept just long enough to send it. */
+function resetAndTell(refusedReason?: string, ended?: EndedHow): void {
+	const hypnotist = session.hypnotistId;
+	session = freshSession();
+	if (hypnotist == null) return;
+	session.hypnotistId = hypnotist;
+	pushUpdate(refusedReason, ended);
+	session.hypnotistId = null;
+}
+
+/** A line about the trance in her hypnotist's chat log, if she has one. */
+function tellHypnotist(text: string): void {
+	if (session.hypnotistId != null) sendHiddenMessage({ type: "trigger-status", text: `[trance] ${text}` }, session.hypnotistId);
+}
+
+/** An update with no band, no gates and no window: for someone who isn't, or is no longer, her
+ * hypnotist. */
+function sendBareUpdate(to: number, view: { phase: SessionPhase; attempts: number; cooldownRemaining: number; refusedReason: string | null; handedOver?: true }): void {
+	sendHiddenMessage({ type: "session-update", maxAttempts: maxAttempts(), progressBand: null, depthBand: null, windowRemaining: 0, ...view }, to);
 }
 
 /** Send a one-off refusal to someone who isn't (and isn't becoming) our hypnotist,
@@ -655,20 +672,13 @@ function refuse(to: number, reason: string): void {
 		pushUpdate(reason);
 		return;
 	}
-	sendHiddenMessage(
-		{
-			type: "session-update",
-			phase: session.hypnotistId === to ? session.phase : "Idle",
-			attempts: session.hypnotistId === to ? session.attempts : 0,
-			maxAttempts: maxAttempts(),
-			progressBand: null,
-			depthBand: null,
-			cooldownRemaining: Math.max(0, session.cooldownUntil - Date.now()),
-			windowRemaining: 0,
-			refusedReason: reason,
-		},
-		to,
-	);
+	const ours = session.hypnotistId === to;
+	sendBareUpdate(to, {
+		phase: ours ? session.phase : "Idle",
+		attempts: ours ? session.attempts : 0,
+		cooldownRemaining: Math.max(0, session.cooldownUntil - Date.now()),
+		refusedReason: reason,
+	});
 }
 
 /** How the thirty minutes ran out, if they did: while the subject was here to see it, or
@@ -701,12 +711,7 @@ function askToExtend(): void {
 		`You've been under a while. Still OK? Stay under, wake gently or wake now: choose on the box, ` +
 			`or type /echs stay. If you don't answer, you wake. (${Math.round(EXTEND_ASK_MS / 1000)}s)`,
 	);
-	if (session.hypnotistId != null) {
-		sendHiddenMessage(
-			{ type: "trigger-status", text: "[trance] Checking in on them: they are being asked whether they are still OK." },
-			session.hypnotistId,
-		);
-	}
+	tellHypnotist("Checking in on them: they are being asked whether they are still OK.");
 	log("session: check-in, asking whether to stay under");
 }
 
@@ -737,9 +742,7 @@ export function answerExtend(answer: ExtendAnswer): void {
 	}
 	armSessionTimer(sessionTimeoutMs());
 	notify("You let it keep you, and sink back into the calm.");
-	if (session.hypnotistId != null) {
-		sendHiddenMessage({ type: "trigger-status", text: "[trance] They chose to stay under." }, session.hypnotistId);
-	}
+	tellHypnotist("They chose to stay under.");
 	pushUpdate();
 	log("session: extended by the subject");
 }
@@ -763,15 +766,7 @@ function startGentleWake(): void {
 	const steps = TIER_ORDER.indexOf(tierOf(session.depth)) + 1;
 	const every = Math.round(GENTLE_WAKE_MS / Math.max(1, steps));
 	notify(gentleWakeStartLine());
-	if (session.hypnotistId != null) {
-		sendHiddenMessage(
-			{
-				type: "trigger-status",
-				text: "[trance] They chose to wake slowly, and are drifting up over the next few minutes. Drawing them back down with a deepening line is harder now.",
-			},
-			session.hypnotistId,
-		);
-	}
+	tellHypnotist("They chose to wake slowly, and are drifting up over the next few minutes. Drawing them back down with a deepening line is harder now.");
 	pushUpdate();
 	log(`session: gentle wake, ${steps} step(s) every ${every} ms`);
 	risingTimer = setTimeout(() => riseStep(every), every);
@@ -782,8 +777,7 @@ function riseStep(every: number): void {
 	if (!isRisingGently()) return;
 	const i = TIER_ORDER.indexOf(tierOf(session.depth));
 	if (i <= 0) {
-		const hypnotist = session.hypnotistId;
-		if (hypnotist != null) sendHiddenMessage({ type: "trigger-status", text: "[trance] They have drifted all the way up. They are awake." }, hypnotist);
+		tellHypnotist("They have drifted all the way up. They are awake.");
 		endSession("you came up slowly, in your own time", false, undefined, true);
 		announceTranceExpiry();
 		return;
@@ -904,10 +898,7 @@ function endSession(reason: string, quiet = false, expiry?: Expiry, fraction = f
 	// Anything registered against a trance ending — currently an in-progress trigger recording,
 	// which only exists mid-trance and must not outlive the session that allowed it.
 	runTeardown();
-	session = freshSession();
-	session.hypnotistId = hypnotist;
-	pushUpdate(undefined, had && expiry ? "timeout" : undefined);
-	session.hypnotistId = null;
+	resetAndTell(undefined, had && expiry ? "timeout" : undefined);
 	if (!quiet && had && expiry) {
 		// Its own line rather than the generic one below: "(session timed out)" in brackets was
 		// the whole of what a timeout used to say, and read as a status code, not as the trance
@@ -1250,8 +1241,8 @@ export function describeChances(memberId: number): string[] {
 		...(session.phase === "Hypnotized" && session.hypnotistId === memberId
 			? (() => {
 					const stance = session.choice ?? "ignore";
-					const ceiling = TIER_ORDER.indexOf(getDeepestTier() as DepthTier);
-					const room = getDeepestTier() !== "never" && session.depth < ceilingDepth(ceiling);
+					const ceiling = ceilingDepth();
+					const room = ceiling != null && session.depth < ceiling;
 					const [, lo, hi] = deepenStep(session.depth);
 					const bonus = accessFor(memberId, "session") > DEEPEN_TRUST_SYNERGY_AT ? DEEPEN_TRUST_SYNERGY : 0;
 					return [
@@ -1337,7 +1328,7 @@ function runInductionRoll(): void {
 	const depths = roll < chance ? resolveDepths(session.hypnotistId, choice) : null;
 
 	if (depths) {
-		enterTrance(fractionLanding(depths.full, session.fraction), depths.earned);
+		goUnder(fractionLanding(depths.full, session.fraction), depths.earned);
 		// The accelerator, and the practice. Both halves only on success.
 		noteInductionSuccess(session.hypnotistId, trustNameFor(session.hypnotistId));
 		notify(`You slip under. (${tierLabel(tierOf(session.depth)).toLowerCase()})`);
@@ -1380,21 +1371,24 @@ function runInductionRoll(): void {
  * limit, and never shallower than she would have landed anyway. Full depth only. */
 function fractionLanding(full: number, cycle: number): number {
 	const bonus = fractionLandBonus(cycle);
-	const key = getDeepestTier();
-	if (!bonus || key === "never") return full;
-	const cap = Math.min(LANDED_DEPTH_MAX, ceilingDepth(TIER_ORDER.indexOf(key as DepthTier)));
-	return Math.max(full, Math.min(cap, full + bonus));
+	const ceiling = ceilingDepth();
+	if (!bonus || ceiling == null) return full;
+	return Math.max(full, Math.min(LANDED_DEPTH_MAX, ceiling, full + bonus));
 }
 
-/** Put her under at these depths, with everything a trance starts with. The induction, toy mode
- * and nothing else: a trigger drop and a forced test trance have their own copies. */
-function enterTrance(full: number, earned: number): void {
+/** Put her under at these depths, with everything a trance starts with: the induction, toy mode, a
+ * trigger drop and a forced test trance. The caller has set the hypnotist, and sends the update once
+ * it has said its own lines. Only a reload's restore has its own copy (restoreSavedSession): it keeps
+ * the old clock, and recovery.ts puts the effects back. */
+function goUnder(full: number, earned: number): void {
 	session.phase = "Hypnotized";
-	session.depth = full;
-	session.depthEarned = Math.min(full, earned);
+	session.depth = Math.max(0, Math.min(100, full));
+	// You cannot have earned more than you have.
+	session.depthEarned = Math.max(0, Math.min(session.depth, earned));
 	setCurrentDepths(session.depth, session.depthEarned);
 	session.hypnotizedAt = Date.now();
 	armSessionTimer(sessionTimeoutMs());
+	// The trance defaults: freeze, silence, fade, whatever she accepted for being under.
 	applyTranceState();
 	// Keep asking. Presence was checked at the gate — but the trance now runs for up to thirty
 	// minutes, and the question "is anyone still here" has to be asked for all of it.
@@ -1466,22 +1460,21 @@ function toyInduction(who: string): void {
 
 function toyLand(): void {
 	const who = hypnotistLabel();
-	const key = getDeepestTier();
+	const ceiling = ceilingDepth();
 	let full: number, earned: number;
-	if (key === "never") {
+	if (ceiling == null) {
 		const d = resolveDepths(session.hypnotistId!, "agree");
 		full = Math.max(1, d.full);
 		earned = Math.max(0, d.earned);
 	} else {
-		full = earned = Math.min(LANDED_DEPTH_MAX, ceilingDepth(TIER_ORDER.indexOf(key as DepthTier)));
+		full = earned = Math.min(LANDED_DEPTH_MAX, ceiling);
 	}
-	enterTrance(full, earned);
+	goUnder(full, earned);
 	notify(`You are theirs. (${tierLabel(tierOf(session.depth)).toLowerCase()}, toy mode)`);
 	fractionLanded(session.hypnotistId, session.fraction);
 	announceTranceEnter();
 	if (session.groupCall) joinedGroup();
 	pushUpdate();
-	persistState();
 	log(`toy mode: ${who} [${session.hypnotistId}] put us under at ${session.depth}/${session.depthEarned}`);
 }
 
@@ -1521,15 +1514,7 @@ function scheduleCooldownEnd(): void {
 			cooldownTimer = null;
 			// A fresh attempt or a wake may already have moved us on — never stomp that.
 			if (session.phase !== "CooldownRequired") return;
-			const hypnotist = session.hypnotistId;
-			session = freshSession();
-			// pushUpdate() keys on hypnotistId, which freshSession just cleared — restore it just
-			// long enough to send the Idle view, the same idiom totalStop uses.
-			if (hypnotist != null) {
-				session.hypnotistId = hypnotist;
-				pushUpdate();
-				session.hypnotistId = null;
-			}
+			resetAndTell();
 			log("cooldown expired — subject reachable again");
 		},
 		Math.max(0, session.cooldownUntil - Date.now()),
@@ -1545,10 +1530,7 @@ export function keysGivenTo(memberNumber: number, name: string): boolean {
 	if (session.cooldownUntil <= Date.now()) return false;
 	if (cooldownTimer) clearTimeout(cooldownTimer);
 	cooldownTimer = null;
-	session = freshSession();
-	session.hypnotistId = memberNumber;
-	pushUpdate();
-	session.hypnotistId = null;
+	resetAndTell();
 	notify(`Trusting ${name} with your keys clears the wait. They can try again now.`);
 	log(`cooldown cleared — keys given to #${memberNumber}`);
 	return true;
@@ -1576,21 +1558,9 @@ export function forceTrance(hypnotistId: number, full: number, earned: number): 
 	if (!isTestingMode()) return "not available outside the testing room";
 	if (!getFeatures().hypnoEnabled) return "hypnoEnabled is off — turn hypnosis on first";
 	clearTimers();
-	session.phase = "Hypnotized";
 	session.hypnotistId = hypnotistId;
-	session.depth = Math.max(0, Math.min(100, full));
-	// Same invariant the roll produces: you cannot have earned more than you have.
-	session.depthEarned = Math.max(0, Math.min(session.depth, earned));
-	setCurrentDepths(session.depth, session.depthEarned);
-	session.hypnotizedAt = Date.now();
-	armSessionTimer(sessionTimeoutMs());
-	applyTranceState();
-	// A forced trance is still a trance: if the bot that forced it leaves the testing room,
-	// it ends the same way a real one would rather than becoming the one path that strands
-	// effects on someone.
-	startPresenceWatch();
+	goUnder(full, earned);
 	pushUpdate();
-	persistState();
 	log(`TESTING: forced trance with ${hypnotistId}, depth ${session.depth}/${session.depthEarned}`);
 	return null;
 }
@@ -1626,21 +1596,11 @@ export function dropIntoTrance(hypnotistId: number, full: number, earned: number
 	const cycle = fractionCycleFor(hypnotistId);
 	session = freshSession();
 	session.hypnotistId = hypnotistId;
-	session.phase = "Hypnotized";
-	session.depth = Math.max(0, Math.min(100, Math.round(fractionLanding(full, cycle))));
-	session.depthEarned = Math.max(0, Math.min(session.depth, Math.round(earned)));
-	setCurrentDepths(session.depth, session.depthEarned);
-	session.hypnotizedAt = Date.now();
-	armSessionTimer(sessionTimeoutMs());
-	// The trance defaults — freeze, silence, fade, whatever the subject accepted for being under —
-	// in the one call every other way into trance uses.
-	applyTranceState();
-	startPresenceWatch();
+	goUnder(Math.round(fractionLanding(full, cycle)), Math.round(earned));
 	notify(`You drop straight under. (${tierLabel(tierOf(session.depth)).toLowerCase()})`);
 	fractionLanded(hypnotistId, cycle);
 	announceTranceEnter();
 	pushUpdate();
-	persistState();
 	log(`dropped into trance by ${hypnotistId}'s trigger, depth ${session.depth}/${session.depthEarned}`);
 	return null;
 }
@@ -1788,9 +1748,12 @@ export function surfaceDrop(depth: number): [number, number] {
 	return [lo, hi];
 }
 
-/** The deepest depth her ceiling allows: the last point inside her ceiling tier. */
-function ceilingDepth(ceiling: number): number {
-	const next = TIER_ORDER[ceiling + 1];
+/** The deepest depth her "deepest I go" setting allows: the last point inside that tier. Null when
+ * it is "Never deeper", which has no ceiling to reach. */
+function ceilingDepth(): number | null {
+	const key = getDeepestTier();
+	if (key === "never") return null;
+	const next = TIER_ORDER[TIER_ORDER.indexOf(key as DepthTier) + 1];
 	return next ? tierMinimum(next) - 1 : 100;
 }
 
@@ -1801,7 +1764,6 @@ function moveTo(depth: number): void {
 	session.depthEarned = Math.min(session.depthEarned, session.depth);
 	setCurrentDepths(session.depth, session.depthEarned);
 	pushUpdate();
-	persistState();
 }
 
 /** One struggle roll, fighting, unless the last one is still inside its minute. */
@@ -1849,9 +1811,8 @@ function setTranceStance(choice: SessionChoice): void {
 /** One "sink deeper" from `sender`. The caller has checked that they are her hypnotist and that
  * the line named her. Returns what happened; voice.ts does the telling. */
 export function tryDeepen(sender: number): DeepenOutcome {
-	const ceilingKey = getDeepestTier();
-	if (ceilingKey === "never") return { kind: "never" };
-	const cap = ceilingDepth(TIER_ORDER.indexOf(ceilingKey as DepthTier));
+	const cap = ceilingDepth();
+	if (cap == null) return { kind: "never" };
 	// On her way up (v1.38.0) the hypnotist has minutes, not a whole trance: no suggestion needed
 	// first, and her ceiling does not stop the try (a hit at the ceiling just holds her there), but
 	// the chance is lower.
@@ -2288,7 +2249,6 @@ function totalStop(hypnotistMessage: string, localMessage: string): void {
 	stopWaiting();
 	stopPersistHeartbeat();
 	clearSaved();
-	const hypnotist = session.hypnotistId;
 	clearSessionEffects();
 	clearOrgasmDenial();
 	clearIllusion();
@@ -2302,12 +2262,7 @@ function totalStop(hypnotistMessage: string, localMessage: string): void {
 	runTeardown();
 	// And nothing left waiting for a wake may go off after it (rule 2) — triggers.ts.
 	runTotalStop();
-	session = freshSession();
-	if (hypnotist != null) {
-		session.hypnotistId = hypnotist;
-		pushUpdate(hypnotistMessage);
-		session.hypnotistId = null;
-	}
+	resetAndTell(hypnotistMessage);
 	// Empty means the caller is saying it instead, in its own wording — only stopForReset
 	// does that. It is never a silent stop: the subject is told either way.
 	if (localMessage) notify(localMessage);
@@ -2409,21 +2364,7 @@ export function handOver(to: number): number | null {
 	const from = session.hypnotistId;
 	// A new hypnotist starts no chain of their own from the old one's cycles (v1.42.0).
 	resetFractionation();
-	sendHiddenMessage(
-		{
-			type: "session-update",
-			phase: "Idle",
-			attempts: 0,
-			maxAttempts: maxAttempts(),
-			progressBand: null,
-			depthBand: null,
-			cooldownRemaining: 0,
-			windowRemaining: 0,
-			refusedReason: null,
-			handedOver: true,
-		},
-		from,
-	);
+	sendBareUpdate(from, { phase: "Idle", attempts: 0, cooldownRemaining: 0, refusedReason: null, handedOver: true });
 	session.hypnotistId = to;
 	session.handOffer = null;
 	session.openToEveryone = false;
@@ -2771,15 +2712,15 @@ function restoreSavedSession(saved: SavedSession): boolean {
 
 function takeAttempt(sender: number, message: Record<string, any>, group: boolean): void {
 	// A group call is told its refusals privately, for the hypnotist's one summary (job9 §12).
-	const refuse = group ? (to: number, reason: string) => groupAnswer(to, "skipped", reason) : refuseAttempt;
+	const decline = group ? (to: number, reason: string) => groupAnswer(to, "skipped", reason) : refuse;
 	if (!getFeatures().hypnoEnabled) {
-		refuse(sender, "They aren't open to hypnosis.");
+		decline(sender, "They aren't open to hypnosis.");
 		return;
 	}
 	// Blocked on her own list (v1.17.0, DW): beats every setting, toy mode and Extreme included.
 	// Told only what hypnosis being off tells them, so the list stays private. She is told.
 	if (accessLevelOf(sender) === "blocked") {
-		refuse(sender, "They aren't open to hypnosis.");
+		decline(sender, "They aren't open to hypnosis.");
 		notify(`${String(message.hypnotistName ?? `#${sender}`)} tried to hypnotize you. You have them blocked, so nothing happened.`);
 		log(`refused session-attempt from ${sender}: blocked`);
 		return;
@@ -2791,7 +2732,7 @@ function takeAttempt(sender: number, message: Record<string, any>, group: boolea
 	// source this client can check for itself. `false` only, never `null`: an unreadable
 	// roster means we cannot tell, and the message did physically arrive.
 	if (memberInRoom(sender) === false) {
-		refuse(sender, "You aren't in the room with them.");
+		decline(sender, "You aren't in the room with them.");
 		log(`refused session-attempt from ${sender} — not on our roster`);
 		return;
 	}
@@ -2799,7 +2740,7 @@ function takeAttempt(sender: number, message: Record<string, any>, group: boolea
 	// Toy mode and auto-stance answer without asking her (v0.97.0), so first: is she here?
 	const answer = answerWithoutAsking(sender);
 	if (answer.kind === "away") {
-		refuse(sender, "They're away from the keyboard.");
+		decline(sender, "They're away from the keyboard.");
 		// Told for when she is back: someone tried, and her setting turned them away. If she
 		// forgot she was marked away, this is how she finds out (declared-skill-proposal §6).
 		notify(`${who} tried to hypnotize you while you were away. Your setting turned them away.`);
@@ -2808,21 +2749,21 @@ function takeAttempt(sender: number, message: Record<string, any>, group: boolea
 	}
 	// Toy mode has no attempt limit and no cooldown (DW). Everything else still applies.
 	if (answer.kind !== "toy" && session.cooldownUntil > Date.now() && session.hypnotistId === sender) {
-		refuse(sender, "Not yet — try again later.");
+		decline(sender, "Not yet — try again later.");
 		return;
 	}
 	if (session.phase === "Hypnotized") {
-		refuse(sender, session.hypnotistId === sender ? (group ? "Already under you." : "Already under.") : "They're already in a trance.");
+		decline(sender, session.hypnotistId === sender ? (group ? "Already under you." : "Already under.") : "They're already in a trance.");
 		return;
 	}
 	if (session.phase !== "Idle" && session.hypnotistId !== sender) {
-		refuse(sender, "Someone else is already working on them.");
+		decline(sender, "Someone else is already working on them.");
 		return;
 	}
 	// A group call must not wipe a one-on-one induction this hypnotist already has going, nor the
 	// tries it has spent (v1.52.0): the fresh session below would.
 	if (group && session.phase !== "Idle" && !(session.phase === "CooldownRequired" && answer.kind === "toy")) {
-		refuse(sender, session.phase === "CooldownRequired" ? "Not yet — try again later." : "You are already working on them one-on-one.");
+		decline(sender, session.phase === "CooldownRequired" ? "Not yet — try again later." : "You are already working on them one-on-one.");
 		return;
 	}
 	clearTimers();
@@ -2875,15 +2816,9 @@ function joinedGroup(): void {
 
 /** A group call missed her: nothing used up, no retry, no cooldown. Back to no session at all. */
 function missedGroup(): void {
-	const hypnotist = session.hypnotistId;
 	stopPresenceWatch();
-	if (hypnotist != null) groupAnswer(hypnotist, "resisted");
-	session = freshSession();
-	if (hypnotist != null) {
-		session.hypnotistId = hypnotist;
-		pushUpdate();
-		session.hypnotistId = null;
-	}
+	if (session.hypnotistId != null) groupAnswer(session.hypnotistId, "resisted");
+	resetAndTell();
 }
 
 /** Is she in this hypnotist's group? (v1.52.0) */
@@ -3049,7 +2984,7 @@ export function installSession(): void {
 			if (session.phase === "AttemptMade" || session.phase === "InductionInProgress") lapseInduction("is being hypnotized themselves, and lets go of you");
 			return;
 		}
-		endSession("they woke you", false, undefined, true);
+		wakeByHypnotist(sender);
 	});
 
 	// The hypnotist's safeword (v1.51.0). Not presence-gated, like the wake above, and not gated by

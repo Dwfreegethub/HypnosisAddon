@@ -18,6 +18,16 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-16 (v1.56.7) — session.ts: one copy of each repeated step
+
+The clean-up half of the 2026-12-15 review, held until the new odds were on stable. No behaviour change intended.
+goUnder() is the only way into a trance (roll, toy mode, drop trigger, test trance); the reload's restore stays
+separate, since it keeps the old clock and recovery.ts puts the effects back. resetAndTell() replaces five copies of
+"fresh session, one last view". ceilingDepth() reads her "deepest I go" setting itself, null for Never deeper.
+tellHypnotist() sends the trance lines, sendBareUpdate() the two hand-built updates. pushUpdate() already saves, so
+the second save after it is gone in four places. takeAttempt's local `refuse` is now `decline`, so it no longer
+hides the real one. Next, separately: the odds and the hypnotist's view into their own files.
+
 ### Changed 2026-12-16 (v1.56.6) — update note for the mid-week stable
 
 DW's call to release mid-week: all 23 playbot tests have passed on the real server. UPDATE_NOTE names this version and
