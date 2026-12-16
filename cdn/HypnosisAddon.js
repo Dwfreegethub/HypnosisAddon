@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.62.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.62.1. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -4464,7 +4464,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     for (const listener of wakeListeners) {
       try {
         listener(hypnotistId);
-      } catch {
+      } catch (err) {
+        warn("a wake listener failed:", err);
       }
     }
   }
@@ -4477,7 +4478,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       try {
         const restore = keeper(hypnotizedAt);
         if (restore) restores.push(restore);
-      } catch {
+      } catch (err) {
+        warn("a hold could not be kept through the wake:", err);
       }
     }
     return restores;
@@ -4489,7 +4491,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     for (const listener of totalStopListeners) {
       try {
         listener();
-      } catch {
+      } catch (err) {
+        warn("a total-stop listener failed:", err);
       }
     }
   }
@@ -4500,7 +4503,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     for (const cleanup of cleanups) {
       try {
         cleanup();
-      } catch {
+      } catch (err) {
+        warn("a teardown cleanup failed:", err);
       }
     }
   }
@@ -4508,6 +4512,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var init_teardown = __esm({
     "src/teardown.ts"() {
       "use strict";
+      init_log();
       cleanups = /* @__PURE__ */ new Set();
       wakeListeners = /* @__PURE__ */ new Set();
       totalStopListeners = /* @__PURE__ */ new Set();
@@ -5198,23 +5203,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
     });
     effectsHooked = true;
   }
-  function applyEffect(effectName, character = Player) {
-    var _a, _b;
-    const item2 = findEmoticonItem(character);
-    if (character !== Player) {
-      if (!item2) return false;
-      ensureEffectsAllowed();
-      item2.Property ?? (item2.Property = {});
-      (_a = item2.Property).Effect ?? (_a.Effect = []);
-      if (!item2.Property.Effect.includes(effectName)) item2.Property.Effect.push(effectName);
-      return true;
-    }
+  function applyEffect(effectName) {
+    var _a;
+    const item2 = findEmoticonItem(Player);
     if (effectName === "Freeze") markOwnAction();
     OWN_EFFECTS.add(effectName);
     ensureEffectsAllowed();
     if (item2) {
       item2.Property ?? (item2.Property = {});
-      (_b = item2.Property).Effect ?? (_b.Effect = []);
+      (_a = item2.Property).Effect ?? (_a.Effect = []);
       if (!item2.Property.Effect.includes(effectName)) item2.Property.Effect.push(effectName);
     } else {
       warn(`no Emoticon item found on ${Player?.Name ?? "player"} \u2014 ${effectName} holds on this client only`);
@@ -5252,19 +5249,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function heldByUs(effectName) {
     return OWN_EFFECTS.has(effectName);
   }
-  function removeEffect(effectName, character = Player) {
-    const heldByUs2 = character === Player && OWN_EFFECTS.delete(effectName);
-    if (heldByUs2 && effectName === "Freeze") setHoldFully(false);
-    const item2 = findEmoticonItem(character);
-    const effects = item2?.Property?.Effect;
+  function removeEffect(effectName) {
+    const wasOurs = OWN_EFFECTS.delete(effectName);
+    if (wasOurs && effectName === "Freeze") setHoldFully(false);
+    const effects = findEmoticonItem(Player)?.Property?.Effect;
     const idx = Array.isArray(effects) ? effects.indexOf(effectName) : -1;
     if (idx !== -1) effects.splice(idx, 1);
-    if (!heldByUs2 && idx === -1) return false;
-    if (character === Player) {
-      refreshOwnEffects();
-      if (ServerPlayerIsInChatRoom() && typeof ChatRoomCharacterUpdate === "function") ChatRoomCharacterUpdate(Player);
-      if (effectName === "Freeze") noteHeldPose();
-    }
+    if (!wasOurs && idx === -1) return false;
+    refreshOwnEffects();
+    if (ServerPlayerIsInChatRoom() && typeof ChatRoomCharacterUpdate === "function") ChatRoomCharacterUpdate(Player);
+    if (effectName === "Freeze") noteHeldPose();
     return true;
   }
   var EMOTICON_ASSET_NAME, MANAGED_EFFECTS, POSE_GROUPS, FULL_BODY_POSES, ours, speechBlocked, screenFade, TRANCE_FADE_OPACITY, WALKING_FADE_OPACITY, walkingTrance, forcedSpeaking, VEIL_WIDTH, SPIRAL_TURN_MS, SPIRAL_ALPHAS, SPIRAL_FLASH_BOOST, SPIRAL_FLASH_RISE_MS, SPIRAL_FLASH_FALL_MS, spiralFlashAt, SPIRAL_SPRITE_SIZE, SPIRAL_ARMS, SPIRAL_TURNS, SPIRAL_RADIUS, spiralCache, spiralFailNoted, PULSE_MS, PULSE_PEAK, PULSE_TINT_PEAK, PULSE_BANDS, PULSE_BAND_WIDTH, pulseStartedAt, pulseRgb, BLIND_EFFECTS, BLIND_GROUPS, sightLevel, OWN_EFFECTS, effectsHooked, ownPoseChange, echsPoseDepth, lastHeldNotice, heldPose, HOLD_PRIORITY, HELD_NOTICE_GAP_MS, holdFully, OWN_INPUT_EVENTS, REMOTE_EVENTS, ownActionEvent, OWN_TRY_LINE, OTHERS_TRY_LINE, ROOM_REFUSAL_LINE, ROOM_REFUSAL_GAP_MS, lastRoomRefusal, resyncPending, RESYNC_GAP_MS, lastResync, REPEAT_QUIET_MS, toldPoses;
@@ -5954,7 +5948,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       Priority: 320,
       Callback: (data, _sender, _msg, metadata) => {
         try {
-          if (active.size === 0) return false;
           const category = classify(data, metadata);
           if (!category || !active.has(category) && !illusionHides(category)) return false;
           if (!targetsPlayer(data, metadata)) return false;
@@ -6318,6 +6311,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     if (any) log("feel real: let go");
     return was || any;
+  }
+  function dropRealFor(key2) {
+    if (key2 === "arousalControl" && vibeReal) {
+      vibeReal = false;
+      stopVibes();
+    }
+    if (key2 === "postureControl") realPoses.clear();
+    for (const e of REAL_EFFECT_NAMES) if (REAL_EFFECTS[e] === key2 && heldByUs(e)) removeEffect(e);
+    for (const e of [...ownedShared]) {
+      if (SHARED_REAL_EFFECTS[e] !== key2) continue;
+      ownedShared.delete(e);
+      removeEffect(e);
+    }
   }
   function bindingsShown() {
     return currentSee("bind") !== null;
@@ -7097,6 +7103,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     pending3 = pending3 ? { hypnotist, from: Math.min(pending3.from, from) } : { hypnotist, from };
     log(`forget: marked from ${new Date(from).toISOString()} for ${hypnotist}`);
   }
+  function pendingForget() {
+    return pending3 ? { ...pending3 } : null;
+  }
   function isForgetPending() {
     return pending3 != null;
   }
@@ -7339,6 +7348,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       `The words "${text2}" wait on your tongue. Nothing else will come out until you say them${required.left > 1 ? `, ${required.left} times` : ""}.`
     );
     log(`must say "${text2}" x${required.left} (from ${from})`);
+  }
+  function restoreMustSay(m) {
+    if (!m?.text) return;
+    required = { text: m.text, key: wordsKey(m.text), left: Math.max(1, Math.min(5, Number(m.left) || 1)), from: m.from };
   }
   function clearMustSay() {
     const had = required != null;
@@ -7839,11 +7852,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     } catch {
     }
   }
-  function persist(state) {
+  function persist(state, savedAt = Date.now()) {
     const key2 = stateKey();
     if (!key2) return;
     try {
-      localStorage.setItem(key2, JSON.stringify({ ...state, savedAt: Date.now() }));
+      localStorage.setItem(key2, JSON.stringify({ ...state, savedAt }));
     } catch (err) {
       warn("could not save session state:", err);
     }
@@ -7870,19 +7883,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
       ...isFollowActive() ? { follow: { leader: followTargetId() } } : {},
       ...isStayActive() && stayRoom() ? { stay: { room: stayRoom() } } : {},
       ...isAnonymousActive() ? { anonymous: true, anonymousLabels: anonymousLabels() } : {},
+      ...getSight() ? { sight: getSight() } : {},
+      ...isWalkingTrance() ? { walking: true } : {},
+      ...isHeldFully() ? { holdFully: true } : {},
+      ...currentMustSay() ? { mustSay: currentMustSay() } : {},
+      ...pendingForget() ? { forget: pendingForget() } : {},
       ...currentPet() ? { pet: petActionId(currentPet().animal, currentPet().level) } : {}
     };
   }
   function releaseEverything(reason) {
     releaseOurEffects();
-    setSpeechBlocked(false);
-    setScreenFade(0);
-    setSuppressed("clothing", false);
-    setSuppressed("bondage", false);
-    setSuppressed("activity", false);
-    setNumb(false);
-    setHearing(null);
-    setVeiled(null);
+    clearTranceStates();
+    clearAllSuppression();
+    releasePet();
+    clearMustSay();
+    foldPending();
     clearSelfTouchBlocks();
     clearIllusion();
     clearSuggestedPose();
@@ -7907,7 +7922,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const st = snapshotLocalState();
     const on2 = (label, active4, detail = "") => `  ${active4 ? "ON " : "-  "} ${label}${detail && active4 ? ` (${detail})` : ""}`;
     const body2 = [
-      on2("frozen", hasOwnEffect("Freeze")),
+      on2("frozen", hasOwnEffect("Freeze"), isHeldFully() ? "no one else can move you" : ""),
       on2("wardrobe blocked", hasOwnEffect("BlockWardrobe")),
       on2("orgasm denied", hasOwnEffect("DenialMode")),
       on2("compelled to follow", isFollowActive() || hasOwnEffect("Leash")),
@@ -7921,6 +7936,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     ];
     const senses = [
       on2("cannot speak", st.speechBlocked),
+      on2("cannot see", !!st.sight, ["", "dim", "very dark", "black"][st.sight ?? 0]),
       on2("screen faded", st.screenFade > 0, `${Math.round(st.screenFade * 100)}%${isWalkingTrance() ? ", walking trance" : ""}`),
       on2("numb to touch", st.numb),
       on2("hearing only one voice", st.hearing?.kind === "voice"),
@@ -7948,12 +7964,26 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const within = Date.now() - (saved.savedAt || 0) <= RECOVERY_WINDOW_MS;
     return `saved for reconnect: ${age}s old (${within ? "inside" : "PAST"} the ${RECOVERY_WINDOW_MS / 6e4}-minute window), hypnotist ${saved.hypnotistName || saved.hypnotistId}, depth ${saved.depth}, ${saved.triggers?.length ?? 0} trigger(s), ${saved.carried?.length ?? 0} carried${isWaitingForHypnotist() ? " \u2014 WAITING for them to come back" : ""}`;
   }
+  function waitingTrance() {
+    return waitingFor;
+  }
   function registerRecoveryHandlers(h) {
     handlers2 = h;
   }
-  function registerTriggerRecovery(snapshot, restore) {
+  function registerTriggerRecovery(snapshot, restore, expire) {
     triggerSnapshot = snapshot;
     triggerRestore = restore;
+    triggerExpire = expire ?? null;
+  }
+  function expireTriggers(saved) {
+    for (const t of saved.triggers ?? []) {
+      if (!t.until || t.until > Date.now()) continue;
+      try {
+        triggerExpire?.(t);
+      } catch (err) {
+        warn(`could not end trigger ${t.key}:`, err);
+      }
+    }
   }
   function snapshotTriggers() {
     try {
@@ -7983,7 +8013,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       log("recovery: carried suggestions ran out while away, not restoring them");
     } else if (saved.carried?.length) {
       try {
-        handlers2?.restoreCarried(saved);
+        handlers2?.restoreCarried({ ...saved, applied: [] });
         carried = saved.carried.length;
       } catch (err) {
         warn("could not restore carried suggestions:", err);
@@ -8000,8 +8030,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const h = saved.hearing;
     if (hearingOk && h && (h.kind === "name" || h.kind === "voice" && typeof h.member === "number")) setHearing(h);
     if (hearingOk && typeof saved.veiled === "number") setVeiled(saved.veiled);
+    if (getFeatures().sightControl && (saved.sight === 1 || saved.sight === 2 || saved.sight === 3)) setSight(saved.sight);
+    if (getFeatures().forcedSpeech && saved.mustSay) restoreMustSay(saved.mustSay);
+    if (getFeatures().forgetControl && saved.forget) startForget(saved.forget.hypnotist, saved.forget.from);
+    if (saved.walking) setWalkingTrance(true);
     restoreSelfTouch(saved.selfTouch ?? { all: false, groups: [] });
     for (const e of saved.effects ?? []) if (e !== "Leash") applyEffect(e);
+    if (saved.holdFully && heldByUs("Freeze")) setHoldFully(true);
     const legacyFollow = (saved.effects ?? []).includes("Leash") || hasOwnEffect("Leash");
     if (saved.follow || legacyFollow) {
       const why2 = applyFollow(saved.follow ? saved.follow.leader : saved.hypnotistId ?? null, { quiet: true });
@@ -8101,53 +8136,72 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return waitForHypnotist(saved);
   }
+  function resume(saved) {
+    const lasting = handlers2?.current?.() ?? saved;
+    let live2 = true;
+    try {
+      live2 = handlers2?.restoreSession(saved) !== false;
+    } catch (err) {
+      warn("could not restore the session:", err);
+    }
+    if (live2) {
+      tellPlayer("You were gone for a moment. You are still under, and it is as though you never left.");
+    } else {
+      restoreDurable({ ...lasting, savedAt: saved.savedAt });
+    }
+    log(live2 ? "recovery: resumed" : "recovery: the trance had run out while away");
+  }
   function waitForHypnotist(saved) {
-    const resume = () => {
-      restoreLocalState(saved);
-      restoreTriggers(saved);
-      let live2 = true;
-      try {
-        live2 = handlers2?.restoreSession(saved) !== false;
-        handlers2?.restoreCarried(saved);
-      } catch (err) {
-        warn("could not restore the session:", err);
-      }
-      if (live2) tellPlayer("You were gone for a moment. You are still under, and it is as though you never left.");
-      log(live2 ? "recovery: resumed" : "recovery: the trance had run out while away");
-    };
-    if (saved.hypnotistId && handlers2?.inRoom(saved.hypnotistId)) {
-      resume();
+    const here = !!saved.hypnotistId && !!handlers2?.inRoom(saved.hypnotistId);
+    waitingFor = saved;
+    restoreLocalState(saved);
+    expireTriggers(saved);
+    try {
+      handlers2?.restoreCarried(saved);
+    } catch (err) {
+      warn("could not restore carried suggestions:", err);
+    }
+    restoreTriggers(saved);
+    if (here) {
+      waitingFor = null;
+      resume(saved);
       return "resumed";
     }
     tellPlayer(
       `You are still somewhere under. If ${saved.hypnotistName || "they"} is not back within a few minutes, it will fade.`
     );
-    restoreLocalState(saved);
     if (waitTimer) clearInterval(waitTimer);
     waitTimer = setInterval(() => {
       const away = Date.now() - (saved.savedAt || 0);
       if (saved.hypnotistId && handlers2?.inRoom(saved.hypnotistId)) {
         stopWaiting();
-        resume();
+        resume(saved);
         return;
       }
       if (away > RECOVERY_WINDOW_MS) {
-        stopWaiting();
-        releaseEverything("the hypnotist did not come back inside the window");
-        restoreDurable(saved);
+        giveUpWaiting("the hypnotist did not come back inside the window");
         tellPlayer("They did not come back. Whatever was holding you loosens and lets go.");
       }
     }, WAIT_POLL_MS);
     return "waiting";
   }
+  function giveUpWaiting(reason) {
+    if (!waitingFor) return false;
+    const lasting = { ...handlers2?.current?.() ?? waitingFor, savedAt: waitingFor.savedAt };
+    stopWaiting();
+    releaseEverything(reason);
+    restoreDurable(lasting);
+    return true;
+  }
   function stopWaiting() {
     if (waitTimer) clearInterval(waitTimer);
     waitTimer = null;
+    waitingFor = null;
   }
   function isWaitingForHypnotist() {
     return waitTimer !== null;
   }
-  var RECOVERY_WINDOW_MS, WAIT_POLL_MS, STARTUP_POLL_MS, NO_ROOM_FALLBACK_MS, GIVE_UP_MS, OUR_EFFECTS, handlers2, waitTimer, triggerSnapshot, triggerRestore;
+  var RECOVERY_WINDOW_MS, WAIT_POLL_MS, STARTUP_POLL_MS, NO_ROOM_FALLBACK_MS, GIVE_UP_MS, OUR_EFFECTS, handlers2, waitTimer, waitingFor, triggerSnapshot, triggerRestore, triggerExpire;
   var init_recovery = __esm({
     "src/recovery.ts"() {
       "use strict";
@@ -8178,8 +8232,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       OUR_EFFECTS = ["Freeze", "BlockWardrobe", "DenialMode", "Leash"];
       handlers2 = null;
       waitTimer = null;
+      waitingFor = null;
       triggerSnapshot = null;
       triggerRestore = null;
+      triggerExpire = null;
     }
   });
 
@@ -8287,6 +8343,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     ids = [...savedIds];
     carrier = who;
     carrierName = whoName;
+    if (until && until <= Date.now()) {
+      releaseCarried("it wore off while she was away");
+      tellPlayer("Whatever stayed with you out of the last trance quietly stops.");
+      return;
+    }
     for (const id of ids) {
       try {
         reapplyOne?.(id);
@@ -9038,18 +9099,25 @@ One of mods you are using is using an old version of SDK. It will work for now b
     persistTimer = null;
   }
   function persistState() {
-    const live2 = session.phase === "Hypnotized";
-    const carried = carriedIds();
-    const triggers = snapshotTriggers();
-    if (!live2 && !carried.length && !triggers.length) {
+    const state = currentState();
+    const waiting2 = session.phase === "Hypnotized" ? null : waitingTrance();
+    if (waiting2) {
+      const { savedAt, hypnotistId, hypnotistName: hypnotistName2, depth, depthEarned, choice } = waiting2;
+      persist({ ...state, sessionLive: true, hypnotistId, hypnotistName: hypnotistName2, depth, depthEarned, sessionEndsAt: waiting2.sessionEndsAt, choice }, savedAt);
+      return;
+    }
+    if (!state.sessionLive && !state.carried.length && !state.triggers.length) {
       stopPersistHeartbeat();
       clearSaved();
       return;
     }
     if (!persistTimer) persistTimer = setInterval(heartbeat, PERSIST_HEARTBEAT_MS);
-    persist({
+    persist(state);
+  }
+  function currentState() {
+    return {
       ...snapshotLocalState(),
-      sessionLive: live2,
+      sessionLive: session.phase === "Hypnotized",
       hypnotistId: session.hypnotistId,
       hypnotistName: roomName(session.hypnotistId),
       depth: session.depth,
@@ -9058,12 +9126,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       sessionEndsAt,
       choice: session.choice,
       applied: appliedSuggestions(),
-      carried,
+      carried: carriedIds(),
       carriedUntil: timerDeadline("carry-forward"),
       carrierId: carrierId(),
       carrierName: carrierNameFor(),
-      triggers
-    });
+      triggers: snapshotTriggers()
+    };
   }
   function saveForReconnect() {
     persistState();
@@ -9392,6 +9460,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     pushUpdate();
   }
   function goUnder(depth) {
+    if (giveUpWaiting("someone else took her under")) notify("Whatever was left of the last trance slips away.");
     session.phase = "Hypnotized";
     session.depth = Math.max(0, Math.min(100, depth));
     setCurrentDepth(session.depth);
@@ -9931,6 +10000,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return session.phase === "Hypnotized" && session.hypnotistId === memberNumber;
   }
   function restoreSavedSession(saved) {
+    const other = session.phase !== "Idle" && session.hypnotistId !== saved.hypnotistId ? session.hypnotistId : null;
+    clearTimers();
+    newSession();
+    if (other != null) refuse(other, "They have gone back under for someone else.");
     session.phase = "Hypnotized";
     session.hypnotistId = saved.hypnotistId;
     session.depth = Number(saved.depth) || 0;
@@ -10069,8 +10142,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
         restoreActiveSuggestions(saved.applied ?? []);
         if (saved.carried?.length) {
           restoreCarried(saved.carried, saved.carriedUntil, saved.carrierId, saved.carrierName);
+          persistState();
         }
       },
+      current: currentState,
       // One reading of the roster for both sides of the same question. recovery.ts wants a
       // plain boolean and treats "cannot tell" as "not here" — which is right for a resume
       // decision, where the default is to keep waiting rather than to restore a trance.
@@ -11441,7 +11516,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.62.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.62.1", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -11520,7 +11595,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.62.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.62.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -11569,7 +11644,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.62.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.62.1", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -18198,6 +18273,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       `recovery: trigger "${trigger.phrase}" restored with ${remaining > 0 ? `${Math.round(remaining / 6e4)} min left` : "no clock"}`
     );
   }
+  function expireHold(saved) {
+    const trigger = holdables().find((t) => timerKey(t) === saved.key);
+    if (trigger) undoHold(trigger);
+    else for (const id of saved.actions) if (!id.startsWith(REACT_PREFIX)) undoAction(id);
+    log(`recovery: ${saved.key} ran out while away, undone`);
+  }
   function plantedEntryOf(t) {
     const now = triggerStrength(t);
     return {
@@ -18879,7 +18960,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         if (e === "BlockWardrobe") return said.includes("clothing-block") || carriedIds().includes("clothing-block");
         return false;
       });
-      registerTriggerRecovery(() => holdables().filter((t) => isActive(timerKey(t))).map(holdRecord), restoreHold);
+      registerTriggerRecovery(() => holdables().filter((t) => isActive(timerKey(t))).map(holdRecord), restoreHold, expireHold);
       onWakeKeep((hypnotizedAt) => {
         const kept = holdables().filter((t) => isActive(timerKey(t)) && (holdStartedAt.get(timerKey(t)) ?? Infinity) < hypnotizedAt);
         if (!kept.length) return;
@@ -20012,6 +20093,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/menu-toggle.ts
   function onToggle(key2, enabled) {
+    if (!enabled) dropRealFor(key2);
     switch (key2) {
       case "hypnoEnabled":
         if (!enabled) hardFloorStop();
@@ -20107,6 +20189,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_arousal();
       init_effects();
       init_face();
+      init_feel_real();
       init_follow();
       init_forget();
       init_illusion();
@@ -22202,7 +22285,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.62.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.62.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -22275,7 +22358,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.62.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.62.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -27719,7 +27802,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.62.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.62.1"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -28836,7 +28919,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.62.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.62.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -28863,7 +28946,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.62.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.62.1"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -28955,14 +29038,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.62.0"})`);
+      info(`script loaded (v${"1.62.1"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.62.0",
+          version: "1.62.1",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -29152,10 +29235,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.62.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.62.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.62.0";
+    page2.__ECHS_LOADED__ = "1.62.1";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

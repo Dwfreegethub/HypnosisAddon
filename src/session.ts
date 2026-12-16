@@ -49,6 +49,8 @@ import {
 	registerRecoveryHandlers,
 	snapshotTriggers,
 	stopWaiting,
+	giveUpWaiting,
+	waitingTrance,
 	RECOVERY_WINDOW_MS,
 	SavedSession,
 } from "./recovery";
@@ -313,10 +315,16 @@ function stopPersistHeartbeat(): void {
  *
  * So the question is not "is a trance running" but "is anything in force". */
 function persistState(): void {
-	const live = session.phase === "Hypnotized";
-	const carried = carriedIds();
-	const triggers = snapshotTriggers();
-	if (!live && !carried.length && !triggers.length) {
+	const state = currentState();
+	// Waiting for the hypnotist after a reload (recovery.ts): that trance is what a second reload must
+	// find, still counting its five minutes from when she first dropped.
+	const waiting = session.phase === "Hypnotized" ? null : waitingTrance();
+	if (waiting) {
+		const { savedAt, hypnotistId, hypnotistName, depth, depthEarned, choice } = waiting;
+		persist({ ...state, sessionLive: true, hypnotistId, hypnotistName, depth, depthEarned, sessionEndsAt: waiting.sessionEndsAt, choice }, savedAt);
+		return;
+	}
+	if (!state.sessionLive && !state.carried.length && !state.triggers.length) {
 		stopPersistHeartbeat();
 		clearSaved();
 		return;
@@ -324,9 +332,14 @@ function persistState(): void {
 	// Self-arming, so no caller has to remember to start it — the check above is the only
 	// place that decides whether there is anything worth saving.
 	if (!persistTimer) persistTimer = setInterval(heartbeat, PERSIST_HEARTBEAT_MS);
-	persist({
+	persist(state);
+}
+
+/** Everything in force now, as it is saved. */
+function currentState(): Omit<SavedSession, "savedAt"> {
+	return {
 		...snapshotLocalState(),
-		sessionLive: live,
+		sessionLive: session.phase === "Hypnotized",
 		hypnotistId: session.hypnotistId,
 		hypnotistName: roomName(session.hypnotistId),
 		depth: session.depth,
@@ -335,12 +348,12 @@ function persistState(): void {
 		sessionEndsAt,
 		choice: session.choice,
 		applied: appliedSuggestions(),
-		carried,
+		carried: carriedIds(),
 		carriedUntil: timerDeadline("carry-forward"),
 		carrierId: carrierId(),
 		carrierName: carrierNameFor(),
-		triggers,
-	});
+		triggers: snapshotTriggers(),
+	};
 }
 
 /** Save now, for the changes that are not session transitions: a trigger firing, letting go,
@@ -855,6 +868,8 @@ function runInductionRoll(): void {
  * it has said its own lines. Only a reload's restore has its own copy (restoreSavedSession): it keeps
  * the old clock, and recovery.ts puts the effects back. */
 function goUnder(depth: number): void {
+	// Someone else got to her while an earlier trance waited for its hypnotist: that one is over.
+	if (giveUpWaiting("someone else took her under")) notify("Whatever was left of the last trance slips away.");
 	session.phase = "Hypnotized";
 	session.depth = Math.max(0, Math.min(100, depth));
 	setCurrentDepth(session.depth);
@@ -1786,6 +1801,11 @@ export function isSessionActiveWith(memberNumber: number): boolean {
 /** Put a saved trance back on. Called by recovery.ts once it has decided the scene is still
  * live — the decision is entirely there, and the mechanics entirely here. */
 function restoreSavedSession(saved: SavedSession): boolean {
+	// Her hypnotist came back while someone else was still trying: the trance she is in wins.
+	const other = session.phase !== "Idle" && session.hypnotistId !== saved.hypnotistId ? session.hypnotistId : null;
+	clearTimers();
+	newSession();
+	if (other != null) refuse(other, "They have gone back under for someone else.");
 	session.phase = "Hypnotized";
 	session.hypnotistId = saved.hypnotistId;
 	session.depth = Number(saved.depth) || 0;
@@ -1968,8 +1988,11 @@ export function installSession(): void {
 			restoreActiveSuggestions(saved.applied ?? []);
 			if (saved.carried?.length) {
 				restoreCarried(saved.carried, saved.carriedUntil, saved.carrierId, saved.carrierName);
+				// Nothing else would: past the window the saved copy has just been cleared.
+				persistState();
 			}
 		},
+		current: currentState,
 		// One reading of the roster for both sides of the same question. recovery.ts wants a
 		// plain boolean and treats "cannot tell" as "not here" — which is right for a resume
 		// decision, where the default is to keep waiting rather than to restore a trance.

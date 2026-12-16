@@ -3,6 +3,7 @@ import { releaseAnonymous } from "./anonymous";
 import { clearOrgasmDenial } from "./arousal";
 import { clearSuggestedPose, removeEffect, setHoldFully, setScreenFade, setSight, setSpeechBlocked } from "./effects";
 import { clearFace } from "./face";
+import { dropRealFor } from "./feel-real";
 import { releaseFollow } from "./follow";
 import { rememberAll } from "./forget";
 import { clearIllusion } from "./illusion";
@@ -23,6 +24,8 @@ import { abandonRecording } from "./triggers";
 // the individual flags — matching the design doc's "clears active trance, suspends all
 // effects". Turning hypnoEnabled back on does NOT restore what was released.
 export function onToggle(key: keyof FeatureToggles, enabled: boolean): void {
+	// What imagined ropes hold her with under this permission (v1.62.1).
+	if (!enabled) dropRealFor(key);
 	switch (key) {
 		case "hypnoEnabled":
 			// The hard floor, and it now ends the SESSION rather than only stripping effects.

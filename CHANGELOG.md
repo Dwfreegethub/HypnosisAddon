@@ -13,6 +13,20 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.62.1 · 16 December 2026
+
+- **Fixed:** after a disconnect in a trance, these quietly stopped, and now come back with it: *you cannot see*, walking trance, *no one
+  can move you*, words you must say, and *you will forget this*.
+- **Fixed:** if someone else hypnotized you while the add-on was waiting for your hypnotist to return, the old trance could take over the
+  new one or strip it. The new one now stands, and the old one is over.
+- **Fixed:** pet speech stayed on when your hypnotist did not come back after a disconnect.
+- **Fixed:** a trigger or a kept suggestion whose time ran out while you were away came back with no end. One with time left no longer
+  stops because the trance itself ran out.
+- **Fixed:** a second disconnect while waiting for your hypnotist could lose the trance.
+- **Fixed:** seeing yourself naked or tied now hides the chat messages that would give it away, with nothing else needed.
+- **Fixed:** turning off *Movement*, *Speech* or *Sight* also lets go of imagined ropes that feel real.
+- `/echs effects` now also lists *cannot see* and *no one else can move you*.
+
 ## v1.62.0 · 16 December 2026
 
 - **Several trigger options in one line.** *"This trigger works once and lasts 2 hours"* now sets both. Before, only the first

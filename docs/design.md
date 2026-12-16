@@ -3886,8 +3886,8 @@ the trance-defaults table stranded between Stage 3 and Stage 4.
   hook adds `BlindLight`/`BlindNormal`/`BlindHeavy` when BC asks about those groups. BC's clamp,
   and everything BC hangs off blindness (Blind Adjacent, Blind Disable Examine, SensDep name hiding,
   map range, struggling), follow her settings with nothing of ours in the way. Nothing is written to
-  the Emoticon item, so it does not sync. Cleared in `clearTranceStates()`; not restored by a reload,
-  as with the other live suggestions. A level BC caps lower is reported (`sight-capped`, rule 5).
+  the Emoticon item, so it does not sync. Cleared in `clearTranceStates()`; since v1.62.1 it comes
+  back with a trance that resumes after a reload, as the other live suggestions do. A level BC caps lower is reported (`sight-capped`, rule 5).
   `test/sight.mjs` models R132's GetBlindLevel.
   **Decided (DW, 2026-09-26): it stays on when the one voice leaves the room.** She hears no one
   until the trance or the trigger’s hold ends, the release, or her safeword. DW: "The tist might want

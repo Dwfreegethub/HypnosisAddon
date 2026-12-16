@@ -242,6 +242,13 @@ export function restoreCarried(savedIds: string[], until: number, who: number | 
 	ids = [...savedIds];
 	carrier = who;
 	carrierName = whoName;
+	// Ran out while she was away, in a trance that is coming back (v1.62.1): its effects came back with
+	// the trance, so it is undone here as it would have been had she stayed. It used to hold with no clock.
+	if (until && until <= Date.now()) {
+		releaseCarried("it wore off while she was away");
+		tellPlayer("Whatever stayed with you out of the last trance quietly stops.");
+		return;
+	}
 	for (const id of ids) {
 		try {
 			reapplyOne?.(id);

@@ -2990,7 +2990,16 @@ function restoreHold(saved: SavedTrigger): void {
 	);
 }
 
-registerTriggerRecovery(() => holdables().filter((t) => isActive(timerKey(t))).map(holdRecord), restoreHold);
+/** Its time ran out while she was away, but the trance brought what it did back (recovery.ts). */
+function expireHold(saved: SavedTrigger): void {
+	const trigger = holdables().find((t) => timerKey(t) === saved.key);
+	if (trigger) undoHold(trigger);
+	// A used-up one-shot may be gone by now, and what it did must still come off.
+	else for (const id of saved.actions) if (!id.startsWith(REACT_PREFIX)) undoAction(id);
+	log(`recovery: ${saved.key} ran out while away, undone`);
+}
+
+registerTriggerRecovery(() => holdables().filter((t) => isActive(timerKey(t))).map(holdRecord), restoreHold, expireHold);
 
 // A HOLD FROM BEFORE THE TRANCE OUTLIVES THE WAKE (Valerie, 2026-10-31; DW 2026-11-05). A trance
 // carries such a hold along, but an ordinary wake clears everything, so a trigger with time left

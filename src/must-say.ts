@@ -128,6 +128,11 @@ export function requireSay(from: number, text: string, times: number): void {
 	);
 	log(`must say "${text}" x${required.left} (from ${from})`);
 }
+/** Back on after a reload, with the count she had left. Quiet: recovery says she is still under. */
+export function restoreMustSay(m: { text: string; left: number; from: number }): void {
+	if (!m?.text) return;
+	required = { text: m.text, key: wordsKey(m.text), left: Math.max(1, Math.min(5, Number(m.left) || 1)), from: m.from };
+}
 export function clearMustSay(): boolean {
 	const had = required != null;
 	required = null;
