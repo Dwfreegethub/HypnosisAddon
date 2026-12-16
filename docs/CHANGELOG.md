@@ -18,6 +18,20 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-16 (v1.61.0) — the setup questions rewritten
+
+DW approved the questions first. The old five were bundles from v0.99.0: they left out the wardrobe lock, nobody was asked
+who lasting effects are for, and an answer could allow planting (Deep) while stopping "sink deeper" at Yielding.
+
+- **Answers are data.** Each names the boxes and choices it stands for; what Apply writes, the answers filled in on a re-run and the
+  summary all come from that. `test/wizard.mjs` fails for a permission on no answer, or one "sink deeper" cannot reach.
+- **"Sink deeper" is worked out, not asked:** the deepest gate among what she ticked, at least Yielding. On a re-run it uses her own
+  depths, and leaves "Never deeper" alone.
+- **A re-run keeps what it does not ask about** (`keep`): with the answers filled in, resetting her depths and limits behind them would
+  be a surprise. A first setup and the templates still reset. An answer only half true is not filled in, so Apply never allows more than she had.
+- **`applySetup` releases what it turns off**, through `onToggle`; before, a permission withdrawn by a setup mid-trance kept its hold.
+- **Not asked, on purpose:** skill, trigger fading, commands from others, and looks.
+
 ### Changed 2026-12-16 (v1.60.2) — every tick box described once (`src/permissions.ts`), and two that did not let go
 
 The same as v1.60.1 did for choices. A new permission had to go in up to eight lists: the type, the defaults, the first-run check, the

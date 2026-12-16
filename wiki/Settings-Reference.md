@@ -259,10 +259,22 @@ Every page of the wizard has a **Cancel** button that closes it without changing
 |---|---|---|---|---|
 | **Hypnotist Only** | Nothing — hypnosis is off, so nobody can hypnotize you | (auto-answer set to Fight, in case you turn hypnosis back on) | — | Off |
 | **Light / Safe** | Movement, Posture. A trance never silences you (Cannot Speak off) | Yes | Yielding | Off |
-| **Balanced** | Movement, Posture, Speech, Self-Touch, Arousal & Orgasm, Undressing, the wardrobe lock | Yes | Entranced | Owner, Lovers, friends and whitelist |
+| **Balanced** | Movement, Posture, Speech, Self-Touch, Arousal & Orgasm, Undressing, the wardrobe lock | Yes | Deep (what planting a trigger needs) | Set off by Owner, Lovers, friends and whitelist; planted by Owner, Lovers and friends |
 | **Extreme** | Everything, including Made to Touch Others, Made to Speak, Sight, Hearing, the clothing illusion, the clothing freeze in trance, awareness, carry-forward and the settings lock. Every depth set to 20. Arousal and drugs both count, and lasting effects are for everyone except your blacklist. Toy mode for everyone except your blacklist, so a stranger can put you under with no roll; drops unlimited; triggers fade very slowly | No — agrees automatically | Blank | Everyone except your blacklist |
 
-**The five questions** cover your role (Hypnotist only, or Subject/both), how attempts are handled (always ask, toy mode for owner and lovers, or agree to all), what physical commands you allow, what can be done to your senses and awareness, and how triggers work. Your answer about physical commands also sets how far "sink deeper" can take you (Yielding, Entranced or Deep). The questions never lock anything.
+**The questions** (since v1.61.0) ask what you allow, one subject at a time. On the pages marked *Tick all that apply*, anything you leave unticked is off.
+
+1. Your role. *Hypnotist only* ends the questions there.
+2. What happens when someone tries to hypnotize you: always ask, toy mode for your owner and lovers, or go along with anyone.
+3. Your body: held still and posed, undressed, made to follow, kept in the room.
+4. Touch: stopped from touching, made to touch yourself or others, arousal and orgasms.
+5. Your voice and senses: silenced, made to speak, sight and hearing, forgetting who people are, forgetting the trance, not noticing things.
+6. Things that last or fool you: illusions, triggers, triggers that drop you into trance, suggestions that stay.
+7. Who may do those lasting things. The same people can set off your triggers. Skipped if you ticked nothing on page 6.
+8. What being in trance is like, and whether your settings are locked during a session.
+9. Whether arousal and drugs make you easier to hypnotize.
+
+"Sink deeper" is set to the deepest level that what you ticked needs (at least Yielding); the summary shows it before you apply. If you run setup again, the questions start from your current settings, and anything they don't ask about stays as it is. The questions never lock anything beyond a session.
 
 ### The Extreme lock
 

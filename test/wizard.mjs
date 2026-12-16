@@ -12,7 +12,7 @@ globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, s
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ChatRoomSendLocal = () => {};
 
-const { wizard, storage, extreme, depth } = await import("./harness-bundle.mjs");
+const { wizard, storage, extreme, depth, stay } = await import("./harness-bundle.mjs");
 
 let pass = 0, fail = 0;
 const check = (label, got, want) => {
@@ -68,7 +68,7 @@ check(
 check("  NOT touch others, made to speak, sight, hearing, carry-forward, illusion",
 	onList(["compelTouchOthers", "forcedSpeech", "sightControl", "hearingControl", "carryForward", "illusionControl"]), []);
 check("  trance can silence (factory default)", on("tranceCannotSpeak"), true);
-check("  sink deeper stops at Entranced", storage.getDeepestTier(), "entranced");
+check("  sink deeper stops at Deep, as planting a trigger needs", storage.getDeepestTier(), "deep");
 check("  triggers from owner, lovers and whitelist", storage.getTriggerScope(), "whitelist");
 check("  no lifespan cap (DW, §5.1)", storage.getTriggerLifespan(), 0);
 check("  drop triggers off", storage.getDropMode(), "off");
@@ -135,48 +135,79 @@ check("preferences survive a template", ["showTriggerWords", "releaseOnDisconnec
 	check("old Extreme profile: its settings kept", [on("compelTouchOthers"), storage.getDepthOverride("triggerControl")], [true, 0]);
 }
 
-// --- the questions -------------------------------------------------------------------------------
-check("five questions, in order", wizard.QUESTIONS.map((q) => q.key), ["role", "induction", "physical", "senses", "triggers"]);
-check("Q1 has two answers (DW merged Subject and Both)", wizard.QUESTIONS[0].options.map((o) => o.value), ["hypnotist", "subject"]);
+// --- the questions (v1.61.0) ---------------------------------------------------------------------
+check("the questions, in order", wizard.QUESTIONS.map((q) => q.key), ["role", "induction", "body", "touch", "senses", "lasting", "who", "trance", "easier"]);
+const cfgFor = (a, keep) => wizard.wizardConfig(a, keep);
+const none = { ...wizard.freshAnswers(), role: ["subject"], induction: ["ask"], easier: ["arousal"] };
+const ALL = Object.fromEntries(wizard.QUESTIONS.map((q) => [q.key, q.many ? q.options.map((o) => o.value) : [q.options.at(-1).value]]));
 
-const cfgFor = (a) => wizard.wizardConfig(a);
-/** What a setup makes of one choice: its own answer, or the standard. */
-const pick = (cfg, key) => cfg.choices[key] ?? storage.settingOf(key).standard;
-check("Q1 hypnotist = the Hypnotist only template", cfgFor({ role: "hypnotist" }), wizard.PRESETS[0].config);
+check("hypnotist = the Hypnotist only template", cfgFor({ role: ["hypnotist"] }), wizard.PRESETS[0].config);
+check("  and asks nothing more", wizard.shownQuestions({ role: ["hypnotist"] }).length, 1);
+check("who is skipped when nothing lasting is ticked", [none, { ...none, lasting: ["carry"] }].map((a) => wizard.shownQuestions(a).some((q) => q.key === "who")), [false, true]);
 
-const base = { role: "subject", induction: "ask", physical: "basics", senses: "none", triggers: "none" };
-const basic = cfgFor(base);
-check("basics: hypnosis on, posture and freeze only", [basic.hypnoEnabled, basic.features], [true, ["movementRestriction", "postureControl"]]);
-check("  asked first, no toy mode", [pick(basic, "defaultStance"), pick(basic, "toyMode")], ["prompt", "off"]);
-check("  sink deeper: Yielding", pick(basic, "deepestTier"), "yielding");
+// Nothing ticked is nothing allowed. Failure: a question grants something she did not tick.
+reset();
+wizard.applySetup(cfgFor(none));
+check("none ticked: hypnosis on, nothing allowed", [on("hypnoEnabled"), onList(ALL_GRANTS)], [true, []]);
+check("  a trance as it comes: still and silent", [on("tranceCannotMove"), on("tranceCannotSpeak"), on("tranceNoOneMoves")], [true, true, false]);
+check("  sink deeper: Yielding", storage.getDeepestTier(), "yielding");
 
-const trusted = cfgFor({ ...base, induction: "trusted" });
-check("Q2 trusted: toy mode for owner and lovers, still asks others", [pick(trusted, "toyMode"), pick(trusted, "toyScope"), pick(trusted, "defaultStance")], ["on", "lovers", "prompt"]);
-const submit = cfgFor({ ...base, induction: "submit" });
-check("Q2 submit: agree, toy mode, keep my answer when away", [pick(submit, "defaultStance"), pick(submit, "toyMode"), pick(submit, "awayStance")], ["agree", "on", "keep"]);
+// Each tick gives its own boxes and no others.
+for (const q of wizard.QUESTIONS.filter((x) => x.many && x.key !== "trance")) {
+	for (const o of q.options) {
+		const cfg = cfgFor({ ...none, [q.key]: [...(o.needs ? [o.needs] : []), o.value], who: ["owner"] });
+		const want = [...(q.options.find((x) => x.value === o.needs)?.on ?? []), ...(o.on ?? [])];
+		check(`"${o.label}": only its own`, cfg.features.filter((k) => !k.startsWith("trance")).sort(), want.sort());
+		// The old wizard allowed triggers, then stopped her short of the depth planting one needs.
+		const deepest = { yielding: 39, entranced: 59, deep: 79, blank: 100 }[cfg.choices.deepestTier];
+		check(`  and "sink deeper" reaches it`, depth.DEPTH_GATES.every((g) => !want.includes(g.key) || g.depth <= deepest), true);
+	}
+}
+check("one that needs another does nothing alone", [cfgFor({ ...none, touch: ["others"] }).features.includes("compelTouchOthers"), cfgFor({ ...none, lasting: ["drop"] }).choices.dropTriggers], [false, "off"]);
+// A permission nobody can reach from the questions. Failure: a new one is added and forgotten here.
+check("every permission is on some answer", storage.TOGGLES.filter((x) => (x.heading || x.lasting) && !wizard.QUESTIONS.some((q) => q.options.some((o) => o.on?.includes(x.key)))).map((x) => x.key), []);
 
-const standard = cfgFor({ ...base, physical: "standard" });
-check("Q3 standard: adds silence, self-touch, undressing, arousal; Entranced",
-	[["speechRestriction", "selfTouchControl", "undressControl", "arousalControl"].every((k) => standard.features.includes(k)), pick(standard, "deepestTier")], [true, "entranced"]);
-const deep = cfgFor({ ...base, physical: "deep" });
-check("Q3 deep: adds touch others, follow, made to act; Deep",
-	[["compelActivity", "compelTouchOthers", "followControl", "speechRestriction"].every((k) => deep.features.includes(k)), pick(deep, "deepestTier")], [true, "deep"]);
+// Failure: "almost anyone" let almost anyone FIRE triggers, and only her friends plant them.
+reset();
+wizard.applySetup(cfgFor({ ...none, lasting: ["triggers"], who: ["notblack"] }));
+check("who: the same people plant and fire", [storage.getLastingFor(), storage.getTriggerScope()], ["notblack", "notblack"]);
+check("trusted: toy mode for owner and lovers, asks others", ((c) => [c.toyMode, c.toyScope, c.defaultStance, c.awayStance])(cfgFor({ ...none, induction: ["trusted"] }).choices), ["on", "lovers", "prompt", "refuse"]);
+check("submit: agrees, also away", ((c) => [c.toyMode, c.defaultStance, c.awayStance])(cfgFor({ ...none, induction: ["submit"] }).choices), ["on", "agree", "keep"]);
+check("questions never set every depth", cfgFor(ALL).allDepths, undefined);
 
-check("Q4 none: nothing sensory", ["illusionControl", "sightControl", "hearingControl", "suppressClothing"].some((k) => basic.features.includes(k)), false);
-const veil = cfgFor({ ...base, senses: "veil" });
-check("Q4 veil: the illusion only", ["illusionControl", "sightControl"].map((k) => veil.features.includes(k)), [true, false]);
-const full = cfgFor({ ...base, senses: "full" });
-check("Q4 full: illusion, sight, hearing and the three awareness",
-	["illusionControl", "sightControl", "hearingControl", "suppressClothing", "suppressBondage", "suppressActivities"].every((k) => full.features.includes(k)), true);
-check("Q4: the trance veil is never turned off", [basic.trance?.tranceScreenFade, full.trance?.tranceScreenFade], [undefined, undefined]);
-
-const trig = cfgFor({ ...base, triggers: "standard" });
-check("Q5 standard: triggers, owner/lovers/whitelist, no drops, no carry",
-	[trig.features.includes("triggerControl"), pick(trig, "triggerScope"), pick(trig, "dropTriggers"), trig.features.includes("carryForward")], [true, "whitelist", "off", false]);
-const cond = cfgFor({ ...base, triggers: "deep" });
-check("Q5 deep: triggers from all but blacklist, made to speak, drops, carry-forward",
-	[pick(cond, "triggerScope"), pick(cond, "dropTriggers"), ["triggerControl", "forcedSpeech", "carryForward"].every((k) => cond.features.includes(k))], ["notblack", "unlimited", true]);
-check("questions never lock and never open arousal reach", [cond.openChemical, cond.allDepths], [undefined, undefined]);
+// --- running it again ---
+// The answers start from what she has, and applying them untouched changes nothing.
+for (const [name, a] of [["nothing", none], ["everything", ALL], ["some", { ...none, body: ["hold", "stay"], lasting: ["illusions"], who: ["lovers"], easier: ["both"] }]]) {
+	reset();
+	wizard.applySetup(cfgFor(a));
+	const was = storage.exportSettings();
+	wizard.applySetup(cfgFor(wizard.currentAnswers(), true));
+	check(`again, untouched (${name}): nothing changes`, storage.exportSettings() === was, true);
+}
+// What the questions do not ask about stays. Failure: her own depths and limits go back to standard.
+reset();
+wizard.applySetup(cfgFor({ ...none, body: ["hold"] }));
+storage.setDepthOverride("movementRestriction", 70);
+storage.setChoice("triggerProbe", "no");
+storage.setChoice("deepestTier", "never");
+wizard.applySetup(cfgFor(wizard.currentAnswers(), true));
+check("again: her own depth, choice and Never deeper stay", [storage.getDepthOverride("movementRestriction"), storage.getChoice("triggerProbe"), storage.getDeepestTier()], [70, "no", "never"]);
+storage.setChoice("deepestTier", "yielding");
+check("  sink deeper reaches the depth SHE set", cfgFor(wizard.currentAnswers(), true).choices.deepestTier, "deep");
+// Half of an answer is not that answer. Failure: Apply allows more than she had.
+storage.setFeature("sightControl", true);
+storage.setChoice("toyScope", "everyone");
+storage.setChoice("toyMode", "on");
+check("again: half an answer is left out", [wizard.currentAnswers().senses, wizard.currentAnswers().induction], [[], undefined]);
+// Taking something back here lets go of it at once, as unticking it does.
+reset();
+wizard.applySetup(cfgFor({ ...none, body: ["stay"] }));
+globalThis.ChatRoomData = { Name: "Testing" };
+globalThis.CurrentScreen = "ChatRoom";
+stay.applyStay("Testing");
+check("held in the room", stay.isStayActive(), true);
+wizard.applySetup(cfgFor(none, true));
+check("  unticked in the setup: let go", stay.isStayActive(), false);
 
 // --- the template blurbs are readable in full (v0.82.3) ------------------------------------------
 // The canvas is modelled with a per-character width — 0.46em is Arial-like, 0.6em is monospace —
@@ -234,10 +265,10 @@ check("questions never lock and never open arousal reach", [cond.openChemical, c
 	const opt = (q, value) => wizard.QUESTIONS[q].options.find((o) => o.value === value).label;
 	const answerAll = (a) => {
 		click("Answer a few questions instead");
-		["role", "induction", "physical", "senses", "triggers"].forEach((key, i) => {
-			click(opt(i, a[key]));
+		for (const q of wizard.shownQuestions(a)) {
+			for (const v of a[q.key]) if (q.key !== "trance" || !q.start.includes(v)) click(q.options.find((o) => o.value === v).label);
 			click("Next");
-		});
+		}
 	};
 
 	// The welcome page has Cancel now (job2.md §1), and on a first run it writes nothing.
@@ -289,13 +320,13 @@ check("questions never lock and never open arousal reach", [cond.openChemical, c
 	// Cancel is on every question and the summary, and from the summary still writes nothing.
 	const offered = [];
 	click(opt(0, "subject"));
-	for (let i = 0; i < 5; i++) {
+	for (const q of wizard.QUESTIONS) {
 		offered.push(draw().includes("Cancel"));
-		if (i > 0) click(wizard.QUESTIONS[i].options[2].label);
+		if (q.key !== "role" && q.key !== "trance") click(q.options[0].label);
 		click("Next");
 	}
 	offered.push(draw().includes("Apply") && draw().includes("Cancel"));
-	check("ui: Cancel on all five questions and the summary", offered, [true, true, true, true, true, true]);
+	check("ui: Cancel on every question and the summary", offered, Array(10).fill(true));
 	click("Cancel");
 	check("ui: Cancel from the summary writes nothing", [on("compelTouchOthers"), on("hypnoEnabled")], [false, false]);
 
@@ -313,11 +344,31 @@ check("questions never lock and never open arousal reach", [cond.openChemical, c
 
 	// A full path applies exactly what the answers say, and never locks.
 	reset();
-	answerAll({ role: "subject", induction: "submit", physical: "deep", senses: "full", triggers: "deep" });
+	answerAll(ALL);
 	click("Apply");
 	check("ui: full path applied", [on("compelTouchOthers"), on("sightControl"), on("carryForward"), storage.getDefaultStance()], [true, true, true, "agree"]);
 	check("ui: questions never lock", storage.getExtremeLock(), null);
 	check("ui: settings editable after the questions", extreme.extremeLocked(), false);
+
+	// Ticks: on, off, and what needs another is dead until that one is ticked, and goes with it.
+	reset();
+	click("Answer a few questions instead");
+	click(opt(0, "subject"));
+	click("Next");
+	click(opt(1, "ask"));
+	click("Next");
+	click("Next"); // body: none is an answer
+	const tick = (v) => opt(3, v);
+	const color = (v) => { draw(); return buttons.find((b) => b.label === tick(v))?.color; };
+	check("ui: a page with nothing ticked can be passed", draw().includes(tick("self")), true);
+	click(tick("others"));
+	check("ui: touch others is dead without touch", color("others"), "#b8b8b8");
+	click(tick("self"));
+	click(tick("others"));
+	check("ui: and ticks with it", [color("self"), color("others")], ["#dfe9df", "#dfe9df"]);
+	click(tick("self"));
+	check("ui: unticking the first takes both", [color("self"), color("others")], ["White", "#b8b8b8"]);
+	wizard.cancelWizard();
 
 	// A re-run from the Setup button: Cancel leaves existing settings exactly as they were.
 	reset();
@@ -369,7 +420,6 @@ check("questions never lock and never open arousal reach", [cond.openChemical, c
 		wizard.clickWizard();
 		target = null;
 	};
-	const opt = (q, value) => wizard.QUESTIONS[q].options.find((o) => o.value === value).label;
 	const said = [];
 	globalThis.ChatRoomSendLocal = (t) => said.push(t);
 
@@ -378,23 +428,29 @@ check("questions never lock and never open arousal reach", [cond.openChemical, c
 		reset();
 		wizard.startWizard();
 		click("Answer a few questions instead");
-		// The fullest answers: every group allowed, toy mode on, the longest lines there are.
-		const a = { role: "subject", induction: "toy", physical: "deep", senses: "full", triggers: "deep" };
-		["role", "induction", "physical", "senses", "triggers"].forEach((key, i) => {
-			const o = wizard.QUESTIONS[i].options.find((x) => x.value === a[key]) ?? wizard.QUESTIONS[i].options.at(-1);
-			click(o.label);
+		// Everything ticked, the last choice of each: the longest summary there is. Every page must also fit.
+		let lowest = -Infinity;
+		for (const q of wizard.QUESTIONS) {
+			for (const v of ALL[q.key]) {
+				const label2 = q.options.find((o) => o.value === v).label;
+				const had = wizard.currentAnswers()[q.key]?.includes(v) || q.start?.includes(v);
+				if (!q.many || !had) click(label2);
+			}
+			draw();
+			const nav = buttons.find((b) => b.label === "Next").y;
+			lowest = Math.max(lowest, ...buttons.filter((b) => b.y < nav).map((b) => b.y + b.h - nav), ...drawn.map((d) => d.y + d.size / 2 - nav));
 			click("Next");
-		});
+		}
+		check(`questions (${label}): every page ends above the buttons`, lowest < 0, true);
 		draw();
 		check(`summary (${label}): on the summary page`, buttons.some((b) => b.label === "Apply"), true);
 		const navTop = buttons.find((b) => b.label === "Apply").y;
 		const body = drawn; // the title goes through DrawText (stubbed), so this is the body only
 		const text = body.map((d) => d.t).join(" ");
 		check(`summary (${label}): nothing cut with "…"`, body.filter((d) => d.t.endsWith("…")).map((d) => d.t), []);
-		check(`summary (${label}): "Allowed:" has its own line`, body.some((d) => d.t === "Allowed:"), true);
 		const bullets = body.filter((d) => d.t.startsWith("• "));
-		check(`summary (${label}): one line per allowed group (6)`, bullets.length, 6);
-		for (const w of ["Poses", "orgasm", "following", "illusion", "hearing", "lasting", "toy", "Sink", "blacklist", "afterward"]) {
+		check(`summary (${label}): one line per question after the first, and the depth`, bullets.length, 9);
+		for (const w of ["posed", "orgasms", "follow", "illusions", "hearing", "Lasting", "toy", "deeper", "blacklist", "drugs", "Access", "afterward"]) {
 			check(`summary (${label}): "${w}" reaches the screen`, text.includes(w), true);
 		}
 		check(`summary (${label}): every line one size, and readable`, [new Set(body.map((d) => d.size)).size, Math.min(...body.map((d) => d.size)) >= 20], [1, true]);

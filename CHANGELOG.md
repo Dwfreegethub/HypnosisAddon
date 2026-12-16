@@ -13,6 +13,18 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.61.0 · 16 December 2026
+
+- **New setup questions.** You now tick exactly what you allow, instead of picking a bundle: your body, touch, your voice
+  and senses, and things that last. You also choose who may do the lasting things, what being in trance is like, and whether arousal
+  and drugs make you easier to hypnotize.
+- **Running setup again** starts from your current settings, and leaves anything it doesn't ask about alone. The four
+  templates still reset everything.
+- **Fixed:** you could allow triggers in the questions, or with the *Balanced* template, and still never be talked deep
+  enough for anyone to plant one. "Sink deeper" now goes as deep as what you allowed needs (*Balanced*: Deep).
+- **Fixed:** "triggers from almost anyone" only let them set triggers off, not plant them. Now it is one answer for both.
+- Turning something off through setup while it is holding you lets you go at once.
+
 ## v1.60.2 · 16 December 2026
 
 - **Fixed:** unticking *Follow / Leash* or *Stay in the Room* while one was holding you did not let you go until the
