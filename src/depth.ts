@@ -1,4 +1,4 @@
-import { FeatureToggles, getDepthOverride, getChemicalScope, getChemicalStrength, type Chemical, CHEMICAL_STRENGTHS } from "./storage";
+import { FeatureToggles, getDepthOverride, getChemicalScope, getChemicalStrength, type Chemical, CHEMICAL_STRENGTHS, TOGGLES, type Toggle, type ToggleKey, togglesWhere } from "./storage";
 
 export { CHEMICAL_STRENGTHS };
 
@@ -123,35 +123,11 @@ export interface DepthGate {
 
 /** Defaults, from the doc's Feature Depth Requirements table. Overrides live in storage and
  * only the differences are stored, so retuning these moves everyone who has not chosen —
- * the same principle as the decay rates and the trigger scope. */
-export const DEPTH_GATES: DepthGate[] = [
-	// Mood: noticing less is the shallowest thing hypnosis does.
-	{ key: "suppressClothing", label: "Not noticing clothing changes", depth: 0 },
-	{ key: "suppressBondage", label: "Not noticing bondage changes", depth: 0 },
-	{ key: "suppressActivities", label: "Not noticing touches", depth: 0 },
-	// Behavioural, session-only.
-	{ key: "movementRestriction", label: "Movement Restriction", depth: 20 },
-	{ key: "speechRestriction", label: "Speech Restriction", depth: 20 },
-	{ key: "postureControl", label: "Posture Control", depth: 20 },
-	{ key: "clothingRestriction", label: "Clothing Restriction", depth: 20 },
-	{ key: "selfTouchControl", label: "Self-Touch Control", depth: 20 },
-	{ key: "compelActivity", label: "Made to Act", depth: 20 },
-	// Deeper, still session-only.
-	{ key: "followControl", label: "Follow / Leash", depth: 40 },
-	{ key: "stayControl", label: "Stay in the Room", depth: 40 },
-	// Words in the subject's mouth, said to the room: past a behavioural block, so a tier deeper.
-	{ key: "forcedSpeech", label: "Made to Speak", depth: 40 },
-	{ key: "hearingControl", label: "Hearing", depth: 40 },
-	{ key: "sightControl", label: "Sight", depth: 40 },
-	{ key: "anonymousControl", label: "Anonymous", depth: 40 },
-	{ key: "forgetControl", label: "Forgetting", depth: 40 },
-	{ key: "undressControl", label: "Undressing", depth: 40 },
-	{ key: "arousalControl", label: "Arousal & Orgasm", depth: 40 },
-	// The lasting effects (lasting.ts): two outlive the session, one lies to the subject.
-	{ key: "illusionControl", label: "Illusions", depth: 60 },
-	{ key: "triggerControl", label: "Planting triggers", depth: 60 },
-	{ key: "carryForward", label: "Suggestions that outlive the trance", depth: 60 },
-];
+ * the same principle as the decay rates and the trigger scope. From permissions.ts, shallowest first, then in
+ * the order of the Permissions tab. */
+export const DEPTH_GATES: DepthGate[] = TOGGLES.filter((t: Toggle) => t.depth !== undefined)
+	.map((t: Toggle & { key: ToggleKey }) => ({ key: t.key, label: t.depthLabel ?? t.label!, depth: t.depth! }))
+	.sort((a, b) => a.depth - b.depth);
 
 export function gateFor(key: keyof FeatureToggles): DepthGate | undefined {
 	return DEPTH_GATES.find((g) => g.key === key);
@@ -195,28 +171,9 @@ export function depthAllows(key: keyof FeatureToggles, depth: number = currentDe
 // is not granted. It rides on the session-update the subject already sends (session.ts), so an older
 // hypnotist build simply ignores the extra field. Rule 1: this is a HINT for greying the list; the
 // subject's client still decides every line when it is spoken, by the same depthAllows above.
-// Only these keys: what the popup's suggestions need, not every toggle (trance defaults and the like
-// are nobody else's business). test/popup.mjs fails if a suggestion's permission is missing here.
-export const SUGGESTION_GATE_KEYS: (keyof FeatureToggles)[] = [
-	"postureControl",
-	"movementRestriction",
-	"followControl",
-	"stayControl",
-	"speechRestriction",
-	"hearingControl",
-	"sightControl",
-	"anonymousControl",
-	"forgetControl",
-	"clothingRestriction",
-	"undressControl",
-	"illusionControl",
-	"suppressClothing",
-	"suppressBondage",
-	"suppressActivities",
-	"arousalControl",
-	"selfTouchControl",
-	"compelActivity",
-];
+// Only what the popup's suggestions need (permissions.ts `popup`), not every toggle: trance defaults and the like
+// are nobody else's business. test/popup.mjs fails if a suggestion's permission is missing.
+export const SUGGESTION_GATE_KEYS = togglesWhere((t) => t.popup !== undefined);
 
 /** `who` (v1.60.0): granted, but their hypnotist is not one of the people she lets use it. */
 export type GateReport = { ok: string[]; deeper: string[]; who?: string[] };

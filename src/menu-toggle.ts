@@ -3,12 +3,14 @@ import { releaseAnonymous } from "./anonymous";
 import { clearOrgasmDenial } from "./arousal";
 import { clearSuggestedPose, removeEffect, setHoldFully, setScreenFade, setSight, setSpeechBlocked } from "./effects";
 import { clearFace } from "./face";
+import { releaseFollow } from "./follow";
 import { rememberAll } from "./forget";
 import { clearIllusion } from "./illusion";
 import { clearMustSay } from "./must-say";
 import { releasePet } from "./pet-speech";
 import { clearSelfTouchBlocks } from "./selftouch";
 import { hardFloorStop } from "./session";
+import { releaseStay } from "./stay";
 import { FeatureToggles } from "./storage";
 import { setHearing, setNumb, setSuppressed, setVeiled } from "./suppression";
 
@@ -47,6 +49,13 @@ export function onToggle(key: keyof FeatureToggles, enabled: boolean): void {
 				clearSuggestedPose();
 				clearFace();
 			}
+			break;
+		// Both were missing until v1.60.2: the tick went, and she stayed leashed, or kept in the room.
+		case "followControl":
+			if (!enabled) releaseFollow();
+			break;
+		case "stayControl":
+			if (!enabled) releaseStay();
 			break;
 		case "forcedSpeech":
 			if (!enabled) clearMustSay();

@@ -102,7 +102,7 @@ import {
 	tipButton,
 } from "./panel";
 import { safewordIsOff, safewordOffRefusal } from "./safeword-off";
-import { FeatureToggles, getFeatures, getTriggerView, setFeature } from "./storage";
+import { FeatureToggles, TOGGLES, type Toggle, type ToggleKey, getFeatures, getTriggerView, setFeature } from "./storage";
 import { clickWizard, drawWizard, shouldShowWizard, startWizard } from "./wizard";
 
 // Registered via BC's real extension-settings screen (Screens/Character/Preference/
@@ -147,39 +147,31 @@ interface Tab {
 	rowsBottom?: number;
 }
 
-const TABS: Tab[] = [
+/** A tab's tick boxes, from permissions.ts, with a heading where each group starts. */
+function boxesOf(tab: Toggle["tab"]): { rows: ListItem[]; fixedRows?: Row[] } {
+	const rows: ListItem[] = [];
+	const fixedRows: Row[] = [];
+	let heading: string | undefined;
+	for (const t of TOGGLES as (Toggle & { key: ToggleKey })[]) {
+		if (t.tab !== tab) continue;
+		const row: Row = { key: t.key, label: t.label!, needs: t.needs as ToggleKey | undefined, tip: t.tip };
+		if (t.held) fixedRows.push(row);
+		else {
+			if (t.heading && t.heading !== heading) rows.push({ heading: (heading = t.heading) });
+			rows.push(row);
+		}
+	}
+	return fixedRows.length ? { rows, fixedRows } : { rows };
+}
+
+export const TABS: Tab[] = [
 	{
 		name: "Permissions",
 		blurb: "What others may do to you. All off by default. Triggers are persistent and outlive the session.",
 		// v0.100.0 (job3.md): the master switch and the lock held at the top, always in view, and the
 		// rest grouped under headings that fold (v1.59.0, menu-groups.ts). How inductions reach you moved to its own tab.
 		domIds: () => [GROUP_SEARCH_ID],
-		fixedRows: [
-			{ key: "hypnoEnabled", label: "Hypnosis Enabled", tip: "The master switch. Off: nobody can hypnotize you, and a trance on you now ends, the same as the safeword." },
-			{ key: "lockedWhileHypnotized", label: "Lock settings while a session is on you", tip: "While a session is on you, this screen is read-only until it ends. /echs safeword always works." },
-		],
-		rows: [
-			{ heading: "Body" },
-			{ key: "movementRestriction", label: "Movement Restriction", tip: "Lets you be held still: you cannot change your own pose, leave the room or walk on a map. Others can still adjust you." },
-			{ key: "postureControl", label: "Posture Control", tip: "Lets them pose you: kneel, stand, all fours, lie down, arm poses. Also your face: eyes closed, mouth open, a smile, a blush." },
-			{ key: "followControl", label: "Follow / Leash", tip: "\"Follow me\": you stay at their side, across room changes, on Bondage Club's own leash. Needs your BC setting that lets others leash you." },
-			{ key: "stayControl", label: "Stay in the Room", tip: "\"You cannot leave this room\": the Leave button stays blocked while you are in that room, but you can still move. It holds even after they leave." },
-			{ key: "clothingRestriction", label: "Clothing Restriction", tip: "Locks you out of the wardrobe while you are under." },
-			{ key: "undressControl", label: "Undressing", tip: "Lets them have you take clothes off (\"take something off\", \"strip\")." },
-			{ heading: "Voice & senses" },
-			{ key: "speechRestriction", label: "Speech Restriction", tip: "\"You cannot speak\": mutes your room chat. Slash commands always get through." },
-			{ key: "forcedSpeech", label: "Made to Speak (words said for you, or that you must say)", tip: "\"You will say 'I obey'\" says the words for you, now or from a trigger. \"Repeat after me: I obey\" makes you say them yourself: nothing else comes out until you do (emotes, OOC and commands still work). A gag still garbles them." },
-			{ key: "hearingControl", label: "Hearing (hear only one voice, or only your name)", tip: "\"You hear only my voice\", or only lines with your name in them. Emotes and (out of character) text still get through." },
-			{ key: "sightControl", label: "Sight (dimmed, very dark, or blind)", tip: "Dimmed, very dark, or blind: Bondage Club's own blindness, capped by your BC sensory settings. Nobody else sees a change." },
-			{ key: "anonymousControl", label: "Anonymous (nobody has a name)", tip: "\"You don't know who anyone is\": on your screen everyone else gets a vague label instead of a name (Someone, A stranger, A figure...), one each and the same everywhere: in chat, actions and under their characters. Anything said OOC, in brackets, keeps its name. Nobody else sees a change." },
-			{ key: "forgetControl", label: "Forgetting (the trance is gone when you wake)", tip: "When you wake, that part of the trance folds away in your chat into one gap line. OOC lines stay. Your hypnotist can give it back; the safeword always does. Only your screen changes." },
-			{ key: "illusionControl", label: "Illusions (you see yourself otherwise)", tip: "Your own screen shows you otherwise than you are: still in clothes you were stripped of, naked while dressed, or tied up while free. Nobody else sees it." },
-			{ heading: "Touch & arousal" },
-			{ key: "selfTouchControl", label: "Self-Touch Control", tip: "\"You cannot touch yourself\" blocks your own touches on yourself; \"you cannot touch others\" your touches and items on anyone else." },
-			{ key: "compelActivity", label: "Made to Act (touch yourself on command)", tip: "Lets them have you act on yourself on command (\"touch your breasts\")." },
-			{ key: "compelTouchOthers", label: "Made to Touch Others", needs: "compelActivity", tip: "Lets them aim those commands at someone else in the room (\"kiss Rei\"). Not needed for the hypnotist themselves." },
-			{ key: "arousalControl", label: "Arousal & Orgasm", tip: "Arousal raised or lowered, orgasm denied or forced, and numbness." },
-		],
+		...boxesOf("Permissions"),
 	},
 	{
 		// v0.100.0 (job3.md §2A): how someone gets you under, out of the Permissions list where these
@@ -194,14 +186,7 @@ const TABS: Tab[] = [
 		name: "Trance Defaults",
 		blurb: "What being under is like, and what the room sees of it. On by default — this is the trance itself, not something granted.",
 		domIds: () => [...TRANCE_DROPDOWNS.map((d) => d.id), PULSE_COLOR_ID, PULSE_HEX_ID],
-		rows: [
-			{ key: "tranceCannotMove", label: "Cannot Move" },
-			{ key: "tranceNoOneMoves", label: "...and no one else can move you either", needs: "tranceCannotMove" },
-			{ key: "tranceCannotSpeak", label: "Cannot Speak" },
-			{ key: "blockOOC", label: "Silence OOC too (text in parentheses)" },
-			{ key: "tranceClothingFreeze", label: "Clothes Look Unchanged" },
-			{ key: "roomSeesReactions", label: "Others See Your Reactions" },
-		],
+		...boxesOf("Trance Defaults"),
 		scrollExtra: {
 			// The screen effect and the eyes (v1.9.1, v1.10.0), then the pulse colour. Where others'
 			// icons go and the popup moved to General (v1.16.37).
@@ -220,13 +205,7 @@ const TABS: Tab[] = [
 	{
 		name: "Awareness",
 		blurb: "What you can be made unaware of. Hides the chat message only, unless you tick the screen box: your own screen still shows the truth (that is Illusions), and arousal still applies.",
-		rows: [
-			{ key: "suppressClothing", label: "Clothing Changes" },
-			{ key: "suppressBondage", label: "Bondage Changes" },
-			{ key: "hideBondageSight", label: "...and hide the bondage on your own screen" },
-			{ key: "suppressActivities", label: "Touches / Activities" },
-			{ key: "suppressTriggerSetup", label: "Trigger setup (hide what is planted)" },
-		],
+		...boxesOf("Awareness"),
 	},
 	{
 		// Triggers earned their own tab once there were three settings for them — a
@@ -235,13 +214,7 @@ const TABS: Tab[] = [
 		name: "Triggers",
 		blurb: "Things that outlast the session. Both need a Deep trance by default, and someone you let use lasting effects.",
 		domIds: () => [...TRIGGER_DROPDOWNS.map((d) => d.id), DURATION_ID],
-		rows: [
-			{ key: "triggerControl", label: "Allow triggers to be planted in you" },
-			{ key: "carryForward", label: "Suggestions that outlive the trance" },
-			{ key: "selfTrigger", label: "You can fire your own triggers" },
-			{ key: "showTriggerWords", label: "Show trigger words when you list them" },
-			{ key: "strictTriggerMatch", label: "Triggers fire only on whole words" },
-		],
+		...boxesOf("Triggers"),
 		// v1.16.37 (review F8): one scrolling page. The tick boxes had a box about four rows tall, the
 		// fifth cut through by the label of the dropdowns fixed under it. Who else may fire them, the
 		// longest a new one lasts, how long a fired one lasts, fading, drops, and her own list.
@@ -310,11 +283,7 @@ const TABS: Tab[] = [
 		name: "General",
 		blurb: "How ECHS behaves for you: a safety net, what you see, and what others see of you. Only a full keyholder can change these.",
 		domIds: () => GENERAL_DROPDOWNS.map((d) => d.id),
-		rows: [
-			{ key: "releaseOnDisconnect", label: "Release everything if you disconnect" },
-			{ key: "commandPulse", label: "Pulse when a command lands or a trigger fires" },
-			{ key: "showEchsIcon", label: "Show others that I run ECHS (a spiral over you in rooms)" },
-		],
+		...boxesOf("General"),
 		// The two dropdowns, then the safeword (v1.28.1, DW), then Export / Import / Reset (v1.16.38, DW;
 		// on Stats before).
 		scrollExtra: {

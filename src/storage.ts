@@ -26,6 +26,7 @@ import {
 	settingAllows,
 	settingOf,
 } from "./settings";
+import { type FeatureToggles, PERMISSION_KEYS, standardToggles } from "./permissions";
 import type { ChainStep, ChainRun } from "./chain";
 // A deliberate cycle: session.ts imports this module, and this module imports it back. DW's
 // call, made 2026-09-12 with the cost stated — see the Known Bug #4 note in design.md. It is
@@ -37,6 +38,7 @@ import type { ChainStep, ChainRun } from "./chain";
 import { stopForReset } from "./session";
 // The lists and their types, for everyone who reads them from here.
 export * from "./settings";
+export * from "./permissions";
 
 const SETTINGS_KEY = "HypnosisAddon";
 // The old un-keyed `HypnosisAddon_Backup` is abandoned rather than migrated: it was shared
@@ -93,17 +95,6 @@ export const DECAY_PER_DAY: Record<DecayRate, number> = {
 
 
 
-/** The starter set offered on first launch (proposal §9). Deliberately the mildest, most
- * obviously-reversible five: enough to show what the add-on does, nothing that persists past
- * the session or deceives the subject. Kept here as the single source so the button and its
- * test agree on exactly which. */
-export const STARTER_FEATURES: (keyof FeatureToggles)[] = [
-	"hypnoEnabled",
-	"movementRestriction",
-	"speechRestriction",
-	"postureControl",
-	"clothingRestriction",
-];
 
 
 /** A BC relationship, as it bears on trust. */
@@ -223,210 +214,6 @@ export const TRIGGER_CONDITIONS = ["wake", "arrive", "speak", "act", "clock"] as
 
 
 
-export interface FeatureToggles {
-	/** Master switch — see menu.ts's onToggle for the "turning this off suspends the
-	 * others" behavior, matching the design doc's hard-floor philosophy. */
-	hypnoEnabled: boolean;
-	/** Freeze effect. */
-	movementRestriction: boolean;
-	/** BlockWardrobe effect only. Message suppression used to ride on this flag too — the
-	 * design doc groups both under "Clothing Confusion" — but that made granting a
-	 * permission silently eat Action messages during ordinary play, outside any session,
-	 * with nothing in the settings admitting to it. Suppression is getting its own explicit
-	 * toggles; this is now just the wardrobe block. */
-	clothingRestriction: boolean;
-	/** Posture suggestions: every leg and arm pose (kneel, stand, sit, hands behind back...). Separate from movementRestriction because
-	 * being posed and being unable to move are quite different things to consent to. */
-	postureControl: boolean;
-	/** Follow / leash: a compulsion to trail the hypnotist, including across room changes.
-	 * Its own permission rather than a corner of movementRestriction — being unable to move
-	 * and being unable to leave someone's side are opposite kinds of restriction (one roots
-	 * you, the other drags you), and are different things to consent to. Session-only: it
-	 * makes the subject leashable via BC's own leash while entranced and cuts the leash on
-	 * waking. See follow.ts. */
-	followControl: boolean;
-	/** Stay in the room (v1.36.0): "you cannot leave this room" blocks BC's Leave button while she
-	 * is in that room, without freezing her. Its own permission beside followControl (DW). See stay.ts. */
-	stayControl: boolean;
-	/** Blocking the subject from touching themselves, or named body parts. */
-	selfTouchControl: boolean;
-	/** May a hypnotist make the subject PERFORM activities (touch themselves, on command).
-	 * The mirror of selfTouchControl, which only ever BLOCKS: this compels. Separate consent,
-	 * because being driven to act is a different thing from being stopped. */
-	compelActivity: boolean;
-	/** May a hypnotist make the subject act on SOMEONE ELSE in the room — "kiss Rei", "pinch
-	 * Rei's nipples" (v0.84.0). Needs compelActivity as well. Its own consent because being
-	 * made to act is not the same as being made to act on a stranger. Aiming at the hypnotist
-	 * ("kiss me") does NOT need this: they asked for it, and compelActivity already covers it
-	 * (DW, 2026-09-23). The TARGET's consent is BC's own — see handleTargetedActivityCommand. */
-	compelTouchOthers: boolean;
-	/** May a planted trigger make the subject SAY something aloud (v0.90.0, trigger overhaul Build 5).
-	 * Its own consent: words in the subject's mouth, in front of the room, are a different thing from
-	 * a restriction on them. Sent through BC's own chat path, so a gag still garbles it. */
-	forcedSpeech: boolean;
-	/** May a hypnotist narrow what the subject HEARS to one voice, or to lines that use her name
-	 * (v0.93.0). Its own consent, as the design has it: being blinded is not being deafened, and
-	 * neither is being made to speak. Everything else said in the room is hidden from her. */
-	hearingControl: boolean;
-	/** May a hypnotist take the subject's sight: dim, very dark, or blind (v0.93.0). BC's own
-	 * blindness levels, capped by her own Sensory Deprivation setting exactly as BC caps a blindfold. */
-	sightControl: boolean;
-	/** Anonymous (v1.37.0, DW): "you don't know who anyone is". Everyone else in the room is
-	 * "Someone" on her own screen; OOC keeps names. See anonymous.ts. */
-	anonymousControl: boolean;
-	/** "You will forget this" (v1.39.0, DW): when she wakes, that stretch of her chat folds into one
-	 * gap line on her own screen; OOC stays. See forget.ts. */
-	forgetControl: boolean;
-	/** The clothing illusion: the subject's own screen keeps showing how they looked when
-	 * it was applied, while everyone else sees the truth. Carries a trust threshold of 65
-	 * on top of this permission — the same number as triggers and carry-forward, and the
-	 * same number as the owner floor, so ownership alone reaches all three. Deceptive
-	 * rather than restricting, so the arousal floor never counts toward it. */
-	illusionControl: boolean;
-	/** Taking the subject's own clothes off, one garment at a time.
-	 *
-	 * Its own permission rather than a corner of clothingRestriction, which is only the
-	 * wardrobe BLOCK. Being undressed by somebody and being unable to open your wardrobe are
-	 * quite different things to agree to, and this one is the only effect in the add-on that
-	 * changes what the whole room can see rather than only what the subject experiences. */
-	undressControl: boolean;
-	/** Come back CLEAR after a disconnect instead of resuming where you left off.
-	 *
-	 * Off by default, because BC drops people constantly and losing a scene to a thirty-second
-	 * network blip is the worse outcome. On, nothing survives a reconnect — no trance, no
-	 * carried suggestion, and no remaining trigger time. The escape hatch for anyone who does
-	 * not want a technical failure to be a way of being held. */
-	releaseOnDisconnect: boolean;
-	/** Whether `/echs triggers` shows you the phrases that fire your own triggers.
-	 *
-	 * OFF by default, which is the design doc's "trigger words hidden by default, with a
-	 * player setting to show them". Hiding is the interesting default — you cannot decide
-	 * not to react to a word you have not read — but it is a preference rather than a
-	 * protection, and it is the subject's own to set. Anyone determined to see their
-	 * triggers can tick this, which is the same "feels locked, isn't literally" layer the
-	 * doc describes everywhere else. */
-	showTriggerWords: boolean;
-	/** Whether being silenced ALSO gags out-of-character asides — text in parentheses,
-	 * BC's own OOC convention: "(brb, dog needs out)".
-	 *
-	 * OFF by default (DW, 2026-09-16): stepping out of a scene to say something practical is
-	 * not part of the fiction, and silencing it strands people mid-scene with no way to say
-	 * "back in five" short of the safeword. So while the subject cannot speak, a message that
-	 * is ENTIRELY OOC still goes through; a line with any in-character content left after the
-	 * asides are stripped is blocked as before, so this cannot be used to smuggle real speech
-	 * past the block. Someone who wants total silence — no lifeline — ticks this. Governs both
-	 * the speechRestriction permission and the tranceCannotSpeak default, since both silence
-	 * the same way. */
-	blockOOC: boolean;
-	/** Every trigger matches whole words only, whatever the installer chose — so a trigger
-	 * cannot go off in the middle of an ordinary word. Off by default: substring matching is
-	 * what every trigger did before v0.87.0. */
-	strictTriggerMatch: boolean;
-	/** Whether YOU may fire triggers planted in you, by saying the phrase yourself.
-	 *
-	 * Its own setting rather than a rung on the scope ladder, because the ladder answers
-	 * "which OTHER people may fire this" and evaluating it against yourself gave answers
-	 * nobody chose: `everyone` and `notblack` trivially include you, and `dominants`
-	 * compared your own reputation against itself plus 25, which is always true. So three
-	 * scopes allowed self-firing and four did not, for no reason a player could predict.
-	 *
-	 * Off by default. A trigger's whole fiction is that someone else put it there and it
-	 * fires outside your control; someone who wants to reinforce their own conditioning can
-	 * tick this, while someone who does not would otherwise have to discover it happening. */
-	selfTrigger: boolean;
-	/** Letting a suggestion given under trance survive waking. Separate from triggerControl
-	 * because they are different bargains: a trigger lies dormant until someone says a word,
-	 * while a carried suggestion is simply still true when you wake up. Same trust
-	 * threshold (65) for the same reason — both outlive the session, so neither may be
-	 * reached by the arousal floor. */
-	carryForward: boolean;
-	/** Letting a hypnotist plant persistent triggers. Separate from everything else
-	 * because a trigger outlives the session that created it — the individual actions a
-	 * trigger fires still answer to their own permissions when it goes off. */
-	triggerControl: boolean;
-	/** Silencing suggestions ("you cannot speak"). */
-	speechRestriction: boolean;
-	/** Arousal level, forced orgasm and orgasm denial — one permission for all six, per
-	 * DW. They're deliberately NOT split the way kneel was split out of movement: kneeling
-	 * and being frozen are different things to consent to, whereas "someone may move my
-	 * arousal around" covers the whole set as one decision. Drives BC's own arousal system,
-	 * so it does nothing at all for a player whose meter is set to Inactive. */
-	arousalControl: boolean;
-	/** Permission to hide messages about clothing changes done to you. */
-	suppressClothing: boolean;
-	/** Permission to hide messages about restraints applied to or removed from you. */
-	suppressBondage: boolean;
-	/** v1.29.5: while she does not notice bondage, her own screen leaves her restraints out too
-	 * (keeping the pose they force). Off by default. illusion.ts restraintsHidden. */
-	hideBondageSight: boolean;
-	/** Hide the hypnotist's trigger-setup lines while a trigger is being planted, so the
-	 * subject knows something is being given but not what, and never sees the phrase.
-	 * Lives with the other awareness settings because it is the same kind of thing:
-	 * choosing not to be shown something that is happening to you. */
-	suppressTriggerSetup: boolean;
-	/** Permission to hide messages about activities done to you (touching, kissing).
-	 * Hides the message only — arousal still applies. */
-	suppressActivities: boolean;
-	/** Freeze this settings screen for the duration of a session: every checkbox greys out
-	 * and clicks are ignored until it ends. Replaced a "Hidden Activities" toggle that ended
-	 * up gating nothing (see messaging.ts).
-	 *
-	 * THE WHOLE SESSION, not only the trance — widened in v0.65.1 on DW's call. It used to
-	 * bite only once the subject was actually under, which left the induction itself editable:
-	 * a hypnotist could be mid-attempt and the subject could still grant the permission they
-	 * were about to reach for, or move `maxAttempts` to hand them another try. The field keeps
-	 * its old name because renaming a stored key costs a migration for nothing.
-	 *
-	 * Deliberately locks ITSELF too — being able to switch the lock off mid-session would
-	 * make it decorative. `/echs safeword` is the way out, and it's a chat command rather
-	 * than a menu action, so this can never trap anyone. */
-	lockedWhileHypnotized: boolean;
-
-	// --- Trance state defaults -------------------------------------------------------
-	// A different KIND of setting from the permissions above, and the defaults are
-	// inverted for a reason. The permissions answer "may someone else do this to me",
-	// so they start off. These answer "what is being under actually like for me" — the
-	// baseline experience of a trance the player already consented to by accepting an
-	// induction — so per the design doc they start ON.
-	//
-	// They gate on hypnoEnabled only, NOT on the matching permission above: the
-	// permissions govern what a hypnotist can reach for on demand, while these describe
-	// the state itself. A player who wants trance to feel like nothing can switch them off.
-
-	/** Freeze on entering trance. */
-	tranceCannotMove: boolean;
-	/** With tranceCannotMove: the trance's freeze is the full hold, so no one else can move her either
-	 * (v1.12.0, DW 2026-11-14). Off by default: under, others may still adjust her. */
-	tranceNoOneMoves: boolean;
-	/** Block outgoing room chat while under. */
-	tranceCannotSpeak: boolean;
-	/** Dreamlike veil over the screen while under. */
-	tranceScreenFade: boolean;
-	/** Whether the room sees your reactions, as emotes.
-	 *
-	 * On by default: without it the add-on narrates a great deal that nobody but you can
-	 * read, so a scene that is rich from the inside is silent from the outside. Only things
-	 * somebody standing there could actually observe are ever emoted — perception effects
-	 * stay private by construction, since nobody can watch you fail to notice something.
-	 *
-	 * Worth being able to switch off all the same: emoting in a public room tells everyone
-	 * present that you are running this, and describes fairly intimate behaviour while it
-	 * does so. */
-	roomSeesReactions: boolean;
-	/** A glow and a light wash of colour over the room view when a spoken command lands or a trigger
-	 * fires (JAX, 2026-11-02; DW 2026-11-05): something for the eyes to follow besides text. Hers alone. */
-	commandPulse: boolean;
-	/** Let other ECHS players see a spiral over you in a room (v1.7.0; Biker, Lianne; DW 2026-11-08:
-	 * on by default). Off, your client still answers their panel, but says not to draw the icon. */
-	showEchsIcon: boolean;
-	/** Freeze-frame the subject's own view of their clothes on entering trance.
-	 *
-	 * DELIBERATELY OFF by default, unlike the three above. Those three are things the
-	 * subject *feels* happening to them; this one makes their own screen tell them
-	 * something untrue, which is a larger step and should not arrive unannounced on an
-	 * upgrade. Opt in. */
-	tranceClothingFreeze: boolean;
-}
 
 interface HypnoAddonSettings {
 	version: string;
@@ -623,53 +410,6 @@ interface HypnoAddonSettings {
 	features: FeatureToggles;
 }
 
-function defaultFeatures(): FeatureToggles {
-	return {
-		hypnoEnabled: false,
-		movementRestriction: false,
-		clothingRestriction: false,
-		postureControl: false,
-		followControl: false,
-		stayControl: false,
-		speechRestriction: false,
-		selfTouchControl: false,
-		compelActivity: false,
-		compelTouchOthers: false,
-		forcedSpeech: false,
-		hearingControl: false,
-		sightControl: false,
-		anonymousControl: false,
-		forgetControl: false,
-		arousalControl: false,
-		illusionControl: false,
-		undressControl: false,
-		releaseOnDisconnect: false,
-		carryForward: false,
-		showTriggerWords: false,
-		// Off by default — OOC asides pass even while silenced. See the interface note.
-		blockOOC: false,
-		selfTrigger: false,
-		strictTriggerMatch: false,
-		triggerControl: false,
-		suppressClothing: false,
-		suppressBondage: false,
-		hideBondageSight: false,
-		suppressActivities: false,
-		suppressTriggerSetup: false,
-		lockedWhileHypnotized: false,
-		// On by default — see the note on the interface.
-		tranceCannotMove: true,
-		// Off: the trance holds her, and others may still adjust her (v1.12.0).
-		tranceNoOneMoves: false,
-		tranceCannotSpeak: true,
-		tranceScreenFade: true,
-		commandPulse: true,
-		showEchsIcon: true,
-		roomSeesReactions: true,
-		// The one trance default that starts off — see the note on the interface.
-		tranceClothingFreeze: false,
-	};
-}
 
 /** The settings that are in every save, at their standard (settings.ts `always`). */
 function alwaysSaved(): Record<string, unknown> {
@@ -692,7 +432,7 @@ function defaultSettings(): HypnoAddonSettings {
 		chemicalReach: {},
 		chemicalScope: "arousal",
 		relationshipOverride: {},
-		features: defaultFeatures(),
+		features: standardToggles(),
 	};
 }
 
@@ -777,7 +517,7 @@ function checkChoices(s: HypnoAddonSettings): void {
 function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSettings {
 	const s = settings ?? defaultSettings();
 	const stored = (s.features ?? {}) as Partial<FeatureToggles>;
-	const merged = defaultFeatures();
+	const merged = standardToggles();
 	for (const key of Object.keys(merged) as (keyof FeatureToggles)[]) {
 		if (typeof stored[key] === "boolean") merged[key] = stored[key];
 	}
@@ -1549,33 +1289,6 @@ export function setLastSeenVersion(version: string): void {
 	saveSettings();
 }
 
-/** The permissions that let a hypnotist actually DO something to the subject — everything on
- * the Permissions tab except the master switch and the settings-lock, plus the two persistent
- * grants that live on the Lasting tab. Excludes subject-preference/awareness toggles (trance
- * defaults, suppression, showTriggerWords, selfTrigger…): granting none of these is what makes
- * a fresh install silent. KEEP IN STEP with the Permissions/Lasting tabs when a permission is
- * added — a new one omitted here would only mean the first-run notice greets a configured user. */
-const PERMISSION_KEYS: (keyof FeatureToggles)[] = [
-	"movementRestriction",
-	"clothingRestriction",
-	"postureControl",
-	"followControl",
-	"stayControl",
-	"speechRestriction",
-	"selfTouchControl",
-	"compelActivity",
-	"compelTouchOthers",
-	"forcedSpeech",
-	"hearingControl",
-	"sightControl",
-	"anonymousControl",
-	"forgetControl",
-	"arousalControl",
-	"illusionControl",
-	"undressControl",
-	"triggerControl",
-	"carryForward",
-];
 
 /** True if the subject has granted any hypnotist-actionable permission — i.e. the add-on can
  * actually do something. `hypnoEnabled` is deliberately NOT counted: "enabled but nothing

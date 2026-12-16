@@ -13,6 +13,9 @@ import { openHardLimits } from "./hard-limits-window";
 import {
 	FeatureToggles,
 	SETTINGS,
+	TOGGLES,
+	type Toggle,
+	type ToggleKey,
 	type SettingKey,
 	clearDepthOverrides,
 	getFeatures,
@@ -30,51 +33,12 @@ import { safewordIsOff } from "./safeword-off";
 import { PANEL_TOP, PANEL_HEIGHT, drawLeftText, drawLeftTextFit, drawLeftTextWrap, drawSmallText, wrapToWidth } from "./panel";
 
 // --- what a setup writes ------------------------------------------------------------------------
-/** The permissions and grants a setup decides. Each is set ON if the setup lists it, otherwise OFF
- * (job2.md §5.2: "anything not listed is OFF"). The player's own preferences — showing trigger
- * words, firing their own, whole-word matching, release on disconnect, OOC silence, the room seeing
- * reactions, hiding trigger setup — are not a setup's business and are left alone. */
-const MANAGED_FEATURES: (keyof FeatureToggles)[] = [
-	"movementRestriction",
-	"clothingRestriction",
-	"postureControl",
-	"followControl",
-	"stayControl",
-	"speechRestriction",
-	"selfTouchControl",
-	"compelActivity",
-	"compelTouchOthers",
-	"forcedSpeech",
-	"hearingControl",
-	"sightControl",
-	"anonymousControl",
-	"forgetControl",
-	"arousalControl",
-	"illusionControl",
-	"undressControl",
-	"triggerControl",
-	"carryForward",
-	"suppressClothing",
-	"suppressBondage",
-	"suppressActivities",
-	"lockedWhileHypnotized",
-];
-
-type TranceKey = "tranceCannotMove" | "tranceCannotSpeak" | "tranceScreenFade" | "tranceClothingFreeze";
-/** The factory trance defaults. Every setup puts these back, then applies its own overrides. */
-const TRANCE_DEFAULTS: Record<TranceKey, boolean> = {
-	tranceCannotMove: true,
-	tranceCannotSpeak: true,
-	tranceScreenFade: true,
-	tranceClothingFreeze: false,
-};
-
 export interface SetupConfig {
 	hypnoEnabled: boolean;
-	/** MANAGED_FEATURES to turn on; the rest of that list goes off. */
+	/** Tick boxes to turn on. The rest a setup covers (permissions.ts `setup`) go back to their standard. */
 	features: (keyof FeatureToggles)[];
-	/** Overrides on the factory trance defaults. */
-	trance?: Partial<Record<TranceKey, boolean>>;
+	/** Ones that are on as standard, to turn off. */
+	off?: ToggleKey[];
 	/** Every depth gate set to this. Absent: the defaults (no overrides stored). */
 	allDepths?: number;
 	/** Choices other than their standard, by their key in settings.ts. Every other one a setup covers goes back
@@ -91,10 +55,8 @@ export function applySetup(cfg: SetupConfig): void {
 	const held = !cfg.hypnoEnabled && safewordIsOff() && getFeatures().hypnoEnabled;
 	setFeature("hypnoEnabled", cfg.hypnoEnabled || held);
 	if (held) tellPlayer("Hypnosis stays on: your safeword is off, so it can't be switched off. Only your BC owner or a full keyholder can.");
-	for (const key of MANAGED_FEATURES) setFeature(key, on.has(key));
-	for (const [key, value] of Object.entries({ ...TRANCE_DEFAULTS, ...(cfg.trance ?? {}) })) {
-		setFeature(key as TranceKey, value);
-	}
+	for (const t of TOGGLES as (Toggle & { key: ToggleKey })[])
+		if (t.setup === "standard") setFeature(t.key, on.has(t.key) || (!!t.on && !cfg.off?.includes(t.key)));
 
 	if (cfg.allDepths === undefined) clearDepthOverrides();
 	else for (const gate of DEPTH_GATES) setDepthOverride(gate.key, cfg.allDepths);
@@ -125,7 +87,7 @@ export const PRESETS: Preset[] = [
 		config: {
 			hypnoEnabled: true,
 			features: ["movementRestriction", "postureControl"],
-			trance: { tranceCannotSpeak: false },
+			off: ["tranceCannotSpeak"],
 			choices: { deepestTier: "yielding" },
 		},
 	},
@@ -178,8 +140,8 @@ export const PRESETS: Preset[] = [
 				"triggerControl",
 				"carryForward",
 				"lockedWhileHypnotized",
+				"tranceClothingFreeze",
 			],
-			trance: { tranceClothingFreeze: true },
 			allDepths: 20,
 			// The lock keeps every one of these where it is. Yes to finding and taking triggers (DW 2026-11-30)
 			// and fractionation on (DW 2026-12-11) are the standard anyway; named, as Extreme means them.
