@@ -7,6 +7,7 @@ export * as storage from "../src/storage";
 export * as triggers from "./harness-triggers";
 export * as triggerActions from "../src/trigger-actions";
 export * as compulsionActs from "../src/compulsion-acts";
+export * as compulsionKinds from "../src/compulsion-kinds";
 export * as session from "./harness-session";
 export * as selftouch from "../src/selftouch";
 export * as denial from "../src/denial";

@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 const root = new URL("../", import.meta.url);
-execFileSync(process.execPath, ["build.mjs"], { cwd: root, stdio: "ignore" });
+if (!process.env.ECHS_BUILT) execFileSync(process.execPath, ["build.mjs"], { cwd: root, stdio: "ignore" });
 const bundle = readFileSync(new URL("dist/HypnosisAddon.js", root), "utf8");
 
 let pass = 0, fail = 0;

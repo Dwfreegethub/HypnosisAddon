@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const root = new URL("../", import.meta.url);
-execFileSync(process.execPath, ["build.mjs"], { cwd: root, stdio: "ignore" });
+if (!process.env.ECHS_BUILT) execFileSync(process.execPath, ["build.mjs"], { cwd: root, stdio: "ignore" });
 const bundle = readFileSync(new URL("dist/HypnosisAddon.js", root), "utf8");
 const version = JSON.parse(readFileSync(new URL("package.json", root), "utf8")).version;
 

@@ -151,7 +151,8 @@ reasoning, and the evidence it was checked rather than assumed, is under Known B
 | `triggers.ts` | Planted triggers: who may set one off, and which a line sets off. Split in v1.63.1 into this and the next five; none imports `voice.ts` |
 | `trigger-record.ts` | Setting one up, from "your trigger word is X" to "remember trigger": the recording, later steps, reactions, whether a word is free, saving |
 | `trigger-strength.ts` | Fading, reinforcing, expiry, used-up one-shots |
-| `trigger-conditions.ts` | What a compulsion waits for: its words, arming, matching |
+| `compulsion-kinds.ts` | The table of what can set off a compulsion (v1.64.0): one entry per kind (waking, a time of day, arriving, speaking, an act) with its lines, what is kept and checked on load, words, what sets it off, and popup lines. A leaf: `storage.ts` reads it |
+| `trigger-conditions.ts` | Using that table: a compulsion in words, arming it on a wake, who sets it off |
 | `trigger-words.ts` | The lines that set up, release, remove and strengthen triggers, read into what they ask for. Pure; split from `voice.ts`, which re-exports its public names |
 | `trigger-notes.ts` | What the hypnotist is told about their triggers (`tellHypnotist`), and the messages that carry it |
 | `voice-suggestions.ts` | The suggestion table (v1.55.0, split from `voice.ts`): the `Suggestion` type, every fixed suggestion's patterns and `run`/`undo`, the permission and depth gates (`permissionReason`, `blockedReason`, `reachableCategories`, `keyFor`), `matchSuggestion`, the body-part commands and the help list. Never imports `voice.ts`; `voice.ts` re-exports its public names |

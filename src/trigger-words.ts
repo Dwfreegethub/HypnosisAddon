@@ -3,17 +3,16 @@
 // changes anything, so the popup, trigger sets and the tests read lines the way her client does. What is
 // done with them is voice.ts's.
 //
-// The options ("this trigger works once") are in trigger-options.ts, the acts a compulsion can wait for
-// in compulsion-acts.ts. Imports nothing from voice.ts.
-import { findOption, parseTriggerOption, spanMs, OPT_NUM, OPT_UNIT, type TriggerOption } from "./trigger-options";
+// The options ("this trigger works once") are in trigger-options.ts, what a compulsion can wait for
+// in compulsion-kinds.ts. Imports nothing from voice.ts.
+import { findOption, parseTriggerOption, type TriggerOption } from "./trigger-options";
 import { escapeRegExp } from "./names";
 import { normalize, isSelfReferential, playerOwnNames, SAY_TIME_WORDS } from "./voice-common";
 import { matchSuggestion, matchBodyPartCommand } from "./voice-suggestions";
 import { matchActivityCommand } from "./voice-activities";
-import { COMPULSION_ACTS, DEFAULT_ACT_OBJECT } from "./compulsion-acts";
+import { COMPULSION_KINDS, compulsionKind, type ParsedCondition } from "./compulsion-kinds";
 import { ORDINALS } from "./planted";
 import { unwrapSaid } from "./must-say";
-import { parseClock } from "./clock";
 import { matchSeeIllusion } from "./see";
 import { matchFeelReal } from "./feel-real";
 import { matchPhantomTouch } from "./phantom";
@@ -83,46 +82,11 @@ export function parseSayClause(raw: string): { text: string; times: number } | n
 // · "when I speak, you will say 'yes'". Matched on the digit-keeping normalisation the options use,
 // since "5 minutes" must survive. Checked before TRIGGER_START, whose "when you hear (.+)" would
 // otherwise read "when you hear Rei's voice" as a trigger word.
-// v1.16.12 (DW 2026-11-22): "whenever" / "every time" / "each time" / "any time" start one too,
-// and mean it works every time without being told (EVERY_LEAD).
-const COND_LEAD = String.raw`(?:whenever|every time|each time|any time|when|as soon as|the moment|once)`;
-const EVERY_LEAD = /^\s*(?:whenever|every time|each time|any time)\b/;
-// v0.92.4 (DW, 2026-09-26: "after you wake" lines woke her instead of planting). These all plant
-// now: "after you wake", "upon waking", "when you awaken", "once you are awake again". Not "on
-// waking": "come on, you, wake up" would read as a condition.
-const WAKE_VERB = String.raw`(?:you (?:wake(?: up)?|awaken|awake|are (?:wide )?awake(?: again)?|open your eyes|come out of (?:it|trance|the trance|this))|waking(?: up)?|awakening)`;
-const WAKE_LEAD = String.raw`(?:${COND_LEAD}|(?:right |just |soon |straight )?after|upon)`;
-const COND_WAKE_DELAY = new RegExp(String.raw`\b(?:in |exactly |about |some )?${OPT_NUM} ${OPT_UNIT} after ${WAKE_VERB}\b`);
-const COND_WAKE_NOW = new RegExp(String.raw`\b${WAKE_LEAD} ${WAKE_VERB}\b`);
-const COND_ARRIVE = new RegExp(
-	String.raw`\b${COND_LEAD} ([a-z]+) (?:comes? (?:in|back|here)|arrives?|enters?|walks? in|joins? us|shows? up|gets? here)\b`,
-);
-const COND_SPEAK = new RegExp(
-	String.raw`\b${COND_LEAD} ([a-z]+) (?:speaks?|talks?|says (?:anything|something)|speaks? to you|talks? to you)\b|\b(?:when|as soon as) you hear ([a-z]+) s voice\b`,
-);
+// Each kind and its wording is an entry in compulsion-kinds.ts.
 
-// "when anyone kisses you, ..." (v1.16.9): something done TO her with a BC activity. The verb list is
-// compulsion-acts.ts's; the body part after "your" is not checked. "you" as the doer is no one.
-// Clothing (v1.18.0) can also be said with no doer ("whenever you take your top off"): anyone.
-const COND_ACTS = COMPULSION_ACTS.map((a) => ({
-	key: a.key,
-	re: new RegExp(String.raw`\b${COND_LEAD} (?!you\b)([a-z]+) ${a.phrase ?? `${a.verb} ${a.object ?? DEFAULT_ACT_OBJECT}`}\b`),
-	anyone: a.anyonePhrase ? new RegExp(String.raw`\b${COND_LEAD} ${a.anyonePhrase}\b`) : null,
-}));
-
-/** What a condition line asks for, before the name is resolved against the room. `rest` is what
- * follows the clause ("you will kneel"), lower-cased; "" when the line ends at the clause. */
-export type ParsedCondition = (
-	| { fireOn: "wake"; delayMs: number; rest: string }
-	| { fireOn: "arrive" | "speak"; who: string; rest: string }
-	| { fireOn: "act"; who: string; act: string; rest: string }
-	| { fireOn: "clock"; minute: number; rest: string }
-) & { every?: true };
-
-/** Does this line plant a compulsion that watches a person (arrival or speech)? */
+/** Does this line plant a compulsion that a person sets off? */
 export function personCondition(content: string): boolean {
-	const c = parseCondition(content);
-	return !!c && c.fireOn !== "wake" && c.fireOn !== "clock";
+	return !!compulsionKind(parseCondition(content)?.fireOn)?.person;
 }
 
 /** The pure half, exported for the suite. */
@@ -135,40 +99,15 @@ export function parseCondition(content: string): ParsedCondition | null {
 	// touch you" is the numbing, not a "when I touch you" compulsion (it started one and swallowed
 	// the next lines; found by the UI lab review). Whatever comes before the clause may be a name or
 	// "listen", never something that would land on its own.
-	const afterSuggestion = (m: RegExpExecArray) => {
-		const before = text.slice(0, m.index).trim();
-		return !!before && (isRecordableAction(before) || isDeepeningLine(before));
-	};
-	const after = (m: RegExpExecArray) =>
-		text
-			.slice(m.index + m[0].length)
-			.replace(/^\s*(?:(?:and|then|so)\s+)*/, "")
-			.trim();
-	let m = COND_WAKE_DELAY.exec(text);
-	if (m && !afterSuggestion(m)) {
-		const delayMs = spanMs(m);
-		return delayMs ? { fireOn: "wake", delayMs, rest: after(m) } : null;
-	}
-	// "whenever …" means every time (v1.16.12).
-	const every = (m: RegExpExecArray) => (EVERY_LEAD.test(m[0]) ? { every: true as const } : {});
-	m = COND_WAKE_NOW.exec(text);
-	if (m && !afterSuggestion(m)) return { fireOn: "wake", delayMs: 0, rest: after(m), ...every(m) };
-	// A time of day on her clock (v1.49.0, clock.ts): "at 9pm, kneel", "every day at 9pm, kneel".
-	const clock = parseClock(text);
-	if (clock) {
-		const cm = { index: clock.index, 0: text.slice(clock.index, clock.index + clock.length) } as unknown as RegExpExecArray;
-		// "kneel at 9pm": the clause follows a suggestion, so it is not a compulsion start.
-		if (!afterSuggestion(cm) && onlyNameBefore(text.slice(0, clock.index))) return { fireOn: "clock", minute: clock.minute, rest: after(cm), ...(clock.every ? { every: true as const } : {}) };
-	}
-	m = COND_ARRIVE.exec(text);
-	if (m && !afterSuggestion(m)) return { fireOn: "arrive", who: m[1], rest: after(m), ...every(m) };
-	m = COND_SPEAK.exec(text);
-	if (m && !afterSuggestion(m)) return { fireOn: "speak", who: m[1] ?? m[2], rest: after(m), ...every(m) };
-	for (const a of COND_ACTS) {
-		m = a.re.exec(text);
-		if (m && !afterSuggestion(m)) return { fireOn: "act", who: m[1], act: a.key, rest: after(m), ...every(m) };
-		m = a.anyone?.exec(text) ?? null;
-		if (m && !afterSuggestion(m)) return { fireOn: "act", who: "anyone", act: a.key, rest: after(m), ...every(m) };
+	const afterSuggestion = (before: string) => !!before && (isRecordableAction(before) || isDeepeningLine(before));
+	for (const kind of COMPULSION_KINDS) {
+		for (const c of kind.read(text)) {
+			const before = text.slice(0, c.index).trim();
+			if (afterSuggestion(before) || (kind.startsLine && !onlyNameBefore(before))) continue;
+			if (!c.asks) return null;
+			const rest = text.slice(c.index + c.length).replace(/^\s*(?:(?:and|then|so)\s+)*/, "").trim();
+			return { fireOn: kind.kind, ...c.asks, rest, ...(c.every ? { every: true } : {}) };
+		}
 	}
 	return null;
 }
@@ -297,7 +236,7 @@ export function classifyPlantingLine(text: string): PlantingLine | null {
 		if (parsed.kind === "start") return { kind: "start", phrase: parsed.phrase, acts: !!(parsed.rest || parsed.drop || parsed.say) };
 		if (parsed.kind === "condition") {
 			const c = parsed.condition;
-			return { kind: "condition", person: c.fireOn !== "wake", acts: !!takeOptions(c.rest, text).rest };
+			return { kind: "condition", person: !!compulsionKind(c.fireOn)?.person, acts: !!takeOptions(c.rest, text).rest };
 		}
 		if (parsed.kind === "say" || parsed.kind === "drop") return { kind: "action" };
 		return { kind: parsed.kind };

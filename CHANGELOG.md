@@ -13,6 +13,15 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.64.0 · 16 December 2026
+
+- **Fixed:** if two compulsions were due at the same moment and the first dropped you into trance, the second went off while you were
+  under. It now waits until you are awake.
+- **Fixed:** when saving a trigger set, *"at 9pm, …"* said in the middle of a trigger was kept as part of it, and then refused when the set
+  was taught. It is now left out, and you are told why.
+- In the popup, *"when you open your eyes, …"* now sits next to *"five minutes after you wake, …"*.
+- What can set off a compulsion was rebuilt behind the scenes, so new kinds are easier to add.
+
 ## v1.63.1 · 16 December 2026
 
 - Nothing new to see: the code for triggers, poses and screen effects was sorted into smaller files, so new features are easier to add.
