@@ -353,7 +353,6 @@ export function installSuppression(): void {
 		Priority: 320,
 		Callback: (data: any, _sender: any, _msg: string, metadata: any) => {
 			try {
-				if (active.size === 0) return false;
 				const category = classify(data, metadata);
 				if (!category || (!active.has(category) && !illusionHides(category))) return false;
 				if (!targetsPlayer(data, metadata)) return false;

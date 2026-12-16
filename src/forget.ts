@@ -89,6 +89,11 @@ export function startForget(hypnotist: number, from: number): void {
 	log(`forget: marked from ${new Date(from).toISOString()} for ${hypnotist}`);
 }
 
+/** Who marked it and from when, for the reconnect save. */
+export function pendingForget(): { hypnotist: number; from: number } | null {
+	return pending ? { ...pending } : null;
+}
+
 export function isForgetPending(): boolean {
 	return pending != null;
 }

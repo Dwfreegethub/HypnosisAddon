@@ -13,6 +13,13 @@ import {
 	restoreSuggestedPose,
 	clearSuggestedPose,
 	isWalkingTrance,
+	setWalkingTrance,
+	getSight,
+	setSight,
+	SightLevel,
+	isHeldFully,
+	setHoldFully,
+	clearTranceStates,
 } from "./effects";
 import {
 	isSuppressed,
@@ -25,6 +32,7 @@ import {
 	setHearing,
 	veiledBy,
 	setVeiled,
+	clearAllSuppression,
 } from "./suppression";
 import {
 	selfTouchSnapshot,
@@ -49,9 +57,9 @@ import { clearOrgasmDenial } from "./arousal";
 import { applyFollow, releaseFollow, isFollowActive, followTargetId } from "./follow";
 import { applyStay, releaseStay, isStayActive, stayRoom } from "./stay";
 import { applyAnonymous, releaseAnonymous, isAnonymousActive, anonymousLabels } from "./anonymous";
-import { isForgetPending } from "./forget";
-import { currentMustSay } from "./must-say";
-import { currentPet, applyPet, describePet, petActionId, parsePetId } from "./pet-speech";
+import { isForgetPending, pendingForget, startForget, foldPending } from "./forget";
+import { currentMustSay, restoreMustSay, clearMustSay } from "./must-say";
+import { currentPet, applyPet, releasePet, describePet, petActionId, parsePetId } from "./pet-speech";
 import { restoreTranceEyes } from "./eyes";
 import { clearFace } from "./face";
 
@@ -179,6 +187,17 @@ export interface SavedSession {
 	anonymousLabels?: Record<string, string>;
 	/** Pet speech (v1.40.0), as its action id "pet:<animal>:<level>". */
 	pet?: string;
+	/** The five below since v1.62.1: a reload quietly let go of them. All absent when off. */
+	/** "You cannot see", as its level 1 to 3. */
+	sight?: SightLevel;
+	/** Walking trance: without it "be still" did nothing after a reload. */
+	walking?: true;
+	/** The Freeze is the full hold: no one else can move her either. */
+	holdFully?: true;
+	/** Words she must say, with the count she had left. */
+	mustSay?: { text: string; left: number; from: number };
+	/** "You will forget this", waiting for her to wake. */
+	forget?: { hypnotist: number; from: number };
 	/** Poses a suggestion put them in, so waking still knows to undo them. A single string in
 	 * saves written before v0.85.0. */
 	pose: string[] | string | null;
@@ -216,11 +235,11 @@ export function clearSaved(): void {
 
 /** Write the current state down. Cheap enough to call on every meaningful change; the whole
  * point is that the last write before a crash is recent. */
-export function persist(state: Omit<SavedSession, "savedAt">): void {
+export function persist(state: Omit<SavedSession, "savedAt">, savedAt: number = Date.now()): void {
 	const key = stateKey();
 	if (!key) return;
 	try {
-		localStorage.setItem(key, JSON.stringify({ ...state, savedAt: Date.now() }));
+		localStorage.setItem(key, JSON.stringify({ ...state, savedAt }));
 	} catch (err) {
 		warn("could not save session state:", err);
 	}
@@ -266,6 +285,11 @@ export function snapshotLocalState(): Omit<
 		...(isFollowActive() ? { follow: { leader: followTargetId() } } : {}),
 		...(isStayActive() && stayRoom() ? { stay: { room: stayRoom() as string } } : {}),
 		...(isAnonymousActive() ? { anonymous: true, anonymousLabels: anonymousLabels() } : {}),
+		...(getSight() ? { sight: getSight() } : {}),
+		...(isWalkingTrance() ? { walking: true as const } : {}),
+		...(isHeldFully() ? { holdFully: true as const } : {}),
+		...(currentMustSay() ? { mustSay: currentMustSay()! } : {}),
+		...(pendingForget() ? { forget: pendingForget()! } : {}),
 		...(currentPet() ? { pet: petActionId(currentPet()!.animal, currentPet()!.level) } : {}),
 	};
 }
@@ -276,14 +300,12 @@ export function snapshotLocalState(): Omit<
  * well as the local ones precisely because those are the ones that survived on their own. */
 export function releaseEverything(reason: string): void {
 	releaseOurEffects();
-	setSpeechBlocked(false);
-	setScreenFade(0);
-	setSuppressed("clothing", false);
-	setSuppressed("bondage", false);
-	setSuppressed("activity", false);
-	setNumb(false);
-	setHearing(null);
-	setVeiled(null);
+	clearTranceStates();
+	clearAllSuppression();
+	releasePet();
+	clearMustSay();
+	// The trance is over, so what she was to forget of it folds, as at a wake.
+	foldPending();
 	clearSelfTouchBlocks();
 	clearIllusion();
 	clearSuggestedPose();
@@ -333,7 +355,7 @@ export function describeCurrentState(): string[] {
 		`  ${active ? "ON " : "-  "} ${label}${detail && active ? ` (${detail})` : ""}`;
 
 	const body = [
-		on("frozen", hasOwnEffect("Freeze")),
+		on("frozen", hasOwnEffect("Freeze"), isHeldFully() ? "no one else can move you" : ""),
 		on("wardrobe blocked", hasOwnEffect("BlockWardrobe")),
 		on("orgasm denied", hasOwnEffect("DenialMode")),
 		on("compelled to follow", isFollowActive() || hasOwnEffect("Leash")),
@@ -347,6 +369,7 @@ export function describeCurrentState(): string[] {
 	];
 	const senses = [
 		on("cannot speak", st.speechBlocked),
+		on("cannot see", !!st.sight, ["", "dim", "very dark", "black"][st.sight ?? 0]),
 		on("screen faded", st.screenFade > 0, `${Math.round(st.screenFade * 100)}%${isWalkingTrance() ? ", walking trance" : ""}`),
 		on("numb to touch", st.numb),
 		on("hearing only one voice", st.hearing?.kind === "voice"),
@@ -405,12 +428,22 @@ export interface RecoveryHandlers {
 	restoreSession: (saved: SavedSession) => boolean | void;
 	/** Re-apply a carried suggestion by id, and re-arm its remaining time. */
 	restoreCarried: (saved: SavedSession) => void;
+	/** What is in force now, as it would be saved (v1.62.1). Read when a wait for the hypnotist ends:
+	 * what was let go of during the wait must not come back from the older copy. */
+	current?: () => Omit<SavedSession, "savedAt">;
 	/** Is this member number in the room right now? */
 	inRoom: (memberId: number) => boolean;
 }
 
 let handlers: RecoveryHandlers | null = null;
 let waitTimer: ReturnType<typeof setInterval> | null = null;
+/** The trance being held for a hypnotist who is not here. session.ts saves it on, so a second reload
+ * during the wait still finds it (v1.62.1: any save in that time wrote "no trance" over it). */
+let waitingFor: SavedSession | null = null;
+
+export function waitingTrance(): SavedSession | null {
+	return waitingFor;
+}
 
 export function registerRecoveryHandlers(h: RecoveryHandlers): void {
 	handlers = h;
@@ -424,10 +457,32 @@ export function registerRecoveryHandlers(h: RecoveryHandlers): void {
  * trick timers.ts exists for. */
 let triggerSnapshot: (() => SavedTrigger[]) | null = null;
 let triggerRestore: ((t: SavedTrigger) => void) | null = null;
+let triggerExpire: ((t: SavedTrigger) => void) | null = null;
 
-export function registerTriggerRecovery(snapshot: () => SavedTrigger[], restore: (t: SavedTrigger) => void): void {
+/** `expire`: undo what a trigger holds, its time having run out while she was away. */
+export function registerTriggerRecovery(
+	snapshot: () => SavedTrigger[],
+	restore: (t: SavedTrigger) => void,
+	expire?: (t: SavedTrigger) => void,
+): void {
 	triggerSnapshot = snapshot;
 	triggerRestore = restore;
+	triggerExpire = expire ?? null;
+}
+
+/** The trance is coming back, and with it everything that was on her, whoever put it there. What a
+ * trigger put on comes off again if its time ran out while she was away, as it would have had she
+ * stayed (v1.62.1: its freeze came back with nothing left to end it). Before the live ones are put
+ * back, so one of those can still hold the same thing. */
+function expireTriggers(saved: SavedSession): void {
+	for (const t of saved.triggers ?? []) {
+		if (!t.until || t.until > Date.now()) continue;
+		try {
+			triggerExpire?.(t);
+		} catch (err) {
+			warn(`could not end trigger ${t.key}:`, err);
+		}
+	}
 }
 
 /** Fired triggers currently in force, with their absolute deadlines. */
@@ -470,7 +525,8 @@ function restoreDurable(saved: SavedSession): boolean {
 		log("recovery: carried suggestions ran out while away, not restoring them");
 	} else if (saved.carried?.length) {
 		try {
-			handlers?.restoreCarried(saved);
+			// Nothing said in the trance is still in force once only this is left.
+			handlers?.restoreCarried({ ...saved, applied: [] });
 			carried = saved.carried.length;
 		} catch (err) {
 			warn("could not restore carried suggestions:", err);
@@ -489,6 +545,11 @@ function restoreLocalState(saved: SavedSession): void {
 	const h = saved.hearing;
 	if (hearingOk && h && (h.kind === "name" || (h.kind === "voice" && typeof h.member === "number"))) setHearing(h);
 	if (hearingOk && typeof saved.veiled === "number") setVeiled(saved.veiled);
+	// Each only while still allowed, as hearing.
+	if (getFeatures().sightControl && (saved.sight === 1 || saved.sight === 2 || saved.sight === 3)) setSight(saved.sight);
+	if (getFeatures().forcedSpeech && saved.mustSay) restoreMustSay(saved.mustSay);
+	if (getFeatures().forgetControl && saved.forget) startForget(saved.forget.hypnotist, saved.forget.from);
+	if (saved.walking) setWalkingTrance(true);
 	restoreSelfTouch(saved.selfTouch ?? { all: false, groups: [] });
 	// Re-assert our BC effects rather than trusting them to have survived. They ride on the
 	// Emoticon item and usually do come back, but a sync landing before the AllowEffect patch
@@ -499,6 +560,7 @@ function restoreLocalState(saved: SavedSession): void {
 	// a resumed trance's freeze out of the record.
 	// "Leash" is the follow mechanism before v1.1.0, which no longer puts any effect on.
 	for (const e of saved.effects ?? []) if (e !== "Leash") applyEffect(e);
+	if (saved.holdFully && heldByUs("Freeze")) setHoldFully(true);
 	// The follow compulsion lives in follow.ts's memory, so it comes back from the save, with its
 	// leader. A save from v1.0.1 or earlier recorded it only as the "Leash" effect, and its leader
 	// was the hypnotist. Quiet: the leader's ECHS is told again once they are seen in the room.
@@ -659,28 +721,47 @@ function decideRecovery(): RecoveryOutcome {
 	return waitForHypnotist(saved);
 }
 
-function waitForHypnotist(saved: SavedSession): RecoveryOutcome {
-	const resume = () => {
-		restoreLocalState(saved);
-		restoreTriggers(saved);
-		let live = true;
-		try {
-			live = handlers?.restoreSession(saved) !== false;
-			// Unconditional: the tracker of what has been said needs restoring even when nothing
-			// was carried, and that is the common case — most sessions carry nothing, which is
-			// exactly when the phrase is about to be used for the first time.
-			handlers?.restoreCarried(saved);
-		} catch (err) {
-			warn("could not restore the session:", err);
-		}
+/** Put the trance itself back. Everything on her is already in force by now. */
+function resume(saved: SavedSession): void {
+	// Read first: a trance whose time ran out is ended by restoreSession, which clears everything.
+	const lasting = handlers?.current?.() ?? saved;
+	let live = true;
+	try {
+		live = handlers?.restoreSession(saved) !== false;
+	} catch (err) {
+		warn("could not restore the session:", err);
+	}
+	if (live) {
 		// Only when it is true. A trance whose thirty minutes ran out while they were gone has
 		// just been ended, and said so; following that with "you are still under" contradicted it.
-		if (live) tellPlayer("You were gone for a moment. You are still under, and it is as though you never left.");
-		log(live ? "recovery: resumed" : "recovery: the trance had run out while away");
-	};
+		tellPlayer("You were gone for a moment. You are still under, and it is as though you never left.");
+	} else {
+		// What has its own clock was never the trance's to end (v1.62.1: it went with it).
+		restoreDurable({ ...lasting, savedAt: saved.savedAt });
+	}
+	log(live ? "recovery: resumed" : "recovery: the trance had run out while away");
+}
 
-	if (saved.hypnotistId && handlers?.inRoom(saved.hypnotistId)) {
-		resume();
+function waitForHypnotist(saved: SavedSession): RecoveryOutcome {
+	const here = !!saved.hypnotistId && !!handlers?.inRoom(saved.hypnotistId);
+	// Before anything below can save: a save while waiting keeps this trance (session.ts).
+	waitingFor = saved;
+	restoreLocalState(saved);
+	// Their clocks run whether or not the hypnotist comes back.
+	expireTriggers(saved);
+	try {
+		// Unconditional: the tracker of what has been said needs restoring even when nothing
+		// was carried, and that is the common case — most sessions carry nothing, which is
+		// exactly when the phrase is about to be used for the first time.
+		handlers?.restoreCarried(saved);
+	} catch (err) {
+		warn("could not restore carried suggestions:", err);
+	}
+	restoreTriggers(saved);
+
+	if (here) {
+		waitingFor = null;
+		resume(saved);
 		return "resumed";
 	}
 
@@ -689,28 +770,38 @@ function waitForHypnotist(saved: SavedSession): RecoveryOutcome {
 	tellPlayer(
 		`You are still somewhere under. If ${saved.hypnotistName || "they"} is not back within a few minutes, it will fade.`,
 	);
-	restoreLocalState(saved);
 	if (waitTimer) clearInterval(waitTimer);
 	waitTimer = setInterval(() => {
 		const away = Date.now() - (saved.savedAt || 0);
 		if (saved.hypnotistId && handlers?.inRoom(saved.hypnotistId)) {
 			stopWaiting();
-			resume();
+			resume(saved);
 			return;
 		}
 		if (away > RECOVERY_WINDOW_MS) {
-			stopWaiting();
-			releaseEverything("the hypnotist did not come back inside the window");
-			restoreDurable(saved);
+			giveUpWaiting("the hypnotist did not come back inside the window");
 			tellPlayer("They did not come back. Whatever was holding you loosens and lets go.");
 		}
 	}, WAIT_POLL_MS);
 	return "waiting";
 }
 
+/** The trance being waited for is over: it lets go, and what has its own clock stays. Also when
+ * someone else takes her under during the wait (session.ts goUnder, v1.62.1: the old wait went on
+ * under the new trance, and either took it over or stripped it). Returns whether one was waiting. */
+export function giveUpWaiting(reason: string): boolean {
+	if (!waitingFor) return false;
+	const lasting = { ...(handlers?.current?.() ?? waitingFor), savedAt: waitingFor.savedAt };
+	stopWaiting();
+	releaseEverything(reason);
+	restoreDurable(lasting);
+	return true;
+}
+
 export function stopWaiting(): void {
 	if (waitTimer) clearInterval(waitTimer);
 	waitTimer = null;
+	waitingFor = null;
 }
 
 /** For tests and `/echs session`. */

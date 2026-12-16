@@ -668,8 +668,8 @@ export function isHeldStill(): boolean {
 }
 
 /** The full hold: set by "no one can move you" and the trance default, cleared whenever our Freeze
- * comes off (removeEffect) or a plain "you cannot move" is said. Local only: after a reload the
- * Freeze that rides the item comes back as the ordinary hold, until recovery clears it. */
+ * comes off (removeEffect) or a plain "you cannot move" is said. Local only, so the reconnect save
+ * carries it (v1.62.1). */
 let holdFully = false;
 
 /** Is the hold the full one, where no one else can move her either? */
@@ -1015,17 +1015,9 @@ export function installEffectHooks(modApi: any): void {
 	effectsHooked = true;
 }
 
-export function applyEffect(effectName: string, character: any = Player): boolean {
-	const item = findEmoticonItem(character);
-	if (character !== Player) {
-		// Not used for anyone else today; kept item-only, as before.
-		if (!item) return false;
-		ensureEffectsAllowed();
-		item.Property ??= {};
-		item.Property.Effect ??= [];
-		if (!item.Property.Effect.includes(effectName)) item.Property.Effect.push(effectName);
-		return true;
-	}
+/** Put one of our effects on her. Returns whether it landed (rule 5). */
+export function applyEffect(effectName: string): boolean {
+	const item = findEmoticonItem(Player);
 	// First, so an add-on reacting to the update below is read as a side effect of ours (v1.12.2).
 	if (effectName === "Freeze") markOwnAction();
 	OWN_EFFECTS.add(effectName);
@@ -1115,20 +1107,18 @@ export function heldByUs(effectName: string): boolean {
 	return OWN_EFFECTS.has(effectName);
 }
 
-export function removeEffect(effectName: string, character: any = Player): boolean {
-	const heldByUs = character === Player && OWN_EFFECTS.delete(effectName);
+/** Take one of our effects off her. Returns whether it was on. */
+export function removeEffect(effectName: string): boolean {
+	const wasOurs = OWN_EFFECTS.delete(effectName);
 	// The level goes with the hold: a Freeze put back later is the ordinary one unless asked again.
 	// (voice.ts's commanded undress lifts and restores it, and puts the level back itself.)
-	if (heldByUs && effectName === "Freeze") setHoldFully(false);
-	const item = findEmoticonItem(character);
-	const effects = item?.Property?.Effect;
+	if (wasOurs && effectName === "Freeze") setHoldFully(false);
+	const effects = findEmoticonItem(Player)?.Property?.Effect;
 	const idx = Array.isArray(effects) ? effects.indexOf(effectName) : -1;
 	if (idx !== -1) effects.splice(idx, 1);
-	if (!heldByUs && idx === -1) return false;
-	if (character === Player) {
-		refreshOwnEffects();
-		if (ServerPlayerIsInChatRoom() && typeof ChatRoomCharacterUpdate === "function") ChatRoomCharacterUpdate(Player);
-		if (effectName === "Freeze") noteHeldPose();
-	}
+	if (!wasOurs && idx === -1) return false;
+	refreshOwnEffects();
+	if (ServerPlayerIsInChatRoom() && typeof ChatRoomCharacterUpdate === "function") ChatRoomCharacterUpdate(Player);
+	if (effectName === "Freeze") noteHeldPose();
 	return true;
 }

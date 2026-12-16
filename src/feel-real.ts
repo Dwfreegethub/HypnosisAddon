@@ -177,6 +177,23 @@ export function unmakeReal(): boolean {
 	return was || any;
 }
 
+/** She unticked a permission: whatever "they feel real" holds her with under it lets go, and the rest
+ * stays (v1.62.1: her hands stayed cuffed with Movement off). */
+export function dropRealFor(key: keyof FeatureToggles): void {
+	if (key === "arousalControl" && vibeReal) {
+		vibeReal = false;
+		stopVibes();
+	}
+	// The poses themselves go with clearSuggestedPose, which unticking Posture calls.
+	if (key === "postureControl") realPoses.clear();
+	for (const e of REAL_EFFECT_NAMES) if (REAL_EFFECTS[e] === key && heldByUs(e)) removeEffect(e);
+	for (const e of [...ownedShared]) {
+		if (SHARED_REAL_EFFECTS[e] !== key) continue;
+		ownedShared.delete(e);
+		removeEffect(e);
+	}
+}
+
 /** Is a bondage illusion running, for "they feel real" to act on? */
 export function bindingsShown(): boolean {
 	return currentSee("bind") !== null;

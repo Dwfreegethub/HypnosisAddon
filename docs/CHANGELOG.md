@@ -18,6 +18,23 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-16 (v1.62.1) — the effects and recovery review: eight bugs, mostly a reload mid-trance
+
+Second batch of the file-by-file review (effects, recovery, suppression, teardown). Seven were reproduced first; `test/reconnect.mjs` has all.
+
+- **The wait for an absent hypnotist is now a known state** (`waitingTrance()` in recovery.ts). Before, only its timer existed, so a save
+  during it wrote "no trance" over the copy, and a new trance ran with the old wait still ticking under it: the first hypnotist's return
+  replaced the session, or the end of the wait stripped it. `goUnder` ends the wait (DW: the new one keeps her). If they return while
+  someone is still only trying, the trance she is in wins and the other is told.
+- **Clocks run during the wait.** Triggers and carried suggestions are put back at its start, not when the hypnotist returns, and what is
+  in force when it ends is read then, not from the older copy.
+- **A trigger or carry that ran out while she was away is undone**, as it would have been had she stayed: the trance's saved effects
+  include what it put on. One with time left survives the trance running out while away, as it already did past the five minutes.
+- **Five states were never saved:** sight, walking trance, the full hold, must-say, a pending forget. Each comes back only while still allowed.
+- **`releaseEverything` lacked pet speech.** Lists kept by hand are how this and the five above happened; the next version makes them one table.
+- `illusionHides` was only asked when some suppression was on. Unticking a permission now takes what "feel real" holds under it (`dropRealFor`).
+- A throwing teardown cleanup is logged. `applyEffect`/`removeEffect` lose a parameter nothing used.
+
 ### Changed 2026-12-16 (v1.62.0) — every trigger option described once (`src/trigger-options.ts`)
 
 An option lived in ten places: its type, the recording, what is said back, saving, the trigger, the check on load, the lists, the one-line
