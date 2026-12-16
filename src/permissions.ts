@@ -6,6 +6,7 @@
 // "Lasting effects are for" guards it, and what the setup wizard does with it. Then:
 //   - menu-toggle.ts onToggle: what unticking it lets go of AT ONCE (revoking consent ends the effect);
 //   - the thing itself, which asks getFeatures().yourKey;
+//   - an answer in the setup questions (wizard.ts QUESTIONS); test/wizard.mjs fails for a permission on none;
 //   - the wiki's Settings-Reference.
 //
 // Pure data, importing nothing, so storage.ts can read it. Dropdowns and numbers are in settings.ts.

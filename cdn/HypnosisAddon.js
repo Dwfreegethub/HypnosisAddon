@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.60.2. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.61.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -11099,7 +11099,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.60.2", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.61.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -11148,7 +11148,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.60.2", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.61.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -19734,8 +19734,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         id,
         options.map((o) => o.label),
         function() {
-          const picked = options[this.selectedIndex];
-          if (picked) pick3(picked.key, picked.label);
+          const picked2 = options[this.selectedIndex];
+          if (picked2) pick3(picked2.key, picked2.label);
         }
       );
     }
@@ -21332,14 +21332,26 @@ One of mods you are using is using an old version of SDK. It will work for now b
   // src/wizard.ts
   function applySetup(cfg) {
     const on2 = new Set(cfg.features);
+    const off2 = new Set(cfg.off);
+    const put = (key2, value2) => {
+      const was = getFeatures()[key2];
+      setFeature(key2, value2);
+      if (was && !value2) onToggle(key2, false);
+    };
     const held = !cfg.hypnoEnabled && safewordIsOff() && getFeatures().hypnoEnabled;
-    setFeature("hypnoEnabled", cfg.hypnoEnabled || held);
+    put("hypnoEnabled", cfg.hypnoEnabled || held);
     if (held) tellPlayer("Hypnosis stays on: your safeword is off, so it can't be switched off. Only your BC owner or a full keyholder can.");
-    for (const t of TOGGLES)
-      if (t.setup === "standard") setFeature(t.key, on2.has(t.key) || !!t.on && !cfg.off?.includes(t.key));
-    if (cfg.allDepths === void 0) clearDepthOverrides();
-    else for (const gate3 of DEPTH_GATES) setDepthOverride(gate3.key, cfg.allDepths);
-    for (const x of SETTINGS) if (x.setup === "standard") setChoice(x.key, cfg.choices[x.key] ?? x.standard);
+    for (const t of TOGGLES) {
+      if (on2.has(t.key) || off2.has(t.key)) put(t.key, on2.has(t.key));
+      else if (!cfg.keep && t.setup === "standard") put(t.key, !!t.on);
+    }
+    if (cfg.allDepths !== void 0) for (const gate3 of DEPTH_GATES) setDepthOverride(gate3.key, cfg.allDepths);
+    else if (!cfg.keep) clearDepthOverrides();
+    for (const x of SETTINGS) {
+      const picked2 = cfg.choices[x.key];
+      if (picked2 !== void 0) setChoice(x.key, picked2);
+      else if (!cfg.keep && x.setup === "standard") setChoice(x.key, x.standard);
+    }
     setStarterState("done");
   }
   function applyPreset(key2) {
@@ -21352,43 +21364,50 @@ One of mods you are using is using an old version of SDK. It will work for now b
     applyPreset("extreme");
     return startExtremeTrial(now);
   }
-  function wizardConfig(answers2) {
-    if (answers2.role === "hypnotist") return PRESETS[0].config;
-    const features = [];
-    const cfg = { hypnoEnabled: true, features, choices: {} };
-    const pick3 = cfg.choices;
-    if (answers2.induction === "trusted") {
-      pick3.toyMode = "on";
-      pick3.toyScope = "lovers";
-    } else if (answers2.induction === "submit") {
-      pick3.defaultStance = "agree";
-      pick3.toyMode = "on";
-      pick3.toyScope = "lovers";
-      pick3.awayStance = "keep";
+  function picked(q, a) {
+    const mine = a[q.key] ?? [];
+    return q.options.filter((o) => mine.includes(o.value) && (!o.needs || mine.includes(o.needs)));
+  }
+  function shownQuestions(a) {
+    if (a.role?.includes("hypnotist")) return QUESTIONS.slice(0, 1);
+    return QUESTIONS.filter((q) => q.key !== "who" || !!a.lasting?.length);
+  }
+  function wizardConfig(a, keep2 = false) {
+    if (a.role?.includes("hypnotist")) return PRESETS[0].config;
+    const on2 = /* @__PURE__ */ new Set();
+    const off2 = /* @__PURE__ */ new Set();
+    const cfg = { hypnoEnabled: true, features: [], choices: {}, ...keep2 ? { keep: keep2 } : {} };
+    for (const q of shownQuestions(a)) {
+      for (const o of q.options) {
+        for (const k of o.on ?? []) off2.add(k);
+        for (const k of Object.keys(o.choices ?? {})) cfg.choices[k] = settingOf(k).standard;
+      }
+      for (const o of picked(q, a)) {
+        for (const k of o.on ?? []) on2.add(k);
+        Object.assign(cfg.choices, o.choices);
+      }
     }
-    features.push("movementRestriction", "postureControl");
-    pick3.deepestTier = "yielding";
-    if (answers2.physical === "standard" || answers2.physical === "deep") {
-      features.push("speechRestriction", "selfTouchControl", "undressControl", "arousalControl");
-      pick3.deepestTier = "entranced";
-    }
-    if (answers2.physical === "deep") {
-      features.push("compelActivity", "compelTouchOthers", "followControl", "stayControl");
-      pick3.deepestTier = "deep";
-    }
-    if (answers2.senses === "veil" || answers2.senses === "full") features.push("illusionControl");
-    if (answers2.senses === "full") {
-      features.push("sightControl", "hearingControl", "anonymousControl", "forgetControl", "suppressClothing", "suppressBondage", "suppressActivities");
-    }
-    if (answers2.triggers === "standard") {
-      features.push("triggerControl");
-      pick3.triggerScope = "whitelist";
-    } else if (answers2.triggers === "deep") {
-      features.push("triggerControl", "forcedSpeech", "carryForward");
-      pick3.triggerScope = "notblack";
-      pick3.dropTriggers = "unlimited";
-    }
+    cfg.features = [...on2];
+    cfg.off = [...off2].filter((k) => !on2.has(k));
+    const needed = DEPTH_GATES.filter((g) => on2.has(g.key)).map((g) => keep2 ? requiredDepth(g.key) : g.depth);
+    cfg.choices.deepestTier = keep2 && getChoice("deepestTier") === "never" ? "never" : tierOf(Math.max(20, ...needed));
     return cfg;
+  }
+  function currentAnswers() {
+    const f = getFeatures();
+    const a = {};
+    if (f.hypnoEnabled) a.role = ["subject"];
+    for (const q of QUESTIONS.slice(1)) {
+      const keys = new Set(q.options.flatMap((o) => Object.keys(o.choices ?? {})));
+      const fits = q.options.filter(
+        (o) => (o.on ?? []).every((k) => f[k]) && (q.many ? Object.keys(o.choices ?? {}) : [...keys]).every((k) => getChoice(k) === (o.choices?.[k] ?? settingOf(k).standard))
+      );
+      if (q.many || fits.length) a[q.key] = fits.map((o) => o.value);
+    }
+    return a;
+  }
+  function freshAnswers() {
+    return Object.fromEntries(QUESTIONS.filter((q) => q.many).map((q) => [q.key, q.start ?? []]));
   }
   function shouldShowWizard() {
     return forced || getStarterState() === "new";
@@ -21396,12 +21415,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function startWizard() {
     forced = true;
     stage = "welcome";
-    for (const k of Object.keys(answers)) delete answers[k];
+    answers = {};
   }
   function finish2() {
     forced = false;
     stage = "welcome";
-    for (const k of Object.keys(answers)) delete answers[k];
+    answers = {};
   }
   function cancelWizard() {
     if (getStarterState() === "new") setStarterState("done");
@@ -21420,15 +21439,22 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (stage === "welcome") return drawWelcome();
     if (stage === "extreme") return drawExtremeWarning();
     if (stage === "summary") return drawSummary();
-    const q = QUESTIONS[stage];
+    const shown2 = shownQuestions(answers);
+    const q = question();
+    const mine = answers[q.key] ?? [];
     drawLeftText(q.title, CONTENT_X, WZ_TOP + 70, "Black");
-    drawLeftText("Choose one.", CONTENT_X, WZ_TOP + 110, "Gray");
+    drawLeftText(q.many ? "Tick all that apply, or none." : "Choose one.", CONTENT_X, WZ_TOP + 110, "Gray");
     q.options.forEach((opt, i) => {
-      const on2 = answers[q.key] === opt.value;
-      DrawButton(CONTENT_X, optionTop(i), OPT_WIDTH, OPT_HEIGHT, `${on2 ? "\u2713  " : ""}${opt.label}`, on2 ? "#dfe9df" : "White", "", "");
+      const on2 = mine.includes(opt.value);
+      const waiting2 = !!opt.needs && !mine.includes(opt.needs);
+      DrawButton(CONTENT_X, optionTop(i), OPT_WIDTH, OPT_HEIGHT, `${on2 ? "\u2713  " : ""}${opt.label}`, waiting2 ? FORWARD_WAITING : on2 ? "#dfe9df" : "White", "", "", waiting2);
     });
-    drawNav(stage > 0, "Next", !answers[q.key]);
-    DrawText(`${stage + 1} of ${QUESTIONS.length}`, WZ_LEFT + WZ_WIDTH / 2, NAV_TOP + NAV_HEIGHT / 2, "Gray");
+    if (q.note) drawLeftTextWrap(q.note, CONTENT_X, optionTop(q.options.length) + 30, CONTENT_MAX, 60, "Gray");
+    drawNav(q !== shown2[0], "Next", !q.many && !mine.length);
+    DrawText(`${shown2.indexOf(q) + 1} of ${shown2.length}`, WZ_LEFT + WZ_WIDTH / 2, NAV_TOP + NAV_HEIGHT / 2, "Gray");
+  }
+  function question() {
+    return QUESTIONS.find((q) => q.key === stage);
   }
   function drawWelcome() {
     drawLeftText("Welcome. Nothing works until you set some of it up.", CONTENT_X, WZ_TOP + 66, "Black");
@@ -21478,40 +21504,27 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return out;
   }
   function drawSummary() {
-    const cfg = wizardConfig(answers);
     drawLeftText("Ready to apply", CONTENT_X, WZ_TOP + 70, "Black");
-    const lines2 = describeConfig(cfg);
+    const lines2 = describeAnswers(answers, again());
     let size = 28;
     let rows = summaryLayout(lines2, size);
     while (size > 20 && rows[rows.length - 1].y > SUMMARY_BOTTOM - size) rows = summaryLayout(lines2, size -= 2);
     for (const r of rows) drawSmallText(r.text, r.x, r.y, size, r.color);
     drawNav(true, "Apply");
   }
-  function describeConfig(cfg) {
+  function describeAnswers(a, keep2 = false) {
+    const cfg = wizardConfig(a, keep2);
     if (!cfg.hypnoEnabled) {
       return [
         "Hypnosis off: nobody can hypnotize you. You can still hypnotize others.",
         "You can change every one of these on the tabs afterward."
       ];
     }
-    const chosen = (k) => cfg.choices[k] ?? settingOf(k).standard;
-    const has = (k) => cfg.features.includes(k);
-    const allowed = [
-      "poses and being held still",
-      has("speechRestriction") && "silence, self-touch, undressing and orgasm control",
-      has("compelActivity") && "touching others, following, acting on command",
-      has("illusionControl") && "the clothing illusion",
-      has("sightControl") && "sight, hearing and not noticing things",
-      has("triggerControl") && (has("carryForward") ? "triggers, drops, made to speak and lasting suggestions" : "triggers")
-    ].filter(Boolean);
-    const whoTriggers = chosen("triggerScope") === "notblack" ? "almost anyone (not your blacklist)" : "your owner, lovers, friends and whitelist";
+    const deepest = settingOf("deepestTier").options.find((o) => o.key === cfg.choices.deepestTier)?.label;
     return [
-      "Allowed:",
-      ...allowed.map((a) => `\u2022 ${a[0].toUpperCase()}${a.slice(1)}`),
-      `When someone tries: ${chosen("defaultStance") === "agree" ? "you agree without being asked" : "you are asked first"}${chosen("toyMode") === "on" ? "; your owner and lovers put you straight under (toy mode)" : ""}.`,
-      `"Sink deeper" stops at: ${settingOf("deepestTier").options.find((o) => o.key === chosen("deepestTier"))?.label}.`,
-      has("triggerControl") ? `Triggers can be set off by ${whoTriggers}.` : "No triggers: nothing outlives the trance.",
-      "You can change every one of these on the tabs afterward."
+      ...shownQuestions(a).filter((q) => q.summary).map((q) => `\u2022 ${q.summary}: ${picked(q, a).map((o) => o.short).join(", ") || (q.key === "trance" ? "nothing special" : "nothing")}.`),
+      `\u2022 "Sink deeper" stops at: ${deepest}${cfg.choices.deepestTier === "never" ? "" : ", as deep as what you allowed needs"}.`,
+      `${keep2 ? "Anything the questions didn't ask about stays as it is. " : ""}You can change every one of these on the tabs afterward. Keyholders are set up on the Access tab of your ECHS popup.`
     ];
   }
   function drawNav(showBack, forward, forwardDisabled = false) {
@@ -21530,29 +21543,31 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (stage === "welcome") return clickWelcome();
     if (stage === "summary") {
       if (navForwardHit()) {
-        applySetup(wizardConfig(answers));
+        applySetup(wizardConfig(answers, again()));
         tellPlayer("Your setup answers were applied. You can change any of it on the tabs.");
-        const subject = answers.role !== "hypnotist";
+        const subject = !answers.role?.includes("hypnotist");
         finish2();
         if (subject) openHardLimits({ fromSetup: true });
       } else if (navBackHit()) {
-        stage = answers.role === "hypnotist" ? 0 : QUESTIONS.length - 1;
+        stage = shownQuestions(answers).slice(-1)[0].key;
       }
       return true;
     }
-    const q = QUESTIONS[stage];
+    const q = question();
+    const mine = answers[q.key] ?? [];
     for (let i = 0; i < q.options.length; i++) {
-      if (MouseIn(CONTENT_X, optionTop(i), OPT_WIDTH, OPT_HEIGHT)) {
-        answers[q.key] = q.options[i].value;
-        return true;
-      }
+      if (!MouseIn(CONTENT_X, optionTop(i), OPT_WIDTH, OPT_HEIGHT)) continue;
+      const { value: value2, needs } = q.options[i];
+      if (!q.many) answers[q.key] = [value2];
+      else if (mine.includes(value2)) {
+        answers[q.key] = mine.filter((v) => v !== value2 && q.options.find((o) => o.value === v)?.needs !== value2);
+      } else if (!needs || mine.includes(needs)) answers[q.key] = [...mine, value2];
+      return true;
     }
-    if (navForwardHit() && answers[q.key]) {
-      const last = stage + 1 >= QUESTIONS.length || q.key === "role" && answers.role === "hypnotist";
-      stage = last ? "summary" : stage + 1;
-    } else if (navBackHit() && stage > 0) {
-      stage = stage - 1;
-    }
+    const shown2 = shownQuestions(answers);
+    const at2 = shown2.indexOf(q);
+    if (navForwardHit() && (q.many || mine.length)) stage = shown2[at2 + 1]?.key ?? "summary";
+    else if (navBackHit() && at2 > 0) stage = shown2[at2 - 1].key;
     return true;
   }
   function clickWelcome() {
@@ -21571,7 +21586,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     const bottom = bottomRowTop();
     if (MouseIn(CONTENT_X, bottom, QUESTIONS_BUTTON_WIDTH, 60)) {
-      stage = 0;
+      answers = again() ? currentAnswers() : freshAnswers();
+      stage = QUESTIONS[0].key;
     } else if (MouseIn(CONTENT_X + QUESTIONS_BUTTON_WIDTH + 20, bottom, SKIP_BUTTON_WIDTH, 60)) {
       setStarterState("done");
       finish2();
@@ -21594,7 +21610,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function navBackHit() {
     return MouseIn(CONTENT_X, NAV_TOP, 160, NAV_HEIGHT);
   }
-  var PRESETS, QUESTIONS, forced, stage, answers, WZ_LEFT, WZ_WIDTH, WZ_TOP, WZ_HEIGHT, CONTENT_X, CONTENT_MAX, OPT_TOP, OPT_HEIGHT, OPT_GAP, OPT_WIDTH, NAV_TOP, NAV_HEIGHT, NAV_FORWARD_WIDTH, FORWARD_WAITING, NAV_FORWARD_LEFT, CONFIRM_WIDTH, CONFIRM_LEFT, NAV_CANCEL_WIDTH, NAV_CANCEL_LEFT, CONFIRM_CANCEL_LEFT2, PRESET_ROW, PRESET_TOP, PRESET_BUTTON_WIDTH, PRESET_BUTTON_HEIGHT, QUESTIONS_BUTTON_WIDTH, SKIP_BUTTON_WIDTH, SUMMARY_TOP, SUMMARY_BOTTOM, SUMMARY_INDENT, SUMMARY_GAP;
+  var PRESETS, scopeAnswer, QUESTIONS, forced, stage, answers, again, WZ_LEFT, WZ_WIDTH, WZ_TOP, WZ_HEIGHT, CONTENT_X, CONTENT_MAX, OPT_TOP, OPT_HEIGHT, OPT_GAP, OPT_WIDTH, NAV_TOP, NAV_HEIGHT, NAV_FORWARD_WIDTH, FORWARD_WAITING, NAV_FORWARD_LEFT, CONFIRM_WIDTH, CONFIRM_LEFT, NAV_CANCEL_WIDTH, NAV_CANCEL_LEFT, CONFIRM_CANCEL_LEFT2, PRESET_ROW, PRESET_TOP, PRESET_BUTTON_WIDTH, PRESET_BUTTON_HEIGHT, QUESTIONS_BUTTON_WIDTH, SKIP_BUTTON_WIDTH, SUMMARY_TOP, SUMMARY_BOTTOM, SUMMARY_INDENT, SUMMARY_GAP;
   var init_wizard = __esm({
     "src/wizard.ts"() {
       "use strict";
@@ -21602,6 +21618,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_depth();
       init_extreme();
+      init_menu_toggle();
       init_notify();
       init_safeword_off();
       init_panel();
@@ -21639,7 +21656,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
               "clothingRestriction",
               "triggerControl"
             ],
-            choices: { triggerScope: "whitelist" }
+            // Deep, as that is what planting a trigger needs (v1.61.0).
+            choices: { triggerScope: "whitelist", deepestTier: "deep" }
           }
         },
         {
@@ -21703,55 +21721,134 @@ One of mods you are using is using an old version of SDK. It will work for now b
           }
         }
       ];
+      scopeAnswer = (scope, label, short) => ({ value: scope, label, short, choices: { lastingFor: scope, triggerScope: scope } });
       QUESTIONS = [
         {
           key: "role",
-          title: "What role do you plan to take in hypnosis scenes?",
+          title: "What role do you want in hypnosis scenes?",
           options: [
-            { value: "hypnotist", label: "Hypnotist only \u2014 nobody hypnotizes me" },
-            { value: "subject", label: "Subject, or both" }
+            { value: "hypnotist", label: "Hypnotist only: nobody can hypnotize me", short: "" },
+            { value: "subject", label: "Subject, or both", short: "" }
           ]
         },
         {
           key: "induction",
-          title: "How do you want to handle incoming trance attempts?",
+          title: "When someone tries to hypnotize you?",
+          summary: "When someone tries",
           options: [
-            { value: "ask", label: "Always ask me first" },
-            { value: "trusted", label: "Go under at once for my owner and lovers (toy mode); ask anyone else" },
-            { value: "submit", label: "Complete submission: agree to everyone, toy mode on" }
+            {
+              value: "ask",
+              label: "Always ask me first",
+              short: "you are always asked first",
+              choices: { defaultStance: "prompt", toyMode: "off", awayStance: "refuse" }
+            },
+            {
+              value: "trusted",
+              label: "My owner and lovers put me straight under; ask me about anyone else",
+              short: "your owner and lovers put you straight under (toy mode); you are asked about anyone else",
+              choices: { defaultStance: "prompt", toyMode: "on", toyScope: "lovers", awayStance: "refuse" }
+            },
+            {
+              value: "submit",
+              label: "I go along with anyone, even while I'm away; my owner and lovers put me straight under",
+              short: "you go along with anyone, even while away; your owner and lovers put you straight under (toy mode)",
+              choices: { defaultStance: "agree", toyMode: "on", toyScope: "lovers", awayStance: "keep" }
+            }
           ]
         },
         {
-          key: "physical",
-          title: "What physical commands are you comfortable allowing?",
+          key: "body",
+          title: "What may they do with your body?",
+          many: true,
+          summary: "Your body",
           options: [
-            { value: "basics", label: "Poses and being held still only" },
-            { value: "standard", label: "Standard play: also silence, self-touch, undressing, orgasm control" },
-            { value: "deep", label: "Deep vulnerability: also touching others, following, acting on command" }
+            { value: "hold", label: "Hold me still and pose me", short: "held still and posed", on: ["movementRestriction", "postureControl"] },
+            { value: "undress", label: "Undress me, and lock me out of my wardrobe", short: "undressed and locked out of your wardrobe", on: ["undressControl", "clothingRestriction"] },
+            { value: "follow", label: "Make me follow them, even to other rooms", short: "made to follow", on: ["followControl"] },
+            { value: "stay", label: "Keep me from leaving the room", short: "kept in the room", on: ["stayControl"] }
+          ]
+        },
+        {
+          key: "touch",
+          title: "What about touch?",
+          many: true,
+          summary: "Touch",
+          options: [
+            { value: "block", label: "Stop me touching myself or others", short: "stopped from touching yourself or others", on: ["selfTouchControl"] },
+            { value: "self", label: "Make me touch myself", short: "made to touch yourself", on: ["compelActivity"] },
+            { value: "others", label: "Make me touch other people too", short: "made to touch other people", on: ["compelTouchOthers"], needs: "self" },
+            { value: "arousal", label: "Control my arousal and orgasms", short: "arousal and orgasms controlled", on: ["arousalControl"] }
           ]
         },
         {
           key: "senses",
-          title: "Do you want hypnotists to change what you see, hear and notice?",
+          title: "What about your voice and senses?",
+          many: true,
+          summary: "Voice and senses",
           options: [
-            { value: "none", label: "No \u2014 normal chat and sight (the trance veil still shows)" },
-            { value: "veil", label: "The trance veil, and the clothing illusion" },
-            { value: "full", label: "Full: blindness, hearing one voice, not noticing clothing, bondage or touch" }
+            { value: "silence", label: "Silence me", short: "silenced", on: ["speechRestriction"] },
+            { value: "say", label: "Make me say things", short: "made to say things", on: ["forcedSpeech"] },
+            { value: "limit", label: "Limit what I see and hear", short: "sight and hearing limited", on: ["sightControl", "hearingControl"] },
+            { value: "who", label: "Make me forget who everyone is", short: "forgetting who everyone is", on: ["anonymousControl"] },
+            { value: "forget", label: "Make me forget the trance when I wake", short: "forgetting the trance", on: ["forgetControl"] },
+            { value: "notice", label: "Stop me noticing clothing changes, bondage or touches", short: "not noticing clothing changes, bondage or touches", on: ["suppressClothing", "suppressBondage", "suppressActivities"] }
           ]
         },
         {
-          key: "triggers",
-          title: "How should triggers and lasting suggestions work?",
+          key: "lasting",
+          title: "May they do things that last, or that fool you?",
+          many: true,
+          summary: "Lasting, or fooling you",
           options: [
-            { value: "none", label: "None \u2014 nothing outlives the trance" },
-            { value: "standard", label: "Triggers, from my owner, lovers, friends and whitelist" },
-            { value: "deep", label: "Deep conditioning: triggers from almost anyone, made to speak, drops, lasting suggestions" }
+            { value: "illusions", label: "Show me things that aren't real, like clothes I'm no longer wearing", short: "illusions", on: ["illusionControl"] },
+            { value: "triggers", label: "Plant triggers in me", short: "triggers", on: ["triggerControl"] },
+            { value: "drop", label: "Let those triggers drop me straight back into trance (requires trance)", short: "triggers that drop you into trance", choices: { dropTriggers: "unlimited" }, needs: "triggers" },
+            { value: "carry", label: "Leave suggestions that stay after I wake", short: "suggestions that stay after you wake", on: ["carryForward"] }
+          ]
+        },
+        {
+          // Skipped when nothing lasting was ticked: shownQuestions().
+          key: "who",
+          title: "Who may do those lasting things?",
+          note: "The same people can set off your triggers. Your keyholders, and anyone with 65+ trust, can always do lasting things.",
+          summary: "Lasting things are for",
+          options: [
+            scopeAnswer("owner", "Only my owner", "your owner"),
+            scopeAnswer("lovers", "My owner and lovers", "your owner and lovers"),
+            scopeAnswer("friends", "My owner, lovers and friends", "your owner, lovers and friends"),
+            scopeAnswer("whitelist", "Those, and my whitelist", "your owner, lovers, friends and whitelist"),
+            scopeAnswer("notblack", "Anyone not on my blacklist", "anyone not on your blacklist")
+          ]
+        },
+        {
+          key: "trance",
+          title: "What is being in trance like?",
+          many: true,
+          start: ["still", "silent"],
+          summary: "In trance",
+          options: [
+            { value: "still", label: "I can't move", short: "you can't move", on: ["tranceCannotMove"] },
+            { value: "silent", label: "I can't speak", short: "you can't speak", on: ["tranceCannotSpeak"] },
+            { value: "nomove", label: "Nobody else can move me either", short: "nobody else can move you", on: ["tranceNoOneMoves"], needs: "still" },
+            { value: "lock", label: "My settings are locked until the session ends", short: "your settings are locked until the session ends", on: ["lockedWhileHypnotized"] }
+          ]
+        },
+        {
+          key: "easier",
+          title: "What makes you easier to hypnotize?",
+          summary: "Easier to hypnotize with",
+          options: [
+            { value: "none", label: "Neither arousal nor drugs", short: "neither arousal nor drugs", choices: { arousalStrength: "off", drugStrength: "off" } },
+            { value: "arousal", label: "Arousal (the standard)", short: "arousal", choices: { arousalStrength: "medium", drugStrength: "off" } },
+            { value: "both", label: "Arousal and drugs", short: "arousal and drugs", choices: { arousalStrength: "medium", drugStrength: "medium" } },
+            { value: "strong", label: "Arousal and drugs, strongly", short: "arousal and drugs, strongly", choices: { arousalStrength: "high", drugStrength: "high" } }
           ]
         }
       ];
       forced = false;
       stage = "welcome";
       answers = {};
+      again = () => getStarterState() !== "new";
       WZ_LEFT = 260;
       WZ_WIDTH = 1480;
       WZ_TOP = PANEL_TOP;
@@ -21891,7 +21988,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.60.2"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.61.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -21964,7 +22061,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.60.2"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.61.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -22359,7 +22456,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.60.2", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.61.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -27493,7 +27590,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.60.2"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.61.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -28608,7 +28705,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.60.2"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.61.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -28635,7 +28732,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.60.2"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.61.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -28727,14 +28824,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.60.2"})`);
+      info(`script loaded (v${"1.61.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.60.2",
+          version: "1.61.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -28924,10 +29021,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.60.2"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.61.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.60.2";
+    page2.__ECHS_LOADED__ = "1.61.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();
