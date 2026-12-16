@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.56.6 · 16 December 2026
+
+- **The stable update.** Everything from v1.53.6 to v1.56.5 below is now on stable. The biggest change is that
+  going under is easier; see v1.56.0. Your trust, skill, experience and settings are kept.
+
 ## v1.56.5 · 15 December 2026
 
 - **Fixed: ECHS's first lines could go missing when you log in.** If ECHS spoke in the moment before the chat window
@@ -49,8 +54,7 @@ here, please report it and say which version your chat line shows.
 
 ## v1.56.0 · 15 December 2026
 
-A big one. If something doesn't feel right on this dev build, switch ECHS to stable in FUSAM and reload, and
-tell us with `/bot feedback` in the room *Erotic Chat Hypnosis*.
+A big one. If something doesn't feel right, tell us with `/bot feedback` in the room *Erotic Chat Hypnosis*.
 
 - **Changed: going under is easier, above all with someone new.** About 2 times in 3 if you Agree, 1 in 3
   if you Ignore, and rarely if you Fight. With people you have built trust with, it stays close to what
