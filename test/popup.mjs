@@ -62,7 +62,7 @@ const makeEl = (tag) => {
 };
 const body = makeEl("body"), head = makeEl("head");
 const walk = (n, id) => { if (n.id === id) return n; for (const c of n.children) { const f = walk(c, id); if (f) return f; } return null; };
-globalThis.document = { body, head, createElement: makeEl, getElementById: (id) => walk(body, id) ?? walk(head, id) };
+globalThis.document = { body, head, createElement: makeEl, getElementById: (id) => (id === "TextAreaChatLog" ? {} : walk(body, id) ?? walk(head, id)) };
 globalThis.Event = class { constructor(type) { this.type = type; } };
 const winListeners = {};
 globalThis.window = {

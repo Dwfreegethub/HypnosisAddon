@@ -53,7 +53,7 @@ const makeEl = (tag) => ({
 	click() { for (const fn of this.listeners.click ?? []) fn({ type: "click" }); },
 });
 const body = makeEl("body");
-globalThis.document = { body, createElement: makeEl, getElementById: () => null, addEventListener() {}, removeEventListener() {} };
+globalThis.document = { body, createElement: makeEl, getElementById: (id) => (id === "TextAreaChatLog" ? {} : null), addEventListener() {}, removeEventListener() {} };
 globalThis.window = { addEventListener() {}, removeEventListener() {} };
 const findAll = (n, pred, out = []) => { if (pred(n)) out.push(n); for (const c of n.children) findAll(c, pred, out); return out; };
 const askButton = (label) => findAll(body, (n) => n.tagName === "BUTTON" && n.textContent === label)[0];

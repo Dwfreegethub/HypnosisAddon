@@ -18,6 +18,15 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-15 (v1.56.5) — lines said before the chat log exists
+
+Found by the first live playbot run (test 5). ServerPlayerIsInChatRoom() is true from ChatRoomSync, but
+#TextAreaChatLog is built in ChatRoomLoad, after the screen has loaded, and ChatRoomAppendChat returns without an
+error when it is missing. The banner's poll landed in that gap (about 60 ms here), so the update notice was lost and
+recorded as seen. Stable has the same gap. Fixed in tellPlayer, not the banner, because recovery and the without-ECHS
+report speak at the same moment: in a room with no chat log, lines queue in order and go out once it exists, or are
+dropped after a minute. Out of a room nothing changes.
+
 ### Fixed 2026-12-15 (v1.56.4) — add-on markers read as items put on her
 
 A player's report. Echo marks cuddles, held leashes and grabbed luggage with Visible: false items in ItemMisc and
