@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.62.0 · 16 December 2026
+
+- **Several trigger options in one line.** *"This trigger works once and lasts 2 hours"* now sets both. Before, only the first
+  counted, and nobody was told.
+- The popup's trigger options are in a slightly different order.
+
 ## v1.61.2 · 16 December 2026
 
 - **Fixed:** setting a trigger word again with later steps could lose the old trigger, if the new one was too big to save. The old one

@@ -1,3 +1,4 @@
+import { cleanOptions } from "./trigger-options";
 import { compressToBase64, decompressFromBase64 } from "lz-string";
 import { log, warn } from "./log";
 import { COMPULSION_ACT_KEYS } from "./compulsion-acts";
@@ -17,7 +18,6 @@ import {
 	type Setting,
 	type SettingKey,
 	type ChemicalStrength,
-	TRIGGER_SCOPE_KEYS,
 	type TriggerProbe,
 	type TriggerRemoval,
 	type TriggerScope,
@@ -146,7 +146,7 @@ export interface Trigger {
 	/** Firings since the last full reinforcement. Passive reinforcement: each one buys back
 	 * some of the elapsed time, so use slows decay without ever resetting the clock. */
 	firings: number;
-	// --- per-trigger options, added v0.87.0 (design.md, "Trigger Overhaul"). All optional: ---
+	// --- per-trigger options, added v0.87.0 (trigger-options.ts describes each). All optional: ---
 	// --- absent is exactly the behaviour every trigger had before, so none needs migrating. ---
 	/** Who the INSTALLER asked to be able to fire it. Never wider than the subject's own global
 	 * scope — the narrower of the two applies at fire time. Absent = follow the global. */
@@ -598,11 +598,8 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 			if (typeof t.key !== "string" || !t.key) t.key = t.phrase;
 			// Invalid optional values are DELETED, so the absent default governs — the
 			// skillHonour rule.
-			if (t.scope !== undefined && !TRIGGER_SCOPE_KEYS.includes(t.scope)) delete t.scope;
-			if (t.expiresAt !== undefined && !(typeof t.expiresAt === "number" && t.expiresAt > 0)) delete t.expiresAt;
-			if (typeof t.oneShot !== "boolean") delete t.oneShot;
+			cleanOptions(t);
 			if (typeof t.spent !== "boolean") delete t.spent;
-			if (typeof t.strict !== "boolean") delete t.strict;
 			if (t.fireOn !== undefined && !TRIGGER_CONDITIONS.includes(t.fireOn)) delete t.fireOn;
 			if (t.delayMs !== undefined && !(typeof t.delayMs === "number" && t.delayMs >= 0)) delete t.delayMs;
 			if (t.dueAt !== undefined && !(typeof t.dueAt === "number" && t.dueAt > 0)) delete t.dueAt;
@@ -612,8 +609,6 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 			if (t.watchMember !== undefined && typeof t.watchMember !== "number") delete t.watchMember;
 			if (t.act !== undefined && !COMPULSION_ACT_KEYS.includes(t.act)) delete t.act;
 			if (t.gate !== undefined && typeof t.gate !== "string") delete t.gate;
-			if (t.whileWorn !== undefined && t.whileWorn !== true) delete t.whileWorn;
-			if (t.noRemove !== undefined && t.noRemove !== true) delete t.noRemove;
 			if (t.wornHold !== undefined && (typeof t.wornHold?.group !== "string" || typeof t.wornHold?.asset !== "string")) delete t.wornHold;
 			if (t.wornHold?.pose !== undefined && typeof t.wornHold.pose !== "string") delete t.wornHold;
 			// Delay chains (v1.43.0): a malformed step is dropped, and with it any run past the end.

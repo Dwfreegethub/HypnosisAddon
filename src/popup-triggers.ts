@@ -10,6 +10,7 @@
 
 import { compulsionActList, poseActList, COMPULSION_ACTS } from "./compulsion-acts";
 import { ORDINALS } from "./planted";
+import { optionLines } from "./trigger-options";
 
 export type TriggerLine = {
 	id: string;
@@ -45,15 +46,7 @@ export const PLANT_GROUPS: TriggerGroup[] = [
 		title: "Shape it (before remember trigger)",
 		hint: "Their own settings still cap how long it lasts and who may fire it.",
 		lines: [
-			{ id: "once", label: "this trigger works only once", phrase: "this trigger works only once" },
-			{ id: "every", label: "this trigger works every time", phrase: "this trigger works every time" },
-			{ id: "lasts", label: "it lasts 2 hours", phrase: "it lasts 2 hours" },
-			{ id: "anyone", label: "anyone can use it", phrase: "anyone can use it" },
-			{ id: "only-me", label: "only I can use it", phrase: "only I can use it" },
-			{ id: "owner", label: "your owner can use it", phrase: "your owner can use it" },
-			{ id: "lovers", label: "your lovers can use it", phrase: "your lovers can use it" },
-			{ id: "friends", label: "your friends can use it", phrase: "your friends can use it" },
-			{ id: "exact", label: "only when you hear it exactly (whole words)", phrase: "only when you hear it exactly" },
+			...optionLines("word"),
 			{ id: "drop", label: "you will drop into trance (needs Drop triggers on)", phrase: "you will drop into trance" },
 			{
 				id: "react",
@@ -134,11 +127,7 @@ export const PLANT_GROUPS: TriggerGroup[] = [
 				sample: "whenever you kneel, you will kneel",
 				choices: COMPULSION_ACTS.filter((a) => a.pose).map((a) => ({ label: a.pose!.self, phrase: `whenever ${a.pose!.self}, ` })),
 			},
-			{ id: "every", label: "this trigger works every time", phrase: "this trigger works every time" },
-			{ id: "worn", label: "this trigger holds while you wear it (item, or clothing put on)", phrase: "this trigger holds while you wear it" },
-			{ id: "noremove", label: "you cannot take it off (item compulsions: they can't remove it while it holds)", phrase: "you cannot take it off" },
-			{ id: "bare", label: "this trigger holds while you are undressed (clothing taken off)", phrase: "this trigger holds while you are undressed" },
-			{ id: "posehold", label: "this trigger holds while you stay like that (poses: until they move out of it)", phrase: "this trigger holds while you stay like that" },
+			...optionLines("compulsion"),
 		],
 	},
 	{

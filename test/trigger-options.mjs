@@ -54,8 +54,8 @@ const o = (t) => voice.parseTriggerOption(t);
 const once = { kind: "once", value: true };
 const every = { kind: "once", value: false };
 const strict = { kind: "strict", value: true };
-const scope = (s) => ({ kind: "scope", scope: s });
-const life = (ms) => ({ kind: "lifespan", ms });
+const scope = (s) => ({ kind: "scope", value: s });
+const life = (ms) => ({ kind: "lifespan", value: ms });
 for (const [line, want] of [
 	["Missy, this trigger works only once", once],
 	["Missy, it only works once", once],
