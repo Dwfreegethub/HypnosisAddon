@@ -18,6 +18,11 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-16 (v1.56.6) — update note for the mid-week stable
+
+DW's call to release mid-week: all 23 playbot tests have passed on the real server. UPDATE_NOTE names this version and
+leads with the new odds, the one change every player will notice. No other code change since v1.56.5.
+
 ### Fixed 2026-12-15 (v1.56.5) — lines said before the chat log exists
 
 Found by the first live playbot run (test 5). ServerPlayerIsInChatRoom() is true from ChatRoomSync, but
