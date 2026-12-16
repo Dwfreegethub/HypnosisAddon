@@ -165,6 +165,10 @@ async function openPopup(bot) {
 	if (!(await bot("eval", '!!document.querySelector(".echs-pop-gear")?.offsetParent'))) await bot("press", "#echs-popup-launcher");
 	await pause(800);
 }
+/** The ECHS box stays open over the room until it is closed, so it hides what the next test does. */
+async function closePopup(bot) {
+	if (await bot("eval", '!!document.querySelector(".echs-pop-gear")?.offsetParent')) await bot("press", "#echs-popup-launcher");
+}
 const popText = (bot) => inPopup(bot, "return pop.innerText");
 /** Clicks the first button whose words match: what it said, or null. */
 async function popClick(bot, words, where = "button") {
@@ -1015,6 +1019,7 @@ try {
 	if (!(await her(h.number))) throw new Error("they are not in the same room");
 	saved = await missy("eval", "Player.ExtensionSettings?.HypnosisAddon ?? null");
 	if (saved && !argv.includes("--offline")) fs.writeFileSync(BACKUP, saved);
+	for (const bot of [missy, helper]) await closePopup(bot).catch(() => {});
 	for (const n of picked) {
 		console.log(`\n=== Test ${n}. ${TESTS[n].title}`);
 		const before = failed;
@@ -1027,6 +1032,7 @@ try {
 			await backToRoom().catch(() => {});
 			await missy("say", "/echs safeword").catch(() => {});
 		}
+		for (const bot of [missy, helper]) await closePopup(bot).catch(() => {});
 		if (failed > before) {
 			// Everything both of them saw, to find out why: a failure may not come back when asked to.
 			const file = path.join(HERE, `session-failed-test${n}-${new Date().toISOString().slice(0, 19).replace(/\D/g, "")}.log`);
