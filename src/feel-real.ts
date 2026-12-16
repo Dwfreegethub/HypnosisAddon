@@ -42,6 +42,7 @@ import { setSuggestedPose, clearSuggestedPose, poseGroupOf, type PoseGroup } fro
 import { ghostEffects, onSeeingDropped, currentSee, ghostItemList, illusionCharacter } from "./illusion";
 import type { FeatureToggles } from "./storage";
 import { REAL_EFFECTS, REAL_EFFECT_NAMES, SHARED_REAL_EFFECTS } from "./real-effects";
+import { bindingNouns, type Ghost } from "./bindings";
 
 export { REAL_EFFECTS, REAL_EFFECT_NAMES, SHARED_REAL_EFFECTS };
 
@@ -147,33 +148,42 @@ export function makeReal(allowed: (key: keyof FeatureToggles) => string | null):
 		}
 		if (heldByUs(e) || applyEffect(e)) applied.push(e);
 	}
-	real = true;
+	// Only if it took: refused outright, she must not be held by the next thing added (v1.66.0).
+	if (applied.length || posed.length || vibe) real = true;
 	log(`feel real: ${applied.join(", ") || "nothing"}${posed.length ? `; posed ${posed.join(", ")}` : ""}${vibe ? "; vibrator" : ""}${skipped.length ? `; not ${skipped.map((s) => s.key).join(", ")}` : ""}`);
 	return { applied, skipped, none: wanted.length === 0 && poses.length === 0 && vibes.length === 0, posed, unposed, vibe, vibeManual };
+}
+
+/** Let go of everything it holds her with, but for these. */
+function letGo(keepEffects: string[] = [], keepPoses: [PoseGroup, string][] = [], keepVibe = false): boolean {
+	let any = false;
+	if (vibeReal && !keepVibe) {
+		vibeReal = false;
+		stopVibes();
+		any = true;
+	}
+	for (const [group, pose] of [...realPoses]) {
+		if (keepPoses.some(([g, p]) => g === group && p === pose)) continue;
+		realPoses.delete(group);
+		// Only while it is still the pose this set: a kneel said since is the hypnotist's.
+		if (currentPoses().includes(pose)) clearSuggestedPose(group, pose);
+		any = true;
+	}
+	for (const e of REAL_EFFECT_NAMES) if (!keepEffects.includes(e) && removeEffect(e)) any = true;
+	for (const e of [...ownedShared]) {
+		if (keepEffects.includes(e)) continue;
+		ownedShared.delete(e);
+		if (heldElsewhere(e)) continue;
+		if (removeEffect(e)) any = true;
+	}
+	return any;
 }
 
 /** Back to a picture: every effect this put on comes off. */
 export function unmakeReal(): boolean {
 	const was = real;
 	real = false;
-	let any = false;
-	if (vibeReal) {
-		vibeReal = false;
-		stopVibes();
-		any = true;
-	}
-	for (const [group, pose] of [...realPoses]) {
-		realPoses.delete(group);
-		// Only while it is still the pose this set: a kneel said since is the hypnotist's.
-		if (currentPoses().includes(pose)) clearSuggestedPose(group, pose);
-		any = true;
-	}
-	for (const e of REAL_EFFECT_NAMES) if (removeEffect(e)) any = true;
-	for (const e of [...ownedShared]) {
-		ownedShared.delete(e);
-		if (heldElsewhere(e)) continue;
-		if (removeEffect(e)) any = true;
-	}
+	const any = letGo();
 	if (any) log("feel real: let go");
 	return was || any;
 }
@@ -200,8 +210,14 @@ export function bindingsShown(): boolean {
 	return currentSee("bind") !== null;
 }
 
-// The picture going (released, replaced, the safeword) takes the hold with it.
-onSeeingDropped(() => {
+// The picture going (released, replaced, the safeword) takes the hold with it; part of it going, or
+// being swapped, what that part held her with (v1.66.0: ankle cuffs in place of floor shackles left her
+// frozen). What a new item adds is makeReal's, which asks her permissions.
+onSeeingDropped((still) => {
+	if (still) {
+		if (real) letGo(ghostEffects(), ghostPoses(), ghostVibes().length > 0);
+		return;
+	}
 	if (real || ownedShared.size || REAL_EFFECT_NAMES.some((e) => heldByUs(e))) unmakeReal();
 });
 
@@ -378,25 +394,43 @@ export function installFeelRealHooks(modApi: { hookFunction: (name: string, prio
 
 // --- wording -------------------------------------------------------------------------------------
 
-const THINGS = String.raw`(?:ropes?|cuffs|handcuffs|chains?|tape|gag|blindfold|bonds|bindings|restraints|knots)`;
-const REAL_LINES = [
-	new RegExp(String.raw`\b(?:the |your |these |those |all the )?${THINGS}(?: on you)? (?:feels?|are|is|become|becomes) (?:completely |very |all too |suddenly |now )?real\b`),
-	/\b(?:they|it|this|that|all of it) (?:feels?|are|is|becomes?) (?:completely |very |all too |suddenly |now )?real\b/,
-	new RegExp(String.raw`\byou (?:can )?feel (?:the |your )${THINGS}\b(?! (?:loosen|go|fall|slip))`),
-];
-const UNREAL_LINES = [
-	new RegExp(String.raw`\b(?:the |your )?${THINGS} (?:are|is|feels?) (?:not|no longer) real\b`),
-	/\b(?:they|it) (?:are|is|feels?) (?:not|no longer) real\b/,
-	/\b(?:they|it) (?:do|does) ?n[o']?t feel real\b/,
-	new RegExp(String.raw`\b(?:the |your )?${THINGS} (?:are|is) (?:only|just) (?:a picture|in your head|an illusion)\b`),
-];
+const REALLY = "(?:completely |very |all too |suddenly |now )?real";
+/** "does it feel real?", "do the ropes feel real to you": asked, not told. */
+const ASKED = /\b(?:do|does|did)(?: not|n['’]?t)? (?:the|your|these|those|they|it|this|that|all)\b.*\bfeel\b/;
 
-/** "real" (make it hold), "unreal" (back to a picture), or null. */
+/** What she is shown on her now. */
+function shownNow(): Ghost[] {
+	const see = currentSee("bind");
+	return see?.kind === "bind" ? see.ghosts : [];
+}
+
+/** "real" (make it hold), "unreal" (back to a picture), or null. The bindings may be named by any word in
+ * bindings.ts, or by what BC calls an item she is shown. */
 export function matchFeelReal(line: string): "real" | "unreal" | null {
 	const l = line.toLowerCase();
-	if (UNREAL_LINES.some((re) => re.test(l))) return "unreal";
-	if (REAL_LINES.some((re) => re.test(l))) return "real";
+	if (!/\b(?:real|feel|picture|your head|illusion)\b/.test(l) || ASKED.test(l)) return null;
+	const things = bindingNouns(shownNow());
+	const said = (source: string) => new RegExp(source).test(l);
+	if (
+		said(String.raw`\b(?:${things}|they|it) (?:are|is|feels?) (?:not|no longer) real\b`) ||
+		said(String.raw`\b(?:${things}|they|it) (?:do|does)(?: not|n['’]?t) feel real\b`) ||
+		said(String.raw`\b${things} (?:are|is) (?:only|just) (?:a picture|in your head|an illusion)\b`)
+	)
+		return "unreal";
+	if (
+		said(String.raw`\b${things}(?: on you)? (?:feels?|are|is|become|becomes) ${REALLY}\b`) ||
+		said(String.raw`\b(?:they|it|this|that|all of it) (?:feels?|are|is|becomes?) ${REALLY}\b`) ||
+		said(String.raw`\byou (?:can )?feel (?:the |your )${things}\b(?! (?:loosen|go|fall|slip))`)
+	)
+		return "real";
 	return null;
+}
+
+/** Does the line say outright that a binding is real (or not)? "They feel real" and "you feel the ropes"
+ * are only about an illusion while she is seeing one. */
+export function namesRealBinding(line: string): boolean {
+	const l = line.toLowerCase();
+	return /\breal\b/.test(l) && new RegExp(String.raw`\b${bindingNouns(shownNow())}\b`).test(l);
 }
 
 export const REAL_ACTION = "see:real";

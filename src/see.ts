@@ -9,47 +9,36 @@
 //          does not restrict movement": it never holds her; the hypnotist is told so, and how to.
 //
 // This file is the pure half: the wording, the action id ("see:…") a trigger stores, and the words
-// for the lists. Asset names checked in live R134 Female3DCG.js / Female3DCGExtended.js
-// (2026-11-26): HempRope (arms WristTie, legs and feet Basic), MetalCuffs (InFront), Chains
-// (WristTie), DuctTape (Arms / Legs / Feet / Small / Double), LeatherLegCuffs, SteelAnkleCuffs,
-// HempRopeHarness, BallGag, ClothGag, LeatherBlindfold, ClothBlindfold.
+// for the lists. What the bindings are called and drawn with is bindings.ts; the clothes, garments.ts.
+
+import { NAMED_GARMENTS } from "./garments";
+import {
+	MATERIAL_WORDS, BOUND_VERBS, TIED_VERBS, materialNamed, materialOfVerb, ghostsFor, bindingNouns, bindingWord, endedBy,
+	type Ghost, type Part,
+} from "./bindings";
+
+export type { Ghost };
 
 export const SEE_PREFIX = "see:";
 
-/** An item she sees. `record` is BC's TypeRecord (the item's options), for items picked with their
- * options; without it the item is drawn in its first option, or in SHOWN_OPTION's. */
-export type Ghost = { group: string; asset: string; record?: Record<string, number> };
-/** BC's first arm option for these, the wrist tie, has no picture from the front (a real one neither),
- * so "rope on your arms" showed nothing. Typed 1 is the Box Tie, same pose and effects (v1.56.3). Read
- * when it is drawn, not stored in the id, so triggers planted before show it too. */
-export const SHOWN_OPTION: Record<string, Record<string, number>> = {
-	"ItemArms/HempRope": { typed: 1 },
-	"ItemArms/Chains": { typed: 1 },
-};
 export type SeeIllusion = { kind: "strip"; slots: string[] | "all" } | { kind: "bind"; ghosts: Ghost[] };
 
 // --- strip -------------------------------------------------------------------------------------
 
 const TOP = ["ClothOuter", "Cloth", "ClothAccessory", "Suit", "Corset"];
 const BOTTOM = ["ClothLower", "SuitLower"];
-/** Garment words to undress.ts slots. */
-const GARMENTS: [RegExp, string[]][] = [
+/** Words only an illusion takes; the rest are garments.ts's. */
+const SEEN_ONLY: [RegExp, string[]][] = [
 	[/^(?:underwear|lingerie)$/, ["Bra", "Panties", "Garters"]],
-	[/^(?:top|shirt|blouse|dress|clothes on top|sweater|jumper|t-?shirt)$/, ["ClothOuter", "Cloth", "ClothAccessory"]],
-	[/^(?:jacket|coat|hoodie)$/, ["ClothOuter"]],
-	[/^(?:skirt|pants|trousers|jeans|shorts|bottoms)$/, BOTTOM],
-	[/^(?:bra)$/, ["Bra"]],
-	[/^(?:panties|knickers|thong)$/, ["Panties"]],
-	[/^(?:shoes|heels|boots)$/, ["Shoes"]],
-	[/^(?:socks|stockings|tights)$/, ["Socks", "SocksLeft", "SocksRight"]],
-	[/^(?:gloves)$/, ["Gloves"]],
-	[/^(?:suit|bodysuit|leotard)$/, ["Suit", "SuitLower"]],
-	[/^(?:corset)$/, ["Corset"]],
+	[/^clothes on top$/, ["ClothOuter", "Cloth", "ClothAccessory"]],
+	[/^suit$/, ["Suit", "SuitLower"]],
 ];
 
 function garmentSlots(word: string): string[] | null {
-	for (const [re, slots] of GARMENTS) if (re.test(word)) return slots;
-	return null;
+	const w = word.replace(/-/g, " ");
+	for (const [re, slots] of SEEN_ONLY) if (re.test(w)) return slots;
+	const g = NAMED_GARMENTS.find((x) => new RegExp(`^(?:${x.words})$`).test(w));
+	return g ? (g.unseen ?? g.slots) : null;
 }
 
 /** "you see yourself …", "you look … to yourself", "your reflection is …". */
@@ -79,52 +68,6 @@ function matchStrip(rest: string): SeeIllusion | null {
 
 // --- bind --------------------------------------------------------------------------------------
 
-type Material = "rope" | "cuffs" | "chains" | "tape" | "leather";
-type Part = "arms" | "legs" | "feet" | "torso" | "mouth" | "eyes";
-
-const MATERIAL_ASSETS: Record<Material, Partial<Record<Part, Ghost>>> = {
-	rope: {
-		arms: { group: "ItemArms", asset: "HempRope" },
-		legs: { group: "ItemLegs", asset: "HempRope" },
-		feet: { group: "ItemFeet", asset: "HempRope" },
-		torso: { group: "ItemTorso", asset: "HempRopeHarness" },
-		mouth: { group: "ItemMouth", asset: "ClothGag" },
-		eyes: { group: "ItemHead", asset: "ClothBlindfold" },
-	},
-	cuffs: {
-		arms: { group: "ItemArms", asset: "MetalCuffs" },
-		legs: { group: "ItemLegs", asset: "LeatherLegCuffs" },
-		feet: { group: "ItemFeet", asset: "SteelAnkleCuffs" },
-	},
-	chains: {
-		arms: { group: "ItemArms", asset: "Chains" },
-		legs: { group: "ItemLegs", asset: "Chains" },
-		feet: { group: "ItemFeet", asset: "Chains" },
-	},
-	tape: {
-		arms: { group: "ItemArms", asset: "DuctTape" },
-		legs: { group: "ItemLegs", asset: "DuctTape" },
-		feet: { group: "ItemFeet", asset: "DuctTape" },
-		mouth: { group: "ItemMouth", asset: "DuctTape" },
-		eyes: { group: "ItemHead", asset: "DuctTape" },
-	},
-	leather: {
-		mouth: { group: "ItemMouth", asset: "BallGag" },
-		eyes: { group: "ItemHead", asset: "LeatherBlindfold" },
-	},
-};
-
-function materialOf(word: string | undefined): Material | null {
-	if (!word) return null;
-	if (/^(?:rope|ropes|hemp|cord|cords|rope bindings)$/.test(word)) return "rope";
-	if (/^(?:cuffs|handcuffs|shackles|irons|metal cuffs|steel cuffs)$/.test(word)) return "cuffs";
-	if (/^(?:chains?|chain)$/.test(word)) return "chains";
-	if (/^(?:tape|duct tape|duck tape)$/.test(word)) return "tape";
-	if (/^(?:leather|straps|a ball gag|ball gag|a gag|gag|a blindfold|blindfold)$/.test(word)) return "leather";
-	if (/^(?:cloth|a cloth|silk|a scarf|scarf)$/.test(word)) return "rope"; // the cloth gag and blindfold
-	return null;
-}
-
 function partOf(word: string): Part | null {
 	if (/^(?:wrists?|arms?|hands?|elbows?)$/.test(word)) return "arms";
 	if (/^(?:legs?|knees?|thighs?)$/.test(word)) return "legs";
@@ -135,18 +78,7 @@ function partOf(word: string): Part | null {
 	return null;
 }
 
-function ghostsFor(material: Material, parts: Part[]): Ghost[] {
-	const out: Ghost[] = [];
-	for (const p of parts) {
-		const g = MATERIAL_ASSETS[material][p] ?? (p === "mouth" || p === "eyes" ? MATERIAL_ASSETS.leather[p] : MATERIAL_ASSETS.rope[p === "torso" ? "torso" : p]);
-		if (g && !out.some((o) => o.group === g.group)) out.push(g);
-	}
-	return out;
-}
-
-const MATERIAL_WORDS = String.raw`(?:rope|ropes|hemp|cords?|cuffs|handcuffs|shackles|irons|metal cuffs|steel cuffs|chains?|tape|duct tape|leather|straps|cloth|silk|a scarf|a ball gag|ball gag|a gag|gag|a blindfold|blindfold)`;
 const PART_WORDS = String.raw`(?:wrists?|arms?|hands?|elbows?|legs?|knees?|thighs?|ankles?|feet|body|chest|torso|mouth|eyes)`;
-const VERB_MATERIAL: Record<string, Material> = { cuffed: "cuffs", shackled: "cuffs", handcuffed: "cuffs", chained: "chains", taped: "tape" };
 
 function partsIn(text: string): Part[] {
 	const parts: Part[] = [];
@@ -158,52 +90,29 @@ function partsIn(text: string): Part[] {
 }
 
 function matchBind(line: string, rest: string | null): SeeIllusion | null {
+	const show = (ghosts: Ghost[]): SeeIllusion | null => (ghosts.length ? { kind: "bind", ghosts } : null);
 	// "you see yourself tied up (in rope)", "…bound", "…cuffed", "…gagged", "…blindfolded".
 	if (rest !== null) {
-		const m = new RegExp(String.raw`^(?:all )?(tied up|tied|bound|trussed up|cuffed|handcuffed|shackled|chained(?: up)?|taped(?: up)?|gagged|blindfolded)(?: (?:in|with) (${MATERIAL_WORDS}))?(?: and (gagged|blindfolded))?\b`).exec(rest);
+		const m = new RegExp(String.raw`^(?:all )?(${BOUND_VERBS}|gagged|blindfolded)(?: (?:in|with) (${MATERIAL_WORDS}))?(?: and (gagged|blindfolded))?\b`).exec(rest);
 		if (m) {
-			const verb = m[1].replace(/ up$/, "");
-			const mat = materialOf(m[2]) ?? VERB_MATERIAL[verb] ?? (verb === "gagged" || verb === "blindfolded" ? "leather" : "rope");
-			let parts: Part[] = verb === "gagged" ? ["mouth"] : verb === "blindfolded" ? ["eyes"] : verb === "cuffed" || verb === "handcuffed" || verb === "shackled" || verb === "chained" ? ["arms", "feet"] : ["arms", "legs", "feet"];
-			if (m[3]) parts = [...parts, m[3] === "gagged" ? "mouth" : "eyes"];
-			const ghosts = ghostsFor(mat, parts);
-			if (m[3] && mat !== "leather" && mat !== "rope" && mat !== "tape") {
-				// "cuffed and gagged": a ball gag, not a cuffed mouth.
-				const extra = MATERIAL_ASSETS.leather[m[3] === "gagged" ? "mouth" : "eyes"]!;
-				if (!ghosts.some((g) => g.group === extra.group)) ghosts.push(extra);
-			}
-			return ghosts.length ? { kind: "bind", ghosts } : null;
+			const face = (w: string | undefined): Part[] => (w === "gagged" ? ["mouth"] : w === "blindfolded" ? ["eyes"] : []);
+			const byVerb = materialOfVerb(m[1]);
+			return show(ghostsFor(materialNamed(m[2]) ?? byVerb, [...(byVerb.whole ?? face(m[1])), ...face(m[3])]));
 		}
 		// "you see yourself with your wrists tied", "…with rope on your ankles".
-		const withParts = new RegExp(String.raw`^with ((?:your )?${PART_WORDS}(?:(?:,| and) (?:your )?${PART_WORDS})*) (tied|bound|cuffed|chained|taped)(?: (?:together|up|behind your back))?(?: (?:in|with) (${MATERIAL_WORDS}))?\b`).exec(rest);
-		if (withParts) {
-			const mat = materialOf(withParts[3]) ?? VERB_MATERIAL[withParts[2]] ?? "rope";
-			const ghosts = ghostsFor(mat, partsIn(withParts[1]));
-			return ghosts.length ? { kind: "bind", ghosts } : null;
-		}
+		const withParts = new RegExp(String.raw`^with ((?:your )?${PART_WORDS}(?:(?:,| and) (?:your )?${PART_WORDS})*) (${BOUND_VERBS})(?: (?:together|behind your back))?(?: (?:in|with) (${MATERIAL_WORDS}))?\b`).exec(rest);
+		if (withParts) return show(ghostsFor(materialNamed(withParts[3]) ?? materialOfVerb(withParts[2]), partsIn(withParts[1])));
 	}
 	// "your wrists are bound in rope", "your ankles are cuffed", "your arms and legs are tied".
-	const yours = new RegExp(String.raw`\byour (${PART_WORDS}(?:(?:,| and) (?:your )?${PART_WORDS})*) (?:are|is) (?:now |all )?(tied|bound|cuffed|chained|taped)(?: (?:together|up|tight|tightly|behind your back))?(?: (?:in|with) (${MATERIAL_WORDS}))?\b`).exec(line);
-	if (yours) {
-		const mat = materialOf(yours[3]) ?? VERB_MATERIAL[yours[2]] ?? "rope";
-		const ghosts = ghostsFor(mat, partsIn(yours[1]));
-		return ghosts.length ? { kind: "bind", ghosts } : null;
-	}
+	const yours = new RegExp(String.raw`\byour (${PART_WORDS}(?:(?:,| and) (?:your )?${PART_WORDS})*) (?:are|is) (?:now |all )?(${BOUND_VERBS})(?: (?:together|tight|tightly|behind your back))?(?: (?:in|with) (${MATERIAL_WORDS}))?\b`).exec(line);
+	if (yours) return show(ghostsFor(materialNamed(yours[3]) ?? materialOfVerb(yours[2]), partsIn(yours[1])));
 	// "you see rope on your wrists", "you see cuffs around your ankles", "you see a gag in your mouth".
 	const onYou = new RegExp(String.raw`\byou (?:can |now )?see (?:the |some )?(${MATERIAL_WORDS}) (?:on|around|over|in) (your ${PART_WORDS}(?:(?:,| and) (?:your )?${PART_WORDS})*)\b`).exec(line);
-	if (onYou) {
-		const mat = materialOf(onYou[1]) ?? "rope";
-		const ghosts = ghostsFor(mat, partsIn(onYou[2]));
-		return ghosts.length ? { kind: "bind", ghosts } : null;
-	}
+	if (onYou) return show(ghostsFor(materialNamed(onYou[1])!, partsIn(onYou[2])));
 	// "you are tied up in rope", "you are bound with chains": only with the material, so "you are
 	// bound to obey" stays what it was.
-	const youAre = new RegExp(String.raw`\byou are (?:now )?(?:tied up|tied|bound|trussed up)(?: tightly| tight)? (?:in|with) (${MATERIAL_WORDS})\b`).exec(line);
-	if (youAre) {
-		const mat = materialOf(youAre[1]) ?? "rope";
-		const ghosts = ghostsFor(mat, ["arms", "legs", "feet"]);
-		return ghosts.length ? { kind: "bind", ghosts } : null;
-	}
+	const youAre = new RegExp(String.raw`\byou are (?:now )?${TIED_VERBS}(?: tightly| tight)? (?:in|with) (${MATERIAL_WORDS})\b`).exec(line);
+	if (youAre) return show(ghostsFor(materialNamed(youAre[1])!, ["arms", "legs", "feet"]));
 	return null;
 }
 
@@ -231,13 +140,19 @@ export function matchSeeIllusion(content: string): SeeIllusion | null {
  * The words that end both ("you can see yourself again", "look at yourself") are the table's. */
 export function matchSeeRelease(content: string): "strip" | "bind" | null {
 	const line = content.toLowerCase();
-	if (/\bthe (?:ropes?|cuffs|chains|tape|gag|blindfold|bonds|bindings|restraints) (?:is|are) gone\b/.test(line)) return "bind";
 	if (/\byou (?:can |now )?see yourself (?:untied|unbound|free|ungagged)\b/.test(line)) return "bind";
 	if (/\byou (?:see|notice|realise|realize) (?:that )?you are (?:not tied|untied|not bound|unbound|free)\b/.test(line)) return "bind";
 	if (/\byou (?:can |now )?see yourself (?:dressed|clothed)(?: again)?\b/.test(line)) return "strip";
 	if (/\byou (?:see|notice|realise|realize) (?:that )?you are (?:not naked|dressed|clothed)\b/.test(line)) return "strip";
 	if (/\byour clothes are back\b/.test(line)) return "strip";
 	return null;
+}
+
+/** "the ropes are gone", "your gag is gone", "the armbinder falls away": which of the items she is
+ * `shown` that ends (v1.66.0: a gag or a blindfold goes alone; ropes, cuffs and the like take it all). */
+export function matchGone(content: string, shown: Ghost[]): Ghost[] {
+	const m = new RegExp(String.raw`\b(?:the|your|those|these|that|all the) (${bindingNouns(shown)}) (?:(?:is|are) (?:all )?gone|falls? (?:away|off)|fades? away|vanish(?:es)?|disappears?)\b`).exec(content.toLowerCase());
+	return m ? endedBy(m[1], shown) : [];
 }
 
 /** A trigger action: "see:naked", "see:off:Bra+Panties", "see:bound:ItemArms/HempRope+ItemFeet/HempRope". */
@@ -277,14 +192,10 @@ export function parseSeeId(id: string): SeeIllusion | null {
 }
 
 const SLOT_WORDS: Record<string, string> = {
-	ClothOuter: "jacket", Cloth: "top", ClothAccessory: "top", Suit: "bodysuit", Corset: "corset", ClothLower: "skirt", SuitLower: "bodysuit",
+	ClothOuter: "jacket", Cloth: "top", ClothAccessory: "top", Suit: "bodysuit", Corset: "corset", ClothLower: "skirt", SuitLower: "leggings",
 	Bra: "bra", Panties: "panties", Garters: "garters", Shoes: "shoes", Socks: "socks", SocksLeft: "socks", SocksRight: "socks", Gloves: "gloves",
 };
 const GROUP_WORDS: Record<string, string> = { ItemArms: "arms", ItemLegs: "legs", ItemFeet: "ankles", ItemTorso: "body", ItemMouth: "mouth", ItemHead: "eyes", ItemHands: "hands" };
-const ASSET_WORDS: Record<string, string> = {
-	HempRope: "rope", HempRopeHarness: "rope", MetalCuffs: "cuffs", LeatherLegCuffs: "cuffs", SteelAnkleCuffs: "cuffs", Chains: "chains", DuctTape: "tape",
-	BallGag: "a gag", ClothGag: "a cloth gag", LeatherBlindfold: "a blindfold", ClothBlindfold: "a cloth blindfold",
-};
 
 /** For the lists: "you see yourself naked", "you see yourself without your bra", "you see rope on your arms and ankles". */
 export function describeSee(s: SeeIllusion): string {
@@ -295,18 +206,7 @@ export function describeSee(s: SeeIllusion): string {
 	}
 	const byAsset = new Map<string, string[]>();
 	for (const g of s.ghosts) {
-		// A picked item (v1.23.0) by BC's own name for it; the spoken ones by their plain word.
-		let w = ASSET_WORDS[g.asset];
-		if (!w || g.record) {
-			let desc = "";
-			try {
-				const a = typeof AssetGet === "function" ? AssetGet((typeof Player !== "undefined" && Player?.AssetFamily) || "Female3DCG", g.group, g.asset) : null;
-				if (typeof a?.Description === "string" && !a.Description.startsWith("MISSING")) desc = a.Description;
-			} catch {
-				// no BC here (the suites' pure checks)
-			}
-			w = desc || w || g.asset.replace(/([a-z])([A-Z])/g, "$1 $2");
-		}
+		const w = bindingWord(g);
 		byAsset.set(w, [...(byAsset.get(w) ?? []), GROUP_WORDS[g.group] ?? g.group.replace(/^Item/, "").toLowerCase()]);
 	}
 	return `you see ${[...byAsset].map(([w, parts]) => `${w} on your ${parts.join(" and ")}`).join(", ")}`;

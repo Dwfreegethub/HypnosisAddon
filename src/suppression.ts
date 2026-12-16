@@ -77,19 +77,31 @@ export function markVeiled(data: object): void {
 	veiled.add(data);
 }
 
-/** The display half: the line is replaced by `onVeiled(sender)`'s vague one. */
-export function veilFilter(data: any, msg: string, onVeiled: (sender: number) => void): boolean | { msg: string } {
+/** Hide a marked line from her, for either reason below: only its OOC text is kept, as typed. BC's
+ * return shapes: false passes, true hides, {msg} rewrites. */
+function hideLine(marked: WeakSet<object>, data: any, msg: string, metadata: any, onHidden: () => void): boolean | { msg: string } {
 	try {
-		if (!data || !veiled.has(data)) return false;
+		if (!data || !marked.has(data)) return false;
 		if (data.Type !== "Chat" && data.Type !== "Whisper") return false;
 		const ooc = oocOnly(msg);
-		if (ooc) return { msg: ooc };
-		onVeiled(data.Sender);
-		return true;
+		if (!ooc) {
+			onHidden();
+			return true;
+		}
+		// With "show ungarbled messages" on, BC prints a gagged sender's whole line beside this one
+		// (ChatRoom.js metadata.OriginalMsg). OOC text is never garbled, so nothing is lost with it.
+		if (metadata) delete metadata.OriginalMsg;
+		return { msg: ooc };
 	} catch (err) {
-		warn("veil filter failed:", err);
+		// Never let a bug in here eat someone's chat.
+		warn("hiding a line failed:", err);
 		return false;
 	}
+}
+
+/** The display half: the line is replaced by `onVeiled(sender)`'s vague one. */
+export function veilFilter(data: any, msg: string, onVeiled: (sender: number) => void, metadata?: any): boolean | { msg: string } {
+	return hideLine(veiled, data, msg, metadata, () => onVeiled(data.Sender));
 }
 
 export function installVeilFilter(onVeiled: (sender: number) => void): void {
@@ -97,7 +109,7 @@ export function installVeilFilter(onVeiled: (sender: number) => void): void {
 	ChatRoomRegisterMessageHandler({
 		Description: "HypnosisAddon: words that slip past her (before the chat log)",
 		Priority: 89,
-		Callback: (data: any, _sender: any, msg: string) => veilFilter(data, msg, onVeiled),
+		Callback: (data: any, _sender: any, msg: string, metadata: any) => veilFilter(data, msg, onVeiled, metadata),
 	});
 }
 
@@ -186,30 +198,21 @@ export function installHearingFilter(onHidden: (mode: HearingMode) => void): voi
 	ChatRoomRegisterMessageHandler({
 		Description: "HypnosisAddon: hear only one voice (before BC's deafness garble and the chat log)",
 		Priority: 90,
-		Callback: (data: any, _sender: any, msg: string) => hearingFilter(data, msg, onHidden),
+		Callback: (data: any, _sender: any, msg: string, metadata: any) => hearingFilter(data, msg, onHidden, metadata),
 	});
 	log("hearing filter registered at priority 90");
 }
 
-/** The handler body, exported for the suite. BC's return shapes: false passes, true hides, {msg}
- * rewrites. */
-export function hearingFilter(data: any, msg: string, onHidden: (mode: HearingMode) => void): boolean | { msg: string } {
-	try {
-		if (!hearing || !data || !unheard.has(data)) return false;
-		if (data.Type !== "Chat" && data.Type !== "Whisper") return false;
-		const ooc = oocOnly(msg);
-		if (ooc) return { msg: ooc };
+/** The handler body, exported for the suite. */
+export function hearingFilter(data: any, msg: string, onHidden: (mode: HearingMode) => void, metadata?: any): boolean | { msg: string } {
+	const mode = hearing;
+	if (!mode) return false;
+	return hideLine(unheard, data, msg, metadata, () => {
 		const now = Date.now();
-		if (now - lastOthersFade >= OTHERS_FADE_GAP_MS) {
-			lastOthersFade = now;
-			onHidden(hearing);
-		}
-		return true;
-	} catch (err) {
-		// Never let a bug in here eat someone's chat.
-		warn("hearing filter failed:", err);
-		return false;
-	}
+		if (now - lastOthersFade < OTHERS_FADE_GAP_MS) return;
+		lastOthersFade = now;
+		onHidden(mode);
+	});
 }
 
 /** A new mode starts its own atmosphere: the first hidden line after it gets the fade line. */

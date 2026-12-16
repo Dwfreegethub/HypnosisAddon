@@ -13,6 +13,24 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.66.0 · 16 December 2026
+
+Illusions, *"the ropes feel real"* and hearing, gone over.
+
+- **Fixed:** a trigger wearing off ended every illusion. It now ends only its own.
+- **Fixed:** with bindings that feel real, changing one item for another kept the old one's hold too. Imagined floor shackles could also
+  leave you frozen after they were gone.
+- **Fixed:** if *"the ropes feel real"* was refused by your permissions, the next rope you saw held you anyway.
+- **Fixed:** *"does it feel real?"* is a question now, and *"the ropes don't feel real"* works.
+- **Fixed:** *"your wrists are bound tight"* about ropes you are really wearing no longer starts an illusion.
+- **Fixed:** your own view follows when someone changes the settings of an item you really wear.
+- **Fixed:** an outfit kept by *"you notice nothing"* can be let go after a reload, and an illusion that stayed with you isn't hidden by your
+  next trance.
+- **Fixed:** with Bondage Club's "show ungarbled messages" on, a gagged person's line you shouldn't hear could show beside its (OOC) part.
+- **Changed:** *"the gag is gone"* and *"the blindfold is gone"* end just that. *"The ropes are gone"* still ends every binding you imagine.
+- **New words:** handcuffs, shackles, straps and a picked item's own name (*"the armbinder is gone"*); *"fall away"* and *"vanish"*;
+  *"you see yourself without your leggings"* or *cardigan*; *"take your jumper off"*.
+
 ## v1.65.2 · 16 December 2026
 
 - **Fixed:** commands typed with a capital letter, such as `/echs Safeword`, only showed the menu. They work now.

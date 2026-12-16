@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.65.2. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.66.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -440,10 +440,166 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/garments.ts
+  var NAMED_GARMENTS;
+  var init_garments = __esm({
+    "src/garments.ts"() {
+      "use strict";
+      NAMED_GARMENTS = [
+        { id: "undress:jacket", say: "jacket", words: "jacket|coat|hoodie|cardigan", slots: ["ClothOuter"] },
+        { id: "undress:top", say: "top", words: "top|shirt|t ?shirt|blouse|sweater|jumper|dress", slots: ["Cloth"], unseen: ["ClothOuter", "Cloth", "ClothAccessory"] },
+        { id: "undress:skirt", say: "skirt", words: "skirt|pants|trousers|shorts|jeans|bottoms", slots: ["ClothLower"], unseen: ["ClothLower", "SuitLower"] },
+        { id: "undress:undershirt", say: "undershirt", words: "undershirt|bodysuit|leotard", slots: ["Suit"], unseen: ["Suit", "SuitLower"] },
+        { id: "undress:leggings", say: "leggings", words: "leggings", slots: ["SuitLower"] },
+        { id: "undress:corset", say: "corset", words: "corset", slots: ["Corset"] },
+        { id: "undress:bra", say: "bra", words: "bra", slots: ["Bra"] },
+        { id: "undress:panties", say: "panties", words: "panties|underwear|knickers|thong", slots: ["Panties"] },
+        { id: "undress:socks", say: "socks", words: "socks|stockings|tights", slots: ["Socks", "SocksLeft", "SocksRight"] },
+        { id: "undress:shoes", say: "shoes", words: "shoes|heels|boots", slots: ["Shoes"] },
+        { id: "undress:gloves", say: "gloves", words: "gloves", slots: ["Gloves"] }
+      ];
+    }
+  });
+
+  // src/bindings.ts
+  function materialNamed(word) {
+    const w = (word ?? "").replace(/^a /, "");
+    return w ? MATERIALS.find((m) => whole(wordsOf(m)).test(w)) ?? null : null;
+  }
+  function materialOfVerb(verb) {
+    if (verb === "gagged" || verb === "blindfolded") return LEATHER;
+    const v = verb.replace(/ up$/, "");
+    return MATERIALS.find((m) => m.verbs && whole(m.verbs).test(v)) ?? ROPE;
+  }
+  function ghostsFor(material, parts) {
+    const out = [];
+    for (const p of parts) {
+      const item2 = material.on[p] ?? (p === "mouth" || p === "eyes" ? LEATHER : ROPE).on[p];
+      if (item2 && !out.some((o) => o.group === item2.group)) out.push({ group: item2.group, asset: item2.asset });
+    }
+    return out;
+  }
+  function bcName(g) {
+    try {
+      const a = typeof AssetGet === "function" ? AssetGet(typeof Player !== "undefined" && Player?.AssetFamily || "Female3DCG", g.group, g.asset) : null;
+      return typeof a?.Description === "string" && !a.Description.startsWith("MISSING") ? a.Description : "";
+    } catch {
+      return "";
+    }
+  }
+  function bindingWord(g) {
+    const plain = ITEMS.find((i) => i.asset === g.asset)?.called;
+    if (plain && !g.record) return plain;
+    return bcName(g) || plain || g.asset.replace(/([a-z])([A-Z])/g, "$1 $2");
+  }
+  function namesOf(g) {
+    const name = bcName(g).toLowerCase().trim();
+    return name ? [.../* @__PURE__ */ new Set([name, name.split(/\s+/).pop()])].filter((n) => n.length > 2) : [];
+  }
+  function bindingNouns(shown = []) {
+    const names = shown.flatMap(namesOf).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    return `(?:${[...names, THINGS].join("|")})`;
+  }
+  function endedBy(noun, shown) {
+    const n = noun.toLowerCase();
+    if (/\bgag$/.test(n)) return shown.filter((g) => g.group.startsWith("ItemMouth"));
+    if (/\bblindfold$/.test(n)) return shown.filter((g) => g.group === "ItemHead");
+    if (whole(THINGS).test(n)) return shown;
+    return shown.filter((g) => namesOf(g).includes(n));
+  }
+  var CLOTH, ROPE, LEATHER, MATERIALS, ANY_BINDING, wordsOf, THINGS, whole, MATERIAL_WORDS, BOUND_VERBS, TIED_VERBS, ITEMS, SHOWN_OPTION;
+  var init_bindings = __esm({
+    "src/bindings.ts"() {
+      "use strict";
+      CLOTH = {
+        mouth: { group: "ItemMouth", asset: "ClothGag", called: "a cloth gag" },
+        eyes: { group: "ItemHead", asset: "ClothBlindfold", called: "a cloth blindfold" }
+      };
+      ROPE = {
+        called: "rope",
+        things: "ropes?|cords?",
+        also: "hemp",
+        verbs: "tied|bound|trussed",
+        whole: ["arms", "legs", "feet"],
+        on: {
+          // BC's first arm option, the wrist tie, has no picture from the front (a real one neither), so
+          // "rope on your arms" showed nothing. Typed 1 is the Box Tie, same pose and effects (v1.56.3).
+          arms: { group: "ItemArms", asset: "HempRope", option: { typed: 1 } },
+          legs: { group: "ItemLegs", asset: "HempRope" },
+          feet: { group: "ItemFeet", asset: "HempRope" },
+          torso: { group: "ItemTorso", asset: "HempRopeHarness" },
+          ...CLOTH
+        }
+      };
+      LEATHER = {
+        called: "leather",
+        things: "straps|(?:ball )?gag|blindfold",
+        also: "leather",
+        on: {
+          mouth: { group: "ItemMouth", asset: "BallGag", called: "a gag" },
+          eyes: { group: "ItemHead", asset: "LeatherBlindfold", called: "a blindfold" }
+        }
+      };
+      MATERIALS = [
+        ROPE,
+        {
+          called: "cuffs",
+          things: "(?:metal |steel )?cuffs|handcuffs|shackles|irons",
+          verbs: "cuffed|handcuffed|shackled",
+          whole: ["arms", "feet"],
+          on: {
+            arms: { group: "ItemArms", asset: "MetalCuffs" },
+            legs: { group: "ItemLegs", asset: "LeatherLegCuffs" },
+            feet: { group: "ItemFeet", asset: "SteelAnkleCuffs" }
+          }
+        },
+        {
+          called: "chains",
+          things: "chains?",
+          verbs: "chained",
+          whole: ["arms", "feet"],
+          on: {
+            arms: { group: "ItemArms", asset: "Chains", option: { typed: 1 } },
+            legs: { group: "ItemLegs", asset: "Chains" },
+            feet: { group: "ItemFeet", asset: "Chains" }
+          }
+        },
+        {
+          called: "tape",
+          things: "(?:duct |duck )?tape",
+          verbs: "taped",
+          whole: ["arms", "legs", "feet"],
+          on: {
+            arms: { group: "ItemArms", asset: "DuctTape" },
+            legs: { group: "ItemLegs", asset: "DuctTape" },
+            feet: { group: "ItemFeet", asset: "DuctTape" },
+            mouth: { group: "ItemMouth", asset: "DuctTape" },
+            eyes: { group: "ItemHead", asset: "DuctTape" }
+          }
+        },
+        LEATHER,
+        { called: "cloth", things: "scarf", also: "cloth|silk", on: CLOTH }
+      ];
+      ANY_BINDING = "bonds|bindings|restraints|knots";
+      wordsOf = (m) => [m.things, m.also].filter(Boolean).join("|");
+      THINGS = [...MATERIALS.map((m) => m.things), ANY_BINDING].join("|");
+      whole = (source2) => new RegExp(`^(?:${source2})$`);
+      MATERIAL_WORDS = `(?:a )?(?:${MATERIALS.map(wordsOf).join("|")})`;
+      BOUND_VERBS = `(?:${MATERIALS.flatMap((m) => m.verbs ?? []).join("|")})(?: up)?`;
+      TIED_VERBS = `(?:${ROPE.verbs})(?: up)?`;
+      ITEMS = MATERIALS.flatMap((m) => Object.values(m.on).map((i) => ({ ...i, called: i.called ?? m.called })));
+      SHOWN_OPTION = Object.fromEntries(
+        ITEMS.flatMap((i) => i.option ? [[`${i.group}/${i.asset}`, i.option]] : [])
+      );
+    }
+  });
+
   // src/see.ts
   function garmentSlots(word) {
-    for (const [re, slots] of GARMENTS) if (re.test(word)) return slots;
-    return null;
+    const w = word.replace(/-/g, " ");
+    for (const [re, slots] of SEEN_ONLY) if (re.test(w)) return slots;
+    const g = NAMED_GARMENTS.find((x) => new RegExp(`^(?:${x.words})$`).test(w));
+    return g ? g.unseen ?? g.slots : null;
   }
   function matchStrip(rest) {
     if (/^(?:completely |totally |stark |entirely )?(?:naked|nude|undressed|bare|unclothed)\b/.test(rest)) return { kind: "strip", slots: "all" };
@@ -465,16 +621,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return null;
   }
-  function materialOf(word) {
-    if (!word) return null;
-    if (/^(?:rope|ropes|hemp|cord|cords|rope bindings)$/.test(word)) return "rope";
-    if (/^(?:cuffs|handcuffs|shackles|irons|metal cuffs|steel cuffs)$/.test(word)) return "cuffs";
-    if (/^(?:chains?|chain)$/.test(word)) return "chains";
-    if (/^(?:tape|duct tape|duck tape)$/.test(word)) return "tape";
-    if (/^(?:leather|straps|a ball gag|ball gag|a gag|gag|a blindfold|blindfold)$/.test(word)) return "leather";
-    if (/^(?:cloth|a cloth|silk|a scarf|scarf)$/.test(word)) return "rope";
-    return null;
-  }
   function partOf(word) {
     if (/^(?:wrists?|arms?|hands?|elbows?)$/.test(word)) return "arms";
     if (/^(?:legs?|knees?|thighs?)$/.test(word)) return "legs";
@@ -483,14 +629,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (/^(?:mouth|lips)$/.test(word)) return "mouth";
     if (/^(?:eyes)$/.test(word)) return "eyes";
     return null;
-  }
-  function ghostsFor(material, parts) {
-    const out = [];
-    for (const p of parts) {
-      const g = MATERIAL_ASSETS[material][p] ?? (p === "mouth" || p === "eyes" ? MATERIAL_ASSETS.leather[p] : MATERIAL_ASSETS.rope[p === "torso" ? "torso" : p]);
-      if (g && !out.some((o) => o.group === g.group)) out.push(g);
-    }
-    return out;
   }
   function partsIn(text2) {
     const parts = [];
@@ -501,45 +639,23 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return parts;
   }
   function matchBind(line, rest) {
+    const show = (ghosts) => ghosts.length ? { kind: "bind", ghosts } : null;
     if (rest !== null) {
-      const m = new RegExp(String.raw`^(?:all )?(tied up|tied|bound|trussed up|cuffed|handcuffed|shackled|chained(?: up)?|taped(?: up)?|gagged|blindfolded)(?: (?:in|with) (${MATERIAL_WORDS}))?(?: and (gagged|blindfolded))?\b`).exec(rest);
+      const m = new RegExp(String.raw`^(?:all )?(${BOUND_VERBS}|gagged|blindfolded)(?: (?:in|with) (${MATERIAL_WORDS}))?(?: and (gagged|blindfolded))?\b`).exec(rest);
       if (m) {
-        const verb = m[1].replace(/ up$/, "");
-        const mat = materialOf(m[2]) ?? VERB_MATERIAL[verb] ?? (verb === "gagged" || verb === "blindfolded" ? "leather" : "rope");
-        let parts = verb === "gagged" ? ["mouth"] : verb === "blindfolded" ? ["eyes"] : verb === "cuffed" || verb === "handcuffed" || verb === "shackled" || verb === "chained" ? ["arms", "feet"] : ["arms", "legs", "feet"];
-        if (m[3]) parts = [...parts, m[3] === "gagged" ? "mouth" : "eyes"];
-        const ghosts = ghostsFor(mat, parts);
-        if (m[3] && mat !== "leather" && mat !== "rope" && mat !== "tape") {
-          const extra = MATERIAL_ASSETS.leather[m[3] === "gagged" ? "mouth" : "eyes"];
-          if (!ghosts.some((g) => g.group === extra.group)) ghosts.push(extra);
-        }
-        return ghosts.length ? { kind: "bind", ghosts } : null;
+        const face = (w) => w === "gagged" ? ["mouth"] : w === "blindfolded" ? ["eyes"] : [];
+        const byVerb = materialOfVerb(m[1]);
+        return show(ghostsFor(materialNamed(m[2]) ?? byVerb, [...byVerb.whole ?? face(m[1]), ...face(m[3])]));
       }
-      const withParts = new RegExp(String.raw`^with ((?:your )?${PART_WORDS}(?:(?:,| and) (?:your )?${PART_WORDS})*) (tied|bound|cuffed|chained|taped)(?: (?:together|up|behind your back))?(?: (?:in|with) (${MATERIAL_WORDS}))?\b`).exec(rest);
-      if (withParts) {
-        const mat = materialOf(withParts[3]) ?? VERB_MATERIAL[withParts[2]] ?? "rope";
-        const ghosts = ghostsFor(mat, partsIn(withParts[1]));
-        return ghosts.length ? { kind: "bind", ghosts } : null;
-      }
+      const withParts = new RegExp(String.raw`^with ((?:your )?${PART_WORDS}(?:(?:,| and) (?:your )?${PART_WORDS})*) (${BOUND_VERBS})(?: (?:together|behind your back))?(?: (?:in|with) (${MATERIAL_WORDS}))?\b`).exec(rest);
+      if (withParts) return show(ghostsFor(materialNamed(withParts[3]) ?? materialOfVerb(withParts[2]), partsIn(withParts[1])));
     }
-    const yours = new RegExp(String.raw`\byour (${PART_WORDS}(?:(?:,| and) (?:your )?${PART_WORDS})*) (?:are|is) (?:now |all )?(tied|bound|cuffed|chained|taped)(?: (?:together|up|tight|tightly|behind your back))?(?: (?:in|with) (${MATERIAL_WORDS}))?\b`).exec(line);
-    if (yours) {
-      const mat = materialOf(yours[3]) ?? VERB_MATERIAL[yours[2]] ?? "rope";
-      const ghosts = ghostsFor(mat, partsIn(yours[1]));
-      return ghosts.length ? { kind: "bind", ghosts } : null;
-    }
+    const yours = new RegExp(String.raw`\byour (${PART_WORDS}(?:(?:,| and) (?:your )?${PART_WORDS})*) (?:are|is) (?:now |all )?(${BOUND_VERBS})(?: (?:together|tight|tightly|behind your back))?(?: (?:in|with) (${MATERIAL_WORDS}))?\b`).exec(line);
+    if (yours) return show(ghostsFor(materialNamed(yours[3]) ?? materialOfVerb(yours[2]), partsIn(yours[1])));
     const onYou = new RegExp(String.raw`\byou (?:can |now )?see (?:the |some )?(${MATERIAL_WORDS}) (?:on|around|over|in) (your ${PART_WORDS}(?:(?:,| and) (?:your )?${PART_WORDS})*)\b`).exec(line);
-    if (onYou) {
-      const mat = materialOf(onYou[1]) ?? "rope";
-      const ghosts = ghostsFor(mat, partsIn(onYou[2]));
-      return ghosts.length ? { kind: "bind", ghosts } : null;
-    }
-    const youAre = new RegExp(String.raw`\byou are (?:now )?(?:tied up|tied|bound|trussed up)(?: tightly| tight)? (?:in|with) (${MATERIAL_WORDS})\b`).exec(line);
-    if (youAre) {
-      const mat = materialOf(youAre[1]) ?? "rope";
-      const ghosts = ghostsFor(mat, ["arms", "legs", "feet"]);
-      return ghosts.length ? { kind: "bind", ghosts } : null;
-    }
+    if (onYou) return show(ghostsFor(materialNamed(onYou[1]), partsIn(onYou[2])));
+    const youAre = new RegExp(String.raw`\byou are (?:now )?${TIED_VERBS}(?: tightly| tight)? (?:in|with) (${MATERIAL_WORDS})\b`).exec(line);
+    if (youAre) return show(ghostsFor(materialNamed(youAre[1]), ["arms", "legs", "feet"]));
     return null;
   }
   function matchSeeIllusion(content) {
@@ -561,13 +677,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function matchSeeRelease(content) {
     const line = content.toLowerCase();
-    if (/\bthe (?:ropes?|cuffs|chains|tape|gag|blindfold|bonds|bindings|restraints) (?:is|are) gone\b/.test(line)) return "bind";
     if (/\byou (?:can |now )?see yourself (?:untied|unbound|free|ungagged)\b/.test(line)) return "bind";
     if (/\byou (?:see|notice|realise|realize) (?:that )?you are (?:not tied|untied|not bound|unbound|free)\b/.test(line)) return "bind";
     if (/\byou (?:can |now )?see yourself (?:dressed|clothed)(?: again)?\b/.test(line)) return "strip";
     if (/\byou (?:see|notice|realise|realize) (?:that )?you are (?:not naked|dressed|clothed)\b/.test(line)) return "strip";
     if (/\byour clothes are back\b/.test(line)) return "strip";
     return null;
+  }
+  function matchGone(content, shown) {
+    const m = new RegExp(String.raw`\b(?:the|your|those|these|that|all the) (${bindingNouns(shown)}) (?:(?:is|are) (?:all )?gone|falls? (?:away|off)|fades? away|vanish(?:es)?|disappears?)\b`).exec(content.toLowerCase());
+    return m ? endedBy(m[1], shown) : [];
   }
   function seeActionId(s) {
     if (s.kind === "strip") return s.slots === "all" ? `${SEE_PREFIX}naked` : `${SEE_PREFIX}off:${s.slots.join("+")}`;
@@ -606,16 +725,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     const byAsset = /* @__PURE__ */ new Map();
     for (const g of s.ghosts) {
-      let w = ASSET_WORDS[g.asset];
-      if (!w || g.record) {
-        let desc = "";
-        try {
-          const a = typeof AssetGet === "function" ? AssetGet(typeof Player !== "undefined" && Player?.AssetFamily || "Female3DCG", g.group, g.asset) : null;
-          if (typeof a?.Description === "string" && !a.Description.startsWith("MISSING")) desc = a.Description;
-        } catch {
-        }
-        w = desc || w || g.asset.replace(/([a-z])([A-Z])/g, "$1 $2");
-      }
+      const w = bindingWord(g);
       byAsset.set(w, [...byAsset.get(w) ?? [], GROUP_WORDS[g.group] ?? g.group.replace(/^Item/, "").toLowerCase()]);
     }
     return `you see ${[...byAsset].map(([w, parts]) => `${w} on your ${parts.join(" and ")}`).join(", ")}`;
@@ -624,66 +734,23 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (s.kind === "strip") return s.slots === "all" ? "You glance down at yourself, and there is nothing on you at all." : `You glance down: ${describeSee(s).replace(/^you see yourself /, "you're ")}.`;
     return `You look down and ${describeSee(s).replace(/^you see /, "see ")}, holding you.`;
   }
-  var SEE_PREFIX, SHOWN_OPTION, TOP, BOTTOM, GARMENTS, SEE_LEAD, LOOK_LEAD, MATERIAL_ASSETS, MATERIAL_WORDS, PART_WORDS, VERB_MATERIAL, SLOT_WORDS, GROUP_WORDS, ASSET_WORDS;
+  var SEE_PREFIX, TOP, BOTTOM, SEEN_ONLY, SEE_LEAD, LOOK_LEAD, PART_WORDS, SLOT_WORDS, GROUP_WORDS;
   var init_see = __esm({
     "src/see.ts"() {
       "use strict";
+      init_garments();
+      init_bindings();
       SEE_PREFIX = "see:";
-      SHOWN_OPTION = {
-        "ItemArms/HempRope": { typed: 1 },
-        "ItemArms/Chains": { typed: 1 }
-      };
       TOP = ["ClothOuter", "Cloth", "ClothAccessory", "Suit", "Corset"];
       BOTTOM = ["ClothLower", "SuitLower"];
-      GARMENTS = [
+      SEEN_ONLY = [
         [/^(?:underwear|lingerie)$/, ["Bra", "Panties", "Garters"]],
-        [/^(?:top|shirt|blouse|dress|clothes on top|sweater|jumper|t-?shirt)$/, ["ClothOuter", "Cloth", "ClothAccessory"]],
-        [/^(?:jacket|coat|hoodie)$/, ["ClothOuter"]],
-        [/^(?:skirt|pants|trousers|jeans|shorts|bottoms)$/, BOTTOM],
-        [/^(?:bra)$/, ["Bra"]],
-        [/^(?:panties|knickers|thong)$/, ["Panties"]],
-        [/^(?:shoes|heels|boots)$/, ["Shoes"]],
-        [/^(?:socks|stockings|tights)$/, ["Socks", "SocksLeft", "SocksRight"]],
-        [/^(?:gloves)$/, ["Gloves"]],
-        [/^(?:suit|bodysuit|leotard)$/, ["Suit", "SuitLower"]],
-        [/^(?:corset)$/, ["Corset"]]
+        [/^clothes on top$/, ["ClothOuter", "Cloth", "ClothAccessory"]],
+        [/^suit$/, ["Suit", "SuitLower"]]
       ];
       SEE_LEAD = /\byou (?:can |will |now |suddenly )?see yourself (?:as )?(.+)$/;
       LOOK_LEAD = /\byou (?:look|appear) (.+?) to yourself\b/;
-      MATERIAL_ASSETS = {
-        rope: {
-          arms: { group: "ItemArms", asset: "HempRope" },
-          legs: { group: "ItemLegs", asset: "HempRope" },
-          feet: { group: "ItemFeet", asset: "HempRope" },
-          torso: { group: "ItemTorso", asset: "HempRopeHarness" },
-          mouth: { group: "ItemMouth", asset: "ClothGag" },
-          eyes: { group: "ItemHead", asset: "ClothBlindfold" }
-        },
-        cuffs: {
-          arms: { group: "ItemArms", asset: "MetalCuffs" },
-          legs: { group: "ItemLegs", asset: "LeatherLegCuffs" },
-          feet: { group: "ItemFeet", asset: "SteelAnkleCuffs" }
-        },
-        chains: {
-          arms: { group: "ItemArms", asset: "Chains" },
-          legs: { group: "ItemLegs", asset: "Chains" },
-          feet: { group: "ItemFeet", asset: "Chains" }
-        },
-        tape: {
-          arms: { group: "ItemArms", asset: "DuctTape" },
-          legs: { group: "ItemLegs", asset: "DuctTape" },
-          feet: { group: "ItemFeet", asset: "DuctTape" },
-          mouth: { group: "ItemMouth", asset: "DuctTape" },
-          eyes: { group: "ItemHead", asset: "DuctTape" }
-        },
-        leather: {
-          mouth: { group: "ItemMouth", asset: "BallGag" },
-          eyes: { group: "ItemHead", asset: "LeatherBlindfold" }
-        }
-      };
-      MATERIAL_WORDS = String.raw`(?:rope|ropes|hemp|cords?|cuffs|handcuffs|shackles|irons|metal cuffs|steel cuffs|chains?|tape|duct tape|leather|straps|cloth|silk|a scarf|a ball gag|ball gag|a gag|gag|a blindfold|blindfold)`;
       PART_WORDS = String.raw`(?:wrists?|arms?|hands?|elbows?|legs?|knees?|thighs?|ankles?|feet|body|chest|torso|mouth|eyes)`;
-      VERB_MATERIAL = { cuffed: "cuffs", shackled: "cuffs", handcuffed: "cuffs", chained: "chains", taped: "tape" };
       SLOT_WORDS = {
         ClothOuter: "jacket",
         Cloth: "top",
@@ -691,7 +758,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         Suit: "bodysuit",
         Corset: "corset",
         ClothLower: "skirt",
-        SuitLower: "bodysuit",
+        SuitLower: "leggings",
         Bra: "bra",
         Panties: "panties",
         Garters: "garters",
@@ -702,19 +769,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
         Gloves: "gloves"
       };
       GROUP_WORDS = { ItemArms: "arms", ItemLegs: "legs", ItemFeet: "ankles", ItemTorso: "body", ItemMouth: "mouth", ItemHead: "eyes", ItemHands: "hands" };
-      ASSET_WORDS = {
-        HempRope: "rope",
-        HempRopeHarness: "rope",
-        MetalCuffs: "cuffs",
-        LeatherLegCuffs: "cuffs",
-        SteelAnkleCuffs: "cuffs",
-        Chains: "chains",
-        DuctTape: "tape",
-        BallGag: "a gag",
-        ClothGag: "a cloth gag",
-        LeatherBlindfold: "a blindfold",
-        ClothBlindfold: "a cloth blindfold"
-      };
     }
   });
 
@@ -836,7 +890,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function poseActList() {
     return COMPULSION_ACTS.filter((a) => a.pose).map((a) => a.pose.self).join(", ");
   }
-  var DEFAULT_ACT_OBJECT, itemEvent, lockEvent, KIND_CHASTE, kindEvent, KIND_VIBE, clothEvent, poseEvent, ARMS, POSE_ACTS, DET, GARMENTS2, OFF_VERB, OFF_VERB_YOU, CLOTHING_ACTS, COMPULSION_ACTS, COMPULSION_ACT_KEYS;
+  var DEFAULT_ACT_OBJECT, itemEvent, lockEvent, KIND_CHASTE, kindEvent, KIND_VIBE, clothEvent, poseEvent, ARMS, POSE_ACTS, DET, GARMENTS, OFF_VERB, OFF_VERB_YOU, CLOTHING_ACTS, COMPULSION_ACTS, COMPULSION_ACT_KEYS;
   var init_compulsion_acts = __esm({
     "src/compulsion-acts.ts"() {
       "use strict";
@@ -964,7 +1018,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         }
       ];
       DET = String.raw`(?:your |a |an |some |the |new )?`;
-      GARMENTS2 = [
+      GARMENTS = [
         { key: "top", words: String.raw`(?:top|shirt|t shirt|blouse|dress|jacket|coat)`, off: "top", on: "a top", slots: ["Cloth", "ClothOuter"] },
         { key: "skirt", words: String.raw`(?:skirt|pants|trousers|shorts|jeans|bottoms?|leggings)`, off: "skirt", on: "a skirt", slots: ["ClothLower", "SuitLower"] },
         { key: "bra", words: "bra", off: "bra", on: "a bra", slots: ["Bra"] },
@@ -976,7 +1030,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       OFF_VERB_YOU = String.raw`(?:take|pull|strip|remove|slip|peel)`;
       CLOTHING_ACTS = [
         // One garment before any: the first entry that matches wins ("dress you in a skirt").
-        ...GARMENTS2.map((g) => ({
+        ...GARMENTS.map((g) => ({
           key: `off-${g.key}`,
           label: `takes your ${g.off} off`,
           base: `take your ${g.off} off`,
@@ -996,7 +1050,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           activities: [],
           clothes: { dir: "off", slots: [] }
         },
-        ...GARMENTS2.map((g) => ({
+        ...GARMENTS.map((g) => ({
           key: `on-${g.key}`,
           label: `puts ${g.on} on you`,
           base: `put ${g.on} on you`,
@@ -5731,13 +5785,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
     log(`undressed: ${removed.join(", ")}`);
     return { removed };
   }
-  var UNDRESS_ORDER, ECHO_EXTRA_SLOTS, NAMED_GARMENTS;
+  var UNDRESS_ORDER, ECHO_EXTRA_SLOTS;
   var init_undress = __esm({
     "src/undress.ts"() {
       "use strict";
       init_hard_limits();
       init_log();
       init_effects();
+      init_garments();
       UNDRESS_ORDER = [
         "ClothOuter",
         "Cloth",
@@ -5756,19 +5811,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "Gloves"
       ];
       ECHO_EXTRA_SLOTS = { \u957F\u8896\u5B50_Luzi: "Cloth" };
-      NAMED_GARMENTS = [
-        { id: "undress:jacket", say: "jacket", words: "jacket|coat|hoodie|cardigan", slots: ["ClothOuter"] },
-        { id: "undress:top", say: "top", words: "top|shirt|t shirt|blouse|sweater|dress", slots: ["Cloth"] },
-        { id: "undress:skirt", say: "skirt", words: "skirt|pants|trousers|shorts|jeans|bottoms", slots: ["ClothLower"] },
-        { id: "undress:undershirt", say: "undershirt", words: "undershirt|bodysuit", slots: ["Suit"] },
-        { id: "undress:leggings", say: "leggings", words: "leggings", slots: ["SuitLower"] },
-        { id: "undress:corset", say: "corset", words: "corset", slots: ["Corset"] },
-        { id: "undress:bra", say: "bra", words: "bra", slots: ["Bra"] },
-        { id: "undress:panties", say: "panties", words: "panties|underwear|knickers|thong", slots: ["Panties"] },
-        { id: "undress:socks", say: "socks", words: "socks|stockings|tights", slots: ["Socks", "SocksLeft", "SocksRight"] },
-        { id: "undress:shoes", say: "shoes", words: "shoes|heels|boots", slots: ["Shoes"] },
-        { id: "undress:gloves", say: "gloves", words: "gloves", slots: ["Gloves"] }
-      ];
     }
   });
 
@@ -5805,10 +5847,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function onSeeingDropped(fn) {
     droppedListeners.push(fn);
   }
-  function dropped() {
+  function dropped(still = false) {
     for (const fn of droppedListeners) {
       try {
-        fn();
+        fn(still);
       } catch (err) {
         warn("illusion listener failed:", err);
       }
@@ -5886,13 +5928,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return shadow;
   }
+  function drawnProperties(item2) {
+    const p = item2?.Property;
+    if (!p) return "";
+    return DRAWN_PROPERTIES.map((k) => p[k] == null ? "" : typeof p[k] === "object" ? JSON.stringify(p[k]) : String(p[k])).join(",");
+  }
   function liveSignature() {
     const hiding = restraintsHidden();
     const parts = [String(Player?.ActivePose ?? ""), hiding ? `hide:${JSON.stringify(Player?.PoseMapping ?? {})}` : ""];
     for (const item2 of Player?.Appearance ?? []) {
       if (frozen && isWornGroup(item2?.Asset?.Group) && !(hiding && isRestraint(item2))) continue;
       parts.push(
-        `${item2?.Asset?.Group?.Name}:${item2?.Asset?.Name}:${item2?.Property?.Expression ?? ""}:${String(item2?.Color ?? "")}`
+        `${item2?.Asset?.Group?.Name}:${item2?.Asset?.Name}:${drawnProperties(item2)}:${String(item2?.Color ?? "")}`
       );
     }
     return parts.join("|");
@@ -5943,6 +5990,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     log(`clothing illusion applied \u2014 ${worn.length} worn item(s) frozen`);
     return true;
   }
+  function alreadyWorn(s) {
+    if (s.kind !== "bind" || restraintsHidden()) return false;
+    const worn = new Set((Player?.Appearance ?? []).map((i) => i?.Asset?.Group?.Name));
+    return s.ghosts.every((g) => worn.has(g.group));
+  }
   function showSee(s) {
     if (!Array.isArray(Player?.Appearance)) {
       warn("cannot start an illusion \u2014 no player appearance yet");
@@ -5954,8 +6006,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const ghosts = [...(bindGhosts ?? []).filter((g) => !s.ghosts.some((n) => n.group === g.group)), ...s.ghosts];
       const built = buildGhosts(target, ghosts);
       if (!built.length) return false;
+      const swapped = (bindGhosts ?? []).some((g) => s.ghosts.some((n) => n.group === g.group));
       bindGhosts = ghosts;
       ghostItems = built;
+      if (swapped) dropped(true);
     } else {
       stripSlots = s.slots === "all" || stripSlots === "all" ? "all" : [.../* @__PURE__ */ new Set([...stripSlots ?? [], ...s.slots])];
     }
@@ -5987,6 +6041,34 @@ One of mods you are using is using an old version of SDK. It will work for now b
     log(`seeing illusion: ${kind} released`);
     return true;
   }
+  function clearGhosts(ended) {
+    if (!bindGhosts) return false;
+    const stays = bindGhosts.filter((g) => !ended.some((e) => e.group === g.group && e.asset === g.asset));
+    if (stays.length === bindGhosts.length) return false;
+    if (!stays.length) return clearSee("bind");
+    const groups = new Set(stays.map((g) => g.group));
+    bindGhosts = stays;
+    ghostItems = ghostItems.filter((i) => groups.has(i?.Asset?.Group?.Name));
+    dropped(true);
+    lastSignature = "";
+    rebuild();
+    log(`seeing illusion: still ${JSON.stringify(bindGhosts)}`);
+    return true;
+  }
+  function undoSee(s) {
+    if (s.kind === "bind") clearGhosts(s.ghosts);
+    else if (s.slots === "all") clearSee("strip");
+    else if (Array.isArray(stripSlots)) {
+      const ends = s.slots;
+      const left = stripSlots.filter((x) => !ends.includes(x));
+      if (!left.length) clearSee("strip");
+      else {
+        stripSlots = left;
+        lastSignature = "";
+        rebuild();
+      }
+    }
+  }
   function clearIllusion() {
     if (!outfitIllusionRunning()) {
       dropped();
@@ -6015,8 +6097,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       property: i?.Property
     }));
   }
-  function restoreIllusion(items) {
-    if (!items?.length) return false;
+  function restoreIllusion(items, owner = "line") {
+    if (!items) return false;
     if (typeof AssetGet !== "function") return false;
     const family2 = Player?.AssetFamily ?? "Female3DCG";
     const rebuilt = [];
@@ -6032,6 +6114,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     bindGhosts = null;
     ghostItems = [];
     frozen = rebuilt;
+    frozenBy = owner;
     lastSignature = "";
     rebuild();
     log(`clothing illusion restored \u2014 ${rebuilt.length} remembered item(s)`);
@@ -6083,13 +6166,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     );
     log("clothing illusion hook installed on DrawCharacter");
   }
-  var SHADOW_ID, NAME_FIELDS, COSMETIC_GROUPS, shadow, frozen, lastSignature, wasHiding, stripSlots, bindGhosts, ghostItems, seeingOn, frozenBy, droppedListeners;
+  var SHADOW_ID, NAME_FIELDS, COSMETIC_GROUPS, shadow, frozen, lastSignature, wasHiding, stripSlots, bindGhosts, ghostItems, seeingOn, frozenBy, droppedListeners, DRAWN_PROPERTIES;
   var init_illusion = __esm({
     "src/illusion.ts"() {
       "use strict";
       init_log();
       init_undress();
-      init_see();
+      init_bindings();
       init_suppression();
       init_storage();
       SHADOW_ID = "HypnosisAddonIllusion";
@@ -6105,6 +6188,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       seeingOn = () => stripSlots !== null || bindGhosts !== null;
       frozenBy = "line";
       droppedListeners = [];
+      DRAWN_PROPERTIES = ["Expression", "TypeRecord", "Opacity", "OverridePriority", "Text", "Text2", "Text3"];
     }
   });
 
@@ -6131,25 +6215,31 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function markVeiled(data) {
     veiled.add(data);
   }
-  function veilFilter(data, msg, onVeiled) {
+  function hideLine(marked, data, msg, metadata, onHidden) {
     try {
-      if (!data || !veiled.has(data)) return false;
+      if (!data || !marked.has(data)) return false;
       if (data.Type !== "Chat" && data.Type !== "Whisper") return false;
       const ooc = oocOnly(msg);
-      if (ooc) return { msg: ooc };
-      onVeiled(data.Sender);
-      return true;
+      if (!ooc) {
+        onHidden();
+        return true;
+      }
+      if (metadata) delete metadata.OriginalMsg;
+      return { msg: ooc };
     } catch (err) {
-      warn("veil filter failed:", err);
+      warn("hiding a line failed:", err);
       return false;
     }
+  }
+  function veilFilter(data, msg, onVeiled, metadata) {
+    return hideLine(veiled, data, msg, metadata, () => onVeiled(data.Sender));
   }
   function installVeilFilter(onVeiled) {
     if (typeof ChatRoomRegisterMessageHandler !== "function") return;
     ChatRoomRegisterMessageHandler({
       Description: "HypnosisAddon: words that slip past her (before the chat log)",
       Priority: 89,
-      Callback: (data, _sender, msg) => veilFilter(data, msg, onVeiled)
+      Callback: (data, _sender, msg, metadata) => veilFilter(data, msg, onVeiled, metadata)
     });
   }
   function setHearing(mode) {
@@ -6193,26 +6283,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
     ChatRoomRegisterMessageHandler({
       Description: "HypnosisAddon: hear only one voice (before BC's deafness garble and the chat log)",
       Priority: 90,
-      Callback: (data, _sender, msg) => hearingFilter(data, msg, onHidden)
+      Callback: (data, _sender, msg, metadata) => hearingFilter(data, msg, onHidden, metadata)
     });
     log("hearing filter registered at priority 90");
   }
-  function hearingFilter(data, msg, onHidden) {
-    try {
-      if (!hearing || !data || !unheard.has(data)) return false;
-      if (data.Type !== "Chat" && data.Type !== "Whisper") return false;
-      const ooc = oocOnly(msg);
-      if (ooc) return { msg: ooc };
+  function hearingFilter(data, msg, onHidden, metadata) {
+    const mode = hearing;
+    if (!mode) return false;
+    return hideLine(unheard, data, msg, metadata, () => {
       const now = Date.now();
-      if (now - lastOthersFade >= OTHERS_FADE_GAP_MS) {
-        lastOthersFade = now;
-        onHidden(hearing);
-      }
-      return true;
-    } catch (err) {
-      warn("hearing filter failed:", err);
-      return false;
-    }
+      if (now - lastOthersFade < OTHERS_FADE_GAP_MS) return;
+      lastOthersFade = now;
+      onHidden(mode);
+    });
   }
   function resetOthersFade() {
     lastOthersFade = 0;
@@ -6621,30 +6704,36 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
       if (heldByUs(e) || applyEffect(e)) applied2.push(e);
     }
-    real = true;
+    if (applied2.length || posed.length || vibe) real = true;
     log(`feel real: ${applied2.join(", ") || "nothing"}${posed.length ? `; posed ${posed.join(", ")}` : ""}${vibe ? "; vibrator" : ""}${skipped.length ? `; not ${skipped.map((s) => s.key).join(", ")}` : ""}`);
     return { applied: applied2, skipped, none: wanted.length === 0 && poses.length === 0 && vibes.length === 0, posed, unposed, vibe, vibeManual };
   }
-  function unmakeReal() {
-    const was = real;
-    real = false;
+  function letGo(keepEffects = [], keepPoses = [], keepVibe = false) {
     let any = false;
-    if (vibeReal) {
+    if (vibeReal && !keepVibe) {
       vibeReal = false;
       stopVibes();
       any = true;
     }
     for (const [group, pose] of [...realPoses]) {
+      if (keepPoses.some(([g, p]) => g === group && p === pose)) continue;
       realPoses.delete(group);
       if (currentPoses2().includes(pose)) clearSuggestedPose(group, pose);
       any = true;
     }
-    for (const e of REAL_EFFECT_NAMES) if (removeEffect(e)) any = true;
+    for (const e of REAL_EFFECT_NAMES) if (!keepEffects.includes(e) && removeEffect(e)) any = true;
     for (const e of [...ownedShared]) {
+      if (keepEffects.includes(e)) continue;
       ownedShared.delete(e);
       if (heldElsewhere(e)) continue;
       if (removeEffect(e)) any = true;
     }
+    return any;
+  }
+  function unmakeReal() {
+    const was = real;
+    real = false;
+    const any = letGo();
     if (any) log("feel real: let go");
     return was || any;
   }
@@ -6790,11 +6879,24 @@ One of mods you are using is using an old version of SDK. It will work for now b
       warn("feel-real hooks failed:", err);
     }
   }
+  function shownNow() {
+    const see = currentSee("bind");
+    return see?.kind === "bind" ? see.ghosts : [];
+  }
   function matchFeelReal(line) {
     const l = line.toLowerCase();
-    if (UNREAL_LINES.some((re) => re.test(l))) return "unreal";
-    if (REAL_LINES.some((re) => re.test(l))) return "real";
+    if (!/\b(?:real|feel|picture|your head|illusion)\b/.test(l) || ASKED.test(l)) return null;
+    const things = bindingNouns(shownNow());
+    const said = (source2) => new RegExp(source2).test(l);
+    if (said(String.raw`\b(?:${things}|they|it) (?:are|is|feels?) (?:not|no longer) real\b`) || said(String.raw`\b(?:${things}|they|it) (?:do|does)(?: not|n['’]?t) feel real\b`) || said(String.raw`\b${things} (?:are|is) (?:only|just) (?:a picture|in your head|an illusion)\b`))
+      return "unreal";
+    if (said(String.raw`\b${things}(?: on you)? (?:feels?|are|is|become|becomes) ${REALLY}\b`) || said(String.raw`\b(?:they|it|this|that|all of it) (?:feels?|are|is|becomes?) ${REALLY}\b`) || said(String.raw`\byou (?:can )?feel (?:the |your )${things}\b(?! (?:loosen|go|fall|slip))`))
+      return "real";
     return null;
+  }
+  function namesRealBinding(line) {
+    const l = line.toLowerCase();
+    return /\breal\b/.test(l) && new RegExp(String.raw`\b${bindingNouns(shownNow())}\b`).test(l);
   }
   function realReport(r) {
     if (r.none) return "[suggestion] Nothing they see can hold anyone: no restriction to make real.";
@@ -6810,7 +6912,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function realTook(r) {
     return r.applied.length > 0 || !!r.posed?.length || !!r.vibe;
   }
-  var ownedShared, heldElsewhere, real, realPoses, vibeReal, vibeTimer, vibeData, itemEffects, zoneOf, publishGuarded, THINGS, REAL_LINES, UNREAL_LINES, REAL_ACTION, KIND_WORDS, KIND_PERMISSION, prettyPose;
+  var ownedShared, heldElsewhere, real, realPoses, vibeReal, vibeTimer, vibeData, itemEffects, zoneOf, publishGuarded, REALLY, ASKED, REAL_ACTION, KIND_WORDS, KIND_PERMISSION, prettyPose;
   var init_feel_real = __esm({
     "src/feel-real.ts"() {
       "use strict";
@@ -6819,11 +6921,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_poses();
       init_illusion();
       init_real_effects();
+      init_bindings();
       ownedShared = /* @__PURE__ */ new Set();
       heldElsewhere = () => false;
       real = false;
       realPoses = /* @__PURE__ */ new Map();
-      onSeeingDropped(() => {
+      onSeeingDropped((still) => {
+        if (still) {
+          if (real) letGo(ghostEffects(), ghostPoses(), ghostVibes().length > 0);
+          return;
+        }
         if (real || ownedShared.size || REAL_EFFECT_NAMES.some((e) => heldByUs(e))) unmakeReal();
       });
       vibeReal = false;
@@ -6835,18 +6942,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       ];
       zoneOf = (item2) => item2?.Asset?.ArousalZone ?? item2?.Asset?.Group?.Name;
       publishGuarded = false;
-      THINGS = String.raw`(?:ropes?|cuffs|handcuffs|chains?|tape|gag|blindfold|bonds|bindings|restraints|knots)`;
-      REAL_LINES = [
-        new RegExp(String.raw`\b(?:the |your |these |those |all the )?${THINGS}(?: on you)? (?:feels?|are|is|become|becomes) (?:completely |very |all too |suddenly |now )?real\b`),
-        /\b(?:they|it|this|that|all of it) (?:feels?|are|is|becomes?) (?:completely |very |all too |suddenly |now )?real\b/,
-        new RegExp(String.raw`\byou (?:can )?feel (?:the |your )${THINGS}\b(?! (?:loosen|go|fall|slip))`)
-      ];
-      UNREAL_LINES = [
-        new RegExp(String.raw`\b(?:the |your )?${THINGS} (?:are|is|feels?) (?:not|no longer) real\b`),
-        /\b(?:they|it) (?:are|is|feels?) (?:not|no longer) real\b/,
-        /\b(?:they|it) (?:do|does) ?n[o']?t feel real\b/,
-        new RegExp(String.raw`\b(?:the |your )?${THINGS} (?:are|is) (?:only|just) (?:a picture|in your head|an illusion)\b`)
-      ];
+      REALLY = "(?:completely |very |all too |suddenly |now )?real";
+      ASKED = /\b(?:do|does|did)(?: not|n['’]?t)? (?:the|your|these|those|they|it|this|that|all)\b.*\bfeel\b/;
       REAL_ACTION = "see:real";
       KIND_WORDS = { movementRestriction: "holds their body", speechRestriction: "gags them", sightControl: "blinds them", clothingRestriction: "keeps them out of their wardrobe" };
       KIND_PERMISSION = { movementRestriction: "Movement Restriction", speechRestriction: "Speech Restriction", sightControl: "Sight", clothingRestriction: "Clothing Restriction", arousalControl: "Arousal & Orgasm", postureControl: "Posture Control" };
@@ -8173,7 +8270,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       makeReal((k) => getFeatures()[k] ? null : "not enabled");
       adoptOwnedShared(saved.seeRealOwned);
     }
-    if (saved.illusion?.length && !restoreIllusion(saved.illusion)) lost = true;
+    if (saved.illusion && !restoreIllusion(saved.illusion, saved.illusionBy)) lost = true;
     if (lost) tellPlayer("Coming back, you catch sight of yourself as you actually are.");
   }
   function saveHeld() {
@@ -8198,21 +8295,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
       h.restore?.(saved, hypnotistId);
     }
   }
-  function letGo(h) {
+  function letGo2(h) {
     if (h.release) h.release();
     else if (h.effect) removeEffect(h.effect);
   }
   function letGoOfAll() {
-    for (const h of HELD_STATES) letGo(h);
+    for (const h of HELD_STATES) letGo2(h);
   }
   function letGoOfTrance() {
-    for (const h of HELD_STATES) if (!h.ownEnd) letGo(h);
+    for (const h of HELD_STATES) if (!h.ownEnd) letGo2(h);
   }
   function revokeHeld(key2) {
     for (const h of HELD_STATES) {
       if (!h.permissions?.includes(key2)) continue;
       if (h.revoke) h.revoke();
-      else letGo(h);
+      else letGo2(h);
     }
   }
   function hasOrphanedEffects() {
@@ -8471,6 +8568,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           onItem: REAL_EFFECT_NAMES,
           save: () => ({
             illusion: illusionSnapshot(),
+            ...illusionHeldBy() ? { illusionBy: illusionHeldBy() } : {},
             ...currentSees().length ? { sees: currentSees().map(seeActionId) } : {},
             ...isReal() ? { seeReal: true, seeRealOwned: ownedSharedList() } : {}
           }),
@@ -8892,6 +8990,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       });
     }
     log(`carry-forward restored ${ids.length} suggestion(s), ${remaining > 0 ? `${Math.round(remaining / 6e4)} min left` : "no clock"}`);
+  }
+  function swapCarried(id, now) {
+    const i = ids.indexOf(id);
+    if (i === -1) return;
+    if (ids.includes(now)) dropCarried(id);
+    else ids[i] = now;
   }
   function dropCarried(id) {
     const i = ids.indexOf(id);
@@ -10143,7 +10247,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (f.tranceCannotMove && applyEffect("Freeze")) setHoldFully(f.tranceNoOneMoves);
     if (f.tranceCannotSpeak) setSpeechBlocked(true);
     if (f.tranceScreenFade) setScreenFade(TRANCE_FADE_OPACITY);
-    if (f.tranceClothingFreeze) freezeAppearance();
+    if (f.tranceClothingFreeze && !currentSees().length) freezeAppearance();
     applyTranceEyes();
     log(
       `trance state applied: move=${f.tranceCannotMove}${f.tranceCannotMove && f.tranceNoOneMoves ? " (no one moves her)" : ""} speak=${f.tranceCannotSpeak} fade=${f.tranceScreenFade} clothesFrozen=${f.tranceClothingFreeze}`
@@ -12361,7 +12465,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.65.2", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.66.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -12440,7 +12544,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.65.2", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.66.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -12489,7 +12593,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.65.2", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.66.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -14915,7 +15019,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function handleTargetedActivityCommand(sender, content) {
     const roster = roomOthers2();
-    const cmd = matchTargetedActivityCommand(content, roster.flatMap(namesOf));
+    const cmd = matchTargetedActivityCommand(content, roster.flatMap(namesOf2));
     if (!cmd) return false;
     if (!saidToHer(sender, "touch-other", content, "a targeted activity command")) return true;
     const act = { tag: "command", permission: "compelActivity", called: "Made to act" };
@@ -14924,7 +15028,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (cmd.target === "me") {
       target = roster.find((c) => c.MemberNumber === sender);
     } else {
-      const hits = roster.filter((c) => namesOf(c).some((n) => normalize(n) === cmd.target));
+      const hits = roster.filter((c) => namesOf2(c).some((n) => normalize(n) === cmd.target));
       if (hits.length > 1) {
         tellHypnotist2(sender, `[command] Refused \u2014 more than one person here answers to "${cmd.target}". I won't guess which.`);
         return true;
@@ -15006,7 +15110,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     );
     return true;
   }
-  var ACTIVITY_VERBS, PENETRATE_FAST, actPartWordsSorted, actPartWords, ACT_PARTS, LISTED_ONLY, bareNot, BARE_ACTS, COMMAND_NEGATION, GENITAL_SELF, VAGUE_SELF, CHOKE_SELF, PARTLESS_SELF, SIP_SELF, MAX_TOUCH_TIMES, REPEAT_RAW, VAGUE_ZONES, DEFAULT_PART, TOOL_WORDS, TOOL_GROUPS, TOOL_NAME, namesOf;
+  var ACTIVITY_VERBS, PENETRATE_FAST, actPartWordsSorted, actPartWords, ACT_PARTS, LISTED_ONLY, bareNot, BARE_ACTS, COMMAND_NEGATION, GENITAL_SELF, VAGUE_SELF, CHOKE_SELF, PARTLESS_SELF, SIP_SELF, MAX_TOUCH_TIMES, REPEAT_RAW, VAGUE_ZONES, DEFAULT_PART, TOOL_WORDS, TOOL_GROUPS, TOOL_NAME, namesOf2;
   var init_voice_activities = __esm({
     "src/voice-activities.ts"() {
       "use strict";
@@ -15128,7 +15232,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         cock: (g) => g === "Pussy"
       };
       TOOL_NAME = { strap: "a strap-on", dildo: "a dildo in hand", gag: "a dildo gag", cock: "a cock" };
-      namesOf = (c) => [c?.Name, c?.Nickname].filter((n) => typeof n === "string" && n.trim());
+      namesOf2 = (c) => [c?.Name, c?.Nickname].filter((n) => typeof n === "string" && n.trim());
     }
   });
 
@@ -15343,7 +15447,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
             const see = parseSeeId(id);
             if (see && getFeatures().illusionControl) showSee(see);
           },
-          undo: () => clearIllusion(),
+          undo: (id) => {
+            const see = parseSeeId(id);
+            if (see) undoSee(see);
+            else clearIllusion();
+          },
           // A hold, under Illusions, at its depth (v1.21.0).
           fire: {
             gate: "illusionControl",
@@ -15353,7 +15461,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
               const see = parseSeeId(id);
               return [
                 () => {
-                  if (getFeatures().illusionControl && showSee(see)) tellPlayer(seeLine(see));
+                  if (getFeatures().illusionControl && !alreadyWorn(see) && showSee(see)) tellPlayer(seeLine(see));
                 }
               ];
             }
@@ -16068,7 +16176,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
             }
             freezeAppearance();
           },
-          undo: () => clearIllusion()
+          // Only the frozen outfit: a seeing illusion said since took its place, and is not this one's to end.
+          undo: () => {
+            if (illusionHeldBy() === "line") clearIllusion();
+          }
         },
         {
           id: "movement-release",
@@ -16877,8 +16988,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function handleFeelReal(sender, content) {
     const kind = matchFeelReal(content);
     if (!kind) return false;
-    const generic = !/\b(?:ropes?|cuffs|handcuffs|chains?|tape|gag|blindfold|bonds|bindings|restraints|knots)\b/.test(content.toLowerCase());
-    if (generic && !bindingsShown() && !isRecording() && !isReal()) return false;
+    if (!namesRealBinding(content) && !bindingsShown() && !isRecording() && !isReal()) return false;
     if (!saidToHer(sender, "feel-real", content, '"feel real"')) return true;
     if (!getFeatures().hypnoEnabled) return true;
     if (kind === "unreal") {
@@ -16918,7 +17028,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (cur) noteApplied(seeActionId(cur));
   }
   function handleSeeRelease(sender, content) {
-    const kind = matchSeeRelease(content);
+    const bound = currentSee("bind");
+    const shown = bound?.kind === "bind" ? bound.ghosts : [];
+    const gone = matchGone(content, shown);
+    const kind = gone.length ? "bind" : matchSeeRelease(content);
     if (!kind || !currentSee(kind)) return false;
     const carriedKind = carriedIds().some((c) => seeKindOf(c) === kind);
     if (!canCommand(sender, "illusion") && !(isCarrierOf(sender) && carriedKind)) {
@@ -16926,6 +17039,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return true;
     }
     if (!mentionsAnyName(content, playerOwnNames())) return true;
+    if (gone.length && gone.length < shown.length) {
+      clearGhosts(gone);
+      trackSee("bind");
+      const left = seeActionId(currentSee("bind"));
+      for (const c of carriedIds()) if (c !== REAL_ACTION && seeKindOf(c) === "bind") swapCarried(c, left);
+      tellPlayer(`You look again: ${describeSee({ kind: "bind", ghosts: gone }).replace(/^you see /, "")}? There is nothing there.`);
+      noteLanded(sender);
+      return true;
+    }
     clearSee(kind);
     for (const a of [...appliedSuggestions(), ...carriedIds()]) {
       if (seeKindOf(a) !== kind) continue;
@@ -16940,6 +17062,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const see = matchSeeIllusion(content);
     if (!see) return false;
     if (!saidToHer(sender, "illusion", content, "an illusion")) return true;
+    if (!/\bsee\b/.test(content.toLowerCase()) && !isRecording() && alreadyWorn(see)) {
+      log("a line about what she really wears, not an illusion: left alone");
+      return false;
+    }
     landSee(sender, see);
     return true;
   }
@@ -16988,6 +17114,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       what: "an illusion"
     });
     if (!allowed) return;
+    if (alreadyWorn(see)) {
+      tellHypnotist2(sender, "[suggestion] They really are wearing something there, and that is what they see.");
+      return;
+    }
     const result = showSee(see);
     if (!result) {
       tellHypnotist2(sender, "[suggestion] It didn't take: their client couldn't draw it.");
@@ -17005,7 +17135,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (isReal()) tellHypnotist2(sender, realReport(makeReal(realAllowedNow)));
       else tellHypnotist2(sender, bindReminder(displayNameOf(Player) || "Missy"));
     }
-    return;
   }
   var heldPick, HELD_PICK_MS, PICK_LINE;
   var init_voice_illusions = __esm({
@@ -19641,7 +19770,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       registerHiddenHandler("see-item", handlePickedItem);
       setSharedHeldElsewhere((e) => {
         const said = appliedSuggestions();
-        if (e === "Freeze") return isHypnotized() || said.includes("movement-block") || said.includes("movement-lock") || carriedIds().some((c) => c === "movement-block" || c === "movement-lock");
+        if (e === "Freeze") return isHypnotized() && getFeatures().tranceCannotMove && !isWalkingTrance() || said.includes("movement-block") || said.includes("movement-lock") || carriedIds().some((c) => c === "movement-block" || c === "movement-lock");
         if (e === "BlockWardrobe") return said.includes("clothing-block") || carriedIds().includes("clothing-block");
         return false;
       });
@@ -22887,7 +23016,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.65.2"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.66.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -22960,7 +23089,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.65.2"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.66.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -28369,7 +28498,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.65.2"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.66.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -29486,7 +29615,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.65.2"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.66.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -29513,7 +29642,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.65.2"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.66.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -29607,14 +29736,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.65.2"})`);
+      info(`script loaded (v${"1.66.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.65.2",
+          version: "1.66.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -29805,10 +29934,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.65.2"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.66.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.65.2";
+    page2.__ECHS_LOADED__ = "1.66.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

@@ -9,10 +9,10 @@ import { canCommand } from "./others";
 import { depthRefusal } from "./depth";
 import { saidToHer, mayLand } from "./command-gate";
 import { tellPlayer } from "./notify";
-import { showSee, clearSee, currentSee } from "./illusion";
-import { matchSeeRelease, matchSeeIllusion, seeActionId, parseSeeId, seeLine, type SeeIllusion } from "./see";
-import { matchFeelReal, makeReal, unmakeReal, isReal, bindingsShown, realReport, realTook, REAL_ACTION } from "./feel-real";
-import { isCarrierOf, dropCarried, noteApplied, noteReleased, appliedSuggestions, carriedIds } from "./carry";
+import { showSee, clearSee, clearGhosts, currentSee, alreadyWorn } from "./illusion";
+import { matchSeeRelease, matchGone, matchSeeIllusion, seeActionId, parseSeeId, seeLine, describeSee, type SeeIllusion } from "./see";
+import { matchFeelReal, namesRealBinding, makeReal, unmakeReal, isReal, bindingsShown, realReport, realTook, REAL_ACTION } from "./feel-real";
+import { isCarrierOf, dropCarried, swapCarried, noteApplied, noteReleased, appliedSuggestions, carriedIds } from "./carry";
 import { isRecording, recordAction } from "./trigger-record";
 import { tellHypnotist } from "./trigger-notes";
 import { noteLanded, normalize, mentionsAnyName, playerOwnNames } from "./voice-common";
@@ -34,8 +34,7 @@ function realAllowedNow(key: keyof FeatureToggles): string | null {
 export function handleFeelReal(sender: number, content: string): boolean {
 	const kind = matchFeelReal(content);
 	if (!kind) return false;
-	const generic = !/\b(?:ropes?|cuffs|handcuffs|chains?|tape|gag|blindfold|bonds|bindings|restraints|knots)\b/.test(content.toLowerCase());
-	if (generic && !bindingsShown() && !isRecording() && !isReal()) return false;
+	if (!namesRealBinding(content) && !bindingsShown() && !isRecording() && !isReal()) return false;
 	if (!saidToHer(sender, "feel-real", content, '"feel real"')) return true;
 	if (!getFeatures().hypnoEnabled) return true;
 	if (kind === "unreal") {
@@ -84,7 +83,10 @@ function trackSee(kind: "strip" | "bind"): void {
  * other keeps running. Not taken when that kind isn't showing, so "you see you are dressed" still
  * reaches the frozen-outfit illusion's release in the table. */
 export function handleSeeRelease(sender: number, content: string): boolean {
-	const kind = matchSeeRelease(content);
+	const bound = currentSee("bind");
+	const shown = bound?.kind === "bind" ? bound.ghosts : [];
+	const gone = matchGone(content, shown);
+	const kind = gone.length ? "bind" : matchSeeRelease(content);
 	if (!kind || !currentSee(kind)) return false;
 	const carriedKind = carriedIds().some((c) => seeKindOf(c) === kind);
 	if (!canCommand(sender, "illusion") && !(isCarrierOf(sender) && carriedKind)) {
@@ -92,6 +94,16 @@ export function handleSeeRelease(sender: number, content: string): boolean {
 		return true;
 	}
 	if (!mentionsAnyName(content, playerOwnNames())) return true;
+	if (gone.length && gone.length < shown.length) {
+		// One item of several. What is left is what was said, and what stays with her if that did.
+		clearGhosts(gone);
+		trackSee("bind");
+		const left = seeActionId(currentSee("bind")!);
+		for (const c of carriedIds()) if (c !== REAL_ACTION && seeKindOf(c) === "bind") swapCarried(c, left);
+		tellPlayer(`You look again: ${describeSee({ kind: "bind", ghosts: gone }).replace(/^you see /, "")}? There is nothing there.`);
+		noteLanded(sender);
+		return true;
+	}
 	clearSee(kind);
 	for (const a of [...appliedSuggestions(), ...carriedIds()]) {
 		if (seeKindOf(a) !== kind) continue;
@@ -109,6 +121,11 @@ export function handleSeeIllusion(sender: number, content: string): boolean {
 	const see: SeeIllusion | null = matchSeeIllusion(content);
 	if (!see) return false;
 	if (!saidToHer(sender, "illusion", content, "an illusion")) return true;
+	// Only described ("your wrists are bound tight"), and she really is: nothing to imagine, nothing to say.
+	if (!/\bsee\b/.test(content.toLowerCase()) && !isRecording() && alreadyWorn(see)) {
+		log("a line about what she really wears, not an illusion: left alone");
+		return false;
+	}
 	landSee(sender, see);
 	return true;
 }
@@ -175,6 +192,10 @@ function landSee(sender: number, see: SeeIllusion): void {
 		what: "an illusion",
 	});
 	if (!allowed) return;
+	if (alreadyWorn(see)) {
+		tellHypnotist(sender, "[suggestion] They really are wearing something there, and that is what they see.");
+		return;
+	}
 	const result = showSee(see);
 	if (!result) {
 		tellHypnotist(sender, "[suggestion] It didn't take: their client couldn't draw it.");
@@ -193,5 +214,4 @@ function landSee(sender: number, see: SeeIllusion): void {
 		if (isReal()) tellHypnotist(sender, realReport(makeReal(realAllowedNow)));
 		else tellHypnotist(sender, bindReminder(displayNameOf(Player) || "Missy"));
 	}
-	return;
 }

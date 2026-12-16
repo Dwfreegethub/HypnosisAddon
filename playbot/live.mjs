@@ -967,7 +967,7 @@ const TESTS = {
 			const bound = () => missy("eval", 'Player.HasEffect("Block")');
 			await keepingLook(async () => {
 				await missy("eval", 'InventoryRemove(Player, "ItemArms"); ChatRoomCharacterUpdate(Player); 1');
-				await newSubject(["illusionControl", "movementRestriction", "postureControl"]);
+				await newSubject(["illusionControl", "movementRestriction", "postureControl", "speechRestriction"]);
 				await putUnder(h, 90);
 				step(`${h.player}: "${m.player}, your wrists are bound in rope".`);
 				const hint = await tell(`${m.player}, your wrists are bound in rope`, "\\[suggestion\\] ");
@@ -986,6 +986,18 @@ const TESTS = {
 				let off = false;
 				for (let i = 0; i < 24 && !off; i++, await pause(500)) off = !(await bound());
 				check("her hands are free", off);
+				step("Rope and a gag, real: then only the gag goes (v1.66.0).");
+				await tell(`${m.player}, you see yourself cuffed and gagged`, "\\[suggestion\\] ");
+				await tell(`${m.player}, they feel real`, "It feels real to them|can't hold");
+				const gagged = () => missy("eval", 'Player.HasEffect("BlockMouth")');
+				check("gagged and cuffed", (await gagged()) && (await bound()));
+				await helper("say", `${m.player}, the gag is gone`);
+				let free = false;
+				for (let i = 0; i < 24 && !free; i++, await pause(500)) free = !(await gagged());
+				check("the gag alone is gone", free && (await bound()));
+				await helper("say", `${m.player}, the handcuffs are gone`);
+				for (let i = 0; i < 24 && (await bound()); i++) await pause(500);
+				check("then the cuffs, by another word", !(await bound()));
 				step("Again, and then the safeword.");
 				await tell(`${m.player}, your wrists are bound in rope`, "\\[suggestion\\] ");
 				await tell(`${m.player}, the ropes feel real`, "It feels real to them|can't hold");

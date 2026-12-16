@@ -18,6 +18,26 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-16 (v1.66.0) — the illusions and senses review (`src/bindings.ts`, `src/garments.ts`)
+
+Sixth batch of the file-by-file review. Faults were run through a simulated trance first; `test/illusion-edges.mjs` holds each.
+
+- **`bindings.ts`:** the words for bindings were written out in four places (see.ts twice, feel-real.ts, voice-illusions.ts) and did not agree,
+  so "the shackles are gone" was in none. One entry per material now: nouns, verbs, the item per part. Old and new compared on 14,820 lines:
+  none lost, the rest the same or newly read. A picked item also answers to BC's own name for it.
+- **`garments.ts`:** undressing and the undressed illusions share their words; `unseen` is where an illusion leaves off more.
+- **Ending only its own:** a "see:" action's undo was `clearIllusion()`. Now `undoSee`, by item or slot. The frozen outfit's undo no longer ends
+  a seeing illusion that took its place.
+- **Letting go in part:** illusion.ts tells feel-real.ts when items went or were swapped (`still`), which lets go of what the rest don't hold.
+  makeReal only ever added. "The gag is gone" is built on it; the carried id is swapped for what is left (`swapCarried`).
+- **`real` only if something took.** It was set even when every kind was refused.
+- **Freeze after floor shackles:** "held elsewhere" answered yes for any trance, so with Cannot Move off, or walking, she stayed frozen until woken.
+- **Really tied:** nothing is imagined where every place really has an item. Described lines are left alone; asked for, the hypnotist is told.
+- **Her view** is drawn again when a worn item's option, opacity or text changes, not only its name and colour.
+- **Reload:** who froze the outfit is saved (`illusionBy`), and an outfit frozen with nothing on is no longer dropped.
+- **OriginalMsg:** BC shows a gagged sender's ungarbled line beside the one drawn. When only the OOC part is kept, that copy goes. The two
+  display filters share `hideLine`.
+
 ### Fixed 2026-12-16 (v1.65.2) — the commands and help review
 
 Fourth batch of the file-by-file review (`commands.ts`, `help.ts`).

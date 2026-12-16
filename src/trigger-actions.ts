@@ -31,7 +31,7 @@ import { parsePetId, describePet, applyPet, releasePet, petLine } from "./pet-sp
 import { parseMustSayAction, describeMustSay, requireSay } from "./must-say";
 import { REAL_ACTION, makeReal, unmakeReal, bindingsShown, realTook } from "./feel-real";
 import { parseSeeId, describeSee, seeLine, SEE_PREFIX } from "./see";
-import { showSee, clearIllusion } from "./illusion";
+import { showSee, clearIllusion, undoSee, alreadyWorn } from "./illusion";
 import { parseActId, BARE_ACTS, activityWord, performActivityAction } from "./voice-activities";
 import { BODY_PARTS, setBodyPartBlocked, setAllSelfTouchBlocked } from "./selftouch";
 import { registerCarryHandlers } from "./carry";
@@ -255,7 +255,11 @@ export const ACTION_KINDS: ActionKind[] = [
 			const see = parseSeeId(id);
 			if (see && getFeatures().illusionControl) showSee(see);
 		},
-		undo: () => clearIllusion(),
+		undo: (id) => {
+			const see = parseSeeId(id);
+			if (see) undoSee(see);
+			else clearIllusion();
+		},
 		// A hold, under Illusions, at its depth (v1.21.0).
 		fire: {
 			gate: "illusionControl",
@@ -265,7 +269,7 @@ export const ACTION_KINDS: ActionKind[] = [
 				const see = parseSeeId(id)!;
 				return [
 					() => {
-						if (getFeatures().illusionControl && showSee(see)) tellPlayer(seeLine(see));
+						if (getFeatures().illusionControl && !alreadyWorn(see) && showSee(see)) tellPlayer(seeLine(see));
 					},
 				];
 			},

@@ -267,6 +267,15 @@ export function restoreCarried(savedIds: string[], until: number, who: number | 
 	log(`carry-forward restored ${ids.length} suggestion(s), ${remaining > 0 ? `${Math.round(remaining / 60_000)} min left` : "no clock"}`);
 }
 
+/** A carried suggestion that changed shape ("the gag is gone", off a gag and rope): the same carry and
+ * clock, under its new id. */
+export function swapCarried(id: string, now: string): void {
+	const i = ids.indexOf(id);
+	if (i === -1) return;
+	if (ids.includes(now)) dropCarried(id);
+	else ids[i] = now;
+}
+
 /** Drop one carried suggestion, after its release has already been spoken and run. */
 export function dropCarried(id: string): void {
 	const i = ids.indexOf(id);
