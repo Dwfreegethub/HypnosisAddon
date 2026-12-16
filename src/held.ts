@@ -16,6 +16,8 @@ import { log } from "./log";
 import { tellPlayer } from "./notify";
 import { getFeatures, type FeatureToggles } from "./storage";
 import * as fx from "./effects";
+import * as poses from "./poses";
+import * as screen from "./screen-effects";
 import * as senses from "./suppression";
 import { selfTouchSnapshot, restoreSelfTouch, clearSelfTouchBlocks, describeSelfTouchBlocks } from "./selftouch";
 import {
@@ -137,10 +139,10 @@ export const HELD_STATES: readonly HeldState[] = [
 	{
 		name: "freeze",
 		effect: "Freeze",
-		save: () => (fx.isHeldFully() ? { holdFully: true } : {}),
-		restore: (s) => { if (s.holdFully && fx.heldByUs("Freeze")) fx.setHoldFully(true); },
+		save: () => (poses.isHeldFully() ? { holdFully: true } : {}),
+		restore: (s) => { if (s.holdFully && fx.heldByUs("Freeze")) poses.setHoldFully(true); },
 		permissions: ["movementRestriction", "tranceCannotMove"],
-		says: [body("frozen", () => fx.hasOwnEffect("Freeze"), () => (fx.isHeldFully() ? "no one else can move you" : ""))],
+		says: [body("frozen", () => fx.hasOwnEffect("Freeze"), () => (poses.isHeldFully() ? "no one else can move you" : ""))],
 	},
 	{
 		name: "wardrobe",
@@ -225,11 +227,11 @@ export const HELD_STATES: readonly HeldState[] = [
 	},
 	{
 		name: "pose",
-		save: () => ({ pose: fx.suggestedPose() }),
-		restore: (s) => { if (s.pose) fx.restoreSuggestedPose(s.pose); },
-		release: () => fx.clearSuggestedPose(),
+		save: () => ({ pose: poses.suggestedPose() }),
+		restore: (s) => { if (s.pose) poses.restoreSuggestedPose(s.pose); },
+		release: () => poses.clearSuggestedPose(),
 		permissions: ["postureControl"],
-		says: [body("posed by suggestion", () => !!fx.suggestedPose(), () => String(fx.suggestedPose()))],
+		says: [body("posed by suggestion", () => !!poses.suggestedPose(), () => String(poses.suggestedPose()))],
 	},
 	{
 		name: "self-touch",
@@ -257,11 +259,11 @@ export const HELD_STATES: readonly HeldState[] = [
 	},
 	{
 		name: "fade",
-		save: () => ({ screenFade: fx.getScreenFade() }),
-		restore: (s) => fx.setScreenFade(Number(s.screenFade) || 0),
-		release: () => fx.setScreenFade(0),
+		save: () => ({ screenFade: screen.getScreenFade() }),
+		restore: (s) => screen.setScreenFade(Number(s.screenFade) || 0),
+		release: () => screen.setScreenFade(0),
 		permissions: ["tranceScreenFade"],
-		says: [sense("screen faded", () => fx.getScreenFade() > 0, () => `${Math.round(fx.getScreenFade() * 100)}%${fx.isWalkingTrance() ? ", walking trance" : ""}`)],
+		says: [sense("screen faded", () => screen.getScreenFade() > 0, () => `${Math.round(screen.getScreenFade() * 100)}%${fx.isWalkingTrance() ? ", walking trance" : ""}`)],
 	},
 	{
 		// A MODE of a trance, so it cannot outlive one: a woken subject would still be "walking under".

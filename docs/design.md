@@ -119,8 +119,8 @@ README.md       the engineering record: build/test, stage notes, BC API traps
 
 ### Module map
 
-The import rule matters as much as the contents: **`session.ts` imports `carry.ts`, `triggers.ts`
-and `depth.ts`, so none of those may import it back.** State that several modules need lives in a
+The import rule matters as much as the contents: **`session.ts` imports `carry.ts`
+and `depth.ts`, so neither may import it back; `triggers.ts` imports `session.ts`, never the other way.** State that several modules need lives in a
 *leaf* module that imports little or nothing, and the owner pushes into it. That is why `timers.ts`,
 `log.ts`, `notify.ts`, `effects.ts` and `depth.ts` look thinner than their importance suggests.
 
@@ -148,10 +148,15 @@ reasoning, and the evidence it was checked rather than assumed, is under Known B
 | `others.ts` | Open to others (v1.32.0): "Missy, you obey Rei too" / everyone / "only I command you", who she takes suggestions from (canCommand), the skill-gate hook mayGive(). The queue for the others is in voice.ts. Imports nothing from voice.ts |
 | `discovery.ts` | Trigger discovery (v1.30.0): "what has been planted in you?", the odds by depth, hints, the 10-minute gap, halving and lifting; removing or taking over another's trigger (v1.31.0). Imports nothing from voice.ts |
 | `depth.ts` | Tiers, per-feature gates, the current depths, chemical scope. **Leaf** — imports only storage |
-| `triggers.ts` | Recording, planting, scope, strength, reinforcement and decay |
+| `triggers.ts` | Planted triggers: who may set one off, and which a line sets off. Split in v1.63.1 into this and the next five; none imports `voice.ts` |
+| `trigger-record.ts` | Setting one up, from "your trigger word is X" to "remember trigger": the recording, later steps, reactions, whether a word is free, saving |
+| `trigger-strength.ts` | Fading, reinforcing, expiry, used-up one-shots |
+| `trigger-conditions.ts` | What a compulsion waits for: its words, arming, matching |
+| `trigger-words.ts` | The lines that set up, release, remove and strengthen triggers, read into what they ask for. Pure; split from `voice.ts`, which re-exports its public names |
+| `trigger-notes.ts` | What the hypnotist is told about their triggers (`tellHypnotist`), and the messages that carry it |
 | `voice-suggestions.ts` | The suggestion table (v1.55.0, split from `voice.ts`): the `Suggestion` type, every fixed suggestion's patterns and `run`/`undo`, the permission and depth gates (`permissionReason`, `blockedReason`, `reachableCategories`, `keyFor`), `matchSuggestion`, the body-part commands and the help list. Never imports `voice.ts`; `voice.ts` re-exports its public names |
 | `trigger-options.ts` | The option table (v1.62.0): one entry per thing a hypnotist can say about a trigger being set up (works once, lasts, whole words, holds while worn, can't take it off, who may fire it), with its spoken lines, answer, saving, check on load, words in the lists and popup lines |
-| `trigger-actions.ts` | The action table (v1.54.0): one entry per kind of trigger action (say, pet, see, touch, act...) with its words, put-back, undo and (v1.54.1) how it fires: gate, hold or one-off, paced steps. Suggestion ids are handed over by `voice.ts`; it hands `describeAction` to `triggers.ts` and the carry handlers to `carry.ts` by registration, so neither imports it or `voice.ts` |
+| `trigger-actions.ts` | The action table (v1.54.0): one entry per kind of trigger action (say, pet, see, touch, act...) with its words, put-back, undo and (v1.54.1) how it fires: gate, hold or one-off, paced steps. Suggestion ids are handed over by `voice.ts`; it hands `describeAction` to `trigger-record.ts` and the carry handlers to `carry.ts` by registration, so neither imports it or `voice.ts` |
 | `storage.ts` | `ExtensionSettings` persistence, per-account keys, every setting, trust counts, triggers, migrations |
 | `trust.ts`, `curve.ts` | Interaction counts → derived trust; the single growth curve `100n/(n+25)` |
 | `carry.ts` | Suggestions that outlive the trance |
@@ -162,7 +167,9 @@ reasoning, and the evidence it was checked rather than assumed, is under Known B
 | `selftouch.ts` | Hooks `ActivityRun`; whole-body and per-body-part blocks |
 | `suppression.ts` | Hides messages about things done to the subject, without changing what they do |
 | `conceal.ts` | Shows the subject's trigger words as `...` in their own chat, via BC's message-handler chain at priority 50. Changes only what is drawn |
-| `effects.ts` | The Emoticon-item technique for injecting BC effects (`Freeze`, `BlockWardrobe`, `DenialMode`) |
+| `effects.ts` | The Emoticon-item technique for injecting BC effects (`Freeze`, `BlockWardrobe`, `DenialMode`), her sight, and the speech and walking-trance switches |
+| `poses.ts` | Putting her in a pose, and holding her still in it (split from `effects.ts`, v1.63.1). Imports `effects.ts`, which calls back as the Freeze goes on and off (`registerFreezeHold`) |
+| `screen-effects.ts` | The trance veil, the spiral and the glow when a command lands (split from `effects.ts`, v1.63.1) |
 | `held.ts` | Everything that can hold her, one entry each: saved, restored, let go of, its permission, its `/echs effects` line |
 | `recovery.ts` | Surviving a disconnect; clearing orphaned effects on every load |
 | `remote.ts` | The hypnotist's panel, hooked onto the subject's Information Sheet |

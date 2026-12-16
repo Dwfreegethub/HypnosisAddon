@@ -59,7 +59,7 @@ const LEADS: RegExp[] = [
 
 /** The words alone: a trailing vocative (", Missy", the name gate) and wrapping quotes taken off,
  * even with punctuation after the closing quote ("'thank you'."). Shared by "repeat after me" here
- * and "you will say" (voice.ts parseSayClause), so the two cannot drift apart again (v1.53.6: the
+ * and "you will say" (trigger-words.ts parseSayClause), so the two cannot drift apart again (v1.53.6: the
  * v1.53.1 quote fix had reached only one of them). */
 export function unwrapSaid(text: string): string {
 	for (const name of playerOwnNames()) {

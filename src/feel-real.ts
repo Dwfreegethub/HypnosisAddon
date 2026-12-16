@@ -22,7 +22,7 @@
 //
 // Poses (v1.25.0, DW 2026-11-28: "Feel real.. Yes. position the body"): a real item's SetPose (the
 // asset's, or its option's) puts her in that pose, as BC does for the real one: Floor Shackles
-// spread her legs, an arm tie puts her arms behind her. Through effects.ts setSuggestedPose, so the
+// spread her legs, an arm tie puts her arms behind her. Through poses.ts setSuggestedPose, so the
 // room sees the pose, and only while her own real items allow it. Her own pose buttons can't take her
 // out of it while it feels real (PoseCanChangeUnaidedStatus, as a real item's SetPose does); a spoken
 // pose command still moves her. Letting go puts back only a pose still the one this set.
@@ -37,7 +37,8 @@
 // vibrator changed. Under Arousal & Orgasm, and her own BC arousal setting still decides.
 
 import { log, warn } from "./log";
-import { applyEffect, removeEffect, heldByUs, setSuggestedPose, clearSuggestedPose, poseGroupOf, type PoseGroup } from "./effects";
+import { applyEffect, removeEffect, heldByUs } from "./effects";
+import { setSuggestedPose, clearSuggestedPose, poseGroupOf, type PoseGroup } from "./poses";
 import { ghostEffects, onSeeingDropped, currentSee, ghostItemList, illusionCharacter } from "./illusion";
 import type { FeatureToggles } from "./storage";
 import { REAL_EFFECTS, REAL_EFFECT_NAMES, SHARED_REAL_EFFECTS } from "./real-effects";

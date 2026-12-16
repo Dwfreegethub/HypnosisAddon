@@ -18,6 +18,19 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-16 (v1.63.1) — `effects.ts` and `triggers.ts` split, trigger wording out of `voice.ts`
+
+Code moves only; DW asked for both splits before one table for what sets off a compulsion. The module map in `design.md` has the new files.
+
+- **`effects.ts`** keeps our effects on her and her sight. `poses.ts` has her poses and the hold, `screen-effects.ts` the veil, spiral and glow.
+- **`triggers.ts`** keeps who may set a trigger off. Setting up, strength, conditions and the hypnotist's notices have a file each.
+- **`trigger-words.ts`** has every line that sets up, releases, removes or strengthens a trigger, out of `voice.ts`, so a new wording and
+  its reading are in one place. `voice.ts` still does what the line asks.
+- **The one thing rewritten:** the Freeze and the hold used each other's variables. `poses.ts` now imports `effects.ts` and registers what
+  it does as the Freeze goes on and off; lifting our Freeze for a moment is one function, `withFreezeLifted`, where it was written out twice.
+- **Checked:** every old line is in a new file but for that link; 9,024 lines through every trigger reader, and 300 random mixes of
+  plantings, words, touches, arrivals, wakes, poses and waits, came out identical on the old and new builds.
+
 ### Changed 2026-12-16 (v1.63.0) — everything that can hold her described once (`src/held.ts`)
 
 A state on her lived in seven hand-kept lists: the save, the restore, letting go of everything, the end of a trance, the safeword, the

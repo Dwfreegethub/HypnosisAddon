@@ -69,17 +69,9 @@ import {
 	describeCarry,
 	clearActiveSuggestions,
 } from "./carry";
-import {
-	applyEffect,
-	removeEffect,
-	setSpeechBlocked,
-	setScreenFade,
-	setWalkingTrance,
-	isWalkingTrance,
-	WALKING_FADE_OPACITY,
-	TRANCE_FADE_OPACITY,
-	setHoldFully,
-} from "./effects";
+import { applyEffect, removeEffect, setSpeechBlocked, setWalkingTrance, isWalkingTrance } from "./effects";
+import { setScreenFade, WALKING_FADE_OPACITY, TRANCE_FADE_OPACITY } from "./screen-effects";
+import { setHoldFully } from "./poses";
 import { applyTranceEyes } from "./eyes";
 import { letGoOfTrance } from "./held";
 import { COUNT_STALE_MS, countDepth } from "./count-wake";
@@ -670,7 +662,7 @@ function endSession(reason: string, quiet = false, expiry?: Expiry, fraction = f
 	if (carried && !quiet) notify(carried);
 	for (const restore of keptThroughWake) restore();
 	// An ordinary end of a TRANCE (not of an attempt) arms delayed compulsions the hypnotist left
-	// for "after you wake" — triggers.ts. Last, so nothing above can clear what it arms; the arming
+	// for "after you wake" — trigger-conditions.ts. Last, so nothing above can clear what it arms; the arming
 	// is a stored due time, not a timer, so clearAllTimers could not have taken it anyway.
 	if (had) runWake(hypnotist);
 }
@@ -1553,7 +1545,7 @@ function totalStop(hypnotistMessage: string, localMessage: string): void {
 	// Same as endSession: abort any in-progress trigger recording. A safeword must leave nothing
 	// half-built, and the recording path records some lines before the session gate.
 	runTeardown();
-	// And nothing left waiting for a wake may go off after it (rule 2) — triggers.ts.
+	// And nothing left waiting for a wake may go off after it (rule 2) — trigger-conditions.ts.
 	runTotalStop();
 	resetAndTell(hypnotistMessage);
 	// Empty means the caller is saying it instead, in its own wording — only stopForReset

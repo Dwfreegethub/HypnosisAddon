@@ -13,6 +13,10 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.63.1 · 16 December 2026
+
+- Nothing new to see: the code for triggers, poses and screen effects was sorted into smaller files, so new features are easier to add.
+
 ## v1.63.0 · 16 December 2026
 
 - Nothing new to see: how the add-on keeps track of what is holding you was rebuilt, so that nothing can be left on you by mistake or

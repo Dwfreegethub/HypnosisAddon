@@ -132,7 +132,7 @@ export interface Trigger {
 	installedBy: number;
 	installedByName: string;
 	installedAt: number;
-	// --- decay, added v0.60.0. See triggers.ts for the arithmetic. -------------------------
+	// --- decay, added v0.60.0. See trigger-strength.ts for the arithmetic. -------------------------
 	/** How deep the subject was when this was planted, which is also its starting strength
 	 * and its ceiling. The doc's rule that "a trigger planted at Blank decays more slowly
 	 * than one at Drifting" needs the planting depth kept, not just the fact it was allowed. */
@@ -1205,7 +1205,7 @@ export function listTriggers(): Trigger[] {
  * subject (the uniqueness decision in design.md), so at most one record can hold a given word.
  * De-dupe is on the phrase alone — NOT phrase+installer, which is what used to let two people
  * coexist on one word: an override by a different hypnotist must replace the record, not sit
- * beside it. Whether an override is *allowed* is decided upstream in triggers.ts; by the time a
+ * beside it. Whether an override is *allowed* is decided upstream in trigger-record.ts; by the time a
  * trigger reaches here, it has been. */
 export function saveTrigger(trigger: Trigger): void {
 	saveTriggers([trigger]);
@@ -1452,7 +1452,7 @@ export function setFaceSaved(saved: FaceSaved | undefined): void {
 	saveSettings();
 }
 
-/** The spiral's strengths (v1.9.1). Their opacities are effects.ts's SPIRAL_ALPHAS. */
+/** The spiral's strengths (v1.9.1). Their opacities are screen-effects.ts's SPIRAL_ALPHAS. */
 export const SPIRAL_STRENGTHS = ["light", "medium", "heavy"];
 export function getScreenEffect(): string {
 	const s = loadSettings();

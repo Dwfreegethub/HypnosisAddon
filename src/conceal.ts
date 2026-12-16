@@ -1,6 +1,7 @@
 import { log, warn } from "./log";
 import { getFeatures, listTriggers } from "./storage";
-import { recordingPhrase, triggerIsGone } from "./triggers";
+import { recordingPhrase } from "./trigger-record";
+import { triggerIsGone } from "./trigger-strength";
 import {
 	parseTriggerControl,
 	triggerPhrasesVisible,

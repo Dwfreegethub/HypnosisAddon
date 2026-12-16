@@ -2,8 +2,8 @@
 // a normal wake, or a timeout.
 //
 // It exists to break a cycle, exactly like timers.ts. The trigger RECORDING state lives in
-// triggers.ts, which imports session.ts; so session.ts's teardown cannot reach in to cancel a
-// half-built recording without importing triggers.ts back and making the two circular — the same
+// trigger-record.ts, which imports session.ts; so session.ts's teardown cannot reach in to cancel a
+// half-built recording without importing it back and making the two circular — the same
 // trap the pose helpers and the auto-release timer hit. Instead the owning module registers a
 // cleanup here, and session.ts runs them all when it stops a trance. Imports nothing but the log,
 // for the same reason timers.ts does.
@@ -14,7 +14,7 @@ const wakeListeners = new Set<(hypnotistId: number | null) => void>();
 const totalStopListeners = new Set<() => void>();
 
 /** Run on an ORDINARY end of a trance — a wake, a timeout — and not on the safeword or the hard
- * floor, which have their own hook below. Delayed compulsions arm here (triggers.ts). */
+ * floor, which have their own hook below. Delayed compulsions arm here (trigger-conditions.ts). */
 export function onWake(listener: (hypnotistId: number | null) => void): void {
 	wakeListeners.add(listener);
 }

@@ -1,7 +1,7 @@
 // The dropdowns and boxes of the Inductions, Trance Defaults and Triggers tabs, and the same choices as
 // a keyholder may set them (split from menu.ts, v1.58.0).
 import { DEPTH_GATES, MAX_GATE_DEPTH, requiredDepth, tierLabel, tierOf } from "./depth";
-import { getScreenFade } from "./effects";
+import { getScreenFade } from "./screen-effects";
 import { applyTranceEyes, restoreTranceEyes } from "./eyes";
 import { log } from "./log";
 import {
@@ -46,7 +46,7 @@ import {
 	setTriggerDuration,
 	settingOf,
 } from "./storage";
-import { decayLifetimeText } from "./triggers";
+import { decayLifetimeText } from "./trigger-strength";
 
 /** Her eyes changed while she is under: undo what is there and put the new choice on now. */
 function reapplyTranceEyes(): void {

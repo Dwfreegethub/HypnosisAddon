@@ -16,7 +16,7 @@
 // hypnotist could not do by typing. The planter's own name in a line ("when DW speaks") is kept as
 // "{me}", so a set still means its planter when someone else plants it (PR 2).
 //
-// RECORDING keeps every line ECHS can read as planting (classifyPlantingLine, voice.ts's own
+// RECORDING keeps every line ECHS can read as planting (classifyPlantingLine, trigger-words.ts's own
 // parsers, run on the hypnotist's client), whether or not it landed on the person it was said to:
 // DW, "Anything that is a valid command, regardless if it landed on that person because it might
 // work on someone else". Grouped by trigger, from its start to "remember trigger"; a trigger
@@ -35,7 +35,7 @@
 import { log } from "./log";
 import { registerHiddenHandler, sendHiddenMessage, HypnoMessage } from "./messaging";
 import { tellPlayer } from "./notify";
-import { classifyPlantingLine } from "./voice";
+import { classifyPlantingLine } from "./trigger-words";
 import { isSessionActiveWith } from "./session";
 import { getSessionView } from "./session-view";
 import { peerFor } from "./badge";
