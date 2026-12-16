@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.61.2. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.62.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -801,462 +801,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
-  // node_modules/lz-string/libs/lz-string.js
-  var require_lz_string = __commonJS({
-    "node_modules/lz-string/libs/lz-string.js"(exports, module) {
-      var LZString = (function() {
-        var f = String.fromCharCode;
-        var keyStrBase64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
-        var keyStrUriSafe = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-$";
-        var baseReverseDic = {};
-        function getBaseValue(alphabet, character) {
-          if (!baseReverseDic[alphabet]) {
-            baseReverseDic[alphabet] = {};
-            for (var i = 0; i < alphabet.length; i++) {
-              baseReverseDic[alphabet][alphabet.charAt(i)] = i;
-            }
-          }
-          return baseReverseDic[alphabet][character];
-        }
-        var LZString2 = {
-          compressToBase64: function(input) {
-            if (input == null) return "";
-            var res = LZString2._compress(input, 6, function(a) {
-              return keyStrBase64.charAt(a);
-            });
-            switch (res.length % 4) {
-              // To produce valid Base64
-              default:
-              // When could this happen ?
-              case 0:
-                return res;
-              case 1:
-                return res + "===";
-              case 2:
-                return res + "==";
-              case 3:
-                return res + "=";
-            }
-          },
-          decompressFromBase64: function(input) {
-            if (input == null) return "";
-            if (input == "") return null;
-            return LZString2._decompress(input.length, 32, function(index) {
-              return getBaseValue(keyStrBase64, input.charAt(index));
-            });
-          },
-          compressToUTF16: function(input) {
-            if (input == null) return "";
-            return LZString2._compress(input, 15, function(a) {
-              return f(a + 32);
-            }) + " ";
-          },
-          decompressFromUTF16: function(compressed) {
-            if (compressed == null) return "";
-            if (compressed == "") return null;
-            return LZString2._decompress(compressed.length, 16384, function(index) {
-              return compressed.charCodeAt(index) - 32;
-            });
-          },
-          //compress into uint8array (UCS-2 big endian format)
-          compressToUint8Array: function(uncompressed) {
-            var compressed = LZString2.compress(uncompressed);
-            var buf = new Uint8Array(compressed.length * 2);
-            for (var i = 0, TotalLen = compressed.length; i < TotalLen; i++) {
-              var current_value = compressed.charCodeAt(i);
-              buf[i * 2] = current_value >>> 8;
-              buf[i * 2 + 1] = current_value % 256;
-            }
-            return buf;
-          },
-          //decompress from uint8array (UCS-2 big endian format)
-          decompressFromUint8Array: function(compressed) {
-            if (compressed === null || compressed === void 0) {
-              return LZString2.decompress(compressed);
-            } else {
-              var buf = new Array(compressed.length / 2);
-              for (var i = 0, TotalLen = buf.length; i < TotalLen; i++) {
-                buf[i] = compressed[i * 2] * 256 + compressed[i * 2 + 1];
-              }
-              var result = [];
-              buf.forEach(function(c) {
-                result.push(f(c));
-              });
-              return LZString2.decompress(result.join(""));
-            }
-          },
-          //compress into a string that is already URI encoded
-          compressToEncodedURIComponent: function(input) {
-            if (input == null) return "";
-            return LZString2._compress(input, 6, function(a) {
-              return keyStrUriSafe.charAt(a);
-            });
-          },
-          //decompress from an output of compressToEncodedURIComponent
-          decompressFromEncodedURIComponent: function(input) {
-            if (input == null) return "";
-            if (input == "") return null;
-            input = input.replace(/ /g, "+");
-            return LZString2._decompress(input.length, 32, function(index) {
-              return getBaseValue(keyStrUriSafe, input.charAt(index));
-            });
-          },
-          compress: function(uncompressed) {
-            return LZString2._compress(uncompressed, 16, function(a) {
-              return f(a);
-            });
-          },
-          _compress: function(uncompressed, bitsPerChar, getCharFromInt) {
-            if (uncompressed == null) return "";
-            var i, value2, context_dictionary = {}, context_dictionaryToCreate = {}, context_c = "", context_wc = "", context_w = "", context_enlargeIn = 2, context_dictSize = 3, context_numBits = 2, context_data = [], context_data_val = 0, context_data_position = 0, ii;
-            for (ii = 0; ii < uncompressed.length; ii += 1) {
-              context_c = uncompressed.charAt(ii);
-              if (!Object.prototype.hasOwnProperty.call(context_dictionary, context_c)) {
-                context_dictionary[context_c] = context_dictSize++;
-                context_dictionaryToCreate[context_c] = true;
-              }
-              context_wc = context_w + context_c;
-              if (Object.prototype.hasOwnProperty.call(context_dictionary, context_wc)) {
-                context_w = context_wc;
-              } else {
-                if (Object.prototype.hasOwnProperty.call(context_dictionaryToCreate, context_w)) {
-                  if (context_w.charCodeAt(0) < 256) {
-                    for (i = 0; i < context_numBits; i++) {
-                      context_data_val = context_data_val << 1;
-                      if (context_data_position == bitsPerChar - 1) {
-                        context_data_position = 0;
-                        context_data.push(getCharFromInt(context_data_val));
-                        context_data_val = 0;
-                      } else {
-                        context_data_position++;
-                      }
-                    }
-                    value2 = context_w.charCodeAt(0);
-                    for (i = 0; i < 8; i++) {
-                      context_data_val = context_data_val << 1 | value2 & 1;
-                      if (context_data_position == bitsPerChar - 1) {
-                        context_data_position = 0;
-                        context_data.push(getCharFromInt(context_data_val));
-                        context_data_val = 0;
-                      } else {
-                        context_data_position++;
-                      }
-                      value2 = value2 >> 1;
-                    }
-                  } else {
-                    value2 = 1;
-                    for (i = 0; i < context_numBits; i++) {
-                      context_data_val = context_data_val << 1 | value2;
-                      if (context_data_position == bitsPerChar - 1) {
-                        context_data_position = 0;
-                        context_data.push(getCharFromInt(context_data_val));
-                        context_data_val = 0;
-                      } else {
-                        context_data_position++;
-                      }
-                      value2 = 0;
-                    }
-                    value2 = context_w.charCodeAt(0);
-                    for (i = 0; i < 16; i++) {
-                      context_data_val = context_data_val << 1 | value2 & 1;
-                      if (context_data_position == bitsPerChar - 1) {
-                        context_data_position = 0;
-                        context_data.push(getCharFromInt(context_data_val));
-                        context_data_val = 0;
-                      } else {
-                        context_data_position++;
-                      }
-                      value2 = value2 >> 1;
-                    }
-                  }
-                  context_enlargeIn--;
-                  if (context_enlargeIn == 0) {
-                    context_enlargeIn = Math.pow(2, context_numBits);
-                    context_numBits++;
-                  }
-                  delete context_dictionaryToCreate[context_w];
-                } else {
-                  value2 = context_dictionary[context_w];
-                  for (i = 0; i < context_numBits; i++) {
-                    context_data_val = context_data_val << 1 | value2 & 1;
-                    if (context_data_position == bitsPerChar - 1) {
-                      context_data_position = 0;
-                      context_data.push(getCharFromInt(context_data_val));
-                      context_data_val = 0;
-                    } else {
-                      context_data_position++;
-                    }
-                    value2 = value2 >> 1;
-                  }
-                }
-                context_enlargeIn--;
-                if (context_enlargeIn == 0) {
-                  context_enlargeIn = Math.pow(2, context_numBits);
-                  context_numBits++;
-                }
-                context_dictionary[context_wc] = context_dictSize++;
-                context_w = String(context_c);
-              }
-            }
-            if (context_w !== "") {
-              if (Object.prototype.hasOwnProperty.call(context_dictionaryToCreate, context_w)) {
-                if (context_w.charCodeAt(0) < 256) {
-                  for (i = 0; i < context_numBits; i++) {
-                    context_data_val = context_data_val << 1;
-                    if (context_data_position == bitsPerChar - 1) {
-                      context_data_position = 0;
-                      context_data.push(getCharFromInt(context_data_val));
-                      context_data_val = 0;
-                    } else {
-                      context_data_position++;
-                    }
-                  }
-                  value2 = context_w.charCodeAt(0);
-                  for (i = 0; i < 8; i++) {
-                    context_data_val = context_data_val << 1 | value2 & 1;
-                    if (context_data_position == bitsPerChar - 1) {
-                      context_data_position = 0;
-                      context_data.push(getCharFromInt(context_data_val));
-                      context_data_val = 0;
-                    } else {
-                      context_data_position++;
-                    }
-                    value2 = value2 >> 1;
-                  }
-                } else {
-                  value2 = 1;
-                  for (i = 0; i < context_numBits; i++) {
-                    context_data_val = context_data_val << 1 | value2;
-                    if (context_data_position == bitsPerChar - 1) {
-                      context_data_position = 0;
-                      context_data.push(getCharFromInt(context_data_val));
-                      context_data_val = 0;
-                    } else {
-                      context_data_position++;
-                    }
-                    value2 = 0;
-                  }
-                  value2 = context_w.charCodeAt(0);
-                  for (i = 0; i < 16; i++) {
-                    context_data_val = context_data_val << 1 | value2 & 1;
-                    if (context_data_position == bitsPerChar - 1) {
-                      context_data_position = 0;
-                      context_data.push(getCharFromInt(context_data_val));
-                      context_data_val = 0;
-                    } else {
-                      context_data_position++;
-                    }
-                    value2 = value2 >> 1;
-                  }
-                }
-                context_enlargeIn--;
-                if (context_enlargeIn == 0) {
-                  context_enlargeIn = Math.pow(2, context_numBits);
-                  context_numBits++;
-                }
-                delete context_dictionaryToCreate[context_w];
-              } else {
-                value2 = context_dictionary[context_w];
-                for (i = 0; i < context_numBits; i++) {
-                  context_data_val = context_data_val << 1 | value2 & 1;
-                  if (context_data_position == bitsPerChar - 1) {
-                    context_data_position = 0;
-                    context_data.push(getCharFromInt(context_data_val));
-                    context_data_val = 0;
-                  } else {
-                    context_data_position++;
-                  }
-                  value2 = value2 >> 1;
-                }
-              }
-              context_enlargeIn--;
-              if (context_enlargeIn == 0) {
-                context_enlargeIn = Math.pow(2, context_numBits);
-                context_numBits++;
-              }
-            }
-            value2 = 2;
-            for (i = 0; i < context_numBits; i++) {
-              context_data_val = context_data_val << 1 | value2 & 1;
-              if (context_data_position == bitsPerChar - 1) {
-                context_data_position = 0;
-                context_data.push(getCharFromInt(context_data_val));
-                context_data_val = 0;
-              } else {
-                context_data_position++;
-              }
-              value2 = value2 >> 1;
-            }
-            while (true) {
-              context_data_val = context_data_val << 1;
-              if (context_data_position == bitsPerChar - 1) {
-                context_data.push(getCharFromInt(context_data_val));
-                break;
-              } else context_data_position++;
-            }
-            return context_data.join("");
-          },
-          decompress: function(compressed) {
-            if (compressed == null) return "";
-            if (compressed == "") return null;
-            return LZString2._decompress(compressed.length, 32768, function(index) {
-              return compressed.charCodeAt(index);
-            });
-          },
-          _decompress: function(length, resetValue, getNextValue) {
-            var dictionary = [], next, enlargeIn = 4, dictSize = 4, numBits = 3, entry = "", result = [], i, w, bits, resb, maxpower, power, c, data = { val: getNextValue(0), position: resetValue, index: 1 };
-            for (i = 0; i < 3; i += 1) {
-              dictionary[i] = i;
-            }
-            bits = 0;
-            maxpower = Math.pow(2, 2);
-            power = 1;
-            while (power != maxpower) {
-              resb = data.val & data.position;
-              data.position >>= 1;
-              if (data.position == 0) {
-                data.position = resetValue;
-                data.val = getNextValue(data.index++);
-              }
-              bits |= (resb > 0 ? 1 : 0) * power;
-              power <<= 1;
-            }
-            switch (next = bits) {
-              case 0:
-                bits = 0;
-                maxpower = Math.pow(2, 8);
-                power = 1;
-                while (power != maxpower) {
-                  resb = data.val & data.position;
-                  data.position >>= 1;
-                  if (data.position == 0) {
-                    data.position = resetValue;
-                    data.val = getNextValue(data.index++);
-                  }
-                  bits |= (resb > 0 ? 1 : 0) * power;
-                  power <<= 1;
-                }
-                c = f(bits);
-                break;
-              case 1:
-                bits = 0;
-                maxpower = Math.pow(2, 16);
-                power = 1;
-                while (power != maxpower) {
-                  resb = data.val & data.position;
-                  data.position >>= 1;
-                  if (data.position == 0) {
-                    data.position = resetValue;
-                    data.val = getNextValue(data.index++);
-                  }
-                  bits |= (resb > 0 ? 1 : 0) * power;
-                  power <<= 1;
-                }
-                c = f(bits);
-                break;
-              case 2:
-                return "";
-            }
-            dictionary[3] = c;
-            w = c;
-            result.push(c);
-            while (true) {
-              if (data.index > length) {
-                return "";
-              }
-              bits = 0;
-              maxpower = Math.pow(2, numBits);
-              power = 1;
-              while (power != maxpower) {
-                resb = data.val & data.position;
-                data.position >>= 1;
-                if (data.position == 0) {
-                  data.position = resetValue;
-                  data.val = getNextValue(data.index++);
-                }
-                bits |= (resb > 0 ? 1 : 0) * power;
-                power <<= 1;
-              }
-              switch (c = bits) {
-                case 0:
-                  bits = 0;
-                  maxpower = Math.pow(2, 8);
-                  power = 1;
-                  while (power != maxpower) {
-                    resb = data.val & data.position;
-                    data.position >>= 1;
-                    if (data.position == 0) {
-                      data.position = resetValue;
-                      data.val = getNextValue(data.index++);
-                    }
-                    bits |= (resb > 0 ? 1 : 0) * power;
-                    power <<= 1;
-                  }
-                  dictionary[dictSize++] = f(bits);
-                  c = dictSize - 1;
-                  enlargeIn--;
-                  break;
-                case 1:
-                  bits = 0;
-                  maxpower = Math.pow(2, 16);
-                  power = 1;
-                  while (power != maxpower) {
-                    resb = data.val & data.position;
-                    data.position >>= 1;
-                    if (data.position == 0) {
-                      data.position = resetValue;
-                      data.val = getNextValue(data.index++);
-                    }
-                    bits |= (resb > 0 ? 1 : 0) * power;
-                    power <<= 1;
-                  }
-                  dictionary[dictSize++] = f(bits);
-                  c = dictSize - 1;
-                  enlargeIn--;
-                  break;
-                case 2:
-                  return result.join("");
-              }
-              if (enlargeIn == 0) {
-                enlargeIn = Math.pow(2, numBits);
-                numBits++;
-              }
-              if (dictionary[c]) {
-                entry = dictionary[c];
-              } else {
-                if (c === dictSize) {
-                  entry = w + w.charAt(0);
-                } else {
-                  return null;
-                }
-              }
-              result.push(entry);
-              dictionary[dictSize++] = w + entry.charAt(0);
-              enlargeIn--;
-              w = entry;
-              if (enlargeIn == 0) {
-                enlargeIn = Math.pow(2, numBits);
-                numBits++;
-              }
-            }
-          }
-        };
-        return LZString2;
-      })();
-      if (typeof define === "function" && define.amd) {
-        define(function() {
-          return LZString;
-        });
-      } else if (typeof module !== "undefined" && module != null) {
-        module.exports = LZString;
-      } else if (typeof angular !== "undefined" && angular != null) {
-        angular.module("LZString", []).factory("LZString", function() {
-          return LZString;
-        });
-      }
-    }
-  });
-
   // src/compulsion-acts.ts
   function eventSlot(event) {
     const m = /^(?:item|lock|off|on):(?:[^|:]+\|)?(.+)$/.exec(event);
@@ -1531,24 +1075,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
         { key: "any", label: "does anything to you", base: "do anything to you", verb: String.raw`(?:(?:do|does) (?:anything|something)(?: at all)? to|uses? an activity on|plays? with)`, activities: [] }
       ];
       COMPULSION_ACT_KEYS = COMPULSION_ACTS.map((a) => a.key);
-    }
-  });
-
-  // src/curve.ts
-  function valueFromCount(count, h) {
-    const n = Math.max(0, count);
-    return 100 * n / (n + h);
-  }
-  function countFromValue(value2, h) {
-    const v = Math.max(0, Math.min(99.9, value2));
-    return h * v / (100 - v);
-  }
-  var H_TRUST, H_EXPERIENCE;
-  var init_curve = __esm({
-    "src/curve.ts"() {
-      "use strict";
-      H_TRUST = 25;
-      H_EXPERIENCE = 25;
     }
   });
 
@@ -2182,6 +1708,814 @@ One of mods you are using is using an old version of SDK. It will work for now b
         })
       ];
       byKey = new Map(SETTINGS.map((s) => [s.key, s]));
+    }
+  });
+
+  // src/words.ts
+  function plural(n, word) {
+    return `${n} ${word}${n === 1 ? "" : "s"}`;
+  }
+  function minutesLeft(ms) {
+    return plural(Math.max(1, Math.ceil(ms / 6e4)), "minute");
+  }
+  function describeSpan(ms) {
+    const minutes = Math.max(1, Math.round(ms / 6e4));
+    if (minutes < 120) return plural(minutes, "minute");
+    const hours = Math.round(minutes / 60);
+    if (hours < 48) return `${hours} hours`;
+    return `${Math.round(hours / 24)} days`;
+  }
+  var init_words = __esm({
+    "src/words.ts"() {
+      "use strict";
+    }
+  });
+
+  // src/trigger-options.ts
+  function spanMs(m) {
+    const amount = /^\d+$/.test(m[1]) ? Number(m[1]) : NUMBER_WORDS[m[1]];
+    const ms = UNIT_MS[m[2][0]];
+    return amount && ms ? Math.round(amount * ms) : null;
+  }
+  function scopeLabel(scope) {
+    return TRIGGER_SCOPES.find((s) => s.key === scope)?.label ?? scope;
+  }
+  function scopeIsWider(a, b) {
+    return TRIGGER_SCOPE_KEYS.indexOf(a) > TRIGGER_SCOPE_KEYS.indexOf(b);
+  }
+  function scopeWithin(asked, hers) {
+    return !asked || scopeIsWider(asked, hers) ? hers : asked;
+  }
+  function canHold(act) {
+    return !!(act?.items || act?.clothes || act?.pose?.states.length);
+  }
+  function option(def) {
+    return def;
+  }
+  function findOption(text2) {
+    for (const { kind, value: value2, pattern } of PATTERNS) {
+      const match = pattern.exec(text2);
+      if (!match) continue;
+      const v = typeof value2 === "function" ? value2(match) : value2;
+      return { option: v === null ? null : { kind, value: v }, match };
+    }
+    return null;
+  }
+  function optionText(content) {
+    return content.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  }
+  function parseTriggerOptions(content) {
+    const found = [];
+    let text2 = optionText(content);
+    for (let guard = 0; guard < 8 && text2; guard++) {
+      const hit = findOption(text2);
+      if (!hit) break;
+      const { option: option2, match } = hit;
+      if (option2 && !found.some((o) => o.kind === option2.kind)) found.push(option2);
+      text2 = `${text2.slice(0, match.index)} ${text2.slice(match.index + match[0].length).replace(/^\s*(?:(?:and|then|so|but)\s+)+/, "it ")}`.replace(/\s+/g, " ").trim();
+    }
+    return found;
+  }
+  function parseTriggerOption(content) {
+    return parseTriggerOptions(content)[0] ?? null;
+  }
+  function askOption(option2, asked, act) {
+    return TRIGGER_OPTIONS.find((o) => o.kind === option2.kind).ask(option2.value, asked, act);
+  }
+  function storeOptions(t, asked, her, isDrop) {
+    return TRIGGER_OPTIONS.map((o) => o.store(t, asked, her, isDrop)).filter((note2) => !!note2);
+  }
+  function optionWords(t, her, row = false) {
+    return TRIGGER_OPTIONS.filter((o) => !row || o.inRow).map((o) => o.told(t, her)).filter(Boolean);
+  }
+  function cleanOptions(t) {
+    for (const { field, ok } of TRIGGER_OPTIONS) if (t[field] !== void 0 && !ok(t[field])) delete t[field];
+  }
+  function optionLines(on2) {
+    return TRIGGER_OPTIONS.flatMap((o) => o.popup).filter((l) => l.on === on2 || l.on === "both").map(({ id, label }) => ({ id, label, phrase: label.replace(/ \(.*\)$/, "") }));
+  }
+  var OPT_SUBJ, OPT_FILL, OPT_HEAD, OPT_YOU, OPT_OBEY, OPT_NUM, OPT_UNIT, NUMBER_WORDS, UNIT_MS, MAX_REQUESTED_LIFESPAN_MS, REPEATS, TRIGGER_OPTIONS, PATTERNS, FIRST_STEP_FIELDS;
+  var init_trigger_options = __esm({
+    "src/trigger-options.ts"() {
+      "use strict";
+      init_compulsion_acts();
+      init_settings();
+      init_words();
+      OPT_SUBJ = String.raw`(?:this trigger|that trigger|the trigger|this word|that word|this phrase|that phrase|it)`;
+      OPT_FILL = String.raw`(?:(?:also|still|always|now|just|really|even|then|truly|definitely|surely) )*`;
+      OPT_HEAD = String.raw`(?:\b${OPT_SUBJ} ${OPT_FILL}(?:will )?${OPT_FILL}|(?<=^(?!(?:you|i|we|she|he|they) )(?:[a-z]+ )?)${OPT_FILL}will ${OPT_FILL})`;
+      OPT_YOU = String.raw`(?:you will|you ll|you)`;
+      OPT_OBEY = String.raw`(?:obey|respond to|answer|react to)`;
+      OPT_NUM = String.raw`(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty five|forty|fifty|sixty|ninety|half an?)`;
+      OPT_UNIT = String.raw`(minutes?|mins?|hours?|hrs?|days?)`;
+      NUMBER_WORDS = {
+        a: 1,
+        an: 1,
+        one: 1,
+        two: 2,
+        three: 3,
+        four: 4,
+        five: 5,
+        six: 6,
+        seven: 7,
+        eight: 8,
+        nine: 9,
+        ten: 10,
+        eleven: 11,
+        twelve: 12,
+        fifteen: 15,
+        twenty: 20,
+        thirty: 30,
+        "forty five": 45,
+        forty: 40,
+        fifty: 50,
+        sixty: 60,
+        ninety: 90,
+        "half a": 0.5,
+        "half an": 0.5
+      };
+      UNIT_MS = { m: 6e4, h: 36e5, d: 864e5 };
+      MAX_REQUESTED_LIFESPAN_MS = 30 * 864e5;
+      REPEATS = "arousal repeats meanwhile (after 2, 2, 2, 5, then every 10 minutes) and orgasm too (5, 10, then every 20)";
+      TRIGGER_OPTIONS = [
+        option({
+          kind: "once",
+          field: "oneShot",
+          firstStepOnly: true,
+          inRow: true,
+          ok: (v) => typeof v === "boolean",
+          says: [
+            { value: true, lines: [
+              String.raw`${OPT_HEAD}(?:only )?works? (?:only )?(?:once|one time)\b`,
+              String.raw`\b${OPT_YOU} (?:only )?${OPT_OBEY} (?:it|this|that|this trigger|that trigger) (?:only )?(?:once|one time)\b`,
+              String.raw`\b(?:it is|it s|this is) (?:a )?one (?:time|shot|use)(?: only| trigger| thing)?\b`,
+              String.raw`\bonce and then (?:it is |it s |it will be )?(?:gone|done|forgotten)\b`
+            ] },
+            { value: false, lines: [
+              String.raw`${OPT_HEAD}works? every (?:single )?time\b`,
+              String.raw`\b${OPT_YOU} ${OPT_OBEY} (?:it|this|that|this trigger|that trigger) every (?:single )?time\b`
+            ] }
+          ],
+          ask: (value2, asked) => {
+            asked.once = value2;
+            return value2 ? "it will work once, then be gone" : "it will work every time";
+          },
+          // Not said: a word works every time. A compulsion is one-time ("5 minutes after you wake, kneel" means
+          // the next time), and so is a drop, where her setting is the ceiling whatever was said (decision 10).
+          store: (t, { once }, her, isDrop) => {
+            if (once ?? (!!t.fireOn || isDrop)) t.oneShot = true;
+            else if (isDrop && her.dropOnce) {
+              t.oneShot = true;
+              return "Their settings let a drop trigger work only once, so it will.";
+            }
+          },
+          told: (t) => t.oneShot && !t.spent ? "works once" : "",
+          popup: [
+            { id: "once", label: "this trigger works only once", on: "word" },
+            { id: "every", label: "this trigger works every time", on: "both" }
+          ]
+        }),
+        option({
+          kind: "lifespan",
+          field: "expiresAt",
+          ok: (v) => typeof v === "number" && v > 0,
+          says: [
+            { value: spanMs, lines: [
+              String.raw`${OPT_HEAD}(?:only )?(?:lasts?|holds?|stays?|works?) (?:for )?(?:the next )?(?:about )?${OPT_NUM} ${OPT_UNIT}\b`,
+              String.raw`${OPT_HEAD}(?:fades?|wears? off|goes away|disappears?|ends?|expires?) (?:in|after) (?:about )?${OPT_NUM} ${OPT_UNIT}\b`,
+              String.raw`\b${OPT_YOU} (?:only )?${OPT_OBEY} (?:it|this|that|this trigger|that trigger) for (?:the next )?(?:about )?${OPT_NUM} ${OPT_UNIT}\b`
+            ] },
+            { value: 0, lines: [
+              String.raw`${OPT_HEAD}(?:lasts?|stays?|holds?) forever\b`,
+              String.raw`${OPT_HEAD}never (?:fades?|wears? off|goes away|ends?|expires?)\b`
+            ] }
+          ],
+          ask: (ms, asked) => {
+            if (ms <= 0) {
+              delete asked.lifespan;
+              return "no time limit of its own (decay still applies)";
+            }
+            asked.lifespan = Math.min(ms, MAX_REQUESTED_LIFESPAN_MS);
+            return `it will last ${describeSpan(asked.lifespan)}`;
+          },
+          // Her ceiling applies even when nothing was asked for: a subject who caps triggers at an hour gets
+          // that on every trigger planted from now on.
+          store: (t, { lifespan = Infinity }, her) => {
+            const capped = her.lifespanMs > 0 && lifespan > her.lifespanMs;
+            const ms = capped ? her.lifespanMs : lifespan;
+            if (ms !== Infinity) t.expiresAt = t.installedAt + ms;
+            if (capped) return `Their settings let a trigger live at most ${describeSpan(her.lifespanMs)}, so it ends then.`;
+          },
+          told: (t) => {
+            if (typeof t.expiresAt !== "number") return "";
+            const left = t.expiresAt - Date.now();
+            return left > 0 ? `ends in ${describeSpan(left)}` : "expired";
+          },
+          popup: [{ id: "lasts", label: "it lasts 2 hours", on: "word" }]
+        }),
+        option({
+          kind: "strict",
+          field: "strict",
+          ok: (v) => typeof v === "boolean",
+          says: [{ value: true, lines: [
+            String.raw`\bonly (?:when|if) (?:you hear |i say )?(?:it|the word|the words|the phrase|those words|that word|that phrase) (?:exactly|on its own|by itself|alone)\b`,
+            String.raw`\bonly the (?:exact|whole) (?:word|words|phrase)\b`,
+            String.raw`\b(?:exactly|precisely) as i say it\b`,
+            String.raw`\b(?:it|the word|the words|the phrase) (?:has|have|needs?) to be (?:said )?(?:exactly|on its own|by itself|whole)\b`,
+            String.raw`\bnot (?:as )?(?:a )?part of (?:another|other|a longer) words?\b`
+          ] }],
+          ask: (value2, asked) => {
+            asked.strict = value2;
+            return value2 ? "only the whole words will fire it" : "it fires anywhere in a line";
+          },
+          store: (t, { strict }, her) => {
+            if (strict) t.strict = true;
+            else if (her.strictAll) return "Their settings make every trigger fire on the whole words only.";
+          },
+          told: (t) => t.strict ? "whole words only" : "",
+          popup: [{ id: "exact", label: "only when you hear it exactly (whole words)", on: "word" }]
+        }),
+        // Holds while the item is on (v1.16.20, DW), or the garment off (v1.18.0), or while she keeps a pose
+        // (v1.19.8): "this trigger holds while you wear it", "until it comes off", "while you kneel".
+        option({
+          kind: "whileWorn",
+          field: "whileWorn",
+          firstStepOnly: true,
+          inRow: true,
+          ok: (v) => v === true,
+          says: [{ value: true, lines: [
+            String.raw`${OPT_HEAD}(?:holds?|lasts?|stays?|works?|keeps? you)(?: on)? (?:for )?(?:as long as|while|until) (?:you (?:wear|have) (?:it|them|that|the item)(?: on)?|(?:it|they|that|the item) (?:is|s|are|re|comes?|come|gets?|get) (?:off|removed|taken off)|(?:it|they|that|the item) (?:is|s|are|re|stays?|stay) on)\b`,
+            // A garment taken off (v1.18.0): "this trigger holds while you are naked", "until you are
+            // dressed again", "while it stays off", "until it goes back on".
+            String.raw`${OPT_HEAD}(?:holds?|lasts?|stays?|works?|keeps? you)(?: on)? (?:for )?(?:as long as|while|until) (?:you (?:are|re|stay|remain) (?:naked|undressed|bare|stripped|nude|topless|bottomless|barefoot)|you (?:are|re|get) dressed(?: again)?|(?:it|they|that) (?:is|s|are|re|stays?|stay) off|(?:it|they|that) (?:goes?|go|is put|are put|comes?|come) back on)\b`,
+            // A pose (v1.19.8, DW): "this trigger holds while you kneel", "while you stay like that",
+            // "until you stand up", "as long as you stay on your knees".
+            String.raw`${OPT_HEAD}(?:holds?|lasts?|stays?|works?|keeps? you)(?: on)? (?:for )?(?:as long as|while|until) (?:you (?:stay |remain |are |keep )?(?:kneel(?:ing)?|on your knees|on all fours|hogtied|like that|that way|like this|in that (?:pose|position)|in this (?:pose|position)|(?:with )?your (?:arms|hands|legs) (?:up|out|down|behind your back|spread|open|closed|together))|you (?:stand|get) up|you move(?: again)?|you change (?:your )?(?:pose|position))\b`
+          ] }],
+          ask: (_value, asked, act) => {
+            if (act?.pose && !act.pose.states.length) return '"whenever you move" has no pose to stay in, so holding while it lasts is ignored; name the pose (kneel, raise your arms\u2026)';
+            if (!canHold(act)) return "holding while worn only works on an item, clothing or pose compulsion (gags you, takes your top off, you kneel\u2026), so it's ignored";
+            asked.whileWorn = true;
+            if (act.pose) return `it holds while they stay that way (${act.pose.self.replace(/^you /, "").replace(/\byour\b/g, "their")}) and lets go when they move out of it; ${REPEATS}`;
+            const until = act.clothes?.dir === "off" ? "until that garment goes back on" : act.clothes ? "for as long as they wear that garment and lets go when it comes off" : "for as long as they wear the item and lets go when it comes off";
+            return `it holds ${until}; ${REPEATS}`;
+          },
+          store: (t, { whileWorn }) => {
+            if (whileWorn && canHold(compulsionAct(t.act))) t.whileWorn = true;
+          },
+          told: (t) => !t.whileWorn ? "" : compulsionAct(t.act)?.pose ? "holds while in the pose" : "holds while worn",
+          popup: [
+            { id: "worn", label: "this trigger holds while you wear it (item, or clothing put on)", on: "compulsion" },
+            { id: "bare", label: "this trigger holds while you are undressed (clothing taken off)", on: "compulsion" },
+            { id: "posehold", label: "this trigger holds while you stay like that (poses: until they move out of it)", on: "compulsion" }
+          ]
+        }),
+        // v1.19.4 (DW): "you cannot take it off", "you are unable to take it off".
+        option({
+          kind: "noRemove",
+          field: "noRemove",
+          firstStepOnly: true,
+          inRow: true,
+          ok: (v) => v === true,
+          says: [{ value: true, lines: [
+            String.raw`\byou (?:cannot|can t|can not|cant|will not|won t|wont|are not able to|are unable to|may not|must not) (?:take (?:it|them|that) off|take off (?:it|them|that)|remove (?:it|them|that)|get (?:it|them|that) off|struggle out of (?:it|them|that))\b`
+          ] }],
+          ask: (_value, asked, act) => {
+            if (!act?.items) return "they can be kept from taking off only an item a compulsion is about (gags you, ties your arms, plugs you\u2026), so it's ignored";
+            asked.whileWorn = true;
+            asked.noRemove = true;
+            return `they can't take the item off themselves while it holds (no removing, struggling out or swapping it); anyone else still can, and that lets it go. It holds while they wear it, as "holds while you wear it" does`;
+          },
+          store: (t, { noRemove }) => {
+            if (noRemove && compulsionAct(t.act)?.items) t.noRemove = true;
+          },
+          told: (t) => t.noRemove ? "can't take it off" : "",
+          popup: [{ id: "noremove", label: "you cannot take it off (item compulsions: they can't remove it while it holds)", on: "compulsion" }]
+        }),
+        option({
+          kind: "scope",
+          field: "scope",
+          ok: (v) => TRIGGER_SCOPE_KEYS.includes(v),
+          says: [
+            { value: "everyone", lines: [
+              String.raw`\b(?:anyone|anybody|everyone|whoever) (?:can|may|could) (?:use|say|fire) (?:it|this|that|this trigger|that trigger|the word|the words|those words)\b`,
+              String.raw`\bwhoever says (?:it|this|that|the word|the words|those words)\b`,
+              String.raw`\bno matter who says (?:it|this|that|the word|the words|those words)\b`,
+              String.raw`\b${OPT_SUBJ} works for (?:anyone|anybody|everyone)\b`
+            ] },
+            { value: "owner", lines: [
+              String.raw`\byour owner (?:can|may|could) (?:also )?(?:use|say|fire) (?:it|this|that)\b`
+            ] },
+            { value: "lovers", lines: [
+              String.raw`\byour (?:lovers?|partners?) (?:can|may|could) (?:also )?(?:use|say|fire) (?:it|this|that)\b`
+            ] },
+            { value: "friends", lines: [
+              String.raw`\byour friends? (?:can|may|could) (?:also )?(?:use|say|fire) (?:it|this|that)\b`
+            ] },
+            { value: "hypnotist", lines: [
+              String.raw`\bonly (?:i|me) (?:can|may|could) (?:use|say|fire) (?:it|this|that|this trigger|that trigger)\b`,
+              String.raw`\b${OPT_SUBJ} (?:only )?works for me(?: alone| only)?\b`,
+              String.raw`\bonly (?:from|in) my voice\b`,
+              String.raw`\bonly (?:when|if) i say (?:it|this|that|the word|the words|those words)\b`
+            ] }
+          ],
+          ask: (scope, asked) => {
+            asked.scope = scope;
+            return `who can fire it: ${scopeLabel(scope)}`;
+          },
+          store: (t, { scope }, her) => {
+            if (!scope) return;
+            t.scope = scope;
+            if (scopeIsWider(scope, her.scope)) return `Their settings only allow "${scopeLabel(her.scope)}", so that is who can fire it.`;
+          },
+          told: (t, her) => t.scope ? `fired by: ${scopeLabel(scopeWithin(t.scope, her.scope))}` : "",
+          popup: [
+            { id: "anyone", label: "anyone can use it", on: "word" },
+            { id: "only-me", label: "only I can use it", on: "word" },
+            { id: "owner", label: "your owner can use it", on: "word" },
+            { id: "lovers", label: "your lovers can use it", on: "word" },
+            { id: "friends", label: "your friends can use it", on: "word" }
+          ]
+        })
+      ];
+      PATTERNS = TRIGGER_OPTIONS.flatMap(
+        (o) => o.says.flatMap(({ value: value2, lines: lines2 }) => lines2.map((src) => ({ kind: o.kind, value: value2, pattern: new RegExp(src) })))
+      );
+      FIRST_STEP_FIELDS = TRIGGER_OPTIONS.filter((o) => o.firstStepOnly).map((o) => o.field);
+    }
+  });
+
+  // node_modules/lz-string/libs/lz-string.js
+  var require_lz_string = __commonJS({
+    "node_modules/lz-string/libs/lz-string.js"(exports, module) {
+      var LZString = (function() {
+        var f = String.fromCharCode;
+        var keyStrBase64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
+        var keyStrUriSafe = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-$";
+        var baseReverseDic = {};
+        function getBaseValue(alphabet, character) {
+          if (!baseReverseDic[alphabet]) {
+            baseReverseDic[alphabet] = {};
+            for (var i = 0; i < alphabet.length; i++) {
+              baseReverseDic[alphabet][alphabet.charAt(i)] = i;
+            }
+          }
+          return baseReverseDic[alphabet][character];
+        }
+        var LZString2 = {
+          compressToBase64: function(input) {
+            if (input == null) return "";
+            var res = LZString2._compress(input, 6, function(a) {
+              return keyStrBase64.charAt(a);
+            });
+            switch (res.length % 4) {
+              // To produce valid Base64
+              default:
+              // When could this happen ?
+              case 0:
+                return res;
+              case 1:
+                return res + "===";
+              case 2:
+                return res + "==";
+              case 3:
+                return res + "=";
+            }
+          },
+          decompressFromBase64: function(input) {
+            if (input == null) return "";
+            if (input == "") return null;
+            return LZString2._decompress(input.length, 32, function(index) {
+              return getBaseValue(keyStrBase64, input.charAt(index));
+            });
+          },
+          compressToUTF16: function(input) {
+            if (input == null) return "";
+            return LZString2._compress(input, 15, function(a) {
+              return f(a + 32);
+            }) + " ";
+          },
+          decompressFromUTF16: function(compressed) {
+            if (compressed == null) return "";
+            if (compressed == "") return null;
+            return LZString2._decompress(compressed.length, 16384, function(index) {
+              return compressed.charCodeAt(index) - 32;
+            });
+          },
+          //compress into uint8array (UCS-2 big endian format)
+          compressToUint8Array: function(uncompressed) {
+            var compressed = LZString2.compress(uncompressed);
+            var buf = new Uint8Array(compressed.length * 2);
+            for (var i = 0, TotalLen = compressed.length; i < TotalLen; i++) {
+              var current_value = compressed.charCodeAt(i);
+              buf[i * 2] = current_value >>> 8;
+              buf[i * 2 + 1] = current_value % 256;
+            }
+            return buf;
+          },
+          //decompress from uint8array (UCS-2 big endian format)
+          decompressFromUint8Array: function(compressed) {
+            if (compressed === null || compressed === void 0) {
+              return LZString2.decompress(compressed);
+            } else {
+              var buf = new Array(compressed.length / 2);
+              for (var i = 0, TotalLen = buf.length; i < TotalLen; i++) {
+                buf[i] = compressed[i * 2] * 256 + compressed[i * 2 + 1];
+              }
+              var result = [];
+              buf.forEach(function(c) {
+                result.push(f(c));
+              });
+              return LZString2.decompress(result.join(""));
+            }
+          },
+          //compress into a string that is already URI encoded
+          compressToEncodedURIComponent: function(input) {
+            if (input == null) return "";
+            return LZString2._compress(input, 6, function(a) {
+              return keyStrUriSafe.charAt(a);
+            });
+          },
+          //decompress from an output of compressToEncodedURIComponent
+          decompressFromEncodedURIComponent: function(input) {
+            if (input == null) return "";
+            if (input == "") return null;
+            input = input.replace(/ /g, "+");
+            return LZString2._decompress(input.length, 32, function(index) {
+              return getBaseValue(keyStrUriSafe, input.charAt(index));
+            });
+          },
+          compress: function(uncompressed) {
+            return LZString2._compress(uncompressed, 16, function(a) {
+              return f(a);
+            });
+          },
+          _compress: function(uncompressed, bitsPerChar, getCharFromInt) {
+            if (uncompressed == null) return "";
+            var i, value2, context_dictionary = {}, context_dictionaryToCreate = {}, context_c = "", context_wc = "", context_w = "", context_enlargeIn = 2, context_dictSize = 3, context_numBits = 2, context_data = [], context_data_val = 0, context_data_position = 0, ii;
+            for (ii = 0; ii < uncompressed.length; ii += 1) {
+              context_c = uncompressed.charAt(ii);
+              if (!Object.prototype.hasOwnProperty.call(context_dictionary, context_c)) {
+                context_dictionary[context_c] = context_dictSize++;
+                context_dictionaryToCreate[context_c] = true;
+              }
+              context_wc = context_w + context_c;
+              if (Object.prototype.hasOwnProperty.call(context_dictionary, context_wc)) {
+                context_w = context_wc;
+              } else {
+                if (Object.prototype.hasOwnProperty.call(context_dictionaryToCreate, context_w)) {
+                  if (context_w.charCodeAt(0) < 256) {
+                    for (i = 0; i < context_numBits; i++) {
+                      context_data_val = context_data_val << 1;
+                      if (context_data_position == bitsPerChar - 1) {
+                        context_data_position = 0;
+                        context_data.push(getCharFromInt(context_data_val));
+                        context_data_val = 0;
+                      } else {
+                        context_data_position++;
+                      }
+                    }
+                    value2 = context_w.charCodeAt(0);
+                    for (i = 0; i < 8; i++) {
+                      context_data_val = context_data_val << 1 | value2 & 1;
+                      if (context_data_position == bitsPerChar - 1) {
+                        context_data_position = 0;
+                        context_data.push(getCharFromInt(context_data_val));
+                        context_data_val = 0;
+                      } else {
+                        context_data_position++;
+                      }
+                      value2 = value2 >> 1;
+                    }
+                  } else {
+                    value2 = 1;
+                    for (i = 0; i < context_numBits; i++) {
+                      context_data_val = context_data_val << 1 | value2;
+                      if (context_data_position == bitsPerChar - 1) {
+                        context_data_position = 0;
+                        context_data.push(getCharFromInt(context_data_val));
+                        context_data_val = 0;
+                      } else {
+                        context_data_position++;
+                      }
+                      value2 = 0;
+                    }
+                    value2 = context_w.charCodeAt(0);
+                    for (i = 0; i < 16; i++) {
+                      context_data_val = context_data_val << 1 | value2 & 1;
+                      if (context_data_position == bitsPerChar - 1) {
+                        context_data_position = 0;
+                        context_data.push(getCharFromInt(context_data_val));
+                        context_data_val = 0;
+                      } else {
+                        context_data_position++;
+                      }
+                      value2 = value2 >> 1;
+                    }
+                  }
+                  context_enlargeIn--;
+                  if (context_enlargeIn == 0) {
+                    context_enlargeIn = Math.pow(2, context_numBits);
+                    context_numBits++;
+                  }
+                  delete context_dictionaryToCreate[context_w];
+                } else {
+                  value2 = context_dictionary[context_w];
+                  for (i = 0; i < context_numBits; i++) {
+                    context_data_val = context_data_val << 1 | value2 & 1;
+                    if (context_data_position == bitsPerChar - 1) {
+                      context_data_position = 0;
+                      context_data.push(getCharFromInt(context_data_val));
+                      context_data_val = 0;
+                    } else {
+                      context_data_position++;
+                    }
+                    value2 = value2 >> 1;
+                  }
+                }
+                context_enlargeIn--;
+                if (context_enlargeIn == 0) {
+                  context_enlargeIn = Math.pow(2, context_numBits);
+                  context_numBits++;
+                }
+                context_dictionary[context_wc] = context_dictSize++;
+                context_w = String(context_c);
+              }
+            }
+            if (context_w !== "") {
+              if (Object.prototype.hasOwnProperty.call(context_dictionaryToCreate, context_w)) {
+                if (context_w.charCodeAt(0) < 256) {
+                  for (i = 0; i < context_numBits; i++) {
+                    context_data_val = context_data_val << 1;
+                    if (context_data_position == bitsPerChar - 1) {
+                      context_data_position = 0;
+                      context_data.push(getCharFromInt(context_data_val));
+                      context_data_val = 0;
+                    } else {
+                      context_data_position++;
+                    }
+                  }
+                  value2 = context_w.charCodeAt(0);
+                  for (i = 0; i < 8; i++) {
+                    context_data_val = context_data_val << 1 | value2 & 1;
+                    if (context_data_position == bitsPerChar - 1) {
+                      context_data_position = 0;
+                      context_data.push(getCharFromInt(context_data_val));
+                      context_data_val = 0;
+                    } else {
+                      context_data_position++;
+                    }
+                    value2 = value2 >> 1;
+                  }
+                } else {
+                  value2 = 1;
+                  for (i = 0; i < context_numBits; i++) {
+                    context_data_val = context_data_val << 1 | value2;
+                    if (context_data_position == bitsPerChar - 1) {
+                      context_data_position = 0;
+                      context_data.push(getCharFromInt(context_data_val));
+                      context_data_val = 0;
+                    } else {
+                      context_data_position++;
+                    }
+                    value2 = 0;
+                  }
+                  value2 = context_w.charCodeAt(0);
+                  for (i = 0; i < 16; i++) {
+                    context_data_val = context_data_val << 1 | value2 & 1;
+                    if (context_data_position == bitsPerChar - 1) {
+                      context_data_position = 0;
+                      context_data.push(getCharFromInt(context_data_val));
+                      context_data_val = 0;
+                    } else {
+                      context_data_position++;
+                    }
+                    value2 = value2 >> 1;
+                  }
+                }
+                context_enlargeIn--;
+                if (context_enlargeIn == 0) {
+                  context_enlargeIn = Math.pow(2, context_numBits);
+                  context_numBits++;
+                }
+                delete context_dictionaryToCreate[context_w];
+              } else {
+                value2 = context_dictionary[context_w];
+                for (i = 0; i < context_numBits; i++) {
+                  context_data_val = context_data_val << 1 | value2 & 1;
+                  if (context_data_position == bitsPerChar - 1) {
+                    context_data_position = 0;
+                    context_data.push(getCharFromInt(context_data_val));
+                    context_data_val = 0;
+                  } else {
+                    context_data_position++;
+                  }
+                  value2 = value2 >> 1;
+                }
+              }
+              context_enlargeIn--;
+              if (context_enlargeIn == 0) {
+                context_enlargeIn = Math.pow(2, context_numBits);
+                context_numBits++;
+              }
+            }
+            value2 = 2;
+            for (i = 0; i < context_numBits; i++) {
+              context_data_val = context_data_val << 1 | value2 & 1;
+              if (context_data_position == bitsPerChar - 1) {
+                context_data_position = 0;
+                context_data.push(getCharFromInt(context_data_val));
+                context_data_val = 0;
+              } else {
+                context_data_position++;
+              }
+              value2 = value2 >> 1;
+            }
+            while (true) {
+              context_data_val = context_data_val << 1;
+              if (context_data_position == bitsPerChar - 1) {
+                context_data.push(getCharFromInt(context_data_val));
+                break;
+              } else context_data_position++;
+            }
+            return context_data.join("");
+          },
+          decompress: function(compressed) {
+            if (compressed == null) return "";
+            if (compressed == "") return null;
+            return LZString2._decompress(compressed.length, 32768, function(index) {
+              return compressed.charCodeAt(index);
+            });
+          },
+          _decompress: function(length, resetValue, getNextValue) {
+            var dictionary = [], next, enlargeIn = 4, dictSize = 4, numBits = 3, entry = "", result = [], i, w, bits, resb, maxpower, power, c, data = { val: getNextValue(0), position: resetValue, index: 1 };
+            for (i = 0; i < 3; i += 1) {
+              dictionary[i] = i;
+            }
+            bits = 0;
+            maxpower = Math.pow(2, 2);
+            power = 1;
+            while (power != maxpower) {
+              resb = data.val & data.position;
+              data.position >>= 1;
+              if (data.position == 0) {
+                data.position = resetValue;
+                data.val = getNextValue(data.index++);
+              }
+              bits |= (resb > 0 ? 1 : 0) * power;
+              power <<= 1;
+            }
+            switch (next = bits) {
+              case 0:
+                bits = 0;
+                maxpower = Math.pow(2, 8);
+                power = 1;
+                while (power != maxpower) {
+                  resb = data.val & data.position;
+                  data.position >>= 1;
+                  if (data.position == 0) {
+                    data.position = resetValue;
+                    data.val = getNextValue(data.index++);
+                  }
+                  bits |= (resb > 0 ? 1 : 0) * power;
+                  power <<= 1;
+                }
+                c = f(bits);
+                break;
+              case 1:
+                bits = 0;
+                maxpower = Math.pow(2, 16);
+                power = 1;
+                while (power != maxpower) {
+                  resb = data.val & data.position;
+                  data.position >>= 1;
+                  if (data.position == 0) {
+                    data.position = resetValue;
+                    data.val = getNextValue(data.index++);
+                  }
+                  bits |= (resb > 0 ? 1 : 0) * power;
+                  power <<= 1;
+                }
+                c = f(bits);
+                break;
+              case 2:
+                return "";
+            }
+            dictionary[3] = c;
+            w = c;
+            result.push(c);
+            while (true) {
+              if (data.index > length) {
+                return "";
+              }
+              bits = 0;
+              maxpower = Math.pow(2, numBits);
+              power = 1;
+              while (power != maxpower) {
+                resb = data.val & data.position;
+                data.position >>= 1;
+                if (data.position == 0) {
+                  data.position = resetValue;
+                  data.val = getNextValue(data.index++);
+                }
+                bits |= (resb > 0 ? 1 : 0) * power;
+                power <<= 1;
+              }
+              switch (c = bits) {
+                case 0:
+                  bits = 0;
+                  maxpower = Math.pow(2, 8);
+                  power = 1;
+                  while (power != maxpower) {
+                    resb = data.val & data.position;
+                    data.position >>= 1;
+                    if (data.position == 0) {
+                      data.position = resetValue;
+                      data.val = getNextValue(data.index++);
+                    }
+                    bits |= (resb > 0 ? 1 : 0) * power;
+                    power <<= 1;
+                  }
+                  dictionary[dictSize++] = f(bits);
+                  c = dictSize - 1;
+                  enlargeIn--;
+                  break;
+                case 1:
+                  bits = 0;
+                  maxpower = Math.pow(2, 16);
+                  power = 1;
+                  while (power != maxpower) {
+                    resb = data.val & data.position;
+                    data.position >>= 1;
+                    if (data.position == 0) {
+                      data.position = resetValue;
+                      data.val = getNextValue(data.index++);
+                    }
+                    bits |= (resb > 0 ? 1 : 0) * power;
+                    power <<= 1;
+                  }
+                  dictionary[dictSize++] = f(bits);
+                  c = dictSize - 1;
+                  enlargeIn--;
+                  break;
+                case 2:
+                  return result.join("");
+              }
+              if (enlargeIn == 0) {
+                enlargeIn = Math.pow(2, numBits);
+                numBits++;
+              }
+              if (dictionary[c]) {
+                entry = dictionary[c];
+              } else {
+                if (c === dictSize) {
+                  entry = w + w.charAt(0);
+                } else {
+                  return null;
+                }
+              }
+              result.push(entry);
+              dictionary[dictSize++] = w + entry.charAt(0);
+              enlargeIn--;
+              w = entry;
+              if (enlargeIn == 0) {
+                enlargeIn = Math.pow(2, numBits);
+                numBits++;
+              }
+            }
+          }
+        };
+        return LZString2;
+      })();
+      if (typeof define === "function" && define.amd) {
+        define(function() {
+          return LZString;
+        });
+      } else if (typeof module !== "undefined" && module != null) {
+        module.exports = LZString;
+      } else if (typeof angular !== "undefined" && angular != null) {
+        angular.module("LZString", []).factory("LZString", function() {
+          return LZString;
+        });
+      }
+    }
+  });
+
+  // src/curve.ts
+  function valueFromCount(count, h) {
+    const n = Math.max(0, count);
+    return 100 * n / (n + h);
+  }
+  function countFromValue(value2, h) {
+    const v = Math.max(0, Math.min(99.9, value2));
+    return h * v / (100 - v);
+  }
+  var H_TRUST, H_EXPERIENCE;
+  var init_curve = __esm({
+    "src/curve.ts"() {
+      "use strict";
+      H_TRUST = 25;
+      H_EXPERIENCE = 25;
     }
   });
 
@@ -6745,19 +7079,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
-  // src/words.ts
-  function plural(n, word) {
-    return `${n} ${word}${n === 1 ? "" : "s"}`;
-  }
-  function minutesLeft(ms) {
-    return plural(Math.max(1, Math.ceil(ms / 6e4)), "minute");
-  }
-  var init_words = __esm({
-    "src/words.ts"() {
-      "use strict";
-    }
-  });
-
   // src/forget.ts
   function isOOC2(text2) {
     return typeof text2 === "string" && /^\s*\(/.test(text2);
@@ -10030,11 +10351,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         if (typeof t.reinforcedAt !== "number") t.reinforcedAt = t.installedAt ?? Date.now();
         if (typeof t.firings !== "number") t.firings = 0;
         if (typeof t.key !== "string" || !t.key) t.key = t.phrase;
-        if (t.scope !== void 0 && !TRIGGER_SCOPE_KEYS.includes(t.scope)) delete t.scope;
-        if (t.expiresAt !== void 0 && !(typeof t.expiresAt === "number" && t.expiresAt > 0)) delete t.expiresAt;
-        if (typeof t.oneShot !== "boolean") delete t.oneShot;
+        cleanOptions(t);
         if (typeof t.spent !== "boolean") delete t.spent;
-        if (typeof t.strict !== "boolean") delete t.strict;
         if (t.fireOn !== void 0 && !TRIGGER_CONDITIONS.includes(t.fireOn)) delete t.fireOn;
         if (t.delayMs !== void 0 && !(typeof t.delayMs === "number" && t.delayMs >= 0)) delete t.delayMs;
         if (t.dueAt !== void 0 && !(typeof t.dueAt === "number" && t.dueAt > 0)) delete t.dueAt;
@@ -10044,8 +10362,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
         if (t.watchMember !== void 0 && typeof t.watchMember !== "number") delete t.watchMember;
         if (t.act !== void 0 && !COMPULSION_ACT_KEYS.includes(t.act)) delete t.act;
         if (t.gate !== void 0 && typeof t.gate !== "string") delete t.gate;
-        if (t.whileWorn !== void 0 && t.whileWorn !== true) delete t.whileWorn;
-        if (t.noRemove !== void 0 && t.noRemove !== true) delete t.noRemove;
         if (t.wornHold !== void 0 && (typeof t.wornHold?.group !== "string" || typeof t.wornHold?.asset !== "string")) delete t.wornHold;
         if (t.wornHold?.pose !== void 0 && typeof t.wornHold.pose !== "string") delete t.wornHold;
         if (t.then !== void 0) {
@@ -10955,6 +11271,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var init_storage = __esm({
     "src/storage.ts"() {
       "use strict";
+      init_trigger_options();
       import_lz_string = __toESM(require_lz_string());
       init_log();
       init_compulsion_acts();
@@ -11124,7 +11441,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.61.2", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.62.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -11203,7 +11520,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.61.2", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.62.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -11252,7 +11569,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.61.2", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.62.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -11452,10 +11769,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function isBigPlanter(member) {
     return bigPlanter(member);
   }
-  function spanMs(num, unit) {
+  function spanMs2(num, unit) {
     const n = num.toLowerCase().replace(/\s+/g, " ");
     const amount = /^\d+$/.test(n) ? Number(n) : WORDS2[n];
-    const ms = UNIT_MS[unit.toLowerCase()[0]];
+    const ms = UNIT_MS2[unit.toLowerCase()[0]];
     return amount && ms ? Math.round(amount * ms) : 0;
   }
   function splitChainLine(raw) {
@@ -11465,7 +11782,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     while (m = STEP_LEAD.exec(raw)) {
       const num = m[1] ?? m[3];
       const unit = m[2] ?? m[4];
-      marks.push({ at: m.index, end: m.index + m[0].length, waitMs: spanMs(num, unit) });
+      marks.push({ at: m.index, end: m.index + m[0].length, waitMs: spanMs2(num, unit) });
       if (m[0].length === 0) STEP_LEAD.lastIndex++;
     }
     if (!marks.length) return { first: raw, steps: [] };
@@ -11479,7 +11796,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function takeHold(raw) {
     const m = HOLD.exec(raw);
     if (!m) return { text: raw, holdMs: 0 };
-    const ms = spanMs(m[1], m[2]);
+    const ms = spanMs2(m[1], m[2]);
     if (!ms) return { text: raw, holdMs: 0 };
     return { text: (raw.slice(0, m.index) + raw.slice(m.index + m[0].length)).replace(/\s{2,}/g, " ").trim(), holdMs: Math.min(ms, HOLD_MAX_MS) };
   }
@@ -11512,7 +11829,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const h = Math.round(ms % 864e5 / 36e5);
     return h ? `${plural(d, "day")} ${plural(h, "hour")}` : plural(d, "day");
   }
-  var CHAIN_STEPS_MAX, CHAIN_WAIT_MAX_MS, CHAIN_STEPS_MAX_BIG, CHAIN_TOTAL_MAX_MS, CHAIN_WAIT_MIN_MS, HOLD_MAX_MS, NUM2, UNIT, WORDS2, UNIT_MS, bigPlanter, STEP_LEAD, HOLD, KEEP;
+  var CHAIN_STEPS_MAX, CHAIN_WAIT_MAX_MS, CHAIN_STEPS_MAX_BIG, CHAIN_TOTAL_MAX_MS, CHAIN_WAIT_MIN_MS, HOLD_MAX_MS, NUM2, UNIT, WORDS2, UNIT_MS2, bigPlanter, STEP_LEAD, HOLD, KEEP;
   var init_chain = __esm({
     "src/chain.ts"() {
       "use strict";
@@ -11551,7 +11868,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "half a": 0.5,
         "half an": 0.5
       };
-      UNIT_MS = { s: 1e3, m: 6e4, h: 36e5, d: 864e5 };
+      UNIT_MS2 = { s: 1e3, m: 6e4, h: 36e5, d: 864e5 };
       bigPlanter = () => false;
       STEP_LEAD = new RegExp(
         String.raw`(?:^|[,;.!?]+\s*|\s+[-–—]+\s*|\s+)(?:(?:and|so)\s+)?(?:then\s+)?(?:` + String.raw`(?:(?:about|exactly|some|another|roughly)\s+)?${NUM2}\s+${UNIT}\s+later` + String.raw`|(?<!(?:fades?|wears? off|goes away|disappears?|ends?|expires?|lasts?)\s)after\s+(?:(?:another|about|exactly|roughly)\s+)?${NUM2}\s+${UNIT}(?!\s+after\b)` + String.raw`)\b[,:]?\s*`,
@@ -11907,30 +12224,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!(t.strict || getFeatures().strictTriggerMatch)) return normalisedText.includes(t.phrase);
     return ` ${normalisedText} `.includes(` ${t.phrase} `);
   }
-  function describeSpan(ms) {
-    const minutes = Math.max(1, Math.round(ms / 6e4));
-    if (minutes < 120) return plural(minutes, "minute");
-    const hours = Math.round(minutes / 60);
-    if (hours < 48) return `${hours} hours`;
-    return `${Math.round(hours / 24)} days`;
-  }
-  function describeWorn(t) {
-    if (!t.whileWorn) return "";
-    if (compulsionAct(t.act)?.pose) return "holds while in the pose";
-    return t.noRemove ? "holds while worn, can't take it off" : "holds while worn";
+  function herLimits() {
+    return {
+      scope: getTriggerScope(),
+      lifespanMs: getTriggerLifespan() * 6e4,
+      dropOnce: getDropMode() === "once",
+      strictAll: getFeatures().strictTriggerMatch
+    };
   }
   function describeOptions(t) {
-    const parts = [];
-    if (t.spent) parts.push("used up, letting go");
-    else if (t.oneShot) parts.push("works once");
-    if (typeof t.expiresAt === "number") {
-      const left = t.expiresAt - Date.now();
-      parts.push(left > 0 ? `ends in ${describeSpan(left)}` : "expired");
-    }
-    if (t.strict) parts.push("whole words only");
-    if (t.whileWorn) parts.push(describeWorn(t));
-    if (t.scope) parts.push(`fired by: ${scopeLabel(effectiveScope(t))}`);
-    return parts.join(", ");
+    return [...t.spent ? ["used up, letting go"] : [], ...optionWords(t, herLimits())].join(", ");
   }
   function describeStrength(t) {
     const now = triggerStrength(t);
@@ -12141,62 +12444,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     );
     return "Something in you waits to be switched on.";
   }
-  function applyRecordingOption(option) {
+  function applyRecordingOption(option2) {
     if (!recording) return null;
-    let noted;
-    switch (option.kind) {
-      case "once":
-        recording.oneShot = option.value;
-        noted = option.value ? "it will work once, then be gone" : "it will work every time";
-        break;
-      case "lifespan":
-        if (option.ms <= 0) {
-          recording.lifespanMs = void 0;
-          noted = "no time limit of its own (decay still applies)";
-        } else {
-          recording.lifespanMs = Math.min(option.ms, MAX_REQUESTED_LIFESPAN_MS);
-          noted = `it will last ${describeSpan(recording.lifespanMs)}`;
-        }
-        break;
-      case "scope":
-        recording.scope = option.scope;
-        noted = `who can fire it: ${scopeLabel(option.scope)}`;
-        break;
-      case "strict":
-        recording.strict = option.value || void 0;
-        noted = option.value ? "only the whole words will fire it" : "it fires anywhere in a line";
-        break;
-      case "whileWorn": {
-        const act = compulsionAct(recording.condition?.act);
-        if (act?.pose) {
-          if (!act.pose.states.length) {
-            noted = '"whenever you move" has no pose to stay in, so holding while it lasts is ignored; name the pose (kneel, raise your arms\u2026)';
-            break;
-          }
-          recording.whileWorn = true;
-          noted = `it holds while they stay that way (${act.pose.self.replace(/^you /, "").replace(/\byour\b/g, "their")}) and lets go when they move out of it; arousal repeats meanwhile (after 2, 2, 2, 5, then every 10 minutes) and orgasm too (5, 10, then every 20)`;
-          break;
-        }
-        if (!act?.items && !act?.clothes) {
-          noted = "holding while worn only works on an item, clothing or pose compulsion (gags you, takes your top off, you kneel\u2026), so it's ignored";
-          break;
-        }
-        recording.whileWorn = true;
-        const until = act.clothes?.dir === "off" ? "until that garment goes back on" : act.clothes ? "for as long as they wear that garment and lets go when it comes off" : "for as long as they wear the item and lets go when it comes off";
-        noted = `it holds ${until}; arousal repeats meanwhile (after 2, 2, 2, 5, then every 10 minutes) and orgasm too (5, 10, then every 20)`;
-        break;
-      }
-      case "noRemove": {
-        if (!compulsionAct(recording.condition?.act)?.items) {
-          noted = "they can be kept from taking off only an item a compulsion is about (gags you, ties your arms, plugs you\u2026), so it's ignored";
-          break;
-        }
-        recording.whileWorn = true;
-        recording.noRemove = true;
-        noted = `they can't take the item off themselves while it holds (no removing, struggling out or swapping it); anyone else still can, and that lets it go. It holds while they wear it, as "holds while you wear it" does`;
-        break;
-      }
-    }
+    const noted = askOption(option2, recording.asked, compulsionAct(recording.condition?.act));
     log(`trigger ${recordingLabel()} option: ${noted}`);
     tellHypnotist2(recording.hypnotistId, `[trigger] Noted for ${recordingLabel()}: ${noted}.`);
     return "The shape of it shifts, just slightly.";
@@ -12299,6 +12549,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       hypnotistName: hypnotistName2,
       phrase,
       actions: [],
+      asked: {},
       plantedDepth,
       condition
     };
@@ -12417,35 +12668,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
       copyWatch(condition, trigger);
     }
-    const isDrop = trigger.actions.includes(DROP_ACTION);
-    if (recording.oneShot === true || !!condition && recording.oneShot !== false || isDrop && (recording.oneShot !== false || getDropMode() === "once")) {
-      trigger.oneShot = true;
-    }
-    if (recording.strict) trigger.strict = true;
-    const heldAct = compulsionAct(trigger.act);
-    if (recording.whileWorn && (heldAct?.items || heldAct?.clothes || heldAct?.pose?.states.length)) trigger.whileWorn = true;
-    if (recording.noRemove && compulsionAct(trigger.act)?.items) trigger.noRemove = true;
-    if (recording.scope) trigger.scope = recording.scope;
+    const notes2 = storeOptions(trigger, recording.asked, herLimits(), trigger.actions.includes(DROP_ACTION));
     if (steps.length) trigger.then = steps.map((st) => ({ ...st, actions: st.actions.slice() }));
     if (recording.holdMs) trigger.holdMs = recording.holdMs;
     if (recording.keep && steps.length) trigger.chainKeep = true;
-    const ceilingMs = getTriggerLifespan() * 6e4;
-    const asked = recording.lifespanMs;
-    const lifespan = ceilingMs > 0 ? Math.min(asked ?? Infinity, ceilingMs) : asked;
-    if (lifespan) trigger.expiresAt = trigger.installedAt + lifespan;
-    const notes2 = [];
-    if (ceilingMs > 0 && (asked === void 0 || asked > ceilingMs)) {
-      notes2.push(`Their settings let a trigger live at most ${describeSpan(ceilingMs)}, so it ends then.`);
-    }
-    if (trigger.scope && scopeIsWider(trigger.scope, getTriggerScope())) {
-      notes2.push(`Their settings only allow "${scopeLabel(getTriggerScope())}", so that is who can fire it.`);
-    }
-    if (isDrop && recording.oneShot === false && getDropMode() === "once") {
-      notes2.push("Their settings let a drop trigger work only once, so it will.");
-    }
-    if (getFeatures().strictTriggerMatch && !trigger.strict) {
-      notes2.push("Their settings make every trigger fire on the whole words only.");
-    }
     const reactions = recording.condition ? [] : recording.reactions ?? [];
     const children = reactions.map((r, i) => {
       const child = {
@@ -12486,16 +12712,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     recording = null;
     return displaced ? "Something already set aside in you comes loose \u2014 and something new settles into the space it leaves." : "It settles somewhere you won't think to look for it.";
   }
-  function scopeLabel(scope) {
-    return TRIGGER_SCOPES.find((s) => s.key === scope)?.label ?? scope;
-  }
-  function scopeIsWider(a, b) {
-    return TRIGGER_SCOPE_KEYS.indexOf(a) > TRIGGER_SCOPE_KEYS.indexOf(b);
-  }
   function effectiveScope(t) {
-    const global = getTriggerScope();
-    if (!t.scope) return global;
-    return scopeIsWider(t.scope, global) ? global : t.scope;
+    return scopeWithin(t.scope, getTriggerScope());
   }
   function speakerAllowedByScope(speaker, scope) {
     return allowedByLadder(speaker, scope);
@@ -12519,13 +12737,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function installerHasSession(trigger) {
     return isSessionActiveWith(trigger.installedBy);
   }
-  var heldNotes, statusFilter, MIN_PHRASE_LENGTH, MAX_ACTIONS, TRIGGER_DECAY_PER_DAY, DECAY_GRACE_DAYS, TIER_HOLD, CHEMICAL_DECAY_PER_DAY, FIRING_CREDIT_FRACTION, MAX_FIRING_CREDIT_FRACTION, TRIGGER_GHOST_THRESHOLD, describeAction, MAX_WAKE_DELAY_MS, MAX_REQUESTED_LIFESPAN_MS, recording, REACT_PREFIX, COLLISION_REFUSAL_CAP, COLLISION_WINDOW_MS, collisionRefusalCount, collisionWindowStart, COLLISION_FLAT, COLLISION_VAGUE, DROP_ACTION, SAY_PREFIX, MAX_SAY_TIMES, MAX_SAY_LENGTH;
+  var heldNotes, statusFilter, MIN_PHRASE_LENGTH, MAX_ACTIONS, TRIGGER_DECAY_PER_DAY, DECAY_GRACE_DAYS, TIER_HOLD, CHEMICAL_DECAY_PER_DAY, FIRING_CREDIT_FRACTION, MAX_FIRING_CREDIT_FRACTION, TRIGGER_GHOST_THRESHOLD, describeAction, MAX_WAKE_DELAY_MS, recording, REACT_PREFIX, COLLISION_REFUSAL_CAP, COLLISION_WINDOW_MS, collisionRefusalCount, collisionWindowStart, COLLISION_FLAT, COLLISION_VAGUE, DROP_ACTION, SAY_PREFIX, MAX_SAY_TIMES, MAX_SAY_LENGTH;
   var init_triggers = __esm({
     "src/triggers.ts"() {
       "use strict";
       init_log();
       init_names();
       init_words();
+      init_trigger_options();
       init_notify();
       init_compulsion_acts();
       init_chain();
@@ -12565,7 +12784,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       TRIGGER_GHOST_THRESHOLD = 10;
       describeAction = (id) => id;
       MAX_WAKE_DELAY_MS = 864e5;
-      MAX_REQUESTED_LIFESPAN_MS = 30 * 864e5;
       recording = null;
       onTeardown(() => {
         if (recording) {
@@ -16036,7 +16254,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const words = normalize(phrase).split(" ").filter(Boolean);
     if (!words.length) return "a word they can't shape";
     const letter = words[0][0].toUpperCase();
-    if (words.length > 1) return `a phrase of ${NUMBER_WORDS[words.length] ?? words.length} words, starting with ${letter}`;
+    if (words.length > 1) return `a phrase of ${NUMBER_WORDS2[words.length] ?? words.length} words, starting with ${letter}`;
     const n = words[0].length;
     return `${n <= 4 ? "a short word" : n <= 7 ? "a word" : "a long word"} starting with ${letter}`;
   }
@@ -16212,7 +16430,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     tellPlayer("Something set in you shifts, and settles around a different voice.");
     return true;
   }
-  var PROBE_GAP_MS, AFTER_FIND_FACTOR, MAX_FOUND, ODDS, NUMBER_WORDS, COMPULSION_HINT, PROBE_LINE, PROBE, CLAIM_GAP_MS, UNREVEALED_PENALTY, MISS_FIRES_ONE_IN, TIER_KEYS, TAKE;
+  var PROBE_GAP_MS, AFTER_FIND_FACTOR, MAX_FOUND, ODDS, NUMBER_WORDS2, COMPULSION_HINT, PROBE_LINE, PROBE, CLAIM_GAP_MS, UNREVEALED_PENALTY, MISS_FIRES_ONE_IN, TIER_KEYS, TAKE;
   var init_discovery = __esm({
     "src/discovery.ts"() {
       "use strict";
@@ -16237,7 +16455,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         deep: { sense: 0, count: true, effect: 80, hint: 65, word: 0 },
         blank: { sense: 0, count: true, effect: 100, hint: 100, word: 85 }
       };
-      NUMBER_WORDS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+      NUMBER_WORDS2 = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
       COMPULSION_HINT = "set off by something that happens, not a word";
       PROBE_LINE = "what has been planted in you?";
       PROBE = [
@@ -16549,21 +16767,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!isRecording()) return false;
     return !!matchFeelReal(line) || !!matchSeeIllusion(line) || !!matchPhantomTouch(line) || !!matchSuggestion(line) || !!matchBodyPartCommand(line) || !!matchActivityCommand(line);
   }
-  function lifespanOption(m) {
-    const amount = /^\d+$/.test(m[1]) ? Number(m[1]) : NUMBER_WORDS2[m[1]];
-    const ms = UNIT_MS2[m[2][0]];
-    if (!amount || !ms) return null;
-    return { kind: "lifespan", ms: Math.round(amount * ms) };
-  }
-  function parseTriggerOption(content) {
-    const text2 = content.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
-    if (!text2) return null;
-    for (const { pattern, option } of OPTION_PATTERNS) {
-      const match = pattern.exec(text2);
-      if (match) return option(match);
-    }
-    return null;
-  }
   function parseSayClause(raw) {
     const match = SAY_RAW.exec(raw);
     if (!match) return null;
@@ -16592,9 +16795,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const after = (m2) => text2.slice(m2.index + m2[0].length).replace(/^\s*(?:(?:and|then|so)\s+)*/, "").trim();
     let m = COND_WAKE_DELAY.exec(text2);
     if (m && !afterSuggestion(m)) {
-      const option = lifespanOption(m);
-      if (option?.kind !== "lifespan" || option.ms <= 0) return null;
-      return { fireOn: "wake", delayMs: option.ms, rest: after(m) };
+      const delayMs = spanMs(m);
+      return delayMs ? { fireOn: "wake", delayMs, rest: after(m) } : null;
     }
     const every = (m2) => EVERY_LEAD.test(m2[0]) ? { every: true } : {};
     m = COND_WAKE_NOW.exec(text2);
@@ -16648,8 +16850,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (TRIGGER_COMMIT.some((p) => p.test(text2))) return { kind: "commit" };
     const condition = parseCondition(content);
     if (condition) return { kind: "condition", condition };
-    const option = parseTriggerOption(content);
-    if (option) return { kind: "option", option };
+    const option2 = parseTriggerOption(content);
+    if (option2) return { kind: "option", option: option2 };
     for (const pattern of TRIGGER_START) {
       const match = pattern.exec(text2);
       if (!match) continue;
@@ -16696,13 +16898,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function takeOptions(rest, raw) {
     const options = [];
     for (let guard = 0; guard < 5 && rest; guard++) {
-      const found = OPTION_PATTERNS.map(({ pattern, option }) => ({ m: pattern.exec(rest), option })).find((x) => x.m);
-      if (!found?.m) break;
-      const opt = found.option(found.m);
-      if (opt) options.push(opt);
-      const words = found.m[0].trim().split(" ").filter(Boolean);
+      const found = findOption(rest);
+      if (!found) break;
+      const { option: option2, match: m } = found;
+      if (option2) options.push(option2);
+      const words = m[0].trim().split(" ").filter(Boolean);
       if (words.length) raw = raw.replace(new RegExp(String.raw`(?:[\s,;:.!?-]*\b(?:and|then|so)\b)?[\s,;:.!?-]*${words.join(String.raw`[^a-z0-9]+`)}[\s,;:.!?-]*`, "i"), " ");
-      rest = (rest.slice(0, found.m.index) + " " + rest.slice(found.m.index + found.m[0].length)).replace(/\s+/g, " ").replace(/(?:\s*\b(?:and|then|so)\b)+\s*$/, "").trim();
+      rest = (rest.slice(0, m.index) + " " + rest.slice(m.index + m[0].length)).replace(/\s+/g, " ").replace(/(?:\s*\b(?:and|then|so)\b)+\s*$/, "").trim();
     }
     return { rest, raw, options };
   }
@@ -16860,12 +17062,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return true;
     }
     if (parsed.kind === "option") {
-      const message = applyRecordingOption(parsed.option);
-      if (message === null) {
+      const messages = parseTriggerOptions(content).map(applyRecordingOption);
+      if (messages[0] === null) {
         if (!isRecording() && /\b(?:this|that|the) trigger\b/.test(normalize(content))) tellNotRecording(sender);
         return false;
       }
-      tellPlayer(message);
+      tellPlayer(messages[0]);
       return true;
     }
     if (parsed.kind === "condition") return handleConditionStart(sender, content, parsed.condition);
@@ -17028,7 +17230,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function stepView(t, n) {
     const st = t.then[n - 2];
     const v = { ...t, key: `${t.key}#${n}`, actions: st.actions };
-    for (const k of ["then", "chainRun", "chainKeep", "oneShot", "spent", "holdMs", "whileWorn", "noRemove", "wornHold"]) delete v[k];
+    for (const k of ["then", "chainRun", "chainKeep", "spent", "holdMs", "wornHold", ...FIRST_STEP_FIELDS]) delete v[k];
     if (st.holdMs) v.holdMs = st.holdMs;
     stepParents.set(v, t);
     return v;
@@ -17714,9 +17916,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const does = acts.length ? acts.slice(0, ROW_ACTIONS).join("; ") + (acts.length > ROW_ACTIONS ? ` +${acts.length - ROW_ACTIONS} more` : "") : "nothing yet";
     const tags = [];
     if (t.spent) tags.push("used up");
-    else if (t.oneShot) tags.push("works once");
+    tags.push(...optionWords(t, herLimits(), true));
     if (t.then) tags.push(t.chainRun ? `next step in ${describeWait(Math.max(0, t.chainRun.leftMs))}` : `${t.then.length + 1} steps`);
-    if (t.whileWorn) tags.push(describeWorn(t));
     const strength = describeStrength(t);
     if (!strength.startsWith("full strength")) tags.push(/faded|expired|vague/.test(strength) ? strength.replace(/\s*\(\d+\)$/, "") : "fading");
     if (holding) tags.push("holding you now");
@@ -18377,11 +18578,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       noteApplied(id);
     }
   }
-  var REMEMBER_PATTERNS, SAY_GAP_MS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, TRIGGER_START, TRIGGER_COMMIT, TRIGGER_CANCEL, DROP_INTO, TRIGGER_DROP, OPT_SUBJ, OPT_FILL, OPT_HEAD, OPT_YOU, OPT_OBEY, OPT_NUM, OPT_UNIT, NUMBER_WORDS2, UNIT_MS2, OPTION_PATTERNS, SAY_RAW, SAY_NORM, SAY_TIMES, NOT_WORDS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, COND_ARRIVE, COND_SPEAK, COND_ACTS, PAUSE, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, ACT_REST_MS, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, stepParents, CHAIN_GAP_MAX_MS, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, TRIGGER_RELEASE, COMPULSION_WORDS, COMPULSION_RELEASE, ORDINAL_RE, COMPULSION_NO_SPOKEN, COMPULSION_NO_DIGIT, TRIGGER_REMOVE_ALL, TRIGGER_REMOVE_COMPULSIONS, TRIGGER_REMOVE, TRIGGER_TAKE_BACK, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, REINFORCE, DEEPEN, DEEPEN_NEGATED, chainStarts, keptByCarry, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther;
+  var REMEMBER_PATTERNS, SAY_GAP_MS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, TRIGGER_START, TRIGGER_COMMIT, TRIGGER_CANCEL, DROP_INTO, TRIGGER_DROP, SAY_RAW, SAY_NORM, SAY_TIMES, NOT_WORDS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, COND_ARRIVE, COND_SPEAK, COND_ACTS, PAUSE, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, ACT_REST_MS, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, stepParents, CHAIN_GAP_MAX_MS, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, TRIGGER_RELEASE, COMPULSION_WORDS, COMPULSION_RELEASE, ORDINAL_RE, COMPULSION_NO_SPOKEN, COMPULSION_NO_DIGIT, TRIGGER_REMOVE_ALL, TRIGGER_REMOVE_COMPULSIONS, TRIGGER_REMOVE, TRIGGER_TAKE_BACK, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, REINFORCE, DEEPEN, DEEPEN_NEGATED, chainStarts, keptByCarry, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther;
   var init_voice = __esm({
     "src/voice.ts"() {
       "use strict";
       init_words();
+      init_trigger_options();
       init_ignored_items();
       init_log();
       init_names();
@@ -18538,109 +18740,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       TRIGGER_DROP = [
         new RegExp(String.raw`\byou (?:will |ll )?(?:drop|sink|fall|slip|go) ${DROP_INTO}\b`),
         new RegExp(String.raw`\b(?:it|this|that|this trigger|that trigger|the word|the words) (?:will )?(?:drops?|puts?|sends?|takes?) you ${DROP_INTO}\b`)
-      ];
-      OPT_SUBJ = String.raw`(?:this trigger|that trigger|the trigger|this word|that word|this phrase|that phrase|it)`;
-      OPT_FILL = String.raw`(?:(?:also|still|always|now|just|really|even|then|truly|definitely|surely) )*`;
-      OPT_HEAD = String.raw`(?:\b${OPT_SUBJ} ${OPT_FILL}(?:will )?${OPT_FILL}|(?<=^(?!(?:you|i|we|she|he|they) )(?:[a-z]+ )?)${OPT_FILL}will ${OPT_FILL})`;
-      OPT_YOU = String.raw`(?:you will|you ll|you)`;
-      OPT_OBEY = String.raw`(?:obey|respond to|answer|react to)`;
-      OPT_NUM = String.raw`(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty five|forty|fifty|sixty|ninety|half an?)`;
-      OPT_UNIT = String.raw`(minutes?|mins?|hours?|hrs?|days?)`;
-      NUMBER_WORDS2 = {
-        a: 1,
-        an: 1,
-        one: 1,
-        two: 2,
-        three: 3,
-        four: 4,
-        five: 5,
-        six: 6,
-        seven: 7,
-        eight: 8,
-        nine: 9,
-        ten: 10,
-        eleven: 11,
-        twelve: 12,
-        fifteen: 15,
-        twenty: 20,
-        thirty: 30,
-        "forty five": 45,
-        forty: 40,
-        fifty: 50,
-        sixty: 60,
-        ninety: 90,
-        "half a": 0.5,
-        "half an": 0.5
-      };
-      UNIT_MS2 = { m: 6e4, h: 36e5, d: 864e5 };
-      OPTION_PATTERNS = [
-        // Whole words only. First: the "only when I say it ..." family below would read these as
-        // "only me" if they came later.
-        ...[
-          String.raw`\bonly (?:when|if) (?:you hear |i say )?(?:it|the word|the words|the phrase|those words|that word|that phrase) (?:exactly|on its own|by itself|alone)\b`,
-          String.raw`\bonly the (?:exact|whole) (?:word|words|phrase)\b`,
-          String.raw`\b(?:exactly|precisely) as i say it\b`,
-          String.raw`\b(?:it|the word|the words|the phrase) (?:has|have|needs?) to be (?:said )?(?:exactly|on its own|by itself|whole)\b`,
-          String.raw`\bnot (?:as )?(?:a )?part of (?:another|other|a longer) words?\b`
-        ].map((src) => ({ pattern: new RegExp(src), option: () => ({ kind: "strict", value: true }) })),
-        // Works once / every time.
-        ...[
-          String.raw`${OPT_HEAD}(?:only )?works? (?:only )?(?:once|one time)\b`,
-          String.raw`\b${OPT_YOU} (?:only )?${OPT_OBEY} (?:it|this|that|this trigger|that trigger) (?:only )?(?:once|one time)\b`,
-          String.raw`\b(?:it is|it s|this is) (?:a )?one (?:time|shot|use)(?: only| trigger| thing)?\b`,
-          String.raw`\bonce and then (?:it is |it s |it will be )?(?:gone|done|forgotten)\b`
-        ].map((src) => ({ pattern: new RegExp(src), option: () => ({ kind: "once", value: true }) })),
-        ...[
-          String.raw`${OPT_HEAD}works? every (?:single )?time\b`,
-          String.raw`\b${OPT_YOU} ${OPT_OBEY} (?:it|this|that|this trigger|that trigger) every (?:single )?time\b`
-        ].map((src) => ({ pattern: new RegExp(src), option: () => ({ kind: "once", value: false }) })),
-        // Holds while the item is on (v1.16.20, DW): an item compulsion only; applyRecordingOption says so
-        // otherwise. "this trigger holds while you wear it", "it lasts until it comes off".
-        ...[
-          String.raw`${OPT_HEAD}(?:holds?|lasts?|stays?|works?|keeps? you)(?: on)? (?:for )?(?:as long as|while|until) (?:you (?:wear|have) (?:it|them|that|the item)(?: on)?|(?:it|they|that|the item) (?:is|s|are|re|comes?|come|gets?|get) (?:off|removed|taken off)|(?:it|they|that|the item) (?:is|s|are|re|stays?|stay) on)\b`,
-          // A garment taken off (v1.18.0): "this trigger holds while you are naked", "until you are
-          // dressed again", "while it stays off", "until it goes back on".
-          String.raw`${OPT_HEAD}(?:holds?|lasts?|stays?|works?|keeps? you)(?: on)? (?:for )?(?:as long as|while|until) (?:you (?:are|re|stay|remain) (?:naked|undressed|bare|stripped|nude|topless|bottomless|barefoot)|you (?:are|re|get) dressed(?: again)?|(?:it|they|that) (?:is|s|are|re|stays?|stay) off|(?:it|they|that) (?:goes?|go|is put|are put|comes?|come) back on)\b`,
-          // A pose (v1.19.8, DW): "this trigger holds while you kneel", "while you stay like that",
-          // "until you stand up", "as long as you stay on your knees".
-          String.raw`${OPT_HEAD}(?:holds?|lasts?|stays?|works?|keeps? you)(?: on)? (?:for )?(?:as long as|while|until) (?:you (?:stay |remain |are |keep )?(?:kneel(?:ing)?|on your knees|on all fours|hogtied|like that|that way|like this|in that (?:pose|position)|in this (?:pose|position)|(?:with )?your (?:arms|hands|legs) (?:up|out|down|behind your back|spread|open|closed|together))|you (?:stand|get) up|you move(?: again)?|you change (?:your )?(?:pose|position))\b`
-        ].map((src) => ({ pattern: new RegExp(src), option: () => ({ kind: "whileWorn" }) })),
-        // v1.19.4 (DW): "you cannot take it off", "you can't remove it", "you are unable to take it off".
-        ...[
-          String.raw`\byou (?:cannot|can t|can not|cant|will not|won t|wont|are not able to|are unable to|may not|must not) (?:take (?:it|them|that) off|take off (?:it|them|that)|remove (?:it|them|that)|get (?:it|them|that) off|struggle out of (?:it|them|that))\b`
-        ].map((src) => ({ pattern: new RegExp(src), option: () => ({ kind: "noRemove" }) })),
-        // Lifespan.
-        ...[
-          String.raw`${OPT_HEAD}(?:only )?(?:lasts?|holds?|stays?|works?) (?:for )?(?:the next )?(?:about )?${OPT_NUM} ${OPT_UNIT}\b`,
-          String.raw`${OPT_HEAD}(?:fades?|wears? off|goes away|disappears?|ends?|expires?) (?:in|after) (?:about )?${OPT_NUM} ${OPT_UNIT}\b`,
-          String.raw`\b${OPT_YOU} (?:only )?${OPT_OBEY} (?:it|this|that|this trigger|that trigger) for (?:the next )?(?:about )?${OPT_NUM} ${OPT_UNIT}\b`
-        ].map((src) => ({ pattern: new RegExp(src), option: lifespanOption })),
-        ...[
-          String.raw`${OPT_HEAD}(?:lasts?|stays?|holds?) forever\b`,
-          String.raw`${OPT_HEAD}never (?:fades?|wears? off|goes away|ends?|expires?)\b`
-        ].map((src) => ({ pattern: new RegExp(src), option: () => ({ kind: "lifespan", ms: 0 }) })),
-        // Who may fire it. The subject's own setting still caps whatever is asked for here.
-        ...[
-          String.raw`\b(?:anyone|anybody|everyone|whoever) (?:can|may|could) (?:use|say|fire) (?:it|this|that|this trigger|that trigger|the word|the words|those words)\b`,
-          String.raw`\bwhoever says (?:it|this|that|the word|the words|those words)\b`,
-          String.raw`\bno matter who says (?:it|this|that|the word|the words|those words)\b`,
-          String.raw`\b${OPT_SUBJ} works for (?:anyone|anybody|everyone)\b`
-        ].map((src) => ({ pattern: new RegExp(src), option: () => ({ kind: "scope", scope: "everyone" }) })),
-        ...[
-          String.raw`\byour owner (?:can|may|could) (?:also )?(?:use|say|fire) (?:it|this|that)\b`
-        ].map((src) => ({ pattern: new RegExp(src), option: () => ({ kind: "scope", scope: "owner" }) })),
-        ...[
-          String.raw`\byour (?:lovers?|partners?) (?:can|may|could) (?:also )?(?:use|say|fire) (?:it|this|that)\b`
-        ].map((src) => ({ pattern: new RegExp(src), option: () => ({ kind: "scope", scope: "lovers" }) })),
-        ...[
-          String.raw`\byour friends? (?:can|may|could) (?:also )?(?:use|say|fire) (?:it|this|that)\b`
-        ].map((src) => ({ pattern: new RegExp(src), option: () => ({ kind: "scope", scope: "friends" }) })),
-        ...[
-          String.raw`\bonly (?:i|me) (?:can|may|could) (?:use|say|fire) (?:it|this|that|this trigger|that trigger)\b`,
-          String.raw`\b${OPT_SUBJ} (?:only )?works for me(?: alone| only)?\b`,
-          String.raw`\bonly (?:from|in) my voice\b`,
-          String.raw`\bonly (?:when|if) i say (?:it|this|that|the word|the words|those words)\b`
-        ].map((src) => ({ pattern: new RegExp(src), option: () => ({ kind: "scope", scope: "hypnotist" }) }))
       ];
       SAY_RAW = /\byou(?:\s+will|\s*['‘’ʼ]ll)?\s+(?:say|repeat|recite|(?:answer|reply|respond)\s+with)(?:\s+(?:the\s+words|these\s+words|this))?\s*[,:]?\s+(.+?)\s*$/i;
       SAY_NORM = /\byou (?:will |ll )?(?:say|repeat|recite|(?:answer|reply|respond) with)\b/;
@@ -22103,7 +22202,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.61.2"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.62.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -22176,7 +22275,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.61.2"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.62.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -23035,14 +23134,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const value2 = typeof message?.value === "string" ? message.value : "";
       const r = choice.range;
       const valid = r ? /^\d{1,5}$/.test(value2) && String(Number(value2)) === value2 && Number(value2) >= r.min && Number(value2) <= r.max : choice.options.some((o) => o.key === value2);
-      const option = valid ? { key: value2, label: remoteChoiceLabel(choice, value2) } : null;
-      if (!option) {
+      const option2 = valid ? { key: value2, label: remoteChoiceLabel(choice, value2) } : null;
+      if (!option2) {
         const text2 = `That is not one of the choices for ${choice.label}.`;
         reply(sender, mode, { ok: false, text: text2 });
         return text2;
       }
       if (choice.get() === value2) {
-        reply(sender, mode, { ok: true, text: `${choice.label} is already ${option.label}.` });
+        reply(sender, mode, { ok: true, text: `${choice.label} is already ${option2.label}.` });
         return "unchanged";
       }
       if (!keyLevelAllows(mode, value2 === choice.off, !!choice.moderate)) {
@@ -23053,7 +23152,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         return text2;
       }
       choice.set(value2);
-      const what = choice.key === "depthDefaults" ? "reset your Depth requirements to their defaults" : `set ${choice.label} to ${option.label}`;
+      const what = choice.key === "depthDefaults" ? "reset your Depth requirements to their defaults" : `set ${choice.label} to ${option2.label}`;
       noteRemoteChange({ at: Date.now(), by: sender, byName: who, what });
       tellPlayer(`${who} (your keyholder) ${what}.`);
       log(`keyholder ${sender} ${what}`);
@@ -27198,6 +27297,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       "use strict";
       init_compulsion_acts();
       init_planted();
+      init_trigger_options();
       PLANT_GROUPS = [
         {
           key: "plant",
@@ -27214,15 +27314,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           title: "Shape it (before remember trigger)",
           hint: "Their own settings still cap how long it lasts and who may fire it.",
           lines: [
-            { id: "once", label: "this trigger works only once", phrase: "this trigger works only once" },
-            { id: "every", label: "this trigger works every time", phrase: "this trigger works every time" },
-            { id: "lasts", label: "it lasts 2 hours", phrase: "it lasts 2 hours" },
-            { id: "anyone", label: "anyone can use it", phrase: "anyone can use it" },
-            { id: "only-me", label: "only I can use it", phrase: "only I can use it" },
-            { id: "owner", label: "your owner can use it", phrase: "your owner can use it" },
-            { id: "lovers", label: "your lovers can use it", phrase: "your lovers can use it" },
-            { id: "friends", label: "your friends can use it", phrase: "your friends can use it" },
-            { id: "exact", label: "only when you hear it exactly (whole words)", phrase: "only when you hear it exactly" },
+            ...optionLines("word"),
             { id: "drop", label: "you will drop into trance (needs Drop triggers on)", phrase: "you will drop into trance" },
             {
               id: "react",
@@ -27301,11 +27393,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
               sample: "whenever you kneel, you will kneel",
               choices: COMPULSION_ACTS.filter((a) => a.pose).map((a) => ({ label: a.pose.self, phrase: `whenever ${a.pose.self}, ` }))
             },
-            { id: "every", label: "this trigger works every time", phrase: "this trigger works every time" },
-            { id: "worn", label: "this trigger holds while you wear it (item, or clothing put on)", phrase: "this trigger holds while you wear it" },
-            { id: "noremove", label: "you cannot take it off (item compulsions: they can't remove it while it holds)", phrase: "you cannot take it off" },
-            { id: "bare", label: "this trigger holds while you are undressed (clothing taken off)", phrase: "this trigger holds while you are undressed" },
-            { id: "posehold", label: "this trigger holds while you stay like that (poses: until they move out of it)", phrase: "this trigger holds while you stay like that" }
+            ...optionLines("compulsion")
           ]
         },
         {
@@ -27631,7 +27719,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.61.2"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.62.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -28748,7 +28836,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.61.2"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.62.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -28775,7 +28863,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.61.2"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.62.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -28867,14 +28955,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.61.2"})`);
+      info(`script loaded (v${"1.62.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.61.2",
+          version: "1.62.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -29064,10 +29152,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.61.2"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.62.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.61.2";
+    page2.__ECHS_LOADED__ = "1.62.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

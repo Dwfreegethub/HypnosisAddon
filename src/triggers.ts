@@ -1,6 +1,7 @@
 import { log, isTestingMode } from "./log";
 import { displayNameOf, roomCharacter, roomName } from "./names";
-import { plural } from "./words";
+import { describeSpan } from "./words";
+import { askOption, storeOptions, optionWords, scopeWithin, type Asked, type HerLimits, type TriggerOption } from "./trigger-options";
 import { tellPlayer } from "./notify";
 import { compulsionAct, actMatches } from "./compulsion-acts";
 import { type ChainStep, stepRefusal, describeWait } from "./chain";
@@ -21,7 +22,6 @@ import {
 	SETTINGS_SAFE_SIZE,
 	Trigger,
 	TriggerScope,
-	TRIGGER_SCOPE_KEYS,
 	TRIGGER_SCOPES,
 } from "./storage";
 import { isSessionActiveWith } from "./session";
@@ -403,36 +403,20 @@ export function phraseMatches(t: Trigger, normalisedText: string): boolean {
 	return ` ${normalisedText} `.includes(` ${t.phrase} `);
 }
 
-/** "45 minutes", "2 hours", "3 days" — for a known, exact span. */
-export function describeSpan(ms: number): string {
-	const minutes = Math.max(1, Math.round(ms / 60_000));
-	if (minutes < 120) return plural(minutes, "minute");
-	const hours = Math.round(minutes / 60);
-	if (hours < 48) return `${hours} hours`;
-	return `${Math.round(hours / 24)} days`;
-}
-
-/** "holds while worn, can't take it off", or "" for a trigger that holds by time. */
-export function describeWorn(t: Trigger): string {
-	if (!t.whileWorn) return "";
-	if (compulsionAct(t.act)?.pose) return "holds while in the pose";
-	return t.noRemove ? "holds while worn, can't take it off" : "holds while worn";
+/** Her settings that cap a trigger's options (trigger-options.ts). */
+export function herLimits(): HerLimits {
+	return {
+		scope: getTriggerScope(),
+		lifespanMs: getTriggerLifespan() * 60_000,
+		dropOnce: getDropMode() === "once",
+		strictAll: getFeatures().strictTriggerMatch,
+	};
 }
 
 /** A trigger's options beyond its actions, in words, or "" for a plain trigger. Used by the list
  * and the hypnotist's SAVED line. Never names the phrase. */
 export function describeOptions(t: Trigger): string {
-	const parts: string[] = [];
-	if (t.spent) parts.push("used up, letting go");
-	else if (t.oneShot) parts.push("works once");
-	if (typeof t.expiresAt === "number") {
-		const left = t.expiresAt - Date.now();
-		parts.push(left > 0 ? `ends in ${describeSpan(left)}` : "expired");
-	}
-	if (t.strict) parts.push("whole words only");
-	if (t.whileWorn) parts.push(describeWorn(t));
-	if (t.scope) parts.push(`fired by: ${scopeLabel(effectiveScope(t))}`);
-	return parts.join(", ");
+	return [...(t.spent ? ["used up, letting go"] : []), ...optionWords(t, herLimits())].join(", ");
 }
 
 /** Human wording for how a trigger is holding up. */
@@ -544,15 +528,8 @@ interface Recording {
 	 * that allowed the planting is the depth it was planted at, and the subject may well have
 	 * drifted between the two. */
 	plantedDepth: number;
-	/** Options the installer spoke while recording. See TriggerOption. */
-	oneShot?: boolean;
-	lifespanMs?: number;
-	scope?: TriggerScope;
-	strict?: boolean;
-	/** v1.16.20: hold while the item is worn (an item compulsion only). */
-	whileWorn?: boolean;
-	/** v1.19.4: and she can't take it off herself meanwhile. */
-	noRemove?: boolean;
+	/** Options the installer spoke while recording (trigger-options.ts). */
+	asked: Asked;
 	/** A delayed compulsion: fires on a condition rather than a phrase (Build 6). */
 	condition?: TriggerCondition;
 	/** Reactions recorded into a WORD trigger (v1.16.13): each becomes a compulsion switched on only
@@ -644,22 +621,6 @@ function recordingLabel(): string {
 		? `the compulsion (${describeConditionFor(recording.condition, recording.hypnotistId, "they")})`
 		: `"${recording.phrase}"`;
 }
-
-/** One thing the installer can say about the trigger being recorded; parsed in voice.ts.
- * `ms: 0` clears a lifespan asked for earlier ("it lasts forever"). */
-export type TriggerOption =
-	| { kind: "once"; value: boolean }
-	| { kind: "lifespan"; ms: number }
-	| { kind: "scope"; scope: TriggerScope }
-	| { kind: "strict"; value: boolean }
-	/** v1.16.20: an item compulsion holds while the item stays on. */
-	| { kind: "whileWorn" }
-	/** v1.19.4 (DW): and she can't take it off herself. */
-	| { kind: "noRemove" };
-
-/** Longest lifespan an installer may ask for. Past a month the ask means nothing next to decay,
- * and an absurd number ("lasts 99999 days") should land somewhere sane rather than overflow. */
-const MAX_REQUESTED_LIFESPAN_MS = 30 * 86_400_000;
 
 let recording: Recording | null = null;
 
@@ -917,65 +878,7 @@ export function addReaction(condition: TriggerCondition, from: number): string |
  * is told exactly what was noted — rule 5, and they cannot see her screen. */
 export function applyRecordingOption(option: TriggerOption): string | null {
 	if (!recording) return null;
-	let noted: string;
-	switch (option.kind) {
-		case "once":
-			// Kept as said, true OR false: a drop trigger defaults to one-time only when the
-			// installer said nothing, so "it works every time" has to be remembered as a no.
-			recording.oneShot = option.value;
-			noted = option.value ? "it will work once, then be gone" : "it will work every time";
-			break;
-		case "lifespan":
-			if (option.ms <= 0) {
-				recording.lifespanMs = undefined;
-				noted = "no time limit of its own (decay still applies)";
-			} else {
-				recording.lifespanMs = Math.min(option.ms, MAX_REQUESTED_LIFESPAN_MS);
-				noted = `it will last ${describeSpan(recording.lifespanMs)}`;
-			}
-			break;
-		case "scope":
-			recording.scope = option.scope;
-			noted = `who can fire it: ${scopeLabel(option.scope)}`;
-			break;
-		case "strict":
-			recording.strict = option.value || undefined;
-			noted = option.value ? "only the whole words will fire it" : "it fires anywhere in a line";
-			break;
-		case "whileWorn": {
-			// Only an item or clothing compulsion has something to wear (rule 5: say so rather than keep it silently).
-			const act = compulsionAct(recording.condition?.act);
-			// A pose (v1.19.8) holds while she stays in it; "you move" has no pose to stay in.
-			if (act?.pose) {
-				if (!act.pose.states.length) {
-					noted = "\"whenever you move\" has no pose to stay in, so holding while it lasts is ignored; name the pose (kneel, raise your arms…)";
-					break;
-				}
-				recording.whileWorn = true;
-				noted = `it holds while they stay that way (${act.pose.self.replace(/^you /, "").replace(/\byour\b/g, "their")}) and lets go when they move out of it; arousal repeats meanwhile (after 2, 2, 2, 5, then every 10 minutes) and orgasm too (5, 10, then every 20)`;
-				break;
-			}
-			if (!act?.items && !act?.clothes) {
-				noted = "holding while worn only works on an item, clothing or pose compulsion (gags you, takes your top off, you kneel…), so it's ignored";
-				break;
-			}
-			recording.whileWorn = true;
-			const until = act.clothes?.dir === "off" ? "until that garment goes back on" : act.clothes ? "for as long as they wear that garment and lets go when it comes off" : "for as long as they wear the item and lets go when it comes off";
-			noted = `it holds ${until}; arousal repeats meanwhile (after 2, 2, 2, 5, then every 10 minutes) and orgasm too (5, 10, then every 20)`;
-			break;
-		}
-		case "noRemove": {
-			// An item only: a garment can't be held on her by her own client (the wardrobe is BC's).
-			if (!compulsionAct(recording.condition?.act)?.items) {
-				noted = "they can be kept from taking off only an item a compulsion is about (gags you, ties your arms, plugs you…), so it's ignored";
-				break;
-			}
-			recording.whileWorn = true;
-			recording.noRemove = true;
-			noted = "they can't take the item off themselves while it holds (no removing, struggling out or swapping it); anyone else still can, and that lets it go. It holds while they wear it, as \"holds while you wear it\" does";
-			break;
-		}
-	}
+	const noted = askOption(option, recording.asked, compulsionAct(recording.condition?.act));
 	log(`trigger ${recordingLabel()} option: ${noted}`);
 	tellHypnotist(recording.hypnotistId, `[trigger] Noted for ${recordingLabel()}: ${noted}.`);
 	return "The shape of it shifts, just slightly.";
@@ -1163,6 +1066,7 @@ export function beginRecording(
 		hypnotistName,
 		phrase,
 		actions: [],
+		asked: {},
 		plantedDepth,
 		condition,
 	};
@@ -1319,48 +1223,13 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 		}
 		copyWatch(condition, trigger);
 	}
-	// A drop trigger is one-time unless its installer said "every time" AND she allows more than
-	// once (decision 10: unspecified means one-time, and her setting is the ceiling).
-	const isDrop = trigger.actions.includes(DROP_ACTION);
-	// A delayed compulsion is one-time by default too (spec: "defaults to ONE_SHOT"): "5 minutes
-	// after you wake, kneel" means the next time, not every time, unless the installer says so.
-	if (
-		recording.oneShot === true ||
-		(!!condition && recording.oneShot !== false) ||
-		(isDrop && (recording.oneShot !== false || getDropMode() === "once"))
-	) {
-		trigger.oneShot = true;
-	}
-	if (recording.strict) trigger.strict = true;
-	const heldAct = compulsionAct(trigger.act);
-	if (recording.whileWorn && (heldAct?.items || heldAct?.clothes || heldAct?.pose?.states.length)) trigger.whileWorn = true;
-	if (recording.noRemove && compulsionAct(trigger.act)?.items) trigger.noRemove = true;
-	if (recording.scope) trigger.scope = recording.scope;
+	// What was asked for, within her settings; `notes` is whatever they changed about it, told to the
+	// hypnotist plainly. The trigger works, just not quite as asked, and they cannot see her settings.
+	const notes = storeOptions(trigger, recording.asked, herLimits(), trigger.actions.includes(DROP_ACTION));
 	// Delay chains (v1.43.0).
 	if (steps.length) trigger.then = steps.map((st) => ({ ...st, actions: st.actions.slice() }));
 	if (recording.holdMs) trigger.holdMs = recording.holdMs;
 	if (recording.keep && steps.length) trigger.chainKeep = true;
-	// Her lifespan ceiling clamps whatever was asked for, and applies even when nothing was: a
-	// subject who caps triggers at an hour gets that on every trigger planted from now on.
-	const ceilingMs = getTriggerLifespan() * 60_000;
-	const asked = recording.lifespanMs;
-	const lifespan = ceilingMs > 0 ? Math.min(asked ?? Infinity, ceilingMs) : asked;
-	if (lifespan) trigger.expiresAt = trigger.installedAt + lifespan;
-	// Whatever her settings changed about what he asked for, told to him plainly. The trigger
-	// works, just not quite as asked, and he cannot see her settings screen to find out why.
-	const notes: string[] = [];
-	if (ceilingMs > 0 && (asked === undefined || asked > ceilingMs)) {
-		notes.push(`Their settings let a trigger live at most ${describeSpan(ceilingMs)}, so it ends then.`);
-	}
-	if (trigger.scope && scopeIsWider(trigger.scope, getTriggerScope())) {
-		notes.push(`Their settings only allow "${scopeLabel(getTriggerScope())}", so that is who can fire it.`);
-	}
-	if (isDrop && recording.oneShot === false && getDropMode() === "once") {
-		notes.push("Their settings let a drop trigger work only once, so it will.");
-	}
-	if (getFeatures().strictTriggerMatch && !trigger.strict) {
-		notes.push("Their settings make every trigger fire on the whole words only.");
-	}
 	// Reactions (v1.16.13): each its own compulsion, gated on this word. The word carries one
 	// react: id per reaction, which is what makes it hold while they are on.
 	const reactions = recording.condition ? [] : (recording.reactions ?? []);
@@ -1419,21 +1288,10 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 
 export { TRIGGER_SCOPES };
 
-function scopeLabel(scope: TriggerScope): string {
-	return TRIGGER_SCOPES.find((s) => s.key === scope)?.label ?? scope;
-}
-
-/** Is `a` a wider scope than `b`? Wider = later in the tightest-first list. */
-function scopeIsWider(a: TriggerScope, b: TriggerScope): boolean {
-	return TRIGGER_SCOPE_KEYS.indexOf(a) > TRIGGER_SCOPE_KEYS.indexOf(b);
-}
-
 /** The scope a trigger actually fires under: the narrower of what its installer asked for and
  * what the subject allows. The installer can narrow it; they can never widen it (rule 1). */
 export function effectiveScope(t: Trigger): TriggerScope {
-	const global = getTriggerScope();
-	if (!t.scope) return global;
-	return scopeIsWider(t.scope, global) ? global : t.scope;
+	return scopeWithin(t.scope, getTriggerScope());
 }
 
 /** Does this speaker clear the subject's chosen scope? The ladder itself is in ladder.ts, shared

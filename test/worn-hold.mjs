@@ -79,7 +79,7 @@ const putOn = (group, name, by = rei) => {
 const plant = (lines) => { under(); for (const l of lines) say(l); say("Missy, remember trigger"); session.wakeByHypnotist(HYP); drainPaced(); };
 
 // --- the option -----------------------------------------------------------------------------------
-check("parse: holds while you wear it", voice.parseTriggerControl("Missy, this trigger holds while you wear it"), { kind: "option", option: { kind: "whileWorn" } });
+check("parse: holds while you wear it", voice.parseTriggerControl("Missy, this trigger holds while you wear it"), { kind: "option", option: { kind: "whileWorn", value: true } });
 check("parse: lasts until it comes off", voice.parseTriggerControl("Missy, it lasts until it comes off")?.option?.kind, "whileWorn");
 check("parse: a time is still a lifespan", voice.parseTriggerControl("Missy, it lasts ten minutes")?.option?.kind, "lifespan");
 

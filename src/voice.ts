@@ -1,4 +1,6 @@
 import { plural } from "./words";
+import { findOption, parseTriggerOption, parseTriggerOptions, spanMs, optionWords, FIRST_STEP_FIELDS, OPT_NUM, OPT_UNIT, type TriggerOption } from "./trigger-options";
+export { parseTriggerOption, parseTriggerOptions };
 import { isIgnoredItem } from "./ignored-items";
 import { log, warn, isTestingMode, isUnitTestBundle } from "./log";
 import { nameOrNumber, roomCharacter, escapeRegExp } from "./names";
@@ -184,7 +186,6 @@ import {
 	applyRecordingOption,
 	markSpent,
 	describeOptions,
-	TriggerOption,
 	DROP_ACTION,
 	sayActionId,
 	TriggerCondition,
@@ -194,7 +195,7 @@ import {
 	compulsionsFor,
 	addReaction,
 	reactionRefusal,
-	describeWorn,
+	herLimits,
 	recordedActionCount,
 	isRecordingWord,
 	REACT_PREFIX,
@@ -674,129 +675,6 @@ export function isTriggerSetupLine(sender: number, content: string): boolean {
 	return !!matchFeelReal(line) || !!matchSeeIllusion(line) || !!matchPhantomTouch(line) || !!matchSuggestion(line) || !!matchBodyPartCommand(line) || !!matchActivityCommand(line);
 }
 
-// Options the installer can speak while a trigger is being recorded (v0.87.0, design.md "Trigger
-// Overhaul"). Worded the way someone would say it in a scene, not as settings — DW asked for these
-// to sound as natural as possible.
-//
-// Matched against a light normalisation that KEEPS DIGITS: normalize() turns "lasts 2 hours" into
-// "lasts hours". Apostrophes become spaces, so "you'll" is "you ll" and "it's" is "it s".
-//
-// Every pattern is anchored on the trigger itself ("this trigger", "it", "the word") or on who says
-// it, never on a bare time or a bare "once". A recording is in progress when these are heard, and a
-// line that is not an option is RECORDED as a suggestion — so "Missy, for the next hour you cannot
-// move" has to stay a suggestion, not quietly become a lifespan. Checked BEFORE the start patterns,
-// because "only when I say it exactly" contains TRIGGER_START's "when I say (.+)".
-const OPT_SUBJ = String.raw`(?:this trigger|that trigger|the trigger|this word|that word|this phrase|that phrase|it)`;
-/** What goes in front of an option's verb (v1.29.4, a player's report). Filler words may sit around
- * "will": "it will also last forever", "it still works every time", "it will always work every time".
- * And the trigger may go unsaid when "will" opens the line, with at most the name before it: "Missy, will
- * work every time, you hear me?". Not after you/I/we/she/he/they, so "you will stay for 2 hours" stays a
- * suggestion. The lookbehind keeps the name out of the match, so takeOptions does not cut it out. */
-const OPT_FILL = String.raw`(?:(?:also|still|always|now|just|really|even|then|truly|definitely|surely) )*`;
-const OPT_HEAD = String.raw`(?:\b${OPT_SUBJ} ${OPT_FILL}(?:will )?${OPT_FILL}|(?<=^(?!(?:you|i|we|she|he|they) )(?:[a-z]+ )?)${OPT_FILL}will ${OPT_FILL})`;
-const OPT_YOU = String.raw`(?:you will|you ll|you)`;
-const OPT_OBEY = String.raw`(?:obey|respond to|answer|react to)`;
-const OPT_NUM = String.raw`(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty five|forty|fifty|sixty|ninety|half an?)`;
-const OPT_UNIT = String.raw`(minutes?|mins?|hours?|hrs?|days?)`;
-const NUMBER_WORDS: Record<string, number> = {
-	a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
-	ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, "forty five": 45, forty: 40,
-	fifty: 50, sixty: 60, ninety: 90, "half a": 0.5, "half an": 0.5,
-};
-const UNIT_MS: Record<string, number> = { m: 60_000, h: 3_600_000, d: 86_400_000 };
-
-const OPTION_PATTERNS: { pattern: RegExp; option: (m: RegExpExecArray) => TriggerOption | null }[] = [
-	// Whole words only. First: the "only when I say it ..." family below would read these as
-	// "only me" if they came later.
-	...[
-		String.raw`\bonly (?:when|if) (?:you hear |i say )?(?:it|the word|the words|the phrase|those words|that word|that phrase) (?:exactly|on its own|by itself|alone)\b`,
-		String.raw`\bonly the (?:exact|whole) (?:word|words|phrase)\b`,
-		String.raw`\b(?:exactly|precisely) as i say it\b`,
-		String.raw`\b(?:it|the word|the words|the phrase) (?:has|have|needs?) to be (?:said )?(?:exactly|on its own|by itself|whole)\b`,
-		String.raw`\bnot (?:as )?(?:a )?part of (?:another|other|a longer) words?\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "strict", value: true }) })),
-	// Works once / every time.
-	...[
-		String.raw`${OPT_HEAD}(?:only )?works? (?:only )?(?:once|one time)\b`,
-		String.raw`\b${OPT_YOU} (?:only )?${OPT_OBEY} (?:it|this|that|this trigger|that trigger) (?:only )?(?:once|one time)\b`,
-		String.raw`\b(?:it is|it s|this is) (?:a )?one (?:time|shot|use)(?: only| trigger| thing)?\b`,
-		String.raw`\bonce and then (?:it is |it s |it will be )?(?:gone|done|forgotten)\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "once", value: true }) })),
-	...[
-		String.raw`${OPT_HEAD}works? every (?:single )?time\b`,
-		String.raw`\b${OPT_YOU} ${OPT_OBEY} (?:it|this|that|this trigger|that trigger) every (?:single )?time\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "once", value: false }) })),
-	// Holds while the item is on (v1.16.20, DW): an item compulsion only; applyRecordingOption says so
-	// otherwise. "this trigger holds while you wear it", "it lasts until it comes off".
-	...[
-		String.raw`${OPT_HEAD}(?:holds?|lasts?|stays?|works?|keeps? you)(?: on)? (?:for )?(?:as long as|while|until) (?:you (?:wear|have) (?:it|them|that|the item)(?: on)?|(?:it|they|that|the item) (?:is|s|are|re|comes?|come|gets?|get) (?:off|removed|taken off)|(?:it|they|that|the item) (?:is|s|are|re|stays?|stay) on)\b`,
-		// A garment taken off (v1.18.0): "this trigger holds while you are naked", "until you are
-		// dressed again", "while it stays off", "until it goes back on".
-		String.raw`${OPT_HEAD}(?:holds?|lasts?|stays?|works?|keeps? you)(?: on)? (?:for )?(?:as long as|while|until) (?:you (?:are|re|stay|remain) (?:naked|undressed|bare|stripped|nude|topless|bottomless|barefoot)|you (?:are|re|get) dressed(?: again)?|(?:it|they|that) (?:is|s|are|re|stays?|stay) off|(?:it|they|that) (?:goes?|go|is put|are put|comes?|come) back on)\b`,
-		// A pose (v1.19.8, DW): "this trigger holds while you kneel", "while you stay like that",
-		// "until you stand up", "as long as you stay on your knees".
-		String.raw`${OPT_HEAD}(?:holds?|lasts?|stays?|works?|keeps? you)(?: on)? (?:for )?(?:as long as|while|until) (?:you (?:stay |remain |are |keep )?(?:kneel(?:ing)?|on your knees|on all fours|hogtied|like that|that way|like this|in that (?:pose|position)|in this (?:pose|position)|(?:with )?your (?:arms|hands|legs) (?:up|out|down|behind your back|spread|open|closed|together))|you (?:stand|get) up|you move(?: again)?|you change (?:your )?(?:pose|position))\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "whileWorn" }) })),
-	// v1.19.4 (DW): "you cannot take it off", "you can't remove it", "you are unable to take it off".
-	...[
-		String.raw`\byou (?:cannot|can t|can not|cant|will not|won t|wont|are not able to|are unable to|may not|must not) (?:take (?:it|them|that) off|take off (?:it|them|that)|remove (?:it|them|that)|get (?:it|them|that) off|struggle out of (?:it|them|that))\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "noRemove" }) })),
-	// Lifespan.
-	...[
-		String.raw`${OPT_HEAD}(?:only )?(?:lasts?|holds?|stays?|works?) (?:for )?(?:the next )?(?:about )?${OPT_NUM} ${OPT_UNIT}\b`,
-		String.raw`${OPT_HEAD}(?:fades?|wears? off|goes away|disappears?|ends?|expires?) (?:in|after) (?:about )?${OPT_NUM} ${OPT_UNIT}\b`,
-		String.raw`\b${OPT_YOU} (?:only )?${OPT_OBEY} (?:it|this|that|this trigger|that trigger) for (?:the next )?(?:about )?${OPT_NUM} ${OPT_UNIT}\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: lifespanOption })),
-	...[
-		String.raw`${OPT_HEAD}(?:lasts?|stays?|holds?) forever\b`,
-		String.raw`${OPT_HEAD}never (?:fades?|wears? off|goes away|ends?|expires?)\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "lifespan", ms: 0 }) })),
-	// Who may fire it. The subject's own setting still caps whatever is asked for here.
-	...[
-		String.raw`\b(?:anyone|anybody|everyone|whoever) (?:can|may|could) (?:use|say|fire) (?:it|this|that|this trigger|that trigger|the word|the words|those words)\b`,
-		String.raw`\bwhoever says (?:it|this|that|the word|the words|those words)\b`,
-		String.raw`\bno matter who says (?:it|this|that|the word|the words|those words)\b`,
-		String.raw`\b${OPT_SUBJ} works for (?:anyone|anybody|everyone)\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "scope", scope: "everyone" }) })),
-	...[
-		String.raw`\byour owner (?:can|may|could) (?:also )?(?:use|say|fire) (?:it|this|that)\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "scope", scope: "owner" }) })),
-	...[
-		String.raw`\byour (?:lovers?|partners?) (?:can|may|could) (?:also )?(?:use|say|fire) (?:it|this|that)\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "scope", scope: "lovers" }) })),
-	...[
-		String.raw`\byour friends? (?:can|may|could) (?:also )?(?:use|say|fire) (?:it|this|that)\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "scope", scope: "friends" }) })),
-	...[
-		String.raw`\bonly (?:i|me) (?:can|may|could) (?:use|say|fire) (?:it|this|that|this trigger|that trigger)\b`,
-		String.raw`\b${OPT_SUBJ} (?:only )?works for me(?: alone| only)?\b`,
-		String.raw`\bonly (?:from|in) my voice\b`,
-		String.raw`\bonly (?:when|if) i say (?:it|this|that|the word|the words|those words)\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "scope", scope: "hypnotist" }) })),
-];
-
-function lifespanOption(m: RegExpExecArray): TriggerOption | null {
-	const amount = /^\d+$/.test(m[1]) ? Number(m[1]) : NUMBER_WORDS[m[1]];
-	const ms = UNIT_MS[m[2][0]];
-	if (!amount || !ms) return null;
-	return { kind: "lifespan", ms: Math.round(amount * ms) };
-}
-
-/** The pure half of option parsing, exported for the suite. */
-export function parseTriggerOption(content: string): TriggerOption | null {
-	const text = content
-		.toLowerCase()
-		.replace(/[^a-z0-9\s]/g, " ")
-		.replace(/\s+/g, " ")
-		.trim();
-	if (!text) return null;
-	for (const { pattern, option } of OPTION_PATTERNS) {
-		const match = pattern.exec(text);
-		if (match) return option(match);
-	}
-	return null;
-}
-
 // Words a trigger makes the subject say (v0.90.0, Build 5): "Missy, you will say 'I obey'", with an
 // optional "three times" for a mantra. Read from the RAW line, not the normalised one — the words
 // are spoken back exactly as the hypnotist typed them, capitals and punctuation included.
@@ -894,9 +772,8 @@ export function parseCondition(content: string): ParsedCondition | null {
 			.trim();
 	let m = COND_WAKE_DELAY.exec(text);
 	if (m && !afterSuggestion(m)) {
-		const option = lifespanOption(m);
-		if (option?.kind !== "lifespan" || option.ms <= 0) return null;
-		return { fireOn: "wake", delayMs: option.ms, rest: after(m) };
+		const delayMs = spanMs(m);
+		return delayMs ? { fireOn: "wake", delayMs, rest: after(m) } : null;
 	}
 	// "whenever …" means every time (v1.16.12).
 	const every = (m: RegExpExecArray) => (EVERY_LEAD.test(m[0]) ? { every: true as const } : {});
@@ -1065,13 +942,13 @@ export function classifyPlantingLine(text: string): PlantingLine | null {
 function takeOptions(rest: string, raw: string): { rest: string; raw: string; options: TriggerOption[] } {
 	const options: TriggerOption[] = [];
 	for (let guard = 0; guard < 5 && rest; guard++) {
-		const found = OPTION_PATTERNS.map(({ pattern, option }) => ({ m: pattern.exec(rest), option })).find((x) => x.m);
-		if (!found?.m) break;
-		const opt = found.option(found.m);
-		if (opt) options.push(opt);
-		const words = found.m[0].trim().split(" ").filter(Boolean);
+		const found = findOption(rest);
+		if (!found) break;
+		const { option, match: m } = found;
+		if (option) options.push(option);
+		const words = m[0].trim().split(" ").filter(Boolean);
 		if (words.length) raw = raw.replace(new RegExp(String.raw`(?:[\s,;:.!?-]*\b(?:and|then|so)\b)?[\s,;:.!?-]*${words.join(String.raw`[^a-z0-9]+`)}[\s,;:.!?-]*`, "i"), " ");
-		rest = (rest.slice(0, found.m.index) + " " + rest.slice(found.m.index + found.m[0].length))
+		rest = (rest.slice(0, m.index) + " " + rest.slice(m.index + m[0].length))
 			.replace(/\s+/g, " ")
 			.replace(/(?:\s*\b(?:and|then|so)\b)+\s*$/, "")
 			.trim();
@@ -1298,15 +1175,15 @@ function handleTriggerControl(sender: number, content: string): boolean {
 		// Only meaningful mid-recording. Outside one the line falls through untouched — and it
 		// is deliberately NOT re-read as a start phrase, or "only when I say it" would begin
 		// recording a trigger called "it".
-		const message = applyRecordingOption(parsed.option);
-		if (message === null) {
+		const messages = parseTriggerOptions(content).map(applyRecordingOption);
+		if (messages[0] === null) {
 			// v1.16.33 (review F2): said with nothing recording, it got no answer, so the hypnotist
 			// thought it was kept. It still falls through (above), and is answered only when the line
 			// names a trigger: "it will last ten minutes" may be patter about anything.
 			if (!isRecording() && /\b(?:this|that|the) trigger\b/.test(normalize(content))) tellNotRecording(sender);
 			return false;
 		}
-		tellPlayer(message);
+		tellPlayer(messages[0]);
 		return true;
 	}
 	if (parsed.kind === "condition") return handleConditionStart(sender, content, parsed.condition);
@@ -1589,7 +1466,7 @@ const stepParents = new WeakMap<Trigger, Trigger>();
 function stepView(t: Trigger, n: number): Trigger {
 	const st = t.then![n - 2];
 	const v: Trigger = { ...t, key: `${t.key}#${n}`, actions: st.actions };
-	for (const k of ["then", "chainRun", "chainKeep", "oneShot", "spent", "holdMs", "whileWorn", "noRemove", "wornHold"] as const) delete v[k];
+	for (const k of ["then", "chainRun", "chainKeep", "spent", "holdMs", "wornHold", ...FIRST_STEP_FIELDS] as const) delete v[k];
 	if (st.holdMs) v.holdMs = st.holdMs;
 	stepParents.set(v, t);
 	return v;
@@ -2660,9 +2537,8 @@ export function triggerRow(t: Trigger, reveal: boolean, all: Trigger[] = [t]): s
 	const does = acts.length ? acts.slice(0, ROW_ACTIONS).join("; ") + (acts.length > ROW_ACTIONS ? ` +${acts.length - ROW_ACTIONS} more` : "") : "nothing yet";
 	const tags: string[] = [];
 	if (t.spent) tags.push("used up");
-	else if (t.oneShot) tags.push("works once");
+	tags.push(...optionWords(t, herLimits(), true));
 	if (t.then) tags.push(t.chainRun ? `next step in ${describeWait(Math.max(0, t.chainRun.leftMs))}` : `${t.then.length + 1} steps`);
-	if (t.whileWorn) tags.push(describeWorn(t));
 	const strength = describeStrength(t);
 	if (!strength.startsWith("full strength")) tags.push(/faded|expired|vague/.test(strength) ? strength.replace(/\s*\(\d+\)$/, "") : "fading");
 	if (holding) tags.push("holding you now");

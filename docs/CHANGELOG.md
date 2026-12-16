@@ -18,6 +18,18 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-16 (v1.62.0) — every trigger option described once (`src/trigger-options.ts`)
+
+An option lived in ten places: its type, the recording, what is said back, saving, the trigger, the check on load, the lists, the one-line
+rows, the spoken patterns and the popup. That is how "holds while worn" came to be missing from the Saved line (v1.61.2). Now one entry is all
+of it, and a new option is an entry plus its field on `Trigger`; `test/option-table.mjs` fails for one that is kept but not told, or in
+the popup but not read. `voice.ts`, `triggers.ts`, `storage.ts` and `popup-triggers.ts` read the table.
+
+- **Several options in one line** all count. Only the first did, silently; the condition lines ("whenever …") already took several.
+- **Compared before and after** on 1,110 plantings (words, compulsions, drops, every option, pairs of them, two sets of her settings): the
+  same records and messages, but for "holds while worn · can't take it off" in the rows (it was a comma) and the order of two notes.
+- `describeSpan` moved to `words.ts`, since the table needs it and is a leaf.
+
 ### Fixed 2026-12-16 (v1.61.2) — the triggers review: five bugs, and the small tidying
 
 First batch of the file-by-file review DW asked for (triggers, trigger-sets, discovery, planted, removal). Each bug was reproduced first.
