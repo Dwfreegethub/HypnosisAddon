@@ -18,6 +18,10 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-16 (v1.61.1) — setup wording
+
+The drop answer says "(requires triggers)", the answer it is greyed without (DW).
+
 ### Changed 2026-12-16 (v1.61.0) — the setup questions rewritten
 
 DW approved the questions first. The old five were bundles from v0.99.0: they left out the wardrobe lock, nobody was asked

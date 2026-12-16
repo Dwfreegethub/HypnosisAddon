@@ -306,7 +306,7 @@ export const QUESTIONS: WizardQuestion[] = [
 		options: [
 			{ value: "illusions", label: "Show me things that aren't real, like clothes I'm no longer wearing", short: "illusions", on: ["illusionControl"] },
 			{ value: "triggers", label: "Plant triggers in me", short: "triggers", on: ["triggerControl"] },
-			{ value: "drop", label: "Let those triggers drop me straight back into trance (requires trance)", short: "triggers that drop you into trance", choices: { dropTriggers: "unlimited" }, needs: "triggers" },
+			{ value: "drop", label: "Let those triggers drop me straight back into trance (requires triggers)", short: "triggers that drop you into trance", choices: { dropTriggers: "unlimited" }, needs: "triggers" },
 			{ value: "carry", label: "Leave suggestions that stay after I wake", short: "suggestions that stay after you wake", on: ["carryForward"] },
 		],
 	},
