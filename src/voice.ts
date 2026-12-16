@@ -39,17 +39,14 @@ export { matchSuggestion, matchBodyPartCommand, suggestionHelp, describeMatch, t
 export { unstutter, stripOOC, mentionsAnyName, playerOwnNames, asAddressed } from "./voice-common";
 import {
 	matchActivityCommand,
-	handleFeelReal,
-	handleSeeRelease,
-	handleSeeIllusion,
-	handlePickedItem,
 	handlePhantomTouch,
 	hintNameAPart,
 	stopRepeatedTouch,
 	handleActivityCommand,
 	handleTargetedActivityCommand,
-	recordHeldPick,
 } from "./voice-activities";
+import { handleFeelReal, handleSeeRelease, handleSeeIllusion, handlePickedItem, recordHeldPick } from "./voice-illusions";
+export { bindReminder, handlePickedItem } from "./voice-illusions";
 export {
 	type ActivityVerb,
 	ACTIVITY_VERBS,
@@ -63,8 +60,6 @@ export {
 	repeatCount,
 	matchActivityCommand,
 	parseActId,
-	bindReminder,
-	handlePickedItem,
 	type TargetedActivityCommand,
 	type PenetrateTool,
 	matchTargetedActivityCommand,
