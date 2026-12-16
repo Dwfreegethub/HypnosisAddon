@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.63.0 · 16 December 2026
+
+- Nothing new to see: how the add-on keeps track of what is holding you was rebuilt, so that nothing can be left on you by mistake or
+  lost when you reconnect.
+- `/echs effects` no longer says "off" on the line about restraints hidden from your view.
+
 ## v1.62.1 · 16 December 2026
 
 - **Fixed:** after a disconnect in a trance, these quietly stopped, and now come back with it: *you cannot see*, walking trance, *no one

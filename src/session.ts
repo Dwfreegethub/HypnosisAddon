@@ -54,8 +54,6 @@ import {
 	RECOVERY_WINDOW_MS,
 	SavedSession,
 } from "./recovery";
-import { clearAllSuppression } from "./suppression";
-import { clearSelfTouchBlocks } from "./selftouch";
 import { clearOrgasmDenial } from "./arousal";
 import { freezeAppearance, clearIllusion, describeIllusion } from "./illusion";
 import {
@@ -74,23 +72,16 @@ import {
 import {
 	applyEffect,
 	removeEffect,
-	clearSuggestedPose,
 	setSpeechBlocked,
 	setScreenFade,
 	setWalkingTrance,
 	isWalkingTrance,
 	WALKING_FADE_OPACITY,
-	clearTranceStates,
 	TRANCE_FADE_OPACITY,
 	setHoldFully,
 } from "./effects";
-import { clearFollow } from "./follow";
-import { releaseStay } from "./stay";
-import { releaseAnonymous } from "./anonymous";
-import { releasePet } from "./pet-speech";
-import { clearMustSay } from "./must-say";
-import { applyTranceEyes, restoreTranceEyes } from "./eyes";
-import { clearFace } from "./face";
+import { applyTranceEyes } from "./eyes";
+import { letGoOfTrance } from "./held";
 import { COUNT_STALE_MS, countDepth } from "./count-wake";
 import { session, newSession, SessionPhase, SessionChoice } from "./session-state";
 import { trustGiftWaiting, trustGiftSpent, spendTrustGift, offerTrustGift, clearTrustGift } from "./trust-gift";
@@ -625,24 +616,10 @@ function expireSession(when: Expiry): void {
 	);
 }
 
-/** What a trance puts on her, all taken off: shared by endSession and totalStop so the two lists
- * cannot drift apart. Each caller then deals with what it treats differently (denial, the illusion,
+/** What a trance puts on her, all taken off (the table in held.ts). Each caller then deals with what it treats differently (denial, the illusion,
  * carried suggestions). */
 function clearSessionEffects(): void {
-	removeEffect("Freeze");
-	removeEffect("BlockWardrobe");
-	clearFollow();
-	releaseStay();
-	releaseAnonymous();
-	releasePet();
-	clearMustSay();
-	clearSuggestedPose();
-	clearTranceStates();
-	// The face first: what it puts back may be her trance eyes, which restoreTranceEyes then takes off.
-	clearFace();
-	restoreTranceEyes();
-	clearAllSuppression();
-	clearSelfTouchBlocks();
+	letGoOfTrance();
 	clearActiveSuggestions();
 }
 
@@ -1165,7 +1142,7 @@ export function tryDeepen(sender: number): DeepenOutcome {
  * These read the trance-* settings, NOT the per-feature permissions: the permissions
  * govern what a hypnotist may reach for on demand, while these describe what being under
  * is like for this player — something they opted into by accepting the induction at all.
- * They still answer to hypnoEnabled, and every exit path calls clearTranceStates(). */
+ * They still answer to hypnoEnabled, and every exit path lets go of what it put on (held.ts). */
 function applyTranceState(): void {
 	const f = getFeatures();
 	if (!f.hypnoEnabled) return;

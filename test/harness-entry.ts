@@ -28,6 +28,7 @@ export * as wizard from "../src/wizard";
 export * as extreme from "../src/extreme";
 export * as arousal from "../src/arousal";
 export * as effects from "../src/effects";
+export * as held from "../src/held";
 export * as recovery from "../src/recovery";
 export * as eyes from "../src/eyes";
 export * as face from "../src/face";

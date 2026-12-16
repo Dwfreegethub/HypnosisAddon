@@ -11,7 +11,7 @@ globalThis.ChatRoomMessageHandlers = [
   { Description: "Arousal processing", Priority: 210 },
 ];
 const { matchSuggestion } = await import("./voice-bundle.mjs");
-const { suppression } = await import("./harness-bundle.mjs");
+const { suppression, held } = await import("./harness-bundle.mjs");
 const { classifyForTest } = suppression;
 
 // --- classification of the actual BC messages ---------------------------------------
@@ -267,8 +267,8 @@ ncheck("  ignoring alone does", call(hideHandler, TOUCH), true);
 ncheck("  and the two are independent", suppression.isNumb(), true);
 
 // Every teardown path in the add-on runs through this one function.
-suppression.clearAllSuppression();
-ncheck("clearAllSuppression takes numbness too", suppression.isNumb(), false);
+held.letGoOfTrance();
+ncheck("a trance's end takes numbness too", suppression.isNumb(), false);
 ncheck("  and the hiding", call(hideHandler, TOUCH), false);
 ncheck("  so the handler falls silent", call(numbHandler, TOUCH), false);
 

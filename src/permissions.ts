@@ -4,7 +4,8 @@
 // TO ADD ONE: an entry in TOGGLES below. From it come its type, its row on the settings screen (and a keyholder's), its
 // standard, the depth it needs, whether the popup greys what needs it, where the popup lists it, whether
 // "Lasting effects are for" guards it, and what the setup wizard does with it. Then:
-//   - menu-toggle.ts onToggle: what unticking it lets go of AT ONCE (revoking consent ends the effect);
+//   - held.ts: name it on the entry of what it allows, which unticking lets go of AT ONCE (revoking consent
+//     ends the effect). Anything that is not a state on her: menu-toggle.ts onToggle;
 //   - the thing itself, which asks getFeatures().yourKey;
 //   - an answer in the setup questions (wizard.ts QUESTIONS); test/wizard.mjs fails for a permission on none;
 //   - the wiki's Settings-Reference.

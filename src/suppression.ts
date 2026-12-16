@@ -39,10 +39,7 @@ export function isSuppressed(category: SuppressionCategory): boolean {
 // made the first of them untrue: the message was hidden and the arousal still landed, so a
 // subject told she could not feel anything watched her own meter climb.
 //
-// Kept in this module because it is the same pipeline, and because clearAllSuppression() is
-// already called on every teardown path there is — session end, safeword, hypnoEnabled off.
-// Adding a second piece of state with its own clear function would have meant finding all
-// three again and getting one of them wrong.
+// Kept in this module because it is the same pipeline.
 //
 // The two compose rather than overlap, which is the point of splitting them:
 //   ignore  → you are touched, you are aroused, you are not told
@@ -58,19 +55,12 @@ export function isNumb(): boolean {
 	return numb;
 }
 
-export function clearAllSuppression(): void {
-	active.clear();
-	numb = false;
-	hearing = null;
-	veiledFrom = null;
-}
-
 // --- Words that slip past her (v1.24.0, DW 2026-11-26: "give suggestions with out the subject being
 // able to read them on the screen"; DW chose "a vague line"). "Missy, my words slip past you": from
 // then on, what that hypnotist says TO her (her name, or a whisper) still reaches her ECHS and lands,
 // but her own screen shows "Rei murmurs something you can't quite catch." in its place. The room sees
 // the real words. Her reaction lines still show, so she feels it land without knowing why. OOC text
-// stays readable. Ends on its release, the wake (clearAllSuppression), the safeword. Under Hearing.
+// stays readable. Ends on its release, the wake, the safeword. Under Hearing.
 let veiledFrom: number | null = null;
 
 export function setVeiled(member: number | null): void {

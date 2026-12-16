@@ -165,8 +165,6 @@ export function releaseFollow(): void {
 	if (had) log("follow compulsion off");
 }
 
-/** Session teardown alias — same body, named for the exit paths that call it. */
-export const clearFollow = releaseFollow;
 
 /** The leader is in our room again (they reloaded, or we were just brought in after them): tell
  * their ECHS once more, since a reload of theirs forgets who follows them. Quiet and untimed. */

@@ -18,6 +18,20 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-16 (v1.63.0) — everything that can hold her described once (`src/held.ts`)
+
+A state on her lived in seven hand-kept lists: the save, the restore, letting go of everything, the end of a trance, the safeword, the
+permission that lets go of it, and the `/echs effects` line. One missing from a list was stuck on her or lost in a reload, which is what
+v1.62.1 fixed for six of them. Now one entry in `HELD_STATES` is all of it, and a new state is an entry plus its field on `SavedHeld`.
+
+- `recovery.ts` decides when, the table says what; `menu-toggle.ts` is down to what is not a state on her. `clearTranceStates` and
+  `clearAllSuppression` are gone: they were two more lists.
+- **`ownEnd`** marks the three a trance's end treats differently: the denial lock, the illusion (a carried one keeps its original picture)
+  and a pending forget (it folds at the wake; the safeword brings it back).
+- **`test/held.mjs`** puts each state on and checks the safeword, the trance's end, letting go of everything, a reload and its permissions. An entry
+  with no sample there fails.
+- **Compared before and after** on 220 random mixes of 25 states through a reload (five ways), the safeword, a wake and all 24 toggles: identical.
+
 ### Fixed 2026-12-16 (v1.62.1) — the effects and recovery review: eight bugs, mostly a reload mid-trance
 
 Second batch of the file-by-file review (effects, recovery, suppression, teardown). Seven were reproduced first; `test/reconnect.mjs` has all.

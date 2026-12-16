@@ -48,7 +48,7 @@ globalThis.ServerSend = () => {};
 globalThis.ChatRoomSendLocal = () => {};
 globalThis.CharacterSetActivePose = () => {};
 
-const { eyes, storage, recovery } = await import("./harness-bundle.mjs");
+const { eyes, storage, recovery, held } = await import("./harness-bundle.mjs");
 
 let pass = 0, fail = 0;
 const check = (label, got, want) => {
@@ -212,9 +212,7 @@ check("  and clears the saved copy", storage.getEyesSaved(), undefined);
 const session = readFileSync(new URL("../src/session.ts", import.meta.url), "utf8");
 const rec = readFileSync(new URL("../src/recovery.ts", import.meta.url), "utf8");
 check("going under applies them", /function applyTranceState\(\)[\s\S]{0,900}applyTranceEyes\(\)/.test(session), true);
-check("every teardown that clears the trance also puts the eyes back",
-	(session.match(/clearTranceStates\(\);(?:\s*\/\/[^\n]*)?\s*(?:clearFace\(\);\s*)?restoreTranceEyes\(\);/g) ?? []).length, (session.match(/clearTranceStates\(\);/g) ?? []).length);
-check("recovery's release puts them back", /function releaseEverything[\s\S]{0,400}restoreTranceEyes\(\)/.test(rec), true);
+check("a trance's end and letting go of everything both put the eyes back", held.HELD_STATES.filter((h) => h.name === "eyes").map((h) => [!!h.release, !!h.ownEnd]), [[true, false]]);
 check("  and so does any load that is not resuming the trance", /outcome !== "resumed" && outcome !== "waiting"\)[\s\S]{0,80}restoreTranceEyes\(\)/.test(rec), true);
 check("no asset swap: the eye items are never replaced", /\.Asset\s*=/.test(f3), false);
 

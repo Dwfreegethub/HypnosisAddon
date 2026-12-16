@@ -559,17 +559,6 @@ export function getSight(): SightLevel {
 	return sightLevel;
 }
 
-/** Everything a trance turns on, turned back off. Called on every exit path. */
-export function clearTranceStates(): void {
-	speechBlocked = false;
-	screenFade = 0;
-	if (sightLevel) setSight(0);
-	// Walking trance is a MODE of a trance, so it cannot outlive one — every exit path that
-	// clears the veil clears this too, or a woken subject would keep a flag saying they are
-	// still walking under.
-	walkingTrance = false;
-}
-
 // --- Our effects, held by US, not only by the item (v0.90.2) ----------------------------------
 //
 // Found live by DW, 2026-09-26: "you cannot move" printed its flavour and did nothing. The Emoticon
