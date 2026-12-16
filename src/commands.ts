@@ -4,7 +4,8 @@ import { openHardLimits } from "./hard-limits-window";
 import { log, isTestingMode, isDebugFlagOn, setDebugFlag, isDebugLogging } from "./log";
 import { displayNameOf, nameOrNumber, roomCharacter } from "./names";
 import { tellPlayer } from "./notify";
-import { applyEffect, removeEffect, setSuggestedPose } from "./effects";
+import { applyEffect, removeEffect } from "./effects";
+import { setSuggestedPose } from "./poses";
 import { describeMatch, isTriggerInEffect, describeTriggerList, describeTriggerDetail, clearAllRefusal } from "./voice";
 import { freezeAppearance, clearIllusion, describeIllusion } from "./illusion";
 import { AROUSAL_LEVELS, ArousalLevel, arousalAvailable, setArousalLevel, forceOrgasm, setOrgasmDenied } from "./arousal";
@@ -51,7 +52,7 @@ import { changeAccess, describeAccess, accessList } from "./access";
 import { isLasting } from "./lasting";
 import { describeTrust, describeRelationship, accessFor, trustEntryLabel } from "./trust";
 import { skillValue, skillCount, getSkillHonour, SKILL_HONOUR_RUNGS } from "./storage";
-import { describeDecayPace, ageTriggers } from "./triggers";
+import { describeDecayPace, ageTriggers } from "./trigger-strength";
 import { describeCarry, releaseCarried } from "./carry";
 import { sendHiddenMessage } from "./messaging";
 import {

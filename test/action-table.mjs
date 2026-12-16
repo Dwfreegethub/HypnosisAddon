@@ -86,6 +86,12 @@ check("one-off kinds: nothing to put back or let go", true, true);
 const imports = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
 check("triggers.ts does not import voice.ts", /from "\.\/voice"/.test(imports("triggers.ts")), false);
 check("trigger-actions.ts does not import voice.ts", /from "\.\/voice"/.test(imports("trigger-actions.ts")), false);
+// v1.63.1: triggers.ts, effects.ts and the trigger wording split. Failure: a part imports what it was split from.
+for (const f of ["trigger-words.ts", "trigger-record.ts", "trigger-strength.ts", "trigger-conditions.ts", "trigger-notes.ts"])
+	check(`${f} does not import voice.ts`, /from "\.\/voice"/.test(imports(f)), false);
+for (const f of ["trigger-strength.ts", "trigger-conditions.ts", "triggers.ts"])
+	check(`${f} does not import trigger-record.ts`, /from "\.\/trigger-record"/.test(imports(f)), false);
+check("effects.ts does not import poses.ts", /from "\.\/poses"/.test(imports("effects.ts")), false);
 // v1.55.0: the suggestion table split out of voice.ts. Failure: it imports voice.ts back.
 check("voice-suggestions.ts does not import voice.ts", /from "\.\/voice"/.test(imports("voice-suggestions.ts")), false);
 

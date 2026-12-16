@@ -18,7 +18,8 @@ import { matchFeelReal, makeReal, unmakeReal, isReal, bindingsShown, realReport,
 import { isCarrierOf, dropCarried, noteApplied, noteReleased, appliedSuggestions, carriedIds } from "./carry";
 import { scheduleTimer } from "./timers";
 import { matchPhantomTouch, phantomActionId, feelPhantom } from "./phantom";
-import { isRecording, recordAction, tellHypnotist } from "./triggers";
+import { isRecording, recordAction } from "./trigger-record";
+import { tellHypnotist } from "./trigger-notes";
 import { isHardLimited, isActivityLimited, HARD_LIMIT_WORDS } from "./hard-limits";
 import {
 	pulse,

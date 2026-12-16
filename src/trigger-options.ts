@@ -1,7 +1,7 @@
 // What a hypnotist can say about a trigger while setting it up: "this trigger works once", "it lasts 2
 // hours", "anyone can use it" (v0.87.0; one table since v1.62.0). Each entry is the whole of one option:
 // the lines that ask for it, what the hypnotist is told, what is stored, how a save is checked, the words
-// in the lists, and its lines in the popup. voice.ts, triggers.ts, storage.ts and popup-triggers.ts read
+// in the lists, and its lines in the popup. voice.ts, trigger-record.ts, storage.ts and popup-triggers.ts read
 // the table, so a new option is an entry here and its field on Trigger (storage.ts). test/option-table.mjs
 // checks that each entry is whole.
 //
@@ -71,7 +71,7 @@ interface OptionDef<K extends OptionKind> {
 // Every pattern is anchored on the trigger itself ("this trigger", "it", "the word") or on who says
 // it, never on a bare time or a bare "once". A recording is in progress when these are heard, and a
 // line that is not an option is RECORDED as a suggestion — so "Missy, for the next hour you cannot
-// move" has to stay a suggestion, not quietly become a lifespan. Checked before voice.ts's start patterns,
+// move" has to stay a suggestion, not quietly become a lifespan. Checked before trigger-words.ts's start patterns,
 // because "only when I say it exactly" contains TRIGGER_START's "when I say (.+)".
 const OPT_SUBJ = String.raw`(?:this trigger|that trigger|the trigger|this word|that word|this phrase|that phrase|it)`;
 /** What goes in front of an option's verb (v1.29.4, a player's report). Filler words may sit around

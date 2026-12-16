@@ -13,7 +13,7 @@
 // paced steps it adds. fireTrigger (voice.ts) keeps what is around them: the drop, hard limits, the
 // pacing, the auto-release, saving. Speaking for her is voice.ts's, so it comes in the FireContext.
 //
-// Import rule: this module imports triggers.ts, so triggers.ts gets describeAction by registration
+// Import rule: this module imports trigger-record.ts, so trigger-record.ts gets describeAction by registration
 // (registerActionDescriber) rather than importing it. That also ends the old triggers.ts <-> voice.ts
 // import cycle.
 
@@ -23,7 +23,8 @@ import { tellPlayer } from "./notify";
 import { announce } from "./flavor";
 import { depthAllows } from "./depth";
 import { heldByUs } from "./effects";
-import { DROP_ACTION, REACT_PREFIX, parseSayAction, describeConditionFor, registerActionDescriber, type TriggerCondition } from "./triggers";
+import { DROP_ACTION, REACT_PREFIX, parseSayAction, registerActionDescriber } from "./trigger-record";
+import { describeConditionFor, type TriggerCondition } from "./trigger-conditions";
 import { parsePhantomId, describePhantom, feelPhantom } from "./phantom";
 import { parsePetId, describePet, applyPet, releasePet, petLine } from "./pet-speech";
 import { parseMustSayAction, describeMustSay, requireSay } from "./must-say";
@@ -347,6 +348,6 @@ export function undoAction(id: string): void {
 	else suggestions?.undo(id);
 }
 
-// Registered at module load, so neither carry.ts nor triggers.ts imports this file (or voice.ts).
+// Registered at module load, so neither carry.ts nor trigger-record.ts imports this file (or voice.ts).
 registerCarryHandlers(reapplyAction, undoAction);
 registerActionDescriber(describeAction);

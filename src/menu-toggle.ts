@@ -1,11 +1,11 @@
 // What unticking a permission lets go of at once (split from menu.ts, v1.58.0). Which permission a state
 // answers to is on its entry in held.ts since v1.63.0; only what is not a state on her is here.
-import { setHoldFully } from "./effects";
+import { setHoldFully } from "./poses";
 import { dropRealFor } from "./feel-real";
 import { revokeHeld } from "./held";
 import { hardFloorStop } from "./session";
 import { FeatureToggles } from "./storage";
-import { abandonRecording } from "./triggers";
+import { abandonRecording } from "./trigger-record";
 
 // These are PERMISSION settings, not self-triggers — "do I allow someone else to do this
 // to me", checked when a remote request or spoken suggestion arrives. Checking a box never

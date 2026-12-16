@@ -1,9 +1,9 @@
 // Delay chains (v1.43.0; DW 2026-12-11, job7): "Missy, your trigger word is bell, kneel, 30 minutes
 // later you will stand, 20 minutes later you will giggle". A trigger or compulsion carries later
 // steps; each runs a set wait after the one before. The pure half lives here (reading the words,
-// the limits); recording a step is triggers.ts, running a chain is voice.ts.
+// the limits); recording a step is trigger-record.ts, running a chain is voice.ts.
 //
-// Imports nothing from voice.ts or triggers.ts, so both may use it.
+// Imports nothing from voice.ts or the trigger files, so both may use it.
 
 /** One later step of a chain: how long after the step before, and what it does. */
 import { plural } from "./words";

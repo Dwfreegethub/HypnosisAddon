@@ -5,7 +5,7 @@
 // (compulsion-acts.ts poseEvent), the way outfit-watch.ts hands over a garment.
 //
 // What counts (DW): anyone moving her, she herself included; NEVER ECHS. ECHS poses her only through
-// effects.ts setSuggestedPose (the spoken "kneel", a trigger's pose, a release, the safeword), which
+// poses.ts setSuggestedPose (the spoken "kneel", a trigger's pose, a release, the safeword), which
 // isEchsPosing() reports; a change made there is taken as it is, never as an event. Compulsions don't
 // fire while she is under anyway (fireEventCompulsions).
 //
@@ -16,7 +16,7 @@
 //     ChatRoomSyncSingle / ChatRoomSyncCharacter with SourceMemberNumber.
 //   - What is DRAWN is Player.PoseMapping (PoseRefresh), which folds in poses her items force. So an
 //     item that forces a kneel counts as whoever put it on her.
-//   - The "held still" hold (effects.ts) refuses or puts back a change before anything else hears of
+//   - The "held still" hold (poses.ts) refuses or puts back a change before anything else hears of
 //     it, so the look is taken a microtask later: a refused change is no change.
 //
 // Read only: never changes her pose.
@@ -24,7 +24,7 @@
 import { log, warn } from "./log";
 import { poseEvent } from "./compulsion-acts";
 import { noteActivity, checkWornHolds } from "./voice";
-import { isEchsPosing, poseChangeSource } from "./effects";
+import { isEchsPosing, poseChangeSource } from "./poses";
 import { poseMappingOf, poseStatesOf } from "./pose-states";
 
 export { poseMappingOf, poseStatesOf };

@@ -25,7 +25,7 @@ import { memberInRoom } from "./names";
 import { skillValue } from "./storage";
 import { groupAddress, parseGroupNaming, isGroupJoin, isGroupLeave, isGroupDismiss, isGroupInductionLine, isGroupMetaLine } from "./group-words";
 import { escapeRegExp } from "./names";
-import { registerStatusFilter } from "./triggers";
+import { registerStatusFilter } from "./trigger-notes";
 
 /** The first build that knows a group call. Older ones would print it as raw text. */
 export const GROUP_MIN_VERSION = "1.52.0";

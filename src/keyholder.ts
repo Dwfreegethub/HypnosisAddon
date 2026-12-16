@@ -62,7 +62,7 @@ import {
 	Trigger,
 } from "./storage";
 import { plantedEntryFor, MAX_PLANTED_ENTRIES } from "./planted";
-import { triggerStrength } from "./triggers";
+import { triggerStrength } from "./trigger-strength";
 import { isTriggerInEffect } from "./voice";
 import { keysGivenTo } from "./session";
 import { remoteRows } from "./menu";

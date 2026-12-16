@@ -13,20 +13,8 @@ import {
 	playerOwnNames,
 	lineHeardAt,
 } from "./voice-common";
-import {
-	applyEffect,
-	removeEffect,
-	heldByUs,
-	setSuggestedPose,
-	clearSuggestedPose,
-	poseGroupOf,
-	setSpeechBlocked,
-	setSight,
-	getSight,
-	isHeldFully,
-	setHoldFully,
-	type SightLevel,
-} from "./effects";
+import { applyEffect, removeEffect, heldByUs, setSpeechBlocked, setSight, getSight, type SightLevel } from "./effects";
+import { setSuggestedPose, clearSuggestedPose, poseGroupOf, isHeldFully, setHoldFully } from "./poses";
 import { setSuppressed, setNumb, setHearing, hearingMode, resetOthersFade, setVeiled } from "./suppression";
 import { BODY_PARTS, setOthersTouchBlocked } from "./selftouch";
 import {
@@ -60,9 +48,7 @@ import {
 	appliedSuggestions,
 	carriedIds,
 } from "./carry";
-import {
-	tellHypnotist,
-} from "./triggers";
+import { tellHypnotist } from "./trigger-notes";
 
 // --- The pattern library -------------------------------------------------------------
 

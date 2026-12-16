@@ -2,7 +2,7 @@ import { suggestionHelp } from "./voice";
 import { commandHelp } from "./commands";
 import { isLasting } from "./lasting";
 import { getTriggerDuration, getTriggerScope, getMaxAttempts } from "./storage";
-import { TRIGGER_SCOPES } from "./triggers";
+import { TRIGGER_SCOPES } from "./storage";
 import { DEPTH_GATES, DEPTH_TIERS, tierOf } from "./depth";
 import { isTestingMode } from "./log";
 import {
