@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.56.5 · 15 December 2026
+
+- **Fixed: ECHS's first lines could go missing when you log in.** If ECHS spoke in the moment before the chat window
+  was ready, the line never appeared and did not come back. That could lose the version line, the "ECHS updated"
+  message, the first set-up hint, the "played without ECHS" line and the lines about a trance you came back to.
+  They now wait for the chat window.
+
 ## v1.56.4 · 15 December 2026
 
 - **Fixed: cuddles no longer count as something put on you.** Echo's add-on keeps track of a cuddle with an unseen

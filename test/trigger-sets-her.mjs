@@ -19,7 +19,7 @@ const makeEl = (tag) => ({
 });
 const body = makeEl("body");
 const walk = (n, id) => { if (n.id === id) return n; for (const c of n.children) { const f = walk(c, id); if (f) return f; } return null; };
-globalThis.document = { body, createElement: makeEl, getElementById: (id) => walk(body, id) };
+globalThis.document = { body, createElement: makeEl, getElementById: (id) => (id === "TextAreaChatLog" ? {} : walk(body, id)) };
 globalThis.Player = { MemberNumber: ME, Name: "Missy", ExtensionSettings: {}, IsPlayer: () => true, ArousalSettings: { Active: "Hybrid", Progress: 0 },
 	Appearance: [{ Asset: { Name: "Emoticon", Group: { Name: "Emoticon" } }, Property: { Effect: [] } }] };
 globalThis.Asset = [{ Name: "Emoticon", AllowEffect: [] }];
