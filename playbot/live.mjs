@@ -1390,6 +1390,10 @@ const TESTS = {
 			await missy("eval", 'const e = document.getElementById("HypnosisAddonPermissionSearch"); e.value = "illusions"; e.dispatchEvent(new Event("input")); 1');
 			await pause(500);
 			await shot("search");
+			await missy("eval", 'const e = document.getElementById("HypnosisAddonPermissionSearch"); e.value = "touch"; e.dispatchEvent(new Event("input")); 1');
+			await pause(500);
+			await click(1120, 384);
+			await shot("next");
 			await backToRoom();
 			step("Helper, with full keys, switches the whole group off.");
 			await openPopup(helper);

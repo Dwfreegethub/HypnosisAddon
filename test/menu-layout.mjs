@@ -213,6 +213,30 @@ const SEARCH_BOX = "HypnosisAddonPermissionSearch";
 	check("  no match: says so, all folded", [texts.some((t) => /Nothing here matches "zzz"/.test(t.text)), opened()], [true, []]);
 	type("illusions");
 	check("Illusions is under Voice & senses, and scrolled wholly into view", [!!listBoxes().find((b) => b.width === 70 && inside(b, b.clip) && Math.abs(b.top + 26 - ((rowLabels().find((t) => /^Illusions/.test(t.text))?.top ?? 0) + 18)) < 2), rowLabels().some((t) => t.text === "Undressing" || t.text === "Self-Touch Control")], [true, false]);
+	check("  one match: no Next", [buttons.some((b) => b.label === "Next"), texts.some((t) => t.text === "1 match")], [false, true]);
+	// Next (v1.59.1). Failure: a match it skips or never reaches, or one it leaves out of view.
+	type("speak");
+	const at = () => texts.map((t) => /^(\d+) of (\d+) matches$/.exec(t.text)).find(Boolean)?.slice(1).map(Number);
+	const total = at()?.[1] ?? 0;
+	check("several matches: says which and how many", [at()?.[0], total > 1], [1, true]);
+	/** The strongly marked row is wholly in view. */
+	const markY = () => strong.length === 1 && strong[0].top >= strong[0].clip.top - 3 && strong[0].top + strong[0].height <= strong[0].clip.top + strong[0].clip.height ? strong[0].top : null;
+	const realRect = globalThis.DrawRect;
+	let strong = [];
+	globalThis.DrawRect = (left, top, width, height, color) => { if (color === "#ffdf70") strong.push({ left, top, width, height, clip }); };
+	const marked = () => { strong = []; frame(); const y = markY(); return y === null ? null : rowLabels().find((t) => t.top >= y && t.top < y + 60)?.text ?? null; };
+	const visited = [marked()];
+	for (let i = 1; i < total; i++) { press("Next"); visited.push(marked()); }
+	check("  Next goes to each in turn, in view", [visited.includes(null), new Set(visited).size], [false, total]);
+	press("Next");
+	check("  and round to the first", [at()?.[0], marked()], [1, visited[0]]);
+	elements[SEARCH_BOX].listeners.keydown.call(elements[SEARCH_BOX], { key: "Enter" }); frame();
+	check("  Enter does the same", [at()?.[0], marked()], [2, visited[1]]);
+	globalThis.DrawRect = realRect;
+	storage.startExtremeLock("trial");
+	press("Next");
+	check("  it works while locked", at()?.[0], total > 2 ? 3 : 1);
+	storage.clearExtremeLock();
 	type("");
 	check("  emptied: folded as before", opened(), []);
 	check("searching ticks nothing", ticked(), start);

@@ -38,6 +38,7 @@ import {
 	type Row,
 	SEARCH_BAND,
 	clickGroupConfirm,
+	clickGroupSearch,
 	clickHeading,
 	drawGroupConfirm,
 	drawGroupSearch,
@@ -694,7 +695,7 @@ function runSettings(): void {
 			}
 			if (!scrollShows(rowScroll, top, BOX_SIZE)) continue;
 			const left = rowLeft(tab, item);
-			drawRowMatch(item, top, BOX_SIZE, contentWidth);
+			drawRowMatch(rows, item, top, BOX_SIZE, contentWidth);
 			// A dependent row is inert while the row it needs is off.
 			const inert = locked || (!!item.needs && !features[item.needs]);
 			// Empty label — DrawCheckbox centers its own at a fixed offset regardless of
@@ -792,6 +793,7 @@ export function installMenu(): void {
 				if (clickGroupConfirm(tab.rows)) return;
 				layoutRows(tab);
 				if (clickScrollBar(rowScroll)) return;
+				if (hasGroups(tab.rows) && clickGroupSearch(tab.rows, searchTop(tab))) return;
 			}
 			// The fixed rows above the list.
 			const fixed = (tab.fixedRows ?? []).find((_, i) => MouseIn(fixedLeft(i), ROWS_TOP, BOX_SIZE, BOX_SIZE));
