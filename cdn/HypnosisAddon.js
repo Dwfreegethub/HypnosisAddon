@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.56.6. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.56.7. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -7213,28 +7213,32 @@ One of mods you are using is using an old version of SDK. It will work for now b
     );
     persistState();
   }
-  function refuseAttempt(to, reason) {
-    refuse(to, reason);
+  function resetAndTell(refusedReason, ended) {
+    const hypnotist = session.hypnotistId;
+    session = freshSession();
+    if (hypnotist == null) return;
+    session.hypnotistId = hypnotist;
+    pushUpdate(refusedReason, ended);
+    session.hypnotistId = null;
+  }
+  function tellHypnotist(text2) {
+    if (session.hypnotistId != null) sendHiddenMessage({ type: "trigger-status", text: `[trance] ${text2}` }, session.hypnotistId);
+  }
+  function sendBareUpdate(to, view) {
+    sendHiddenMessage({ type: "session-update", maxAttempts: maxAttempts(), progressBand: null, depthBand: null, windowRemaining: 0, ...view }, to);
   }
   function refuse(to, reason) {
     if (reason && session.hypnotistId === to) {
       pushUpdate(reason);
       return;
     }
-    sendHiddenMessage(
-      {
-        type: "session-update",
-        phase: session.hypnotistId === to ? session.phase : "Idle",
-        attempts: session.hypnotistId === to ? session.attempts : 0,
-        maxAttempts: maxAttempts(),
-        progressBand: null,
-        depthBand: null,
-        cooldownRemaining: Math.max(0, session.cooldownUntil - Date.now()),
-        windowRemaining: 0,
-        refusedReason: reason
-      },
-      to
-    );
+    const ours2 = session.hypnotistId === to;
+    sendBareUpdate(to, {
+      phase: ours2 ? session.phase : "Idle",
+      attempts: ours2 ? session.attempts : 0,
+      cooldownRemaining: Math.max(0, session.cooldownUntil - Date.now()),
+      refusedReason: reason
+    });
   }
   function armSessionTimer(ms) {
     if (sessionTimer) clearTimeout(sessionTimer);
@@ -7254,12 +7258,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     notify(
       `You've been under a while. Still OK? Stay under, wake gently or wake now: choose on the box, or type /echs stay. If you don't answer, you wake. (${Math.round(EXTEND_ASK_MS / 1e3)}s)`
     );
-    if (session.hypnotistId != null) {
-      sendHiddenMessage(
-        { type: "trigger-status", text: "[trance] Checking in on them: they are being asked whether they are still OK." },
-        session.hypnotistId
-      );
-    }
+    tellHypnotist("Checking in on them: they are being asked whether they are still OK.");
     log("session: check-in, asking whether to stay under");
   }
   function getPendingExtend() {
@@ -7284,9 +7283,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     armSessionTimer(sessionTimeoutMs());
     notify("You let it keep you, and sink back into the calm.");
-    if (session.hypnotistId != null) {
-      sendHiddenMessage({ type: "trigger-status", text: "[trance] They chose to stay under." }, session.hypnotistId);
-    }
+    tellHypnotist("They chose to stay under.");
     pushUpdate();
     log("session: extended by the subject");
   }
@@ -7298,15 +7295,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const steps = TIER_ORDER.indexOf(tierOf(session.depth)) + 1;
     const every = Math.round(GENTLE_WAKE_MS / Math.max(1, steps));
     notify(gentleWakeStartLine());
-    if (session.hypnotistId != null) {
-      sendHiddenMessage(
-        {
-          type: "trigger-status",
-          text: "[trance] They chose to wake slowly, and are drifting up over the next few minutes. Drawing them back down with a deepening line is harder now."
-        },
-        session.hypnotistId
-      );
-    }
+    tellHypnotist("They chose to wake slowly, and are drifting up over the next few minutes. Drawing them back down with a deepening line is harder now.");
     pushUpdate();
     log(`session: gentle wake, ${steps} step(s) every ${every} ms`);
     risingTimer = setTimeout(() => riseStep(every), every);
@@ -7316,8 +7305,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!isRisingGently()) return;
     const i = TIER_ORDER.indexOf(tierOf(session.depth));
     if (i <= 0) {
-      const hypnotist = session.hypnotistId;
-      if (hypnotist != null) sendHiddenMessage({ type: "trigger-status", text: "[trance] They have drifted all the way up. They are awake." }, hypnotist);
+      tellHypnotist("They have drifted all the way up. They are awake.");
       endSession("you came up slowly, in your own time", false, void 0, true);
       announceTranceExpiry();
       return;
@@ -7396,10 +7384,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!isCarried("illusion-block") && !carriedIds().some((id) => id.startsWith("see:"))) clearIllusion();
     clearAllTimers();
     runTeardown();
-    session = freshSession();
-    session.hypnotistId = hypnotist;
-    pushUpdate(void 0, had && expiry ? "timeout" : void 0);
-    session.hypnotistId = null;
+    resetAndTell(void 0, had && expiry ? "timeout" : void 0);
     if (!quiet && had && expiry) {
       notify(`${tranceExpiryLine()} (${reason[0].toUpperCase()}${reason.slice(1)}.)`);
       if (expiry === "here") announceTranceExpiry();
@@ -7571,8 +7556,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       `  ${describeRelationship(memberId)}`,
       ...session.phase === "Hypnotized" && session.hypnotistId === memberId ? (() => {
         const stance = session.choice ?? "ignore";
-        const ceiling = TIER_ORDER.indexOf(getDeepestTier());
-        const room = getDeepestTier() !== "never" && session.depth < ceilingDepth(ceiling);
+        const ceiling = ceilingDepth();
+        const room = ceiling != null && session.depth < ceiling;
         const [, lo, hi] = deepenStep(session.depth);
         const bonus = accessFor(memberId, "session") > DEEPEN_TRUST_SYNERGY_AT ? DEEPEN_TRUST_SYNERGY : 0;
         return [
@@ -7617,7 +7602,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const detail = `chance=${chance.toFixed(1)} roll=${roll.toFixed(1)} choice=${choice} trust=${trustWith(session.hypnotistId).toFixed(1)} exp=${experienceValue().toFixed(1)}`;
     const depths = roll < chance ? resolveDepths(session.hypnotistId, choice) : null;
     if (depths) {
-      enterTrance(fractionLanding(depths.full, session.fraction), depths.earned);
+      goUnder(fractionLanding(depths.full, session.fraction), depths.earned);
       noteInductionSuccess(session.hypnotistId, trustNameFor(session.hypnotistId));
       notify(`You slip under. (${tierLabel(tierOf(session.depth)).toLowerCase()})`);
       fractionLanded(session.hypnotistId, session.fraction);
@@ -7649,15 +7634,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function fractionLanding(full, cycle) {
     const bonus = fractionLandBonus(cycle);
-    const key2 = getDeepestTier();
-    if (!bonus || key2 === "never") return full;
-    const cap = Math.min(LANDED_DEPTH_MAX, ceilingDepth(TIER_ORDER.indexOf(key2)));
-    return Math.max(full, Math.min(cap, full + bonus));
+    const ceiling = ceilingDepth();
+    if (!bonus || ceiling == null) return full;
+    return Math.max(full, Math.min(LANDED_DEPTH_MAX, ceiling, full + bonus));
   }
-  function enterTrance(full, earned) {
+  function goUnder(full, earned) {
     session.phase = "Hypnotized";
-    session.depth = full;
-    session.depthEarned = Math.min(full, earned);
+    session.depth = Math.max(0, Math.min(100, full));
+    session.depthEarned = Math.max(0, Math.min(session.depth, earned));
     setCurrentDepths(session.depth, session.depthEarned);
     session.hypnotizedAt = Date.now();
     armSessionTimer(sessionTimeoutMs());
@@ -7697,22 +7681,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function toyLand() {
     const who = hypnotistLabel();
-    const key2 = getDeepestTier();
+    const ceiling = ceilingDepth();
     let full, earned;
-    if (key2 === "never") {
+    if (ceiling == null) {
       const d = resolveDepths(session.hypnotistId, "agree");
       full = Math.max(1, d.full);
       earned = Math.max(0, d.earned);
     } else {
-      full = earned = Math.min(LANDED_DEPTH_MAX, ceilingDepth(TIER_ORDER.indexOf(key2)));
+      full = earned = Math.min(LANDED_DEPTH_MAX, ceiling);
     }
-    enterTrance(full, earned);
+    goUnder(full, earned);
     notify(`You are theirs. (${tierLabel(tierOf(session.depth)).toLowerCase()}, toy mode)`);
     fractionLanded(session.hypnotistId, session.fraction);
     announceTranceEnter();
     if (session.groupCall) joinedGroup();
     pushUpdate();
-    persistState();
     log(`toy mode: ${who} [${session.hypnotistId}] put us under at ${session.depth}/${session.depthEarned}`);
   }
   function describeStanceSettings(memberId) {
@@ -7735,13 +7718,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       () => {
         cooldownTimer = null;
         if (session.phase !== "CooldownRequired") return;
-        const hypnotist = session.hypnotistId;
-        session = freshSession();
-        if (hypnotist != null) {
-          session.hypnotistId = hypnotist;
-          pushUpdate();
-          session.hypnotistId = null;
-        }
+        resetAndTell();
         log("cooldown expired \u2014 subject reachable again");
       },
       Math.max(0, session.cooldownUntil - Date.now())
@@ -7752,10 +7729,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (session.cooldownUntil <= Date.now()) return false;
     if (cooldownTimer) clearTimeout(cooldownTimer);
     cooldownTimer = null;
-    session = freshSession();
-    session.hypnotistId = memberNumber;
-    pushUpdate();
-    session.hypnotistId = null;
+    resetAndTell();
     notify(`Trusting ${name} with your keys clears the wait. They can try again now.`);
     log(`cooldown cleared \u2014 keys given to #${memberNumber}`);
     return true;
@@ -7764,17 +7738,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!isTestingMode()) return "not available outside the testing room";
     if (!getFeatures().hypnoEnabled) return "hypnoEnabled is off \u2014 turn hypnosis on first";
     clearTimers();
-    session.phase = "Hypnotized";
     session.hypnotistId = hypnotistId;
-    session.depth = Math.max(0, Math.min(100, full));
-    session.depthEarned = Math.max(0, Math.min(session.depth, earned));
-    setCurrentDepths(session.depth, session.depthEarned);
-    session.hypnotizedAt = Date.now();
-    armSessionTimer(sessionTimeoutMs());
-    applyTranceState();
-    startPresenceWatch();
+    goUnder(full, earned);
     pushUpdate();
-    persistState();
     log(`TESTING: forced trance with ${hypnotistId}, depth ${session.depth}/${session.depthEarned}`);
     return null;
   }
@@ -7793,19 +7759,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const cycle = fractionCycleFor(hypnotistId);
     session = freshSession();
     session.hypnotistId = hypnotistId;
-    session.phase = "Hypnotized";
-    session.depth = Math.max(0, Math.min(100, Math.round(fractionLanding(full, cycle))));
-    session.depthEarned = Math.max(0, Math.min(session.depth, Math.round(earned)));
-    setCurrentDepths(session.depth, session.depthEarned);
-    session.hypnotizedAt = Date.now();
-    armSessionTimer(sessionTimeoutMs());
-    applyTranceState();
-    startPresenceWatch();
+    goUnder(Math.round(fractionLanding(full, cycle)), Math.round(earned));
     notify(`You drop straight under. (${tierLabel(tierOf(session.depth)).toLowerCase()})`);
     fractionLanded(hypnotistId, cycle);
     announceTranceEnter();
     pushUpdate();
-    persistState();
     log(`dropped into trance by ${hypnotistId}'s trigger, depth ${session.depth}/${session.depthEarned}`);
     return null;
   }
@@ -7836,8 +7794,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const [, lo, hi] = SURFACE_DROPS.find(([below]) => depth < below) ?? SURFACE_DROPS[SURFACE_DROPS.length - 1];
     return [lo, hi];
   }
-  function ceilingDepth(ceiling) {
-    const next = TIER_ORDER[ceiling + 1];
+  function ceilingDepth() {
+    const key2 = getDeepestTier();
+    if (key2 === "never") return null;
+    const next = TIER_ORDER[TIER_ORDER.indexOf(key2) + 1];
     return next ? tierMinimum(next) - 1 : 100;
   }
   function moveTo(depth) {
@@ -7845,7 +7805,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     session.depthEarned = Math.min(session.depthEarned, session.depth);
     setCurrentDepths(session.depth, session.depthEarned);
     pushUpdate();
-    persistState();
   }
   function struggle(hypnotistId) {
     const wait = session.lastStruggleAt + STRUGGLE_COOLDOWN_MS - Date.now();
@@ -7879,9 +7838,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     else struggleReporter?.(hypnotist, outcome);
   }
   function tryDeepen(sender) {
-    const ceilingKey = getDeepestTier();
-    if (ceilingKey === "never") return { kind: "never" };
-    const cap = ceilingDepth(TIER_ORDER.indexOf(ceilingKey));
+    const cap = ceilingDepth();
+    if (cap == null) return { kind: "never" };
     const pulling = isRisingGently();
     if (session.depth >= cap && !pulling) return { kind: "ceiling" };
     const wait = session.lastDeepenAt + DEEPEN_COOLDOWN_MS - Date.now();
@@ -8152,7 +8110,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     stopWaiting();
     stopPersistHeartbeat();
     clearSaved();
-    const hypnotist = session.hypnotistId;
     clearSessionEffects();
     clearOrgasmDenial();
     clearIllusion();
@@ -8160,12 +8117,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     clearAllTimers();
     runTeardown();
     runTotalStop();
-    session = freshSession();
-    if (hypnotist != null) {
-      session.hypnotistId = hypnotist;
-      pushUpdate(hypnotistMessage);
-      session.hypnotistId = null;
-    }
+    resetAndTell(hypnotistMessage);
     if (localMessage) notify(localMessage);
   }
   function describeSession() {
@@ -8228,21 +8180,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (session.phase !== "Hypnotized" || session.hypnotistId == null) return null;
     const from = session.hypnotistId;
     resetFractionation();
-    sendHiddenMessage(
-      {
-        type: "session-update",
-        phase: "Idle",
-        attempts: 0,
-        maxAttempts: maxAttempts(),
-        progressBand: null,
-        depthBand: null,
-        cooldownRemaining: 0,
-        windowRemaining: 0,
-        refusedReason: null,
-        handedOver: true
-      },
-      from
-    );
+    sendBareUpdate(from, { phase: "Idle", attempts: 0, cooldownRemaining: 0, refusedReason: null, handedOver: true });
     session.hypnotistId = to;
     session.handOffer = null;
     session.openToEveryone = false;
@@ -8415,44 +8353,44 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return true;
   }
   function takeAttempt(sender, message, group) {
-    const refuse2 = group ? (to, reason) => groupAnswer(to, "skipped", reason) : refuseAttempt;
+    const decline = group ? (to, reason) => groupAnswer(to, "skipped", reason) : refuse;
     if (!getFeatures().hypnoEnabled) {
-      refuse2(sender, "They aren't open to hypnosis.");
+      decline(sender, "They aren't open to hypnosis.");
       return;
     }
     if (accessLevelOf(sender) === "blocked") {
-      refuse2(sender, "They aren't open to hypnosis.");
+      decline(sender, "They aren't open to hypnosis.");
       notify(`${String(message.hypnotistName ?? `#${sender}`)} tried to hypnotize you. You have them blocked, so nothing happened.`);
       log(`refused session-attempt from ${sender}: blocked`);
       return;
     }
     if (memberInRoom(sender) === false) {
-      refuse2(sender, "You aren't in the room with them.");
+      decline(sender, "You aren't in the room with them.");
       log(`refused session-attempt from ${sender} \u2014 not on our roster`);
       return;
     }
     const who = String(message.hypnotistName ?? `#${sender}`);
     const answer = answerWithoutAsking(sender);
     if (answer.kind === "away") {
-      refuse2(sender, "They're away from the keyboard.");
+      decline(sender, "They're away from the keyboard.");
       notify(`${who} tried to hypnotize you while you were away. Your setting turned them away.`);
       log(`refused session-attempt from ${sender} \u2014 away for ${idleMinutes()} min`);
       return;
     }
     if (answer.kind !== "toy" && session.cooldownUntil > Date.now() && session.hypnotistId === sender) {
-      refuse2(sender, "Not yet \u2014 try again later.");
+      decline(sender, "Not yet \u2014 try again later.");
       return;
     }
     if (session.phase === "Hypnotized") {
-      refuse2(sender, session.hypnotistId === sender ? group ? "Already under you." : "Already under." : "They're already in a trance.");
+      decline(sender, session.hypnotistId === sender ? group ? "Already under you." : "Already under." : "They're already in a trance.");
       return;
     }
     if (session.phase !== "Idle" && session.hypnotistId !== sender) {
-      refuse2(sender, "Someone else is already working on them.");
+      decline(sender, "Someone else is already working on them.");
       return;
     }
     if (group && session.phase !== "Idle" && !(session.phase === "CooldownRequired" && answer.kind === "toy")) {
-      refuse2(sender, session.phase === "CooldownRequired" ? "Not yet \u2014 try again later." : "You are already working on them one-on-one.");
+      decline(sender, session.phase === "CooldownRequired" ? "Not yet \u2014 try again later." : "You are already working on them one-on-one.");
       return;
     }
     clearTimers();
@@ -8494,15 +8432,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (session.hypnotistId != null) groupAnswer(session.hypnotistId, "under");
   }
   function missedGroup() {
-    const hypnotist = session.hypnotistId;
     stopPresenceWatch();
-    if (hypnotist != null) groupAnswer(hypnotist, "resisted");
-    session = freshSession();
-    if (hypnotist != null) {
-      session.hypnotistId = hypnotist;
-      pushUpdate();
-      session.hypnotistId = null;
-    }
+    if (session.hypnotistId != null) groupAnswer(session.hypnotistId, "resisted");
+    resetAndTell();
   }
   function inGroupOf(member) {
     return session.inGroup && session.phase === "Hypnotized" && session.hypnotistId === member;
@@ -8608,7 +8540,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         if (session.phase === "AttemptMade" || session.phase === "InductionInProgress") lapseInduction("is being hypnotized themselves, and lets go of you");
         return;
       }
-      endSession("they woke you", false, void 0, true);
+      wakeByHypnotist(sender);
     });
     registerHiddenHandler("session-safeword", (sender) => {
       safewordByHypnotist(sender);
@@ -10359,7 +10291,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.56.6", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.56.7", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -10408,7 +10340,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.56.6", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.56.7", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -10945,7 +10877,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   });
 
   // src/triggers.ts
-  function tellHypnotist(hypnotistId, text2) {
+  function tellHypnotist2(hypnotistId, text2) {
     if (heldNotes) heldNotes.push({ id: hypnotistId, text: text2 });
     else sendHiddenMessage({ type: "trigger-status", text: text2 }, hypnotistId);
   }
@@ -10962,7 +10894,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return held;
   }
   function sendHeldNotes(notes2) {
-    for (const n of notes2) (n.list ? tellHypnotistWithList : tellHypnotist)(n.id, n.text);
+    for (const n of notes2) (n.list ? tellHypnotistWithList : tellHypnotist2)(n.id, n.text);
   }
   function registerStatusFilter(fn) {
     statusFilter = fn;
@@ -10980,10 +10912,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const index = message.index == null ? void 0 : Number(message.index);
       const result = ageTriggers(days, index);
       if (result.refusal) {
-        tellHypnotist(sender, `[trigger] Aging refused \u2014 ${result.refusal}.`);
+        tellHypnotist2(sender, `[trigger] Aging refused \u2014 ${result.refusal}.`);
         return;
       }
-      tellHypnotist(
+      tellHypnotist2(
         sender,
         `[trigger] Aged ${result.aged} trigger(s) by ${days} day(s). ${result.lines.join("  |  ")}`
       );
@@ -11191,13 +11123,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!recording) return "nothing is being set up";
     if (recording.reactions?.length) {
       const why2 = "a trigger with reactions can't have later steps";
-      tellHypnotist(recording.hypnotistId, `[trigger] Step not added: ${why2}.`);
+      tellHypnotist2(recording.hypnotistId, `[trigger] Step not added: ${why2}.`);
       return why2;
     }
     const waits = (recording.steps ?? []).map((st) => st.waitMs);
     const refusal = stepRefusal(waits, waitMs, big, ownChainLimits());
     if (refusal) {
-      tellHypnotist(recording.hypnotistId, `[trigger] Step not added: ${refusal}.`);
+      tellHypnotist2(recording.hypnotistId, `[trigger] Step not added: ${refusal}.`);
       return refusal;
     }
     (recording.steps ?? (recording.steps = [])).push({ waitMs, actions: [] });
@@ -11213,7 +11145,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!recording || ms <= 0) return;
     if (recording.steps?.length) recording.steps[recording.steps.length - 1].holdMs = ms;
     else recording.holdMs = ms;
-    tellHypnotist(recording.hypnotistId, `[trigger] Step ${currentStepNumber()} holds for ${describeWait(ms)}.`);
+    tellHypnotist2(recording.hypnotistId, `[trigger] Step ${currentStepNumber()} holds for ${describeWait(ms)}.`);
   }
   function setRecordingKeep() {
     if (!recording) return;
@@ -11278,7 +11210,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const actions = recording.actions.splice(from);
     if (!actions.length) return null;
     (recording.reactions ?? (recording.reactions = [])).push({ condition, actions });
-    tellHypnotist(
+    tellHypnotist2(
       recording.hypnotistId,
       `[trigger] Added a reaction to "${recording.phrase}": ${describeConditionFor(condition, recording.hypnotistId, "they")}, ${actions.join(", ")}. It works every time, but only while "${recording.phrase}" holds them.`
     );
@@ -11341,7 +11273,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
     }
     log(`trigger ${recordingLabel()} option: ${noted}`);
-    tellHypnotist(recording.hypnotistId, `[trigger] Noted for ${recordingLabel()}: ${noted}.`);
+    tellHypnotist2(recording.hypnotistId, `[trigger] Noted for ${recordingLabel()}: ${noted}.`);
     return "The shape of it shifts, just slightly.";
   }
   function collisionRateLimited() {
@@ -11382,14 +11314,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function renameRecording(sender, phrase, isHolding = () => false) {
     if (!recording) return;
     if (recording.condition) {
-      tellHypnotist(
+      tellHypnotist2(
         recording.hypnotistId,
         `[trigger] You are setting up ${recordingLabel()} \u2014 say "remember trigger" to keep it, or "forget the trigger", before starting another.`
       );
       return;
     }
     if (phrase.length < MIN_PHRASE_LENGTH) {
-      tellHypnotist(
+      tellHypnotist2(
         recording.hypnotistId,
         `[trigger] "${phrase}" is too short; a trigger phrase must be at least ${MIN_PHRASE_LENGTH} characters. Kept ${recordingLabel()}.`
       );
@@ -11397,18 +11329,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     const refusal = phraseAvailability(sender, phrase, isHolding);
     if (refusal) {
-      tellHypnotist(recording.hypnotistId, `${refusal} Kept ${recordingLabel()}.`);
+      tellHypnotist2(recording.hypnotistId, `${refusal} Kept ${recordingLabel()}.`);
       return;
     }
     const old = recording.phrase;
     recording.phrase = phrase;
     log(`trigger recording renamed "${old}" -> "${phrase}"`);
     const kept = recording.actions.length;
-    tellHypnotist(recording.hypnotistId, `[trigger] Renamed to "${phrase}"; ${kept === 1 ? "its 1 suggestion is" : `its ${kept} suggestions are`} kept.`);
+    tellHypnotist2(recording.hypnotistId, `[trigger] Renamed to "${phrase}"; ${kept === 1 ? "its 1 suggestion is" : `its ${kept} suggestions are`} kept.`);
   }
   function beginRecording(hypnotistId, hypnotistName2, phrase, isHolding = () => false, condition) {
     const refuse2 = (why2) => {
-      tellHypnotist(hypnotistId, why2);
+      tellHypnotist2(hypnotistId, why2);
       return "";
     };
     if (condition) phrase = "";
@@ -11452,7 +11384,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       condition
     };
     log(`recording ${recordingLabel()} for ${hypnotistName2}`);
-    tellHypnotist(
+    tellHypnotist2(
       hypnotistId,
       `[trigger] Recording ${recordingLabel()}: say what it does, then "remember trigger" (or "forget the trigger" to cancel).`
     );
@@ -11475,40 +11407,40 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function recordAction(id) {
     if (!recording) return null;
     if (isHardLimited(id)) {
-      tellHypnotist(recording.hypnotistId, `[trigger] Not recorded \u2014 ${HARD_LIMIT_WORDS}`);
+      tellHypnotist2(recording.hypnotistId, `[trigger] Not recorded \u2014 ${HARD_LIMIT_WORDS}`);
       return "That is not something you will do.";
     }
     if (id.startsWith(SAY_PREFIX)) {
       if (!getFeatures().forcedSpeech) {
-        tellHypnotist(recording.hypnotistId, '[trigger] Refused \u2014 they have not enabled "Made to Speak" in their settings.');
+        tellHypnotist2(recording.hypnotistId, '[trigger] Refused \u2014 they have not enabled "Made to Speak" in their settings.');
         return "Words gather in you, and go nowhere.";
       }
       const refusal = depthRefusal("forcedSpeech");
       if (refusal) {
-        tellHypnotist(recording.hypnotistId, `[trigger] Refused \u2014 making them speak ${refusal}.`);
+        tellHypnotist2(recording.hypnotistId, `[trigger] Refused \u2014 making them speak ${refusal}.`);
         return "Words gather in you, and go nowhere.";
       }
     }
     if (id === DROP_ACTION) {
       if (getDropMode() === "off") {
-        tellHypnotist(recording.hypnotistId, '[trigger] Refused \u2014 they have not allowed "Drop triggers" on their Triggers tab.');
+        tellHypnotist2(recording.hypnotistId, '[trigger] Refused \u2014 they have not allowed "Drop triggers" on their Triggers tab.');
         return "Something reaches for a door in you that stays shut.";
       }
       if (currentActions().includes(DROP_ACTION)) {
-        tellHypnotist(recording.hypnotistId, "[trigger] Already recorded \u2014 this trigger drops them once per firing.");
+        tellHypnotist2(recording.hypnotistId, "[trigger] Already recorded \u2014 this trigger drops them once per firing.");
         return "That is already there.";
       }
     }
     const into = currentActions();
     if (into.length >= MAX_ACTIONS) {
       log(`trigger action ignored \u2014 already at the ${MAX_ACTIONS} action cap`);
-      tellHypnotist(recording.hypnotistId, `[trigger] Ignored \u2014 already at the ${MAX_ACTIONS} action limit${recording.steps?.length ? " for this step" : ""}.`);
+      tellHypnotist2(recording.hypnotistId, `[trigger] Ignored \u2014 already at the ${MAX_ACTIONS} action limit${recording.steps?.length ? " for this step" : ""}.`);
       return "Nothing more will fit.";
     }
     into.push(id);
     log(`trigger ${recordingLabel()} now has ${into.length} action(s) in step ${currentStepNumber()}`);
     const step = recording.steps?.length ? ` (step ${currentStepNumber()}, ${describeWait(recording.steps[recording.steps.length - 1].waitMs)} after the one before)` : "";
-    tellHypnotist(
+    tellHypnotist2(
       recording.hypnotistId,
       `[trigger] Recorded for ${recordingLabel()}${step}: ${describeAction(id)}.`
     );
@@ -11518,13 +11450,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!recording) return "";
     const steps = (recording.steps ?? []).filter((st) => st.actions.length);
     if (!recording.actions.length && !recording.reactions?.length && !steps.length) {
-      tellHypnotist(recording.hypnotistId, `[trigger] Nothing was recorded for ${recordingLabel()}, so nothing was saved.`);
+      tellHypnotist2(recording.hypnotistId, `[trigger] Nothing was recorded for ${recordingLabel()}, so nothing was saved.`);
       recording = null;
       return "Whatever it was, it comes to nothing.";
     }
     const unavailable = recording.condition ? null : phraseAvailability(recording.hypnotistId, recording.phrase, isHolding);
     if (unavailable) {
-      tellHypnotist(
+      tellHypnotist2(
         recording.hypnotistId,
         `${unavailable} Say a different trigger word to rename this one \u2014 the ${recording.actions.length} suggestion(s) you recorded are kept.`
       );
@@ -11612,7 +11544,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     for (const child of children) saveTrigger(child);
     if (trigger.then && settingsSize() > SETTINGS_SAFE_SIZE) {
       forgetTrigger(trigger.key);
-      tellHypnotist(
+      tellHypnotist2(
         trigger.installedBy,
         `[trigger] Not saved: they have so much planted that this chain would make their ECHS settings too big for BC to save. Take some steps out, or forget older triggers, then say "remember trigger" again.`
       );
@@ -12780,7 +12712,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         noteReleased(REAL_ACTION);
         dropCarried(REAL_ACTION);
         noteLanded(sender);
-      } else tellHypnotist(sender, "[suggestion] Nothing to let go: the bindings weren't holding them.");
+      } else tellHypnotist2(sender, "[suggestion] Nothing to let go: the bindings weren't holding them.");
       return true;
     }
     const recorded = recordAction(REAL_ACTION);
@@ -12789,11 +12721,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return true;
     }
     if (!bindingsShown()) {
-      tellHypnotist(sender, `[suggestion] Nothing to make real: they don't see any bindings right now. Show them first ("you see yourself tied up").`);
+      tellHypnotist2(sender, `[suggestion] Nothing to make real: they don't see any bindings right now. Show them first ("you see yourself tied up").`);
       return true;
     }
     const r = makeReal(realAllowedNow);
-    tellHypnotist(sender, realReport(r));
+    tellHypnotist2(sender, realReport(r));
     if (realTook(r)) {
       tellPlayer("The bindings stop being a picture. They hold you.");
       noteApplied(REAL_ACTION);
@@ -12852,7 +12784,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const g = see.ghosts[0];
     const asset = typeof AssetGet === "function" ? AssetGet(Player?.AssetFamily ?? "Female3DCG", g.group, g.asset) : null;
     if (!asset || asset?.Group?.Category !== "Item") {
-      tellHypnotist(sender, `[suggestion] Their client doesn't know that item (${g.group}/${g.asset}).`);
+      tellHypnotist2(sender, `[suggestion] Their client doesn't know that item (${g.group}/${g.asset}).`);
       return;
     }
     if (!canCommand(sender, "picked-item")) {
@@ -12881,7 +12813,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function landSee(sender, see) {
     const f = getFeatures();
     if (!f.hypnoEnabled || !f.illusionControl) {
-      tellHypnotist(sender, '[suggestion] Refused \u2014 they have not enabled "Illusions".');
+      tellHypnotist2(sender, '[suggestion] Refused \u2014 they have not enabled "Illusions".');
       return;
     }
     const id = seeActionId(see);
@@ -12891,17 +12823,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return;
     }
     if (isHardLimited(id)) {
-      tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
+      tellHypnotist2(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
       return;
     }
     const refusal = depthRefusal("illusionControl");
     if (refusal) {
-      tellHypnotist(sender, `[suggestion] Refused \u2014 an illusion ${refusal}.`);
+      tellHypnotist2(sender, `[suggestion] Refused \u2014 an illusion ${refusal}.`);
       return;
     }
     const result = showSee(see);
     if (!result) {
-      tellHypnotist(sender, "[suggestion] It didn't take: their client couldn't draw it.");
+      tellHypnotist2(sender, "[suggestion] It didn't take: their client couldn't draw it.");
       return;
     }
     tellPlayer(seeLine(see));
@@ -12911,10 +12843,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dropCarried("illusion-block");
     }
     noteLanded(sender);
-    if (result === "replaced") tellHypnotist(sender, "[suggestion] It replaces the frozen-outfit illusion they had.");
+    if (result === "replaced") tellHypnotist2(sender, "[suggestion] It replaces the frozen-outfit illusion they had.");
     if (see.kind === "bind") {
-      if (isReal()) tellHypnotist(sender, realReport(makeReal(realAllowedNow)));
-      else tellHypnotist(sender, bindReminder(displayNameOf(Player) || "Missy"));
+      if (isReal()) tellHypnotist2(sender, realReport(makeReal(realAllowedNow)));
+      else tellHypnotist2(sender, bindReminder(displayNameOf(Player) || "Missy"));
     }
     return;
   }
@@ -12931,7 +12863,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     const f = getFeatures();
     if (!f.hypnoEnabled || !f.arousalControl) {
-      tellHypnotist(sender, '[suggestion] Refused \u2014 they have not enabled "Arousal & Orgasm".');
+      tellHypnotist2(sender, '[suggestion] Refused \u2014 they have not enabled "Arousal & Orgasm".');
       return true;
     }
     const recorded = recordAction(phantomActionId(touch));
@@ -12940,18 +12872,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return true;
     }
     if (isHardLimited(phantomActionId(touch))) {
-      tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
+      tellHypnotist2(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
       return true;
     }
     const refusal = depthRefusal("arousalControl");
     if (refusal) {
-      tellHypnotist(sender, `[suggestion] Refused \u2014 a phantom touch ${refusal}.`);
+      tellHypnotist2(sender, `[suggestion] Refused \u2014 a phantom touch ${refusal}.`);
       return true;
     }
     const result = feelPhantom(touch);
-    if (result === "numb") tellHypnotist(sender, "[suggestion] It lands on nothing: they're numb to touch right now.");
+    if (result === "numb") tellHypnotist2(sender, "[suggestion] It lands on nothing: they're numb to touch right now.");
     else {
-      if (result === "no-arousal") tellHypnotist(sender, "[suggestion] They feel it, but their arousal meter is off in BC, so it doesn't arouse them.");
+      if (result === "no-arousal") tellHypnotist2(sender, "[suggestion] They feel it, but their arousal meter is off in BC, so it doesn't arouse them.");
       noteLanded(sender);
     }
     return true;
@@ -12970,10 +12902,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!example || !canCommand(sender, "activity") || !mentionsAnyName(content, playerOwnNames())) return;
     const f = getFeatures();
     if (!f.hypnoEnabled || !f.compelActivity) {
-      tellHypnotist(sender, '[command] Refused \u2014 they have not enabled "Made to act".');
+      tellHypnotist2(sender, '[command] Refused \u2014 they have not enabled "Made to act".');
       return;
     }
-    tellHypnotist(sender, `[command] Nothing happened: say which part, like "${displayNameOf(Player) || "Missy"}, ${example}".`);
+    tellHypnotist2(sender, `[command] Nothing happened: say which part, like "${displayNameOf(Player) || "Missy"}, ${example}".`);
   }
   function handleActivityCommand(sender, content) {
     const cmd = matchActivityCommand(content);
@@ -12992,7 +12924,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     const f = getFeatures();
     if (!f.hypnoEnabled || !f.compelActivity) {
-      tellHypnotist(sender, '[command] Refused \u2014 they have not enabled "Made to act".');
+      tellHypnotist2(sender, '[command] Refused \u2014 they have not enabled "Made to act".');
       return true;
     }
     const recorded = recordAction(activityActionId(cmd));
@@ -13001,16 +12933,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return true;
     }
     if (isHardLimited(activityActionId(cmd))) {
-      tellHypnotist(sender, `[command] ${HARD_LIMIT_WORDS}`);
+      tellHypnotist2(sender, `[command] ${HARD_LIMIT_WORDS}`);
       return true;
     }
     const refusal = depthRefusal("compelActivity");
     if (refusal) {
-      tellHypnotist(sender, `[command] Refused \u2014 ${refusal}.`);
+      tellHypnotist2(sender, `[command] Refused \u2014 ${refusal}.`);
       return true;
     }
     if (Player?.HasEffect?.("Freeze") && !heldByUs("Freeze")) {
-      tellHypnotist(sender, "[command] Refused \u2014 a restraint has them frozen; they cannot move to.");
+      tellHypnotist2(sender, "[command] Refused \u2014 a restraint has them frozen; they cannot move to.");
       return true;
     }
     if (cmd.kind === "vague") {
@@ -13025,7 +12957,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const act = BARE_ACTS.find((a) => a.key === cmd.key);
       if (!runBareAct(cmd.key)) {
         const why2 = act.gagged ? "BC only makes that sound through a gag, and they aren't wearing one that does" : cmd.key === "struggle" ? "there is nothing tying their arms or legs to struggle against" : "something holding them won't let them";
-        tellHypnotist(sender, `[command] It won't land right now: ${why2}.`);
+        tellHypnotist2(sender, `[command] It won't land right now: ${why2}.`);
         return true;
       }
       tellPlayer("Your body does it without waiting for you to decide.");
@@ -13035,7 +12967,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     if (cmd.kind === "sip") {
       if (!runCommandedActivity("SipItem", ["ItemMouth"])) {
-        tellHypnotist(sender, "[command] They can't take a sip right now: nothing to drink in their hand, their hands bound, or their mouth blocked.");
+        tellHypnotist2(sender, "[command] They can't take a sip right now: nothing to drink in their hand, their hands bound, or their mouth blocked.");
         return true;
       }
       tellPlayer("You lift your drink and sip before you've thought about it.");
@@ -13047,7 +12979,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const groups = cmd.kind === "genital" ? ["ItemVulva"] : partGroups(cmd.word);
     const landed = runCommandedActivity(activity, groups);
     if (!landed) {
-      tellHypnotist(sender, `[command] "${activityWord(activity)}" won't land there right now \u2014 bound, out of reach, or not somewhere it works.`);
+      tellHypnotist2(sender, `[command] "${activityWord(activity)}" won't land there right now \u2014 bound, out of reach, or not somewhere it works.`);
       return true;
     }
     tellPlayer("Your body does it without waiting for you to decide.");
@@ -13064,7 +12996,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         return;
       }
       if (!touch()) {
-        tellHypnotist(sender, `[command] Stopped after fewer touches than asked \u2014 it would not land again.`);
+        tellHypnotist2(sender, `[command] Stopped after fewer touches than asked \u2014 it would not land again.`);
         return;
       }
       left--;
@@ -13075,11 +13007,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function runVagueTouch(sender) {
     const pick3 = pickVagueZone();
     if (!pick3) {
-      tellHypnotist(sender, "[command] Too vague \u2014 and nothing is within reach right now anyway.");
+      tellHypnotist2(sender, "[command] Too vague \u2014 and nothing is within reach right now anyway.");
       return true;
     }
     const landed = runCommandedActivity("Caress", [pick3]);
-    tellHypnotist(sender, "[command] Too vague \u2014 her hands wander on their own. Name a part to steer them.");
+    tellHypnotist2(sender, "[command] Too vague \u2014 her hands wander on their own. Name a part to steer them.");
     if (landed) tellPlayer("Your hands move on their own, with no place in mind.");
     return true;
   }
@@ -13187,7 +13119,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     const f = getFeatures();
     if (!f.hypnoEnabled || !f.compelActivity) {
-      tellHypnotist(sender, '[command] Refused \u2014 they have not enabled "Made to act".');
+      tellHypnotist2(sender, '[command] Refused \u2014 they have not enabled "Made to act".');
       return true;
     }
     let target;
@@ -13196,76 +13128,76 @@ One of mods you are using is using an old version of SDK. It will work for now b
     } else {
       const hits = roster.filter((c) => namesOf(c).some((n) => normalize(n) === cmd.target));
       if (hits.length > 1) {
-        tellHypnotist(sender, `[command] Refused \u2014 more than one person here answers to "${cmd.target}". I won't guess which.`);
+        tellHypnotist2(sender, `[command] Refused \u2014 more than one person here answers to "${cmd.target}". I won't guess which.`);
         return true;
       }
       target = hits[0];
     }
     if (!target) {
-      tellHypnotist(sender, "[command] Refused \u2014 I can't find who that's aimed at in the room.");
+      tellHypnotist2(sender, "[command] Refused \u2014 I can't find who that's aimed at in the room.");
       return true;
     }
     const onHypnotist = target.MemberNumber === sender;
     const verb = activityWord(cmd.activity);
     if (!(onHypnotist && isSessionActiveWith(sender)) && !f.compelTouchOthers) {
-      tellHypnotist(sender, '[command] Refused \u2014 they have not enabled "Made to touch others".');
+      tellHypnotist2(sender, '[command] Refused \u2014 they have not enabled "Made to touch others".');
       return true;
     }
     if (isRecording()) {
-      tellHypnotist(sender, "[command] Not recorded \u2014 a trigger can't aim at a person yet, only at themselves.");
+      tellHypnotist2(sender, "[command] Not recorded \u2014 a trigger can't aim at a person yet, only at themselves.");
       return true;
     }
     if (isActivityLimited(cmd.activity) || cmd.activity === "PenetrateSlow" && isActivityLimited("PenetrateFast")) {
-      tellHypnotist(sender, `[command] ${HARD_LIMIT_WORDS}`);
+      tellHypnotist2(sender, `[command] ${HARD_LIMIT_WORDS}`);
       return true;
     }
     const refusal = depthRefusal("compelActivity");
     if (refusal) {
-      tellHypnotist(sender, `[command] Refused \u2014 ${refusal}.`);
+      tellHypnotist2(sender, `[command] Refused \u2014 ${refusal}.`);
       return true;
     }
     if (Player?.HasEffect?.("Freeze") && !heldByUs("Freeze")) {
-      tellHypnotist(sender, "[command] Refused \u2014 a restraint has them frozen; they cannot move to.");
+      tellHypnotist2(sender, "[command] Refused \u2014 a restraint has them frozen; they cannot move to.");
       return true;
     }
     if (cmd.unknownPart) {
-      tellHypnotist(sender, `[command] I don't know "${cmd.unknownPart}" as a body part, so nothing happened.`);
+      tellHypnotist2(sender, `[command] I don't know "${cmd.unknownPart}" as a body part, so nothing happened.`);
       return true;
     }
     const word = cmd.word ?? DEFAULT_PART2[cmd.activity] ?? null;
     if (!word) {
       const who = onHypnotist ? "my" : `${cmd.target}'s`;
-      tellHypnotist(sender, `[command] Name a part \u2014 "${verb}" has no obvious spot. For example: "${verb} ${who} arms".`);
+      tellHypnotist2(sender, `[command] Name a part \u2014 "${verb}" has no obvious spot. For example: "${verb} ${who} arms".`);
       return true;
     }
     const groups = partGroups(word);
     const landed = itemPermissionBlocks(target) ? null : runCommandedActivity(cmd.activity, groups, target, cmd.tool);
     if (!landed) {
       if (cmd.activity.startsWith("Penetrate") && !wearsPenetrateItem(cmd.tool)) {
-        tellHypnotist(
+        tellHypnotist2(
           sender,
           cmd.tool ? `[command] Refused \u2014 they don't have ${TOOL_NAME[cmd.tool]} to do that with.` : "[command] Refused \u2014 they have nothing to do that with: no strap-on, dildo in hand or dildo gag."
         );
         return true;
       }
       if (onHypnotist && cmd.activity === "SuckPenetrateItem") {
-        tellHypnotist(sender, `[command] "suck" didn't land on you \u2014 you need a strap-on on or a penis, nothing over it, and their mouth free (not gagged), and your BC settings have to allow it there.`);
+        tellHypnotist2(sender, `[command] "suck" didn't land on you \u2014 you need a strap-on on or a penis, nothing over it, and their mouth free (not gagged), and your BC settings have to allow it there.`);
         return true;
       }
       if (onHypnotist && cmd.activity.startsWith("Penetrate")) {
-        tellHypnotist(sender, `[command] "${verb}" didn't land on you \u2014 your ${word} has to be bare and empty (no clothing, belt or toy in the way, and an open mouth for a mouth), and your BC settings have to allow it there. A dildo in hand needs their hands free; a dildo gag needs nothing else over their mouth.`);
+        tellHypnotist2(sender, `[command] "${verb}" didn't land on you \u2014 your ${word} has to be bare and empty (no clothing, belt or toy in the way, and an open mouth for a mouth), and your BC settings have to allow it there. A dildo in hand needs their hands free; a dildo gag needs nothing else over their mouth.`);
         return true;
       }
       if (NEEDS_KNEELING.has(cmd.activity) && typeof target.IsKneeling === "function" && !target.IsKneeling()) {
-        tellHypnotist(sender, `[command] "${verb}" didn't land \u2014 ${onHypnotist ? "you have" : `${displayNameOf(target)} has`} to be kneeling first.`);
+        tellHypnotist2(sender, `[command] "${verb}" didn't land \u2014 ${onHypnotist ? "you have" : `${displayNameOf(target)} has`} to be kneeling first.`);
         return true;
       }
       if (NEEDS_FEET.has(cmd.activity) && typeof Player?.CanWalk === "function" && !Player.CanWalk()) {
-        tellHypnotist(sender, `[command] "${verb}" didn't land \u2014 their legs are bound, so they can't get up to do it.`);
+        tellHypnotist2(sender, `[command] "${verb}" didn't land \u2014 their legs are bound, so they can't get up to do it.`);
         return true;
       }
-      if (onHypnotist) tellHypnotist(sender, `[command] "${verb}" didn't land on you \u2014 ${ownRefusalReason(target, word, groups)}.`);
-      else tellHypnotist(sender, `[command] "${verb}" didn't land.`);
+      if (onHypnotist) tellHypnotist2(sender, `[command] "${verb}" didn't land on you \u2014 ${ownRefusalReason(target, word, groups)}.`);
+      else tellHypnotist2(sender, `[command] "${verb}" didn't land.`);
       return true;
     }
     log(`commanded ${cmd.activity} on ${target.MemberNumber}'s ${landed}`);
@@ -13838,7 +13770,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function forgetFrom(speaker, all) {
     if (speaker == null || !isHypnotized()) return "effect-failed";
     startForget(speaker, all ? tranceStartedAt() : lineHeardAt());
-    tellHypnotist(
+    tellHypnotist2(
       speaker,
       all ? '[forget] When they wake, this whole trance so far, and what follows, will be a gap for them. "You remember everything now" gives it back.' : '[forget] From here on, until they wake, will be a gap for them. "You remember everything now" gives it back.'
     );
@@ -13871,10 +13803,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const r = lastOutfitResult;
     if (!r) return;
     if (r.held) {
-      tellHypnotist(sender, "[suggestion] Their own screen keeps the outfit they had: changes to their clothes don't show to them.");
+      tellHypnotist2(sender, "[suggestion] Their own screen keeps the outfit they had: changes to their clothes don't show to them.");
       return;
     }
-    tellHypnotist(sender, `[suggestion] Their own screen still shows changes to their clothes (${r.why}). Only the messages about them are hidden.`);
+    tellHypnotist2(sender, `[suggestion] Their own screen still shows changes to their clothes (${r.why}). Only the messages about them are hidden.`);
     tellPlayer(`Your own screen will still show changes to your clothes: ${r.hers}. Only the messages about them are hidden.`);
   }
   function letOutfitGoForNotice() {
@@ -14647,7 +14579,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
             const leader = typeof speaker === "number" ? speaker : currentHypnotistId();
             const why2 = applyFollow(leader);
             if (!why2) return void 0;
-            if (leader != null) tellHypnotist(leader, `[follow] They can't be led between rooms: ${why2}.`);
+            if (leader != null) tellHypnotist2(leader, `[follow] They can't be led between rooms: ${why2}.`);
             return "follow-unavailable";
           },
           undo: () => releaseFollow()
@@ -15456,16 +15388,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function refuseLive(sender, key2, what, actionId) {
     const f = getFeatures();
     if (!f.hypnoEnabled || !f[key2]) {
-      tellHypnotist(sender, `[suggestion] Refused \u2014 they have not enabled "${gateFor(key2)?.label ?? key2}".`);
+      tellHypnotist2(sender, `[suggestion] Refused \u2014 they have not enabled "${gateFor(key2)?.label ?? key2}".`);
       return true;
     }
     const refusal = depthRefusal(key2);
     if (refusal) {
-      tellHypnotist(sender, `[suggestion] Refused \u2014 ${what} ${refusal}.`);
+      tellHypnotist2(sender, `[suggestion] Refused \u2014 ${what} ${refusal}.`);
       return true;
     }
     if (isHardLimited(actionId)) {
-      tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
+      tellHypnotist2(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
       return true;
     }
     return false;
@@ -15478,7 +15410,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const f = getFeatures();
     if (isRecording()) {
       if (!f.forcedSpeech) {
-        tellHypnotist(sender, '[trigger] Refused \u2014 they have not enabled "Made to Speak" in their settings.');
+        tellHypnotist2(sender, '[trigger] Refused \u2014 they have not enabled "Made to Speak" in their settings.');
         return true;
       }
       const r = recordAction(mustSayActionId(m.text, m.times));
@@ -15493,7 +15425,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (refuseLive(sender, "forcedSpeech", "making them speak", mustSayActionId(m.text, m.times))) return true;
     requireSay(sender, m.text, m.times);
     noteLanded(sender);
-    tellHypnotist(sender, `[say] Nothing else will come out of them until they say "${m.text}"${m.times > 1 ? ` ${m.times} times` : ""}.`);
+    tellHypnotist2(sender, `[say] Nothing else will come out of them until they say "${m.text}"${m.times > 1 ? ` ${m.times} times` : ""}.`);
     return true;
   }
   function handleSpeakFreely(sender, line) {
@@ -15503,7 +15435,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!mentionsAnyName(line, playerOwnNames())) return false;
     clearMustSay();
     tellPlayer("The words stop waiting on your tongue. You can say what you like.");
-    tellHypnotist(sender, "[say] They no longer have to say it.");
+    tellHypnotist2(sender, "[say] They no longer have to say it.");
     return true;
   }
   function sayNowForSubject(sender, content, text2, times) {
@@ -15526,7 +15458,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!mentionsAnyName(line, playerOwnNames())) return true;
     const f = getFeatures();
     if (!f.hypnoEnabled || !f.speechRestriction) {
-      tellHypnotist(sender, '[suggestion] Refused \u2014 they have not enabled "Speech Restriction".');
+      tellHypnotist2(sender, '[suggestion] Refused \u2014 they have not enabled "Speech Restriction".');
       return true;
     }
     const id = petActionId(pet.animal, pet.level);
@@ -15538,7 +15470,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (refuseLive(sender, "speechRestriction", "pet speech", id)) return true;
     landPet(pet.animal, pet.level);
     noteLanded(sender);
-    tellHypnotist(sender, `[suggestion] It takes: ${describePet(pet)}.`);
+    tellHypnotist2(sender, `[suggestion] It takes: ${describePet(pet)}.`);
     return true;
   }
   function landPet(animal, level2) {
@@ -15559,7 +15491,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dropCarried(a);
     }
     tellPlayer("Your words come back to you, your own again.");
-    tellHypnotist(sender, "[suggestion] They can speak normally again.");
+    tellHypnotist2(sender, "[suggestion] They can speak normally again.");
     return true;
   }
   function handleRemember(sender, line) {
@@ -15571,10 +15503,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!r) return false;
     if (r.restored) {
       tellPlayer("It all comes back to you, every moment of it, clear again.");
-      tellHypnotist(sender, `[forget] They remember it all again (${r.restored} line${r.restored === 1 ? "" : "s"} back).`);
+      tellHypnotist2(sender, `[forget] They remember it all again (${r.restored} line${r.restored === 1 ? "" : "s"} back).`);
     } else {
       tellPlayer("Whatever was going to slip away stays with you after all.");
-      tellHypnotist(sender, "[forget] They will remember this after all.");
+      tellHypnotist2(sender, "[forget] They will remember this after all.");
     }
     return true;
   }
@@ -15872,21 +15804,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const condition = { fireOn: parsed.fireOn, ...watch, ...parsed.fireOn === "act" ? { act: parsed.act } : {} };
     const taken = takeOptions(parsed.rest, content);
     if (!taken.rest) {
-      tellHypnotist(sender, '[trigger] A reaction needs what they will do on the same line: "Missy, whenever anyone gropes you, come for me".');
+      tellHypnotist2(sender, '[trigger] A reaction needs what they will do on the same line: "Missy, whenever anyone gropes you, come for me".');
       return true;
     }
     const from = recordedActionCount();
     recordRest(sender, taken.rest, taken.raw);
     const line = addReaction(condition, from);
     if (line) tellPlayer(line);
-    else tellHypnotist(sender, "[trigger] Nothing after that could be kept as a reaction, so none was added.");
+    else tellHypnotist2(sender, "[trigger] Nothing after that could be kept as a reaction, so none was added.");
     return true;
   }
   function handleConditionStart(sender, content, parsed) {
     if (parsed.fireOn === "wake" && parsed.rest && isWakeLine(parsed.rest)) return false;
     if (isRecording()) {
       if (parsed.fireOn !== "wake" && parsed.fireOn !== "clock" && isRecordingWord()) return handleReactionLine(sender, content, parsed);
-      tellHypnotist(sender, '[trigger] Finish the one you are setting up first: say "remember trigger" to keep it, or "forget the trigger".');
+      tellHypnotist2(sender, '[trigger] Finish the one you are setting up first: say "remember trigger" to keep it, or "forget the trigger".');
       return true;
     }
     let condition;
@@ -15978,7 +15910,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function tellNotRecording(sender) {
     if (toldNotRecordingOnLine) return;
     toldNotRecordingOnLine = true;
-    tellHypnotist(sender, '[trigger] Nothing is being recorded right now, so that was not kept. Start one first: "your trigger word is ..." or "when anyone ... you, ...".');
+    tellHypnotist2(sender, '[trigger] Nothing is being recorded right now, so that was not kept. Start one first: "your trigger word is ..." or "when anyone ... you, ...".');
   }
   function handleTriggerControl(sender, content) {
     const parsed = parseTriggerControl(content);
@@ -16066,18 +15998,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const mode = getDropMode();
     if (mode === "off") {
       log(`trigger "${trigger.phrase}": drop refused, drop triggers are off`);
-      tellHypnotist(speaker, "[trigger] The drop did not take \u2014 they have not allowed drop triggers.");
+      tellHypnotist2(speaker, "[trigger] The drop did not take \u2014 they have not allowed drop triggers.");
       tellPlayer("Something pulls at you, toward trance, and lets go.");
       return;
     }
     const refusal = dropIntoTrance(speaker, strength, trigger.plantedChemical ? 0 : strength);
     if (refusal) {
       log(`trigger "${trigger.phrase}": drop refused \u2014 ${refusal}`);
-      tellHypnotist(speaker, `[trigger] The drop did not take \u2014 ${refusal}.`);
+      tellHypnotist2(speaker, `[trigger] The drop did not take \u2014 ${refusal}.`);
       return;
     }
     if (mode === "once") trigger.oneShot = true;
-    tellHypnotist(speaker, `[trigger] They drop straight into trance (${tierLabel(tierOf(strength))}).`);
+    tellHypnotist2(speaker, `[trigger] They drop straight into trance (${tierLabel(tierOf(strength))}).`);
   }
   function isForcedEcho(sender, content) {
     if (sender !== Player?.MemberNumber) return false;
@@ -16241,7 +16173,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const starts = control?.kind === "start" || control?.kind === "condition";
     if (!mine && !starts) {
       if (split.steps.length && !isRecording())
-        tellHypnotist(sender, '[trigger] "\u2026 minutes later" only waits inside a trigger you are setting up: say the steps before "remember trigger". This line was read as it is.');
+        tellHypnotist2(sender, '[trigger] "\u2026 minutes later" only waits inside a trigger you are setting up: say the steps before "remember trigger". This line was read as it is.');
       return false;
     }
     const names = playerOwnNames().map((n) => normalize(n));
@@ -16264,12 +16196,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
         }
       }
       if (dropEmptyStep()) {
-        tellHypnotist(sender, h.text ? `[trigger] Step ${n} was not added: nothing in "${h.text}" could be recorded.` : `[trigger] Step ${n} was not added: say what they do after the wait.`);
+        tellHypnotist2(sender, h.text ? `[trigger] Step ${n} was not added: nothing in "${h.text}" could be recorded.` : `[trigger] Step ${n} was not added: say what they do after the wait.`);
         continue;
       }
       if (h.holdMs) setRecordingHold(h.holdMs);
     }
-    if (kept.keep && !split.steps.length) tellHypnotist(sender, "[trigger] Noted: a chain in this trigger keeps going after they wake.");
+    if (kept.keep && !split.steps.length) tellHypnotist2(sender, "[trigger] Noted: a chain in this trigger keeps going after they wake.");
     return true;
   }
   function checkDueCompulsions(now = Date.now()) {
@@ -16625,14 +16557,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const list = compulsionsNumberedFor(sender);
     const t = list[n - 1];
     if (!t) {
-      if (list.length || isSessionActiveWith(sender) || listTriggers().some((x) => x.installedBy === sender)) tellHypnotist(sender, noSuchCompulsion(n, list.length));
+      if (list.length || isSessionActiveWith(sender) || listTriggers().some((x) => x.installedBy === sender)) tellHypnotist2(sender, noSuchCompulsion(n, list.length));
       return;
     }
     const when2 = describeConditionFor(t, t.installedBy, "they");
     const stopped = stopChain(t) ? " Its later steps are stopped." : "";
     if (!(isTriggerInEffect(t) || timerDeadline(drainKey(t)) > 0)) {
       sweepSpent(t);
-      tellHypnotist(sender, `[trigger] Released, but compulsion ${n} (${when2}) was not holding them right now.${stopped} ${listTriggers().includes(t) ? "It is still planted." : "It was one-time, so it is used up."}`);
+      tellHypnotist2(sender, `[trigger] Released, but compulsion ${n} (${when2}) was not holding them right now.${stopped} ${listTriggers().includes(t) ? "It is still planted." : "It was one-time, so it is used up."}`);
       return;
     }
     undoTrigger(t);
@@ -16677,11 +16609,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const mine = listTriggers().filter((t) => t.installedBy === sender);
     if (parsed.kind === "all") {
       if (!mine.length) {
-        tellHypnotist(sender, "[trigger] Nothing you planted is in them.");
+        tellHypnotist2(sender, "[trigger] Nothing you planted is in them.");
         return true;
       }
       if (extremeLocked()) {
-        tellHypnotist(sender, EXTREME_REMOVAL_REFUSED);
+        tellHypnotist2(sender, EXTREME_REMOVAL_REFUSED);
         return true;
       }
       const held2 = mine.map(removeTrigger).filter(Boolean).length;
@@ -16693,11 +16625,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const list = compulsionsNumberedFor(sender);
       const t = list[parsed.n - 1];
       if (!t) {
-        tellHypnotist(sender, noSuchCompulsion(parsed.n, list.length));
+        tellHypnotist2(sender, noSuchCompulsion(parsed.n, list.length));
         return true;
       }
       if (extremeLocked()) {
-        tellHypnotist(sender, EXTREME_REMOVAL_REFUSED);
+        tellHypnotist2(sender, EXTREME_REMOVAL_REFUSED);
         return true;
       }
       const when2 = describeConditionFor(t, t.installedBy, "they");
@@ -16710,11 +16642,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (parsed.kind === "compulsions") {
       const theirs = mine.filter((t) => t.fireOn);
       if (!theirs.length) {
-        tellHypnotist(sender, "[trigger] No compulsion of yours is planted in them.");
+        tellHypnotist2(sender, "[trigger] No compulsion of yours is planted in them.");
         return true;
       }
       if (extremeLocked()) {
-        tellHypnotist(sender, EXTREME_REMOVAL_REFUSED);
+        tellHypnotist2(sender, EXTREME_REMOVAL_REFUSED);
         return true;
       }
       const held2 = theirs.map(removeTrigger).filter(Boolean).length;
@@ -16731,14 +16663,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (parsed.soft) return false;
       if (isRecording()) return false;
       if (claimOthers(sender, parsed.phrase, "remove")) return true;
-      tellHypnotist(
+      tellHypnotist2(
         sender,
         `[trigger] Nothing of yours called "${parsed.phrase}" is planted in them. For one with no word ("when someone comes in"), say "forget your compulsions".`
       );
       return true;
     }
     if (extremeLocked()) {
-      tellHypnotist(sender, EXTREME_REMOVAL_REFUSED);
+      tellHypnotist2(sender, EXTREME_REMOVAL_REFUSED);
       return true;
     }
     const held = removeTrigger(trigger);
@@ -16759,7 +16691,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!mentionsAnyName(line, playerOwnNames())) return true;
     const say2 = normalize(phrase);
     if (listTriggers().some((t) => t.installedBy === sender && !!t.phrase && say2.includes(t.phrase))) {
-      tellHypnotist(sender, "[trigger] That one is yours already.");
+      tellHypnotist2(sender, "[trigger] That one is yours already.");
       return true;
     }
     if (!claimOthers(sender, phrase, "take")) log(`take-over line from ${sender}, but she is not under with them`);
@@ -16909,7 +16841,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const setOff = listTriggers().filter((t) => t.fireOn && t.installedBy !== sender && compulsionSetOffBy.get(t.key) === sender && isHolding(t));
       if (!mine.length && !setOff.length) {
         if (isSessionActiveWith(sender) || listTriggers().some((t) => t.installedBy === sender))
-          tellHypnotist(sender, "[trigger] No compulsion of yours is planted in them.");
+          tellHypnotist2(sender, "[trigger] No compulsion of yours is planted in them.");
         return true;
       }
       const held = [...mine.filter(isHolding), ...setOff];
@@ -16917,7 +16849,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       for (const t of held) undoTrigger(t);
       for (const t of mine) sweepSpent(t);
       if (stopped && !held.length) {
-        tellHypnotist(sender, `[trigger] Released. Nothing was holding them, but ${stopped === 1 ? "a chain's later steps are" : `${stopped} chains' later steps are`} stopped.`);
+        tellHypnotist2(sender, `[trigger] Released. Nothing was holding them, but ${stopped === 1 ? "a chain's later steps are" : `${stopped} chains' later steps are`} stopped.`);
         return true;
       }
       if (held.length) {
@@ -16925,9 +16857,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
         const kept = held.filter((t) => listTriggers().some((x) => x.key === t.key)).length;
         const what = held.length === 1 ? "The compulsion" : `${held.length} compulsions`;
         const after = kept === held.length ? "still planted" : kept === 0 ? held.length === 1 ? "it was one-time, so it is used up" : "they were one-time, so they are used up" : `${kept} still planted, the one-time ones used up`;
-        tellHypnotist(sender, `[trigger] Released. ${what} holding them let go; ${after}.`);
+        tellHypnotist2(sender, `[trigger] Released. ${what} holding them let go; ${after}.`);
       } else {
-        tellHypnotist(sender, "[trigger] Released, but no compulsion of yours was holding them right now. They are still planted.");
+        tellHypnotist2(sender, "[trigger] Released, but no compulsion of yours was holding them right now. They are still planted.");
       }
       return true;
     }
@@ -16939,7 +16871,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (!trigger) {
         log(`release asked for "${phrase}" but no trigger of theirs matches`);
         if (isSessionActiveWith(sender) || listTriggers().some((t) => t.installedBy === sender))
-          tellHypnotist(sender, `[trigger] Nothing called "${phrase}" that you can release is planted in them. /echs triggers on their side lists what is.`);
+          tellHypnotist2(sender, `[trigger] Nothing called "${phrase}" that you can release is planted in them. /echs triggers on their side lists what is.`);
         return true;
       }
       const holding = isTriggerInEffect(trigger) || timerDeadline(drainKey(trigger)) > 0;
@@ -16947,9 +16879,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       undoTrigger(trigger);
       if (holding) {
         tellPlayer("Whatever was holding you lets go.");
-        tellHypnotist(sender, `[trigger] Released. What it was holding lets go.${stopped}`);
+        tellHypnotist2(sender, `[trigger] Released. What it was holding lets go.${stopped}`);
       } else {
-        tellHypnotist(sender, `[trigger] Released, but it was not holding them right now.${stopped}`);
+        tellHypnotist2(sender, `[trigger] Released, but it was not holding them right now.${stopped}`);
       }
       return true;
     }
@@ -16959,19 +16891,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const text2 = normalize(content);
     if (!REINFORCE.some((p) => p.test(text2))) return false;
     if (!getFeatures().triggerControl) {
-      tellHypnotist(sender, '[trigger] Refused \u2014 they have not enabled "Triggers".');
+      tellHypnotist2(sender, '[trigger] Refused \u2014 they have not enabled "Triggers".');
       return true;
     }
     if (!isSessionActiveWith(sender)) {
-      tellHypnotist(sender, "[trigger] Refused \u2014 reinforcing is a re-induction: they have to be under with you.");
+      tellHypnotist2(sender, "[trigger] Refused \u2014 reinforcing is a re-induction: they have to be under with you.");
       return true;
     }
     const count = reinforceTriggersBy(sender);
     if (!count) {
-      tellHypnotist(sender, "[trigger] Nothing of yours is planted in them to reinforce.");
+      tellHypnotist2(sender, "[trigger] Nothing of yours is planted in them to reinforce.");
       return true;
     }
-    tellHypnotist(sender, `[trigger] Reinforced ${count === 1 ? "1 trigger" : `${count} triggers`} back to full strength.`);
+    tellHypnotist2(sender, `[trigger] Reinforced ${count === 1 ? "1 trigger" : `${count} triggers`} back to full strength.`);
     announce("trigger-reinforced");
     return true;
   }
@@ -16990,11 +16922,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return true;
     }
     if (isRecording() || rereadingRest) {
-      tellHypnotist(sender, '[deepen] A trigger cannot hold a deepening. The instant drop can: "\u2026you will drop into trance".');
+      tellHypnotist2(sender, '[deepen] A trigger cannot hold a deepening. The instant drop can: "\u2026you will drop into trance".');
       return true;
     }
     if (isCountingUp(sender)) {
-      tellHypnotist(sender, "[deepen] You are counting them up. Finish the count first, or let it lapse (2 minutes without a number).");
+      tellHypnotist2(sender, "[deepen] You are counting them up. Finish the count first, or let it lapse (2 minutes without a number).");
       return true;
     }
     const r = tryDeepen(sender);
@@ -17004,28 +16936,28 @@ One of mods you are using is using an old version of SDK. It will work for now b
         announce("deepen");
         if (r.pulledBack) {
           tellPlayer("Their voice reaches you on the way up, and you sink back under.");
-          tellHypnotist(sender, `[deepen] It takes: you draw them back down before they surface. They are ${r.band}, and the trance goes on.`);
-        } else tellHypnotist(sender, `[deepen] It takes. They are ${r.band}.`);
+          tellHypnotist2(sender, `[deepen] It takes: you draw them back down before they surface. They are ${r.band}, and the trance goes on.`);
+        } else tellHypnotist2(sender, `[deepen] It takes. They are ${r.band}.`);
         break;
       case "failed":
         tellPlayer(flavor("deepen-failed"));
-        tellHypnotist(sender, "[deepen] It does not take hold this time.");
+        tellHypnotist2(sender, "[deepen] It does not take hold this time.");
         break;
       case "surfaced":
       case "woke":
         reportSurfacing(sender, r, "It does not take, and they");
         break;
       case "ceiling":
-        tellHypnotist(sender, "[deepen] They are already as deep as they let themselves go this way.");
+        tellHypnotist2(sender, "[deepen] They are already as deep as they let themselves go this way.");
         break;
       case "never":
-        tellHypnotist(sender, "[deepen] They do not let themselves be taken deeper this way.");
+        tellHypnotist2(sender, "[deepen] They do not let themselves be taken deeper this way.");
         break;
       case "cooldown":
-        tellHypnotist(sender, `[deepen] The last one is still settling. Try again in ${r.seconds}s.`);
+        tellHypnotist2(sender, `[deepen] The last one is still settling. Try again in ${r.seconds}s.`);
         break;
       case "needs-command":
-        tellHypnotist(sender, "[deepen] Give them a suggestion to follow first; the last deepening needs something to settle on.");
+        tellHypnotist2(sender, "[deepen] Give them a suggestion to follow first; the last deepening needs something to settle on.");
         break;
     }
     return true;
@@ -17033,15 +16965,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function reportSurfacing(sender, r, lead) {
     if (r.kind === "woke") {
       announce("deepen-woke");
-      tellHypnotist(sender, `[deepen] ${lead} fight their way up and out of it. They are awake.`);
+      tellHypnotist2(sender, `[deepen] ${lead} fight their way up and out of it. They are awake.`);
       return;
     }
     if (r.crossed) {
       announce("deepen-surface");
-      tellHypnotist(sender, `[deepen] ${lead} push back up. They are ${r.band}.`);
+      tellHypnotist2(sender, `[deepen] ${lead} push back up. They are ${r.band}.`);
     } else {
       tellPlayer(flavor("deepen-rise"));
-      tellHypnotist(sender, `[deepen] ${lead} push back up a little.`);
+      tellHypnotist2(sender, `[deepen] ${lead} push back up a little.`);
     }
   }
   function handleTriggerFiring(sender, content) {
@@ -17148,7 +17080,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!text2 || isSelfReferential(text2)) return false;
     if (CARRY_CANCEL.some((p) => p.test(text2))) {
       const unkept = unkeepChains(sender);
-      if (unkept) tellHypnotist(sender, `[carry] ${unkept === 1 ? "The chain" : "The chains"} you kept will end when they wake again.`);
+      if (unkept) tellHypnotist2(sender, `[carry] ${unkept === 1 ? "The chain" : "The chains"} you kept will end when they wake again.`);
       if (!isCarrierOf(sender)) return unkept > 0;
       if (releaseCarried("the hypnotist took it back")) {
         tellPlayer("Whatever was going to stay with you doesn't.");
@@ -17159,16 +17091,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!all && !CARRY_LAST.some((p) => p.test(text2))) return false;
     if (!isSessionActiveWith(sender) || !mentionsAnyName(content, playerOwnNames())) return false;
     const kept = keepChains(sender, all);
-    if (kept.length) tellHypnotist(sender, `[carry] The chain on ${chainNames(kept)} keeps going after they wake.`);
+    if (kept.length) tellHypnotist2(sender, `[carry] The chain on ${chainNames(kept)} keeps going after they wake.`);
     if (kept.length && !all) return true;
     const wanted = all ? appliedSuggestions() : lastApplied();
     if (all && kept.length && !wanted.length) return true;
     const character = roomCharacter(sender);
     const result = carryThese(sender, nameOrNumber(character, sender), wanted);
-    if (result.refusal) tellHypnotist(sender, `[carry] Refused \u2014 ${result.refusal}`);
+    if (result.refusal) tellHypnotist2(sender, `[carry] Refused \u2014 ${result.refusal}`);
     if (result.subject) tellPlayer(result.subject);
     if (result.dropped?.length)
-      tellHypnotist(sender, `[carry] The most that can stay is ${MAX_CARRIED}, so the oldest won't: ${result.dropped.map(describeAction2).join("; ")}.`);
+      tellHypnotist2(sender, `[carry] The most that can stay is ${MAX_CARRIED}, so the oldest won't: ${result.dropped.map(describeAction2).join("; ")}.`);
     return true;
   }
   function isWakeLine(content) {
@@ -17205,7 +17137,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (total) {
       if (!hasLiveSessionWith(sender) || !mentionsAnyName(content, playerOwnNames())) return false;
       if (!startCountUp(sender, total)) return false;
-      tellHypnotist(sender, `[wake] Counting them up: each number lifts them, and at ${total} they wake. Deepening waits until the count ends.`);
+      tellHypnotist2(sender, `[wake] Counting them up: each number lifts them, and at ${total} they wake. Deepening waits until the count ends.`);
       return true;
     }
     if (!isCountingUp(sender)) return false;
@@ -17253,7 +17185,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const shallow = cmd.block ? depthRefusal("selfTouchControl") : null;
     if (shallow) {
       log(`heard "${label}" from ${sender} but ${shallow}`);
-      tellHypnotist(sender, `[suggestion] Refused \u2014 "${label}" ${shallow}.`);
+      tellHypnotist2(sender, `[suggestion] Refused \u2014 "${label}" ${shallow}.`);
       return true;
     }
     if (cmd.all) setAllSelfTouchBlocked(cmd.block);
@@ -17333,7 +17265,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (line === null) {
       if (scope.ambiguous) {
         if (isSessionActiveWith(sender))
-          tellHypnotist(
+          tellHypnotist2(
             sender,
             "[command] That line named more than one person and it was not clear which part was meant for me. Give each subject their own line."
           );
@@ -17448,7 +17380,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const suggestion = SUGGESTIONS.find((s) => s.id === id);
     if (!suggestion) return;
     if (id === "hear-voice" && isOtherVoice(sender)) {
-      tellHypnotist(sender, "[suggestion] Refused \u2014 only her hypnotist can take her hearing for their own voice.");
+      tellHypnotist2(sender, "[suggestion] Refused \u2014 only her hypnotist can take her hearing for their own voice.");
       return;
     }
     const carriedRelease = !!suggestion.release && !!suggestion.releaseOf && isCarrierOf(sender) && (releasesOf(suggestion).some(isCarried) || suggestion.id === "illusion-release" && carriedIds().some((c) => c.startsWith(SEE_PREFIX)));
@@ -17464,7 +17396,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const blocked = blockedReason(suggestion, features);
     if (blocked) {
       log(`heard "${id}" from ${sender} but ${blocked}`);
-      tellHypnotist(sender, `[suggestion] Refused \u2014 "${suggestion.id}" ${blocked}.`);
+      tellHypnotist2(sender, `[suggestion] Refused \u2014 "${suggestion.id}" ${blocked}.`);
       return;
     }
     const recorded = recordAction(id);
@@ -17474,18 +17406,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     log(`matched suggestion "${id}" in: ${line}`);
     if (!suggestion.release && isHardLimited(id)) {
-      tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
+      tellHypnotist2(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
       return;
     }
     clearOutfitResult();
     const outcome = suggestion.run(sender) || id;
-    if (outcome !== id) tellHypnotist(sender, `[suggestion] "${id}" matched but did not land: ${outcome}.`);
+    if (outcome !== id) tellHypnotist2(sender, `[suggestion] "${id}" matched but did not land: ${outcome}.`);
     else noteLanded(sender);
     if (Array.isArray(suggestion.permission) && !suggestion.release) {
       const { applied: applied2, skipped } = reachableCategories(suggestion.permission, features);
       if (skipped.length && applied2.length) {
         const word = (k) => CATEGORY_WORDS[k] ?? k;
-        tellHypnotist(
+        tellHypnotist2(
           sender,
           `[suggestion] "${id}" took for ${applied2.map(word).join(", ")}; not ${skipped.map((s) => `${word(s.key)} (${s.why})`).join(", ")}.`
         );
@@ -18056,7 +17988,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     log(`removal try on trigger ${index}: ${outcome} (strength ${strength}, odds ${struggleOdds(strength).join("/")})`);
     tellPlayer(her);
     if (typeof ChatRoomCharacter !== "undefined" && ChatRoomCharacter?.some?.((c) => c?.MemberNumber === t.installedBy) && t.installedBy !== Player?.MemberNumber) {
-      tellHypnotist(t.installedBy, `[trigger] ${herName()} tried to remove ${plantersName(t)}: ${them}.`);
+      tellHypnotist2(t.installedBy, `[trigger] ${herName()} tried to remove ${plantersName(t)}: ${them}.`);
     }
     if (outcome === "fired") fireTriggerAsPlanter(t);
     return "";
@@ -20674,7 +20606,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.56.6"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.56.7"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -20747,7 +20679,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.56.6"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.56.7"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -21711,7 +21643,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.56.6", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.56.7", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -26210,7 +26142,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.56.6"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.56.7"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -27844,7 +27776,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.56.6"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.56.7"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -27871,7 +27803,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.56.6"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.56.7"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -27963,14 +27895,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.56.6"})`);
+      info(`script loaded (v${"1.56.7"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.56.6",
+          version: "1.56.7",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -28160,10 +28092,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.56.6"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.56.7"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.56.6";
+    page2.__ECHS_LOADED__ = "1.56.7";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();
