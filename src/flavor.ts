@@ -1,4 +1,5 @@
 import { tellPlayer, tellRoom, fillTokens } from "./notify";
+import type { GarmentId } from "./undress";
 // Flavor text for things that happen TO the subject.
 //
 // Lives in its own module, imported by both voice.ts (spoken suggestions) and remote.ts
@@ -138,6 +139,10 @@ export type FlavorKey =
 	| "illusion-release"
 	/** A garment comes off. The one effect here the whole room can genuinely watch. */
 	| "undress"
+	/** One named garment ("take your bra off"), said as "undress" is. */
+	| GarmentId
+	/** The garment named isn't on her. */
+	| "undress-missing"
 	/** Everything, in one go. */
 	| "undress-all"
 	/** Asked to undress with nothing left to take off. */
@@ -576,6 +581,9 @@ const LINES: Record<FlavorKey, string[]> = {
 		"Your hands go looking for something to take off and find nothing there.",
 		"There is nothing left to remove. Your hands settle again.",
 	],
+	"undress-missing": [
+		"Your hands go to take it off, and find you aren't wearing one.",
+	],
 	"undress-blocked": [
 		"Your hands try, and something holds them where they are.",
 		"You go to undress and find you cannot — something else has that decision.",
@@ -745,14 +753,17 @@ function pick(options: string[]): string {
 	return options[Math.floor(Math.random() * options.length)];
 }
 
+/** A named garment reads as any garment coming off. */
+const lineKey = (key: FlavorKey): FlavorKey => (key.startsWith("undress:") ? "undress" : key);
+
 export function flavor(key: FlavorKey): string {
-	return pick(LINES[key]);
+	return pick(LINES[lineKey(key)]);
 }
 
 /** The room-facing line for this effect, already name- and pronoun-filled, or null when
  * there is nothing anyone could have seen. */
 export function publicFlavor(key: FlavorKey): string | null {
-	const options = PUBLIC_LINES[key];
+	const options = PUBLIC_LINES[lineKey(key)];
 	return options ? fillTokens(pick(options)) : null;
 }
 

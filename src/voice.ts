@@ -45,6 +45,7 @@ import {
 	handlePickedItem,
 	handlePhantomTouch,
 	hintNameAPart,
+	stopRepeatedTouch,
 	handleActivityCommand,
 	handleTargetedActivityCommand,
 	recordHeldPick,
@@ -467,6 +468,8 @@ export const OBJECT_VERBS = new Set([
 	"fuck", "penetrate", "screw", "pound",
 	// v1.34.0: "trample Rei", "sit in Rei's lap", "rest your head against Rei's chest".
 	"trample", "in", "against",
+	// v1.65.0: "cup Rei's breasts"; and "strip Rei" is no order to strip herself.
+	"cup", "strip", "undress",
 ]);
 
 const bareWord = (w: string) => w.replace(/[^A-Za-z]/g, "").toLowerCase();
@@ -2801,6 +2804,7 @@ function handleBodyPartLine(sender: number, content: string): boolean {
 		tellHypnotist(sender, `[suggestion] Refused — "${label}" ${shallow}.`);
 		return true;
 	}
+	if (cmd.block) stopRepeatedTouch();
 	if (cmd.all) setAllSelfTouchBlocked(cmd.block);
 	else setBodyPartBlocked(cmd.word, cmd.groups, cmd.block);
 	noteLanded(sender);

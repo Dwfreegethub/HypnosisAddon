@@ -279,6 +279,7 @@ for (const c of cats) for (const it of c.items) for (const phrase of [it.phrase,
 		: it.id === "x-fuck-me" ? /^Penetrate/.test(voice.matchTargetedActivityCommand(line, ["Bea"])?.activity ?? "")
 		: it.id === "x-suck-strapon" ? voice.matchTargetedActivityCommand(line, ["Bea"])?.activity === "SuckPenetrateItem"
 		: ["x-wiggle", "x-nod", "x-struggle", "x-cover-mouth", "x-gag-moan"].includes(it.id) ? !!voice.matchActivityCommand(line)
+		: it.id.startsWith("undress:") ? voice.matchSuggestion(line)?.startsWith("undress:")
 		: voice.matchSuggestion(line) === it.id;
 	if (!ok) wrong.push(`${it.id}: "${line}" -> ${voice.matchSuggestion(line)}`);
 }

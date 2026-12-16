@@ -16,7 +16,8 @@ import { showSee, clearSee, currentSee } from "./illusion";
 import { matchSeeRelease, matchSeeIllusion, seeActionId, parseSeeId, seeLine, type SeeIllusion } from "./see";
 import { matchFeelReal, makeReal, unmakeReal, isReal, bindingsShown, realReport, realTook, REAL_ACTION } from "./feel-real";
 import { isCarrierOf, dropCarried, noteApplied, noteReleased, appliedSuggestions, carriedIds } from "./carry";
-import { scheduleTimer } from "./timers";
+import { scheduleTimer, cancelTimer } from "./timers";
+import { orderIndex, orderText } from "./order-line";
 import { matchPhantomTouch, phantomActionId, feelPhantom } from "./phantom";
 import { isRecording, recordAction } from "./trigger-record";
 import { tellHypnotist } from "./trigger-notes";
@@ -113,6 +114,8 @@ export const ACTIVITY_VERBS: ActivityVerb[] = [
 	// (Female3DCG Pussy > Penis), so SuckPenetrateItem lands on it as it does on a strap-on.
 	{ activity: "SuckPenetrateItem", re: /\bsuck(?: on)?\b/, othersOnly: true, parts: ["strap", "strapon", "dildo", "cock", "dick", "penis"] },
 	{ activity: "Grope", re: /\b(?:grope|squeeze|fondle)\b/ },
+	// v1.65.0: "cup your breasts", "grab your ass". With a list, so "grab me a drink" is left alone.
+	{ activity: "Grope", re: /\b(?:grab|cup)\b/, parts: ["breasts", "breast", "tits", "boobs", "butt", "ass", "bottom", "bum"] },
 	{ activity: "Pinch", re: /\bpinch\b/ },
 	{ activity: "Spank", re: /\b(?:spank|smack)\b/ },
 	{ activity: "Slap", re: /\bslap\b/ },
@@ -139,6 +142,8 @@ const actPartWords = (): string[] => (actPartWordsSorted ??= Object.keys(ACT_PAR
 export const ACT_PARTS: Record<string, string[]> = {
 	...BODY_PARTS,
 	hand: ["ItemHands"],
+	fingers: ["ItemHands"],
+	thumb: ["ItemHands"],
 	collar: ["ItemNeck"],
 	// A strap-on is worn over the vulva; BC's SuckPenetrateItem targets ItemVulva (v1.16.18).
 	strap: ["ItemVulva"],
@@ -246,7 +251,9 @@ const PARTLESS_SELF: [RegExp, string][] = [
 const SIP_SELF = [
 	/\b(?:take|have) (?:a |another )?(?:sip|drink|swallow)\b/,
 	/\bsip (?:your|from your|it|that|some)\b/,
-	/\bdrink (?:up|your|some|it|that|from your)\b/,
+	/\bdrink (?:up|your|some|from your)\b/,
+	// Nothing more after it: "drink it in" is patter.
+	/\bdrink (?:it|that)(?: (?:all|up|down|now|for me|slowly|please|drink|\w+ times|twice))*(?=$| and\b)/,
 ];
 
 export type ActivityCommand = (
@@ -277,22 +284,26 @@ export function repeatCount(raw: string): number {
 
 /** Parse a compelled-activity command. Pure — no BC calls — so the grammar is unit-testable. */
 export function matchActivityCommand(content: string): ActivityCommand | null {
-	const text = normalize(content);
+	const text = orderText(content);
 	if (!text || isSelfReferential(text) || COMMAND_NEGATION.test(text)) return null;
+	const told = (re: RegExp) => orderIndex(text, re) >= 0;
 	const times = repeatCount(content);
 	const withTimes = <T extends object>(cmd: T): T & { times?: number } => (times > 1 ? { ...cmd, times } : cmd);
-	if (SIP_SELF.some((p) => p.test(text))) return withTimes({ kind: "sip" as const });
-	if (GENITAL_SELF.test(text)) return withTimes({ kind: "genital" as const });
-	if (VAGUE_SELF.test(text)) return withTimes({ kind: "vague" as const });
-	if (CHOKE_SELF.test(text)) return withTimes({ kind: "part" as const, activity: "Choke", word: "neck" });
+	if (SIP_SELF.some(told)) return withTimes({ kind: "sip" as const });
+	if (told(GENITAL_SELF)) return withTimes({ kind: "genital" as const });
+	if (told(VAGUE_SELF)) return withTimes({ kind: "vague" as const });
+	if (told(CHOKE_SELF)) return withTimes({ kind: "part" as const, activity: "Choke", word: "neck" });
 	for (const v of ACTIVITY_VERBS) {
-		if (v.othersOnly || !v.re.test(text)) continue;
-		for (const word of verbParts(v)) {
-			const at = v.adjacent ? new RegExp(`${v.re.source} your ${word}\\b`) : new RegExp(`\\byour ${word}\\b`);
-			if (at.test(text)) return withTimes({ kind: "part" as const, activity: v.activity, word });
-		}
+		if (v.othersOnly) continue;
+		const at = orderIndex(text, v.re);
+		if (at < 0) continue;
+		// The first part named after the verb. "With your hands" is what she does it with.
+		const rest = text.slice(at).replace(/\bwith (?:both )?your (?:hands?|fingers?|fingertips|tongue|lips|mouth|teeth|nails)\b/g, " ");
+		const part = `your (${verbParts(v).join("|")})\\b`;
+		const m = new RegExp(v.adjacent ? `^${v.re.source} ${part}` : `\\b${part}`).exec(rest);
+		if (m) return withTimes({ kind: "part" as const, activity: v.activity, word: m[m.length - 1] });
 	}
-	const b = BARE_ACTS.find((a) => a.patterns.some((p) => p.test(text)));
+	const b = BARE_ACTS.find((a) => a.patterns.some(told));
 	if (b) return withTimes({ kind: "bare" as const, key: b.key });
 	return null;
 }
@@ -661,10 +672,10 @@ export function handlePhantomTouch(sender: number, content: string): boolean {
 
 /** "Spank yourself" with no part named: the same command with one, to suggest, or null. Pure. */
 export function partlessSelfTouch(content: string): string | null {
-	const text = normalize(content);
+	const text = orderText(content);
 	if (!text || isSelfReferential(text) || COMMAND_NEGATION.test(text) || matchActivityCommand(content)) return null;
 	for (const [re, part] of PARTLESS_SELF) {
-		const m = re.exec(text);
+		const m = orderIndex(text, re) >= 0 ? re.exec(text) : null;
 		if (m) return `${m[1]} your ${part}`;
 	}
 	return null;
@@ -736,8 +747,7 @@ export function handleActivityCommand(sender: number, content: string): boolean 
 	}
 
 	if (cmd.kind === "vague") {
-		runVagueTouch(sender);
-		repeatTouch(sender, cmd.times, () => {
+		if (runVagueTouch(sender)) repeatTouch(sender, cmd.times, () => {
 			const pick = pickVagueZone();
 			return pick ? runCommandedActivity("Caress", [pick]) != null : false;
 		});
@@ -785,12 +795,13 @@ export function handleActivityCommand(sender: number, content: string): boolean 
  * rhythm as a trigger's steps, so it reads as three touches and not one pasted three times.
  * Each tick re-asks everything the first one did — still under with this hypnotist, "Made to act"
  * still granted, no real restraint freezing her — since any of it can change in between, and a
- * safeword clears the pending ticks with every other timer. The hypnotist is told if one stops. */
-function repeatTouch(sender: number, times: number | undefined, touch: () => boolean): void {
+ * safeword clears the pending ticks with every other timer. The hypnotist is told if one stops.
+ * `allowed` is what a touch on someone else asks besides (v1.65.0). */
+function repeatTouch(sender: number, times: number | undefined, touch: () => boolean, allowed: () => boolean = () => true): void {
 	let left = (times ?? 1) - 1;
 	if (left <= 0) return;
 	const tick = () => {
-		if (!canCommand(sender, "activity") || !getFeatures().compelActivity || (Player?.HasEffect?.("Freeze") && !heldByUs("Freeze"))) {
+		if (!canCommand(sender, "activity") || !allowed() || !getFeatures().compelActivity || (Player?.HasEffect?.("Freeze") && !heldByUs("Freeze"))) {
 			log(`repeated touch stopped with ${left} to go — no longer allowed`);
 			return;
 		}
@@ -804,17 +815,24 @@ function repeatTouch(sender: number, times: number | undefined, touch: () => boo
 	scheduleTimer("compel-repeat", TRIGGER_STEP_BASE_MS + Math.random() * TRIGGER_STEP_JITTER_MS, tick);
 }
 
+/** "You cannot touch your breasts", "stop touching yourself": the touches still to come are off too
+ * (v1.65.0). A command given after it still lands, as always. */
+export function stopRepeatedTouch(): void {
+	cancelTimer("compel-repeat");
+}
+
 /** Bare "touch yourself" — too generic, so the hands go somewhere at random, and the hypnotist
- * is quietly told it was vague (DW's call: it still happens, and it teaches specificity). */
+ * is quietly told it was vague (DW's call: it still happens, and it teaches specificity). Returns whether it did. */
 function runVagueTouch(sender: number): boolean {
 	const pick = pickVagueZone();
 	if (!pick) {
 		tellHypnotist(sender, "[command] Too vague — and nothing is within reach right now anyway.");
-		return true;
+		return false;
 	}
-	const landed = runCommandedActivity("Caress", [pick]);
-	tellHypnotist(sender, "[command] Too vague — her hands wander on their own. Name a part to steer them.");
-	if (landed) tellPlayer("Your hands move on their own, with no place in mind.");
+	if (!runCommandedActivity("Caress", [pick])) return false;
+	tellHypnotist(sender, "[command] Too vague — their hands wander on their own. Name a part to steer them.");
+	tellPlayer("Your hands move on their own, with no place in mind.");
+	noteLanded(sender);
 	return true;
 }
 
@@ -848,6 +866,8 @@ export interface TargetedActivityCommand {
 	unknownPart?: string;
 	/** What to penetrate with, when the line says (v1.16.23): "with your dildo". */
 	tool?: PenetrateTool;
+	/** "kiss me three times" (v1.65.0). Present only when more than once. */
+	times?: number;
 }
 
 /** What she can penetrate with (v1.16.23). R134 Female3DCG, AllowActivity "PenetrateItem": strap-ons
@@ -890,9 +910,12 @@ function itemIsTool(item: any, tool?: PenetrateTool): boolean {
  * and "<verb> my <part>". `roster` is every name that may be aimed at — this is pure, so the
  * grammar is testable without a room. Longest name first, so "Rei Chan" is not read as "Rei". */
 export function matchTargetedActivityCommand(content: string, roster: string[]): TargetedActivityCommand | null {
-	const cmd = matchTargetedRaw(content, roster);
+	const raw = matchTargetedRaw(content, roster);
+	if (!raw) return null;
+	const times = repeatCount(content);
+	const cmd = times > 1 ? { ...raw, times } : raw;
 	// "fuck me hard" (v1.16.17, DW): slow by default, fast when the line says so.
-	if (!cmd?.activity.startsWith("Penetrate")) return cmd;
+	if (!cmd.activity.startsWith("Penetrate")) return cmd;
 	const text = normalize(content);
 	const tool = TOOL_WORDS.find(([re]) => re.test(text))?.[1];
 	const fast = PENETRATE_FAST.test(text);
@@ -900,7 +923,8 @@ export function matchTargetedActivityCommand(content: string, roster: string[]):
 }
 
 function matchTargetedRaw(content: string, roster: string[]): TargetedActivityCommand | null {
-	const text = normalize(content);
+	// The count is read apart (repeatCount), so "hug me twice" is "hug me".
+	const text = orderText(content).replace(/ (?:(?:one|two|three|four|five|\d+) times?|twice|thrice)\b/g, "");
 	if (!text || isSelfReferential(text) || COMMAND_NEGATION.test(text)) return null;
 	const names = [...new Set(roster.map((n) => normalize(String(n ?? ""))).filter((n) => n && n !== "me" && n !== "my"))]
 		.sort((a, b) => b.length - a.length);
@@ -921,7 +945,7 @@ function matchTargetedRaw(content: string, roster: string[]): TargetedActivityCo
 			// A default only when nothing else follows the name: "grab me", not "grab me a drink".
 			if (v.defaultPart) {
 				// "fuck me hard with your strap on" (v1.16.17): adverbs either side of a "with your <thing>".
-				const adv = "(?: (?:now|please|gently|softly|tight|tightly|close|closer|hard|harder|rough|roughly|slowly|slow|fast|faster|deep|deeply|for me|for us))*";
+				const adv = "(?: (?:now|please|gently|softly|tight|tightly|close|closer|again|hard|harder|rough|roughly|slowly|slow|fast|faster|deep|deeply|for me|for us))*";
 				return new RegExp(`^${lead}${adv}(?: with (?:your|her|his|their|the|that|a) [a-z]+(?: on| gag)?)?${adv}$`).test(rest)
 					? { word: v.defaultPart }
 					: null;
@@ -929,22 +953,22 @@ function matchTargetedRaw(content: string, roster: string[]): TargetedActivityCo
 			if (v.parts) return null;
 			return new RegExp(`^${lead}\\b`).test(rest) ? { word: null } : null;
 		};
-		for (const m of text.matchAll(new RegExp(`${v.re.source} (.+)$`, "g"))) {
-			const rest = m[m.length - 1];
-			// "feel my voice", "feel my hands on you" is ordinary patter, not an order to caress
-			// the hypnotist — and a match here pre-empts every suggestion after it. So "feel" is
-			// a self-only verb; touch, caress, stroke and rub still aim.
-			if (/^feel\b/.test(m[0])) continue;
-			// Only a KNOWN part after "my": "rub my back" falls through to the suggestion table
-			// untouched rather than being claimed and refused.
-			const mine = new RegExp(`^my ${part}\\b`).exec(rest);
-			if (mine) return { activity: v.activity, target: "me", word: mine[1] };
-			const me = hit(rest, "me");
-			if (me) return { activity: v.activity, target: "me", ...me };
-			for (const n of names) {
-				const got = hit(rest, n);
-				if (got) return { activity: v.activity, target: n, ...got };
-			}
+		const at = orderIndex(text, v.re);
+		const m = at < 0 ? null : new RegExp(`^${v.re.source} (.+)$`).exec(text.slice(at));
+		// "feel my voice", "feel my hands on you" is ordinary patter, not an order to caress
+		// the hypnotist — and a match here pre-empts every suggestion after it. So "feel" is
+		// a self-only verb; touch, caress, stroke and rub still aim.
+		if (!m || /^feel\b/.test(m[0])) continue;
+		const rest = m[m.length - 1];
+		// Only a KNOWN part after "my": "rub my back" falls through to the suggestion table
+		// untouched rather than being claimed and refused.
+		const mine = new RegExp(`^my ${part}\\b`).exec(rest);
+		if (mine) return { activity: v.activity, target: "me", word: mine[1] };
+		const me = hit(rest, "me");
+		if (me) return { activity: v.activity, target: "me", ...me };
+		for (const n of names) {
+			const got = hit(rest, n);
+			if (got) return { activity: v.activity, target: n, ...got };
 		}
 	}
 	return null;
@@ -1117,5 +1141,15 @@ export function handleTargetedActivityCommand(sender: number, content: string): 
 	log(`commanded ${cmd.activity} on ${target.MemberNumber}'s ${landed}`);
 	tellPlayer("Your body moves to them without waiting for you to decide.");
 	pulse();
+	const member = target.MemberNumber;
+	repeatTouch(
+		sender,
+		cmd.times,
+		() => {
+			const there = roomOthers().find((c) => c.MemberNumber === member);
+			return !!there && !itemPermissionBlocks(there) && runCommandedActivity(cmd.activity, groups, there, cmd.tool) != null;
+		},
+		() => (member === sender && isSessionActiveWith(sender)) || !!getFeatures().compelTouchOthers,
+	);
 	return true;
 }

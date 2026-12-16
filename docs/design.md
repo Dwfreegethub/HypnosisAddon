@@ -143,6 +143,7 @@ reasoning, and the evidence it was checked rather than assumed, is under Known B
 | `trust-gift.ts` | The one-time `/echs trust` gift: who holds it, until when |
 | `session-view.ts` | The hypnotist's side: what subjects report, asking for things, skill credit. Never reads our own session, nor imports `session.ts` |
 | `voice.ts` | Parses the hypnotist's chat: the suggestion pattern library, the name gate, trigger firing |
+| `order-line.ts` | Is a line an order to her? Who does it, told not to, only felt (v1.65.0). Read by `voice-activities.ts` and the suggestions marked `order` |
 | `voice-activities.ts` | Compelled activities: "touch your breasts" on herself, "kiss me" / "fuck me" on someone else (split from voice.ts, v1.29.7) |
 | `voice-common.ts` | Shared by both: normalize, unstutter, stripOOC, her names, the command pulse, the step timings. Imports nothing from voice.ts |
 | `others.ts` | Open to others (v1.32.0): "Missy, you obey Rei too" / everyone / "only I command you", who she takes suggestions from (canCommand), the skill-gate hook mayGive(). The queue for the others is in voice.ts. Imports nothing from voice.ts |
@@ -162,7 +163,7 @@ reasoning, and the evidence it was checked rather than assumed, is under Known B
 | `trust.ts`, `curve.ts` | Interaction counts → derived trust; the single growth curve `100n/(n+25)` |
 | `carry.ts` | Suggestions that outlive the trance |
 | `illusion.ts` | The clothing illusion, as a shadow character on the subject's own screen |
-| `undress.ts` | Taking clothes off one garment at a time, and naming the reason when it refuses |
+| `undress.ts` | Taking clothes off, one at a time, all or by name (`NAMED_GARMENTS`), and naming the reason when it refuses |
 | `arousal.ts` | Drives BC's *own* arousal system; forced orgasm and denial |
 | `drugs.ts` | Crafted drinks and cigarettes tagged `[echs:relax]` / `[echs:stimulate]`: a temporary signed level that `session.ts`'s `chemicalLevel()` adds to arousal. Never stored; cleared by the total stop |
 | `selftouch.ts` | Hooks `ActivityRun`; whole-body and per-body-part blocks |

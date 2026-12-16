@@ -1438,6 +1438,47 @@ const TESTS = {
 			await wakeUp();
 		},
 	},
+	34: {
+		title: "Lines that are not orders, clothes by name, counted and stopped touches (section AD, v1.65.0)",
+		async run({ m, h }) {
+			await keepingLook(async () => {
+				await newSubject(["compelActivity", "undressControl", "arousalControl", "selfTouchControl"]);
+				await missy("eval", `Player.ArousalSettings.Active = "Hybrid"; for (const g of ["ClothOuter", "Cloth", "Bra", "Shoes", "ItemArms"]) InventoryRemove(Player, g); InventoryWear(Player, "TShirt1", "Cloth", "#ff0000"); InventoryWear(Player, "Panties1", "Panties"); InventoryWear(Player, "Shoes1", "Shoes"); CharacterRefresh(Player, false); ChatRoomCharacterUpdate(Player); 1`);
+				await putUnder(h, 90);
+				const acts = `^${m.number} \\{"Type":"Activity"`;
+				for (const line of ["feel your arms getting heavy", "I kiss your neck", "do not strip", "you feel your heart pounding"]) {
+					step(`${h.player}: "${m.player}, ${line}".`);
+					const from = await helper("seq");
+					await helper("say", `${m.player}, ${line}`);
+					check("she does nothing", !(await helper("waitfrom", String(from), "7", acts)));
+				}
+				check("and is still dressed", !!(await wearing(m.number, "Cloth")) && !!(await wearing(m.number, "Shoes")));
+				step("Her shoes, by name, then everything.");
+				await helper("say", `${m.player}, take your shoes off`);
+				for (let i = 0; i < 30 && (await wearing(m.number, "Shoes")); i++) await pause(500);
+				check("only the shoes", !(await wearing(m.number, "Shoes")) && !!(await wearing(m.number, "Cloth")));
+				await helper("say", `${m.player}, take your clothes off`);
+				for (let i = 0; i < 30 && (await wearing(m.number, "Panties")); i++) await pause(500);
+				check("everything", !(await wearing(m.number, "Cloth")) && !(await wearing(m.number, "Panties")));
+				step("Three counted on Helper, then five on herself, stopped.");
+				const count = async (line, ms, stop) => {
+					const from = await helper("seq");
+					await helper("say", `${m.player}, ${line}`);
+					if (stop) {
+						await helper("waitfrom", String(from), "15", acts);
+						await helper("say", `${m.player}, ${stop}`);
+					}
+					await pause(ms);
+					return (await helper("chat", "60")).split("\n").filter((l) => /\((?:.* )?(?:spanks|caresses) /.test(l)).length;
+				};
+				const before = await count("remain calm", 500);
+				const spanked = await count("spank my butt three times", 14000);
+				check("three on Helper", spanked - before === 3, [before, spanked]);
+				const after = await count("touch your arms five times", 12000, "stop touching yourself");
+				check("stopped before five", after - spanked >= 1 && after - spanked < 5, [spanked, after]);
+			});
+		},
+	},
 };
 
 // --- running them ------------------------------------------------------------------------------------

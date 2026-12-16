@@ -21,6 +21,7 @@ import { log } from "./log";
 import { BODY_PARTS } from "./selftouch";
 import { isNumb } from "./suppression";
 import { tellPlayer, tellRoom, fillTokens } from "./notify";
+import { plainParts } from "./order-line";
 
 export type PhantomTouch = {
 	/** A BC activity name: what it feels like, for her preferences. */
@@ -42,7 +43,7 @@ const NOUNS: [RegExp, string][] = [
 	[/\b(?:slap)\b/, "Slap"],
 	[/\b(?:pinch)\b/, "Pinch"],
 	[/\b(?:nails|scratch)\b/, "Scratch"],
-	[/\b(?:hand|hands|palm|palms|finger|fingers|fingertips|touch|touches|caress|caresses|someone|somebody|something)\b/, "Caress"],
+	[/\b(?:hand|hands|palm|palms|finger|fingers|fingertips|touch(?! of\b)|touches|caress|caresses)\b/, "Caress"],
 ];
 // A verb that changes what a hand does: "a hand squeezes your breast", "fingers pinch your nipples".
 const VERBS: [RegExp, string][] = [
@@ -70,9 +71,14 @@ const STRONG_VERBS = new Set(["Pull", "Suck", "Nibble", "Cuddle"]);
 // line says so), a hand over her mouth (HandGag) and a hand on her throat (Choke).
 const HAND = /\b(?:hand|hands|palm|palms|finger|fingers|fingertips|someone|somebody)\b/;
 const FINGERS = /\b(?:finger|fingers|fingertips|fingering)\b/;
-const INSIDE = /\b(?:inside|into|in) (?:you\b|your (?:pussy|cunt|vulva|crotch|ass|butt|bottom|mouth|throat))/;
+const INSIDE = /\b(?:inside|into|in) (?:you\b|your (?:pussy|cunt|vulva|crotch|ass|butt|bottom|bum|mouth|throat)\b)/;
 const COCK = /\b(?:cock|cocks|dick|dicks|strap ?on|strapon|shaft)\b/;
-const FUCK = /\b(?:fuck|fucks|fucking|fucked|thrust|thrusts|thrusting|penetrate|penetrates|penetrating|pound|pounds|pounding)\b/;
+// It has to be done to her (v1.65.0): "so fucking good" and "your heart pounding" were both read as being fucked.
+const SEX = "pussy|cunt|vulva|crotch|ass|butt|bottom|bum|mouth|throat";
+const FUCK = new RegExp(
+	String.raw`(?<!\b(?:so|too|really|very|how|feel) )\b(?:fuck(?:s|ing|ed)?|penetrat(?:es?|ing|ed))\b(?= (?:you|your|yourself|in|into|inside|hard|deep|deeply|rough|roughly|fast|slow|slowly|by|from|again)\b|$)` +
+		String.raw`|\b(?:thrust(?:s|ing)?|pound(?:s|ing)?)\b(?: (?:in|into|inside|deep|deeper|hard|harder|at))* (?:you\b|your (?:${SEX})\b)`,
+);
 const ENTER = /\b(?:enter|enters|entering|slide|slides|sliding|push|pushes|pushing|fill|fills|filling|stretch|stretches|stretching)\b/;
 const HARD = /\b(?:hard|harder|fast|faster|rough|roughly|pound|pounds|pounding)\b/;
 const OVER_MOUTH = /\b(?:over|covers?|covering|clamps?|clamping|muffles?|muffling) (?:your )?(?:mouth|lips)\b|\bcovers? your (?:mouth|lips)\b/;
@@ -80,13 +86,15 @@ const ON_THROAT = /\b(?:on|around|round|against) your throat\b|\b(?:around|round
 
 /** Where an inside touch goes: her pussy unless the line names her ass or mouth. */
 function insidePart(rest: string): string {
-	if (/\byour (?:ass|butt|bottom)\b/.test(rest)) return "ass";
+	if (/\byour (?:ass|butt|bottom|bum)\b/.test(rest)) return "ass";
 	if (/\byour (?:mouth|throat|lips)\b/.test(rest)) return "mouth";
 	return "pussy";
 }
 
 /** The v1.46.0 kinds, read from the clause before anything else. */
 function matchSpecial(rest: string): PhantomTouch | null {
+	// "you feel your heart …" is her own body, unless it is where she is taken.
+	if (new RegExp(`^your (?!(?:${SEX})\\b)`).test(rest)) return null;
 	const toucher = rest.replace(/\byour [a-z]+\b/g, " ");
 	if (FUCK.test(rest) || (COCK.test(toucher) && (INSIDE.test(rest) || ENTER.test(rest)))) {
 		return { activity: HARD.test(rest) ? "PenetrateFast" : "PenetrateSlow", part: insidePart(rest) };
@@ -143,9 +151,9 @@ function fit(t: PhantomTouch): PhantomTouch {
 /** "you feel …", "you suddenly feel …", "you can feel …", "you will feel …". */
 const LEAD = /\byou (?:can |will |suddenly |slowly |begin to |start to |now )?feel (.+)$/;
 const NEGATED = /\b(?:not|never|nothing|no|nobody|cannot|stop)\b/;
-const PLACE = /\b(?:on|against|over|along|across|between|around|up|down|in|inside|at|under|through|behind) (?:you|your)\b/;
-const STROKE = /\b(?:strokes?|stroking|brush(?:es)?|slides?|runs?|traces?|rubs?|caress(?:es)?|massages?)\b/;
-const ALL_OVER =/\b(?:all over (?:you|your body)|everywhere|all of you)\b/;
+const PLACE = /\b(?:on|against|over|along|across|between|around|up|down|in|inside|at|under|through|behind) (?:the (?:back|side|nape|small|top|front|inside|tip|curve) of )?(?:you|your)\b/;
+const STROKE = /\b(?:strokes?|stroking|brush(?:es)?|slides?|runs?|traces?|rubs?|caress(?:es)?|massages?|brushing|sliding|running|tracing|rubbing|caressing|touching)\b/;
+const ALL_OVER = /\b(?:all over (?:you|your body)|everywhere|all of you)\b/;
 
 /** Where an unnamed touch lands, by activity: BC zone and the word she is told. */
 const DEFAULT_PART: Record<string, string> = {
@@ -175,7 +183,7 @@ export function matchPhantomTouch(content: string): PhantomTouch | null {
 	const m = LEAD.exec(text);
 	if (!m) return null;
 	// Only its own clause: "… a hand between your legs and you cannot speak" is still a touch (v1.19.5).
-	const rest = m[1].split(/\s(?:and|then|but|while|as)\s(?=you\b|your\b)/)[0];
+	const rest = plainParts(m[1]).split(/\s(?:and|then|but|while|as)\s(?=you\b|your\b)/)[0];
 	if (NEGATED.test(rest)) return null;
 	const special = matchSpecial(rest);
 	if (special) return special;
@@ -192,13 +200,19 @@ export function matchPhantomTouch(content: string): PhantomTouch | null {
 	// What touches her is read without the part: "a hand on your lips" is a hand, not a kiss.
 	const toucher = rest.replace(/\byour [a-z]+\b/g, " ");
 	const noun = NOUNS.find(([re]) => re.test(toucher));
-	if (!noun) return null;
 	const verb = VERBS.find(([re]) => re.test(rest));
+	// Someone, something or "me" touches her only by doing it (v1.65.0): "something warm spreading all
+	// over you" and "someone behind you" are no touch.
+	const doer = /\b(?:someone|somebody|something|me)\b/.test(toucher) && (!!verb || STROKE.test(rest));
+	const kind = noun?.[1] ?? (doer ? "Caress" : null);
+	if (!kind) return null;
+	// "my fingers in your mind": patter.
+	if (/\byour (?:mind|thoughts?|soul|brain|heart|memory|memories|dreams?|will|breath|subconscious|name)\b/.test(rest)) return null;
 	// It has to reach her: a place ("on your thigh", "all over you") or something done to her ("a
 	// hand squeezes …", "fingers stroke …"). So "you can feel my hands" stays the numbness release,
 	// and "you feel someone watching you" is nothing.
 	if (!PLACE.test(rest) && !ALL_OVER.test(rest) && !verb && !STROKE.test(rest)) return null;
-	const activity = verb && (noun[1] === "Caress" || STRONG_VERBS.has(verb[1])) ? verb[1] : noun[1];
+	const activity = verb && (kind === "Caress" || STRONG_VERBS.has(verb[1])) ? verb[1] : kind;
 	if (ALL_OVER.test(rest)) return fit({ activity, part: "all" });
 	const words = /\byour ([a-z]+)\b/g;
 	let w: RegExpExecArray | null;

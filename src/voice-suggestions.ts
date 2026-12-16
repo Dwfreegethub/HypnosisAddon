@@ -41,7 +41,8 @@ import { tellPlayer } from "./notify";
 import { setArousalLevel, forceOrgasm, setOrgasmDenied, orgasmDeniedByUs, ArousalLevel } from "./arousal";
 import { freezeAppearance, clearIllusion, outfitIllusionRunning, illusionHeldBy } from "./illusion";
 import { SEE_PREFIX } from "./see";
-import { undress, UndressResult } from "./undress";
+import { undress, NAMED_GARMENTS, type UndressResult } from "./undress";
+import { orderIndex, orderText } from "./order-line";
 import {
 	dropCarried,
 	noteReleased,
@@ -97,6 +98,9 @@ export interface Suggestion {
 	 * suggestion — "you will not notice when I strip you" contains "strip", and is not an
 	 * order to strip. */
 	unless?: RegExp[];
+	/** Something she does, so only when SHE is told to do it: not "I strip you", not "do not strip"
+	 * (order-line.ts, v1.65.0). */
+	order?: true;
 	/** Returns a flavor key to report something OTHER than the usual outcome — used by the
 	 * arousal suggestions, which can match and be permitted and still not land (the
 	 * player's meter is off, or a chastity item refused the orgasm). Returning nothing
@@ -132,7 +136,7 @@ const UNDRESS_IS_THE_OBJECT = [/\bnotic(e|es|ed|ing)\b/, /\bunnoticed\b/];
 
 /** Undressing can match, be permitted, and still not happen — bound hands, a lock that is not
  * ours, or nothing left to take off. Each gets its own line rather than silence. */
-function applyUndress(count: number): FlavorKey | void {
+function applyUndress(count: number, garment?: (typeof NAMED_GARMENTS)[number]): FlavorKey | void {
 	// A command to undress is involuntary — the hypnotist's, not the subject's own choice — so
 	// it overrides OUR hypnotic freeze ("you cannot move") the same way a commanded touch or a
 	// forced orgasm does (DW, 2026-09-13: command always wins). We lift only the Freeze WE
@@ -151,8 +155,8 @@ function applyUndress(count: number): FlavorKey | void {
 		if (typeof CharacterLoadEffect === "function") CharacterLoadEffect(Player);
 	}
 	try {
-		const result: UndressResult = undress(count);
-		if (result.refusal === "already bare") return "undress-bare";
+		const result: UndressResult = undress(count, garment?.slots);
+		if (result.refusal === "already bare") return garment ? "undress-missing" : "undress-bare";
 		// "frozen" now means a real freeze we could not lift — still its own line rather than
 		// "somebody else's lock", the same distinction selftouch-frozen draws.
 		if (result.refusal === "frozen") return "undress-frozen";
@@ -160,7 +164,7 @@ function applyUndress(count: number): FlavorKey | void {
 		// The flavor is deliberately generic about WHICH garment. Naming it would read better
 		// ("your skirt comes off") and garmentWord() exists for it — but it needs a built line
 		// like announceBodyPartApplied rather than a fixed one, so it is a follow-up, not a gap.
-		return count === 1 ? "undress" : "undress-all";
+		return garment?.id ?? (count === 1 ? "undress" : "undress-all");
 	} finally {
 		if (liftedOwnFreeze) {
 			applyEffect("Freeze");
@@ -1143,18 +1147,22 @@ export const SUGGESTIONS: Suggestion[] = [
 	{
 		id: "undress-all",
 		instant: true,
-		examples: ["take everything off", "strip"],
+		examples: ["take everything off", "strip", "take your clothes off"],
+		order: true,
 		permission: "undressControl",
 		patterns: [
 			/\btake (everything|it all) off\b/,
-			/\btake off (everything|all your clothes)\b/,
+			/\b(?:take|pull) off (everything|(?:all )?(?:of )?your (?:clothes|clothing))\b/,
+			/\b(?:take|pull) (?:all )?(?:of )?your (?:clothes|clothing) off\b/,
+			/\bslip out of (?:all )?your (?:clothes|clothing)\b/,
+			/\bget (?:undressed|naked)\b/,
 			/\b(strip|undress) (completely|entirely|all the way)\b/,
 			/\byou are (getting|going) completely undressed\b/,
-			/\bremove (everything|all your clothes)\b/,
+			/\bremove (everything|(?:all )?(?:of )?your (?:clothes|clothing))\b/,
 			/\bnothing stays on\b/,
 			// Bare, and safe to be bare: the name gate already requires the line to address
 			// the subject, so "comic strip" only fires if somebody says "Missy, comic strip".
-			/\bstrip\b/,
+			/\bstrip\b(?! (?:you|me|him|her|them|us)\b)/,
 		],
 		unless: UNDRESS_IS_THE_OBJECT,
 		run: () => applyUndress(Infinity),
@@ -1163,6 +1171,7 @@ export const SUGGESTIONS: Suggestion[] = [
 		id: "undress",
 		instant: true,
 		examples: ["take something off", "undress"],
+		order: true,
 		permission: "undressControl",
 		patterns: [
 			/\btake (something|a piece|one thing|another|it) off\b/,
@@ -1170,13 +1179,28 @@ export const SUGGESTIONS: Suggestion[] = [
 			/\b(you )?(start|begin) (to )?undress(ing)?\b/,
 			/\byou (want|need) to undress\b/,
 			/\bundress (for me|yourself|now)\b/,
-			/\bundress\b/,
-			/\btake your clothes off\b/,
+			/\bundress\b(?! (?:you|me|him|her|them|us)\b)/,
 			/\bremove (a|one) (piece|garment|item)\b/,
 		],
 		unless: UNDRESS_IS_THE_OBJECT,
 		run: () => applyUndress(1),
 	},
+	// One garment by name (v1.65.0). After "take everything off".
+	...NAMED_GARMENTS.map(
+		(g): Suggestion => ({
+			id: g.id,
+			instant: true,
+			examples: [`take your ${g.say} off`],
+			order: true,
+			permission: "undressControl",
+			patterns: [
+				new RegExp(String.raw`\b(?:take|pull|slip|peel) your (?:\w+ )?(?:${g.words}) off\b`),
+				new RegExp(String.raw`\b(?:(?:take|pull|slip|peel) off|remove|slip out of) your (?:\w+ )?(?:${g.words})\b`),
+			],
+			unless: UNDRESS_IS_THE_OBJECT,
+			run: () => applyUndress(Infinity, g),
+		}),
+	),
 	// PER-CATEGORY awareness, and they sit BEFORE the broad pair below because the broad
 	// block's /you (do not|will not) notice/ has no right-hand anchor and would take "you will
 	// not notice your clothing" first — which is exactly what happened in play: the line
@@ -1611,7 +1635,8 @@ export function matchSuggestion(content: string): FlavorKey | null {
 	if (!text || isSelfReferential(text)) return null;
 	for (const suggestion of SUGGESTIONS) {
 		if (suggestion.unless?.some((p) => p.test(text))) continue;
-		if (suggestion.patterns.some((p) => p.test(text))) return suggestion.id;
+		const ordered = suggestion.order ? orderText(content) : "";
+		if (suggestion.patterns.some((p) => (suggestion.order ? orderIndex(ordered, p, true) >= 0 : p.test(text)))) return suggestion.id;
 	}
 	return null;
 }
@@ -1638,6 +1663,8 @@ const PART_BLOCK = [
 	// the command had simply been ignored.
 	/\byou will (?:not be able|be unable) to touch your ([a-z]+)\b/,
 	/\b(?:do not|never) touch your ([a-z]+)\b/,
+	/\bstop touching your ([a-z]+)\b/,
+	/\b(?:keep|take|get) your (?:hands|fingers) (?:off|away from|off of) your ([a-z]+)\b/,
 ];
 const PART_RELEASE = [
 	/\byou (?:can|may) touch your ([a-z]+)\b/,
@@ -1647,11 +1674,14 @@ const SELF_BLOCK = [
 	/\byou (?:cannot|will not|do not) touch yourself\b/,
 	/\byou will (?:not be able|be unable) to touch yourself\b/,
 	/\b(?:do not|never) touch yourself\b/,
+	/\bstop touching yourself\b/,
+	/\b(?:keep|take|get) your (?:hands|fingers) (?:off|away from|off of) yourself\b/,
 ];
 const SELF_RELEASE = [/\byou (?:can|may) touch yourself\b/];
 
 export function matchBodyPartCommand(content: string): BodyPartCommand | null {
-	const text = normalize(content);
+	// The cheering out first, so "don't stop touching yourself" is no stop (v1.65.0).
+	const text = orderText(content);
 	if (!text || isSelfReferential(text)) return null;
 
 	for (const re of SELF_RELEASE) if (re.test(text)) return { word: "yourself", groups: [], block: false, all: true };
@@ -1704,7 +1734,12 @@ function tierLabelFor(permission: keyof FeatureToggles | (keyof FeatureToggles)[
  * feature, and each release sits next to the restriction it undoes, so the list needs no
  * sorting — it reads the way it was written. */
 export function suggestionHelp(): SuggestionHelp[] {
-	return SUGGESTIONS.map((s) => ({
+	// The named garments as one line (v1.65.0), the rest of them its other wordings.
+	const garments = SUGGESTIONS.filter((s) => s.id.startsWith("undress:"));
+	const shown = SUGGESTIONS.filter((s) => !garments.includes(s) || s === garments[0]).map((s) =>
+		s === garments[0] ? { ...s, examples: garments.flatMap((g) => g.examples), displayExamples: [`${s.examples[0]} (or your ${NAMED_GARMENTS.slice(1).map((g) => g.say).join(", ")})`] } : s,
+	);
+	return shown.map((s) => ({
 		id: s.id,
 		permission: Array.isArray(s.permission) ? s.permission.join(" / ") : String(s.permission),
 		examples: s.examples,

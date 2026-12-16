@@ -13,6 +13,21 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.65.0 · 16 December 2026
+
+Lines that only describe something no longer make your character do it.
+
+- **Fixed:** *"do not strip"* and *"I strip you slowly"* no longer undress you.
+- **Fixed:** *"I kiss your neck"*, *"let me stroke your hair"* or *"feel your arms getting heavy"* no longer make you touch yourself.
+- **Fixed:** *"you feel your heart pounding"* and *"you feel so fucking good"* are no longer read as sex. *"Something warm spreading all
+  over you"* is no longer hands all over you, and *"a hand on your left breast"* is felt there.
+- **New:** clothes by name: *"take your bra off"*, *"remove your shoes"*. *"Take your clothes off"* now takes all of them.
+- **New:** *"kiss me three times"* works, as it did for touching yourself.
+- **New:** *"stop touching yourself"* works, and ends touches still to come.
+- *"Touch your breasts and don't stop"*, *"your own breasts"*, *"your left breast"*, *"tits"*, *"boobs"*, *"grab your ass"* and *"suck your fingers"*
+  are understood.
+- *"When anyone kisses you"* counts a kiss through a gag, and *"licks you"* counts every use of the tongue.
+
 ## v1.64.0 · 16 December 2026
 
 - **Fixed:** if two compulsions were due at the same moment and the first dropped you into trance, the second went off while you were

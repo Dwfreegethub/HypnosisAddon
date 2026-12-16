@@ -53,9 +53,9 @@ export const HARD_LIMITS: HardLimit[] = [
 	{ key: "denial", group: "Orgasm and arousal", label: "Orgasm denial", ids: ["orgasm-deny"] },
 	{ key: "arousal", group: "Orgasm and arousal", label: "Being made highly aroused", ids: ["arousal-high", "arousal-full"] },
 	// Clothes and body
-	{ key: "strip", group: "Clothes and body", label: "Being stripped (taking clothes off)", ids: ["undress", "undress-all"] },
-	{ key: "panties", group: "Clothes and body", label: "My panties stay on", slots: ["Panties"] },
-	{ key: "bra", group: "Clothes and body", label: "My bra stays on", slots: ["Bra"] },
+	{ key: "strip", group: "Clothes and body", label: "Being stripped (taking clothes off)", ids: ["undress", "undress-all"], prefixes: ["undress:"] },
+	{ key: "panties", group: "Clothes and body", label: "My panties stay on", ids: ["undress:panties"], slots: ["Panties"] },
+	{ key: "bra", group: "Clothes and body", label: "My bra stays on", ids: ["undress:bra"], slots: ["Bra"] },
 	{ key: "see-naked", group: "Clothes and body", label: "Seeing myself naked (illusion)", ids: ["see:naked"] },
 	{ key: "spread", group: "Clothes and body", label: "Spread poses (legs apart, kneeling spread)", ids: ["kneel-spread", "legs-spread"] },
 	{ key: "all-fours", group: "Clothes and body", label: "On all fours", ids: ["all-fours"] },
