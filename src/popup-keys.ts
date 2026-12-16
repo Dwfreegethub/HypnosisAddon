@@ -1,7 +1,9 @@
 // The popup's Access tab: who holds your keys, who may hypnotize you, and the settings you hold keys to.
 // Split from popup.ts (v1.57.0).
 import { roomCharacter } from "./names";
-import { remoteRows, remoteChoices, remoteChoiceLabel, REMOTE_TABS, MODERATE_TABS, FULL_ONLY_TABS, settingsLocked, ownLocked } from "./menu";
+import { remoteRows, REMOTE_TABS } from "./menu";
+import { remoteChoices, remoteChoiceLabel, MODERATE_TABS, FULL_ONLY_TABS } from "./menu-choices";
+import { settingsLocked, ownLocked } from "./menu-parts";
 import { keyLockHolder, keysLockHolder } from "./keylock";
 import { heldKeys, settingsOf, lastResult, askState, requestSettings, requestSetting, requestChoice, requestEndExtreme, requestRemoveTrigger, requestLock, requestUnlock, requestLockKeys, requestUnlockKeys, requestExtreme, requestRemoveKeyholder, requestSafewordOff, requestSafewordOn, keyLevelAllows, canRequestKeys } from "./keyholder";
 import { extremeLocked } from "./extreme";

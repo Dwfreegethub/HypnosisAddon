@@ -18,6 +18,19 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-16 (v1.58.0) — menu.ts split, and one way to save a choice
+
+Before Part D and the permission groups rather than after (DW agreed), since both add to these files. No behaviour
+change intended. menu.ts 2,903 → 839 lines, moved by script and compared line by line: `menu-parts.ts` (locks, scroll
+area, dropdown rows, pages; imports no tab), `menu-planted`, `menu-sets`, `menu-depth`, `menu-stats`, `menu-general`,
+`menu-choices.ts` (Inductions, Trance Defaults and Triggers dropdowns, and the keyholder's version of them) and
+`menu-toggle.ts` (what unticking a permission releases). Then one copy each of Prev/Next, the DOM dropdown and "is it
+in view"; each tab names its own DOM controls (`domIds`) instead of a switch on tab names.
+storage.ts: `saveChoice()` and the `optionalChoices()` table replace the same check written out per setting. The two
+fade speeds now check their list on saving as the rest do; before, only loading did. The six next...() functions were
+left from the click-to-cycle buttons and are gone. 20,000 random saves and 80,000 changes gave the same result in the
+v1.57.0 build. `test/settings-load.mjs` keeps it so; playbot test 31 opens every tab.
+
 ### Changed 2026-12-16 (v1.57.0) — session.ts and popup.ts split, and faster tests
 
 The second half of the session.ts clean-up, with popup.ts in the same round (DW: do what can be done together, the

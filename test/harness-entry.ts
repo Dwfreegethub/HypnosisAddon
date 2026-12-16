@@ -20,7 +20,7 @@ export * as messaging from "../src/messaging";
 export * as trust from "../src/trust";
 export * as illusion from "../src/illusion";
 export * as undress from "../src/undress";
-export * as menu from "../src/menu";
+export * as menu from "./harness-menu";
 export * as panel from "../src/panel";
 export * as prompt from "../src/prompt";
 export * as wizard from "../src/wizard";

@@ -345,7 +345,6 @@ check("the safeword mid-window: she never goes under", [session.isHypnotized(), 
 // Failure: a window of any length but hers, a value outside 10-60, or the hypnotist's countdown
 // still starting from a minute.
 check("induction time defaults to 60", storage.getInductionSeconds(), 60);
-check("  steps 60, 45, 30, 20, 10, then back to 60", [60, 45, 30, 20, 10].map((v) => storage.nextInductionSeconds(v)), [45, 30, 20, 10, 60]);
 check("  clamped into 10-60", [storage.setInductionSeconds(5), storage.setInductionSeconds(90), storage.setInductionSeconds(30)], [10, 60, 30]);
 windowSeconds = 30;
 reset();
