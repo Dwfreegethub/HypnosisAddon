@@ -90,7 +90,8 @@ storage.setChainStepLimit("3");
 storage.setChainWaitLimit("30");
 check("settings: set", storage.ownChainLimits(), { steps: 3, waitMs: 1_800_000 });
 storage.setChainStepLimit("7");
-check("settings: an unknown choice is no limit", storage.getChainStepLimit(), "max");
+check("settings: an unknown choice changes nothing", storage.getChainStepLimit(), "3");
+storage.setChainStepLimit("max");
 storage.setChainWaitLimit("max");
 
 // --- planting by speech ------------------------------------------------------------------------------

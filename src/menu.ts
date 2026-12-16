@@ -5,6 +5,7 @@ import { SPIRAL_ICON } from "./icon";
 import { keyLockBannerText, keyLocked } from "./keylock";
 import { RELEASE_SUFFIX, log, warn } from "./log";
 import {
+	ABOVE_DURATION,
 	DURATION_ID,
 	INDUCTION_DROPDOWNS,
 	PULSE_COLOR_ID,
@@ -247,9 +248,9 @@ const TABS: Tab[] = [
 		scrollExtra: {
 			height: () => (TRIGGER_DROPDOWNS.length + 1) * dropdownSlot(),
 			draw: (top, width) => {
-				drawDropdowns(TRIGGER_DROPDOWNS.slice(0, 3), top, width);
-				drawDurationControl(top + 3 * dropdownSlot(), width);
-				drawDropdowns(TRIGGER_DROPDOWNS.slice(3), top + 4 * dropdownSlot(), width);
+				drawDropdowns(TRIGGER_DROPDOWNS.slice(0, ABOVE_DURATION), top, width);
+				drawDurationControl(top + ABOVE_DURATION * dropdownSlot(), width);
+				drawDropdowns(TRIGGER_DROPDOWNS.slice(ABOVE_DURATION), top + (ABOVE_DURATION + 1) * dropdownSlot(), width);
 			},
 			click: () => false,
 			hide: () => {

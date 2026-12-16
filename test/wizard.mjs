@@ -140,25 +140,27 @@ check("five questions, in order", wizard.QUESTIONS.map((q) => q.key), ["role", "
 check("Q1 has two answers (DW merged Subject and Both)", wizard.QUESTIONS[0].options.map((o) => o.value), ["hypnotist", "subject"]);
 
 const cfgFor = (a) => wizard.wizardConfig(a);
+/** What a setup makes of one choice: its own answer, or the standard. */
+const pick = (cfg, key) => cfg.choices[key] ?? storage.settingOf(key).standard;
 check("Q1 hypnotist = the Hypnotist only template", cfgFor({ role: "hypnotist" }), wizard.PRESETS[0].config);
 
 const base = { role: "subject", induction: "ask", physical: "basics", senses: "none", triggers: "none" };
 const basic = cfgFor(base);
 check("basics: hypnosis on, posture and freeze only", [basic.hypnoEnabled, basic.features], [true, ["movementRestriction", "postureControl"]]);
-check("  asked first, no toy mode", [basic.stance, !!basic.toyMode], ["prompt", false]);
-check("  sink deeper: Yielding", basic.deepest, "yielding");
+check("  asked first, no toy mode", [pick(basic, "defaultStance"), pick(basic, "toyMode")], ["prompt", "off"]);
+check("  sink deeper: Yielding", pick(basic, "deepestTier"), "yielding");
 
 const trusted = cfgFor({ ...base, induction: "trusted" });
-check("Q2 trusted: toy mode for owner and lovers, still asks others", [trusted.toyMode, trusted.toyScope, trusted.stance], [true, "lovers", "prompt"]);
+check("Q2 trusted: toy mode for owner and lovers, still asks others", [pick(trusted, "toyMode"), pick(trusted, "toyScope"), pick(trusted, "defaultStance")], ["on", "lovers", "prompt"]);
 const submit = cfgFor({ ...base, induction: "submit" });
-check("Q2 submit: agree, toy mode, keep my answer when away", [submit.stance, submit.toyMode, submit.away], ["agree", true, "keep"]);
+check("Q2 submit: agree, toy mode, keep my answer when away", [pick(submit, "defaultStance"), pick(submit, "toyMode"), pick(submit, "awayStance")], ["agree", "on", "keep"]);
 
 const standard = cfgFor({ ...base, physical: "standard" });
 check("Q3 standard: adds silence, self-touch, undressing, arousal; Entranced",
-	[["speechRestriction", "selfTouchControl", "undressControl", "arousalControl"].every((k) => standard.features.includes(k)), standard.deepest], [true, "entranced"]);
+	[["speechRestriction", "selfTouchControl", "undressControl", "arousalControl"].every((k) => standard.features.includes(k)), pick(standard, "deepestTier")], [true, "entranced"]);
 const deep = cfgFor({ ...base, physical: "deep" });
 check("Q3 deep: adds touch others, follow, made to act; Deep",
-	[["compelActivity", "compelTouchOthers", "followControl", "speechRestriction"].every((k) => deep.features.includes(k)), deep.deepest], [true, "deep"]);
+	[["compelActivity", "compelTouchOthers", "followControl", "speechRestriction"].every((k) => deep.features.includes(k)), pick(deep, "deepestTier")], [true, "deep"]);
 
 check("Q4 none: nothing sensory", ["illusionControl", "sightControl", "hearingControl", "suppressClothing"].some((k) => basic.features.includes(k)), false);
 const veil = cfgFor({ ...base, senses: "veil" });
@@ -170,10 +172,10 @@ check("Q4: the trance veil is never turned off", [basic.trance?.tranceScreenFade
 
 const trig = cfgFor({ ...base, triggers: "standard" });
 check("Q5 standard: triggers, owner/lovers/whitelist, no drops, no carry",
-	[trig.features.includes("triggerControl"), trig.triggerScope, trig.drop ?? "off", trig.features.includes("carryForward")], [true, "whitelist", "off", false]);
+	[trig.features.includes("triggerControl"), pick(trig, "triggerScope"), pick(trig, "dropTriggers"), trig.features.includes("carryForward")], [true, "whitelist", "off", false]);
 const cond = cfgFor({ ...base, triggers: "deep" });
 check("Q5 deep: triggers from all but blacklist, made to speak, drops, carry-forward",
-	[cond.triggerScope, cond.drop, ["triggerControl", "forcedSpeech", "carryForward"].every((k) => cond.features.includes(k))], ["notblack", "unlimited", true]);
+	[pick(cond, "triggerScope"), pick(cond, "dropTriggers"), ["triggerControl", "forcedSpeech", "carryForward"].every((k) => cond.features.includes(k))], ["notblack", "unlimited", true]);
 check("questions never lock and never open arousal reach", [cond.openChemical, cond.allDepths], [undefined, undefined]);
 
 // --- the template blurbs are readable in full (v0.82.3) ------------------------------------------

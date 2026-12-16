@@ -12,44 +12,16 @@
 import { openHardLimits } from "./hard-limits-window";
 import {
 	FeatureToggles,
-	getFeatures,
-	TriggerScope,
-	DropMode,
-	DecayRate,
-	setFeature,
-	setDepthOverride,
+	SETTINGS,
+	type SettingKey,
 	clearDepthOverrides,
-	setChemicalScope,
-	resetSkillHonour,
-	setDeepestTier,
-	DEFAULT_DEEPEST,
-	setTriggerDecayRate,
-	setLastingFor,
-	DEFAULT_LASTING_FOR,
+	getFeatures,
 	getStarterState,
+	setChoice,
+	setDepthOverride,
+	setFeature,
 	setStarterState,
-	setDefaultStance,
-	setAwayStance,
-	DEFAULT_AWAY_STANCE,
-	setToyMode,
-	setToyScope,
-	DEFAULT_TOY_SCOPE,
-	setTriggerScope,
-	setDropMode,
-	setTriggerLifespan,
-	setTriggerSetMode,
-	setChainStepLimit,
-	setChainWaitLimit,
-	TriggerSetMode,
-	setTriggerRemoval,
-	TriggerRemoval,
-	setTriggerProbe,
-	setTriggerClaim,
-	setOpenToOthers,
-	setFractionation,
-	type OpenToOthers,
-	type OnOff,
-	TriggerProbe,
+	settingOf,
 } from "./storage";
 import { DEPTH_GATES } from "./depth";
 import { extremeWarning, startExtremeTrial } from "./extreme";
@@ -105,32 +77,9 @@ export interface SetupConfig {
 	trance?: Partial<Record<TranceKey, boolean>>;
 	/** Every depth gate set to this. Absent: the defaults (no overrides stored). */
 	allDepths?: number;
-	/** "Sink deeper" stops at — a DEEPEST_TIERS key. */
-	deepest: string;
-	/** Auto-answer — a DEFAULT_STANCES key. */
-	stance: string;
-	away?: string;
-	toyMode?: boolean;
-	toyScope?: TriggerScope;
-	triggerScope?: TriggerScope;
-	drop?: DropMode;
-	/** Trigger sets (v1.26.0): Ask unless the template says otherwise. */
-	triggerSets?: TriggerSetMode;
-	/** Removing her own triggers (v1.29.0): Legacy unless the template says otherwise. */
-	removal?: TriggerRemoval;
-	/** Trigger discovery (v1.30.0): Yes unless the template says otherwise. */
-	probe?: TriggerProbe;
-	/** Removing or taking others' triggers (v1.31.0): Yes unless the template says otherwise. */
-	claim?: TriggerProbe;
-	/** Others can command me when my hypnotist allows (v1.32.0). Absent = No. */
-	others?: OpenToOthers;
-	/** Fractionation (v1.42.0). Absent = on. */
-	fractionation?: OnOff;
-	triggerDecay?: DecayRate;
-	/** Who lasting effects are for (v1.60.0). Absent: owner, lovers and friends. */
-	lastingFor?: TriggerScope;
-	/** What may push her deeper besides trust. Absent: arousal only, the default. */
-	chemicalScope?: string;
+	/** Choices other than their standard, by their key in settings.ts. Every other one a setup covers goes back
+	 * to its standard. */
+	choices: Partial<Record<SettingKey, string>>;
 }
 
 /** Write a whole configuration to storage. The one place templates and the questions converge, so
@@ -150,26 +99,7 @@ export function applySetup(cfg: SetupConfig): void {
 	if (cfg.allDepths === undefined) clearDepthOverrides();
 	else for (const gate of DEPTH_GATES) setDepthOverride(gate.key, cfg.allDepths);
 
-	setChemicalScope(cfg.chemicalScope ?? "arousal");
-	setLastingFor(cfg.lastingFor ?? DEFAULT_LASTING_FOR);
-	resetSkillHonour();
-	setDeepestTier(cfg.deepest);
-	setDefaultStance(cfg.stance);
-	setAwayStance(cfg.away ?? DEFAULT_AWAY_STANCE);
-	setToyMode(!!cfg.toyMode);
-	setToyScope(cfg.toyScope ?? DEFAULT_TOY_SCOPE);
-	setTriggerScope(cfg.triggerScope ?? "hypnotist");
-	setDropMode(cfg.drop ?? "off");
-	setTriggerSetMode(cfg.triggerSets ?? "ask");
-	setChainStepLimit("max");
-	setChainWaitLimit("max");
-	setTriggerRemoval(cfg.removal ?? "legacy");
-	setTriggerProbe(cfg.probe ?? "yes");
-	setTriggerClaim(cfg.claim ?? "yes");
-	setOpenToOthers(cfg.others ?? "no");
-	setFractionation(cfg.fractionation ?? "on");
-	setTriggerLifespan(0);
-	setTriggerDecayRate(cfg.triggerDecay ?? "never");
+	for (const x of SETTINGS) if (x.setup === "standard") setChoice(x.key, cfg.choices[x.key] ?? x.standard);
 
 	setStarterState("done");
 }
@@ -186,7 +116,7 @@ export const PRESETS: Preset[] = [
 		key: "hypnotist",
 		name: "Hypnotist only",
 		blurb: "You drive, you are not a subject. Nobody can hypnotize you; you can still hypnotize others.",
-		config: { hypnoEnabled: false, features: [], deepest: DEFAULT_DEEPEST, stance: "fight" },
+		config: { hypnoEnabled: false, features: [], choices: { defaultStance: "fight" } },
 	},
 	{
 		key: "light",
@@ -196,8 +126,7 @@ export const PRESETS: Preset[] = [
 			hypnoEnabled: true,
 			features: ["movementRestriction", "postureControl"],
 			trance: { tranceCannotSpeak: false },
-			deepest: "yielding",
-			stance: "prompt",
+			choices: { deepestTier: "yielding" },
 		},
 	},
 	{
@@ -216,9 +145,7 @@ export const PRESETS: Preset[] = [
 				"clothingRestriction",
 				"triggerControl",
 			],
-			deepest: "entranced",
-			stance: "prompt",
-			triggerScope: "whitelist",
+			choices: { triggerScope: "whitelist" },
 		},
 	},
 	{
@@ -254,29 +181,29 @@ export const PRESETS: Preset[] = [
 			],
 			trance: { tranceClothingFreeze: true },
 			allDepths: 20,
-			deepest: "blank",
-			lastingFor: "notblack",
-			chemicalScope: "both",
-			stance: "agree",
-			toyMode: true,
-			toyScope: "notblack",
-			drop: "unlimited",
-			// DW 2026-11-28: held at Accept under Extreme (the lock keeps it there).
-			triggerSets: "accept",
-			// DW 2026-11-28: Extreme sets "I can't remove them".
-			removal: "cant",
-			// DW 2026-11-30: Extreme holds "Hypnotists can find my triggers" at Yes.
-			probe: "yes",
-			// DW 2026-11-30: and "Other hypnotists can remove or take my triggers" at Yes.
-			claim: "yes",
-			others: "handover",
-			// DW 2026-12-11: Extreme holds fractionation on (the lock keeps it there).
-			fractionation: "on",
-			away: "keep",
-			triggerScope: "notblack",
-			// DW, 2026-09-29: kept on purpose. The default is "never", so Extreme's triggers DO fade,
-			// slowly, unless reinforced (job2.md §5.5).
-			triggerDecay: "veryslow",
+			// The lock keeps every one of these where it is. Yes to finding and taking triggers (DW 2026-11-30)
+			// and fractionation on (DW 2026-12-11) are the standard anyway; named, as Extreme means them.
+			choices: {
+				deepestTier: "blank",
+				lastingFor: "notblack",
+				arousalStrength: "medium",
+				drugStrength: "medium",
+				defaultStance: "agree",
+				awayStance: "keep",
+				toyMode: "on",
+				toyScope: "notblack",
+				triggerScope: "notblack",
+				dropTriggers: "unlimited",
+				triggerSetMode: "accept", // DW 2026-11-28
+				triggerRemoval: "cant", // DW 2026-11-28
+				triggerProbe: "yes",
+				triggerClaim: "yes",
+				openToOthers: "handover",
+				fractionation: "on",
+				// DW, 2026-09-29: kept on purpose. The default is "never", so Extreme's triggers DO fade,
+				// slowly, unless reinforced (job2.md §5.5).
+				triggerDecay: "veryslow",
+			},
 		},
 	},
 ];
@@ -357,27 +284,28 @@ export const QUESTIONS: WizardQuestion[] = [
 export function wizardConfig(answers: Record<string, string>): SetupConfig {
 	if (answers.role === "hypnotist") return PRESETS[0].config;
 	const features: (keyof FeatureToggles)[] = [];
-	const cfg: SetupConfig = { hypnoEnabled: true, features, deepest: DEFAULT_DEEPEST, stance: "prompt" };
+	const cfg: SetupConfig = { hypnoEnabled: true, features, choices: {} };
+	const pick = cfg.choices;
 
 	if (answers.induction === "trusted") {
-		cfg.toyMode = true;
-		cfg.toyScope = "lovers";
+		pick.toyMode = "on";
+		pick.toyScope = "lovers";
 	} else if (answers.induction === "submit") {
-		cfg.stance = "agree";
-		cfg.toyMode = true;
-		cfg.toyScope = "lovers";
-		cfg.away = "keep";
+		pick.defaultStance = "agree";
+		pick.toyMode = "on";
+		pick.toyScope = "lovers";
+		pick.awayStance = "keep";
 	}
 
 	features.push("movementRestriction", "postureControl");
-	cfg.deepest = "yielding";
+	pick.deepestTier = "yielding";
 	if (answers.physical === "standard" || answers.physical === "deep") {
 		features.push("speechRestriction", "selfTouchControl", "undressControl", "arousalControl");
-		cfg.deepest = "entranced";
+		pick.deepestTier = "entranced";
 	}
 	if (answers.physical === "deep") {
 		features.push("compelActivity", "compelTouchOthers", "followControl", "stayControl");
-		cfg.deepest = "deep";
+		pick.deepestTier = "deep";
 	}
 
 	if (answers.senses === "veil" || answers.senses === "full") features.push("illusionControl");
@@ -387,11 +315,11 @@ export function wizardConfig(answers: Record<string, string>): SetupConfig {
 
 	if (answers.triggers === "standard") {
 		features.push("triggerControl");
-		cfg.triggerScope = "whitelist";
+		pick.triggerScope = "whitelist";
 	} else if (answers.triggers === "deep") {
 		features.push("triggerControl", "forcedSpeech", "carryForward");
-		cfg.triggerScope = "notblack";
-		cfg.drop = "unlimited";
+		pick.triggerScope = "notblack";
+		pick.dropTriggers = "unlimited";
 	}
 	return cfg;
 }
@@ -566,6 +494,7 @@ export function describeConfig(cfg: SetupConfig): string[] {
 			"You can change every one of these on the tabs afterward.",
 		];
 	}
+	const chosen = (k: SettingKey) => cfg.choices[k] ?? settingOf(k).standard;
 	const has = (k: keyof FeatureToggles) => cfg.features.includes(k);
 	const allowed = [
 		"poses and being held still",
@@ -575,13 +504,13 @@ export function describeConfig(cfg: SetupConfig): string[] {
 		has("sightControl") && "sight, hearing and not noticing things",
 		has("triggerControl") && (has("carryForward") ? "triggers, drops, made to speak and lasting suggestions" : "triggers"),
 	].filter(Boolean);
-	const whoTriggers = cfg.triggerScope === "notblack" ? "almost anyone (not your blacklist)" : "your owner, lovers, friends and whitelist";
+	const whoTriggers = chosen("triggerScope") === "notblack" ? "almost anyone (not your blacklist)" : "your owner, lovers, friends and whitelist";
 	return [
 		"Allowed:",
 		...allowed.map((a) => `• ${(a as string)[0].toUpperCase()}${(a as string).slice(1)}`),
-		`When someone tries: ${cfg.stance === "agree" ? "you agree without being asked" : "you are asked first"}` +
-			`${cfg.toyMode ? "; your owner and lovers put you straight under (toy mode)" : ""}.`,
-		`"Sink deeper" stops at: ${cfg.deepest[0].toUpperCase()}${cfg.deepest.slice(1)}.`,
+		`When someone tries: ${chosen("defaultStance") === "agree" ? "you agree without being asked" : "you are asked first"}` +
+			`${chosen("toyMode") === "on" ? "; your owner and lovers put you straight under (toy mode)" : ""}.`,
+		`"Sink deeper" stops at: ${settingOf("deepestTier").options.find((o) => o.key === chosen("deepestTier"))?.label}.`,
 		has("triggerControl") ? `Triggers can be set off by ${whoTriggers}.` : "No triggers: nothing outlives the trance.",
 		"You can change every one of these on the tabs afterward.",
 	];

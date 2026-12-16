@@ -15,7 +15,7 @@ import { installSessionItems } from "./session-items";
 import { installGroup, noteOwnGroupLine } from "./group";
 import { installPoseWatch } from "./pose-watch";
 import { installWithoutEchs, onSettingChanged } from "./without-echs";
-import { onReportWithoutChange } from "./storage";
+import { onChoiceChange, type ReportWithout } from "./storage";
 import { installPrompt } from "./prompt";
 import { installRemote } from "./remote";
 import { installSession, noteInductionLine, noticeTrustLine } from "./session";
@@ -410,7 +410,7 @@ safely("bondage picker send", () => {
 	}) as any);
 });
 safely("without-ECHS report", () => {
-	onReportWithoutChange(onSettingChanged);
+	onChoiceChange("reportWithout", (v) => onSettingChanged(v as ReportWithout));
 	installWithoutEchs(modApi);
 });
 // "You cannot take it off" (v1.19.4): her own removal of a held item, refused on her client.

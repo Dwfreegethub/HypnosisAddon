@@ -27,6 +27,7 @@ own design copy for. So it now points, and does not duplicate.
 | What shipped when, and why | `docs/CHANGELOG.md` — newest first. Add an entry there, not in `design.md` |
 | What players are told changed | `CHANGELOG.md` at the repo root, linked from the README — plain language, newest first. See rule 13 |
 | Known faults and decided fixes | `docs/design.md` → *Known Bugs* |
+| **Adding or changing a setting** (a dropdown or a number) | `src/settings.ts`, top comment: one entry there, one field in `storage.ts`, then the wiki's Settings-Reference |
 | **Anything touching the induction roll, the AFK/prompt-timeout path, settings defaults, or extreme mode** | `docs/declared-skill-proposal.md` **first** — its decisions are settled and not all folded into `design.md` yet. §10 is the list of what is still open; §11 is what has *not* been verified |
 | Engineering record, BC API traps | `README.md` |
 | BC pose names, categories and the pose API | `docs/bc-pose-reference.md` (verified by DW, 2026-09-23) |

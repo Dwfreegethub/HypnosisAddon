@@ -18,6 +18,25 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-16 (v1.60.1) — every setting described once (`src/settings.ts`)
+
+A new choice had to be added to the settings screen, the keyholder's list, the check on load, its getter and setter, and the
+wizard, each with its own copy of the options. Now it is one entry in `SETTINGS` (plus its field in `HypnoAddonSettings`),
+and those places read it. `getChoice(key)` / `setChoice(key, value)` in storage.ts read and change any of them; the old named
+functions (`getLastingFor` and so on) stay, as one line each.
+
+- **No behaviour change**, checked by recording every dropdown option, keyholder choice, template and all 81 combinations of wizard
+  answers before and after, over an empty save and a full one, with what each wrote: identical but for one. Picking the standard
+  for *A hypnotist's skill* now stores nothing.
+- **A value a setting cannot hold** is never stored, and what was there stays. Some setters used to fall back to the standard
+  (an unknown chain limit meant no limit). Nothing on screen can send one.
+- **`triggerScope` is now checked on load** like the others; it was the only one that was not.
+- **What a change does at once** (eyes redone mid-trance, the fade coming off) is in `menu-choices.ts` `ON_SCREEN`.
+- **Keyholder order:** a new entry needs `since`, and the list is sorted by it, so an older ECHS's list does not change. Saved field names
+  and keyholder keys are never renamed.
+- **Wizard:** a setup's choices are named by those keys, and every setting with `setup: "standard"` it does not name goes back to
+  standard. Its questions are still the old ones; updating them is on the to-do list.
+
 ### Changed 2026-12-16 (v1.60.0) — one depth; "Lasting effects are for" (job14 Part D)
 
 DW: earned versus full depth confuses people. Earned depth existed so an aroused stranger could not leave something

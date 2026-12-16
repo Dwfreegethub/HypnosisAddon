@@ -48,7 +48,7 @@ const check = (label, got, want) => {
 };
 let clock = Date.parse("2026-11-26T20:00:00Z");
 Date.now = () => clock;
-storage.onReportWithoutChange(w.onSettingChanged);
+storage.onChoiceChange("reportWithout", w.onSettingChanged);
 const SEEN = w.SEEN_KEY;
 const relogin = () => { w.resetWithoutEchs(); return w.checkAtLogin(clock); };
 const clear = () => { beeps = []; said = []; shown = []; queries = 0; synced = []; };

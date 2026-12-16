@@ -1,5 +1,6 @@
 // The settings screen's General tab below its tick boxes (split from menu.ts, v1.58.0): its dropdowns,
 // the safeword, hard limits, and Export / Import / Reset.
+import { dropdownsOf } from "./menu-choices";
 import { extremeLocked, extremeRefusal } from "./extreme";
 import { getHardLimits } from "./hard-limits";
 import { openHardLimits } from "./hard-limits-window";
@@ -19,18 +20,9 @@ import {
 import { drawLeftTextFit, drawLeftTextWrap, mouseInScroll, tipButton } from "./panel";
 import { offerSafewordOff, safewordIsOff, safewordStatusLine } from "./safeword-off";
 import {
-	ECHS_ICON_SPOTS,
-	REPORT_WITHOUT,
-	type ReportWithout,
 	exportSettings,
-	getEchsIconSpot,
-	getPopupEnabled,
-	getReportWithout,
 	importSettings,
 	resetSettings,
-	setEchsIconSpot,
-	setPopupEnabled,
-	setReportWithout,
 } from "./storage";
 
 // Export / Import / Reset, at the end of the General tab (v1.16.38, DW; on Stats before).
@@ -49,48 +41,8 @@ function dataButtonLeft(index: number): number {
 	return BOX_LEFT + index * (DATA_BUTTON_WIDTH + DATA_BUTTON_GAP);
 }
 
-/** The General tab's two choices (v1.16.37; on Trance Defaults before). Neither is held by the
- * settings lock: they are what you see, not what may be done to you. */
-export const GENERAL_DROPDOWNS: DropdownRow[] = [
-	{
-		// Playing without ECHS (v1.20.0, DW): off by default. Held by the settings locks, unlike the two below.
-		id: "HypnosisAddonReportWithout",
-		label: "Played without ECHS, tell:",
-		options: REPORT_WITHOUT,
-		get: getReportWithout,
-		set: (key) => setReportWithout(key as ReportWithout),
-		caption: () =>
-			getReportWithout() === "off"
-				? "Nobody is told and nothing is kept. Pick someone and ECHS beeps them if you play without it."
-				: "If BC shows something changed while ECHS was off, they get a beep. They need you as a friend.",
-	},
-	{
-		// Where other players' ECHS icons are drawn (v1.7.0).
-		id: "HypnosisAddonIconSpot",
-		label: "ECHS icons over others:",
-		options: ECHS_ICON_SPOTS.map((s) => ({ key: s.key, label: s.label })),
-		get: getEchsIconSpot,
-		set: (key) => setEchsIconSpot(key as Parameters<typeof setEchsIconSpot>[0]),
-		caption: () =>
-			getEchsIconSpot() === "off"
-				? "You see no spiral over anyone. Others still see yours, if the box above is ticked."
-				: "A spiral over each player who runs ECHS. If another add-on's icon covers it, move it here.",
-		lockable: false,
-	},
-	{
-		// The floating ECHS window in chat rooms (job4.md). On by default.
-		id: "HypnosisAddonPopupEnabled",
-		label: "ECHS popup in rooms:",
-		options: [{ key: "on", label: "On" }, { key: "off", label: "Off" }],
-		get: () => (getPopupEnabled() ? "on" : "off"),
-		set: (key) => setPopupEnabled(key === "on"),
-		caption: () =>
-			getPopupEnabled()
-				? "A spiral button in chat rooms opens a window listing the commands. Drag either to move it."
-				: "No spiral button in rooms. The /echs commands still work as typed.",
-		lockable: false,
-	},
-];
+/** The General tab's choices (v1.16.37; on Trance Defaults before). */
+export const GENERAL_DROPDOWNS: DropdownRow[] = dropdownsOf("General");
 
 /** What a refused import says, from the Data tab button and `/echs import` alike, so the two
  * cannot drift apart. Import is the one data action the settings lock covers: it replaces every

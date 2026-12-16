@@ -6,7 +6,8 @@
 //      hand-edited or newer save drives the trance.
 //   3. Picking something that is not on the list never stores it.
 //   4. The old names of renamed options are still read.
-//   5. The settings screen's files keep to their roles: what the tabs share imports no tab.
+//   5. settings.ts describes every one of them, whole: a new entry that forgets something fails here.
+//   6. The settings screen's files keep to their roles: what the tabs share imports no tab.
 import { readFileSync, readdirSync } from "node:fs";
 
 let pass = 0, fail = 0;
@@ -23,46 +24,47 @@ globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.setTimeout = () => 0;
 globalThis.document = { getElementById: () => null };
 
-const { storage } = await import("./harness-bundle.mjs");
+const { storage, menu } = await import("./harness-bundle.mjs");
 const { default: LZ } = await import("lz-string");
 const saved = () => JSON.parse(LZ.decompressFromBase64(storage.exportSettings()));
 const load = (change) => storage.importSettings(LZ.compressToBase64(JSON.stringify({ ...saved(), ...change })));
 
-// [field, its options, get, set, what nothing chosen reads as]
-const CHOICES = [
-	["tranceEyes", storage.TRANCE_EYES, storage.getTranceEyes, storage.setTranceEyes, ""],
-	["tranceEyeColor", storage.TRANCE_EYE_COLORS, storage.getTranceEyeColor, storage.setTranceEyeColor, ""],
-	["triggerView", storage.TRIGGER_VIEWS, storage.getTriggerView, storage.setTriggerView, "full"],
-	["skillHonour", storage.SKILL_HONOUR_RUNGS, storage.getSkillHonour, storage.setSkillHonour, "floored"],
-	["deepestTier", storage.DEEPEST_TIERS, storage.getDeepestTier, storage.setDeepestTier, "entranced"],
-	["defaultStance", storage.DEFAULT_STANCES, storage.getDefaultStance, storage.setDefaultStance, "prompt"],
-	["awayStance", storage.AWAY_STANCES, storage.getAwayStance, storage.setAwayStance, "refuse"],
-	["toyScope", storage.TOY_SCOPES, storage.getToyScope, storage.setToyScope, "lovers"],
-	["reportWithout", storage.REPORT_WITHOUT, storage.getReportWithout, storage.setReportWithout, "off"],
-	["pulseColor", storage.PULSE_COLORS, storage.getPulseColor, storage.setPulseColor, "pink"],
-	["triggerSetMode", storage.TRIGGER_SET_MODES, storage.getTriggerSetMode, storage.setTriggerSetMode, "ask"],
-	["triggerRemoval", storage.TRIGGER_REMOVALS, storage.getTriggerRemoval, storage.setTriggerRemoval, "legacy"],
-	["triggerProbe", storage.TRIGGER_PROBES, storage.getTriggerProbe, storage.setTriggerProbe, "yes"],
-	["triggerClaim", storage.TRIGGER_PROBES, storage.getTriggerClaim, storage.setTriggerClaim, "yes"],
-	["openToOthers", storage.OPEN_TO_OTHERS, storage.getOpenToOthers, storage.setOpenToOthers, "no"],
-	["fractionation", storage.ON_OFF, storage.getFractionation, storage.setFractionation, "on"],
-	["chainStepLimit", storage.CHAIN_STEP_LIMITS, storage.getChainStepLimit, storage.setChainStepLimit, "max"],
-	["chainWaitLimitMinutes", storage.CHAIN_WAIT_LIMITS, storage.getChainWaitLimit, storage.setChainWaitLimit, "max"],
-	["dropTriggers", storage.DROP_MODES, storage.getDropMode, storage.setDropMode, "off"],
-	["decayRate", storage.DECAY_RATES, storage.getDecayRate, storage.setDecayRate, "never"],
-	["triggerDecayRate", storage.DECAY_RATES, storage.getTriggerDecayRate, storage.setTriggerDecayRate, "never"],
-];
-for (const [field, list, get, set, standard] of CHOICES) {
-	const keys = list.map((o) => o.key);
-	check(`${field}: each option survives a save and a load`, keys.map((k) => (set(k), load({}), get())), keys);
-	for (const junk of ["no such option", 7, null, {}]) {
-		load({ [field]: junk });
-		check(`${field}: ${JSON.stringify(junk)} in a save reads as the default`, get(), standard);
+const { SETTINGS, getChoice, setChoice } = storage;
+for (const x of SETTINGS.filter((s) => s.field)) {
+	const keys = [...x.options.map((o) => o.key), ...(x.alsoValid ?? [])];
+	check(`${x.key}: each option survives a save and a load`, keys.map((k) => (setChoice(x.key, k), load({}), getChoice(x.key))), keys);
+	for (const junk of ["no such option", -7, null, {}]) {
+		load({ [x.field]: junk });
+		check(`${x.key}: ${JSON.stringify(junk)} in a save reads as the standard`, getChoice(x.key), x.standard);
 	}
-	set(keys.at(-1));
-	set("no such option");
-	check(`${field}: what is not on the list is never stored`, keys.includes(get()), true);
+	setChoice(x.key, keys.at(-1));
+	setChoice(x.key, "no such option");
+	check(`${x.key}: what is not on the list is never stored`, getChoice(x.key), keys.at(-1));
 }
+// The ones saved some other way go through the same two functions.
+for (const x of SETTINGS.filter((s) => !s.field)) {
+	const keys = x.range ? [String(x.range.min), String(x.range.max)] : x.options.map((o) => o.key);
+	check(`${x.key}: each option survives a save and a load`, keys.map((k) => (setChoice(x.key, k), load({}), getChoice(x.key))), keys);
+}
+const empty = LZ.compressToBase64(JSON.stringify({ version: "0.4.0", trust: [], features: {} }));
+storage.importSettings(empty);
+check("an empty save reads as every standard", SETTINGS.filter((x) => getChoice(x.key) !== x.standard).map((x) => x.key), []);
+
+// --- 5. The entries themselves -------------------------------------------------------------------------
+const twice = (list) => list.filter((v, i) => list.indexOf(v) !== i);
+check("no two share a key, a control, or a place in the save", [twice(SETTINGS.map((x) => x.key)), twice(SETTINGS.map((x) => x.id)), twice(SETTINGS.map((x) => x.field).filter(Boolean))], [[], [], []]);
+check("every standard is one of its options", SETTINGS.filter((x) => !x.range && !x.options.some((o) => o.key === x.standard)).map((x) => x.key), []);
+// What a keyholder's v1.16.2 list had. Anything newer names its version, or an older ECHS's list changes.
+const FIRST = ["maxAttempts", "inductionSeconds", "defaultStance", "awayStance", "toyMode", "toyScope", "deepestTier", "screenEffect", "tranceEyes", "tranceEyeColor", "pulseColor", "triggerScope", "triggerLifespan", "triggerDuration", "triggerDecay", "dropTriggers", "triggerView", "reportWithout", "trustDecay", "skillHonour"];
+check("the first keyholder choices, in their order", SETTINGS.filter((x) => x.keyholder && !x.keyholder.since).map((x) => x.key), FIRST);
+check("  a newer one says which version", SETTINGS.filter((x) => x.keyholder && x.keyholder.since && !/^\d+\.\d+\.\d+$/.test(x.keyholder.since)).map((x) => x.key), []);
+const remote = menu.remoteChoices().map((c) => c.key);
+check("  and they come last, oldest first", remote.slice(remote.indexOf("depthDefaults") + 1, remote.indexOf("depthDefaults") + 12), ["triggerSetMode", "triggerRemoval", "triggerProbe", "triggerClaim", "openToOthers", "fractionation", "chainSteps", "chainWait", "arousalStrength", "drugStrength", "lastingFor"]);
+check("  a lesser key's off is one of the options", SETTINGS.filter((x) => x.keyholder && x.keyholder.off !== undefined && !x.options.some((o) => o.key === x.keyholder.off)).map((x) => x.key), []);
+const drawn = [...menu.INDUCTION_DROPDOWNS, ...menu.TRANCE_DROPDOWNS, ...menu.TRIGGER_DROPDOWNS, ...menu.GENERAL_DROPDOWNS];
+check("every dropdown says what each choice means", drawn.flatMap((r) => r.options.filter((o) => (r.set(o.key), !r.caption())).map((o) => `${r.id} ${o.key}`)), []);
+storage.importSettings(empty);
+
 load({ toyScope: "whitelist", triggerScope: "whitelist", friendsRung: undefined });
 check("from before the Friends rung: whitelist meant friends", [storage.getToyScope(), storage.getTriggerScope()], ["friends", "friends"]);
 load({ tranceEyes: "HeartPink" });
