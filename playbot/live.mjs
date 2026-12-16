@@ -112,13 +112,14 @@ const poseIs = async (number, re, want = true) => {
 	for (let i = 0; i < 16; i++, await pause(500)) if (re.test((pose = JSON.stringify((await her(number)).pose))) === want) return { ok: true, pose };
 	return { ok: false, pose };
 };
-/** Which colour her top is on Missy's own screen, from the picture itself. */
+/** Which colour her top is on Missy's own screen, from the picture itself. Only her chest: wider, and the
+ * real room's red couch counts too (first live run). */
 const topSeen = () => missy("eval", `(() => {
 	const c = document.getElementById("MainCanvas");
 	const copy = document.createElement("canvas"); copy.width = c.width; copy.height = c.height;
 	const x = copy.getContext("2d"); x.drawImage(c, 0, 0);
 	const i = ChatRoomCharacter.findIndex((p) => p.IsPlayer());
-	const d = x.getImageData(Math.round((i * 500 + 100) / 2000 * c.width), Math.round(c.height * 0.2), Math.round(300 / 2000 * c.width), Math.round(c.height * 0.35)).data;
+	const d = x.getImageData(Math.round((i * 500 + 180) / 2000 * c.width), Math.round(c.height * 0.28), Math.round(150 / 2000 * c.width), Math.round(c.height * 0.15)).data;
 	let red = 0, blue = 0;
 	for (let p = 0; p < d.length; p += 4) { if (d[p] > 90 && d[p] > 2.5 * d[p + 1] && d[p] > 2.5 * d[p + 2]) red++; if (d[p + 2] > 90 && d[p + 2] > 2.5 * d[p] && d[p + 2] > 2.5 * d[p + 1]) blue++; }
 	return red > 400 && red > 4 * blue ? "red" : blue > 400 && blue > 4 * red ? "blue" : "unclear: red " + red + ", blue " + blue;
