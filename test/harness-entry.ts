@@ -78,3 +78,4 @@ export * as sessionItems from "../src/session-items";
 export * as group from "../src/group";
 export * as groupWords from "../src/group-words";
 export * as triggerOptions from "../src/trigger-options";
+export * as relogin from "../src/relog";

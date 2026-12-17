@@ -16,12 +16,11 @@ import {
 	settingsLockRefusal,
 } from "./menu-parts";
 import { keysLocked, keysLockRefusal } from "./keylock";
-import { onToggle } from "./menu-toggle";
+import { releaseSwitchedOff } from "./menu-toggle";
 import { drawLeftTextFit, drawLeftTextWrap, mouseInScroll, tipButton } from "./panel";
 import { offerSafewordOff, safewordIsOff, safewordStatusLine } from "./safeword-off";
 import { isSessionLive } from "./session";
 import {
-	type FeatureToggles,
 	exportSettings,
 	getFeatures,
 	importSettings,
@@ -70,10 +69,7 @@ export function importRefusal(): string | null {
 export function importBackup(text: string): { ok: boolean; message: string } {
 	const before = { ...getFeatures() };
 	const result = importSettings(text);
-	if (!result.ok) return result;
-	const now = getFeatures();
-	const off = (Object.keys(before) as (keyof FeatureToggles)[]).filter((k) => before[k] && !now[k]);
-	for (const key of off.includes("hypnoEnabled") ? (["hypnoEnabled"] as const) : off) onToggle(key, false);
+	if (result.ok) releaseSwitchedOff(before);
 	return result;
 }
 

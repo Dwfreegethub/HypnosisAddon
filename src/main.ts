@@ -53,6 +53,7 @@ import { noteConversation } from "./trust";
 import { getFeatures, getPulseRgb, getSpiralStrength } from "./storage";
 import { setRoomVoice, installRoomLineGuard, tellPlayer } from "./notify";
 import { startStartupBanner, showLoadedToast } from "./welcome";
+import { installRelog } from "./relog";
 
 function safely(label: string, fn: () => void): void {
 	try {
@@ -413,6 +414,8 @@ safely("bondage picker send", () => {
 		return out;
 	}) as any);
 });
+// A reconnect in an old tab takes over what another device saved since (v1.66.5).
+safely("settings on reconnect", () => installRelog(modApi));
 safely("without-ECHS report", () => {
 	onChoiceChange("reportWithout", (v) => onSettingChanged(v as ReportWithout));
 	installWithoutEchs(modApi);

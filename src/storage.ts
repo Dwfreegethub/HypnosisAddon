@@ -723,6 +723,7 @@ function loadSettings(): HypnoAddonSettings {
 
 	cachedFromAccount = haveAccount;
 	cachedKey = key;
+	if (haveAccount) noteOwnCopy(accountRaw);
 	const fromAccount = haveAccount ? readSaved(accountRaw) : null;
 	if (fromAccount) return (cached = fromAccount);
 	const backupRaw = key ? localStorage.getItem(key) : null;
@@ -780,10 +781,42 @@ export function flushAccountSync(): void {
 	if (!accountSyncPending) return;
 	accountSyncPending = false;
 	try {
+		noteOwnCopy(Player.ExtensionSettings[SETTINGS_KEY]);
 		ServerPlayerExtensionSettingsSync(SETTINGS_KEY);
 	} catch (err) {
 		warn("could not send ECHS settings to the server; they are kept on this device and go with the next save", err);
 	}
+}
+
+/** The account copies this page loaded or sent, newest last: how a reconnect tells another device's save from
+ * an older one of its own. Only what a dropped connection can lose matters, so a few dozen are plenty. */
+const ownCopies = new Set<string>();
+const OWN_COPIES_KEPT = 50;
+function noteOwnCopy(raw: string): void {
+	ownCopies.delete(raw);
+	ownCopies.add(raw);
+	if (ownCopies.size > OWN_COPIES_KEPT) ownCopies.delete(ownCopies.values().next().value!);
+}
+
+/** On a reconnect (relog.ts): what the account holds now, against what this page has. A save made somewhere else
+ * since is taken over, and true comes back. Otherwise this page's copy stands, and is sent again if the account
+ * does not have it: the connection can drop with a save on its way. */
+export function takeAccountSave(raw: unknown): boolean {
+	const mine = loadSettings();
+	const current = Player?.ExtensionSettings?.[SETTINGS_KEY];
+	if (raw === current) return false;
+	const theirs = typeof raw === "string" && raw && !ownCopies.has(raw) ? readSaved(raw) : null;
+	if (!theirs) {
+		if (current) syncToAccountSoon();
+		return false;
+	}
+	// What ECHS changed on her here is put back from here, so this page's note of it stays.
+	theirs.eyesSaved = mine.eyesSaved ?? theirs.eyesSaved;
+	theirs.faceSaved = mine.faceSaved ?? theirs.faceSaved;
+	cached = theirs;
+	cachedFromAccount = true;
+	saveSettings();
+	return true;
 }
 
 export type WithoutReport = { to: number; name: string; text: string; at: number; beeped?: number };

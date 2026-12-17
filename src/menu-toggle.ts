@@ -4,7 +4,7 @@ import { setHoldFully } from "./poses";
 import { dropRealFor } from "./feel-real";
 import { revokeHeld } from "./held";
 import { hardFloorStop } from "./session";
-import { FeatureToggles } from "./storage";
+import { type FeatureToggles, getFeatures } from "./storage";
 import { abandonRecording } from "./trigger-record";
 
 // These are PERMISSION settings, not self-triggers — "do I allow someone else to do this
@@ -31,4 +31,12 @@ export function onToggle(key: keyof FeatureToggles, enabled: boolean): void {
 	// One being set up stops too (v1.61.2): "remember trigger" still saved it. Planted ones stay, unable
 	// to fire (triggersArmed) until it is ticked again.
 	if (key === "triggerControl") abandonRecording();
+}
+
+/** The settings were replaced as a whole (an import, a newer save from another device): lets go of whatever
+ * was allowed `before` and no longer is, as unticking it by hand does. */
+export function releaseSwitchedOff(before: FeatureToggles): void {
+	const now = getFeatures();
+	const off = (Object.keys(before) as (keyof FeatureToggles)[]).filter((k) => before[k] && !now[k]);
+	for (const key of off.includes("hypnoEnabled") ? (["hypnoEnabled"] as const) : off) onToggle(key, false);
 }
