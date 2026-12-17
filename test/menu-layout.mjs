@@ -934,6 +934,33 @@ openTab(9); frame();
 	openTab(0); frame();
 	check("  another tab: its dropdowns go", [!!elements.HypnosisAddonIconSpot, !!elements.HypnosisAddonPopupEnabled], [false, false]);
 }
+// --- Hard limits (v1.66.1, DW): on Permissions, not at the bottom of General ------------------------
+// Failure: not in view without scrolling; over the Find box or Next; dead under the lock; still on General.
+{
+	const limits = () => buttons.find((b) => /^Hard limits: /.test(b.label));
+	openTab(0); frame();
+	const b = limits();
+	check("Permissions: the Hard limits button, outside the scrolling list", [b?.label, b?.clip ?? null, b?.left + b?.width <= panel.PANEL_LEFT + panel.PANEL_WIDTH], ["Hard limits: none…", null, true]);
+	check("  above the list, below the fixed boxes", b.top + b.height <= area.top && boxes.filter((x) => !x.clip).every((x) => x.top + x.height <= b.top), true);
+	storage.setHardLimitKeys(["cum", "choke"]); frame();
+	check("  it says how many", limits()?.label, "Hard limits: 2…");
+	storage.startExtremeLock("trial");
+	const made = [];
+	const body = document.body;
+	document.body = { appendChild() {} };
+	const createElement = document.createElement;
+	document.createElement = (tag) => { made.push(tag); throw new Error("no page here"); };
+	frame();
+	try { clickAt(b.left + 5, b.top + 5); } catch { /* as far as the window needs to get here */ }
+	check("  it opens the window, under the lock too", made.length > 0, true);
+	document.createElement = createElement;
+	document.body = body;
+	storage.clearExtremeLock();
+	storage.setHardLimitKeys([]);
+	openTab(9); toEnd(); frame();
+	check("  no longer on General", [!!limits(), buttons.some((x) => /^Hard limits/.test(x.label)), texts.some((t) => /hard limits/i.test(t.text))], [false, false, false]);
+	toTop(); openTab(0); frame();
+}
 // The wheel listener outlives the list: it must not scroll it while something else is drawn.
 // Probed through the help page, because closing help (unlike changing tab) keeps the offset.
 openTab(0); frame();

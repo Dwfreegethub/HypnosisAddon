@@ -22,13 +22,10 @@ import { clickDepthGates, depthControlIds, depthHeight, drawDepthGates } from ".
 import {
 	GENERAL_DROPDOWNS,
 	clickDataBlock,
-	clickLimitsBlock,
 	clickSafewordBlock,
 	dataBlockHeight,
 	drawDataBlock,
-	drawLimitsBlock,
 	drawSafewordBlock,
-	limitsBlockHeight,
 	safewordBlockHeight,
 } from "./menu-general";
 import {
@@ -70,6 +67,7 @@ import {
 } from "./menu-parts";
 import { clickPlanted, closePlantedDetail, drawPlanted, resetPlanted } from "./menu-planted";
 import { SET_RENAME_ID, clickSets, drawSets } from "./menu-sets";
+import { clickLimitsButton, drawLimitsButton } from "./menu-limits";
 import { DECAY_ID, TRUST_SEARCH_ID, clickStats, drawStats, resetStats } from "./menu-stats";
 import { onToggle } from "./menu-toggle";
 import { tellPlayer } from "./notify";
@@ -287,18 +285,15 @@ export const TABS: Tab[] = [
 		// The two dropdowns, then the safeword (v1.28.1, DW), then Export / Import / Reset (v1.16.38, DW;
 		// on Stats before).
 		scrollExtra: {
-			// v1.50.0: Hard limits between the safeword and the data, both her own consent lines.
-			height: () => GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight() + limitsBlockHeight() + dataBlockHeight(),
+			height: () => GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight() + dataBlockHeight(),
 			draw: (top, width) => {
 				drawDropdowns(GENERAL_DROPDOWNS, top, width);
 				drawSafewordBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot(), width);
-				drawLimitsBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight(), width);
-				drawDataBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight() + limitsBlockHeight(), width);
+				drawDataBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight(), width);
 			},
 			click: (top) =>
 				clickSafewordBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot()) ||
-				clickLimitsBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight()) ||
-				clickDataBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight() + limitsBlockHeight()),
+				clickDataBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight()),
 			hide: () => removeDropdowns(GENERAL_DROPDOWNS),
 		},
 	},
@@ -657,6 +652,7 @@ function runSettings(): void {
 		drawLeftTextFit(row.label, left + BOX_SIZE + 20, ROWS_TOP + 26, FIXED_COLUMN - BOX_SIZE - 40, locked ? "Gray" : "Black");
 	});
 	if (hasGroups(rows)) drawGroupSearch(rows, searchTop(tab));
+	if (tab.name === "Permissions") drawLimitsButton(searchTop(tab));
 	drawScrollArea(rowScroll, () => {
 		for (const { item, top } of placedItems(tab)) {
 			if (isHeading(item)) {
@@ -764,6 +760,7 @@ export function installMenu(): void {
 				layoutRows(tab);
 				if (clickScrollBar(rowScroll)) return;
 				if (hasGroups(tab.rows) && clickGroupSearch(tab.rows, searchTop(tab))) return;
+				if (tab.name === "Permissions" && clickLimitsButton(searchTop(tab))) return;
 			}
 			// The fixed rows above the list.
 			const fixed = (tab.fixedRows ?? []).find((_, i) => MouseIn(fixedLeft(i), ROWS_TOP, BOX_SIZE, BOX_SIZE));

@@ -5,7 +5,7 @@
 //     template or its lock: nobody but her can add or take one off, and no setup resets them.
 //   - The hypnotist is told only "they won't do that", never which list or why.
 //   - A trigger planted before a limit still fires; it just skips the limited steps.
-//   - Set in a window of its own, opened by a Hard limits button (General tab), and offered at the
+//   - Set in a window of its own, opened by a Hard limits button (Permissions tab), and offered at the
 //     end of the first-time setup.
 //
 // Her permission tick boxes still switch whole features off; this is the finer line inside them

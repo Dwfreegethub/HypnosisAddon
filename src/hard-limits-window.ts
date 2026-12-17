@@ -1,7 +1,7 @@
 // The Hard limits window (v1.50.0, DW 2026-12-13: "a hard limits setting button that opens a new
 // window, and also prompted when going through the original setup"). A box over the game, in the
 // ask.ts style, with a tick box for each act in hard-limits.ts, grouped. A tick saves at once; Done
-// closes it. Opened from the General tab's button, /echs limits, and the end of the setup.
+// closes it. Opened from the Permissions tab's button, /echs limits, and the end of the setup.
 //
 // Never held by any settings lock: the limits are hers alone (DW), and adding one mid-trance is
 // exactly when she may need it.
@@ -61,7 +61,7 @@ export function openHardLimits(opts: { fromSetup?: boolean } = {}): boolean {
 	box.id = HARD_LIMITS_ID;
 	box.appendChild(el("div", "Your hard limits", { fontWeight: "bold", fontSize: "19px", marginBottom: "6px" }));
 	const intro = opts.fromSetup
-		? "One more step: tick anything you never want done, whatever else you allow. You can skip this and come back any time (General tab, Hard limits, or /echs limits)."
+		? "One more step: tick anything you never want done, whatever else you allow. You can skip this and come back any time (Permissions tab, Hard limits, or /echs limits)."
 		: "Tick anything you never want done. It is refused whatever else is set: your depth, toy mode, Extreme, keyholders and your BC owner. Only you can change this list.";
 	box.appendChild(el("div", intro, { marginBottom: "4px", lineHeight: "1.3" }));
 	box.appendChild(el("div", "A hypnotist is only told \"they won't do that\". A trigger that has one in it still works, without that part.", { color: "#ccc", fontSize: "13px", marginBottom: "10px" }));

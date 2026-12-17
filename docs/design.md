@@ -186,6 +186,7 @@ reasoning, and the evidence it was checked rather than assumed, is under Known B
 | `menu.ts` | The subject's settings screen: the tab table, tick boxes, drawing and clicks, opening it. Adding a tab or a permission starts here |
 | `menu-parts.ts` | What its tabs share: the locks (`settingsLocked`), the scroll area, dropdown rows, Prev/Next (v1.58.0). Imports no tab |
 | `menu-groups.ts` | Groups of tick boxes: fold, count, tick all (asks first), Undo, search (v1.59.0). Any tab with `{ heading }` rows gets them |
+| `menu-limits.ts` | The Hard limits button on the Permissions tab, beside Find (v1.66.1) |
 | `menu-choices.ts` | The Inductions, Trance Defaults and Triggers dropdowns, and `remoteChoices()`: what a keyholder may set |
 | `menu-planted.ts`, `menu-sets.ts`, `menu-depth.ts`, `menu-stats.ts`, `menu-general.ts` | One tab each. None imports `menu.ts` |
 | `menu-toggle.ts` | `onToggle()`: what unticking a permission lets go of at once |

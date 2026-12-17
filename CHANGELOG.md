@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.66.1 · 16 December 2026
+
+- **Hard limits are easier to find.** The button is now at the top of the **Permissions** tab, beside *Find*, and says how many you have set.
+  It was at the bottom of the General tab. Your limits are unchanged.
+
 ## v1.66.0 · 16 December 2026
 
 Illusions, *"the ropes feel real"* and hearing, gone over.

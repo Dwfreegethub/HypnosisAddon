@@ -64,6 +64,7 @@ What others may do to you. Everything here is off until you turn it on.
 * Each group says how many are ticked, such as *Body: 2 of 6*. Click it to open or fold it.
 * **The box on a group** unticks everything in it if anything is ticked; **Undo** then brings back what was. If nothing is ticked, it lists what you would be allowing and asks before ticking them all.
 * **Find** opens the groups that match what you type, by name or by what a permission does (*leash*, *wardrobe*, *blind*). With more than one match, **Next** or Enter goes through them.
+* **Hard limits** (since v1.50.0; on this tab since v1.66.1, on General before): the button beside Find says how many you have and opens the window to tick acts you never do. Yours alone: no lock holds it and no keyholder or owner can change it. See [Hard limits](Consent-and-Safety#hard-limits-acts-you-never-do).
 * While your settings are locked you can still open groups and search, but not tick.
 
 *Body*
@@ -233,7 +234,6 @@ How ECHS behaves for you: a safety net, what you see, and what others see of you
 Under the list:
 
 * **ECHS icons over others:** where *you* see other players' spirals: *Top row* (in the gap between Bondage Club's own icons and other add-ons'), *Below, on the left*, or *Off*. If another add-on's icon covers it on your screen, move it there. Bondage Club's own hide-icons button hides it too, and so does BCT's setting to show icons only on hover: with that on, the spiral appears only while your mouse is over the top of a character. `/echs icons` says why it isn't showing.
-* **Your hard limits** (since v1.50.0): how many you have, and **Hard limits…**, which opens the window to tick acts you never do. Yours alone: no lock holds it and no keyholder or owner can change it. See [Hard limits](Consent-and-Safety#hard-limits-acts-you-never-do).
 * **Your safeword** (since v1.28.1): says whether your safeword is on. While it is, **Turn my safeword off…** gives the same two warnings as `/echs safewordoff`. While it is off, it says since when and who turned it off; only your BC owner or a full keyholder can turn it back on. See [Turning your safeword off](Consent-and-Safety#turning-your-safeword-off).
 * **ECHS popup in rooms:** *On · Off* (default: *On*). On, a spiral button in chat rooms opens **[the ECHS popup](The-ECHS-Popup)**.
 

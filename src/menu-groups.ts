@@ -10,6 +10,7 @@
 //   - A search box opens the groups that match.
 // Folding and searching are reading, so they work under the locks. Ticking, unticking and Undo do not.
 import { log } from "./log";
+import { LIMITS_LEFT } from "./menu-limits";
 import { BOX_LEFT, ROWS_TOP, ROW_SPACING, removeControls, rowScroll, settingsLocked } from "./menu-parts";
 import { onToggle } from "./menu-toggle";
 import { PANEL_LEFT, PANEL_WIDTH, drawLeftTextFit, drawLeftTextWrap, mouseInScroll, tipArea, tipButton } from "./panel";
@@ -170,7 +171,7 @@ export function drawGroupSearch(items: ListItem[], top: number): void {
 	ElementPosition(GROUP_SEARCH_ID, SEARCH_LEFT + SEARCH_WIDTH / 2, middle, SEARCH_WIDTH, SEARCH_HEIGHT);
 	if (!query) return;
 	const found = matches(items).length;
-	const say = (text: string, left: number) => drawLeftTextFit(text, left, middle, PANEL_LEFT + PANEL_WIDTH - 40 - left, "#555", 24);
+	const say = (text: string, left: number) => drawLeftTextFit(text, left, middle, LIMITS_LEFT - 20 - left, "#555", 24);
 	if (found > 1) {
 		tipButton(NEXT_LEFT, top, NEXT_WIDTH, SEARCH_HEIGHT, "Next", "White", "", ""); // no tip: it would cover the box
 		say(`${matchAt + 1} of ${found} matches`, NEXT_LEFT + NEXT_WIDTH + 20);
