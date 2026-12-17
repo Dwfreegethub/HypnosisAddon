@@ -33,7 +33,7 @@ globalThis.ServerSend = (type, data) => {
 	if (type === "ChatRoomChat" && data?.Type === "Hidden") hidden.push({ to: data.Target, ...data?.Dictionary?.[0]?.message });
 };
 let local = [];
-globalThis.ChatRoomSendLocal = (m) => local.push(String(m?.textContent ?? m));
+globalThis.ChatRoomSendLocal = (m) => local.push(String(m?.textContent ?? m).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));
 globalThis.ChatRoomSendEmote = () => {};
 globalThis.setTimeout = () => 0;
 globalThis.clearTimeout = () => {};

@@ -18,6 +18,13 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-16 (v1.56.9) — EXPLOIT FIX (XSS, reports F10, F11, F12): every line ECHS prints is plain text
+
+Reported by a security reviewer: F10 unknown hidden messages, F11 the name in an attempt, F12 a refused trigger set. One cause. BC puts a LocalMessage on the page as HTML, and `tellPlayer` handed it our lines as they were, with names and
+words other people chose. `tellPlayer` now escapes, so all of its callers are covered, and `tellPlayerWithLink` is the one way to print a link.
+An attempt is named from the room (`roomName`), not from the `hypnotistName` in the message, which could claim to be anyone.
+A hidden message of an unknown kind goes to the console only. `test/plain-text.mjs` also fails for any new code that goes round it.
+
 ### Fixed 2026-12-16 (v1.56.8) — `/echs Safeword` with a capital, on stable
 
 The capitals fix from dev's v1.65.2, alone, on a branch from main: a safeword that only prints a menu should not wait for the next full release.

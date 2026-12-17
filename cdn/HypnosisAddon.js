@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.56.8. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.56.9. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -299,97 +299,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
-  // src/notify.ts
-  function setRoomVoice(fn) {
-    roomVoice = fn;
-  }
-  function tellPlayer(message) {
-    if (typeof ChatRoomSendLocal !== "function") return;
-    if (waiting.length || chatLogMissing()) {
-      waiting.push(message);
-      waitForChatLog();
-      return;
-    }
-    ChatRoomSendLocal(`[${message}]`);
-  }
-  function chatLogMissing() {
-    return typeof document !== "undefined" && typeof ServerPlayerIsInChatRoom === "function" && ServerPlayerIsInChatRoom() && !document.getElementById("TextAreaChatLog");
-  }
-  function waitForChatLog() {
-    if (waitingSince) return;
-    waitingSince = Date.now();
-    const poll = setInterval(() => {
-      const ready = !!document.getElementById("TextAreaChatLog");
-      if (!ready && Date.now() - waitingSince < CHAT_LOG_GIVE_UP_MS) return;
-      clearInterval(poll);
-      waitingSince = 0;
-      const lines2 = waiting.splice(0);
-      if (ready) for (const line of lines2) ChatRoomSendLocal(`[${line}]`);
-    }, CHAT_LOG_POLL_MS);
-  }
-  function tellRoom(message) {
-    if (!roomVoice()) return;
-    if (typeof ChatRoomSendEmote !== "function" || typeof ServerPlayerIsInChatRoom !== "function") return;
-    if (!ServerPlayerIsInChatRoom()) return;
-    noteRoomLine(message);
-    try {
-      ChatRoomSendEmote(`**${message}`);
-    } catch (err) {
-      warn("could not emote to the room:", err);
-    }
-  }
-  function noteRoomLine(message) {
-    const now = Date.now();
-    while (pendingLines.length && (now - pendingLines[0].at > PENDING_MS || pendingLines.length > 20)) pendingLines.shift();
-    pendingLines.push({ line: `**${message}`.trim(), at: now });
-  }
-  function fixRoomLine(content) {
-    if (typeof content !== "string") return content;
-    const i = pendingLines.findIndex((p) => p.line === content.trim() || p.line.slice(1) === content.trim());
-    if (i < 0) return content;
-    pendingLines.splice(i, 1);
-    if (!content.startsWith("**")) return content;
-    log("room line: another add-on skipped BC's star strip; took the extra '*' off");
-    return content.slice(1);
-  }
-  function installRoomLineGuard(modApi2) {
-    modApi2.hookFunction("ServerSend", 1e3, (args, next) => {
-      const [type, data] = args;
-      if (type !== "ChatRoomChat" || data?.Type !== "Emote" || typeof data?.Content !== "string") return next(args);
-      const fixed = fixRoomLine(data.Content);
-      return fixed === data.Content ? next(args) : next([type, { ...data, Content: fixed }]);
-    });
-  }
-  function pronouns() {
-    const name = typeof Player?.GetPronouns === "function" ? Player.GetPronouns() : void 0;
-    return PRONOUNS[name] ?? PRONOUNS.TheyThem;
-  }
-  function fillTokens(template) {
-    const p = pronouns();
-    return template.replace(/\{name\}/g, displayNameOf(Player) || "Someone").replace(/\{their\}/g, p.their).replace(/\{them\}/g, p.them).replace(/\{themselves\}/g, p.themselves);
-  }
-  var roomVoice, waiting, waitingSince, CHAT_LOG_POLL_MS, CHAT_LOG_GIVE_UP_MS, pendingLines, PENDING_MS, PRONOUNS;
-  var init_notify = __esm({
-    "src/notify.ts"() {
-      "use strict";
-      init_log();
-      init_names();
-      roomVoice = () => true;
-      waiting = [];
-      waitingSince = 0;
-      CHAT_LOG_POLL_MS = 250;
-      CHAT_LOG_GIVE_UP_MS = 6e4;
-      pendingLines = [];
-      PENDING_MS = 1e4;
-      PRONOUNS = {
-        SheHer: { their: "her", them: "her", themselves: "herself" },
-        HeHim: { their: "his", them: "him", themselves: "himself" },
-        TheyThem: { their: "their", them: "them", themselves: "themselves" },
-        ItIt: { their: "its", them: "it", themselves: "itself" }
-      };
-    }
-  });
-
   // src/messaging.ts
   function registerHiddenHandler(type, handler) {
     handlers.set(type, handler);
@@ -414,8 +323,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           warn(`the ${String(message.type)} handler failed:`, e);
         }
       } else {
-        log(`hidden message from ${data.Sender}:`, message);
-        tellPlayer(`hidden message from ${data.Sender}: ${JSON.stringify(message)}`);
+        log(`hidden message from ${data.Sender}, of a kind this version does not know:`, message);
       }
       return true;
     }
@@ -426,7 +334,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     "src/messaging.ts"() {
       "use strict";
       init_log();
-      init_notify();
       HIDDEN_TAG = "HypnoMsg";
       handlers = /* @__PURE__ */ new Map();
     }
@@ -770,7 +677,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function takePendingFor(content, now = Date.now()) {
     if (!pending || typeof content !== "string") return null;
-    if (now - pending.at > PENDING_MS2) {
+    if (now - pending.at > PENDING_MS) {
       pending = null;
       return null;
     }
@@ -779,7 +686,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     pending = null;
     return out;
   }
-  var SKIP_GROUPS, pretty, pending, PENDING_MS2, PICK_IN_COMPULSION_VERSION, squash;
+  var SKIP_GROUPS, pretty, pending, PENDING_MS, PICK_IN_COMPULSION_VERSION, squash;
   var init_popup_items = __esm({
     "src/popup-items.ts"() {
       "use strict";
@@ -787,7 +694,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       SKIP_GROUPS = /* @__PURE__ */ new Set(["ItemScript", "ItemHidden"]);
       pretty = (name) => String(name).replace(/([a-z])([A-Z])/g, "$1 $2");
       pending = null;
-      PENDING_MS2 = 5 * 6e4;
+      PENDING_MS = 5 * 6e4;
       PICK_IN_COMPULSION_VERSION = "1.35.0";
       squash = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
     }
@@ -1609,6 +1516,106 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_log();
       init_storage();
       EXTREME_SESSION_MINUTES = 60;
+    }
+  });
+
+  // src/notify.ts
+  function setRoomVoice(fn) {
+    roomVoice = fn;
+  }
+  function plainText(text2) {
+    return String(text2).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function tellPlayer(message) {
+    printLine(plainText(message));
+  }
+  function tellPlayerWithLink(message, url, words) {
+    printLine(`${plainText(message)} <a href="${plainText(url).replace(/"/g, "&quot;")}" target="_blank" rel="noopener">${plainText(words)}</a>`);
+  }
+  function printLine(html) {
+    if (typeof ChatRoomSendLocal !== "function") return;
+    if (waiting.length || chatLogMissing()) {
+      waiting.push(html);
+      waitForChatLog();
+      return;
+    }
+    ChatRoomSendLocal(`[${html}]`);
+  }
+  function chatLogMissing() {
+    return typeof document !== "undefined" && typeof ServerPlayerIsInChatRoom === "function" && ServerPlayerIsInChatRoom() && !document.getElementById("TextAreaChatLog");
+  }
+  function waitForChatLog() {
+    if (waitingSince) return;
+    waitingSince = Date.now();
+    const poll = setInterval(() => {
+      const ready = !!document.getElementById("TextAreaChatLog");
+      if (!ready && Date.now() - waitingSince < CHAT_LOG_GIVE_UP_MS) return;
+      clearInterval(poll);
+      waitingSince = 0;
+      const lines2 = waiting.splice(0);
+      if (ready) for (const line of lines2) ChatRoomSendLocal(`[${line}]`);
+    }, CHAT_LOG_POLL_MS);
+  }
+  function tellRoom(message) {
+    if (!roomVoice()) return;
+    if (typeof ChatRoomSendEmote !== "function" || typeof ServerPlayerIsInChatRoom !== "function") return;
+    if (!ServerPlayerIsInChatRoom()) return;
+    noteRoomLine(message);
+    try {
+      ChatRoomSendEmote(`**${message}`);
+    } catch (err) {
+      warn("could not emote to the room:", err);
+    }
+  }
+  function noteRoomLine(message) {
+    const now = Date.now();
+    while (pendingLines.length && (now - pendingLines[0].at > PENDING_MS2 || pendingLines.length > 20)) pendingLines.shift();
+    pendingLines.push({ line: `**${message}`.trim(), at: now });
+  }
+  function fixRoomLine(content) {
+    if (typeof content !== "string") return content;
+    const i = pendingLines.findIndex((p) => p.line === content.trim() || p.line.slice(1) === content.trim());
+    if (i < 0) return content;
+    pendingLines.splice(i, 1);
+    if (!content.startsWith("**")) return content;
+    log("room line: another add-on skipped BC's star strip; took the extra '*' off");
+    return content.slice(1);
+  }
+  function installRoomLineGuard(modApi2) {
+    modApi2.hookFunction("ServerSend", 1e3, (args, next) => {
+      const [type, data] = args;
+      if (type !== "ChatRoomChat" || data?.Type !== "Emote" || typeof data?.Content !== "string") return next(args);
+      const fixed = fixRoomLine(data.Content);
+      return fixed === data.Content ? next(args) : next([type, { ...data, Content: fixed }]);
+    });
+  }
+  function pronouns() {
+    const name = typeof Player?.GetPronouns === "function" ? Player.GetPronouns() : void 0;
+    return PRONOUNS[name] ?? PRONOUNS.TheyThem;
+  }
+  function fillTokens(template) {
+    const p = pronouns();
+    return template.replace(/\{name\}/g, displayNameOf(Player) || "Someone").replace(/\{their\}/g, p.their).replace(/\{them\}/g, p.them).replace(/\{themselves\}/g, p.themselves);
+  }
+  var roomVoice, waiting, waitingSince, CHAT_LOG_POLL_MS, CHAT_LOG_GIVE_UP_MS, pendingLines, PENDING_MS2, PRONOUNS;
+  var init_notify = __esm({
+    "src/notify.ts"() {
+      "use strict";
+      init_log();
+      init_names();
+      roomVoice = () => true;
+      waiting = [];
+      waitingSince = 0;
+      CHAT_LOG_POLL_MS = 250;
+      CHAT_LOG_GIVE_UP_MS = 6e4;
+      pendingLines = [];
+      PENDING_MS2 = 1e4;
+      PRONOUNS = {
+        SheHer: { their: "her", them: "her", themselves: "herself" },
+        HeHim: { their: "his", them: "him", themselves: "himself" },
+        TheyThem: { their: "their", them: "them", themselves: "themselves" },
+        ItIt: { their: "its", them: "it", themselves: "itself" }
+      };
     }
   });
 
@@ -8422,7 +8429,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     if (accessLevelOf(sender) === "blocked") {
       refuse2(sender, "They aren't open to hypnosis.");
-      notify(`${String(message.hypnotistName ?? `#${sender}`)} tried to hypnotize you. You have them blocked, so nothing happened.`);
+      notify(`${roomName(sender)} tried to hypnotize you. You have them blocked, so nothing happened.`);
       log(`refused session-attempt from ${sender}: blocked`);
       return;
     }
@@ -8431,7 +8438,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       log(`refused session-attempt from ${sender} \u2014 not on our roster`);
       return;
     }
-    const who = String(message.hypnotistName ?? `#${sender}`);
+    const who = roomName(sender);
     const answer = answerWithoutAsking(sender);
     if (answer.kind === "away") {
       refuse2(sender, "They're away from the keyboard.");
@@ -10359,7 +10366,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.56.8", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.56.9", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -10408,7 +10415,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.56.8", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.56.9", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -20674,7 +20681,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.56.8"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.56.9"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -20747,7 +20754,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.56.8"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.56.9"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -21711,7 +21718,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.56.8", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.56.9", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -21728,7 +21735,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     } catch (err) {
       warn("could not show the update beep:", err);
     }
-    tellPlayer(`${name}: ${text2} <a href="${url}" target="_blank" rel="noopener">What's new</a>`);
+    tellPlayerWithLink(`${name}: ${text2}`, url, "What's new");
     return true;
   }
   var UPDATE_NOTE, DEV_NOTE, DEV_CHANGELOG_URL, CHANGELOG_URL, UPDATE_BEEP_MS;
@@ -21739,8 +21746,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_log();
       init_storage();
       UPDATE_NOTE = {
-        version: "1.56.8",
-        text: "Fixed: /echs Safeword typed with a capital letter, as phones often do, only showed the menu. It frees you now, and every other /echs command works with a capital too. Since v1.56.6, going under is easier, above all with someone new: about 2 times in 3 if you Agree, 1 in 3 if you Ignore, and rarely if you Fight. Once it takes, it no longer slips away at the last moment. Arousal and drugs each have their own Off, Low, Medium or High on the Inductions tab. Your trust, skill, experience and settings are kept. Also fixed: /echs import, cuddles counted as something put on you, and imagined ropes that did not show. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis."
+        version: "1.56.9",
+        text: "Security fix: text from other players could be treated as part of the page in your chat. It is always plain text now. Please make sure you are on this version. Also fixed: /echs Safeword typed with a capital letter, as phones often do, only showed the menu. It frees you now, and every other /echs command works with a capital too. Since v1.56.6, going under is easier, above all with someone new: about 2 times in 3 if you Agree, 1 in 3 if you Ignore, and rarely if you Fight. Once it takes, it no longer slips away at the last moment. Arousal and drugs each have their own Off, Low, Medium or High on the Inductions tab. Your trust, skill, experience and settings are kept. Also fixed: /echs import, cuddles counted as something put on you, and imagined ropes that did not show. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis."
       };
       DEV_NOTE = {
         version: "1.56.0",
@@ -26215,7 +26222,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.56.8"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.56.9"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -27849,7 +27856,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.56.8"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.56.9"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -27876,7 +27883,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.56.8"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.56.9"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -27968,14 +27975,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.56.8"})`);
+      info(`script loaded (v${"1.56.9"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.56.8",
+          version: "1.56.9",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -28165,10 +28172,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.56.8"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.56.9"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.56.8";
+    page2.__ECHS_LOADED__ = "1.56.9";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();
