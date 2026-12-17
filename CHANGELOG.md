@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.66.5 · 17 December 2026
+
+- **Fixed: playing on two devices.** If you played on another device and then reconnected on a page you had left open, that page still had your old
+  settings and saved them over the newer ones. It now picks up what you did on the other device. Anything you switched off there ends here too.
+- **Fixed:** if your connection dropped just as ECHS was saving, that save is sent again when you reconnect.
+
 ## v1.66.4 · 17 December 2026
 
 - **Fixed: your settings are safer.** If what your account has saved is damaged or missing, ECHS now uses the backup on your device. If the saved copy

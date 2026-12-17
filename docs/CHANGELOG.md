@@ -18,6 +18,21 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-17 (v1.66.5) — an old tab no longer saves over another device (batch 8a, the last one)
+
+On a reconnect BC's `LoginResponse` hands over to `ServerHandleRelog` and returns before `LoginSetupPlayer`, so `Player.ExtensionSettings` stays as it was
+when the connection dropped (read in live R135). A page left open while she played elsewhere put its old settings over the newer ones with its next save.
+
+- **`src/relog.ts`** hooks `LoginResponse`, only when `RelogData` is set, and gives the account's save to `takeAccountSave()` (storage.ts).
+- **Newer, or our own older one?** A dropped connection can lose our last save, and then the account has an *older* copy of ours, which must not win. There
+  is no save number to compare, so the page remembers the last 50 copies it loaded or sent: a copy it knows is ours, so this page's stands and is sent
+  again; one it has never seen came from somewhere else and is taken over.
+- **Not merged.** What changed in the old page while it was cut off is dropped when the other device's save is taken. Hardly anything can change then.
+- Her real eyes and face stay as this page noted them, as with an import. What the other device switched off ends here: `releaseSwitchedOff()`, now shared
+  with the import.
+
+`test/reconnect-save.mjs` is new. Also tried in the real R135 game code, offline. Not tried live with two devices.
+
 ### Fixed 2026-12-17 (v1.66.4) — the saving and loading review (batch 8a)
 
 Seven bugs, each shown failing first. `test/saved-copies.mjs` is new; `test/import-lock.mjs` has the import ones.
