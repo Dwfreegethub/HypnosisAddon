@@ -1576,12 +1576,23 @@ function ensureStyle(): void {
 	document.head.appendChild(s);
 }
 
+// The button sits on the page itself, so an add-on's page-wide style for buttons or pictures reached it: DW's
+// spiral was half size at the button's bottom edge (v1.66.6). The id twice and !important outrank any
+// stylesheet, and the picture is placed by itself, so nothing about the button's own layout can move it.
+// No `display` on the button, and not its position: dragging sets that.
+const LAUNCHER_LOCK = `#${LAUNCHER_ID}#${LAUNCHER_ID}{box-sizing:border-box!important;width:${LAUNCHER_SIZE}px!important;height:${LAUNCHER_SIZE}px!important;
+ min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;padding:0!important;margin:0!important}
+#${LAUNCHER_ID}#${LAUNCHER_ID} img{position:absolute!important;inset:4px!important;display:block!important;box-sizing:border-box!important;
+ width:calc(100% - 8px)!important;height:calc(100% - 8px)!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+ margin:0!important;padding:0!important;border:0!important;transform:none!important;object-fit:contain!important}`;
+
 // Dark, like the other add-ons' windows players already know; everything under .echs-pop* so it
 // cannot restyle BC or another add-on.
 const POPUP_CSS = `
 .echs-pop-launcher{position:fixed;z-index:1000;width:${LAUNCHER_SIZE}px;height:${LAUNCHER_SIZE}px;border-radius:50%;
  padding:4px;border:2px solid #2c2352;background:#f4f0ff;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4);touch-action:none}
-.echs-pop-launcher img{width:100%;height:100%;pointer-events:none}
+.echs-pop-launcher img{pointer-events:none}
+${LAUNCHER_LOCK}
 .echs-pop-launcher:hover{background:#fff}
 .echs-pop{position:fixed;z-index:1000;width:${WINDOW_WIDTH}px;height:min(${WINDOW_HEIGHT}px,80vh);max-height:90vh;max-width:90vw;
  min-width:${MIN_WIDTH}px;min-height:${MIN_HEIGHT}px;resize:both;overflow:hidden;display:flex;flex-direction:column;
