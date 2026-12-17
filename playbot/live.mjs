@@ -1047,6 +1047,8 @@ const TESTS = {
 			const under = async () => /session: Hypnotized/.test(await typed("/echs session", "session: "));
 			step("Toy mode for everyone: no box, and it always takes.");
 			await newSubject([], 's.toyMode = true; s.toyScope = "everyone"; s.deepestTier = "deep";');
+			// Toy mode turns people away while she is away (no key or click for 10 minutes): she is at the keyboard.
+			await missy("eval", "window.dispatchEvent(new KeyboardEvent('keydown')); 1");
 			const toy = await doThen(() => helper("say", `/echs induce ${h.target}`), { missy: "You are theirs", helper: "slips|goes|under|eyes" }, 20);
 			check("she goes under without being asked", /toy mode/.test(toy.missy ?? ""), await missy("chat", "5"));
 			check("  and is under", await under());

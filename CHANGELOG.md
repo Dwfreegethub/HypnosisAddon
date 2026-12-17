@@ -13,6 +13,10 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.66.7 · 17 December 2026
+
+- **Fixed:** when ECHS had no name for your hypnotist, it said *"They is not in the room"*. It says *"Your hypnotist is not in the room"* now.
+
 ## v1.66.6 · 17 December 2026
 
 - **Fixed:** with some other add-ons, the spiral on the round ECHS button was small and sat at the bottom edge. It fills the button again.
