@@ -1102,6 +1102,8 @@ const TESTS = {
 			check("it types the command, and does nothing yet", /^\/echs keyholder add .+ full$/.test(give) && !(await savedSettings()).keyholders?.length, give);
 			check("sent, Helper is her keyholder", !!(await typed(give, "is your keyholder")), await missy("chat", "4"));
 			step("Helper's Access tab shows her settings.");
+			await helper("reload"); // groups an earlier test opened stay open until the page reloads
+			await pause(4000);
 			await openPopup(helper);
 			await popTab(helper, "Access");
 			check("they arrive", await helperSees(/[☑☐] /));
@@ -1411,6 +1413,8 @@ const TESTS = {
 			await shot("next");
 			await backToRoom();
 			step("Helper, with full keys, switches the whole group off.");
+			await helper("reload"); // groups an earlier test opened stay open until the page reloads
+			await pause(4000);
 			await openPopup(helper);
 			await popTab(helper, "Access");
 			check("the groups arrive with counts", await popShows(helper, /\+ Touch & arousal: 4 of 4/, 12), await popText(helper));
