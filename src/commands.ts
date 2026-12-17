@@ -22,7 +22,6 @@ import {
 	forgetTrust,
 	listTrustRaw,
 	exportSettings,
-	importSettings,
 	resetSettings,
 	getFeatures,
 	getLastingFor,
@@ -75,7 +74,7 @@ import { describeIcons, peerFor } from "./badge";
 import { askPlanted, describePlanted, findPlantedSubject, forgetAsked, plantedSubjects, PLANTED_ASK_MS } from "./planted";
 import { openHelpScreen, EXTENSION_BUTTON_TEXT } from "./menu";
 import { settingsLockRefusal, ownLocked } from "./menu-parts";
-import { IMPORT_LOCKED_MESSAGE } from "./menu-general";
+import { importBackup, importRefusal } from "./menu-general";
 import { keyLockHolder, keysLocked, keysLockRefusal } from "./keylock";
 import {
 	DEPTH_GATES,
@@ -773,12 +772,12 @@ const COMMANDS: HypnoCommand[] = [
 		Action: (args: string) => {
 			// The same lock as the Data tab's Import button. Without it this is the way round the
 			// lock, and the button's own clipboard-failure line points straight at it.
-			const refusal = settingsLockRefusal(IMPORT_LOCKED_MESSAGE);
+			const refusal = importRefusal();
 			if (refusal) {
 				reply(refusal);
 				return;
 			}
-			const result = importSettings(args);
+			const result = importBackup(args);
 			reply(result.ok ? `Imported: ${result.message}` : `Import failed: ${result.message}. Nothing was changed. Copy the whole export line, or copy it and use the Import button in the ECHS settings (a very long one doesn't fit in the chat box).`);
 		},
 	},

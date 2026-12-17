@@ -1,7 +1,7 @@
 import { tellPlayer } from "./notify";
 import { RELEASE_SUFFIX, warn } from "./log";
 import { maybeShowUpdateNotice } from "./update";
-import { wasWelcomeShown, markWelcomeShown, hasAnyPermissionGranted } from "./storage";
+import { takeLoadProblem, wasWelcomeShown, markWelcomeShown, hasAnyPermissionGranted } from "./storage";
 
 // The first-run notice. Every permission — including hypnoEnabled — defaults off, and the
 // wizard and starter offer only appear if you open settings, so a fresh install is completely
@@ -94,6 +94,8 @@ export function startStartupBanner(): void {
 			showStartupBanner();
 			// Read before the first-run notice marks itself shown: a fresh install gets that, not this.
 			const freshInstall = !wasWelcomeShown();
+			const problem = takeLoadProblem();
+			if (problem) tellPlayer(problem);
 			maybeShowFirstRunNotice();
 			try {
 				maybeShowUpdateNotice(freshInstall);

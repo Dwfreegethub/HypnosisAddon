@@ -13,6 +13,16 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.66.4 · 17 December 2026
+
+- **Fixed: your settings are safer.** If what your account has saved is damaged or missing, ECHS now uses the backup on your device. If the saved copy
+  was damaged, it tells you.
+- **Fixed:** when your browser's storage is full, your changes still reach your account.
+- **Fixed:** one bad entry in a save or a backup no longer stops the rest from loading.
+- **Import waits:** you can't import while a session is on you, or while a keyholder has locked who holds your keys. Importing a backup that switches
+  something off also ends it at once, as unticking it does.
+- **Fixed:** if trust fades when you don't see someone, the time away now always counts. It was forgotten if they spoke to you first.
+
 ## v1.66.3 · 16 December 2026
 
 - **The stable update.** Everything from v1.56.7 to v1.66.2 below is now on stable.

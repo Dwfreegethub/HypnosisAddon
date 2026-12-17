@@ -160,8 +160,41 @@ check("forceTrance started a session with the lock unticked", session.forceTranc
 check("  and the screen does not read as locked", menu.settingsLocked(), false);
 quiet();
 importCmd?.Action(blob);
-check("session but lock unticked: /hypno import works", state(), IMPORTED_STATE);
-check("  and is not refused", saw(menu.IMPORT_LOCKED_MESSAGE), false);
+// v1.66.4. Failure: what she allows changes under a trance that goes on.
+check("session but lock unticked: refused all the same", state(), { lock: false, undress: false });
+check("  and says why", saw("a session is on you"), true);
+quiet();
+reads = 0;
+menu.clickDataButton(IMPORT);
+check("  the button too, before the clipboard is read", [reads, saw("a session is on you")], [0, true]);
+session.safeword();
+
+// --- the keys lock (v1.66.4) ---------------------------------------------------------------------
+// Failure: an older backup takes the lock and the keyholder away.
+storage.setKeyholder(HYP, "GameBot", "full");
+storage.setKeyLock(HYP, "GameBot", Date.now(), "keys");
+quiet();
+importCmd?.Action(blob);
+check("keys locked: import refused, her keyholder stays", [saw("Import refused"), saw("Imported:"), storage.listKeyholders().length], [true, false, 1]);
+storage.clearKeyLock("keys");
+importCmd?.Action(blob);
+check("  unlocked: it works again", [state(), storage.listKeyholders().length], [IMPORTED_STATE, 0]);
+
+// --- what an import lets go of, and what it leaves alone (v1.66.4) ---------------------------------
+storage.setEyesSaved({ at: 1, eyes: { Eyes: { color: "#123456", expression: null } } });
+const eyesBlob = storage.exportSettings();
+storage.setEyesSaved({ at: 2, eyes: { Eyes: { color: "#000000", expression: null } } });
+importCmd?.Action(eyesBlob);
+check("her real eyes stay the ones saved now, not the backup's", storage.getEyesSaved()?.at, 2);
+storage.setEyesSaved(undefined);
+storage.setFeature("hypnoEnabled", false);
+const offBlob = storage.exportSettings();
+storage.setFeature("hypnoEnabled", true);
+quiet();
+importCmd?.Action(offBlob);
+check("a backup with hypnosis off ends everything, as unticking does", [storage.getFeatures().hypnoEnabled, saw("every effect released")], [false, true]);
+storage.setFeature("hypnoEnabled", true);
+restore();
 
 // A suite that leaves a trance running never exits: its timers hold the event loop open.
 session.safeword();

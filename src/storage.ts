@@ -436,9 +436,18 @@ let cached: HypnoAddonSettings | null = null;
 /** Did the cache come from the account's own server-synced data, or only from the
  * localStorage backup / defaults? See loadSettings. */
 let cachedFromAccount = false;
+/** Whose backup the cache was read with; null when it was read before login, so from nothing. */
+let cachedKey: string | null = null;
 /** Set when a load fell over, so /echs storage can report it rather than it being a
  * console line nobody saw. */
 let lastLoadError = "";
+/** What she should be told about it, once there is a chat to say it in (welcome.ts). */
+let loadProblem = "";
+export function takeLoadProblem(): string {
+	const said = loadProblem;
+	loadProblem = "";
+	return said;
+}
 
 // --- Settings picked from a list (settings.ts) ----------------------------------------------------------
 const toSaved = (x: Setting, value: string): unknown => (x.number ? Number(value) : value);
@@ -526,7 +535,8 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 	if (s.eyesSaved !== undefined && (typeof s.eyesSaved !== "object" || s.eyesSaved === null || typeof s.eyesSaved.eyes !== "object")) delete s.eyesSaved;
 	if (s.faceSaved !== undefined && (typeof s.faceSaved !== "object" || s.faceSaved === null || typeof s.faceSaved.groups !== "object" || s.faceSaved.groups === null)) delete s.faceSaved;
 	s.experience ??= 0;
-	s.triggers ??= [];
+	// One bad entry is dropped, rather than taking the whole save down with it (v1.66.4).
+	s.triggers = Array.isArray(s.triggers) ? s.triggers.filter((t) => t && typeof t === "object") : [];
 	if (typeof s.triggerDurationMinutes !== "number") s.triggerDurationMinutes = 5;
 	if (typeof s.skill !== "number" || !(s.skill >= 0)) s.skill = 0;
 	if (s.toyMode !== undefined && typeof s.toyMode !== "boolean") delete s.toyMode;
@@ -644,7 +654,7 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 	if (typeof s.chemicalScope !== "string") s.chemicalScope = "arousal";
 	if (s.chemicalLevels !== undefined && (!s.chemicalLevels || typeof s.chemicalLevels !== "object")) delete s.chemicalLevels;
 	if (!s.relationshipOverride || typeof s.relationshipOverride !== "object") s.relationshipOverride = {};
-	s.trust ??= [];
+	s.trust = Array.isArray(s.trust) ? s.trust.filter((t) => t && typeof t === "object" && typeof t.memberId === "number") : [];
 	// Purge any entry for ourselves. Nothing should ever have created one — see the guard in
 	// noteConversation — but entries written before that guard was tightened are still in
 	// people's saved data, and "how much do I trust me" is noise in every list it appears in.
@@ -673,6 +683,19 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 	return s;
 }
 
+/** A saved copy, brought up to date, or null if it can't be read. */
+function readSaved(raw: string): HypnoAddonSettings | null {
+	try {
+		const parsed = JSON.parse(decompressFromBase64(raw) || "null");
+		if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not a settings save");
+		return normaliseSettings(parsed);
+	} catch (err) {
+		lastLoadError = String(err);
+		warn("failed to read a settings save", err);
+		return null;
+	}
+}
+
 function loadSettings(): HypnoAddonSettings {
 	const accountRaw = Player?.ExtensionSettings?.[SETTINGS_KEY];
 	const haveAccount = typeof accountRaw === "string" && accountRaw.length > 0;
@@ -692,24 +715,24 @@ function loadSettings(): HypnoAddonSettings {
 		log("account settings became available after an early read — reloading");
 		cached = null;
 	}
+	const key = backupKey();
+	// The same trap for the backup (v1.66.4): the popup reads settings on the login screen, every time,
+	// so without this an account with nothing saved never got as far as its backup.
+	if (cached && !cachedFromAccount && cachedKey !== key) cached = null;
 	if (cached) return cached;
 
-	const key = backupKey();
-	const raw: string = accountRaw ?? (key ? (localStorage.getItem(key) ?? "") : "");
 	cachedFromAccount = haveAccount;
-	if (!raw) {
-		cached = defaultSettings();
-		return cached;
+	cachedKey = key;
+	const fromAccount = haveAccount ? readSaved(accountRaw) : null;
+	if (fromAccount) return (cached = fromAccount);
+	const backupRaw = key ? localStorage.getItem(key) : null;
+	const fromBackup = backupRaw ? readSaved(backupRaw) : null;
+	if (haveAccount || (backupRaw && !fromBackup)) {
+		loadProblem = fromBackup
+			? "Your saved ECHS settings were damaged, so the backup on this device was used. Please check your settings."
+			: "Your saved ECHS settings were damaged and there is no backup on this device, so ECHS started again from its defaults. If you kept an export, /echs import brings it back.";
 	}
-	try {
-		const json = decompressFromBase64(raw);
-		cached = json ? JSON.parse(json) : defaultSettings();
-	} catch (err) {
-		lastLoadError = String(err);
-		warn("failed to parse stored settings, resetting", err);
-		cached = defaultSettings();
-	}
-	cached = normaliseSettings(cached);
+	cached = fromBackup ?? defaultSettings();
 	return cached;
 }
 
@@ -726,7 +749,12 @@ function saveSettings(): void {
 	const encoded = compressToBase64(JSON.stringify(cached));
 	if (!Player.ExtensionSettings) Player.ExtensionSettings = {};
 	Player.ExtensionSettings[SETTINGS_KEY] = encoded;
-	localStorage.setItem(key, encoded);
+	// A full browser must not stop the account's copy, which is the one that counts (v1.66.4).
+	try {
+		localStorage.setItem(key, encoded);
+	} catch (err) {
+		warn("could not keep the backup on this device; the account still gets it", err);
+	}
 	syncToAccountSoon();
 }
 
@@ -978,6 +1006,8 @@ export function addInteractions(
 	direct: boolean = false,
 ): TrustEntry {
 	const entry = trustEntryFor(memberId, memberName);
+	// The time away first: this moves the clock, and the days before it would never be charged (v1.66.4).
+	applyDecay(entry);
 	entry.interactions = Math.max(0, entry.interactions + delta);
 	if (isRealName(memberName)) entry.memberName = memberName;
 	if (accountName) entry.accountName = accountName;
@@ -1130,7 +1160,15 @@ export function importSettings(blob: string): { ok: boolean; message: string } {
 	if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.trust)) {
 		return { ok: false, message: "not a valid export (missing trust data)" };
 	}
-	cached = normaliseSettings(parsed as HypnoAddonSettings);
+	// What her eyes and face were before ECHS changed them is about her now, never about the backup.
+	const { eyesSaved, faceSaved } = loadSettings();
+	parsed.eyesSaved = eyesSaved;
+	parsed.faceSaved = faceSaved;
+	try {
+		cached = normaliseSettings(parsed as HypnoAddonSettings);
+	} catch (err) {
+		return { ok: false, message: `not a valid export (${err})` };
+	}
 	cachedFromAccount = true;
 	saveSettings();
 	return {

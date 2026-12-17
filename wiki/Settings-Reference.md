@@ -294,7 +294,7 @@ Choosing **Extreme** shows a warning first, with **Confirm 1-week lock** and **C
 ## 11. Data & Backup
 
 * `/echs export`: Generates an encoded text backup of all current settings, thresholds, and trust records.
-* `/echs import <blob>`: Restores configuration from a saved backup string. Refused while a session is on you if you have ticked the setting lock; export and reset still work.
+* `/echs import <blob>`: Restores configuration from a saved backup string. Refused while a session is on you, and while a keyholder has locked your settings or who holds your keys; export and reset still work. Anything the backup has switched off ends at once.
 * `/echs reset confirm`: Restores the add-on to factory defaults. If an active trance is running, it breaks the trance first before wiping storage.
 
 Settings are saved in Bondage Club's account extension storage with a local fallback keyed to your member number.
