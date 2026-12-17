@@ -18,6 +18,14 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-17 (v1.66.6) — the spiral on the popup's button, squashed by another add-on's styles
+
+DW's screenshot: the spiral at about half size on the button's bottom edge. With only ECHS loaded on R135 it
+is right, and no BC stylesheet reaches it, so the cause is taken to be another add-on's page-wide style; which
+one was not found. `LAUNCHER_LOCK` in `popup.ts` fixes the button's size and places the picture by itself, at
+a weight no stylesheet outranks. Checked on the real page (playbot, offline) with hostile button and picture
+styles added.
+
 ### Fixed 2026-12-17 (v1.66.5) — an old tab no longer saves over another device (batch 8a, the last one)
 
 On a reconnect BC's `LoginResponse` hands over to `ServerHandleRelog` and returns before `LoginSetupPlayer`, so `Player.ExtensionSettings` stays as it was

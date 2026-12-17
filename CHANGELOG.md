@@ -13,6 +13,10 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.66.6 · 17 December 2026
+
+- **Fixed:** with some other add-ons, the spiral on the round ECHS button was small and sat at the bottom edge. It fills the button again.
+
 ## v1.66.5 · 17 December 2026
 
 - **Fixed: playing on two devices.** If you played on another device and then reconnected on a page you had left open, that page still had your old
