@@ -1814,7 +1814,7 @@ function takeAttempt(sender: number, message: Record<string, any>, group: boolea
 	// Told only what hypnosis being off tells them, so the list stays private. She is told.
 	if (accessLevelOf(sender) === "blocked") {
 		decline(sender, "They aren't open to hypnosis.");
-		notify(`${String(message.hypnotistName ?? `#${sender}`)} tried to hypnotize you. You have them blocked, so nothing happened.`);
+		notify(`${roomName(sender)} tried to hypnotize you. You have them blocked, so nothing happened.`);
 		log(`refused session-attempt from ${sender}: blocked`);
 		return;
 	}
@@ -1829,7 +1829,9 @@ function takeAttempt(sender: number, message: Record<string, any>, group: boolea
 		log(`refused session-attempt from ${sender} — not on our roster`);
 		return;
 	}
-	const who = String(message.hypnotistName ?? `#${sender}`);
+	// Their name as this room has it, never the one the message gives: she decides by it, and a message
+	// can say anything (exploit, report F11).
+	const who = roomName(sender);
 	// Toy mode and auto-stance answer without asking her (v0.97.0), so first: is she here?
 	const answer = answerWithoutAsking(sender);
 	if (answer.kind === "away") {
