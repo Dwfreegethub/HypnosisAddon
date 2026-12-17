@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.56.8 · 16 December 2026
+
+- **Fixed:** `/echs Safeword`, typed with a capital letter as phones often do, only showed the menu. It frees you now, and
+  every other `/echs` command works with a capital too. A small update to stable; dev has had this since v1.65.2.
+
 ## v1.56.6 · 16 December 2026
 
 - **The stable update.** Everything from v1.53.6 to v1.56.5 below is now on stable. The biggest change is that

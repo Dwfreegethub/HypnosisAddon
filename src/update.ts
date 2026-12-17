@@ -28,8 +28,8 @@ import { getLastSeenVersion, setLastSeenVersion } from "./storage";
 
 /** The note for the release this build belongs to. Plain words: it goes into chat as HTML. */
 export const UPDATE_NOTE: { version: string; text: string } = {
-	version: "1.56.6",
-	text: "Stable update. Going under is easier, above all with someone new: about 2 times in 3 if you Agree, 1 in 3 if you Ignore, and rarely if you Fight. Once it takes, it no longer slips away at the last moment. Arousal and drugs each have their own Off, Low, Medium or High on the Inductions tab. Your trust, skill, experience and settings are kept. Also fixed: /echs import, cuddles counted as something put on you, and imagined ropes that did not show. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis.",
+	version: "1.56.8",
+	text: "Fixed: /echs Safeword typed with a capital letter, as phones often do, only showed the menu. It frees you now, and every other /echs command works with a capital too. Since v1.56.6, going under is easier, above all with someone new: about 2 times in 3 if you Agree, 1 in 3 if you Ignore, and rarely if you Fight. Once it takes, it no longer slips away at the last moment. Arousal and drugs each have their own Off, Low, Medium or High on the Inductions tab. Your trust, skill, experience and settings are kept. Also fixed: /echs import, cuddles counted as something put on you, and imagined ropes that did not show. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis.",
 };
 
 /** The note for dev builds, shown once to anyone who last saw a version before `version`. Leave it alone
