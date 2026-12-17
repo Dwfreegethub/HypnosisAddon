@@ -8,7 +8,7 @@ about Commanded sex acts, strap-ons, arousal and denial, and an item compulsion,
 level Expert
 
 explain Welcome back. I will play the hypnotist, and {subject} plays the subject. This one is fully explicit.
-explain Her settings: Made to Act for her hands and mouth, from Yielding. Arousal and Orgasm, from Entranced. We have played many times, so her earned depth is there too.
+explain Her settings: Made to Act for her hands and mouth, from Yielding. Arousal and Orgasm, from Entranced. She lets me use lasting effects on her too.
 teacher say (Before we start: what's in tonight, what's out?)
 subject say (Strap-on, mouth, denial, all in. A gag is fine. Nothing on my butt.)
 teacher say (Noted. Say stop any time.)
@@ -37,7 +37,7 @@ teacher say {subject}, you cannot cum until I allow you to.
 wait 3
 explain She feels: Finishing stops being one of the things available to you, and the wanting just pools and stays.
 teacher say {subject}, that will stay with you.
-explain Carried past waking, which needs earned depth, until I lift it.
+explain Carried past waking, which needs Deep and her letting me, until I lift it.
 teacher say {subject}, touch your breasts.
 wait 3
 subject emote caresses her own breasts, nipples stiffening under her palms.
@@ -66,7 +66,7 @@ teacher say {subject}, you are right on the edge.
 wait 3
 subject emote shudders right at the brink, and does not go over.
 explain Denied, she stays there. That is the room line, the first time she hits the top.
-explain Now a compulsion for after the trance. Planting needs earned depth.
+explain Now a compulsion for after the trance. Planting needs Deep, and her letting me.
 teacher say {subject}, whenever anyone gags you, you are very aroused.
 teacher say {subject}, this trigger holds while you wear it.
 teacher say {subject}, you cannot take it off.
@@ -95,5 +95,5 @@ teacher emote gathers her up against her chest and holds her through it.
 explain I lifted the denial; releases work awake. The gag coming off let the compulsion go, until the next gag.
 explain Three things to keep.
 explain One: verb your part, or verb me. Her BC settings and real items can refuse; ECHS's own blocks cannot.
-explain Two: arousal and denial need Entranced. Carrying it or planting a compulsion needs earned depth.
+explain Two: arousal and denial need Entranced. Carrying it or planting a compulsion needs Deep, and her letting you use lasting effects.
 explain Three: ask first, check in once it heats up, and remember her safeword is always there.

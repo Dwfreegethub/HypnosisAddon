@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.66.3 · 16 December 2026
+
+- **The stable update.** Everything from v1.56.7 to v1.66.2 below is now on stable.
+- **Please check one setting:** *Lasting effects are for*, on the **Triggers** tab. It says who can give you illusions, triggers and
+  suggestions that stay after you wake. It starts at your owner, lovers and friends; see v1.60.0.
+- The classes teach the new rules: one depth, and who may use lasting effects.
+
 ## v1.66.2 · 16 December 2026
 
 - **Security fix for a reported exploit (XSS): please update.** Text from other players could be treated as part of the page when ECHS showed it in your chat. Everything
@@ -189,6 +196,14 @@ Lines that only describe something no longer make your character do it.
 
 - **More tidying behind the scenes.** The two biggest parts of ECHS, the one that runs a trance and the popup, were
   split into smaller pieces. Nothing should look or play differently. If something does, please report it.
+
+## v1.56.9 · 16 December 2026
+
+- **Security fix for a reported exploit (XSS): please update.** Text from other players could be treated as part of the page when ECHS showed it in your chat. Everything
+  ECHS prints is now plain text. Reload the game (F5) to get it.
+- **Security fix, same report:** the question *"… is trying to hypnotize you"* always shows the name of the person really asking. It used to show the name their
+  ECHS sent, which could be someone else's.
+- **Fixed:** help lines show the part in angle brackets again, such as `/echs induce <name>`.
 
 ## v1.56.8 · 16 December 2026
 

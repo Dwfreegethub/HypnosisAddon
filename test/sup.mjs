@@ -174,7 +174,7 @@ const CASES = [
   ["Missy, take something off.","undress"],
   ["Missy, undress.","undress"],
   ["Missy, start undressing.","undress"],
-  ["Missy, take your clothes off.","undress"],
+  ["Missy, take your clothes off.","undress-all"],
   // The opposite meaning, same words.
   ["Missy, you cannot undress.","clothing-block"],
   ["Missy, you cannot strip.","clothing-block"],

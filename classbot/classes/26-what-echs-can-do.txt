@@ -67,7 +67,7 @@ explain The room still sees her fully dressed. Only her own screen changes. Rope
 teacher say {subject}, you see yourself dressed.
 wait 3
 subject emote lets out a shaky breath, hands dropping.
-explain Illusions and triggers need that trust: depth she has earned with this hypnotist.
+explain Illusions and triggers need that trust: she chooses who may use lasting effects on her.
 explain Part five: triggers. A word that waits until after she wakes.
 teacher say {subject}, your trigger word is velvetspire.
 teacher say {subject}, kneel.
