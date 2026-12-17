@@ -13,6 +13,14 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.56.9 · 16 December 2026
+
+- **Security fix for a reported exploit (XSS): please update.** Text from other players could be treated as part of the page when ECHS showed it in your chat. Everything
+  ECHS prints is now plain text. Reload the game (F5) to get it.
+- **Security fix, same report:** the question *"… is trying to hypnotize you"* always shows the name of the person really asking. It used to show the name their
+  ECHS sent, which could be someone else's.
+- **Fixed:** help lines show the part in angle brackets again, such as `/echs induce <name>`.
+
 ## v1.56.8 · 16 December 2026
 
 - **Fixed:** `/echs Safeword`, typed with a capital letter as phones often do, only showed the menu. It frees you now, and

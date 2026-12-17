@@ -33,18 +33,37 @@ export function setRoomVoice(fn: RoomVoice): void {
 	roomVoice = fn;
 }
 
-/** Text only the subject can see. Bracketed so it is obvious it went nowhere else. */
+/** Text as BC must be given it to print it as it is. BC puts a LocalMessage on the page as HTML
+ * (R134 ChatRoomMessageDisplay), and our lines carry names, trigger words and other things that
+ * other people chose. Fixes the XSS exploit of reports F10, F11 and F12 (2026-12-16). */
+export function plainText(text: string): string {
+	return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/** Text only the subject can see. Bracketed so it is obvious it went nowhere else. Always plain
+ * text: every line we print comes through here, so none has to remember. */
 export function tellPlayer(message: string): void {
+	printLine(plainText(message));
+}
+
+/** The same, with a link after it. The only way to put HTML in the chat: the address and the words
+ * must be our own. */
+export function tellPlayerWithLink(message: string, url: string, words: string): void {
+	printLine(`${plainText(message)} <a href="${plainText(url).replace(/"/g, "&quot;")}" target="_blank" rel="noopener">${plainText(words)}</a>`);
+}
+
+/** `html` is ready for the page. */
+function printLine(html: string): void {
 	if (typeof ChatRoomSendLocal !== "function") return;
 	if (waiting.length || chatLogMissing()) {
-		waiting.push(message);
+		waiting.push(html);
 		waitForChatLog();
 		return;
 	}
-	ChatRoomSendLocal(`[${message}]`);
+	ChatRoomSendLocal(`[${html}]`);
 }
 
-/** Lines said on the way into a room, before BC has built its chat log. */
+/** Lines said on the way into a room, before BC has built its chat log. Ready for the page. */
 const waiting: string[] = [];
 let waitingSince = 0;
 const CHAT_LOG_POLL_MS = 250;

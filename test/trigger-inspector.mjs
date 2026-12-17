@@ -14,7 +14,7 @@ globalThis.ServerSend = () => {};
 globalThis.ServerPlayerIsInChatRoom = () => true;
 globalThis.CharacterSetActivePose = () => {};
 let said = [];
-globalThis.ChatRoomSendLocal = (m) => said.push(typeof m === "string" ? m : m?.textContent ?? String(m));
+globalThis.ChatRoomSendLocal = (m) => said.push(String(m?.textContent ?? m).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));
 let Commands = [];
 globalThis.CommandCombine = (add) => { Commands = Commands.concat(Array.isArray(add) ? add : [add]); };
 const pendingTimers = [];

@@ -1,5 +1,4 @@
 import { log, warn } from "./log";
-import { tellPlayer } from "./notify";
 
 // Our namespace tag on the shared Type:"Hidden" ChatRoomChat channel — BCX uses
 // "BCXMsg", LSCG uses "LSCGMsg". Ours must differ so we don't misparse (or get
@@ -62,11 +61,8 @@ export function handleIncomingHidden(data: any): boolean {
 				warn(`the ${String(message.type)} handler failed:`, e);
 			}
 		} else {
-			log(`hidden message from ${data.Sender}:`, message);
-			// Visible on the receiving screen too — console-only here would make a
-			// successful round trip look identical to a message that never arrived.
-			// No timeout — stays in the log rather than fading after a few seconds.
-			tellPlayer(`hidden message from ${data.Sender}: ${JSON.stringify(message)}`);
+			// The console only. It was printed in her chat too, which let anyone in the room write there (exploit, report F10).
+			log(`hidden message from ${data.Sender}, of a kind this version does not know:`, message);
 		}
 		return true;
 	}

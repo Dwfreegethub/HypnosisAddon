@@ -1,4 +1,4 @@
-import { tellPlayer } from "./notify";
+import { tellPlayerWithLink } from "./notify";
 import { log, warn, RELEASE_SUFFIX } from "./log";
 import { getLastSeenVersion, setLastSeenVersion } from "./storage";
 
@@ -26,10 +26,10 @@ import { getLastSeenVersion, setLastSeenVersion } from "./storage";
 // short sentences from the CHANGELOG headlines. If it names a different version from the build, the
 // notice still fires but says only "ECHS was updated", which is right if nobody wrote the note.
 
-/** The note for the release this build belongs to. Plain words: it goes into chat as HTML. */
+/** The note for the release this build belongs to. Plain words, shown as they are. */
 export const UPDATE_NOTE: { version: string; text: string } = {
-	version: "1.56.8",
-	text: "Fixed: /echs Safeword typed with a capital letter, as phones often do, only showed the menu. It frees you now, and every other /echs command works with a capital too. Since v1.56.6, going under is easier, above all with someone new: about 2 times in 3 if you Agree, 1 in 3 if you Ignore, and rarely if you Fight. Once it takes, it no longer slips away at the last moment. Arousal and drugs each have their own Off, Low, Medium or High on the Inductions tab. Your trust, skill, experience and settings are kept. Also fixed: /echs import, cuddles counted as something put on you, and imagined ropes that did not show. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis.",
+	version: "1.56.9",
+	text: "Security fix: text from other players could be treated as part of the page in your chat. It is always plain text now. Please make sure you are on this version. Also fixed: /echs Safeword typed with a capital letter, as phones often do, only showed the menu. It frees you now, and every other /echs command works with a capital too. Since v1.56.6, going under is easier, above all with someone new: about 2 times in 3 if you Agree, 1 in 3 if you Ignore, and rarely if you Fight. Once it takes, it no longer slips away at the last moment. Arousal and drugs each have their own Off, Low, Medium or High on the Inductions tab. Your trust, skill, experience and settings are kept. Also fixed: /echs import, cuddles counted as something put on you, and imagined ropes that did not show. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis.",
 };
 
 /** The note for dev builds, shown once to anyone who last saw a version before `version`. Leave it alone
@@ -102,6 +102,6 @@ export function maybeShowUpdateNotice(freshInstall: boolean, current: string = _
 	} catch (err) {
 		warn("could not show the update beep:", err);
 	}
-	tellPlayer(`${name}: ${text} <a href="${url}" target="_blank" rel="noopener">What's new</a>`);
+	tellPlayerWithLink(`${name}: ${text}`, url, "What's new");
 	return true;
 }
