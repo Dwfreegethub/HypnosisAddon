@@ -18,6 +18,17 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-17 (v1.66.7) — "They is not in the room", and the live run on R135
+
+`hypnotistLabel()` (session.ts) fell back to "They" when it had no name for the hypnotist (no `promptName`, as with the
+debug way under the playbot uses), and every line it starts takes "is": "They is not in the room". The fallback is "Your
+hypnotist" now; all its lines start a sentence. Seen when the helper bot's connection dropped in the live run.
+
+**All 35 playbot tests passed live on R135** (v1.66.6, 2026-12-17): 1-13 in one run, 14-35 after the helper reconnected
+(the drop came from the server, close code 1006; ECHS said the hypnotist was gone, held the trance, and said they were
+back). Test 25 failed its toy-mode step once: the subject bot had not pressed a key in over 10 minutes, so ECHS rightly
+counted her away. The test now presses one first (playbot/live.mjs), and passed live.
+
 ### Fixed 2026-12-17 (v1.66.6) — the spiral on the popup's button, squashed by another add-on's styles
 
 DW's screenshot: the spiral at about half size on the button's bottom edge. With only ECHS loaded on R135 it

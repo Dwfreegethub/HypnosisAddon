@@ -1192,15 +1192,16 @@ export function leaveWalkingTrance(): boolean {
 }
 
 /** Who to name when they are not here to be looked up. */
+// "Your hypnotist" when no name is known (v1.66.7): "They" read "They is not in the room".
 function hypnotistLabel(): string {
 	const id = session.hypnotistId;
-	if (id == null) return "They";
+	if (id == null) return "Your hypnotist";
 	const resolved = roomName(id);
 	// roomName falls back to "#12345" for anyone not on the roster — which is
 	// exactly this case, since they have gone. The name travelled with the attempt for this
 	// reason: so the subject can be told who, without depending on that character still
 	// being loaded on their client.
-	return resolved.startsWith("#") ? session.promptName || "They" : resolved;
+	return resolved.startsWith("#") ? session.promptName || "Your hypnotist" : resolved;
 }
 
 /** End an induction that nobody is running any more, WITHOUT spending anything.
