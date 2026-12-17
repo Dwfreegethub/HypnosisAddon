@@ -177,6 +177,11 @@ Lines that only describe something no longer make your character do it.
 - **More tidying behind the scenes.** The two biggest parts of ECHS, the one that runs a trance and the popup, were
   split into smaller pieces. Nothing should look or play differently. If something does, please report it.
 
+## v1.56.8 · 16 December 2026
+
+- **Fixed:** `/echs Safeword`, typed with a capital letter as phones often do, only showed the menu. It frees you now, and
+  every other `/echs` command works with a capital too. A small update to stable; dev has had this since v1.65.2.
+
 ## v1.56.7 · 16 December 2026
 
 - **Tidying behind the scenes.** The part that runs a trance (going under, waking, the safeword) was made simpler.
