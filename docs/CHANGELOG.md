@@ -18,6 +18,11 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-16 (v1.66.1) — hard limits on the Permissions tab (`src/menu-limits.ts`)
+
+DW: people will see it easier there. It was the third block down General's scrolling page. Now one button at the right of the Find row, which does
+not scroll, with the count on it. Moved, not copied, so there is one place. Still hers alone: no lock holds it, no keyholder reaches it.
+
 ### Fixed 2026-12-16 (v1.66.0) — the illusions and senses review (`src/bindings.ts`, `src/garments.ts`)
 
 Sixth batch of the file-by-file review. Faults were run through a simulated trance first; `test/illusion-edges.mjs` holds each.

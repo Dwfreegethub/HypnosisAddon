@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.66.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.66.1. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -12465,7 +12465,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.66.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.66.1", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -12544,7 +12544,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.66.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.66.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -12593,7 +12593,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.66.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.66.1", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -13404,7 +13404,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     });
     box.id = HARD_LIMITS_ID;
     box.appendChild(el2("div", "Your hard limits", { fontWeight: "bold", fontSize: "19px", marginBottom: "6px" }));
-    const intro = opts.fromSetup ? "One more step: tick anything you never want done, whatever else you allow. You can skip this and come back any time (General tab, Hard limits, or /echs limits)." : "Tick anything you never want done. It is refused whatever else is set: your depth, toy mode, Extreme, keyholders and your BC owner. Only you can change this list.";
+    const intro = opts.fromSetup ? "One more step: tick anything you never want done, whatever else you allow. You can skip this and come back any time (Permissions tab, Hard limits, or /echs limits)." : "Tick anything you never want done. It is refused whatever else is set: your depth, toy mode, Extreme, keyholders and your BC owner. Only you can change this list.";
     box.appendChild(el2("div", intro, { marginBottom: "4px", lineHeight: "1.3" }));
     box.appendChild(el2("div", `A hypnotist is only told "they won't do that". A trigger that has one in it still works, without that part.`, { color: "#ccc", fontSize: "13px", marginBottom: "10px" }));
     const list = el2("div", void 0, { overflowY: "auto", flex: "1 1 auto", columns: "2 300px", columnGap: "24px", paddingRight: "4px" });
@@ -21334,21 +21334,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     offerSafewordOff();
     return true;
   }
-  function limitsBlockHeight() {
-    return DATA_HEADING_HEIGHT + DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT + 10;
-  }
-  function drawLimitsBlock(top, width) {
-    const n = getHardLimits().length;
-    drawLeftTextFit(`Your hard limits: ${n || "none"}`, BOX_LEFT, top + DATA_HEADING_HEIGHT / 2, DROPDOWN_LABEL_WIDTH + 200, "Black", DROPDOWN_LABEL_SIZE);
-    const y = top + DATA_HEADING_HEIGHT;
-    tipButton(BOX_LEFT, y, LIMITS_BUTTON_WIDTH, DATA_BUTTON_HEIGHT, "Hard limits\u2026", "#e8dcff", "", !mouseInScroll(rowScroll) ? "" : "Acts you never do, whatever else is set");
-    drawLeftTextWrap("Acts nobody can make you do: not your keyholders, your owner or Extreme. Only you change them.", BOX_LEFT, y + DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2, width, ATTEMPT_CAPTION_HEIGHT, "#555", CAPTION_SIZE, 18);
-  }
-  function clickLimitsBlock(top) {
-    if (!MouseIn(BOX_LEFT, top + DATA_HEADING_HEIGHT, LIMITS_BUTTON_WIDTH, DATA_BUTTON_HEIGHT)) return false;
-    openHardLimits();
-    return true;
-  }
   function dataBlockHeight() {
     return DATA_HEADING_HEIGHT + DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT + 10;
   }
@@ -21394,13 +21379,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       );
     });
   }
-  var DATA_BUTTON_WIDTH, DATA_BUTTON_HEIGHT, DATA_BUTTON_GAP, DATA_BUTTONS, resetArmedUntil, RESET_ARM_MS, GENERAL_DROPDOWNS, IMPORT_LOCKED_MESSAGE, SAFEWORD_BUTTON_WIDTH, LIMITS_BUTTON_WIDTH, DATA_HEADING_HEIGHT;
+  var DATA_BUTTON_WIDTH, DATA_BUTTON_HEIGHT, DATA_BUTTON_GAP, DATA_BUTTONS, resetArmedUntil, RESET_ARM_MS, GENERAL_DROPDOWNS, IMPORT_LOCKED_MESSAGE, SAFEWORD_BUTTON_WIDTH, DATA_HEADING_HEIGHT;
   var init_menu_general = __esm({
     "src/menu-general.ts"() {
       "use strict";
       init_menu_choices();
-      init_hard_limits();
-      init_hard_limits_window();
       init_menu_parts();
       init_panel();
       init_safeword_off();
@@ -21414,8 +21397,30 @@ One of mods you are using is using an old version of SDK. It will work for now b
       GENERAL_DROPDOWNS = dropdownsOf("General");
       IMPORT_LOCKED_MESSAGE = "Import refused: your settings are locked until this session ends.";
       SAFEWORD_BUTTON_WIDTH = 360;
-      LIMITS_BUTTON_WIDTH = 360;
       DATA_HEADING_HEIGHT = 44;
+    }
+  });
+
+  // src/menu-limits.ts
+  function drawLimitsButton(top) {
+    const n = getHardLimits().length;
+    tipButton(LIMITS_LEFT, top - 2, LIMITS_WIDTH, LIMITS_HEIGHT, `Hard limits: ${n || "none"}\u2026`, "#e8dcff", "", "Acts nobody can make you do, whatever else is set. Only you change them.");
+  }
+  function clickLimitsButton(top) {
+    if (!MouseIn(LIMITS_LEFT, top - 2, LIMITS_WIDTH, LIMITS_HEIGHT)) return false;
+    openHardLimits();
+    return true;
+  }
+  var LIMITS_WIDTH, LIMITS_LEFT, LIMITS_HEIGHT;
+  var init_menu_limits = __esm({
+    "src/menu-limits.ts"() {
+      "use strict";
+      init_hard_limits();
+      init_hard_limits_window();
+      init_panel();
+      LIMITS_WIDTH = 340;
+      LIMITS_LEFT = PANEL_LEFT + PANEL_WIDTH - 20 - LIMITS_WIDTH;
+      LIMITS_HEIGHT = 48;
     }
   });
 
@@ -21512,7 +21517,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     ElementPosition(GROUP_SEARCH_ID, SEARCH_LEFT + SEARCH_WIDTH / 2, middle, SEARCH_WIDTH, SEARCH_HEIGHT);
     if (!query) return;
     const found = matches(items).length;
-    const say2 = (text2, left) => drawLeftTextFit(text2, left, middle, PANEL_LEFT + PANEL_WIDTH - 40 - left, "#555", 24);
+    const say2 = (text2, left) => drawLeftTextFit(text2, left, middle, LIMITS_LEFT - 20 - left, "#555", 24);
     if (found > 1) {
       tipButton(NEXT_LEFT, top, NEXT_WIDTH, SEARCH_HEIGHT, "Next", "White", "", "");
       say2(`${matchAt + 1} of ${found} matches`, NEXT_LEFT + NEXT_WIDTH + 20);
@@ -21616,6 +21621,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     "src/menu-groups.ts"() {
       "use strict";
       init_log();
+      init_menu_limits();
       init_menu_parts();
       init_menu_toggle();
       init_panel();
@@ -23016,7 +23022,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.66.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.66.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -23089,7 +23095,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.66.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.66.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -23129,6 +23135,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawLeftTextFit(row.label, left + BOX_SIZE + 20, ROWS_TOP + 26, FIXED_COLUMN - BOX_SIZE - 40, locked ? "Gray" : "Black");
     });
     if (hasGroups(rows)) drawGroupSearch(rows, searchTop(tab2));
+    if (tab2.name === "Permissions") drawLimitsButton(searchTop(tab2));
     drawScrollArea(rowScroll, () => {
       for (const { item: item2, top } of placedItems(tab2)) {
         if (isHeading(item2)) {
@@ -23228,6 +23235,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           layoutRows(tab2);
           if (clickScrollBar(rowScroll)) return;
           if (hasGroups(tab2.rows) && clickGroupSearch(tab2.rows, searchTop(tab2))) return;
+          if (tab2.name === "Permissions" && clickLimitsButton(searchTop(tab2))) return;
         }
         const fixed = (tab2.fixedRows ?? []).find((_, i) => MouseIn(fixedLeft(i), ROWS_TOP, BOX_SIZE, BOX_SIZE));
         if (fixed) {
@@ -23294,6 +23302,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_menu_parts();
       init_menu_planted();
       init_menu_sets();
+      init_menu_limits();
       init_menu_stats();
       init_menu_toggle();
       init_notify();
@@ -23424,15 +23433,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
           // The two dropdowns, then the safeword (v1.28.1, DW), then Export / Import / Reset (v1.16.38, DW;
           // on Stats before).
           scrollExtra: {
-            // v1.50.0: Hard limits between the safeword and the data, both her own consent lines.
-            height: () => GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight() + limitsBlockHeight() + dataBlockHeight(),
+            height: () => GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight() + dataBlockHeight(),
             draw: (top, width) => {
               drawDropdowns(GENERAL_DROPDOWNS, top, width);
               drawSafewordBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot(), width);
-              drawLimitsBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight(), width);
-              drawDataBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight() + limitsBlockHeight(), width);
+              drawDataBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight(), width);
             },
-            click: (top) => clickSafewordBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot()) || clickLimitsBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight()) || clickDataBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight() + limitsBlockHeight()),
+            click: (top) => clickSafewordBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot()) || clickDataBlock(top + GENERAL_DROPDOWNS.length * dropdownSlot() + safewordBlockHeight()),
             hide: () => removeDropdowns(GENERAL_DROPDOWNS)
           }
         }
@@ -28498,7 +28505,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.66.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.66.1"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -29615,7 +29622,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.66.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.66.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -29642,7 +29649,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.66.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.66.1"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -29736,14 +29743,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.66.0"})`);
+      info(`script loaded (v${"1.66.1"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.66.0",
+          version: "1.66.1",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -29934,10 +29941,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.66.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.66.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.66.0";
+    page2.__ECHS_LOADED__ = "1.66.1";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

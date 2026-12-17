@@ -1324,6 +1324,15 @@ const TESTS = {
 			}
 			check("nothing went wrong drawing them", !(await errors()).length, await errors());
 			console.log("    pictures: shots/missy-test31-*.png");
+			step("Hard limits, beside Find on Permissions (v1.66.1).");
+			await tab("Permissions");
+			await missy("click", "1610", "384");
+			await pause(700);
+			console.log(`    picture: ${await missy("shot", "test31-hard-limits")}`);
+			check("the button opens the window", await missy("eval", '!!document.getElementById("echs-hard-limits")'));
+			await missy("eval", `[...document.querySelectorAll("#echs-hard-limits button")].find((b) => b.textContent === "Done")?.click(); 1`);
+			await pause(500);
+			check("  and Done closes it", !(await missy("eval", '!!document.getElementById("echs-hard-limits")')));
 			step("Each tab's boxes go when it does.");
 			await tab("Stats");
 			check("Stats has its search and its dropdown", (await there("TrustSearch")) && (await there("DecayRate")), await mine());

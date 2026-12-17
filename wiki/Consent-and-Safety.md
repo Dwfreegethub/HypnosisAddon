@@ -124,7 +124,7 @@ Off by default, and while it is off ECHS keeps nothing about it. Turn it on (Set
 
 ### Hard limits: acts you never do
 
-*(Since v1.50.0.)* Your permission tick boxes switch whole features off. **Hard limits** are finer: single acts you never want done, whatever else you allow. For example, Made to Act on, but never choking; undressing on, but your panties stay on. Open them with **Hard limits…** on the General tab, or `/echs limits`; the first-time setup offers them at the end.
+*(Since v1.50.0.)* Your permission tick boxes switch whole features off. **Hard limits** are finer: single acts you never want done, whatever else you allow. For example, Made to Act on, but never choking; undressing on, but your panties stay on. Open them with **Hard limits** at the top of the Permissions tab (at the bottom of General before v1.66.1), or `/echs limits`; the first-time setup offers them at the end.
 
 * **Yours alone.** Nobody else can change them: not your keyholders, not your BC owner, not the Extreme setup or its lock. No setup resets them. You can change them any time, even in a trance.
 * **Always refused,** at any depth, in toy mode and under Extreme. The hypnotist is only told *"They won't do that."*, never that it is a limit.

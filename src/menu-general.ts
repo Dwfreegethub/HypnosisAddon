@@ -1,8 +1,6 @@
 // The settings screen's General tab below its tick boxes (split from menu.ts, v1.58.0): its dropdowns,
-// the safeword, hard limits, and Export / Import / Reset.
+// the safeword, and Export / Import / Reset.
 import { dropdownsOf } from "./menu-choices";
-import { getHardLimits } from "./hard-limits";
-import { openHardLimits } from "./hard-limits-window";
 import {
 	ATTEMPT_CAPTION_GAP,
 	ATTEMPT_CAPTION_HEIGHT,
@@ -124,27 +122,6 @@ export function clickSafewordBlock(top: number): boolean {
 	if (safewordIsOff()) return false;
 	if (!MouseIn(BOX_LEFT, top + DATA_HEADING_HEIGHT, SAFEWORD_BUTTON_WIDTH, DATA_BUTTON_HEIGHT)) return false;
 	offerSafewordOff();
-	return true;
-}
-
-/** "Your hard limits" (v1.50.0, DW): how many, and the button that opens the window. Hers alone: no
- * lock holds it and no keyholder reaches it. */
-const LIMITS_BUTTON_WIDTH = 360;
-export function limitsBlockHeight(): number {
-	return DATA_HEADING_HEIGHT + DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT + 10;
-}
-
-export function drawLimitsBlock(top: number, width: number): void {
-	const n = getHardLimits().length;
-	drawLeftTextFit(`Your hard limits: ${n || "none"}`, BOX_LEFT, top + DATA_HEADING_HEIGHT / 2, DROPDOWN_LABEL_WIDTH + 200, "Black", DROPDOWN_LABEL_SIZE);
-	const y = top + DATA_HEADING_HEIGHT;
-	tipButton(BOX_LEFT, y, LIMITS_BUTTON_WIDTH, DATA_BUTTON_HEIGHT, "Hard limits…", "#e8dcff", "", !mouseInScroll(rowScroll) ? "" : "Acts you never do, whatever else is set");
-	drawLeftTextWrap("Acts nobody can make you do: not your keyholders, your owner or Extreme. Only you change them.", BOX_LEFT, y + DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2, width, ATTEMPT_CAPTION_HEIGHT, "#555", CAPTION_SIZE, 18);
-}
-
-export function clickLimitsBlock(top: number): boolean {
-	if (!MouseIn(BOX_LEFT, top + DATA_HEADING_HEIGHT, LIMITS_BUTTON_WIDTH, DATA_BUTTON_HEIGHT)) return false;
-	openHardLimits();
 	return true;
 }
 
