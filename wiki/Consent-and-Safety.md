@@ -61,7 +61,7 @@ Permissions are configured per feature:
 ### Adjusting Permissions & Mid-Trance Locks
 Outside of trance, unticking a permission immediately drops that active effect and disarms that part of any planted trigger you hold.
 
-> ℹ️️ **Trance Settings Lock:** If you enable **Lock settings while a session is on you**, the settings menu becomes read-only during an active session (displaying a yellow *Read-only* banner). Importing backups is locked. **Your safeword is never affected by setting locks**.
+> ℹ️️ **Trance Settings Lock:** If you enable **Lock settings while a session is on you**, the settings menu becomes read-only during an active session (displaying a yellow *Read-only* banner). Importing backups is refused during any session, with or without this setting. **Your safeword is never affected by setting locks**.
 
 ---
 
@@ -184,7 +184,7 @@ Since v1.14.0 you can give someone your **keys**: they can then change your ECHS
   * You can't take back the keys of the one who locked them, or lower them below full. You can still give keys to others and take theirs back.
   * It **ends on its own** if the one who locked it hasn't been in a room with you for **7 days**.
   * `/echs safeword` always works, you can still untick **Hypnosis Enabled** to switch ECHS off, and `/echs reset confirm` still wipes everything, the lock included.
-* **The keys lock** (since v1.16.3). Locks **who holds your keys**: while it holds you can't give anyone your keys or take anyone's back, and nobody can ask you for them. Your keyholders keep what they have.
+* **The keys lock** (since v1.16.3). Locks **who holds your keys**: while it holds you can't give anyone your keys or take anyone's back, and nobody can ask you for them. You can't import a backup either, as that would replace them. Your keyholders keep what they have.
   * Your **BC owner**, if they hold your **full** keys, can set it **without asking you**. Anyone else with your full keys has to ask, and you get a popup like the keyholder lock's.
   * Any of your full keyholders can lift it. It ends on its own if whoever set it hasn't been in a room with you for **7 days**. `/echs safeword` and `/echs reset confirm` always work.
 * **Playing without ECHS** (since v1.20.0). Off unless you choose it: Settings → **General** → **Played without ECHS, tell:** your **BC owner**, your **full keyholders**, or both. See below.

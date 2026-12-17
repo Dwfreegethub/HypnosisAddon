@@ -88,7 +88,7 @@ The **Planted triggers** button on their profile's spiral panel shows the same l
 | Command | What It Does |
 |---|---|
 | `/echs export` | Exports your saved settings as an encoded text blob to copy and backup. |
-| `/echs import <blob>` | Restores your settings from a previously exported text blob. |
+| `/echs import <blob>` | Restores your settings from a previously exported text blob. Refused while a session is on you, or while a lock on your settings or your keys holds. |
 | `/echs reset` | Wipes all settings and progression back to defaults (requests confirmation, and clears any active trance first). |
 | `/echs triggerdecay [rate]` | Views or adjusts how quickly planted trigger words fade over time *(separate from trust decay)*. |
 | `/echs forgettrigger <number>` | Deletes a planted trigger by its number from `/echs triggers`. **Refuses if that trigger is actively holding you.** |

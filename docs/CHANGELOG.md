@@ -18,6 +18,22 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-17 (v1.66.4) — the saving and loading review (batch 8a)
+
+Seven bugs, each shown failing first. `test/saved-copies.mjs` is new; `test/import-lock.mjs` has the import ones.
+
+- **The device backup was never reached.** The popup's tick reads settings on the login screen, so defaults were cached before there was a member number,
+  and only account data made them be read again. `cachedKey` now does the same for the backup.
+- **A damaged account copy became defaults**, and the next save put those over both copies. Now: account, then backup, then defaults, and `takeLoadProblem()` tells her.
+- **`localStorage.setItem` throwing** (full) skipped the account sync. The account is the copy that counts, so it goes regardless.
+- **Import went round the keys lock**, as it replaces `keyholders` and `keysLock`. `importRefusal()` is the one question now, for the button and the command.
+- **Import mid-trance**, with the session lock unticked, left her under with hypnosis off. Refused during any live session. Outside one, `importBackup()` runs
+  `onToggle` for what went off, and `eyesSaved` / `faceSaved` stay her current ones.
+- **Decay was skipped** when someone spoke before anything read their trust: `addInteractions` moved the clock without charging it.
+- **One malformed trust or trigger entry** threw out of the load. Dropped instead.
+
+Left for its own version: reconnecting in an old tab after playing elsewhere keeps the old copy, as BC's relog does not refresh `Player.ExtensionSettings`.
+
 ### Changed 2026-12-16 (v1.66.3) — ready for stable
 
 UPDATE_NOTE leads with "Lasting effects are for", the one thing a stable player should look at (v1.60.0). Classes 4, 13, 15, 17 to 21 and 24 to

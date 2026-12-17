@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.66.3. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.66.4. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -10953,6 +10953,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       features: standardToggles()
     };
   }
+  function takeLoadProblem() {
+    const said = loadProblem;
+    loadProblem = "";
+    return said;
+  }
   function getChoice(key2) {
     if (OWN_WAY[key2]) return OWN_WAY[key2].get();
     const x = settingOf(key2);
@@ -11002,7 +11007,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (s.eyesSaved !== void 0 && (typeof s.eyesSaved !== "object" || s.eyesSaved === null || typeof s.eyesSaved.eyes !== "object")) delete s.eyesSaved;
     if (s.faceSaved !== void 0 && (typeof s.faceSaved !== "object" || s.faceSaved === null || typeof s.faceSaved.groups !== "object" || s.faceSaved.groups === null)) delete s.faceSaved;
     s.experience ?? (s.experience = 0);
-    s.triggers ?? (s.triggers = []);
+    s.triggers = Array.isArray(s.triggers) ? s.triggers.filter((t) => t && typeof t === "object") : [];
     if (typeof s.triggerDurationMinutes !== "number") s.triggerDurationMinutes = 5;
     if (typeof s.skill !== "number" || !(s.skill >= 0)) s.skill = 0;
     if (s.toyMode !== void 0 && typeof s.toyMode !== "boolean") delete s.toyMode;
@@ -11092,7 +11097,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (typeof s.chemicalScope !== "string") s.chemicalScope = "arousal";
     if (s.chemicalLevels !== void 0 && (!s.chemicalLevels || typeof s.chemicalLevels !== "object")) delete s.chemicalLevels;
     if (!s.relationshipOverride || typeof s.relationshipOverride !== "object") s.relationshipOverride = {};
-    s.trust ?? (s.trust = []);
+    s.trust = Array.isArray(s.trust) ? s.trust.filter((t) => t && typeof t === "object" && typeof t.memberId === "number") : [];
     if (typeof Player?.MemberNumber === "number") {
       s.trust = s.trust.filter((t) => t.memberId !== Player.MemberNumber);
     }
@@ -11110,6 +11115,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return s;
   }
+  function readSaved(raw) {
+    try {
+      const parsed = JSON.parse((0, import_lz_string.decompressFromBase64)(raw) || "null");
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not a settings save");
+      return normaliseSettings(parsed);
+    } catch (err) {
+      lastLoadError = String(err);
+      warn("failed to read a settings save", err);
+      return null;
+    }
+  }
   function loadSettings() {
     const accountRaw = Player?.ExtensionSettings?.[SETTINGS_KEY];
     const haveAccount = typeof accountRaw === "string" && accountRaw.length > 0;
@@ -11117,23 +11133,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
       log("account settings became available after an early read \u2014 reloading");
       cached = null;
     }
-    if (cached) return cached;
     const key2 = backupKey();
-    const raw = accountRaw ?? (key2 ? localStorage.getItem(key2) ?? "" : "");
+    if (cached && !cachedFromAccount && cachedKey !== key2) cached = null;
+    if (cached) return cached;
     cachedFromAccount = haveAccount;
-    if (!raw) {
-      cached = defaultSettings();
-      return cached;
+    cachedKey = key2;
+    const fromAccount = haveAccount ? readSaved(accountRaw) : null;
+    if (fromAccount) return cached = fromAccount;
+    const backupRaw = key2 ? localStorage.getItem(key2) : null;
+    const fromBackup = backupRaw ? readSaved(backupRaw) : null;
+    if (haveAccount || backupRaw && !fromBackup) {
+      loadProblem = fromBackup ? "Your saved ECHS settings were damaged, so the backup on this device was used. Please check your settings." : "Your saved ECHS settings were damaged and there is no backup on this device, so ECHS started again from its defaults. If you kept an export, /echs import brings it back.";
     }
-    try {
-      const json = (0, import_lz_string.decompressFromBase64)(raw);
-      cached = json ? JSON.parse(json) : defaultSettings();
-    } catch (err) {
-      lastLoadError = String(err);
-      warn("failed to parse stored settings, resetting", err);
-      cached = defaultSettings();
-    }
-    cached = normaliseSettings(cached);
+    cached = fromBackup ?? defaultSettings();
     return cached;
   }
   function saveSettings() {
@@ -11146,7 +11158,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const encoded = (0, import_lz_string.compressToBase64)(JSON.stringify(cached));
     if (!Player.ExtensionSettings) Player.ExtensionSettings = {};
     Player.ExtensionSettings[SETTINGS_KEY] = encoded;
-    localStorage.setItem(key2, encoded);
+    try {
+      localStorage.setItem(key2, encoded);
+    } catch (err) {
+      warn("could not keep the backup on this device; the account still gets it", err);
+    }
     syncToAccountSoon();
   }
   function syncToAccountSoon() {
@@ -11288,6 +11304,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function addInteractions(memberId, memberName, delta, accountName, direct = false) {
     const entry = trustEntryFor(memberId, memberName);
+    applyDecay(entry);
     entry.interactions = Math.max(0, entry.interactions + delta);
     if (isRealName(memberName)) entry.memberName = memberName;
     if (accountName) entry.accountName = accountName;
@@ -11397,7 +11414,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.trust)) {
       return { ok: false, message: "not a valid export (missing trust data)" };
     }
-    cached = normaliseSettings(parsed);
+    const { eyesSaved, faceSaved } = loadSettings();
+    parsed.eyesSaved = eyesSaved;
+    parsed.faceSaved = faceSaved;
+    try {
+      cached = normaliseSettings(parsed);
+    } catch (err) {
+      return { ok: false, message: `not a valid export (${err})` };
+    }
     cachedFromAccount = true;
     saveSettings();
     return {
@@ -11962,7 +11986,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     settings.foundNotes = notes2;
     saveSettings();
   }
-  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, cached, cachedFromAccount, lastLoadError, toSaved, changeHooks, OWN_WAY, accountSyncPending, LEGACY_GATE_TIERS, SETTINGS_SAFE_SIZE, decaySavePending, OLD_TOY_SCOPES, DEFAULT_PULSE_CUSTOM, OLD_TRANCE_EYES, SPIRAL_STRENGTHS, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText;
+  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, cached, cachedFromAccount, cachedKey, lastLoadError, loadProblem, toSaved, changeHooks, OWN_WAY, accountSyncPending, LEGACY_GATE_TIERS, SETTINGS_SAFE_SIZE, decaySavePending, OLD_TOY_SCOPES, DEFAULT_PULSE_CUSTOM, OLD_TRANCE_EYES, SPIRAL_STRENGTHS, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText;
   var init_storage = __esm({
     "src/storage.ts"() {
       "use strict";
@@ -11987,7 +12011,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       };
       cached = null;
       cachedFromAccount = false;
+      cachedKey = null;
       lastLoadError = "";
+      loadProblem = "";
       toSaved = (x, value2) => x.number ? Number(value2) : value2;
       changeHooks = {};
       OWN_WAY = {
@@ -12472,7 +12498,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.66.3", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.66.4", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -12551,7 +12577,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.66.3", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.66.4", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -12600,7 +12626,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.66.3", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.66.4", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -21283,6 +21309,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function dataButtonLeft(index) {
     return BOX_LEFT + index * (DATA_BUTTON_WIDTH + DATA_BUTTON_GAP);
   }
+  function importRefusal() {
+    return settingsLockRefusal(IMPORT_LOCKED_MESSAGE) ?? (keysLocked() ? `Import refused, as it replaces who holds your keys. ${keysLockRefusal()}` : null) ?? (isSessionLive() ? "Import refused: a session is on you. Import again once it has ended." : null);
+  }
+  function importBackup(text2) {
+    const before = { ...getFeatures() };
+    const result = importSettings(text2);
+    if (!result.ok) return result;
+    const now = getFeatures();
+    const off2 = Object.keys(before).filter((k) => before[k] && !now[k]);
+    for (const key2 of off2.includes("hypnoEnabled") ? ["hypnoEnabled"] : off2) onToggle(key2, false);
+    return result;
+  }
   function clickDataButton(index) {
     const name = DATA_BUTTONS[index];
     if (name === "Export") {
@@ -21297,17 +21335,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return;
     }
     if (name === "Import") {
-      if (settingsLocked()) {
-        notifyLocal(settingsLockRefusal(IMPORT_LOCKED_MESSAGE) ?? IMPORT_LOCKED_MESSAGE);
+      const refusal = importRefusal();
+      if (refusal) {
+        notifyLocal(refusal);
         return;
       }
       navigator.clipboard?.readText().then(
         (text2) => {
-          if (settingsLocked()) {
-            notifyLocal(settingsLockRefusal(IMPORT_LOCKED_MESSAGE) ?? IMPORT_LOCKED_MESSAGE);
+          const refusedNow = importRefusal();
+          if (refusedNow) {
+            notifyLocal(refusedNow);
             return;
           }
-          const result = importSettings(text2);
+          const result = importBackup(text2);
           notifyLocal(result.ok ? `Imported: ${result.message}` : `Import failed: ${result.message}`);
         },
         () => notifyLocal("Could not read the clipboard \u2014 use /echs import <blob> instead.")
@@ -21369,10 +21409,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function drawDataButtons(top) {
     const armed2 = Date.now() < resetArmedUntil;
-    const importLocked = settingsLocked();
+    const refusal = importRefusal();
     DATA_BUTTONS.forEach((name, i) => {
       const isReset = name === "Reset";
-      const locked = name === "Import" && importLocked;
+      const locked = name === "Import" && refusal !== null;
       tipButton(
         dataButtonLeft(i),
         top,
@@ -21381,7 +21421,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         isReset && armed2 ? "Confirm?" : name,
         isReset ? armed2 ? "#ffb3b3" : "#ffe0e0" : locked ? "#ddd" : "White",
         "",
-        !mouseInScroll(rowScroll) ? "" : isReset ? "Erases everything \u2014 asks once first" : locked ? lockedTip() : `${name} via clipboard`,
+        !mouseInScroll(rowScroll) ? "" : isReset ? "Erases everything \u2014 asks once first" : locked ? settingsLocked() ? lockedTip() : refusal : `${name} via clipboard`,
         locked
       );
     });
@@ -21392,8 +21432,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       "use strict";
       init_menu_choices();
       init_menu_parts();
+      init_keylock();
+      init_menu_toggle();
       init_panel();
       init_safeword_off();
+      init_session();
       init_storage();
       DATA_BUTTON_WIDTH = 200;
       DATA_BUTTON_HEIGHT = 60;
@@ -23029,7 +23072,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.66.3"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.66.4"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -23102,7 +23145,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.66.3"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.66.4"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -24752,12 +24795,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
           PreserveCase: true,
           Description: "Replace all settings with a previously exported blob",
           Action: (args) => {
-            const refusal = settingsLockRefusal(IMPORT_LOCKED_MESSAGE);
+            const refusal = importRefusal();
             if (refusal) {
               reply2(refusal);
               return;
             }
-            const result = importSettings(args);
+            const result = importBackup(args);
             reply2(result.ok ? `Imported: ${result.message}` : `Import failed: ${result.message}. Nothing was changed. Copy the whole export line, or copy it and use the Import button in the ECHS settings (a very long one doesn't fit in the chat box).`);
           }
         },
@@ -28512,7 +28555,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.66.3"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.66.4"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -29629,7 +29672,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.66.3"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.66.4"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -29640,6 +29683,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         clearInterval(poll);
         showStartupBanner();
         const freshInstall = !wasWelcomeShown();
+        const problem = takeLoadProblem();
+        if (problem) tellPlayer(problem);
         maybeShowFirstRunNotice();
         try {
           maybeShowUpdateNotice(freshInstall);
@@ -29656,7 +29701,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.66.3"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.66.4"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -29750,14 +29795,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_notify();
       init_welcome();
-      info(`script loaded (v${"1.66.3"})`);
+      info(`script loaded (v${"1.66.4"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.66.3",
+          version: "1.66.4",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -29948,10 +29993,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.66.3"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.66.4"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.66.3";
+    page2.__ECHS_LOADED__ = "1.66.4";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

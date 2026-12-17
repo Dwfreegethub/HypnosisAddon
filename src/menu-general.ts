@@ -15,10 +15,15 @@ import {
 	settingsLocked,
 	settingsLockRefusal,
 } from "./menu-parts";
+import { keysLocked, keysLockRefusal } from "./keylock";
+import { onToggle } from "./menu-toggle";
 import { drawLeftTextFit, drawLeftTextWrap, mouseInScroll, tipButton } from "./panel";
 import { offerSafewordOff, safewordIsOff, safewordStatusLine } from "./safeword-off";
+import { isSessionLive } from "./session";
 import {
+	type FeatureToggles,
 	exportSettings,
+	getFeatures,
 	importSettings,
 	resetSettings,
 } from "./storage";
@@ -50,6 +55,28 @@ export const GENERAL_DROPDOWNS: DropdownRow[] = dropdownsOf("General");
  * is a way out, not a way round. */
 export const IMPORT_LOCKED_MESSAGE = "Import refused: your settings are locked until this session ends.";
 
+/** Why an import is refused now, or null. The button and `/echs import` both ask this. Besides the settings
+ * locks (v1.66.4): the keys lock, as a backup replaces who holds her keys; and any session on her, locked
+ * settings or not, as a backup would change what she allows under a trance that goes on. */
+export function importRefusal(): string | null {
+	return (
+		settingsLockRefusal(IMPORT_LOCKED_MESSAGE) ??
+		(keysLocked() ? `Import refused, as it replaces who holds your keys. ${keysLockRefusal()}` : null) ??
+		(isSessionLive() ? "Import refused: a session is on you. Import again once it has ended." : null)
+	);
+}
+
+/** Import, and let go of whatever the backup no longer allows, as unticking it by hand does. */
+export function importBackup(text: string): { ok: boolean; message: string } {
+	const before = { ...getFeatures() };
+	const result = importSettings(text);
+	if (!result.ok) return result;
+	const now = getFeatures();
+	const off = (Object.keys(before) as (keyof FeatureToggles)[]).filter((k) => before[k] && !now[k]);
+	for (const key of off.includes("hypnoEnabled") ? (["hypnoEnabled"] as const) : off) onToggle(key, false);
+	return result;
+}
+
 /** Exported for test/import-lock.mjs, which cannot reach the canvas click handler. */
 export function clickDataButton(index: number): void {
 	const name = DATA_BUTTONS[index];
@@ -70,19 +97,21 @@ export function clickDataButton(index: number): void {
 		// Refused before the clipboard is read, so a locked click does not raise the browser's
 		// clipboard prompt for nothing, and said out loud because the button being grey is easy
 		// to miss (rule 5).
-		if (settingsLocked()) {
-			notifyLocal(settingsLockRefusal(IMPORT_LOCKED_MESSAGE) ?? IMPORT_LOCKED_MESSAGE);
+		const refusal = importRefusal();
+		if (refusal) {
+			notifyLocal(refusal);
 			return;
 		}
 		navigator.clipboard?.readText().then(
 			(text) => {
 				// Again here: the clipboard read is async, and a session can start while the
 				// browser is still asking.
-				if (settingsLocked()) {
-					notifyLocal(settingsLockRefusal(IMPORT_LOCKED_MESSAGE) ?? IMPORT_LOCKED_MESSAGE);
+				const refusedNow = importRefusal();
+				if (refusedNow) {
+					notifyLocal(refusedNow);
 					return;
 				}
-				const result = importSettings(text);
+				const result = importBackup(text);
 				notifyLocal(result.ok ? `Imported: ${result.message}` : `Import failed: ${result.message}`);
 			},
 			() => notifyLocal("Could not read the clipboard — use /echs import <blob> instead."),
@@ -162,10 +191,10 @@ function drawDataButtons(top: number): void {
 	const armed = Date.now() < resetArmedUntil;
 	// Only Import greys out under the lock — see IMPORT_LOCKED_MESSAGE for why the other two
 	// stay live.
-	const importLocked = settingsLocked();
+	const refusal = importRefusal();
 	DATA_BUTTONS.forEach((name, i) => {
 		const isReset = name === "Reset";
-		const locked = name === "Import" && importLocked;
+		const locked = name === "Import" && refusal !== null;
 		tipButton(
 			dataButtonLeft(i),
 			top,
@@ -174,7 +203,7 @@ function drawDataButtons(top: number): void {
 			isReset && armed ? "Confirm?" : name,
 			isReset ? (armed ? "#ffb3b3" : "#ffe0e0") : locked ? "#ddd" : "White",
 			"",
-			!mouseInScroll(rowScroll) ? "" : isReset ? "Erases everything — asks once first" : locked ? lockedTip() : `${name} via clipboard`,
+			!mouseInScroll(rowScroll) ? "" : isReset ? "Erases everything — asks once first" : locked ? (settingsLocked() ? lockedTip() : refusal!) : `${name} via clipboard`,
 			locked,
 		);
 	});
