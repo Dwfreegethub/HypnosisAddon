@@ -18,6 +18,12 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-16 (v1.66.3) — ready for stable
+
+UPDATE_NOTE leads with "Lasting effects are for", the one thing a stable player should look at (v1.60.0). Classes 4, 13, 15, 17 to 21 and 24 to
+26 no longer teach earned depth. Three suites still expected v1.64's answers to clothes by name (v1.65.0). Stable's v1.56.9 is merged in, so the
+release has no conflicts. The exploit fix itself went out on its own, before this: v1.56.9 on stable (#375) and v1.66.2 on dev (#376).
+
 ### Fixed 2026-12-16 (v1.66.2) — EXPLOIT FIX (XSS, reports F10, F11, F12): every line ECHS prints is plain text
 
 Reported by a security reviewer: F10 unknown hidden messages, F11 the name in an attempt, F12 a refused trigger set. One cause. BC puts a LocalMessage on the page as HTML, and `tellPlayer` handed it our lines as they were, with names and
@@ -297,6 +303,13 @@ draws 10 frames a second, since full-speed drawing by 12 games took all the proc
 game files are kept a day in `playbot/cache/`. New playbot tests 24-30: misses and retries, toy mode, trust, drop
 trigger, reload, Access tab, deepening and fighting, being checked on, trigger sets, trigger discovery. They passed on
 the v1.56.7 build too. Not run on the real server yet.
+
+### Fixed 2026-12-16 (v1.56.9) — EXPLOIT FIX (XSS, reports F10, F11, F12): every line ECHS prints is plain text
+
+Reported by a security reviewer: F10 unknown hidden messages, F11 the name in an attempt, F12 a refused trigger set. One cause. BC puts a LocalMessage on the page as HTML, and `tellPlayer` handed it our lines as they were, with names and
+words other people chose. `tellPlayer` now escapes, so all of its callers are covered, and `tellPlayerWithLink` is the one way to print a link.
+An attempt is named from the room (`roomName`), not from the `hypnotistName` in the message, which could claim to be anyone.
+A hidden message of an unknown kind goes to the console only. `test/plain-text.mjs` also fails for any new code that goes round it.
 
 ### Fixed 2026-12-16 (v1.56.8) — `/echs Safeword` with a capital, on stable
 

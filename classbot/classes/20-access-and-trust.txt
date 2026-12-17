@@ -1,7 +1,7 @@
 # From the wiki: Consent-and-Safety (Keyholders, Blocking someone or giving one person toy access,
 # Turning your safeword off), Settings-Reference (2 Inductions tab: attempts, toy mode, others can
 # command me; 9 General: your safeword), The-ECHS-Popup (Access), What-to-Say (Letting Others Command
-# Her). Reuses: Fight and misses (3), waking well (5), phantom touch, earned depth (17).
+# Her). Reuses: Fight and misses (3), waking well (5), phantom touch, lasting effects (17).
 # Messages as in src/keyholder.ts (the key request box), src/session.ts (keysGivenTo), src/access.ts,
 # src/others.ts (open to others).
 title Access and trust
@@ -34,7 +34,7 @@ teacher say Good girl. That wasn't so hard.
 subject emote sticks her tongue out, then types one more command.
 explain She typed /echs access {teacher} toy. The popup's Access tab has the same Blocked, Normal and Toy buttons.
 explain She reads: {teacher} is now Toy: toy mode for them, even when your toy mode is off or doesn't include them.
-explain Toy means no roll, no attempt limit, no cooldown. She goes under to her Sink deeper stops at limit, and it counts as earned depth.
+explain Toy means no roll, no attempt limit, no cooldown. She goes under to her Sink deeper stops at limit, and toy access counts as letting you use lasting effects.
 explain Normal is where everyone starts. Blocked means they can never hypnotize her, command her, plant in her, or fire anything planted.
 explain Blocking someone who has her under wakes her and forgets all they planted. They are only told: They aren't open to hypnosis.
 explain With my moderate keys, I set her Sink deeper stops at to Deep, from Settings you hold keys to. She is told who changed what.

@@ -1,5 +1,5 @@
 # From the wiki: What-to-Say (The Clothing Illusion, seeing yourself otherwise, the ropes feel real,
-# the bondage picker, Making It Last), Depth-and-Trust (earned depth), Consent-and-Safety (4).
+# the bondage picker, Making It Last), Depth-and-Trust (lasting effects), Consent-and-Safety (4).
 # Reuses: the induction and Agree (classes 1-2), one deepening (4), waking well (5).
 # Messages as in src/see.ts (seeLine), src/voice-activities.ts (bindReminder, handleFeelReal),
 # src/feel-real.ts (realReport), src/carry.ts and src/depth.ts (depthRefusal).
@@ -8,8 +8,8 @@ about What only she sees: herself naked, tied, a toy from the bondage picker, an
 level Skilled
 
 explain Welcome to Lasting. I will play the hypnotist, and {subject} plays the subject.
-explain This group needs earned depth, Deep 60, built from trust over many scenes. She and I have played many times, so hers is there.
-explain Arousal and sink deeper never count toward it. Without it, I would be told: arousal does not count toward this one.
+explain This group needs Deep, 60, and one more thing: she chooses who may use lasting effects on her. She has chosen me.
+explain The setting is Lasting effects are for, on her Triggers tab. It starts at owner, lovers and friends. If I were not on it, I would be told that going deeper will not help.
 teacher say (Illusions tonight. Naked, rope, maybe a toy. Still good?)
 subject say (All of it. Make it feel real.)
 teacher emote draws her chair close to {subject} and starts an induction.
@@ -46,7 +46,7 @@ wait 6
 teacher say {subject}, sink deeper.
 wait 3
 subject emote goes slack, her head falling forward.
-explain It takes. Her limit is Blank, so it can. It still never adds to earned depth.
+explain It takes. Her limit is Blank, so it can. Every step counts toward Deep.
 explain Now the bondage picker: popup, Suggestions tab, Clothes. I pick the vulva slot, a Vibrating Egg, mode Edge, and press type it.
 teacher say {subject}, you see a Vibrating Egg on you.
 wait 3
@@ -75,6 +75,6 @@ teacher say {subject}, you see yourself dressed.
 wait 3
 subject emote looks down again and lets out a shaky laugh.
 explain Three things to keep.
-explain One: illusions need earned depth, Deep by default. Trust, not arousal or sink deeper.
+explain One: illusions need Deep by default, and her letting you use lasting effects.
 explain Two: a picture never holds her. The ropes feel real makes the item hold, by her permissions. The room sees the pose, never the item.
 explain Three: that will stay with you carries a suggestion past waking. Release words, time or her safeword end it.

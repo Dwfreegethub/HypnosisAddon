@@ -28,8 +28,8 @@ import { getLastSeenVersion, setLastSeenVersion } from "./storage";
 
 /** The note for the release this build belongs to. Plain words, shown as they are. */
 export const UPDATE_NOTE: { version: string; text: string } = {
-	version: "1.56.6",
-	text: "Stable update. Going under is easier, above all with someone new: about 2 times in 3 if you Agree, 1 in 3 if you Ignore, and rarely if you Fight. Once it takes, it no longer slips away at the last moment. Arousal and drugs each have their own Off, Low, Medium or High on the Inductions tab. Your trust, skill, experience and settings are kept. Also fixed: /echs import, cuddles counted as something put on you, and imagined ropes that did not show. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis.",
+	version: "1.66.3",
+	text: "A big update. Please check one setting: Lasting effects are for, on the Triggers tab. It says who can give you illusions, triggers and suggestions that stay after you wake, and starts at your owner, lovers and friends. Keyholders and anyone you trust a lot (65 or more) always count. Earned depth is gone: there is one depth now, and sinking deeper counts. Triggers you already have stay. Also new: clearer setup questions, permissions in groups with a search, hard limits on the Permissions tab, and many fixes, with the security fix of v1.56.9 included. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis.",
 };
 
 /** The note for dev builds, shown once to anyone who last saw a version before `version`. Leave it alone

@@ -9,7 +9,7 @@ level Skilled
 
 explain Welcome back. I will play the hypnotist, and {subject} plays the subject.
 explain Last class we planted one trigger by hand. A trigger set is several, saved under one name and planted in one go. It is on the popup's Sets tab.
-explain Same earned Deep as before, and our trust has it. Made-up words again: plumvesper and silkhollow.
+explain Deep again, and she still lets me use lasting effects. Made-up words again: plumvesper and silkhollow.
 teacher say (I made a set for evenings like this. Three triggers. Want to hear what's in it?)
 subject say (Tell me.)
 teacher say (Edged and not allowed to come. Seeing yourself bare and touching. Kisses that heat you up.)

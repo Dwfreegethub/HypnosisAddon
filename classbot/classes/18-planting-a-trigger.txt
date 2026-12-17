@@ -1,6 +1,6 @@
 # From the wiki: Triggers-and-Lasting-Effects (1 planting, 3 firing, 4 hidden words, 5 compulsions,
 # 6 scope, 7 releasing, 8 decay), What-to-Say (Making It Last). Reuses: induction and Agree (1-2),
-# one deepening (4), waking well (5), earned depth (17). Messages as in src/triggers.ts
+# one deepening (4), waking well (5), lasting effects (17). Messages as in src/triggers.ts
 # (beginRecording, recordAction, applyRecordingOption, commitRecording) and src/voice.ts (release).
 # Made-up trigger word: honeylatch.
 title Planting a trigger
@@ -8,7 +8,7 @@ about A word that waits for later: recording it, shaping it, firing it after she
 level Skilled
 
 explain Welcome back. I will play the hypnotist, and {subject} plays the subject.
-explain Today: planting a trigger, a word that sleeps in her until it is said. Like illusions, it needs earned Deep, and our trust has it.
+explain Today: planting a trigger, a word that sleeps in her until it is said. Like illusions, it needs Deep, and her letting me use lasting effects.
 explain My word is made up, honeylatch, so nobody here has it.
 teacher say (Tonight I'd like to leave something in you for later. Kneeling, heat, a word or two. Yes?)
 subject say (Yes. Something I won't see coming.)
