@@ -286,6 +286,12 @@ game files are kept a day in `playbot/cache/`. New playbot tests 24-30: misses a
 trigger, reload, Access tab, deepening and fighting, being checked on, trigger sets, trigger discovery. They passed on
 the v1.56.7 build too. Not run on the real server yet.
 
+### Fixed 2026-12-16 (v1.56.8) — `/echs Safeword` with a capital, on stable
+
+The capitals fix from dev's v1.65.2, alone, on a branch from main: a safeword that only prints a menu should not wait for the next full release.
+BC compares a subcommand letter for letter, so the top command now runs the one it names, through the same testing-room gate.
+(v1.56.7 was a dev build, so the number is skipped here.)
+
 ### Changed 2026-12-16 (v1.56.7) — session.ts: one copy of each repeated step
 
 The clean-up half of the 2026-12-15 review, held until the new odds were on stable. No behaviour change intended.
