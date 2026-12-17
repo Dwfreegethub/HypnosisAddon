@@ -26,7 +26,7 @@ For a worked example of these phrases used in a live scene, see [A Sample Sessio
 * **[Clothing](#clothing)**
 * **[Arousal and Orgasm](#arousal-and-orgasm--all-require-arousal--orgasm--entranced-40)**
 * **[Suppressed Awareness](#suppressed-awareness)**
-* **[The Clothing Illusion](#the-clothing-illusion--clothing-illusion--deep-60-earned-only)**
+* **[The Clothing Illusion](#the-clothing-illusion--clothing-illusion--deep-60)**
 * **[Blocking Self-Touch](#blocking-self-touch--self-touch-control--yielding-20)**
 * **[Making Them Act](#making-them-act)**
 * **[Making It Last](#making-it-last)**
@@ -53,7 +53,7 @@ For a worked example of these phrases used in a live scene, see [A Sample Sessio
 
 The pattern library below is strictly for triggering **effects**, not for building atmosphere. You do not need specific phrasing just to speak hypnotically.
 
-> ⚠️ **Caution (Parser Collision):** Because `feel` is currently recognized as a touch-command verb, a deepening line like *"Missy, your arms feel heavy"* can inadvertently be parsed as a command to caress arms if *Made to Act* is granted. Stick to words like *heavy*, *limp*, or *relaxed*, and avoid using `"feel"` while *Made to Act* is active. See [Troubleshooting](Troubleshooting) for details.
+> Deepening lines like *"Missy, feel your arms getting heavy"* are safe since v1.65.0. Before that they could make her caress her arms if *Made to Act* was granted.
 
 ---
 
@@ -256,7 +256,7 @@ There are two kinds, picked by how you say it. Both need the **Made to Speak** p
 
 While she has to say something, the line she tries stays in her chat box and she is told what she must say. **Emotes, anything out of character in (parentheses) and `/echs` commands still work.** The words themselves get past a silence or pet speech. It holds until she says them, wakes, is released, or uses the safeword. (*"Tell me"* and *"say it"* need the words in quotes or after a colon, so *"tell me how you feel"* is just a question.)
 
-Both kinds can also be **planted in a trigger**: you plant the words, and every time the trigger word is spoken afterwards they are said for her, or she has to say them. Like every trigger, planting needs a trance deep enough (**Deep (60)** on earned depth by default). Plant the second kind step by step (trigger word, then *"repeat after me: …"*, then *"remember trigger"*).
+Both kinds can also be **planted in a trigger**: you plant the words, and every time the trigger word is spoken afterwards they are said for her, or she has to say them. Like every trigger, planting needs a trance deep enough (**Deep (60)** by default), and someone she lets use lasting effects. Plant the second kind step by step (trigger word, then *"repeat after me: …"*, then *"remember trigger"*).
 
 In one line, then saved:
 
@@ -330,7 +330,8 @@ It ends when she wakes, and with the safeword; it isn't carried past waking. Out
 |---|---|
 | *"you cannot change your clothes"* · *"leave your clothes alone"* | Clothing Restriction · **Yielding (20)** |
 | *"take something off"* · *"undress"* | Undressing · **Entranced (40)** |
-| *"take everything off"* · *"strip"* | Undressing · **Entranced (40)** |
+| *"take everything off"* · *"strip"* · *"take your clothes off"* · *"get undressed"* | Undressing · **Entranced (40)** |
+| *"take your bra off"* · *"take off your skirt"* · *"remove your shoes"* (since v1.65.0: jacket, top, skirt, undershirt, leggings, corset, bra, panties, socks, shoes, gloves) | Undressing · **Entranced (40)** |
 | *“you can change your clothes”* · *“your clothes are yours again”* | — *release* |
 
 Undressing takes clothes off from the outside in: jacket, top, accessories, skirt, undershirt, leggings, corset, bra, panties, garters, shoes, socks, gloves. It also removes the extra clothing slots added by the Echo clothing add-on (*Cloth 2*, *Bottom 2*, long sleeves and so on). Hats, glasses, masks, jewellery, wings and tails stay on.
@@ -353,7 +354,7 @@ Undressing takes clothes off from the outside in: jacket, top, accessories, skir
 | *“you can feel my touch again”* · *“you can feel again”* | — *release* |
 | *"you feel a hand on your thigh"* · *"you feel lips on your neck"* · *"you feel hands all over you"* · *"you feel a hand squeeze your breasts"* · *"you feel fingers slide inside you"* · *"you feel someone fucking you hard"* · *"you feel arms around you"* | Phantom touch (since v1.19.0) |
 
-**Phantom touch:** she feels a touch nobody is giving her. Only she sees the line. It does what a real touch would: the game's own arousal for that kind of touch on that spot, by her own likes and dislikes, and her face may react as it would. The room sees nothing in the chat most of the time; now and then a short reaction such as *"Missy shivers, though nobody is touching her"*, never saying where, and only with *Others see your reactions* on. What touches her comes from the words: a hand, fingers or a touch is a caress, unless it squeezes (grope), pinches, spanks, slaps, tickles, scratches, tugs her hair, pats her head or massages her; lips are a kiss (or a suck, when they suck), a tongue a lick, teeth a bite (or a nibble); arms around her, a hug or a cuddle hold her. Since v1.46.0 also: **fingers inside her** (*"fingers slide inside you"*, *"… into your ass"*), **being fucked** (*"a cock inside you"*, *"someone fucking you"*; *hard*, *fast*, *rough* or *pounding* makes it the game's fast one), **a hand over her mouth** and **a hand on or around her throat**. Inside her means her pussy unless the line says her ass or mouth. A touch named somewhere the game doesn't allow that kind becomes the nearest one that is (sucked on the neck is a kiss there; sucked between the legs is licked). Name a part with *your …* (around 40 words, plus *your back*), *between your legs*, or *all over you*. Numbness stops it, as it stops real touches. It can go in a trigger, and a compulsion held while worn brings it back with the arousal.
+**Phantom touch:** she feels a touch nobody is giving her. It needs a hand, lips, a tongue and so on, or someone or something doing it (*"you feel something brush against your neck"*). *"Your heart pounding"* or *"something warm spreading all over you"* is only a feeling (since v1.65.0). Only she sees the line. It does what a real touch would: the game's own arousal for that kind of touch on that spot, by her own likes and dislikes, and her face may react as it would. The room sees nothing in the chat most of the time; now and then a short reaction such as *"Missy shivers, though nobody is touching her"*, never saying where, and only with *Others see your reactions* on. What touches her comes from the words: a hand, fingers or a touch is a caress, unless it squeezes (grope), pinches, spanks, slaps, tickles, scratches, tugs her hair, pats her head or massages her; lips are a kiss (or a suck, when they suck), a tongue a lick, teeth a bite (or a nibble); arms around her, a hug or a cuddle hold her. Since v1.46.0 also: **fingers inside her** (*"fingers slide inside you"*, *"… into your ass"*), **being fucked** (*"a cock inside you"*, *"someone fucking you"*; *hard*, *fast*, *rough* or *pounding* makes it the game's fast one), **a hand over her mouth** and **a hand on or around her throat**. Inside her means her pussy unless the line says her ass or mouth. A touch named somewhere the game doesn't allow that kind becomes the nearest one that is (sucked on the neck is a kiss there; sucked between the legs is licked). Name a part with *your …* (around 40 words, plus *your back*), *between your legs*, or *all over you*. Numbness stops it, as it stops real touches. It can go in a trigger, and a compulsion held while worn brings it back with the arousal.
 
 **Held at the edge:** while denied, reaching the top is said to you and the room the first time. If it keeps happening (a toy, say), only you are told again, less and less often: after 2 minutes, then 4, 8, and at most every 15 minutes. Five minutes without reaching the top starts it over.
 
@@ -365,7 +366,7 @@ Native chastity items or locked edging crafts will still prevent forced climaxes
 
 ### Suppressed Awareness
 
-Awareness hides the **chat messages** about what is done to you. Seeing your own body otherwise is the clothing illusion, below, with its own permission. **Since v1.53.3:** if you allow **Illusions** and are deep enough for them (Deep, 60, earned), not noticing clothing changes (*"you notice nothing"* or *"you will not notice being undressed"*) also keeps your outfit as it was on your own screen, until you notice again. Without Illusions, or not that deep, you see what you really wear and only the messages are hidden. **Since v1.53.4** the hypnotist is told which it was, and you get a note when your screen will still show the change. (*Clothes Look Unchanged* under Trance Defaults is a different setting: it holds your outfit from the moment you go under, for the whole trance.)
+Awareness hides the **chat messages** about what is done to you. Seeing your own body otherwise is the clothing illusion, below, with its own permission. **Since v1.53.3:** if you allow **Illusions** and are deep enough for them (Deep, 60), and the hypnotist is someone you let use them, not noticing clothing changes (*"you notice nothing"* or *"you will not notice being undressed"*) also keeps your outfit as it was on your own screen, until you notice again. Without Illusions, or not that deep, you see what you really wear and only the messages are hidden. **Since v1.53.4** the hypnotist is told which it was, and you get a note when your screen will still show the change. (*Clothes Look Unchanged* under Trance Defaults is a different setting: it holds your outfit from the moment you go under, for the whole trance.)
 
 | Say | Needs (Default Depth) |
 |---|---|
@@ -382,7 +383,7 @@ Awareness hides the **chat messages** about what is done to you. Seeing your own
 
 ---
 
-### The Clothing Illusion — Clothing Illusion · Deep (60), Earned Only
+### The Clothing Illusion — Clothing Illusion · Deep (60)
 
 | Say | Effect |
 |---|---|
@@ -401,7 +402,8 @@ The rest of the room sees actual wardrobe changes in real-time. Only the subject
 | *"you see yourself tied up"* · *"you are tied up in rope"* | rope on her arms, legs and ankles |
 | *"your wrists are bound in rope"* · *"your ankles are cuffed"* · *"your arms and legs are chained"* · *"you see tape on your wrists"* | that, there (rope, cuffs, chains, tape) |
 | *"you see yourself gagged"* (*with tape*, *with cloth*) · *"you see yourself blindfolded"* · *"you see yourself cuffed and gagged"* | a gag or blindfold |
-| *"the ropes are gone"* · *"you see yourself untied"* | — *release* (the bindings only) |
+| *"the ropes are gone"* · *"the cuffs fall away"* · *"you see yourself untied"* | — *release* (all the bindings, not the undressing) |
+| *"the gag is gone"* · *"the blindfold is gone"* · *"the armbinder is gone"* (a picked item, by its name) | — *release* (that one only, since v1.66.0) |
 | *"you see yourself dressed"* · *"your clothes are back"* | — *release* (the undressing only) |
 | *"you can see yourself again"* · *"look at yourself"* | — *release* (everything she sees) |
 
@@ -409,7 +411,7 @@ The rest of the room sees actual wardrobe changes in real-time. Only the subject
 * **"The ropes feel real"** (since v1.22.0; also *"they feel real"*, *"the cuffs / gag / blindfold feel real"*). The imagined items' own Bondage Club restrictions then hold her, as the real item would: arm rope, cuffs, chains or tape stop her using her hands; a gag garbles her speech; a blindfold blinds her (as far as her own sensory settings allow); some leg and ankle ties slow her; floor shackles and the like freeze her where she stands (since v1.23.1). Each kind needs her permission for it: **Movement Restriction** for her body, **Speech Restriction** for a gag, **Sight** for a blindfold, **Clothing Restriction** for an item that keeps her out of her wardrobe, at that permission's depth. What she hasn't allowed is left out and the hypnotist is told. Anything added to the picture while it is real holds too. *"The ropes are not real"* (*"they don't feel real"*) makes it a picture again; *"the ropes are gone"*, any release of the illusion and the safeword end both. It never takes away a *"you cannot move"* that was given separately.
   * **It poses her too** (since v1.25.0): an item that holds a pose (floor shackles spread the legs, many arm ties put the arms behind the back) puts her in that pose for real, so the room sees it, as far as her own real items allow. Needs **Posture Control**. Her own pose buttons can't take her out of it while it feels real; a spoken *"kneel"* still moves her. Letting go puts back only a pose that is still the one it set.
   * **A vibrator she can feel** (since v1.25.0): pick a vibrator in the bondage picker and choose its **mode** (Low, Medium, High, Maximum, or the changing ones: Random, Escalate, Tease, Deny, Edge). As a picture she only sees it. Once it feels real she feels it the way the real one would: her arousal climbs at its intensity, by her own arousal-zone settings (a zone she has off feels nothing), the changing modes change on their own, and Deny and Edge hold her at the edge. The room is never told about a vibrator changing, though they can see her arousal meter. Needs **Arousal & Orgasm**, and her Bondage Club arousal set to automatic or hybrid.
-* Something she really wears in a spot wins over what she imagines there.
+* Something she really wears in a spot wins over what she imagines there. If that is true of all of it, no illusion starts (since v1.66.0), so you can describe her real ropes freely.
 * While she sees herself naked, chat messages about her clothes being changed are hidden from her; while she sees rope, messages about her restraints are. So her log doesn't contradict what she sees.
 * **Any item, any option: the bondage picker** (since v1.23.0). In the [popup](The-ECHS-Popup)'s Suggestions tab, under **Clothes**: pick a **slot** (arms, legs, mouth, head…), an **item** (with a search box) and its **options** (one list for a simple item, one per part for items like the straitjacket, the **mode** for a vibrator), then **type it**. It types *"Missy, you see a Leather Armbinder on you"*; when you press Enter, her ECHS is sent the exact item and options privately, so it works even if you play Bondage Club in different languages. It is a bondage illusion like the spoken ones: only she sees it, *"the ropes feel real"* makes its own restrictions hold (including what its options add), *"the ropes are gone"* ends it, and it can be planted into a trigger (*"your trigger word is …"*, the picker, *"remember trigger"*). It can also finish a *"when anyone …"* compulsion (since v1.35.0): start the line from the Triggers tab, pick the item, **type it** adds it to the line, then Enter and *remember trigger*. The item goes to her ECHS just ahead of the line, so she needs v1.35.0 or newer; the popup tells you if hers is older.
 * **Naked and tied together** (since v1.22.1): seeing herself undressed and seeing herself tied run side by side, and each is ended by its own release above. The frozen-outfit illusion is the one that doesn't mix: starting it ends both, and starting either of these ends it (the hypnotist is told).
@@ -458,7 +460,7 @@ To configure subconscious triggers that activate days later or suggestions that 
 
 Every trigger, including a compulsion or one named and filled on a single line (*"Missy, when you hear ember glow, kneel"*), is saved only by *"Missy, remember trigger"*. *"Missy, forget the trigger"* cancels it.
 
-**Carrying a suggestion past waking** (needs **Deep (60)** earned depth, like planting):
+**Carrying a suggestion past waking** (needs **Deep (60)**, and [someone you let use them](Depth-and-Trust#lasting-effects-who-may-use-them), like planting):
 
 | Say | What It Does |
 |---|---|

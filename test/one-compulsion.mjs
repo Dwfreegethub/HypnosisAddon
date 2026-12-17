@@ -56,11 +56,12 @@ const check = (label, got, want) => {
 };
 let clock = Date.now();
 Date.now = () => clock;
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction", "arousalControl", "speechRestriction"]) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
 storage.setTriggerDuration(10);
 const say = (line, from = HYP) => { voice.handleSpokenLine(from, line); drainPaced(); };
-const plant = (lines, from = HYP) => { session.forceTrance(from, 80, 80); for (const l of lines) say(l, from); say("Missy, remember trigger", from); session.wakeByHypnotist(from); drainPaced(); clock += 60_000; };
+const plant = (lines, from = HYP) => { session.forceTrance(from, 80); for (const l of lines) say(l, from); say("Missy, remember trigger", from); session.wakeByHypnotist(from); drainPaced(); clock += 60_000; };
 const mine = () => storage.listTriggers().filter((t) => t.fireOn && t.installedBy === HYP);
 let handler = null;
 globalThis.ChatRoomRegisterMessageHandler = (h) => { if (h.Description.includes("activity compulsions")) handler = h; };

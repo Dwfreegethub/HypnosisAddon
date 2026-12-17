@@ -28,22 +28,21 @@ import { getLastSeenVersion, setLastSeenVersion } from "./storage";
 
 /** The note for the release this build belongs to. Plain words, shown as they are. */
 export const UPDATE_NOTE: { version: string; text: string } = {
-	version: "1.56.9",
-	text: "Security fix: text from other players could be treated as part of the page in your chat. It is always plain text now. Please make sure you are on this version. Also fixed: /echs Safeword typed with a capital letter, as phones often do, only showed the menu. It frees you now, and every other /echs command works with a capital too. Since v1.56.6, going under is easier, above all with someone new: about 2 times in 3 if you Agree, 1 in 3 if you Ignore, and rarely if you Fight. Once it takes, it no longer slips away at the last moment. Arousal and drugs each have their own Off, Low, Medium or High on the Inductions tab. Your trust, skill, experience and settings are kept. Also fixed: /echs import, cuddles counted as something put on you, and imagined ropes that did not show. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis.",
+	version: "1.66.3",
+	text: "A big update. Please check one setting: Lasting effects are for, on the Triggers tab. It says who can give you illusions, triggers and suggestions that stay after you wake, and starts at your owner, lovers and friends. Keyholders and anyone you trust a lot (65 or more) always count. Earned depth is gone: there is one depth now, and sinking deeper counts. Triggers you already have stay. Also new: clearer setup questions, permissions in groups with a search, hard limits on the Permissions tab, and many fixes, with the security fix of v1.56.9 included. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis.",
 };
 
 /** The note for dev builds, shown once to anyone who last saw a version before `version`. Leave it alone
  * for small changes: those stay silent on dev. `beep` is the short pop-up, `text` the chat line. */
 export const DEV_NOTE: { version: string; beep: string; text: string } = {
-	version: "1.56.0",
-	beep: "This dev build has some big changes: going under is easier, and more. The details are in your chat.",
+	version: "1.60.0",
+	beep: "This dev build changes who can plant triggers in you. Please check one setting: the details are in your chat.",
 	text:
-		"This dev build has some big changes, and they need testing. " +
-		"Going under is easier, above all with someone new: about 2 times in 3 if you Agree, 1 in 3 if you Ignore, and rarely if you Fight. " +
-		"Once it takes, it no longer slips away at the last moment. " +
-		"Arousal and drugs each have their own Off, Low, Medium or High on the Inductions tab. " +
-		"Your trust, skill, experience and settings are kept. " +
-		"Triggers and suggestions were also reorganised behind the scenes. " +
+		"This dev build changes who can give you illusions, triggers and suggestions that stay after you wake. " +
+		"Please check one setting: Lasting effects are for, on the Triggers tab of your ECHS settings. It starts at your owner, lovers and friends. " +
+		"Your keyholders, and anyone you trust a lot (65 or more), always count. " +
+		"Those effects used to need a second kind of depth, earned depth. That is gone: there is one depth now, and sinking deeper counts. " +
+		"Triggers you already have stay. " +
 		"If something acts up, you can go back: switch ECHS to stable in FUSAM and reload the game. " +
 		"Either way, please tell us how it went: go to the room Erotic Chat Hypnosis and type /bot feedback and your message.",
 };
@@ -63,6 +62,11 @@ export function compareVersions(a: string, b: string): number {
 		if (d) return d > 0 ? 1 : -1;
 	}
 	return 0;
+}
+
+/** "1.26.0" >= "1.25.3"? For what another player's ECHS says it is: missing or unreadable is too old. */
+export function versionAtLeast(version: string | undefined, min: string): boolean {
+	return /^\D*\d+\D+\d+\D+\d/.test(version ?? "") && compareVersions(version!.replace(/^\D+/, ""), min) >= 0;
 }
 
 /** The words for this version: the note if it was written for it, otherwise just that it updated. */

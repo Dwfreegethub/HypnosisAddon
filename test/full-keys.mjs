@@ -37,6 +37,7 @@ const check = (name, ok, failure) => { if (ok) pass++; else { fail++; console.lo
 const deliver = (from, message) => messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: from, Dictionary: [{ message }] });
 const req = (from, body) => { hidden = []; local = []; deliver(from, { type: "remote-request", feature: "settings", ...body }); return hidden.filter((m) => m.to === from).at(-1); };
 const choose = (from, key, value) => req(from, { action: "choose", key, value });
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 storage.setFeature("hypnoEnabled", true);
 storage.setKeyholder(KAY, "Kay", "full");
 storage.setKeyholder(MOE, "Moe", "moderate");
@@ -65,10 +66,9 @@ r = choose(KAY, "depth:sightControl", "55");
 check("full: a depth", depth.requiredDepth("sightControl") === 55 && /now 55/.test(r?.settingsResult?.text ?? ""), `55, got ${depth.requiredDepth("sightControl")} ${JSON.stringify(r?.settingsResult)}`);
 r = choose(KAY, "triggerDuration", "45");
 check("full: trigger duration", storage.getTriggerDuration() === 45 && /45 min/.test(r?.settingsResult?.text ?? ""), `45, got ${storage.getTriggerDuration()}`);
-choose(KAY, "reach:triggerControl", "arousal");
-check("full: chemical reach on an earned-only gate", storage.getChemicalReach("triggerControl") === true, "opened");
-choose(KAY, "reach:triggerControl", "earned");
-check("  and back", storage.getChemicalReach("triggerControl") === false, "closed");
+choose(KAY, "lastingFor", "owner");
+check("full: who lasting effects are for", storage.getLastingFor() === "owner", `owner, got ${storage.getLastingFor()}`);
+choose(KAY, "lastingFor", "friends");
 
 // Moderate and minimal: refused, nothing changes. Even the most closed option is not an "off".
 for (const [who, name] of [[MOE, "moderate"], [MIN, "minimal"]]) {
@@ -105,13 +105,11 @@ check("duration past a day refused", storage.getTriggerDuration() === 45 && r?.s
 r = choose(KAY, "depth:notAGate", "10");
 check("an unknown gate is unreachable", r?.settingsResult?.ok === false && /not something a keyholder can change/.test(r.settingsResult.text), `refused, got ${JSON.stringify(r?.settingsResult)}`);
 
-// 3. The CNC skill rung is not offered; reach only on the two gates she could open herself.
+// 3. The CNC skill rung is not offered.
 r = choose(KAY, "skillHonour", "full");
 check("skill can beat my resistance: refused", storage.getSkillHonour() === "capped" && r?.settingsResult?.ok === false, `capped kept, got ${storage.getSkillHonour()}`);
-r = choose(KAY, "reach:carryForward", "arousal");
-check("reach on carry-forward: unreachable", storage.getChemicalReach("carryForward") === false && r?.settingsResult?.ok === false, "refused");
-r = choose(KAY, "reach:sightControl", "arousal");
-check("reach on an ordinary gate: unreachable", r?.settingsResult?.ok === false, "refused");
+r = choose(KAY, "reach:triggerControl", "arousal");
+check("an older keyholder's arousal choice, gone since v1.60.0: refused, and they are told", r?.settingsResult?.ok === false, "refused");
 
 // 4. Reset to defaults.
 choose(KAY, "depth:speechRestriction", "70");
@@ -128,7 +126,7 @@ check("  'changed' can't be picked", r?.settingsResult?.ok === false, "refused")
 r = req(KAY, { action: "read" });
 const sent = r?.settings?.choices ?? [];
 const keysSent = new Set(sent.map((c) => c.key));
-check("snapshot carries the new choices", ["triggerScope", "triggerDuration", "trustDecay", "depth:sightControl", "reach:triggerControl", "arousalStrength", "drugStrength", "skillHonour", "depthDefaults"].every((k) => keysSent.has(k)), `all of them, got ${[...keysSent].join(",")}`);
+check("snapshot carries the new choices", ["triggerScope", "triggerDuration", "trustDecay", "depth:sightControl", "lastingFor", "arousalStrength", "drugStrength", "skillHonour", "depthDefaults"].every((k) => keysSent.has(k)), `all of them, got ${[...keysSent].join(",")}`);
 check("  the old choices come first (a v1.16.1 keyholder keeps 20)", sent.slice(0, 11).every((c) => !/^(depth|reach):|trigger|trust|chemical|skill/.test(c.key)), `the original 11 first, got ${sent.slice(0, 11).map((c) => c.key).join(",")}`);
 check("  fits the keyholder's 80", sent.length > 20 && sent.length <= 80 && sent.every((c) => c.key.length <= 40 && c.value.length <= 40), `21-80 short choices, got ${sent.length}`);
 check("  every choice on a reachable tab", menu.remoteChoices().every((c) => menu.REMOTE_TABS.includes(c.tab)), "each tab in REMOTE_TABS");

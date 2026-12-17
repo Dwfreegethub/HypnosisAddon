@@ -45,7 +45,7 @@ check("no session: enter refuses", session.enterWalkingTrance(), false);
 check("  and nothing is walking", effects.isWalkingTrance(), false);
 
 // --- under, at full trance: frozen and fully veiled -----------------------------------------
-check("forced under", session.forceTrance(HYP, 80, 80), null);
+check("forced under", session.forceTrance(HYP, 80), null);
 check("full trance freezes", frozen(), true);
 check("  and draws the full veil", fade(), effects.TRANCE_FADE_OPACITY);
 check("  not walking", effects.isWalkingTrance(), false);
@@ -85,7 +85,7 @@ say("Missy, walk with me.");
 check("no session: walking line does nothing", effects.isWalkingTrance(), false);
 
 // --- entering, then waking, leaves nothing behind -------------------------------------------
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 say("Missy, walk with me.");
 check("walking again", effects.isWalkingTrance(), true);
 session.safeword();
@@ -95,7 +95,7 @@ check("  and the freeze", frozen(), false);
 
 // --- v1.53.1: "on your feet" is stand, not walking (the popup and wiki offer it for stand) ------
 check("on your feet is not a walking line", voice.walkingLineKind("Missy, on your feet."), null);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 say("Missy, on your feet.");
 check("  under, it does not start walking", effects.isWalkingTrance(), false);
 session.safeword();

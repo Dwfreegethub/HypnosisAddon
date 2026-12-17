@@ -1,3 +1,6 @@
+import { plural } from "./words";
+import { parseTriggerOption, parseTriggerOptions, optionWords, FIRST_STEP_FIELDS } from "./trigger-options";
+export { parseTriggerOption, parseTriggerOptions };
 import { isIgnoredItem } from "./ignored-items";
 import { log, warn, isTestingMode, isUnitTestBundle } from "./log";
 import { nameOrNumber, roomCharacter, escapeRegExp } from "./names";
@@ -8,7 +11,6 @@ import {
 	isSelfReferential,
 	mentionsAnyName,
 	playerOwnNames,
-	SAY_TIME_WORDS,
 	TRIGGER_STEP_BASE_MS,
 	TRIGGER_STEP_JITTER_MS,
 	setLineHeardAt,
@@ -37,16 +39,14 @@ export { matchSuggestion, matchBodyPartCommand, suggestionHelp, describeMatch, t
 export { unstutter, stripOOC, mentionsAnyName, playerOwnNames, asAddressed } from "./voice-common";
 import {
 	matchActivityCommand,
-	handleFeelReal,
-	handleSeeRelease,
-	handleSeeIllusion,
-	handlePickedItem,
 	handlePhantomTouch,
 	hintNameAPart,
+	stopRepeatedTouch,
 	handleActivityCommand,
 	handleTargetedActivityCommand,
-	recordHeldPick,
 } from "./voice-activities";
+import { handleFeelReal, handleSeeRelease, handleSeeIllusion, handlePickedItem, recordHeldPick } from "./voice-illusions";
+export { bindReminder, handlePickedItem } from "./voice-illusions";
 export {
 	type ActivityVerb,
 	ACTIVITY_VERBS,
@@ -60,33 +60,25 @@ export {
 	repeatCount,
 	matchActivityCommand,
 	parseActId,
-	bindReminder,
-	handlePickedItem,
 	type TargetedActivityCommand,
 	type PenetrateTool,
 	matchTargetedActivityCommand,
 } from "./voice-activities";
 import {
-	COMPULSION_ACTS,
-	DEFAULT_ACT_OBJECT,
 	itemEvent,
 	lockEvent,
 	KIND_CHASTE,
 	KIND_VIBE,
 	kindEvent,
 	eventSlot,
-	compulsionAct,
 } from "./compulsion-acts";
-import { registerPlantedSource, registerPlantedDescriber, MAX_PLANTED_ENTRIES, ORDINALS } from "./planted";
+import { registerPlantedSource, registerPlantedDescriber, MAX_PLANTED_ENTRIES } from "./planted";
 import { handleProbe, tryClaim, parseTakeover, type ClaimKind } from "./discovery";
 import { canCommand, handleOpenLine, handleHandLine, isOtherVoice } from "./others";
 import { currentPoseStates } from "./pose-states";
 import { onTeardown, onWakeKeep, onWake, onTotalStop } from "./teardown";
 import { splitChainLine, takeHold, takeKeep, describeWait, isBigPlanter } from "./chain";
-import {
-	isWalkingTrance,
-	withForcedSpeech,
-} from "./effects";
+import { isWalkingTrance, withForcedSpeech } from "./effects";
 import { hearingMode, hearsLine } from "./suppression";
 import { setBodyPartBlocked, setAllSelfTouchBlocked } from "./selftouch";
 import {
@@ -128,13 +120,12 @@ import { rememberFrom, hasForgottenFor } from "./forget";
 import { describeAction, reapplyAction, undoAction, registerSuggestionActions, kindOf, type FireContext } from "./trigger-actions";
 // Kept on voice.ts's surface: the tests and older callers read it from here.
 export { describeAction };
-import { parseMustSay, unwrapSaid, isSpeakFreely, mustSayActionId, requireSay, clearMustSay, currentMustSay } from "./must-say";
+import { parseMustSay, isSpeakFreely, mustSayActionId, requireSay, clearMustSay, currentMustSay } from "./must-say";
 import { matchPet, isPetRelease, petActionId, describePet, petLine, applyPet, releasePet, currentPet, PET_PREFIX } from "./pet-speech";
 import { depthAllows, depthRefusal, tierOf, tierLabel, gateFor } from "./depth";
 import { flavor, announce, announceBodyPartApplied, gentleRiseLine } from "./flavor";
 import { countStart, countNumber } from "./count-wake";
 import { isHardLimited, HARD_LIMIT_WORDS } from "./hard-limits";
-import { parseClock, clockState, describeClock } from "./clock";
 import { tellPlayer } from "./notify";
 import { matchSeeIllusion, SEE_PREFIX } from "./see";
 import { registerHiddenHandler } from "./messaging";
@@ -165,42 +156,15 @@ import {
 	beginRecording,
 	renameRecording,
 	recordAction,
-	triggersFiredBy,
-	triggersReleasableBy,
-	triggersArmed,
-	installerHasSession,
-	tellHypnotist,
-	tellHypnotistWithList,
-	holdHypnotistNotes,
-	takeHeldNotes,
-	sendHeldNotes,
-	type HeldNote,
-	triggerStrength,
-	describeStrength,
-	pruneFadedTriggers,
-	reinforceTriggersBy,
-	noteTriggerFired,
-	TRIGGER_GHOST_THRESHOLD,
 	applyRecordingOption,
-	markSpent,
-	describeOptions,
-	TriggerOption,
 	DROP_ACTION,
 	sayActionId,
-	TriggerCondition,
-	MAX_WAKE_DELAY_MS,
-	resolveWatch,
 	describeRecording,
-	compulsionsFor,
 	addReaction,
+	reactionRefusal,
 	recordedActionCount,
 	isRecordingWord,
 	REACT_PREFIX,
-	describeConditionFor,
-	dueCompulsions,
-	triggerCanFire,
-	describeCondition,
-	isExpired,
 	recordingBy,
 	openRecordingStep,
 	dropEmptyStep,
@@ -208,7 +172,62 @@ import {
 	setRecordingKeep,
 	currentStepNumber,
 	describeChain,
-} from "./triggers";
+} from "./trigger-record";
+import { triggersFiredBy, triggersReleasableBy, triggersArmed, installerHasSession, describeOptions, herLimits } from "./triggers";
+import { tellHypnotist, tellHypnotistWithList, holdHypnotistNotes, takeHeldNotes, sendHeldNotes, type HeldNote } from "./trigger-notes";
+import {
+	triggerStrength,
+	describeStrength,
+	pruneFadedTriggers,
+	reinforceTriggersBy,
+	noteTriggerFired,
+	TRIGGER_GHOST_THRESHOLD,
+	markSpent,
+	triggerCanFire,
+	isExpired,
+} from "./trigger-strength";
+import {
+	resolveWatch,
+	compulsionsFor,
+	describeConditionFor,
+	describeCondition,
+} from "./trigger-conditions";
+import { compulsionKind, type ParsedCondition, type PersonKind, type TriggerCondition } from "./compulsion-kinds";
+
+import {
+	COMPULSION_RELEASE,
+	REINFORCE,
+	SAY_NORM,
+	TRIGGER_DROP,
+	TRIGGER_RELEASE,
+	cleanPhrase,
+	isDeepeningLine,
+	isTriggerReleaseLine,
+	isTriggerRemovalLine,
+	parseNumberedCompulsion,
+	parseSayClause,
+	parseTriggerControl,
+	parseTriggerRemoval,
+	personCondition,
+	takeOptions,
+} from "./trigger-words";
+// Kept on voice.ts's surface (v1.63.1 split): the tests read these from here.
+export {
+	type PlantingLine,
+	type TriggerControl,
+	type TriggerRemoval,
+	classifyPlantingLine,
+	isCompulsionReleaseLine,
+	isDeepeningLine,
+	isReinforceLine,
+	isTriggerReleaseLine,
+	isTriggerRemovalLine,
+	parseCondition,
+	parseNumberedCompulsion,
+	parseSayClause,
+	parseTriggerControl,
+	parseTriggerRemoval,
+} from "./trigger-words";
 
 // Natural-language suggestion parsing — the design doc's "free-form primary, /suggest as
 // fallback" approach, in stub form with three suggestions.
@@ -368,7 +387,7 @@ function handleRemember(sender: number, line: string): boolean {
 	if (!r) return false;
 	if (r.restored) {
 		tellPlayer("It all comes back to you, every moment of it, clear again.");
-		tellHypnotist(sender, `[forget] They remember it all again (${r.restored} line${r.restored === 1 ? "" : "s"} back).`);
+		tellHypnotist(sender, `[forget] They remember it all again (${plural(r.restored, "line")} back).`);
 	} else {
 		tellPlayer("Whatever was going to slip away stays with you after all.");
 		tellHypnotist(sender, "[forget] They will remember this after all.");
@@ -444,6 +463,8 @@ export const OBJECT_VERBS = new Set([
 	"fuck", "penetrate", "screw", "pound",
 	// v1.34.0: "trample Rei", "sit in Rei's lap", "rest your head against Rei's chest".
 	"trample", "in", "against",
+	// v1.65.0: "cup Rei's breasts"; and "strip Rei" is no order to strip herself.
+	"cup", "strip", "undress",
 ]);
 
 const bareWord = (w: string) => w.replace(/[^A-Za-z]/g, "").toLowerCase();
@@ -615,38 +636,6 @@ export function otherRoomNames(speaker: number): string[] {
 // Recording control phrases, and firing. See triggers.ts for the gates and why they differ
 // from everything else.
 
-const TRIGGER_START = [
-	/\byour trigger (?:word|phrase) is (.+)$/,
-	/\bthe trigger (?:word|phrase) is (.+)$/,
-	/\byour (?:new )?trigger is (.+)$/,
-	/\bwhen (?:i say|you hear) (.+)$/,
-];
-const TRIGGER_COMMIT = [/\bremember (?:the |this |that )?trigger\b/, /\bthe trigger is set\b/, /\block (?:it |that )?in\b/];
-const TRIGGER_CANCEL = [/\b(?:forget|cancel|never mind|nevermind) (?:the |that |this )?trigger\b/];
-// An instant drop, recorded into the trigger being planted (v0.90.0). Every form ends in trance or
-// "under", never a bare "drop": "drop on your knees" is kneel, and must stay kneel.
-// "under" alone, never "under the table": a following object makes it a place, not a trance.
-const DROP_INTO = String.raw`(?:straight |right |back |deep |deeply |down )*(?:into (?:a )?(?:deep )?trance|under(?! (?:the|a|an|my|your|his|her|their|it|that|this|there)\b))`;
-const TRIGGER_DROP = [
-	new RegExp(String.raw`\byou (?:will |ll )?(?:drop|sink|fall|slip|go) ${DROP_INTO}\b`),
-	new RegExp(String.raw`\b(?:it|this|that|this trigger|that trigger|the word|the words) (?:will )?(?:drops?|puts?|sends?|takes?) you ${DROP_INTO}\b`),
-];
-
-/** Strip the subject's own name out of a captured phrase.
- *
- * Needed because the name gate requires the name SOMEWHERE in the line, and the phrase is
- * captured to end-of-line — so "your trigger word is sleepy, Missy" would otherwise store
- * the trigger as "sleepy missy" and never fire when the hypnotist just says "sleepy". */
-function cleanPhrase(raw: string): string {
-	let phrase = raw.trim();
-	for (const name of playerOwnNames()) {
-		const n = normalize(String(name));
-		if (!n) continue;
-		phrase = phrase.replace(new RegExp(`\\b${escapeRegExp(n)}\\b`, "g"), " ");
-	}
-	return phrase.replace(/\s+/g, " ").trim();
-}
-
 /** Should this line be hidden from the subject entirely?
  *
  * While a trigger is being planted, the hypnotist's setup lines name the phrase and each
@@ -672,410 +661,10 @@ export function isTriggerSetupLine(sender: number, content: string): boolean {
 	return !!matchFeelReal(line) || !!matchSeeIllusion(line) || !!matchPhantomTouch(line) || !!matchSuggestion(line) || !!matchBodyPartCommand(line) || !!matchActivityCommand(line);
 }
 
-// Options the installer can speak while a trigger is being recorded (v0.87.0, design.md "Trigger
-// Overhaul"). Worded the way someone would say it in a scene, not as settings — DW asked for these
-// to sound as natural as possible.
-//
-// Matched against a light normalisation that KEEPS DIGITS: normalize() turns "lasts 2 hours" into
-// "lasts hours". Apostrophes become spaces, so "you'll" is "you ll" and "it's" is "it s".
-//
-// Every pattern is anchored on the trigger itself ("this trigger", "it", "the word") or on who says
-// it, never on a bare time or a bare "once". A recording is in progress when these are heard, and a
-// line that is not an option is RECORDED as a suggestion — so "Missy, for the next hour you cannot
-// move" has to stay a suggestion, not quietly become a lifespan. Checked BEFORE the start patterns,
-// because "only when I say it exactly" contains TRIGGER_START's "when I say (.+)".
-const OPT_SUBJ = String.raw`(?:this trigger|that trigger|the trigger|this word|that word|this phrase|that phrase|it)`;
-/** What goes in front of an option's verb (v1.29.4, a player's report). Filler words may sit around
- * "will": "it will also last forever", "it still works every time", "it will always work every time".
- * And the trigger may go unsaid when "will" opens the line, with at most the name before it: "Missy, will
- * work every time, you hear me?". Not after you/I/we/she/he/they, so "you will stay for 2 hours" stays a
- * suggestion. The lookbehind keeps the name out of the match, so takeOptions does not cut it out. */
-const OPT_FILL = String.raw`(?:(?:also|still|always|now|just|really|even|then|truly|definitely|surely) )*`;
-const OPT_HEAD = String.raw`(?:\b${OPT_SUBJ} ${OPT_FILL}(?:will )?${OPT_FILL}|(?<=^(?!(?:you|i|we|she|he|they) )(?:[a-z]+ )?)${OPT_FILL}will ${OPT_FILL})`;
-const OPT_YOU = String.raw`(?:you will|you ll|you)`;
-const OPT_OBEY = String.raw`(?:obey|respond to|answer|react to)`;
-const OPT_NUM = String.raw`(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty five|forty|fifty|sixty|ninety|half an?)`;
-const OPT_UNIT = String.raw`(minutes?|mins?|hours?|hrs?|days?)`;
-const NUMBER_WORDS: Record<string, number> = {
-	a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
-	ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, "forty five": 45, forty: 40,
-	fifty: 50, sixty: 60, ninety: 90, "half a": 0.5, "half an": 0.5,
-};
-const UNIT_MS: Record<string, number> = { m: 60_000, h: 3_600_000, d: 86_400_000 };
-
-const OPTION_PATTERNS: { pattern: RegExp; option: (m: RegExpExecArray) => TriggerOption | null }[] = [
-	// Whole words only. First: the "only when I say it ..." family below would read these as
-	// "only me" if they came later.
-	...[
-		String.raw`\bonly (?:when|if) (?:you hear |i say )?(?:it|the word|the words|the phrase|those words|that word|that phrase) (?:exactly|on its own|by itself|alone)\b`,
-		String.raw`\bonly the (?:exact|whole) (?:word|words|phrase)\b`,
-		String.raw`\b(?:exactly|precisely) as i say it\b`,
-		String.raw`\b(?:it|the word|the words|the phrase) (?:has|have|needs?) to be (?:said )?(?:exactly|on its own|by itself|whole)\b`,
-		String.raw`\bnot (?:as )?(?:a )?part of (?:another|other|a longer) words?\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "strict", value: true }) })),
-	// Works once / every time.
-	...[
-		String.raw`${OPT_HEAD}(?:only )?works? (?:only )?(?:once|one time)\b`,
-		String.raw`\b${OPT_YOU} (?:only )?${OPT_OBEY} (?:it|this|that|this trigger|that trigger) (?:only )?(?:once|one time)\b`,
-		String.raw`\b(?:it is|it s|this is) (?:a )?one (?:time|shot|use)(?: only| trigger| thing)?\b`,
-		String.raw`\bonce and then (?:it is |it s |it will be )?(?:gone|done|forgotten)\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "once", value: true }) })),
-	...[
-		String.raw`${OPT_HEAD}works? every (?:single )?time\b`,
-		String.raw`\b${OPT_YOU} ${OPT_OBEY} (?:it|this|that|this trigger|that trigger) every (?:single )?time\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "once", value: false }) })),
-	// Holds while the item is on (v1.16.20, DW): an item compulsion only; applyRecordingOption says so
-	// otherwise. "this trigger holds while you wear it", "it lasts until it comes off".
-	...[
-		String.raw`${OPT_HEAD}(?:holds?|lasts?|stays?|works?|keeps? you)(?: on)? (?:for )?(?:as long as|while|until) (?:you (?:wear|have) (?:it|them|that|the item)(?: on)?|(?:it|they|that|the item) (?:is|s|are|re|comes?|come|gets?|get) (?:off|removed|taken off)|(?:it|they|that|the item) (?:is|s|are|re|stays?|stay) on)\b`,
-		// A garment taken off (v1.18.0): "this trigger holds while you are naked", "until you are
-		// dressed again", "while it stays off", "until it goes back on".
-		String.raw`${OPT_HEAD}(?:holds?|lasts?|stays?|works?|keeps? you)(?: on)? (?:for )?(?:as long as|while|until) (?:you (?:are|re|stay|remain) (?:naked|undressed|bare|stripped|nude|topless|bottomless|barefoot)|you (?:are|re|get) dressed(?: again)?|(?:it|they|that) (?:is|s|are|re|stays?|stay) off|(?:it|they|that) (?:goes?|go|is put|are put|comes?|come) back on)\b`,
-		// A pose (v1.19.8, DW): "this trigger holds while you kneel", "while you stay like that",
-		// "until you stand up", "as long as you stay on your knees".
-		String.raw`${OPT_HEAD}(?:holds?|lasts?|stays?|works?|keeps? you)(?: on)? (?:for )?(?:as long as|while|until) (?:you (?:stay |remain |are |keep )?(?:kneel(?:ing)?|on your knees|on all fours|hogtied|like that|that way|like this|in that (?:pose|position)|in this (?:pose|position)|(?:with )?your (?:arms|hands|legs) (?:up|out|down|behind your back|spread|open|closed|together))|you (?:stand|get) up|you move(?: again)?|you change (?:your )?(?:pose|position))\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "whileWorn" }) })),
-	// v1.19.4 (DW): "you cannot take it off", "you can't remove it", "you are unable to take it off".
-	...[
-		String.raw`\byou (?:cannot|can t|can not|cant|will not|won t|wont|are not able to|are unable to|may not|must not) (?:take (?:it|them|that) off|take off (?:it|them|that)|remove (?:it|them|that)|get (?:it|them|that) off|struggle out of (?:it|them|that))\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "noRemove" }) })),
-	// Lifespan.
-	...[
-		String.raw`${OPT_HEAD}(?:only )?(?:lasts?|holds?|stays?|works?) (?:for )?(?:the next )?(?:about )?${OPT_NUM} ${OPT_UNIT}\b`,
-		String.raw`${OPT_HEAD}(?:fades?|wears? off|goes away|disappears?|ends?|expires?) (?:in|after) (?:about )?${OPT_NUM} ${OPT_UNIT}\b`,
-		String.raw`\b${OPT_YOU} (?:only )?${OPT_OBEY} (?:it|this|that|this trigger|that trigger) for (?:the next )?(?:about )?${OPT_NUM} ${OPT_UNIT}\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: lifespanOption })),
-	...[
-		String.raw`${OPT_HEAD}(?:lasts?|stays?|holds?) forever\b`,
-		String.raw`${OPT_HEAD}never (?:fades?|wears? off|goes away|ends?|expires?)\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "lifespan", ms: 0 }) })),
-	// Who may fire it. The subject's own setting still caps whatever is asked for here.
-	...[
-		String.raw`\b(?:anyone|anybody|everyone|whoever) (?:can|may|could) (?:use|say|fire) (?:it|this|that|this trigger|that trigger|the word|the words|those words)\b`,
-		String.raw`\bwhoever says (?:it|this|that|the word|the words|those words)\b`,
-		String.raw`\bno matter who says (?:it|this|that|the word|the words|those words)\b`,
-		String.raw`\b${OPT_SUBJ} works for (?:anyone|anybody|everyone)\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "scope", scope: "everyone" }) })),
-	...[
-		String.raw`\byour owner (?:can|may|could) (?:also )?(?:use|say|fire) (?:it|this|that)\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "scope", scope: "owner" }) })),
-	...[
-		String.raw`\byour (?:lovers?|partners?) (?:can|may|could) (?:also )?(?:use|say|fire) (?:it|this|that)\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "scope", scope: "lovers" }) })),
-	...[
-		String.raw`\byour friends? (?:can|may|could) (?:also )?(?:use|say|fire) (?:it|this|that)\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "scope", scope: "friends" }) })),
-	...[
-		String.raw`\bonly (?:i|me) (?:can|may|could) (?:use|say|fire) (?:it|this|that|this trigger|that trigger)\b`,
-		String.raw`\b${OPT_SUBJ} (?:only )?works for me(?: alone| only)?\b`,
-		String.raw`\bonly (?:from|in) my voice\b`,
-		String.raw`\bonly (?:when|if) i say (?:it|this|that|the word|the words|those words)\b`,
-	].map((src) => ({ pattern: new RegExp(src), option: (): TriggerOption => ({ kind: "scope", scope: "hypnotist" }) })),
-];
-
-function lifespanOption(m: RegExpExecArray): TriggerOption | null {
-	const amount = /^\d+$/.test(m[1]) ? Number(m[1]) : NUMBER_WORDS[m[1]];
-	const ms = UNIT_MS[m[2][0]];
-	if (!amount || !ms) return null;
-	return { kind: "lifespan", ms: Math.round(amount * ms) };
-}
-
-/** The pure half of option parsing, exported for the suite. */
-export function parseTriggerOption(content: string): TriggerOption | null {
-	const text = content
-		.toLowerCase()
-		.replace(/[^a-z0-9\s]/g, " ")
-		.replace(/\s+/g, " ")
-		.trim();
-	if (!text) return null;
-	for (const { pattern, option } of OPTION_PATTERNS) {
-		const match = pattern.exec(text);
-		if (match) return option(match);
-	}
-	return null;
-}
-
-// Words a trigger makes the subject say (v0.90.0, Build 5): "Missy, you will say 'I obey'", with an
-// optional "three times" for a mantra. Read from the RAW line, not the normalised one — the words
-// are spoken back exactly as the hypnotist typed them, capitals and punctuation included.
-// "answer"/"reply"/"respond" count only with "with", so "you will answer my questions" stays
-// conversation. Nothing-to-say objects ("say nothing", "not a word") are silence, not speech.
-const SAY_RAW =
-	/\byou(?:\s+will|\s*['‘’ʼ]ll)?\s+(?:say|repeat|recite|(?:answer|reply|respond)\s+with)(?:\s+(?:the\s+words|these\s+words|this))?\s*[,:]?\s+(.+?)\s*$/i;
-/** The same clause on NORMALISED text, to split it off a start line. */
-const SAY_NORM = /\byou (?:will |ll )?(?:say|repeat|recite|(?:answer|reply|respond) with)\b/;
-const SAY_TIMES = /[\s,.;:]*\b(one|two|three|four|five|\d+)\s+times?[.!]*$|[\s,.;:]*\b(once|twice|thrice)[.!]*$/i;
-const NOT_WORDS = /^(?:nothing|anything|a word|not a word|no more|another word|a thing|out loud|aloud)[.!]*$/i;
-
-/** The words, and how many times, from a raw line — or null. Exported for the suite. */
-export function parseSayClause(raw: string): { text: string; times: number } | null {
-	const match = SAY_RAW.exec(raw);
-	if (!match) return null;
-	let text = match[1];
-	let times = 1;
-	const t = SAY_TIMES.exec(text);
-	if (t) {
-		const word = (t[1] ?? t[2]).toLowerCase();
-		times = /^\d+$/.test(word) ? Number(word) : SAY_TIME_WORDS[word] ?? 1;
-		text = text.slice(0, t.index);
-	}
-	text = unwrapSaid(text);
-	if (!text || NOT_WORDS.test(text)) return null;
-	return { text, times: Math.max(1, Math.min(5, times)) };
-}
-
-// Delayed compulsions (trigger overhaul Build 6): a start line that names a CONDITION instead of a
-// word. "Missy, five minutes after you wake, you will kneel" · "when Rei comes in, you will kneel"
-// · "when I speak, you will say 'yes'". Matched on the digit-keeping normalisation the options use,
-// since "5 minutes" must survive. Checked before TRIGGER_START, whose "when you hear (.+)" would
-// otherwise read "when you hear Rei's voice" as a trigger word.
-// v1.16.12 (DW 2026-11-22): "whenever" / "every time" / "each time" / "any time" start one too,
-// and mean it works every time without being told (EVERY_LEAD).
-const COND_LEAD = String.raw`(?:whenever|every time|each time|any time|when|as soon as|the moment|once)`;
-const EVERY_LEAD = /^\s*(?:whenever|every time|each time|any time)\b/;
-// v0.92.4 (DW, 2026-09-26: "after you wake" lines woke her instead of planting). These all plant
-// now: "after you wake", "upon waking", "when you awaken", "once you are awake again". Not "on
-// waking": "come on, you, wake up" would read as a condition.
-const WAKE_VERB = String.raw`(?:you (?:wake(?: up)?|awaken|awake|are (?:wide )?awake(?: again)?|open your eyes|come out of (?:it|trance|the trance|this))|waking(?: up)?|awakening)`;
-const WAKE_LEAD = String.raw`(?:${COND_LEAD}|(?:right |just |soon |straight )?after|upon)`;
-const COND_WAKE_DELAY = new RegExp(String.raw`\b(?:in |exactly |about |some )?${OPT_NUM} ${OPT_UNIT} after ${WAKE_VERB}\b`);
-const COND_WAKE_NOW = new RegExp(String.raw`\b${WAKE_LEAD} ${WAKE_VERB}\b`);
-const COND_ARRIVE = new RegExp(
-	String.raw`\b${COND_LEAD} ([a-z]+) (?:comes? (?:in|back|here)|arrives?|enters?|walks? in|joins? us|shows? up|gets? here)\b`,
-);
-const COND_SPEAK = new RegExp(
-	String.raw`\b${COND_LEAD} ([a-z]+) (?:speaks?|talks?|says (?:anything|something)|speaks? to you|talks? to you)\b|\b(?:when|as soon as) you hear ([a-z]+) s voice\b`,
-);
-
-// "when anyone kisses you, ..." (v1.16.9): something done TO her with a BC activity. The verb list is
-// compulsion-acts.ts's; the body part after "your" is not checked. "you" as the doer is no one.
-// Clothing (v1.18.0) can also be said with no doer ("whenever you take your top off"): anyone.
-const COND_ACTS = COMPULSION_ACTS.map((a) => ({
-	key: a.key,
-	re: new RegExp(String.raw`\b${COND_LEAD} (?!you\b)([a-z]+) ${a.phrase ?? `${a.verb} ${a.object ?? DEFAULT_ACT_OBJECT}`}\b`),
-	anyone: a.anyonePhrase ? new RegExp(String.raw`\b${COND_LEAD} ${a.anyonePhrase}\b`) : null,
-}));
-
-/** What a condition line asks for, before the name is resolved against the room. `rest` is what
- * follows the clause ("you will kneel"), lower-cased; "" when the line ends at the clause. */
-export type ParsedCondition = (
-	| { fireOn: "wake"; delayMs: number; rest: string }
-	| { fireOn: "arrive" | "speak"; who: string; rest: string }
-	| { fireOn: "act"; who: string; act: string; rest: string }
-	| { fireOn: "clock"; minute: number; rest: string }
-) & { every?: true };
-
-/** Does this line plant a compulsion that watches a person (arrival or speech)? */
-function personCondition(content: string): boolean {
-	const c = parseCondition(content);
-	return !!c && c.fireOn !== "wake" && c.fireOn !== "clock";
-}
-
-/** The pure half, exported for the suite. */
-export function parseCondition(content: string): ParsedCondition | null {
-	// normalize, not a bare punctuation strip (v1.36.0): the strip turned "you can't move" into
-	// "you can t move", which no suggestion matches, so every compulsion typed with a contraction
-	// was refused. normalize expands them first, as every live line already is.
-	const text = normalize(content);
-	// v1.16.28: the clause must not follow a suggestion on the same line. "you feel nothing when I
-	// touch you" is the numbing, not a "when I touch you" compulsion (it started one and swallowed
-	// the next lines; found by the UI lab review). Whatever comes before the clause may be a name or
-	// "listen", never something that would land on its own.
-	const afterSuggestion = (m: RegExpExecArray) => {
-		const before = text.slice(0, m.index).trim();
-		return !!before && (isRecordableAction(before) || isDeepeningLine(before));
-	};
-	const after = (m: RegExpExecArray) =>
-		text
-			.slice(m.index + m[0].length)
-			.replace(/^\s*(?:(?:and|then|so)\s+)*/, "")
-			.trim();
-	let m = COND_WAKE_DELAY.exec(text);
-	if (m && !afterSuggestion(m)) {
-		const option = lifespanOption(m);
-		if (option?.kind !== "lifespan" || option.ms <= 0) return null;
-		return { fireOn: "wake", delayMs: option.ms, rest: after(m) };
-	}
-	// "whenever …" means every time (v1.16.12).
-	const every = (m: RegExpExecArray) => (EVERY_LEAD.test(m[0]) ? { every: true as const } : {});
-	m = COND_WAKE_NOW.exec(text);
-	if (m && !afterSuggestion(m)) return { fireOn: "wake", delayMs: 0, rest: after(m), ...every(m) };
-	// A time of day on her clock (v1.49.0, clock.ts): "at 9pm, kneel", "every day at 9pm, kneel".
-	const clock = parseClock(text);
-	if (clock) {
-		const cm = { index: clock.index, 0: text.slice(clock.index, clock.index + clock.length) } as unknown as RegExpExecArray;
-		// "kneel at 9pm": the clause follows a suggestion, so it is not a compulsion start.
-		if (!afterSuggestion(cm) && onlyNameBefore(text.slice(0, clock.index))) return { fireOn: "clock", minute: clock.minute, rest: after(cm), ...(clock.every ? { every: true as const } : {}) };
-	}
-	m = COND_ARRIVE.exec(text);
-	if (m && !afterSuggestion(m)) return { fireOn: "arrive", who: m[1], rest: after(m), ...every(m) };
-	m = COND_SPEAK.exec(text);
-	if (m && !afterSuggestion(m)) return { fireOn: "speak", who: m[1] ?? m[2], rest: after(m), ...every(m) };
-	for (const a of COND_ACTS) {
-		m = a.re.exec(text);
-		if (m && !afterSuggestion(m)) return { fireOn: "act", who: m[1], act: a.key, rest: after(m), ...every(m) };
-		m = a.anyone?.exec(text) ?? null;
-		if (m && !afterSuggestion(m)) return { fireOn: "act", who: "anyone", act: a.key, rest: after(m), ...every(m) };
-	}
-	return null;
-}
-
-/** Nothing before a clock clause but her name and a filler word or two (v1.49.0): "Missy, see you
- * tomorrow at 9pm" is chat, not a compulsion, and must not start a recording. */
-function onlyNameBefore(before: string): boolean {
-	let b = ` ${before} `;
-	for (const n of playerOwnNames()) {
-		const w = normalize(String(n));
-		if (w) b = b.split(` ${w} `).join(" ");
-	}
-	// One word may be left: a name or nickname she goes by that ECHS does not know.
-	return b.replace(/\b(?:listen|now|and|so|then|okay|ok|remember|from now on|good girl|good boy|pet)\b/g, " ").trim().split(" ").filter(Boolean).length <= 1;
-}
-
-/** A pause in a raw line: punctuation, a dash, or a joining "and" / "then". */
-const PAUSE = /[,;:.!?]+\s*|\s[-–—]+\s|\s(?:and|then)\s/g;
-
-/** Is this, on its own, something that would be recorded into a trigger? */
-function isRecordableAction(text: string): boolean {
-	return !!matchFeelReal(text) || !!matchSeeIllusion(text) || !!matchPhantomTouch(text) || !!matchActivityCommand(text) || !!matchSuggestion(text) || !!matchBodyPartCommand(text);
-}
-
-/** Split a start line's raw capture at the first pause after which an action follows. `start` is
- * the TRIGGER_START pattern that matched; it is run again on the raw, lower-cased line so the
- * capture keeps its punctuation. Returns null when there is no such pause. */
-function splitStartAtAction(content: string, start: RegExp): { head: string; rest: string } | null {
-	const raw = content.toLowerCase().replace(/[‘’ʼ]/g, "'");
-	const m = start.exec(raw);
-	if (!m) return null;
-	const captured = m[1];
-	PAUSE.lastIndex = 0;
-	let p: RegExpExecArray | null;
-	while ((p = PAUSE.exec(captured))) {
-		const head = captured.slice(0, p.index).trim();
-		const rest = captured.slice(p.index + p[0].length).replace(/^\s*(?:(?:and|then)\s+)*/, "").trim();
-		// A deepening is split off too, though a trigger cannot hold one, so the phrase is not
-		// polluted with it ("silver bell sink deeper") and the hypnotist is told why (v0.95.0).
-		if (head && rest && (isRecordableAction(rest) || isDeepeningLine(rest))) return { head, rest };
-	}
-	return null;
-}
-
-export type TriggerControl =
-	| { kind: "condition"; condition: ParsedCondition }
-	| { kind: "say"; text: string; times: number }
-	/** `drop` when the start line carried its own drop clause ("when you hear X, you will drop
-	 * into trance"): the phrase is X, and the drop is recorded straight away.
-	 *
-	 * `rest`: an action said on the same line after a pause ("when you hear X, kneel"), raw, to be
-	 * recorded as if said on its own line (v0.92.0). */
-	| { kind: "start"; phrase: string; drop?: boolean; say?: { text: string; times: number }; rest?: string }
-	| { kind: "drop" }
-	| { kind: "commit" }
-	| { kind: "cancel" }
-	| { kind: "option"; option: TriggerOption }
-	| null;
-
-/** The pure half of trigger-control parsing: text in, intent out. Split from the handler
- * so the phrase capture and name-stripping — the fiddly part — can be tested without a
- * live session, exactly like matchSuggestion. */
-export function parseTriggerControl(content: string): TriggerControl {
-	const text = normalize(content);
-	if (!text || isSelfReferential(text)) return null;
-	if (TRIGGER_CANCEL.some((p) => p.test(text))) return { kind: "cancel" };
-	if (TRIGGER_COMMIT.some((p) => p.test(text))) return { kind: "commit" };
-	// A condition first (v1.16.12): a line that starts a compulsion and also says "this trigger works
-	// every time" is a compulsion with an option, not an option on nothing.
-	const condition = parseCondition(content);
-	if (condition) return { kind: "condition", condition };
-	const option = parseTriggerOption(content);
-	if (option) return { kind: "option", option };
-	for (const pattern of TRIGGER_START) {
-		const match = pattern.exec(text);
-		if (!match) continue;
-		// "when you hear sleepy time, you will drop into trance": the start pattern captures to the
-		// end of the line, so the drop clause would become part of the phrase. Split it off.
-		const captured = match[1];
-		// "when you hear X, you will say Y": the same split, for words to say. The words come from
-		// the RAW line, since they are spoken back verbatim.
-		const sayAt = SAY_NORM.exec(captured);
-		if (sayAt && sayAt.index > 0) {
-			const say = parseSayClause(content);
-			if (say) {
-				const head = captured.slice(0, sayAt.index).replace(/(?:\s+(?:and|then|so))+\s*$/, "");
-				return { kind: "start", phrase: cleanPhrase(head), say };
-			}
-		}
-		for (const drop of TRIGGER_DROP) {
-			const d = drop.exec(captured);
-			if (d && d.index > 0) {
-				// "...is ember glow and you will drop": the joining word is not part of the phrase.
-				const head = captured.slice(0, d.index).replace(/(?:\s+(?:and|then|so))+\s*$/, "");
-				return { kind: "start", phrase: cleanPhrase(head), drop: true };
-			}
-		}
-		// Any other action said on the same line, after a PAUSE: "when you hear ember glow, touch
-		// your breasts three times" (DW, 2026-09-26 — it planted the whole line as the word). Split
-		// only where the hypnotist actually paused, so a phrase with no pause in it keeps its old
-		// meaning. Read from the raw line: the pause marks and "3 times" live there.
-		const split = splitStartAtAction(content, pattern);
-		if (split) return { kind: "start", phrase: cleanPhrase(normalize(split.head)), rest: split.rest };
-		return { kind: "start", phrase: cleanPhrase(captured) };
-	}
-	if (TRIGGER_DROP.some((p) => p.test(text))) return { kind: "drop" };
-	if (SAY_NORM.test(text)) {
-		const say = parseSayClause(content);
-		if (say) return { kind: "say", ...say };
-	}
-	return null;
-}
-
 /** True while the rest of a condition line is being re-read as a suggestion to record. Firing is
  * skipped for that pass: the words after "when Rei comes in," are an instruction being planted,
  * not something said to the room that should set anything off. */
 let rereadingRest = false;
-
-/** What a line does in planting a trigger, read the way her client reads it (v1.26.0, for recording
- * a trigger set on the HYPNOTIST's client, trigger-sets.ts). `text` has her name already taken out.
- * `acts`: the line gives the trigger something to do. Null: not part of planting. Pure: nothing here
- * reads a session, a recording or the room. */
-export type PlantingLine =
-	| { kind: "start"; phrase: string; acts: boolean }
-	| { kind: "condition"; person: boolean; acts: boolean }
-	| { kind: "option" | "commit" | "cancel" }
-	| { kind: "action" };
-export function classifyPlantingLine(text: string): PlantingLine | null {
-	const parsed = parseTriggerControl(text);
-	if (parsed) {
-		if (parsed.kind === "start") return { kind: "start", phrase: parsed.phrase, acts: !!(parsed.rest || parsed.drop || parsed.say) };
-		if (parsed.kind === "condition") {
-			const c = parsed.condition;
-			return { kind: "condition", person: c.fireOn !== "wake", acts: !!takeOptions(c.rest, text).rest };
-		}
-		if (parsed.kind === "say" || parsed.kind === "drop") return { kind: "action" };
-		return { kind: parsed.kind };
-	}
-	// Raw, as isTriggerSetupLine hands the same matchers the line.
-	return normalize(text) && isRecordableAction(text) ? { kind: "action" } : null;
-}
-
-/** Options said inside a condition line ("…, this trigger works every time"), taken out of the rest
- * (normalised) and out of the raw line (words to say are read from it), and returned (v1.16.12). */
-function takeOptions(rest: string, raw: string): { rest: string; raw: string; options: TriggerOption[] } {
-	const options: TriggerOption[] = [];
-	for (let guard = 0; guard < 5 && rest; guard++) {
-		const found = OPTION_PATTERNS.map(({ pattern, option }) => ({ m: pattern.exec(rest), option })).find((x) => x.m);
-		if (!found?.m) break;
-		const opt = found.option(found.m);
-		if (opt) options.push(opt);
-		const words = found.m[0].trim().split(" ").filter(Boolean);
-		if (words.length) raw = raw.replace(new RegExp(String.raw`(?:[\s,;:.!?-]*\b(?:and|then|so)\b)?[\s,;:.!?-]*${words.join(String.raw`[^a-z0-9]+`)}[\s,;:.!?-]*`, "i"), " ");
-		rest = (rest.slice(0, found.m.index) + " " + rest.slice(found.m.index + found.m[0].length))
-			.replace(/\s+/g, " ")
-			.replace(/(?:\s*\b(?:and|then|so)\b)+\s*$/, "")
-			.trim();
-	}
-	return { rest, raw, options };
-}
 
 /** Record what a condition line asks for (its rest) into the open recording: words to say from the
  * raw line, a drop, or anything else re-read through the ordinary paths. */
@@ -1099,15 +688,25 @@ function recordRest(sender: number, rest: string, raw: string): void {
 	}
 }
 
+/** What a condition line asks for, as it is kept, or null when it names nobody we can watch for ("when
+ * she comes in"). */
+function conditionFrom(parsed: ParsedCondition, sender: number): TriggerCondition | null {
+	const watch = "who" in parsed ? resolveWatch(parsed.who, sender) : {};
+	return watch && { fireOn: parsed.fireOn, ...watch, ...compulsionKind(parsed.fireOn)!.keep(parsed) };
+}
+
 /** A condition line said while a WORD trigger is being recorded (v1.16.13; DW, "sensitive"): a
  * reaction of that word. "Missy, whenever anyone gropes you, come for me" while "sensitive" is
  * recording: groping makes her come, every time, but only while "sensitive" holds her. The whole
  * reaction is one line; options in it are dropped (a reaction is every time, while the word is on). */
 function handleReactionLine(sender: number, content: string, parsed: ParsedCondition): boolean {
-	if (parsed.fireOn === "wake" || parsed.fireOn === "clock") return false;
-	const watch = resolveWatch(parsed.who, sender);
-	if (!watch) return false;
-	const condition: TriggerCondition = { fireOn: parsed.fireOn, ...watch, ...(parsed.fireOn === "act" ? { act: parsed.act } : {}) };
+	const condition = conditionFrom(parsed, sender);
+	if (!condition) return false;
+	const refused = reactionRefusal();
+	if (refused) {
+		tellHypnotist(sender, `[trigger] Reaction not added: ${refused}.`);
+		return true;
+	}
 	const taken = takeOptions(parsed.rest, content);
 	if (!taken.rest) {
 		tellHypnotist(sender, '[trigger] A reaction needs what they will do on the same line: "Missy, whenever anyone gropes you, come for me".');
@@ -1132,23 +731,16 @@ function handleReactionLine(sender: number, content: string, parsed: ParsedCondi
 function handleConditionStart(sender: number, content: string, parsed: ParsedCondition): boolean {
 	// "when you wake up you will feel refreshed, now wake up": the line also wakes her, so it is a
 	// wake-up with some patter, not a compulsion. Left to the wake handler, as before.
-	if (parsed.fireOn === "wake" && parsed.rest && isWakeLine(parsed.rest)) return false;
+	const kind = compulsionKind(parsed.fireOn)!;
+	if (kind.soundsLikeWaking && parsed.rest && isWakeLine(parsed.rest)) return false;
 	if (isRecording()) {
 		// While a word is being recorded, a person condition is a reaction of it (v1.16.13).
-		if (parsed.fireOn !== "wake" && parsed.fireOn !== "clock" && isRecordingWord()) return handleReactionLine(sender, content, parsed);
+		if (kind.person && isRecordingWord()) return handleReactionLine(sender, content, parsed);
 		tellHypnotist(sender, '[trigger] Finish the one you are setting up first: say "remember trigger" to keep it, or "forget the trigger".');
 		return true;
 	}
-	let condition: TriggerCondition;
-	if (parsed.fireOn === "wake") {
-		condition = { fireOn: "wake", delayMs: Math.min(parsed.delayMs, MAX_WAKE_DELAY_MS) };
-	} else if (parsed.fireOn === "clock") {
-		condition = { fireOn: "clock", clockMinute: parsed.minute };
-	} else {
-		const watch = resolveWatch(parsed.who, sender);
-		if (!watch) return false; // "when she comes in" names nobody we can watch for
-		condition = { fireOn: parsed.fireOn, ...watch, ...(parsed.fireOn === "act" ? { act: parsed.act } : {}) };
-	}
+	const condition = conditionFrom(parsed, sender);
+	if (!condition) return false;
 	// One answer per line (v1.16.33): a clause that already failed on this line is not tried again
 	// by the second trigger-control pass in handleSpokenLine, which repeated every notice.
 	if (conditionFailedOnLine) return false;
@@ -1237,7 +829,7 @@ function conditionStartHeld(
 		// v1.16.33 (review F2): one answer. Dropped: "RECORDING..." and "Noted...", since nothing was
 		// recorded. Kept: whatever the rest of the line said about itself (a refusal saying why).
 		const unknown = `"${parsed.rest}" isn't something ECHS knows how to do, so no compulsion was set up.`;
-		if (parsed.fireOn === "wake") {
+		if (compulsionKind(parsed.fireOn)!.soundsLikeWaking) {
 			// v0.92.4: this used to fall through and WAKE her, since the line contains "wake". A
 			// hypnotist planting something for after the trance does not mean "wake up now", and
 			// losing the trance to a misheard suggestion is the worse failure. She stays under, and
@@ -1285,15 +877,15 @@ function handleTriggerControl(sender: number, content: string): boolean {
 		// Only meaningful mid-recording. Outside one the line falls through untouched — and it
 		// is deliberately NOT re-read as a start phrase, or "only when I say it" would begin
 		// recording a trigger called "it".
-		const message = applyRecordingOption(parsed.option);
-		if (message === null) {
+		const messages = parseTriggerOptions(content).map(applyRecordingOption);
+		if (messages[0] === null) {
 			// v1.16.33 (review F2): said with nothing recording, it got no answer, so the hypnotist
 			// thought it was kept. It still falls through (above), and is answered only when the line
 			// names a trigger: "it will last ten minutes" may be patter about anything.
 			if (!isRecording() && /\b(?:this|that|the) trigger\b/.test(normalize(content))) tellNotRecording(sender);
 			return false;
 		}
-		tellPlayer(message);
+		tellPlayer(messages[0]);
 		return true;
 	}
 	if (parsed.kind === "condition") return handleConditionStart(sender, content, parsed.condition);
@@ -1393,9 +985,8 @@ function drainTriggerSteps(trigger: Trigger, steps: (() => void)[]): void {
  * in her, the same way revoking a permission disarms that action (gate 2 in triggers.ts). Who may
  * drop her is session.ts's attempt gate; the trigger's own scope was already checked to get here.
  *
- * Depth is the trigger's strength, both halves — except a chemically seeded trigger, whose earned
- * half is 0. Earned depth gates planting, carrying and the illusion; a drop must not turn arousal
- * spent on planting a trigger into earned depth later (rule 4).
+ * Depth is the trigger's strength. What the speaker may then do with it is asked of them afresh
+ * (lasting.ts), so a drop gives nobody a lasting effect they could not have given before.
  *
  * The speaker is told why a drop did not take, since they cannot see her side (rule 5). */
 function fireDrop(trigger: Trigger, speaker: number, strength: number): void {
@@ -1406,7 +997,7 @@ function fireDrop(trigger: Trigger, speaker: number, strength: number): void {
 		tellPlayer("Something pulls at you, toward trance, and lets go.");
 		return;
 	}
-	const refusal = dropIntoTrance(speaker, strength, trigger.plantedChemical ? 0 : strength);
+	const refusal = dropIntoTrance(speaker, strength);
 	if (refusal) {
 		log(`trigger "${trigger.phrase}": drop refused — ${refusal}`);
 		tellHypnotist(speaker, `[trigger] The drop did not take — ${refusal}.`);
@@ -1484,24 +1075,23 @@ function speakForSubject(text: string): void {
 // Scope is not asked (nobody said anything to fire it); every action still re-checks its own
 // permission and the trigger's strength in fireTrigger, as every trigger does.
 
-/** Arrival, speech or an activity: fire whatever this member's arrival, voice or touch was waiting
- * for. An activity compulsion rests ACT_REST_MS after it fires (v1.16.9), so one that answers a
- * kiss with a kiss can't ping-pong between two clients, nor a run of clicks fire it ten times. */
-const ACT_REST_MS = 15_000;
+/** Something a person did: fire whatever was waiting for it. A kind with a rest (`restMs`) does not go
+ * off again until it is over. */
 const actFiredAt = new Map<string, number>();
 /** Who last set off each arrival, speech or activity compulsion (v1.16.10): they may release it
  * while it holds her. In memory only; after a reload only the planter can. */
 const compulsionSetOffBy = new Map<string, number>();
-function fireEventCompulsions(event: "arrive" | "speak" | "act", member: number, activity = ""): void {
+function fireEventCompulsions(event: PersonKind, member: number, activity = ""): void {
 	// A compulsion is post-hypnotic and waits for her to be awake; a reaction (v1.16.13) works while
 	// its word holds her, in or out of trance, as the word itself does.
 	const under = isHypnotized();
 	const now = Date.now();
+	const restMs = compulsionKind(event)?.restMs ?? 0;
 	const due = compulsionsFor(event, member, activity, isTriggerInEffect)
 		.filter((t) => !under || !!t.gate)
-		.filter((t) => event !== "act" || now - (actFiredAt.get(t.key) ?? -Infinity) >= ACT_REST_MS);
+		.filter((t) => now - (actFiredAt.get(t.key) ?? -Infinity) >= restMs);
 	for (const t of due) {
-		const slot = event === "act" ? eventSlot(activity) : null;
+		const slot = eventSlot(activity);
 		// Held while worn (v1.16.20): what to watch. One already holding follows the new item rather
 		// than fire again on top of itself (a gag swapped for another).
 		// A garment taken off (v1.18.0) holds while its slot stays empty.
@@ -1519,7 +1109,7 @@ function fireEventCompulsions(event: "arrive" | "speak" | "act", member: number,
 			updateTriggers();
 			continue;
 		}
-		if (event === "act") actFiredAt.set(t.key, now);
+		if (restMs) actFiredAt.set(t.key, now);
 		// Her own undressing (v1.18.0) never makes her the one who may release it.
 		if (member !== Player?.MemberNumber) compulsionSetOffBy.set(t.key, member);
 		log(`compulsion (${event}) set off by ${member}`);
@@ -1577,7 +1167,7 @@ const stepParents = new WeakMap<Trigger, Trigger>();
 function stepView(t: Trigger, n: number): Trigger {
 	const st = t.then![n - 2];
 	const v: Trigger = { ...t, key: `${t.key}#${n}`, actions: st.actions };
-	for (const k of ["then", "chainRun", "chainKeep", "oneShot", "spent", "holdMs", "whileWorn", "noRemove", "wornHold"] as const) delete v[k];
+	for (const k of ["then", "chainRun", "chainKeep", "spent", "holdMs", "wornHold", ...FIRST_STEP_FIELDS] as const) delete v[k];
 	if (st.holdMs) v.holdMs = st.holdMs;
 	stepParents.set(v, t);
 	return v;
@@ -1748,54 +1338,34 @@ function handleChainLine(sender: number, content: string): boolean {
 	return true;
 }
 
-/** Wake compulsions whose time has come, fired. Waits while she is under (a new trance started
- * first) and while she is not in a room — due is "at or after", and the clock never stops. */
+/** Fire the compulsions whose time has come: after waking, or at a time of day. One waits while she is
+ * under (a new trance started first) and while she is not in a room: due is "at or after". One whose time
+ * went by is dealt with wherever she is, so it goes even if she never comes back in time: a one-time one
+ * is used up, the rest wait for the next. Returns how many fired. */
 export function checkDueCompulsions(now: number = Date.now()): number {
-	// Clock compulsions (v1.49.0) whose hour has slipped past while she was away are dealt with
-	// first, in or out of a room, so a missed one-time one goes even if she never comes back in time.
-	const fired = checkClockCompulsions(now);
-	if (isHypnotized()) return fired;
-	if (typeof ServerPlayerIsInChatRoom === "function" && !ServerPlayerIsInChatRoom()) return fired;
-	const due = dueCompulsions(now);
-	for (const t of due) {
-		// An every-time compulsion goes back to waiting for the next wake; a one-time one is used
-		// up by fireTrigger (markSpent). Cleared first so a throw below cannot fire it twice.
-		if (!t.oneShot) {
-			t.dueAt = undefined;
-			updateTriggers();
-		}
-		log(`compulsion due: ${describeCondition(t)}`);
-		fireTrigger(t, t.installedBy);
-	}
-	return due.length + fired;
-}
-
-/** Clock compulsions (v1.49.0, clock.ts; DW: her clock, up to an hour late, else skipped that day).
- * A due one fires only while she is in a room and not in a trance, like a wake compulsion; one more
- * than an hour past its time is skipped: a one-time one is used up, an every-day one waits for
- * tomorrow. Returns how many fired. */
-function checkClockCompulsions(now: number): number {
 	const inRoom = typeof ServerPlayerIsInChatRoom !== "function" || ServerPlayerIsInChatRoom();
 	let fired = 0;
-	let changed = false;
-	for (const t of listTriggers().filter((x) => x.fireOn === "clock" && x.clockMinute !== undefined && !x.spent)) {
-		const st = clockState(t.clockMinute!, t.clockFrom ?? t.installedAt, now);
-		if (st.kind === "wait") continue;
-		if (st.kind === "missed") {
-			log(`clock compulsion at ${describeClock(t.clockMinute!)} missed (more than an hour late)`);
+	for (const t of listTriggers().slice()) {
+		const kind = compulsionKind(t.fireOn);
+		const state = t.spent ? "wait" : (kind?.state?.(t, now) ?? "wait");
+		if (state === "wait") continue;
+		if (state === "missed") {
+			log(`compulsion missed: ${describeCondition(t)}`);
 			if (t.oneShot) forgetTrigger(t.key);
-			else t.clockFrom = st.slot;
-			changed = true;
+			else {
+				kind!.next?.(t, now);
+				updateTriggers();
+			}
 			continue;
 		}
 		if (!inRoom || isHypnotized() || !triggerCanFire(t)) continue;
-		t.clockFrom = st.slot;
-		changed = true;
 		log(`compulsion due: ${describeCondition(t)}`);
+		// First, so a throw below cannot fire it twice.
+		kind!.next?.(t, now);
+		updateTriggers();
 		fireTrigger(t, t.installedBy);
 		fired++;
 	}
-	if (changed) updateTriggers();
 	return fired;
 }
 
@@ -1978,12 +1548,12 @@ function repeatWornActions(t: Trigger, kind: WornRepeatKind): void {
 		if (wornRepeatKind(id) !== kind) continue;
 		const phantom = parsePhantomId(id);
 		if (phantom) {
-			if (features.arousalControl && depthAllows("arousalControl", strength, strength)) feelPhantom(phantom);
+			if (features.arousalControl && depthAllows("arousalControl", strength)) feelPhantom(phantom);
 			continue;
 		}
 		const suggestion = SUGGESTIONS.find((s) => s.id === id);
 		if (!suggestion || permissionReason(suggestion, features)) continue;
-		if (!depthAllows(keyFor(suggestion, features), strength, strength)) continue;
+		if (!depthAllows(keyFor(suggestion, features), strength)) continue;
 		const outcome = suggestion.run(t.installedBy) || suggestion.id;
 		announce(outcome);
 		log(`worn hold on ${t.key}: ${id} again`);
@@ -2132,7 +1702,7 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 			log(`trigger "${trigger.phrase}": ${what} skipped, ${key} not granted`);
 			return false;
 		}
-		if (!depthAllows(key, strength, strength)) {
+		if (!depthAllows(key, strength)) {
 			log(`trigger "${trigger.phrase}": ${what} too weak at ${strength}`);
 			tooWeak++;
 			return false;
@@ -2180,11 +1750,8 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 			log(`trigger "${trigger.phrase}": ${id} skipped, ${blocked}`);
 			continue;
 		}
-		// Both halves are the trigger's strength: what it was planted on is what it carries,
-		// so there is no separate earned number to keep. A chemically seeded trigger is the
-		// one case where that is generous — and it pays for the generosity in the fast decay
-		// rate, which is the whole design of the tradeoff.
-		if (!depthAllows(keyFor(suggestion, features), strength, strength)) {
+		// The trigger's strength is its depth: what it was planted on is what it carries.
+		if (!depthAllows(keyFor(suggestion, features), strength)) {
 			log(`trigger "${trigger.phrase}": ${id} too weak at ${strength}`);
 			tooWeak++;
 			continue;
@@ -2233,56 +1800,6 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 	drainTriggerSteps(trigger, steps);
 }
 
-// Releasing a trigger by name: "Missy, you are released from frozen".
-//
-// This exists so that general release wording doesn't have to work outside a trance. A
-// trigger fires out of trance, so something must be able to undo it out of trance — but
-// making every release phrase work there meant ordinary hypnosis wording kept operating on
-// someone who wasn't under. Naming the trigger is narrow, needs knowledge of the phrase
-// (which only the hypnotist has), and undoes exactly what that trigger applied.
-const TRIGGER_RELEASE = [
-	/\byou are released from (.+)$/,
-	/\bi release you from (.+)$/,
-	/\brelease (?:the )?trigger (.+)$/,
-];
-
-// Releasing compulsions (v1.16.10; DW 2026-11-22). A compulsion has no word to name, so it is
-// released as "the compulsion": every compulsion the speaker planted that is holding her lets go,
-// and stays planted. Checked before the word release, which would read "the compulsion" as a word.
-const COMPULSION_WORDS = String.raw`(?:(?:the|your|that|this|those|these|all|every|of|my)\s+)*compulsions?\b`;
-const COMPULSION_RELEASE = [
-	new RegExp(String.raw`\byou are (?:now )?released from ${COMPULSION_WORDS}`),
-	new RegExp(String.raw`\bi release you from ${COMPULSION_WORDS}`),
-	new RegExp(String.raw`\brelease ${COMPULSION_WORDS}`),
-];
-
-// One compulsion by its number (v1.19.6, DW 2026-11-26: two compulsions on blindfolds, "and there
-// is currently not a way to remove one without removing them all"). Numbered as the hypnotist's lists
-// show them: their compulsions in the planted list, in order (compulsionNumbers in planted.ts).
-// Spoken as an ordinal, "forget the second compulsion", which an older ECHS leaves alone (it would
-// read "forget compulsion 2" as all of them). A digit, "compulsion 2", works here too. Checked before
-// the all-of-them wording, which would otherwise take it.
-const ORDINAL_RE = ORDINALS.join("|");
-const COMPULSION_NO_SPOKEN = {
-	release: new RegExp(String.raw`\b(?:you are (?:now )?released from|i release you from|release) (?:the |your |that |my )?(${ORDINAL_RE}) compulsion\b`),
-	forget: new RegExp(String.raw`\b(?:forget|remove|erase|delete) (?:the |your |that |my )?(${ORDINAL_RE}) compulsion\b`),
-};
-// normalize() drops digits, so the digit form is read from the line as typed.
-const COMPULSION_NO_DIGIT = /\b(released from|release you from|release|forget|remove|erase|delete)\s+(?:the\s+|your\s+|that\s+|my\s+)?compulsion\s*(?:number\s*|no\.?\s*|#\s*)?(\d{1,2})\b/;
-
-/** Pure: "forget the second compulsion" / "you are released from compulsion 2", or null. */
-export function parseNumberedCompulsion(content: string): { verb: "release" | "forget"; n: number } | null {
-	const text = normalize(content);
-	if (!text) return null;
-	for (const verb of ["release", "forget"] as const) {
-		const m = COMPULSION_NO_SPOKEN[verb].exec(text);
-		if (m) return { verb, n: ORDINALS.indexOf(m[1]) + 1 };
-	}
-	const d = COMPULSION_NO_DIGIT.exec(content.toLowerCase());
-	if (d && Number(d[2]) > 0) return { verb: /^release/.test(d[1]) ? "release" : "forget", n: Number(d[2]) };
-	return null;
-}
-
 /** The speaker's compulsions in the order their lists number them. */
 export function compulsionsNumberedFor(hypnotist: number): Trigger[] {
 	return plantedTriggersOf(hypnotist).filter((t) => !t.phrase);
@@ -2315,62 +1832,6 @@ function releaseNumberedCompulsion(sender: number, n: number): void {
 	tellPlayer("Whatever was holding you lets go.");
 	const kept = listTriggers().some((x) => x.key === t.key);
 	tellHypnotistWithList(sender, `[trigger] Released. Compulsion ${n} (${when}) let go; ${kept ? "it is still planted" : "it was one-time, so it is used up"}.`);
-}
-
-/** Pure: "you are released from the compulsion" and its kin. */
-export function isCompulsionReleaseLine(content: string): boolean {
-	const text = normalize(content);
-	return !!text && COMPULSION_RELEASE.some((p) => p.test(text));
-}
-
-export function isTriggerReleaseLine(content: string): boolean {
-	const text = normalize(content);
-	return !!text && (TRIGGER_RELEASE.some((p) => p.test(text)) || COMPULSION_RELEASE.some((p) => p.test(text)));
-}
-
-// --- The hypnotist removing a trigger they planted (v1.3.0, DW 2026-11-02) ---------------------
-// Release undoes what a trigger is doing now; this deletes it, so it never fires again. Until now
-// only the subject could (`/echs forgettrigger`), so a hypnotist who regretted one, or whose
-// "when anyone comes in" kept going off, had no way to take it back.
-//
-// ONLY THE ONE WHO PLANTED IT. Releasing is open to anyone her scope lets fire it, because undoing
-// can't hurt her; deleting is wiping out someone else's work, which is theirs alone (DW's call).
-// No trance needed: taking a trigger away can only help her, and making the hypnotist put her
-// under again just to remove it would be the wrong way round. Her name is needed, as for anything
-// spoken to her that changes what is in her. A trigger holding her lets go first, then goes.
-const TRIGGER_REMOVE_ALL = [
-	/\b(?:forget|remove|erase|delete) (?:every|all) (?:of )?(?:the |my |your )?triggers?\b/,
-];
-/** "forget your compulsions" (v1.16.10): every compulsion the speaker planted, word triggers kept. */
-const TRIGGER_REMOVE_COMPULSIONS = new RegExp(String.raw`\b(?:forget|remove|erase|delete) ${COMPULSION_WORDS}`);
-const TRIGGER_REMOVE = [
-	/\b(?:forget|remove|erase|delete) (?:the |that |your )?trigger (?:word |phrase )?(.+)$/,
-	/\bthe trigger (.+?) is gone(?: now)?$/,
-];
-/** Only a removal when it names one of their triggers: "I take back what I said" is conversation. */
-const TRIGGER_TAKE_BACK = /\bi take back (?:the |that |your )?(?:trigger (?:word |phrase )?)?(.+)$/;
-
-export type TriggerRemoval = { kind: "all" } | { kind: "compulsions" } | { kind: "compulsion"; n: number } | { kind: "one"; phrase: string; soft?: boolean } | null;
-
-/** Pure: what removal, if any, this line asks for. A captured phrase that is only her name ("forget
- * the trigger, Missy") is no removal, so it can still cancel a trigger being set up. */
-export function parseTriggerRemoval(content: string): TriggerRemoval {
-	const text = normalize(content);
-	if (!text) return null;
-	if (TRIGGER_REMOVE_ALL.some((p) => p.test(text))) return { kind: "all" };
-	const numbered = parseNumberedCompulsion(content);
-	if (numbered?.verb === "forget") return { kind: "compulsion", n: numbered.n };
-	if (TRIGGER_REMOVE_COMPULSIONS.test(text)) return { kind: "compulsions" };
-	for (const pattern of TRIGGER_REMOVE) {
-		const match = pattern.exec(text);
-		if (!match) continue;
-		const phrase = cleanPhrase(match[1]);
-		if (phrase) return { kind: "one", phrase };
-	}
-	const back = TRIGGER_TAKE_BACK.exec(text);
-	const backPhrase = back ? cleanPhrase(back[1]) : "";
-	if (backPhrase) return { kind: "one", phrase: backPhrase, soft: true };
-	return null;
 }
 
 /** Undo (if it is holding or still landing) and delete. Returns whether it was holding. */
@@ -2503,13 +1964,6 @@ function handleTriggerTakeover(sender: number, line: string): boolean {
 	return true;
 }
 
-/** A removal line that must never go on to fire the word it names. The soft "I take back" form
- * is left out: it is only a removal when it matched. */
-export function isTriggerRemovalLine(content: string): boolean {
-	const parsed = parseTriggerRemoval(content);
-	return parsed !== null && !(parsed.kind === "one" && parsed.soft);
-}
-
 /** She blocked this person (v1.17.0, DW: "ends, and their triggers go too"): everything they
  * planted in her, compulsions and reactions included, lets go if it is holding her and is
  * forgotten. Returns how many. Never under her Extreme lock (Extreme is add-only); access.ts
@@ -2598,7 +2052,7 @@ export function describeTriggerList(fullRequested: boolean): string[] {
 	if (getTriggerView() === "hidden") return [triggersHiddenLine(all.length)];
 	const reveal = triggerPhrasesVisible(fullRequested);
 	return [
-		`You have ${all.length} trigger${all.length === 1 ? "" : "s"} planted:`,
+		`You have ${plural(all.length, "trigger")} planted:`,
 		...all.map((t, i) => `${i + 1}. ${triggerRow(t, reveal, all)}`),
 	];
 }
@@ -2651,9 +2105,8 @@ export function triggerRow(t: Trigger, reveal: boolean, all: Trigger[] = [t]): s
 	const does = acts.length ? acts.slice(0, ROW_ACTIONS).join("; ") + (acts.length > ROW_ACTIONS ? ` +${acts.length - ROW_ACTIONS} more` : "") : "nothing yet";
 	const tags: string[] = [];
 	if (t.spent) tags.push("used up");
-	else if (t.oneShot) tags.push("works once");
+	tags.push(...optionWords(t, herLimits(), true));
 	if (t.then) tags.push(t.chainRun ? `next step in ${describeWait(Math.max(0, t.chainRun.leftMs))}` : `${t.then.length + 1} steps`);
-	if (t.whileWorn) tags.push(compulsionAct(t.act)?.pose ? "holds while in the pose" : t.noRemove ? "holds while worn, can't take it off" : "holds while worn");
 	const strength = describeStrength(t);
 	if (!strength.startsWith("full strength")) tags.push(/faded|expired|vague/.test(strength) ? strength.replace(/\s*\(\d+\)$/, "") : "fading");
 	if (holding) tags.push("holding you now");
@@ -2663,7 +2116,7 @@ export function triggerRow(t: Trigger, reveal: boolean, all: Trigger[] = [t]): s
 /** What a list says when her setting hides her triggers: that they exist, how many, and where the
  * setting is. Never what they are. */
 export function triggersHiddenLine(count: number): string {
-	return `You have ${count} trigger${count === 1 ? "" : "s"} planted. Your "My triggers list" setting (Triggers tab) hides them. /echs forgettrigger all still forgets them.`;
+	return `You have ${plural(count, "trigger")} planted. Your "My triggers list" setting (Triggers tab) hides them.${getTriggerRemoval() === "legacy" ? " /echs forgettrigger all still forgets them." : ""}`;
 }
 
 /** The list after sweeping out the dead. Reading the list is the natural moment for it — there
@@ -2806,18 +2259,6 @@ function handleTriggerRelease(sender: number, content: string): boolean {
 // back under for it. Without that gate the phrase is a magic word any hypnotist could drop in
 // passing to keep their work alive forever, which is precisely the plant-and-forget mechanic
 // decay exists to replace.
-const REINFORCE = [
-	/\b(?:that|the|your) triggers? (?:will |)(?:holds?|stays?|remains?|settles? deeper)\b/,
-	/\breinforce (?:that|the|your) triggers?\b/,
-	/\b(?:that|the|your) triggers? (?:is|are) (?:stronger|deeper) now\b/,
-	/\blet (?:that|the|your) triggers? (?:settle|sink) deeper\b/,
-];
-
-/** Pure: is this the reinforcing wording? For the popup's suite. */
-export function isReinforceLine(content: string): boolean {
-	return REINFORCE.some((p) => p.test(normalize(content)));
-}
-
 function handleReinforcement(sender: number, content: string): boolean {
 	const text = normalize(content);
 	if (!REINFORCE.some((p) => p.test(text))) return false;
@@ -2840,22 +2281,6 @@ function handleReinforcement(sender: number, content: string): boolean {
 	tellHypnotist(sender, `[trigger] Reinforced ${count === 1 ? "1 trigger" : `${count} triggers`} back to full strength.`);
 	announce("trigger-reinforced");
 	return true;
-}
-
-// --- "Sink deeper" (v0.95.0, DW 2026-09-26, from job.md) --------------------------------------
-// One tier deeper mid-trance; session.tryDeepen() decides, from her settings, whether it may and
-// whether it takes. Every outcome is said to the hypnotist (rule 5), in bands only, never the tier.
-const DEEPEN = [
-	/\b(?:sink|go|drop|fall|sleep|relax|slip|drift|let go|melt|float) (?:down )?(?:even |much |a little |a bit |further and |ever )?deeper\b/,
-	/\bdeeper and deeper\b/,
-	/\bdeeper (?:down )?(?:into|in) (?:trance|the trance|sleep)\b/,
-];
-const DEEPEN_NEGATED =
-	/\b(?:do not|don t|dont|never|not|no|cannot|can t)\s+(?:(?:sink|go|drop|fall|sleep|relax|slip|drift|let go|melt|float)\s+(?:any\s+)?)?deeper\b/;
-
-export function isDeepeningLine(content: string): boolean {
-	const text = normalize(content);
-	return DEEPEN.some((p) => p.test(text)) && !DEEPEN_NEGATED.test(text);
 }
 
 function handleDeepening(sender: number, line: string): boolean {
@@ -3057,7 +2482,8 @@ registerHiddenHandler("see-item", handlePickedItem);
 // (v1.23.1): "you cannot move", the wardrobe block, or the trance itself.
 setSharedHeldElsewhere((e) => {
 	const said = appliedSuggestions();
-	if (e === "Freeze") return isHypnotized() || said.includes("movement-block") || said.includes("movement-lock") || carriedIds().some((c) => c === "movement-block" || c === "movement-lock");
+	// The trance itself only where it holds her still (v1.66.0): not on her feet, nor with Cannot Move off.
+	if (e === "Freeze") return (isHypnotized() && getFeatures().tranceCannotMove && !isWalkingTrance()) || said.includes("movement-block") || said.includes("movement-lock") || carriedIds().some((c) => c === "movement-block" || c === "movement-lock");
 	if (e === "BlockWardrobe") return said.includes("clothing-block") || carriedIds().includes("clothing-block");
 	return false;
 });
@@ -3105,7 +2531,16 @@ function restoreHold(saved: SavedTrigger): void {
 	);
 }
 
-registerTriggerRecovery(() => holdables().filter((t) => isActive(timerKey(t))).map(holdRecord), restoreHold);
+/** Its time ran out while she was away, but the trance brought what it did back (recovery.ts). */
+function expireHold(saved: SavedTrigger): void {
+	const trigger = holdables().find((t) => timerKey(t) === saved.key);
+	if (trigger) undoHold(trigger);
+	// A used-up one-shot may be gone by now, and what it did must still come off.
+	else for (const id of saved.actions) if (!id.startsWith(REACT_PREFIX)) undoAction(id);
+	log(`recovery: ${saved.key} ran out while away, undone`);
+}
+
+registerTriggerRecovery(() => holdables().filter((t) => isActive(timerKey(t))).map(holdRecord), restoreHold, expireHold);
 
 // A HOLD FROM BEFORE THE TRANCE OUTLIVES THE WAKE (Valerie, 2026-10-31; DW 2026-11-05). A trance
 // carries such a hold along, but an ordinary wake clears everything, so a trigger with time left
@@ -3365,6 +2800,7 @@ function handleBodyPartLine(sender: number, content: string): boolean {
 		tellHypnotist(sender, `[suggestion] Refused — "${label}" ${shallow}.`);
 		return true;
 	}
+	if (cmd.block) stopRepeatedTouch();
 	if (cmd.all) setAllSelfTouchBlocked(cmd.block);
 	else setBodyPartBlocked(cmd.word, cmd.groups, cmd.block);
 	noteLanded(sender);
@@ -3662,7 +3098,6 @@ function landNextCommand(): void {
 	}
 }
 
-
 /** Land her hypnotist's waiting commands, in order, now. Everyone else's keep their place and their
  * pause. */
 function flushCommands(): void {
@@ -3769,7 +3204,7 @@ function landCommand(sender: number, line: string): void {
 	const features = getFeatures();
 	// Permission and trust gate restrictions, not releases — a revoked permission should
 	// never leave an already-applied effect stuck on.
-	const blocked = blockedReason(suggestion, features);
+	const blocked = blockedReason(suggestion, features, sender);
 	if (blocked) {
 		log(`heard "${id}" from ${sender} but ${blocked}`);
 		// TELL THE HYPNOTIST. This was console-only, and the silence cost a whole test run:
@@ -3781,7 +3216,7 @@ function landCommand(sender: number, line: string): void {
 		// It is not just a testing affordance either. A hypnotist saying something that does
 		// nothing, with no feedback at all, cannot tell a refusal from a typo. Nothing new is
 		// disclosed: the remote panel already shows which features are granted, and trigger
-		// refusals already name the depth and the earned rule in these words.
+		// refusals already name the depth, or who it is for, in these words.
 		tellHypnotist(sender, `[suggestion] Refused — "${suggestion.id}" ${blocked}.`);
 		return;
 	}
@@ -3810,7 +3245,7 @@ function landCommand(sender: number, line: string): void {
 		tellHypnotist(sender, `[suggestion] ${HARD_LIMIT_WORDS}`);
 		return;
 	}
-	clearOutfitResult();
+	clearOutfitResult(sender);
 	const outcome = suggestion.run(sender) || id;
 	if (outcome !== id) tellHypnotist(sender, `[suggestion] "${id}" matched but did not land: ${outcome}.`);
 	else noteLanded(sender);

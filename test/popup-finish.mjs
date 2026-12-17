@@ -50,6 +50,7 @@ const check = (label, ok, failure) => {
 	ok ? pass++ : fail++;
 	if (!ok) console.log(`  FAIL ${label} — expected ${failure}`);
 };
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of Object.keys(storage.getFeatures())) if (!/extreme|lock/i.test(k)) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
 storage.setTriggerDuration(0);
@@ -67,7 +68,7 @@ for (const cat of popupSuggest.suggestCategories())
 			storage.forgetAllTriggers();
 			toHyp = [];
 			clock += 60_000;
-			session.forceTrance(HYP, 80, 80);
+			session.forceTrance(HYP, 80);
 			try {
 				say(`Missy, when anyone kisses you, ${phrase}`);
 				say("Missy, remember trigger");
@@ -102,7 +103,7 @@ for (const cat of popupSuggest.suggestCategories())
 			storage.forgetAllTriggers();
 			toHyp = [];
 			clock += 60_000;
-			session.forceTrance(HYP, 80, 80);
+			session.forceTrance(HYP, 80);
 			const kind = voice.parseTriggerControl(`Missy, ${phrase}`)?.kind;
 			// Landing it may reach BC calls the harness has no stub for; only whether it RECORDS matters.
 			try {

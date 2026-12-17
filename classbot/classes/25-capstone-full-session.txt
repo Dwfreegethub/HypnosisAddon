@@ -13,7 +13,7 @@ explain Part one: asking, before anything starts.
 teacher say (Tonight I'd like to go deep, share you a little, plant something, and get filthy. In or out?)
 subject say (All in. Rope is fine, strangers only teasing, nothing on my butt.)
 teacher say (Got it. Say stop any time.)
-explain Her settings allow it all, and we have played many times, so her earned depth is there. Asking says what she wants tonight.
+explain Her settings allow it all, and she lets me use lasting effects on her. Asking says what she wants tonight.
 explain Part two: under, and the rhythm.
 teacher emote draws {subject} down onto the bed beside her and starts an induction.
 teacher say Breathe in. And let it go. You know exactly where this goes.
@@ -37,7 +37,7 @@ subject say I am yours tonight.
 teacher say Yes, you are.
 teacher say {subject}, you see yourself tied up.
 wait 3
-explain Illusions need earned depth. I am told it is only a picture, and to make it hold, I say the ropes feel real.
+explain Illusions need Deep, and her letting me. I am told it is only a picture, and to make it hold, I say the ropes feel real.
 teacher say {subject}, the ropes feel real.
 wait 3
 subject emote tugs at her wrists, finds them bound tight, and lets out a shaky breath.
@@ -120,5 +120,5 @@ subject say (Perfect. Maybe longer on the rope next time.)
 explain How it fits together, in four lines.
 explain Ask first, then check in when it heats up. Her settings say what may happen; asking says what she wants.
 explain Keep the rhythm: a suggestion, a deepening, the scene in between. Depth opens everything else.
-explain Sharing, illusions, triggers and sex all sit on that depth, and on the earned trust under it.
+explain Sharing, illusions, triggers and sex all sit on that depth, and on who she trusts with it.
 explain Wake her gently, release what you set, and stay. That is the end of Advanced.

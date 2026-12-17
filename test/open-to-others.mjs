@@ -49,6 +49,7 @@ const check = (label, got, want) => {
 	ok ? pass++ : fail++;
 	if (!ok) console.log(`  FAIL ${label}\n    want ${JSON.stringify(want)}\n    got  ${JSON.stringify(got)}`);
 };
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction", "speechRestriction", "postureControl", "compelActivity"]) storage.setFeature(k, true);
 
 const say = (who, line) => voice.handleSpokenLine(who, line);
@@ -56,7 +57,7 @@ const MUTE = voice.matchSuggestion("Missy, you cannot speak");
 const muted = () => carry.appliedSuggestions().includes(MUTE);
 const unmute = () => say(HYP, "Missy, you can speak again");
 const toWho = (who) => hidden.filter((m) => m.to === who).map((m) => m.text).join(" | ");
-const under = () => session.forceTrance(HYP, 85, 85);
+const under = () => session.forceTrance(HYP, 85);
 
 // --- the lines ---
 const P = O.parseOpenLine;
@@ -106,7 +107,7 @@ say(ELLA, "Missy, you cannot move");
 say(ELLA, "Missy, remember trigger");
 check("Ella cannot plant", storage.listTriggers().some((t) => t.phrase === "pebble"), false);
 session.safeword();
-session.forceTrance(HYP, 45, 45);
+session.forceTrance(HYP, 45);
 say(HYP, "Missy, you obey Ella too");
 const depthBefore = session.currentTier();
 say(ELLA, "Missy, sink deeper");
@@ -205,13 +206,13 @@ voice.setCommandPacing(false);
 
 // --- the setting ---
 storage.setOpenToOthers("handover");
-check("at Suggestions and hand-over, people can be let in too", (session.forceTrance(HYP, 85, 85), say(HYP, "Missy, you obey Ella too"), O.isOpenTo(ELLA)), true);
+check("at Suggestions and hand-over, people can be let in too", (session.forceTrance(HYP, 85), say(HYP, "Missy, you obey Ella too"), O.isOpenTo(ELLA)), true);
 session.safeword();
 storage.setOpenToOthers("no");
 wizard.applyPreset("extreme");
 storage.clearExtremeLock();
 check("Extreme sets Suggestions and hand-over", storage.getOpenToOthers(), "handover");
-check("three choices", menu.remoteChoices().at(-6)?.options.map((o) => o.key), ["no", "yes", "handover"]);
-check("a keyholder has the choice, before fractionation", menu.remoteChoices().at(-6)?.key, "openToOthers");
+check("three choices", menu.remoteChoices().find((c) => c.key === "openToOthers")?.options.map((o) => o.key), ["no", "yes", "handover"]);
+check("a keyholder has the choice", menu.remoteChoices().some((c) => c.key === "openToOthers"), true);
 
 console.log(`open-to-others: ${pass} passed, ${fail} failed`);

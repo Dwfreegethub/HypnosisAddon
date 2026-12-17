@@ -39,7 +39,7 @@ globalThis.ServerSend = (_type, data) => {
 	if (m?.type === "trigger-status") toHypnotist.push(m.text);
 };
 
-const { voice, storage, session, suppression, depth } = await import("./harness-bundle.mjs");
+const { voice, storage, session, suppression, depth, held } = await import("./harness-bundle.mjs");
 session.installSession();
 
 let pass = 0, fail = 0;
@@ -51,12 +51,12 @@ const check = (label, got, want) => {
 // The category report only: the outfit line (v1.53.4, notice-outfit.mjs) is tested there.
 const lastReport = () => toHypnotist.filter((t) => t.startsWith("[suggestion]") && !/own screen/.test(t)).at(-1) ?? "";
 const reset = () => {
-	suppression.clearAllSuppression();
+	held.letGoOfTrance();
 	toHypnotist.length = 0;
 };
 
 storage.setFeature("hypnoEnabled", true);
-check("forced under, Blank", session.forceTrance(HYP, 80, 80), null);
+check("forced under, Blank", session.forceTrance(HYP, 80), null);
 
 // --- all three permitted: the broad line takes all three and says nothing extra -------------
 for (const k of ["suppressClothing", "suppressBondage", "suppressActivities"]) storage.setFeature(k, true);
@@ -81,7 +81,7 @@ reset();
 for (const k of ["suppressClothing", "suppressBondage", "suppressActivities"]) storage.setFeature(k, true);
 storage.setDepthOverride("suppressClothing", 60);
 session.safeword();
-check("under at Yielding", session.forceTrance(HYP, 30, 30), null);
+check("under at Yielding", session.forceTrance(HYP, 30), null);
 toHypnotist.length = 0;
 voice.handleSpokenLine(HYP, "Missy, you notice nothing.");
 check("the line is not refused outright — touches and bondage are reachable", suppression.isSuppressed("activity"), true);
@@ -93,7 +93,7 @@ storage.clearDepthOverrides();
 // --- the per-category lines reach exactly one category -----------------------------------
 reset();
 session.safeword();
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 voice.handleSpokenLine(HYP, "Missy, you will not notice being undressed.");
 check("clothing line takes clothing only", ["clothing", "bondage", "activity"].map(suppression.isSuppressed), [true, false, false]);
 check("  single-permission lines get no partial report", lastReport(), "");

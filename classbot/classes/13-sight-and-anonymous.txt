@@ -63,7 +63,7 @@ explain One thing keeps its name: anything out of character, in brackets. She ca
 teacher say (It's {teacher}. All good?)
 subject say (All good. This is so strange. I love it.)
 explain Both end when she wakes, with their release words, or the safeword. Sight also ends if she unticks it, and a reload clears it.
-explain Both can be carried past waking with that will stay with you, or planted in a trigger. That needs earned depth, a later group.
+explain Both can be carried past waking with that will stay with you, or planted in a trigger. That needs Deep, and that she lets me use lasting effects, a later group.
 pause Questions before we give it all back?
 teacher say {subject}, you know who everyone is again.
 wait 3

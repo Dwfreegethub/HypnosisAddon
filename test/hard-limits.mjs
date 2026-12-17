@@ -61,11 +61,12 @@ check("something else is not", HL.isHardLimited("act:Caress:breasts"), false);
 check("an aimed command", HL.isActivityLimited("PenetrateSlow"), true);
 
 // --- live ----------------------------------------------------------------------------------------------
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "arousalControl", "compelActivity", "forcedSpeech", "triggerControl", "postureControl", "undressControl", "compelTouchOthers"]) storage.setFeature(k, true);
 storage.setFeature("tranceCannotMove", false);
 voice.setCommandPacing(false);
 const say = (line) => { toHyp = []; voice.handleSpokenLine(HYP, line); drain(); };
-session.forceTrance(HYP, 90, 90);
+session.forceTrance(HYP, 90);
 say("Missy, cum for me");
 check("cum refused live", /They won't do that/.test(toHyp.join(" ")), true);
 check("  with no word of which list", /hard limit/i.test(toHyp.join(" ")), false);

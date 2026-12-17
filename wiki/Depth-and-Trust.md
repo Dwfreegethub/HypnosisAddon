@@ -28,7 +28,16 @@ Depth is measured on a scale from 0 to 100, divided into five recognizable tiers
 | **Deep** | 60–79 | Heavy trance; minimal self-direction. | **High-Impact:** Clothing illusions\*, planting dormant triggers\*, carry-forward waking suggestions\*. |
 | **Blank** | 80–100 | Fully receptive; thought and resistance fade. | Deepest trance; maximum suggestibility. |
 
-*\*Requires **Earned Depth** by default (trust built over time), meaning quick arousal spikes cannot unlock them.*
+*\*Also only for the people you choose: see below.*
+
+### Lasting effects: who may use them
+
+Illusions, triggers and suggestions that outlive the trance either stay with you after you wake or change what you see of yourself. So besides the depth, they ask **who** is giving them. *Lasting effects are for*, on the **Triggers** tab, is *Owner, Lovers and friends* unless you change it (since v1.60.0). Whatever it says:
+
+* **Always:** your Bondage Club owner, anyone holding your keys, anyone you have built a trust of **65** or more with, and anyone toy mode is for.
+* **Never:** anyone you blocked.
+
+Someone who is not on the list is told so, and that taking you deeper won't help. What they planted before stays. Up to v1.59.1 this was a second, hidden number called *earned depth* instead.
 
 ---
 
@@ -42,9 +51,9 @@ Depth is measured on a scale from 0 to 100, divided into five recognizable tiers
    * **Lovers:** count as trust of at least 50 for the chance, and you land at least **Entranced** (40).
    * **Owners:** count as trust of at least 75 for the chance, and you land at least **Deep** (60).
 3. **Your Answer:** Agree takes you about 20 deeper, Fight about 20 shallower and removes those floors. While you are under, fighting can bring you **up**.
-4. **Arousal (The Heat of the Moment):** Being worked up helps an induction take and takes you a little deeper, but only for now. Arousal *never* counts toward earned depth, so it can never leave triggers behind or alter your perception.
+4. **Arousal (The Heat of the Moment):** Being worked up helps an induction take and takes you a little deeper, but only for now. It never decides who may leave triggers in you.
 
-**Going deeper once under:** A hypnotist can say *"Missy, sink deeper"* to take you further, as a roll, at most once a minute and only after a suggestion of theirs has landed. Shallow, one success goes a long way; already deep, only a little. Your Inductions tab's *"Sink deeper" stops at* setting is how far it can go (Entranced unless you change it, or off). It never raises earned depth. See [What to Say](What-to-Say#going-deeper-mid-trance).
+**Going deeper once under:** A hypnotist can say *"Missy, sink deeper"* to take you further, as a roll, at most once a minute and only after a suggestion of theirs has landed. Shallow, one success goes a long way; already deep, only a little. Your Inductions tab's *"Sink deeper" stops at* setting is how far it can go (Entranced unless you change it, or off). See [What to Say](What-to-Say#going-deeper-mid-trance).
 
 **Answering for yourself, and toy mode:** You can answer every induction ahead of time, choose what happens while you are away from the keyboard, and let the people you choose put you under with no roll. See [How an Induction Works](How-Inductions-Work#7-answering-ahead-of-time-being-away-and-toy-mode).
 

@@ -10,8 +10,7 @@
 //    the induction window 75%/60%/50% of hers. A fourth adds nothing more.
 //  - Toy mode lands at her ceiling already, so for her the landing and roll bonus do nothing; the
 //    shorter window and the harder fight still apply (DW: "Deeper + harder to fight").
-//  - Never past her "sink deeper" limit. Full depth only; earned depth, which gates what outlives
-//    the trance, is untouched (the same rule as sink deeper).
+//  - Never past her "sink deeper" limit.
 //  - Both are told in feel words, no numbers; the room hears nothing extra.
 //  - Her setting, on the Inductions tab, default on; Extreme holds it; keyholders can change it.
 //

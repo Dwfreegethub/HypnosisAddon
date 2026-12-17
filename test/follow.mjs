@@ -75,7 +75,7 @@ const bcCanLeave = () => true;
 // --- setup --------------------------------------------------------------------------------------
 storage.setFeature("hypnoEnabled", true);
 storage.setFeature("followControl", true);
-check("setup: under with the hypnotist", session.forceTrance(HYP, 50, 50), null);
+check("setup: under with the hypnotist", session.forceTrance(HYP, 50), null);
 
 // --- the subject's side -------------------------------------------------------------------------
 check("before: the hypnotist cannot lead her", canBeLeashedBy(HYP), false);

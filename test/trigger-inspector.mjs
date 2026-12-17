@@ -22,7 +22,7 @@ globalThis.setTimeout = (fn, ms = 0) => { pendingTimers.push({ fn, ms, live: tru
 globalThis.clearTimeout = (id) => { if (typeof id === "number" && pendingTimers[id - 1]) pendingTimers[id - 1].live = false; };
 
 const { depth, voice, storage, timers, session, menu, commands } = await import("./harness-bundle.mjs");
-depth.setCurrentDepths(80, 80);
+depth.setCurrentDepth(80);
 commands.installCommands();
 
 let pass = 0, fail = 0;
@@ -38,6 +38,7 @@ const run = (sub, args = "") => {
 	return said.map((m) => m.replace(/^\[(.*)\]$/s, "$1")).join(" | ");
 };
 
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "movementRestriction", "triggerControl"]) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
 storage.setTriggerDuration(0); // held until released, so "holding" is stable under test
@@ -113,7 +114,7 @@ check("  nothing removed by it either", storage.listTriggers().length, 2);
 // --- Clear All: refused while a session runs, even with nothing holding -------------------------
 timers.clearAllTimers(); // let go of the trigger
 check("nothing holds now", voice.clearAllRefusal(), null);
-session.forceTrance(HYP, 60, 60);
+session.forceTrance(HYP, 60);
 check("refusal while a session runs", /session is running/.test(voice.clearAllRefusal() ?? ""), true);
 check("  the button refuses", /session is running/.test(menu.clickClearAll()), true);
 check("  forgettrigger all refuses", /session is running/.test(run("forgettrigger", "all")), true);

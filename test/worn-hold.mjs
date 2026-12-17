@@ -56,13 +56,14 @@ globalThis.CurrentTime = Date.now();
 globalThis.ActivityExpression = () => {};
 Player.ArousalSettings.AffectExpression = false;
 
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction", "arousalControl"]) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
 storage.setTriggerDuration(10); // a timer that WOULD release an ordinary hold after 10 minutes
 let clock = Date.now();
 Date.now = () => clock;
 const MIN = 60_000;
-const under = () => session.forceTrance(HYP, 80, 80);
+const under = () => session.forceTrance(HYP, 80);
 const say = (line, who = HYP) => { voice.handleSpokenLine(who, line); drainPaced(); };
 const only = () => storage.listTriggers().find((t) => t.fireOn);
 const reset = () => { session.safeword(); timers.clearAllTimers(); storage.forgetAllTriggers(); toHyp = []; said = []; arousalSet = []; for (const k of Object.keys(wearing)) delete wearing[k]; clock += MIN; };
@@ -78,7 +79,7 @@ const putOn = (group, name, by = rei) => {
 const plant = (lines) => { under(); for (const l of lines) say(l); say("Missy, remember trigger"); session.wakeByHypnotist(HYP); drainPaced(); };
 
 // --- the option -----------------------------------------------------------------------------------
-check("parse: holds while you wear it", voice.parseTriggerControl("Missy, this trigger holds while you wear it"), { kind: "option", option: { kind: "whileWorn" } });
+check("parse: holds while you wear it", voice.parseTriggerControl("Missy, this trigger holds while you wear it"), { kind: "option", option: { kind: "whileWorn", value: true } });
 check("parse: lasts until it comes off", voice.parseTriggerControl("Missy, it lasts until it comes off")?.option?.kind, "whileWorn");
 check("parse: a time is still a lifespan", voice.parseTriggerControl("Missy, it lasts ten minutes")?.option?.kind, "lifespan");
 
@@ -97,6 +98,7 @@ reset();
 plant(["Missy, whenever anyone gags you, you are very aroused and you cannot move", "Missy, this trigger holds while you wear it"]);
 check("stored with the option", [only()?.act, only()?.whileWorn], ["gag", true]);
 check("  the hypnotist was told", /holds for as long as they wear the item/.test(toHyp.join(" ")), true);
+check("  and the Saved line says so", /Saved .*Options: holds while worn\./.test(toHyp.join(" ")), true);
 putOn("ItemMouth", "BallGag");
 check("gagged: aroused, held, watching the gag", [arousalSet.length, voice.isTriggerInEffect(only()), only()?.wornHold], [1, true, { group: "ItemMouth", asset: "BallGag" }]);
 // Failure: the 10-minute trigger duration releases it with the gag still on.
@@ -190,7 +192,7 @@ check("unlocked, rope still on: lets go", voice.checkWornHolds(clock), 1);
 reset();
 plant(["Missy, whenever anyone gags you, you are very aroused", "Missy, this trigger holds while you wear it"]);
 // A second hypnotist (one hypnotist planting the same act again replaces their first).
-session.forceTrance(OTHER_HYP, 80, 80);
+session.forceTrance(OTHER_HYP, 80);
 for (const l of ["Missy, whenever anyone gags you, you cannot move", "Missy, this trigger holds while you wear it", "Missy, remember trigger"]) say(l, OTHER_HYP);
 session.wakeByHypnotist(OTHER_HYP);
 drainPaced();

@@ -54,10 +54,11 @@ const check = (label, got, want) => {
 };
 let clock = Date.now();
 Date.now = () => clock;
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction", "arousalControl"]) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
 storage.setTriggerDuration(10);
-const under = () => session.forceTrance(HYP, 80, 80);
+const under = () => session.forceTrance(HYP, 80);
 const say = (line) => { voice.handleSpokenLine(HYP, line); drainPaced(); };
 const only = () => storage.listTriggers().find((t) => t.fireOn);
 const reset = () => { session.safeword(); timers.clearAllTimers(); storage.forgetAllTriggers(); toHyp = []; said = []; arousalSet = []; for (const k of Object.keys(wearing)) delete wearing[k]; clock += 60_000; };

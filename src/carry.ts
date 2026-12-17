@@ -1,7 +1,8 @@
 import { log, warn } from "./log";
 import { tellPlayer } from "./notify";
 import { getFeatures, getTriggerDuration } from "./storage";
-import { depthRefusal, deeperHint } from "./depth";
+import { depthRefusal } from "./depth";
+import { lastingRefusal } from "./lasting";
 import { scheduleTimer, cancelTimer } from "./timers";
 
 // Carry-forward: suggestions given under trance that survive waking.
@@ -29,7 +30,7 @@ import { scheduleTimer, cancelTimer } from "./timers";
 // all-of-it wording for the rare case where the blunt version really is what you want.
 //
 // Gates match triggers exactly, and for the same reason: this outlives the session, so it
-// needs its own permission and relationship trust, and the arousal floor must not reach it.
+// needs its own permission and a hypnotist she lets use lasting effects (lasting.ts).
 //
 // Every way out of a trance still clears this: the safeword takes it with everything else,
 // it wears off on the shared effect duration, and the person who carried it can release it
@@ -164,11 +165,12 @@ export function carryThese(sender: number, name: string, wanted: string[]): { su
 	const features = getFeatures();
 	if (!features.hypnoEnabled) return { refusal: "They have hypnosis switched off." };
 	if (!features.carryForward) return { refusal: `They have not enabled "Suggestions that outlive the trance".` };
-	// Depth against the EARNED half, exactly as a trigger. Both outlive the session, so
-	// neither may be bought with arousal — the structural rule, not a tunable one.
+	// Who, then depth, exactly as a trigger.
+	const notTheirs = lastingRefusal("carryForward", sender);
+	if (notTheirs) return { refusal: `They don't let you make a suggestion outlive the trance: ${notTheirs}.` };
 	const refusal = depthRefusal("carryForward");
 	if (refusal)
-		return { refusal: `Making a suggestion outlive the trance ${refusal}.${deeperHint("carryForward")}` };
+		return { refusal: `Making a suggestion outlive the trance ${refusal}. Take them deeper first.` };
 	if (!wanted.length)
 		return { refusal: "Nothing to keep — give the suggestion first, then say it stays with them." };
 
@@ -240,6 +242,13 @@ export function restoreCarried(savedIds: string[], until: number, who: number | 
 	ids = [...savedIds];
 	carrier = who;
 	carrierName = whoName;
+	// Ran out while she was away, in a trance that is coming back (v1.62.1): its effects came back with
+	// the trance, so it is undone here as it would have been had she stayed. It used to hold with no clock.
+	if (until && until <= Date.now()) {
+		releaseCarried("it wore off while she was away");
+		tellPlayer("Whatever stayed with you out of the last trance quietly stops.");
+		return;
+	}
 	for (const id of ids) {
 		try {
 			reapplyOne?.(id);
@@ -256,6 +265,15 @@ export function restoreCarried(savedIds: string[], until: number, who: number | 
 		});
 	}
 	log(`carry-forward restored ${ids.length} suggestion(s), ${remaining > 0 ? `${Math.round(remaining / 60_000)} min left` : "no clock"}`);
+}
+
+/** A carried suggestion that changed shape ("the gag is gone", off a gag and rope): the same carry and
+ * clock, under its new id. */
+export function swapCarried(id: string, now: string): void {
+	const i = ids.indexOf(id);
+	if (i === -1) return;
+	if (ids.includes(now)) dropCarried(id);
+	else ids[i] = now;
 }
 
 /** Drop one carried suggestion, after its release has already been spoken and run. */

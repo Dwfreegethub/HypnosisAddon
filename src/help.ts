@@ -1,7 +1,8 @@
 import { suggestionHelp } from "./voice";
 import { commandHelp } from "./commands";
+import { isLasting } from "./lasting";
 import { getTriggerDuration, getTriggerScope, getMaxAttempts } from "./storage";
-import { TRIGGER_SCOPES } from "./triggers";
+import { TRIGGER_SCOPES } from "./storage";
 import { DEPTH_GATES, DEPTH_TIERS, tierOf } from "./depth";
 import { isTestingMode } from "./log";
 import {
@@ -114,7 +115,7 @@ function startedLines(): HelpLine[] {
 		dim("the emotes off entirely."),
 		gap(),
 		head("Getting out"),
-		body("The Wake Up button · a spoken wake word · /echs wake while the trance is still shallow · the check-in about every half hour (every hour under an Extreme lock), which asks whether you are still OK: stay under (/echs stay), wake gently (/echs gentle) or wake now · and /echs safeword, which no setting and no suggestion can ever take away."),
+		body("The Wake Up button · a spoken wake word · /echs wake while the trance is still shallow · the check-in about every half hour (every hour under an Extreme lock), which asks whether you are still OK: stay under (/echs stay), wake gently (/echs gentle) or wake now · and /echs safeword, which nobody else can take away: it works from any state unless you agreed to turn it off."),
 		dim("A hypnotist who has to go can use the safeword for you from their popup: your trance and effects end, and the restraints they (or you, while under) put on you come off."),
 	];
 }
@@ -188,21 +189,13 @@ function depthLadder(): HelpLine[] {
 	for (const t of DEPTH_TIERS) lines.push(item(`${t.label} (${t.min}+) — ${t.blurb}`));
 	lines.push(gap());
 	lines.push(head("What each depth reaches"));
-	let anyEarned = false;
 	for (const t of DEPTH_TIERS) {
 		const here = DEPTH_GATES.filter((g) => tierOf(g.depth) === t.key);
 		if (!here.length) continue;
-		const names = here
-			.map((g) => {
-				if (g.earnedOnly) anyEarned = true;
-				return g.earnedOnly ? `${g.label}*` : g.label;
-			})
-			.join(" · ");
+		const names = here.map((g) => (isLasting(g.key) ? `${g.label}*` : g.label)).join(" · ");
 		lines.push(item(`${t.label}: ${names}`));
 	}
-	if (anyEarned) {
-		lines.push(dim("* earned depth only — arousal cannot reach these by default (below)."));
-	}
+	lines.push(dim("* lasting effects: also only from people you choose (below)."));
 	lines.push(dim("These are the defaults. Deeper is a consent setting, not a difficulty:"));
 	lines.push(dim("the Depth tab sets any of them to a number from 0 to 99 for yourself."));
 	return lines;
@@ -230,12 +223,13 @@ function depthTrustLines(): HelpLine[] {
 		body("little deeper, for this trance only. So can a tagged drink."),
 		body("Each has its own Off, Low, Medium or High on the Inductions tab."),
 		gap(),
-		head("The earned-only three"),
-		body("Illusions, planting triggers, and carrying a suggestion"),
-		body("past waking need EARNED depth — trust, not arousal — because they"),
-		body("outlive the session or lie to you about your own body."),
-		dim("The Depth tab can open the illusion and triggers to arousal for you,"),
-		dim("at the price of fading fast. Carry-forward stays earned only."),
+		head("Lasting effects: who, as well as how deep"),
+		body("Illusions, planting triggers, and carrying a suggestion past waking"),
+		body("outlive the session or lie to you about your own body. So they also"),
+		body('need someone you chose: "Lasting effects are for", on the Triggers'),
+		body("tab. Owner, lovers and friends unless you change it."),
+		dim("Always: your owner, anyone holding your keys, trust of 65 or more,"),
+		dim("and whoever toy mode is for. Never: anyone you blocked."),
 		gap(),
 		head("Relationships give a floor"),
 		body("Friend 15 · Lover 30 · Owner 65, under whatever you have earned, so"),
@@ -254,7 +248,7 @@ function depthTrustLines(): HelpLine[] {
 		body("roleplay raise it. Practice helps you go under, or resist."),
 		body(`You get ${getMaxAttempts()} tries at a time, then a ten-minute wait. That count is`),
 		body("your setting, on the Inductions tab."),
-		dim("/echs chance <name> shows the real numbers for each choice."),
+		dim("/echs chance <name> shows your real numbers with them, for each choice."),
 		gap(),
 		head("How deep it lands"),
 		body("The roll only says whether it lands. How deep comes from your trust"),
@@ -272,7 +266,7 @@ function depthTrustLines(): HelpLine[] {
 		body('you under to your "sink deeper" limit when the time to go under is up:'),
 		body("no roll, no tries. Time to go under (60 seconds, or as low as 10) is"),
 		body("how long every induction runs once you answer, toy mode's too."),
-		dim("Toy mode reaches triggers too. The safeword always works."),
+		dim("Toy mode reaches triggers too. The safeword still works."),
 		dim("One person Blocked, or Toy even with toy mode off: popup Access tab."),
 		gap(),
 		head("Their skill, and whether you believe it"),
@@ -281,7 +275,7 @@ function depthTrustLines(): HelpLine[] {
 		body("ignore it, believe it only from people you trust, cap it for everyone,"),
 		body("or the default: full weight once you know someone, capped before that."),
 		body("You feel it as a read on their manner at the prompt, never a number,"),
-		body("and it can never reach the earned-only three."),
+		body("and it never decides who lasting effects are for."),
 		gap(),
 		head("Going deeper, mid-trance"),
 		body('"Missy, sink deeper" (go / drop / fall / sleep / relax deeper,'),
@@ -318,14 +312,14 @@ function depthTrustLines(): HelpLine[] {
 		dim("/echs chance <name> shows both odds while you are under with them."),
 		gap(),
 		dim('Your Inductions tab says how far: "Sink deeper" stops at Entranced unless'),
-		dim("you open it. It never reaches the earned-only three."),
+		dim("you open it. Lasting effects need Deep by default."),
 		gap(),
 		head("Giving your trust"),
 		body('Say "I trust you, Eri", or whisper "I trust you" to them. If Eri'),
 		body("reaches for you within 5 minutes, you are not asked: it goes ahead"),
 		body("as Agree, and your trust in them counts as at least 65 for that one"),
 		body("induction and the trance it leads to. Then it is spent."),
-		dim("It never reaches the earned-only three. /echs trust <name> does the"),
+		dim("It doesn't let them use lasting effects. /echs trust <name> does the"),
 		dim("same; the safeword clears it."),
 	];
 }
@@ -338,7 +332,7 @@ function lastingLines(): HelpLine[] {
 		head("Two ways to outlast a session"),
 		body("A TRIGGER sleeps until someone says its word. A CARRIED suggestion"),
 		body("is simply still true when you wake."),
-		dim("Both need a Deep trance, on earned depth — see Depth & Trust. Firing"),
+		dim("Both need a Deep trance and someone you chose: see Depth & Trust. Firing"),
 		dim("your OWN trigger is off unless you tick it on the Triggers tab."),
 		gap(),
 		head("Planting a trigger — while they are under"),
@@ -459,7 +453,7 @@ function lastingLines(): HelpLine[] {
 		dim("or full keyholders if BC shows something changed while ECHS was off."),
 		gap(),
 		head("If something is holding you"),
-		body("Wait for it to wear off · have whoever set it release you · /echs safeword, which always works from any state."),
+		body("Wait for it to wear off · have whoever set it release you · /echs safeword, from any state (unless you turned it off)."),
 		dim("/echs forgettrigger REFUSES while a trigger has hold of you —"),
 		dim("deleting it would be too quiet an escape. Chat commands survive"),
 		dim("being silenced, so the safeword stays reachable when speech does not."),
@@ -477,7 +471,7 @@ function commandLines(): HelpLine[] {
 	// in a scene, then what you read, then your data, then the dev-only ones.
 	const ORDER = ["Session", "Diagnostics", "Data", "Testing"];
 	const NOTE: Record<string, string> = {
-		Session: "In a scene. Usable from any state; the safeword never fails.",
+		Session: "In a scene. Usable from any state.",
 		Diagnostics: "Look without changing anything.",
 		Data: "Your stored settings and stats.",
 		Testing: "Development only — these work only in the Hypno Testing room.",

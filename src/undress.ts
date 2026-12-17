@@ -70,6 +70,10 @@ export function slotOf(group: string): string | null {
 	return null;
 }
 
+/** A garment named: "take your bra off" (v1.65.0). Each is a suggestion (voice-suggestions.ts), recorded
+ * and described like any other. Everything in its slots comes off. */
+export { NAMED_GARMENTS, type GarmentId } from "./garments";
+
 /** Why undressing cannot happen, or null if it can. A reason string rather than a boolean so
  * the caller can say WHICH obstacle stopped it — the same rule the rest of the codebase
  * follows about silent rejections being bugs in their own right. */
@@ -155,18 +159,18 @@ export interface UndressResult {
 	refusal?: "bound" | "locked" | "frozen" | "unavailable" | "already bare";
 }
 
-/** Take off `count` garments, outermost first. `count` of Infinity strips the lot.
+/** Take off `count` garments, outermost first. `count` of Infinity strips the lot. `slots`: only those.
  *
  * One at a time is the doc's wording and the better mechanic: the hypnotist says it again to
  * take the next piece, so undressing is paced by the scene rather than resolved in one line. */
-export function undress(count: number): UndressResult {
+export function undress(count: number, slots?: string[]): UndressResult {
 	const blocked = undressBlockedReason();
 	if (blocked) return { removed: [], refusal: blocked as UndressResult["refusal"] };
 
 	// Her hard limits (v1.50.0): a garment she keeps on is never taken. With only those left she is
 	// as bare as she will go.
 	const kept = limitedSlots();
-	const worn = wornGarments().filter((g) => !kept.includes(slotOf(g) ?? g));
+	const worn = wornGarments().filter((g) => !kept.includes(slotOf(g) ?? g) && (!slots || slots.includes(slotOf(g) ?? g)));
 	if (!worn.length) return { removed: [], refusal: "already bare" };
 
 	const removed: string[] = [];

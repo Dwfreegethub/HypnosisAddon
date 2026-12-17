@@ -65,6 +65,7 @@ const MIN = 60_000;
 let clock = Date.now();
 Date.now = () => clock;
 
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction", "forcedSpeech", "arousalControl"]) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
 storage.setTriggerDuration(0);
@@ -111,7 +112,7 @@ const call = (name, args, body) => hooks[name][0](args, () => body?.());
 const changedBy = (who, outfit) => { call("ChatRoomSyncSingle", [{ Character: { MemberNumber: Player.MemberNumber }, SourceMemberNumber: who }], () => dressIn(outfit)); drainPaced(); };
 // Her own: already applied, then sent.
 const changedSelf = (outfit) => { dressIn(outfit); call("ChatRoomCharacterUpdate", [Player]); drainPaced(); };
-const under = () => session.forceTrance(HYP, 80, 80);
+const under = () => session.forceTrance(HYP, 80);
 const say = (line, who = HYP) => { voice.handleSpokenLine(who, line); drainPaced(); };
 const only = () => storage.listTriggers().find((t) => t.fireOn);
 const DRESSED = { Cloth: "Shirt", ClothLower: "Skirt", Bra: "Bra1", Panties: "P1", Shoes: "Heels" };

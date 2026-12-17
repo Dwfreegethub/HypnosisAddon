@@ -74,9 +74,10 @@ const check = (label, got, want) => {
 	ok ? pass++ : fail++;
 	if (!ok) console.log(`  FAIL ${label}\n    want ${JSON.stringify(want)}\n    got  ${JSON.stringify(got)}`);
 };
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction", "postureControl", "compelActivity"]) storage.setFeature(k, true);
 storage.setTriggerScope("everyone");
-const under = (who = HYP) => session.forceTrance(who, 80, 80);
+const under = (who = HYP) => session.forceTrance(who, 80);
 const say = (line, who = HYP) => { voice.handleSpokenLine(who, line); drainPaced(); };
 const incoming = (from, message) => messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: from, Dictionary: [{ message }] });
 const plant = (who, word) => {

@@ -1,6 +1,7 @@
 import { log, warn } from "./log";
 import { slotOf } from "./undress";
-import { SHOWN_OPTION, type SeeIllusion, type Ghost } from "./see";
+import type { SeeIllusion, Ghost } from "./see";
+import { SHOWN_OPTION } from "./bindings";
 import { isSuppressed } from "./suppression";
 import { getFeatures } from "./storage";
 
@@ -140,15 +141,16 @@ export function illusionHeldBy(): string | null {
 	return frozen ? frozenBy : null;
 }
 
-/** Told when a bondage illusion ends or is replaced (feel-real.ts lets its hold go). */
-const droppedListeners: (() => void)[] = [];
-export function onSeeingDropped(fn: () => void): void {
+/** Told when a bondage illusion ends, or (`still`) when some of its items went or were swapped
+ * (feel-real.ts lets go of what they held her with). */
+const droppedListeners: ((still: boolean) => void)[] = [];
+export function onSeeingDropped(fn: (still: boolean) => void): void {
 	droppedListeners.push(fn);
 }
-function dropped(): void {
+function dropped(still = false): void {
 	for (const fn of droppedListeners) {
 		try {
-			fn();
+			fn(still);
 		} catch (err) {
 			warn("illusion listener failed:", err);
 		}
@@ -256,6 +258,14 @@ function ensureShadow(): any {
 	return shadow;
 }
 
+/** What an item's own settings change about how it is drawn: its option, its opacity, words on it. */
+const DRAWN_PROPERTIES = ["Expression", "TypeRecord", "Opacity", "OverridePriority", "Text", "Text2", "Text3"];
+function drawnProperties(item: any): string {
+	const p = item?.Property;
+	if (!p) return "";
+	return DRAWN_PROPERTIES.map((k) => (p[k] == null ? "" : typeof p[k] === "object" ? JSON.stringify(p[k]) : String(p[k]))).join(",");
+}
+
 /** What the shadow's live half depends on. Rebuilding is expensive — CharacterLoadCanvas
  * redraws the entire body — so it happens only when this string changes, not per frame. */
 function liveSignature(): string {
@@ -270,7 +280,7 @@ function liveSignature(): string {
 		// appeared when her arms went up).
 		if (frozen && isWornGroup(item?.Asset?.Group) && !(hiding && isRestraint(item))) continue;
 		parts.push(
-			`${item?.Asset?.Group?.Name}:${item?.Asset?.Name}:${item?.Property?.Expression ?? ""}:${String(item?.Color ?? "")}`,
+			`${item?.Asset?.Group?.Name}:${item?.Asset?.Name}:${drawnProperties(item)}:${String(item?.Color ?? "")}`,
 		);
 	}
 	return parts.join("|");
@@ -338,6 +348,15 @@ export function freezeAppearance(owner = "line"): boolean {
 	return true;
 }
 
+/** Would this show her nothing? Every item of it is in a place where she really wears something, which
+ * wins (v1.66.0: "your wrists are bound tight" about real rope started an illusion that only hid the
+ * messages about it). Not while her real ones are hidden from her. */
+export function alreadyWorn(s: SeeIllusion): boolean {
+	if (s.kind !== "bind" || restraintsHidden()) return false;
+	const worn = new Set((Player?.Appearance ?? []).map((i: any) => i?.Asset?.Group?.Name));
+	return s.ghosts.every((g) => worn.has(g.group));
+}
+
 /** Start (or add to) a seeing illusion. A second one of the same kind adds to it ("without your
  * bra", then "without your panties"; rope, then a gag); the other kind runs beside it. Only the
  * frozen-outfit illusion is replaced: then "replaced". False if there is nothing to draw from. */
@@ -352,8 +371,10 @@ export function showSee(s: SeeIllusion): "ok" | "replaced" | false {
 		const ghosts = [...(bindGhosts ?? []).filter((g) => !s.ghosts.some((n) => n.group === g.group)), ...s.ghosts];
 		const built = buildGhosts(target, ghosts);
 		if (!built.length) return false;
+		const swapped = (bindGhosts ?? []).some((g) => s.ghosts.some((n) => n.group === g.group));
 		bindGhosts = ghosts;
 		ghostItems = built;
+		if (swapped) dropped(true);
 	} else {
 		stripSlots = s.slots === "all" || stripSlots === "all" ? "all" : [...new Set([...(stripSlots ?? []), ...s.slots])];
 	}
@@ -386,6 +407,39 @@ export function clearSee(kind: "strip" | "bind"): boolean {
 	}
 	log(`seeing illusion: ${kind} released`);
 	return true;
+}
+
+/** End these items only, the rest stay: "the gag is gone". True if any was showing. */
+export function clearGhosts(ended: Ghost[]): boolean {
+	if (!bindGhosts) return false;
+	const stays = bindGhosts.filter((g) => !ended.some((e) => e.group === g.group && e.asset === g.asset));
+	if (stays.length === bindGhosts.length) return false;
+	if (!stays.length) return clearSee("bind");
+	const groups = new Set(stays.map((g) => g.group));
+	bindGhosts = stays;
+	ghostItems = ghostItems.filter((i) => groups.has(i?.Asset?.Group?.Name));
+	dropped(true);
+	lastSignature = "";
+	rebuild();
+	log(`seeing illusion: still ${JSON.stringify(bindGhosts)}`);
+	return true;
+}
+
+/** End what this one brought, for a trigger or a carried suggestion letting go: anything else she sees
+ * was given separately and stays (v1.66.0). Seeing herself naked covers a lost bra, so that stays too. */
+export function undoSee(s: SeeIllusion): void {
+	if (s.kind === "bind") clearGhosts(s.ghosts);
+	else if (s.slots === "all") clearSee("strip");
+	else if (Array.isArray(stripSlots)) {
+		const ends = s.slots;
+		const left = stripSlots.filter((x) => !ends.includes(x));
+		if (!left.length) clearSee("strip");
+		else {
+			stripSlots = left;
+			lastSignature = "";
+			rebuild();
+		}
+	}
 }
 
 /** Stop lying. The snapshot is dropped rather than kept, so a later freeze always takes a
@@ -447,8 +501,9 @@ export function illusionSnapshot(): FrozenItem[] | null {
  *
  * Returns false if the assets cannot be resolved, so the caller can say so rather than
  * silently leaving the subject seeing something other than they were. */
-export function restoreIllusion(items: FrozenItem[] | null): boolean {
-	if (!items?.length) return false;
+export function restoreIllusion(items: FrozenItem[] | null, owner = "line"): boolean {
+	// An empty one is an illusion too: she had nothing on when it took hold.
+	if (!items) return false;
 	if (typeof AssetGet !== "function") return false;
 	const family = Player?.AssetFamily ?? "Female3DCG";
 	const rebuilt: any[] = [];
@@ -464,6 +519,7 @@ export function restoreIllusion(items: FrozenItem[] | null): boolean {
 	bindGhosts = null;
 	ghostItems = [];
 	frozen = rebuilt;
+	frozenBy = owner;
 	lastSignature = "";
 	rebuild();
 	log(`clothing illusion restored — ${rebuilt.length} remembered item(s)`);

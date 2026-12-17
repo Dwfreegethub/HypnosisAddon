@@ -46,7 +46,9 @@ Once you know *"touch your breasts"*, you automatically get *"pinch your nipples
 
 ### More Than Once
 
-Add a count to repeat it, up to five times: *"Missy, touch your breasts three times"* (or *"3 times"*, *"twice"*). Each touch is its own action a second or two apart, so the room sees three touches, not one. Inside a trigger, the whole repeat takes a single action slot. Her safeword, or a lost permission, stops the rest.
+Add a count to repeat it, up to five times: *"Missy, touch your breasts three times"* (or *"3 times"*, *"twice"*). Each touch is its own action a second or two apart, so the room sees three touches, not one. Inside a trigger, the whole repeat takes a single action slot. Her safeword, or a lost permission, stops the rest, and so does *"stop touching yourself"*. Since v1.65.0 a touch on you or someone else can be counted too: *"Missy, kiss me three times"*.
+
+*"Touch your breasts and don't stop"* is one touch. *"Your left breast"* or *"your own pretty thighs"* is read as the breast and the thighs.
 
 ---
 
@@ -56,7 +58,7 @@ Words grouped on the same row trigger the same underlying game activity. **First
 
 | Say Any Of | Action | Example |
 |---|---|---|
-| grope · squeeze · fondle | Grope | *"Missy, squeeze your breasts"* |
+| grope · squeeze · fondle (and grab · cup for breasts and bottom) | Grope | *"Missy, squeeze your breasts"* |
 | pinch | Pinch | *"Missy, pinch your nipples"* |
 | spank · smack | Spank | *"Missy, spank your bottom"* |
 | slap | Slap | *"Missy, slap your thighs"* |
@@ -74,7 +76,9 @@ Words grouped on the same row trigger the same underlying game activity. **First
 | finger · masturbate · pleasure · play with | Masturbate | *"Missy, finger your pussy"* |
 | **touch · caress · stroke · rub · feel** | Caress — the catch-all, reaches almost every zone | *"Missy, touch your breasts"* |
 
-> ⚠️ **Caution (The "Feel" Trap):** Because `feel` maps to the Caress activity, an ordinary deepening sentence — *"Missy, your arms feel heavy"* — can inadvertently be parsed as *caress your arms*, causing her character to execute a real, public touch. **Stick to `touch`, `caress`, or `stroke`** until verb disambiguation is updated. This quirk only affects subjects who have enabled *Made to Act*. See [Troubleshooting](Troubleshooting) for details.
+> **"Feel" (since v1.65.0):** *"Missy, feel your breasts"* is a touch. *"Feel your arms getting heavy"* or *"you feel my breath on your neck"* is not: she does nothing. Before v1.65.0 those could make her caress herself.
+>
+> **Who does it counts.** *"I kiss your neck"*, *"let me stroke your hair"* and *"Rei will spank you"* are about somebody else, so she does nothing. *"I want you to touch your breasts"* is an order.
 
 ---
 

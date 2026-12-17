@@ -22,6 +22,7 @@
 // changes. A reload starts a fresh log, which takes the lines away anyway; other add-ons' saved chat
 // history (WCE) is outside our reach, as for every on-screen illusion.
 
+import { plural } from "./words";
 import { log } from "./log";
 import { tellPlayer } from "./notify";
 import { sendHiddenMessage } from "./messaging";
@@ -86,6 +87,11 @@ export function noteLine(div: any, data: any = drawing, at: number = Date.now())
 export function startForget(hypnotist: number, from: number): void {
 	pending = pending ? { hypnotist, from: Math.min(pending.from, from) } : { hypnotist, from };
 	log(`forget: marked from ${new Date(from).toISOString()} for ${hypnotist}`);
+}
+
+/** Who marked it and from when, for the reconnect save. */
+export function pendingForget(): { hypnotist: number; from: number } | null {
+	return pending ? { ...pending } : null;
 }
 
 export function isForgetPending(): boolean {
@@ -164,7 +170,7 @@ onWake(() => {
 	const n = foldPending();
 	if (n < 0 || who == null) return;
 	tellPlayer(n ? "You try to think back over the trance, and find only a soft, blank gap." : "You try to think back over the trance, but there is nothing there to lose.");
-	sendHiddenMessage({ type: "trigger-status", text: `[forget] They wake with a gap where that part of the trance was (${n} line${n === 1 ? "" : "s"}).` }, who);
+	sendHiddenMessage({ type: "trigger-status", text: `[forget] They wake with a gap where that part of the trance was (${plural(n, "line")}).` }, who);
 });
 
 // The safeword (rule 2): everything comes back, and nothing stays marked.

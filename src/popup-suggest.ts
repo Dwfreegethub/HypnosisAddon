@@ -9,6 +9,7 @@
 //
 // Pure: no DOM, no BC globals. popup.ts draws it.
 
+import { TOGGLES, type Toggle } from "./permissions";
 import { suggestionHelp } from "./voice";
 
 export type SuggestItem = {
@@ -47,26 +48,7 @@ export const CATEGORY_TITLES: [string, string][] = [
 ];
 
 /** Where each permission goes. postureControl is split into body and face by id below. */
-const BY_PERMISSION: Record<string, string> = {
-	postureControl: "body",
-	movementRestriction: "moving",
-	followControl: "moving",
-	stayControl: "moving",
-	speechRestriction: "senses",
-	hearingControl: "senses",
-	sightControl: "senses",
-	anonymousControl: "senses",
-	forgetControl: "awareness",
-	clothingRestriction: "clothes",
-	undressControl: "clothes",
-	illusionControl: "clothes",
-	suppressClothing: "awareness",
-	suppressBondage: "awareness",
-	suppressActivities: "awareness",
-	arousalControl: "arousal",
-	// v1.44.0: "you cannot touch others", the one suggestion under Self-Touch Control.
-	selfTouchControl: "touch",
-};
+const BY_PERMISSION: Record<string, string | undefined> = Object.fromEntries(TOGGLES.map((t: Toggle) => [t.key, t.popup]));
 
 /** Face expressions share postureControl with the poses; told apart by their ids. */
 const FACE_ID = /^(tongue|mouth|lip|smile|grin|smirk|pout|moan|eyes|blush|face|frown|wince|brows?|drool|tears)\b/;

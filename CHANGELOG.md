@@ -13,6 +13,190 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.66.3 · 16 December 2026
+
+- **The stable update.** Everything from v1.56.7 to v1.66.2 below is now on stable.
+- **Please check one setting:** *Lasting effects are for*, on the **Triggers** tab. It says who can give you illusions, triggers and
+  suggestions that stay after you wake. It starts at your owner, lovers and friends; see v1.60.0.
+- The classes teach the new rules: one depth, and who may use lasting effects.
+
+## v1.66.2 · 16 December 2026
+
+- **Security fix for a reported exploit (XSS): please update.** Text from other players could be treated as part of the page when ECHS showed it in your chat. Everything
+  ECHS prints is now plain text. Reload the game (F5) to get it.
+- **Security fix, same report:** the question *"… is trying to hypnotize you"* always shows the name of the person really asking. It used to show the name their
+  ECHS sent, which could be someone else's.
+- **Fixed:** help lines show the part in angle brackets again, such as `/echs induce <name>`.
+
+## v1.66.1 · 16 December 2026
+
+- **Hard limits are easier to find.** The button is now at the top of the **Permissions** tab, beside *Find*, and says how many you have set.
+  It was at the bottom of the General tab. Your limits are unchanged.
+
+## v1.66.0 · 16 December 2026
+
+Illusions, *"the ropes feel real"* and hearing, gone over.
+
+- **Fixed:** a trigger wearing off ended every illusion. It now ends only its own.
+- **Fixed:** with bindings that feel real, changing one item for another kept the old one's hold too. Imagined floor shackles could also
+  leave you frozen after they were gone.
+- **Fixed:** if *"the ropes feel real"* was refused by your permissions, the next rope you saw held you anyway.
+- **Fixed:** *"does it feel real?"* is a question now, and *"the ropes don't feel real"* works.
+- **Fixed:** *"your wrists are bound tight"* about ropes you are really wearing no longer starts an illusion.
+- **Fixed:** your own view follows when someone changes the settings of an item you really wear.
+- **Fixed:** an outfit kept by *"you notice nothing"* can be let go after a reload, and an illusion that stayed with you isn't hidden by your
+  next trance.
+- **Fixed:** with Bondage Club's "show ungarbled messages" on, a gagged person's line you shouldn't hear could show beside its (OOC) part.
+- **Changed:** *"the gag is gone"* and *"the blindfold is gone"* end just that. *"The ropes are gone"* still ends every binding you imagine.
+- **New words:** handcuffs, shackles, straps and a picked item's own name (*"the armbinder is gone"*); *"fall away"* and *"vanish"*;
+  *"you see yourself without your leggings"* or *cardigan*; *"take your jumper off"*.
+
+## v1.65.2 · 16 December 2026
+
+- **Fixed:** commands typed with a capital letter, such as `/echs Safeword`, only showed the menu. They work now.
+- **Fixed:** `/echs retry` works after you started with the **Attempt Hypnosis** button, not only after `/echs induce`.
+- **Fixed:** `/echs induce` with the number of someone who isn't in the room says so, instead of "Attempting" and then nothing.
+- **Fixed:** `/echs forgettrust` and `/echs triggerdecay` no longer get round your locked settings.
+- **Changed:** a name that fits two people lists both, and a mistyped command says there is no such command.
+- **Changed:** the help says that `/echs chance` shows the odds of someone hypnotizing *you*.
+
+## v1.65.1 · 16 December 2026
+
+- Behind the scenes: every touch is now described in one place, so new ones are easier to add. Nothing changes in play.
+
+## v1.65.0 · 16 December 2026
+
+Lines that only describe something no longer make your character do it.
+
+- **Fixed:** *"do not strip"* and *"I strip you slowly"* no longer undress you.
+- **Fixed:** *"I kiss your neck"*, *"let me stroke your hair"* or *"feel your arms getting heavy"* no longer make you touch yourself.
+- **Fixed:** *"you feel your heart pounding"* and *"you feel so fucking good"* are no longer read as sex. *"Something warm spreading all
+  over you"* is no longer hands all over you, and *"a hand on your left breast"* is felt there.
+- **New:** clothes by name: *"take your bra off"*, *"remove your shoes"*. *"Take your clothes off"* now takes all of them.
+- **New:** *"kiss me three times"* works, as it did for touching yourself.
+- **New:** *"stop touching yourself"* works, and ends touches still to come.
+- *"Touch your breasts and don't stop"*, *"your own breasts"*, *"your left breast"*, *"tits"*, *"boobs"*, *"grab your ass"* and *"suck your fingers"*
+  are understood.
+- *"When anyone kisses you"* counts a kiss through a gag, and *"licks you"* counts every use of the tongue.
+
+## v1.64.0 · 16 December 2026
+
+- **Fixed:** if two compulsions were due at the same moment and the first dropped you into trance, the second went off while you were
+  under. It now waits until you are awake.
+- **Fixed:** when saving a trigger set, *"at 9pm, …"* said in the middle of a trigger was kept as part of it, and then refused when the set
+  was taught. It is now left out, and you are told why.
+- In the popup, *"when you open your eyes, …"* now sits next to *"five minutes after you wake, …"*.
+- What can set off a compulsion was rebuilt behind the scenes, so new kinds are easier to add.
+
+## v1.63.1 · 16 December 2026
+
+- Nothing new to see: the code for triggers, poses and screen effects was sorted into smaller files, so new features are easier to add.
+
+## v1.63.0 · 16 December 2026
+
+- Nothing new to see: how the add-on keeps track of what is holding you was rebuilt, so that nothing can be left on you by mistake or
+  lost when you reconnect.
+- `/echs effects` no longer says "off" on the line about restraints hidden from your view.
+
+## v1.62.1 · 16 December 2026
+
+- **Fixed:** after a disconnect in a trance, these quietly stopped, and now come back with it: *you cannot see*, walking trance, *no one
+  can move you*, words you must say, and *you will forget this*.
+- **Fixed:** if someone else hypnotized you while the add-on was waiting for your hypnotist to return, the old trance could take over the
+  new one or strip it. The new one now stands, and the old one is over.
+- **Fixed:** pet speech stayed on when your hypnotist did not come back after a disconnect.
+- **Fixed:** a trigger or a kept suggestion whose time ran out while you were away came back with no end. One with time left no longer
+  stops because the trance itself ran out.
+- **Fixed:** a second disconnect while waiting for your hypnotist could lose the trance.
+- **Fixed:** seeing yourself naked or tied now hides the chat messages that would give it away, with nothing else needed.
+- **Fixed:** turning off *Movement*, *Speech* or *Sight* also lets go of imagined ropes that feel real.
+- `/echs effects` now also lists *cannot see* and *no one else can move you*.
+
+## v1.62.0 · 16 December 2026
+
+- **Several trigger options in one line.** *"This trigger works once and lasts 2 hours"* now sets both. Before, only the first
+  counted, and nobody was told.
+- The popup's trigger options are in a slightly different order.
+
+## v1.61.2 · 16 December 2026
+
+- **Fixed:** setting a trigger word again with later steps could lose the old trigger, if the new one was too big to save. The old one
+  now stays.
+- **Fixed:** taking over someone's trigger left its reactions ("whenever anyone gropes you…") behind, not working and impossible to
+  remove. They now go with the word, and ones already left behind are put right.
+- **Fixed:** a reaction said after a later step was reported as not kept, but its action still ran with that step.
+- **Fixed:** turning off *Triggers* while one was being set up didn't stop it from being saved. It does now.
+- The "Saved" message to the hypnotist now includes *holds while worn* and *can't take it off*.
+
+## v1.61.1 · 16 December 2026
+
+- Clearer wording in the setup questions: letting triggers drop you into trance *requires triggers*.
+
+## v1.61.0 · 16 December 2026
+
+- **New setup questions.** You now tick exactly what you allow, instead of picking a bundle: your body, touch, your voice
+  and senses, and things that last. You also choose who may do the lasting things, what being in trance is like, and whether arousal
+  and drugs make you easier to hypnotize.
+- **Running setup again** starts from your current settings, and leaves anything it doesn't ask about alone. The four
+  templates still reset everything.
+- **Fixed:** you could allow triggers in the questions, or with the *Balanced* template, and still never be talked deep
+  enough for anyone to plant one. "Sink deeper" now goes as deep as what you allowed needs (*Balanced*: Deep).
+- **Fixed:** "triggers from almost anyone" only let them set triggers off, not plant them. Now it is one answer for both.
+- Turning something off through setup while it is holding you lets you go at once.
+
+## v1.60.2 · 16 December 2026
+
+- **Fixed:** unticking *Follow / Leash* or *Stay in the Room* while one was holding you did not let you go until the
+  trance ended. Now it does at once, like every other permission.
+- The Depth tab lists things in the same order as the Permissions tab: *Speech Restriction* and *Undressing* moved. Your
+  numbers are unchanged.
+- Behind the scenes: every permission is now described in one place too, so new ones are quicker to add.
+
+## v1.60.1 · 16 December 2026
+
+- Behind the scenes: every setting is now described in one place, so new ones are quicker to add and can't be left out
+  somewhere. Nothing you see or have chosen changes.
+
+## v1.60.0 · 16 December 2026
+
+- **One depth.** Illusions, triggers and suggestions that outlive the trance used to need *earned depth*, a second number
+  that arousal and *"sink deeper"* did not move. It is gone. How deep you are is how deep you are.
+- **You choose who instead.** *Lasting effects are for*, a new choice on the **Triggers** tab, says who can use those
+  three on you. It starts at *Owner, Lovers and friends*. Your owner, your keyholders, trust of 65 or more and whoever
+  toy mode is for always count. Anyone you blocked never does.
+- **What to check:** if someone else plants triggers in you, add them as a friend or pick a wider choice. If you would
+  rather your friends could not, pick a narrower one. Triggers you already have stay and work as before.
+- **Hypnotists** who are not on someone's list are told so, instead of being sent to take them deeper. The popup greys
+  those lines for the same reason.
+- *Earned only / Arousal ok* is gone from the Depth tab. New triggers all fade at the speed you chose; ones planted with
+  arousal's help before this still fade fast.
+
+## v1.59.1 · 16 December 2026
+
+- **Next match.** When *Find* on the Permissions tab finds more than one, it says how many, and **Next** (or Enter)
+  goes through them one by one.
+
+## v1.59.0 · 16 December 2026
+
+- **The Permissions tab is shorter.** Its boxes are in three groups that start folded: Body, Voice & senses, and
+  Touch & arousal. Each says how many you have ticked, such as *Body: 2 of 6*. Click a group to open it.
+- **Tick or untick a whole group.** Click the box on the group. If anything in it is ticked, that unticks it all, and
+  **Undo** brings it back. If nothing is, ECHS shows you the list and asks before it ticks them.
+- **Find a permission.** Type in the new box, such as *leash* or *blind*, and the right group opens.
+- **Keyholders** see the same groups on the popup's Access tab, and can switch a whole group on or off, as far as their
+  keys allow. You are told in one line. The person whose settings they are needs this version too.
+- **Illusions** moved to Voice & senses. Nothing you have ticked changes.
+
+## v1.58.0 · 16 December 2026
+
+- **More tidying behind the scenes.** The settings screen and the way your choices are saved were made simpler.
+  Everything you have set stays as it is, and the screen should look the same. If something is different, please report it.
+
+## v1.57.0 · 16 December 2026
+
+- **More tidying behind the scenes.** The two biggest parts of ECHS, the one that runs a trance and the popup, were
+  split into smaller pieces. Nothing should look or play differently. If something does, please report it.
+
 ## v1.56.9 · 16 December 2026
 
 - **Security fix for a reported exploit (XSS): please update.** Text from other players could be treated as part of the page when ECHS showed it in your chat. Everything
@@ -25,6 +209,11 @@ here, please report it and say which version your chat line shows.
 
 - **Fixed:** `/echs Safeword`, typed with a capital letter as phones often do, only showed the menu. It frees you now, and
   every other `/echs` command works with a capital too. A small update to stable; dev has had this since v1.65.2.
+
+## v1.56.7 · 16 December 2026
+
+- **Tidying behind the scenes.** The part that runs a trance (going under, waking, the safeword) was made simpler.
+  Nothing should look or play differently. If something does, please report it.
 
 ## v1.56.6 · 16 December 2026
 

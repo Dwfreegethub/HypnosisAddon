@@ -1,11 +1,13 @@
 // Delay chains (v1.43.0; DW 2026-12-11, job7): "Missy, your trigger word is bell, kneel, 30 minutes
 // later you will stand, 20 minutes later you will giggle". A trigger or compulsion carries later
 // steps; each runs a set wait after the one before. The pure half lives here (reading the words,
-// the limits); recording a step is triggers.ts, running a chain is voice.ts.
+// the limits); recording a step is trigger-record.ts, running a chain is voice.ts.
 //
-// Imports nothing from voice.ts or triggers.ts, so both may use it.
+// Imports nothing from voice.ts or the trigger files, so both may use it.
 
 /** One later step of a chain: how long after the step before, and what it does. */
+import { plural } from "./words";
+
 export interface ChainStep {
 	waitMs: number;
 	/** Action ids, as a trigger's own `actions`. */
@@ -137,12 +139,12 @@ export interface OwnChainLimits {
  * everyone. In the hypnotist's words. */
 export function stepRefusal(waits: number[], waitMs: number, big: boolean, own: OwnChainLimits = {}): string | null {
 	if (own.steps !== undefined && waits.length >= own.steps)
-		return own.steps === 0 ? "her own settings allow no later steps" : `her own settings allow at most ${own.steps} later step${own.steps === 1 ? "" : "s"}`;
+		return own.steps === 0 ? "their own settings allow no later steps" : `their own settings allow at most ${plural(own.steps, "later step")}`;
 	const max = big ? CHAIN_STEPS_MAX_BIG : CHAIN_STEPS_MAX;
-	if (waits.length >= max) return `a chain can have at most ${max} later steps${big ? "" : " (her owner or a full keyholder can plant up to " + CHAIN_STEPS_MAX_BIG + ")"}`;
+	if (waits.length >= max) return `a chain can have at most ${max} later steps${big ? "" : " (their owner or a full keyholder can plant up to " + CHAIN_STEPS_MAX_BIG + ")"}`;
 	if (waitMs < CHAIN_WAIT_MIN_MS) return "a step needs a wait of at least 10 seconds";
-	if (own.waitMs !== undefined && waitMs > own.waitMs) return `her own settings allow a wait of at most ${describeWait(own.waitMs)} between steps`;
-	if (!big && waitMs > CHAIN_WAIT_MAX_MS) return "a wait can be at most 4 hours (no limit for her owner or a full keyholder)";
+	if (own.waitMs !== undefined && waitMs > own.waitMs) return `their own settings allow a wait of at most ${describeWait(own.waitMs)} between steps`;
+	if (!big && waitMs > CHAIN_WAIT_MAX_MS) return "a wait can be at most 4 hours (no limit for their owner or a full keyholder)";
 	const total = waits.reduce((a, b) => a + b, 0) + waitMs;
 	if (total > CHAIN_TOTAL_MAX_MS) return "a whole chain can last at most 30 days";
 	return null;
@@ -150,15 +152,14 @@ export function stepRefusal(waits: number[], waitMs: number, big: boolean, own: 
 
 /** "30 minutes", "2 hours", "45 seconds". */
 export function describeWait(ms: number): string {
-	const unit = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
-	if (ms < 60_000) return unit(Math.round(ms / 1000), "second");
-	if (ms < 3_600_000) return unit(Math.round(ms / 60_000), "minute");
+	if (ms < 60_000) return plural(Math.round(ms / 1000), "second");
+	if (ms < 3_600_000) return plural(Math.round(ms / 60_000), "minute");
 	if (ms < 86_400_000) {
 		const h = Math.floor(ms / 3_600_000);
 		const min = Math.round((ms % 3_600_000) / 60_000);
-		return min ? `${unit(h, "hour")} ${unit(min, "minute")}` : unit(h, "hour");
+		return min ? `${plural(h, "hour")} ${plural(min, "minute")}` : plural(h, "hour");
 	}
 	const d = Math.floor(ms / 86_400_000);
 	const h = Math.round((ms % 86_400_000) / 3_600_000);
-	return h ? `${unit(d, "day")} ${unit(h, "hour")}` : unit(d, "day");
+	return h ? `${plural(d, "day")} ${plural(h, "hour")}` : plural(d, "day");
 }

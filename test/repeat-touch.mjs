@@ -67,10 +67,11 @@ check("detail wording", voice.describeAction("act:Caress:breasts*3"), "you cares
 check("  and for a bare touch", voice.describeAction("act:vague*2"), "you touch yourself somewhere 2 times");
 
 // --- setup ------------------------------------------------------------------------------------------
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "compelActivity", "postureControl", "movementRestriction"]) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
 storage.forgetAllTriggers();
-const under = () => { depth.setCurrentDepths(80, 80); session.forceTrance(HYP, 80, 80); };
+const under = () => { depth.setCurrentDepth(80); session.forceTrance(HYP, 80); };
 const find = (phrase) => storage.listTriggers().find((t) => t.phrase === phrase);
 
 // --- live: three touches, paced ------------------------------------------------------------------

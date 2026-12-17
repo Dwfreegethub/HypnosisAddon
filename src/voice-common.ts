@@ -3,7 +3,7 @@
 // Split out of voice.ts (v1.29.7); it imports nothing from voice.ts directly, so voice.ts can never be half-loaded when it runs.
 
 import { escapeRegExp } from "./names";
-import { startCommandPulse } from "./effects";
+import { startCommandPulse } from "./screen-effects";
 import { getFeatures, getPulseRgb } from "./storage";
 import { noteSuggestionLanded } from "./session";
 

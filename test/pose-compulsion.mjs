@@ -70,11 +70,12 @@ const check = (label, got, want) => {
 };
 let clock = Date.now();
 Date.now = () => clock;
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction", "arousalControl", "postureControl"]) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
 storage.setTriggerDuration(10);
 const say = (line) => { voice.handleSpokenLine(HYP, line); drainPaced(); };
-const plant = (lines) => { session.forceTrance(HYP, 80, 80); for (const l of lines) say(l); say("Missy, remember trigger"); session.wakeByHypnotist(HYP); drainPaced(); clock += 60_000; };
+const plant = (lines) => { session.forceTrance(HYP, 80); for (const l of lines) say(l); say("Missy, remember trigger"); session.wakeByHypnotist(HYP); drainPaced(); clock += 60_000; };
 const only = () => storage.listTriggers().find((t) => t.fireOn);
 const tick = async () => { await Promise.resolve(); await Promise.resolve(); drainPaced(); };
 const reset = async () => {
@@ -140,7 +141,7 @@ check("then she kneels herself: it goes off", arousal.length, 1);
 // A word trigger that kneels her: the trigger's pose is ECHS's.
 await reset();
 plant(["Missy, whenever you kneel, you are very aroused"]);
-session.forceTrance(HYP, 80, 80); say("Missy, your trigger word is down girl"); say("Missy, kneel"); say("Missy, remember trigger"); session.wakeByHypnotist(HYP); drainPaced(); clock += 60_000;
+session.forceTrance(HYP, 80); say("Missy, your trigger word is down girl"); say("Missy, kneel"); say("Missy, remember trigger"); session.wakeByHypnotist(HYP); drainPaced(); clock += 60_000;
 await tick();
 arousal = [];
 say("down girl");
@@ -229,7 +230,7 @@ check("on \"you move\": ignored, and says why", [/has no pose to stay in/.test(t
 // --- not while under, not out of a room --------------------------------------------------------------
 await reset();
 plant(["Missy, whenever you kneel, you are very aroused"]);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 await herPose("Kneel");
 check("under: nothing", arousal.length, 0);
 session.wakeByHypnotist(HYP); drainPaced();

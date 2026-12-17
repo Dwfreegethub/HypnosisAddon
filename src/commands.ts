@@ -4,7 +4,8 @@ import { openHardLimits } from "./hard-limits-window";
 import { log, isTestingMode, isDebugFlagOn, setDebugFlag, isDebugLogging } from "./log";
 import { displayNameOf, nameOrNumber, roomCharacter } from "./names";
 import { tellPlayer } from "./notify";
-import { applyEffect, removeEffect, setSuggestedPose } from "./effects";
+import { applyEffect, removeEffect } from "./effects";
+import { setSuggestedPose } from "./poses";
 import { describeMatch, isTriggerInEffect, describeTriggerList, describeTriggerDetail, clearAllRefusal } from "./voice";
 import { freezeAppearance, clearIllusion, describeIllusion } from "./illusion";
 import { AROUSAL_LEVELS, ArousalLevel, arousalAvailable, setArousalLevel, forceOrgasm, setOrgasmDenied } from "./arousal";
@@ -24,6 +25,8 @@ import {
 	importSettings,
 	resetSettings,
 	getFeatures,
+	getLastingFor,
+	LASTING_SCOPES,
 	setRelationshipOverride,
 	listRelationshipOverrides,
 	getDecayRate,
@@ -46,9 +49,10 @@ import { announceKeysTo, KEY_LEVEL_WORDS, requestKeys } from "./keyholder";
 import { offerSafewordOff } from "./safeword-off";
 import { tryForgetTrigger } from "./removal";
 import { changeAccess, describeAccess, accessList } from "./access";
+import { isLasting } from "./lasting";
 import { describeTrust, describeRelationship, accessFor, trustEntryLabel } from "./trust";
 import { skillValue, skillCount, getSkillHonour, SKILL_HONOUR_RUNGS } from "./storage";
-import { describeDecayPace, ageTriggers } from "./triggers";
+import { describeDecayPace, ageTriggers } from "./trigger-strength";
 import { describeCarry, releaseCarried } from "./carry";
 import { sendHiddenMessage } from "./messaging";
 import {
@@ -58,20 +62,21 @@ import {
 	selfWake,
 	safeword,
 	describeSession,
-	describeChances,
 	forceTrance,
 	currentHypnotistId,
 	isHypnotized,
-	requestInduction,
-	getSessionView,
 	keysGivenTo,
 } from "./session";
+import { describeChances } from "./session-odds";
+import { requestInduction, getSessionView, lastInducedPerson } from "./session-view";
 import { describeCurrentState, describeSavedState } from "./recovery";
 import { extremeLocked, extremeRefusal, exitExtreme } from "./extreme";
 import { describeIcons, peerFor } from "./badge";
 import { askPlanted, describePlanted, findPlantedSubject, forgetAsked, plantedSubjects, PLANTED_ASK_MS } from "./planted";
-import { openHelpScreen, EXTENSION_BUTTON_TEXT, settingsLocked, ownLocked, IMPORT_LOCKED_MESSAGE } from "./menu";
-import { keyLocked, keyLockHolder, keyLockRefusal, keysLocked, keysLockRefusal } from "./keylock";
+import { openHelpScreen, EXTENSION_BUTTON_TEXT } from "./menu";
+import { settingsLockRefusal, ownLocked } from "./menu-parts";
+import { IMPORT_LOCKED_MESSAGE } from "./menu-general";
+import { keyLockHolder, keysLocked, keysLockRefusal } from "./keylock";
 import {
 	DEPTH_GATES,
 	tierOf,
@@ -79,9 +84,8 @@ import {
 	depthLabel,
 	requiredDepth,
 	depthAllows,
-	setCurrentDepths,
+	setCurrentDepth,
 	currentDepth,
-	currentDepthEarned,
 	arousalCounts,
 } from "./depth";
 
@@ -120,19 +124,27 @@ function resolveTarget(token: string): Target | null {
 		const id = Number(t);
 		return { id, name: nameOrNumber(roomCharacter(id), id) };
 	}
-	const lower = t.toLowerCase();
-	const names = (c: any) => [c?.Name, c?.Nickname].filter(Boolean).map((n: string) => n.toLowerCase());
-	const pool = others();
-	const exact = pool.filter((c) => names(c).includes(lower));
-	const matches = exact.length ? exact : pool.filter((c) => names(c).some((n: string) => n.startsWith(lower)));
+	const matches = matchesFor(t);
 	if (matches.length !== 1) return null;
 	return { id: matches[0].MemberNumber, name: displayNameOf(matches[0]) };
 }
 
-/** Who `/echs retry` means. Set by every induction started from a command, so a retry does
- * not need the name typed again — which is the whole point of having it. Module-level and
- * not persisted: it is a convenience for the next thirty seconds, not state. */
-let lastInduced: Target | null = null;
+/** Everyone here a typed name could mean: exact first, then by its start. */
+function matchesFor(token: string): any[] {
+	const lower = token.trim().toLowerCase();
+	if (!lower) return [];
+	const names = (c: any) => [c?.Name, c?.Nickname].filter(Boolean).map((n: string) => n.toLowerCase());
+	const pool = others();
+	const exact = pool.filter((c) => names(c).includes(lower));
+	return exact.length ? exact : pool.filter((c) => names(c).some((n: string) => n.startsWith(lower)));
+}
+
+/** Why a typed name found nobody. Two people it fits is not the same as no one. */
+function noMatch(token: string): string {
+	const fits = matchesFor(token);
+	if (fits.length < 2) return `No one here matches "${token.trim()}".`;
+	return `More than one person here matches "${token.trim()}": ${fits.map((c) => `${displayNameOf(c)} (${c.MemberNumber})`).join(", ")}. Use more of the name, or the member number.`;
+}
 
 /** Send an induction and say that one went out.
  *
@@ -144,7 +156,16 @@ let lastInduced: Target | null = null;
  * command and typing it wrong look identical. Rule 5. What comes back, if anything, arrives
  * later through the usual session-update path. */
 function startInduction(target: Target): void {
-	lastInduced = target;
+	// A member number reaches here without a look round the room. Sent to someone who isn't in it,
+	// the request goes nowhere, and "Attempting…" would be the last they ever heard of it.
+	if (target.id === Player?.MemberNumber) {
+		reply("That's you. Give someone else's name or member number.");
+		return;
+	}
+	if (!others().some((c: any) => c.MemberNumber === target.id)) {
+		reply(`${target.name} isn't in this room.`);
+		return;
+	}
 	const view = getSessionView(target.id);
 	requestInduction(target.id);
 	// One line (v1.19.1, DW: "only give a second message if something goes wrong. To me the message
@@ -169,7 +190,7 @@ function targetOrAsk(token: string, usage: string): Target | null {
 	if (!token.trim() && pool.length === 1) {
 		return { id: pool[0].MemberNumber, name: displayNameOf(pool[0]) };
 	}
-	reply(token.trim() ? `No one here matches "${token.trim()}".` : "Who? Give a name or member number.");
+	reply(token.trim() ? noMatch(token) : "Who? Give a name or member number.");
 	reply(usage);
 	if (!pool.length) reply("Nobody else is in the room — you'll need a member number.");
 	else reply(`In the room: ${pool.map((c) => `${displayNameOf(c)} (${c.MemberNumber})`).join(", ")}`);
@@ -281,7 +302,7 @@ function menuLines(): string[] {
 function commandListLines(): string[] {
 	const ORDER: HypnoCommand["group"][] = ["Session", "Diagnostics", "Data", "Testing"];
 	const NOTE: Record<HypnoCommand["group"], string> = {
-		Session: "safeword never fails",
+		Session: "usable in any state",
 		Diagnostics: "look, change nothing",
 		Data: "your settings & stats",
 		Testing: "Hypno Testing room only",
@@ -326,6 +347,32 @@ export function installCommands(): void {
 		},
 	];
 
+	// Fold the argument hint into the Description BC renders, so its own help screen
+	// shows it too rather than only our summary line.
+	//
+	// Every Testing-group command is gated to the testing room HERE, at the one place they
+	// are all registered — so the gate covers the whole group at once, including the ones
+	// (settrust, relate, …) that never carried their own runtime check and any added later,
+	// rather than depending on each Action to remember to check. The help screen already
+	// hides the group outside the room; this is what actually stops them running.
+	const buildSubcommands = (): { Tag: string; Action: (args: string) => void }[] => [
+		...metaCommands.map((c) => ({ ...c })),
+		...COMMANDS.map(({ group, args, Description, ...cmd }) => ({
+			...cmd,
+			Description: args ? `${args} — ${Description}` : Description,
+			Action:
+				group === "Testing"
+					? (a: string) => {
+							if (!isTestingMode()) {
+								reply("Not available — join the Hypno Testing room to use this test command.");
+								return;
+							}
+							cmd.Action(a);
+						}
+					: cmd.Action,
+		})),
+	];
+
 	// ONE definition, registered under two tags: `/echs`, which everything names, and the old
 	// `/hypno`, which keeps working untouched for anyone in the habit.
 	//
@@ -334,31 +381,7 @@ export function installCommands(): void {
 	// sets on one of them show up on the other. metaCommands is shallow-copied per call for
 	// the same reason — spreading the array reuses the objects inside it.
 	const hypnoCommand = (Tag: string) => {
-		// Fold the argument hint into the Description BC renders, so its own help screen
-		// shows it too rather than only our summary line.
-		//
-		// Every Testing-group command is gated to the testing room HERE, at the one place they
-		// are all registered — so the gate covers the whole group at once, including the ones
-		// (settrust, relate, …) that never carried their own runtime check and any added later,
-		// rather than depending on each Action to remember to check. The help screen already
-		// hides the group outside the room; this is what actually stops them running.
-		const subcommands: { Tag: string; Action: (args: string) => void }[] = [
-			...metaCommands.map((c) => ({ ...c })),
-			...COMMANDS.map(({ group, args, Description, ...cmd }) => ({
-				...cmd,
-				Description: args ? `${args} — ${Description}` : Description,
-				Action:
-					group === "Testing"
-						? (a: string) => {
-								if (!isTestingMode()) {
-									reply("Not available — join the Hypno Testing room to use this test command.");
-									return;
-								}
-								cmd.Action(a);
-							}
-						: cmd.Action,
-			})),
-		];
+		const subcommands = buildSubcommands();
 		return {
 			Tag,
 			Description:
@@ -368,19 +391,19 @@ export function installCommands(): void {
 			// on purpose: a registered subcommand would be listed by BC's own /help (DW: keep it hidden).
 			//
 			// BC compares subcommands letter for letter, so "/echs Safeword" (a phone's capital) lands here
-			// too: run the command it names.
+			// too: run the command it names. Its words come in small letters, as BC's own would.
 			Action: (args: string) => {
-				const text = (args ?? "").trim();
-				if (text.toLowerCase() === "exit_extreme") {
+				const typed = firstWord(args).toLowerCase();
+				if (typed === "exit_extreme" && wholeName(args).toLowerCase() === typed) {
 					reply(exitExtreme());
 					return;
 				}
-				const typed = firstWord(text).toLowerCase();
 				const meant = subcommands.find((c) => c.Tag === typed);
 				if (meant) {
-					meant.Action(text.slice(typed.length).trim());
+					meant.Action((args ?? "").trim().slice(typed.length).trim());
 					return;
 				}
+				if (typed) reply(`There is no /echs ${typed}. /echs commands lists them all.`);
 				for (const line of menuLines()) reply(line);
 			},
 			Subcommands: subcommands,
@@ -707,12 +730,9 @@ const COMMANDS: HypnoCommand[] = [
 				reply(`usage: /echs decay <${DECAY_RATES.map((r) => r.key).join("|")}>`);
 				return;
 			}
-			if (extremeLocked()) {
-				reply(extremeRefusal());
-				return;
-			}
-			if (keyLocked()) {
-				reply(keyLockRefusal());
+			const refusal = settingsLockRefusal();
+			if (refusal) {
+				reply(refusal);
 				return;
 			}
 			setDecayRate(token as DecayRate);
@@ -726,7 +746,7 @@ const COMMANDS: HypnoCommand[] = [
 		Description: "Jump subject experience to a value",
 		Action: (args: string) => {
 			const value = Number(firstWord(args));
-			if (!Number.isFinite(value)) {
+			if (!isNumber(firstWord(args))) {
 				reply("usage: /echs setexp <0-100>");
 				return;
 			}
@@ -753,8 +773,9 @@ const COMMANDS: HypnoCommand[] = [
 		Action: (args: string) => {
 			// The same lock as the Data tab's Import button. Without it this is the way round the
 			// lock, and the button's own clipboard-failure line points straight at it.
-			if (settingsLocked()) {
-				reply(extremeLocked() ? extremeRefusal() : keyLocked() && !ownLocked() ? keyLockRefusal() : IMPORT_LOCKED_MESSAGE);
+			const refusal = settingsLockRefusal(IMPORT_LOCKED_MESSAGE);
+			if (refusal) {
+				reply(refusal);
 				return;
 			}
 			const result = importSettings(args);
@@ -806,12 +827,9 @@ const COMMANDS: HypnoCommand[] = [
 				reply(`No such rate "${token}". Options: ${DECAY_RATES.map((r) => r.key).join(", ")}.`);
 				return;
 			}
-			if (extremeLocked()) {
-				reply(extremeRefusal());
-				return;
-			}
-			if (keyLocked()) {
-				reply(keyLockRefusal());
+			const refusal = settingsLockRefusal();
+			if (refusal) {
+				reply(refusal);
 				return;
 			}
 			setTriggerDecayRate(rate.key);
@@ -844,7 +862,7 @@ const COMMANDS: HypnoCommand[] = [
 			const listed = accessList().find((e) => e.name.toLowerCase() === token.toLowerCase());
 			const target = resolveTarget(token) ?? (listed ? { id: listed.id, name: listed.name } : null);
 			if (!target) {
-				reply(`No one here matches "${token}". Use their member number if they are not in the room.`);
+				reply(matchesFor(token).length > 1 ? noMatch(token) : `No one here matches "${token}". Use their member number if they are not in the room.`);
 				return;
 			}
 			reply(changeAccess(target.id, target.name, level));
@@ -870,7 +888,7 @@ const COMMANDS: HypnoCommand[] = [
 				const token = words.slice(1, typedLevel ? -1 : undefined).join(" ");
 				const target = token ? resolveTarget(token) : null;
 				if (!target) {
-					reply(token ? `No one here matches "${token}".` : `Usage: /echs keyholder request <name> [${KEY_LEVEL_ARGS}]`);
+					reply(token ? noMatch(token) : `Usage: /echs keyholder request <name> [${KEY_LEVEL_ARGS}]`);
 					return;
 				}
 				if (target.id === Player?.MemberNumber) {
@@ -944,7 +962,7 @@ const COMMANDS: HypnoCommand[] = [
 				}
 				const target = resolveTarget(token);
 				if (!target) {
-					reply(`No one here matches "${token}". Use their member number if they are not in the room.`);
+					reply(matchesFor(token).length > 1 ? noMatch(token) : `No one here matches "${token}". Use their member number if they are not in the room.`);
 					return;
 				}
 				if (target.id === Player?.MemberNumber) {
@@ -1192,25 +1210,26 @@ const COMMANDS: HypnoCommand[] = [
 		group: "Session",
 		Description: "Try again on the last person you attempted",
 		Action: () => {
-			if (!lastInduced) {
+			const last = lastInducedPerson();
+			if (!last) {
 				reply("You haven't attempted anyone yet this session — use /echs induce [name].");
 				return;
 			}
 			// Resolved fresh rather than trusting the stored name: they may have left, and
 			// "retrying" at someone who is gone should say so rather than sending into the void.
-			const still = others().some((c: any) => c?.MemberNumber === lastInduced!.id);
+			const still = others().some((c: any) => c?.MemberNumber === last.id);
 			if (!still) {
-				reply(`${lastInduced.name} isn't in the room any more.`);
+				reply(`${last.name} isn't in the room any more.`);
 				return;
 			}
-			startInduction(lastInduced);
+			startInduction({ id: last.id, name: nameOrNumber(roomCharacter(last.id), last.id) });
 		},
 	},
 	{
 		Tag: "chance",
 		group: "Diagnostics",
 		args: "[name|number]",
-		Description: "Show the induction chance for each choice against someone",
+		Description: "Show the odds if that person tries to hypnotize you, for each answer you could give",
 		Action: (args: string) => {
 			// The Extreme lock hides the numbers, as /echs skill above.
 			if (extremeLocked()) {
@@ -1392,7 +1411,7 @@ const COMMANDS: HypnoCommand[] = [
 		Action: (args: string) => {
 			const token = wholeName(args);
 			if (!token) {
-				reply("Usage: /echs forgettrust <name|number>. /echs logtrust lists them with their numbers.");
+				reply("Usage: /echs forgettrust <name|number>. The Stats tab lists them.");
 				return;
 			}
 			// Resolve by number first, so an entry for somebody absent is still reachable.
@@ -1401,7 +1420,13 @@ const COMMANDS: HypnoCommand[] = [
 				? listTrustRaw().find((t) => t.memberId === byNumber)
 				: listTrustRaw().find((t) => t.memberName?.toLowerCase() === token.toLowerCase());
 			if (!entry) {
-				reply(`No stored trust entry matches "${token}". /echs logtrust shows what is stored.`);
+				reply(`No stored trust entry matches "${token}". The Stats tab lists them.`);
+				return;
+			}
+			// The Stats tab's [x] is greyed out under her locks; this is the same thing typed.
+			const refusal = settingsLockRefusal();
+			if (refusal) {
+				reply(refusal);
 				return;
 			}
 			forgetTrust(entry.memberId);
@@ -1412,30 +1437,24 @@ const COMMANDS: HypnoCommand[] = [
 		// TESTING ONLY. Depth normally comes from the induction roll, which means every check
 		// of a depth gate is at the mercy of chance — you cannot ask "does Deep unlock the
 		// illusion" without rolling until you get a Deep. This sets it directly.
-		//
-		// Two numbers, because one would hide the thing most worth testing: `full earned`
-		// lets the earned-only rule be exercised deliberately. `/echs depth 80 20` is a
-		// subject who is deep because they are aroused, and must still be refused a trigger.
 		Tag: "depth",
 		group: "Testing",
-		args: "<0-100> [earned]",
-		Description: "TESTING: force the current trance depth, and optionally the earned half",
+		args: "<0-100>",
+		Description: "TESTING: force the current trance depth",
 		Action: (args: string) => {
 			if (!isTestingMode()) {
 				reply("Not available — join the Hypno Testing room to use this.");
 				return;
 			}
 			const parts = (args ?? "").trim().split(/\s+/).filter(Boolean);
-			if (!parts.length) {
-				reply(`Depth now: ${currentDepth()} full / ${currentDepthEarned()} earned (${tierLabel(tierOf(currentDepth()))}).`);
-				reply("Usage: /echs depth <0-100> [earned]. Try `/echs depth 80 20` for an aroused-but-unearned trance.");
+			if (!parts.length || !isNumber(parts[0])) {
+				reply(`Depth now: ${currentDepth()} (${tierLabel(tierOf(currentDepth()))}).`);
+				reply("Usage: /echs depth <0-100>.");
 				return;
 			}
-			const full = Math.max(0, Math.min(100, Number(parts[0]) || 0));
-			const earned = parts.length > 1 ? Math.max(0, Math.min(100, Number(parts[1]) || 0)) : full;
-			setCurrentDepths(full, earned);
+			setCurrentDepth(Math.max(0, Math.min(100, Number(parts[0]))));
 			reply(
-				`Depth forced to ${currentDepth()} full / ${currentDepthEarned()} earned — ` +
+				`Depth forced to ${currentDepth()} — ` +
 					`${tierLabel(tierOf(currentDepth()))}. This does NOT start a session; it only sets the number gates read. ` +
 					`For suggestions to land you also need a live session — see /echs trance.`,
 			);
@@ -1458,7 +1477,7 @@ const COMMANDS: HypnoCommand[] = [
 		// a chosen depth in one step, which is what the depth scenarios actually need.
 		Tag: "trance",
 		group: "Testing",
-		args: "[who] [depth] [earned]",
+		args: "[who] [depth]",
 		Description: "TESTING: go straight under with someone, at a chosen depth, skipping the roll",
 		Action: (args: string) => {
 			if (!isTestingMode()) {
@@ -1471,17 +1490,17 @@ const COMMANDS: HypnoCommand[] = [
 			// rule pick who.
 			const isDepth = (w: string) => /^\d{1,3}$/.test(w) && Number(w) <= 100;
 			const { name: token, tail: depths } = splitNameAndTail(args, 2, isDepth);
-			const target = targetOrAsk(token, "Usage: /echs trance [who] [depth] [earned]");
+			const target = targetOrAsk(token, "Usage: /echs trance [who] [depth]");
 			if (!target) return;
-			const full = depths.length ? Number(depths[0]) : 80;
-			const earned = depths.length > 1 ? Number(depths[1]) : full;
-			const refused = forceTrance(target.id, full, earned);
+			// A second number was the earned depth, until v1.60.0: older test lines still send one.
+			const depth = depths.length ? Number(depths[0]) : 80;
+			const refused = forceTrance(target.id, depth);
 			if (refused) {
 				reply(`Can't: ${refused}.`);
 				return;
 			}
 			reply(
-				`Under with ${target.name} (${target.id}) at depth ${full} full / ${Math.min(full, earned)} earned — ` +
+				`Under with ${target.name} (${target.id}) at depth ${depth} — ` +
 					`${tierLabel(tierOf(currentDepth()))}. No roll, no trust awarded. /echs wake to come out.`,
 			);
 		},
@@ -1564,22 +1583,22 @@ const COMMANDS: HypnoCommand[] = [
 				reply(extremeRefusal());
 				return;
 			}
-			const full = currentDepth();
-			const earned = currentDepthEarned();
+			const now = currentDepth();
 			reply(
-				`Depth ${full} full / ${earned} earned — ${tierLabel(tierOf(full))}. ` +
+				`Depth ${now} — ${tierLabel(tierOf(now))}. ` +
 					`Chemicals: ${arousalCounts() ? "arousal counts" : "arousal does NOT count"}. ${describeDrugs()}`,
 			);
 			const features = getFeatures();
+			const lastingFor = LASTING_SCOPES.find((s) => s.key === getLastingFor())?.label ?? "";
 			for (const gate of DEPTH_GATES) {
 				const granted = !!features[gate.key];
-				const deep = depthAllows(gate.key, full, earned);
+				const deep = depthAllows(gate.key, now);
 				// Both halves reported, because "off" and "not deep enough" are different
 				// problems with different fixes and look identical from outside.
 				const verdict = !granted ? "OFF (permission)" : deep ? "ready" : "too shallow";
 				reply(
 					`  ${verdict.padEnd(16)} ${gate.label} — needs ${depthLabel(requiredDepth(gate.key))}` +
-						`${gate.earnedOnly ? ", earned only" : ""}`,
+						`${isLasting(gate.key) ? `, and only for: ${lastingFor}` : ""}`,
 				);
 			}
 		},

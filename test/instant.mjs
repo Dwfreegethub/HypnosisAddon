@@ -52,10 +52,11 @@ globalThis.CurrentTime = Date.now();
 globalThis.ActivityExpression = () => {};
 Player.ArousalSettings.AffectExpression = false;
 
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction", "arousalControl"]) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
 storage.setTriggerDuration(10);
-const under = () => session.forceTrance(HYP, 80, 80);
+const under = () => session.forceTrance(HYP, 80);
 const say = (line, who = HYP) => { voice.handleSpokenLine(who, line); drainPaced(); };
 const byWord = (w) => storage.listTriggers().find((t) => t.phrase === w);
 const plant = (word, lines, extra = []) => {
@@ -71,7 +72,7 @@ const plant = (word, lines, extra = []) => {
 // --- the table ------------------------------------------------------------------------------------
 const help = voice.suggestionHelp();
 const instantIds = help.filter((s) => s.instant).map((s) => s.id).sort();
-check("instant: the one-off events", instantIds, ["arousal-full", "arousal-high", "arousal-light", "arousal-none", "orgasm-force", "undress", "undress-all"]);
+check("instant: the one-off events", instantIds, ["arousal-full", "arousal-high", "arousal-light", "arousal-none", "orgasm-force", "undress", "undress-all", "undress:jacket"]);
 check("  a hold is not", help.find((s) => s.id === "movement-block")?.instant, false);
 check("  a release is not marked (it is obviously over)", help.filter((s) => s.release && s.instant).length, 0);
 

@@ -1,4 +1,6 @@
-import { FeatureToggles, getDepthOverride, getChemicalScope, getChemicalReach, getChemicalStrength, type Chemical, type ChemicalStrength } from "./storage";
+import { FeatureToggles, getDepthOverride, getChemicalScope, getChemicalStrength, type Chemical, CHEMICAL_STRENGTHS, TOGGLES, type Toggle, type ToggleKey, togglesWhere } from "./storage";
+
+export { CHEMICAL_STRENGTHS };
 
 // Trance depth as the feature gate — the design doc's ⚠ DESIGN CHANGE section, Phase 1.
 //
@@ -7,7 +9,7 @@ import { FeatureToggles, getDepthOverride, getChemicalScope, getChemicalReach, g
 // question instead: are you at least this deep? Trust is still the primary driver — what
 // moved is where it is read, not how much it matters.
 //
-// Depth is set when an induction lands (session.ts depthBases, not the roll), and moves after that only
+// Depth is set when an induction lands (session-odds.ts depthBase, not the roll), and moves after that only
 // by deepening, fighting back up, or waking gently.
 
 export type DepthTier = "drifting" | "yielding" | "entranced" | "deep" | "blank";
@@ -51,15 +53,6 @@ export function clampGateDepth(value: unknown): number | null {
 	return Math.min(MAX_GATE_DEPTH, Math.max(0, Math.round(n)));
 }
 
-/** How strongly arousal, and drugs, affect her (v1.56.0, Part A: one choice each on the Inductions tab,
- * where "Chemicals count" was one choice for both). Stored as names, so what sits behind them can be
- * retuned. Medium is what each always did. */
-export const CHEMICAL_STRENGTHS: { key: ChemicalStrength; label: string; factor: number }[] = [
-	{ key: "off", label: "Off", factor: 0 },
-	{ key: "low", label: "Low", factor: 0.5 },
-	{ key: "medium", label: "Medium", factor: 1 },
-	{ key: "high", label: "High", factor: 1.5 },
-];
 
 export function chemicalFactor(which: Chemical): number {
 	try {
@@ -101,120 +94,43 @@ export function arousalCounts(): boolean {
 // timers.ts was created to avoid, and the same fix: put the shared state in a module that
 // imports nothing but storage, and let the owner push into it.
 //
-// session.ts is still the authority. It resolves the roll and calls setCurrentDepths(); this
+// session.ts is still the authority. It resolves the roll and calls setCurrentDepth(); this
 // module only remembers the answer so everyone else can ask without reaching for the session.
-let depthFull = 0;
-let depthEarned = 0;
+let depthNow = 0;
 
-export function setCurrentDepths(full: number, earned: number): void {
-	depthFull = full;
-	// Earned can never exceed full: it is the same roll with fewer inputs, and a subject who
-	// was deeper in the earned sense than in reality would be nonsense.
-	depthEarned = Math.min(full, earned);
+export function setCurrentDepth(depth: number): void {
+	depthNow = depth;
 }
 
-export function clearCurrentDepths(): void {
-	depthFull = 0;
-	depthEarned = 0;
+export function clearCurrentDepth(): void {
+	depthNow = 0;
 }
 
-/** How deep they are, counting everything. Zero outside a trance, which is the right answer:
- * every gated feature here needs one. */
+/** How deep they are. One number since v1.60.0 (Part D): the second, "earned" depth went, and who may
+ * use the effects it guarded is asked in lasting.ts. Zero outside a trance, which is the right
+ * answer: every gated feature here needs one. */
 export function currentDepth(): number {
-	return depthFull;
+	return depthNow;
 }
 
-/** How deep they are counting only what was earned — no arousal, no drugs. */
-export function currentDepthEarned(): number {
-	return depthEarned;
-}
-
-/** One gated feature: the permission that must be granted, and how deep they must be.
- *
- * `earnedOnly` is the structural half of the design, and the reason there are two depths
- * rather than one. Arousal and drugs may not, BY DEFAULT, write anything permanent nor reach a
- * feature that lies to the subject about their own state — and that is a rule about where the
- * depth CAME FROM, which a single number cannot carry.
- *
- * `earnedOnly` here is the DEFAULT, not the last word. As of 2026-09-08 the subject may open two
- * of the three earned-only features — the illusion and trigger-planting — to chemical depth for
- * themselves (`chemicalReach` in storage, the toggle on the Depth tab), accepting the tradeoff:
- * anything seeded that way fades fast (`plantedChemical` for triggers) or is session-scoped
- * anyway (the illusion). The default stays earned-only, so a subject who changes nothing is
- * exactly where they were, and NOTHING a HYPNOTIST does can flip it — turning a chemical scope
- * up still cannot let an aroused stranger plant a lasting trigger. The choice is the subject's
- * alone, and it could not ship before the decay that prices it (v0.60.0) existed. Carry-forward
- * is deliberately NOT toggleable yet: it has no decay clock, so its half waits for one.
- *
- * `effectiveEarnedOnly()` below is what everything reads; `gate.earnedOnly` is only the seed. */
+/** One gated feature: the permission that must be granted, and how deep they must be. */
 export interface DepthGate {
 	key: keyof FeatureToggles;
 	label: string;
 	/** The default threshold, 0-99. Written as a tier's floor so the defaults still read as tiers. */
 	depth: number;
-	earnedOnly: boolean;
 }
 
 /** Defaults, from the doc's Feature Depth Requirements table. Overrides live in storage and
  * only the differences are stored, so retuning these moves everyone who has not chosen —
- * the same principle as the decay rates and the trigger scope. */
-export const DEPTH_GATES: DepthGate[] = [
-	// Mood: noticing less is the shallowest thing hypnosis does.
-	{ key: "suppressClothing", label: "Not noticing clothing changes", depth: 0, earnedOnly: false },
-	{ key: "suppressBondage", label: "Not noticing bondage changes", depth: 0, earnedOnly: false },
-	{ key: "suppressActivities", label: "Not noticing touches", depth: 0, earnedOnly: false },
-	// Behavioural, session-only.
-	{ key: "movementRestriction", label: "Movement Restriction", depth: 20, earnedOnly: false },
-	{ key: "speechRestriction", label: "Speech Restriction", depth: 20, earnedOnly: false },
-	{ key: "postureControl", label: "Posture Control", depth: 20, earnedOnly: false },
-	{ key: "clothingRestriction", label: "Clothing Restriction", depth: 20, earnedOnly: false },
-	{ key: "selfTouchControl", label: "Self-Touch Control", depth: 20, earnedOnly: false },
-	{ key: "compelActivity", label: "Made to Act", depth: 20, earnedOnly: false },
-	// Deeper, still session-only.
-	{ key: "followControl", label: "Follow / Leash", depth: 40, earnedOnly: false },
-	{ key: "stayControl", label: "Stay in the Room", depth: 40, earnedOnly: false },
-	// Words in the subject's mouth, said to the room: past a behavioural block, so a tier deeper.
-	{ key: "forcedSpeech", label: "Made to Speak", depth: 40, earnedOnly: false },
-	{ key: "hearingControl", label: "Hearing", depth: 40, earnedOnly: false },
-	{ key: "sightControl", label: "Sight", depth: 40, earnedOnly: false },
-	{ key: "anonymousControl", label: "Anonymous", depth: 40, earnedOnly: false },
-	{ key: "forgetControl", label: "Forgetting", depth: 40, earnedOnly: false },
-	{ key: "undressControl", label: "Undressing", depth: 40, earnedOnly: false },
-	{ key: "arousalControl", label: "Arousal & Orgasm", depth: 40, earnedOnly: false },
-	// The earned-only three: two outlive the session, one lies to the subject.
-	{ key: "illusionControl", label: "Illusions", depth: 60, earnedOnly: true },
-	{ key: "triggerControl", label: "Planting triggers", depth: 60, earnedOnly: true },
-	{ key: "carryForward", label: "Suggestions that outlive the trance", depth: 60, earnedOnly: true },
-];
+ * the same principle as the decay rates and the trigger scope. From permissions.ts, shallowest first, then in
+ * the order of the Permissions tab. */
+export const DEPTH_GATES: DepthGate[] = TOGGLES.filter((t: Toggle) => t.depth !== undefined)
+	.map((t: Toggle & { key: ToggleKey }) => ({ key: t.key, label: t.depthLabel ?? t.label!, depth: t.depth! }))
+	.sort((a, b) => a.depth - b.depth);
 
 export function gateFor(key: keyof FeatureToggles): DepthGate | undefined {
 	return DEPTH_GATES.find((g) => g.key === key);
-}
-
-/** The two earned-only features a subject may open to chemical depth. Carry-forward is absent
- * on purpose — it outlives the session and has no decay clock, so there is nothing yet to price
- * the shortcut with. */
-const CHEMICAL_TOGGLEABLE = new Set<keyof FeatureToggles>(["illusionControl", "triggerControl"]);
-
-/** Is this a feature whose earned-only gate the SUBJECT may lift for themselves? */
-export function isChemicalToggleable(key: keyof FeatureToggles): boolean {
-	const g = gateFor(key);
-	return !!g && g.earnedOnly && CHEMICAL_TOGGLEABLE.has(key);
-}
-
-/** Whether this feature reads the EARNED depth right now — its `earnedOnly` default, unless the
- * subject has opened it to chemical depth. Reading a setting needs a logged-in Player, and this
- * is reached from the help screen and the pattern suite with no BC globals, so a failure to read
- * is treated as "not opened" — the safe, default-earned answer. */
-export function effectiveEarnedOnly(key: keyof FeatureToggles): boolean {
-	const g = gateFor(key);
-	if (!g || !g.earnedOnly) return false;
-	if (!CHEMICAL_TOGGLEABLE.has(key)) return true; // carry-forward: locked earned-only
-	try {
-		return !getChemicalReach(key);
-	} catch {
-		return true;
-	}
 }
 
 /** The depth this feature currently needs, 0-99 — the player's choice if they made one,
@@ -239,24 +155,14 @@ export function requiredTier(key: keyof FeatureToggles): DepthTier {
 	return tierOf(requiredDepth(key));
 }
 
-/** Is this feature reachable at these depths?
- *
- * Takes both numbers rather than one, because which of them applies is a property of the
- * feature: an earned-only feature never sees the chemical half at all. Callers pass what the
- * session has and this decides — no caller should be choosing between the two itself, since
- * that decision is the structural rule.
+/** Is this feature reachable at this depth? Depth only: for the lasting effects, whoever is giving
+ * them must also be someone she chose (lastingRefusal in lasting.ts).
  *
  * Depth 0 with no session means nothing is reachable, which is the correct answer: every
  * gated feature here needs a trance. */
-export function depthAllows(
-	key: keyof FeatureToggles,
-	full: number = currentDepth(),
-	earned: number = currentDepthEarned(),
-): boolean {
-	const gate = gateFor(key);
-	if (!gate) return true; // ungated feature — permission is the only check
-	const have = effectiveEarnedOnly(key) ? earned : full;
-	return have >= requiredDepth(key);
+export function depthAllows(key: keyof FeatureToggles, depth: number = currentDepth()): boolean {
+	if (!gateFor(key)) return true; // ungated feature — permission is the only check
+	return depth >= requiredDepth(key);
 }
 
 // --- What a hypnotist's popup may show as landing (job4.md stage 4) -----------------------------
@@ -265,65 +171,30 @@ export function depthAllows(
 // is not granted. It rides on the session-update the subject already sends (session.ts), so an older
 // hypnotist build simply ignores the extra field. Rule 1: this is a HINT for greying the list; the
 // subject's client still decides every line when it is spoken, by the same depthAllows above.
-// Only these keys: what the popup's suggestions need, not every toggle (trance defaults and the like
-// are nobody else's business). test/popup.mjs fails if a suggestion's permission is missing here.
-export const SUGGESTION_GATE_KEYS: (keyof FeatureToggles)[] = [
-	"postureControl",
-	"movementRestriction",
-	"followControl",
-	"stayControl",
-	"speechRestriction",
-	"hearingControl",
-	"sightControl",
-	"anonymousControl",
-	"forgetControl",
-	"clothingRestriction",
-	"undressControl",
-	"illusionControl",
-	"suppressClothing",
-	"suppressBondage",
-	"suppressActivities",
-	"arousalControl",
-	"selfTouchControl",
-	"compelActivity",
-];
+// Only what the popup's suggestions need (permissions.ts `popup`), not every toggle: trance defaults and the like
+// are nobody else's business. test/popup.mjs fails if a suggestion's permission is missing.
+export const SUGGESTION_GATE_KEYS = togglesWhere((t) => t.popup !== undefined);
 
-export type GateReport = { ok: string[]; deeper: string[] };
+/** `who` (v1.60.0): granted, but their hypnotist is not one of the people she lets use it. */
+export type GateReport = { ok: string[]; deeper: string[]; who?: string[] };
 
-export function gateReport(features: FeatureToggles): GateReport {
+/** `notTheirs` says which keys her hypnotist may not use however deep she is (lasting.ts). */
+export function gateReport(features: FeatureToggles, notTheirs: (key: keyof FeatureToggles) => boolean = () => false): GateReport {
 	const ok: string[] = [];
 	const deeper: string[] = [];
+	const who: string[] = [];
 	for (const key of SUGGESTION_GATE_KEYS) {
 		if (!features[key]) continue;
-		if (depthAllows(key)) ok.push(key);
+		if (notTheirs(key)) who.push(key);
+		else if (depthAllows(key)) ok.push(key);
 		else deeper.push(key);
 	}
-	return { ok, deeper };
-}
-
-/** The advice after a depth refusal, only where it is true (DW, 2026-11-05). "Sink deeper" raises full
- * depth and never earned, so it helps a feature that reads full depth and does nothing for one that
- * reads earned. Empty, or a sentence with its leading space, to go straight after the refusal. */
-export function deeperHint(key: keyof FeatureToggles): string {
-	return effectiveEarnedOnly(key) ? "" : " Take them deeper first.";
+	return who.length ? { ok, deeper, who } : { ok, deeper };
 }
 
 /** Why a feature is out of reach, phrased for a log line or a hypnotist's panel. Null when
  * it is reachable. */
-export function depthRefusal(
-	key: keyof FeatureToggles,
-	full: number = currentDepth(),
-	earned: number = currentDepthEarned(),
-): string | null {
-	if (depthAllows(key, full, earned)) return null;
-	const earnedGate = effectiveEarnedOnly(key);
-	const have = Math.floor(earnedGate ? earned : full);
-	// Both numbers when they differ (DW, 2026-11-05): "at 44" alone, with her really at 90, reads as
-	// "sink deeper" not working, when deepening only ever moves the full depth.
-	const whole = Math.floor(full);
-	const where = earnedGate && whole > have ? `${depthLabel(whole)} but only ${depthLabel(have)}` : depthLabel(have);
-	return (
-		`needs ${depthLabel(requiredDepth(key))}, at ${where}` +
-		`${earnedGate ? " earned — arousal does not count toward this one" : ""}`
-	);
+export function depthRefusal(key: keyof FeatureToggles, depth: number = currentDepth()): string | null {
+	if (depthAllows(key, depth)) return null;
+	return `needs ${depthLabel(requiredDepth(key))}, at ${depthLabel(Math.floor(depth))}`;
 }

@@ -42,10 +42,11 @@ const check = (label, got, want) => {
 	ok ? pass++ : fail++;
 	if (!ok) console.log(`  FAIL ${label}\n    want ${JSON.stringify(want)}\n    got  ${JSON.stringify(got)}`);
 };
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction", "showTriggerWords"]) storage.setFeature(k, true);
 
 const plantBy = (who, word) => {
-	session.forceTrance(who, 85, 85);
+	session.forceTrance(who, 85);
 	for (const l of [`Missy, your trigger word is ${word}`, "Missy, you cannot move", "Missy, remember trigger"]) voice.handleSpokenLine(who, l);
 	session.safeword();
 };
@@ -103,7 +104,7 @@ const ask = (line = "Missy, what has been planted in you?", r = 0.5) => {
 const toRei = () => hidden.filter((m) => m.to === HYP && m.type === "trigger-status");
 
 check("not under: it is a probe, but nothing is said", [ask(), toRei().length], [true, 0]);
-session.forceTrance(HYP, 85, 85);
+session.forceTrance(HYP, 85);
 check("no name: nothing", [ask("what has been planted in you?"), toRei().length], [true, 0]);
 storage.setTriggerProbe("no");
 ask();
@@ -149,7 +150,7 @@ ask(undefined, 0.9);
 check("from Drifting she wakes", [session.isHypnotized(), toRei().some((m) => /up and out/.test(m.text))], [false, true]);
 
 // A new trance starts fresh: full odds again.
-session.forceTrance(HYP, 85, 85);
+session.forceTrance(HYP, 85);
 now += 1000;
 ask(undefined, 0.5);
 check("a new trance starts fresh: full odds", toRei()[0].found.found.length, 2);
@@ -157,7 +158,7 @@ session.safeword();
 
 // Through the spoken path too.
 hidden = [];
-session.forceTrance(HYP, 45, 45);
+session.forceTrance(HYP, 45);
 voice.handleSpokenLine(HYP, "Missy, what triggers do you have?");
 check("said aloud: answered at Entranced with the count", toRei().some((m) => /2 triggers are planted in Missy besides yours/.test(m.text)), true);
 session.safeword();
@@ -168,6 +169,6 @@ storage.setTriggerProbe("no");
 wizard.applyPreset("extreme");
 storage.clearExtremeLock();
 check("Extreme sets Yes", storage.getTriggerProbe(), "yes");
-check("a keyholder has the choice, after removal", menu.remoteChoices().at(-8)?.key, "triggerProbe");
+check("a keyholder has the choice", menu.remoteChoices().some((c) => c.key === "triggerProbe"), true);
 
 console.log(`trigger-discovery: ${pass} passed, ${fail} failed`);

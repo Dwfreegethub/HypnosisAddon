@@ -28,7 +28,7 @@ teacher say {subject}, you are released from honeylatch.
 wait 3
 subject pose reset
 subject emote gets up on shaky legs and sits where {teacher} points.
-explain Part three: the induction. Our trust is the earned depth all of this needs.
+explain Part three: the induction. All of this needs Deep, and she lets me use lasting effects.
 teacher emote sits facing her, knees touching, and starts an induction.
 teacher say You know the way down. Breathe in. And let it all go.
 subject emote lets her eyes fall shut, already sinking.
@@ -107,7 +107,7 @@ subject say (Perfect. Leave honeylatch in. Same again next time?)
 teacher say (Deal.)
 teacher emote wraps a blanket around her and keeps an arm around her shoulders.
 explain How it fits together, in four lines.
-explain Trust first: many scenes build the earned depth that lets anything last. Ask every time anyway.
+explain Trust first: she decides who may leave anything lasting in her. Ask every time anyway.
 explain What you plant waits. Fire it, reinforce it, release it, and it is still there for the next visit.
 explain Illusions are pictures until they feel real. Then they hold, by her permissions, and the room sees only the pose.
 explain Carry one thing past waking on purpose, then wake her gently and stay. That is the end of Lasting.

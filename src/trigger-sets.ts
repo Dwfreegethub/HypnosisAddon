@@ -16,7 +16,7 @@
 // hypnotist could not do by typing. The planter's own name in a line ("when DW speaks") is kept as
 // "{me}", so a set still means its planter when someone else plants it (PR 2).
 //
-// RECORDING keeps every line ECHS can read as planting (classifyPlantingLine, voice.ts's own
+// RECORDING keeps every line ECHS can read as planting (classifyPlantingLine, trigger-words.ts's own
 // parsers, run on the hypnotist's client), whether or not it landed on the person it was said to:
 // DW, "Anything that is a valid command, regardless if it landed on that person because it might
 // work on someone else". Grouped by trigger, from its start to "remember trigger"; a trigger
@@ -35,13 +35,17 @@
 import { log } from "./log";
 import { registerHiddenHandler, sendHiddenMessage, HypnoMessage } from "./messaging";
 import { tellPlayer } from "./notify";
-import { classifyPlantingLine } from "./voice";
-import { getSessionView, isSessionActiveWith } from "./session";
+import { classifyPlantingLine } from "./trigger-words";
+import { isSessionActiveWith } from "./session";
+import { getSessionView } from "./session-view";
 import { peerFor } from "./badge";
 import { askPlanted, plantedEntriesFor, plantedNote, receivePlanted, PLANTED_ASK_MS } from "./planted";
 import { askPlayer } from "./ask";
 import { depthRefusal } from "./depth";
-import { nameOrNumber, displayNameOf, escapeRegExp } from "./names";
+import { lastingRefusal } from "./lasting";
+import { nameOrNumber, displayNameOf, escapeRegExp, roomCharacter, roomName } from "./names";
+import { versionAtLeast } from "./update";
+import { plural } from "./words";
 import {
 	getFeatures,
 	getTriggerSetMode,
@@ -69,25 +73,9 @@ export const ME_TOKEN = "{me}";
 
 const me = (): number | undefined => (typeof Player === "object" ? Player?.MemberNumber : undefined);
 
-function roomChars(): any[] {
-	return typeof ChatRoomCharacter !== "undefined" && Array.isArray(ChatRoomCharacter) ? ChatRoomCharacter : [];
-}
-function charFor(member: number): any {
-	return roomChars().find((c: any) => c?.MemberNumber === member);
-}
-function roomName(): string {
+/** The ROOM's name, so a set being planted notices a change of room. */
+function chatRoomTitle(): string {
 	return typeof ChatRoomData === "object" && ChatRoomData ? String(ChatRoomData.Name ?? "") : "";
-}
-const shown = (c: any, member: number): string => nameOrNumber(c, member);
-
-/** "1.26.0" >= "1.25.3"? Anything unreadable is too old. */
-export function versionAtLeast(version: string | undefined, min: string): boolean {
-	const parse = (v: string) => v.split(/[^0-9]+/).filter(Boolean).slice(0, 3).map(Number);
-	const a = parse(version ?? "");
-	const b = parse(min);
-	if (a.length < 3) return false;
-	for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
-	return true;
 }
 
 function wordRe(names: string[]): RegExp | null {
@@ -156,12 +144,12 @@ export function startSetRecording(name: string, subject: number): string | null 
 	if (recording) return `You are already recording "${recording.name}".`;
 	if (playing) return "Wait for the set being planted to finish.";
 	if (findTriggerSet(clean)) return `You already have a set called "${findTriggerSet(clean)!.name}". Pick another name.`;
-	const c = charFor(subject);
+	const c = roomCharacter(subject);
 	if (!c) return "They are not in the room.";
 	recording = {
 		name: clean,
 		subject,
-		subjectName: shown(c, subject),
+		subjectName: nameOrNumber(c, subject),
 		herNames: [c.Name, c.Nickname].filter(Boolean),
 		kept: [],
 		open: null,
@@ -183,7 +171,7 @@ export function stopSetRecording(): string {
 	const why = saveTriggerSet({ name: r.name, triggers: r.kept, madeAt: Date.now() });
 	if (why) return `"${r.name}" was not saved: ${why}`;
 	log(`trigger set: saved "${r.name}", ${r.kept.length} trigger(s)`);
-	return `Saved the set "${r.name}": ${r.kept.length} trigger${r.kept.length === 1 ? "" : "s"}.${dropped}`;
+	return `Saved the set "${r.name}": ${plural(r.kept.length, "trigger")}.${dropped}`;
 }
 
 export function cancelSetRecording(): void {
@@ -221,7 +209,7 @@ export function recordOutgoing(content: string, whisperTo?: number | null): void
 				return;
 			}
 			if (open) {
-				note(false, `finish "${open.label}" first, left out: "${clip(text)}"`);
+				note(false, `finish ${open.word ? open.label : `"${open.label}"`} first, left out: "${clip(text)}"`);
 				return;
 			}
 			if (r.kept.length >= MAX_SET_TRIGGERS) {
@@ -238,7 +226,7 @@ export function recordOutgoing(content: string, whisperTo?: number | null): void
 				return;
 			}
 			if (open) {
-				note(false, `finish "${open.label}" first, left out: "${clip(text)}"`);
+				note(false, `finish ${open.word ? open.label : `"${open.label}"`} first, left out: "${clip(text)}"`);
 				return;
 			}
 			if (r.kept.length >= MAX_SET_TRIGGERS) {
@@ -341,15 +329,15 @@ export function plantSet(name: string, subject: number): string | null {
 	if (!set) return `You have no set called "${name}".`;
 	if (playing) return `"${playing.set.name}" is still being planted.`;
 	if (recording) return "Stop recording first.";
-	const c = charFor(subject);
+	const c = roomCharacter(subject);
 	if (!c) return "They are not in the room.";
-	const herName = shown(c, subject);
+	const herName = nameOrNumber(c, subject);
 	if (!underMe(subject)) return `${herName} is not under with you.`;
 	const peer = peerFor(subject);
 	if (!versionAtLeast(peer?.version, SETS_VERSION))
 		return `${herName}'s ECHS is ${peer?.version ? `v${peer.version}` : "an older version"}; trigger sets need v${SETS_VERSION} or newer on both sides.`;
 	const myName = displayNameOf(Player);
-	playing = { set, subject, subjectName: herName, room: roomName(), phase: "asking", steps: setSteps(set, herName, myName), next: 0, timer: null, before: null };
+	playing = { set, subject, subjectName: herName, room: chatRoomTitle(), phase: "asking", steps: setSteps(set, herName, myName), next: 0, timer: null, before: null };
 	lastSummary = "";
 	sendHiddenMessage({ type: "trigger-set-ask", name: set.name, count: set.triggers.length }, subject);
 	playing.timer = setTimeout(() => finishPlaying(`No answer from ${herName}'s ECHS, so nothing was planted.`), SET_ANSWER_WAIT_MS);
@@ -364,7 +352,7 @@ export function stopSet(reason = "You stopped the set."): void {
 	const p = playing;
 	// Stopped in the middle of a trigger while she is still under: let that one go, so she is not left
 	// recording half of it.
-	if (p.phase === "sending" && p.next > 0 && !p.steps[p.next - 1].last && underMe(p.subject) && charFor(p.subject) && roomName() === p.room) {
+	if (p.phase === "sending" && p.next > 0 && !p.steps[p.next - 1].last && underMe(p.subject) && roomCharacter(p.subject) && chatRoomTitle() === p.room) {
 		sendOwn(`${p.subjectName}, cancel the trigger`);
 	}
 	finishPlaying(`${reason} ${p.next} of ${p.steps.length} lines of "${p.set.name}" were said.`);
@@ -390,7 +378,7 @@ function sendOwn(text: string): void {
 function sendNext(): void {
 	const p = playing;
 	if (!p || p.phase !== "sending") return;
-	if (roomName() !== p.room || !charFor(p.subject)) return stopSet(`${p.subjectName} is not in the room any more.`);
+	if (chatRoomTitle() !== p.room || !roomCharacter(p.subject)) return stopSet(`${p.subjectName} is not in the room any more.`);
 	if (!underMe(p.subject)) return stopSet(`${p.subjectName} is not under with you any more.`);
 	sendOwn(p.steps[p.next].text);
 	p.next++;
@@ -429,9 +417,9 @@ function summarise(p: Playing): string {
 	const newCompulsions = Math.min(compulsions, fresh.filter((e) => !e.word).length);
 	landed += newCompulsions;
 	const total = p.set.triggers.length;
-	const parts = [`${head}: ${landed} of ${total} trigger${total === 1 ? "" : "s"} took.`];
+	const parts = [`${head}: ${landed} of ${plural(total, "trigger")} took.`];
 	if (missing.length) parts.push(`Not in them: ${missing.join(", ")}.`);
-	if (compulsions > newCompulsions) parts.push(`${compulsions - newCompulsions} compulsion${compulsions - newCompulsions === 1 ? "" : "s"} did not take.`);
+	if (compulsions > newCompulsions) parts.push(`${plural(compulsions - newCompulsions, "compulsion")} did not take.`);
 	if (landed < total) parts.push("Their ECHS said why for each one above.");
 	return parts.join(" ");
 }
@@ -478,9 +466,11 @@ async function decide(sender: number, name: string, count: number): Promise<{ an
 	if (!f.hypnoEnabled) return { answer: "refuse", why: "their hypnosis is off" };
 	if (!isSessionActiveWith(sender)) return { answer: "refuse", why: "they are not under with you" };
 	if (!f.triggerControl) return { answer: "refuse", why: "they have not allowed triggers" };
+	const notTheirs = lastingRefusal("triggerControl", sender);
+	if (notTheirs) return { answer: "refuse", why: notTheirs };
 	const depth = depthRefusal("triggerControl");
 	if (depth) return { answer: "refuse", why: `planting a trigger ${depth}` };
-	const who = nameOrNumber(charFor(sender), sender);
+	const who = roomName(sender);
 	const mode = getTriggerSetMode();
 	if (mode === "refuse") {
 		tellPlayer(`${who} tried to plant a set of triggers in you. Your settings refuse trigger sets.`);
@@ -488,7 +478,7 @@ async function decide(sender: number, name: string, count: number): Promise<{ an
 	}
 	if (mode === "accept") return { answer: "accept" };
 	// "Hide what is planted" hides the set's name too: it may say what the triggers do.
-	const what = f.suppressTriggerSetup ? `a set of ${count} trigger${count === 1 ? "" : "s"}` : `"${name}", a set of ${count} trigger${count === 1 ? "" : "s"}`;
+	const what = f.suppressTriggerSetup ? `a set of ${plural(count, "trigger")}` : `"${name}", a set of ${plural(count, "trigger")}`;
 	const asked = askPlayer({
 		title: "A set of triggers",
 		lines: [`${who} wants to plant ${what} in you, one line every few seconds.`, "Each one is planted the usual way: your own settings still decide each trigger."],
@@ -526,7 +516,7 @@ const BOX_MS = 60_000;
 
 /** Can this person be taught, or asked for, a set? */
 export function canTrade(member: number): boolean {
-	return member !== me() && !!charFor(member) && versionAtLeast(peerFor(member)?.version, TEACH_VERSION);
+	return member !== me() && !!roomCharacter(member) && versionAtLeast(peerFor(member)?.version, TEACH_VERSION);
 }
 
 /** A set's lines to read, {me} shown as whoever plants it. */
@@ -539,7 +529,6 @@ export function readableLines(set: TriggerSet): string[] {
 	return out;
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 /** What goes out with a set: its words, never who taught it to us. */
 const wire = (set: TriggerSet) => ({ name: set.name, triggers: set.triggers, madeAt: set.madeAt });
 function myName(): string {
@@ -550,12 +539,12 @@ function myName(): string {
 export function teachSet(name: string, to: number): string | null {
 	const set = findTriggerSet(name);
 	if (!set) return `You have no set called "${name}".`;
-	const c = charFor(to);
+	const c = roomCharacter(to);
 	if (!c) return "They are not in the room.";
-	if (!canTrade(to)) return `${shown(c, to)}'s ECHS is too old to learn sets (needs v${TEACH_VERSION}).`;
+	if (!canTrade(to)) return `${nameOrNumber(c, to)}'s ECHS is too old to learn sets (needs v${TEACH_VERSION}).`;
 	sendHiddenMessage({ type: "set-offer", set: wire(set), from: myName() }, to);
 	log(`trigger set: offered "${set.name}" to ${to}`);
-	lastSummary = `Offered "${set.name}" to ${shown(c, to)}. They choose whether to learn it.`;
+	lastSummary = `Offered "${set.name}" to ${nameOrNumber(c, to)}. They choose whether to learn it.`;
 	bump();
 	return null;
 }
@@ -573,7 +562,7 @@ async function onOffer(sender: number, message: HypnoMessage): Promise<void> {
 	const set = cleanTriggerSet(message.set);
 	const answer = (a: Record<string, unknown>) => sendHiddenMessage({ type: "set-offer-answer", name: set?.name ?? "", ...a }, sender);
 	if (!set) return answer({ answer: "invalid" });
-	const who = nameOrNumber(charFor(sender), sender);
+	const who = roomName(sender);
 	if (listTriggerSets().length >= MAX_TRIGGER_SETS) {
 		tellPlayer(`${who} offered to teach you the set "${set.name}", but you know ${MAX_TRIGGER_SETS} sets already. Forget one first.`);
 		return answer({ answer: "full" });
@@ -608,7 +597,7 @@ const OFFER_WORDS: Record<string, string> = {
 
 /** Teacher: their answer. */
 function onOfferAnswer(sender: number, message: HypnoMessage): void {
-	const who = nameOrNumber(charFor(sender), sender);
+	const who = roomName(sender);
 	const name = typeof message.name === "string" ? message.name.slice(0, MAX_SET_NAME_LENGTH) : "";
 	lastSummary = `${who} ${OFFER_WORDS[String(message.answer)] ?? "did not say"}: "${name}".`;
 	tellPlayer(lastSummary);
@@ -627,9 +616,9 @@ export function theirSetList(member: number): { sets: { name: string; count: num
 
 /** Ask someone which sets they know. Null when asked, else why not. */
 export function askSetList(member: number, now: number = Date.now()): string | null {
-	const c = charFor(member);
+	const c = roomCharacter(member);
 	if (!c) return "They are not in the room.";
-	if (!canTrade(member)) return `${shown(c, member)}'s ECHS is too old to teach sets (needs v${TEACH_VERSION}).`;
+	if (!canTrade(member)) return `${nameOrNumber(c, member)}'s ECHS is too old to teach sets (needs v${TEACH_VERSION}).`;
 	theirSets.set(member, { sets: null, at: now });
 	sendHiddenMessage({ type: "set-list-ask" }, member);
 	bump();
@@ -638,13 +627,13 @@ export function askSetList(member: number, now: number = Date.now()): string | n
 
 /** Ask for one of their sets. Null when asked, else why not. */
 export function requestSet(member: number, name: string, now: number = Date.now()): string | null {
-	const c = charFor(member);
+	const c = roomCharacter(member);
 	if (!c) return "They are not in the room.";
-	if (!canTrade(member)) return `${shown(c, member)}'s ECHS is too old to teach sets (needs v${TEACH_VERSION}).`;
+	if (!canTrade(member)) return `${nameOrNumber(c, member)}'s ECHS is too old to teach sets (needs v${TEACH_VERSION}).`;
 	if (listTriggerSets().length >= MAX_TRIGGER_SETS) return `You know ${MAX_TRIGGER_SETS} sets already. Forget one first.`;
 	requested.set(reqKey(member, name), now);
 	sendHiddenMessage({ type: "set-request", name }, member);
-	lastSummary = `Asked ${shown(c, member)} to teach you "${name}". They choose.`;
+	lastSummary = `Asked ${nameOrNumber(c, member)} to teach you "${name}". They choose.`;
 	bump();
 	return null;
 }
@@ -656,7 +645,7 @@ async function onRequest(sender: number, message: HypnoMessage): Promise<void> {
 	const set = findTriggerSet(name);
 	const no = (why: string) => sendHiddenMessage({ type: "set-give", name, refused: why }, sender);
 	if (!set) return no("they don't know a set by that name any more");
-	const who = nameOrNumber(charFor(sender), sender);
+	const who = roomName(sender);
 	const asked = askPlayer({
 		title: `${who} asks to learn your set "${set.name}"`,
 		lines: [`${plural(set.triggers.length, "trigger")}. They would keep all its lines, to plant in others.`],
@@ -683,7 +672,7 @@ function onGive(sender: number, message: HypnoMessage, now: number = Date.now())
 		return;
 	}
 	requested.delete(key);
-	const who = nameOrNumber(charFor(sender), sender);
+	const who = roomName(sender);
 	if (typeof message.refused === "string") {
 		lastSummary = `${who} did not teach you "${name}": ${message.refused.slice(0, 120)}.`;
 		tellPlayer(lastSummary);
@@ -693,7 +682,9 @@ function onGive(sender: number, message: HypnoMessage, now: number = Date.now())
 	const set = cleanTriggerSet(message.set);
 	if (!set) return;
 	if (listTriggerSets().length >= MAX_TRIGGER_SETS) {
-		tellPlayer(`${who} taught you "${name}", but you know ${MAX_TRIGGER_SETS} sets already, so it was not kept.`);
+		lastSummary = `${who} taught you "${name}", but you know ${MAX_TRIGGER_SETS} sets already, so it was not kept.`;
+		tellPlayer(lastSummary);
+		bump();
 		return;
 	}
 	const kept = keep(set, who);

@@ -43,6 +43,7 @@ const check = (label, got, want) => {
 	if (!ok) console.log(`  FAIL ${label}\n    want ${JSON.stringify(want)}\n    got  ${JSON.stringify(got)}`);
 };
 
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 storage.setFeature("hypnoEnabled", true);
 const incoming = (from, message) =>
 	messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: from, Dictionary: [{ message }] });
@@ -84,7 +85,7 @@ check("ordinary chat: nothing said", session.noticeTrustLine("hello Eri"), null)
 // Failure: the box still comes up, the choice is not Agree, or trust does not move.
 fresh();
 const before = session.inductionChance(HYP, "agree");
-const earnedBefore = session.depthBases(HYP, "agree").earned;
+const depthBefore = session.depthBase(HYP, "agree").base;
 check("before: no floor", floor(), 0);
 session.noticeTrustLine("I trust you, Eri");
 check("given: the floor is lent while it waits", floor(), 65);
@@ -94,9 +95,9 @@ check("  it goes straight ahead", phase(), "InductionInProgress");
 check("  as Agree", choice(), "agree");
 check("  she is told why", said.some((s) => /you let them/.test(s)), true);
 check("the chance rises", session.inductionChance(HYP, "agree") > before, true);
-// The line DW drew: session and arousal only. Failure: the earned depth moves, so a 5-minute
-// gift could reach triggers, carry-forward or the illusion.
-check("earned depth does not move", session.depthBases(HYP, "agree").earned, earnedBefore);
+// The line DW drew: session and arousal only. Failure: a 5-minute gift makes the landing
+// itself deeper, or opens the lasting effects (test/lasting.mjs).
+check("how deep it lands does not move", session.depthBase(HYP, "agree").base, depthBefore);
 check("/hypno chance shows it", session.describeChances(HYP).some((l) => /your trust, given/.test(l)), true);
 
 // --- it lasts the trance it led to, then it is used up ----------------------------------------------

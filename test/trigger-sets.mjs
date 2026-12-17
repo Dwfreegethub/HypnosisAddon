@@ -50,7 +50,7 @@ const nextLine = () => {
 	return clock - from;
 };
 
-const { triggerSets: T, storage, messaging, session, badge, voice, planted } = await import("./harness-bundle.mjs");
+const { triggerSets: T, storage, messaging, session, badge, voice, planted, update } = await import("./harness-bundle.mjs");
 let pass = 0, fail = 0;
 const check = (label, got, want) => {
 	const ok = JSON.stringify(got) === JSON.stringify(want);
@@ -68,10 +68,10 @@ check("  and out of the end", T.storedLine("your trigger word is sleepy time, Mi
 check("  and not out of another word", T.storedLine("Missy, Missyland is far", ["Missy"], ["Rei"]), "Missyland is far");
 check("the planter's own name kept as {me}", T.storedLine("Missy, whenever Rei speaks, kneel", ["Missy"], ["Rei"]), "whenever {me} speaks, kneel");
 check("said again with her name, and {me} as the planter", T.spokenLine("whenever {me} speaks, kneel", "Ella", "Kai"), "Ella, whenever Kai speaks, kneel");
-check("version 1.26.0 is new enough", T.versionAtLeast("1.26.0", "1.26.0"), true);
-check("  1.27.1 is", T.versionAtLeast("1.27.1", "1.26.0"), true);
-check("  1.25.9 is not", T.versionAtLeast("1.25.9", "1.26.0"), false);
-check("  nothing known is not", T.versionAtLeast(undefined, "1.26.0"), false);
+check("version 1.26.0 is new enough", update.versionAtLeast("1.26.0", "1.26.0"), true);
+check("  1.27.1 is", update.versionAtLeast("1.27.1", "1.26.0"), true);
+check("  1.25.9 is not", update.versionAtLeast("1.25.9", "1.26.0"), false);
+check("  nothing known is not", update.versionAtLeast(undefined, "1.26.0"), false);
 const kind = (l) => voice.classifyPlantingLine(l)?.kind ?? null;
 check("a start line is planting", voice.classifyPlantingLine("your trigger word is sleepy time"), { kind: "start", phrase: "sleepy time", acts: false });
 check("  a start with its action after a pause acts", voice.classifyPlantingLine("your trigger word is velvet, kneel")?.acts, true);

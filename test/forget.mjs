@@ -93,7 +93,7 @@ check("'forget your compulsions' is not this", m("Missy, forget your compulsions
 // --- the permission ------------------------------------------------------------------------------
 storage.setFeature("hypnoEnabled", true);
 fresh();
-check("setup: under", session.forceTrance(HYP, 50, 50), null);
+check("setup: under", session.forceTrance(HYP, 50), null);
 hear("Missy, you will forget this");
 // Failure: forgetting without her say-so.
 check("unticked: nothing is marked", forget.isForgetPending(), false);
@@ -102,7 +102,7 @@ storage.setFeature("forgetControl", true);
 
 // --- 1. "this": from the moment it is said, folded on waking -------------------------------------
 fresh();
-session.forceTrance(HYP, 50, 50);
+session.forceTrance(HYP, 50);
 say("Chat", HYP, "Before");
 hear("Missy, you will forget this");
 check("it lands, waiting for her to wake", forget.isForgetPending(), true);
@@ -145,7 +145,7 @@ check("  the hypnotist is told", toHyp().some((t) => /remember it all/.test(t)),
 fresh();
 say("Chat", HYP, "Before the trance");
 now += 1000;
-session.forceTrance(HYP, 50, 50);
+session.forceTrance(HYP, 50);
 say("Chat", HYP, "Early in the trance");
 hear("Missy, you will forget all of this");
 say("Chat", HYP, "Later");
@@ -160,7 +160,7 @@ session.safeword();
 check("the safeword, after waking, brings it back", shown().includes("Early in the trance"), true);
 check("  and says so", local.some((l) => /comes back/.test(l)), true);
 fresh();
-session.forceTrance(HYP, 50, 50);
+session.forceTrance(HYP, 50);
 hear("Missy, you will forget this");
 say("Chat", HYP, "secret");
 session.safeword();
@@ -170,7 +170,7 @@ check("  nothing folded", shown().includes("secret"), true);
 
 // --- 5. remember before she wakes cancels it -----------------------------------------------------
 fresh();
-session.forceTrance(HYP, 50, 50);
+session.forceTrance(HYP, 50);
 hear("Missy, you will forget this");
 say("Chat", HYP, "kept after all");
 hear("Missy, you remember everything now");
@@ -180,7 +180,7 @@ check("  and nothing folds on waking", shown().includes("kept after all"), true)
 
 // --- 6. unticking the permission gives it back ----------------------------------------------------
 fresh();
-session.forceTrance(HYP, 50, 50);
+session.forceTrance(HYP, 50);
 hear("Missy, you will forget this");
 say("Chat", HYP, "gone");
 hear("Missy, wake up");
@@ -190,7 +190,7 @@ check("turning the permission off (rememberAll) brings it back", shown().include
 
 // --- 7. the room separator cannot unhide a forgotten line -----------------------------------------
 fresh();
-session.forceTrance(HYP, 50, 50);
+session.forceTrance(HYP, 50);
 hear("Missy, you will forget this");
 say("Chat", HYP, "hidden");
 hear("Missy, wake up");
@@ -200,7 +200,7 @@ check("forgotten by class, not the hidden attribute", hiddenDiv.classList.contai
 
 // --- 8. nothing to lose -----------------------------------------------------------------------------
 fresh();
-session.forceTrance(HYP, 50, 50);
+session.forceTrance(HYP, 50);
 hear("Missy, you will forget this");
 hear("Missy, wake up");
 check("nothing said after: no gap line", shown().includes(forget.GAP_TEXT), false);
@@ -211,7 +211,7 @@ check("  she is told there was nothing to lose", local.some((l) => /nothing ther
 // its start then, so "kneel" stayed on her screen above the gap. Here pacing is on, as live, and both
 // lines are drawn before ECHS reads them, as BC does.
 fresh();
-session.forceTrance(HYP, 50, 50);
+session.forceTrance(HYP, 50);
 const realTimeout = globalThis.setTimeout;
 const held = [];
 globalThis.setTimeout = (fn, ms = 0) => { held.push({ fn, due: now + ms, live: true }); return held.length; };

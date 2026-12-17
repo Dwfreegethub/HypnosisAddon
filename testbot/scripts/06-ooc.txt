@@ -3,7 +3,7 @@ about Text in brackets must do nothing at all
 needs 1.42.1
 setup Settings: tick "Movement Restriction".
 
-trance 80 80
+trance 80
 say {name}, you cannot move.
 expect effect Freeze
 say ({name}, you can move again)

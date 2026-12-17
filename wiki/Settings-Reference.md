@@ -39,12 +39,12 @@ Every feature needs both its permission ticked **and** your trance at least as d
 | Blindness | Sight | Permissions | 40 | Entranced |
 | Anonymous | Anonymous | Permissions | 40 | Entranced |
 | Forgetting | Forgetting | Permissions | 40 | Entranced |
-| Words said aloud by a trigger | Made to Speak | Permissions | 40 (and the trigger itself needs 60, earned) | Entranced |
-| Illusions | Illusions | Permissions | 60, earned | Deep |
-| Planting triggers | Allow triggers to be planted in you | Triggers | 60, earned | Deep |
-| Carry-forward suggestions | Suggestions that outlive the trance | Triggers | 60, earned | Deep |
+| Words said aloud by a trigger | Made to Speak | Permissions | 40 (and the trigger itself needs 60\*) | Entranced |
+| Illusions | Illusions | Permissions | 60\* | Deep |
+| Planting triggers | Allow triggers to be planted in you | Triggers | 60\* | Deep |
+| Carry-forward suggestions | Suggestions that outlive the trance | Triggers | 60\* | Deep |
 
-*Earned* means only depth built through trust over time counts; arousal cannot reach it unless you open it on the Depth tab (carry-forward never).
+\* And only from [someone you let use them](Depth-and-Trust#lasting-effects-who-may-use-them): *Lasting effects are for*, on the **Triggers** tab.
 
 ---
 
@@ -59,7 +59,13 @@ What others may do to you. Everything here is off until you turn it on.
 | **Hypnosis Enabled** | The master toggle and absolute floor. Disabling this shuts down the add-on, immediately breaks active trances, and purges all effects (identical to the safeword). Re-enabling it later restores your toggles without reapplying old effects. |
 | **Lock settings while a session is on you** | Toggles whether this settings menu is locked during an active session. Locked, the screen still opens so you can read every setting, with a yellow *Read-only* banner across the top; nothing on it can be changed until the session ends. |
 
-**Below them, in groups (scroll for the rest):**
+**Below them, in three groups, folded when the screen opens (since v1.59.0):**
+
+* Each group says how many are ticked, such as *Body: 2 of 6*. Click it to open or fold it.
+* **The box on a group** unticks everything in it if anything is ticked; **Undo** then brings back what was. If nothing is ticked, it lists what you would be allowing and asks before ticking them all.
+* **Find** opens the groups that match what you type, by name or by what a permission does (*leash*, *wardrobe*, *blind*). With more than one match, **Next** or Enter goes through them.
+* **Hard limits** (since v1.50.0; on this tab since v1.66.1, on General before): the button beside Find says how many you have and opens the window to tick acts you never do. Yours alone: no lock holds it and no keyholder or owner can change it. See [Hard limits](Consent-and-Safety#hard-limits-acts-you-never-do).
+* While your settings are locked you can still open groups and search, but not tick.
 
 *Body*
 
@@ -82,6 +88,7 @@ What others may do to you. Everything here is off until you turn it on.
 | **Sight (dimmed, very dark, or blind)** | Allows *"your vision is dimming"*, *"you can barely see"* and *"you cannot see"*. This is Bondage Club's own blindness, so your own BC settings cap it: with *Sensory Deprivation* on Light it never goes past very dark. Nobody else sees a change. Off by default; of the setup templates only Extreme turns it on, as does the strongest senses answer in the setup questions. See [Sensory Modulation](Sensory-Modulation#sight). |
 | **Anonymous (nobody has a name)** | Allows *"you don't know who anyone is"* and similar. On your own screen everyone else in the room loses their name and gets a vague label instead, one each for the whole trance: *Someone*, *A stranger*, *A figure*, *A voice*, *A shadow*, *A person*, *A visitor*, *A passerby* (with more people than that: *A stranger 2* and so on). The label is used everywhere: chat, whispers, emotes, actions, join and leave lines, under their characters, the whisper box, the map view and the window that opens when you click them. Their pronouns read *they*. Names can't be clicked and profiles won't open. Anything said out of character, in brackets, keeps its name, and you can answer an OOC whisper. Nobody else sees a change. Ends on waking, release words (*"you know who everyone is again"*), a trigger's time or the safeword. Off by default; Extreme and the strongest senses answer in the setup questions turn it on. |
 | **Forgetting (the trance is gone when you wake)** | Allows *"you will forget this"* (from now until you wake) and *"you will forget all of this"* (the whole trance). When you wake, that part of your chat folds into one grey gap line, your own lines too. Out-of-character lines in brackets and ECHS's own notices stay. The hypnotist who said it can give it back with *"you remember everything now"*, even after you woke, and the safeword always does. Only your screen changes. Off by default; Extreme and the strongest senses answer in the setup questions turn it on. |
+| **Illusions (you see yourself otherwise)** | Called *Clothing Illusion* before v1.21.0. Allows false reflections: your screen renders clothes you have been stripped of, you naked while dressed, or tied up while free ([what to say](What-to-Say#the-clothing-illusion--clothing-illusion--deep-60)). Nobody else sees it. |
 
 *Touch & arousal*
 
@@ -91,12 +98,6 @@ What others may do to you. Everything here is off until you turn it on.
 | **Made to Act (Touch Yourself on Command)** | Allows the hypnotist to command physical self-actions (*"touch your breasts"*). See [Commanded Activities](Commanded-Activities). |
 | **Made to Touch Others** | Indented under Made to Act, and greyed until Made to Act is ticked. Allows the hypnotist to aim those commands at someone else in the room (*"kiss Rei"*). Not needed for the hypnotist themselves (*"kiss me"*). Off by default. See [Commanded Activities](Commanded-Activities#touching-someone-else). |
 | **Arousal & Orgasm** | Allows arousal manipulation, orgasm denial, forced climaxes, and sexual numbness. |
-
-*Mind*
-
-| Setting | What It Allows |
-|---|---|
-| **Illusions (you see yourself otherwise)** | Called *Clothing Illusion* before v1.21.0. Allows false reflections: your screen renders clothes you have been stripped of, you naked while dressed, or tied up while free ([what to say](What-to-Say#the-clothing-illusion--clothing-illusion--deep-60-earned-only)). Nobody else sees it. |
 
 *(Note: How inductions reach you — attempts, answering ahead of time, toy mode and "sink deeper" — is on the **Inductions** tab. Planted triggers and carry-forward suggestions are managed on the **Triggers** tab, and the triggers already planted in you on the **Planted** tab.)*
 
@@ -110,7 +111,7 @@ How someone gets you under: how many tries they get, whether you are asked, and 
 * **Time to go under (after you answer):** *60 · 45 · 30 · 20 · 10 seconds* (default: *60*). How long every induction runs before it lands or misses, toy mode's included. It starts once you answer, or once the minute to answer runs out. The hypnotist's countdown shows it. Shorter leaves less time for their roleplay to count.
 * **When someone tries to hypnotize me:** *Ask me · Agree · Ignore · Fight* (default: *Ask me*). Anything but *Ask me* answers every induction for you with no box; the hypnotist is never told which.
 * **When I'm away:** *Refuse · Ignore · Keep my answer* (default: *Refuse*). Away means 10 minutes with no key, click or touch. Applies to the answer above and to toy mode, never to *Ask me*.
-* **Toy mode:** *Off · On* (default: *Off*). No roll: when your time to go under is up, you go under to your *"sink deeper"* limit, full and earned depth alike, with no attempt limit or cooldown. Triggers included, if that limit is Deep or deeper.
+* **Toy mode:** *Off · On* (default: *Off*). No roll: when your time to go under is up, you go under to your *"sink deeper"* limit, with no attempt limit or cooldown. Triggers included, if that limit is Deep or deeper.
 * **Toy mode is for:** a dropdown with the same choices as trigger scope on the Triggers tab, less "Hypnotist only": *Owner only · Owner and Lovers · Owner, Lovers and friends · Owner, Lovers, friends and whitelist · Owner, Lovers, friends, whitelist & Dominants · Everyone, except blacklist · Everyone, no exceptions* (default: *Owner and Lovers*). Read from your BC relationships, friend list, whitelist, blacklist and Dominant reputation, exactly as for triggers.
 * **"Sink deeper" stops at:** How deep a hypnotist can talk you mid-trance, a few points per success (*Never deeper · Yielding · Entranced · Deep · Blank*). Default **Entranced**; of the setup templates only Extreme sets Blank (Light sets Yielding). An ordinary induction lands where your trust puts it; toy mode puts you here. See [What to Say](What-to-Say#going-deeper-mid-trance).
 * **Fractionation (each quick re-drop takes hold harder):** *On · Off* (default: *On*; since v1.42.0). Woken by your hypnotist (or with Wake gently) and put back under by them within 5 minutes, the next trance takes you faster, a little deeper and is harder to fight, up to three times, never past your *"sink deeper"* limit. Held on under an Extreme lock; your keyholders can change it. See [How Inductions Work](How-Inductions-Work#going-back-under-again-fractionation).
@@ -168,6 +169,7 @@ Manages long-term suggestions and conditioned words. One scrolling page: the tic
 * **You can fire your own triggers:** Permits you to set off your own planted words by saying them (off by default).
 * **Show trigger words when you list them:** Shows your trigger words in the trigger list and in chat. Off by default: your words appear as "..." in chat and are left out of the list, for blind trigger play.
 * **Triggers fire only on whole words:** A trigger no longer fires inside a longer word (*"sleepy"* stops firing on *"sleepyhead"*). Off by default.
+* **Lasting effects are for:** Who can give you illusions, plant triggers in you, and make suggestions stay after you wake (since v1.60.0; *Owner only · Owner and Lovers · Owner, Lovers and friends · ...and whitelist · ...and Dominants · Everyone, except blacklist · Everyone, no exceptions*; default: *Owner, Lovers and friends*). Your owner, your keyholders, trust of 65 or more and whoever toy mode is for always count; anyone you blocked never does. Triggers you already have are not affected. A keyholder with full keys can change it, and Extreme sets *Everyone, except blacklist*. It replaces *earned depth* and the Depth tab's *Earned only / Arousal ok*.
 * **Minutes a fired trigger lasts (0 = until released):** How long a fired trigger's effects hold before letting go by themselves (default: 5). 0 means they stay until released by name or by the safeword. Instant actions (an orgasm, undressing, arousal, made-to-act actions, words to say) have no timer: they are over when they land (since v1.16.11).
 * **Triggers fade without reinforcement:** How quickly planted triggers fade when not kept up (*Never · Very slowly · Slowly · Typical · Fast · Very fast*; default: *Never*). The line under it says roughly how long that means.
 * **Who else can fire your triggers:** A dropdown, from *Hypnotist only* through *Hypnotist, Owner and Lovers*, adding your BC friends, then your whitelist, then Dominants, to *Hypnotist and everyone, except blacklist* and *Hypnotist and everyone, no exceptions* (default: *Hypnotist only*). A hypnotist can ask for less for one trigger, never more.
@@ -200,8 +202,7 @@ Forget and Forget All are not affected by the session lock: removing something p
 One scrolling page: a row for each feature, then *Reset to defaults*, then one choice.
 
 * **Per-Feature Depth:** Each feature needs a depth from **0 to 99**. Type the number into its box (it saves when you click away or press Enter), or use **-5** and **+5**. The tier that number falls in is shown beside it, for example *45 [Entranced]*. A feature is reachable once you are at least that deep. These are personal comfort settings, not rigid game limits.
-* **Earned only / Arousal ok** (a dropdown on the three earned-only rows: Clothing Illusion, Planting triggers, Suggestions that outlive the trance): *Arousal ok* lets arousal reach the illusion or triggers instead of trust alone. Anything seeded that way fades fast. Carry-forward stays *earned only* (greyed).
-* **A hypnotist's skill:** How much of a hypnotist's own practice may help them put you under (*Ignore it · Only from people I trust · Honour, capped · Full from people I trust, capped otherwise*; default: *Full from people I trust, capped otherwise*). Their skill is shown to you as a feeling, never a number, and never reaches the three earned-only rows.
+* **A hypnotist's skill:** How much of a hypnotist's own practice may help them put you under (*Ignore it · Only from people I trust · Honour, capped · Full from people I trust, capped otherwise*; default: *Full from people I trust, capped otherwise*). Their skill is shown to you as a feeling, never a number.
 * **"Sink deeper" stops at:** is on the **[Inductions](#2-inductions-tab)** tab.
 * **Reset to defaults:** Puts every feature back to its standard depth.
 
@@ -233,7 +234,6 @@ How ECHS behaves for you: a safety net, what you see, and what others see of you
 Under the list:
 
 * **ECHS icons over others:** where *you* see other players' spirals: *Top row* (in the gap between Bondage Club's own icons and other add-ons'), *Below, on the left*, or *Off*. If another add-on's icon covers it on your screen, move it there. Bondage Club's own hide-icons button hides it too, and so does BCT's setting to show icons only on hover: with that on, the spiral appears only while your mouse is over the top of a character. `/echs icons` says why it isn't showing.
-* **Your hard limits** (since v1.50.0): how many you have, and **Hard limits…**, which opens the window to tick acts you never do. Yours alone: no lock holds it and no keyholder or owner can change it. See [Hard limits](Consent-and-Safety#hard-limits-acts-you-never-do).
 * **Your safeword** (since v1.28.1): says whether your safeword is on. While it is, **Turn my safeword off…** gives the same two warnings as `/echs safewordoff`. While it is off, it says since when and who turned it off; only your BC owner or a full keyholder can turn it back on. See [Turning your safeword off](Consent-and-Safety#turning-your-safeword-off).
 * **ECHS popup in rooms:** *On · Off* (default: *On*). On, a spiral button in chat rooms opens **[the ECHS popup](The-ECHS-Popup)**.
 
@@ -259,10 +259,22 @@ Every page of the wizard has a **Cancel** button that closes it without changing
 |---|---|---|---|---|
 | **Hypnotist Only** | Nothing — hypnosis is off, so nobody can hypnotize you | (auto-answer set to Fight, in case you turn hypnosis back on) | — | Off |
 | **Light / Safe** | Movement, Posture. A trance never silences you (Cannot Speak off) | Yes | Yielding | Off |
-| **Balanced** | Movement, Posture, Speech, Self-Touch, Arousal & Orgasm, Undressing, the wardrobe lock | Yes | Entranced | Owner, Lovers, friends and whitelist |
-| **Extreme** | Everything, including Made to Touch Others, Made to Speak, Sight, Hearing, the clothing illusion, the clothing freeze in trance, awareness, carry-forward and the settings lock. Every depth set to 20. Arousal and drugs both count, and arousal may reach triggers and the illusion. Toy mode for everyone except your blacklist, so a stranger can put you under with no roll; drops unlimited; triggers fade very slowly | No — agrees automatically | Blank | Everyone except your blacklist |
+| **Balanced** | Movement, Posture, Speech, Self-Touch, Arousal & Orgasm, Undressing, the wardrobe lock | Yes | Deep (what planting a trigger needs) | Set off by Owner, Lovers, friends and whitelist; planted by Owner, Lovers and friends |
+| **Extreme** | Everything, including Made to Touch Others, Made to Speak, Sight, Hearing, the clothing illusion, the clothing freeze in trance, awareness, carry-forward and the settings lock. Every depth set to 20. Arousal and drugs both count, and lasting effects are for everyone except your blacklist. Toy mode for everyone except your blacklist, so a stranger can put you under with no roll; drops unlimited; triggers fade very slowly | No — agrees automatically | Blank | Everyone except your blacklist |
 
-**The five questions** cover your role (Hypnotist only, or Subject/both), how attempts are handled (always ask, toy mode for owner and lovers, or agree to all), what physical commands you allow, what can be done to your senses and awareness, and how triggers work. Your answer about physical commands also sets how far "sink deeper" can take you (Yielding, Entranced or Deep). The questions never lock anything.
+**The questions** (since v1.61.0) ask what you allow, one subject at a time. On the pages marked *Tick all that apply*, anything you leave unticked is off.
+
+1. Your role. *Hypnotist only* ends the questions there.
+2. What happens when someone tries to hypnotize you: always ask, toy mode for your owner and lovers, or go along with anyone.
+3. Your body: held still and posed, undressed, made to follow, kept in the room.
+4. Touch: stopped from touching, made to touch yourself or others, arousal and orgasms.
+5. Your voice and senses: silenced, made to speak, sight and hearing, forgetting who people are, forgetting the trance, not noticing things.
+6. Things that last or fool you: illusions, triggers, triggers that drop you into trance, suggestions that stay.
+7. Who may do those lasting things. The same people can set off your triggers. Skipped if you ticked nothing on page 6.
+8. What being in trance is like, and whether your settings are locked during a session.
+9. Whether arousal and drugs make you easier to hypnotize.
+
+"Sink deeper" is set to the deepest level that what you ticked needs (at least Yielding); the summary shows it before you apply. If you run setup again, the questions start from your current settings, and anything they don't ask about stays as it is. The questions never lock anything beyond a session.
 
 ### The Extreme lock
 

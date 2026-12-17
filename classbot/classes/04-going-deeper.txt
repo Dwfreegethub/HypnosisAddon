@@ -1,5 +1,5 @@
 # From the wiki: What-to-Say (Going Deeper Mid-Trance, Made to Speak), How-Inductions-Work
-# (going deeper once under, her limit), Depth-and-Trust (tiers, earned depth). Reuses classes 1-3:
+# (going deeper once under, her limit), Depth-and-Trust (tiers, who lasting effects are for). Reuses classes 1-3:
 # the popup, Agree, kneel, smile, sink deeper, stand, wake up. Messages as in src/voice.ts.
 title Going deeper
 about Taking her deeper once she is under: the minute, the suggestion in between, and what depth opens
@@ -67,7 +67,7 @@ teacher say Good girl. I know you are.
 teacher emote smiles and tips her chin up with one finger.
 explain Each deepening goes less far the deeper she is, and gets harder. Agree, trust, my skill and her arousal help.
 explain She sets a limit in her Inductions tab, Sink deeper stops at, Entranced unless she changes it. At it I am told: They are already as deep as they let themselves go this way.
-explain And deepening never opens what needs earned depth, like illusions and planted triggers. That comes from trust, in a later group.
+explain Deep opens illusions and planted triggers too, but only for people on her list, Lasting effects are for. That is a later group.
 pause Questions before we wake her?
 teacher say {subject}, stand. And wake up now, slowly, feeling good.
 wait 3

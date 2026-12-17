@@ -83,9 +83,10 @@ even when it is otherwise good.
 3. **Never write `Player.Appearance` for the illusion.** That array is real, server-synced and
    corruptible, and BC character data is fragile. The clothing illusion draws a shadow character on
    the subject's own screen and never edits what they are actually wearing (`illusion.ts`).
-4. **Chemical depth may never write anything permanent, nor lie to the subject about their own
-   state.** This is the `earnedOnly` split in `depth.ts` and the entire reason two depth numbers
-   are resolved from one roll rather than one.
+4. **Anything that outlives the trance, or lies to the subject about their own state, comes only
+   from someone the subject chose.** `lastingRefusal()` in `lasting.ts`, her "Lasting effects are for"
+   setting (v1.60.0, DW). Until then it was "chemical depth may never do it", kept by a second,
+   *earned* depth: **wherever this document says `depthEarned` or earned-only, that is the older rule.**
 5. **A silent success is indistinguishable from a silent failure.** Anything that refuses, or runs
    without landing, must say so — to the hypnotist, to the subject, or at minimum to the log. This
    was learned expensively across v0.54.0–v0.59.0: suggestion refusals, `/bot`, `session-continue`,
@@ -118,8 +119,8 @@ README.md       the engineering record: build/test, stage notes, BC API traps
 
 ### Module map
 
-The import rule matters as much as the contents: **`session.ts` imports `carry.ts`, `triggers.ts`
-and `depth.ts`, so none of those may import it back.** State that several modules need lives in a
+The import rule matters as much as the contents: **`session.ts` imports `carry.ts`
+and `depth.ts`, so neither may import it back; `triggers.ts` imports `session.ts`, never the other way.** State that several modules need lives in a
 *leaf* module that imports little or nothing, and the owner pushes into it. That is why `timers.ts`,
 `log.ts`, `notify.ts`, `effects.ts` and `depth.ts` look thinner than their importance suggests.
 
@@ -136,31 +137,59 @@ reasoning, and the evidence it was checked rather than assumed, is under Known B
 | `index.ts` | The real entry point (since v1.0.1): claims the page with `window.__ECHS_LOADED__` and starts `main.ts` only if no other copy has, so two loaders (Tampermonkey, FUSAM, bookmark) never run ECHS twice |
 | `main.ts` | Installs every hook, wires the modules, runs load-time recovery. Started by `index.ts` |
 | `session.ts` | The induction state machine — attempt → private prompt → RP window → roll → trance → wake. Resolves both depths and pushes them into `depth.ts`. Owns `safeword()` / `hardFloorStop()` |
+| `session-state.ts` | Her session record and what a fresh one is (v1.57.0). **Leaf**; only `session.ts` may change it, everyone else reads |
+| `session-odds.ts` | The maths: both depths, the chances of an induction, a deepening and a fight, `/echs chance`. Changes nothing |
+| `session-answers.ts` | Who skips the question, and what she answers then (toy mode, stances) |
+| `trust-gift.ts` | The one-time `/echs trust` gift: who holds it, until when |
+| `session-view.ts` | The hypnotist's side: what subjects report, asking for things, skill credit. Never reads our own session, nor imports `session.ts` |
 | `voice.ts` | Parses the hypnotist's chat: the suggestion pattern library, the name gate, trigger firing |
+| `touches.ts` | The table of every touch (v1.65.1): the words that order it, its name, its hard limit, how it is imagined, its popup chip. A leaf: `voice-activities.ts`, `phantom.ts`, `popup-touch.ts` and `hard-limits.ts` read it |
+| `bindings.ts` | The table of every binding an illusion can show (v1.66.0): its words, its verbs, the BC item per part of her. A leaf: `see.ts` and `feel-real.ts` read it |
+| `garments.ts` | Clothes by name (v1.66.0), for `undress.ts` and `see.ts`. A leaf |
+| `command-gate.ts` | What every spoken command passes before it lands: who, her name, permission, recording, hard limits, who may use lasting effects, depth (v1.65.1) |
+| `voice-illusions.ts` | Spoken illusions and "the ropes feel real", and the bondage picker's item (split from voice-activities.ts, v1.65.1) |
+| `order-line.ts` | Is a line an order to her? Who does it, told not to, only felt (v1.65.0). Read by `voice-activities.ts` and the suggestions marked `order` |
 | `voice-activities.ts` | Compelled activities: "touch your breasts" on herself, "kiss me" / "fuck me" on someone else (split from voice.ts, v1.29.7) |
 | `voice-common.ts` | Shared by both: normalize, unstutter, stripOOC, her names, the command pulse, the step timings. Imports nothing from voice.ts |
 | `others.ts` | Open to others (v1.32.0): "Missy, you obey Rei too" / everyone / "only I command you", who she takes suggestions from (canCommand), the skill-gate hook mayGive(). The queue for the others is in voice.ts. Imports nothing from voice.ts |
 | `discovery.ts` | Trigger discovery (v1.30.0): "what has been planted in you?", the odds by depth, hints, the 10-minute gap, halving and lifting; removing or taking over another's trigger (v1.31.0). Imports nothing from voice.ts |
 | `depth.ts` | Tiers, per-feature gates, the current depths, chemical scope. **Leaf** — imports only storage |
-| `triggers.ts` | Recording, planting, scope, strength, reinforcement and decay |
+| `triggers.ts` | Planted triggers: who may set one off, and which a line sets off. Split in v1.63.1 into this and the next five; none imports `voice.ts` |
+| `trigger-record.ts` | Setting one up, from "your trigger word is X" to "remember trigger": the recording, later steps, reactions, whether a word is free, saving |
+| `trigger-strength.ts` | Fading, reinforcing, expiry, used-up one-shots |
+| `compulsion-kinds.ts` | The table of what can set off a compulsion (v1.64.0): one entry per kind (waking, a time of day, arriving, speaking, an act) with its lines, what is kept and checked on load, words, what sets it off, and popup lines. A leaf: `storage.ts` reads it |
+| `trigger-conditions.ts` | Using that table: a compulsion in words, arming it on a wake, who sets it off |
+| `trigger-words.ts` | The lines that set up, release, remove and strengthen triggers, read into what they ask for. Pure; split from `voice.ts`, which re-exports its public names |
+| `trigger-notes.ts` | What the hypnotist is told about their triggers (`tellHypnotist`), and the messages that carry it |
 | `voice-suggestions.ts` | The suggestion table (v1.55.0, split from `voice.ts`): the `Suggestion` type, every fixed suggestion's patterns and `run`/`undo`, the permission and depth gates (`permissionReason`, `blockedReason`, `reachableCategories`, `keyFor`), `matchSuggestion`, the body-part commands and the help list. Never imports `voice.ts`; `voice.ts` re-exports its public names |
-| `trigger-actions.ts` | The action table (v1.54.0): one entry per kind of trigger action (say, pet, see, touch, act...) with its words, put-back, undo and (v1.54.1) how it fires: gate, hold or one-off, paced steps. Suggestion ids are handed over by `voice.ts`; it hands `describeAction` to `triggers.ts` and the carry handlers to `carry.ts` by registration, so neither imports it or `voice.ts` |
+| `trigger-options.ts` | The option table (v1.62.0): one entry per thing a hypnotist can say about a trigger being set up (works once, lasts, whole words, holds while worn, can't take it off, who may fire it), with its spoken lines, answer, saving, check on load, words in the lists and popup lines |
+| `trigger-actions.ts` | The action table (v1.54.0): one entry per kind of trigger action (say, pet, see, touch, act...) with its words, put-back, undo and (v1.54.1) how it fires: gate, hold or one-off, paced steps. Suggestion ids are handed over by `voice.ts`; it hands `describeAction` to `trigger-record.ts` and the carry handlers to `carry.ts` by registration, so neither imports it or `voice.ts` |
 | `storage.ts` | `ExtensionSettings` persistence, per-account keys, every setting, trust counts, triggers, migrations |
 | `trust.ts`, `curve.ts` | Interaction counts → derived trust; the single growth curve `100n/(n+25)` |
 | `carry.ts` | Suggestions that outlive the trance |
 | `illusion.ts` | The clothing illusion, as a shadow character on the subject's own screen |
-| `undress.ts` | Taking clothes off one garment at a time, and naming the reason when it refuses |
+| `undress.ts` | Taking clothes off, one at a time, all or by name (`NAMED_GARMENTS`), and naming the reason when it refuses |
 | `arousal.ts` | Drives BC's *own* arousal system; forced orgasm and denial |
 | `drugs.ts` | Crafted drinks and cigarettes tagged `[echs:relax]` / `[echs:stimulate]`: a temporary signed level that `session.ts`'s `chemicalLevel()` adds to arousal. Never stored; cleared by the total stop |
 | `selftouch.ts` | Hooks `ActivityRun`; whole-body and per-body-part blocks |
 | `suppression.ts` | Hides messages about things done to the subject, without changing what they do |
 | `conceal.ts` | Shows the subject's trigger words as `...` in their own chat, via BC's message-handler chain at priority 50. Changes only what is drawn |
-| `effects.ts` | The Emoticon-item technique for injecting BC effects (`Freeze`, `BlockWardrobe`, `DenialMode`) |
+| `effects.ts` | The Emoticon-item technique for injecting BC effects (`Freeze`, `BlockWardrobe`, `DenialMode`), her sight, and the speech and walking-trance switches |
+| `poses.ts` | Putting her in a pose, and holding her still in it (split from `effects.ts`, v1.63.1). Imports `effects.ts`, which calls back as the Freeze goes on and off (`registerFreezeHold`) |
+| `screen-effects.ts` | The trance veil, the spiral and the glow when a command lands (split from `effects.ts`, v1.63.1) |
+| `held.ts` | Everything that can hold her, one entry each: saved, restored, let go of, its permission, its `/echs effects` line |
 | `recovery.ts` | Surviving a disconnect; clearing orphaned effects on every load |
 | `remote.ts` | The hypnotist's panel, hooked onto the subject's Information Sheet |
 | `popup.ts` | The ECHS popup (v1.13.0): launcher, draggable window, its five tabs. See *The ECHS Popup* |
+| `popup-keys.ts`, `popup-people.ts`, `popup-parts.ts` | Split from `popup.ts` (v1.57.0): the Access tab; who is listed and how; the buttons, status line and folds they share. None imports `popup.ts`: they ask for a redraw through `popup-parts.ts` |
 | `popup-suggest.ts`, `popup-triggers.ts` | Pure: the popup's suggestion groups (from voice.ts) and trigger wordings |
-| `menu.ts` | The subject's settings screen — seven tabs: Permissions, Trance Defaults, Awareness, Triggers, Planted, Depth, and Stats behind Advanced |
+| `menu.ts` | The subject's settings screen: the tab table, tick boxes, drawing and clicks, opening it. Adding a tab or a permission starts here |
+| `menu-parts.ts` | What its tabs share: the locks (`settingsLocked`), the scroll area, dropdown rows, Prev/Next (v1.58.0). Imports no tab |
+| `menu-groups.ts` | Groups of tick boxes: fold, count, tick all (asks first), Undo, search (v1.59.0). Any tab with `{ heading }` rows gets them |
+| `menu-limits.ts` | The Hard limits button on the Permissions tab, beside Find (v1.66.1) |
+| `menu-choices.ts` | The Inductions, Trance Defaults and Triggers dropdowns, and `remoteChoices()`: what a keyholder may set |
+| `menu-planted.ts`, `menu-sets.ts`, `menu-depth.ts`, `menu-stats.ts`, `menu-general.ts` | One tab each. None imports `menu.ts` |
+| `menu-toggle.ts` | `onToggle()`: what unticking a permission lets go of at once |
 | `panel.ts` | Shared canvas chrome for the settings and help screens: tab geometry, borders, `CONTENT_LEFT` |
 | `help.ts` | The help screen, generated *from* the pattern library and command table so it cannot fall behind them |
 | `commands.ts` | Every `/hypno` subcommand, registered as `/hypno` and `/echs` (no top-level `/bot` since v0.86.1) |
@@ -708,6 +737,9 @@ Each feature has an on/off toggle (master consent gate) plus a depth tier select
 > gates that do (the three awareness categories, self-touch, carry-forward). `DEPTH_GATES` in
 > `depth.ts` is what is actually gated, and the Depth tab draws from it. When a row here gets built,
 > it gets a `DEPTH_GATES` entry and this note gets shorter.
+
+> **SUPERSEDED in v1.60.0: one depth, and the question is WHO.** See rule 4 and docs/CHANGELOG.md.
+> Kept for the reasoning.
 
 **Two depths, not one.** The structural exclusion — drugs and arousal may never write anything permanent, nor reach a feature that lies to the subject about their own state — is not a *how deep are you* rule. It is a *where did the depth come from* rule, and a single depth number cannot carry it: if arousal contributes to depth and depth gates everything, then an aroused stranger reaches persistent triggers and the clothing illusion by construction, which this doc forbids everywhere else. So depth is computed twice:
 
@@ -3858,7 +3890,7 @@ the trance-defaults table stranded between Stage 3 and Stage 4.
   before BC's deafness garble (100) and chat-log save (110), keeping only OOC. BC's own deafness
   was checked first (R132 `SpeechTransformDeafenIntensity` and the handler at 100): it only garbles
   and cannot let one voice through, so it could not be used. Not carried by "that will stay with
-  you" (a carried re-apply has no speaker). Spoken, it ends with the trance (`clearAllSuppression`);
+  you" (a carried re-apply has no speaker). Spoken, it ends with the trance (`held.ts`);
   a trigger's lasts as long as its effects. `test/hearing.mjs`.
   **Sight, built alongside it (v0.93.0, DW 2026-09-26).** The vision ladder below, as BC's own three
   levels: `sight-dim` 1, `sight-dark` 2, `sight-blind` 3, `sight-release`; permission `sightControl`
@@ -3870,8 +3902,8 @@ the trance-defaults table stranded between Stage 3 and Stage 4.
   hook adds `BlindLight`/`BlindNormal`/`BlindHeavy` when BC asks about those groups. BC's clamp,
   and everything BC hangs off blindness (Blind Adjacent, Blind Disable Examine, SensDep name hiding,
   map range, struggling), follow her settings with nothing of ours in the way. Nothing is written to
-  the Emoticon item, so it does not sync. Cleared in `clearTranceStates()`; not restored by a reload,
-  as with the other live suggestions. A level BC caps lower is reported (`sight-capped`, rule 5).
+  the Emoticon item, so it does not sync. Cleared by its entry in `held.ts`; since v1.62.1 it comes
+  back with a trance that resumes after a reload, as the other live suggestions do. A level BC caps lower is reported (`sight-capped`, rule 5).
   `test/sight.mjs` models R132's GetBlindLevel.
   **Decided (DW, 2026-09-26): it stays on when the one voice leaves the room.** She hears no one
   until the trance or the trigger’s hold ends, the release, or her safeword. DW: "The tist might want

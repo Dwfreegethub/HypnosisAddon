@@ -38,7 +38,7 @@ const drainPaced = () => {
 
 const { depth, voice, storage, triggers, timers } = await import("./harness-bundle.mjs");
 const lz = (await import("lz-string")).default;
-depth.setCurrentDepths(80, 80);
+depth.setCurrentDepth(80);
 
 let pass = 0, fail = 0;
 const check = (label, got, want) => {
@@ -54,8 +54,8 @@ const o = (t) => voice.parseTriggerOption(t);
 const once = { kind: "once", value: true };
 const every = { kind: "once", value: false };
 const strict = { kind: "strict", value: true };
-const scope = (s) => ({ kind: "scope", scope: s });
-const life = (ms) => ({ kind: "lifespan", ms });
+const scope = (s) => ({ kind: "scope", value: s });
+const life = (ms) => ({ kind: "lifespan", value: ms });
 for (const [line, want] of [
 	["Missy, this trigger works only once", once],
 	["Missy, it only works once", once],
@@ -129,6 +129,7 @@ check("start still parses", p("Missy, your trigger word is sleepy time"), { kind
 check("commit still parses", p("Missy, remember trigger"), { kind: "commit" });
 
 // --- setup -----------------------------------------------------------------------------------
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "movementRestriction", "speechRestriction", "triggerControl"]) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
 storage.setTriggerDuration(5);

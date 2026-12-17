@@ -1,4 +1,4 @@
-// First-run setup: one-click templates, or five questions (v0.99.0, job2.md).
+// First-run setup: one-click templates (v0.99.0, job2.md), or the questions (rewritten v1.61.0).
 //
 // Replaces the tabbed settings screen while the subject has not yet been set up (starterState
 // "new", i.e. a fresh install or a reset) and whenever they ask to run it again. Every page has a
@@ -11,125 +11,43 @@
 
 import { openHardLimits } from "./hard-limits-window";
 import {
-	FeatureToggles,
-	getFeatures,
-	TriggerScope,
-	DropMode,
-	DecayRate,
-	setFeature,
-	setDepthOverride,
+	SETTINGS,
+	TOGGLES,
+	type Toggle,
+	type ToggleKey,
+	type SettingKey,
 	clearDepthOverrides,
-	setChemicalScope,
-	resetSkillHonour,
-	setDeepestTier,
-	DEFAULT_DEEPEST,
-	setTriggerDecayRate,
-	setChemicalReach,
+	getChoice,
+	getFeatures,
 	getStarterState,
+	setChoice,
+	setDepthOverride,
+	setFeature,
 	setStarterState,
-	setDefaultStance,
-	setAwayStance,
-	DEFAULT_AWAY_STANCE,
-	setToyMode,
-	setToyScope,
-	DEFAULT_TOY_SCOPE,
-	setTriggerScope,
-	setDropMode,
-	setTriggerLifespan,
-	setTriggerSetMode,
-	setChainStepLimit,
-	setChainWaitLimit,
-	TriggerSetMode,
-	setTriggerRemoval,
-	TriggerRemoval,
-	setTriggerProbe,
-	setTriggerClaim,
-	setOpenToOthers,
-	setFractionation,
-	type OpenToOthers,
-	type OnOff,
-	TriggerProbe,
+	settingOf,
 } from "./storage";
-import { DEPTH_GATES } from "./depth";
+import { DEPTH_GATES, requiredDepth, tierOf } from "./depth";
 import { extremeWarning, startExtremeTrial } from "./extreme";
+import { onToggle } from "./menu-toggle";
 import { tellPlayer } from "./notify";
 import { safewordIsOff } from "./safeword-off";
 import { PANEL_TOP, PANEL_HEIGHT, drawLeftText, drawLeftTextFit, drawLeftTextWrap, drawSmallText, wrapToWidth } from "./panel";
 
 // --- what a setup writes ------------------------------------------------------------------------
-/** The permissions and grants a setup decides. Each is set ON if the setup lists it, otherwise OFF
- * (job2.md §5.2: "anything not listed is OFF"). The player's own preferences — showing trigger
- * words, firing their own, whole-word matching, release on disconnect, OOC silence, the room seeing
- * reactions, hiding trigger setup — are not a setup's business and are left alone. */
-const MANAGED_FEATURES: (keyof FeatureToggles)[] = [
-	"movementRestriction",
-	"clothingRestriction",
-	"postureControl",
-	"followControl",
-	"stayControl",
-	"speechRestriction",
-	"selfTouchControl",
-	"compelActivity",
-	"compelTouchOthers",
-	"forcedSpeech",
-	"hearingControl",
-	"sightControl",
-	"anonymousControl",
-	"forgetControl",
-	"arousalControl",
-	"illusionControl",
-	"undressControl",
-	"triggerControl",
-	"carryForward",
-	"suppressClothing",
-	"suppressBondage",
-	"suppressActivities",
-	"lockedWhileHypnotized",
-];
-
-type TranceKey = "tranceCannotMove" | "tranceCannotSpeak" | "tranceScreenFade" | "tranceClothingFreeze";
-/** The factory trance defaults. Every setup puts these back, then applies its own overrides. */
-const TRANCE_DEFAULTS: Record<TranceKey, boolean> = {
-	tranceCannotMove: true,
-	tranceCannotSpeak: true,
-	tranceScreenFade: true,
-	tranceClothingFreeze: false,
-};
-
 export interface SetupConfig {
 	hypnoEnabled: boolean;
-	/** MANAGED_FEATURES to turn on; the rest of that list goes off. */
-	features: (keyof FeatureToggles)[];
-	/** Overrides on the factory trance defaults. */
-	trance?: Partial<Record<TranceKey, boolean>>;
-	/** Every depth gate set to this. Absent: the defaults (no overrides stored). */
+	/** Tick boxes to turn on. */
+	features: ToggleKey[];
+	/** Ones to turn off, whatever their standard. Any other a setup covers (permissions.ts `setup`) goes back
+	 * to its standard. */
+	off?: ToggleKey[];
+	/** Leave whatever is not named here as it is, rather than putting it back to its standard. */
+	keep?: true;
+	/** Every depth gate set to this. Absent: the defaults (no overrides stored), or with `keep` her own. */
 	allDepths?: number;
-	/** "Sink deeper" stops at — a DEEPEST_TIERS key. */
-	deepest: string;
-	/** Auto-answer — a DEFAULT_STANCES key. */
-	stance: string;
-	away?: string;
-	toyMode?: boolean;
-	toyScope?: TriggerScope;
-	triggerScope?: TriggerScope;
-	drop?: DropMode;
-	/** Trigger sets (v1.26.0): Ask unless the template says otherwise. */
-	triggerSets?: TriggerSetMode;
-	/** Removing her own triggers (v1.29.0): Legacy unless the template says otherwise. */
-	removal?: TriggerRemoval;
-	/** Trigger discovery (v1.30.0): Yes unless the template says otherwise. */
-	probe?: TriggerProbe;
-	/** Removing or taking others' triggers (v1.31.0): Yes unless the template says otherwise. */
-	claim?: TriggerProbe;
-	/** Others can command me when my hypnotist allows (v1.32.0). Absent = No. */
-	others?: OpenToOthers;
-	/** Fractionation (v1.42.0). Absent = on. */
-	fractionation?: OnOff;
-	triggerDecay?: DecayRate;
-	/** Let arousal reach the illusion and planting triggers (the earned-only shortcut). */
-	openChemical?: boolean;
-	/** What may push her deeper besides trust. Absent: arousal only, the default. */
-	chemicalScope?: string;
+	/** Choices other than their standard, by their key in settings.ts. Every other one a setup covers goes back
+	 * to its standard. */
+	choices: Partial<Record<SettingKey, string>>;
 }
 
 /** Write a whole configuration to storage. The one place templates and the questions converge, so
@@ -137,39 +55,30 @@ export interface SetupConfig {
  * Anything a setup does not name goes back to its default (job2.md §5.3). */
 export function applySetup(cfg: SetupConfig): void {
 	const on = new Set(cfg.features);
+	const off = new Set(cfg.off);
+	// Turning one off here lets go of it at once, as unticking it does.
+	const put = (key: ToggleKey, value: boolean) => {
+		const was = getFeatures()[key];
+		setFeature(key, value);
+		if (was && !value) onToggle(key, false);
+	};
 	// v1.27.0: with her safeword off, a setup can't switch hypnosis off (it is held, safeword-off.ts).
 	const held = !cfg.hypnoEnabled && safewordIsOff() && getFeatures().hypnoEnabled;
-	setFeature("hypnoEnabled", cfg.hypnoEnabled || held);
+	put("hypnoEnabled", cfg.hypnoEnabled || held);
 	if (held) tellPlayer("Hypnosis stays on: your safeword is off, so it can't be switched off. Only your BC owner or a full keyholder can.");
-	for (const key of MANAGED_FEATURES) setFeature(key, on.has(key));
-	for (const [key, value] of Object.entries({ ...TRANCE_DEFAULTS, ...(cfg.trance ?? {}) })) {
-		setFeature(key as TranceKey, value);
+	for (const t of TOGGLES as (Toggle & { key: ToggleKey })[]) {
+		if (on.has(t.key) || off.has(t.key)) put(t.key, on.has(t.key));
+		else if (!cfg.keep && t.setup === "standard") put(t.key, !!t.on);
 	}
 
-	if (cfg.allDepths === undefined) clearDepthOverrides();
-	else for (const gate of DEPTH_GATES) setDepthOverride(gate.key, cfg.allDepths);
+	if (cfg.allDepths !== undefined) for (const gate of DEPTH_GATES) setDepthOverride(gate.key, cfg.allDepths);
+	else if (!cfg.keep) clearDepthOverrides();
 
-	setChemicalScope(cfg.chemicalScope ?? "arousal");
-	setChemicalReach("illusionControl", !!cfg.openChemical);
-	setChemicalReach("triggerControl", !!cfg.openChemical);
-	resetSkillHonour();
-	setDeepestTier(cfg.deepest);
-	setDefaultStance(cfg.stance);
-	setAwayStance(cfg.away ?? DEFAULT_AWAY_STANCE);
-	setToyMode(!!cfg.toyMode);
-	setToyScope(cfg.toyScope ?? DEFAULT_TOY_SCOPE);
-	setTriggerScope(cfg.triggerScope ?? "hypnotist");
-	setDropMode(cfg.drop ?? "off");
-	setTriggerSetMode(cfg.triggerSets ?? "ask");
-	setChainStepLimit("max");
-	setChainWaitLimit("max");
-	setTriggerRemoval(cfg.removal ?? "legacy");
-	setTriggerProbe(cfg.probe ?? "yes");
-	setTriggerClaim(cfg.claim ?? "yes");
-	setOpenToOthers(cfg.others ?? "no");
-	setFractionation(cfg.fractionation ?? "on");
-	setTriggerLifespan(0);
-	setTriggerDecayRate(cfg.triggerDecay ?? "never");
+	for (const x of SETTINGS) {
+		const picked = cfg.choices[x.key];
+		if (picked !== undefined) setChoice(x.key, picked);
+		else if (!cfg.keep && x.setup === "standard") setChoice(x.key, x.standard);
+	}
 
 	setStarterState("done");
 }
@@ -186,7 +95,7 @@ export const PRESETS: Preset[] = [
 		key: "hypnotist",
 		name: "Hypnotist only",
 		blurb: "You drive, you are not a subject. Nobody can hypnotize you; you can still hypnotize others.",
-		config: { hypnoEnabled: false, features: [], deepest: DEFAULT_DEEPEST, stance: "fight" },
+		config: { hypnoEnabled: false, features: [], choices: { defaultStance: "fight" } },
 	},
 	{
 		key: "light",
@@ -195,9 +104,8 @@ export const PRESETS: Preset[] = [
 		config: {
 			hypnoEnabled: true,
 			features: ["movementRestriction", "postureControl"],
-			trance: { tranceCannotSpeak: false },
-			deepest: "yielding",
-			stance: "prompt",
+			off: ["tranceCannotSpeak"],
+			choices: { deepestTier: "yielding" },
 		},
 	},
 	{
@@ -216,9 +124,8 @@ export const PRESETS: Preset[] = [
 				"clothingRestriction",
 				"triggerControl",
 			],
-			deepest: "entranced",
-			stance: "prompt",
-			triggerScope: "whitelist",
+			// Deep, as that is what planting a trigger needs (v1.61.0).
+			choices: { triggerScope: "whitelist", deepestTier: "deep" },
 		},
 	},
 	{
@@ -251,32 +158,32 @@ export const PRESETS: Preset[] = [
 				"triggerControl",
 				"carryForward",
 				"lockedWhileHypnotized",
+				"tranceClothingFreeze",
 			],
-			trance: { tranceClothingFreeze: true },
 			allDepths: 20,
-			deepest: "blank",
-			openChemical: true,
-			chemicalScope: "both",
-			stance: "agree",
-			toyMode: true,
-			toyScope: "notblack",
-			drop: "unlimited",
-			// DW 2026-11-28: held at Accept under Extreme (the lock keeps it there).
-			triggerSets: "accept",
-			// DW 2026-11-28: Extreme sets "I can't remove them".
-			removal: "cant",
-			// DW 2026-11-30: Extreme holds "Hypnotists can find my triggers" at Yes.
-			probe: "yes",
-			// DW 2026-11-30: and "Other hypnotists can remove or take my triggers" at Yes.
-			claim: "yes",
-			others: "handover",
-			// DW 2026-12-11: Extreme holds fractionation on (the lock keeps it there).
-			fractionation: "on",
-			away: "keep",
-			triggerScope: "notblack",
-			// DW, 2026-09-29: kept on purpose. The default is "never", so Extreme's triggers DO fade,
-			// slowly, unless reinforced (job2.md §5.5).
-			triggerDecay: "veryslow",
+			// The lock keeps every one of these where it is. Yes to finding and taking triggers (DW 2026-11-30)
+			// and fractionation on (DW 2026-12-11) are the standard anyway; named, as Extreme means them.
+			choices: {
+				deepestTier: "blank",
+				lastingFor: "notblack",
+				arousalStrength: "medium",
+				drugStrength: "medium",
+				defaultStance: "agree",
+				awayStance: "keep",
+				toyMode: "on",
+				toyScope: "notblack",
+				triggerScope: "notblack",
+				dropTriggers: "unlimited",
+				triggerSetMode: "accept", // DW 2026-11-28
+				triggerRemoval: "cant", // DW 2026-11-28
+				triggerProbe: "yes",
+				triggerClaim: "yes",
+				openToOthers: "handover",
+				fractionation: "on",
+				// DW, 2026-09-29: kept on purpose. The default is "never", so Extreme's triggers DO fade,
+				// slowly, unless reinforced (job2.md §5.5).
+				triggerDecay: "veryslow",
+			},
 		},
 	},
 ];
@@ -296,113 +203,222 @@ export function confirmExtreme(now: number = Date.now()): string {
 	return startExtremeTrial(now);
 }
 
-// --- the five questions (job2.md §3, §5.3) -------------------------------------------------------
-interface WizardOption {
+// --- the questions (v1.61.0, DW 2026-12-16) ------------------------------------------------------
+// Each answer names the tick boxes and choices it stands for. From that come what Apply writes, the answers
+// filled in when setup is run again, the depth "sink deeper" needs and the summary. So a new permission joins
+// the setup by being named on an answer here, or by being left out on purpose.
+export interface WizardOption {
 	value: string;
 	label: string;
+	/** In the summary, after the page's own words. */
+	short: string;
+	/** Tick boxes it turns on. On a "tick any" page, not ticking it turns them off. */
+	on?: ToggleKey[];
+	choices?: Partial<Record<SettingKey, string>>;
+	/** Greyed until this other answer on the page is ticked. */
+	needs?: string;
 }
-interface WizardQuestion {
+export interface WizardQuestion {
 	key: string;
 	title: string;
+	/** Small print under the answers. */
+	note?: string;
+	/** Tick any number, none included. Otherwise: pick one, and Next waits for it. */
+	many?: true;
+	/** Ticked to begin with on a first setup. */
+	start?: string[];
+	/** Starts its summary line. */
+	summary?: string;
 	options: WizardOption[];
 }
+export type Answers = Record<string, string[]>;
+
+const scopeAnswer = (scope: string, label: string, short: string): WizardOption =>
+	({ value: scope, label, short, choices: { lastingFor: scope, triggerScope: scope } });
+
 export const QUESTIONS: WizardQuestion[] = [
 	{
 		key: "role",
-		title: "What role do you plan to take in hypnosis scenes?",
+		title: "What role do you want in hypnosis scenes?",
 		options: [
-			{ value: "hypnotist", label: "Hypnotist only — nobody hypnotizes me" },
-			{ value: "subject", label: "Subject, or both" },
+			{ value: "hypnotist", label: "Hypnotist only: nobody can hypnotize me", short: "" },
+			{ value: "subject", label: "Subject, or both", short: "" },
 		],
 	},
 	{
 		key: "induction",
-		title: "How do you want to handle incoming trance attempts?",
+		title: "When someone tries to hypnotize you?",
+		summary: "When someone tries",
 		options: [
-			{ value: "ask", label: "Always ask me first" },
-			{ value: "trusted", label: "Go under at once for my owner and lovers (toy mode); ask anyone else" },
-			{ value: "submit", label: "Complete submission: agree to everyone, toy mode on" },
+			{ value: "ask", label: "Always ask me first", short: "you are always asked first",
+				choices: { defaultStance: "prompt", toyMode: "off", awayStance: "refuse" } },
+			{ value: "trusted", label: "My owner and lovers put me straight under; ask me about anyone else",
+				short: "your owner and lovers put you straight under (toy mode); you are asked about anyone else",
+				choices: { defaultStance: "prompt", toyMode: "on", toyScope: "lovers", awayStance: "refuse" } },
+			{ value: "submit", label: "I go along with anyone, even while I'm away; my owner and lovers put me straight under",
+				short: "you go along with anyone, even while away; your owner and lovers put you straight under (toy mode)",
+				choices: { defaultStance: "agree", toyMode: "on", toyScope: "lovers", awayStance: "keep" } },
 		],
 	},
 	{
-		key: "physical",
-		title: "What physical commands are you comfortable allowing?",
+		key: "body",
+		title: "What may they do with your body?",
+		many: true,
+		summary: "Your body",
 		options: [
-			{ value: "basics", label: "Poses and being held still only" },
-			{ value: "standard", label: "Standard play: also silence, self-touch, undressing, orgasm control" },
-			{ value: "deep", label: "Deep vulnerability: also touching others, following, acting on command" },
+			{ value: "hold", label: "Hold me still and pose me", short: "held still and posed", on: ["movementRestriction", "postureControl"] },
+			{ value: "undress", label: "Undress me, and lock me out of my wardrobe", short: "undressed and locked out of your wardrobe", on: ["undressControl", "clothingRestriction"] },
+			{ value: "follow", label: "Make me follow them, even to other rooms", short: "made to follow", on: ["followControl"] },
+			{ value: "stay", label: "Keep me from leaving the room", short: "kept in the room", on: ["stayControl"] },
+		],
+	},
+	{
+		key: "touch",
+		title: "What about touch?",
+		many: true,
+		summary: "Touch",
+		options: [
+			{ value: "block", label: "Stop me touching myself or others", short: "stopped from touching yourself or others", on: ["selfTouchControl"] },
+			{ value: "self", label: "Make me touch myself", short: "made to touch yourself", on: ["compelActivity"] },
+			{ value: "others", label: "Make me touch other people too", short: "made to touch other people", on: ["compelTouchOthers"], needs: "self" },
+			{ value: "arousal", label: "Control my arousal and orgasms", short: "arousal and orgasms controlled", on: ["arousalControl"] },
 		],
 	},
 	{
 		key: "senses",
-		title: "Do you want hypnotists to change what you see, hear and notice?",
+		title: "What about your voice and senses?",
+		many: true,
+		summary: "Voice and senses",
 		options: [
-			{ value: "none", label: "No — normal chat and sight (the trance veil still shows)" },
-			{ value: "veil", label: "The trance veil, and the clothing illusion" },
-			{ value: "full", label: "Full: blindness, hearing one voice, not noticing clothing, bondage or touch" },
+			{ value: "silence", label: "Silence me", short: "silenced", on: ["speechRestriction"] },
+			{ value: "say", label: "Make me say things", short: "made to say things", on: ["forcedSpeech"] },
+			{ value: "limit", label: "Limit what I see and hear", short: "sight and hearing limited", on: ["sightControl", "hearingControl"] },
+			{ value: "who", label: "Make me forget who everyone is", short: "forgetting who everyone is", on: ["anonymousControl"] },
+			{ value: "forget", label: "Make me forget the trance when I wake", short: "forgetting the trance", on: ["forgetControl"] },
+			{ value: "notice", label: "Stop me noticing clothing changes, bondage or touches", short: "not noticing clothing changes, bondage or touches", on: ["suppressClothing", "suppressBondage", "suppressActivities"] },
 		],
 	},
 	{
-		key: "triggers",
-		title: "How should triggers and lasting suggestions work?",
+		key: "lasting",
+		title: "May they do things that last, or that fool you?",
+		many: true,
+		summary: "Lasting, or fooling you",
 		options: [
-			{ value: "none", label: "None — nothing outlives the trance" },
-			{ value: "standard", label: "Triggers, from my owner, lovers, friends and whitelist" },
-			{ value: "deep", label: "Deep conditioning: triggers from almost anyone, made to speak, drops, lasting suggestions" },
+			{ value: "illusions", label: "Show me things that aren't real, like clothes I'm no longer wearing", short: "illusions", on: ["illusionControl"] },
+			{ value: "triggers", label: "Plant triggers in me", short: "triggers", on: ["triggerControl"] },
+			{ value: "drop", label: "Let those triggers drop me straight back into trance (requires triggers)", short: "triggers that drop you into trance", choices: { dropTriggers: "unlimited" }, needs: "triggers" },
+			{ value: "carry", label: "Leave suggestions that stay after I wake", short: "suggestions that stay after you wake", on: ["carryForward"] },
+		],
+	},
+	{
+		// Skipped when nothing lasting was ticked: shownQuestions().
+		key: "who",
+		title: "Who may do those lasting things?",
+		note: "The same people can set off your triggers. Your keyholders, and anyone with 65+ trust, can always do lasting things.",
+		summary: "Lasting things are for",
+		options: [
+			scopeAnswer("owner", "Only my owner", "your owner"),
+			scopeAnswer("lovers", "My owner and lovers", "your owner and lovers"),
+			scopeAnswer("friends", "My owner, lovers and friends", "your owner, lovers and friends"),
+			scopeAnswer("whitelist", "Those, and my whitelist", "your owner, lovers, friends and whitelist"),
+			scopeAnswer("notblack", "Anyone not on my blacklist", "anyone not on your blacklist"),
+		],
+	},
+	{
+		key: "trance",
+		title: "What is being in trance like?",
+		many: true,
+		start: ["still", "silent"],
+		summary: "In trance",
+		options: [
+			{ value: "still", label: "I can't move", short: "you can't move", on: ["tranceCannotMove"] },
+			{ value: "silent", label: "I can't speak", short: "you can't speak", on: ["tranceCannotSpeak"] },
+			{ value: "nomove", label: "Nobody else can move me either", short: "nobody else can move you", on: ["tranceNoOneMoves"], needs: "still" },
+			{ value: "lock", label: "My settings are locked until the session ends", short: "your settings are locked until the session ends", on: ["lockedWhileHypnotized"] },
+		],
+	},
+	{
+		key: "easier",
+		title: "What makes you easier to hypnotize?",
+		summary: "Easier to hypnotize with",
+		options: [
+			{ value: "none", label: "Neither arousal nor drugs", short: "neither arousal nor drugs", choices: { arousalStrength: "off", drugStrength: "off" } },
+			{ value: "arousal", label: "Arousal (the standard)", short: "arousal", choices: { arousalStrength: "medium", drugStrength: "off" } },
+			{ value: "both", label: "Arousal and drugs", short: "arousal and drugs", choices: { arousalStrength: "medium", drugStrength: "medium" } },
+			{ value: "strong", label: "Arousal and drugs, strongly", short: "arousal and drugs, strongly", choices: { arousalStrength: "high", drugStrength: "high" } },
 		],
 	},
 ];
 
-/** Build a SetupConfig from the answers. "Hypnotist only" is the template itself. */
-export function wizardConfig(answers: Record<string, string>): SetupConfig {
-	if (answers.role === "hypnotist") return PRESETS[0].config;
-	const features: (keyof FeatureToggles)[] = [];
-	const cfg: SetupConfig = { hypnoEnabled: true, features, deepest: DEFAULT_DEEPEST, stance: "prompt" };
+/** Her ticked answers on a page, without one whose `needs` is not ticked. */
+function picked(q: WizardQuestion, a: Answers): WizardOption[] {
+	const mine = a[q.key] ?? [];
+	return q.options.filter((o) => mine.includes(o.value) && (!o.needs || mine.includes(o.needs)));
+}
 
-	if (answers.induction === "trusted") {
-		cfg.toyMode = true;
-		cfg.toyScope = "lovers";
-	} else if (answers.induction === "submit") {
-		cfg.stance = "agree";
-		cfg.toyMode = true;
-		cfg.toyScope = "lovers";
-		cfg.away = "keep";
-	}
+/** The pages these answers lead through. */
+export function shownQuestions(a: Answers): WizardQuestion[] {
+	if (a.role?.includes("hypnotist")) return QUESTIONS.slice(0, 1);
+	return QUESTIONS.filter((q) => q.key !== "who" || !!a.lasting?.length);
+}
 
-	features.push("movementRestriction", "postureControl");
-	cfg.deepest = "yielding";
-	if (answers.physical === "standard" || answers.physical === "deep") {
-		features.push("speechRestriction", "selfTouchControl", "undressControl", "arousalControl");
-		cfg.deepest = "entranced";
+/** Build a SetupConfig from the answers. "Hypnotist only" is the template itself. `keep`: she had been set
+ * up before, so whatever the questions do not ask about stays as it is. */
+export function wizardConfig(a: Answers, keep = false): SetupConfig {
+	if (a.role?.includes("hypnotist")) return PRESETS[0].config;
+	const on = new Set<ToggleKey>();
+	const off = new Set<ToggleKey>();
+	const cfg: SetupConfig = { hypnoEnabled: true, features: [], choices: {}, ...(keep ? { keep } : {}) };
+	for (const q of shownQuestions(a)) {
+		// Everything the page could have set goes to its standard, or off, unless an answer says otherwise.
+		for (const o of q.options) {
+			for (const k of o.on ?? []) off.add(k);
+			for (const k of Object.keys(o.choices ?? {}) as SettingKey[]) cfg.choices[k] = settingOf(k).standard;
+		}
+		for (const o of picked(q, a)) {
+			for (const k of o.on ?? []) on.add(k);
+			Object.assign(cfg.choices, o.choices);
+		}
 	}
-	if (answers.physical === "deep") {
-		features.push("compelActivity", "compelTouchOthers", "followControl", "stayControl");
-		cfg.deepest = "deep";
-	}
-
-	if (answers.senses === "veil" || answers.senses === "full") features.push("illusionControl");
-	if (answers.senses === "full") {
-		features.push("sightControl", "hearingControl", "anonymousControl", "forgetControl", "suppressClothing", "suppressBondage", "suppressActivities");
-	}
-
-	if (answers.triggers === "standard") {
-		features.push("triggerControl");
-		cfg.triggerScope = "whitelist";
-	} else if (answers.triggers === "deep") {
-		features.push("triggerControl", "forcedSpeech", "carryForward");
-		cfg.triggerScope = "notblack";
-		cfg.drop = "unlimited";
-	}
+	cfg.features = [...on];
+	cfg.off = [...off].filter((k) => !on.has(k));
+	// "Sink deeper" goes as far as the deepest thing she allowed needs, and no further. Her own "never" stands.
+	const needed = DEPTH_GATES.filter((g) => on.has(g.key)).map((g) => (keep ? requiredDepth(g.key) : g.depth));
+	cfg.choices.deepestTier = keep && getChoice("deepestTier") === "never" ? "never" : tierOf(Math.max(20, ...needed));
 	return cfg;
 }
 
+/** The answers her settings amount to now, for running setup again. An answer is filled in only where it is
+ * wholly true: half of one is left out, so that Apply never allows more than she had. */
+export function currentAnswers(): Answers {
+	const f = getFeatures();
+	const a: Answers = {};
+	if (f.hypnoEnabled) a.role = ["subject"];
+	for (const q of QUESTIONS.slice(1)) {
+		const keys = new Set(q.options.flatMap((o) => Object.keys(o.choices ?? {}) as SettingKey[]));
+		const fits = q.options.filter((o) =>
+			(o.on ?? []).every((k) => f[k]) &&
+			(q.many ? Object.keys(o.choices ?? {}) as SettingKey[] : [...keys]).every((k) => getChoice(k) === (o.choices?.[k] ?? settingOf(k).standard)),
+		);
+		if (q.many || fits.length) a[q.key] = fits.map((o) => o.value);
+	}
+	return a;
+}
+
+/** What a first setup begins with: nothing allowed, and a trance as it comes. */
+export function freshAnswers(): Answers {
+	return Object.fromEntries(QUESTIONS.filter((q) => q.many).map((q) => [q.key, q.start ?? []]));
+}
+
 // --- screen state --------------------------------------------------------------------------------
-// stage: "welcome" | "extreme" (its warning) | 0..QUESTIONS.length-1 | "summary". `forced` re-runs
+// stage: "welcome" | "extreme" (its warning) | a question's key | "summary". `forced` re-runs
 // it from the settings screen even after setup is done.
-type Stage = "welcome" | "extreme" | "summary" | number;
+type Stage = string;
 let forced = false;
 let stage: Stage = "welcome";
-const answers: Record<string, string> = {};
+let answers: Answers = {};
+/** She has been set up before: the questions start from her settings, and leave the rest alone. */
+const again = () => getStarterState() !== "new";
 
 export function shouldShowWizard(): boolean {
 	return forced || getStarterState() === "new";
@@ -410,12 +426,12 @@ export function shouldShowWizard(): boolean {
 export function startWizard(): void {
 	forced = true;
 	stage = "welcome";
-	for (const k of Object.keys(answers)) delete answers[k];
+	answers = {};
 }
 function finish(): void {
 	forced = false;
 	stage = "welcome";
-	for (const k of Object.keys(answers)) delete answers[k];
+	answers = {};
 }
 
 /** Leave the wizard from any page without applying anything (job2.md §1).
@@ -476,17 +492,25 @@ export function drawWizard(): void {
 	if (stage === "extreme") return drawExtremeWarning();
 	if (stage === "summary") return drawSummary();
 
-	const q = QUESTIONS[stage];
+	const shown = shownQuestions(answers);
+	const q = question();
+	const mine = answers[q.key] ?? [];
 	drawLeftText(q.title, CONTENT_X, WZ_TOP + 70, "Black");
-	drawLeftText("Choose one.", CONTENT_X, WZ_TOP + 110, "Gray");
+	drawLeftText(q.many ? "Tick all that apply, or none." : "Choose one.", CONTENT_X, WZ_TOP + 110, "Gray");
 	q.options.forEach((opt, i) => {
-		const on = answers[q.key] === opt.value;
-		DrawButton(CONTENT_X, optionTop(i), OPT_WIDTH, OPT_HEIGHT, `${on ? "✓  " : ""}${opt.label}`, on ? "#dfe9df" : "White", "", "");
+		const on = mine.includes(opt.value);
+		const waiting = !!opt.needs && !mine.includes(opt.needs);
+		DrawButton(CONTENT_X, optionTop(i), OPT_WIDTH, OPT_HEIGHT, `${on ? "✓  " : ""}${opt.label}`, waiting ? FORWARD_WAITING : on ? "#dfe9df" : "White", "", "", waiting);
 	});
-	// Next waits for an answer: a question with nothing chosen has no honest default.
-	drawNav(stage > 0, "Next", !answers[q.key]);
+	if (q.note) drawLeftTextWrap(q.note, CONTENT_X, optionTop(q.options.length) + 30, CONTENT_MAX, 60, "Gray");
+	// Next waits for an answer: a question with nothing chosen has no honest default. Ticking none is one.
+	drawNav(q !== shown[0], "Next", !q.many && !mine.length);
 	// Centred in the nav bar, clear of the Back button on the left and Next on the right.
-	DrawText(`${stage + 1} of ${QUESTIONS.length}`, WZ_LEFT + WZ_WIDTH / 2, NAV_TOP + NAV_HEIGHT / 2, "Gray");
+	DrawText(`${shown.indexOf(q) + 1} of ${shown.length}`, WZ_LEFT + WZ_WIDTH / 2, NAV_TOP + NAV_HEIGHT / 2, "Gray");
+}
+
+function question(): WizardQuestion {
+	return QUESTIONS.find((q) => q.key === stage)!;
 }
 
 function drawWelcome(): void {
@@ -548,9 +572,8 @@ function summaryLayout(lines: string[], size: number): { x: number; y: number; t
 }
 
 function drawSummary(): void {
-	const cfg = wizardConfig(answers);
 	drawLeftText("Ready to apply", CONTENT_X, WZ_TOP + 70, "Black");
-	const lines = describeConfig(cfg);
+	const lines = describeAnswers(answers, again());
 	let size = 28;
 	let rows = summaryLayout(lines, size);
 	while (size > 20 && rows[rows.length - 1].y > SUMMARY_BOTTOM - size) rows = summaryLayout(lines, (size -= 2));
@@ -559,31 +582,21 @@ function drawSummary(): void {
 }
 
 /** The summary page's lines: what the answers will set, in words. Exported for the suite. */
-export function describeConfig(cfg: SetupConfig): string[] {
+export function describeAnswers(a: Answers, keep = false): string[] {
+	const cfg = wizardConfig(a, keep);
 	if (!cfg.hypnoEnabled) {
 		return [
 			"Hypnosis off: nobody can hypnotize you. You can still hypnotize others.",
 			"You can change every one of these on the tabs afterward.",
 		];
 	}
-	const has = (k: keyof FeatureToggles) => cfg.features.includes(k);
-	const allowed = [
-		"poses and being held still",
-		has("speechRestriction") && "silence, self-touch, undressing and orgasm control",
-		has("compelActivity") && "touching others, following, acting on command",
-		has("illusionControl") && "the clothing illusion",
-		has("sightControl") && "sight, hearing and not noticing things",
-		has("triggerControl") && (has("carryForward") ? "triggers, drops, made to speak and lasting suggestions" : "triggers"),
-	].filter(Boolean);
-	const whoTriggers = cfg.triggerScope === "notblack" ? "almost anyone (not your blacklist)" : "your owner, lovers, friends and whitelist";
+	const deepest = settingOf("deepestTier").options.find((o) => o.key === cfg.choices.deepestTier)?.label;
 	return [
-		"Allowed:",
-		...allowed.map((a) => `• ${(a as string)[0].toUpperCase()}${(a as string).slice(1)}`),
-		`When someone tries: ${cfg.stance === "agree" ? "you agree without being asked" : "you are asked first"}` +
-			`${cfg.toyMode ? "; your owner and lovers put you straight under (toy mode)" : ""}.`,
-		`"Sink deeper" stops at: ${cfg.deepest[0].toUpperCase()}${cfg.deepest.slice(1)}.`,
-		has("triggerControl") ? `Triggers can be set off by ${whoTriggers}.` : "No triggers: nothing outlives the trance.",
-		"You can change every one of these on the tabs afterward.",
+		...shownQuestions(a)
+			.filter((q) => q.summary)
+			.map((q) => `• ${q.summary}: ${picked(q, a).map((o) => o.short).join(", ") || (q.key === "trance" ? "nothing special" : "nothing")}.`),
+		`• "Sink deeper" stops at: ${deepest}${cfg.choices.deepestTier === "never" ? "" : ", as deep as what you allowed needs"}.`,
+		`${keep ? "Anything the questions didn't ask about stays as it is. " : ""}You can change every one of these on the tabs afterward. Keyholders are set up on the Access tab of your ECHS popup.`,
 	];
 }
 
@@ -611,31 +624,33 @@ export function clickWizard(): boolean {
 	if (stage === "welcome") return clickWelcome();
 	if (stage === "summary") {
 		if (navForwardHit()) {
-			applySetup(wizardConfig(answers));
+			applySetup(wizardConfig(answers, again()));
 			// v1.16.34 (review F7): Apply used to land on the tabs with no word that it worked.
 			tellPlayer("Your setup answers were applied. You can change any of it on the tabs.");
-			const subject = answers.role !== "hypnotist";
+			const subject = !answers.role?.includes("hypnotist");
 			finish();
 			if (subject) openHardLimits({ fromSetup: true });
 		} else if (navBackHit()) {
-			stage = answers.role === "hypnotist" ? 0 : QUESTIONS.length - 1;
+			stage = shownQuestions(answers).slice(-1)[0].key;
 		}
 		return true;
 	}
-	const q = QUESTIONS[stage];
+	const q = question();
+	const mine = answers[q.key] ?? [];
 	for (let i = 0; i < q.options.length; i++) {
-		if (MouseIn(CONTENT_X, optionTop(i), OPT_WIDTH, OPT_HEIGHT)) {
-			answers[q.key] = q.options[i].value;
-			return true;
-		}
+		if (!MouseIn(CONTENT_X, optionTop(i), OPT_WIDTH, OPT_HEIGHT)) continue;
+		const { value, needs } = q.options[i];
+		if (!q.many) answers[q.key] = [value];
+		else if (mine.includes(value)) {
+			// What needs it goes with it.
+			answers[q.key] = mine.filter((v) => v !== value && q.options.find((o) => o.value === v)?.needs !== value);
+		} else if (!needs || mine.includes(needs)) answers[q.key] = [...mine, value];
+		return true;
 	}
-	if (navForwardHit() && answers[q.key]) {
-		// "Hypnotist only" needs nothing more: straight to the summary.
-		const last = stage + 1 >= QUESTIONS.length || (q.key === "role" && answers.role === "hypnotist");
-		stage = last ? "summary" : stage + 1;
-	} else if (navBackHit() && stage > 0) {
-		stage = stage - 1;
-	}
+	const shown = shownQuestions(answers);
+	const at = shown.indexOf(q);
+	if (navForwardHit() && (q.many || mine.length)) stage = shown[at + 1]?.key ?? "summary";
+	else if (navBackHit() && at > 0) stage = shown[at - 1].key;
 	return true;
 }
 
@@ -657,7 +672,8 @@ function clickWelcome(): boolean {
 	}
 	const bottom = bottomRowTop();
 	if (MouseIn(CONTENT_X, bottom, QUESTIONS_BUTTON_WIDTH, 60)) {
-		stage = 0;
+		answers = again() ? currentAnswers() : freshAnswers();
+		stage = QUESTIONS[0].key;
 	} else if (MouseIn(CONTENT_X + QUESTIONS_BUTTON_WIDTH + 20, bottom, SKIP_BUTTON_WIDTH, 60)) {
 		// Skip — set nothing, but stop the wizard from reappearing.
 		setStarterState("done");

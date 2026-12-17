@@ -18,6 +18,292 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-16 (v1.66.3) — ready for stable
+
+UPDATE_NOTE leads with "Lasting effects are for", the one thing a stable player should look at (v1.60.0). Classes 4, 13, 15, 17 to 21 and 24 to
+26 no longer teach earned depth. Three suites still expected v1.64's answers to clothes by name (v1.65.0). Stable's v1.56.9 is merged in, so the
+release has no conflicts. The exploit fix itself went out on its own, before this: v1.56.9 on stable (#375) and v1.66.2 on dev (#376).
+
+### Fixed 2026-12-16 (v1.66.2) — EXPLOIT FIX (XSS, reports F10, F11, F12): every line ECHS prints is plain text
+
+Reported by a security reviewer: F10 unknown hidden messages, F11 the name in an attempt, F12 a refused trigger set. One cause. BC puts a LocalMessage on the page as HTML, and `tellPlayer` handed it our lines as they were, with names and
+words other people chose. `tellPlayer` now escapes, so all of its callers are covered, and `tellPlayerWithLink` is the one way to print a link.
+An attempt is named from the room (`roomName`), not from the `hypnotistName` in the message, which could claim to be anyone.
+A hidden message of an unknown kind goes to the console only. `test/plain-text.mjs` also fails for any new code that goes round it.
+
+### Changed 2026-12-16 (v1.66.1) — hard limits on the Permissions tab (`src/menu-limits.ts`)
+
+DW: people will see it easier there. It was the third block down General's scrolling page. Now one button at the right of the Find row, which does
+not scroll, with the count on it. Moved, not copied, so there is one place. Still hers alone: no lock holds it, no keyholder reaches it.
+
+### Fixed 2026-12-16 (v1.66.0) — the illusions and senses review (`src/bindings.ts`, `src/garments.ts`)
+
+Sixth batch of the file-by-file review. Faults were run through a simulated trance first; `test/illusion-edges.mjs` holds each.
+
+- **`bindings.ts`:** the words for bindings were written out in four places (see.ts twice, feel-real.ts, voice-illusions.ts) and did not agree,
+  so "the shackles are gone" was in none. One entry per material now: nouns, verbs, the item per part. Old and new compared on 14,820 lines:
+  none lost, the rest the same or newly read. A picked item also answers to BC's own name for it.
+- **`garments.ts`:** undressing and the undressed illusions share their words; `unseen` is where an illusion leaves off more.
+- **Ending only its own:** a "see:" action's undo was `clearIllusion()`. Now `undoSee`, by item or slot. The frozen outfit's undo no longer ends
+  a seeing illusion that took its place.
+- **Letting go in part:** illusion.ts tells feel-real.ts when items went or were swapped (`still`), which lets go of what the rest don't hold.
+  makeReal only ever added. "The gag is gone" is built on it; the carried id is swapped for what is left (`swapCarried`).
+- **`real` only if something took.** It was set even when every kind was refused.
+- **Freeze after floor shackles:** "held elsewhere" answered yes for any trance, so with Cannot Move off, or walking, she stayed frozen until woken.
+- **Really tied:** nothing is imagined where every place really has an item. Described lines are left alone; asked for, the hypnotist is told.
+- **Her view** is drawn again when a worn item's option, opacity or text changes, not only its name and colour.
+- **Reload:** who froze the outfit is saved (`illusionBy`), and an outfit frozen with nothing on is no longer dropped.
+- **OriginalMsg:** BC shows a gagged sender's ungarbled line beside the one drawn. When only the OOC part is kept, that copy goes. The two
+  display filters share `hideLine`.
+
+### Fixed 2026-12-16 (v1.65.2) — the commands and help review
+
+Fourth batch of the file-by-file review (`commands.ts`, `help.ts`).
+
+- **Capitals:** BC compares a subcommand letter for letter (R134 `resolveCommandChain`), so `/echs Safeword` fell to the top command and printed
+  the menu. The top command now runs the subcommand it names, through the same testing-room gate. `/echs Import` still fails: BC has already put
+  the blob in small letters, and the refusal says nothing was changed.
+- **Locks:** `forgettrust` had no lock check at all, and `decay` and `triggerdecay` missed "Lock settings while a session is on you", though the tabs
+  grey all three out. `settingsLockRefusal()` (menu-parts.ts) is the one answer; import uses it too, so the Import button names the keyholder
+  lock instead of "until this session ends".
+- **Retry** is remembered in `requestInduction`, which the panel button shares.
+- **Induce** by member number never looked whether they were here, or whether it was you.
+- **Help:** lines still promised a safeword that always works, and `forgettrust` pointed at `/echs logtrust`, which only runs in the testing room.
+
+### Changed 2026-12-16 (v1.65.1) — every touch described once (`src/touches.ts`), one gate for spoken commands
+
+- **`touches.ts`:** a touch was spread over nine lists in four files (its verb, its name, its phantom nouns, verbs, zones, fallback, words and
+  lines, its picker chip, its hard limit). Each is one entry. The picker keeps its chip order through `at`.
+- **`command-gate.ts`:** who is speaking, her name, the permission, recording, hard limits, lasting effects and depth were written out in each
+  handler. Now `saidToHer` and `mayLand`. landCommand's own path in voice.ts (releases, carrying) keeps its checks.
+- **`voice-illusions.ts`** holds the spoken illusions and the bondage picker's item, out of voice-activities.ts.
+- **One difference:** the verbs are tried in a slightly different order, so a line naming two touches on one part ("kiss and lick your thighs")
+  may do the other one. A trigger now lists the hair phantom as "a hand tugging your hair": "a tug on your hair" was not read back when said.
+  Otherwise identical on 800 random mixes and 9,024 lines.
+- **`test/touches.mjs`:** an entry whose order, phantom, chip or limit is not read back fails.
+
+### Fixed 2026-12-16 (v1.65.0) — the touch review: lines ABOUT a touch are not orders (`src/order-line.ts`)
+
+Third batch of the file-by-file review (activities, touch, undressing). Every fault was run through a simulated trance first.
+
+- **The cause of most of it:** each reader looked for its verb and "your <part>" anywhere in the line and never asked who was doing it.
+  `orderIndex` answers that once: someone else does it ("I", "my fingers", "let me", "Rei will"), told not to, or only felt. Self-touches,
+  aimed touches, the bare moves, a sip and the undress suggestions (`order: true`) go through it. "And don't stop" is not a negation.
+- **"feel"** orders a touch only when nothing follows the part. The wiki used to warn about this.
+- **The part is the first one named after the verb**, not the longest word anywhere in the line, so "fingers" could become a part.
+  Words like left, own and pretty are dropped in front of a part (`plainParts`), for blocks and phantom touches too.
+- **Phantom touch:** being fucked has to be done to her, and "your heart …" is her own body. Someone, something or "me" counts only when doing it.
+- **Garments by name** are suggestions (`undress:bra`), so triggers, help, hard limits and depth have them for free; the popup and help show one line.
+  "Take your clothes off" was one garment and is now all (DW). A saved trigger keeps what it recorded.
+- **`strip`, `undress` and `cup`** joined `OBJECT_VERBS`: "Missy, strip Rei" was cut down to "Missy, strip".
+- **Compared before and after** on 9,024 lines: 17 read differently, each intended.
+
+### Changed 2026-12-16 (v1.64.0) — what sets off a compulsion described once (`src/compulsion-kinds.ts`)
+
+The five kinds (waking, a time of day, arriving, speaking, an act) were told apart by name in about twenty places over seven files. Each
+is now one entry: its lines, what is kept and how a save is checked, its words, what sets it off, its popup lines. A new kind is an entry and
+its fields on `Trigger`; one set off by time needs nothing else, one set off by a person needs the call that reports it.
+
+- **One poll, not two.** Wake and clock compulsions had a loop each in `voice.ts`. They are one, asking each entry for its `state`. It asks whether
+  she is under before each one, which fixes the second of two going off after the first dropped her. Two due in the same five seconds now go in the
+  order they were planted, where the clock used to go first.
+- **`person`** is said once. A trigger set took "at 9pm" for a person's doing, kept it as a reaction, and her client refused it.
+- **`test/compulsion-kinds.mjs`** plants each kind, sets it off under and awake, reloads it, gives it bad saved values, and says the safeword. An
+  entry with no sample there fails.
+- **Compared before and after** on 800 random mixes and 9,024 lines: identical but for the points above.
+- **Tests:** `held`, `reconnect` and `option-table` were never on the list `npm test` runs; now they are. `run.mjs` builds `dist/` once, where
+  three suites built it at the same time and one could read it half written.
+
+### Changed 2026-12-16 (v1.63.1) — `effects.ts` and `triggers.ts` split, trigger wording out of `voice.ts`
+
+Code moves only; DW asked for both splits before one table for what sets off a compulsion. The module map in `design.md` has the new files.
+
+- **`effects.ts`** keeps our effects on her and her sight. `poses.ts` has her poses and the hold, `screen-effects.ts` the veil, spiral and glow.
+- **`triggers.ts`** keeps who may set a trigger off. Setting up, strength, conditions and the hypnotist's notices have a file each.
+- **`trigger-words.ts`** has every line that sets up, releases, removes or strengthens a trigger, out of `voice.ts`, so a new wording and
+  its reading are in one place. `voice.ts` still does what the line asks.
+- **The one thing rewritten:** the Freeze and the hold used each other's variables. `poses.ts` now imports `effects.ts` and registers what
+  it does as the Freeze goes on and off; lifting our Freeze for a moment is one function, `withFreezeLifted`, where it was written out twice.
+- **Checked:** every old line is in a new file but for that link; 9,024 lines through every trigger reader, and 300 random mixes of
+  plantings, words, touches, arrivals, wakes, poses and waits, came out identical on the old and new builds.
+
+### Changed 2026-12-16 (v1.63.0) — everything that can hold her described once (`src/held.ts`)
+
+A state on her lived in seven hand-kept lists: the save, the restore, letting go of everything, the end of a trance, the safeword, the
+permission that lets go of it, and the `/echs effects` line. One missing from a list was stuck on her or lost in a reload, which is what
+v1.62.1 fixed for six of them. Now one entry in `HELD_STATES` is all of it, and a new state is an entry plus its field on `SavedHeld`.
+
+- `recovery.ts` decides when, the table says what; `menu-toggle.ts` is down to what is not a state on her. `clearTranceStates` and
+  `clearAllSuppression` are gone: they were two more lists.
+- **`ownEnd`** marks the three a trance's end treats differently: the denial lock, the illusion (a carried one keeps its original picture)
+  and a pending forget (it folds at the wake; the safeword brings it back).
+- **`test/held.mjs`** puts each state on and checks the safeword, the trance's end, letting go of everything, a reload and its permissions. An entry
+  with no sample there fails.
+- **Compared before and after** on 220 random mixes of 25 states through a reload (five ways), the safeword, a wake and all 24 toggles: identical.
+
+### Fixed 2026-12-16 (v1.62.1) — the effects and recovery review: eight bugs, mostly a reload mid-trance
+
+Second batch of the file-by-file review (effects, recovery, suppression, teardown). Seven were reproduced first; `test/reconnect.mjs` has all.
+
+- **The wait for an absent hypnotist is now a known state** (`waitingTrance()` in recovery.ts). Before, only its timer existed, so a save
+  during it wrote "no trance" over the copy, and a new trance ran with the old wait still ticking under it: the first hypnotist's return
+  replaced the session, or the end of the wait stripped it. `goUnder` ends the wait (DW: the new one keeps her). If they return while
+  someone is still only trying, the trance she is in wins and the other is told.
+- **Clocks run during the wait.** Triggers and carried suggestions are put back at its start, not when the hypnotist returns, and what is
+  in force when it ends is read then, not from the older copy.
+- **A trigger or carry that ran out while she was away is undone**, as it would have been had she stayed: the trance's saved effects
+  include what it put on. One with time left survives the trance running out while away, as it already did past the five minutes.
+- **Five states were never saved:** sight, walking trance, the full hold, must-say, a pending forget. Each comes back only while still allowed.
+- **`releaseEverything` lacked pet speech.** Lists kept by hand are how this and the five above happened; the next version makes them one table.
+- `illusionHides` was only asked when some suppression was on. Unticking a permission now takes what "feel real" holds under it (`dropRealFor`).
+- A throwing teardown cleanup is logged. `applyEffect`/`removeEffect` lose a parameter nothing used.
+
+### Changed 2026-12-16 (v1.62.0) — every trigger option described once (`src/trigger-options.ts`)
+
+An option lived in ten places: its type, the recording, what is said back, saving, the trigger, the check on load, the lists, the one-line
+rows, the spoken patterns and the popup. That is how "holds while worn" came to be missing from the Saved line (v1.61.2). Now one entry is all
+of it, and a new option is an entry plus its field on `Trigger`; `test/option-table.mjs` fails for one that is kept but not told, or in
+the popup but not read. `voice.ts`, `triggers.ts`, `storage.ts` and `popup-triggers.ts` read the table.
+
+- **Several options in one line** all count. Only the first did, silently; the condition lines ("whenever …") already took several.
+- **Compared before and after** on 1,110 plantings (words, compulsions, drops, every option, pairs of them, two sets of her settings): the
+  same records and messages, but for "holds while worn · can't take it off" in the rows (it was a comma) and the order of two notes.
+- `describeSpan` moved to `words.ts`, since the table needs it and is a leaf.
+
+### Fixed 2026-12-16 (v1.61.2) — the triggers review: five bugs, and the small tidying
+
+First batch of the file-by-file review DW asked for (triggers, trigger-sets, discovery, planted, removal). Each bug was reproduced first.
+
+- **A re-plant too big to save lost the old trigger.** It was saved, measured, then forgotten again by key. `saveTriggers` stores a word
+  and its reactions as one change, all or nothing.
+- **A take-over left the reactions behind.** A reaction belongs to its word by key *and* planter, and only the word's planter changed.
+  `reassignTrigger` moves both; loading repairs older ones, and drops a reaction whose word is gone.
+- **A reaction after a later step** was taken out of step 1's list while its action had gone into the open step. Steps after reactions
+  were already refused; `reactionRefusal` is the other half.
+- **Unticking Triggers mid-setup** now abandons it (`onToggle`), and `plantingRefusal` is asked again at "remember trigger", so changing who
+  lasting effects are for counts too. Her depth is not asked again: how deep she was when it began is what counts.
+- **The Saved line** left out "holds while worn". `describeWorn` now words it there and in the lists.
+- **Tidied:** one `plural`, `minutesLeft` (`words.ts`) and `versionAtLeast` (`update.ts`); room lookups through `names.ts`; notices to a
+  hypnotist say "they" throughout.
+
+### Changed 2026-12-16 (v1.61.1) — setup wording
+
+The drop answer says "(requires triggers)", the answer it is greyed without (DW).
+
+### Changed 2026-12-16 (v1.61.0) — the setup questions rewritten
+
+DW approved the questions first. The old five were bundles from v0.99.0: they left out the wardrobe lock, nobody was asked
+who lasting effects are for, and an answer could allow planting (Deep) while stopping "sink deeper" at Yielding.
+
+- **Answers are data.** Each names the boxes and choices it stands for; what Apply writes, the answers filled in on a re-run and the
+  summary all come from that. `test/wizard.mjs` fails for a permission on no answer, or one "sink deeper" cannot reach.
+- **"Sink deeper" is worked out, not asked:** the deepest gate among what she ticked, at least Yielding. On a re-run it uses her own
+  depths, and leaves "Never deeper" alone.
+- **A re-run keeps what it does not ask about** (`keep`): with the answers filled in, resetting her depths and limits behind them would
+  be a surprise. A first setup and the templates still reset. An answer only half true is not filled in, so Apply never allows more than she had.
+- **`applySetup` releases what it turns off**, through `onToggle`; before, a permission withdrawn by a setup mid-trance kept its hold.
+- **Not asked, on purpose:** skill, trigger fading, commands from others, and looks.
+
+### Changed 2026-12-16 (v1.60.2) — every tick box described once (`src/permissions.ts`), and two that did not let go
+
+The same as v1.60.1 did for choices. A new permission had to go in up to eight lists: the type, the defaults, the first-run check, the
+settings tab, the depth gates, what the popup is told, where the popup lists it, and the wizard. Now it is one entry in `TOGGLES`.
+
+- **Found by comparing the lists:** `onToggle` had no case for `followControl` or `stayControl`, so revoking either while it held her
+  changed nothing until the trance ended. Fixed, and `test/permissions.mjs` fails for any permission without a release that is not listed
+  there as having nothing to let go of.
+- **Compared before and after** like v1.60.1. Only the order of the Depth tab differs: shallow to deep, then as on the
+  Permissions tab. `/echs gates`, the help and a keyholder's Depth list follow it.
+- **The wizard's `trance` overrides are gone:** a setup names boxes to tick (`features`) and standards to untick (`off`).
+- **Still by hand:** what unticking releases (`onToggle`), the templates and wizard answers that should include it, the suggestions
+  that use it, and the wiki.
+
+### Changed 2026-12-16 (v1.60.1) — every setting described once (`src/settings.ts`)
+
+A new choice had to be added to the settings screen, the keyholder's list, the check on load, its getter and setter, and the
+wizard, each with its own copy of the options. Now it is one entry in `SETTINGS` (plus its field in `HypnoAddonSettings`),
+and those places read it. `getChoice(key)` / `setChoice(key, value)` in storage.ts read and change any of them; the old named
+functions (`getLastingFor` and so on) stay, as one line each.
+
+- **No behaviour change**, checked by recording every dropdown option, keyholder choice, template and all 81 combinations of wizard
+  answers before and after, over an empty save and a full one, with what each wrote: identical but for one. Picking the standard
+  for *A hypnotist's skill* now stores nothing.
+- **A value a setting cannot hold** is never stored, and what was there stays. Some setters used to fall back to the standard
+  (an unknown chain limit meant no limit). Nothing on screen can send one.
+- **`triggerScope` is now checked on load** like the others; it was the only one that was not.
+- **What a change does at once** (eyes redone mid-trance, the fade coming off) is in `menu-choices.ts` `ON_SCREEN`.
+- **Keyholder order:** a new entry needs `since`, and the list is sorted by it, so an older ECHS's list does not change. Saved field names
+  and keyholder keys are never renamed.
+- **Wizard:** a setup's choices are named by those keys, and every setting with `setup: "standard"` it does not name goes back to
+  standard. Its questions are still the old ones; updating them is on the to-do list.
+
+### Changed 2026-12-16 (v1.60.0) — one depth; "Lasting effects are for" (job14 Part D)
+
+DW: earned versus full depth confuses people. Earned depth existed so an aroused stranger could not leave something
+behind. That protection is now a question she can see and answer: who may use illusions, triggers and carried
+suggestions (`src/lasting.ts`, `lastingRefusal`). Default friends (DW). Owner, any keyholder, built trust 65+ and toy mode
+always pass; Blocked never does. An "I trust you" does not count, since it is for one induction and these outlast it.
+
+- **Where it is asked:** when something is GIVEN, about whoever is speaking (others she is open to included): planting,
+  trigger sets, carrying, the clothing and seeing illusions, and not-noticing's held outfit. Before depth, so nobody is sent
+  to deepen for nothing. Not asked when a trigger fires or is reinforced: that was settled at planting.
+- **What really changes in play:** deepening now counts, so a friend can reach planting in one scene. Her "sink deeper" limit
+  still applies, and at its default (Entranced) it stops short of Deep.
+- **Taking another hypnotist's word** compares her one depth with the depth it was planted at.
+- **Fading (DW):** `plantedChemical` is never set any more; triggers that have it keep their fast rate.
+- **Migration:** nobody's choice is converted; everyone starts at the default, with a DEV_NOTE saying where it is (stable needs
+  the same in UPDATE_NOTE). Under a running Extreme lock it starts at everyone-but-blacklist, as Extreme sets it, because she
+  could not change it. `chemicalReach` stays in the settings unread, and recovery still writes `depthEarned`, so an older
+  build works on the same account.
+- **Popup:** the gate report has an optional `who` list, so "not for you" is not shown as "not allowed" or "deeper".
+- **Classes** 4, 13, 15 and 17 still explain earned depth. They teach stable, so they change with the stable release.
+
+### Added 2026-12-16 (v1.59.1) — Next, in the permission search
+
+DW asked for it on seeing v1.59.0. Next, or Enter in the box, goes round the matching rows, opening a group folded
+since and scrolling only when the row is out of view; the current one is marked more strongly.
+
+### Added 2026-12-16 (v1.59.0) — permission groups that fold
+
+DW's idea of 2026-12-15, with his answers: start folded; on a partly ticked group the first click unticks all and the
+next ticks all; ticking all shows the list and asks; Undo after unticking; a search that opens the matching group.
+`menu-groups.ts` does it for any tab with `{ heading }` rows; only Permissions has them. The confirm and Undo are
+uneven on purpose: allowing more asks first, allowing less is at once and can be taken back. Undo goes as soon as
+anything in the group is on again, so it can never add to a newer choice. Folding and searching are reading, so they
+work under the locks; ticking and Undo do not. A box whose `needs` is off is not counted.
+"Mind" held only Illusions, so Illusions went to Voice & senses and the heading is gone (DW agreed).
+Keyholders: the Access tab folds the same groups. A whole group goes as one `set-many` request naming each box, so
+her client never switches one the keyholder did not see; all or nothing on their level, one line to her, one log
+entry. An older client answers that it did not understand. Two clicks either way, as there is no Undo from afar.
+Left flat: the short tabs, and Depth, which is in order of depth. Playbot test 32.
+
+### Changed 2026-12-16 (v1.58.0) — menu.ts split, and one way to save a choice
+
+Before Part D and the permission groups rather than after (DW agreed), since both add to these files. No behaviour
+change intended. menu.ts 2,903 → 839 lines, moved by script and compared line by line: `menu-parts.ts` (locks, scroll
+area, dropdown rows, pages; imports no tab), `menu-planted`, `menu-sets`, `menu-depth`, `menu-stats`, `menu-general`,
+`menu-choices.ts` (Inductions, Trance Defaults and Triggers dropdowns, and the keyholder's version of them) and
+`menu-toggle.ts` (what unticking a permission releases). Then one copy each of Prev/Next, the DOM dropdown and "is it
+in view"; each tab names its own DOM controls (`domIds`) instead of a switch on tab names.
+storage.ts: `saveChoice()` and the `optionalChoices()` table replace the same check written out per setting. The two
+fade speeds now check their list on saving as the rest do; before, only loading did. The six next...() functions were
+left from the click-to-cycle buttons and are gone. 20,000 random saves and 80,000 changes gave the same result in the
+v1.57.0 build. `test/settings-load.mjs` keeps it so; playbot test 31 opens every tab.
+
+### Changed 2026-12-16 (v1.57.0) — session.ts and popup.ts split, and faster tests
+
+The second half of the session.ts clean-up, with popup.ts in the same round (DW: do what can be done together, the
+tests take long). Moves only; compared line by line with the old files. No behaviour change intended.
+session.ts 3,034 → 2,110 lines: `session-state.ts` (the record, a leaf; only session.ts writes it), `session-odds.ts`,
+`session-answers.ts`, `trust-gift.ts` and `session-view.ts` (the hypnotist's side, which never reads our own session).
+popup.ts 2,371 → 1,647: `popup-parts.ts`, `popup-people.ts`, `popup-keys.ts` (Access tab), and one TABS table for which
+tabs show, when they redraw and what they ask for as they open. `test/session-split.mjs` holds the files to this.
+Tests: `npm test` runs suites side by side (28 s → 5 s). The playbot runs 8 pairs at once offline; with no window it
+draws 10 frames a second, since full-speed drawing by 12 games took all the processor and made tests time out. Offline
+game files are kept a day in `playbot/cache/`. New playbot tests 24-30: misses and retries, toy mode, trust, drop
+trigger, reload, Access tab, deepening and fighting, being checked on, trigger sets, trigger discovery. They passed on
+the v1.56.7 build too. Not run on the real server yet.
+
 ### Fixed 2026-12-16 (v1.56.9) — EXPLOIT FIX (XSS, reports F10, F11, F12): every line ECHS prints is plain text
 
 Reported by a security reviewer: F10 unknown hidden messages, F11 the name in an attempt, F12 a refused trigger set. One cause. BC puts a LocalMessage on the page as HTML, and `tellPlayer` handed it our lines as they were, with names and
@@ -30,6 +316,16 @@ A hidden message of an unknown kind goes to the console only. `test/plain-text.m
 The capitals fix from dev's v1.65.2, alone, on a branch from main: a safeword that only prints a menu should not wait for the next full release.
 BC compares a subcommand letter for letter, so the top command now runs the one it names, through the same testing-room gate.
 (v1.56.7 was a dev build, so the number is skipped here.)
+
+### Changed 2026-12-16 (v1.56.7) — session.ts: one copy of each repeated step
+
+The clean-up half of the 2026-12-15 review, held until the new odds were on stable. No behaviour change intended.
+goUnder() is the only way into a trance (roll, toy mode, drop trigger, test trance); the reload's restore stays
+separate, since it keeps the old clock and recovery.ts puts the effects back. resetAndTell() replaces five copies of
+"fresh session, one last view". ceilingDepth() reads her "deepest I go" setting itself, null for Never deeper.
+tellHypnotist() sends the trance lines, sendBareUpdate() the two hand-built updates. pushUpdate() already saves, so
+the second save after it is gone in four places. takeAttempt's local `refuse` is now `decline`, so it no longer
+hides the real one. Next, separately: the odds and the hypnotist's view into their own files.
 
 ### Changed 2026-12-16 (v1.56.6) — update note for the mid-week stable
 

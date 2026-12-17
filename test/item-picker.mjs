@@ -100,9 +100,10 @@ P.setPendingPick("Missy, you see a Leather Armbinder on you", "x", 1, clock);
 check("  not after 5 minutes", P.takePendingFor("Missy, you see a Leather Armbinder on you", clock + 6 * 60_000), null);
 
 // --- her side ---
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "illusionControl", "movementRestriction"]) storage.setFeature(k, true);
 const say = (line) => { voice.handleSpokenLine(HYP, line); drainPaced(); };
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 say("Missy, you see a Leather Armbinder on you");
 check("the spoken line alone does nothing", illusion.isIllusionActive(), false);
 toHyp = []; said = [];

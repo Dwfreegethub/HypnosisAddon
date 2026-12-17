@@ -8,8 +8,10 @@
 //
 // Pure: no DOM, no BC globals. popup.ts draws it.
 
-import { compulsionActList, poseActList, COMPULSION_ACTS } from "./compulsion-acts";
+import { COMPULSION_ACTS } from "./compulsion-acts";
+import { COMPULSION_STARTS } from "./compulsion-kinds";
 import { ORDINALS } from "./planted";
+import { optionLines } from "./trigger-options";
 
 export type TriggerLine = {
 	id: string;
@@ -45,15 +47,7 @@ export const PLANT_GROUPS: TriggerGroup[] = [
 		title: "Shape it (before remember trigger)",
 		hint: "Their own settings still cap how long it lasts and who may fire it.",
 		lines: [
-			{ id: "once", label: "this trigger works only once", phrase: "this trigger works only once" },
-			{ id: "every", label: "this trigger works every time", phrase: "this trigger works every time" },
-			{ id: "lasts", label: "it lasts 2 hours", phrase: "it lasts 2 hours" },
-			{ id: "anyone", label: "anyone can use it", phrase: "anyone can use it" },
-			{ id: "only-me", label: "only I can use it", phrase: "only I can use it" },
-			{ id: "owner", label: "your owner can use it", phrase: "your owner can use it" },
-			{ id: "lovers", label: "your lovers can use it", phrase: "your lovers can use it" },
-			{ id: "friends", label: "your friends can use it", phrase: "your friends can use it" },
-			{ id: "exact", label: "only when you hear it exactly (whole words)", phrase: "only when you hear it exactly" },
+			...optionLines("word"),
 			{ id: "drop", label: "you will drop into trance (needs Drop triggers on)", phrase: "you will drop into trance" },
 			{
 				id: "react",
@@ -86,59 +80,10 @@ export const PLANT_GROUPS: TriggerGroup[] = [
 	{
 		key: "compel",
 		title: "Compulsions (waiting for something, not a word)",
-		hint: `Then the suggestion, then remember trigger. Once, unless you say it works every time (or start with "whenever"). "When anyone …" can be: ${compulsionActList()}. Or a name instead of anyone.`,
+		hint: COMPULSION_STARTS.hint,
 		lines: [
-			{ id: "after-wake", label: "five minutes after you wake, …", phrase: "five minutes after you wake, ", finish: "what they will do", sample: "five minutes after you wake, you will kneel" },
-			// v1.49.0 (DW): a time of day on THEIR clock. Once, unless "every day".
-			{ id: "clock", label: "at 9pm, … (their own clock; \"every day at 9pm\" repeats)", phrase: "at 9pm, ", finish: "what they will do, at that time on their clock", sample: "at 9pm, you will kneel" },
-			{ id: "on-wake", label: "when you open your eyes, …", phrase: "when you open your eyes, ", finish: "what they will do", sample: "when you open your eyes, you will kneel" },
-			{ id: "arrive", label: "when … comes in, …", phrase: "when ", finish: "who, then comes in, then what they will do", sample: "when Rei comes in, you will kneel" },
-			{ id: "speak", label: "when I speak, …", phrase: "when I speak, ", finish: "what they will do", sample: "when I speak, you will kneel" },
-			{
-				id: "act",
-				label: "when anyone … you, … (pick what they do)",
-				phrase: "when anyone kisses you, ",
-				finish: "what they will do. Change \"anyone\" to a name or \"I\" if you like",
-				sample: "when anyone kisses you, you will kneel",
-				choices: COMPULSION_ACTS.filter((a) => !a.items && !a.clothes && !a.pose).map((a) => ({ label: a.label, phrase: `when anyone ${a.label}, ` })),
-			},
-			// The items on a line of their own (v1.16.22, DW: "I don't see them in the window"; they
-			// were at the end of the list above).
-			{
-				id: "item",
-				label: "whenever anyone puts an item on you, … (pick the item: gag, rope, chastity…)",
-				phrase: "whenever anyone gags you, ",
-				finish: "what they will do. Add \"this trigger holds while you wear it\" to keep it on until the item comes off",
-				sample: "whenever anyone gags you, you will kneel",
-				choices: COMPULSION_ACTS.filter((a) => a.items).map((a) => ({ label: a.label, phrase: `whenever anyone ${a.label}, ` })),
-			},
-			// Clothing (v1.18.0, DW): anyone counts, them included, unless a name is said instead.
-			{
-				id: "clothes",
-				label: "whenever anyone undresses you, … (pick the garment, off or on)",
-				phrase: "whenever anyone undresses you, ",
-				finish: "what they will do. Anyone includes them. Add \"this trigger holds while you are undressed\" to keep it on until the garment goes back on",
-				sample: "whenever anyone undresses you, you will kneel",
-				// Off before on, and "undresses you" / "dresses you" first in each (the table lists them
-				// after the single garments, so those match first).
-				choices: COMPULSION_ACTS.filter((a) => a.clothes)
-					.sort((x, y) => Number(x.clothes!.dir === "on") - Number(y.clothes!.dir === "on") || Number(x.clothes!.slots.length > 0) - Number(y.clothes!.slots.length > 0))
-					.map((a) => ({ label: a.label, phrase: `whenever anyone ${a.label}, ` })),
-			},
-			// Poses (v1.19.7, DW): whoever moves them, them included; never ECHS.
-			{
-				id: "pose",
-				label: "whenever you kneel, … (pick the pose: kneel, stand, arms…)",
-				phrase: "whenever you kneel, ",
-				finish: `what they will do. Whoever moves them counts, them included; ECHS's own posing never does. Poses: ${poseActList()}`,
-				sample: "whenever you kneel, you will kneel",
-				choices: COMPULSION_ACTS.filter((a) => a.pose).map((a) => ({ label: a.pose!.self, phrase: `whenever ${a.pose!.self}, ` })),
-			},
-			{ id: "every", label: "this trigger works every time", phrase: "this trigger works every time" },
-			{ id: "worn", label: "this trigger holds while you wear it (item, or clothing put on)", phrase: "this trigger holds while you wear it" },
-			{ id: "noremove", label: "you cannot take it off (item compulsions: they can't remove it while it holds)", phrase: "you cannot take it off" },
-			{ id: "bare", label: "this trigger holds while you are undressed (clothing taken off)", phrase: "this trigger holds while you are undressed" },
-			{ id: "posehold", label: "this trigger holds while you stay like that (poses: until they move out of it)", phrase: "this trigger holds while you stay like that" },
+			...COMPULSION_STARTS.lines,
+			...optionLines("compulsion"),
 		],
 	},
 	{

@@ -59,7 +59,7 @@ const LEADS: RegExp[] = [
 
 /** The words alone: a trailing vocative (", Missy", the name gate) and wrapping quotes taken off,
  * even with punctuation after the closing quote ("'thank you'."). Shared by "repeat after me" here
- * and "you will say" (voice.ts parseSayClause), so the two cannot drift apart again (v1.53.6: the
+ * and "you will say" (trigger-words.ts parseSayClause), so the two cannot drift apart again (v1.53.6: the
  * v1.53.1 quote fix had reached only one of them). */
 export function unwrapSaid(text: string): string {
 	for (const name of playerOwnNames()) {
@@ -127,6 +127,11 @@ export function requireSay(from: number, text: string, times: number): void {
 		`The words "${text}" wait on your tongue. Nothing else will come out until you say them${required.left > 1 ? `, ${required.left} times` : ""}.`,
 	);
 	log(`must say "${text}" x${required.left} (from ${from})`);
+}
+/** Back on after a reload, with the count she had left. Quiet: recovery says she is still under. */
+export function restoreMustSay(m: { text: string; left: number; from: number }): void {
+	if (!m?.text) return;
+	required = { text: m.text, key: wordsKey(m.text), left: Math.max(1, Math.min(5, Number(m.left) || 1)), from: m.from };
 }
 export function clearMustSay(): boolean {
 	const had = required != null;

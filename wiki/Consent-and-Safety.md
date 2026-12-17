@@ -12,7 +12,7 @@ This add-on alters your game client and character behavior. This page breaks dow
 
 * **[Safety vs. CNC Headspace](#a-quick-word-on-safety-vs-cnc-play)**
 * **[The Core Architectural Rules](#1-your-client-decides-everything)**
-* **[High-Impact Features (Earned Only)](#4-the-high-impact-stuff)**
+* **[High-Impact Features](#4-the-high-impact-stuff)**
 * **[Arousal Limits & Toy Mode](#5-what-arousal-can-and-cant-do)**
 * **[Every Way Out (Emergency Exits)](#6-every-way-out)**
 * **[Perception vs. Room Emotes](#7-what-you-and-the-room-see)**
@@ -83,7 +83,7 @@ These features alter perception, outlive the session, or simulate involuntary ac
 * **Compulsions:** Triggers with no word, waiting for a time after waking or for a person to arrive/speak. They never go off while you are in a trance.
 * **Carry-Forward Suggestions:** Effects set to stay active after waking.
 
-These features default to requiring **Deep (60)** trance earned through genuine **Earned Depth** (built over time through trust and interaction).
+These features need a **Deep (60)** trance by default, and they only work for **the people you choose**: *Lasting effects are for*, on the **Triggers** tab (since v1.60.0; default: *Owner, Lovers and friends*). Your owner, anyone holding your keys, anyone you have built trust of 65 with, and whoever toy mode is for always count. Anyone you blocked never does.
 
 **Awareness Suppression** (hiding clothing, bondage, or touch notices from your chat log) is the opposite case: it is the shallowest effect, available from **Drifting (0)**, because the actions still happen in the room; only your client's notice of them is hidden.
 
@@ -92,11 +92,11 @@ These features default to requiring **Deep (60)** trance earned through genuine 
 ## 5. What Arousal Can (and Can't) Do
 
 Being worked up lowers resistance: it helps an induction land and takes you somewhat deeper in the moment.
-* Arousal counts toward current depth, **never toward earned depth**.
-* Arousal **never** unlocks Deep-tier features, triggers, clothing illusions, or carry-forward effects by default.
+* It can help take you deep enough for triggers, illusions and carry-forward suggestions, but **never for someone you have not chosen** for them: a stranger cannot plant anything in you by default, however aroused or deep you are.
+* If you want arousal to make no difference, set *Arousal makes me easier to hypnotize* to *Off* (**Inductions** tab).
 
 ### Answering Ahead of Time & Toy Mode
-On the **Inductions** tab you can answer every induction ahead of time, decide what happens while you are away from the keyboard, and let chosen people put you under with no roll (**toy mode**, which counts as earned depth). All of it is explained on [How an Induction Works](How-Inductions-Work#7-answering-ahead-of-time-being-away-and-toy-mode).
+On the **Inductions** tab you can answer every induction ahead of time, decide what happens while you are away from the keyboard, and let chosen people put you under with no roll (**toy mode**, which also lets them use triggers and illusions). All of it is explained on [How an Induction Works](How-Inductions-Work#7-answering-ahead-of-time-being-away-and-toy-mode).
 
 ### Blocking someone, or giving one person toy access
 Since v1.17.0 you can give anyone a level of their own, separate from Bondage Club's blacklist (which blocks far more than hypnosis):
@@ -124,7 +124,7 @@ Off by default, and while it is off ECHS keeps nothing about it. Turn it on (Set
 
 ### Hard limits: acts you never do
 
-*(Since v1.50.0.)* Your permission tick boxes switch whole features off. **Hard limits** are finer: single acts you never want done, whatever else you allow. For example, Made to Act on, but never choking; undressing on, but your panties stay on. Open them with **Hard limits…** on the General tab, or `/echs limits`; the first-time setup offers them at the end.
+*(Since v1.50.0.)* Your permission tick boxes switch whole features off. **Hard limits** are finer: single acts you never want done, whatever else you allow. For example, Made to Act on, but never choking; undressing on, but your panties stay on. Open them with **Hard limits** at the top of the Permissions tab (at the bottom of General before v1.66.1), or `/echs limits`; the first-time setup offers them at the end.
 
 * **Yours alone.** Nobody else can change them: not your keyholders, not your BC owner, not the Extreme setup or its lock. No setup resets them. You can change them any time, even in a trance.
 * **Always refused,** at any depth, in toy mode and under Extreme. The hypnotist is only told *"They won't do that."*, never that it is a limit.
@@ -177,7 +177,7 @@ Since v1.14.0 you can give someone your **keys**: they can then change your ECHS
   * **full**: everything they can reach, on and off, including (since v1.16.37) your **General** tab: release on disconnect, the pulse, and the spiral that shows others you run ECHS. Since v1.16.2 that also includes your **Triggers** tab's choices (who else can fire your triggers, how long a new trigger lasts, minutes a fired trigger lasts, how fast triggers fade, drop triggers), **how fast trust fades** (on Stats), and your whole **Depth** tab: how deep each thing needs you, whether arousal may reach clothing illusions and planting triggers, what chemicals count, how much a hypnotist's skill counts (never *skill can beat my resistance*), and **reset to defaults**. Minimal and moderate keys can't change any of these.
   * **full** keys also **see what is planted in you**: who planted each trigger, what it does and how strong it is. The trigger word only if they planted it, or if you've ticked *Show trigger words* yourself. They can make you **forget** one only if **you trust them more than whoever planted it**. Never one you planted in yourself, never one holding you right now, and **never while your Extreme lock is on**. Their own triggers they can always take back.
   * Keyholders from before v1.16.0 became **minimal** (was *take*) or **moderate** (was *grant*). Give **full** again if you want it.
-* **What they can reach:** the tick boxes on the **Permissions, Trance Defaults, Awareness and Triggers** tabs (and **General**, with full keys only), and (since v1.14.1) everything on your **Inductions** tab and the Trance Defaults choices: your **screen effect** (none, grey fade or the spiral), your **eyes** and **eye colour** while under, and the **pulse colour**. With **minimal** keys they can only switch those off: None, Unchanged, Ask me, Refuse, toy mode Off or Never deeper. Nothing else. With **full** keys, also the Triggers and Depth choices above. Never `/echs reset`, export or import, or who holds your keys. Your safeword only with full keys: your owner can turn it off, anyone else only if you accept, and any full keyholder can turn it back on (since v1.27.0, see [Turning your safeword off](#turning-your-safeword-off)).
+* **What they can reach:** the tick boxes on the **Permissions, Trance Defaults, Awareness and Triggers** tabs (and **General**, with full keys only), and (since v1.14.1) everything on your **Inductions** tab and the Trance Defaults choices: your **screen effect** (none, grey fade or the spiral), your **eyes** and **eye colour** while under, and the **pulse colour**. With **minimal** keys they can only switch those off: None, Unchanged, Ask me, Refuse, toy mode Off or Never deeper. Nothing else. With **full** keys, also the Triggers and Depth choices above. Never `/echs reset`, export or import, or who holds your keys. Since v1.59.0 they can switch a whole group of permissions on or off at once, within the same limits; you are told in one line. Your safeword only with full keys: your owner can turn it off, anyone else only if you accept, and any full keyholder can turn it back on (since v1.27.0, see [Turning your safeword off](#turning-your-safeword-off)).
 * **The keyholder lock** (since v1.16.2). Someone with your **full** keys can ask to lock your settings. You get a popup, and **nothing locks unless you click *Lock my settings*** (no answer in 30 seconds is a no). While it holds:
   * You can't change your own ECHS settings; your keyholders still can. A banner on the settings screen says who locked them.
   * **Any** of your full keyholders can unlock them, not only the one who locked them.

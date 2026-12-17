@@ -11,7 +11,8 @@ for (const s of suggestionHelp()) {
 	if (!s.examples.length) { hf.push([s.id, "at least one example", "none"]); continue; }
 	for (const example of s.examples) {
 		const got = matchSuggestion(example);
-		got === s.id ? hp++ : hf.push([`${s.id}: ${JSON.stringify(example)}`, s.id, got]);
+		// Clothes by name share one help line (v1.65.0), so any of them is right for another's example.
+		got === s.id || (/^undress:/.test(s.id) && /^undress:/.test(got ?? "")) ? hp++ : hf.push([`${s.id}: ${JSON.stringify(example)}`, s.id, got]);
 	}
 }
 console.log(`help examples: ${hp}/${hp + hf.length} match their own patterns`);

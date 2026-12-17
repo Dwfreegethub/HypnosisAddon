@@ -5,17 +5,18 @@
 //     template or its lock: nobody but her can add or take one off, and no setup resets them.
 //   - The hypnotist is told only "they won't do that", never which list or why.
 //   - A trigger planted before a limit still fires; it just skips the limited steps.
-//   - Set in a window of its own, opened by a Hard limits button (General tab), and offered at the
+//   - Set in a window of its own, opened by a Hard limits button (Permissions tab), and offered at the
 //     end of the first-time setup.
 //
 // Her permission tick boxes still switch whole features off; this is the finer line inside them
 // ("Made to Act is fine, but never choke"). Toy mode never got past either.
 //
-// A leaf: storage only. Every action id ECHS records or performs is checked here by its shape:
+// A leaf: storage and the touch table (touches.ts, whose entries name the limit that stops them). Every action id ECHS records or performs is checked here by its shape:
 // suggestion ids, "act:<Activity>:<part>", "feel:<Activity>:<part>", "say:", "mustsay:", "pet:",
 // "see:naked", "trance-drop"; a command aimed at someone else by its BC activity name.
 
 import { getHardLimitKeys, setHardLimitKeys } from "./storage";
+import { limitedTouches } from "./touches";
 
 export interface HardLimit {
 	key: string;
@@ -33,29 +34,29 @@ export interface HardLimit {
 
 export const HARD_LIMITS: HardLimit[] = [
 	// Touch and pain
-	{ key: "choke", group: "Touch and pain", label: "Choking (a hand on the throat)", activities: ["Choke"] },
-	{ key: "handgag", group: "Touch and pain", label: "A hand over the mouth", activities: ["HandGag"] },
-	{ key: "slap", group: "Touch and pain", label: "Slapping", activities: ["Slap"] },
-	{ key: "spank", group: "Touch and pain", label: "Spanking", activities: ["Spank"] },
-	{ key: "bite", group: "Touch and pain", label: "Biting and nibbling", activities: ["Bite", "Nibble"] },
-	{ key: "pinch", group: "Touch and pain", label: "Pinching and scratching", activities: ["Pinch", "Scratch"] },
-	{ key: "trample", group: "Touch and pain", label: "Kicking, stepping or sitting on someone", activities: ["Kick", "Step", "Sit"] },
+	{ key: "choke", group: "Touch and pain", label: "Choking (a hand on the throat)", activities: limitedTouches("choke") },
+	{ key: "handgag", group: "Touch and pain", label: "A hand over the mouth", activities: limitedTouches("handgag") },
+	{ key: "slap", group: "Touch and pain", label: "Slapping", activities: limitedTouches("slap") },
+	{ key: "spank", group: "Touch and pain", label: "Spanking", activities: limitedTouches("spank") },
+	{ key: "bite", group: "Touch and pain", label: "Biting and nibbling", activities: limitedTouches("bite") },
+	{ key: "pinch", group: "Touch and pain", label: "Pinching and scratching", activities: limitedTouches("pinch") },
+	{ key: "trample", group: "Touch and pain", label: "Kicking, stepping or sitting on someone", activities: limitedTouches("trample") },
 	// Sex
-	{ key: "penetration", group: "Sex", label: "Penetration (fucking or being fucked)", activities: ["PenetrateSlow", "PenetrateFast"] },
-	{ key: "fingering", group: "Sex", label: "Fingering", activities: ["MasturbateHand"] },
-	{ key: "oral", group: "Sex", label: "Sucking a strap-on or cock", activities: ["SuckPenetrateItem"] },
-	{ key: "lick", group: "Sex", label: "Licking", activities: ["Lick"] },
-	{ key: "suck", group: "Sex", label: "Sucking (nipples, fingers, toes)", activities: ["Suck"] },
-	{ key: "grope", group: "Sex", label: "Groping", activities: ["Grope"] },
-	{ key: "kiss", group: "Sex", label: "Kissing", activities: ["Kiss", "PoliteKiss"] },
+	{ key: "penetration", group: "Sex", label: "Penetration (fucking or being fucked)", activities: limitedTouches("penetration") },
+	{ key: "fingering", group: "Sex", label: "Fingering", activities: limitedTouches("fingering") },
+	{ key: "oral", group: "Sex", label: "Sucking a strap-on or cock", activities: limitedTouches("oral") },
+	{ key: "lick", group: "Sex", label: "Licking", activities: limitedTouches("lick") },
+	{ key: "suck", group: "Sex", label: "Sucking (nipples, fingers, toes)", activities: limitedTouches("suck") },
+	{ key: "grope", group: "Sex", label: "Groping", activities: limitedTouches("grope") },
+	{ key: "kiss", group: "Sex", label: "Kissing", activities: limitedTouches("kiss") },
 	// Orgasm and arousal
 	{ key: "cum", group: "Orgasm and arousal", label: "Being made to cum", ids: ["orgasm-force"] },
 	{ key: "denial", group: "Orgasm and arousal", label: "Orgasm denial", ids: ["orgasm-deny"] },
 	{ key: "arousal", group: "Orgasm and arousal", label: "Being made highly aroused", ids: ["arousal-high", "arousal-full"] },
 	// Clothes and body
-	{ key: "strip", group: "Clothes and body", label: "Being stripped (taking clothes off)", ids: ["undress", "undress-all"] },
-	{ key: "panties", group: "Clothes and body", label: "My panties stay on", slots: ["Panties"] },
-	{ key: "bra", group: "Clothes and body", label: "My bra stays on", slots: ["Bra"] },
+	{ key: "strip", group: "Clothes and body", label: "Being stripped (taking clothes off)", ids: ["undress", "undress-all"], prefixes: ["undress:"] },
+	{ key: "panties", group: "Clothes and body", label: "My panties stay on", ids: ["undress:panties"], slots: ["Panties"] },
+	{ key: "bra", group: "Clothes and body", label: "My bra stays on", ids: ["undress:bra"], slots: ["Bra"] },
 	{ key: "see-naked", group: "Clothes and body", label: "Seeing myself naked (illusion)", ids: ["see:naked"] },
 	{ key: "spread", group: "Clothes and body", label: "Spread poses (legs apart, kneeling spread)", ids: ["kneel-spread", "legs-spread"] },
 	{ key: "all-fours", group: "Clothes and body", label: "On all fours", ids: ["all-fours"] },

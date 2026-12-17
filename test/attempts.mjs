@@ -107,10 +107,6 @@ check("  and it sticks", storage.getMaxAttempts(), 3);
 check("four is not a limit", storage.setMaxAttempts(4), 2);
 check("nor is one", storage.setMaxAttempts(1), 2);
 check("nor is nonsense", storage.setMaxAttempts(NaN), 2);
-// Cycling is what the settings screen does; it must come back round rather than dead-end,
-// the same rule the depth tiers are held to.
-check("the button cycles up", storage.nextAttemptLimit(2), 3);
-check("  and wraps back", storage.nextAttemptLimit(3), 2);
 
 // --- upgrading from a build that had no such setting ----------------------------------------
 // The migration rule, and the one genuine judgement call in this change: absent means "never

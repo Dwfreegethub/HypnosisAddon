@@ -3,7 +3,7 @@
 // activities, seen on her client when the activity message names her as the target (rule 1).
 //
 // The body part is not checked: "when anyone kisses your hand" waits for any kiss. The list is
-// the one place the parser (voice.ts), the help screen, the popup and the wiki read from.
+// the one place the parser (trigger-words.ts), the help screen, the popup and the wiki read from.
 //
 // Pure: no DOM, no BC globals.
 
@@ -248,7 +248,7 @@ const CLOTHING_ACTS: CompulsionAct[] = [
 export const COMPULSION_ACTS: CompulsionAct[] = [
 	// Poses (v1.19.7) first: "pulls your arms behind your back" is not the hair pull.
 	...POSE_ACTS,
-	{ key: "kiss", label: "kisses you", base: "kiss you", verb: String.raw`(?:kiss|kisses|pecks?)`, activities: ["Kiss", "FrenchKiss", "PoliteKiss"] },
+	{ key: "kiss", label: "kisses you", base: "kiss you", verb: String.raw`(?:kiss|kisses|pecks?)`, activities: ["Kiss", "FrenchKiss", "PoliteKiss", "GaggedKiss"] },
 	{
 		key: "touch",
 		label: "touches you",
@@ -263,7 +263,7 @@ export const COMPULSION_ACTS: CompulsionAct[] = [
 	{ key: "tickle", label: "tickles you", base: "tickle you", verb: String.raw`(?:tickles?)`, activities: ["Tickle"] },
 	{ key: "pinch", label: "pinches you", base: "pinch you", verb: String.raw`(?:pinch|pinches)`, activities: ["Pinch"] },
 	{ key: "grope", label: "gropes you", base: "grope you", verb: String.raw`(?:gropes?|fondles?|squeezes?)`, activities: ["Grope"] },
-	{ key: "lick", label: "licks you", base: "lick you", verb: String.raw`(?:licks?)`, activities: ["Lick"] },
+	{ key: "lick", label: "licks you", base: "lick you", verb: String.raw`(?:licks?)`, activities: ["Lick", "MasturbateTongue"] },
 	{ key: "bite", label: "bites you", base: "bite you", verb: String.raw`(?:bites?|nibbles?)`, activities: ["Bite", "Nibble"] },
 	// Clothing (v1.18.0): before "pull", whose "pulls your …" would otherwise claim "pulls your top off".
 	...CLOTHING_ACTS,
@@ -274,7 +274,7 @@ export const COMPULSION_ACTS: CompulsionAct[] = [
 	{ key: "suck", label: "sucks your strap-on", base: "suck your strap-on", verb: String.raw`(?:sucks?(?: on)?)`, object: String.raw`your (?:strap ?on|strap|dildo|cock|dick|penis)`, activities: ["SuckPenetrateItem"] },
 	// v1.16.32 (DW, the 2026-11-23 list): BC's plain Suck, which R134 Female3DCG lets reach only
 	// ItemBoots (toes), ItemHands (fingers) and ItemNipples. After "suck" above, so "sucks your
-	// strap-on / cock" stays that act: the first entry that matches wins (voice.ts parseCondition).
+	// strap-on / cock" stays that act: the first entry that matches wins (trigger-words.ts parseCondition).
 	{ key: "sucked", label: "sucks you", base: "suck you", verb: String.raw`(?:sucks?(?: on)?)`, activities: ["Suck"] },
 	{ key: "kick", label: "kicks you", base: "kick you", verb: String.raw`(?:kicks?)`, activities: ["Kick"] },
 	// Penetration (v1.16.16, DW, from a player's suggestion). R134 ActivityDictionary: PenetrateSlow /

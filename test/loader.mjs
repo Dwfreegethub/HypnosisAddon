@@ -123,7 +123,7 @@ check("the workflow may push tags", /contents:\s*write/.test(purge), true);
 
 // --- the built loader keeps the update chain intact ------------------------------------------
 // A fresh build, so this reads what build.mjs makes now and not a stale dist/.
-execFileSync(process.execPath, ["build.mjs"], { cwd: root, stdio: "ignore" });
+if (!process.env.ECHS_BUILT) execFileSync(process.execPath, ["build.mjs"], { cwd: root, stdio: "ignore" });
 const pkg = JSON.parse(read("package.json"));
 const meta = read("meta.txt");
 const loader = read("dist/HypnosisAddon.loader.user.js");

@@ -177,7 +177,7 @@ check("while BC darkens her screen: no spiral", [frame({ spiral: MEDIUM, rgb: PI
 dark = 1;
 
 // --- awake: nothing -------------------------------------------------------------------------
-effects.clearTranceStates();
+effects.setScreenFade(0);
 check("awake: nothing at all", [frame({ spiral: MEDIUM, rgb: PINK, now: 0 }), calls.length], [false, 0]);
 
 // --- no canvas to build on: the plain fade -----------------------------------------------------
@@ -188,21 +188,21 @@ effects.setScreenFade(effects.TRANCE_FADE_OPACITY);
 check("no canvas: reports no spiral", frame({ spiral: MEDIUM, rgb: PINK, now: 0 }), false);
 check("  and falls back to the grey veil rather than nothing", named("fillRect").map((c) => c.style), ["rgba(255, 255, 255, 0.3)"]);
 globalThis.document = doc;
-effects.clearTranceStates();
+effects.setScreenFade(0);
 
 // --- the wiring in main.ts and the menu --------------------------------------------------------
 // Failure: main.ts never passes her strength, or the pulse is not told the spiral drew.
 const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
 check("main.ts passes her strength and colour", /drawTranceVeil\(\{\s*spiral:\s*SPIRAL_ALPHAS\[getSpiralStrength\(\)\] \?\? 0,\s*rgb:\s*getPulseRgb\(\)/.test(main), true);
 check("  and tells the pulse whether the spiral drew", /const spiral = drawTranceVeil\([\s\S]{0,120}drawCommandPulse\(now, spiral\)/.test(main), true);
-const menu = readFileSync(new URL("../src/menu.ts", import.meta.url), "utf8");
+const menu = ["menu", "menu-choices"].map((f) => readFileSync(new URL(`../src/${f}.ts`, import.meta.url), "utf8")).join("\n");
 // DW: "instead of a check box we can have a selector box". Failure: either tick box is still there.
 check("the menu has no Screen Fade tick box", /key: "tranceScreenFade"/.test(menu), false);
 check("  nor v1.9.0's spiral tick box", /key: "tranceSpiral"/.test(menu), false);
-check("  but a dropdown of the five", /id: SCREEN_EFFECT_ID,\s*label: "Screen effect:",\s*options: SCREEN_EFFECTS,/.test(menu), true);
-// v1.16.37: every tab's DOM controls are listed once (tabDomIds) and removed off their tab and on
+check("  but a dropdown of the five", storage.settingOf("screenEffect").options, storage.SCREEN_EFFECTS);
+// v1.16.37: every tab's DOM controls are listed once (domIds) and removed off their tab and on
 // every exit from that list; menu-layout.mjs drives it. Here: the trance dropdowns are on that list.
-check("  removed off its tab and on every exit", /case "Trance Defaults":\s*return \[\.\.\.TRANCE_DROPDOWNS\.map\(\(d\) => d\.id\)/.test(menu) && /removeDropdowns\(TRANCE_DROPDOWNS\)/.test(menu), true);
+check("  removed off its tab and on every exit", /domIds: \(\) => \[\.\.\.TRANCE_DROPDOWNS\.map\(\(d\) => d\.id\)/.test(menu) && /removeDropdowns\(TRANCE_DROPDOWNS\)/.test(menu), true);
 check("  None takes the fade off at once", /now === "none" && was !== "none"\) onToggle\("tranceScreenFade", false\)/.test(menu), true);
 
 console.log(`trance-spiral: ${pass}/${pass + fail} passed`);

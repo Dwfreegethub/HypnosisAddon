@@ -69,7 +69,7 @@ const under = () => session.isHypnotized();
 
 storage.setFeature("hypnoEnabled", true);
 check("on to begin with", S.safewordIsOff(), false);
-session.forceTrance(KAY, 60, 60);
+session.forceTrance(KAY, 60);
 session.safeword();
 check("the safeword ends a trance", under(), false);
 
@@ -100,7 +100,7 @@ check("two yeses turn it off", S.safewordIsOff(), true);
 check("  and she is told who can undo it", local.at(-1), "[Your safeword is off. Only your BC owner or a full keyholder can turn it back on.]");
 
 // While off.
-session.forceTrance(KAY, 60, 60);
+session.forceTrance(KAY, 60);
 local = [];
 session.safeword();
 check("the safeword does nothing now", under(), true);

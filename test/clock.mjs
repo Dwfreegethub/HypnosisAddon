@@ -66,13 +66,14 @@ check("13pm is not a time", min("at 13pm kneel"), null);
 check("describe", C.describeClock(21 * 60 + 5), "9:05 pm");
 
 // --- planting ------------------------------------------------------------------------------------------
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "forcedSpeech"]) storage.setFeature(k, true);
 storage.setFeature("tranceCannotMove", false);
 voice.setCommandPacing(false);
 const say = (line) => { toHyp = []; voice.handleSpokenLine(HYP, line); drain(); };
 const clocks = () => storage.listTriggers().filter((t) => t.fireOn === "clock");
 const plant = (line) => {
-	session.forceTrance(HYP, 80, 80);
+	session.forceTrance(HYP, 80);
 	say(line);
 	say("Missy, remember trigger");
 	lastPlantNotes = toHyp.join(" ");
@@ -82,7 +83,7 @@ let lastPlantNotes = "";
 const tick = (to) => { clock = to; const n = voice.checkDueCompulsions(clock); drain(); return n; };
 
 // Chat is not a compulsion.
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 say("Missy, see you tomorrow at 9pm");
 check("chat with a time starts nothing", voice.parseCondition("Missy, see you tomorrow at 9pm")?.fireOn ?? null, null);
 say("Missy, kneel at 9pm");
@@ -136,7 +137,7 @@ tick(at(21, 0, 17));
 check("back on the 17th", spoken, ["daily", "daily"]);
 
 // In a trance at 9pm: it waits (within the hour).
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 tick(at(21, 0, 18));
 check("in a trance: waits", spoken.length, 2);
 session.wakeByHypnotist(HYP);

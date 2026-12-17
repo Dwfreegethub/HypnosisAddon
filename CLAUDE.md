@@ -27,6 +27,14 @@ own design copy for. So it now points, and does not duplicate.
 | What shipped when, and why | `docs/CHANGELOG.md` — newest first. Add an entry there, not in `design.md` |
 | What players are told changed | `CHANGELOG.md` at the repo root, linked from the README — plain language, newest first. See rule 13 |
 | Known faults and decided fixes | `docs/design.md` → *Known Bugs* |
+| **Adding or changing a permission, or any other tick box** | `src/permissions.ts`, top comment: one entry there, then the wiki's Settings-Reference. What it lets go of when unticked is on that state's entry in `src/held.ts` |
+| **Adding or changing a trigger option** (works once, lasts 2 hours, whole words…) | `src/trigger-options.ts`, top comment: one entry there, one field on `Trigger` in `storage.ts`, then the wiki's Triggers page |
+| **Adding or changing a touch** (a verb, its phantom, its popup chip, its hard limit) | `src/touches.ts`, top comment: one entry there, its verb in `OBJECT_VERBS` in `voice.ts`, a sample in `test/touches.mjs`, then the wiki's Commanded-Activities. The checks a new spoken command needs are in `src/command-gate.ts` |
+| **Adding a binding she can imagine, a word for one, or a garment word** | `src/bindings.ts` (words, BC item per part) or `src/garments.ts`: one entry; a line in `test/illusion-edges.mjs` |
+| **A command that makes her DO something** (a touch, undressing) | `src/order-line.ts`: go through `orderIndex`, or `order: true` in the suggestion table, so "I kiss your neck" and "do not strip" are not orders. Samples in `test/order-line.mjs` |
+| **Adding or changing what sets off a compulsion** (waking, arriving, a time of day…) | `src/compulsion-kinds.ts`, top comment: one entry there, its fields on `Trigger` in `storage.ts`, a sample in `test/compulsion-kinds.mjs`, then the wiki's Triggers page. Something new done TO her is an entry in `src/compulsion-acts.ts` instead |
+| **Adding or changing something that holds her** (a freeze, pet speech, a sense…) | `src/held.ts`, top comment: one entry there and its field on `SavedHeld`, then a sample in `test/held.mjs` |
+| **Adding or changing a setting** (a dropdown or a number) | `src/settings.ts`, top comment: one entry there, one field in `storage.ts`, then the wiki's Settings-Reference |
 | **Anything touching the induction roll, the AFK/prompt-timeout path, settings defaults, or extreme mode** | `docs/declared-skill-proposal.md` **first** — its decisions are settled and not all folded into `design.md` yet. §10 is the list of what is still open; §11 is what has *not* been verified |
 | Engineering record, BC API traps | `README.md` |
 | BC pose names, categories and the pose API | `docs/bc-pose-reference.md` (verified by DW, 2026-09-23) |
@@ -61,7 +69,7 @@ The reasoning for each is in the Orientation section; this is the checklist.
    - **Safeword off (v1.27.0, DW 2026-11-28, `src/safeword-off.ts`):** she may turn her own safeword off after two warnings; her BC owner holding full keys may do it without asking; another full keyholder needs her Accept. Only her owner or a full keyholder turns it back on. While off, unticking Hypnosis Enabled, importing settings and a setup that switches hypnosis off are held too. `/echs reset confirm` and switching the userscript off remain; keyholders can still untick Hypnosis Enabled. A refused safeword always says so and how out.
    - Never mention `exit_extreme` in help, the wiki or changelogs.
 3. **Never write `Player.Appearance` for the illusion.** It is server-synced and corruptible. The illusion is a shadow character on the subject's own screen.
-4. **Chemical depth never writes anything permanent nor lies to the subject about their own state.** That is the `earnedOnly` split in `depth.ts`.
+4. **Anything that outlives the trance, or lies to the subject about their own state, comes only from someone the subject chose.** That is "Lasting effects are for" (`lasting.ts`, v1.60.0, DW): every way of giving an illusion, a trigger or a carried suggestion asks `lastingRefusal()`. It replaced the `earnedOnly` depth split; there is one depth now, arousal and deepening included.
 5. **A silent success is indistinguishable from a silent failure.** Anything that refuses, or runs without landing, says so.
 6. **If a step cannot fail, it is not testing anything.** Every harness step states its expected result and what failure looks like.
 7. **No BCX or LSCG code, ever.** Technique reference only, with the source named in a comment.
@@ -82,8 +90,8 @@ The reasoning for each is in the Orientation section; this is the checklist.
   later release re-apply the same changes and conflict. Never delete `dev` when merging it. The
   first was #95 (v1.0.1 RC).
 - **Before a release (v1.15.0):** set `UPDATE_NOTE` in `src/update.ts` to the version going out and
-  one or two plain sentences from its CHANGELOG headlines (no `<`, `>` or `&`; it goes into chat as
-  HTML). That is what every stable player sees in the update beep. Forgotten, it says only "ECHS was
+  one or two plain sentences from its CHANGELOG headlines (shown as plain
+  text since v1.66.2). That is what every stable player sees in the update beep. Forgotten, it says only "ECHS was
   updated to vX".
 - **FUSAM** lists ECHS from GitHub Pages (`type: "script"`, since 2026-11-01):
   `dwfreegethub.github.io/HypnosisAddon/HypnosisAddon.js` is `main`'s `cdn/HypnosisAddon.js`
@@ -131,7 +139,7 @@ are committed in the same PR.** `npm run build` only writes `dist/`, which is no
 loader players install and the bundle it fetches are the two root copies. v0.85.2 and v0.85.3 were
 merged without it and sat unpublished until DW noticed the manager still said 0.85.1.
 
-Run `npm test` after any change to `src/voice.ts`, `src/voice-activities.ts` or `src/voice-common.ts` — overlapping suggestion wording is the easiest
+Run `npm test` after any change to `src/voice.ts`, `src/trigger-words.ts`, `src/voice-activities.ts` or `src/voice-common.ts` — overlapping suggestion wording is the easiest
 mistake in this codebase to make and the hardest to see by hand. Read the check count off the test
 output, not off any document.
 

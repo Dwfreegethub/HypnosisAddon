@@ -139,7 +139,7 @@ for (const key of ["kneel-spread", "legs-spread", "legs-closed", "all-fours", "l
 // --- the two groups, spoken ----------------------------------------------------------------
 storage.setFeature("hypnoEnabled", true);
 storage.setFeature("postureControl", true);
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 
 reset();
 say("Missy, kneel.");
@@ -198,7 +198,7 @@ check("the safeword undoes our kneel and leaves her arms", poses(), ["OverTheHea
 CharacterSetActivePose(Player, null);
 
 // A pose she changed out of herself is hers now: ending the session must not reset it.
-session.forceTrance(HYP, 80, 80);
+session.forceTrance(HYP, 80);
 say("Missy, kneel.");
 CharacterSetActivePose(Player, "AllFours");
 session.safeword();

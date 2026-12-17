@@ -73,7 +73,7 @@ const phase = () => (session.describeSession().match(/session: (\w+)/) ?? [])[1]
 const toHyp = () => wire.filter((m) => m.type === "trigger-status").map((m) => m.text);
 const under = () => {
 	session.safeword();
-	check("setup: under", session.forceTrance(HYP, 60, 60), null);
+	check("setup: under", session.forceTrance(HYP, 60), null);
 	local = []; wire = [];
 };
 

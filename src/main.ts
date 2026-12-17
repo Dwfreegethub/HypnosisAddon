@@ -4,7 +4,9 @@ import { log, warn, info } from "./log";
 import { handleIncomingHidden, sendHiddenMessage } from "./messaging";
 import { takePendingFor } from "./popup-items";
 import { installCommands, consumeSuppressFlag } from "./commands";
-import { installEffectAllowList, installEffectHooks, isSpeechBlocked, isForcedSpeech, drawTranceVeil, drawCommandPulse, heldByUs, SPIRAL_ALPHAS } from "./effects";
+import { installEffectAllowList, installEffectHooks, isSpeechBlocked, isForcedSpeech, heldByUs } from "./effects";
+import { installPoseHold } from "./poses";
+import { drawTranceVeil, drawCommandPulse, SPIRAL_ALPHAS } from "./screen-effects";
 import { announce, announceOthersFade } from "./flavor";
 import { installMenu } from "./menu";
 import { installIllusion } from "./illusion";
@@ -15,7 +17,7 @@ import { installSessionItems } from "./session-items";
 import { installGroup, noteOwnGroupLine } from "./group";
 import { installPoseWatch } from "./pose-watch";
 import { installWithoutEchs, onSettingChanged } from "./without-echs";
-import { onReportWithoutChange } from "./storage";
+import { onChoiceChange, type ReportWithout } from "./storage";
 import { installPrompt } from "./prompt";
 import { installRemote } from "./remote";
 import { installSession, noteInductionLine, noticeTrustLine } from "./session";
@@ -30,7 +32,7 @@ import { installPetSpeech } from "./pet-speech";
 import { installMustSay } from "./must-say";
 import { installBadge } from "./badge";
 import { installPopup } from "./popup";
-import { installTriggers } from "./triggers";
+import { installTriggers } from "./trigger-notes";
 import { installDrugs } from "./drugs";
 import { installSelfTouch } from "./selftouch";
 import { installDenial } from "./denial";
@@ -255,6 +257,8 @@ safely("effect allow-list", installEffectAllowList);
 // Our effects count on this client even when another add-on wipes the Emoticon item they ride on,
 // and are put back on it before our appearance syncs — see effects.ts, "held by US".
 safely("effect hooks", () => installEffectHooks(modApi));
+// "You cannot move" holds her pose as well (poses.ts).
+safely("pose hold", () => installPoseHold(modApi));
 
 // Our room lines arrive with one star, even when another add-on skips BC's strip (notify.ts).
 safely("room line guard", () => installRoomLineGuard(modApi));
@@ -410,7 +414,7 @@ safely("bondage picker send", () => {
 	}) as any);
 });
 safely("without-ECHS report", () => {
-	onReportWithoutChange(onSettingChanged);
+	onChoiceChange("reportWithout", (v) => onSettingChanged(v as ReportWithout));
 	installWithoutEchs(modApi);
 });
 // "You cannot take it off" (v1.19.4): her own removal of a held item, refused on her client.

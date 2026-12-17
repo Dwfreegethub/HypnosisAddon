@@ -80,7 +80,7 @@ check("5 seconds is too short", /10 seconds/.test(chain.stepRefusal([], 5_000, f
 check("the whole chain at most 30 days", /30 days/.test(chain.stepRefusal([29 * 86_400_000], 2 * 86_400_000, true) ?? ""), true);
 // Her own limits (v1.47.0, decision 9): only tighter, and for her owner too. Failure: her limit
 // ignored for the owner, or loosening ECHS's.
-check("her 3 steps: a 4th refused, owner too", /her own settings allow at most 3 later steps/.test(chain.stepRefusal(Array(3).fill(60_000), 60_000, true, { steps: 3 }) ?? ""), true);
+check("her 3 steps: a 4th refused, owner too", /their own settings allow at most 3 later steps/.test(chain.stepRefusal(Array(3).fill(60_000), 60_000, true, { steps: 3 }) ?? ""), true);
 check("her 3 steps: a 3rd fine", chain.stepRefusal(Array(2).fill(60_000), 60_000, true, { steps: 3 }), null);
 check("her none: no later steps", /allow no later steps/.test(chain.stepRefusal([], 60_000, true, { steps: 0 }) ?? ""), true);
 check("her 30 minutes: an hour refused, owner too", /at most 30 minutes between steps/.test(chain.stepRefusal([], 3_600_000, true, { waitMs: 1_800_000 }) ?? ""), true);
@@ -90,17 +90,19 @@ storage.setChainStepLimit("3");
 storage.setChainWaitLimit("30");
 check("settings: set", storage.ownChainLimits(), { steps: 3, waitMs: 1_800_000 });
 storage.setChainStepLimit("7");
-check("settings: an unknown choice is no limit", storage.getChainStepLimit(), "max");
+check("settings: an unknown choice changes nothing", storage.getChainStepLimit(), "3");
+storage.setChainStepLimit("max");
 storage.setChainWaitLimit("max");
 
 // --- planting by speech ------------------------------------------------------------------------------
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "triggerControl", "movementRestriction", "forcedSpeech"]) storage.setFeature(k, true);
 storage.setTriggerScope("hypnotist");
 storage.setTriggerDuration(10);
 voice.setCommandPacing(false);
 let clock = Date.now();
 Date.now = () => clock;
-const under = (who = HYP) => session.forceTrance(who, 80, 80);
+const under = (who = HYP) => session.forceTrance(who, 80);
 const say = (line, who = HYP) => { voice.handleSpokenLine(who, line); drainPaced(); };
 const find = (w) => storage.listTriggers().find((t) => t.phrase === w);
 const plant = (lines, wake = true) => {
@@ -249,7 +251,7 @@ chain.registerBigPlanter((m) => m === HYP);
 storage.setChainStepLimit("1");
 toHyp = [];
 plant(["Missy, your trigger word is limited, you will say a, 1 minute later you will say b, 1 minute later you will say c"]);
-check("her 1 step: only one recorded, for her owner too", [find("limited")?.then?.length, heard(/her own settings allow at most 1 later step/)], [1, true]);
+check("her 1 step: only one recorded, for her owner too", [find("limited")?.then?.length, heard(/their own settings allow at most 1 later step/)], [1, true]);
 storage.setChainStepLimit("max");
 chain.registerBigPlanter(() => false);
 
@@ -296,6 +298,18 @@ check("spent but kept while its chain runs", [!!find("once more"), find("once mo
 tick(31_000);
 check("its chain still fires", spoken, ["x", "y"]);
 check("then it is gone", find("once more"), undefined);
+
+// --- too big to save (v1.61.2) ------------------------------------------------------------------------------
+// Failure: the re-plant is refused but the trigger it would have replaced is gone as well.
+plant(["Missy, your trigger word is keepsake, you will say old"]);
+const filler = Array.from({ length: 200 }, (_, i) => ({ ...find("keepsake"), phrase: "", key: `filler${i}`, fireOn: "speak", watchName: "nobody", actions: Array.from({ length: 8 }, () => `say:1:${Array.from({ length: 12 }, () => Math.random().toString(36).slice(2)).join("")}`) }));
+storage.saveTriggers(filler);
+check("the settings are too big for a chain", storage.settingsSize() > storage.SETTINGS_SAFE_SIZE, true);
+toHyp = [];
+plant(["Missy, your trigger word is keepsake, you will say new, 1 minute later you will say newer"]);
+check("a chain too big to save: refused", heard(/Not saved: .*The "keepsake" they already had stays as it was/), true);
+check("  the old trigger is still there", [find("keepsake")?.actions, find("keepsake")?.then], [["say:1:old"], undefined]);
+for (const f of filler) storage.forgetTrigger(f.key);
 
 // --- refusals ---------------------------------------------------------------------------------------------
 // Failure: an unknown step kept as an empty step, too many steps or too long a wait allowed, or a step

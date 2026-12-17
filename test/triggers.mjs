@@ -44,7 +44,7 @@ const { depth, voice, storage, triggers, timers, session, build } = await import
 // so these suites have to say how deep the subject is, the way a real induction would. Set
 // once here: every case below assumes a trance deep enough to work in, and the ones that
 // test the gate itself lower it explicitly.
-depth.setCurrentDepths(80, 80);
+depth.setCurrentDepth(80);
 
 let pass = 0, fail = 0;
 const check = (label, got, want) => {
@@ -65,6 +65,7 @@ check("ordinary line", p("Missy, you cannot move"), null);
 check("self-referential ignored", p("i will set a trigger"), null);
 
 // --- gates ---
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 for (const k of ["hypnoEnabled", "movementRestriction", "speechRestriction", "postureControl"]) storage.setFeature(k, true);
 storage.setFeature("triggerControl", false);
 storage.setTrustValue(HYP, "GameBot", 70);
@@ -78,33 +79,21 @@ storage.setFeature("triggerControl", true);
 // DEPTH is the gate as of v0.50.0, not trust. Trust decided how deep this induction could
 // go; planting asks only whether they got there.
 storage.setTrustValue(HYP, "GameBot", 90);
-depth.setCurrentDepths(30, 30); // Yielding — nowhere near the Deep that planting needs
+depth.setCurrentDepth(30); // Yielding — nowhere near the Deep that planting needs
 triggers.beginRecording(HYP, "GameBot", "sleepy");
 check("refused above the tier's floor", /needs 60 \[Deep\]/.test(lastToHypnotist()), true);
 check("  nothing recorded", triggers.isRecording(), false);
 check("  and high trust does not buy it", /trust/.test(lastToHypnotist()), false);
 
-// Deep enough in the FULL sense but not the earned one: arousal got them there, and arousal
-// may never write something that outlives the session. The rule the two depths exist for.
-depth.setCurrentDepths(80, 30);
-triggers.beginRecording(HYP, "GameBot", "sleepy");
-check("arousal cannot buy a trigger", triggers.isRecording(), false);
-check("  and says why", /arousal does not count/.test(lastToHypnotist()), true);
-// DW, 2026-11-05: deepening cannot raise earned depth. Failure: the refusal sends them back to try it.
-check("  and does not tell them to take her deeper", /Take them deeper/.test(lastToHypnotist()), false);
-// DW, 2026-11-05: opened to arousal, the gate reads full depth, so going deeper does help.
-// Failure: a hypnotist who could get there is told nothing about how.
-storage.setChemicalReach("triggerControl", true);
-depth.setCurrentDepths(30, 30);
+// Too shallow: refused, and told what helps.
+depth.setCurrentDepth(30);
 sentToHypnotist = [];
 triggers.beginRecording(HYP, "GameBot", "sleepy");
-check("opened to arousal, too shallow: refused", triggers.isRecording(), false);
+check("too shallow: refused", triggers.isRecording(), false);
 check("  and told to take her deeper", /Take them deeper first\.$/.test(lastToHypnotist()), true);
-check("  not told arousal does not count, which would be false", /arousal does not count/.test(lastToHypnotist()), false);
-storage.setChemicalReach("triggerControl", false);
 
 // --- record and commit ---
-depth.setCurrentDepths(80, 80);
+depth.setCurrentDepth(80);
 storage.setTrustValue(HYP, "GameBot", 70);
 triggers.beginRecording(HYP, "GameBot", "sleepy time");
 check("recording started", triggers.isRecording(), true);
@@ -299,7 +288,7 @@ check("and fires while still trusted", said.length, 1);
 // A trigger already planted keeps firing whatever the depth is now — the whole point of one
 // is that it works outside a trance, where there is no depth at all. Firing is gated by the
 // trigger's own scope and by each action's permission, not by how deep you are today.
-depth.setCurrentDepths(0, 0);
+depth.setCurrentDepth(0);
 said = [];
 voice.handleSpokenLine(HYP, "look away");
 check("a planted trigger fires with no trance at all", said.length, 1);
@@ -309,7 +298,7 @@ check("a planted trigger fires with no trance at all", said.length, 1);
 storage.forgetAllTriggers();
 triggers.beginRecording(HYP, "GameBot", "look back");
 check("  though nothing new can be planted", triggers.isRecording(), false);
-depth.setCurrentDepths(80, 80);
+depth.setCurrentDepth(80);
 storage.setTrustValue(HYP, "GameBot", 70);
 
 // --- "is it holding me right now" ------------------------------------------------------
@@ -594,36 +583,20 @@ storage.forgetAllTriggers();
 storage.setFeature("hypnoEnabled", true);
 storage.setFeature("triggerControl", true);
 storage.setDepthOverride("triggerControl", "drifting"); // let planting reach shallow depths at all
-depth.setCurrentDepths(5, 5); // below the ghost threshold (10)
+depth.setCurrentDepth(5); // below the ghost threshold (10)
 sentToHypnotist = [];
 triggers.beginRecording(HYP, "GameBot", "dead on arrival");
 check("planting below the ghost line is refused", triggers.isRecording(), false);
 check("  and the hypnotist is told it would be a ghost", /ghost|faint/i.test(lastToHypnotist()), true);
-// Which advice is true depends on which depth it would be planted at (DW, 2026-11-05). Failure:
-// told to take her deeper when that changes nothing, or not told when it would work.
-check("  earned-only: not told to take her deeper", /Take them deeper/.test(lastToHypnotist()), false);
-check("  told what would help", /earned depth.*more trust and a new induction/.test(lastToHypnotist()), true);
-storage.setChemicalReach("triggerControl", true);
-storage.setDepthOverride("triggerControl", 8);
-depth.setCurrentDepths(9, 3); // earned misses the gate, so it plants at full depth: deeper would help
-sentToHypnotist = [];
-triggers.beginRecording(HYP, "GameBot", "dead on arrival");
-check("opened to arousal, planted at full depth: refused as a ghost", /ghost/.test(lastToHypnotist()), true);
-check("  and told to take her deeper", /Take them deeper first\.$/.test(lastToHypnotist()), true);
-depth.setCurrentDepths(40, 9); // opened, but earned clears the gate, so it plants at earned depth
-sentToHypnotist = [];
-triggers.beginRecording(HYP, "GameBot", "dead on arrival");
-check("opened to arousal, planted at earned depth: refused as a ghost", /ghost/.test(lastToHypnotist()), true);
-check("  and not told to take her deeper, which would change nothing", /Take them deeper/.test(lastToHypnotist()), false);
-storage.setChemicalReach("triggerControl", false);
+check("  and to take her deeper", /Take them deeper first\.$/.test(lastToHypnotist()), true);
 storage.setDepthOverride("triggerControl", "drifting");
 // Just above the threshold it plants — shallow, but able to fire.
-depth.setCurrentDepths(15, 15);
+depth.setCurrentDepth(15);
 triggers.beginRecording(HYP, "GameBot", "faint but alive");
 check("just above the ghost line plants", triggers.isRecording(), true);
 triggers.cancelRecording();
 storage.setDepthOverride("triggerControl", "deep"); // restore the default gate
-depth.setCurrentDepths(80, 80);
+depth.setCurrentDepth(80);
 storage.forgetAllTriggers();
 
 // --- Phrase uniqueness and override (v0.74.0) --------------------------------------------
@@ -647,7 +620,7 @@ const plantBy = (phrase, by, byName, depthAt) => {
 const holds = (phrase) => (t) => t.phrase === phrase; // stand-in for isTriggerInEffect
 
 // MIN length is now 5, on the plant path only.
-depth.setCurrentDepths(80, 80);
+depth.setCurrentDepth(80);
 sentToHypnotist = [];
 triggers.beginRecording(HYP, "GameBot", "cat");
 check("phrase under 5 chars is refused", triggers.isRecording(), false);
@@ -666,7 +639,7 @@ storage.forgetAllTriggers();
 
 // Exact + same installer → override, even at a SHALLOWER depth than the original.
 plantBy("ownword", HYP, "GameBot", 80);
-depth.setCurrentDepths(20, 20); // shallower than the 80 it was planted at
+depth.setCurrentDepth(20); // shallower than the 80 it was planted at
 triggers.beginRecording(HYP, "GameBot", "ownword", holds("nothing"));
 check("own exact re-plant is allowed even shallower", triggers.isRecording(), true);
 triggers.recordAction("speech-block");
@@ -678,14 +651,14 @@ storage.forgetAllTriggers();
 
 // Exact + different installer → gated on earned depth vs the stored plantedDepth.
 plantBy("theirword", OTHER, "Someone", 40);
-depth.setCurrentDepths(30, 30); // earned 30 <= their 40
+depth.setCurrentDepth(30); // earned 30 <= their 40
 sentToHypnotist = [];
 triggers.beginRecording(HYP, "GameBot", "theirword", holds("nothing"));
 check("cannot take a deeper-planted word", triggers.isRecording(), false);
 check("  told 'not deep enough'", /not deep enough/.test(lastToHypnotist()), true);
 check("  WITHOUT leaking their planting depth (no number)", /\d/.test(lastToHypnotist()), false);
 
-depth.setCurrentDepths(60, 60); // earned 60 > their 40
+depth.setCurrentDepth(60); // earned 60 > their 40
 triggers.beginRecording(HYP, "GameBot", "theirword", holds("nothing"));
 check("can take it when deep enough", triggers.isRecording(), true);
 triggers.recordAction("movement-block");
@@ -697,7 +670,7 @@ storage.forgetAllTriggers();
 
 // A subject's OWN re-plant is maintenance, not displacement — the ordinary line.
 plantBy("mineword", HYP, "GameBot", 60);
-depth.setCurrentDepths(60, 60);
+depth.setCurrentDepth(60);
 triggers.beginRecording(HYP, "GameBot", "mineword", holds("nothing"));
 triggers.recordAction("movement-block");
 const ownLine = triggers.commitRecording(holds("nothing"));
@@ -705,7 +678,7 @@ check("own re-plant gets the ordinary line, not displacement", /comes loose/.tes
 storage.forgetAllTriggers();
 
 // Containment either way is a collision and NEVER overrides.
-depth.setCurrentDepths(80, 80);
+depth.setCurrentDepth(80);
 plantBy("sleepy time", OTHER, "Someone", 80);
 sentToHypnotist = [];
 triggers.beginRecording(HYP, "GameBot", "sleepy time now", holds("nothing")); // contains theirs
@@ -730,13 +703,13 @@ triggers.beginRecording(HYP, "GameBot", "holdword", holds("holdword"));
 check("own word refused while it is holding her", triggers.isRecording(), false);
 check("  and says it is holding her", /holding/.test(lastToHypnotist()), true);
 plantBy("graspword", OTHER, "Someone", 40);
-depth.setCurrentDepths(60, 60); // entitled, but it is holding
+depth.setCurrentDepth(60); // entitled, but it is holding
 triggers.beginRecording(HYP, "GameBot", "graspword", holds("graspword"));
 check("an entitled take is still refused while it holds her", triggers.isRecording(), false);
 storage.forgetAllTriggers();
 
 // Rename-in-place: a start phrase mid-recording renames, keeping the recorded actions.
-depth.setCurrentDepths(80, 80);
+depth.setCurrentDepth(80);
 triggers.beginRecording(HYP, "GameBot", "firstname", holds("nothing"));
 triggers.recordAction("movement-block");
 triggers.recordAction("speech-block");
@@ -762,7 +735,7 @@ storage.forgetAllTriggers();
 triggers.beginRecording(HYP, "GameBot", "raceword", holds("nothing"));
 triggers.recordAction("movement-block");
 plantBy("raceword", OTHER, "Someone", 90); // planted mid-recording, deeper than we can take
-depth.setCurrentDepths(30, 30);
+depth.setCurrentDepth(30);
 sentToHypnotist = [];
 const heldOpen = triggers.commitRecording(holds("nothing"));
 check("a commit-time collision holds the recording open", triggers.isRecording(), true);
@@ -775,7 +748,7 @@ storage.forgetAllTriggers();
 // the yes/no oracle can't be bisected. The characterised forms (vague containment, not-deep)
 // are asserted above while the counter was still under the cap; four have fired by now, so a
 // short run of fresh collisions is over the cap and comes back flat.
-depth.setCurrentDepths(80, 80);
+depth.setCurrentDepth(80);
 plantBy("limitword", OTHER, "Someone", 90);
 let lastRefusal = "";
 for (let i = 0; i < 3; i++) {
@@ -787,7 +760,7 @@ check("collision refusals go flat once the cap is passed", /too many trigger att
 check("  and the flat form leaks nothing", /limitword|\d/.test(lastRefusal), false);
 storage.forgetAllTriggers();
 storage.setDepthOverride("triggerControl", "deep");
-depth.setCurrentDepths(80, 80);
+depth.setCurrentDepth(80);
 
 // --- a trance teardown aborts an in-progress recording (v0.74.4) --------------------------
 // A recording only ever exists mid-trance (beginRecording requires a live session). If the
@@ -795,7 +768,7 @@ depth.setCurrentDepths(80, 80);
 // to include the half-built trigger — otherwise isRecording() stays true and the body-part and
 // activity-command paths (which record before the session gate) can still feed it.
 storage.forgetAllTriggers();
-depth.setCurrentDepths(80, 80);
+depth.setCurrentDepth(80);
 triggers.beginRecording(HYP, "GameBot", "halfbuilt");
 triggers.recordAction("movement-block");
 check("a recording is in progress", triggers.isRecording(), true);

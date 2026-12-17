@@ -13,7 +13,7 @@
 // paced steps it adds. fireTrigger (voice.ts) keeps what is around them: the drop, hard limits, the
 // pacing, the auto-release, saving. Speaking for her is voice.ts's, so it comes in the FireContext.
 //
-// Import rule: this module imports triggers.ts, so triggers.ts gets describeAction by registration
+// Import rule: this module imports trigger-record.ts, so trigger-record.ts gets describeAction by registration
 // (registerActionDescriber) rather than importing it. That also ends the old triggers.ts <-> voice.ts
 // import cycle.
 
@@ -23,13 +23,15 @@ import { tellPlayer } from "./notify";
 import { announce } from "./flavor";
 import { depthAllows } from "./depth";
 import { heldByUs } from "./effects";
-import { DROP_ACTION, REACT_PREFIX, parseSayAction, describeConditionFor, registerActionDescriber, type TriggerCondition } from "./triggers";
+import { DROP_ACTION, REACT_PREFIX, parseSayAction, registerActionDescriber } from "./trigger-record";
+import { describeConditionFor } from "./trigger-conditions";
+import type { TriggerCondition } from "./compulsion-kinds";
 import { parsePhantomId, describePhantom, feelPhantom } from "./phantom";
 import { parsePetId, describePet, applyPet, releasePet, petLine } from "./pet-speech";
 import { parseMustSayAction, describeMustSay, requireSay } from "./must-say";
 import { REAL_ACTION, makeReal, unmakeReal, bindingsShown, realTook } from "./feel-real";
 import { parseSeeId, describeSee, seeLine, SEE_PREFIX } from "./see";
-import { showSee, clearIllusion } from "./illusion";
+import { showSee, clearIllusion, undoSee, alreadyWorn } from "./illusion";
 import { parseActId, BARE_ACTS, activityWord, performActivityAction } from "./voice-activities";
 import { BODY_PARTS, setBodyPartBlocked, setAllSelfTouchBlocked } from "./selftouch";
 import { registerCarryHandlers } from "./carry";
@@ -235,7 +237,7 @@ export const ACTION_KINDS: ActionKind[] = [
 				() => {
 					if (!bindingsShown()) return;
 					const now = getFeatures();
-					const r = makeReal((k) => (!now[k] ? "not enabled" : depthAllows(k, ctx.strength, ctx.strength) ? null : "too weak a trigger"));
+					const r = makeReal((k) => (!now[k] ? "not enabled" : depthAllows(k, ctx.strength) ? null : "too weak a trigger"));
 					if (realTook(r)) tellPlayer("The bindings stop being a picture. They hold you.");
 				},
 			],
@@ -253,7 +255,11 @@ export const ACTION_KINDS: ActionKind[] = [
 			const see = parseSeeId(id);
 			if (see && getFeatures().illusionControl) showSee(see);
 		},
-		undo: () => clearIllusion(),
+		undo: (id) => {
+			const see = parseSeeId(id);
+			if (see) undoSee(see);
+			else clearIllusion();
+		},
 		// A hold, under Illusions, at its depth (v1.21.0).
 		fire: {
 			gate: "illusionControl",
@@ -263,7 +269,7 @@ export const ACTION_KINDS: ActionKind[] = [
 				const see = parseSeeId(id)!;
 				return [
 					() => {
-						if (getFeatures().illusionControl && showSee(see)) tellPlayer(seeLine(see));
+						if (getFeatures().illusionControl && !alreadyWorn(see) && showSee(see)) tellPlayer(seeLine(see));
 					},
 				];
 			},
@@ -347,6 +353,6 @@ export function undoAction(id: string): void {
 	else suggestions?.undo(id);
 }
 
-// Registered at module load, so neither carry.ts nor triggers.ts imports this file (or voice.ts).
+// Registered at module load, so neither carry.ts nor trigger-record.ts imports this file (or voice.ts).
 registerCarryHandlers(reapplyAction, undoAction);
 registerActionDescriber(describeAction);

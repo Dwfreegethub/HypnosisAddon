@@ -10,7 +10,7 @@ There are three ways for a suggestion to outlast an active session:
 * **Compulsion:** A trigger with no word. It waits for something to happen instead: a set time after you wake, someone coming into the room, or someone speaking.
 * **Carry-Forward Suggestion:** A suggestion that remains active on your character after you wake up.
 
-By default, all three require reaching a **Deep (60)** trance level on genuine **Earned Depth** (built over time through trust and interaction; not temporary arousal). Depth thresholds can be customized in your Depth tab. See [Depth and Trust](Depth-and-Trust).
+By default, all three need a **Deep (60)** trance, and [someone you let use them](Depth-and-Trust#lasting-effects-who-may-use-them) (*Lasting effects are for*, on your Triggers tab: owner, lovers and friends unless you change it). Depth thresholds can be customized in your Depth tab. See [Depth and Trust](Depth-and-Trust).
 
 ---
 
@@ -45,6 +45,8 @@ Between naming the trigger and saying *"remember trigger"*, the hypnotist can sh
 | *"Missy, anyone can use it"* · *"your owner can use it too"* · *"your lovers can use it"* · *"your friends can use it"* · *"only I can use it"* | Asks for who may fire it. The subject's own setting is the ceiling (see [Trigger Scope](#6-trigger-scope-who-can-fire-your-triggers)). |
 | *"Missy, only when you hear it exactly"* | The trigger fires only on the whole words, never inside a longer word. |
 
+One line can ask for several: *"Missy, this trigger works once and lasts 2 hours"* (since v1.62.0; before, only the first counted).
+
 Small words around these are fine (*"it will **also** last forever"*, *"it **still** works every time"*), and the *"it"* can be left out when the line starts with *"will"*: *"Missy, will work every time, you hear me?"* (since v1.29.4).
 
 The subject's settings always win. If they cap how long a trigger may last, or who may fire it, the hypnotist is told what changed when the trigger is saved.
@@ -66,7 +68,7 @@ A drop follows the same rules as an ordinary hypnosis attempt. It does not work 
 
 **This is the only way to make the subject speak.** There is no command that makes them say something on the spot; you plant the words in a trigger, and they are said when the trigger fires.
 
-**You need:** the subject's **Made to Speak** permission ticked (Permissions tab, off by default), and the subject under deeply enough to plant a trigger (**Deep** on earned depth by default; the words themselves need **Entranced**).
+**You need:** the subject's **Made to Speak** permission ticked (Permissions tab, off by default), and the subject under deeply enough to plant a trigger (**Deep** by default, from someone they let use lasting effects; the words themselves need **Entranced**).
 
 **Planting it, in one line:**
 
@@ -332,7 +334,7 @@ A faded trigger does not switch off abruptly: **its current remaining strength d
 * A Deep-tier trigger that has decayed down to a Yielding level will still successfully fire its Yielding-tier actions (like freezing), but its deeper actions (like undressing) will fail to take hold.
 * If a trigger decays completely, hearing the phrase produces a slight internal pull without executing actions.
 
-*(Note: Triggers permitted to unlock via arousal rather than earned depth decay rapidly regardless of your settings).*
+*(Triggers planted with arousal's help before v1.60.0 still fade fast, whatever your settings. New ones all fade at the speed you chose.)*
 
 ---
 

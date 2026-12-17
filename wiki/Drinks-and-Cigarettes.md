@@ -36,7 +36,7 @@ Capital letters don't matter, so `[Echs:Relax]` works too. Anyone can craft one,
 - Relax and stimulate cancel each other out.
 - **It adds to arousal.** Being aroused *and* relaxed is more than either alone, and a stimulant takes away from what arousal is doing.
 
-**What it reaches:** the same things arousal does. That means whether an induction lands, how deep it goes, sinking deeper, and fighting back up. Like arousal, it **never** counts toward the three earned-only features (illusion, triggers, carry-forward) unless you opened those to chemicals yourself on the Depth tab.
+**What it reaches:** the same things arousal does. That means whether an induction lands, how deep it goes, sinking deeper, and fighting back up. Like arousal, it never decides **who** may use illusions, triggers and suggestions that outlive the trance: that is your *Lasting effects are for* setting.
 
 ---
 

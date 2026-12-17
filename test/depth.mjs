@@ -9,6 +9,7 @@ globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, s
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 
 const { depth, storage } = await import("./harness-bundle.mjs");
+storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
 
 let pass = 0, fail = 0;
 const check = (label, got, want) => {
@@ -37,41 +38,21 @@ check("the illusion is Deep", depth.requiredTier("illusionControl"), "deep");
 check("triggers are Deep", depth.requiredTier("triggerControl"), "deep");
 check("carrying is Deep", depth.requiredTier("carryForward"), "deep");
 
-// --- the two-depth rule, which is the whole reason this is not one number -------------------
-// Three features are earned-only. Every other one takes the full depth, chemicals included.
-const earned = depth.DEPTH_GATES.filter((g) => g.earnedOnly).map((g) => g.key).sort();
-check("exactly three are earned-only", earned, ["carryForward", "illusionControl", "triggerControl"]);
+// --- one depth (v1.60.0) ----------------------------------------------------------------------
+// The lasting effects read the same depth as everything else. Who may use them: test/lasting.mjs.
+for (const key of ["triggerControl", "carryForward", "illusionControl"]) {
+	check(`${key}: 59 is one short`, depth.depthAllows(key, 59), false);
+	check(`  60 is enough`, depth.depthAllows(key, 60), true);
+}
 
-// Deep in the full sense, shallow in the earned one: arousal carried them there.
-check("arousal reaches a session feature", depth.depthAllows("movementRestriction", 80, 20), true);
-check("  but not a trigger", depth.depthAllows("triggerControl", 80, 20), false);
-check("  nor carrying", depth.depthAllows("carryForward", 80, 20), false);
-check("  nor the illusion — it lies to her", depth.depthAllows("illusionControl", 80, 20), false);
-// Earned there on their own, and everything opens.
-check("earned depth reaches the trigger", depth.depthAllows("triggerControl", 80, 80), true);
-check("  and the illusion", depth.depthAllows("illusionControl", 80, 80), true);
-
-// A refusal says which of the two it failed, because those are different problems with
-// different answers — one is "go deeper", the other is "arousal will not do it".
 // v0.98.0: both the number and the tier, for what is needed and for where she is.
-check("refusal names number and tier", /^needs 60 \[Deep\], at 20 \[Yielding\]/.test(depth.depthRefusal("triggerControl", 20, 20) ?? ""), true);
-check("  and rounds where she is down, not up", /at 39 \[Yielding\]/.test(depth.depthRefusal("followControl", 39.6, 39.6) ?? ""), true);
-check("  and names the earned rule", /arousal does not count/.test(depth.depthRefusal("triggerControl", 80, 20) ?? ""), true);
-// DW, 2026-11-05. Failure: "at 44" while she is really at 90, which reads as deepening not working.
-check("  deeper than earned: says both",
-	depth.depthRefusal("triggerControl", 90, 44),
-	"needs 60 [Deep], at 90 [Blank] but only 44 [Entranced] earned — arousal does not count toward this one");
-check("  all of it earned: says it once",
-	depth.depthRefusal("triggerControl", 44, 44),
-	"needs 60 [Deep], at 44 [Entranced] earned — arousal does not count toward this one");
-check("  rounds both down, so 44.6 of 44.6 is not two numbers",
-	depth.depthRefusal("triggerControl", 44.6, 44.2),
-	"needs 60 [Deep], at 44 [Entranced] earned — arousal does not count toward this one");
-check("  session refusals do not", /arousal does not count/.test(depth.depthRefusal("movementRestriction", 10, 10) ?? ""), false);check("no refusal when it is reachable", depth.depthRefusal("movementRestriction", 30, 30), null);
+check("refusal names number and tier", /^needs 60 \[Deep\], at 20 \[Yielding\]/.test(depth.depthRefusal("triggerControl", 20) ?? ""), true);
+check("  and rounds where she is down, not up", /at 39 \[Yielding\]/.test(depth.depthRefusal("followControl", 39.6) ?? ""), true);
+check("no refusal when it is reachable", depth.depthRefusal("movementRestriction", 30), null);
 
 // --- nothing is reachable with no trance ----------------------------------------------------
 // Depth 0 is the honest answer outside a session, and every gated feature needs one.
-depth.clearCurrentDepths();
+depth.clearCurrentDepth();
 check("no trance, no depth", depth.currentDepth(), 0);
 for (const g of depth.DEPTH_GATES) {
 	if (depth.requiredDepth(g.key) > 0) check(`  ${g.key} is out of reach`, depth.depthAllows(g.key), false);
@@ -80,13 +61,6 @@ for (const g of depth.DEPTH_GATES) {
 // which is the design rather than a hole: noticing less is the first thing hypnosis does.
 check("but awareness is reachable at the surface", depth.depthAllows("suppressClothing"), true);
 
-// --- earned can never exceed full ------------------------------------------------------------
-// Same roll, fewer inputs. A subject deeper in the earned sense than in reality is nonsense.
-depth.setCurrentDepths(40, 90);
-check("earned is clamped to full", depth.currentDepthEarned(), 40);
-depth.setCurrentDepths(90, 40);
-check("  and otherwise kept", depth.currentDepthEarned(), 40);
-
 // --- player overrides -------------------------------------------------------------------------
 // Only differences are stored, so retuning a default moves everyone who has not chosen.
 check("default before any choice", depth.requiredDepth("movementRestriction"), 20);
@@ -94,8 +68,8 @@ check("  read as a tier", depth.requiredTier("movementRestriction"), "yielding")
 storage.setDepthOverride("movementRestriction", 45);
 check("a number is honoured", depth.requiredDepth("movementRestriction"), 45);
 check("  and names its tier", depth.requiredTier("movementRestriction"), "entranced");
-check("  44 is one short", depth.depthAllows("movementRestriction", 44, 44), false);
-check("  45 is enough", depth.depthAllows("movementRestriction", 45, 45), true);
+check("  44 is one short", depth.depthAllows("movementRestriction", 44), false);
+check("  45 is enough", depth.depthAllows("movementRestriction", 45), true);
 storage.clearDepthOverrides();
 check("resetting restores the default", depth.requiredDepth("movementRestriction"), 20);
 

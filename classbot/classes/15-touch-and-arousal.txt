@@ -1,5 +1,5 @@
 # From the wiki: What-to-Say (Arousal and Orgasm, phantom touch, held at the edge, the bondage picker
-# and a vibrator she can feel), The-ECHS-Popup (the touch picker), Depth-and-Trust (earned depth).
+# and a vibrator she can feel), The-ECHS-Popup (the touch picker), Depth-and-Trust (lasting effects).
 # Reuses classes 12-14 and groups 1-2 briefly: the induction, kneel, waking well. Messages as in
 # src/phantom.ts, src/flavor.ts (arousal-*, orgasm-*), src/denial.ts, src/feel-real.ts, src/voice-activities.ts.
 title Touch and arousal
@@ -10,7 +10,7 @@ explain Welcome back. I will play the hypnotist, and {subject} plays the subject
 explain Today: hands that aren't there, a toy that isn't there, and an orgasm she gets when I say.
 teacher say (Explicit today. Phantom hands, an imagined toy, and I decide when you cum. Still yes?)
 subject say (Very yes.)
-explain We have played many times, so her earned depth is there. One part needs it.
+explain She lets me use lasting effects on her, which is her choice. One part needs that.
 teacher emote sits {subject} down in front of her and starts an induction.
 teacher say Breathe in. And out. All the way down.
 subject emote goes limp almost at once, her head falling forward.
@@ -43,7 +43,7 @@ teacher say {subject}, you are very aroused.
 wait 3
 explain She sees: The wanting floods in all at once, and suddenly nothing in the room exists but how much you want it.
 subject emote whimpers, her thighs pressing together.
-explain Now the toy. Seeing things on herself is an illusion, which needs Illusions and earned depth. That is why I said earned.
+explain Now the toy. Seeing things on herself is an illusion, which needs Illusions ticked, Deep, and me on her list for lasting effects.
 explain In my popup's bondage picker I pick the slot between her legs, a Vibrating Egg, and its mode, Tease. It types the line.
 teacher say {subject}, you see a Vibrating Egg on you.
 wait 3
@@ -87,4 +87,4 @@ teacher emote hands her a glass of water and pulls her into a hug.
 explain Three things to keep.
 explain One: phantom touches do what real touches would, on her own screen. The touch picker writes them for you.
 explain Two: denial holds until you say you may cum now. Cum for me wins through your denial, never through real chastity.
-explain Three: an imagined toy is an illusion, so it needs earned depth. It feels real makes her feel it.
+explain Three: an imagined toy is an illusion, so it needs Deep, and her letting you use lasting effects. It feels real makes her feel it.

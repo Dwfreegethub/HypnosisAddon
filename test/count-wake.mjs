@@ -60,7 +60,7 @@ storage.setFeature("hypnoEnabled", true);
 storage.setFeature("tranceCannotMove", false);
 const say = (line, who = HYP) => { toHyp = []; said = []; voice.handleSpokenLine(who, line); };
 const at = () => depth.currentDepth();
-const under = () => session.forceTrance(HYP, 80, 80);
+const under = () => session.forceTrance(HYP, 80);
 const reset = () => { session.safeword(); clock += 20 * 60_000; };
 
 under();

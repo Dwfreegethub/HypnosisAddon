@@ -106,7 +106,7 @@ If any of these conditions had failed, the command would be ignored—and **Elen
 
 ## 5. Planting a Trigger
 
-Elena wants to plant a post-hypnotic suggestion that outlives the trance. Planting a trigger requires **Deep** trance on **earned trust** (built over time); temporary arousal spikes cannot unlock it by default.
+Elena wants to plant a post-hypnotic suggestion that outlives the trance. Planting a trigger requires a **Deep** trance, and to be [someone you let use them](Depth-and-Trust#lasting-effects-who-may-use-them): by default an owner, lover or friend, or someone trusted a lot.
 
 Elena initiates trigger recording:
 
