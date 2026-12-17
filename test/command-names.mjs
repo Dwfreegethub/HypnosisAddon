@@ -82,5 +82,22 @@ check("forgettrust Missys Helper → forgotten by its whole name", /Forgot Missy
 run("relate", "Missys Maid friend");
 check("relate Missys Maid friend → the maid", storage.listRelationshipOverrides().some((o) => o.memberId === MAID && o.kind === "friend"), true);
 
+// --- capitals, v1.56.8 ----------------------------------------------------------------------------
+// BC finds a subcommand letter for letter (R134 Commands.js), so a capital reaches the top command.
+const top = (tag, args) => {
+	said = [];
+	Commands.find((c) => c.Tag === tag).Action(args);
+	return said.join(" | ");
+};
+// Failure: the menu is printed and she is still under.
+for (const tag of ["echs", "hypno"]) for (const typed of ["safeword", "Safeword", " SAFEWORD "]) {
+	run("trance", "Rei 60");
+	check(`  under before /${tag} ${typed}`, under()[0], true);
+	top(tag, typed);
+	check(`/${tag} ${typed} gets her out`, under()[0], false);
+}
+check("/echs Induce Rei → the induction", /Attempting an induction on Rei\./.test(top("echs", "Induce Rei")), true);
+check("an unknown command and a bare /echs still show the menu", [top("echs", "sumary"), top("echs", "")].map((t) => /\/echs induce <name>/.test(t)), [true, true]);
+
 console.log(`command-names: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

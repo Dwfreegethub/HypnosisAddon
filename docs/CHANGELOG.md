@@ -18,6 +18,12 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-16 (v1.56.8) — `/echs Safeword` with a capital, on stable
+
+The capitals fix from dev's v1.65.2, alone, on a branch from main: a safeword that only prints a menu should not wait for the next full release.
+BC compares a subcommand letter for letter, so the top command now runs the one it names, through the same testing-room gate.
+(v1.56.7 was a dev build, so the number is skipped here.)
+
 ### Changed 2026-12-16 (v1.56.6) — update note for the mid-week stable
 
 DW's call to release mid-week: all 23 playbot tests have passed on the real server. UPDATE_NOTE names this version and

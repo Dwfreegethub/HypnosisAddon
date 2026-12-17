@@ -333,20 +333,7 @@ export function installCommands(): void {
 	// its own Commands array, so two entries sharing one object would let anything BC ever
 	// sets on one of them show up on the other. metaCommands is shallow-copied per call for
 	// the same reason — spreading the array reuses the objects inside it.
-	const hypnoCommand = (Tag: string) => ({
-		Tag,
-		Description:
-			Tag === "echs" ? "Erotic Chat Hypnosis Suite — session control, diagnostics and test commands" : "Same as /echs",
-		// An unknown subcommand reaches here with its words as `args` (R132 CommandExecute stops the
-		// chain at the first unmatched word). That is where the undocumented `exit_extreme` lives,
-		// on purpose: a registered subcommand would be listed by BC's own /help (DW: keep it hidden).
-		Action: (args: string) => {
-			if ((args ?? "").trim().toLowerCase() === "exit_extreme") {
-				reply(exitExtreme());
-				return;
-			}
-			for (const line of menuLines()) reply(line);
-		},
+	const hypnoCommand = (Tag: string) => {
 		// Fold the argument hint into the Description BC renders, so its own help screen
 		// shows it too rather than only our summary line.
 		//
@@ -355,7 +342,7 @@ export function installCommands(): void {
 		// (settrust, relate, …) that never carried their own runtime check and any added later,
 		// rather than depending on each Action to remember to check. The help screen already
 		// hides the group outside the room; this is what actually stops them running.
-		Subcommands: [
+		const subcommands: { Tag: string; Action: (args: string) => void }[] = [
 			...metaCommands.map((c) => ({ ...c })),
 			...COMMANDS.map(({ group, args, Description, ...cmd }) => ({
 				...cmd,
@@ -371,8 +358,34 @@ export function installCommands(): void {
 							}
 						: cmd.Action,
 			})),
-		],
-	});
+		];
+		return {
+			Tag,
+			Description:
+				Tag === "echs" ? "Erotic Chat Hypnosis Suite — session control, diagnostics and test commands" : "Same as /echs",
+			// An unknown subcommand reaches here with its words as `args` (R132 CommandExecute stops the
+			// chain at the first unmatched word). That is where the undocumented `exit_extreme` lives,
+			// on purpose: a registered subcommand would be listed by BC's own /help (DW: keep it hidden).
+			//
+			// BC compares subcommands letter for letter, so "/echs Safeword" (a phone's capital) lands here
+			// too: run the command it names.
+			Action: (args: string) => {
+				const text = (args ?? "").trim();
+				if (text.toLowerCase() === "exit_extreme") {
+					reply(exitExtreme());
+					return;
+				}
+				const typed = firstWord(text).toLowerCase();
+				const meant = subcommands.find((c) => c.Tag === typed);
+				if (meant) {
+					meant.Action(text.slice(typed.length).trim());
+					return;
+				}
+				for (const line of menuLines()) reply(line);
+			},
+			Subcommands: subcommands,
+		};
+	};
 
 	// Our two tags and NOTHING else. CommandCombine REPLACES any command with the same tag
 	// (R132 Commands.js filters the old one out), so a top-level tag we register is taken from
