@@ -19,7 +19,7 @@ globalThis.ServerPlayerIsInChatRoom = () => true;
 globalThis.CharacterSetActivePose = () => {};
 globalThis.ChatRoomSendEmote = () => {};
 let said = [];
-globalThis.ChatRoomSendLocal = (m) => said.push(String(m).replace(/^\[(.*)\]$/s, "$1"));
+globalThis.ChatRoomSendLocal = (m) => said.push(String(m).replace(/^\[(.*)\]$/s, "$1").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));
 globalThis.setTimeout = () => 0;
 globalThis.clearTimeout = () => {};
 globalThis.setInterval = () => 0;

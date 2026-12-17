@@ -36,7 +36,7 @@ globalThis.ServerSend = () => {};
 globalThis.CharacterSetActivePose = () => {};
 
 let local = [];
-globalThis.ChatRoomSendLocal = (m) => local.push(m);
+globalThis.ChatRoomSendLocal = (m) => local.push(String(m).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));
 globalThis.ChatRoomSendEmote = () => {};
 
 // Capture exactly what BC's own registry is handed, in order — the same shape

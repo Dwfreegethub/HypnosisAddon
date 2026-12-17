@@ -1506,6 +1506,36 @@ const TESTS = {
 			});
 		},
 	},
+	35: {
+		title: "What another player sends is only ever text (v1.66.2)",
+		async run({ m, h }) {
+			const TAG = '<b class="echs-probe">probe</b>'; // harmless, and easy to count if it ever becomes part of the page
+			const raw = (message) => helper("eval", `ServerSend("ChatRoomChat", { Content: "HypnoMsg", Type: "Hidden", Target: ${m.number}, Dictionary: [{ message: ${JSON.stringify(message)} }] }); "sent"`);
+			const probes = () => missy("eval", 'document.querySelectorAll(".echs-probe").length');
+			await newSubject();
+			await missy("eval", 'document.querySelectorAll(".echs-probe").forEach((e) => e.remove()); 1');
+			step("A hidden message of a kind ECHS does not know.");
+			const from = await missy("seq");
+			await raw({ type: "no-such-kind", x: TAG.replaceAll('"', "") });
+			check("it did arrive", !!(await missy("waitfrom", String(from), "10", "no-such-kind")));
+			await pause(1000);
+			check("  and is not part of the page", (await probes()) === 0, await probes());
+			step("An attempt that claims another name.");
+			const asked = await doThen(() => raw({ type: "session-attempt", skill: 0, hypnotistName: `Somebody Else ${TAG}` }), { missy: "is attempting to hypnotize you" });
+			check("she is asked, by the name of who it really is", !!asked.missy && asked.missy.includes(h.shown) && !/Somebody Else/.test(asked.missy), asked.missy);
+			check("  and nothing became part of the page", (await probes()) === 0, await probes());
+			await missy("say", "/echs safeword");
+			await pause(1500);
+			step("The same, from someone she has blocked.");
+			await missy("say", `/echs access ${h.number} blocked`);
+			await pause(1000);
+			const blocked = await doThen(() => raw({ type: "session-attempt", skill: 0, hypnotistName: `Somebody Else ${TAG}` }), { missy: "You have them blocked" });
+			check("she is told who it really was", !!blocked.missy && blocked.missy.includes(h.shown) && !/Somebody Else/.test(blocked.missy), blocked.missy);
+			check("  and nothing became part of the page", (await probes()) === 0, await probes());
+			await missy("say", `/echs access ${h.number} normal`);
+			await pause(1000);
+		},
+	},
 };
 
 // --- running them ------------------------------------------------------------------------------------
