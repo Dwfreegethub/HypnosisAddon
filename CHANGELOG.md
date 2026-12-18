@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.66.10 · 17 December 2026
+
+- **Fixed:** with your ECHS settings open, a keyholder changing "My triggers list" could move you to a different tab. You now stay
+  on the tab you chose.
+
 ## v1.66.9 · 17 December 2026
 
 - **Fixed:** someone you have blocked could still ask for your keys, and you got the box every few minutes. Their request is now declined

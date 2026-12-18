@@ -18,6 +18,15 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-17 (v1.66.10) — the menu review (batch 8c) and the small files (batch 7): the settings tab kept by name
+
+Read: `menu.ts` and every `menu-*.ts`; and ask, notify, messaging, safeword-off, command-gate, away, names, stay, badge, update,
+welcome, face, fractionation, lasting. Locks, two-click buttons and refusals all hold. One glitch: `menu.ts` kept the tab showing
+as an index into `visibleTabs()`, and the Planted tab comes and goes with "My triggers list" (`triggerView`), which a full
+keyholder (it has `keyholder: {}`) or an import can change while the screen is open. Every tab after Planted then showed its
+neighbour, and General (the last) fell back to Permissions. Now kept by name (`activeTabName`); on Planted when it is hidden,
+the first tab. Checks in `test/menu-layout.mjs`. This was the last batch of the file-by-file review (job16).
+
 ### Fixed 2026-12-17 (v1.66.9) — the keyholder review (batch 5): a blocked person's request for keys
 
 Read: `keyholder.ts`, `remote.ts`, `popup-keys.ts`, `access.ts`, `ladder.ts`, `keylock.ts`, `extreme.ts`. Every request is

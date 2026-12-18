@@ -333,7 +333,20 @@ export function visibleTabNames(): string[] {
 	return visibleTabs().map((t) => t.name);
 }
 
-let activeTab = 0;
+/** The tab showing, by name (v1.66.10): the Planted tab comes and goes with "My triggers list", which a
+ * keyholder or an import can change while the screen is open, and an index then pointed at the next tab. */
+let activeTabName = "";
+/** Where the tab showing is in `tabs`; the first tab when it is not there (Planted, just hidden). */
+function activeIndex(tabs: Tab[]): number {
+	const i = tabs.findIndex((t) => t.name === activeTabName);
+	if (i >= 0) return i;
+	activeTabName = tabs[0].name;
+	return 0;
+}
+/** The tab showing now. For the suite. */
+export function activeTabNow(): string {
+	return visibleTabs()[activeIndex(visibleTabs())].name;
+}
 
 // --- Geometry ------------------------------------------------------------------------
 // Screen chrome (tabs, panel, exit icon, text helpers) lives in panel.ts, shared with the
@@ -604,7 +617,7 @@ function runSettings(): void {
 	}
 
 	const tabs = visibleTabs();
-	if (activeTab >= tabs.length) activeTab = 0;
+	const activeTab = activeIndex(tabs);
 	drawTabsAndPanel(tabs.map((t) => t.name), activeTab);
 
 	const tab = tabs[activeTab];
@@ -693,7 +706,7 @@ export function installMenu(): void {
 		// Always open on the first tab — coming back to a screen part-way through a
 		// previous visit's navigation is disorienting.
 		load: () => {
-			activeTab = 0;
+			activeTabName = "";
 			resetStats();
 			resetPlanted();
 			resetGroups();
@@ -745,7 +758,7 @@ export function installMenu(): void {
 			const tabs = visibleTabs();
 			const hitTab = tabHitIndex(tabs.length);
 			if (hitTab !== null) {
-				activeTab = hitTab;
+				activeTabName = tabs[hitTab].name;
 				closePlantedDetail();
 				leaveGroupTab();
 				rowScroll.offset = 0;
@@ -754,7 +767,7 @@ export function installMenu(): void {
 			}
 			// The scroll bar first: scrolling is not a setting, so it works while locked, and a
 			// click on the bar must never reach a row under it.
-			const tab = tabs[activeTab];
+			const tab = tabs[activeIndex(tabs)];
 			if (tab.rows) {
 				if (clickGroupConfirm(tab.rows)) return;
 				layoutRows(tab);
