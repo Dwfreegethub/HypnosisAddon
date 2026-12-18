@@ -374,6 +374,8 @@ function lastingLines(): HelpLine[] {
 		body(`"Missy, whenever you enter a room, ..."   "when you enter the Dungeon, ..."`),
 		body(`"Missy, whenever you orgasm, ..."   "Missy, whenever you say no, ..."`),
 		dim("A real orgasm only. Their own words in chat or a whisper, never OOC."),
+		body(`"Missy, whenever I snap my fingers, ..."   "when anyone rings the bell, ..."`),
+		dim("An emote with those words (*snaps her fingers*), or *stars* in a line."),
 		body(`"Missy, when anyone kisses you, ..."   "when Rei spanks you, ..."`),
 		dim("Or touches, hugs, pets, slaps, tickles, pinches, gropes, licks, bites,"),
 		dim("kicks you, pulls your hair, fucks you, sucks you, sucks your strap-on or cock,"),

@@ -42,6 +42,7 @@ const SAMPLES = {
 	enter: ["when you enter the dungeon", () => voice.noteOwnEntry("The Dungeon"), { roomName: 5 }],
 	orgasm: ["when you orgasm", () => { now += 61_000; voice.noteOwnOrgasm(); }, {}],
 	say: ["when you say sorry", () => { now += 16_000; voice.noteOwnWords("I'm so sorry (brb)", "I'm so sorry"); }, { sayWord: "" }],
+	emote: ["when Zed snaps his fingers", () => { now += 61_000; voice.noteEmote(ZED, "Emote", "*snaps his fingers loudly*"); }, { watchName: 3, watchMember: "Zed", emote: "" }],
 };
 
 const names = COMPULSION_KINDS.map((k) => k.kind);
@@ -171,6 +172,32 @@ said = 0;
 now += 1000;
 voice.checkDueCompulsions(now);
 check("the first drops her, so the second waits", [session.isHypnotized(), said], [true, 0]);
+
+// Emotes (v1.79.0, job17 item 10): the gesture as kept, and what an emote must have.
+const E = (l) => { const c = voice.parseCondition(`Missy, ${l}`); return c && [c.fireOn, c.who, c.gesture, c.rest]; };
+check("emote: snap my fingers", E("whenever I snap my fingers, you will kneel"), ["emote", "i", "snap ~ fingers", "you will kneel"]);
+check("emote: anyone rings the bell", E("when anyone rings the bell, kneel"), ["emote", "anyone", "ring the bell", "kneel"]);
+check("emote: a single gesture", E("whenever Rei whistles, you will sit"), ["emote", "rei", "whistle", "you will sit"]);
+check("emote: arriving is still arriving", E("when Rei comes in, kneel")?.[0], "arrive");
+check("emote: a touch is still a touch", E("when anyone kisses your neck, kneel")?.[0], "act");
+check("emote: speaking is still speaking", E("when I speak, kneel")?.[0], "speak");
+check("emote: \"say the word\" is not a gesture", E("when I say the word, you will kneel"), null);
+check("emote: you are not the one", E("when you clap your hands, kneel")?.[0] ?? null, null);
+const em = compulsionKinds.emoteMatches;
+check("matches: the same words, any pronoun, more around them", [em("snap ~ finger", "snaps her fingers"), em("snap ~ finger", "slowly snaps their fingers twice"), em("snap", "snaps his fingers"), em("ring the bell", "rings a little bell")], [true, true, true, true]);
+check("  not other words, nor the wrong order", [em("snap ~ finger", "snaps a photo"), em("snap ~ finger", "fingers the snap"), em("clap ~ hand", "claps")], [false, false, false]);
+check("emoted: an emote whole, stars in a line, nothing else", [compulsionKinds.emotedText("Emote", "*snaps"), compulsionKinds.emotedText("Chat", "hello *snaps fingers* there"), compulsionKinds.emotedText("Chat", "hello")], ["snaps", "snaps fingers", ""]);
+{
+	const t = plant("whenever I snap my fingers");
+	session.wakeByHypnotist(HYP);
+	check("the hypnotist is told it in their words", told.some((m) => m.includes("It fires when you snap your fingers")), true);
+	now += 30 * MIN; // past the rest left by the samples above (same key: the clock was set back)
+	voice.noteEmote(ZED, "Emote", "snaps his fingers");
+	check("  someone else's snap does nothing", said, 0);
+	voice.noteEmote(HYP, "Chat", "*snaps fingers* down you go");
+	check("  theirs, as stars in a line, sets it off", said, 1);
+	check("  her own words say it as theirs", triggers.describeConditionFor(t, HYP, "you"), "when the one who set it snaps their fingers");
+}
 
 console.log(`compulsion-kinds: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

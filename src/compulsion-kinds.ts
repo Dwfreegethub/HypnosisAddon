@@ -35,6 +35,9 @@ interface Asks {
 	orgasm: {};
 	/** v1.76.0: a word (up to three) she says in chat or a whisper; never OOC, never a line said for her. */
 	say: { word: string };
+	/** v1.79.0 (DW job17 item 10): a gesture someone emotes, as kept ("snap ~ fingers", "ring the bell",
+	 * "whistle"; "~" is the doer's own "my/their"). */
+	emote: { who: string; gesture: string };
 }
 export type CompulsionKind = keyof Asks;
 /** The kinds she sets off herself. */
@@ -48,7 +51,7 @@ export type ParsedCondition = { [K in CompulsionKind]: { fireOn: K } & Asks[K] &
 
 /** What a compulsion waits for, as it is kept on the trigger (storage.ts says what each field is).
  * `gate`: a reaction, switched on by the word trigger with that key (v1.16.13). */
-export type TriggerCondition = { fireOn: CompulsionKind } & Pick<Trigger, "delayMs" | "clockMinute" | "watchName" | "watchMember" | "act" | "actPart" | "roomName" | "sayWord" | "gate">;
+export type TriggerCondition = { fireOn: CompulsionKind } & Pick<Trigger, "delayMs" | "clockMinute" | "watchName" | "watchMember" | "act" | "actPart" | "roomName" | "sayWord" | "emote" | "gate">;
 
 /** Where a clause was found in a line, and what it asks for. Null: the words are this kind's but make no
  * sense ("0 minutes after you wake"), so the line is no condition at all. */
@@ -176,6 +179,50 @@ export function saidWord(line: string, word: string): boolean {
 /** "dungeon" reads "Dungeon". */
 const titled = (s: string) => s.replace(/(^|\s)([a-z])/g, (_m, sp: string, ch: string) => sp + ch.toUpperCase());
 const MAX_OWN_WORDS = 40;
+
+// --- a gesture someone emotes (v1.79.0; DW job17 item 10: "*snaps her fingers*") ------------------------
+// DW: any gesture the hypnotist names. "whenever I snap my fingers", "when anyone rings the bell", "when Rei
+// whistles". Read after every other kind (the table's last), so arriving, speaking and touches keep their
+// lines. The gesture is a verb and what follows "my/their/the/a" (one word), or one of the single gestures.
+// It fires on an emote (or *words in stars* in a chat line) with the same words in the same order:
+// "snaps her fingers loudly" has "snap … finger" in it.
+const NOT_GESTURE = String.raw`(?:says?|tells?|calls?|uses?|enters?|joins?|leaves?|is|are|was|were|has|have|had|gives?|puts?|takes?|gets?|wears?|wants?|needs?|sees?|hears?|does|do|did|makes?|lets?|loses?|changes?|comes?|goes?|speaks?|talks?|asks?|orders?|tries|try|says)`;
+const COND_EMOTE_OBJ = new RegExp(String.raw`\b${COND_LEAD} (?!you\b)([a-z]+) (?!${NOT_GESTURE}\b)([a-z]+) (my|his|her|their|the|a|an) ([a-z]+)\b`);
+const BARE_GESTURES = String.raw`(?:snaps?|claps?|whistles?|winks?|nods?|giggles?|laughs?|smiles?|grins?|smirks?|sighs?|purrs?|growls?|hums?|bows?|curtsies|curtsys?|curtseys?|waves?|points?|shush(?:es)?|coughs?|clicks?|chuckles?|blows? a kiss)`;
+const COND_EMOTE_BARE = new RegExp(String.raw`\b${COND_LEAD} (?!you\b)([a-z]+) (${BARE_GESTURES})\b`);
+const EMOTE_FILLER = /^(?:my|his|her|their|your|its|the|a|an|our)$/;
+
+/** A word as compared: "snaps" "snap", "touches" "touch", "fingers" "finger", "curtsies" "curtsy". */
+export function gestureStem(w: string): string {
+	if (/[^aeiou]ies$/.test(w)) return w.slice(0, -3) + "y";
+	if (/(?:sh|ch|x|z|ss)es$/.test(w)) return w.slice(0, -2);
+	if (w.length > 3 && /[^su]s$/.test(w)) return w.slice(0, -1);
+	return w;
+}
+/** The words compared, in order, with "my/their/the" left out. */
+export const gestureWords = (text: string) => wordKey(text).split(" ").filter((w) => w && w !== "~" && !EMOTE_FILLER.test(w)).map(gestureStem);
+/** A gesture as kept, from what was said: the verb's base, "~" for the doer's own. */
+function keptGesture(verb: string, det = "", obj = ""): string {
+	const base = gestureStem(verb);
+	if (!obj) return base;
+	return `${base} ${/^(?:my|his|her|their)$/.test(det) ? "~" : det} ${obj}`;
+}
+/** "snap" "snaps", "touch" "touches", "curtsy" "curtsies". */
+const third = (v: string) => (/[^aeiou]y$/.test(v) ? `${v.slice(0, -1)}ies` : /(?:sh|ch|x|z|s)$/.test(v) ? `${v}es` : `${v}s`);
+/** Does an emote's text have the gesture's words in it, in order? */
+export function emoteMatches(gesture: string, text: string): boolean {
+	const want = gestureWords(gesture);
+	if (!want.length) return false;
+	let i = 0;
+	for (const w of gestureWords(text)) if (w === want[i] && ++i === want.length) return true;
+	return false;
+}
+/** What in a line is emoted: an emote whole, or the *words in stars* of a chat line. "" for none. */
+export function emotedText(type: string, text: string): string {
+	if (type === "Emote") return String(text ?? "").replace(/^\*+|\*+$/g, "");
+	if (type !== "Chat" && type !== "Whisper") return "";
+	return [...String(text ?? "").matchAll(/\*([^*]+)\*?/g)].map((m) => m[1]).join(" ");
+}
 
 /** The body part a touch names ("kisses your neck" -> "neck"), for a touch with the plain object only:
  * an item, a garment, a pose, or an act with its own object ("pulls your hair") says it already. */
@@ -426,6 +473,35 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 		},
 		// v1.16.9: so one that answers a kiss with a kiss can't ping-pong between two clients, nor a run of
 		// clicks fire it ten times.
+		restMs: 15_000,
+	}),
+	kindOf({
+		kind: "emote",
+		fields: { ...WATCHED, emote: (v) => typeof v === "string" && gestureWords(v).length > 0 && v.length <= 60 },
+		*read(text) {
+			yield* clause<"emote">(COND_EMOTE_OBJ, text, (m) => ({ who: m[1], gesture: keptGesture(m[2], m[3], m[4]) }));
+			yield* clause<"emote">(COND_EMOTE_BARE, text, (m) => {
+				const words = m[2].split(" ");
+				return { who: m[1], gesture: keptGesture(words[0], words[1] ?? "", words[2] ?? "") };
+			});
+		},
+		keep: ({ gesture }) => ({ emote: gesture }),
+		says: (c, { who, toDoer }) => {
+			const [verb, ...rest] = String(c.emote ?? "").split(" ");
+			const obj = rest.join(" ").replace("~", toDoer ? "your" : "their");
+			return `when ${who} ${toDoer ? verb : third(verb)}${obj ? ` ${obj}` : ""}`;
+		},
+		popup: [
+			{
+				id: "emote",
+				label: "whenever I snap my fingers, … (an emote: any gesture)",
+				phrase: "whenever I snap my fingers, ",
+				finish: "what they will do. Any gesture: clap my hands, ring the bell, whistle, wink… Change \"I\" to a name or \"anyone\" if you like",
+				sample: "whenever I snap my fingers, you will kneel",
+			},
+		],
+		person: true,
+		matches: (t, text) => !!t.emote && emoteMatches(t.emote, text),
 		restMs: 15_000,
 	}),
 ];

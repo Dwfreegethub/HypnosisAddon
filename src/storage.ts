@@ -201,6 +201,8 @@ export interface Trigger {
 	roomName?: string;
 	/** `say` (v1.76.0): the word or words she must say, as wordKey keeps them ("thank you"). */
 	sayWord?: string;
+	/** `emote` (v1.79.0): the gesture an emote must have, as compulsion-kinds.ts keeps it ("snap ~ fingers"). */
+	emote?: string;
 	/** A REACTION (v1.16.13; DW 2026-11-22, "sensitive"): this compulsion belongs to the word trigger
 	 * whose key this is (same installer), and is switched on only while that trigger holds her. */
 	gate?: string;

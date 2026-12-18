@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.79.0 · 18 December 2026
+
+- **New:** compulsions set off by an **emote**: *"Missy, whenever I snap my fingers, you will kneel"* goes off when you emote
+  *\*snaps her fingers\** (or put it in \*stars\* in a chat line). Any gesture: *"when anyone rings the bell"*, *"when Rei whistles"*.
+  Also on the popup's Triggers tab.
+
 ## v1.78.0 · 18 December 2026
 
 - **New:** **routines**. On the popup's Sets tab, switch **kind: triggers** to **kind: routine** and record: every line you say to

@@ -198,7 +198,7 @@ import {
 	describeConditionFor,
 	describeCondition,
 } from "./trigger-conditions";
-import { compulsionKind, type OwnKind, type ParsedCondition, type PersonKind, type TriggerCondition } from "./compulsion-kinds";
+import { compulsionKind, emotedText, type OwnKind, type ParsedCondition, type PersonKind, type TriggerCondition } from "./compulsion-kinds";
 
 import {
 	COMPULSION_RELEASE,
@@ -1225,6 +1225,19 @@ function fireEventCompulsions(event: PersonKind, member: number, activity = "", 
 			updateTriggers();
 		}
 		fireTrigger(t, t.installedBy);
+	}
+}
+
+/** A line someone emoted, or *stars* in what they said (v1.79.0, main.ts): may be what a "whenever I snap my
+ * fingers" compulsion waits for. Her own emotes set nothing off. */
+export function noteEmote(member: number, type: string, text: string): void {
+	if (member === Player?.MemberNumber || accessLevelOf(member) === "blocked") return;
+	const emoted = emotedText(type, text);
+	if (!emoted.trim()) return;
+	try {
+		fireEventCompulsions("emote", member, emoted);
+	} catch (err) {
+		warn("emote compulsion failed:", err);
 	}
 }
 
