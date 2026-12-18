@@ -8,6 +8,13 @@ The newest things you can do with ECHS, with lines to try. The **bold** part of 
 
 ## December 2026
 
+### 🔥 A release word
+* *"Missy, **your release word is pineapple**"* while she's under you
+* Later, **anyone** who says *pineapple* wakes her from your trance and lets go of what your triggers hold. Your triggers stay
+* *"Missy, forget your release word"* takes it away; a new one replaces the old
+
+**Full details:** [A release word](Triggers-and-Lasting-Effects#a-release-word)
+
 ### ✨ A boop on the nose wakes you
 A second way out beside the safeword:
 

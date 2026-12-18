@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.80.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.81.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -11800,6 +11800,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (kept.length) s.rememberedTriggers = kept;
       else delete s.rememberedTriggers;
     }
+    if (s.releaseWords !== void 0) {
+      const kept = cleanReleaseWords(s.releaseWords);
+      if (kept.length) s.releaseWords = kept;
+      else delete s.releaseWords;
+    }
     if (s.hardLimits !== void 0 && !(Array.isArray(s.hardLimits) && s.hardLimits.every((k) => typeof k === "string"))) delete s.hardLimits;
     if (s.lastRemovalTry !== void 0 && !(typeof s.lastRemovalTry === "number" && s.lastRemovalTry > 0)) delete s.lastRemovalTry;
     if (s.foundNotes !== void 0 && (typeof s.foundNotes !== "object" || s.foundNotes === null || Array.isArray(s.foundNotes))) delete s.foundNotes;
@@ -12749,6 +12754,37 @@ One of mods you are using is using an old version of SDK. It will work for now b
     saveSettings();
     return true;
   }
+  function cleanReleaseWords(raw) {
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    for (const r of raw) {
+      if (!r || typeof r !== "object" || typeof r.by !== "number" || typeof r.word !== "string") continue;
+      const word = r.word.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+      if (!word || out.some((o) => o.by === r.by)) continue;
+      out.push({ by: r.by, byName: typeof r.byName === "string" ? r.byName.slice(0, 60) : `#${r.by}`, word, at: typeof r.at === "number" && r.at > 0 ? r.at : Date.now() });
+    }
+    return out.slice(-MAX_RELEASE_WORDS);
+  }
+  function listReleaseWords() {
+    return [...loadSettings().releaseWords ?? []];
+  }
+  function setReleaseWord(r) {
+    const settings = loadSettings();
+    const list = (settings.releaseWords ?? []).filter((x) => x.by !== r.by);
+    list.push(r);
+    settings.releaseWords = cleanReleaseWords(list);
+    saveSettings();
+  }
+  function forgetReleaseWord(by) {
+    const settings = loadSettings();
+    const list = settings.releaseWords ?? [];
+    const left = list.filter((x) => x.by !== by);
+    if (left.length === list.length) return false;
+    if (left.length) settings.releaseWords = left;
+    else delete settings.releaseWords;
+    saveSettings();
+    return true;
+  }
   function getTriggerSetMode() {
     return getChoice("triggerSetMode");
   }
@@ -12822,7 +12858,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     settings.foundNotes = notes2;
     saveSettings();
   }
-  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, cached, cachedFromAccount, cachedKey, lastLoadError, loadProblem, toSaved, changeHooks, OWN_WAY, accountSyncPending, ownCopies, OWN_COPIES_KEPT, LEGACY_GATE_TIERS, SETTINGS_SAFE_SIZE, decaySavePending, OLD_TOY_SCOPES, DEFAULT_PULSE_CUSTOM, OLD_TRANCE_EYES, SPIRAL_STRENGTHS, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText, MAX_REMEMBERED;
+  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, cached, cachedFromAccount, cachedKey, lastLoadError, loadProblem, toSaved, changeHooks, OWN_WAY, accountSyncPending, ownCopies, OWN_COPIES_KEPT, LEGACY_GATE_TIERS, SETTINGS_SAFE_SIZE, decaySavePending, OLD_TOY_SCOPES, DEFAULT_PULSE_CUSTOM, OLD_TRANCE_EYES, SPIRAL_STRENGTHS, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText, MAX_REMEMBERED, MAX_RELEASE_WORDS;
   var init_storage = __esm({
     "src/storage.ts"() {
       "use strict";
@@ -12889,6 +12925,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       MAX_TRIGGER_SETS = 30;
       setText = (v, max) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
       MAX_REMEMBERED = 30;
+      MAX_RELEASE_WORDS = 10;
     }
   });
 
@@ -13340,7 +13377,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.80.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.81.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -13419,7 +13456,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.80.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.81.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -13468,7 +13505,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.80.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.81.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -18605,6 +18642,32 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/release-word.ts
+  function parseReleaseWord(normalised) {
+    const m = SET_WORD.exec(normalised);
+    if (!m) return null;
+    const word = wordKey(m[1].replace(/ (?:now|from now on|okay|ok)$/, ""));
+    if (!word || NOT_A_WORD3.test(word) || word.split(" ").length > MAX_WORDS2 || word.length > 40) return "";
+    return word;
+  }
+  function isForgetReleaseWord(normalised) {
+    return FORGET_WORD.test(normalised);
+  }
+  function saysReleaseWord(line, word) {
+    return saidWord(line, word);
+  }
+  var SET_WORD, FORGET_WORD, NOT_A_WORD3, MAX_WORDS2;
+  var init_release_word = __esm({
+    "src/release-word.ts"() {
+      "use strict";
+      init_compulsion_kinds();
+      SET_WORD = /\byour (?:release|wake up|waking) (?:word|phrase) (?:is now|is|will be) (.+)$/;
+      FORGET_WORD = /\b(?:forget|drop|lose) (?:your|the) (?:release|wake up|waking) (?:word|phrase)\b/;
+      NOT_A_WORD3 = /^(?:it|this|that|nothing|anything|something|a|the|and|yes|no|ok|okay|you|me|i|hi|hello)$/;
+      MAX_WORDS2 = 3;
+    }
+  });
+
   // src/trigger-words.ts
   function cleanPhrase(raw) {
     let phrase = raw.trim();
@@ -20126,13 +20189,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return isTestingMode() && fullRequested;
   }
   function describeTriggerList(fullRequested) {
+    const words = listReleaseWords().map((r) => `"${r.word}" (${r.byName})`);
+    const release = words.length ? [`Release words: ${words.join(", ")}. Anyone saying one wakes you from that hypnotist's trance.`] : [];
     const all = sweptTriggers();
-    if (!all.length) return ["no triggers planted"];
-    if (getTriggerView() === "hidden") return [triggersHiddenLine(all.length)];
+    if (!all.length) return ["no triggers planted", ...release];
+    if (getTriggerView() === "hidden") return [triggersHiddenLine(all.length), ...release];
     const reveal = triggerPhrasesVisible(fullRequested);
     return [
       `You have ${plural(all.length, "trigger")} planted:`,
-      ...all.map((t, i) => `${i + 1}. ${triggerRow(t, reveal, all)}`)
+      ...all.map((t, i) => `${i + 1}. ${triggerRow(t, reveal, all)}`),
+      ...release
     ];
   }
   function describeTriggerDetail(index, fullRequested) {
@@ -20273,6 +20339,55 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return true;
     }
     return false;
+  }
+  function handleReleaseWordLine(sender, line) {
+    if (sender === Player?.MemberNumber) return false;
+    const text2 = normalize(line);
+    if (isForgetReleaseWord(text2)) {
+      const had = forgetReleaseWord(sender);
+      if (had) tellHypnotist2(sender, "[release] Your release word is forgotten.");
+      else if (isSessionActiveWith(sender)) tellHypnotist2(sender, "[release] You have no release word planted in them.");
+      return had || isSessionActiveWith(sender);
+    }
+    const word = parseReleaseWord(text2);
+    if (word === null) return false;
+    if (!isSessionActiveWith(sender) || !isHypnotized()) {
+      tellHypnotist2(sender, "[release] They must be under with you to plant a release word.");
+      return true;
+    }
+    if (!word) {
+      tellHypnotist2(sender, '[release] That names no word. Say one, up to three words: "your release word is pineapple".');
+      return true;
+    }
+    setReleaseWord({ by: sender, byName: displayNameOf(roomCharacter(sender)) || `#${sender}`, word, at: Date.now() });
+    log(`release word from ${sender} planted`);
+    tellHypnotist2(sender, `[release] Saved: your release word for them is "${word}". Anyone who says it wakes them from your trance and lets go of what your triggers hold. Your triggers stay planted.`);
+    return true;
+  }
+  function handleReleaseWordSaid(sender, content) {
+    if (sender === Player?.MemberNumber) return false;
+    let any = false;
+    for (const r of listReleaseWords()) {
+      if (!saysReleaseWord(content, r.word)) continue;
+      const underThem = isSessionActiveWith(r.by) && isHypnotized();
+      const theirs = listTriggers().filter((t) => t.installedBy === r.by);
+      const held = theirs.filter((t) => isTriggerInEffect(t) || timerDeadline(drainKey(t)) > 0);
+      const chains = theirs.filter((t) => stopChain(t)).length;
+      if (!underThem && !held.length && !chains) continue;
+      if (underThem) {
+        wakeByHypnotist(r.by);
+        releaseCarried("release word");
+      }
+      for (const t of held) undoTrigger(t);
+      for (const t of theirs) sweepSpent(t);
+      updateTriggers();
+      any = true;
+      log(`release word of ${r.by} said by ${sender}: ${underThem ? "woke, " : ""}${held.length} let go, ${chains} chain(s) stopped`);
+      tellPlayer(`"${r.word}". You come back to yourself, and whatever ${r.byName}'s words held lets go.`);
+      const who = sender === r.by ? "You said" : `${displayNameOf(roomCharacter(sender)) || `#${sender}`} said`;
+      tellHypnotist2(r.by, `[release] ${who} your release word: ${underThem ? "they are awake, and " : ""}what your triggers held lets go. Your triggers stay planted.`);
+    }
+    return any;
   }
   function handleReinforcement(sender, content) {
     const text2 = normalize(content);
@@ -20654,6 +20769,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (handleTriggerRemoval(sender, line)) return;
       if (handleTriggerTakeover(sender, line)) return;
       if (handleMustSay(sender, line)) return;
+      if (handleReleaseWordLine(sender, line)) return;
       if (handleTriggerControl(sender, line)) return;
       if (handleCarryControl(sender, line)) return;
       if (handleTriggerRelease(sender, line)) return;
@@ -20668,6 +20784,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (scope.ambiguous) handleTriggerRelease(sender, content);
       return;
     }
+    if (handleReleaseWordSaid(sender, content)) return;
     if (handleTriggerFiring(sender, content)) return;
     if (line === null) {
       if (scope.ambiguous) {
@@ -20921,6 +21038,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_trigger_strength();
       init_trigger_conditions();
       init_boop();
+      init_release_word();
+      init_storage();
       init_compulsion_kinds();
       init_trigger_words();
       init_trigger_words();
@@ -21924,6 +22043,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("Numbered as /echs planted and the popup list yours."),
       dim("Only the one who planted it; no trance needed. One holding them lets go first."),
       dim("Refused while they are under an Extreme lock: triggers can only be added then."),
+      body2(`"Missy, your release word is pineapple" (while she is under you):`),
+      dim("anyone who says it later wakes her from your trance and lets go of what your"),
+      dim('triggers hold; they stay planted. One each: a new one replaces it. "Forget your release word".'),
       body2("/echs planted [name], or Planted triggers on the panel, lists what you planted."),
       gap(),
       head("Triggers fade unless kept up"),
@@ -24446,7 +24568,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.80.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.81.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -24519,7 +24641,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.80.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.81.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -29919,6 +30041,16 @@ ${setAsText(set)}`;
           title: "Keep one strong",
           hint: "While they are under with you, the one who planted it. Resets the fade.",
           lines: [{ id: "holds", label: "that trigger holds", phrase: "that trigger holds" }]
+        },
+        // A release word (v1.81.0, release-word.ts; job17 item 12).
+        {
+          key: "release-word",
+          title: "Release word (a way out)",
+          hint: "While they are under with you. Anyone who says it later wakes them from your trance and lets go of what your triggers hold; your triggers stay. One each: a new one replaces it.",
+          lines: [
+            { id: "release-word", label: "your release word is \u2026", phrase: "your release word is ", finish: "the word (up to three words)", sample: "your release word is pineapple" },
+            { id: "forget-release-word", label: "forget your release word", phrase: "forget your release word" }
+          ]
         }
       ];
       COMPULSION_LINES = [
@@ -30240,7 +30372,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.80.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.81.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -31655,7 +31787,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.80.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.81.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -31684,7 +31816,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.80.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.81.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -31819,14 +31951,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.80.0"})`);
+      info(`script loaded (v${"1.81.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.80.0",
+          version: "1.81.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -32069,10 +32201,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.80.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.81.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.80.0";
+    page2.__ECHS_LOADED__ = "1.81.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

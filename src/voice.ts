@@ -3,7 +3,7 @@ import { parseTriggerOption, parseTriggerOptions, optionWords, FIRST_STEP_FIELDS
 export { parseTriggerOption, parseTriggerOptions };
 import { isIgnoredItem } from "./ignored-items";
 import { log, warn, isTestingMode, isUnitTestBundle } from "./log";
-import { nameOrNumber, roomCharacter, escapeRegExp } from "./names";
+import { displayNameOf, nameOrNumber, roomCharacter, escapeRegExp } from "./names";
 import {
 	pulse,
 	noteLanded,
@@ -199,6 +199,8 @@ import {
 	describeCondition,
 } from "./trigger-conditions";
 import { isBoop, noteBoop } from "./boop";
+import { isForgetReleaseWord, parseReleaseWord, saysReleaseWord } from "./release-word";
+import { forgetReleaseWord, listReleaseWords, setReleaseWord } from "./storage";
 import { compulsionKind, emotedText, type OwnKind, type ParsedCondition, type PersonKind, type TriggerCondition } from "./compulsion-kinds";
 
 import {
@@ -2232,13 +2234,17 @@ export function triggerPhrasesVisible(fullRequested: boolean): boolean {
 // detail view, `/echs triggers <number>`, adds the strength, the depth and the options. The
 // phrase follows the Show-trigger-words setting at both levels.
 export function describeTriggerList(fullRequested: boolean): string[] {
+	const words = listReleaseWords().map((r) => `"${r.word}" (${r.byName})`);
+	// Release words (v1.81.0): ways out, so always listed.
+	const release = words.length ? [`Release words: ${words.join(", ")}. Anyone saying one wakes you from that hypnotist's trance.`] : [];
 	const all = sweptTriggers();
-	if (!all.length) return ["no triggers planted"];
-	if (getTriggerView() === "hidden") return [triggersHiddenLine(all.length)];
+	if (!all.length) return ["no triggers planted", ...release];
+	if (getTriggerView() === "hidden") return [triggersHiddenLine(all.length), ...release];
 	const reveal = triggerPhrasesVisible(fullRequested);
 	return [
 		`You have ${plural(all.length, "trigger")} planted:`,
 		...all.map((t, i) => `${i + 1}. ${triggerRow(t, reveal, all)}`),
+		...release,
 	];
 }
 
@@ -2435,6 +2441,63 @@ function handleTriggerRelease(sender: number, content: string): boolean {
 		return true;
 	}
 	return false;
+}
+
+// --- a planted release word (v1.81.0, release-word.ts; DW job17 item 12) ------------------------------------
+
+/** "Missy, your release word is pineapple", or "forget your release word": only the one she is under plants
+ * one, and only their own is forgotten. */
+function handleReleaseWordLine(sender: number, line: string): boolean {
+	if (sender === Player?.MemberNumber) return false;
+	const text = normalize(line);
+	if (isForgetReleaseWord(text)) {
+		const had = forgetReleaseWord(sender);
+		if (had) tellHypnotist(sender, "[release] Your release word is forgotten.");
+		else if (isSessionActiveWith(sender)) tellHypnotist(sender, "[release] You have no release word planted in them.");
+		return had || isSessionActiveWith(sender);
+	}
+	const word = parseReleaseWord(text);
+	if (word === null) return false;
+	if (!isSessionActiveWith(sender) || !isHypnotized()) {
+		tellHypnotist(sender, "[release] They must be under with you to plant a release word.");
+		return true;
+	}
+	if (!word) {
+		tellHypnotist(sender, '[release] That names no word. Say one, up to three words: "your release word is pineapple".');
+		return true;
+	}
+	setReleaseWord({ by: sender, byName: displayNameOf(roomCharacter(sender)) || `#${sender}`, word, at: Date.now() });
+	log(`release word from ${sender} planted`);
+	tellHypnotist(sender, `[release] Saved: your release word for them is "${word}". Anyone who says it wakes them from your trance and lets go of what your triggers hold. Your triggers stay planted.`);
+	return true;
+}
+
+/** Someone said a release word (not she herself): she wakes from that hypnotist's trance, and what their
+ * triggers hold lets go. False when it had nothing to do, so the line goes on to be read. */
+function handleReleaseWordSaid(sender: number, content: string): boolean {
+	if (sender === Player?.MemberNumber) return false;
+	let any = false;
+	for (const r of listReleaseWords()) {
+		if (!saysReleaseWord(content, r.word)) continue;
+		const underThem = isSessionActiveWith(r.by) && isHypnotized();
+		const theirs = listTriggers().filter((t) => t.installedBy === r.by);
+		const held = theirs.filter((t) => isTriggerInEffect(t) || timerDeadline(drainKey(t)) > 0);
+		const chains = theirs.filter((t) => stopChain(t)).length;
+		if (!underThem && !held.length && !chains) continue;
+		if (underThem) {
+			wakeByHypnotist(r.by);
+			releaseCarried("release word");
+		}
+		for (const t of held) undoTrigger(t);
+		for (const t of theirs) sweepSpent(t);
+		updateTriggers();
+		any = true;
+		log(`release word of ${r.by} said by ${sender}: ${underThem ? "woke, " : ""}${held.length} let go, ${chains} chain(s) stopped`);
+		tellPlayer(`"${r.word}". You come back to yourself, and whatever ${r.byName}'s words held lets go.`);
+		const who = sender === r.by ? "You said" : `${displayNameOf(roomCharacter(sender)) || `#${sender}`} said`;
+		tellHypnotist(r.by, `[release] ${who} your release word: ${underThem ? "they are awake, and " : ""}what your triggers held lets go. Your triggers stay planted.`);
+	}
+	return any;
 }
 
 /** Returns true if a trigger fired on this line. */
@@ -3123,6 +3186,8 @@ function readSpokenLine(sender: number, content: string): void {
 		// Words she must say herself (v1.41.0), before trigger control, whose "you will repeat"
 		// would otherwise say them for her.
 		if (handleMustSay(sender, line)) return;
+		// A release word (v1.81.0), before trigger control.
+		if (handleReleaseWordLine(sender, line)) return;
 		// Trigger control first, so "remember trigger" can't be read as anything else.
 		if (handleTriggerControl(sender, line)) return;
 		// Then carry control, before anything that could read "this will stay with you" as a
@@ -3161,6 +3226,8 @@ function readSpokenLine(sender: number, content: string): void {
 	// and it works in ordinary conversation. Cutting the line down first would add a name
 	// requirement that was never part of the contract. Whether a shared phrase SHOULD still
 	// fire for a subject the line didn't address is a separate question, left alone here.
+	// A release word (v1.81.0) before firing, so a word that is also a trigger lets go rather than sets off.
+	if (handleReleaseWordSaid(sender, content)) return;
 	if (handleTriggerFiring(sender, content)) return;
 
 	if (line === null) {

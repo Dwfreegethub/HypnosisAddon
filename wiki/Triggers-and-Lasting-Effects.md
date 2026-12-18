@@ -327,6 +327,10 @@ A hypnotist can ask for a narrower or wider scope for one trigger while planting
 
 ---
 
+### A release word
+
+Since v1.81.0, while she is under you: *"Missy, **your release word is pineapple**"* (or *release phrase*, up to three words). Later, **anyone** who says it, in any line, wakes her from your trance and lets go of whatever your triggers are holding. Your triggers stay planted. She can't use it on herself, and someone she blocked or can't hear can't either. One per hypnotist: a new one replaces it, and *"Missy, forget your release word"* takes it away. It doesn't touch another hypnotist's trance or triggers. The safeword stays separate. Her `/echs triggers` lists her release words, and the popup's Triggers tab has the lines.
+
 ## 8. Trigger Decay & Strength Loss
 
 Planted triggers naturally lose potency over time unless maintained. The decay rate is configured on your Triggers tab (defaults to **Never** for a "plant-and-forget" style).

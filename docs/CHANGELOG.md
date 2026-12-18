@@ -18,6 +18,19 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-18 (v1.81.0) — A planted release word (job17 item 12)
+
+DW 2026-12-18: wake and let go, that hypnotist's only; one per hypnotist, a new one replaces it. `src/release-word.ts` reads
+"your release word/phrase is …" (up to three words, wordKey) and "forget your release word"; `storage.releaseWords` keeps one
+per hypnotist (10 at most). voice.ts: planting needs her under the speaker (`isSessionActiveWith` + hypnotized), read before
+trigger control; saying it is read on the whole line before trigger firing (so a word that is also a trigger lets go instead),
+never from her, and not from someone blocked or unheard (readSpokenLine's gates). It wakes her if she is under that hypnotist
+(wakeByHypnotist, then their carried suggestions released), undoes what their triggers hold, and stops their chains; nothing
+else. Not gated by any permission, like every release. `/echs triggers` lists release words even when the list is hidden.
+Checks: `test/release-word.mjs` 24 (new), voicetest, triggers, trigger-release, trigger-remove, release-all, scope, ooc,
+discovery, carry, delay-chain, boop, popup, popup-finish, help-layout, menu-layout. Offline game: "pineapple" from Helper woke her
+out of "you cannot speak".
+
 ### Added 2026-12-18 (v1.80.0) — Boop wake-up, and a warning before fewer ways out
 
 DW 2026-12-18: the safeword can be turned off, so a second way out: a boop on the nose, as LSCG has (snapping fingers is kept

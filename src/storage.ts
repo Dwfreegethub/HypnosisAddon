@@ -362,6 +362,8 @@ interface HypnoAddonSettings {
 	plantedNotes?: Record<string, PlantedNote>;
 	/** A hypnotist's trigger sets (v1.26.0, trigger-sets.ts): named lists of planting lines. */
 	triggerSets?: TriggerSet[];
+	/** Hers: release words planted in her (v1.81.0, release-word.ts), one per hypnotist. */
+	releaseWords?: ReleaseWord[];
 	/** A hypnotist's triggers, in the words they were planted with (v1.72.0, trigger-sets.ts), newest last. */
 	rememberedTriggers?: RememberedTrigger[];
 	/** Hers: what happens when someone plants a set in her (v1.26.0). Absent = "ask". */
@@ -603,6 +605,11 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 		const kept = cleanRemembered(s.rememberedTriggers);
 		if (kept.length) s.rememberedTriggers = kept;
 		else delete s.rememberedTriggers;
+	}
+	if (s.releaseWords !== undefined) {
+		const kept = cleanReleaseWords(s.releaseWords);
+		if (kept.length) s.releaseWords = kept;
+		else delete s.releaseWords;
 	}
 	if (s.hardLimits !== undefined && !(Array.isArray(s.hardLimits) && s.hardLimits.every((k: unknown) => typeof k === "string"))) delete s.hardLimits;
 	if (s.lastRemovalTry !== undefined && !(typeof s.lastRemovalTry === "number" && s.lastRemovalTry > 0)) delete s.lastRemovalTry;
@@ -2107,6 +2114,54 @@ export function forgetTriggerSet(name: string): boolean {
 	return true;
 }
 
+
+/** A release word (v1.81.0, release-word.ts): anyone who says it wakes her from `by`'s trance and lets go of
+ * what `by`'s triggers hold. Kept as compulsion-kinds.ts wordKey keeps words ("pineapple"). */
+export interface ReleaseWord {
+	by: number;
+	byName: string;
+	word: string;
+	at: number;
+}
+/** One a hypnotist; at most this many hypnotists' words are kept, the oldest dropped. */
+export const MAX_RELEASE_WORDS = 10;
+
+function cleanReleaseWords(raw: unknown): ReleaseWord[] {
+	if (!Array.isArray(raw)) return [];
+	const out: ReleaseWord[] = [];
+	for (const r of raw) {
+		if (!r || typeof r !== "object" || typeof r.by !== "number" || typeof r.word !== "string") continue;
+		const word = r.word.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+		if (!word || out.some((o) => o.by === r.by)) continue;
+		out.push({ by: r.by, byName: typeof r.byName === "string" ? r.byName.slice(0, 60) : `#${r.by}`, word, at: typeof r.at === "number" && r.at > 0 ? r.at : Date.now() });
+	}
+	return out.slice(-MAX_RELEASE_WORDS);
+}
+
+export function listReleaseWords(): ReleaseWord[] {
+	return [...(loadSettings().releaseWords ?? [])];
+}
+
+/** Keep a hypnotist's release word, in place of their last one. */
+export function setReleaseWord(r: ReleaseWord): void {
+	const settings = loadSettings();
+	const list = (settings.releaseWords ?? []).filter((x) => x.by !== r.by);
+	list.push(r);
+	settings.releaseWords = cleanReleaseWords(list);
+	saveSettings();
+}
+
+/** Forget a hypnotist's release word. True when there was one. */
+export function forgetReleaseWord(by: number): boolean {
+	const settings = loadSettings();
+	const list = settings.releaseWords ?? [];
+	const left = list.filter((x) => x.by !== by);
+	if (left.length === list.length) return false;
+	if (left.length) settings.releaseWords = left;
+	else delete settings.releaseWords;
+	saveSettings();
+	return true;
+}
 
 export function getTriggerSetMode(): TriggerSetMode {
 	return getChoice("triggerSetMode") as TriggerSetMode;
