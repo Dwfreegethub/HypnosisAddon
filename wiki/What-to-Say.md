@@ -460,6 +460,21 @@ To configure subconscious triggers that activate days later or suggestions that 
 
 Every trigger, including a compulsion or one named and filled on a single line (*"Missy, when you hear ember glow, kneel"*), is saved only by *"Missy, remember trigger"*. *"Missy, forget the trigger"* cancels it.
 
+**Orders that end on their own** (since v1.68.0). Add a time or a cue to any order, in a trance:
+
+| Say | What It Does |
+|---|---|
+| *"Missy, kneel for 10 minutes"* | Lets go when the time is up. |
+| *"Missy, kneel until I snap my fingers"* | Lets go when you snap your fingers (an emote, or *\*snap\** in chat). |
+| *"Missy, kneel until I say free"* | Lets go when you say that word. |
+| *"Missy, kneel until I speak"* · *"until anyone comes in"* | Lets go when you speak, or when someone comes into the room. |
+| *"Missy, kneel until I kiss your neck"* | Lets go on that touch. With a body part named, only a touch on that part counts. Every touch a compulsion can wait for works. |
+| *"Missy, kneel until you strip"* · *"until your bra comes off"* | Lets go when the last garment comes off, or that one. Whoever takes it off counts, the subject too. |
+| *"Missy, you cannot speak until you orgasm"* | Lets go on a real orgasm; a resisted or ruined one does not count. |
+| *"Missy, kneel for 10 minutes or until I say free"* | Whichever comes first. |
+
+*"I"* can be a name (*"until Rei snaps their fingers"*) or *"anyone"*. Only the subject is told when it ends, on their own screen. Waking, the safeword and the usual release still end it. *"That will stay with you"* carries it past the wake, cue and all, until a reload (after a reload it holds until it is released). *"Until I say so"* is the ordinary hold. Only the subject needs v1.68.0 or later.
+
 **Carrying a suggestion past waking** (needs **Deep (60)**, and [someone you let use them](Depth-and-Trust#lasting-effects-who-may-use-them), like planting):
 
 | Say | What It Does |

@@ -127,6 +127,8 @@ import { flavor, announce, announceBodyPartApplied, gentleRiseLine } from "./fla
 import { countStart, countNumber } from "./count-wake";
 import { isHardLimited, HARD_LIMIT_WORDS } from "./hard-limits";
 import { tellPlayer } from "./notify";
+import { splitEnd, untilText } from "./end-cue";
+import { startEnd, forgetEndOf, noteEndAct, noteEndArrival, checkEndTimes } from "./end-watch";
 import { matchSeeIllusion, SEE_PREFIX } from "./see";
 import { registerHiddenHandler } from "./messaging";
 import { matchFeelReal, setSharedHeldElsewhere } from "./feel-real";
@@ -1124,9 +1126,15 @@ function fireEventCompulsions(event: PersonKind, member: number, activity = ""):
 
 /** A BC activity aimed at her (v1.16.9), from the message handler in installCompulsions: may be
  * what a "when anyone kisses you" compulsion waits for. */
-export function noteActivity(member: number, activity: string): void {
+export function noteActivity(member: number, activity: string, group?: string): void {
 	// Someone she blocked sets nothing off (v1.17.0).
 	if (accessLevelOf(member) === "blocked") return;
+	// An order said to end with it (v1.68.0): "kneel until I kiss your neck".
+	try {
+		noteEndAct(member, activity, group);
+	} catch (err) {
+		warn("order end check failed:", err);
+	}
 	try {
 		fireEventCompulsions("act", member, activity);
 	} catch (err) {
@@ -1138,6 +1146,11 @@ export function noteActivity(member: number, activity: string): void {
  * the arriving member as Sender, after ChatRoomSyncMemberJoin has put them in the room). */
 export function noteArrival(member: number): void {
 	if (accessLevelOf(member) === "blocked") return;
+	try {
+		noteEndArrival(member);
+	} catch (err) {
+		warn("order end check failed:", err);
+	}
 	try {
 		fireEventCompulsions("arrive", member);
 	} catch (err) {
@@ -1601,7 +1614,7 @@ export function installCompulsions(): void {
 				try {
 					const by = sender?.MemberNumber;
 					if (metadata?.ActivityName && metadata?.TargetMemberNumber === Player?.MemberNumber && typeof by === "number") {
-						noteActivity(by, String(metadata.ActivityName));
+						noteActivity(by, String(metadata.ActivityName), metadata.FocusGroup?.Name);
 					}
 					if (typeof by === "number") for (const item of itemEventsOf(_data, metadata)) noteActivity(by, item);
 				} catch (err) {
@@ -1612,6 +1625,11 @@ export function installCompulsions(): void {
 		});
 	}
 	compulsionPoll = setInterval(() => {
+		try {
+			checkEndTimes();
+		} catch (err) {
+			warn("order time check failed:", err);
+		}
 		try {
 			checkWornHolds();
 		} catch (err) {
@@ -2894,7 +2912,12 @@ export function handleSpokenLine(sender: number, content: string): void {
 	// you too" names Rei where the scoping would read her as a second person spoken to.
 	if (!rereadingRest && handleOpenLine(sender, content)) return;
 
-	const scope = scopeToAddressee(content, playerOwnNames(), otherRoomNames(sender));
+	// A name only in an "until …" (v1.68.0) is who to wait for, not someone spoken to: "Missy, kneel
+	// until Rei says go" is all Missy's.
+	const until = untilText(content);
+	const rest = until ? content.replace(until, " ") : content;
+	const others = otherRoomNames(sender).filter((n) => !until || !mentionsAnyName(until, [n]) || mentionsAnyName(rest, [n]));
+	const scope = scopeToAddressee(content, playerOwnNames(), others);
 	const line = scope.text;
 
 	if (line !== null) {
@@ -3133,7 +3156,19 @@ onTeardown(() => {
 });
 
 /** Everything from here on is what a hypnotist's spoken command does. */
+/** A spoken order lands. "for 10 minutes" and "until I snap my fingers" (v1.68.0, end-cue.ts) are taken off
+ * first, so nothing below reads the cue as an order ("until you strip"), and what the rest put on her is
+ * then handed to end-watch.ts to end. An order said again without them is no longer ended by the old one. */
 function landCommand(sender: number, line: string): void {
+	const end = splitEnd(line);
+	const stamp = appliedStamp();
+	landOrder(sender, end.text);
+	const ids = [...new Set(appliedSince(stamp))].filter((id) => appliedSuggestions().includes(id));
+	forgetEndOf(ids);
+	if (end.cue || end.holdMs) startEnd(sender, ids, end);
+}
+
+function landOrder(sender: number, line: string): void {
 	// After wake (so "come back to me" wakes rather than walks) and before the matcher (so the
 	// leave phrases can pre-empt the movement suggestion while walking).
 	if (handleWalkingTrance(sender, line)) return;
@@ -3274,6 +3309,7 @@ function landCommand(sender: number, line: string): void {
 			noteReleased(of);
 			dropCarried(of);
 		}
+		forgetEndOf(releasesOf(suggestion));
 		// Seeing illusions are let go by the same words (v1.21.0).
 		if (id === "illusion-release" || id === "awareness-release") {
 			for (const c of [...appliedSuggestions(), ...carriedIds()]) {
