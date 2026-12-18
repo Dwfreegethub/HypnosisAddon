@@ -67,6 +67,8 @@ Everything you can say to them, in groups you open and close with **+** and **�
 
 **Trance · Body & pose · Face · Moving & following · Speech, sight & hearing · Clothes · Awareness · Arousal · Touch**
 
+* **Their depth** at the top (since v1.74.0): *"Bea is deeply under."* (lightly under, deeply under or very deep), as their ECHS reports it.
+* **only what lands now** (since v1.74.0), beside Find: hides the greyed lines instead of greying them, and any group where nothing is allowed. Click it again to see everything. It shows only when their ECHS says what they allow.
 * **Find** at the top: type a word (*kneel*, *see*, *moan*) and only the lines that contain it stay, their groups opened, other wordings included. Click **×**, or empty the box, to get the whole list back.
 * **Click a line** to type it with their name: *Missy, kneel*. Their name is what makes a suggestion theirs (or whisper it, which needs no name: edit the line before you send it).
 * Lines marked **↺**, in green, **give something back**: *↺ you can see again*, *↺ stand*, *↺ wake up*. Each sits straight under the things it undoes.

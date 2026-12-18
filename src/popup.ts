@@ -41,7 +41,7 @@ import { keysKey, askHeldSettings, renderKeys } from "./popup-keys";
 import { tierLabel, type GateReport } from "./depth";
 import { groupMembers, currentGroupName, groupCalling } from "./group";
 import { extremeLocked } from "./extreme";
-import { suggestCategories, suggestionText, SuggestItem, notInTrigger, findSuggestions, findWords } from "./popup-suggest";
+import { suggestCategories, suggestionText, SuggestItem, SuggestCategory, notInTrigger, findSuggestions, findWords } from "./popup-suggest";
 import { pickSlots, pickItems, pickChoices, pickActionId, pickLine, setPendingPick, PICK_IN_COMPULSION_VERSION } from "./popup-items";
 import { TOUCH_VERBS, TOUCH_AREAS, PICKER_CHIPS, touchLine, areaAllowed, verbActivity, TouchWho } from "./popup-touch";
 import { PLANT_GROUPS, plantedLines, FORGET_ALL, COMPULSION_LINES, compulsionLines, TriggerLine } from "./popup-triggers";
@@ -101,6 +101,8 @@ const altOpen = new Set<string>();
  * suggestOpen, untouched by a search, so clearing it puts them back. */
 export const SUGGEST_FIND_ID = "echs-pop-suggest-find";
 let suggestFind = "";
+/** "Only what lands now" (v1.74.0, job17 item 2): hide the lines her report greys, not just grey them. */
+let onlyLands = false;
 const findShut = new Set<string>();
 /** The subject the Suggestions tab is for, when more than one is under you. */
 let chosenSubject: number | null = null;
@@ -302,6 +304,7 @@ function suggestKey(): string {
 		popupSubjects().map((s) => `${s.id}:${s.name}`).join("|"),
 		String(chosenSubject),
 		JSON.stringify(who ? (getSessionView(who.id)?.gates ?? null) : null),
+		who ? (getSessionView(who.id)?.depthBand ?? "") : "",
 		finishingStart() ?? "",
 		`${String(pickWho)}:${pickPhantom}:${pickVerb}`,
 		roomOthers().map((c) => `${c.MemberNumber}:${shownName(c)}`).join(","),
@@ -751,6 +754,9 @@ function renderSuggest(body: any, status: any): void {
 		body.appendChild(row);
 	}
 	const start = picking ? null : finishingStart();
+	// Her depth (v1.74.0, job17 item 3): the band her ECHS sends ("deeply under"), never the number.
+	const band = picking ? null : getSessionView(who.id)?.depthBand ?? null;
+	if (band) body.appendChild(el("div", "echs-pop-desc echs-pop-depth", `${who.name} is ${band}.`));
 	if (picking) {
 		// the banner above says it all
 	} else if (start) {
@@ -790,6 +796,14 @@ function renderSuggest(body: any, status: any): void {
 		box.focus?.();
 	});
 	findRow.appendChild(clear);
+	// Only with her report: without one nothing is greyed, so there is nothing to hide.
+	if (gates)
+		findRow.appendChild(
+			chip(onlyLands ? "only what lands now: on" : "only what lands now", onlyLands ? "Show every line again, greyed where it won't land" : `Hide the lines that won't land on ${who.name} right now`, () => {
+				onlyLands = !onlyLands;
+				renderBody();
+			}),
+		);
 	body.appendChild(findRow);
 	body.appendChild(lists);
 	box.addEventListener("input", () => {
@@ -809,8 +823,21 @@ function renderSuggest(body: any, status: any): void {
 function fillSuggestions(body: any, who: { id: number; name: string }, status: any, gates: GateReport | null): void {
 	body.textContent = "";
 	const fill = () => fillSuggestions(body, who, status, gates);
+	// "Only what lands now": a line her report says won't land (not allowed, not from you, or needs
+	// her deeper) is left out. Without her report, gateOf says "unknown" and nothing is left out.
+	const shown = (it: SuggestItem) => !onlyLands || ["ok", "unknown"].includes(gateOf(it, gates));
+	// A group none of whose own lines is allowed goes whole, its ↺ releases and picker too: nothing in
+	// it can be on her from you, so there is nothing to release.
+	const noneLand = (cat: SuggestCategory) => {
+		const gated = cat.items.filter((i) => !i.release && i.permission);
+		return gates !== null && gated.length > 0 && gated.every((i) => ["off", "who"].includes(gateOf(i, gates)));
+	};
+	const cats = suggestCategories()
+		.filter((c) => !onlyLands || !noneLand(c))
+		.map((c) => ({ ...c, items: c.items.filter(shown) }))
+		.filter((c) => !onlyLands || c.items.length);
 	if (findWords(suggestFind).length) {
-		const found = findSuggestions(suggestCategories(), suggestFind);
+		const found = findSuggestions(cats, suggestFind);
 		const count = found.reduce((n, f) => n + f.items.length, 0);
 		body.appendChild(el("div", "echs-pop-hint", count ? `${plural(count, "line")} ${count === 1 ? "matches" : "match"}` : `Nothing matches "${suggestFind.trim()}".`));
 		for (const f of found) {
@@ -829,12 +856,11 @@ function fillSuggestions(body: any, who: { id: number; name: string }, status: a
 		}
 		return;
 	}
-	for (const cat of suggestCategories()) {
+	for (const cat of cats) {
 		// Judged on what needs a permission: releases and wake/deeper always land, so they say nothing
 		// about whether the group is allowed. A group of only those (Trance) is never "not allowed".
-		const gated = cat.items.filter((i) => !i.release && i.permission);
-		const noneLand = gates !== null && gated.length > 0 && gated.every((i) => ["off", "who"].includes(gateOf(i, gates)));
-		if (!foldHead(body, suggestOpen, cat.key, `${cat.title}${noneLand ? "  (not allowed)" : ""}`, { cls: noneLand ? " echs-pop-off" : "", redraw: fill })) continue;
+		const none = noneLand(cat);
+		if (!foldHead(body, suggestOpen, cat.key, `${cat.title}${none ? "  (not allowed)" : ""}`, { cls: none ? " echs-pop-off" : "", redraw: fill })) continue;
 		const list = el("div", "echs-pop-list");
 		if (cat.key === "touch") list.appendChild(touchPicker(who, status, gates));
 		if (cat.key === "clothes") list.appendChild(pickTarget() ? noItemsInSets() : itemPicker(who, status, gates));
