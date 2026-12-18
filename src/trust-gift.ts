@@ -55,8 +55,10 @@ export function trustGiftSpent(memberId: number): boolean {
 }
 
 /** A new gift, waiting for an induction. Replaces any other. Returns how many minutes it waits. */
-export function offerTrustGift(memberId: number, name: string): number {
-	trustGift = { memberId, name, until: Date.now() + TRUST_GIFT_MINUTES * 60_000, spentOn: null };
+export function offerTrustGift(memberId: number, name: string, from = Date.now()): number {
+	// `from`: when it starts waiting. Given during their cooldown, from its end (v1.66.8): before, a
+	// gift given then was spent on the wait and gone by the time they could try again.
+	trustGift = { memberId, name, until: Math.max(Date.now(), from) + TRUST_GIFT_MINUTES * 60_000, spentOn: null };
 	log(`trust gift to ${name} [${memberId}], waiting ${TRUST_GIFT_MINUTES} min`);
 	return TRUST_GIFT_MINUTES;
 }

@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.66.8 · 17 December 2026
+
+- **Fixed:** a hypnotist saying *"wake up"* after a missed induction gave them their tries back, and during the 10-minute wait it ended the wait.
+  Both now stand: waking you when you are not under only stops an induction that is running.
+- **Fixed:** *"I trust you"* while someone's wait was running was used up on nothing. It now waits for their next try.
+- **Fixed:** after a hand-over, if your new hypnotist left the room, ECHS named the old one.
+
 ## v1.66.7 · 17 December 2026
 
 - **Fixed:** when ECHS had no name for your hypnotist, it said *"They is not in the room"*. It says *"Your hypnotist is not in the room"* now.

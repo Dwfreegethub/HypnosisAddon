@@ -316,6 +316,37 @@ check("  they can try again straight away", phase(), "InductionInProgress");
 check("keys with no cooldown running change nothing", session.keysGivenTo(HYP, "GameBot"), false);
 check("  the attempt carries on", phase(), "InductionInProgress");
 
+// --- waking her when she is not under keeps the count and the cooldown (v1.66.8, review 8b) --------
+// "Missy, wake up" after a miss ended the session: fresh tries, and in the cooldown no wait at all.
+session.safeword();
+const { voice } = await import("./harness-bundle.mjs");
+attempt(); runRoll();
+voice.handleSpokenLine(HYP, "Missy, wake up");
+check("wake after a miss keeps it", [phase(), tally()], ["AttemptFailed", "1/2"]);
+retry(); runRoll();
+check("  the retry spends the last try", phase(), "CooldownRequired");
+voice.handleSpokenLine(HYP, "Missy, wake up");
+check("wake in the cooldown keeps it", phase(), "CooldownRequired");
+incoming(HYP, { type: "session-safeword" });
+check("so does their safeword", phase(), "CooldownRequired");
+attempt();
+check("  and a new attempt is still refused", phase(), "CooldownRequired");
+session.safeword();
+attempt(); runRoll(); retry();
+voice.handleSpokenLine(HYP, "Missy, wake up");
+check("wake mid-retry lapses it, count kept", [phase(), tally()], ["AttemptFailed", "1/2"]);
+session.safeword();
+attempt();
+voice.handleSpokenLine(HYP, "Missy, wake up");
+check("wake mid-first-try: nothing used", phase(), "Idle");
+
+// "I trust you" in their cooldown waits for their next try (v1.66.8).
+attempt(); runRoll(); retry(); runRoll();
+const told = session.giveTrust(HYP, "GameBot");
+check("trust in the cooldown says it waits", /When they can try again/.test(told), true);
+check("  and is not spent", session.trustGiftWaiting(HYP), true);
+check("  still cooling down", phase(), "CooldownRequired");
+
 session.safeword();
 storage.setMaxAttempts(2);
 
