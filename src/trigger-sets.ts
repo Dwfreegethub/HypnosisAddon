@@ -678,10 +678,15 @@ export function teachSet(name: string, to: number): string | null {
 	return null;
 }
 
+/** Who made a set, when a room bot that collects sets passes one on (v1.73.0): credited beside the bot. */
+function madeBy(message: HypnoMessage): string {
+	return typeof message.madeBy === "string" ? message.madeBy.replace(/\s+/g, " ").trim().slice(0, 30) : "";
+}
+
 /** Keep a set someone taught us. Returns the name it is kept under. */
-function keep(set: TriggerSet, from: string): string {
+function keep(set: TriggerSet, from: string, maker = ""): string {
 	const name = freeSetName(set.name, from);
-	saveTriggerSet({ ...set, name, from, madeAt: Date.now() });
+	saveTriggerSet({ ...set, name, from: maker ? `${from}, made by ${maker}` : from, madeAt: Date.now() });
 	return name;
 }
 
@@ -728,7 +733,11 @@ const OFFER_WORDS: Record<string, string> = {
 function onOfferAnswer(sender: number, message: HypnoMessage): void {
 	const who = roomName(sender);
 	const name = typeof message.name === "string" ? message.name.slice(0, MAX_SET_NAME_LENGTH) : "";
-	lastSummary = `${who} ${OFFER_WORDS[String(message.answer)] ?? "did not say"}: "${name}".`;
+	// A room bot that collects sets keeps each one until its host has checked it (v1.73.0).
+	lastSummary =
+		message.answer === "learned" && message.review === true
+			? `${who} kept "${name}". Once it has been checked, anyone can learn it from them.`
+			: `${who} ${OFFER_WORDS[String(message.answer)] ?? "did not say"}: "${name}".`;
 	tellPlayer(lastSummary);
 	bump();
 }
@@ -816,8 +825,9 @@ function onGive(sender: number, message: HypnoMessage, now: number = Date.now())
 		bump();
 		return;
 	}
-	const kept = keep(set, who);
-	lastSummary = `You learned "${kept}" from ${who}.`;
+	const maker = madeBy(message);
+	const kept = keep(set, who, maker);
+	lastSummary = `You learned "${kept}" from ${who}${maker ? ` (made by ${maker})` : ""}.`;
 	tellPlayer(lastSummary);
 	bump();
 }

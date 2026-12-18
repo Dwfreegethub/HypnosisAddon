@@ -437,6 +437,7 @@ Since v1.26.0 a hypnotist can save the triggers they plant as a **set** with a n
 * **Passing sets on** (since v1.28.0), both ways, and both people always agree. Nothing is ever learned without choosing to:
   * **Teach:** press **teach…** on one of your sets and pick someone here. They get **Learn it**, **View lines** (read every line first) or **No thanks**.
   * **Learn:** press **Kay's sets** to see the names of the sets Kay knows, then click one to ask for it. Kay gets **Teach** or **No**.
+  * **The room's greeter** in the *Erotic Chat Hypnosis* room learns and teaches sets too, the same way. Teach her one and she keeps it; once it has been checked, anyone can learn it from her, with no box to answer. A set learned from her says who made it.
   * A set you learn keeps who taught it to you. If you already have a set by that name, the new one is kept beside it as *"Name (from Kay)"*. Learning a set plants nothing in you: it is only words, for you to plant in someone later.
   * Both ECHS must be v1.28.0 or newer.
 * **Your sets on the settings screen** (since v1.28.0): the **Sets** tab lists them with how many triggers each has and where it came from (*recorded by you* or *learned from …*). **Lines** shows what one says, with a box to **Rename** it; **Forget** takes two clicks.

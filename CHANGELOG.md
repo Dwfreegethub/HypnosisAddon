@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.73.0 · 18 December 2026
+
+- **New:** the greeter in the *Erotic Chat Hypnosis* room now learns and teaches trigger sets, from the same **Sets** tab you use with
+  anyone. Teach her one, and once it has been checked anyone can learn it from her. A set you learn from her says who made it.
+
 ## v1.72.0 · 18 December 2026
 
 - **New:** **Triggers you planted** on the popup's Sets tab. Your ECHS keeps the lines of your last 30 finished triggers, so you can
