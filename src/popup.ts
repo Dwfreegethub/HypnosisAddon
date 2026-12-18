@@ -52,7 +52,7 @@ import { listTriggers, getTriggerView, getTriggerDecayRate, DECAY_RATES } from "
 import { getPopupEnabled, getPopupPos, setPopupPos, PopupSpot, getPopupSize, setPopupSize } from "./storage";
 import { SPIRAL_ICON } from "./icon";
 import { peerFor } from "./badge";
-import { setsKey, setRecording, setPlaying, lastSetSummary, startSetRecording, stopSetRecording, cancelSetRecording, plantSet, stopSet, SETS_VERSION, TEACH_VERSION, canTrade, teachSet, askSetList, requestSet, theirSetList } from "./trigger-sets";
+import { setsKey, setRecording, setPlaying, lastSetSummary, startSetRecording, stopSetRecording, cancelSetRecording, plantSet, stopSet, SETS_VERSION, TEACH_VERSION, canTrade, teachSet, askSetList, requestSet, theirSetList, setAsText, readSetText, saveWrittenSet, exportSetText, splitImported } from "./trigger-sets";
 import { listTriggerSets, forgetTriggerSet, MAX_SET_TRIGGERS, getTriggerRemoval } from "./storage";
 import { safewordIsOff, safewordOffShort } from "./safeword-off";
 
@@ -1202,6 +1202,67 @@ let setShown = "";
 let setForgetArmed = "";
 /** The set whose "teach to" row is open. */
 let setTeachOpen = "";
+/** A set being written or edited by hand (v1.70.0): `was` is the name of the one edited, "" for a new one. */
+let setEdit: { was: string; name: string; text: string } | null = null;
+
+const SET_EDIT_HINT =
+	'One line each, as you would say it, with no name. Start a trigger with its word ("your trigger word is sleepy") or ' +
+	'a "when" ("when anyone kisses your neck, kneel"), then what it does, and end it with "remember trigger". ' +
+	"Your own name in a line means whoever plants the set. To import one, paste it here: an \"ECHS set:\" first line gives its name.";
+
+/** The editor, in place of the list. Each line is checked as you type, the way recording marks them. */
+function renderSetEditor(list: any, status: any): void {
+	const edit = setEdit!;
+	list.appendChild(el("div", "echs-pop-hint", SET_EDIT_HINT));
+	const name = el("input", "echs-pop-select");
+	name.type = "text";
+	name.placeholder = "set name";
+	name.maxLength = 40;
+	name.size = 20;
+	name.value = edit.name;
+	name.addEventListener("input", () => (edit.name = name.value));
+	list.appendChild(name);
+	const box = el("textarea", "echs-pop-select");
+	box.rows = 12;
+	box.style.width = "100%";
+	box.style.boxSizing = "border-box";
+	box.placeholder = "your trigger word is sleepy\nyou cannot move\nremember trigger";
+	box.value = edit.text;
+	list.appendChild(box);
+	const notes = el("div", "");
+	list.appendChild(notes);
+	const check = (): void => {
+		notes.textContent = "";
+		const read = readSetText(edit.text);
+		notes.appendChild(el("div", "echs-pop-desc", `${plural(read.triggers.length, "trigger")} so far (up to ${MAX_SET_TRIGGERS}).`));
+		for (const n of read.notes) notes.appendChild(el("div", n.ok ? "echs-pop-hint" : "echs-pop-desc", `${n.ok ? "✓" : "✗"} ${n.text}`));
+	};
+	box.addEventListener("input", () => {
+		// A set pasted from "copy" (v1.70.0): its first line is its name.
+		const pasted = splitImported(box.value);
+		if (pasted.name) {
+			edit.name = name.value = pasted.name;
+			box.value = pasted.text;
+		}
+		edit.text = box.value;
+		check();
+	});
+	check();
+	const chips = el("div", "echs-pop-buttons");
+	chips.appendChild(chip("save", "Keep it as a set", () => {
+		const r = saveWrittenSet(edit.name, edit.text, edit.was);
+		setStatus(status, r.text);
+		if (!r.saved) return;
+		setEdit = null;
+		renderBody();
+	}));
+	chips.appendChild(chip("cancel", "Close without saving", () => {
+		setEdit = null;
+		setStatus(status, "Nothing was changed.");
+		renderBody();
+	}));
+	list.appendChild(chips);
+}
 
 /** People here who can be taught a set, or asked for one. */
 function traders(): { id: number; name: string }[] {
@@ -1214,7 +1275,7 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 	const sets = listTriggerSets();
 	const rec = setRecording();
 	const play = setPlaying();
-	const title = rec ? `Recording "${rec.name}"` : play ? `Planting "${play.name}"` : `Your trigger sets (${sets.length})`;
+	const title = rec ? `Recording "${rec.name}"` : play ? `Planting "${play.name}"` : setEdit ? (setEdit.was ? `Editing "${setEdit.was}"` : "A new set") : `Your trigger sets (${sets.length})`;
 	body.appendChild(el("div", "echs-pop-person", title));
 	const list = el("div", "echs-pop-list");
 	body.appendChild(list);
@@ -1231,6 +1292,10 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 			list.appendChild(chips);
 			return;
 		}
+		if (setEdit && !play) {
+			renderSetEditor(list, status);
+			return;
+		}
 		if (play) {
 			const what = play.phase === "asking" ? `Asking ${play.subjectName} first…` : play.phase === "checking" ? "All said. Checking what took…" : `Saying line ${play.sent} of ${play.total} to ${play.subjectName}, one every 4 seconds. Typing anything yourself stops it.`;
 			list.appendChild(el("div", "echs-pop-hint", what));
@@ -1241,7 +1306,7 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 		if (summary) list.appendChild(el("div", "echs-pop-desc", summary));
 		const peer = who ? peerFor(who.id) : undefined;
 		const tooOld = !!who && !versionAtLeast(peer?.version, SETS_VERSION);
-		if (!sets.length) list.appendChild(el("div", "echs-pop-empty", "No sets yet. Put someone under, name a set below and press record, then plant triggers the usual way."));
+		if (!sets.length) list.appendChild(el("div", "echs-pop-empty", 'No sets yet. Write one with "write a set" below, or put someone under, name a set and press record, then plant triggers the usual way.'));
 		for (const s of sets) {
 			const row = el("div", "echs-pop-entry");
 			row.appendChild(el("div", "echs-pop-person", `${s.name} · ${plural(s.triggers.length, "trigger")}${s.from ? ` · from ${s.from}` : ""}`));
@@ -1256,6 +1321,19 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 			);
 			chips.appendChild(chip(setShown === s.name ? "hide lines" : "lines", "Show what it says", () => {
 				setShown = setShown === s.name ? "" : s.name;
+				renderBody();
+			}));
+			chips.appendChild(chip("copy", "Copy it as text, to share or keep. \"import\" reads it back.", () => {
+				const text = exportSetText(s);
+				const clip = (globalThis as any).navigator?.clipboard;
+				if (!clip?.writeText) return setStatus(status, 'Could not reach the clipboard. Press "edit" and copy the lines from the box.');
+				clip.writeText(text).then(
+					() => setStatus(status, `Copied "${s.name}". Paste it into "import" to bring it back.`),
+					() => setStatus(status, 'Could not reach the clipboard. Press "edit" and copy the lines from the box.'),
+				);
+			}));
+			chips.appendChild(chip("edit", "Change its lines or its name", () => {
+				setEdit = { was: s.name, name: s.name, text: setAsText(s) };
 				renderBody();
 			}));
 			chips.appendChild(chip(setTeachOpen === s.name ? "teach: pick who" : "teach…", "Offer it to someone here. They choose whether to learn it.", () => {
@@ -1337,6 +1415,15 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 				setStatus(status, `Recording. Plant triggers in ${who.name} the usual way; press "stop and save" when done.`);
 			}, !who),
 		);
+		rowRec.appendChild(chip("write a set", "Type its lines yourself; no one needs to be under you", () => {
+			setEdit = { was: "", name: setNameDraft, text: "" };
+			setNameDraft = "";
+			renderBody();
+		}));
+		rowRec.appendChild(chip("import", "Paste a set someone copied; every line is checked before you save", () => {
+			setEdit = { was: "", name: "", text: "" };
+			renderBody();
+		}));
 		list.appendChild(rowRec);
 	}
 }

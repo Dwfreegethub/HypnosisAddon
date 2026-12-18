@@ -129,6 +129,10 @@ Your **trigger sets** (since v1.26.0; their own tab since v1.29.1, on Triggers b
 
 Your sets are listed at the top, with **plant in …** (whoever is under you), **lines** (what it says) and **forget** (click twice). Planting asks their ECHS first: by their **Trigger sets** setting it asks them, goes ahead, or refuses. Then the lines are said for you, one every 4 seconds, with their name in front. Typing anything yourself stops it, and a trigger half-said is let go. When it is done, the line at the bottom says how many triggers took, from their own list. Their ECHS must be v1.26.0 or newer.
 
+**Writing a set yourself** (since v1.70.0), with no one under you: **write a set** opens a box. Type the lines as you would say them, one a line, with no name: the trigger word (*your trigger word is sleepy*) or a *when* (*when anyone kisses your neck, kneel*), then what it does, then *remember trigger*. Each line is checked as you type, ✓ or ✗, the same way recording marks them, and only finished triggers are kept. Your own name in a line means whoever plants the set. **edit** on a set opens the same box with its lines, to change them or its name.
+
+**Copy and import** (since v1.70.0): **copy** on a set puts it on your clipboard as text, its name on the first line (*ECHS set: Doll*), to share or keep anywhere. **import** opens the box: paste it, and the name is filled in and every line checked before you save.
+
 **Passing sets on** (since v1.28.0; both of you need it): **teach…** on a set, then **teach Kay**, offers it; Kay chooses **Learn it**, **View lines** or **No thanks**. Under your sets, **Kay's sets** asks which sets Kay knows; click one of them to ask Kay for it, and Kay chooses **Teach** or **No**. Nobody learns a set without choosing to. Your sets are also on the settings screen's **Sets** tab, where you can read and rename them. See [Trigger Sets](Triggers-and-Lasting-Effects#9b-trigger-sets-several-at-once).
 
 ## Access

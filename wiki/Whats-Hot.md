@@ -8,6 +8,15 @@ The newest things you can do with ECHS, with lines to try. The **bold** part of 
 
 ## December 2026
 
+### ✨ Sets: write, edit, copy and import
+Make a trigger set without anyone under you. On the popup's **Sets** tab:
+
+* **write a set**: type *"your trigger word is sleepy"*, *"you cannot move"*, *"remember trigger"*, each line checked as you type
+* **edit** a set you already have
+* **copy** a set as text to share, and **import** one someone gave you
+
+**Full details:** [The popup's Sets tab](The-ECHS-Popup#sets)
+
 ### 🔥 A clean slate
 Wipe away everything you told her in one line, and keep her under, just as deep.
 

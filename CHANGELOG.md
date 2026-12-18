@@ -13,6 +13,14 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.70.0 · 18 December 2026
+
+- **New:** write a trigger set yourself, with no one under you. On the popup's **Sets** tab, **write a set** opens a box: type the
+  lines as you'd say them (*"your trigger word is sleepy"*, *"you cannot move"*, *"remember trigger"*), and each is checked as you
+  type. **edit** changes a set you already have.
+- **New:** **copy** a set as text and **import** it back: paste it, and every line is checked before you save.
+- **Fixed:** *"everything I said is gone"* is greyed on the popup while you plant a trigger, since a trigger can't hold it.
+
 ## v1.69.0 · 18 December 2026
 
 - **New:** a clean slate. *"Missy, everything I said is gone"* (or *"let go of everything I told you"*, *"all my suggestions are

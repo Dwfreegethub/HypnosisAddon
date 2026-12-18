@@ -35,7 +35,7 @@
 import { log } from "./log";
 import { registerHiddenHandler, sendHiddenMessage, HypnoMessage } from "./messaging";
 import { tellPlayer } from "./notify";
-import { classifyPlantingLine } from "./trigger-words";
+import { classifyPlantingLine, type PlantingLine } from "./trigger-words";
 import { isSessionActiveWith } from "./session";
 import { getSessionView } from "./session-view";
 import { peerFor } from "./badge";
@@ -50,6 +50,7 @@ import {
 	getFeatures,
 	getTriggerSetMode,
 	findTriggerSet,
+	forgetTriggerSet,
 	saveTriggerSet,
 	MAX_SET_TRIGGERS,
 	MAX_SET_TRIGGER_LINES,
@@ -114,13 +115,13 @@ export function spokenLine(stored: string, herName: string, myName: string): str
 
 export type RecordNote = { ok: boolean; text: string };
 type OpenTrigger = { label: string; lines: string[]; acts: boolean; word: boolean };
-type Recording = {
+/** Lines grouped into triggers, from the word to "remember trigger": recording and a set written by hand. */
+type Builder = { kept: SetTrigger[]; open: OpenTrigger | null };
+type Recording = Builder & {
 	name: string;
 	subject: number;
 	subjectName: string;
 	herNames: string[];
-	kept: SetTrigger[];
-	open: OpenTrigger | null;
 	notes: RecordNote[];
 };
 let recording: Recording | null = null;
@@ -197,6 +198,11 @@ export function recordOutgoing(content: string, whisperTo?: number | null): void
 		if (r.open) note(false, `not something a trigger holds, left out: "${clip(text || raw)}"`);
 		return;
 	}
+	takeLine(r, text, kind, note);
+}
+
+/** One stored line into the trigger being built, or a new one. `note` says what came of it. */
+function takeLine(r: Builder, text: string, kind: PlantingLine, note: (ok: boolean, text: string) => void): void {
 	const open = r.open;
 	switch (kind.kind) {
 		case "start":
@@ -222,7 +228,7 @@ export function recordOutgoing(content: string, whisperTo?: number | null): void
 		case "condition":
 			if (open?.word && kind.person) {
 				// A reaction of the word being recorded (v1.16.13).
-				addLine(open, text, true);
+				addLine(open, text, true, note);
 				return;
 			}
 			if (open) {
@@ -242,7 +248,7 @@ export function recordOutgoing(content: string, whisperTo?: number | null): void
 				note(false, `no trigger started, left out: "${clip(text)}"`);
 				return;
 			}
-			addLine(open, text, kind.kind === "action");
+			addLine(open, text, kind.kind === "action", note);
 			return;
 		case "cancel":
 			if (open) {
@@ -263,7 +269,7 @@ export function recordOutgoing(content: string, whisperTo?: number | null): void
 	}
 }
 
-function addLine(open: OpenTrigger, text: string, acts: boolean): void {
+function addLine(open: OpenTrigger, text: string, acts: boolean, note: (ok: boolean, text: string) => void): void {
 	if (open.lines.length >= MAX_SET_TRIGGER_LINES - 1) {
 		note(false, `${open.label} is as long as a trigger in a set can be, left out`);
 		return;
@@ -275,6 +281,73 @@ function addLine(open: OpenTrigger, text: string, acts: boolean): void {
 
 function clip(s: string, max = 50): string {
 	return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+}
+
+// --- writing a set by hand (v1.70.0; DW 2026-12-18, job17 8b part 1) -----------------------------------
+// The same lines recording keeps, typed or pasted on the popup's Sets tab with no one under you, one a
+// line, no name needed. Grouped exactly as recording groups them (takeLine), so a written set is no
+// different from a recorded one: planting it still says each line to her, and her client decides.
+
+/** A set's lines to edit: one a line, a blank line between triggers, {me} as your own name. */
+export function setAsText(set: TriggerSet): string {
+	const mine = myName();
+	return set.triggers.map((t) => t.lines.map((l) => l.split(ME_TOKEN).join(mine)).join("\n")).join("\n\n");
+}
+
+/** The first line of a set copied out of ECHS (v1.70.0): "ECHS set: Doll". */
+const EXPORT_HEAD = /^\s*ECHS set:\s*(.*)$/i;
+
+/** A set as text to share: its name on the first line, then its lines. Pasted back, it reads as the same set. */
+export function exportSetText(set: TriggerSet): string {
+	return `ECHS set: ${set.name}\n${setAsText(set)}`;
+}
+
+/** Pasted text: the name from an "ECHS set:" first line, if there is one, and the lines after it. */
+export function splitImported(text: string): { name: string; text: string } {
+	const lines = String(text ?? "").split(/\r?\n/);
+	const first = lines.findIndex((l) => l.trim());
+	const m = first >= 0 ? EXPORT_HEAD.exec(lines[first]) : null;
+	if (!m) return { name: "", text };
+	return { name: m[1].trim().slice(0, MAX_SET_NAME_LENGTH), text: lines.slice(first + 1).join("\n").replace(/^\s*\n/, "") };
+}
+
+/** Written lines read as a set: the triggers they make, and a note on each line. Pure but for the names. */
+export function readSetText(text: string): { triggers: SetTrigger[]; notes: RecordNote[] } {
+	const b: Builder = { kept: [], open: null };
+	const notes: RecordNote[] = [];
+	const note = (ok: boolean, t: string) => notes.push({ ok, text: t });
+	const myNames = [Player?.Name, Player?.Nickname].filter(Boolean) as string[];
+	for (const raw of String(text ?? "").split(/\r?\n/)) {
+		const line = raw.trim();
+		if (!line) continue;
+		const stored = storedLine(line, [], myNames);
+		const kind = stored ? classifyPlantingLine(stored.split(ME_TOKEN).join(myNames[0] ?? "")) : null;
+		if (!kind) {
+			note(false, `not something a trigger holds: "${clip(line)}"`);
+			continue;
+		}
+		takeLine(b, stored, kind, note);
+	}
+	if (b.open) note(false, `${b.open.label} has no "remember trigger" at the end, so it is left out`);
+	return { triggers: b.kept, notes };
+}
+
+/** Save a written set. `was`: the name of the set being edited, if any. Returns what to tell you, and
+ * whether it was saved. */
+export function saveWrittenSet(name: string, text: string, was = ""): { saved: boolean; text: string } {
+	const clean = name.replace(/\s+/g, " ").trim().slice(0, MAX_SET_NAME_LENGTH);
+	if (!clean) return { saved: false, text: "Give the set a name first." };
+	const old = was ? findTriggerSet(was) : undefined;
+	const clash = findTriggerSet(clean);
+	if (clash && clash !== old) return { saved: false, text: `You already have a set called "${clash.name}". Pick another name.` };
+	const { triggers } = readSetText(text);
+	if (!triggers.length) return { saved: false, text: 'Nothing to keep: no trigger ends with "remember trigger".' };
+	if (old && old.name.toLowerCase() !== clean.toLowerCase()) forgetTriggerSet(old.name);
+	const why = saveTriggerSet({ name: clean, triggers, madeAt: Date.now(), ...(old?.from ? { from: old.from } : {}) }, true);
+	if (why) return { saved: false, text: `"${clean}" was not saved: ${why}` };
+	log(`trigger set: ${old ? "edited" : "wrote"} "${clean}", ${triggers.length} trigger(s)`);
+	bump();
+	return { saved: true, text: `Saved the set "${clean}": ${plural(triggers.length, "trigger")}.` };
 }
 
 // --- planting a set ----------------------------------------------------------------------------------
