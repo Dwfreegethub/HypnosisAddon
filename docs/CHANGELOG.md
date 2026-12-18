@@ -18,6 +18,24 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-17 (v1.66.8) — the session review (batch 8b): three bugs
+
+Each shown first with a script against the harness; the checks are now in `test/attempts.mjs`.
+
+- **Wake and the hypnotist's safeword reset the count and the cooldown.** `wakeByHypnotist()` and `safewordByHypnotist()`
+  ran in every phase but Idle, and both end in `newSession()`: "Missy, wake up" after a miss gave fresh tries, and in
+  CooldownRequired it ended the 10 minutes. `lapseInduction()` already refused to do that for a hypnotist walking out.
+  Now, when she is not under, a running induction lapses (count and cooldown kept) and after a miss or in the cooldown
+  nothing changes (`letGoOfInduction()`). The popup's safeword button only offers subjects under, so that half needed a
+  modified client.
+- **"I trust you" in the cooldown.** `giveTrust()` spent the gift on the cooldown's session object, so it was gone by the
+  next attempt, and said "You stop holding anything back". It now waits, from the cooldown's end
+  (`offerTrustGift(…, from)`), and says so.
+- **Hand-over kept the old `promptName`**, which `hypnotistLabel()` falls back to once the hypnotist is off the roster.
+  `handOver()` sets it to the new hypnotist's name.
+
+Also read: `session-odds.ts`, `session-view.ts`, `session-state.ts`, `session-answers.ts`, `session-items.ts`. Nothing found.
+
 ### Fixed 2026-12-17 (v1.66.7) — "They is not in the room", and the live run on R135
 
 `hypnotistLabel()` (session.ts) fell back to "They" when it had no name for the hypnotist (no `promptName`, as with the

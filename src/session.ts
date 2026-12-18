@@ -681,6 +681,11 @@ export function giveTrust(memberId: number, name: string): string {
 	if (current && trustGiftSpent(memberId)) {
 		return `${name} already has your trust for this one.`;
 	}
+	// In their cooldown (v1.66.8): nothing is running for it to go to, so it waits for their next try.
+	if (current && session.phase === "CooldownRequired") {
+		const wait = offerTrustGift(memberId, name, session.cooldownUntil);
+		return `You trust ${name}. When they can try again, if they reach for you within ${wait} minutes, you will go along with it without being asked.`;
+	}
 	const minutes = offerTrustGift(memberId, name);
 	if (current && session.phase === "AttemptMade") {
 		// The box is already up for them: this IS the answer.
@@ -1472,6 +1477,9 @@ export function safeword(): void {
  * that lets go is ever gated. Returns whether it ran. */
 export function safewordByHypnotist(sender: number): boolean {
 	if (session.hypnotistId !== sender || session.phase === "Idle") return false;
+	// Not under (v1.66.8): nothing to release, and the total stop would hand them fresh tries and end
+	// the cooldown. An induction ends as a lapse, which keeps both.
+	if (session.phase !== "Hypnotized") return letGoOfInduction("lets go of you");
 	const name = roomName(sender);
 	// Before the teardown: the record belongs to the trance.
 	const off = session.phase === "Hypnotized" ? releaseSessionRestraints() : 0;
@@ -1594,7 +1602,18 @@ export function endSessionWith(member: number): boolean {
  * Returns false if this person isn't running a session on us. */
 export function wakeByHypnotist(sender: number): boolean {
 	if (session.hypnotistId !== sender || session.phase === "Idle") return false;
+	// Not under (v1.66.8): "Missy, wake up" after a miss used to end the session, which gave them fresh
+	// tries, and in the cooldown ended the wait. An induction ends as a lapse, which keeps both.
+	if (session.phase !== "Hypnotized") return letGoOfInduction("stops the induction");
 	endSession("they woke you", false, undefined, true);
+	return true;
+}
+
+/** Her hypnotist ends an induction, or wakes or safewords her while she is not under. A running one
+ * lapses (its count and cooldown stand); after a miss or in the cooldown nothing changes. */
+function letGoOfInduction(reason: string): boolean {
+	if (session.phase === "AttemptMade" || session.phase === "InductionInProgress") lapseInduction(reason);
+	else log(`session: ${reason} ignored in ${session.phase}, the count and the cooldown stand`);
 	return true;
 }
 
@@ -1653,6 +1672,9 @@ export function handOver(to: number): number | null {
 	resetFractionation();
 	sendBareUpdate(from, { phase: "Idle", attempts: 0, cooldownRemaining: 0, refusedReason: null, handedOver: true });
 	session.hypnotistId = to;
+	// Their name now, while they are here: it named the old hypnotist once the new one left (v1.66.8).
+	const named = roomName(to);
+	session.promptName = named.startsWith("#") ? "" : named;
 	session.handOffer = null;
 	session.openToEveryone = false;
 	session.openTo = [];
