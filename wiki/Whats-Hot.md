@@ -64,6 +64,17 @@ Compulsions planted before this update still go off on any part.
 
 **Full details:** [Compulsions](Triggers-and-Lasting-Effects#5-compulsions-waiting-for-something-not-a-word)
 
+### 🔥 Speech rules: "call me Mistress", "never say no"
+Give them a word they must use, or one they must not say. A line that breaks the rule stays in their chat box until they fix it:
+
+* *"Missy, call me Mistress"*: every line needs *Mistress* in it
+* *"Missy, never say no"*: a line with *no* in it won't go out
+* *"Missy, you can say no again"* lifts one; *"you may speak freely"* lifts them all
+
+It covers the room, and whispers to you, while you are there. Whispers to others and anything in (parentheses) are free.
+
+**Full details:** [What to Say](What-to-Say#speech-rules--speech-restriction--yielding-20)
+
 ### 🔥 Suggestions: their depth, and only what lands
 The popup's Suggestions tab now says how deep they are at the top (*"Bea is deeply under."*). Click **only what lands now** beside Find and the lines that won't land on them right now are hidden, not just greyed. Only the hypnotist needs the update.
 

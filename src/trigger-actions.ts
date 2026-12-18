@@ -29,6 +29,8 @@ import type { TriggerCondition } from "./compulsion-kinds";
 import { parsePhantomId, describePhantom, feelPhantom } from "./phantom";
 import { parsePetId, describePet, applyPet, releasePet, petLine } from "./pet-speech";
 import { parseMustSayAction, describeMustSay, requireSay } from "./must-say";
+import { parseRuleId, describeRule, applyRule, removeRule, ruleLine, currentRules } from "./speech-rules";
+import { carrierId, isCarried } from "./carry";
 import { REAL_ACTION, makeReal, unmakeReal, bindingsShown, realTook } from "./feel-real";
 import { parseSeeId, describeSee, seeLine, SEE_PREFIX } from "./see";
 import { showSee, clearIllusion, undoSee, alreadyWorn } from "./illusion";
@@ -196,6 +198,35 @@ export const ACTION_KINDS: ActionKind[] = [
 				return [
 					() => {
 						if (getFeatures().speechRestriction && applyPet(pet.animal, pet.level)) tellPlayer(petLine(pet));
+					},
+				];
+			},
+		},
+	},
+	{
+		// Speech rules (v1.75.0): a hold, under Speech Restriction, at its depth. Who set it is whose
+		// whispers it covers: the trigger's planter, or whoever carried it past the wake.
+		name: "speech-rule",
+		match: (id) => parseRuleId(id) !== null,
+		describe: (id) => describeRule(parseRuleId(id)!),
+		reapply: (id) => {
+			const r = parseRuleId(id)!;
+			const had = currentRules().find((x) => x.kind === r.kind && x.text.toLowerCase() === r.text.toLowerCase());
+			if (getFeatures().speechRestriction) applyRule(r.kind, r.text, had?.from ?? (isCarried(id) ? carrierId() : null));
+		},
+		undo: (id) => {
+			removeRule(parseRuleId(id)!);
+		},
+		fire: {
+			gate: "speechRestriction",
+			holds: true,
+			steps: (id, ctx) => {
+				const r = parseRuleId(id)!;
+				return [
+					() => {
+						if (!getFeatures().speechRestriction) return;
+						applyRule(r.kind, r.text, ctx.trigger.installedBy);
+						tellPlayer(ruleLine(r));
 					},
 				];
 			},

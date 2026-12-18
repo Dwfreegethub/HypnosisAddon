@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.75.0 · 18 December 2026
+
+- **New:** **speech rules**. *"Missy, call me Mistress"*: a line without the word stays in her chat box. *"Missy, never say no"*: a line
+  with it does. They cover the room, and whispers to whoever set them while that person is there; anything in (parentheses) is free.
+  *"you can say no again"* lifts one, *"you may speak freely"* all. Under Speech Restriction, with its own hard limit. Also on the
+  popup's Suggestions tab.
+
 ## v1.74.0 · 18 December 2026
 
 - **New:** the popup's **Suggestions** tab says how deep they are at the top (*"Bea is deeply under."*), and **only what lands now**

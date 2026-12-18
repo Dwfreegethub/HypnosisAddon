@@ -30,6 +30,7 @@ import { installStay } from "./stay";
 import { installAnonymous } from "./anonymous";
 import { installForget } from "./forget";
 import { installPetSpeech } from "./pet-speech";
+import { installSpeechRules } from "./speech-rules";
 import { installMustSay } from "./must-say";
 import { installBadge } from "./badge";
 import { installPopup } from "./popup";
@@ -408,6 +409,7 @@ safely("stay-in-room hook", () => installStay(modApi));
 safely("anonymous hooks", () => installAnonymous(modApi));
 safely("forget hooks", () => installForget(modApi));
 safely("pet speech hooks", () => installPetSpeech(modApi));
+safely("speech rule hooks", () => installSpeechRules(modApi, (n) => !!roomCharacter(n)));
 safely("must-say hooks", () => installMustSay(modApi));
 safely("ECHS icon over players", () => installBadge(modApi));
 

@@ -12,7 +12,7 @@
 // ("Made to Act is fine, but never choke"). Toy mode never got past either.
 //
 // A leaf: storage and the touch table (touches.ts, whose entries name the limit that stops them). Every action id ECHS records or performs is checked here by its shape:
-// suggestion ids, "act:<Activity>:<part>", "feel:<Activity>:<part>", "say:", "mustsay:", "pet:",
+// suggestion ids, "act:<Activity>:<part>", "feel:<Activity>:<part>", "say:", "mustsay:", "pet:", "rule:",
 // "see:naked", "trance-drop"; a command aimed at someone else by its BC activity name.
 
 import { getHardLimitKeys, setHardLimitKeys } from "./storage";
@@ -68,6 +68,7 @@ export const HARD_LIMITS: HardLimit[] = [
 	{ key: "hearing", group: "Mind and senses", label: "Hearing only one voice", ids: ["hear-voice", "hear-name"] },
 	{ key: "silence", group: "Mind and senses", label: "Being silenced", ids: ["speech-block", "words-veil"] },
 	{ key: "pet", group: "Mind and senses", label: "Pet speech (meows, barks…)", prefixes: ["pet:"] },
+	{ key: "speech-rules", group: "Mind and senses", label: "Speech rules (a word I must use, or must not say)", prefixes: ["rule:"] },
 	{ key: "words", group: "Mind and senses", label: "Words put in my mouth (said for me, or that I must say)", prefixes: ["say:", "mustsay:"] },
 	{ key: "drop", group: "Mind and senses", label: "Dropped into trance by a trigger", ids: ["trance-drop"] },
 	// Movement

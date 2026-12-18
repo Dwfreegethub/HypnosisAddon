@@ -32,6 +32,7 @@ import { applyStay, releaseStay, isStayActive, stayRoom } from "./stay";
 import { applyAnonymous, releaseAnonymous, isAnonymousActive, anonymousLabels } from "./anonymous";
 import { isForgetPending, pendingForget, startForget, foldPending, rememberAll } from "./forget";
 import { currentMustSay, restoreMustSay, clearMustSay } from "./must-say";
+import { currentRules, restoreRules, clearRules, describeRule } from "./speech-rules";
 import { currentPet, applyPet, releasePet, describePet, petActionId, parsePetId } from "./pet-speech";
 import { restoreTranceEyes } from "./eyes";
 import { clearFace } from "./face";
@@ -60,6 +61,8 @@ export interface SavedHeld {
 	pet?: string;
 	/** Words she must say, with the count she had left. */
 	mustSay?: { text: string; left: number; from: number };
+	/** Speech rules (v1.75.0), with who set each. */
+	speechRules?: { kind: "must" | "ban"; text: string; from: number | null }[];
 	/** Poses a suggestion put them in, so waking still knows to undo them. A single string in
 	 * saves written before v0.85.0. */
 	pose: string[] | string | null;
@@ -218,6 +221,14 @@ export const HELD_STATES: readonly HeldState[] = [
 		release: () => { releasePet(); },
 		permissions: ["speechRestriction"],
 		says: [body("pet speech", () => !!currentPet(), () => describePet(currentPet()!))],
+	},
+	{
+		name: "speech-rules",
+		save: () => (currentRules().length ? { speechRules: currentRules() } : {}),
+		restore: (s) => { if (s.speechRules && getFeatures().speechRestriction) restoreRules(s.speechRules); },
+		release: () => { clearRules(); },
+		permissions: ["speechRestriction"],
+		says: [body("speech rules", () => currentRules().length > 0, () => currentRules().map(describeRule).join("; "))],
 	},
 	{
 		name: "must-say",
