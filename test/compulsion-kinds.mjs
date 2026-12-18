@@ -32,6 +32,7 @@ const check = (label, got, want) => {
 };
 
 const MIN = 60_000;
+const BLINDFOLD = { Asset: { Name: "Blindfold", Description: "Blindfold", Group: { Name: "ItemHead" }, Effect: ["BlindNormal"] } };
 /** A line, how to set it off, and a bad saved value of each field of its own. */
 const SAMPLES = {
 	wake: ["five minutes after you wake", () => { now += 6 * MIN; voice.checkDueCompulsions(now); }, { delayMs: -1, dueAt: "soon" }],
@@ -42,6 +43,7 @@ const SAMPLES = {
 	enter: ["when you enter the dungeon", () => voice.noteOwnEntry("The Dungeon"), { roomName: 5 }],
 	orgasm: ["when you orgasm", () => { now += 61_000; voice.noteOwnOrgasm(); }, {}],
 	say: ["when you say sorry", () => { now += 16_000; voice.noteOwnWords("I'm so sorry (brb)", "I'm so sorry"); }, { sayWord: "" }],
+	worn: ["when you cannot see", () => { Player.Appearance = []; voice.checkDueCompulsions(now); Player.Appearance = [BLINDFOLD]; now += 61_000; voice.checkDueCompulsions(now); }, { worn: "nope", wornOff: 1 }],
 	emote: ["when Zed snaps his fingers", () => { now += 61_000; voice.noteEmote(ZED, "Emote", "*snaps his fingers loudly*"); }, { watchName: 3, watchMember: "Zed", emote: "" }],
 };
 

@@ -8,6 +8,14 @@ The newest things you can do with ECHS, with lines to try. The **bold** part of 
 
 ## December 2026
 
+### 🔥 Compulsions for what she's wearing
+* *"Missy, **whenever you can't see**, …"*: a blindfold, a hood, a crafted mask, anything the game says blinds her
+* Also gagged, can't hear, hands bound, can't walk, leashed, caged, in chastity, plugged, toy running, a collar
+* *"**when your gag comes off**, …"* for the other way
+* Craft your own: put **[echs:pet]** in a crafted item's description, then *"whenever you wear anything tagged pet, …"*
+
+**Full details:** [Compulsions](Triggers-and-Lasting-Effects#5-compulsions-waiting-for-something-not-a-word)
+
 ### 🔥 A release word
 * *"Missy, **your release word is pineapple**"* while she's under you
 * Later, **anyone** who says *pineapple* wakes her from your trance and lets go of what your triggers hold. Your triggers stay

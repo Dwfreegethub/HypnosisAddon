@@ -18,6 +18,23 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-18 (v1.82.0) — Compulsions for what she has on (job17 item 13)
+
+DW 2026-12-18: BC's effects rather than item names where they can tell things apart ("anything that blinds you": blindfolds,
+hoods…), plus a slot, a crafted tag and an item name for what effects can't; "keep it easily added to". `src/worn-states.ts`:
+WORN_STATES, one entry a state (its on/off wording, nouns for "wear a …" / "your … comes off", and a test on her items).
+Effects are read per item (InventoryItemHasEffect with properties), never from Player.Effect, so ECHS's own sight and freeze
+effects don't count, and add-on markers are skipped. Blind is BlindNormal and up (a veil is BlindLight); gagged is any key of
+SpeechGagLevelLookup; hands = Block; legs = Freeze/Tethered/Mounted (BC CanWalk); leashed = IsLeashed or a Leash item in
+ItemNeckRestraints; caged = Enclose/OneWayEnclose; chaste = Chaste/BreastChaste; plugged = IsPlugged; vibe = Vibrating; collar =
+the ItemNeck slot. Tag: "[echs:x]" in Craft.Name or Description. Item name: whole words of Craft.Name, Asset.Description or
+Asset.Name; "when you are in …" is not read as an item. The compulsion kind `worn` (compulsion-kinds.ts) is a `state` kind: the 5 s
+poll goes off on the change to what it waits for, from anyone; what she has on when planted or at a reload is the start (in
+memory, not saved), and it rests 15 s. Trigger fields `worn`, `wornOff`. Checks: `test/worn.mjs` 72 (new), compulsion-kinds 173,
+popup, popup-finish, triggers, trigger-sets, routines, compulsion, act-compulsion, end-cue, clock, delay-chain, trigger-options,
+planted, settings-load, help-layout, voicetest. Offline game (R135 items): a Leather Blindfold set off "so dark", a Ball Gag
+taken off set off "thank you". Not done: the same for someone else ("when Zed is blindfolded").
+
 ### Added 2026-12-18 (v1.81.0) — A planted release word (job17 item 12)
 
 DW 2026-12-18: wake and let go, that hypnotist's only; one per hypnotist, a new one replaces it. `src/release-word.ts` reads
