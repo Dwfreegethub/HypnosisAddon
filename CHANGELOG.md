@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.76.0 · 18 December 2026
+
+- **New:** compulsions that go off from **her own doing**: *"Missy, whenever you enter a room, kneel"* (or name the room: *"whenever
+  you enter the Dungeon, …"*), *"whenever you orgasm, …"* (a real one), and *"whenever you say no, …"* (her own words in chat or a
+  whisper, never OOC). Coming back after a dropped connection or a reload is not entering a room. Also on the popup's Triggers tab.
+
 ## v1.75.0 · 18 December 2026
 
 - **New:** **speech rules**. *"Missy, call me Mistress"*: a line without the word stays in her chat box. *"Missy, never say no"*: a line

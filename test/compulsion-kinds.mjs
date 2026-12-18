@@ -39,6 +39,9 @@ const SAMPLES = {
 	arrive: ["when Zed comes in", () => voice.noteArrival(ZED), { watchName: 3, watchMember: "Zed" }],
 	speak: ["when Zed speaks", () => voice.handleSpokenLine(ZED, "hello"), { watchName: 3, watchMember: "Zed" }],
 	act: ["when anyone kisses you", () => voice.noteActivity(ZED, "Kiss"), { watchName: 3, watchMember: "Zed", act: "nope", actPart: "elbowpit" }],
+	enter: ["when you enter the dungeon", () => voice.noteOwnEntry("The Dungeon"), { roomName: 5 }],
+	orgasm: ["when you orgasm", () => { now += 61_000; voice.noteOwnOrgasm(); }, {}],
+	say: ["when you say sorry", () => { now += 16_000; voice.noteOwnWords("I'm so sorry (brb)", "I'm so sorry"); }, { sayWord: "" }],
 };
 
 const names = COMPULSION_KINDS.map((k) => k.kind);
@@ -63,7 +66,7 @@ for (const kind of COMPULSION_KINDS) {
 	const [when, setOff, bad] = SAMPLES[kind.kind] ?? [];
 	check(`${kind.kind}: its popup lines are read as it`, kind.popup.filter((l) => voice.parseCondition(`Missy, ${l.sample}`)?.fireOn !== kind.kind).map((l) => l.id), []);
 	check("  and it has one", kind.popup.length > 0, true);
-	check("  set off by a person or by time, not both", !!kind.person !== !!kind.state, true);
+	check("  set off by a person, by time or by her, one only", [kind.person, kind.state, kind.own].filter(Boolean).length, 1);
 
 	const t = plant(when);
 	check(`${kind.kind}: planted`, t?.fireOn, kind.kind);
@@ -75,7 +78,7 @@ for (const kind of COMPULSION_KINDS) {
 	check("  a reload keeps it whole", back, structuredClone(t));
 	const broken = { ...structuredClone(t), ...bad };
 	compulsionKinds.cleanCompulsion(broken);
-	check("  and drops what is no good", [fields.length > 0, Object.keys(kind.fields).filter((f) => !(f in bad)), fieldsOf(kind, broken)], [true, [], []]);
+	check("  and drops what is no good", [fields.length > 0 || !Object.keys(kind.fields).length, Object.keys(kind.fields).filter((f) => !(f in bad)), fieldsOf(kind, broken)], [true, [], []]);
 
 	setOff();
 	check("  not while she is under", said, 0);
@@ -101,6 +104,55 @@ for (const kind of COMPULSION_KINDS) {
 	check(`${kind.kind}: a reaction of a word only if a person sets it off`, reactions, kind.person ? [kind.kind] : []);
 	check("  and a trigger set reads it the same", voice.classifyPlantingLine(`${when}, kneel`)?.person, !!kind.person);
 }
+
+// Her own doing (v1.76.0): the wording, and what sets each off.
+const P = (l) => { const c = voice.parseCondition(`Missy, ${l}`); return c && [c.fireOn, c.room ?? c.word ?? "", c.rest]; };
+check("enter: any room", P("whenever you enter a room, you will kneel"), ["enter", "", "you will kneel"]);
+check("enter: the room, any too", P("when you come into the room you will kneel")?.[1], "");
+check("enter: a named room", P("whenever you walk into The Velvet Lounge, you will kneel"), ["enter", "velvet lounge", "you will kneel"]);
+check("enter: a room called", P("once you join a room called Dungeon 2, you will kneel")?.[1], "dungeon 2");
+check("enter: \"join us\" names no room", P("when you join us, you will kneel"), null);
+check("orgasm: cum, climax, have an orgasm", ["whenever you cum, kneel", "when you climax, kneel", "each time you have an orgasm, kneel", "when you come, you will kneel"].map((l) => P(l)?.[0]), ["orgasm", "orgasm", "orgasm", "orgasm"]);
+check("orgasm: not come in, back or here", ["when you come back, kneel", "when you come here, kneel"].map((l) => P(l)?.[0] === "orgasm"), [false, false]);
+check("say: a word", P("whenever you say no, you will kneel"), ["say", "no", "you will kneel"]);
+check("say: two words, 'you' inside", P("whenever you say thank you, you will curtsy")?.[1], "thank you");
+check("say: the word, to me", P("when you say the word please to me, you will kneel")?.[1], "please");
+check("say: anything names no word", P("whenever you say anything, you will kneel"), null);
+check("say: more than three words is none", P("whenever you say one two three four, you will kneel"), null);
+check("speak (no word) is not this", P("whenever you speak, you will kneel")?.[0] === "say", false);
+const sayKind = COMPULSION_KINDS.find((k) => k.kind === "say");
+const sayT = (w) => ({ sayWord: w });
+check("say: whole words only", ["no", "No!", "I know", "nope", "noes", "well, no way"].map((l) => sayKind.matches(sayT("no"), l)), [true, true, false, false, true, true]);
+check("say: a possessive counts", sayKind.matches(sayT("mistress"), "yes, Mistress's"), true);
+const enterKind = COMPULSION_KINDS.find((k) => k.kind === "enter");
+check("enter: named room matched without case or 'the'", ["The Dungeon", "dungeon", "Dungeon 2"].map((r) => enterKind.matches({ roomName: "dungeon" }, r)), [true, true, false]);
+check("enter: any room", enterKind.matches({}, "Anywhere"), true);
+
+// Lines said for her, OOC, and being under.
+storage.forgetAllTriggers();
+now += 3_600_000; // a new key, clear of the rests above
+session.forceTrance(HYP, 85);
+hear("whenever you say no, you will say 'no means no'");
+hear("remember trigger");
+check("say: what she says back is the second say", storage.listTriggers()[0]?.actions, ["say:1:no means no"]);
+session.wakeByHypnotist(HYP);
+said = 0;
+voice.noteOwnWords("(no)", "");
+check("say: OOC only sets nothing off", said, 0);
+now += 16_000;
+voice.noteOwnWords("no", "no");
+check("say: her own line sets it off", said, 1);
+now += 16_000;
+voice.noteOwnWords("No means no", "No means no");
+check("say: the line it made her say is not hers", said, 1);
+voice.noteOwnWords("no", "no");
+check("say: every time with whenever", said, 2);
+voice.noteOwnWords("no", "no");
+check("say: rests 15 seconds", said, 2);
+session.forceTrance(HYP, 85);
+now += 16_000;
+voice.noteOwnWords("no", "no");
+check("say: not while she is under", said, 2);
 
 // A kind from a newer ECHS is dropped, not obeyed.
 const odd = { key: "x", phrase: "", actions: [], fireOn: "fullmoon" };

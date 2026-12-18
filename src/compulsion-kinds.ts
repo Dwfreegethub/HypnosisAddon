@@ -1,5 +1,5 @@
 // What can set off a compulsion: waking, someone arriving or speaking, something done to her, a time of
-// day (one table since v1.64.0). Each entry is the whole of one kind: the lines that ask for it, what is
+// day, and her own doing: coming into a room, an orgasm, a word she says (v1.76.0) (one table since v1.64.0). Each entry is the whole of one kind: the lines that ask for it, what is
 // kept on the trigger and how a save is checked, its words, what sets it off, and its lines in the popup.
 // trigger-words.ts, trigger-conditions.ts, trigger-record.ts, voice.ts, storage.ts and popup-triggers.ts
 // read the table.
@@ -7,7 +7,8 @@
 // A new kind is an entry here, what it asks for in `Asks`, its fields on Trigger (storage.ts), and a
 // sample in test/compulsion-kinds.mjs. There are two sorts:
 //   - set off by a PERSON (`person`): call fireEventCompulsions in voice.ts when it happens;
-//   - set off by TIME (`state`): the 5 s poll in voice.ts asks, and nothing else is needed.
+//   - set off by TIME (`state`): the 5 s poll in voice.ts asks, and nothing else is needed;
+//   - set off by HER OWN DOING (`own`): call fireOwnCompulsions in voice.ts when she does it.
 // For a new thing done TO her, see compulsion-acts.ts instead: that is an act, not a kind.
 //
 // A leaf but for other leaves: storage.ts imports it.
@@ -28,8 +29,16 @@ interface Asks {
 	speak: { who: string };
 	/** `part` (v1.68.2, DW job17 17b): "when anyone kisses your neck" waits for a kiss on the neck. */
 	act: { who: string; act: string; part?: string };
+	/** v1.76.0 (DW job17 item 6): her coming into a room, any ("") or one by name. */
+	enter: { room: string };
+	/** v1.76.0: her own orgasm, a real one (not resisted or ruined), as the "until you orgasm" cue. */
+	orgasm: {};
+	/** v1.76.0: a word (up to three) she says in chat or a whisper; never OOC, never a line said for her. */
+	say: { word: string };
 }
 export type CompulsionKind = keyof Asks;
+/** The kinds she sets off herself. */
+export type OwnKind = "enter" | "orgasm" | "say";
 /** The kinds a person sets off. */
 export type PersonKind = { [K in CompulsionKind]: Asks[K] extends { who: string } ? K : never }[CompulsionKind];
 
@@ -39,7 +48,7 @@ export type ParsedCondition = { [K in CompulsionKind]: { fireOn: K } & Asks[K] &
 
 /** What a compulsion waits for, as it is kept on the trigger (storage.ts says what each field is).
  * `gate`: a reaction, switched on by the word trigger with that key (v1.16.13). */
-export type TriggerCondition = { fireOn: CompulsionKind } & Pick<Trigger, "delayMs" | "clockMinute" | "watchName" | "watchMember" | "act" | "actPart" | "gate">;
+export type TriggerCondition = { fireOn: CompulsionKind } & Pick<Trigger, "delayMs" | "clockMinute" | "watchName" | "watchMember" | "act" | "actPart" | "roomName" | "sayWord" | "gate">;
 
 /** Where a clause was found in a line, and what it asks for. Null: the words are this kind's but make no
  * sense ("0 minutes after you wake"), so the line is no condition at all. */
@@ -83,12 +92,17 @@ interface KindDef<K extends CompulsionKind> {
 	/** A person sets it off, named or anyone. So it can be a reaction of a word, and its line is read whole
 	 * (the name in it is not who is spoken to). */
 	person?: true;
-	/** Is this what it waits for? Absent: the kind says it all. */
+	/** Is this what it waits for? Absent: the kind says it all. For her own doing, `activity` is the room's
+	 * name or the line she said. */
 	matches?: (t: Trigger, activity: string, group?: string) => boolean;
 	/** She can set it off herself. */
 	byHerself?: (t: Trigger) => boolean;
 	/** How long it rests after going off. */
 	restMs?: number;
+
+	// --- set off by her own doing ---
+	/** She sets it off herself, no one else: voice.ts fireOwnCompulsions. */
+	own?: true;
 
 	// --- set off by time ---
 	/** Asked every 5 seconds. "missed": its time went by while it could not go off. */
@@ -135,6 +149,33 @@ const COND_ACTS = COMPULSION_ACTS.map((a) => ({
 	re: new RegExp(String.raw`\b${COND_LEAD} (?!you\b)([a-z]+) ${a.phrase ?? `${a.verb} ${a.object ?? DEFAULT_ACT_OBJECT}`}\b`),
 	anyone: a.anyonePhrase ? new RegExp(String.raw`\b${COND_LEAD} ${a.anyonePhrase}\b`) : null,
 }));
+
+// --- her own doing (v1.76.0) ---------------------------------------------------------------------
+// Read on the normalised line (no punctuation), so what a room or word is runs up to "you will …" or
+// the end of the line: "whenever you enter the dungeon, you will kneel".
+const UNTIL_REST = String.raw`(?= you (?:will|must|shall|are|feel|cannot|can|have|need|may|get|go|kneel|sink|drop)\b|$)`;
+const ENTER_VERB = String.raw`you (?:enter|come into|walk into|go into|step into|get into|arrive in|join)`;
+const COND_ENTER_ANY = new RegExp(String.raw`\b${COND_LEAD} ${ENTER_VERB} (?:(?:a|any|the|another|a new|every|each) (?:chat )?rooms?|rooms)\b(?! (?:called|named)\b)`);
+const COND_ENTER_NAMED = new RegExp(String.raw`\b${COND_LEAD} ${ENTER_VERB} (?:the room |a room )?(?:called |named )?([a-z0-9][a-z0-9 ]*?)${UNTIL_REST}`);
+const COND_ORGASM = new RegExp(
+	String.raw`\b${COND_LEAD} you (?:cum|climax|orgasm|have (?:an |your )?(?:orgasm|climax)|come(?! (?:back|in|into|here|to|out|over|down|up|with|across|along|closer|near|and)\b))\b`,
+);
+const COND_SAY = new RegExp(String.raw`\b${COND_LEAD} you (?:say|utter|use the words?|speak the words?) (?:the words? |the phrase )?([a-z0-9][a-z0-9 ]*?)${UNTIL_REST}`);
+/** What a room or a word may not be: it names nothing ("when you join us", "whenever you say anything"). */
+const NOT_A_NAME = /^(?:us|me|them|him|her|it|this|that|here|there|someone|anyone|something|anything|a word|words?|so|my name|nothing|you)$/;
+
+/** Letters, digits and single spaces, lower case: "Missy's" is "missys". */
+export const wordKey = (s: string) => String(s ?? "").toLowerCase().replace(/[‘’ʼ']/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+/** A room's name as compared, with no "the" in front: "The Dungeon" is "dungeon". */
+export const roomKey = (s: string) => wordKey(s).replace(/^the /, "");
+/** Is `word` in what she said, whole ("no" is not in "know"), a plural or possessive allowed? */
+export function saidWord(line: string, word: string): boolean {
+	const key = wordKey(word).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	return !!key && new RegExp(`(?:^| )${key}(?:e?s)?(?= |$)`).test(wordKey(line));
+}
+/** "dungeon" reads "Dungeon". */
+const titled = (s: string) => s.replace(/(^|\s)([a-z])/g, (_m, sp: string, ch: string) => sp + ch.toUpperCase());
+const MAX_OWN_WORDS = 40;
 
 /** The body part a touch names ("kisses your neck" -> "neck"), for a touch with the plain object only:
  * an item, a garment, a pose, or an act with its own object ("pulls your hair") says it already. */
@@ -223,6 +264,74 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 			const left = nextSlot(t.clockMinute, Math.max(t.clockFrom ?? 0, now - CLOCK_LATE_MS)) - now;
 			return left > 0 ? `next in ${describeSpan(left)}` : "due now";
 		},
+	}),
+	// Her own doing (v1.76.0, DW job17 item 6): she sets these off herself, so no one's name is in them.
+	// Before "arrive", whose "when you come in" names no one.
+	kindOf({
+		kind: "enter",
+		fields: { roomName: (v) => typeof v === "string" && !!v && v.length <= MAX_OWN_WORDS },
+		*read(text) {
+			yield* clause<"enter">(COND_ENTER_ANY, text, () => ({ room: "" }));
+			yield* clause<"enter">(COND_ENTER_NAMED, text, (m) => {
+				const room = roomKey(m[1]);
+				return room && room.length <= MAX_OWN_WORDS && !NOT_A_NAME.test(room) ? { room } : null;
+			});
+		},
+		keep: ({ room }) => (room ? { roomName: room } : {}),
+		says: (c, { subject }) => `when ${subject} enter ${c.roomName ? `the room "${titled(c.roomName)}"` : "a room"}`,
+		popup: [
+			{
+				id: "enter",
+				label: "whenever you enter a room, … (or name one: \"whenever you enter the Dungeon, …\")",
+				phrase: "whenever you enter a room, ",
+				finish: "what they will do. Name a room in place of \"a room\" if you like. Not when they reconnect to the room they were in",
+				sample: "whenever you enter a room, you will kneel",
+			},
+		],
+		own: true,
+		matches: (t, room) => !t.roomName || roomKey(room) === t.roomName,
+	}),
+	kindOf({
+		kind: "orgasm",
+		fields: {},
+		read: (text) => clause<"orgasm">(COND_ORGASM, text, () => ({})),
+		keep: () => ({}),
+		says: (_c, { subject }) => `when ${subject} orgasm`,
+		popup: [
+			{
+				id: "orgasm",
+				label: "whenever you orgasm, … (a real one, not resisted or ruined)",
+				phrase: "whenever you orgasm, ",
+				finish: "what they will do",
+				sample: "whenever you orgasm, you will kneel",
+			},
+		],
+		own: true,
+		// So "whenever you orgasm, cum for me" can't run on and on.
+		restMs: 60_000,
+	}),
+	kindOf({
+		kind: "say",
+		fields: { sayWord: (v) => typeof v === "string" && !!wordKey(v) && v.length <= MAX_OWN_WORDS },
+		read: (text) =>
+			clause<"say">(COND_SAY, text, (m) => {
+				const word = wordKey(m[1].replace(/ (?:to (?:me|anyone|someone|them)|aloud|out loud|again)$/, ""));
+				return word && word.length <= MAX_OWN_WORDS && word.split(" ").length <= 3 && !NOT_A_NAME.test(word) ? { word } : null;
+			}),
+		keep: ({ word }) => ({ sayWord: word }),
+		says: (c, { subject }) => `when ${subject} say "${c.sayWord}"`,
+		popup: [
+			{
+				id: "say",
+				label: "whenever you say …, … (a word, or up to three; in chat or a whisper, never OOC)",
+				phrase: "whenever you say ",
+				finish: "the word, then what they will do",
+				sample: "whenever you say no, you will kneel",
+			},
+		],
+		own: true,
+		matches: (t, line) => !!t.sayWord && saidWord(line, t.sayWord),
+		restMs: 15_000,
 	}),
 	kindOf({
 		kind: "arrive",

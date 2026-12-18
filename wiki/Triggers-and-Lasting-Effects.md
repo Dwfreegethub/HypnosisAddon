@@ -172,6 +172,10 @@ A compulsion is a trigger with no word. It waits for a condition instead. The hy
 | *"Missy, when I come back, …"* | When the hypnotist returns to the room. |
 | *"Missy, when Rei speaks, …"* · *"when you hear Rei's voice, …"* | When Rei next says anything in chat. |
 | *"Missy, when anyone kisses you, …"* · *"when Rei spanks you, …"* · *"when I tickle you, …"* | When someone does that to you with one of the game's activities (since v1.16.9). The list is below. |
+| *"Missy, whenever you enter a room, …"* · *"when you walk into a room, …"* · *"when you join a room, …"* | When you come into any room. Coming back to the room you were in after a dropped connection or a page reload doesn't count; leaving and coming back does. |
+| *"Missy, whenever you enter the Dungeon, …"* · *"when you join a room called Dungeon, …"* | When you come into a room with that name (capitals and a leading *the* don't matter). |
+| *"Missy, whenever you orgasm, …"* · *"when you cum, …"* · *"when you climax, …"* | When you have a real orgasm. A resisted or ruined one doesn't count. After one goes off it rests a minute. |
+| *"Missy, whenever you say no, …"* · *"when you say thank you, …"* · *"when you say the word please, …"* | When you say that word (or up to three words) in chat or a whisper. It must be the whole word: *know* isn't *no*. Anything in (parentheses), emotes, and lines ECHS says for you never count. It rests 15 seconds after it goes off. |
 
 **What "when anyone … you" can wait for** (since v1.16.9). *Anyone* can be a name or *I* instead:
 

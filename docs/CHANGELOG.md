@@ -18,6 +18,21 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-18 (v1.76.0) — Compulsions from her own doing (job17 item 6)
+
+DW 2026-12-18: a room by name as well as any room; her words in chat and whispers (not emotes, never OOC); her orgasm counts as
+the "until you orgasm" cue does, a real one only. A third sort of kind in `compulsion-kinds.ts`, `own`, beside person and time:
+`enter` (`roomName`, kept without a leading "the"), `orgasm`, `say` (`sayWord`, up to three words, whole-word match with a plural
+or possessive). They are tried before "arrive", whose "when you come in" names no one. voice.ts `fireOwnCompulsions` fires them
+as the planter, not while she is under, with the act rest map (say 15 s, orgasm 60 s, so "whenever you orgasm, cum for me" can't
+run on). Not reactions of a word. Her words: main.ts's own-line echo, minus lines ECHS said for her (FORCED_ECHOES, looked at but
+not taken). Orgasm: the existing ActivityOrgasmStart cue hook. Room: a ChatRoomSync hook; R135's ChatRoomSync is async and may
+still turn the room down, so it counts two seconds later if she is in that room; the last room is kept in sessionStorage, so a
+reload is not an entry, and R135's ServerDisconnect nulls ChatRoomData without calling ChatRoomLeave, so a reconnect is not one
+either, while ChatRoomLeave (the leave button, a leash pull) clears it. Found while testing: "whenever you say no, you will say
+'yes'" recorded the first "say", so the raw line is now cut after the word (`afterSaidWord`). Checks: compulsion-kinds 132 (new
+cases), and the compulsion, trigger, popup and speech suites; the offline game set off all three.
+
 ### Added 2026-12-18 (v1.75.0) — Speech rules (job17 item 7)
 
 DW 2026-12-18: held back, not added for her (as pet speech and must-say); the room and whispers to whoever set the rule, while they
