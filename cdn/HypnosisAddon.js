@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.68.1. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.68.2. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -2462,6 +2462,68 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/body-parts.ts
+  var BODY_PARTS;
+  var init_body_parts = __esm({
+    "src/body-parts.ts"() {
+      "use strict";
+      BODY_PARTS = {
+        breasts: ["ItemBreast", "ItemNipples"],
+        breast: ["ItemBreast", "ItemNipples"],
+        chest: ["ItemBreast", "ItemNipples"],
+        tits: ["ItemBreast", "ItemNipples"],
+        boobs: ["ItemBreast", "ItemNipples"],
+        nipples: ["ItemNipples"],
+        nipple: ["ItemNipples"],
+        // The broad words cover the clitoris too; the specific ones don't reach back.
+        pussy: ["ItemVulva", "ItemVulvaPiercings"],
+        vulva: ["ItemVulva", "ItemVulvaPiercings"],
+        cunt: ["ItemVulva", "ItemVulvaPiercings"],
+        clit: ["ItemVulvaPiercings"],
+        clitoris: ["ItemVulvaPiercings"],
+        // Same two slots as above — see the note on ItemPenis not existing.
+        cock: ["ItemVulva", "ItemVulvaPiercings"],
+        penis: ["ItemVulva", "ItemVulvaPiercings"],
+        dick: ["ItemVulva", "ItemVulvaPiercings"],
+        tip: ["ItemVulvaPiercings"],
+        crotch: ["ItemVulva", "ItemVulvaPiercings", "ItemPelvis"],
+        butt: ["ItemButt"],
+        ass: ["ItemButt"],
+        bottom: ["ItemButt"],
+        bum: ["ItemButt"],
+        mouth: ["ItemMouth"],
+        lips: ["ItemMouth"],
+        face: ["ItemHead"],
+        head: ["ItemHead"],
+        hair: ["ItemHead"],
+        ears: ["ItemEars"],
+        ear: ["ItemEars"],
+        nose: ["ItemNose"],
+        neck: ["ItemNeck"],
+        throat: ["ItemNeck"],
+        // "Legs" as spoken means the whole leg, so it takes both of BC's leg zones.
+        legs: ["ItemLegs", "ItemFeet"],
+        leg: ["ItemLegs", "ItemFeet"],
+        thighs: ["ItemLegs"],
+        thigh: ["ItemLegs"],
+        feet: ["ItemBoots"],
+        foot: ["ItemBoots"],
+        toes: ["ItemBoots"],
+        hands: ["ItemHands"],
+        arms: ["ItemArms"],
+        arm: ["ItemArms"],
+        shoulders: ["ItemArms"],
+        shoulder: ["ItemArms"],
+        belly: ["ItemPelvis", "ItemTorso"],
+        stomach: ["ItemPelvis", "ItemTorso"],
+        tummy: ["ItemPelvis", "ItemTorso"],
+        waist: ["ItemTorso"],
+        ribs: ["ItemTorso"],
+        hips: ["ItemPelvis"]
+      };
+    }
+  });
+
   // src/clock.ts
   function parseClock(text2, now = Date.now()) {
     const m = CLOCK.exec(text2);
@@ -2539,6 +2601,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
   });
 
   // src/compulsion-kinds.ts
+  function partOf2(key2, said) {
+    const a = COMPULSION_ACTS.find((x) => x.key === key2);
+    if (!a || a.items || a.clothes || a.pose || a.object || /\byour\b/.test(a.label)) return {};
+    const part = /\byour ([a-z]+)$/.exec(said.trim())?.[1];
+    return part && BODY_PARTS[part] ? { part } : {};
+  }
   function* clause(re, text2, asks) {
     const m = re.exec(text2);
     if (m) yield { index: m.index, length: m[0].length, asks: asks(m), every: EVERY_LEAD.test(m[0]) };
@@ -2559,6 +2627,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     "src/compulsion-kinds.ts"() {
       "use strict";
       init_compulsion_acts();
+      init_body_parts();
       init_clock();
       init_trigger_options();
       init_words();
@@ -2670,20 +2739,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
         }),
         kindOf({
           kind: "act",
-          fields: { ...WATCHED, act: (v) => COMPULSION_ACT_KEYS.includes(v) },
+          fields: { ...WATCHED, act: (v) => COMPULSION_ACT_KEYS.includes(v), actPart: (v) => typeof v === "string" && !!BODY_PARTS[v] },
           *read(text2) {
             for (const a of COND_ACTS) {
-              yield* clause(a.re, text2, (m) => ({ who: m[1], act: a.key }));
+              yield* clause(a.re, text2, (m) => ({ who: m[1], act: a.key, ...partOf2(a.key, m[0]) }));
               if (a.anyone) yield* clause(a.anyone, text2, () => ({ who: "anyone", act: a.key }));
             }
           },
-          keep: ({ act }) => ({ act }),
+          keep: ({ act, part }) => ({ act, ...part ? { actPart: part } : {} }),
           says: (c, { who, subject, toDoer }) => {
             const act = compulsionAct(c.act);
             if (act?.pose && c.watchName === "*") {
               return `when ${subject === "they" ? act.pose.self.replace(/\byou\b/g, "they").replace(/\byour\b/g, "their") : act.pose.self}`;
             }
-            const words = act ? toDoer ? act.base : act.label : "does something to you";
+            let words = act ? toDoer ? act.base : act.label : "does something to you";
+            if (c.actPart) words = words.replace(/\byou$/, `your ${c.actPart}`);
             return `when ${who} ${subject === "they" ? words.replace(/\byou\b/, "them").replace(/\byour\b/, "their") : words}`;
           },
           popup: [
@@ -2730,7 +2800,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
             }
           ],
           person: true,
-          matches: (t, activity) => actMatches(t.act, activity),
+          // A part named at planting (v1.68.2) must be where it landed. Planted before: any part, as then (DW).
+          matches: (t, activity, group) => actMatches(t.act, activity) && (!t.actPart || !!group && (BODY_PARTS[t.actPart] ?? []).includes(group)),
           // For anyone, her own clothing, items and poses count (v1.18.0 and v1.19.4, DW: who took it off
           // doesn't matter unless the hypnotist names someone; "work if someone self binds themself").
           byHerself: (t) => {
@@ -6699,7 +6770,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       })
     );
   }
-  var BODY_PARTS, blockedGroups, blockAllSelfTouch, blockOthers, commandInProgress, ITEM_NOTICE_GAP_MS, lastItemNotice;
+  var blockedGroups, blockAllSelfTouch, blockOthers, commandInProgress, ITEM_NOTICE_GAP_MS, lastItemNotice;
   var init_selftouch = __esm({
     "src/selftouch.ts"() {
       "use strict";
@@ -6708,60 +6779,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_notify();
       init_effects();
       init_storage();
-      BODY_PARTS = {
-        breasts: ["ItemBreast", "ItemNipples"],
-        breast: ["ItemBreast", "ItemNipples"],
-        chest: ["ItemBreast", "ItemNipples"],
-        tits: ["ItemBreast", "ItemNipples"],
-        boobs: ["ItemBreast", "ItemNipples"],
-        nipples: ["ItemNipples"],
-        nipple: ["ItemNipples"],
-        // The broad words cover the clitoris too; the specific ones don't reach back.
-        pussy: ["ItemVulva", "ItemVulvaPiercings"],
-        vulva: ["ItemVulva", "ItemVulvaPiercings"],
-        cunt: ["ItemVulva", "ItemVulvaPiercings"],
-        clit: ["ItemVulvaPiercings"],
-        clitoris: ["ItemVulvaPiercings"],
-        // Same two slots as above — see the note on ItemPenis not existing.
-        cock: ["ItemVulva", "ItemVulvaPiercings"],
-        penis: ["ItemVulva", "ItemVulvaPiercings"],
-        dick: ["ItemVulva", "ItemVulvaPiercings"],
-        tip: ["ItemVulvaPiercings"],
-        crotch: ["ItemVulva", "ItemVulvaPiercings", "ItemPelvis"],
-        butt: ["ItemButt"],
-        ass: ["ItemButt"],
-        bottom: ["ItemButt"],
-        bum: ["ItemButt"],
-        mouth: ["ItemMouth"],
-        lips: ["ItemMouth"],
-        face: ["ItemHead"],
-        head: ["ItemHead"],
-        hair: ["ItemHead"],
-        ears: ["ItemEars"],
-        ear: ["ItemEars"],
-        nose: ["ItemNose"],
-        neck: ["ItemNeck"],
-        throat: ["ItemNeck"],
-        // "Legs" as spoken means the whole leg, so it takes both of BC's leg zones.
-        legs: ["ItemLegs", "ItemFeet"],
-        leg: ["ItemLegs", "ItemFeet"],
-        thighs: ["ItemLegs"],
-        thigh: ["ItemLegs"],
-        feet: ["ItemBoots"],
-        foot: ["ItemBoots"],
-        toes: ["ItemBoots"],
-        hands: ["ItemHands"],
-        arms: ["ItemArms"],
-        arm: ["ItemArms"],
-        shoulders: ["ItemArms"],
-        shoulder: ["ItemArms"],
-        belly: ["ItemPelvis", "ItemTorso"],
-        stomach: ["ItemPelvis", "ItemTorso"],
-        tummy: ["ItemPelvis", "ItemTorso"],
-        waist: ["ItemTorso"],
-        ribs: ["ItemTorso"],
-        hips: ["ItemPelvis"]
-      };
+      init_body_parts();
       blockedGroups = /* @__PURE__ */ new Map();
       blockAllSelfTouch = false;
       blockOthers = false;
@@ -12675,7 +12693,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.68.1", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.68.2", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -12754,7 +12772,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.68.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.68.2", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -12803,7 +12821,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.68.1", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.68.2", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -13711,7 +13729,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function nameKey(s) {
     return String(s ?? "").toLowerCase().replace(/[^a-z]+/g, " ").trim();
   }
-  function compulsionsFor(event, member, activity = "", isOn = () => false) {
+  function compulsionsFor(event, member, activity = "", isOn = () => false, group) {
     const self = member === Player?.MemberNumber;
     const kind = compulsionKind(event);
     const C = roomCharacter(member);
@@ -13724,7 +13742,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         const word = all.find((p) => isReactionOf(t, p));
         if (!word || !isOn(word)) return false;
       }
-      if (kind?.matches && !kind.matches(t, activity)) return false;
+      if (kind?.matches && !kind.matches(t, activity, group)) return false;
       if (t.watchName === "*") return true;
       if (t.watchMember === member) return true;
       return !!t.watchName && names.includes(t.watchName);
@@ -17572,8 +17590,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         if (c.index !== 0 || !c.asks) continue;
         const asks = c.asks;
         if (kind !== "act") return { kind, who: asks.who };
-        const act = compulsionAct(asks.act);
-        const part = !act || act.items || act.clothes || act.pose ? void 0 : /\byour ([a-z]+)\b/.exec(n)?.[1];
+        const part = asks.part;
         const groups = part ? BODY_PARTS[part] : void 0;
         return { kind, who: asks.who, act: asks.act, ...part && groups ? { part, groups } : {} };
       }
@@ -17609,8 +17626,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_voice_common();
       init_chain();
       init_compulsion_kinds();
-      init_compulsion_acts();
-      init_selftouch();
+      init_body_parts();
       UNTIL = /(?:\s*,\s*|\s+)(?:or\s+)?(?:at least\s+)?(?:until|till|til)\s+([^.!?;]*)/i;
       WHO2 = String.raw`([a-z]+)`;
       PLAIN = /^(?:i|we) (?:say so|say otherwise|tell you(?: (?:so|otherwise|to stop|that you can|you can|to))?|let you|release you|allow (?:it|you)|am (?:done|finished)|decide|wake you|bring you back)\b|^(?:you are|you re) (?:released|told|allowed|let go)\b|^further notice\b|^told otherwise\b/;
@@ -18587,11 +18603,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     log(`spoke for the subject: ${text2}`);
   }
-  function fireEventCompulsions(event, member, activity = "") {
+  function fireEventCompulsions(event, member, activity = "", group) {
     const under = isHypnotized();
     const now = Date.now();
     const restMs = compulsionKind(event)?.restMs ?? 0;
-    const due = compulsionsFor(event, member, activity, isTriggerInEffect).filter((t) => !under || !!t.gate).filter((t) => now - (actFiredAt.get(t.key) ?? -Infinity) >= restMs);
+    const due = compulsionsFor(event, member, activity, isTriggerInEffect, group).filter((t) => !under || !!t.gate).filter((t) => now - (actFiredAt.get(t.key) ?? -Infinity) >= restMs);
     for (const t of due) {
       const slot = eventSlot(activity);
       const off2 = activity.startsWith("off:");
@@ -18621,7 +18637,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       warn("order end check failed:", err);
     }
     try {
-      fireEventCompulsions("act", member, activity);
+      fireEventCompulsions("act", member, activity, group);
     } catch (err) {
       warn("activity compulsion failed:", err);
     }
@@ -23503,7 +23519,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.68.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.68.2"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -23576,7 +23592,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.68.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.68.2"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -29020,7 +29036,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.68.1"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.68.2"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -30210,7 +30226,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.68.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.68.2"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -30239,7 +30255,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.68.1"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.68.2"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -30364,14 +30380,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.68.1"})`);
+      info(`script loaded (v${"1.68.2"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.68.1",
+          version: "1.68.2",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -30585,10 +30601,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.68.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.68.2"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.68.1";
+    page2.__ECHS_LOADED__ = "1.68.2";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

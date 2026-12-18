@@ -18,6 +18,16 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-18 (v1.68.2) — Touch compulsions check the body part (job17 17b)
+
+DW 2026-12-18, after the end cues did it: compulsions the same way. Already planted ones stay any part (DW: their line is gone,
+so the part can't be read back). `compulsion-kinds.ts` `partOf` reads "your <part>" after a touch's verb into `Trigger.actPart`
+(the word as said; its groups come from `BODY_PARTS`, moved to the leaf `body-parts.ts` so compulsion-kinds.ts can import it without
+a cycle through storage.ts). Not for an item, a garment, a pose, or an act whose own label names the part ("pulls your hair").
+BC's activity `FocusGroup` now travels noteActivity -> fireEventCompulsions -> compulsionsFor -> `matches`; with a part kept, a touch
+with no group known does not count. The end cues read the part the same way now. Checks: `test/act-compulsion.mjs` 79 (9 new),
+`test/compulsion-kinds.mjs` (a bad saved part is dropped).
+
 ### Added 2026-12-18 (v1.68.1) — Cues in triggers; orders survive a reload
 
 DW: "For the limits, why can't it apply. It would just release at the time limit if the condition was not met prior. And can we do

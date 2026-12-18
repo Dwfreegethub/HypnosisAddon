@@ -38,7 +38,7 @@ const SAMPLES = {
 	clock: ["at 9pm", () => { now = new Date(2026, 11, 16, 21, 1).getTime(); voice.checkDueCompulsions(now); }, { clockMinute: 1440, clockFrom: -5 }],
 	arrive: ["when Zed comes in", () => voice.noteArrival(ZED), { watchName: 3, watchMember: "Zed" }],
 	speak: ["when Zed speaks", () => voice.handleSpokenLine(ZED, "hello"), { watchName: 3, watchMember: "Zed" }],
-	act: ["when anyone kisses you", () => voice.noteActivity(ZED, "Kiss"), { watchName: 3, watchMember: "Zed", act: "nope" }],
+	act: ["when anyone kisses you", () => voice.noteActivity(ZED, "Kiss"), { watchName: 3, watchMember: "Zed", act: "nope", actPart: "elbowpit" }],
 };
 
 const names = COMPULSION_KINDS.map((k) => k.kind);

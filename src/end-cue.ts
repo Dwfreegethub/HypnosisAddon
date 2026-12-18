@@ -11,8 +11,7 @@
 import { normalize } from "./voice-common";
 import { takeHold } from "./chain";
 import { compulsionKind, type PersonKind } from "./compulsion-kinds";
-import { compulsionAct } from "./compulsion-acts";
-import { BODY_PARTS } from "./selftouch";
+import { BODY_PARTS } from "./body-parts";
 
 export type EndCue =
 	/** "until I say free": a line from them with those words in it. */
@@ -97,11 +96,10 @@ export function readCue(said: string): EndCue {
 	for (const kind of ["arrive", "speak", "act"] as const) {
 		for (const c of compulsionKind(kind)!.read(`when ${n}`)) {
 			if (c.index !== 0 || !c.asks) continue;
-			const asks = c.asks as { who: string; act?: string };
+			const asks = c.asks as { who: string; act?: string; part?: string };
 			if (kind !== "act") return { kind, who: asks.who };
-			const act = compulsionAct(asks.act);
-			// A touch names the part it must land on; an item, a garment or a pose says it already.
-			const part = !act || act.items || act.clothes || act.pose ? undefined : /\byour ([a-z]+)\b/.exec(n)?.[1];
+			// A touch names the part it must land on (read as compulsion-kinds.ts reads it).
+			const part = asks.part;
 			const groups = part ? BODY_PARTS[part] : undefined;
 			return { kind, who: asks.who, act: asks.act, ...(part && groups ? { part, groups } : {}) };
 		}

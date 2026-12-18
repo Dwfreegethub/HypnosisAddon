@@ -51,7 +51,9 @@ const MIN = 60_000;
 // --- parsing --------------------------------------------------------------------------------------
 const c = (t) => voice.parseCondition(t);
 check("anyone kisses you", c("Missy, when anyone kisses you, you will kneel"), { fireOn: "act", who: "anyone", act: "kiss", rest: "you will kneel" });
-check("a name, a body part", c("Missy, when Rei spanks your butt, you cannot move"), { fireOn: "act", who: "rei", act: "spank", rest: "you cannot move" });
+check("a name, a body part", c("Missy, when Rei spanks your butt, you cannot move"), { fireOn: "act", who: "rei", act: "spank", part: "butt", rest: "you cannot move" });
+check("  'pulls your hair' names its own object, not a part", c("Missy, when anyone pulls your hair, you will kneel")?.part, undefined);
+check("  a word that is no part is no part", c("Missy, when anyone kisses your darling, you will kneel")?.part, undefined);
 check("'I' (the hypnotist), base verb", c("Missy, when I tickle you, you will say 'hee'"), { fireOn: "act", who: "i", act: "tickle", rest: "you will say hee" });
 check("as soon as someone hugs you", c("Missy, as soon as someone hugs you, you will kneel")?.act, "hug");
 check("pulls your hair", c("Missy, when anyone pulls your hair, you will kneel")?.act, "pull");
@@ -269,6 +271,30 @@ check("  the planter told", /They forgot the 1 compulsion you planted in them\. 
 toHyp = [];
 say("Missy, forget your compulsions");
 check("none left: says so", /No compulsion of yours is planted in them/.test(toHyp.join(" ")), true);
+
+// --- the body part (v1.68.2; DW job17 17b) -----------------------------------------------------------
+// Failure: a kiss elsewhere sets it off, the part lost at planting, or one planted before (no part kept)
+// now waiting for a part (DW: those stay any part).
+reset();
+t = plant("Missy, when anyone kisses your neck, you will say 'Mmm.'", ["Missy, this trigger works every time"]);
+check("the part is kept", [t?.act, t?.actPart], ["kiss", "neck"]);
+check("  told to the hypnotist with the part", /It fires when anyone kisses their neck\./.test(toHyp.join(" ")), true);
+check("  in her words with the part", /When: when anyone kisses your neck\./.test(voice.describeTriggerDetail(1, false).join(" ")), true);
+session.wakeByHypnotist(HYP);
+voice.noteActivity(REI, "Kiss", "ItemMouth");
+drainPaced();
+check("  a kiss on the mouth: nothing", spoken, []);
+voice.noteActivity(REI, "Kiss");
+drainPaced();
+check("  a kiss with no part known: nothing", spoken, []);
+voice.noteActivity(REI, "Kiss", "ItemNeck");
+drainPaced();
+check("  a kiss on the neck: it fires", spoken, ["Mmm."]);
+delete t.actPart; // as one planted before v1.68.2
+clock += 20_000;
+voice.noteActivity(REI, "Kiss", "ItemHands");
+drainPaced();
+check("  planted before (no part kept): any part, as before", spoken.length, 2);
 
 console.log(`act-compulsion: ${pass}/${pass + fail} passed`);
 if (fail) process.exit(1);

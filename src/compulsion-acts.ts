@@ -2,7 +2,8 @@
 // and make a list that X can be"). Each entry is something done TO the subject with one of BC's own
 // activities, seen on her client when the activity message names her as the target (rule 1).
 //
-// The body part is not checked: "when anyone kisses your hand" waits for any kiss. The list is
+// The body part is checked since v1.68.2 (compulsion-kinds.ts partOf): "when anyone kisses your hand" waits
+// for a kiss on the hand; one planted before, or "kisses you", waits for any kiss. The list is
 // the one place the parser (trigger-words.ts), the help screen, the popup and the wiki read from.
 //
 // Pure: no DOM, no BC globals.
