@@ -394,6 +394,11 @@ function letGo(h: HeldState): void {
 	else if (h.effect) fx.removeEffect(h.effect);
 }
 
+/** Is anything holding her now (v1.80.0, the boop wake-up)? */
+export function anythingHeld(): boolean {
+	return HELD_STATES.some((h) => (h.says ?? []).some((r) => r.on()));
+}
+
 /** Let go of everything there is. */
 export function letGoOfAll(): void {
 	for (const h of HELD_STATES) letGo(h);

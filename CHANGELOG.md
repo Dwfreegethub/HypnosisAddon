@@ -13,6 +13,14 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.80.0 · 18 December 2026
+
+- **New:** a **boop on the nose** wakes you and lets go of whatever is holding you (your triggers stay planted). General tab:
+  *Off · Ask me · Wake me and let go*, starting at *Ask me*. Anyone you haven't blocked can boop you, and it works with your
+  safeword off.
+- **New:** if a change leaves you only one way out, or none (your safeword, the boop, fired triggers wearing off), you confirm it
+  first. A keyholder's change needs your Accept; your BC owner's goes through, and you're told.
+
 ## v1.79.0 · 18 December 2026
 
 - **New:** compulsions set off by an **emote**: *"Missy, whenever I snap my fingers, you will kneel"* goes off when you emote

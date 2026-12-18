@@ -67,6 +67,8 @@ export * as feelReal from "../src/feel-real";
 export * as popupItems from "../src/popup-items";
 export * as triggerSets from "../src/trigger-sets";
 export * as routine from "../src/routine";
+export * as boop from "../src/boop";
+export * as waysOut from "../src/ways-out";
 export * as safewordOff from "../src/safeword-off";
 export * as removal from "../src/removal";
 export * as discovery from "../src/discovery";

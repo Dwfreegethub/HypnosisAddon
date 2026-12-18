@@ -73,7 +73,7 @@ import { applyEffect, removeEffect, setSpeechBlocked, setWalkingTrance, isWalkin
 import { setScreenFade, WALKING_FADE_OPACITY, TRANCE_FADE_OPACITY } from "./screen-effects";
 import { setHoldFully } from "./poses";
 import { applyTranceEyes } from "./eyes";
-import { letGoOfTrance } from "./held";
+import { anythingHeld, letGoOfTrance } from "./held";
 import { COUNT_STALE_MS, countDepth } from "./count-wake";
 import { session, newSession, SessionPhase, SessionChoice } from "./session-state";
 import { trustGiftWaiting, trustGiftSpent, spendTrustGift, offerTrustGift, clearTrustGift } from "./trust-gift";
@@ -1574,13 +1574,7 @@ export function releaseAll(): boolean {
 	// The trance's own frozen view, from when she went under; a "you cannot tell what you are wearing" on
 	// top of it froze nothing new (freezeAppearance keeps the first snapshot).
 	const frozen = f.tranceClothingFreeze ? illusionSnapshot() : null;
-	clearSessionEffects();
-	clearOrgasmDenial();
-	clearIllusion();
-	releaseCarried("released all");
-	clearAllTimers();
-	runTeardown();
-	runTotalStop(true);
+	clearWhatWasSaid("released all");
 	if (frozen) restoreIllusion(frozen);
 	if (!walking && f.tranceCannotMove && applyEffect("Freeze")) setHoldFully(f.tranceNoOneMoves);
 	if (f.tranceCannotSpeak) setSpeechBlocked(true);
@@ -1590,6 +1584,34 @@ export function releaseAll(): boolean {
 	log("release all: everything said is gone, still under");
 	pushUpdate();
 	return true;
+}
+
+/** What release all and the boop wake-up clear: everything said, live, carried and waiting; not the planted
+ * triggers, nor the trance itself. */
+function clearWhatWasSaid(reason: string): void {
+	clearSessionEffects();
+	clearOrgasmDenial();
+	clearIllusion();
+	releaseCarried(reason);
+	clearAllTimers();
+	runTeardown();
+	runTotalStop(true);
+}
+
+/** Is there anything for a boop to end (v1.80.0): a trance, an induction, or something holding her? */
+export function somethingHoldsHer(): boolean {
+	return session.phase !== "Idle" || anythingHeld();
+}
+
+/** The boop wake-up (v1.80.0, boop.ts): she wakes, and what holds her lets go; her triggers stay planted, and
+ * her trust and stats are not touched. Less than the safeword (DW), and not gated by it being off. */
+export function boopRelease(byName: string): void {
+	const was = session.phase;
+	if (was === "Hypnotized") endSession(`${byName} booped you awake`, true);
+	else if (was === "AttemptMade" || was === "InductionInProgress") lapseInduction(`${byName} booped you`);
+	clearWhatWasSaid("boop");
+	persistState();
+	notify(`${byName} boops your nose. You blink${was === "Hypnotized" ? " awake" : ""}, and whatever held you lets go. (Your triggers are still planted.)`);
 }
 
 export function describeSession(): string {

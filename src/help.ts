@@ -117,6 +117,7 @@ function startedLines(): HelpLine[] {
 		head("Getting out"),
 		body("The Wake Up button · a spoken wake word · /echs wake while the trance is still shallow · the check-in about every half hour (every hour under an Extreme lock), which asks whether you are still OK: stay under (/echs stay), wake gently (/echs gentle) or wake now · and /echs safeword, which nobody else can take away: it works from any state unless you agreed to turn it off."),
 		dim("A hypnotist who has to go can use the safeword for you from their popup: your trance and effects end, and the restraints they (or you, while under) put on you come off."),
+		dim("A boop on the nose (anyone you haven't blocked) wakes you and lets go of what holds you; your triggers stay. General tab: Off, Ask me, or Wake me and let go. If a change leaves you only one way out (safeword, boop, triggers ending on their own), you confirm it first."),
 	];
 }
 
@@ -476,7 +477,7 @@ function lastingLines(): HelpLine[] {
 		dim("or full keyholders if BC shows something changed while ECHS was off."),
 		gap(),
 		head("If something is holding you"),
-		body("Wait for it to wear off · have whoever set it release you · /echs safeword, from any state (unless you turned it off)."),
+		body("Wait for it to wear off · have whoever set it release you · a boop on the nose (if you have it on) · /echs safeword, from any state (unless you turned it off)."),
 		dim("/echs forgettrigger REFUSES while a trigger has hold of you —"),
 		dim("deleting it would be too quiet an escape. Chat commands survive"),
 		dim("being silenced, so the safeword stays reachable when speech does not."),
