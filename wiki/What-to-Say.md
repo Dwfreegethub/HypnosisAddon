@@ -134,6 +134,7 @@ These phrases require no permissions and no minimum depth. They always succeed.
 |---|---|---|
 | *"wake up"* · *"you are awake"* · *"come back to me"* | Ends the trance completely | Wakes the subject instantly; all session restrictions drop. |
 | *"on the count of five you will wake up"*, then *"one"*, *"two"*… | Wakes them on a count (since v1.48.0) | Each number (no name needed) lifts them an even share of the way up, and the last one wakes them. Counts of 2 to 10. Deepening does nothing until the count ends; *"wake up"* still wakes them at once. A count left unfinished leaves them where it got to, and lapses after 2 minutes without a number. |
+| *"everything I said is gone"* · *"let go of everything I told you"* · *"all my suggestions are gone"* · *"clean slate"* | **A clean slate** (since v1.69.0) | Takes off everything she was told, as the safeword would: what is on her, what was set to stay after she wakes, orders waiting for a time or a cue, and orders for after she wakes. She **stays under**, just as deep; her planted triggers stay. Her hypnotist or anyone she obeys can say it. |
 | *"walk with me"* | **Walking trance** | Subject can move; visual screen veil thins. |
 | *"be still"* | Returns to stillness | Restores hypnotic immobility. |
 

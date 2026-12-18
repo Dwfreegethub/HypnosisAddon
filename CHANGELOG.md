@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.69.0 · 18 December 2026
+
+- **New:** a clean slate. *"Missy, everything I said is gone"* (or *"let go of everything I told you"*, *"all my suggestions are
+  gone"*, *"clean slate"*) takes off everything she was told, as the safeword would: what is on her now, what was set to stay after
+  she wakes, orders waiting for a time or a cue, and orders for after she wakes. She stays under, just as deep, and her planted
+  triggers stay. Her hypnotist or anyone she obeys can say it.
+
 ## v1.68.2 · 18 December 2026
 
 - **Changed:** a touch compulsion now checks the body part: *"when anyone kisses your neck, kneel"* goes off only on a kiss to the

@@ -114,6 +114,7 @@ import {
 	registerStruggleReporter,
 	StruggleOutcome,
 	groupNameFrom,
+	releaseAll,
 } from "./session";
 import { groupAddress, isGroupMetaLine } from "./group-words";
 import { rememberFrom, hasForgottenFor } from "./forget";
@@ -376,6 +377,30 @@ function handlePetRelease(sender: number, line: string): boolean {
 	}
 	tellPlayer("Your words come back to you, your own again.");
 	tellHypnotist(sender, "[suggestion] They can speak normally again.");
+	return true;
+}
+
+/** "Everything I said is gone" (v1.69.0): a clean slate, still under (session.ts releaseAll). */
+const RELEASE_ALL_PATTERNS: RegExp[] = [
+	/\b(?:everything|all) (?:that )?i (?:have |)(?:said|told you) (?:is|has|are) (?:gone|erased|wiped(?: away| clean)?|lifted)\b/,
+	/\blet go of (?:everything|all) (?:that )?i (?:have |)(?:said|told you)\b/,
+	/\ball (?:of )?my suggestions (?:are|have) (?:gone|lifted|erased)\b/,
+	/\bclean slate\b/,
+];
+
+/** For the popup's test. */
+export function isReleaseAllLine(line: string): boolean {
+	return RELEASE_ALL_PATTERNS.some((p) => p.test(normalize(line)));
+}
+
+/** Release all, from her hypnotist or anyone she obeys, while she is under. */
+function handleReleaseAll(sender: number, line: string): boolean {
+	if (!isReleaseAllLine(line)) return false;
+	if (!isHypnotized() || !canCommand(sender, "suggestion")) return false;
+	if (!mentionsAnyName(line, playerOwnNames())) return false;
+	if (!releaseAll()) return false;
+	tellPlayer("Everything you were told slips away, wiped clean. You stay just as deep, waiting for what comes next.");
+	tellHypnotist(sender, "[suggestion] Clean slate: everything said to them is gone. They are still under.");
 	return true;
 }
 
@@ -2937,6 +2962,8 @@ export function handleSpokenLine(sender: number, content: string): void {
 	const line = scope.text;
 
 	if (line !== null) {
+		// A clean slate (v1.69.0) before anything that reads part of it: "let go of", "what I told you".
+		if (handleReleaseAll(sender, line)) return;
 		// Removing one of theirs (v1.3.0) before trigger control, whose "forget the trigger" cancel
 		// would otherwise swallow "forget the trigger sleepy time".
 		if (handleTriggerRemoval(sender, line)) return;

@@ -8,6 +8,17 @@ The newest things you can do with ECHS, with lines to try. The **bold** part of 
 
 ## December 2026
 
+### 🔥 A clean slate
+Wipe away everything you told her in one line, and keep her under, just as deep.
+
+* *"Missy, **everything I said is gone**"*
+* *"Missy, **let go of everything I told you**"*
+* *"Missy, **clean slate**"*
+
+It also takes what was set to stay after she wakes, and orders still waiting. Her planted triggers stay.
+
+**Full details:** [Ending a trance](What-to-Say#ending-a-trance--never-gated)
+
 ### 🔥 Orders that end on their own
 Give an order a time limit, or a cue that sets her free, or both. Only the subject needs the update.
 

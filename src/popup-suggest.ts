@@ -65,6 +65,8 @@ export const EXTRA_ITEMS: { cat: string; item: SuggestItem }[] = [
 	{ cat: "trance", item: { id: "x-carry", label: "that will stay with you (the last suggestion lasts after they wake)", phrase: "that will stay with you", release: false, permission: "", alternates: ["you will keep that"] } },
 	{ cat: "trance", item: { id: "x-carry-all", label: "all of this will stay with you (everything from this trance)", phrase: "all of this will stay with you", release: false, permission: "", alternates: ["you will keep everything", "everything I told you stays"] } },
 	{ cat: "trance", item: { id: "x-carry-none", label: "nothing stays with you (take back what was going to stay)", phrase: "nothing stays with you", release: true, permission: "", alternates: ["that will not stay with you", "forget what I told you"] } },
+	// v1.69.0 (DW): release all, a clean slate, still under.
+	{ cat: "trance", item: { id: "x-release-all", label: "everything I said is gone (a clean slate, still under)", phrase: "everything I said is gone", release: true, permission: "", alternates: ["let go of everything I told you", "all my suggestions are gone", "clean slate"] } },
 	// v1.48.0 (DW): waking on a count. Then "one", "two"... typed by the hypnotist, no name needed.
 	{ cat: "trance", item: { id: "x-wake-count", label: "on the count of five you will wake up (then say one, two... five)", phrase: "on the count of five you will wake up", release: true, permission: "", alternates: ["as I count to three you will wake up"] } },
 	{ cat: "trance", item: { id: "x-wake", label: "wake up", phrase: "wake up", release: true, permission: "", alternates: ["you are awake", "come back to me"] } },
