@@ -14,6 +14,7 @@ Make a trigger set without anyone under you. On the popup's **Sets** tab:
 * **write a set**: type *"your trigger word is sleepy"*, *"you cannot move"*, *"remember trigger"*, each line checked as you type
 * **edit** a set you already have
 * **copy** a set as text to share, and **import** one someone gave you
+* **add from Suggestions** / **add from Triggers**: build it by clicking lines instead of typing them
 
 **Full details:** [The popup's Sets tab](The-ECHS-Popup#sets)
 

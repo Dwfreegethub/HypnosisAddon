@@ -89,5 +89,13 @@ check("an import with a taken name is refused", ts.saveWrittenSet(back.name, bac
 const broken = ts.readSetText("your trigger word is x\nfly to the moon\nkneel\nremember trigger");
 check("a bad line in an import is marked, the rest kept", [broken.triggers.length, broken.notes.filter((n) => !n.ok).length], [1, 1]);
 
+// --- building from clicks (v1.71.0) ----------------------------------------------------------------
+let built = "";
+for (const line of ["your trigger word is sleepy", "you cannot move", "remember trigger", "when anyone kisses you, ", "kneel", "remember trigger"]) built = ts.addToSetText(built, line);
+check("clicks: lines, a blank line before a new trigger, a 'when' finished on its own line", built, "your trigger word is sleepy\nyou cannot move\nremember trigger\n\nwhen anyone kisses you, kneel\nremember trigger");
+check("  read as two triggers", ts.readSetText(built).triggers.length, 2);
+check("an empty box: the first line", ts.addToSetText("", "kneel"), "kneel");
+check("trailing blank lines are not kept", ts.addToSetText("kneel\n\n\n", "smile"), "kneel\nsmile");
+
 console.log(`set-editor: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

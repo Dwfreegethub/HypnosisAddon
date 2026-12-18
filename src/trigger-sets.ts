@@ -294,6 +294,20 @@ export function setAsText(set: TriggerSet): string {
 	return set.triggers.map((t) => t.lines.map((l) => l.split(ME_TOKEN).join(mine)).join("\n")).join("\n\n");
 }
 
+/** A clicked line, into the set being built: a new line, or onto the end of one left open with a comma ("when
+ * anyone kisses you, "). A blank line before a new trigger. */
+export function addToSetText(text: string, line: string): string {
+	const lines = text.split(/\r?\n/);
+	while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+	const last = lines[lines.length - 1] ?? "";
+	if (/,\s*$/.test(last)) lines[lines.length - 1] = `${last.trimEnd()} ${line}`;
+	else {
+		if (/^\s*remember trigger\b/i.test(last)) lines.push("");
+		lines.push(line);
+	}
+	return lines.join("\n");
+}
+
 /** The first line of a set copied out of ECHS (v1.70.0): "ECHS set: Doll". */
 const EXPORT_HEAD = /^\s*ECHS set:\s*(.*)$/i;
 

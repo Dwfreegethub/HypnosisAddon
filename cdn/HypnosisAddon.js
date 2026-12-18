@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.70.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.71.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -12716,7 +12716,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.70.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.71.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -12795,7 +12795,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.70.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.71.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -12844,7 +12844,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.70.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.71.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -23563,7 +23563,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.70.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.71.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -23636,7 +23636,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.70.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.71.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -26204,6 +26204,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const mine = myName();
     return set.triggers.map((t) => t.lines.map((l) => l.split(ME_TOKEN).join(mine)).join("\n")).join("\n\n");
   }
+  function addToSetText(text2, line) {
+    const lines2 = text2.split(/\r?\n/);
+    while (lines2.length && !lines2[lines2.length - 1].trim()) lines2.pop();
+    const last = lines2[lines2.length - 1] ?? "";
+    if (/,\s*$/.test(last)) lines2[lines2.length - 1] = `${last.trimEnd()} ${line}`;
+    else {
+      if (/^\s*remember trigger\b/i.test(last)) lines2.push("");
+      lines2.push(line);
+    }
+    return lines2.join("\n");
+  }
   function exportSetText(set) {
     return `ECHS set: ${set.name}
 ${setAsText(set)}`;
@@ -27874,7 +27885,12 @@ ${setAsText(set)}`;
     const input = typeof document !== "undefined" ? document.getElementById("InputChat") : null;
     return input ? String(input.value ?? "") : null;
   }
+  function setLineCollector(fn) {
+    collector = fn;
+  }
   function typeIt(status, text2, done) {
+    const kept = collector?.(text2);
+    if (kept != null) return setStatus(status, kept);
     if (fillChat(text2)) setStatus(status, done);
     else setStatus(status, "No chat box to type into. This works in a chat room.");
   }
@@ -27897,7 +27913,7 @@ ${setAsText(set)}`;
     fill(list);
     body3.appendChild(list);
   }
-  var redraw, STATUS_START, statusText, lastTyped, currentStatus;
+  var redraw, STATUS_START, statusText, lastTyped, currentStatus, collector;
   var init_popup_parts = __esm({
     "src/popup-parts.ts"() {
       "use strict";
@@ -27907,6 +27923,7 @@ ${setAsText(set)}`;
       statusText = STATUS_START;
       lastTyped = null;
       currentStatus = () => statusText;
+      collector = null;
     }
   });
 
@@ -28856,6 +28873,8 @@ ${setAsText(set)}`;
     return !!finish4 && /,\s*$/.test(text2);
   }
   function typeStart(status, text2) {
+    const kept = collectForSet(text2);
+    if (kept != null) return setStatus(status, kept);
     if (!fillChat(text2)) {
       setStatus(status, "No chat box to type into. This works in a chat room.");
       return;
@@ -29135,7 +29154,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.70.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.71.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -29245,12 +29264,14 @@ ${setAsText(set)}`;
     const typing = typeof document !== "undefined" && document.activeElement?.id === SUGGEST_FIND_ID;
     body3.textContent = "";
     const subs = popupSubjects();
-    const who = currentSubject();
+    const picking = pickTarget();
+    const who = picking ?? currentSubject();
     if (!who) {
       body3.appendChild(el3("div", "echs-pop-empty", "Nobody is under you right now."));
       return;
     }
-    if (subs.length > 1) {
+    if (picking) pickBanner(body3, status);
+    if (subs.length > 1 && !picking) {
       const row = el3("div", "echs-pop-buttons");
       for (const s of subs) {
         const chip2 = el3("button", `echs-pop-chip${s.id === who.id ? " echs-pop-chip-on" : ""}`, s.name);
@@ -29260,8 +29281,9 @@ ${setAsText(set)}`;
       }
       body3.appendChild(row);
     }
-    const start = finishingStart();
-    if (start) {
+    const start = picking ? null : finishingStart();
+    if (picking) {
+    } else if (start) {
       const banner = el3("div", "echs-pop-finish", `Finishing: "${start.trimEnd()} \u2026". Click what they will do and it is added to the line. Greyed lines can't go in a trigger.`);
       body3.appendChild(banner);
       const row = el3("div", "echs-pop-buttons");
@@ -29274,8 +29296,8 @@ ${setAsText(set)}`;
       );
       body3.appendChild(row);
     } else body3.appendChild(el3("div", "echs-pop-hint", `Speaking to ${who.name}. Click a line to type it with their name. \u21BA gives something back.`));
-    const gates = getSessionView(who.id)?.gates ?? null;
-    if (!gates) body3.appendChild(el3("div", "echs-pop-hint", `${who.name}'s ECHS doesn't say what they allow (an older version), so nothing is greyed.`));
+    const gates = picking ? null : getSessionView(who.id)?.gates ?? null;
+    if (!gates && !picking) body3.appendChild(el3("div", "echs-pop-hint", `${who.name}'s ECHS doesn't say what they allow (an older version), so nothing is greyed.`));
     const findRow = el3("div", "echs-pop-buttons");
     findRow.appendChild(el3("span", "echs-pop-keys-label", "Find:"));
     const box = el3("input", "echs-pop-select echs-pop-find");
@@ -29328,7 +29350,7 @@ ${setAsText(set)}`;
         if (!foldHead(body3, open5, f.cat.key, `${f.cat.title} (${f.items.length})`, { redraw: toggled })) continue;
         const list = el3("div", "echs-pop-list");
         if (f.whole && f.cat.key === "touch") list.appendChild(touchPicker(who, status, gates));
-        if (f.whole && f.cat.key === "clothes") list.appendChild(itemPicker(who, status, gates));
+        if (f.whole && f.cat.key === "clothes") list.appendChild(pickTarget() ? noItemsInSets() : itemPicker(who, status, gates));
         for (const x of f.items) list.appendChild(suggestButton(x.item, who.name, status, gateOf(x.item, gates), x.alt));
         body3.appendChild(list);
       }
@@ -29340,7 +29362,7 @@ ${setAsText(set)}`;
       if (!foldHead(body3, suggestOpen, cat.key, `${cat.title}${noneLand ? "  (not allowed)" : ""}`, { cls: noneLand ? " echs-pop-off" : "", redraw: fill })) continue;
       const list = el3("div", "echs-pop-list");
       if (cat.key === "touch") list.appendChild(touchPicker(who, status, gates));
-      if (cat.key === "clothes") list.appendChild(itemPicker(who, status, gates));
+      if (cat.key === "clothes") list.appendChild(pickTarget() ? noItemsInSets() : itemPicker(who, status, gates));
       for (const it of cat.items) list.appendChild(suggestButton(it, who.name, status, gateOf(it, gates)));
       body3.appendChild(list);
     }
@@ -29548,9 +29570,9 @@ ${setAsText(set)}`;
     const row = el3("div", "echs-pop-row");
     const done = gate3 === "off" ? `Typed, but ${name} hasn't allowed this. It won't land.` : gate3 === "who" ? `Typed, but ${notForYou(name)} It won't land.` : gate3 === "deeper" ? `Typed, but ${name} isn't deep enough for this yet. Take them deeper first.` : `Typed. Press Enter to say it to ${name}.`;
     const why2 = gate3 === "off" ? `${name} hasn't allowed this. ` : gate3 === "who" ? `${notForYou(name)} ` : gate3 === "deeper" ? `Needs ${name} deeper. ` : "";
-    const start = finishingStart();
+    const start = pickTarget() ? null : finishingStart();
     const say2 = (phrase, label, cls) => {
-      const refused = start ? notInTrigger(it, phrase) : null;
+      const refused = start || pickTarget() ? notInTrigger(it, phrase) : null;
       const text2 = start ? `${start}${phrase}` : suggestionText(name, phrase);
       const b = el3("button", `${cls}${refused ? " echs-pop-off" : ""}`, label);
       b.type = "button";
@@ -29637,6 +29659,33 @@ ${setAsText(set)}`;
     });
     return b;
   }
+  function pickTarget() {
+    return setEdit && setPicking ? { id: 0, name: SET_PICK_NAME } : null;
+  }
+  function collectForSet(text2) {
+    if (!pickTarget() || !setEdit) return null;
+    const prefix = `${SET_PICK_NAME}, `;
+    const line = (text2.startsWith(prefix) ? text2.slice(prefix.length) : text2).replace(/^\s+/, "");
+    setEdit.text = addToSetText(setEdit.text, line);
+    if (/,\s*$/.test(line)) return `Added "${line.trim()}". Now click what it does: it goes on the end of that line.`;
+    if (/\bis\s*$/.test(line)) return `Added "${line.trim()} \u2026". Type the word at the end of that line in the set's box (Sets tab).`;
+    return `Added to the set: "${line.trim()}".`;
+  }
+  function pickBanner(body3, status) {
+    const name = setEdit?.name.trim() || "the new set";
+    body3.appendChild(el3("div", "echs-pop-finish", `Adding to "${name}": a click adds the line to the set, not to the chat. Greyed lines can't go in a set.`));
+    const row = el3("div", "echs-pop-buttons");
+    row.appendChild(chip("back to the set", "See the lines and save it (Sets tab)", () => setPopupTab("sets")));
+    row.appendChild(chip("stop adding", "Clicks type into the chat again", () => {
+      setPicking = false;
+      setStatus(status, "Clicks type into the chat again. The set is still open on the Sets tab.");
+      renderBody();
+    }));
+    body3.appendChild(row);
+  }
+  function noItemsInSets() {
+    return el3("div", "echs-pop-hint", "The bondage picker can't go in a set: it sends the item itself. Clothing lines below can.");
+  }
   function renderSetEditor(list, status) {
     const edit = setEdit;
     list.appendChild(el3("div", "echs-pop-hint", SET_EDIT_HINT));
@@ -29673,16 +29722,28 @@ ${setAsText(set)}`;
       check();
     });
     check();
+    const add = el3("div", "echs-pop-buttons");
+    add.appendChild(chip("add from Suggestions", "Click lines on the Suggestions tab to add them here", () => {
+      setPicking = true;
+      setPopupTab("suggest");
+    }));
+    add.appendChild(chip("add from Triggers", "The trigger word, options and remember trigger, from the Triggers tab", () => {
+      setPicking = true;
+      setPopupTab("triggers");
+    }));
+    list.appendChild(add);
     const chips = el3("div", "echs-pop-buttons");
     chips.appendChild(chip("save", "Keep it as a set", () => {
       const r = saveWrittenSet(edit.name, edit.text, edit.was);
       setStatus(status, r.text);
       if (!r.saved) return;
       setEdit = null;
+      setPicking = false;
       renderBody();
     }));
     chips.appendChild(chip("cancel", "Close without saving", () => {
       setEdit = null;
+      setPicking = false;
       setStatus(status, "Nothing was changed.");
       renderBody();
     }));
@@ -29906,9 +29967,11 @@ ${setAsText(set)}`;
       });
     };
     if (mine.length) drawMine();
-    const who = currentSubject();
+    const picking = pickTarget();
+    const who = picking ?? currentSubject();
     if (who) {
-      body3.appendChild(el3("div", "echs-pop-hint", `Planting in ${who.name}. Needs a Deep trance, and to be someone their "Lasting effects are for" setting lets in.`));
+      if (picking) pickBanner(body3, status);
+      else body3.appendChild(el3("div", "echs-pop-hint", `Planting in ${who.name}. Needs a Deep trance, and to be someone their "Lasting effects are for" setting lets in.`));
       for (const g of PLANT_GROUPS)
         triggerGroup(body3, g.key, g.title, (list) => {
           if (g.hint) list.appendChild(el3("div", "echs-pop-hint", g.hint));
@@ -30126,7 +30189,7 @@ ${setAsText(set)}`;
     }, TICK_MS);
     popupTick();
   }
-  var POPUP_ID, LAUNCHER_ID, STYLE_ID2, TICK_MS, DRAG_SLOP, LAUNCHER_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT, KEEP_VISIBLE, MIN_WIDTH, MIN_HEIGHT, SIZE_SAVE_MS, GROUP_ORDER, GROUP_TITLES, open4, timer, expanded, tab, suggestOpen, altOpen, SUGGEST_FIND_ID, suggestFind, findShut, chosenSubject, pickWho, pickPhantom, pickVerb, itemSlot, itemAsset, itemFilter, itemChosen, wasSubjectSide, hadSubjects, drawnTab, bodyEl, statusEl, tabsEl, shownKey, finishing, TABS3, shownTabs, sizeWatch, sizeTimer, safewordBtn, triggerOpen, plantedAskedAt, PLANTED_REASK_MS, setNameDraft, setShown, setForgetArmed2, setTeachOpen, setEdit, SET_EDIT_HINT, LAUNCHER_LOCK, POPUP_CSS;
+  var POPUP_ID, LAUNCHER_ID, STYLE_ID2, TICK_MS, DRAG_SLOP, LAUNCHER_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT, KEEP_VISIBLE, MIN_WIDTH, MIN_HEIGHT, SIZE_SAVE_MS, GROUP_ORDER, GROUP_TITLES, open4, timer, expanded, tab, suggestOpen, altOpen, SUGGEST_FIND_ID, suggestFind, findShut, chosenSubject, pickWho, pickPhantom, pickVerb, itemSlot, itemAsset, itemFilter, itemChosen, wasSubjectSide, hadSubjects, drawnTab, bodyEl, statusEl, tabsEl, shownKey, finishing, TABS3, shownTabs, sizeWatch, sizeTimer, safewordBtn, triggerOpen, plantedAskedAt, PLANTED_REASK_MS, setNameDraft, setShown, setForgetArmed2, setTeachOpen, setEdit, setPicking, SET_PICK_NAME, SET_EDIT_HINT, LAUNCHER_LOCK, POPUP_CSS;
   var init_popup = __esm({
     "src/popup.ts"() {
       "use strict";
@@ -30206,8 +30269,8 @@ ${setAsText(set)}`;
       TABS3 = [
         { id: "me", label: "Me", shown: () => subjectSide() !== null, key: () => [subjectSide(), getPendingExtend() ? "extend" : isRisingGently() ? "rising" : "", JSON.stringify(inductionStanding())].join("#"), render: renderMe },
         { id: "people", label: "People", key: peopleKey, render: renderPeople },
-        { id: "suggest", label: "Suggestions", shown: () => popupSubjects().length > 0, key: suggestKey, render: renderSuggest },
-        { id: "triggers", label: "Triggers", key: triggersKey, ask: () => askPlantedLists(), render: renderTriggers },
+        { id: "suggest", label: "Suggestions", shown: () => popupSubjects().length > 0 || !!pickTarget(), key: () => `${suggestKey()}#${pickTarget() ? "pick" : ""}`, render: renderSuggest },
+        { id: "triggers", label: "Triggers", key: () => `${triggersKey()}#${pickTarget() ? "pick" : ""}`, ask: () => askPlantedLists(), render: renderTriggers },
         // Trigger sets on a tab of their own (v1.29.1, DW: "move trigger sets to it's own tab in the Window").
         { id: "sets", label: "Sets", key: () => [setsKey(), currentSubject()?.id ?? "", traders().map((t) => t.id).join(",")].join("#"), render: renderSetsTab },
         { id: "keys", label: "Access", key: keysKey, ask: () => askHeldSettings(), render: renderKeys },
@@ -30225,6 +30288,9 @@ ${setAsText(set)}`;
       setForgetArmed2 = "";
       setTeachOpen = "";
       setEdit = null;
+      setPicking = false;
+      SET_PICK_NAME = "(set)";
+      setLineCollector(collectForSet);
       SET_EDIT_HINT = 'One line each, as you would say it, with no name. Start a trigger with its word ("your trigger word is sleepy") or a "when" ("when anyone kisses your neck, kneel"), then what it does, and end it with "remember trigger". Your own name in a line means whoever plants the set. To import one, paste it here: an "ECHS set:" first line gives its name.';
       LAUNCHER_LOCK = `#${LAUNCHER_ID}#${LAUNCHER_ID}{box-sizing:border-box!important;width:${LAUNCHER_SIZE}px!important;height:${LAUNCHER_SIZE}px!important;
  min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;padding:0!important;margin:0!important}
@@ -30404,7 +30470,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.70.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.71.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -30433,7 +30499,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.70.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.71.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -30558,14 +30624,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.70.0"})`);
+      info(`script loaded (v${"1.71.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.70.0",
+          version: "1.71.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -30779,10 +30845,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.70.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.71.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.70.0";
+    page2.__ECHS_LOADED__ = "1.71.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();
