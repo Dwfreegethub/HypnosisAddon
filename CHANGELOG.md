@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.81.0 · 18 December 2026
+
+- **New:** a **release word**. *"Missy, your release word is pineapple"* while she's under you; later anyone who says it wakes her
+  from your trance and lets go of what your triggers hold (they stay planted). One per hypnotist; *"forget your release word"*
+  removes it. Also on the popup's Triggers tab.
+
 ## v1.80.0 · 18 December 2026
 
 - **New:** a **boop on the nose** wakes you and lets go of whatever is holding you (your triggers stay planted). General tab:
