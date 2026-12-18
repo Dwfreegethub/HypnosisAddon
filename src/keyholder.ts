@@ -60,6 +60,7 @@ import {
 	forgetTrigger,
 	trustWith,
 	Trigger,
+	accessLevelOf,
 } from "./storage";
 import { plantedEntryFor, MAX_PLANTED_ENTRIES } from "./planted";
 import { triggerStrength } from "./trigger-strength";
@@ -253,6 +254,13 @@ function handleKeyRequest(sender: number, message: any): string {
 	if (!level || !roomCharacter(sender)) {
 		result(false, "That request did not make sense to their ECHS.");
 		return "bad";
+	}
+	// Someone she blocked (v1.66.9, DW 2026-12-17: "a blocked person's request should be declined"):
+	// no box for her, and to them it reads as her clicking Decline, so the block stays private.
+	if (accessLevelOf(sender) === "blocked") {
+		result(false, `${herName()} declined.`);
+		log(`declined a request for keys from #${sender}: blocked`);
+		return "blocked";
 	}
 	if (keysLocked()) {
 		result(false, "Who holds their keys is locked right now, so they can't give keys.");

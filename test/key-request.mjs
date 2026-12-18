@@ -124,6 +124,15 @@ keyholder.resetKeyholderViews();
 askFor(SAM, "grant");
 check("an old or unknown level word is refused", !box() && /did not make sense/.test(lastTo(SAM)?.keyRequestResult?.text ?? ""), `refused, got ${JSON.stringify(lastTo(SAM))}`);
 
+// Someone she blocked (v1.66.9): declined at once, worded as her Decline, and she sees nothing.
+storage.setAccessLevel(OLIVE, "Olive", "blocked");
+askFor(OLIVE, "minimal");
+check("a blocked person's request shows no box", !box(), "no box");
+check("  and reads to them as a decline", /^Missy declined\.$/.test(lastTo(OLIVE)?.keyRequestResult?.text ?? ""), `"Missy declined.", got ${JSON.stringify(lastTo(OLIVE))}`);
+check("  and she is told nothing", local.length === 0, `nothing for Missy, got ${JSON.stringify(local)}`);
+check("  and they hold no keys", keyholder.keyModeFor(OLIVE) === null, "no keys");
+storage.setAccessLevel(OLIVE, "Olive", "normal");
+
 // 3. The asker's side.
 keyholder.resetKeyholderViews();
 badge.notePeer(SAM, { type: "state-response", version: "1.16.1" });

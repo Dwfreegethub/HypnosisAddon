@@ -18,6 +18,17 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-17 (v1.66.9) — the keyholder review (batch 5): a blocked person's request for keys
+
+Read: `keyholder.ts`, `remote.ts`, `popup-keys.ts`, `access.ts`, `ladder.ts`, `keylock.ts`, `extreme.ts`. Every request is
+decided on her side and re-checked after her Accept; nothing found there. The one gap: `handleKeyRequest()` never read her
+access list, so someone she had blocked could put the keys box on her screen every 3 minutes. DW 2026-12-17: decline it.
+It is answered `"<her name> declined."`, the same words as her Decline, so the block stays private, and she is told nothing.
+Checks in `test/key-request.mjs`.
+
+Left as they are (noted only): the Access tab finds who locked her settings by name for its button (her side checks by
+number), and a request accepted after she raised the same person's keys another way in those 30 seconds sets the lower level.
+
 ### Fixed 2026-12-17 (v1.66.8) — the session review (batch 8b): three bugs
 
 Each shown first with a script against the harness; the checks are now in `test/attempts.mjs`.

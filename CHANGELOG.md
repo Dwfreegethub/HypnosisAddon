@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.66.9 · 17 December 2026
+
+- **Fixed:** someone you have blocked could still ask for your keys, and you got the box every few minutes. Their request is now declined
+  without asking you, and to them it looks like you said no.
+
 ## v1.66.8 · 17 December 2026
 
 - **Fixed:** a hypnotist saying *"wake up"* after a missed induction gave them their tries back, and during the 10-minute wait it ended the wait.
