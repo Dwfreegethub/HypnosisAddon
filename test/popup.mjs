@@ -250,6 +250,37 @@ check("the line still types the first", chatBox.value === "Bea, kneel", `"Bea, k
 moreBtn("kneel").click();
 check("− closes them", !sayBtn("on your knees"), "on your knees hidden again");
 check("no + for a single wording", !moreBtn("elbows behind your back"), "no + beside a suggestion with one wording");
+// Find (v1.67.0, job17 item 1): only the lines that match, their groups open; cleared, as before.
+{
+	const findBox = () => document.getElementById(popup.SUGGEST_FIND_ID);
+	const type = (text) => { findBox().value = text; findBox().dispatchEvent({ type: "input" }); };
+	const hintText = () => findAll(win(), (n) => n.className === "echs-pop-hint").map((n) => n.textContent).join(" | ");
+	const head = (title) => findAll(win(), (n) => n.className.startsWith("echs-pop-group") && n.textContent.includes(title))[0];
+	check("a Find box on Suggestions", !!findBox() && findBox().tagName === "INPUT", "an input with the Find id");
+	const theBox = findBox();
+	type("kneel");
+	check("find: the same box, so it keeps focus", findBox() === theBox, "the box not rebuilt by typing");
+	check("find kneel: kneel shown, wake up hidden", !!sayBtn("kneel") && !sayBtn("wake up") && /\d+ lines? match/.test(hintText()), `kneel only and a count, got ${hintText()}`);
+	check("  its group open, with how many", /^−  Body & pose \(\d+\)$/.test(head("Body & pose")?.textContent ?? ""), `"−  Body & pose (n)", got "${head("Body & pose")?.textContent}"`);
+	check("  only groups with a match", !head("Trance") && !head("Arousal"), "no Trance or Arousal heading");
+	sayBtn("kneel").click();
+	check("  a click still types it", chatBox.value === "Bea, kneel", `"Bea, kneel", got "${chatBox.value}"`);
+	head("Body & pose").click();
+	check("  a group can be closed while searching", !sayBtn("kneel") && head("Body & pose").textContent.startsWith("+"), "kneel hidden, the head +");
+	type("kneel ");
+	check("  a trailing space keeps it closed", !sayBtn("kneel"), "still closed");
+	type("drift");
+	const also = findAll(win(), (n) => n.className.startsWith("echs-pop-item") && n.textContent === 'also: "drift deeper"')[0];
+	check("find a wording: the line, and the wording under it", !!sayBtn("sink deeper") && !!also, `sink deeper with also: "drift deeper", got ${hintText()}`);
+	also?.click();
+	check("  the wording types itself", chatBox.value === "Bea, drift deeper", `"Bea, drift deeper", got "${chatBox.value}"`);
+	type("face");
+	check("find a group's name: the whole group", !!head("Face (") && sayBtn("smile") !== undefined, `the Face group whole, got ${head("Face")?.textContent}`);
+	type("cartwheel");
+	check("find nothing: says so", hintText().includes('Nothing matches "cartwheel".'), `the nothing line, got ${hintText()}`);
+	findAll(win(), (n) => n.className === "echs-pop-more" && n.textContent === "×")[0].click();
+	check("× clears: everything back, Body & pose open as before", findBox().value === "" && !!sayBtn("wake up") && !!sayBtn("kneel") && !/match/.test(hintText()), `cleared list, got "${findBox().value}" / ${hintText()}`);
+}
 // Every phrase it can type, with a name in front, is what the add-on listens for.
 const { voice } = await import("./harness-bundle.mjs");
 const sug = await import("./harness-bundle.mjs").then((m) => m.popupSuggest);

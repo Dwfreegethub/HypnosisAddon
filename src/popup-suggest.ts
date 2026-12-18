@@ -167,6 +167,44 @@ export function ordered(key: string, items: SuggestItem[]): SuggestItem[] {
 	return out;
 }
 
+// --- Find (v1.67.0, job17 item 1, DW 2026-12-17) ----------------------------------------------------
+// The Suggestions tab's search. Every word typed must be in a line's label, its wording or one of its
+// other wordings, as on the settings screen's Permissions search (menu-groups.ts). A group whose own
+// title matches shows whole. Lines that don't match are hidden, not highlighted: the popup is small.
+
+export type FoundItem = { item: SuggestItem; /** The other wording that matched, when the line's own words don't. */ alt?: string };
+export type FoundCategory = { cat: SuggestCategory; items: FoundItem[]; /** Its title matched: the whole group. */ whole: boolean };
+
+/** The words of a search, lower case. None: no search. */
+export function findWords(query: string): string[] {
+	return query.toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+/** The groups with something matching `query`, each with its matching lines. Empty for no words. */
+export function findSuggestions(cats: SuggestCategory[], query: string): FoundCategory[] {
+	const words = findWords(query);
+	if (!words.length) return [];
+	const has = (text: string) => {
+		const t = text.toLowerCase();
+		return words.every((w) => t.includes(w));
+	};
+	const out: FoundCategory[] = [];
+	for (const cat of cats) {
+		if (has(cat.title)) {
+			out.push({ cat, items: cat.items.map((item) => ({ item })), whole: true });
+			continue;
+		}
+		const items: FoundItem[] = [];
+		for (const item of cat.items) {
+			if (!has([item.label, item.phrase, ...item.alternates].join(" "))) continue;
+			const alt = has(`${item.label} ${item.phrase}`) ? undefined : item.alternates.find(has);
+			items.push(alt ? { item, alt } : { item });
+		}
+		if (items.length) out.push({ cat, items, whole: false });
+	}
+	return out;
+}
+
 /** What a click types: the subject's name, then the wording. Their name is what makes it theirs
  * (voice.ts name gate); a whisper would not need it, but the player decides that, not us. */
 export function suggestionText(subjectName: string, phrase: string): string {

@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.67.0 · 17 December 2026
+
+- **New:** a Find box on the popup's Suggestions tab. Type a word ("kneel", "see", "moan") and only the lines with it show,
+  their groups opened, other wordings included. Empty the box, or click ×, to get the whole list back.
+
 ## v1.66.10 · 17 December 2026
 
 - **Fixed:** with your ECHS settings open, a keyholder changing "My triggers list" could move you to a different tab. You now stay

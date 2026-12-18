@@ -41,7 +41,7 @@ import { keysKey, askHeldSettings, renderKeys } from "./popup-keys";
 import { tierLabel, type GateReport } from "./depth";
 import { groupMembers, currentGroupName, groupCalling } from "./group";
 import { extremeLocked } from "./extreme";
-import { suggestCategories, suggestionText, SuggestItem, notInTrigger } from "./popup-suggest";
+import { suggestCategories, suggestionText, SuggestItem, notInTrigger, findSuggestions, findWords } from "./popup-suggest";
 import { pickSlots, pickItems, pickChoices, pickActionId, pickLine, setPendingPick, PICK_IN_COMPULSION_VERSION } from "./popup-items";
 import { TOUCH_VERBS, TOUCH_AREAS, PICKER_CHIPS, touchLine, areaAllowed, verbActivity, TouchWho } from "./popup-touch";
 import { PLANT_GROUPS, plantedLines, FORGET_ALL, COMPULSION_LINES, compulsionLines, TriggerLine } from "./popup-triggers";
@@ -96,6 +96,12 @@ let tab: PopupTab = "people";
 const suggestOpen = new Set<string>(["trance"]);
 /** Which suggestions have their other wordings showing. */
 const altOpen = new Set<string>();
+/** The Suggestions tab's Find box (v1.67.0): its id, what is typed, and the groups closed by hand
+ * while searching (every group with a match starts open). The groups opened without a search are
+ * suggestOpen, untouched by a search, so clearing it puts them back. */
+export const SUGGEST_FIND_ID = "echs-pop-suggest-find";
+let suggestFind = "";
+const findShut = new Set<string>();
 /** The subject the Suggestions tab is for, when more than one is under you. */
 let chosenSubject: number | null = null;
 /** The touch picker (v1.19.2): who ("self", "me" or a member number), real or phantom, which touch. */
@@ -721,6 +727,8 @@ function renderMe(body: any, status: any): void {
 }
 
 function renderSuggest(body: any, status: any): void {
+	// Typing in the Find box when something else redraws the tab: it keeps the caret.
+	const typing = typeof document !== "undefined" && (document as any).activeElement?.id === SUGGEST_FIND_ID;
 	body.textContent = "";
 	const subs = popupSubjects();
 	const who = currentSubject();
@@ -754,12 +762,73 @@ function renderSuggest(body: any, status: any): void {
 	} else body.appendChild(el("div", "echs-pop-hint", `Speaking to ${who.name}. Click a line to type it with their name. ↺ gives something back.`));
 	const gates = getSessionView(who.id)?.gates ?? null;
 	if (!gates) body.appendChild(el("div", "echs-pop-hint", `${who.name}'s ECHS doesn't say what they allow (an older version), so nothing is greyed.`));
+	// Find (v1.67.0). Typing redraws only the lists under it, so the box keeps its focus.
+	const findRow = el("div", "echs-pop-buttons");
+	findRow.appendChild(el("span", "echs-pop-keys-label", "Find:"));
+	const box = el("input", "echs-pop-select echs-pop-find");
+	box.type = "text";
+	box.id = SUGGEST_FIND_ID;
+	box.placeholder = "kneel, see, moan...";
+	box.value = suggestFind;
+	findRow.appendChild(box);
+	const lists = el("div", "");
+	const fill = () => fillSuggestions(lists, who, status, gates);
+	const clear = el("button", "echs-pop-more", "×");
+	clear.type = "button";
+	clear.title = "Clear the search";
+	clear.addEventListener("click", () => {
+		suggestFind = "";
+		box.value = "";
+		findShut.clear();
+		fill();
+		box.focus?.();
+	});
+	findRow.appendChild(clear);
+	body.appendChild(findRow);
+	body.appendChild(lists);
+	box.addEventListener("input", () => {
+		const was = suggestFind.trim();
+		suggestFind = box.value;
+		if (suggestFind.trim() !== was) findShut.clear();
+		fill();
+	});
+	fill();
+	if (typing) {
+		box.focus?.();
+		box.setSelectionRange?.(box.value.length, box.value.length);
+	}
+}
+
+/** The Suggestions groups under the Find box: every group, or with a search only what matches. */
+function fillSuggestions(body: any, who: { id: number; name: string }, status: any, gates: GateReport | null): void {
+	body.textContent = "";
+	const fill = () => fillSuggestions(body, who, status, gates);
+	if (findWords(suggestFind).length) {
+		const found = findSuggestions(suggestCategories(), suggestFind);
+		const count = found.reduce((n, f) => n + f.items.length, 0);
+		body.appendChild(el("div", "echs-pop-hint", count ? `${plural(count, "line")} ${count === 1 ? "matches" : "match"}` : `Nothing matches "${suggestFind.trim()}".`));
+		for (const f of found) {
+			const open = new Set(findShut.has(f.cat.key) ? [] : [f.cat.key]);
+			const toggled = () => {
+				if (open.has(f.cat.key)) findShut.delete(f.cat.key);
+				else findShut.add(f.cat.key);
+				fill();
+			};
+			if (!foldHead(body, open, f.cat.key, `${f.cat.title} (${f.items.length})`, { redraw: toggled })) continue;
+			const list = el("div", "echs-pop-list");
+			if (f.whole && f.cat.key === "touch") list.appendChild(touchPicker(who, status, gates));
+			if (f.whole && f.cat.key === "clothes") list.appendChild(itemPicker(who, status, gates));
+			for (const x of f.items) list.appendChild(suggestButton(x.item, who.name, status, gateOf(x.item, gates), x.alt));
+			body.appendChild(list);
+		}
+		return;
+	}
 	for (const cat of suggestCategories()) {
 		// Judged on what needs a permission: releases and wake/deeper always land, so they say nothing
 		// about whether the group is allowed. A group of only those (Trance) is never "not allowed".
 		const gated = cat.items.filter((i) => !i.release && i.permission);
 		const noneLand = gates !== null && gated.length > 0 && gated.every((i) => ["off", "who"].includes(gateOf(i, gates)));
-		if (!foldHead(body, suggestOpen, cat.key, `${cat.title}${noneLand ? "  (not allowed)" : ""}`, { cls: noneLand ? " echs-pop-off" : "" })) continue;
+		if (!foldHead(body, suggestOpen, cat.key, `${cat.title}${noneLand ? "  (not allowed)" : ""}`, { cls: noneLand ? " echs-pop-off" : "", redraw: fill })) continue;
 		const list = el("div", "echs-pop-list");
 		if (cat.key === "touch") list.appendChild(touchPicker(who, status, gates));
 		if (cat.key === "clothes") list.appendChild(itemPicker(who, status, gates));
@@ -989,7 +1058,8 @@ function notForYou(name: string): string {
 	return `${name}'s "Lasting effects are for" setting doesn't include you.`;
 }
 
-function suggestButton(it: SuggestItem, name: string, status: any, gate: Gate): any {
+/** `alt`: the other wording a search matched, shown under the line while its wordings are folded. */
+function suggestButton(it: SuggestItem, name: string, status: any, gate: Gate, alt?: string): any {
 	const wrap = el("div", `echs-pop-sug${gate === "off" || gate === "who" ? " echs-pop-off" : gate === "deeper" ? " echs-pop-deeper" : ""}`);
 	const row = el("div", "echs-pop-row");
 	// Greyed, not disabled: the subject's client decides (rule 1), and the hint may be a beat stale.
@@ -1051,6 +1121,10 @@ function suggestButton(it: SuggestItem, name: string, status: any, gate: Gate): 
 	if (isOpen) {
 		const alts = el("div", "echs-pop-alts");
 		for (const a of it.alternates) alts.appendChild(say(a, a, `echs-pop-item echs-pop-alt${it.release ? " echs-pop-release" : ""}`));
+		wrap.appendChild(alts);
+	} else if (alt) {
+		const alts = el("div", "echs-pop-alts");
+		alts.appendChild(say(alt, `also: "${alt}"`, `echs-pop-item echs-pop-alt${it.release ? " echs-pop-release" : ""}`));
 		wrap.appendChild(alts);
 	}
 	return wrap;
@@ -1637,6 +1711,7 @@ ${LAUNCHER_LOCK}
 .echs-pop-picker{border:1px solid #2a3760;border-radius:8px;padding:6px 8px;margin:4px 0 8px}
 .echs-pop-pick-label{min-width:46px;color:#8a93b8;font-size:11px;align-self:center}
 .echs-pop-select{background:#18213b;color:inherit;border:1px solid #3b4f86;border-radius:12px;padding:2px 6px}
+.echs-pop-find{flex:1;min-width:0}
 .echs-pop-keys-label{align-self:center;font-size:12px;opacity:.85}
 .echs-pop-peer-ver{font-weight:400;font-size:10px;margin-left:8px;color:#8a93b8}
 .echs-pop-state{font-weight:400;font-size:11px;margin-left:8px;padding:0 6px;border-radius:8px;background:#26335c;color:#ffd58a}
