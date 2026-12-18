@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.75.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.76.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -2601,6 +2601,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   });
 
   // src/compulsion-kinds.ts
+  function saidWord(line, word) {
+    const key2 = wordKey(word).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return !!key2 && new RegExp(`(?:^| )${key2}(?:e?s)?(?= |$)`).test(wordKey(line));
+  }
   function partOf2(key2, said) {
     const a = COMPULSION_ACTS.find((x) => x.key === key2);
     if (!a || a.items || a.clothes || a.pose || a.object || /\byour\b/.test(a.label)) return {};
@@ -2622,7 +2626,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
     }
   }
-  var kindOf, MAX_WAKE_DELAY_MS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, COND_ARRIVE, COND_SPEAK, COND_ACTS, isPositive, WATCHED, pick, COMPULSION_KINDS, COMPULSION_STARTS;
+  var kindOf, MAX_WAKE_DELAY_MS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, COND_ARRIVE, COND_SPEAK, COND_ACTS, UNTIL_REST, ENTER_VERB, COND_ENTER_ANY, COND_ENTER_NAMED, COND_ORGASM, COND_SAY, NOT_A_NAME, wordKey, roomKey, titled, MAX_OWN_WORDS, isPositive, WATCHED, pick, COMPULSION_KINDS, COMPULSION_STARTS;
   var init_compulsion_kinds = __esm({
     "src/compulsion-kinds.ts"() {
       "use strict";
@@ -2650,6 +2654,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
         re: new RegExp(String.raw`\b${COND_LEAD} (?!you\b)([a-z]+) ${a.phrase ?? `${a.verb} ${a.object ?? DEFAULT_ACT_OBJECT}`}\b`),
         anyone: a.anyonePhrase ? new RegExp(String.raw`\b${COND_LEAD} ${a.anyonePhrase}\b`) : null
       }));
+      UNTIL_REST = String.raw`(?= you (?:will|must|shall|are|feel|cannot|can|have|need|may|get|go|kneel|sink|drop)\b|$)`;
+      ENTER_VERB = String.raw`you (?:enter|come into|walk into|go into|step into|get into|arrive in|join)`;
+      COND_ENTER_ANY = new RegExp(String.raw`\b${COND_LEAD} ${ENTER_VERB} (?:(?:a|any|the|another|a new|every|each) (?:chat )?rooms?|rooms)\b(?! (?:called|named)\b)`);
+      COND_ENTER_NAMED = new RegExp(String.raw`\b${COND_LEAD} ${ENTER_VERB} (?:the room |a room )?(?:called |named )?([a-z0-9][a-z0-9 ]*?)${UNTIL_REST}`);
+      COND_ORGASM = new RegExp(
+        String.raw`\b${COND_LEAD} you (?:cum|climax|orgasm|have (?:an |your )?(?:orgasm|climax)|come(?! (?:back|in|into|here|to|out|over|down|up|with|across|along|closer|near|and)\b))\b`
+      );
+      COND_SAY = new RegExp(String.raw`\b${COND_LEAD} you (?:say|utter|use the words?|speak the words?) (?:the words? |the phrase )?([a-z0-9][a-z0-9 ]*?)${UNTIL_REST}`);
+      NOT_A_NAME = /^(?:us|me|them|him|her|it|this|that|here|there|someone|anyone|something|anything|a word|words?|so|my name|nothing|you)$/;
+      wordKey = (s) => String(s ?? "").toLowerCase().replace(/[‘’ʼ']/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+      roomKey = (s) => wordKey(s).replace(/^the /, "");
+      titled = (s) => s.replace(/(^|\s)([a-z])/g, (_m, sp, ch) => sp + ch.toUpperCase());
+      MAX_OWN_WORDS = 40;
       isPositive = (v) => typeof v === "number" && v > 0;
       WATCHED = { watchName: (v) => typeof v === "string", watchMember: (v) => typeof v === "number" };
       pick = (from, lead, words = (a) => a.label) => from.map((a) => ({ label: words(a), phrase: `${lead} ${words(a)}, ` }));
@@ -2718,6 +2735,73 @@ One of mods you are using is using an old version of SDK. It will work for now b
             const left = nextSlot(t.clockMinute, Math.max(t.clockFrom ?? 0, now - CLOCK_LATE_MS)) - now;
             return left > 0 ? `next in ${describeSpan(left)}` : "due now";
           }
+        }),
+        // Her own doing (v1.76.0, DW job17 item 6): she sets these off herself, so no one's name is in them.
+        // Before "arrive", whose "when you come in" names no one.
+        kindOf({
+          kind: "enter",
+          fields: { roomName: (v) => typeof v === "string" && !!v && v.length <= MAX_OWN_WORDS },
+          *read(text2) {
+            yield* clause(COND_ENTER_ANY, text2, () => ({ room: "" }));
+            yield* clause(COND_ENTER_NAMED, text2, (m) => {
+              const room = roomKey(m[1]);
+              return room && room.length <= MAX_OWN_WORDS && !NOT_A_NAME.test(room) ? { room } : null;
+            });
+          },
+          keep: ({ room }) => room ? { roomName: room } : {},
+          says: (c, { subject }) => `when ${subject} enter ${c.roomName ? `the room "${titled(c.roomName)}"` : "a room"}`,
+          popup: [
+            {
+              id: "enter",
+              label: 'whenever you enter a room, \u2026 (or name one: "whenever you enter the Dungeon, \u2026")',
+              phrase: "whenever you enter a room, ",
+              finish: 'what they will do. Name a room in place of "a room" if you like. Not when they reconnect to the room they were in',
+              sample: "whenever you enter a room, you will kneel"
+            }
+          ],
+          own: true,
+          matches: (t, room) => !t.roomName || roomKey(room) === t.roomName
+        }),
+        kindOf({
+          kind: "orgasm",
+          fields: {},
+          read: (text2) => clause(COND_ORGASM, text2, () => ({})),
+          keep: () => ({}),
+          says: (_c, { subject }) => `when ${subject} orgasm`,
+          popup: [
+            {
+              id: "orgasm",
+              label: "whenever you orgasm, \u2026 (a real one, not resisted or ruined)",
+              phrase: "whenever you orgasm, ",
+              finish: "what they will do",
+              sample: "whenever you orgasm, you will kneel"
+            }
+          ],
+          own: true,
+          // So "whenever you orgasm, cum for me" can't run on and on.
+          restMs: 6e4
+        }),
+        kindOf({
+          kind: "say",
+          fields: { sayWord: (v) => typeof v === "string" && !!wordKey(v) && v.length <= MAX_OWN_WORDS },
+          read: (text2) => clause(COND_SAY, text2, (m) => {
+            const word = wordKey(m[1].replace(/ (?:to (?:me|anyone|someone|them)|aloud|out loud|again)$/, ""));
+            return word && word.length <= MAX_OWN_WORDS && word.split(" ").length <= 3 && !NOT_A_NAME.test(word) ? { word } : null;
+          }),
+          keep: ({ word }) => ({ sayWord: word }),
+          says: (c, { subject }) => `when ${subject} say "${c.sayWord}"`,
+          popup: [
+            {
+              id: "say",
+              label: "whenever you say \u2026, \u2026 (a word, or up to three; in chat or a whisper, never OOC)",
+              phrase: "whenever you say ",
+              finish: "the word, then what they will do",
+              sample: "whenever you say no, you will kneel"
+            }
+          ],
+          own: true,
+          matches: (t, line) => !!t.sayWord && saidWord(line, t.sayWord),
+          restMs: 15e3
         }),
         kindOf({
           kind: "arrive",
@@ -12926,7 +13010,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.75.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.76.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -13005,7 +13089,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.75.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.76.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -13032,8 +13116,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function onRoomSync() {
     const key2 = typeof ChatRoomData === "object" && ChatRoomData ? String(ChatRoomData.Name ?? "") : "";
-    if (key2 !== roomKey) {
-      roomKey = key2;
+    if (key2 !== roomKey2) {
+      roomKey2 = key2;
       peers.clear();
       askedAfterJoin.clear();
       announce2();
@@ -13054,7 +13138,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.75.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.76.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -13148,7 +13232,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return result;
     });
   }
-  var ICON_SPOTS, ICON_SIZE, HOVER_FONT_SIZE, peers, roomKey, lastAnnounceAt, announcedShow, announcedOpen, askedAfterJoin, REANNOUNCE_MS, diag, ARRIVAL_ASK_MS;
+  var ICON_SPOTS, ICON_SIZE, HOVER_FONT_SIZE, peers, roomKey2, lastAnnounceAt, announcedShow, announcedOpen, askedAfterJoin, REANNOUNCE_MS, diag, ARRIVAL_ASK_MS;
   var init_badge = __esm({
     "src/badge.ts"() {
       "use strict";
@@ -13164,7 +13248,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       ICON_SIZE = 30;
       HOVER_FONT_SIZE = 20;
       peers = /* @__PURE__ */ new Map();
-      roomKey = "";
+      roomKey2 = "";
       lastAnnounceAt = 0;
       announcedShow = null;
       announcedOpen = null;
@@ -13981,6 +14065,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return !!t.watchName && names.includes(t.watchName);
     });
   }
+  function ownCompulsionsFor(event, detail = "") {
+    const kind = compulsionKind(event);
+    return listTriggers().filter((t) => t.fireOn === event && !t.gate && triggerCanFire(t) && (!kind?.matches || kind.matches(t, detail)));
+  }
   function resolveWatch(said, installerId) {
     const word = nameKey(said);
     if (!word) return null;
@@ -14762,7 +14850,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     for (const [kind, patterns] of [["close", CLOSE_ONE], ["open", OPEN_ONE]]) {
       for (const p of patterns) {
         const who = p.exec(text2)?.[1]?.trim();
-        if (who && !NOT_A_NAME.test(who)) return { kind, who };
+        if (who && !NOT_A_NAME2.test(who)) return { kind, who };
       }
     }
     return null;
@@ -14868,7 +14956,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (HAND_KEEP.some((p) => p.test(text2))) return { kind: "keep" };
     for (const p of HAND_GIVE) {
       const who = p.exec(text2)?.[1]?.trim();
-      if (who && !NOT_A_NAME.test(who)) return { kind: "give", who };
+      if (who && !NOT_A_NAME2.test(who)) return { kind: "give", who };
     }
     const own = new Set(playerOwnNames().map((n) => normalize(n)));
     const rest = normalize(content).split(" ").filter((w) => !own.has(w)).join(" ");
@@ -14943,7 +15031,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     log(`hand-over offered to ${member}`);
     return true;
   }
-  var WHO, OBEY, OPEN_ALL, OPEN_ONE, CLOSE_ALL, CLOSE_ONE, NOT_A_NAME, HAND_OFFER_MS, HAND_GIVE, HAND_KEEP, HAND_TAKE;
+  var WHO, OBEY, OPEN_ALL, OPEN_ONE, CLOSE_ALL, CLOSE_ONE, NOT_A_NAME2, HAND_OFFER_MS, HAND_GIVE, HAND_KEEP, HAND_TAKE;
   var init_others = __esm({
     "src/others.ts"() {
       "use strict";
@@ -14976,7 +15064,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         /\bstop (?:obeying|listening to) (.+?)(?: now)?$/,
         /^(.+?) (?:no longer|cannot|can no longer) (?:command|control)s? you(?: now| any more| anymore)?$/
       ];
-      NOT_A_NAME = /^(?:i|me|my|you|your|yourself|it|this|that)\b/;
+      NOT_A_NAME2 = /^(?:i|me|my|you|your|yourself|it|this|that)\b/;
       HAND_OFFER_MS = 2 * 6e4;
       HAND_GIVE = [/^i (?:give|hand) you (?:over )?to (.+?)(?: now)?$/, /^i (?:am |m )?(?:giving|handing) you (?:over )?to (.+?)(?: now)?$/, /^you (?:belong|are given) to (.+?) now$/];
       HAND_KEEP = [/^i (?:keep|am keeping) you(?: after all)?$/, /^i take (?:that|it) back$/];
@@ -18729,6 +18817,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       sendHeldNotes(send ?? left);
     }
   }
+  function afterSaidWord(raw, word) {
+    const words = word.split(" ").filter(Boolean).join("[^a-z0-9]+");
+    const m = new RegExp(String.raw`\b(?:say|utter|use|speak)\b[^a-z0-9]+(?:the (?:words?|phrase)[^a-z0-9]+)?["'“‘]?${words}(?:e?s)?\b["'”’]?`, "i").exec(raw);
+    return m ? raw.slice(m.index + m[0].length) : raw;
+  }
   function conditionStartHeld(sender, content, parsed, condition, decide2) {
     const character = roomCharacter(sender);
     const line = beginRecording(sender, nameOrNumber(character, sender), "", isTriggerInEffect, condition);
@@ -18754,7 +18847,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return true;
     }
     const before = describeRecording();
-    const say2 = SAY_NORM.test(parsed.rest) ? parseSayClause(raw) : null;
+    const say2 = SAY_NORM.test(parsed.rest) ? parseSayClause(parsed.fireOn === "say" ? afterSaidWord(raw, parsed.word) : raw) : null;
     if (say2) {
       const sayLine = recordAction(sayActionId(say2.text, say2.times));
       tellLine();
@@ -18986,6 +19079,39 @@ One of mods you are using is using an old version of SDK. It will work for now b
       fireEventCompulsions("arrive", member);
     } catch (err) {
       warn("arrival compulsion failed:", err);
+    }
+  }
+  function fireOwnCompulsions(event, detail = "") {
+    if (isHypnotized()) return;
+    const now = Date.now();
+    const restMs = compulsionKind(event)?.restMs ?? 0;
+    for (const t of ownCompulsionsFor(event, detail)) {
+      if (now - (actFiredAt.get(t.key) ?? -Infinity) < restMs) continue;
+      if (restMs) actFiredAt.set(t.key, now);
+      log(`compulsion (${event}) set off by her own doing`);
+      fireTrigger(t, t.installedBy);
+    }
+  }
+  function noteOwnEntry(room) {
+    try {
+      fireOwnCompulsions("enter", room);
+    } catch (err) {
+      warn("room entry compulsion failed:", err);
+    }
+  }
+  function noteOwnOrgasm() {
+    try {
+      fireOwnCompulsions("orgasm");
+    } catch (err) {
+      warn("orgasm compulsion failed:", err);
+    }
+  }
+  function noteOwnWords(content, said) {
+    if (!said || FORCED_ECHOES.includes(normalize(content))) return;
+    try {
+      fireOwnCompulsions("say", said);
+    } catch (err) {
+      warn("own words compulsion failed:", err);
     }
   }
   function stepView(t, n) {
@@ -23864,7 +23990,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.75.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.76.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -23937,7 +24063,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.75.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.76.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -29493,7 +29619,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.75.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.76.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -30864,7 +30990,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.75.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.76.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -30893,7 +31019,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.75.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.76.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -30969,7 +31095,16 @@ ${LAUNCHER_LOCK}
       warn(`FAILED to set up ${label}:`, err);
     }
   }
-  var import_bondage_club_mod_sdk, modApi;
+  function lastRoom(set) {
+    try {
+      if (set === null) sessionStorage.removeItem(LAST_ROOM_KEY);
+      else if (set !== void 0) sessionStorage.setItem(LAST_ROOM_KEY, set);
+      return sessionStorage.getItem(LAST_ROOM_KEY);
+    } catch {
+      return null;
+    }
+  }
+  var import_bondage_club_mod_sdk, modApi, LAST_ROOM_KEY;
   var init_main = __esm({
     "src/main.ts"() {
       "use strict";
@@ -31019,14 +31154,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.75.0"})`);
+      info(`script loaded (v${"1.76.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.75.0",
+          version: "1.76.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -31090,6 +31225,7 @@ ${LAUNCHER_LOCK}
               } catch (err) {
                 warn("trust line failed:", err);
               }
+              noteOwnWords(data.Content, inCharacter3);
               if (data.Type === "Chat") {
                 try {
                   noteOwnGroupLine(inCharacter3);
@@ -31191,13 +31327,39 @@ ${LAUNCHER_LOCK}
           const before = mine ? Number(C?.ArousalSettings?.OrgasmCount ?? 0) : 0;
           const result = next(args);
           try {
-            if (mine && Number(C?.ArousalSettings?.OrgasmCount ?? 0) > before) noteEndOrgasm();
+            if (mine && Number(C?.ArousalSettings?.OrgasmCount ?? 0) > before) {
+              noteEndOrgasm();
+              noteOwnOrgasm();
+            }
           } catch (err) {
             warn("orgasm cue failed:", err);
           }
           return result;
         }))
       );
+      LAST_ROOM_KEY = "echs-last-room";
+      safely("room entry hook", () => {
+        modApi.hookFunction("ChatRoomSync", 10, ((args, next) => {
+          const result = next(args);
+          try {
+            const name = typeof args[0]?.Name === "string" ? args[0].Name : "";
+            if (name && name !== lastRoom()) {
+              setTimeout(() => {
+                if (!ServerPlayerIsInChatRoom?.() || ChatRoomData?.Name !== name || lastRoom() === name) return;
+                lastRoom(name);
+                noteOwnEntry(name);
+              }, 2e3);
+            }
+          } catch (err) {
+            warn("room entry check failed:", err);
+          }
+          return result;
+        }));
+        modApi.hookFunction("ChatRoomLeave", 10, ((args, next) => {
+          lastRoom(null);
+          return next(args);
+        }));
+      });
       safely("follow-leash hook", () => installFollow(modApi));
       safely("stay-in-room hook", () => installStay(modApi));
       safely("anonymous hooks", () => installAnonymous(modApi));
@@ -31241,10 +31403,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.75.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.76.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.75.0";
+    page2.__ECHS_LOADED__ = "1.76.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

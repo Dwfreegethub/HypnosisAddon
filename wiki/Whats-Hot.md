@@ -8,6 +8,15 @@ The newest things you can do with ECHS, with lines to try. The **bold** part of 
 
 ## December 2026
 
+### 🔥 Compulsions from her own doing
+Plant something that goes off when **she** does something: comes into a room, has an orgasm, or says a word.
+
+* *"Missy, **whenever you enter a room**, kneel"*, or name one: *"whenever you enter **the Dungeon**, …"*
+* *"Missy, **whenever you orgasm**, you will say 'thank you'"*: a real one only
+* *"Missy, **whenever you say no**, you will kneel"*: in chat or a whisper, never in (parentheses)
+
+**Full details:** [Compulsions](Triggers-and-Lasting-Effects#5-compulsions-waiting-for-something-not-a-word)
+
 ### ✨ Sets: write, edit, copy and import
 Make a trigger set without anyone under you. On the popup's **Sets** tab:
 

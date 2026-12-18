@@ -194,10 +194,11 @@ import {
 import {
 	resolveWatch,
 	compulsionsFor,
+	ownCompulsionsFor,
 	describeConditionFor,
 	describeCondition,
 } from "./trigger-conditions";
-import { compulsionKind, type ParsedCondition, type PersonKind, type TriggerCondition } from "./compulsion-kinds";
+import { compulsionKind, type OwnKind, type ParsedCondition, type PersonKind, type TriggerCondition } from "./compulsion-kinds";
 
 import {
 	COMPULSION_RELEASE,
@@ -852,6 +853,13 @@ function handleConditionStart(sender: number, content: string, parsed: ParsedCon
 	}
 }
 
+/** The raw line after "… you say <word>" (v1.76.0), or all of it if the word can't be found. */
+function afterSaidWord(raw: string, word: string): string {
+	const words = word.split(" ").filter(Boolean).join("[^a-z0-9]+");
+	const m = new RegExp(String.raw`\b(?:say|utter|use|speak)\b[^a-z0-9]+(?:the (?:words?|phrase)[^a-z0-9]+)?["'“‘]?${words}(?:e?s)?\b["'”’]?`, "i").exec(raw);
+	return m ? raw.slice(m.index + m[0].length) : raw;
+}
+
 /** Set when a compulsion clause on the line being read could not be kept; reset per spoken line. */
 let conditionFailedOnLine = false;
 /** Set when "nothing is being recorded" was already said for the line being read. */
@@ -890,8 +898,9 @@ function conditionStartHeld(
 		return true;
 	}
 	const before = describeRecording();
-	// Words to say come from the RAW line — they are spoken back verbatim.
-	const say = SAY_NORM.test(parsed.rest) ? parseSayClause(raw) : null;
+	// Words to say come from the RAW line — they are spoken back verbatim. "Whenever you say no, you will
+	// say yes" (v1.76.0): from after the word she must say, or its "say" is read as the one to say.
+	const say = SAY_NORM.test(parsed.rest) ? parseSayClause(parsed.fireOn === "say" ? afterSaidWord(raw, parsed.word) : raw) : null;
 	if (say) {
 		const sayLine = recordAction(sayActionId(say.text, say.times));
 		tellLine();
@@ -1250,6 +1259,49 @@ export function noteArrival(member: number): void {
 		fireEventCompulsions("arrive", member);
 	} catch (err) {
 		warn("arrival compulsion failed:", err);
+	}
+}
+
+/** Something she did herself (v1.76.0, DW job17 item 6): came into a room, had an orgasm, said a word.
+ * Post-hypnotic like the rest: not while she is under. Fired as its planter, through every gate. */
+function fireOwnCompulsions(event: OwnKind, detail = ""): void {
+	if (isHypnotized()) return;
+	const now = Date.now();
+	const restMs = compulsionKind(event)?.restMs ?? 0;
+	for (const t of ownCompulsionsFor(event, detail)) {
+		if (now - (actFiredAt.get(t.key) ?? -Infinity) < restMs) continue;
+		if (restMs) actFiredAt.set(t.key, now);
+		log(`compulsion (${event}) set off by her own doing`);
+		fireTrigger(t, t.installedBy);
+	}
+}
+
+/** She has come into a room (main.ts, once per room: not when she reconnects to the one she was in). */
+export function noteOwnEntry(room: string): void {
+	try {
+		fireOwnCompulsions("enter", room);
+	} catch (err) {
+		warn("room entry compulsion failed:", err);
+	}
+}
+
+/** She has had a real orgasm (main.ts, BC's OrgasmCount went up). */
+export function noteOwnOrgasm(): void {
+	try {
+		fireOwnCompulsions("orgasm");
+	} catch (err) {
+		warn("orgasm compulsion failed:", err);
+	}
+}
+
+/** A line of hers came back from the server, in chat or a whisper: `said` is it with OOC taken out. A line
+ * ECHS said for her is not hers (FORCED_ECHOES, looked at but left for the trigger check to take). */
+export function noteOwnWords(content: string, said: string): void {
+	if (!said || FORCED_ECHOES.includes(normalize(content))) return;
+	try {
+		fireOwnCompulsions("say", said);
+	} catch (err) {
+		warn("own words compulsion failed:", err);
 	}
 }
 

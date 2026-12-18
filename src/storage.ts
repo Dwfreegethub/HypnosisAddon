@@ -185,6 +185,11 @@ export interface Trigger {
 	act?: string;
 	/** A touch compulsion's body part (v1.68.2), the word as said: "neck". Absent = any part. */
 	actPart?: string;
+	/** `enter` (v1.76.0): the room she must come into, as compulsion-kinds.ts roomKey keeps it ("dungeon").
+	 * Absent = any room. */
+	roomName?: string;
+	/** `say` (v1.76.0): the word or words she must say, as wordKey keeps them ("thank you"). */
+	sayWord?: string;
 	/** A REACTION (v1.16.13; DW 2026-11-22, "sensitive"): this compulsion belongs to the word trigger
 	 * whose key this is (same installer), and is switched on only while that trigger holds her. */
 	gate?: string;

@@ -47,6 +47,9 @@ import {
 	stripOOC,
 	unstutter,
 	noteArrival,
+	noteOwnEntry,
+	noteOwnOrgasm,
+	noteOwnWords,
 	installCompulsions,
 	installNoRemove,
 	asAddressed,
@@ -215,6 +218,8 @@ safely("ChatRoomMessage hook", () => {
 				} catch (err) {
 					warn("trust line failed:", err);
 				}
+				// "Whenever you say no, …" (v1.76.0): what she says may set off one of hers.
+				noteOwnWords(data.Content, inCharacter);
 				// Her own words to her group (v1.53.0): naming it, adding or removing someone, dismissing
 				// it, or the spoken start. Out loud only, never a whisper.
 				if (data.Type === "Chat") {
@@ -393,13 +398,56 @@ safely("orgasm cue hook", () =>
 		const before = mine ? Number(C?.ArousalSettings?.OrgasmCount ?? 0) : 0;
 		const result = next(args);
 		try {
-			if (mine && Number(C?.ArousalSettings?.OrgasmCount ?? 0) > before) noteEndOrgasm();
+			if (mine && Number(C?.ArousalSettings?.OrgasmCount ?? 0) > before) {
+				noteEndOrgasm();
+				// "Whenever you orgasm, …" (v1.76.0): the same real one.
+				noteOwnOrgasm();
+			}
 		} catch (err) {
 			warn("orgasm cue failed:", err);
 		}
 		return result;
 	}) as any),
 );
+
+// "Whenever you enter a room, …" (v1.76.0, DW job17 item 6). BC sends ChatRoomSync when she joins a room,
+// and again when she reconnects to it; the last room is kept for the tab (sessionStorage), so neither a
+// reconnect nor a reload counts (R135 ServerDisconnect clears ChatRoomData without ChatRoomLeave), and
+// leaving (BC's ChatRoomLeave, also used when a leash pulls her out) forgets it, so coming back does. Fired a
+// moment later, so the room is drawn and whatever it sets off reads after "… entered".
+const LAST_ROOM_KEY = "echs-last-room";
+function lastRoom(set?: string | null): string | null {
+	try {
+		if (set === null) sessionStorage.removeItem(LAST_ROOM_KEY);
+		else if (set !== undefined) sessionStorage.setItem(LAST_ROOM_KEY, set);
+		return sessionStorage.getItem(LAST_ROOM_KEY);
+	} catch {
+		return null;
+	}
+}
+safely("room entry hook", () => {
+	modApi.hookFunction("ChatRoomSync", 10, ((args: [any], next: (a: [any]) => any) => {
+		const result = next(args);
+		try {
+			const name = typeof args[0]?.Name === "string" ? args[0].Name : "";
+			// BC's ChatRoomSync is async and may still turn the room down, so it counts only once she is in.
+			if (name && name !== lastRoom()) {
+				setTimeout(() => {
+					if (!ServerPlayerIsInChatRoom?.() || ChatRoomData?.Name !== name || lastRoom() === name) return;
+					lastRoom(name);
+					noteOwnEntry(name);
+				}, 2000);
+			}
+		} catch (err) {
+			warn("room entry check failed:", err);
+		}
+		return result;
+	}) as any);
+	modApi.hookFunction("ChatRoomLeave", 10, ((args: any[], next: (a: any[]) => any) => {
+		lastRoom(null);
+		return next(args);
+	}) as any);
+});
 
 // Follow / leash (v1.1.0): lets BC's own leash carry a compelled subject after the one who said
 // "follow me", with no leash item, and has a hypnotist's ECHS call their followers on a room

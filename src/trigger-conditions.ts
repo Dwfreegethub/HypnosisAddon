@@ -4,7 +4,7 @@
 // watches for what happens and fires it. Split from triggers.ts (v1.63.1).
 import { log } from "./log";
 import { displayNameOf, roomCharacter } from "./names";
-import { compulsionKind, type PersonKind, type TriggerCondition } from "./compulsion-kinds";
+import { compulsionKind, type OwnKind, type PersonKind, type TriggerCondition } from "./compulsion-kinds";
 import { listTriggers, forgetTrigger, updateTriggers, isReactionOf, type Trigger } from "./storage";
 import { onWake, onTotalStop } from "./teardown";
 import { triggerCanFire } from "./trigger-strength";
@@ -100,6 +100,13 @@ export function compulsionsFor(
 		if (t.watchMember === member) return true;
 		return !!t.watchName && names.includes(t.watchName);
 	});
+}
+
+/** The compulsions her own doing sets off (v1.76.0): she came into this room, had an orgasm, said this
+ * line. `detail` is the room's name or the line. None is a reaction of a word. */
+export function ownCompulsionsFor(event: OwnKind, detail = ""): Trigger[] {
+	const kind = compulsionKind(event);
+	return listTriggers().filter((t) => t.fireOn === event && !t.gate && triggerCanFire(t) && (!kind?.matches || kind.matches(t, detail)));
 }
 
 /** A watched name as said ("rei", "i", "anyone") resolved against the room at planting. */
