@@ -59,6 +59,7 @@ import {
 	listTriggerSets,
 	cleanTriggerSet,
 	freeSetName,
+	rememberTrigger,
 	type SetTrigger,
 	type TriggerSet,
 	type PlantedEntry,
@@ -542,7 +543,48 @@ export function onOutgoingChat(type: string, data: any): void {
 		stopSet("You spoke, so the set stopped.");
 		return;
 	}
-	recordOutgoing(content, data?.Type === "Whisper" ? data?.Target : null);
+	const whisperTo = data?.Type === "Whisper" ? data?.Target : null;
+	recordOutgoing(content, whisperTo);
+	rememberOutgoing(content, whisperTo);
+}
+
+// --- remembering what you plant (v1.72.0; DW 2026-12-18, job17 8b part 3) ---------------------------------
+// Always on, quietly: the lines of every trigger you finish planting in someone under you, grouped as
+// recording groups them, kept in your settings (the last 30) for the Sets tab, where one can go into a set.
+// Words only, from your own side; what is really planted in her is still only her client's to say.
+
+/** One trigger being planted in each person under you, by member number. */
+const watching = new Map<number, Builder>();
+
+/** A line you sent: part of planting in someone under you? */
+export function rememberOutgoing(content: string, whisperTo?: number | null): void {
+	const raw = typeof content === "string" ? content.trim() : "";
+	if (!raw || raw.startsWith("(") || raw.startsWith("/") || raw.startsWith("*")) return;
+	const room: any[] = typeof ChatRoomCharacter !== "undefined" && Array.isArray(ChatRoomCharacter) ? ChatRoomCharacter : [];
+	const myNames = [Player?.Name, Player?.Nickname].filter(Boolean) as string[];
+	for (const [id] of watching) if (!underMe(id)) watching.delete(id);
+	for (const c of room) {
+		const id = c?.MemberNumber;
+		if (typeof id !== "number" || id === me() || !underMe(id)) continue;
+		const herNames = [c.Name, c.Nickname].filter(Boolean);
+		if (!(whisperTo === id || namesIn(raw, herNames))) continue;
+		const text = storedLine(raw, herNames, myNames);
+		const kind = text ? classifyPlantingLine(text.split(ME_TOKEN).join(myNames[0] ?? "")) : null;
+		if (!kind) continue;
+		const b = watching.get(id) ?? { kept: [], open: null };
+		watching.set(id, b);
+		takeLine(b, text, kind, () => {});
+		const done = b.kept.pop();
+		if (!done) continue;
+		rememberTrigger({ subject: id, subjectName: nameOrNumber(c, id), label: done.label, lines: done.lines, at: Date.now() });
+		log(`trigger set: remembered ${done.label} planted in ${id}`);
+		bump();
+	}
+}
+
+/** For the suites. */
+export function resetRememberingForTest(): void {
+	watching.clear();
 }
 
 // --- her side --------------------------------------------------------------------------------------

@@ -18,6 +18,15 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-18 (v1.72.0) — Triggers you planted, kept for sets (job17 8b part 3)
+
+DW 2026-12-18 picked "your ECHS remembers" over rebuilding lines from her stored actions (exact, no change on her side), with a
+cap and a forget: the last 30, in settings (`rememberedTriggers`, cleaned on load; follows the account like the sets). `trigger-sets.ts`
+`rememberOutgoing`, beside `recordOutgoing` in the outgoing-chat hook: one `Builder` per person under you (`takeLine` again), a
+finished trigger saved with her name out and yours as {me}. Lines a playing set says are not (ownLines). Sets tab: folded "Triggers
+you planted", newest first, "still planted" only for a word her last known list has (a compulsion's wording there is ECHS's own).
+Tried in the real game (playbot offline: Helper under Missy, planted, listed, add to set, forget). Checks: `test/trigger-sets.mjs` 74 (11 new).
+
 ### Added 2026-12-18 (v1.71.0) — Building a set by clicking (job17 8b part 2)
 
 `popup-parts.ts` `typeIt` asks a registered collector first (`setLineCollector`); `typeStart` too. popup.ts `pickTarget()`
