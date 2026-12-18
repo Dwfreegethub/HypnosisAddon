@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.68.1 · 18 December 2026
+
+- **New:** "until …" works in a planted trigger too: *"your trigger word is silver bell, kneel until I snap my fingers"*. The hold
+  ends on the cue, or when the trigger's time runs out if the cue never comes.
+- **Safer:** an order waiting for its time or its cue now survives a page reload, so it can still end.
+
 ## v1.68.0 · 18 December 2026
 
 - **New:** orders that end on their own. Add a time or a cue to any order: *"Missy, kneel for 10 minutes"*, *"kneel until I snap

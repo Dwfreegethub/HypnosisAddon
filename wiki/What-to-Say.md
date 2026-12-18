@@ -473,7 +473,9 @@ Every trigger, including a compulsion or one named and filled on a single line (
 | *"Missy, you cannot speak until you orgasm"* | Lets go on a real orgasm; a resisted or ruined one does not count. |
 | *"Missy, kneel for 10 minutes or until I say free"* | Whichever comes first. |
 
-*"I"* can be a name (*"until Rei snaps their fingers"*) or *"anyone"*. Only the subject is told when it ends, on their own screen. Waking, the safeword and the usual release still end it. *"That will stay with you"* carries it past the wake, cue and all, until a reload (after a reload it holds until it is released). *"Until I say so"* is the ordinary hold. Only the subject needs v1.68.0 or later.
+*"I"* can be a name (*"until Rei snaps their fingers"*) or *"anyone"*. Only the subject is told when it ends, on their own screen. Waking, the safeword and the usual release still end it. *"That will stay with you"* carries it past the wake, cue and all. A page reload keeps the cue and the time too (since v1.68.1), so it can always still end. *"Until I say so"* is the ordinary hold. Only the subject needs v1.68.0 or later.
+
+**In a trigger** (since v1.68.1): *"Missy, your trigger word is silver bell, kneel until I snap my fingers"*. Each time it fires, the hold ends on the cue, or when the trigger's time is up if the cue never comes. A later step of a chain can have its own: *"…, 10 minutes later kneel until I say free"*.
 
 **Carrying a suggestion past waking** (needs **Deep (60)**, and [someone you let use them](Depth-and-Trust#lasting-effects-who-may-use-them), like planting):
 

@@ -15,6 +15,7 @@ import { TRIGGER_GHOST_THRESHOLD } from "./trigger-strength";
 import { describeConditionFor } from "./trigger-conditions";
 import { compulsionKind, type TriggerCondition } from "./compulsion-kinds";
 import { describeOptions, herLimits } from "./triggers";
+import type { EndRule } from "./end-cue";
 /** Shortest phrase we'll accept. Went 3 → 6 with the uniqueness decision, then 6 → 5
  * (DW, 2026-09-17: six felt too restrictive in play — trying five to see how it wears). A
  * phrase blocks anything it is contained by, so a short one poisons too much ordinary speech:
@@ -50,6 +51,8 @@ interface Recording {
 	steps?: ChainStep[];
 	/** "kneel for 10 minutes" on step 1. */
 	holdMs?: number;
+	/** "kneel until I snap my fingers" on step 1 (v1.68.1). */
+	until?: EndRule;
 	/** "even after you wake". */
 	keep?: boolean;
 }
@@ -146,6 +149,14 @@ export function setRecordingHold(ms: number): void {
 	tellHypnotist(recording.hypnotistId, `[trigger] Step ${currentStepNumber()} holds for ${describeWait(ms)}.`);
 }
 
+/** "until I snap my fingers" said on the step being recorded (v1.68.1). */
+export function setRecordingUntil(rule: EndRule): void {
+	if (!recording) return;
+	if (recording.steps?.length) recording.steps[recording.steps.length - 1].until = rule;
+	else recording.until = rule;
+	tellHypnotist(recording.hypnotistId, `[trigger] Step ${currentStepNumber()} holds until ${rule.words}, or until its time is up.`);
+}
+
 /** "even after you wake" said while recording. */
 export function setRecordingKeep(): void {
 	if (!recording) return;
@@ -155,7 +166,7 @@ export function setRecordingKeep(): void {
 /** A trigger's later steps in words: ["30 minutes later: stand", …]. */
 export function describeChain(t: { then?: ChainStep[]; holdMs?: number }): string[] {
 	return (t.then ?? []).map(
-		(st) => `${describeWait(st.waitMs)} later: ${st.actions.map(describeAction).join("; ") || "nothing"}${st.holdMs ? ` (for ${describeWait(st.holdMs)})` : ""}`,
+		(st) => `${describeWait(st.waitMs)} later: ${st.actions.map(describeAction).join("; ") || "nothing"}${st.holdMs ? ` (for ${describeWait(st.holdMs)})` : ""}${st.until ? ` (until ${st.until.words})` : ""}`,
 	);
 }
 
@@ -576,6 +587,7 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 	// Delay chains (v1.43.0).
 	if (steps.length) trigger.then = steps.map((st) => ({ ...st, actions: st.actions.slice() }));
 	if (recording.holdMs) trigger.holdMs = recording.holdMs;
+	if (recording.until) trigger.until = recording.until;
 	if (recording.keep && steps.length) trigger.chainKeep = true;
 	// Reactions (v1.16.13): each its own compulsion, gated on this word. The word carries one
 	// react: id per reaction, which is what makes it hold while they are on.
@@ -619,6 +631,7 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 			`Planted at ${tierLabel(tierOf(trigger.plantedDepth))} depth. ` +
 			(options ? `Options: ${options}. ` : "") +
 			(trigger.holdMs ? `It holds for ${describeWait(trigger.holdMs)}. ` : "") +
+			(trigger.until ? `It lets go when ${trigger.until.words}, or when its time is up. ` : "") +
 			(trigger.then ? `Then ${describeChain(trigger).join("; then ")}. ` : "") +
 			(trigger.chainKeep ? "The chain keeps going after they wake. " : "") +
 			(condition ? `It fires ${describeConditionFor(condition, trigger.installedBy, "they")}.` : `Saying it will now fire them, in or out of trance.`) +

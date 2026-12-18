@@ -208,5 +208,80 @@ say("Missy, kneel until I snap my fingers");
 session.safeword();
 check("the safeword ends every order", endWatch.endOrders().length, 0);
 
+// --- in a planted trigger (v1.68.1) ----------------------------------------------------------------
+// Failure: the cue lost at planting, the trigger not let go by it, the trigger's own time not the
+// backstop, or a chain step's cue not kept.
+storage.setLastingFor("everyone");
+for (const k of ["triggerControl", "forcedSpeech"]) storage.setFeature(k, true);
+storage.setTriggerScope("hypnotist");
+storage.setTriggerDuration(10);
+voice.setCommandPacing(false);
+const find = (w) => storage.listTriggers().find((t) => t.phrase === w);
+const plantT = (lines) => { reset(); for (const l of lines) say(l); say("Missy, remember trigger"); session.wakeByHypnotist(HYP); said = []; };
+const runLong = (minMs) => { for (const t of pendingTimers) if (t.live && t.ms >= minMs) { t.live = false; t.fn(); } };
+
+plantT(["Missy, your trigger word is silver bell, kneel until I snap my fingers"]);
+check("the trigger keeps the cue", [find("silver bell")?.actions, find("silver bell")?.until?.cue], [["kneel"], { kind: "snap", who: "i" }]);
+check("  in her words, from the planter", find("silver bell")?.until?.words, "GameBot snaps their fingers");
+check("  the hypnotist told on saving", toHyp.some((t) => /It lets go when GameBot snaps their fingers, or when its time is up/.test(t)), true);
+check("  kneel was recorded, not done", on(), []);
+say("silver bell");
+check("the word: it holds her", voice.isTriggerInEffect(find("silver bell")), true);
+check("  an order waits for the snap", endWatch.endOrders().map((o) => [o.trigger, o.cue?.kind]), [["silver bell", "snap"]]);
+check("  she is told", /This holds until GameBot snaps their fingers\./.test(her()), true);
+endWatch.noteEndLine(HYP, "Emote", "snaps their fingers");
+check("  the snap lets go of the trigger", [voice.isTriggerInEffect(find("silver bell")), endWatch.endOrders().length], [false, 0]);
+check("  the line", /The snap of fingers releases you/.test(her()), true);
+
+say("silver bell");
+check("bell again: held again", voice.isTriggerInEffect(find("silver bell")), true);
+runLong(60_000);
+check("  no snap: its 10 minutes let go", voice.isTriggerInEffect(find("silver bell")), false);
+check("  and the order goes with it", endWatch.endOrders().length, 0);
+
+plantT(["Missy, your trigger word is wind chime, kneel for 2 minutes or until anyone comes in"]);
+check("time and cue both kept", [find("wind chime")?.holdMs, find("wind chime")?.until?.cue?.kind], [2 * MIN, "arrive"]);
+say("wind chime");
+voice.noteArrival(ZED);
+check("  someone comes in: let go", voice.isTriggerInEffect(find("wind chime")), false);
+
+plantT(["Missy, your trigger word is temple gong, you will say one, 1 minute later kneel until I say free"]);
+check("a chain step keeps its cue", find("temple gong")?.then?.[0]?.until?.cue, { kind: "word", who: "i", word: "free" });
+
+// --- a reload (v1.68.1) -----------------------------------------------------------------------------
+// Failure: the order lost (she holds with nothing to end it), or ended before what it holds is back.
+reset();
+say("Missy, kneel for 10 minutes or until I say free");
+const savedKey = `HypnosisAddon_EndOrders_${Player.MemberNumber}`;
+endWatch.checkEndTimes(clock);
+check("saved on this device", JSON.parse(localStorage.getItem(savedKey) ?? "[]").length, 1);
+endWatch.resetEndOrdersForTest();
+endWatch.checkEndTimes(clock);
+check("  back after a reload", endWatch.endOrders().map((o) => o.cue?.kind), ["word"]);
+endWatch.noteEndLine(HYP, "Chat", "free");
+check("  and its cue still works", on(), []);
+
+reset();
+say("Missy, kneel for 10 minutes");
+endWatch.checkEndTimes(clock);
+endWatch.resetEndOrdersForTest();
+carry.clearActiveSuggestions(); // the page is gone: nothing is back on her yet
+clock += 11 * MIN; // the time ran out while she was away
+endWatch.checkEndTimes(clock);
+check("time up while away, nothing back yet: it waits", endWatch.endOrders().length, 1);
+carry.noteApplied("kneel"); // the reconnect save puts the kneel back
+endWatch.checkEndTimes(clock + 5000);
+check("  then lets go as soon as it is back", [on(), endWatch.endOrders().length], [[], 0]);
+
+reset();
+say("Missy, kneel until I snap my fingers");
+endWatch.checkEndTimes(clock);
+endWatch.resetEndOrdersForTest();
+carry.clearActiveSuggestions();
+endWatch.checkEndTimes(clock);
+endWatch.checkEndTimes(clock + 3 * MIN);
+check("nothing came back in the grace: the order is dropped", endWatch.endOrders().length, 0);
+check("  and the save cleared", localStorage.getItem(savedKey), null);
+
 console.log(`end-cue: ${pass}/${pass + fail} passed`);
 if (fail) process.exitCode = 1;

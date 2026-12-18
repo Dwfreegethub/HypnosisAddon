@@ -128,7 +128,7 @@ import { countStart, countNumber } from "./count-wake";
 import { isHardLimited, HARD_LIMIT_WORDS } from "./hard-limits";
 import { tellPlayer } from "./notify";
 import { splitEnd, untilText } from "./end-cue";
-import { startEnd, forgetEndOf, noteEndAct, noteEndArrival, checkEndTimes } from "./end-watch";
+import { startEnd, forgetEndOf, noteEndAct, noteEndArrival, checkEndTimes, makeEndRule, startTriggerEnd, forgetTriggerEnd, registerTriggerHoldRelease } from "./end-watch";
 import { matchSeeIllusion, SEE_PREFIX } from "./see";
 import { registerHiddenHandler } from "./messaging";
 import { matchFeelReal, setSharedHeldElsewhere } from "./feel-real";
@@ -171,6 +171,7 @@ import {
 	openRecordingStep,
 	dropEmptyStep,
 	setRecordingHold,
+	setRecordingUntil,
 	setRecordingKeep,
 	currentStepNumber,
 	describeChain,
@@ -1180,8 +1181,9 @@ const stepParents = new WeakMap<Trigger, Trigger>();
 function stepView(t: Trigger, n: number): Trigger {
 	const st = t.then![n - 2];
 	const v: Trigger = { ...t, key: `${t.key}#${n}`, actions: st.actions };
-	for (const k of ["then", "chainRun", "chainKeep", "spent", "holdMs", "wornHold", ...FIRST_STEP_FIELDS] as const) delete v[k];
+	for (const k of ["then", "chainRun", "chainKeep", "spent", "holdMs", "until", "wornHold", ...FIRST_STEP_FIELDS] as const) delete v[k];
 	if (st.holdMs) v.holdMs = st.holdMs;
+	if (st.until) v.until = st.until;
 	stepParents.set(v, t);
 	return v;
 }
@@ -1804,6 +1806,8 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 		markActive(timerKey(trigger));
 		holdStartedAt.set(timerKey(trigger), Date.now());
 		if (!worn) scheduleAutoRelease(trigger);
+		// Planted with a cue (v1.68.1): it lets go on the cue, or on the clock just set, whichever first.
+		if (!worn && trigger.until) startTriggerEnd(trigger.key, trigger.actions, trigger.until, trigger.installedBy);
 		// Written down NOW. A trigger normally fires with no trance running, so no session
 		// transition will ever save it, and a reload with nothing saved treats its Freeze as an
 		// orphan and takes it off.
@@ -2018,6 +2022,7 @@ function undoHold(trigger: Trigger): void {
 		undoAction(id);
 	}
 	cancelTimer(timerKey(trigger));
+	forgetTriggerEnd(trigger.key);
 	// v1.2.2: and the steps not yet applied. A trigger's actions land one paced step at a time (a
 	// mantra is a step per repetition), and a release in the first seconds left the rest queued, so
 	// they landed AFTER "lets go" with nothing left to undo them, or she kept saying the mantra.
@@ -2489,6 +2494,17 @@ const CARRY_CANCEL = [
 
 // The suggestion table's part of the action table (trigger-actions.ts, v1.54.0): every id no other
 // kind reads is a suggestion's. Handed over, since trigger-actions.ts must not import this file.
+// A trigger's hold, by key, for a cue that ends it (v1.68.1, end-watch.ts).
+const holdingNow = (v: Trigger) => isActive(timerKey(v)) || timerDeadline(drainKey(v)) > 0;
+registerTriggerHoldRelease(
+	(key) => {
+		const v = holdables().find((h) => h.key === key);
+		if (!v || !holdingNow(v)) return false;
+		undoHold(v);
+		return true;
+	},
+	(key) => holdables().some((h) => h.key === key && holdingNow(h)),
+);
 registerSuggestionActions({
 	describe: (id) => SUGGESTIONS.find((s) => s.id === id)?.examples[0],
 	reapply: (id) => void SUGGESTIONS.find((s) => s.id === id)?.run(),
@@ -3161,6 +3177,15 @@ onTeardown(() => {
  * then handed to end-watch.ts to end. An order said again without them is no longer ended by the old one. */
 function landCommand(sender: number, line: string): void {
 	const end = splitEnd(line);
+	// Said into a trigger being set up (v1.68.1): the time and the cue go on the step, for when it fires.
+	if (isRecording() && recordingBy() === sender && (end.cue || end.holdMs)) {
+		landOrder(sender, end.text);
+		if (recordingBy() !== sender) return;
+		if (end.holdMs) setRecordingHold(end.holdMs);
+		const rule = makeEndRule(sender, end.cue);
+		if (rule) setRecordingUntil(rule);
+		return;
+	}
 	const stamp = appliedStamp();
 	landOrder(sender, end.text);
 	const ids = [...new Set(appliedSince(stamp))].filter((id) => appliedSuggestions().includes(id));
