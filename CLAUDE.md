@@ -89,6 +89,13 @@ The reasoning for each is in the Orientation section; this is the checklist.
   merged with a **merge commit** (`gh pr merge --merge`), never squashed: a squash would make every
   later release re-apply the same changes and conflict. Never delete `dev` when merging it. The
   first was #95 (v1.0.1 RC).
+- **Before a release, What's Hot (DW 2026-12-18):** update `wiki/Whats-Hot.md`, the friendly page
+  players read (the changelog stays the full record). Only features a player would see, grouped
+  under the month; 🔥 = new, ✨ = more from an existing one (no "New"/"Upgrade" words). Each has
+  example lines with the new part in **bold** inside the italics (*"Missy, kneel **for 10 minutes**"*)
+  and a **Full details:** link to its wiki section. No version numbers, and never say how long an
+  entry stays. Drop entries older than about a month. Small fixes a player would notice go under
+  "Also better"; the rest stay in the changelog only. The page ends with the link to the full changelog.
 - **Before a release (v1.15.0):** set `UPDATE_NOTE` in `src/update.ts` to the version going out and
   one or two plain sentences from its CHANGELOG headlines (shown as plain
   text since v1.66.2). That is what every stable player sees in the update beep. Forgotten, it says only "ECHS was
