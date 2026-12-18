@@ -8,6 +8,15 @@ The newest things you can do with ECHS, with lines to try. The **bold** part of 
 
 ## December 2026
 
+### ✨ Trigger limits
+Three new ways to shape a trigger before *"remember trigger"*:
+
+* *"Missy, this trigger **works 3 times**"*: then it's gone. You see how many are left; she doesn't
+* *"Missy, it works **at most once an hour**"*: it rests after each time
+* *"Missy, this trigger **only works when whispered**"*: said aloud, nothing happens
+
+**Full details:** [Shaping the trigger](Triggers-and-Lasting-Effects#shaping-the-trigger-while-planting)
+
 ### 🔥 Compulsions from her own doing
 Plant something that goes off when **she** does something: comes into a room, has an orgasm, or says a word.
 

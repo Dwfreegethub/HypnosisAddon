@@ -54,8 +54,8 @@ export function herLimits(): HerLimits {
 
 /** A trigger's options beyond its actions, in words, or "" for a plain trigger. Used by the list
  * and the hypnotist's SAVED line. Never names the phrase. */
-export function describeOptions(t: Trigger): string {
-	return [...(t.spent ? ["used up, letting go"] : []), ...optionWords(t, herLimits())].join(", ");
+export function describeOptions(t: Trigger, side: "hypnotist" | "her" = "hypnotist"): string {
+	return [...(t.spent ? ["used up, letting go"] : []), ...optionWords(t, herLimits(), false, side)].join(", ");
 }
 
 /** The scope a trigger actually fires under: the narrower of what its installer asked for and

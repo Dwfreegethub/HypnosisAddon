@@ -44,6 +44,9 @@ Between naming the trigger and saying *"remember trigger"*, the hypnotist can sh
 | *"Missy, it lasts forever"* | Removes a time limit given earlier. Fading still applies. |
 | *"Missy, anyone can use it"* · *"your owner can use it too"* · *"your lovers can use it"* · *"your friends can use it"* · *"only I can use it"* | Asks for who may fire it. The subject's own setting is the ceiling (see [Trigger Scope](#6-trigger-scope-who-can-fire-your-triggers)). |
 | *"Missy, only when you hear it exactly"* | The trigger fires only on the whole words, never inside a longer word. |
+| *"Missy, this trigger works 3 times"* · *"it will only work five times"* · *"it works twice"* | It works that many times (up to 20), then it is gone. The hypnotist's list shows how many are left; the subject's list doesn't. Works on compulsions too, in place of their usual once. |
+| *"Missy, it works at most once an hour"* · *"once a day"* · *"once every 30 minutes"* · *"it rests 10 minutes between"* | After it fires it rests that long (1 minute to 7 days) before it can fire again. Only this trigger rests; the others still work. The rest lasts through a reload. |
+| *"Missy, this trigger only works when whispered"* · *"only if I whisper it"* · *"the word has to be whispered"* | Said aloud it does nothing; whispered to the subject, it fires. It goes with who may use it: with *"only I can use it"*, only the hypnotist's whisper works. Word triggers only. |
 
 One line can ask for several: *"Missy, this trigger works once and lasts 2 hours"* (since v1.62.0; before, only the first counted).
 

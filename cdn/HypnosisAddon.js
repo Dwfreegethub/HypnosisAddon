@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.76.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.77.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -1693,6 +1693,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   });
 
   // src/trigger-options.ts
+  function countOf(word) {
+    const n = /^\d+$/.test(word) ? Number(word) : COUNT_WORDS[word];
+    return n && n >= 1 && n <= MAX_USES ? n : null;
+  }
   function spanMs(m) {
     const amount = /^\d+$/.test(m[1]) ? Number(m[1]) : NUMBER_WORDS[m[1]];
     const ms = UNIT_MS[m[2][0]];
@@ -1746,8 +1750,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function storeOptions(t, asked, her, isDrop) {
     return TRIGGER_OPTIONS.map((o) => o.store(t, asked, her, isDrop)).filter((note2) => !!note2);
   }
-  function optionWords(t, her, row = false) {
-    return TRIGGER_OPTIONS.filter((o) => !row || o.inRow).map((o) => o.told(t, her)).filter(Boolean);
+  function optionWords(t, her, row = false, side = "hypnotist") {
+    return TRIGGER_OPTIONS.filter((o) => !row || o.inRow).map((o) => o.told(t, her, side)).filter(Boolean);
   }
   function cleanOptions(t) {
     for (const { field, ok } of TRIGGER_OPTIONS) if (t[field] !== void 0 && !ok(t[field])) delete t[field];
@@ -1755,7 +1759,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function optionLines(on2) {
     return TRIGGER_OPTIONS.flatMap((o) => o.popup).filter((l) => l.on === on2 || l.on === "both").map(({ id, label }) => ({ id, label, phrase: label.replace(/ \(.*\)$/, "") }));
   }
-  var OPT_SUBJ, OPT_FILL, OPT_HEAD, OPT_YOU, OPT_OBEY, OPT_NUM, OPT_UNIT, NUMBER_WORDS, UNIT_MS, MAX_REQUESTED_LIFESPAN_MS, REPEATS, TRIGGER_OPTIONS, PATTERNS, FIRST_STEP_FIELDS;
+  var OPT_SUBJ, OPT_FILL, OPT_HEAD, OPT_YOU, OPT_OBEY, OPT_NUM, OPT_UNIT, OPT_COUNT, COUNT_WORDS, MAX_USES, MIN_REST_MS, MAX_REST_MS, PER_UNIT_MS, restWithin, NUMBER_WORDS, UNIT_MS, MAX_REQUESTED_LIFESPAN_MS, REPEATS, TRIGGER_OPTIONS, PATTERNS, FIRST_STEP_FIELDS;
   var init_trigger_options = __esm({
     "src/trigger-options.ts"() {
       "use strict";
@@ -1769,6 +1773,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
       OPT_OBEY = String.raw`(?:obey|respond to|answer|react to)`;
       OPT_NUM = String.raw`(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty five|forty|fifty|sixty|ninety|half an?)`;
       OPT_UNIT = String.raw`(minutes?|mins?|hours?|hrs?|days?)`;
+      OPT_COUNT = String.raw`(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)`;
+      COUNT_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20 };
+      MAX_USES = 20;
+      MIN_REST_MS = 6e4;
+      MAX_REST_MS = 7 * 864e5;
+      PER_UNIT_MS = { minute: 6e4, hour: 36e5, day: 864e5, night: 864e5, week: 7 * 864e5 };
+      restWithin = (ms) => ms && ms >= MIN_REST_MS ? Math.min(ms, MAX_REST_MS) : null;
       NUMBER_WORDS = {
         a: 1,
         an: 1,
@@ -1807,7 +1818,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           ok: (v) => typeof v === "boolean",
           says: [
             { value: true, lines: [
-              String.raw`${OPT_HEAD}(?:only )?works? (?:only )?(?:once|one time)\b`,
+              String.raw`${OPT_HEAD}(?:only )?works? (?:only )?(?:once|one time)\b(?! (?:an?|per|every|each|in) )`,
               String.raw`\b${OPT_YOU} (?:only )?${OPT_OBEY} (?:it|this|that|this trigger|that trigger) (?:only )?(?:once|one time)\b`,
               String.raw`\b(?:it is|it s|this is) (?:a )?one (?:time|shot|use)(?: only| trigger| thing)?\b`,
               String.raw`\bonce and then (?:it is |it s |it will be )?(?:gone|done|forgotten)\b`
@@ -1823,8 +1834,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
           },
           // Not said: a word works every time. A compulsion is one-time ("5 minutes after you wake, kneel" means
           // the next time), and so is a drop, where her setting is the ceiling whatever was said (decision 10).
-          store: (t, { once }, her, isDrop) => {
-            if (once ?? (!!t.fireOn || isDrop)) t.oneShot = true;
+          store: (t, { once, uses }, her, isDrop) => {
+            if (once ?? (!uses && (!!t.fireOn || isDrop))) t.oneShot = true;
             else if (isDrop && her.dropOnce) {
               t.oneShot = true;
               return "Their settings let a drop trigger work only once, so it will.";
@@ -1952,6 +1963,89 @@ One of mods you are using is using an old version of SDK. It will work for now b
           },
           told: (t) => t.noRemove ? "can't take it off" : "",
           popup: [{ id: "noremove", label: "you cannot take it off (item compulsions: they can't remove it while it holds)", on: "compulsion" }]
+        }),
+        // v1.77.0 (DW job17 item 11): "this trigger works 3 times". Counted down as it fires (trigger-strength.ts
+        // markSpent); used up like a one-time one at nought. Her lists say nothing of it (DW: a surprise to her).
+        option({
+          kind: "uses",
+          field: "usesLeft",
+          firstStepOnly: true,
+          ok: (v) => Number.isInteger(v) && v >= 0 && v <= MAX_USES,
+          says: [{ value: (m) => countOf(m[1]), lines: [
+            String.raw`${OPT_HEAD}(?:only )?works? (?:only )?${OPT_COUNT} times?\b`,
+            String.raw`\b${OPT_YOU} (?:only )?${OPT_OBEY} (?:it|this|that|this trigger|that trigger) (?:only )?${OPT_COUNT} times?\b`,
+            String.raw`${OPT_HEAD}(?:fades?|is gone|goes away|wears? off|disappears?) after ${OPT_COUNT} (?:times|uses|firings)\b`
+          ] }, { value: 2, lines: [String.raw`${OPT_HEAD}(?:only )?works? (?:only )?twice\b`] }],
+          ask: (n, asked) => {
+            asked.uses = n;
+            if (n === 1) {
+              asked.once = true;
+              return "it will work once, then be gone";
+            }
+            delete asked.once;
+            return `it will work ${n} times, then be gone (they aren't shown how many are left)`;
+          },
+          store: (t, { uses }) => {
+            if (!uses || uses < 2 || t.oneShot) return;
+            t.usesLeft = uses;
+            t.maxUses = uses;
+          },
+          told: (t, _her, side = "hypnotist") => side === "her" || typeof t.usesLeft !== "number" ? "" : `works ${t.maxUses ?? t.usesLeft} times, ${t.usesLeft} left`,
+          popup: [{ id: "uses", label: "this trigger works 3 times (then it is gone; only you see how many are left)", on: "both" }]
+        }),
+        // v1.77.0: "it works at most once an hour", "it rests 10 minutes between". This trigger only (DW).
+        option({
+          kind: "rest",
+          field: "restBetweenMs",
+          firstStepOnly: true,
+          ok: (v) => typeof v === "number" && v >= MIN_REST_MS && v <= MAX_REST_MS,
+          says: [
+            { value: (m) => restWithin(PER_UNIT_MS[m[1]] ?? null), lines: [
+              String.raw`${OPT_HEAD}(?:only )?works? (?:at most |no more than |only )?once (?:an?|per|each) (minute|hour|day|night|week)\b`
+            ] },
+            { value: (m) => restWithin(spanMs(m)), lines: [
+              String.raw`${OPT_HEAD}(?:only )?works? (?:at most |no more than |only )?once (?:every|in) ${OPT_NUM} ${OPT_UNIT}\b`,
+              String.raw`${OPT_HEAD}(?:needs? to |has to |must )?(?:rests?|recharges?|waits?) (?:for )?(?:at least )?${OPT_NUM} ${OPT_UNIT}(?: (?:between|after each|after it fires|after it works|before it works again))?\b`
+            ] }
+          ],
+          ask: (ms, asked) => {
+            asked.rest = ms;
+            return `it will rest ${describeSpan(ms)} after each time it fires`;
+          },
+          store: (t, { rest }) => {
+            if (rest) t.restBetweenMs = rest;
+          },
+          told: (t) => {
+            if (!t.restBetweenMs) return "";
+            const left = (t.lastFiredAt ?? 0) + t.restBetweenMs - Date.now();
+            return `rests ${describeSpan(t.restBetweenMs)} after it fires${left > 0 ? ` (resting, ${describeSpan(left)} left)` : ""}`;
+          },
+          popup: [{ id: "rest", label: "this trigger works at most once an hour (rests after each time)", on: "both" }]
+        }),
+        // v1.77.0: "this trigger only works when whispered". With who may say it (DW): "only I can use it" too is
+        // only my whisper. A word trigger's only.
+        option({
+          kind: "whisperOnly",
+          field: "whisperOnly",
+          firstStepOnly: true,
+          inRow: true,
+          ok: (v) => v === true,
+          says: [{ value: true, lines: [
+            String.raw`${OPT_HEAD}(?:only )?works? (?:only )?(?:when|if) (?:it is |it s |they are |they re )?whispered\b`,
+            String.raw`${OPT_HEAD}(?:only )?works? (?:only )?(?:in|as) (?:a )?whispers?\b`,
+            String.raw`\bonly (?:when|if) (?:it is |it s )?whispered\b`,
+            String.raw`\bonly (?:when|if) (?:i|someone|anyone|it is|they) whispers? (?:it|this|that|the word|the words|those words)(?: to you)?\b`,
+            String.raw`\b(?:${OPT_SUBJ}|the word|the words|the phrase) (?:must|has to|needs to) be whispered\b`
+          ] }],
+          ask: (_v, asked) => {
+            asked.whisperOnly = true;
+            return "it works only when whispered to them; said aloud it does nothing (a compulsion has no word, so it ignores this)";
+          },
+          store: (t, { whisperOnly }) => {
+            if (whisperOnly && !t.fireOn) t.whisperOnly = true;
+          },
+          told: (t) => t.whisperOnly ? "only when whispered" : "",
+          popup: [{ id: "whisper", label: "this trigger only works when whispered", on: "word" }]
         }),
         option({
           kind: "scope",
@@ -11505,6 +11599,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         if (typeof t.key !== "string" || !t.key) t.key = t.phrase;
         cleanOptions(t);
         if (typeof t.spent !== "boolean") delete t.spent;
+        if (!(Number.isInteger(t.maxUses) && t.maxUses >= 1 && t.maxUses <= 20)) delete t.maxUses;
+        if (!(typeof t.lastFiredAt === "number" && t.lastFiredAt > 0)) delete t.lastFiredAt;
         cleanCompulsion(t);
         if (t.gate !== void 0 && typeof t.gate !== "string") delete t.gate;
         if (t.wornHold !== void 0 && (typeof t.wornHold?.group !== "string" || typeof t.wornHold?.asset !== "string")) delete t.wornHold;
@@ -13010,7 +13106,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.76.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.77.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -13089,7 +13185,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.76.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.77.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -13138,7 +13234,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.76.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.77.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -13362,7 +13458,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       does: (Array.isArray(e.does) ? e.does : []).slice(0, 8).map((d) => text(d, 120)),
       strength: text(e.strength, 60),
       once: !!e.once,
-      holding: !!e.holding
+      holding: !!e.holding,
+      ...e.uses ? { uses: text(e.uses, 40) } : {}
     }));
     savePlantedNote(subject, triggers.length ? { name, updatedAt: now, triggers } : null);
     log(`planted list from ${subject}: ${triggers.length} trigger(s)`);
@@ -13429,7 +13526,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return entries.map((e) => e.word ? null : ++n);
   }
   function plantedState(entry) {
-    return [entry.strength, entry.once ? "works once" : "", entry.holding ? "holding them now" : ""].filter(Boolean).join(", ");
+    return [entry.strength, entry.once ? "works once" : "", entry.uses ?? "", entry.holding ? "holding them now" : ""].filter(Boolean).join(", ");
   }
   function dateText3(ms) {
     return new Date(ms).toLocaleDateString(void 0, { month: "short", day: "numeric" });
@@ -13532,10 +13629,20 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof t.expiresAt === "number" && now >= t.expiresAt;
   }
   function triggerCanFire(t) {
-    return !t.spent && !isExpired(t);
+    return !t.spent && !isExpired(t) && !isResting(t);
+  }
+  function isResting(t, now = Date.now()) {
+    return !!t.restBetweenMs && !!t.lastFiredAt && now - t.lastFiredAt < t.restBetweenMs;
   }
   function markSpent(t, holding) {
-    if (!t.oneShot) return;
+    if (typeof t.usesLeft === "number" && !t.oneShot) {
+      t.usesLeft = Math.max(0, t.usesLeft - 1);
+      if (t.usesLeft > 0) {
+        updateTriggers();
+        return;
+      }
+      log(`trigger "${t.phrase}" has worked its ${t.maxUses ?? ""} times`);
+    } else if (!t.oneShot) return;
     t.spent = true;
     if (holding) {
       updateTriggers();
@@ -13567,6 +13674,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function noteTriggerFired(t) {
     t.firings = (t.firings ?? 0) + 1;
+    if (t.restBetweenMs) t.lastFiredAt = Date.now();
     updateTriggers();
   }
   function ageTriggers(days, index) {
@@ -14125,8 +14233,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       strictAll: getFeatures().strictTriggerMatch
     };
   }
-  function describeOptions(t) {
-    return [...t.spent ? ["used up, letting go"] : [], ...optionWords(t, herLimits())].join(", ");
+  function describeOptions(t, side = "hypnotist") {
+    return [...t.spent ? ["used up, letting go"] : [], ...optionWords(t, herLimits(), false, side)].join(", ");
   }
   function effectiveScope(t) {
     return scopeWithin(t.scope, getTriggerScope());
@@ -19745,7 +19853,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (t.holdMs) lines2.push(`It holds for ${describeWait(t.holdMs)}.`);
     if (t.then) lines2.push(`Then: ${describeChain(t).join("; then ")}.`);
     if (t.chainRun) lines2.push(`Its chain is running: step ${t.chainRun.next + 1} in ${describeWait(Math.max(0, t.chainRun.leftMs))}.`);
-    const options = describeOptions(t);
+    const options = describeOptions(t, "her");
     if (options) lines2.push(`Also: ${options}.`);
     if (isTriggerInEffect(t)) lines2.push("It is holding you right now.");
     return lines2;
@@ -19760,7 +19868,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const does = acts.length ? acts.slice(0, ROW_ACTIONS).join("; ") + (acts.length > ROW_ACTIONS ? ` +${acts.length - ROW_ACTIONS} more` : "") : "nothing yet";
     const tags = [];
     if (t.spent) tags.push("used up");
-    tags.push(...optionWords(t, herLimits(), true));
+    tags.push(...optionWords(t, herLimits(), true, "her"));
     if (t.then) tags.push(t.chainRun ? `next step in ${describeWait(Math.max(0, t.chainRun.leftMs))}` : `${t.then.length + 1} steps`);
     const strength = describeStrength(t);
     if (!strength.startsWith("full strength")) tags.push(/faded|expired|vague/.test(strength) ? strength.replace(/\s*\(\d+\)$/, "") : "fading");
@@ -19959,7 +20067,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (isForcedEcho(sender, content)) return false;
     if (rereadingRest) return false;
     fireEventCompulsions("speak", sender);
-    const matched = triggersFiredBy(sender, text2);
+    const matched = triggersFiredBy(sender, text2).filter((t) => !t.whisperOnly || heardWhisper);
     if (!matched.length) return false;
     for (const trigger of matched) {
       if (installerHasSession(trigger) && !trigger.then?.length) {
@@ -20052,7 +20160,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       does: [...t.actions.map(describeAction2), ...describeChain(t).map((d) => `then ${d}`)],
       strength: now < TRIGGER_GHOST_THRESHOLD ? "a vague pull only" : now >= t.plantedDepth ? "full strength" : `fading, reaches ${tierLabel(tierOf(now))}`,
       once: !!t.oneShot,
-      holding: isTriggerInEffect(t)
+      holding: isTriggerInEffect(t),
+      // v1.77.0: the planter sees what is left; she doesn't (DW).
+      ...typeof t.usesLeft === "number" ? { uses: `${t.usesLeft} of ${t.maxUses ?? t.usesLeft} uses left` } : {}
     };
   }
   function plantedTriggersOf(hypnotist) {
@@ -20208,7 +20318,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
     for (const n of playerOwnNames()) rest = rest.replace(new RegExp(String.raw`^\s*${escapeRegExp(n)}\b[\s,:;!.-]*|[\s,]+${escapeRegExp(n)}\s*([.!?]*)$`, "i"), "$1");
     return isGroupMetaLine(rest.trim(), groupNameFrom(sender) ?? "");
   }
-  function handleSpokenLine(sender, content) {
+  function handleSpokenLine(sender, content, whispered = false) {
+    if (rereadingRest) return readSpokenLine(sender, content);
+    const before = heardWhisper;
+    heardWhisper = whispered;
+    try {
+      readSpokenLine(sender, content);
+    } finally {
+      heardWhisper = before;
+    }
+  }
+  function readSpokenLine(sender, content) {
     if (sender !== Player?.MemberNumber && accessLevelOf(sender) === "blocked") {
       log(`ignored a line from ${sender}: blocked`);
       return;
@@ -20448,7 +20568,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       noteApplied(id);
     }
   }
-  var REMEMBER_PATTERNS, SAY_GAP_MS, RELEASE_ALL_PATTERNS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, stepParents, CHAIN_GAP_MAX_MS, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, chainStarts, keptByCarry, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, holdingNow, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther;
+  var REMEMBER_PATTERNS, SAY_GAP_MS, RELEASE_ALL_PATTERNS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, stepParents, CHAIN_GAP_MAX_MS, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, chainStarts, keptByCarry, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, holdingNow, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, heardWhisper, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther;
   var init_voice = __esm({
     "src/voice.ts"() {
       "use strict";
@@ -20755,6 +20875,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         // Not "stay in this room" (v1.36.0): that is the stay-in-the-room hold, not "be still".
         /\bstay\b(?! (?:in|inside|within) (?:this|the) room\b)/
       ];
+      heardWhisper = false;
       COMMAND_PACE_TIMER = "command-pace";
       COMMAND_MIN_MS = 2e3;
       COMMAND_SPREAD_MS = 3e3;
@@ -21415,6 +21536,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body2(`"Missy, it lasts 2 hours"     "Missy, anyone can use it"`),
       body2(`"Missy, only I can use it"    "your owner / lovers / friends can use it"`),
       body2(`"Missy, only when you hear it exactly"   \u2190 whole words only`),
+      body2(`"Missy, this trigger works 3 times"   \u2190 only you see how many are left`),
+      body2(`"Missy, it works at most once an hour"   "only when whispered"`),
       dim("Their own settings still cap how long it lasts and who may fire it."),
       dim("Lines marked instant (cum, undress, arousal, made to act, say) are over"),
       dim("when they land: no timer. A trigger of only those is done once it fires."),
@@ -21435,6 +21558,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("Their own clock. Up to an hour late if they weren't in a room, else skipped."),
       body2(`"Missy, after you wake up, ..."   "Missy, when you open your eyes, ..."`),
       body2(`"Missy, when Rei comes in, ..."   "Missy, when I speak, ..."`),
+      body2(`"Missy, whenever you enter a room, ..."   "when you enter the Dungeon, ..."`),
+      body2(`"Missy, whenever you orgasm, ..."   "Missy, whenever you say no, ..."`),
+      dim("A real orgasm only. Their own words in chat or a whisper, never OOC."),
       body2(`"Missy, when anyone kisses you, ..."   "when Rei spanks you, ..."`),
       dim("Or touches, hugs, pets, slaps, tickles, pinches, gropes, licks, bites,"),
       dim("kicks you, pulls your hair, fucks you, sucks you, sucks your strap-on or cock,"),
@@ -23990,7 +24116,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.76.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.77.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -24063,7 +24189,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.76.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.77.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -29619,7 +29745,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.76.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.77.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -30990,7 +31116,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.76.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.77.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -31019,7 +31145,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.76.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.77.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -31154,14 +31280,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.76.0"})`);
+      info(`script loaded (v${"1.77.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.76.0",
+          version: "1.77.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -31199,7 +31325,7 @@ ${LAUNCHER_LOCK}
             if ((data?.Type === "Chat" || data?.Type === "Whisper") && inCharacter3 && heard) {
               try {
                 if (isTriggerSetupLine(data.Sender, commandLine)) {
-                  handleSpokenLine(data.Sender, commandLine);
+                  handleSpokenLine(data.Sender, commandLine, data.Type === "Whisper");
                   log("hid trigger setup line from the subject");
                   return void 0;
                 }
@@ -31236,7 +31362,7 @@ ${LAUNCHER_LOCK}
             }
             if ((data?.Type === "Chat" || data?.Type === "Whisper") && inCharacter3 && heard) {
               try {
-                handleSpokenLine(data.Sender, commandLine);
+                handleSpokenLine(data.Sender, commandLine, data.Type === "Whisper");
               } catch (err) {
                 warn("suggestion parsing failed:", err);
               }
@@ -31403,10 +31529,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.76.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.77.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.76.0";
+    page2.__ECHS_LOADED__ = "1.77.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

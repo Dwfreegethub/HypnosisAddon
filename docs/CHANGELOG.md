@@ -18,6 +18,20 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-18 (v1.77.0) — Trigger limits: N times, a rest, whispered only (job17 item 11)
+
+DW 2026-12-18: the count is shown to the hypnotist, not to her; the rest belongs to that one trigger; whispered-only is its own
+option and goes with who may use it. Three entries in `trigger-options.ts`. `uses` (`usesLeft`, `maxUses`; 1..20, 1 = once) is
+counted down in `markSpent` and used up at nought like a one-time one; on a compulsion it replaces the default once. The `told`
+words now take a side, so her lists (triggerRow, her detail) leave the count out while the Saved line and the planter's list
+(`PlantedEntry.uses`, optional, ignored by older clients) carry it. `rest` (`restBetweenMs`, 1 min..7 days; `lastFiredAt` set in
+`noteTriggerFired`) is checked in `triggerCanFire`, so word triggers, compulsions and a wake arming all wait it out. The once
+pattern no longer takes "once an hour". `whisperOnly` (word triggers only): main.ts passes the message type to `handleSpokenLine`,
+and `handleTriggerFiring` drops a whisper-only trigger on a line said aloud; scope still applies on top. All three are first-step
+only, so a chain's later steps (fired as views) don't count down or rest. Checks: `test/trigger-limits.mjs` 44 (new), option-table
+58, popup 259 (two both-kinds options added to its option list), triggers, trigger-options, planted, delay-chain and the other
+trigger suites.
+
 ### Added 2026-12-18 (v1.76.0) — Compulsions from her own doing (job17 item 6)
 
 DW 2026-12-18: a room by name as well as any room; her words in chat and whispers (not emotes, never OOC); her orgasm counts as

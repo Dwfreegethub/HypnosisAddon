@@ -163,7 +163,7 @@ safely("ChatRoomMessage hook", () => {
 			if ((data?.Type === "Chat" || data?.Type === "Whisper") && inCharacter && heard) {
 				try {
 					if (isTriggerSetupLine(data.Sender, commandLine!)) {
-						handleSpokenLine(data.Sender, commandLine!);
+						handleSpokenLine(data.Sender, commandLine!, data.Type === "Whisper");
 						log("hid trigger setup line from the subject");
 						return undefined;
 					}
@@ -233,7 +233,7 @@ safely("ChatRoomMessage hook", () => {
 
 			if ((data?.Type === "Chat" || data?.Type === "Whisper") && inCharacter && heard) {
 				try {
-					handleSpokenLine(data.Sender, commandLine!);
+					handleSpokenLine(data.Sender, commandLine!, data.Type === "Whisper");
 				} catch (err) {
 					warn("suggestion parsing failed:", err);
 				}

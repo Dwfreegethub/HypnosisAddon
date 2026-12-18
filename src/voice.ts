@@ -2249,7 +2249,7 @@ export function describeTriggerDetail(index: number, fullRequested: boolean): st
 	if (t.holdMs) lines.push(`It holds for ${describeWait(t.holdMs)}.`);
 	if (t.then) lines.push(`Then: ${describeChain(t).join("; then ")}.`);
 	if (t.chainRun) lines.push(`Its chain is running: step ${t.chainRun.next + 1} in ${describeWait(Math.max(0, t.chainRun.leftMs))}.`);
-	const options = describeOptions(t);
+	const options = describeOptions(t, "her");
 	if (options) lines.push(`Also: ${options}.`);
 	if (isTriggerInEffect(t)) lines.push("It is holding you right now.");
 	return lines;
@@ -2274,7 +2274,7 @@ export function triggerRow(t: Trigger, reveal: boolean, all: Trigger[] = [t]): s
 	const does = acts.length ? acts.slice(0, ROW_ACTIONS).join("; ") + (acts.length > ROW_ACTIONS ? ` +${acts.length - ROW_ACTIONS} more` : "") : "nothing yet";
 	const tags: string[] = [];
 	if (t.spent) tags.push("used up");
-	tags.push(...optionWords(t, herLimits(), true));
+	tags.push(...optionWords(t, herLimits(), true, "her"));
 	if (t.then) tags.push(t.chainRun ? `next step in ${describeWait(Math.max(0, t.chainRun.leftMs))}` : `${t.then.length + 1} steps`);
 	const strength = describeStrength(t);
 	if (!strength.startsWith("full strength")) tags.push(/faded|expired|vague/.test(strength) ? strength.replace(/\s*\(\d+\)$/, "") : "fading");
@@ -2543,7 +2543,8 @@ function handleTriggerFiring(sender: number, content: string): boolean {
 	if (rereadingRest) return false;
 	// Someone speaking may be what a compulsion is waiting for.
 	fireEventCompulsions("speak", sender);
-	const matched = triggersFiredBy(sender, text);
+	// "Only when whispered" (v1.77.0): said aloud, it is not set off (its word is still heard and hidden).
+	const matched = triggersFiredBy(sender, text).filter((t) => !t.whisperOnly || heardWhisper);
 	if (!matched.length) return false;
 	// Don't double-fire while the installer already has us under and is speaking
 	// suggestions directly — the words would land twice.
@@ -2758,6 +2759,8 @@ function plantedEntryOf(t: Trigger): PlantedEntry {
 					: `fading, reaches ${tierLabel(tierOf(now))}`,
 		once: !!t.oneShot,
 		holding: isTriggerInEffect(t),
+		// v1.77.0: the planter sees what is left; she doesn't (DW).
+		...(typeof t.usesLeft === "number" ? { uses: `${t.usesLeft} of ${t.maxUses ?? t.usesLeft} uses left` } : {}),
 	};
 }
 registerPlantedDescriber(plantedEntryOf);
@@ -3031,7 +3034,19 @@ function isGroupLineForMe(sender: number, line: string): boolean {
 /** Called for every ordinary chat line we receive. Commands act only when the speaker is
  * the person running a session on us, or someone they opened her to; trigger words go by their own
  * scope. */
-export function handleSpokenLine(sender: number, content: string): void {
+/** The line being read was whispered to her (v1.77.0): a whisper-only trigger needs it. */
+let heardWhisper = false;
+export function handleSpokenLine(sender: number, content: string, whispered = false): void {
+	if (rereadingRest) return readSpokenLine(sender, content);
+	const before = heardWhisper;
+	heardWhisper = whispered;
+	try {
+		readSpokenLine(sender, content);
+	} finally {
+		heardWhisper = before;
+	}
+}
+function readSpokenLine(sender: number, content: string): void {
 	// BLOCKED ON HER OWN LIST (v1.17.0, DW): nothing they say reaches her. No command, no planting,
 	// no trigger word, no "when Rei speaks". First, so no path below can reach round it.
 	if (sender !== Player?.MemberNumber && accessLevelOf(sender) === "blocked") {

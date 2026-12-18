@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.77.0 · 18 December 2026
+
+- **New:** three more ways to shape a trigger: *"this trigger works 3 times"* (then it's gone; the hypnotist sees how many are left,
+  the subject doesn't), *"it works at most once an hour"* (it rests after each time), and *"this trigger only works when
+  whispered"*. Also on the popup's Triggers tab.
+
 ## v1.76.0 · 18 December 2026
 
 - **New:** compulsions that go off from **her own doing**: *"Missy, whenever you enter a room, kneel"* (or name the room: *"whenever
