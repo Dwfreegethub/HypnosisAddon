@@ -496,8 +496,25 @@ check("nobody under: the planting lines folded under one heading", JSON.stringif
 	check("a Sets tab, after Triggers", tabs.indexOf("sets") === tabs.indexOf("triggers") + 1, `sets after triggers, got ${tabs}`);
 	check("  the sets are not on Triggers any more", !findAll(win(), (n) => /Trigger sets|Your trigger sets/.test(n.textContent ?? "") && n.className?.startsWith?.("echs-pop-group")).length, "no sets group on Triggers");
 	popup.setPopupTab("sets");
-	check("  the Sets tab lists them, with nobody under", findAll(win(), (n) => n.className === "echs-pop-person" && n.textContent === "Your trigger sets (0)").length === 1, "Your trigger sets (0)");
+	check("  the Sets tab lists them, with nobody under", findAll(win(), (n) => n.className === "echs-pop-person" && n.textContent === "Your sets and routines (0)").length === 1, "Your trigger sets (0)");
 	check("  and can name one to record", findAll(win(), (n) => n.tagName === "INPUT" && n.placeholder === "new set name").length === 1, "the name box");
+	// Routines (v1.78.0). Failure: no kind switch; "write" still makes a set of triggers; the routine editor
+	// checks lines as trigger lines; a saved routine not listed as one.
+	const chipNamed = (t) => findAll(win(), (n) => n.tagName === "BUTTON" && n.textContent === t)[0];
+	chipNamed("kind: triggers")?.click();
+	check("  a kind switch: routine", !!chipNamed("kind: routine") && !!chipNamed("write a routine"), "kind: routine / write a routine");
+	chipNamed("write a routine")?.click();
+	const rbox = findAll(win(), (n) => n.tagName === "TEXTAREA")[0];
+	check("  the routine editor", !!rbox && findAll(win(), (n) => n.textContent === "A new routine").length === 1, "A new routine");
+	if (rbox) {
+		rbox.value = "ECHS routine: Opening\nlook into my eyes\nwait 30 seconds\nkneel";
+		for (const fn of rbox.listeners?.input ?? []) fn({ type: "input" });
+		check("  lines checked as a routine", findAll(win(), (n) => n.textContent === "2 lines so far (up to 40, waits included).").length === 1, "2 lines so far");
+		chipNamed("save")?.click();
+		check("  saved and listed as a routine", findAll(win(), (n) => n.className === "echs-pop-person" && n.textContent === "Opening · routine, 2 lines").length === 1, "Opening · routine, 2 lines");
+		storage.forgetTriggerSet("Opening");
+	}
+	chipNamed("kind: routine")?.click();
 	popup.setPopupTab("triggers");
 }
 check("  nothing planted in you: no Triggers in you group", !groupTitles().some((t) => /Triggers in you/.test(t)), "no empty Triggers in you");

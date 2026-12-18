@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.77.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.78.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -1553,6 +1553,20 @@ One of mods you are using is using an old version of SDK. It will work for now b
           label: "Trigger sets",
           caption: (v) => v === "ask" ? "A hypnotist planting a saved set of triggers asks you first. Each trigger still needs your settings." : v === "accept" ? "A saved set of triggers goes in without asking. Each trigger still needs your settings." : "Saved sets are refused. Triggers planted one at a time are not affected.",
           keyholder: { since: "1.26.0" },
+          setup: "standard"
+        }),
+        setting({
+          // Routines (v1.78.0, DW 2026-12-18): a saved stretch of a session, run while she is under. Its own
+          // setting, apart from trigger sets.
+          key: "routineMode",
+          field: "routineMode",
+          standard: "ask",
+          options: TRIGGER_SET_MODES,
+          tab: "Triggers",
+          id: "HypnosisAddonRoutines",
+          label: "Routines",
+          caption: (v) => v === "ask" ? "A hypnotist running a saved routine on you asks you first. Each line still needs your settings." : v === "accept" ? "A saved routine runs without asking. Each line still needs your settings." : "Saved routines are refused. Lines said one at a time are not affected.",
+          keyholder: { since: "1.78.0" },
           setup: "standard"
         }),
         setting({
@@ -3661,6 +3675,76 @@ One of mods you are using is using an old version of SDK. It will work for now b
       );
       KEEP = /[,]?\s*(?:and\s+)?\beven (?:after|when|once|if) you (?:wake(?: up)?|open your eyes|come (?:back|up|out of it))\b/i;
       CUE_KINDS = ["word", "snap", "arrive", "speak", "act", "orgasm"];
+    }
+  });
+
+  // src/routine.ts
+  function readWait(line) {
+    const m = WAIT_LINE.exec(String(line ?? "").trim());
+    if (!m) return null;
+    const n = /^\d+$/.test(m[1]) ? Number(m[1]) : NUMBER_WORDS2[m[1].toLowerCase()];
+    if (!n) return null;
+    const ms = n * (/^m/i.test(m[2]) ? 6e4 : 1e3);
+    return Math.min(ms, MAX_ROUTINE_WAIT_MS);
+  }
+  function waitLine(ms) {
+    const s = Math.round(Math.min(Math.max(ms, 1e3), MAX_ROUTINE_WAIT_MS) / 1e3);
+    return s % 60 === 0 ? `wait ${s / 60} minute${s === 60 ? "" : "s"}` : `wait ${s} seconds`;
+  }
+  function trimRoutine(lines2) {
+    const out = lines2.slice(0, MAX_ROUTINE_LINES);
+    while (out.length && readWait(out[0]) !== null) out.shift();
+    while (out.length && readWait(out[out.length - 1]) !== null) out.pop();
+    return out;
+  }
+  function routineGaps(lines2) {
+    const out = [];
+    let wait = 0;
+    for (const l of lines2) {
+      const w = readWait(l);
+      if (w !== null) {
+        wait += w;
+        continue;
+      }
+      if (out.length) out[out.length - 1].after = Math.min(Math.max(ROUTINE_LINE_GAP_MS, wait), MAX_ROUTINE_WAIT_MS);
+      out.push({ line: l, after: 0 });
+      wait = 0;
+    }
+    return out;
+  }
+  function spokenCount(lines2) {
+    return lines2.filter((l) => readWait(l) === null).length;
+  }
+  var ROUTINE_LINE_GAP_MS, MAX_ROUTINE_WAIT_MS, MAX_ROUTINE_LINES, NUMBER_WORDS2, WAIT_LINE;
+  var init_routine = __esm({
+    "src/routine.ts"() {
+      "use strict";
+      ROUTINE_LINE_GAP_MS = 1e4;
+      MAX_ROUTINE_WAIT_MS = 10 * 6e4;
+      MAX_ROUTINE_LINES = 40;
+      NUMBER_WORDS2 = {
+        a: 1,
+        an: 1,
+        one: 1,
+        two: 2,
+        three: 3,
+        four: 4,
+        five: 5,
+        six: 6,
+        seven: 7,
+        eight: 8,
+        nine: 9,
+        ten: 10,
+        fifteen: 15,
+        twenty: 20,
+        thirty: 30,
+        forty: 40,
+        "forty-five": 45,
+        fifty: 50,
+        sixty: 60,
+        ninety: 90
+      };
+      WAIT_LINE = /^(?:wait|pause)(?:\s+for)?\s+(\d{1,4}|[a-z-]+)\s*(seconds?|secs?|s|minutes?|mins?|m)\.?$/i;
     }
   });
 
@@ -12423,13 +12507,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!s || typeof s !== "object") return null;
     const name = setText(s.name, MAX_SET_NAME_LENGTH);
     if (!name) return null;
+    const from = setText(s.from, 60);
+    const madeAt = typeof s.madeAt === "number" && s.madeAt > 0 ? s.madeAt : Date.now();
+    if (s.routine === true) {
+      const lines2 = trimRoutine((Array.isArray(s.lines) ? s.lines : []).map((l) => setText(l, MAX_SET_LINE_LENGTH)).filter(Boolean).slice(0, MAX_ROUTINE_LINES));
+      if (!spokenCount(lines2)) return null;
+      return { name, triggers: [], madeAt, routine: true, lines: lines2, ...from ? { from } : {} };
+    }
     const triggers = (Array.isArray(s.triggers) ? s.triggers : []).slice(0, MAX_SET_TRIGGERS).map((t) => ({
       label: setText(t?.label, 100),
       lines: (Array.isArray(t?.lines) ? t.lines : []).map((l) => setText(l, MAX_SET_LINE_LENGTH)).filter(Boolean).slice(0, MAX_SET_TRIGGER_LINES)
     })).filter((t) => t.lines.length > 0);
     if (!triggers.length) return null;
-    const from = setText(s.from, 60);
-    return { name, triggers, madeAt: typeof s.madeAt === "number" && s.madeAt > 0 ? s.madeAt : Date.now(), ...from ? { from } : {} };
+    return { name, triggers, madeAt, ...from ? { from } : {} };
   }
   function cleanRemembered(raw) {
     if (!Array.isArray(raw)) return [];
@@ -12522,6 +12612,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function getTriggerSetMode() {
     return getChoice("triggerSetMode");
   }
+  function getRoutineMode() {
+    return getChoice("routineMode");
+  }
   function getHardLimitKeys() {
     const v = loadSettings().hardLimits;
     return Array.isArray(v) ? [...v] : [];
@@ -12601,6 +12694,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_settings();
       init_permissions();
       init_chain();
+      init_routine();
       init_session();
       init_settings();
       init_permissions();
@@ -13106,7 +13200,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.77.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.78.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -13185,7 +13279,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.77.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.78.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -13234,7 +13328,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.77.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.78.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -17744,7 +17838,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const words = normalize(phrase).split(" ").filter(Boolean);
     if (!words.length) return "a word they can't shape";
     const letter = words[0][0].toUpperCase();
-    if (words.length > 1) return `a phrase of ${NUMBER_WORDS2[words.length] ?? words.length} words, starting with ${letter}`;
+    if (words.length > 1) return `a phrase of ${NUMBER_WORDS3[words.length] ?? words.length} words, starting with ${letter}`;
     const n = words[0].length;
     return `${n <= 4 ? "a short word" : n <= 7 ? "a word" : "a long word"} starting with ${letter}`;
   }
@@ -17920,7 +18014,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     tellPlayer("Something set in you shifts, and settles around a different voice.");
     return true;
   }
-  var PROBE_GAP_MS, AFTER_FIND_FACTOR, MAX_FOUND, ODDS, NUMBER_WORDS2, COMPULSION_HINT, PROBE_LINE, PROBE, CLAIM_GAP_MS, UNREVEALED_PENALTY, MISS_FIRES_ONE_IN, TIER_KEYS, TAKE;
+  var PROBE_GAP_MS, AFTER_FIND_FACTOR, MAX_FOUND, ODDS, NUMBER_WORDS3, COMPULSION_HINT, PROBE_LINE, PROBE, CLAIM_GAP_MS, UNREVEALED_PENALTY, MISS_FIRES_ONE_IN, TIER_KEYS, TAKE;
   var init_discovery = __esm({
     "src/discovery.ts"() {
       "use strict";
@@ -17945,7 +18039,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         deep: { sense: 0, count: true, effect: 80, hint: 65, word: 0 },
         blank: { sense: 0, count: true, effect: 100, hint: 100, word: 85 }
       };
-      NUMBER_WORDS2 = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+      NUMBER_WORDS3 = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
       COMPULSION_HINT = "set off by something that happens, not a word";
       PROBE_LINE = "what has been planted in you?";
       PROBE = [
@@ -21603,6 +21697,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("teach... offers a set to someone here; their sets asks what they know, to"),
       dim("ask for one. Both always agree. Settings > Sets: read, rename, forget."),
       gap(),
+      head("Routines: the same start to every session"),
+      dim('Popup > Sets: press "kind: triggers" to make it "kind: routine", then'),
+      dim("record: every line you say to them is kept, in order. Run it on someone"),
+      dim('under you later: lines go 10 seconds apart; a "wait 30 seconds" line holds'),
+      dim("the next one longer. Their ECHS asks first (their Routines setting)."),
+      gap(),
       head("Firing, releasing and removing one"),
       body2(`Say the phrase \u2014 it works with no session, which is the point.`),
       body2(`"Missy, you are released from sleepy time" releases that one by name.`),
@@ -23008,6 +23108,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/menu-sets.ts
   function setDetailLines(set) {
+    if (set.routine) return (set.lines ?? []).map((l, i) => `${i + 1}. ${l.split("{me}").join("[planter]")}`);
     const out = [];
     set.triggers.forEach((t, i) => {
       out.push(`${i + 1}. ${t.label.split("{me}").join("[planter]")}`);
@@ -23016,7 +23117,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return out;
   }
   function setRowText(set, n) {
-    const size = plural(set.triggers.length, "trigger");
+    const size = set.routine ? `routine, ${plural(spokenCount(set.lines ?? []), "line")}` : plural(set.triggers.length, "trigger");
     return `${n}. ${set.name} \xB7 ${size} \xB7 ${set.from ? `learned from ${set.from}` : "recorded by you"}`;
   }
   function removeSetRename() {
@@ -23121,6 +23222,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_words();
       init_menu_parts();
       init_panel();
+      init_routine();
       init_storage();
       SET_RENAME_ID = "HypnosisAddonSetRename";
       SET_LINES_PER_PAGE = 8;
@@ -23830,6 +23932,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
               dropTriggers: "unlimited",
               triggerSetMode: "accept",
               // DW 2026-11-28
+              routineMode: "accept",
+              // as trigger sets
               triggerRemoval: "cant",
               // DW 2026-11-28
               triggerProbe: "yes",
@@ -24116,7 +24220,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.77.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.78.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -24189,7 +24293,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.77.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.78.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -26623,7 +26727,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (recording2.notes.length > MAX_NOTES) recording2.notes.splice(0, recording2.notes.length - MAX_NOTES);
     bump();
   }
-  function startSetRecording(name, subject) {
+  function startSetRecording(name, subject, routine = false) {
     const clean = name.replace(/\s+/g, " ").trim().slice(0, MAX_SET_NAME_LENGTH);
     if (!clean) return "Give the set a name first.";
     if (recording2) return `You are already recording "${recording2.name}".`;
@@ -26638,9 +26742,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       herNames: [c.Name, c.Nickname].filter(Boolean),
       kept: [],
       open: null,
-      notes: []
+      notes: [],
+      routine,
+      lines: []
     };
-    log(`trigger set: recording "${clean}" from what is planted in ${subject}`);
+    log(`trigger set: recording ${routine ? "the routine " : ""}"${clean}" from ${subject}`);
     bump();
     return null;
   }
@@ -26649,6 +26755,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!r) return "Nothing is being recorded.";
     recording2 = null;
     bump();
+    if (r.routine) {
+      const lines2 = trimRoutine(r.lines);
+      if (!spokenCount(lines2)) return `Nothing was kept for "${r.name}": nothing was said to ${r.subjectName}.`;
+      const why3 = saveTriggerSet({ name: r.name, triggers: [], madeAt: Date.now(), routine: true, lines: lines2 });
+      if (why3) return `"${r.name}" was not saved: ${why3}`;
+      log(`trigger set: saved the routine "${r.name}", ${lines2.length} line(s)`);
+      return `Saved the routine "${r.name}": ${plural(spokenCount(lines2), "line")}.`;
+    }
     const dropped2 = r.open ? ` The trigger still open (${r.open.label}) was not finished, so it was left out.` : "";
     if (!r.kept.length) return `Nothing was kept for "${r.name}": no trigger was finished with "remember trigger".${dropped2}`;
     const why2 = saveTriggerSet({ name: r.name, triggers: r.kept, madeAt: Date.now() });
@@ -26670,12 +26784,33 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!(whisperTo === r.subject || namesIn(raw, r.herNames))) return;
     const myNames = [Player?.Name, Player?.Nickname].filter(Boolean);
     const text2 = storedLine(raw, r.herNames, myNames);
+    if (r.routine) {
+      if (!text2) return;
+      if (r.lines.length >= MAX_ROUTINE_LINES) return note(false, `the routine is full (${MAX_ROUTINE_LINES} lines), left out: "${clip(text2)}"`);
+      r.lines.push(text2);
+      note(true, `${isOrder(text2, myNames[0] ?? "") ? "order" : "said"}: "${clip(text2)}"`);
+      return;
+    }
     const kind = text2 ? classifyPlantingLine(text2.split(ME_TOKEN).join(myNames[0] ?? "")) : null;
     if (!kind) {
       if (r.open) note(false, `not something a trigger holds, left out: "${clip(text2 || raw)}"`);
       return;
     }
     takeLine(r, text2, kind, note);
+  }
+  function isOrder(stored, mine) {
+    const line = stored.split(ME_TOKEN).join(mine);
+    return !!classifyPlantingLine(line) || isDeepeningLine(line);
+  }
+  function addRoutineWait(ms) {
+    const r = recording2;
+    if (!r?.routine) return "No routine is being recorded.";
+    if (!r.lines.length) return "Say something first: a routine does not start with a wait.";
+    if (r.lines.length >= MAX_ROUTINE_LINES) return `The routine is full (${MAX_ROUTINE_LINES} lines).`;
+    const line = waitLine(ms);
+    r.lines.push(line);
+    note(true, line);
+    return `Added "${line}".`;
   }
   function takeLine(r, text2, kind, note2) {
     const open5 = r.open;
@@ -26755,6 +26890,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function setAsText(set) {
     const mine = myName();
+    if (set.routine) return (set.lines ?? []).map((l) => l.split(ME_TOKEN).join(mine)).join("\n");
     return set.triggers.map((t) => t.lines.map((l) => l.split(ME_TOKEN).join(mine)).join("\n")).join("\n\n");
   }
   function addToSetText(text2, line) {
@@ -26769,7 +26905,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return lines2.join("\n");
   }
   function exportSetText(set) {
-    return `ECHS set: ${set.name}
+    return `ECHS ${set.routine ? "routine" : "set"}: ${set.name}
 ${setAsText(set)}`;
   }
   function splitImported(text2) {
@@ -26777,7 +26913,41 @@ ${setAsText(set)}`;
     const first = lines2.findIndex((l) => l.trim());
     const m = first >= 0 ? EXPORT_HEAD.exec(lines2[first]) : null;
     if (!m) return { name: "", text: text2 };
-    return { name: m[1].trim().slice(0, MAX_SET_NAME_LENGTH), text: lines2.slice(first + 1).join("\n").replace(/^\s*\n/, "") };
+    return {
+      name: m[2].trim().slice(0, MAX_SET_NAME_LENGTH),
+      text: lines2.slice(first + 1).join("\n").replace(/^\s*\n/, ""),
+      routine: m[1].toLowerCase() === "routine"
+    };
+  }
+  function readRoutineText(text2) {
+    const lines2 = [];
+    const notes2 = [];
+    const myNames = [Player?.Name, Player?.Nickname].filter(Boolean);
+    for (const raw of String(text2 ?? "").split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line) continue;
+      if (lines2.length >= MAX_ROUTINE_LINES) {
+        notes2.push({ ok: false, text: `past ${MAX_ROUTINE_LINES} lines, left out: "${clip(line)}"` });
+        continue;
+      }
+      const wait = readWait(line);
+      if (wait !== null) {
+        lines2.push(waitLine(wait));
+        notes2.push({ ok: true, text: `${waitLine(wait)} before the next line` });
+        continue;
+      }
+      if (/^[(/*]/.test(line)) {
+        notes2.push({ ok: false, text: `OOC, emotes and commands can't go in a routine: "${clip(line)}"` });
+        continue;
+      }
+      const stored = storedLine(line, [], myNames);
+      if (!stored) continue;
+      lines2.push(stored);
+      notes2.push({ ok: true, text: `${isOrder(stored, myNames[0] ?? "") ? "order" : "said"}: "${clip(line)}"` });
+    }
+    const kept = trimRoutine(lines2);
+    if (kept.length < lines2.length) notes2.push({ ok: false, text: "a wait at the start or the end holds nothing, so it is left out" });
+    return { lines: kept, notes: notes2 };
   }
   function readSetText(text2) {
     const b = { kept: [], open: null };
@@ -26798,12 +26968,22 @@ ${setAsText(set)}`;
     if (b.open) note2(false, `${b.open.label} has no "remember trigger" at the end, so it is left out`);
     return { triggers: b.kept, notes: notes2 };
   }
-  function saveWrittenSet(name, text2, was = "") {
+  function saveWrittenSet(name, text2, was = "", routine = false) {
     const clean = name.replace(/\s+/g, " ").trim().slice(0, MAX_SET_NAME_LENGTH);
     if (!clean) return { saved: false, text: "Give the set a name first." };
     const old = was ? findTriggerSet(was) : void 0;
     const clash = findTriggerSet(clean);
     if (clash && clash !== old) return { saved: false, text: `You already have a set called "${clash.name}". Pick another name.` };
+    if (routine) {
+      const { lines: lines2 } = readRoutineText(text2);
+      if (!spokenCount(lines2)) return { saved: false, text: "Nothing to keep: the routine has no lines to say." };
+      if (old && old.name.toLowerCase() !== clean.toLowerCase()) forgetTriggerSet(old.name);
+      const why3 = saveTriggerSet({ name: clean, triggers: [], madeAt: Date.now(), routine: true, lines: lines2, ...old?.from ? { from: old.from } : {} }, true);
+      if (why3) return { saved: false, text: `"${clean}" was not saved: ${why3}` };
+      log(`trigger set: ${old ? "edited" : "wrote"} the routine "${clean}", ${lines2.length} line(s)`);
+      bump();
+      return { saved: true, text: `Saved the routine "${clean}": ${plural(spokenCount(lines2), "line")}.` };
+    }
     const { triggers } = readSetText(text2);
     if (!triggers.length) return { saved: false, text: 'Nothing to keep: no trigger ends with "remember trigger".' };
     if (old && old.name.toLowerCase() !== clean.toLowerCase()) forgetTriggerSet(old.name);
@@ -26820,7 +27000,7 @@ ${setAsText(set)}`;
     version++;
   }
   function setPlaying() {
-    return playing ? { name: playing.set.name, subjectName: playing.subjectName, phase: playing.phase, sent: playing.next, total: playing.steps.length } : null;
+    return playing ? { name: playing.set.name, subjectName: playing.subjectName, phase: playing.phase, sent: playing.next, total: playing.steps.length, routine: !!playing.set.routine } : null;
   }
   function lastSetSummary() {
     return lastSummary;
@@ -26830,8 +27010,23 @@ ${setAsText(set)}`;
   }
   function setSteps(set, herName3, myName2) {
     const steps = [];
-    set.triggers.forEach((t, i) => t.lines.forEach((l, j) => steps.push({ text: spokenLine(l, herName3, myName2), trigger: i, last: j === t.lines.length - 1 })));
+    if (set.routine) {
+      const b = { kept: [], open: null };
+      for (const { line, after } of routineGaps(set.lines ?? [])) {
+        const kind = classifyPlantingLine(line.split(ME_TOKEN).join(myName2));
+        if (kind) takeLine(b, line, kind, () => {
+        });
+        steps.push({ text: spokenLine(line, herName3, myName2), trigger: -1, last: !b.open, after });
+      }
+      return steps;
+    }
+    set.triggers.forEach(
+      (t, i) => t.lines.forEach((l, j) => steps.push({ text: spokenLine(l, herName3, myName2), trigger: i, last: j === t.lines.length - 1, after: SET_LINE_GAP_MS }))
+    );
     return steps;
+  }
+  function setSize(set) {
+    return set.routine ? `routine, ${plural(spokenCount(set.lines ?? []), "line")}` : plural(set.triggers.length, "trigger");
   }
   function plantSet(name, subject) {
     const set = findTriggerSet(name);
@@ -26843,12 +27038,16 @@ ${setAsText(set)}`;
     const herName3 = nameOrNumber(c, subject);
     if (!underMe(subject)) return `${herName3} is not under with you.`;
     const peer = peerFor(subject);
-    if (!versionAtLeast(peer?.version, SETS_VERSION))
-      return `${herName3}'s ECHS is ${peer?.version ? `v${peer.version}` : "an older version"}; trigger sets need v${SETS_VERSION} or newer on both sides.`;
+    const needs = set.routine ? ROUTINE_VERSION : SETS_VERSION;
+    if (!versionAtLeast(peer?.version, needs))
+      return `${herName3}'s ECHS is ${peer?.version ? `v${peer.version}` : "an older version"}; ${set.routine ? "routines" : "trigger sets"} need v${needs} or newer on both sides.`;
     const myName2 = displayNameOf(Player);
     playing = { set, subject, subjectName: herName3, room: chatRoomTitle(), phase: "asking", steps: setSteps(set, herName3, myName2), next: 0, timer: null, before: null };
     lastSummary = "";
-    sendHiddenMessage({ type: "trigger-set-ask", name: set.name, count: set.triggers.length }, subject);
+    sendHiddenMessage(
+      set.routine ? { type: "trigger-set-ask", name: set.name, count: spokenCount(set.lines ?? []), routine: true } : { type: "trigger-set-ask", name: set.name, count: set.triggers.length },
+      subject
+    );
     playing.timer = setTimeout(() => finishPlaying(`No answer from ${herName3}'s ECHS, so nothing was planted.`), SET_ANSWER_WAIT_MS);
     log(`trigger set: asking ${subject} to accept "${set.name}"`);
     bump();
@@ -26882,11 +27081,17 @@ ${setAsText(set)}`;
     if (!p || p.phase !== "sending") return;
     if (chatRoomTitle() !== p.room || !roomCharacter(p.subject)) return stopSet(`${p.subjectName} is not in the room any more.`);
     if (!underMe(p.subject)) return stopSet(`${p.subjectName} is not under with you any more.`);
-    sendOwn(p.steps[p.next].text);
+    const step = p.steps[p.next];
+    sendOwn(step.text);
     p.next++;
     bump();
     if (p.next < p.steps.length) {
-      p.timer = setTimeout(sendNext, SET_LINE_GAP_MS);
+      p.timer = setTimeout(sendNext, step.after);
+      return;
+    }
+    if (p.set.routine) {
+      p.phase = "checking";
+      p.timer = setTimeout(() => finishPlaying(`"${p.set.name}" said to ${p.subjectName}: all ${plural(p.steps.length, "line")}. Their ECHS decided each one.`), 1500);
       return;
     }
     p.phase = "checking";
@@ -26930,7 +27135,7 @@ ${setAsText(set)}`;
     }
     if (message.answer !== "accept") {
       const why2 = typeof message.why === "string" && message.why ? message.why.slice(0, 160) : "they said no";
-      finishPlaying(`"${p.set.name}" was not planted in ${p.subjectName}: ${why2}.`);
+      finishPlaying(`"${p.set.name}" was not ${p.set.routine ? "run on" : "planted in"} ${p.subjectName}: ${why2}.`);
       return;
     }
     p.phase = "sending";
@@ -26975,10 +27180,11 @@ ${setAsText(set)}`;
       bump();
     }
   }
-  async function decide(sender, name, count) {
+  async function decide(sender, name, count, routine = false) {
     const f = getFeatures();
     if (!f.hypnoEnabled) return { answer: "refuse", why: "their hypnosis is off" };
     if (!isSessionActiveWith(sender)) return { answer: "refuse", why: "they are not under with you" };
+    if (routine) return decideRoutine(sender, name, count);
     if (!f.triggerControl) return { answer: "refuse", why: "they have not allowed triggers" };
     const notTheirs = lastingRefusal("triggerControl", sender);
     if (notTheirs) return { answer: "refuse", why: notTheirs };
@@ -27006,12 +27212,35 @@ ${setAsText(set)}`;
     }
     return { answer: "refuse", why: answer === "timeout" ? "they did not answer" : "they said not now" };
   }
+  async function decideRoutine(sender, name, count) {
+    const who = roomName(sender);
+    const mode = getRoutineMode();
+    if (mode === "refuse") {
+      tellPlayer(`${who} tried to run a routine on you. Your settings refuse routines.`);
+      return { answer: "refuse", why: "their settings refuse routines" };
+    }
+    if (mode === "accept") return { answer: "accept" };
+    const asked = askPlayer({
+      title: "A routine",
+      lines: [`${who} wants to run "${name}" on you: ${plural(count, "line")}, one every 10 seconds or more.`, "Each line is read as if they typed it: your own settings still decide each one."],
+      accept: "Let them",
+      decline: "Not now"
+    });
+    if (!asked) return { answer: "refuse", why: "they are answering something else; try again shortly" };
+    const answer = await asked;
+    if (answer === "accept") {
+      if (!isSessionActiveWith(sender)) return { answer: "refuse", why: "they are not under with you any more" };
+      return { answer: "accept" };
+    }
+    return { answer: "refuse", why: answer === "timeout" ? "they did not answer" : "they said not now" };
+  }
   async function onAsk(sender, message) {
     if (sender === me3()) return;
     const name = typeof message.name === "string" ? message.name.slice(0, MAX_SET_NAME_LENGTH) : "";
-    const count = Math.max(0, Math.min(MAX_SET_TRIGGERS, Number(message.count) || 0));
+    const routine = message.routine === true;
+    const count = Math.max(0, Math.min(routine ? MAX_ROUTINE_LINES : MAX_SET_TRIGGERS, Number(message.count) || 0));
     if (!name) return;
-    const { answer, why: why2 } = await decide(sender, name, count);
+    const { answer, why: why2 } = await decide(sender, name, count, routine);
     log(`trigger set "${name}" from ${sender}: ${answer}${why2 ? ` (${why2})` : ""}`);
     sendHiddenMessage(
       { type: "trigger-set-answer", name, answer, ...why2 ? { why: why2 } : {}, ...answer === "accept" ? { planted: plantedEntriesFor(sender) } : {} },
@@ -27022,12 +27251,16 @@ ${setAsText(set)}`;
     return member !== me3() && !!roomCharacter(member) && versionAtLeast(peerFor(member)?.version, TEACH_VERSION);
   }
   function readableLines(set) {
+    if (set.routine) return (set.lines ?? []).map((l, i) => `${i + 1}. ${l.split(ME_TOKEN).join("[planter]")}`);
     const out = [];
     set.triggers.forEach((t, i) => {
       out.push(`${i + 1}. ${t.label.split(ME_TOKEN).join("[planter]")}`);
       for (const l of t.lines) out.push(`    ${l.split(ME_TOKEN).join("[planter]")}`);
     });
     return out;
+  }
+  function routineTooOld(set, member) {
+    return !!set.routine && !versionAtLeast(peerFor(member)?.version, ROUTINE_VERSION);
   }
   function myName() {
     return displayNameOf(Player);
@@ -27038,6 +27271,7 @@ ${setAsText(set)}`;
     const c = roomCharacter(to);
     if (!c) return "They are not in the room.";
     if (!canTrade(to)) return `${nameOrNumber(c, to)}'s ECHS is too old to learn sets (needs v${TEACH_VERSION}).`;
+    if (routineTooOld(set, to)) return `${nameOrNumber(c, to)}'s ECHS is too old to learn routines (needs v${ROUTINE_VERSION}).`;
     sendHiddenMessage({ type: "set-offer", set: wire(set), from: myName() }, to);
     log(`trigger set: offered "${set.name}" to ${to}`);
     lastSummary = `Offered "${set.name}" to ${nameOrNumber(c, to)}. They choose whether to learn it.`;
@@ -27063,8 +27297,8 @@ ${setAsText(set)}`;
       return answer({ answer: "full" });
     }
     const asked = askPlayer({
-      title: `${who} offers to teach you a set of triggers`,
-      lines: [`"${set.name}": ${plural(set.triggers.length, "trigger")}.`, "Learning it only keeps its words, for you to plant in someone later. Nothing is planted in you."],
+      title: `${who} offers to teach you ${set.routine ? "a routine" : "a set of triggers"}`,
+      lines: [`"${set.name}": ${setSize(set)}.`, "Learning it only keeps its words, for you to plant in someone later. Nothing is planted in you."],
       accept: "Learn it",
       decline: "No thanks",
       more: { label: "View lines", lines: readableLines(set) },
@@ -27116,10 +27350,11 @@ ${setAsText(set)}`;
     const set = findTriggerSet(name);
     const no = (why2) => sendHiddenMessage({ type: "set-give", name, refused: why2 }, sender);
     if (!set) return no("they don't know a set by that name any more");
+    if (routineTooOld(set, sender)) return no(`it is a routine, and routines need v${ROUTINE_VERSION}`);
     const who = roomName(sender);
     const asked = askPlayer({
-      title: `${who} asks to learn your set "${set.name}"`,
-      lines: [`${plural(set.triggers.length, "trigger")}. They would keep all its lines, to plant in others.`],
+      title: `${who} asks to learn your ${set.routine ? "routine" : "set"} "${set.name}"`,
+      lines: [`${setSize(set)}. They would keep all its lines, to plant in others.`],
       accept: "Teach",
       decline: "No",
       more: { label: "View lines", lines: readableLines(set) },
@@ -27169,10 +27404,17 @@ ${setAsText(set)}`;
     registerHiddenHandler("set-offer-answer", onOfferAnswer);
     registerHiddenHandler("set-list-ask", (sender) => {
       if (sender === me3()) return;
-      sendHiddenMessage({ type: "set-list", sets: listTriggerSets().map((s) => ({ name: s.name, count: s.triggers.length })) }, sender);
+      sendHiddenMessage(
+        { type: "set-list", sets: listTriggerSets().map((s) => s.routine ? { name: s.name, count: spokenCount(s.lines ?? []), routine: true } : { name: s.name, count: s.triggers.length }) },
+        sender
+      );
     });
     registerHiddenHandler("set-list", (sender, message) => {
-      const sets = (Array.isArray(message.sets) ? message.sets : []).slice(0, MAX_TRIGGER_SETS).filter((s) => s && typeof s.name === "string" && s.name.trim()).map((s) => ({ name: String(s.name).slice(0, MAX_SET_NAME_LENGTH), count: Math.max(0, Math.min(MAX_SET_TRIGGERS, Number(s.count) || 0)) }));
+      const sets = (Array.isArray(message.sets) ? message.sets : []).slice(0, MAX_TRIGGER_SETS).filter((s) => s && typeof s.name === "string" && s.name.trim()).map((s) => ({
+        name: String(s.name).slice(0, MAX_SET_NAME_LENGTH),
+        count: Math.max(0, Math.min(s.routine === true ? MAX_ROUTINE_LINES : MAX_SET_TRIGGERS, Number(s.count) || 0)),
+        ...s.routine === true ? { routine: true } : {}
+      }));
       theirSets.set(sender, { sets, at: Date.now() });
       bump();
     });
@@ -27187,7 +27429,7 @@ ${setAsText(set)}`;
       return next(args);
     }));
   }
-  var SETS_VERSION, SET_LINE_GAP_MS, SET_ANSWER_WAIT_MS, ME_TOKEN, me3, recording2, MAX_NOTES, EXPORT_HEAD, playing, ownLines, lastSummary, version, entryKey, watching, TEACH_VERSION, REQUEST_WAIT_MS, BOX_MS, wire, OFFER_WORDS, theirSets, requested, reqKey;
+  var SETS_VERSION, SET_LINE_GAP_MS, ROUTINE_VERSION, SET_ANSWER_WAIT_MS, ME_TOKEN, me3, recording2, MAX_NOTES, EXPORT_HEAD, playing, ownLines, lastSummary, version, entryKey, watching, TEACH_VERSION, REQUEST_WAIT_MS, BOX_MS, wire, OFFER_WORDS, theirSets, requested, reqKey;
   var init_trigger_sets = __esm({
     "src/trigger-sets.ts"() {
       "use strict";
@@ -27195,6 +27437,7 @@ ${setAsText(set)}`;
       init_messaging();
       init_notify();
       init_trigger_words();
+      init_routine();
       init_session();
       init_session_view();
       init_badge();
@@ -27208,12 +27451,13 @@ ${setAsText(set)}`;
       init_storage();
       SETS_VERSION = "1.26.0";
       SET_LINE_GAP_MS = 4e3;
+      ROUTINE_VERSION = "1.78.0";
       SET_ANSWER_WAIT_MS = 4e4;
       ME_TOKEN = "{me}";
       me3 = () => typeof Player === "object" ? Player?.MemberNumber : void 0;
       recording2 = null;
       MAX_NOTES = 12;
-      EXPORT_HEAD = /^\s*ECHS set:\s*(.*)$/i;
+      EXPORT_HEAD = /^\s*ECHS (set|routine):\s*(.*)$/i;
       playing = null;
       ownLines = /* @__PURE__ */ new Set();
       lastSummary = "";
@@ -27223,7 +27467,7 @@ ${setAsText(set)}`;
       TEACH_VERSION = "1.28.0";
       REQUEST_WAIT_MS = 5 * 6e4;
       BOX_MS = 6e4;
-      wire = (set) => ({ name: set.name, triggers: set.triggers, madeAt: set.madeAt });
+      wire = (set) => set.routine ? { name: set.name, triggers: [], madeAt: set.madeAt, routine: true, lines: set.lines } : { name: set.name, triggers: set.triggers, madeAt: set.madeAt };
       OFFER_WORDS = {
         learned: "learned it",
         declined: "said no thanks",
@@ -29745,7 +29989,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.77.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.78.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -30288,7 +30532,7 @@ ${setAsText(set)}`;
       row.appendChild(el3("div", "echs-pop-person", `${r.label} \xB7 ${r.subjectName} \xB7 ${new Date(r.at).toLocaleDateString()}${still ? " \xB7 still planted" : ""}`));
       const chips = el3("div", "echs-pop-buttons");
       chips.appendChild(chip("add to set", setEdit ? "Add its lines to the set you are writing" : "Start a new set with its lines", () => {
-        if (!setEdit) setEdit = { was: "", name: "", text: "" };
+        if (!setEdit) setEdit = { was: "", name: "", text: "", routine: false };
         setEdit.text = [setEdit.text.trimEnd(), r.lines.join("\n")].filter(Boolean).join("\n\n");
         setStatus(status, `Added ${r.label} to the set's box.`);
         renderBody();
@@ -30330,7 +30574,7 @@ ${setAsText(set)}`;
   }
   function renderSetEditor(list, status) {
     const edit = setEdit;
-    list.appendChild(el3("div", "echs-pop-hint", SET_EDIT_HINT));
+    list.appendChild(el3("div", "echs-pop-hint", edit.routine ? ROUTINE_EDIT_HINT : SET_EDIT_HINT));
     const name = el3("input", "echs-pop-select");
     name.type = "text";
     name.placeholder = "set name";
@@ -30343,13 +30587,19 @@ ${setAsText(set)}`;
     box.rows = 12;
     box.style.width = "100%";
     box.style.boxSizing = "border-box";
-    box.placeholder = "your trigger word is sleepy\nyou cannot move\nremember trigger";
+    box.placeholder = edit.routine ? "sink deeper for me\nkneel\nwait 30 seconds\nyou feel warm and heavy" : "your trigger word is sleepy\nyou cannot move\nremember trigger";
     box.value = edit.text;
     list.appendChild(box);
     const notes2 = el3("div", "");
     list.appendChild(notes2);
     const check = () => {
       notes2.textContent = "";
+      if (edit.routine) {
+        const r = readRoutineText(edit.text);
+        notes2.appendChild(el3("div", "echs-pop-desc", `${plural(spokenCount(r.lines), "line")} so far (up to ${MAX_ROUTINE_LINES}, waits included).`));
+        for (const n of r.notes) notes2.appendChild(el3("div", n.ok ? "echs-pop-hint" : "echs-pop-desc", `${n.ok ? "\u2713" : "\u2717"} ${n.text}`));
+        return;
+      }
       const read2 = readSetText(edit.text);
       notes2.appendChild(el3("div", "echs-pop-desc", `${plural(read2.triggers.length, "trigger")} so far (up to ${MAX_SET_TRIGGERS}).`));
       for (const n of read2.notes) notes2.appendChild(el3("div", n.ok ? "echs-pop-hint" : "echs-pop-desc", `${n.ok ? "\u2713" : "\u2717"} ${n.text}`));
@@ -30359,6 +30609,12 @@ ${setAsText(set)}`;
       if (pasted.name) {
         edit.name = name.value = pasted.name;
         box.value = pasted.text;
+        if (!!pasted.routine !== edit.routine) {
+          edit.routine = !!pasted.routine;
+          edit.text = box.value;
+          renderBody();
+          return;
+        }
       }
       edit.text = box.value;
       check();
@@ -30373,10 +30629,15 @@ ${setAsText(set)}`;
       setPicking = true;
       setPopupTab("triggers");
     }));
+    if (!edit.was)
+      add.appendChild(chip(edit.routine ? "make it a set of triggers" : "make it a routine", "Switch what kind of set this is", () => {
+        edit.routine = !edit.routine;
+        renderBody();
+      }));
     list.appendChild(add);
     const chips = el3("div", "echs-pop-buttons");
     chips.appendChild(chip("save", "Keep it as a set", () => {
-      const r = saveWrittenSet(edit.name, edit.text, edit.was);
+      const r = saveWrittenSet(edit.name, edit.text, edit.was, edit.routine);
       setStatus(status, r.text);
       if (!r.saved) return;
       setEdit = null;
@@ -30399,11 +30660,27 @@ ${setAsText(set)}`;
     const sets = listTriggerSets();
     const rec = setRecording();
     const play = setPlaying();
-    const title = rec ? `Recording "${rec.name}"` : play ? `Planting "${play.name}"` : setEdit ? setEdit.was ? `Editing "${setEdit.was}"` : "A new set" : `Your trigger sets (${sets.length})`;
+    const title = rec ? `Recording "${rec.name}"` : play ? `${play.routine ? "Running" : "Planting"} "${play.name}"` : setEdit ? setEdit.was ? `Editing "${setEdit.was}"` : setEdit.routine ? "A new routine" : "A new set" : `Your sets and routines (${sets.length})`;
     body3.appendChild(el3("div", "echs-pop-person", title));
     const list = el3("div", "echs-pop-list");
     body3.appendChild(list);
     {
+      if (rec?.routine) {
+        list.appendChild(el3("div", "echs-pop-hint", `Recording a routine from what you say to ${rec.subjectName}: every line to them, by name or whispered, in order. Up to ${MAX_ROUTINE_LINES} lines; ${rec.lines.length} so far. A wait button holds the next line longer when it is run.`));
+        for (const n of rec.notes) list.appendChild(el3("div", "echs-pop-desc", `${n.ok ? "\u2713" : "\u2717"} ${n.text}`));
+        const waits = el3("div", "echs-pop-buttons");
+        for (const [label, ms] of [["wait 30 s", 3e4], ["wait 1 min", 6e4], ["wait 2 min", 12e4]])
+          waits.appendChild(chip(label, "Hold the next line this long when the routine is run", () => setStatus(status, addRoutineWait(ms))));
+        list.appendChild(waits);
+        const chips = el3("div", "echs-pop-buttons");
+        chips.appendChild(chip("stop and save", "Keep what you said as the routine", () => setStatus(status, stopSetRecording())));
+        chips.appendChild(chip("cancel", "Throw this recording away", () => {
+          cancelSetRecording();
+          setStatus(status, "Recording thrown away. Nothing was saved.");
+        }));
+        list.appendChild(chips);
+        return;
+      }
       if (rec) {
         list.appendChild(el3("div", "echs-pop-hint", `Recording from what you plant in ${rec.subjectName}. Plant triggers the usual way, each ending with "remember trigger". Up to ${MAX_SET_TRIGGERS}. ${rec.kept.length} kept so far${rec.open ? `, ${rec.open.label} open` : ""}.`));
         for (const n of rec.notes) list.appendChild(el3("div", "echs-pop-desc", `${n.ok ? "\u2713" : "\u2717"} ${n.text}`));
@@ -30421,9 +30698,9 @@ ${setAsText(set)}`;
         return;
       }
       if (play) {
-        const what = play.phase === "asking" ? `Asking ${play.subjectName} first\u2026` : play.phase === "checking" ? "All said. Checking what took\u2026" : `Saying line ${play.sent} of ${play.total} to ${play.subjectName}, one every 4 seconds. Typing anything yourself stops it.`;
+        const what = play.phase === "asking" ? `Asking ${play.subjectName} first\u2026` : play.phase === "checking" ? play.routine ? "All said." : "All said. Checking what took\u2026" : `Saying line ${play.sent} of ${play.total} to ${play.subjectName}, ${play.routine ? "10 seconds apart or as its waits say" : "one every 4 seconds"}. Typing anything yourself stops it.`;
         list.appendChild(el3("div", "echs-pop-hint", what));
-        list.appendChild(chip("stop", "Stop planting the set", () => stopSet()));
+        list.appendChild(chip("stop", play.routine ? "Stop the routine" : "Stop planting the set", () => stopSet()));
         return;
       }
       const summary = lastSetSummary();
@@ -30433,11 +30710,14 @@ ${setAsText(set)}`;
       if (!sets.length) list.appendChild(el3("div", "echs-pop-empty", 'No sets yet. Write one with "write a set" below, or put someone under, name a set and press record, then plant triggers the usual way.'));
       for (const s of sets) {
         const row = el3("div", "echs-pop-entry");
-        row.appendChild(el3("div", "echs-pop-person", `${s.name} \xB7 ${plural(s.triggers.length, "trigger")}${s.from ? ` \xB7 from ${s.from}` : ""}`));
+        row.appendChild(el3("div", "echs-pop-person", `${s.name} \xB7 ${setSize(s)}${s.from ? ` \xB7 from ${s.from}` : ""}`));
         const chips = el3("div", "echs-pop-buttons");
-        const why2 = !who ? "Put someone under first." : tooOld ? `${who.name}'s ECHS is too old for sets (needs v${SETS_VERSION}).` : "";
+        const routineOld = !!who && !!s.routine && !versionAtLeast(peer?.version, ROUTINE_VERSION);
+        const why2 = !who ? "Put someone under first." : tooOld ? `${who.name}'s ECHS is too old for sets (needs v${SETS_VERSION}).` : routineOld ? `${who.name}'s ECHS is too old for routines (needs v${ROUTINE_VERSION}).` : "";
+        const verb = s.routine ? "run on" : "plant in";
+        const tip = s.routine ? `Say its lines to ${who?.name}, 10 seconds apart or as its waits say. Their settings decide each line.` : `Say its lines to ${who?.name}, 4 seconds apart. Their settings decide each trigger.`;
         chips.appendChild(
-          chip(who ? `plant in ${who.name}` : "plant", why2 || `Say its lines to ${who.name}, 4 seconds apart. Their settings decide each trigger.`, () => {
+          chip(who ? `${verb} ${who.name}` : s.routine ? "run" : "plant", why2 || tip, () => {
             if (why2) return setStatus(status, why2);
             const refused = plantSet(s.name, who.id);
             setStatus(status, refused ?? `Asking ${who.name} first. The lines start when they agree.`);
@@ -30457,7 +30737,7 @@ ${setAsText(set)}`;
           );
         }));
         chips.appendChild(chip("edit", "Change its lines or its name", () => {
-          setEdit = { was: s.name, name: s.name, text: setAsText(s) };
+          setEdit = { was: s.name, name: s.name, text: setAsText(s), routine: !!s.routine };
           renderBody();
         }));
         chips.appendChild(chip(setTeachOpen === s.name ? "teach: pick who" : "teach\u2026", "Offer it to someone here. They choose whether to learn it.", () => {
@@ -30488,7 +30768,8 @@ ${setAsText(set)}`;
             }));
           row.appendChild(to);
         }
-        if (setShown === s.name)
+        if (setShown === s.name && s.routine) (s.lines ?? []).forEach((l, i) => row.appendChild(el3("div", "echs-pop-hint", `${i + 1}. ${l}`)));
+        else if (setShown === s.name)
           s.triggers.forEach((t, i) => {
             row.appendChild(el3("div", "echs-pop-desc", `${i + 1}. ${t.label}`));
             for (const l of t.lines) row.appendChild(el3("div", "echs-pop-hint", `   ${l}`));
@@ -30516,7 +30797,7 @@ ${setAsText(set)}`;
           list.appendChild(el3("div", "echs-pop-desc", `${p.name} knows:`));
           const row = el3("div", "echs-pop-buttons");
           for (const t of theirs.sets)
-            row.appendChild(chip(`${t.name} (${t.count})`, `Ask ${p.name} to teach you "${t.name}"`, () => setStatus(status, requestSet(p.id, t.name) ?? `Asked ${p.name} to teach you "${t.name}". They choose.`)));
+            row.appendChild(chip(`${t.name} (${t.routine ? `routine, ${t.count}` : t.count})`, `Ask ${p.name} to teach you "${t.name}"`, () => setStatus(status, requestSet(p.id, t.name) ?? `Asked ${p.name} to teach you "${t.name}". They choose.`)));
           list.appendChild(row);
         }
       }
@@ -30529,22 +30810,26 @@ ${setAsText(set)}`;
       name.value = setNameDraft;
       name.addEventListener("input", () => setNameDraft = name.value);
       rowRec.appendChild(name);
+      rowRec.appendChild(chip(setKindRoutine ? "kind: routine" : "kind: triggers", "What record and write make: a set of triggers, or a routine (a stretch of a session, said in order)", () => {
+        setKindRoutine = !setKindRoutine;
+        renderBody();
+      }));
       rowRec.appendChild(
-        chip(who ? `record from ${who.name}` : "record", who ? `Record the triggers you plant in ${who.name}` : "Put someone under first.", () => {
-          if (!who) return setStatus(status, "Put someone under first: a set is recorded from triggers you plant.");
-          const refused = startSetRecording(setNameDraft, who.id);
+        chip(who ? `record from ${who.name}` : "record", who ? setKindRoutine ? `Record what you say to ${who.name} as a routine` : `Record the triggers you plant in ${who.name}` : "Put someone under first.", () => {
+          if (!who) return setStatus(status, `Put someone under first: a ${setKindRoutine ? "routine" : "set"} is recorded from what you say to them.`);
+          const refused = startSetRecording(setNameDraft, who.id, setKindRoutine);
           if (refused) return setStatus(status, refused);
           setNameDraft = "";
-          setStatus(status, `Recording. Plant triggers in ${who.name} the usual way; press "stop and save" when done.`);
+          setStatus(status, setKindRoutine ? `Recording a routine. Talk to ${who.name} as you usually would; press "stop and save" when done.` : `Recording. Plant triggers in ${who.name} the usual way; press "stop and save" when done.`);
         }, !who)
       );
-      rowRec.appendChild(chip("write a set", "Type its lines yourself; no one needs to be under you", () => {
-        setEdit = { was: "", name: setNameDraft, text: "" };
+      rowRec.appendChild(chip(setKindRoutine ? "write a routine" : "write a set", "Type its lines yourself; no one needs to be under you", () => {
+        setEdit = { was: "", name: setNameDraft, text: "", routine: setKindRoutine };
         setNameDraft = "";
         renderBody();
       }));
-      rowRec.appendChild(chip("import", "Paste a set someone copied; every line is checked before you save", () => {
-        setEdit = { was: "", name: "", text: "" };
+      rowRec.appendChild(chip("import", "Paste a set or routine someone copied; every line is checked before you save", () => {
+        setEdit = { was: "", name: "", text: "", routine: setKindRoutine };
         renderBody();
       }));
       list.appendChild(rowRec);
@@ -30833,7 +31118,7 @@ ${setAsText(set)}`;
     }, TICK_MS);
     popupTick();
   }
-  var POPUP_ID, LAUNCHER_ID, STYLE_ID2, TICK_MS, DRAG_SLOP, LAUNCHER_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT, KEEP_VISIBLE, MIN_WIDTH, MIN_HEIGHT, SIZE_SAVE_MS, GROUP_ORDER, GROUP_TITLES, open4, timer, expanded, tab, suggestOpen, altOpen, SUGGEST_FIND_ID, suggestFind, onlyLands, findShut, chosenSubject, pickWho, pickPhantom, pickVerb, itemSlot, itemAsset, itemFilter, itemChosen, wasSubjectSide, hadSubjects, drawnTab, bodyEl, statusEl, tabsEl, shownKey, finishing, TABS3, shownTabs, sizeWatch, sizeTimer, safewordBtn, triggerOpen, plantedAskedAt, PLANTED_REASK_MS, setNameDraft, setShown, setForgetArmed2, setTeachOpen, setEdit, setPicking, SET_PICK_NAME, rememberedOpen, SET_EDIT_HINT, LAUNCHER_LOCK, POPUP_CSS;
+  var POPUP_ID, LAUNCHER_ID, STYLE_ID2, TICK_MS, DRAG_SLOP, LAUNCHER_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT, KEEP_VISIBLE, MIN_WIDTH, MIN_HEIGHT, SIZE_SAVE_MS, GROUP_ORDER, GROUP_TITLES, open4, timer, expanded, tab, suggestOpen, altOpen, SUGGEST_FIND_ID, suggestFind, onlyLands, findShut, chosenSubject, pickWho, pickPhantom, pickVerb, itemSlot, itemAsset, itemFilter, itemChosen, wasSubjectSide, hadSubjects, drawnTab, bodyEl, statusEl, tabsEl, shownKey, finishing, TABS3, shownTabs, sizeWatch, sizeTimer, safewordBtn, triggerOpen, plantedAskedAt, PLANTED_REASK_MS, setNameDraft, setKindRoutine, setShown, setForgetArmed2, setTeachOpen, setEdit, setPicking, SET_PICK_NAME, rememberedOpen, SET_EDIT_HINT, ROUTINE_EDIT_HINT, LAUNCHER_LOCK, POPUP_CSS;
   var init_popup = __esm({
     "src/popup.ts"() {
       "use strict";
@@ -30863,6 +31148,7 @@ ${setAsText(set)}`;
       init_icon();
       init_badge();
       init_trigger_sets();
+      init_routine();
       init_storage();
       init_safeword_off();
       POPUP_ID = "echs-popup";
@@ -30929,6 +31215,7 @@ ${setAsText(set)}`;
       plantedAskedAt = /* @__PURE__ */ new Map();
       PLANTED_REASK_MS = 3e4;
       setNameDraft = "";
+      setKindRoutine = false;
       setShown = "";
       setForgetArmed2 = "";
       setTeachOpen = "";
@@ -30938,6 +31225,7 @@ ${setAsText(set)}`;
       setLineCollector(collectForSet);
       rememberedOpen = /* @__PURE__ */ new Set();
       SET_EDIT_HINT = 'One line each, as you would say it, with no name. Start a trigger with its word ("your trigger word is sleepy") or a "when" ("when anyone kisses your neck, kneel"), then what it does, and end it with "remember trigger". Your own name in a line means whoever plants the set. To import one, paste it here: an "ECHS set:" first line gives its name.';
+      ROUTINE_EDIT_HINT = 'A routine: one line each, as you would say it to her, with no name. Every line is said in order, 10 seconds apart; a line like "wait 30 seconds" holds the next one longer (up to 10 minutes). It runs only while she is under you. Your own name in a line means whoever runs it.';
       LAUNCHER_LOCK = `#${LAUNCHER_ID}#${LAUNCHER_ID}{box-sizing:border-box!important;width:${LAUNCHER_SIZE}px!important;height:${LAUNCHER_SIZE}px!important;
  min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;padding:0!important;margin:0!important}
 #${LAUNCHER_ID}#${LAUNCHER_ID} img{position:absolute!important;inset:4px!important;display:block!important;box-sizing:border-box!important;
@@ -31116,7 +31404,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.77.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.78.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -31145,7 +31433,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.77.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.78.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -31280,14 +31568,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.77.0"})`);
+      info(`script loaded (v${"1.78.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.77.0",
+          version: "1.78.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -31529,10 +31817,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.77.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.78.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.77.0";
+    page2.__ECHS_LOADED__ = "1.78.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

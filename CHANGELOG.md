@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.78.0 · 18 December 2026
+
+- **New:** **routines**. On the popup's Sets tab, switch **kind: triggers** to **kind: routine** and record: every line you say to
+  the one under you is kept, in order, talk included. Later, **run on …** says it all again to whoever is under you, 10 seconds
+  apart, and a *"wait 30 seconds"* line holds the next one longer. Write, edit, copy, import and teach routines like sets. Their ECHS
+  asks first, by their own new **Routines** setting (Triggers tab).
+
 ## v1.77.0 · 18 December 2026
 
 - **New:** three more ways to shape a trigger: *"this trigger works 3 times"* (then it's gone; the hypnotist sees how many are left,

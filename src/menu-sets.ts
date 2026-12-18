@@ -20,6 +20,7 @@ import {
 	removeControls,
 } from "./menu-parts";
 import { CONTENT_LEFT, PANEL_WIDTH, drawLeftTextFit, drawLeftTextWrap, tipButton } from "./panel";
+import { spokenCount } from "./routine";
 import { MAX_SET_NAME_LENGTH, type TriggerSet, forgetTriggerSet, listTriggerSets, renameTriggerSet } from "./storage";
 
 // --- Sets tab (v1.28.0) -------------------------------------------------------------------------
@@ -36,6 +37,7 @@ let setForgetArmed = { index: 0, until: 0 };
 
 /** A set's lines, {me} as whoever plants it. */
 export function setDetailLines(set: TriggerSet): string[] {
+	if (set.routine) return (set.lines ?? []).map((l, i) => `${i + 1}. ${l.split("{me}").join("[planter]")}`);
 	const out: string[] = [];
 	set.triggers.forEach((t, i) => {
 		out.push(`${i + 1}. ${t.label.split("{me}").join("[planter]")}`);
@@ -46,7 +48,7 @@ export function setDetailLines(set: TriggerSet): string[] {
 
 /** One set's row: its name, size and where it came from. Exported for the suite. */
 export function setRowText(set: TriggerSet, n: number): string {
-	const size = plural(set.triggers.length, "trigger");
+	const size = set.routine ? `routine, ${plural(spokenCount(set.lines ?? []), "line")}` : plural(set.triggers.length, "trigger");
 	return `${n}. ${set.name} · ${size} · ${set.from ? `learned from ${set.from}` : "recorded by you"}`;
 }
 
