@@ -8,6 +8,15 @@ The newest things you can do with ECHS, with lines to try. The **bold** part of 
 
 ## December 2026
 
+### 🔥 Compulsions set off by an emote
+Plant something that goes off when someone **emotes** a gesture.
+
+* *"Missy, **whenever I snap my fingers**, you will kneel"*: then emote *\*snaps her fingers\**
+* Any gesture: *"when anyone **rings the bell**, …"*, *"when Rei **whistles**, …"*
+* A gesture in \*stars\* in a chat line counts too: *"down you go \*snaps fingers\*"*
+
+**Full details:** [Compulsions](Triggers-and-Lasting-Effects#5-compulsions-waiting-for-something-not-a-word)
+
 ### 🔥 Routines: the same start to every session
 Do the same few things at the start of most sessions? Record them once. On the popup's **Sets** tab:
 

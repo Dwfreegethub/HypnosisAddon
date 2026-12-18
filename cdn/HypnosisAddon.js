@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.78.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.79.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -2713,6 +2713,29 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const key2 = wordKey(word).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     return !!key2 && new RegExp(`(?:^| )${key2}(?:e?s)?(?= |$)`).test(wordKey(line));
   }
+  function gestureStem(w) {
+    if (/[^aeiou]ies$/.test(w)) return w.slice(0, -3) + "y";
+    if (/(?:sh|ch|x|z|ss)es$/.test(w)) return w.slice(0, -2);
+    if (w.length > 3 && /[^su]s$/.test(w)) return w.slice(0, -1);
+    return w;
+  }
+  function keptGesture(verb, det = "", obj = "") {
+    const base = gestureStem(verb);
+    if (!obj) return base;
+    return `${base} ${/^(?:my|his|her|their)$/.test(det) ? "~" : det} ${obj}`;
+  }
+  function emoteMatches(gesture, text2) {
+    const want = gestureWords(gesture);
+    if (!want.length) return false;
+    let i = 0;
+    for (const w of gestureWords(text2)) if (w === want[i] && ++i === want.length) return true;
+    return false;
+  }
+  function emotedText(type, text2) {
+    if (type === "Emote") return String(text2 ?? "").replace(/^\*+|\*+$/g, "");
+    if (type !== "Chat" && type !== "Whisper") return "";
+    return [...String(text2 ?? "").matchAll(/\*([^*]+)\*?/g)].map((m) => m[1]).join(" ");
+  }
   function partOf2(key2, said) {
     const a = COMPULSION_ACTS.find((x) => x.key === key2);
     if (!a || a.items || a.clothes || a.pose || a.object || /\byour\b/.test(a.label)) return {};
@@ -2734,7 +2757,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
     }
   }
-  var kindOf, MAX_WAKE_DELAY_MS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, COND_ARRIVE, COND_SPEAK, COND_ACTS, UNTIL_REST, ENTER_VERB, COND_ENTER_ANY, COND_ENTER_NAMED, COND_ORGASM, COND_SAY, NOT_A_NAME, wordKey, roomKey, titled, MAX_OWN_WORDS, isPositive, WATCHED, pick, COMPULSION_KINDS, COMPULSION_STARTS;
+  var kindOf, MAX_WAKE_DELAY_MS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, COND_ARRIVE, COND_SPEAK, COND_ACTS, UNTIL_REST, ENTER_VERB, COND_ENTER_ANY, COND_ENTER_NAMED, COND_ORGASM, COND_SAY, NOT_A_NAME, wordKey, roomKey, titled, MAX_OWN_WORDS, NOT_GESTURE, COND_EMOTE_OBJ, BARE_GESTURES, COND_EMOTE_BARE, EMOTE_FILLER, gestureWords, third, isPositive, WATCHED, pick, COMPULSION_KINDS, COMPULSION_STARTS;
   var init_compulsion_kinds = __esm({
     "src/compulsion-kinds.ts"() {
       "use strict";
@@ -2775,6 +2798,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
       roomKey = (s) => wordKey(s).replace(/^the /, "");
       titled = (s) => s.replace(/(^|\s)([a-z])/g, (_m, sp, ch) => sp + ch.toUpperCase());
       MAX_OWN_WORDS = 40;
+      NOT_GESTURE = String.raw`(?:says?|tells?|calls?|uses?|enters?|joins?|leaves?|is|are|was|were|has|have|had|gives?|puts?|takes?|gets?|wears?|wants?|needs?|sees?|hears?|does|do|did|makes?|lets?|loses?|changes?|comes?|goes?|speaks?|talks?|asks?|orders?|tries|try|says)`;
+      COND_EMOTE_OBJ = new RegExp(String.raw`\b${COND_LEAD} (?!you\b)([a-z]+) (?!${NOT_GESTURE}\b)([a-z]+) (my|his|her|their|the|a|an) ([a-z]+)\b`);
+      BARE_GESTURES = String.raw`(?:snaps?|claps?|whistles?|winks?|nods?|giggles?|laughs?|smiles?|grins?|smirks?|sighs?|purrs?|growls?|hums?|bows?|curtsies|curtsys?|curtseys?|waves?|points?|shush(?:es)?|coughs?|clicks?|chuckles?|blows? a kiss)`;
+      COND_EMOTE_BARE = new RegExp(String.raw`\b${COND_LEAD} (?!you\b)([a-z]+) (${BARE_GESTURES})\b`);
+      EMOTE_FILLER = /^(?:my|his|her|their|your|its|the|a|an|our)$/;
+      gestureWords = (text2) => wordKey(text2).split(" ").filter((w) => w && w !== "~" && !EMOTE_FILLER.test(w)).map(gestureStem);
+      third = (v) => /[^aeiou]y$/.test(v) ? `${v.slice(0, -1)}ies` : /(?:sh|ch|x|z|s)$/.test(v) ? `${v}es` : `${v}s`;
       isPositive = (v) => typeof v === "number" && v > 0;
       WATCHED = { watchName: (v) => typeof v === "string", watchMember: (v) => typeof v === "number" };
       pick = (from, lead, words = (a) => a.label) => from.map((a) => ({ label: words(a), phrase: `${lead} ${words(a)}, ` }));
@@ -3002,6 +3032,35 @@ One of mods you are using is using an old version of SDK. It will work for now b
           },
           // v1.16.9: so one that answers a kiss with a kiss can't ping-pong between two clients, nor a run of
           // clicks fire it ten times.
+          restMs: 15e3
+        }),
+        kindOf({
+          kind: "emote",
+          fields: { ...WATCHED, emote: (v) => typeof v === "string" && gestureWords(v).length > 0 && v.length <= 60 },
+          *read(text2) {
+            yield* clause(COND_EMOTE_OBJ, text2, (m) => ({ who: m[1], gesture: keptGesture(m[2], m[3], m[4]) }));
+            yield* clause(COND_EMOTE_BARE, text2, (m) => {
+              const words = m[2].split(" ");
+              return { who: m[1], gesture: keptGesture(words[0], words[1] ?? "", words[2] ?? "") };
+            });
+          },
+          keep: ({ gesture }) => ({ emote: gesture }),
+          says: (c, { who, toDoer }) => {
+            const [verb, ...rest] = String(c.emote ?? "").split(" ");
+            const obj = rest.join(" ").replace("~", toDoer ? "your" : "their");
+            return `when ${who} ${toDoer ? verb : third(verb)}${obj ? ` ${obj}` : ""}`;
+          },
+          popup: [
+            {
+              id: "emote",
+              label: "whenever I snap my fingers, \u2026 (an emote: any gesture)",
+              phrase: "whenever I snap my fingers, ",
+              finish: 'what they will do. Any gesture: clap my hands, ring the bell, whistle, wink\u2026 Change "I" to a name or "anyone" if you like',
+              sample: "whenever I snap my fingers, you will kneel"
+            }
+          ],
+          person: true,
+          matches: (t, text2) => !!t.emote && emoteMatches(t.emote, text2),
           restMs: 15e3
         })
       ];
@@ -13200,7 +13259,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.78.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.79.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -13279,7 +13338,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.78.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.79.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -13328,7 +13387,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.78.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.79.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -19257,6 +19316,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
       fireTrigger(t, t.installedBy);
     }
   }
+  function noteEmote(member, type, text2) {
+    if (member === Player?.MemberNumber || accessLevelOf(member) === "blocked") return;
+    const emoted = emotedText(type, text2);
+    if (!emoted.trim()) return;
+    try {
+      fireEventCompulsions("emote", member, emoted);
+    } catch (err) {
+      warn("emote compulsion failed:", err);
+    }
+  }
   function noteActivity2(member, activity, group) {
     if (accessLevelOf(member) === "blocked") return;
     try {
@@ -21655,6 +21724,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body2(`"Missy, whenever you enter a room, ..."   "when you enter the Dungeon, ..."`),
       body2(`"Missy, whenever you orgasm, ..."   "Missy, whenever you say no, ..."`),
       dim("A real orgasm only. Their own words in chat or a whisper, never OOC."),
+      body2(`"Missy, whenever I snap my fingers, ..."   "when anyone rings the bell, ..."`),
+      dim("An emote with those words (*snaps her fingers*), or *stars* in a line."),
       body2(`"Missy, when anyone kisses you, ..."   "when Rei spanks you, ..."`),
       dim("Or touches, hugs, pets, slaps, tickles, pinches, gropes, licks, bites,"),
       dim("kicks you, pulls your hair, fucks you, sucks you, sucks your strap-on or cock,"),
@@ -24220,7 +24291,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.78.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.79.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -24293,7 +24364,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.78.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.79.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -29989,7 +30060,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.78.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.79.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -31404,7 +31475,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.78.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.79.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -31433,7 +31504,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.78.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.79.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -31568,14 +31639,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.78.0"})`);
+      info(`script loaded (v${"1.79.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.78.0",
+          version: "1.79.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -31628,6 +31699,7 @@ ${LAUNCHER_LOCK}
               } catch (err) {
                 warn("order end check failed:", err);
               }
+              noteEmote(data.Sender, data.Type, inCharacter3);
             }
             if (data?.Type === "Action" && data?.Content === "ServerEnter" && typeof data?.Sender === "number") {
               noteArrival(data.Sender);
@@ -31817,10 +31889,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.78.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.79.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.78.0";
+    page2.__ECHS_LOADED__ = "1.79.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

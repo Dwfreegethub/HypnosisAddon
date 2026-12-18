@@ -179,6 +179,7 @@ A compulsion is a trigger with no word. It waits for a condition instead. The hy
 | *"Missy, whenever you enter the Dungeon, …"* · *"when you join a room called Dungeon, …"* | When you come into a room with that name (capitals and a leading *the* don't matter). |
 | *"Missy, whenever you orgasm, …"* · *"when you cum, …"* · *"when you climax, …"* | When you have a real orgasm. A resisted or ruined one doesn't count. After one goes off it rests a minute. |
 | *"Missy, whenever you say no, …"* · *"when you say thank you, …"* · *"when you say the word please, …"* | When you say that word (or up to three words) in chat or a whisper. It must be the whole word: *know* isn't *no*. Anything in (parentheses), emotes, and lines ECHS says for you never count. It rests 15 seconds after it goes off. |
+| *"Missy, whenever I snap my fingers, …"* · *"when anyone rings the bell, …"* · *"when Rei whistles, …"* | When that person emotes that gesture: *\*snaps her fingers\** has *snap … fingers* in it, whatever the pronoun, with more words around it allowed. A gesture in \*stars\* inside a chat line counts too. Any gesture: a verb and what it's done to (*clap my hands*, *tap my foot*, *ring the bell*), or one of *snap, clap, whistle, wink, nod, giggle, laugh, smile, grin, sigh, purr, growl, hum, bow, curtsy, wave, point, shush, cough, click, chuckle, blow a kiss*. Your own emotes never count. It rests 15 seconds after it goes off. |
 
 **What "when anyone … you" can wait for** (since v1.16.9). *Anyone* can be a name or *I* instead:
 

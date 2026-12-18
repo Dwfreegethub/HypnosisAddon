@@ -50,6 +50,7 @@ import {
 	noteOwnEntry,
 	noteOwnOrgasm,
 	noteOwnWords,
+	noteEmote,
 	installCompulsions,
 	installNoRemove,
 	asAddressed,
@@ -192,6 +193,8 @@ safely("ChatRoomMessage hook", () => {
 				} catch (err) {
 					warn("order end check failed:", err);
 				}
+				// An emote a compulsion waits for (v1.79.0): "whenever I snap my fingers".
+				noteEmote(data.Sender, data.Type, inCharacter);
 			}
 
 			// Someone came in. BC announces it as an Action message whose Content is exactly

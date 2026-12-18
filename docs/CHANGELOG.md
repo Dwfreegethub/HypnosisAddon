@@ -18,6 +18,20 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-18 (v1.79.0) — Compulsions set off by an emote (job17 item 10)
+
+DW 2026-12-18: any gesture the hypnotist names, not a fixed list or snaps only. A person kind, `emote`, last in the table so
+arriving, speaking and touches keep their lines. Two readers: a verb plus one word after my/his/her/their/the/a ("snap my
+fingers", "ring the bell"; verbs like say/tell/enter/give/take are not gestures, so "when I say the word" stays nothing), and a
+list of single gestures ("whistles", "blows a kiss"). Kept as `emote` on the trigger, the verb's base with "~" for the doer's own
+("snap ~ fingers"), so it can be told as "when you snap your fingers" / "when Rei snaps their fingers". Matching compares stemmed
+words in order, pronouns and articles left out: "slowly snaps her fingers twice" has "snap finger". main.ts passes every heard,
+in-character Chat/Whisper/Emote line (not from someone she blocked) to `noteEmote`; a chat line counts by its *stars*. Her own
+emotes never count. Rests 15 s like a touch. The "until I snap my fingers" end cue is unchanged (still snaps only). Playbot:
+`other /me <action>` emotes as the helper. Checks: compulsion-kinds 160 (emote sample and wording), plus triggers, popup,
+compulsion, act-compulsion, end-cue, reactions, trigger-options, voicetest and the other chat-reading suites. Offline game: *waves*
+did nothing; *snaps his fingers* and "come here *snaps fingers*" each fired it.
+
 ### Added 2026-12-18 (v1.78.0) — Routines: a set that keeps a stretch of a session
 
 DW 2026-12-18: "You do the same 5 things at the start of most of your sessions. Record something to do those." DW's calls: the kind
