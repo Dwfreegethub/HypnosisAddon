@@ -47,6 +47,7 @@ import {
 	settingOf,
 } from "./storage";
 import { decayLifetimeText } from "./trigger-strength";
+import { confirmWaysOut, leavesTooFew } from "./ways-out";
 
 /** Her eyes changed while she is under: undo what is there and put the new choice on now. */
 function reapplyTranceEyes(): void {
@@ -107,13 +108,23 @@ function pickSetting(key: SettingKey, value: string): void {
 	else setChoice(key, value);
 }
 
+/** Her own dropdown. Turning the boop wake-up off (v1.80.0) is asked first when it leaves her one way out or none
+ * (ways-out.ts); a keyholder's change asks in keyholder.ts instead. */
+function pickOwnSetting(key: SettingKey, value: string): void {
+	if (key === "boopWake" && leavesTooFew({ boop: value })) {
+		void confirmWaysOut({ boop: value }).then((ok) => ok && setChoice(key, value));
+		return;
+	}
+	pickSetting(key, value);
+}
+
 function rowOf(x: Setting & { key: SettingKey }): DropdownRow {
 	return {
 		id: x.id,
 		label: `${x.label}:`,
 		options: x.options,
 		get: () => getChoice(x.key),
-		set: (value) => pickSetting(x.key, value),
+		set: (value) => pickOwnSetting(x.key, value),
 		caption: () => (ON_SCREEN[x.key]?.caption ?? x.caption)?.(getChoice(x.key)) ?? "",
 		lockable: x.lockable,
 	};
@@ -332,9 +343,20 @@ export function drawDurationControl(top: number, width: number): void {
 		element.addEventListener("blur", function (this: HTMLInputElement, event: Event) {
 			ElementNumberInputBlur.call(this, event);
 			if (settingsLocked()) return;
-			const saved = setTriggerDuration(Number(this.value));
-			this.value = String(saved);
-			log(`trigger duration set to ${saved} min`);
+			const want = Number(this.value);
+			const input = this;
+			const commit = () => {
+				const saved = setTriggerDuration(want);
+				input.value = String(saved);
+				log(`trigger duration set to ${saved} min`);
+			};
+			// 0 is "until released" (v1.80.0): asked first when it leaves her one way out or none (ways-out.ts).
+			if (want === 0 && leavesTooFew({ duration: 0 })) {
+				input.value = String(getTriggerDuration());
+				void confirmWaysOut({ duration: 0 }).then((ok) => ok && commit());
+				return;
+			}
+			commit();
 		});
 		// No wheel listener of our own: ElementCreateInput (R132) already adds BC's, and a second
 		// one stepped two at a time.

@@ -74,6 +74,7 @@ import { keyLockHolder, keysLockHolder, keysLocked } from "./keylock";
 import { extremeLocked, extremeWarning } from "./extreme";
 import { askPlayer, askOpen } from "./ask";
 import { safewordIsOff, safewordOffWarning } from "./safeword-off";
+import { leavesTooFew, waysOutLines } from "./ways-out";
 import { getSafewordOff, setSafewordOff, clearSafewordOff } from "./storage";
 import { compareVersions } from "./update";
 import { peerFor } from "./badge";
@@ -500,10 +501,11 @@ function safewordOffChange(sender: number, who: string, byOwner: boolean): Asked
 		accept: "Turn my safeword off",
 		refusal: () => (safewordIsOff() ? "Their safeword is already off." : null),
 		apply: () => {
+			const few = leavesTooFew({ safewordOff: true }) ? ` ${waysOutLines({ safewordOff: true }).join(" ")}` : "";
 			setSafewordOff(sender, who);
 			return {
 				her: byOwner
-					? `${who} (your owner) turned your safeword off. Only your BC owner or a full keyholder can turn it back on.`
+					? `${who} (your owner) turned your safeword off. Only your BC owner or a full keyholder can turn it back on.${few}`
 					: `${who} turned your safeword off (you agreed). Only your BC owner or a full keyholder can turn it back on.`,
 				them: byOwner ? "As their owner, you turned their safeword off." : `${herName()} agreed: their safeword is off.`,
 				what: byOwner ? "turned your safeword off (as your owner)" : "turned your safeword off (you agreed)",
@@ -715,6 +717,31 @@ export function handleSettingsRequest(sender: number, message: any): string {
 				: `Your keys are ${mode}: changing ${choice.label} needs ${needed} keys.`;
 			reply(sender, mode, { ok: false, text });
 			return text;
+		}
+		// Her ways out (v1.80.0, ways-out.ts): taking the boop wake-up or fired triggers' end away, when that leaves
+		// her one way out or none, needs her Accept; her BC owner's goes through, and she is told.
+		const ways = choice.key === "boopWake" ? { boop: value } : choice.key === "triggerDuration" ? { duration: Number(value) } : null;
+		if (ways && leavesTooFew(ways)) {
+			const lines = waysOutLines(ways);
+			const owner = isBcOwner(sender);
+			return handleAskedChange(
+				sender,
+				mode,
+				who,
+				{
+					kind: `choose ${choice.key}`,
+					title: `${who} asks to set ${choice.label} to ${option.label}`,
+					lines,
+					accept: "Allow it",
+					refusal: () => null,
+					apply: () => {
+						choice.set(value);
+						const what = `set ${choice.label} to ${option.label}${owner ? " (as your owner)" : " (you agreed)"}`;
+						return { her: `${who} ${what}. ${lines.join(" ")}`, them: `Done: ${choice.label} is now ${remoteChoiceLabel(choice, choice.get())}.`, what };
+					},
+				},
+				owner,
+			);
 		}
 		choice.set(value);
 		const what = choice.key === "depthDefaults" ? "reset your Depth requirements to their defaults" : `set ${choice.label} to ${option.label}`;

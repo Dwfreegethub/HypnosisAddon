@@ -209,6 +209,16 @@ r = req(KAY, { action: "choose", key: "echsIconSpot", value: "off" });
 check("other choices unreachable", /not something a keyholder can change/.test(r?.settingsResult?.text ?? ""), `a refusal, got ${JSON.stringify(r?.settingsResult)}`);
 r = req(STRANGER, { action: "choose", key: "screenEffect", value: "none" });
 check("a stranger cannot choose", storage.getScreenEffect() === "medium" && r?.settingsResult?.ok === false, "medium kept");
+// Her ways out (v1.80.0): boop Off with fired triggers until released needs her Accept; her owner's goes through.
+storage.setTriggerDuration(0);
+r = req(KAY, { action: "choose", key: "boopWake", value: "off" });
+check("ways out: a keyholder's boop Off asks her first (no box in this suite, so nothing changes)", storage.getChoice("boopWake") === "ask" && /could not show them the request/.test(r?.settingsResult?.text ?? ""), `still ask, got ${storage.getChoice("boopWake")} / ${JSON.stringify(r?.settingsResult)}`);
+storage.setChoice("boopWake", "ask");
+local = [];
+r = req(OWNER, { action: "choose", key: "boopWake", value: "off" });
+check("  her owner's goes through, and she is told", storage.getChoice("boopWake") === "off" && local.some((l) => /fired triggers ending on their own|Your only way out/.test(l)), `off and told, got ${storage.getChoice("boopWake")} / ${JSON.stringify(local)}`);
+storage.setChoice("boopWake", "ask");
+storage.setTriggerDuration(5);
 echs("add Kay");
 
 // 8. The Inductions tab (v1.14.1): Kay is "take" again.

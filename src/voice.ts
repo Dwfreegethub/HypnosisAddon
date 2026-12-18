@@ -198,6 +198,7 @@ import {
 	describeConditionFor,
 	describeCondition,
 } from "./trigger-conditions";
+import { isBoop, noteBoop } from "./boop";
 import { compulsionKind, emotedText, type OwnKind, type ParsedCondition, type PersonKind, type TriggerCondition } from "./compulsion-kinds";
 
 import {
@@ -1246,6 +1247,8 @@ export function noteEmote(member: number, type: string, text: string): void {
 export function noteActivity(member: number, activity: string, group?: string): void {
 	// Someone she blocked sets nothing off (v1.17.0).
 	if (accessLevelOf(member) === "blocked") return;
+	// A boop on the nose (v1.80.0, boop.ts): her wake-up, if she has it on; then it is nothing else.
+	if (isBoop(activity, group) && noteBoop(member)) return;
 	// An order said to end with it (v1.68.0): "kneel until I kiss your neck".
 	try {
 		noteEndAct(member, activity, group);

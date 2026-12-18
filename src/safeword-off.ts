@@ -17,6 +17,7 @@ import { log } from "./log";
 import { tellPlayer } from "./notify";
 import { askPlayer, askOpen } from "./ask";
 import { getSafewordOff, setSafewordOff, listKeyholders } from "./storage";
+import { leavesTooFew, waysOutLines } from "./ways-out";
 
 export function safewordIsOff(): boolean {
 	return getSafewordOff() !== null;
@@ -54,7 +55,10 @@ export function safewordOffShort(): string {
 
 /** The warning, for her own double warning and for a keyholder's ask. */
 export function safewordOffWarning(): string[] {
+	// Her other ways out (v1.80.0, ways-out.ts): said here too when this leaves one or none.
+	const few = leavesTooFew({ safewordOff: true }) ? waysOutLines({ safewordOff: true }) : [];
 	return [
+		...few,
 		"/echs safeword and the popup's Safeword button will stop working. A trance, and anything holding you, then ends only the ordinary way.",
 		"You won't be able to untick Hypnosis Enabled either, or import settings.",
 		"You can't turn it back on yourself. Only your BC owner (if they hold your full keys) or a full keyholder can.",

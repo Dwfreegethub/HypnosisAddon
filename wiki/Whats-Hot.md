@@ -8,6 +8,15 @@ The newest things you can do with ECHS, with lines to try. The **bold** part of 
 
 ## December 2026
 
+### ✨ A boop on the nose wakes you
+A second way out beside the safeword:
+
+* Anyone you haven't blocked uses **Boop Nose** on you: you wake, and whatever holds you lets go. Your triggers stay
+* General tab: **Off**, **Ask me** (the start) or **Wake me and let go**. It works even with your safeword off
+* Left with only one way out (safeword, boop, triggers wearing off)? You're asked to confirm first
+
+**Full details:** [Every way out](Consent-and-Safety#6-every-way-out)
+
 ### 🔥 Compulsions set off by an emote
 Plant something that goes off when someone **emotes** a gesture.
 

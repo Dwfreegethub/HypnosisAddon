@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.79.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.80.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -1046,7 +1046,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function settingAllows(s, value2) {
     return s.options.some((o) => o.key === value2) || !!s.alsoValid?.includes(value2);
   }
-  var DECAY_RATES, ATTEMPT_LIMITS, SKILL_HONOUR_RUNGS, SKILL_HONOUR_OFFERED, DEFAULT_SKILL_HONOUR, DEFAULT_MAX_ATTEMPTS, INDUCTION_TIMES, DEFAULT_INDUCTION_SECONDS, MIN_INDUCTION_SECONDS, TRIGGER_SCOPE_KEYS, TRIGGER_SCOPES, DEEPEST_TIERS, DEFAULT_STANCES, AWAY_STANCES, TOY_SCOPES, PULSE_COLORS, TRANCE_EYES, TRANCE_EYE_COLORS, SCREEN_EFFECTS, ECHS_ICON_SPOTS, REPORT_WITHOUT, TRIGGER_LIFESPANS, DROP_MODES, TRIGGER_VIEWS, TRIGGER_SET_MODES, CHAIN_STEP_LIMITS, CHAIN_WAIT_LIMITS, TRIGGER_REMOVALS, TRIGGER_PROBES, OPEN_TO_OTHERS, ON_OFF, LASTING_SCOPES, CHEMICAL_STRENGTHS, ON_OR_OFF, numbers, setting, SETTINGS, byKey;
+  var DECAY_RATES, ATTEMPT_LIMITS, SKILL_HONOUR_RUNGS, SKILL_HONOUR_OFFERED, DEFAULT_SKILL_HONOUR, DEFAULT_MAX_ATTEMPTS, INDUCTION_TIMES, DEFAULT_INDUCTION_SECONDS, MIN_INDUCTION_SECONDS, TRIGGER_SCOPE_KEYS, TRIGGER_SCOPES, DEEPEST_TIERS, DEFAULT_STANCES, AWAY_STANCES, TOY_SCOPES, PULSE_COLORS, TRANCE_EYES, TRANCE_EYE_COLORS, SCREEN_EFFECTS, ECHS_ICON_SPOTS, REPORT_WITHOUT, TRIGGER_LIFESPANS, DROP_MODES, TRIGGER_VIEWS, TRIGGER_SET_MODES, CHAIN_STEP_LIMITS, CHAIN_WAIT_LIMITS, TRIGGER_REMOVALS, TRIGGER_PROBES, OPEN_TO_OTHERS, BOOP_WAKES, ON_OFF, LASTING_SCOPES, CHEMICAL_STRENGTHS, ON_OR_OFF, numbers, setting, SETTINGS, byKey;
   var init_settings = __esm({
     "src/settings.ts"() {
       "use strict";
@@ -1210,6 +1210,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
         { key: "no", label: "No" },
         { key: "yes", label: "Suggestions only" },
         { key: "handover", label: "Suggestions and hand-over" }
+      ];
+      BOOP_WAKES = [
+        { key: "off", label: "Off" },
+        { key: "ask", label: "Ask me" },
+        { key: "wake", label: "Wake me and let go" }
       ];
       ON_OFF = [
         { key: "on", label: "On" },
@@ -1609,6 +1614,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
           setup: "standard"
         }),
         // General
+        setting({
+          // The boop wake-up (v1.80.0, boop.ts; DW 2026-12-18): a way out beside the safeword. Ask to start; she, a full
+          // keyholder or her BC owner can change it, and Off goes through ways-out.ts's warning.
+          key: "boopWake",
+          field: "boopWake",
+          sparse: true,
+          standard: "ask",
+          options: BOOP_WAKES,
+          tab: "General",
+          id: "HypnosisAddonBoopWake",
+          label: "A boop on the nose wakes me",
+          caption: (v) => v === "off" ? "A boop on the nose does nothing. Your safeword and the ordinary ways are what is left." : v === "ask" ? "Anyone you haven't blocked can boop your nose; you choose whether to wake and let go." : "Anyone you haven't blocked can boop your nose to wake you and let go. Triggers stay planted.",
+          keyholder: { since: "1.80.0" },
+          setup: "standard"
+        }),
         setting({
           // Playing without ECHS (v1.20.0, DW): off by default. Held by the settings locks, unlike the two below.
           key: "reportWithout",
@@ -4339,6 +4359,47 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/ways-out.ts
+  function waysOut(change = {}) {
+    const out = [];
+    if (!(change.safewordOff ?? getSafewordOff() !== null)) out.push("safeword");
+    if ((change.boop ?? getChoice("boopWake")) !== "off") out.push("boop");
+    if ((change.duration ?? getTriggerDuration()) !== 0) out.push("triggerEnd");
+    return out;
+  }
+  function leavesTooFew(change) {
+    const after = waysOut(change);
+    return after.length <= 1 && after.length < waysOut().length;
+  }
+  function waysOutLines(change) {
+    const after = waysOut(change);
+    const gone = ["safeword", "boop", "triggerEnd"].filter((w) => !after.includes(w)).map((w) => WORDS2[w]);
+    return [
+      `This leaves you without ${gone.join(" or ")}.`,
+      after.length ? `Your only way out of a trance, or of what holds you, would be ${WORDS2[after[0]]}.` : "Nothing would get you out but the hypnotist, your keyholders, /echs reset confirm (which erases everything), or switching ECHS off in your userscript manager."
+    ];
+  }
+  async function confirmWaysOut(change) {
+    if (!leavesTooFew(change)) return true;
+    if (askOpen()) return false;
+    const asked = askPlayer({ title: "Fewer ways out", lines: waysOutLines(change), accept: "I understand", decline: "Cancel", timeoutMs: 6e4 });
+    if (!asked) return false;
+    return await asked === "accept";
+  }
+  var WORDS2;
+  var init_ways_out = __esm({
+    "src/ways-out.ts"() {
+      "use strict";
+      init_ask();
+      init_storage();
+      WORDS2 = {
+        safeword: "your safeword",
+        boop: "a boop on the nose",
+        triggerEnd: "fired triggers ending on their own"
+      };
+    }
+  });
+
   // src/safeword-off.ts
   function safewordIsOff() {
     return getSafewordOff() !== null;
@@ -4365,7 +4426,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return "Your safeword is off. Only your BC owner or a full keyholder can turn it back on.";
   }
   function safewordOffWarning() {
+    const few = leavesTooFew({ safewordOff: true }) ? waysOutLines({ safewordOff: true }) : [];
     return [
+      ...few,
       "/echs safeword and the popup's Safeword button will stop working. A trance, and anything holding you, then ends only the ordinary way.",
       "You won't be able to untick Hypnosis Enabled either, or import settings.",
       "You can't turn it back on yourself. Only your BC owner (if they hold your full keys) or a full keyholder can.",
@@ -4408,6 +4471,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_notify();
       init_ask();
       init_storage();
+      init_ways_out();
     }
   });
 
@@ -8935,6 +8999,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (h.release) h.release();
     else if (h.effect) removeEffect(h.effect);
   }
+  function anythingHeld() {
+    return HELD_STATES.some((h) => (h.says ?? []).some((r) => r.on()));
+  }
   function letGoOfAll() {
     for (const h of HELD_STATES) letGo2(h);
   }
@@ -9701,7 +9768,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/count-wake.ts
   function value(word) {
-    return /^\d+$/.test(word) ? Number(word) : WORDS2[word] ?? 0;
+    return /^\d+$/.test(word) ? Number(word) : WORDS3[word] ?? 0;
   }
   function countStart(text2) {
     if (!WAKES.test(text2)) return 0;
@@ -9720,14 +9787,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function countDepth(start, n, total) {
     return Math.max(0, Math.round(start * (1 - n / total)));
   }
-  var COUNT_STALE_MS, COUNT_MIN, COUNT_MAX, WORDS2, NUM2, START, WAKES;
+  var COUNT_STALE_MS, COUNT_MIN, COUNT_MAX, WORDS3, NUM2, START, WAKES;
   var init_count_wake = __esm({
     "src/count-wake.ts"() {
       "use strict";
       COUNT_STALE_MS = 12e4;
       COUNT_MIN = 2;
       COUNT_MAX = 10;
-      WORDS2 = {
+      WORDS3 = {
         one: 1,
         two: 2,
         three: 3,
@@ -11155,13 +11222,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const f = getFeatures();
     const walking = isWalkingTrance();
     const frozen2 = f.tranceClothingFreeze ? illusionSnapshot() : null;
-    clearSessionEffects();
-    clearOrgasmDenial();
-    clearIllusion();
-    releaseCarried("released all");
-    clearAllTimers();
-    runTeardown();
-    runTotalStop(true);
+    clearWhatWasSaid("released all");
     if (frozen2) restoreIllusion(frozen2);
     if (!walking && f.tranceCannotMove && applyEffect("Freeze")) setHoldFully(f.tranceNoOneMoves);
     if (f.tranceCannotSpeak) setSpeechBlocked(true);
@@ -11171,6 +11232,26 @@ One of mods you are using is using an old version of SDK. It will work for now b
     log("release all: everything said is gone, still under");
     pushUpdate();
     return true;
+  }
+  function clearWhatWasSaid(reason) {
+    clearSessionEffects();
+    clearOrgasmDenial();
+    clearIllusion();
+    releaseCarried(reason);
+    clearAllTimers();
+    runTeardown();
+    runTotalStop(true);
+  }
+  function somethingHoldsHer() {
+    return session.phase !== "Idle" || anythingHeld();
+  }
+  function boopRelease(byName) {
+    const was = session.phase;
+    if (was === "Hypnotized") endSession(`${byName} booped you awake`, true);
+    else if (was === "AttemptMade" || was === "InductionInProgress") lapseInduction(`${byName} booped you`);
+    clearWhatWasSaid("boop");
+    persistState();
+    notify(`${byName} boops your nose. You blink${was === "Hypnotized" ? " awake" : ""}, and whatever held you lets go. (Your triggers are still planted.)`);
   }
   function describeSession() {
     const f = getFeatures();
@@ -13259,7 +13340,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.79.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.80.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -13338,7 +13419,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.79.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.80.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -13387,7 +13468,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.79.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.80.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -18471,6 +18552,59 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/boop.ts
+  function isBoop(activity, group) {
+    return activity === "Pet" && group === "ItemNose";
+  }
+  function noteBoop(member) {
+    if (member === Player?.MemberNumber || !getFeatures().hypnoEnabled) return false;
+    const mode = getChoice("boopWake");
+    if (mode === "off" || !somethingHoldsHer()) return false;
+    const who = roomName(member);
+    if (mode === "wake") {
+      boopRelease(who);
+      log(`boop from ${member}: woke and let go`);
+      return true;
+    }
+    if (asking) return true;
+    if (askOpen()) {
+      tellPlayer(`${who} booped your nose. Answer the question on screen, then ask them to boop you again if you want to wake.`);
+      return true;
+    }
+    const asked = askPlayer({
+      title: "Boop!",
+      lines: [`${who} booped your nose.`, "Wake up, and let go of whatever is holding you? Your triggers stay planted."],
+      accept: "Wake up",
+      decline: "Stay",
+      timeoutMs: 3e4
+    });
+    if (!asked) return true;
+    asking = true;
+    asked.then((answer) => {
+      asking = false;
+      if (answer !== "accept") {
+        log(`boop from ${member}: she stayed (${answer})`);
+        return;
+      }
+      if (somethingHoldsHer()) boopRelease(who);
+      log(`boop from ${member}: she chose to wake`);
+    });
+    return true;
+  }
+  var asking;
+  var init_boop = __esm({
+    "src/boop.ts"() {
+      "use strict";
+      init_log();
+      init_notify();
+      init_ask();
+      init_storage();
+      init_names();
+      init_session();
+      asking = false;
+    }
+  });
+
   // src/trigger-words.ts
   function cleanPhrase(raw) {
     let phrase = raw.trim();
@@ -19328,6 +19462,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function noteActivity2(member, activity, group) {
     if (accessLevelOf(member) === "blocked") return;
+    if (isBoop(activity, group) && noteBoop(member)) return;
     try {
       noteEndAct(member, activity, group);
     } catch (err) {
@@ -20785,6 +20920,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_trigger_notes();
       init_trigger_strength();
       init_trigger_conditions();
+      init_boop();
       init_compulsion_kinds();
       init_trigger_words();
       init_trigger_words();
@@ -21472,7 +21608,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       gap(),
       head("Getting out"),
       body2("The Wake Up button \xB7 a spoken wake word \xB7 /echs wake while the trance is still shallow \xB7 the check-in about every half hour (every hour under an Extreme lock), which asks whether you are still OK: stay under (/echs stay), wake gently (/echs gentle) or wake now \xB7 and /echs safeword, which nobody else can take away: it works from any state unless you agreed to turn it off."),
-      dim("A hypnotist who has to go can use the safeword for you from their popup: your trance and effects end, and the restraints they (or you, while under) put on you come off.")
+      dim("A hypnotist who has to go can use the safeword for you from their popup: your trance and effects end, and the restraints they (or you, while under) put on you come off."),
+      dim("A boop on the nose (anyone you haven't blocked) wakes you and lets go of what holds you; your triggers stay. General tab: Off, Ask me, or Wake me and let go. If a change leaves you only one way out (safeword, boop, triggers ending on their own), you confirm it first.")
     ];
   }
   function vocabularyLines() {
@@ -21826,7 +21963,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("or full keyholders if BC shows something changed while ECHS was off."),
       gap(),
       head("If something is holding you"),
-      body2("Wait for it to wear off \xB7 have whoever set it release you \xB7 /echs safeword, from any state (unless you turned it off)."),
+      body2("Wait for it to wear off \xB7 have whoever set it release you \xB7 a boop on the nose (if you have it on) \xB7 /echs safeword, from any state (unless you turned it off)."),
       dim("/echs forgettrigger REFUSES while a trigger has hold of you \u2014"),
       dim("deleting it would be too quiet an escape. Chat commands survive"),
       dim("being silenced, so the safeword stays reachable when speech does not."),
@@ -22188,13 +22325,20 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (ON_SCREEN[key2]?.set) ON_SCREEN[key2].set(value2);
     else setChoice(key2, value2);
   }
+  function pickOwnSetting(key2, value2) {
+    if (key2 === "boopWake" && leavesTooFew({ boop: value2 })) {
+      void confirmWaysOut({ boop: value2 }).then((ok) => ok && setChoice(key2, value2));
+      return;
+    }
+    pickSetting(key2, value2);
+  }
   function rowOf(x) {
     return {
       id: x.id,
       label: `${x.label}:`,
       options: x.options,
       get: () => getChoice(x.key),
-      set: (value2) => pickSetting(x.key, value2),
+      set: (value2) => pickOwnSetting(x.key, value2),
       caption: () => (ON_SCREEN[x.key]?.caption ?? x.caption)?.(getChoice(x.key)) ?? "",
       lockable: x.lockable
     };
@@ -22327,9 +22471,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
       element.addEventListener("blur", function(event) {
         ElementNumberInputBlur.call(this, event);
         if (settingsLocked()) return;
-        const saved = setTriggerDuration(Number(this.value));
-        this.value = String(saved);
-        log(`trigger duration set to ${saved} min`);
+        const want = Number(this.value);
+        const input = this;
+        const commit = () => {
+          const saved = setTriggerDuration(want);
+          input.value = String(saved);
+          log(`trigger duration set to ${saved} min`);
+        };
+        if (want === 0 && leavesTooFew({ duration: 0 })) {
+          input.value = String(getTriggerDuration());
+          void confirmWaysOut({ duration: 0 }).then((ok) => ok && commit());
+          return;
+        }
+        commit();
       });
     }
     if (document.activeElement !== element) element.value = element.defaultValue = String(getTriggerDuration());
@@ -22352,6 +22506,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_session();
       init_storage();
       init_trigger_strength();
+      init_ways_out();
       ON_SCREEN = {
         screenEffect: {
           set: (key2) => {
@@ -24291,7 +24446,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.79.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.80.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -24364,7 +24519,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.79.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.80.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -25060,9 +25215,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       accept: "Turn my safeword off",
       refusal: () => safewordIsOff() ? "Their safeword is already off." : null,
       apply: () => {
+        const few = leavesTooFew({ safewordOff: true }) ? ` ${waysOutLines({ safewordOff: true }).join(" ")}` : "";
         setSafewordOff(sender, who);
         return {
-          her: byOwner ? `${who} (your owner) turned your safeword off. Only your BC owner or a full keyholder can turn it back on.` : `${who} turned your safeword off (you agreed). Only your BC owner or a full keyholder can turn it back on.`,
+          her: byOwner ? `${who} (your owner) turned your safeword off. Only your BC owner or a full keyholder can turn it back on.${few}` : `${who} turned your safeword off (you agreed). Only your BC owner or a full keyholder can turn it back on.`,
           them: byOwner ? "As their owner, you turned their safeword off." : `${herName2()} agreed: their safeword is off.`,
           what: byOwner ? "turned your safeword off (as your owner)" : "turned your safeword off (you agreed)"
         };
@@ -25245,6 +25401,29 @@ One of mods you are using is using an old version of SDK. It will work for now b
         const text2 = offLabel ? `Your keys are ${mode}: for ${choice.label} you can only choose "${offLabel}". Anything else needs ${needed} keys.` : `Your keys are ${mode}: changing ${choice.label} needs ${needed} keys.`;
         reply(sender, mode, { ok: false, text: text2 });
         return text2;
+      }
+      const ways = choice.key === "boopWake" ? { boop: value2 } : choice.key === "triggerDuration" ? { duration: Number(value2) } : null;
+      if (ways && leavesTooFew(ways)) {
+        const lines2 = waysOutLines(ways);
+        const owner = isBcOwner(sender);
+        return handleAskedChange(
+          sender,
+          mode,
+          who,
+          {
+            kind: `choose ${choice.key}`,
+            title: `${who} asks to set ${choice.label} to ${option2.label}`,
+            lines: lines2,
+            accept: "Allow it",
+            refusal: () => null,
+            apply: () => {
+              choice.set(value2);
+              const what2 = `set ${choice.label} to ${option2.label}${owner ? " (as your owner)" : " (you agreed)"}`;
+              return { her: `${who} ${what2}. ${lines2.join(" ")}`, them: `Done: ${choice.label} is now ${remoteChoiceLabel(choice, choice.get())}.`, what: what2 };
+            }
+          },
+          owner
+        );
       }
       choice.set(value2);
       const what = choice.key === "depthDefaults" ? "reset your Depth requirements to their defaults" : `set ${choice.label} to ${option2.label}`;
@@ -25469,6 +25648,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_extreme();
       init_ask();
       init_safeword_off();
+      init_ways_out();
       init_storage();
       init_update();
       init_badge();
@@ -26316,13 +26496,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
             }
             const nameOf3 = (id) => resolveTarget(String(id))?.name ?? `#${id}`;
             const print = () => subjects.forEach((id) => describePlanted(id, nameOf3(id)).forEach(reply2));
-            const asking = subjects.filter((id) => here.has(id));
+            const asking2 = subjects.filter((id) => here.has(id));
             subjects.filter((id) => !here.has(id)).forEach(forgetAsked);
-            if (!asking.length) {
+            if (!asking2.length) {
               print();
               return;
             }
-            asking.forEach((id) => askPlanted(id));
+            asking2.forEach((id) => askPlanted(id));
             setTimeout(print, PLANTED_ASK_MS);
           }
         },
@@ -29115,9 +29295,9 @@ ${setAsText(set)}`;
         )
       );
       const snap = settingsOf(who.id);
-      const asking = askState(who.id);
+      const asking2 = askState(who.id);
       if (!snap) {
-        list.appendChild(el3("div", "echs-pop-empty", asking === "silent" ? `${who.name}'s ECHS did not answer.` : "Asking them\u2026"));
+        list.appendChild(el3("div", "echs-pop-empty", asking2 === "silent" ? `${who.name}'s ECHS did not answer.` : "Asking them\u2026"));
         return;
       }
       const res = lastResult(who.id);
@@ -29126,7 +29306,7 @@ ${setAsText(set)}`;
         if (res && res.at >= awaiting.at) {
           setStatus(status, res.ok ? res.text : `Refused: ${res.text}`);
           awaiting = null;
-        } else if (asking === "silent") {
+        } else if (asking2 === "silent") {
           setStatus(status, `${who.name}'s ECHS did not answer. Try again, or press refresh.`);
           awaiting = null;
         }
@@ -30060,7 +30240,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.79.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.80.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -31475,7 +31655,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.79.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.80.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -31504,7 +31684,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.79.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.80.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -31639,14 +31819,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.79.0"})`);
+      info(`script loaded (v${"1.80.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.79.0",
+          version: "1.80.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -31889,10 +32069,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.79.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.80.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.79.0";
+    page2.__ECHS_LOADED__ = "1.80.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

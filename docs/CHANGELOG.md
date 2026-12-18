@@ -18,6 +18,22 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-18 (v1.80.0) — Boop wake-up, and a warning before fewer ways out
+
+DW 2026-12-18: the safeword can be turned off, so a second way out: a boop on the nose, as LSCG has (snapping fingers is kept
+for the emote compulsions). BC's boop is the "Pet" activity on ItemNose ("Boop Nose" in its menu; checked in R135). DW's calls:
+her setting is Off / Ask / Wake and let go, starting at Ask; anyone not blocked; "not quite as strong as safeword": it ends the
+trance (or lapses an induction) and clears what release all clears (effects, denial, illusion, carried, timers, waiting
+compulsions), but triggers stay planted and trust, stats, cooldown and fractionation are not touched; works with the safeword
+off; her own boop never counts; a boop taken as the wake-up sets off nothing else. She, a full keyholder or her BC owner can
+change it. `src/boop.ts`, `session.ts boopRelease` (release all's clearing is now one function, `clearWhatWasSaid`).
+The warning (`src/ways-out.ts`): three ways out, safeword, boop, fired triggers ending (triggerDuration not 0). A change that
+takes one away and leaves one or none is confirmed: her dropdown and the minutes box wait for "I understand"; a full keyholder's
+choice goes through `handleAskedChange` with the same lines; her BC owner's applies and she is told; turning the safeword off
+(hers or a keyholder's) puts the same lines first in its warning. Not covered: an import or a setup. Checks: `test/boop.mjs` 23
+(new), keyholder 103 (+2), safeword-off, settings-load, menu-layout, wizard, keyholder-extreme, popup, release-all, act-compulsion,
+help-layout, voicetest. Offline game: a boop from Helper woke her out of "you cannot speak".
+
 ### Added 2026-12-18 (v1.79.0) — Compulsions set off by an emote (job17 item 10)
 
 DW 2026-12-18: any gesture the hypnotist names, not a fixed list or snaps only. A person kind, `emote`, last in the table so
