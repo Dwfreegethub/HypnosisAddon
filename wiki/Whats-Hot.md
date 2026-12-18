@@ -64,6 +64,11 @@ Compulsions planted before this update still go off on any part.
 
 **Full details:** [Compulsions](Triggers-and-Lasting-Effects#5-compulsions-waiting-for-something-not-a-word)
 
+### 🔥 Suggestions: their depth, and only what lands
+The popup's Suggestions tab now says how deep they are at the top (*"Bea is deeply under."*). Click **only what lands now** beside Find and the lines that won't land on them right now are hidden, not just greyed. Only the hypnotist needs the update.
+
+**Full details:** [The ECHS Popup](The-ECHS-Popup#suggestions-while-someone-is-under-you)
+
 ### 🔥 Find on the popup's Suggestions tab
 Can't remember where a line lives? Type a word (*kneel*, *see*, *moan*) in the Find box. Only the lines that contain it stay, with their groups opened. Click **×** to get the whole list back. Only the hypnotist needs the update.
 

@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.74.0 · 18 December 2026
+
+- **New:** the popup's **Suggestions** tab says how deep they are at the top (*"Bea is deeply under."*), and **only what lands now**
+  beside Find hides the lines that won't land on them right now instead of greying them.
+
 ## v1.73.0 · 18 December 2026
 
 - **New:** the greeter in the *Erotic Chat Hypnosis* room now learns and teaches trigger sets, from the same **Sets** tab you use with

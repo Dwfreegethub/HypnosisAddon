@@ -18,6 +18,14 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-18 (v1.74.0) — Her depth and "only what lands now" on Suggestions (job17 items 3 and 2)
+
+Item 3: the band her session-update already carried (`depthBand`, never the number) as a line at the top; it also goes into the tab's
+redraw key, or a change of depth alone would not show. Item 2: a switch beside Find, only when she sent a gate report (without
+one nothing is greyed, so nothing to hide). On, it leaves out lines gated off/who/deeper, and a group none of whose own lines is
+allowed goes whole, its ↺ releases and picker too (nothing from you can be on her there). Kept for the page, not saved. Tried in
+the real game (playbot offline). Checks: `test/popup.mjs` 259 (6 new).
+
 ### Added 2026-12-18 (v1.73.0) — Sets through the room bot
 
 DW 2026-12-18: the greeter in the ECHS room learns every set offered and teaches only the ones its host has checked (whisper
