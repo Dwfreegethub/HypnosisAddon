@@ -7,11 +7,19 @@
 //   - a touch that names a part counts only on that part ("until I kiss your neck");
 //   - an orgasm counts only when it is a real one, not resisted or ruined;
 //   - waking, the safeword and the ordinary release end it as they end any live line; "that will stay
-//     with you" carries it past the trance, cue and all (in memory: after a reload it holds until released);
-//   - the end is a quiet line on her screen only.
+//     with you" carries it past the trance, cue and all;
+//   - the end is a quiet line on her screen only;
+//   - (v1.68.1) a planted trigger takes a cue too: its hold ends on the cue, or at its time if the cue
+//     never comes; and every order outlives a page reload, cue and time both, so nobody is left holding
+//     something whose cue can no longer reach it.
 //
 // The time is checked by the compulsion poll (voice.ts, every 5 s), not a timer: every trance end clears
 // the timers, and a carried order has to outlive that.
+//
+// A RELOAD. The orders are saved in their own key on this device, as the reconnect save is, and read back
+// at the first poll after login. What they hold comes back by its own way (recovery.ts), sometimes a little
+// later, so for RELOAD_GRACE_MS an order whose time is up but finds nothing yet to undo waits rather than
+// going: ended too early it would be gone before the hold came back, and the hold would then have no end.
 import { log } from "./log";
 import { tellPlayer } from "./notify";
 import { tellHypnotist } from "./trigger-notes";
@@ -24,13 +32,7 @@ import { compulsionAct, actMatches } from "./compulsion-acts";
 import { onTeardown, onTotalStop } from "./teardown";
 import { describeWait } from "./chain";
 import { wornGarments } from "./undress";
-import { cueWho, describeCue, type EndAsk, type EndCue } from "./end-cue";
-
-interface Watch {
-	/** "*" anyone, "you" herself, else a name as said, lower-case. */
-	watchName: string;
-	watchMember?: number;
-}
+import { cueWho, describeCue, type EndAsk, type EndCue, type EndRule, type EndWatch as Watch } from "./end-cue";
 
 export interface EndOrder {
 	/** What the line put on her (carry.ts ids). */
@@ -40,9 +42,76 @@ export interface EndOrder {
 	endAt: number;
 	cue: EndCue | null;
 	watch: Watch | null;
+	/** A trigger's hold (its key, or a chain step's "bell#2"): the trigger's own release ends it, and
+	 * its time is the trigger's, not this order's. */
+	trigger?: string;
 }
 
 let orders: EndOrder[] = [];
+
+/** voice.ts lets a trigger's hold go by key, true if it was holding. Handed over, as this file must not
+ * import voice.ts. */
+let releaseTriggerHold: (key: string) => boolean = () => false;
+let triggerHolding: (key: string) => boolean = () => false;
+export function registerTriggerHoldRelease(release: (key: string) => boolean, holding: (key: string) => boolean): void {
+	releaseTriggerHold = release;
+	triggerHolding = holding;
+}
+
+// --- the save on this device ---------------------------------------------------------------------
+const RELOAD_GRACE_MS = 150_000;
+let loaded = false;
+let graceUntil = 0;
+
+function saveKey(): string | null {
+	const n = Player?.MemberNumber;
+	return typeof n === "number" && n > 0 ? `HypnosisAddon_EndOrders_${n}` : null;
+}
+
+function save(): void {
+	const key = saveKey();
+	if (!key || !loaded) return;
+	try {
+		if (orders.length) localStorage.setItem(key, JSON.stringify(orders));
+		else localStorage.removeItem(key);
+	} catch (err) {
+		log(`could not save orders: ${err}`);
+	}
+}
+
+const isWatch = (w: any) => w === null || (!!w && typeof w.watchName === "string" && (w.watchMember === undefined || typeof w.watchMember === "number"));
+
+/** Read the save once, at the first poll with her number known. What is in memory already (an order
+ * given before the poll came round) is kept, and the saved ones are added to it. */
+export function loadEndOrders(now: number = Date.now()): void {
+	if (loaded) return;
+	const key = saveKey();
+	if (!key) return;
+	loaded = true;
+	graceUntil = now + RELOAD_GRACE_MS;
+	let saved: any[] = [];
+	try {
+		saved = JSON.parse(localStorage.getItem(key) ?? "[]");
+	} catch {
+		saved = [];
+	}
+	if (!Array.isArray(saved)) saved = [];
+	for (const o of saved) {
+		if (!o || !Array.isArray(o.ids) || !o.ids.every((i: unknown) => typeof i === "string") || typeof o.sender !== "number" || typeof o.endAt !== "number") continue;
+		if (o.cue !== null && (typeof o.cue?.kind !== "string" || !isWatch(o.watch))) continue;
+		if (o.trigger !== undefined && typeof o.trigger !== "string") continue;
+		orders.push({ ids: o.ids, sender: o.sender, endAt: o.endAt, cue: o.cue ?? null, watch: o.watch ?? null, ...(o.trigger ? { trigger: o.trigger } : {}) });
+	}
+	if (saved.length) log(`orders back after a reload: ${orders.length}`);
+	save();
+}
+
+/** For the suites: forget the save was read, as a fresh page would. */
+export function resetEndOrdersForTest(): void {
+	orders = [];
+	loaded = false;
+	graceUntil = 0;
+}
 
 /** What is waiting to end, for the suites and /echs effects. */
 export function endOrders(): EndOrder[] {
@@ -52,7 +121,46 @@ export function endOrders(): EndOrder[] {
 /** These ids were said again, or released: an older order no longer ends them. */
 export function forgetEndOf(ids: string[]): void {
 	if (!ids.length || !orders.length) return;
-	orders = orders.map((o) => ({ ...o, ids: o.ids.filter((id) => !ids.includes(id)) })).filter((o) => o.ids.length);
+	const before = orders.length;
+	orders = orders.map((o) => (o.trigger ? o : { ...o, ids: o.ids.filter((id) => !ids.includes(id)) })).filter((o) => o.ids.length);
+	if (orders.length !== before) save();
+}
+
+/** A trigger's hold let go (its time, its release, the safeword): its order goes with it. */
+export function forgetTriggerEnd(key: string): void {
+	const before = orders.length;
+	orders = orders.filter((o) => o.trigger !== key);
+	if (orders.length !== before) save();
+}
+
+/** Resolve a cue's "who" for whoever said it: the rule a trigger keeps, or null (the hypnotist is told
+ * why). */
+export function makeEndRule(sender: number, cue: EndCue | null): EndRule | null {
+	if (!cue) return null;
+	if (cue.kind === "unknown") {
+		tellHypnotist(sender, `[trigger] "until ${cue.said}" is not a cue I know, so that part is left out.`);
+		return null;
+	}
+	if (cue.kind === "plain") return null;
+	const who = cueWho(cue);
+	let watch: Watch | null = null;
+	if (who) {
+		watch = who === "you" ? { watchName: "you" } : resolveWatch(who, sender);
+		if (!watch) {
+			tellHypnotist(sender, `[trigger] I could not tell who "${who}" is, so the "until" part is left out.`);
+			return null;
+		}
+	}
+	return { cue, watch, words: describeCue(cue, whoWords(watch, sender, "her"), "you") };
+}
+
+/** A trigger (or a chain step) took hold, and was planted with a cue: wait for it. Its time is the
+ * trigger's own clock. */
+export function startTriggerEnd(key: string, ids: string[], rule: EndRule, planter: number): void {
+	orders = orders.filter((o) => o.trigger !== key);
+	orders.push({ ids: [...ids], sender: planter, endAt: 0, cue: rule.cue, watch: rule.watch, trigger: key });
+	tellPlayer(`This holds until ${rule.words}.`);
+	save();
 }
 
 /** Who a watch is, as the reader knows them. */
@@ -89,6 +197,7 @@ export function startEnd(sender: number, ids: string[], ask: EndAsk, now: number
 	}
 	if (!cue && !ask.holdMs) return;
 	orders.push({ ids: [...ids], sender, endAt: ask.holdMs ? now + ask.holdMs : 0, cue, watch });
+	save();
 	const time = ask.holdMs ? `for ${describeWait(ask.holdMs)}` : "";
 	const herCue = cue ? `until ${describeCue(cue, whoWords(watch, sender, "her"), "you")}` : "";
 	const hypCue = cue ? `until ${describeCue(cue, whoWords(watch, sender, "hypnotist"), "they", watch?.watchMember === sender)}` : "";
@@ -99,16 +208,25 @@ export function startEnd(sender: number, ids: string[], ask: EndAsk, now: number
 }
 
 /** Let an order go: what it put on her and still holds comes off. */
-function finish(o: EndOrder, line: string, why: string): void {
-	orders = orders.filter((x) => x !== o);
+function finish(o: EndOrder, line: string, why: string, now: number = Date.now()): void {
 	let undone = 0;
-	for (const id of o.ids) {
-		if (!appliedSuggestions().includes(id) && !isCarried(id)) continue;
-		undoAction(id);
-		noteReleased(id);
-		dropCarried(id);
-		undone++;
+	if (o.trigger) {
+		// Out of the list first: letting the hold go comes back here through forgetTriggerEnd.
+		orders = orders.filter((x) => x !== o);
+		if (releaseTriggerHold(o.trigger)) undone++;
+	} else {
+		const holding = o.ids.filter((id) => appliedSuggestions().includes(id) || isCarried(id));
+		// Just after a reload what it holds may not be back on her yet: wait for it (see the top).
+		if (!holding.length && now < graceUntil) return;
+		orders = orders.filter((x) => x !== o);
+		for (const id of holding) {
+			undoAction(id);
+			noteReleased(id);
+			dropCarried(id);
+			undone++;
+		}
 	}
+	save();
 	if (!undone) return;
 	tellPlayer(line);
 	log(`order ${o.ids.join(",")} ended: ${why}`);
@@ -169,14 +287,24 @@ export function noteEndOrgasm(): void {
 
 /** The time is up for any order whose time was said. The compulsion poll asks. */
 export function checkEndTimes(now: number = Date.now()): void {
-	for (const o of [...orders]) if (o.endAt && now >= o.endAt) finish(o, "Your time is up. It lets go of you.", "time");
+	loadEndOrders(now);
+	for (const o of [...orders]) if (o.endAt && now >= o.endAt) finish(o, "Your time is up. It lets go of you.", "time", now);
+	// After the grace, an order holding nothing any more (let go some other way during a reload) goes.
+	const holds = (o: EndOrder) => (o.trigger ? triggerHolding(o.trigger) : o.ids.some((id) => appliedSuggestions().includes(id) || isCarried(id)));
+	if (now >= graceUntil && orders.some((o) => !holds(o))) {
+		orders = orders.filter(holds);
+		save();
+	}
 }
 
 // A trance's end takes everything it put on her, so its orders go too; only what "that will stay with
 // you" carries keeps its order. The safeword ends them all (rule 2).
+// A trigger's order goes with its hold, which is not the trance's to end.
 onTeardown(() => {
-	orders = orders.map((o) => ({ ...o, ids: o.ids.filter(isCarried) })).filter((o) => o.ids.length);
+	orders = orders.map((o) => (o.trigger ? o : { ...o, ids: o.ids.filter(isCarried) })).filter((o) => o.ids.length);
+	save();
 });
 onTotalStop(() => {
 	orders = [];
+	save();
 });

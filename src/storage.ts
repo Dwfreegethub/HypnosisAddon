@@ -27,7 +27,8 @@ import {
 	settingOf,
 } from "./settings";
 import { type FeatureToggles, PERMISSION_KEYS, standardToggles } from "./permissions";
-import type { ChainStep, ChainRun } from "./chain";
+import { cleanEndRule, type ChainStep, type ChainRun } from "./chain";
+import type { EndRule } from "./end-cue";
 // A deliberate cycle: session.ts imports this module, and this module imports it back. DW's
 // call, made 2026-09-12 with the cost stated — see the Known Bug #4 note in design.md. It is
 // safe because nothing here calls into session.ts at module-init time; stopForReset() is
@@ -202,6 +203,8 @@ export interface Trigger {
 	then?: ChainStep[];
 	/** How long step 1 holds, when the hypnotist said ("kneel for 10 minutes"). Absent = her setting. */
 	holdMs?: number;
+	/** "until I snap my fingers" on step 1 (v1.68.1): its hold ends on the cue, or at its time. */
+	until?: EndRule;
 	/** "even after you wake": a chain started in its planter's trance keeps going after it. */
 	chainKeep?: true;
 	/** A chain on its way. Saved, so a reload carries on (at most a minute late, never early). */
@@ -619,11 +622,17 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 								waitMs: st.waitMs,
 								actions: st.actions.filter((a: unknown) => typeof a === "string"),
 								...(typeof st.holdMs === "number" && st.holdMs > 0 ? { holdMs: st.holdMs } : {}),
+								...(cleanEndRule(st.until) ? { until: cleanEndRule(st.until) } : {}),
 							}))
 					: [];
 				if (!t.then.length) delete t.then;
 			}
 			if (t.holdMs !== undefined && !(typeof t.holdMs === "number" && t.holdMs > 0)) delete t.holdMs;
+			if (t.until !== undefined) {
+				const rule = cleanEndRule(t.until);
+				if (rule) t.until = rule;
+				else delete t.until;
+			}
 			if (t.chainKeep !== undefined && t.chainKeep !== true) delete t.chainKeep;
 			if (t.chainRun !== undefined) {
 				const r: any = t.chainRun;

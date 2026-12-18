@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.68.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.68.1. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -3280,6 +3280,138 @@ One of mods you are using is using an old version of SDK. It will work for now b
       ];
       PERMISSION_KEYS = togglesWhere((t) => !!t.heading || !!t.lasting);
       STARTER_FEATURES = togglesWhere((t) => !!t.starter);
+    }
+  });
+
+  // src/chain.ts
+  function registerBigPlanter(check) {
+    bigPlanter = check;
+  }
+  function isBigPlanter(member) {
+    return bigPlanter(member);
+  }
+  function spanMs2(num, unit) {
+    const n = num.toLowerCase().replace(/\s+/g, " ");
+    const amount = /^\d+$/.test(n) ? Number(n) : WORDS[n];
+    const ms = UNIT_MS2[unit.toLowerCase()[0]];
+    return amount && ms ? Math.round(amount * ms) : 0;
+  }
+  function splitChainLine(raw) {
+    const marks = [];
+    STEP_LEAD.lastIndex = 0;
+    let m;
+    while (m = STEP_LEAD.exec(raw)) {
+      const num = m[1] ?? m[3];
+      const unit = m[2] ?? m[4];
+      marks.push({ at: m.index, end: m.index + m[0].length, waitMs: spanMs2(num, unit) });
+      if (m[0].length === 0) STEP_LEAD.lastIndex++;
+    }
+    if (!marks.length) return { first: raw, steps: [] };
+    const steps = marks.map((mk, i) => ({
+      waitMs: mk.waitMs,
+      text: raw.slice(mk.end, i + 1 < marks.length ? marks[i + 1].at : raw.length).replace(/^[\s,;:.]+|[\s,;.]+$/g, "")
+      // a closing full stop is the line's, not the words'
+    }));
+    return { first: raw.slice(0, marks[0].at).replace(/[\s,;]+$/, ""), steps: steps.filter((s) => s.waitMs > 0) };
+  }
+  function takeHold(raw) {
+    const m = HOLD.exec(raw);
+    if (!m) return { text: raw, holdMs: 0 };
+    const ms = spanMs2(m[1], m[2]);
+    if (!ms) return { text: raw, holdMs: 0 };
+    return { text: (raw.slice(0, m.index) + raw.slice(m.index + m[0].length)).replace(/\s{2,}/g, " ").trim(), holdMs: Math.min(ms, HOLD_MAX_MS) };
+  }
+  function takeKeep(raw) {
+    const m = KEEP.exec(raw);
+    if (!m) return { text: raw, keep: false };
+    return { text: (raw.slice(0, m.index) + raw.slice(m.index + m[0].length)).replace(/\s{2,}/g, " ").trim(), keep: true };
+  }
+  function stepRefusal(waits, waitMs, big, own = {}) {
+    if (own.steps !== void 0 && waits.length >= own.steps)
+      return own.steps === 0 ? "their own settings allow no later steps" : `their own settings allow at most ${plural(own.steps, "later step")}`;
+    const max = big ? CHAIN_STEPS_MAX_BIG : CHAIN_STEPS_MAX;
+    if (waits.length >= max) return `a chain can have at most ${max} later steps${big ? "" : " (their owner or a full keyholder can plant up to " + CHAIN_STEPS_MAX_BIG + ")"}`;
+    if (waitMs < CHAIN_WAIT_MIN_MS) return "a step needs a wait of at least 10 seconds";
+    if (own.waitMs !== void 0 && waitMs > own.waitMs) return `their own settings allow a wait of at most ${describeWait(own.waitMs)} between steps`;
+    if (!big && waitMs > CHAIN_WAIT_MAX_MS) return "a wait can be at most 4 hours (no limit for their owner or a full keyholder)";
+    const total = waits.reduce((a, b) => a + b, 0) + waitMs;
+    if (total > CHAIN_TOTAL_MAX_MS) return "a whole chain can last at most 30 days";
+    return null;
+  }
+  function describeWait(ms) {
+    if (ms < 6e4) return plural(Math.round(ms / 1e3), "second");
+    if (ms < 36e5) return plural(Math.round(ms / 6e4), "minute");
+    if (ms < 864e5) {
+      const h2 = Math.floor(ms / 36e5);
+      const min = Math.round(ms % 36e5 / 6e4);
+      return min ? `${plural(h2, "hour")} ${plural(min, "minute")}` : plural(h2, "hour");
+    }
+    const d = Math.floor(ms / 864e5);
+    const h = Math.round(ms % 864e5 / 36e5);
+    return h ? `${plural(d, "day")} ${plural(h, "hour")}` : plural(d, "day");
+  }
+  function cleanEndRule(v) {
+    const c = v?.cue;
+    if (!c || !CUE_KINDS.includes(c.kind) || typeof v.words !== "string") return void 0;
+    if (c.kind !== "orgasm" && typeof c.who !== "string") return void 0;
+    if (c.kind === "word" && typeof c.word !== "string") return void 0;
+    if (c.kind === "act" && typeof c.act !== "string") return void 0;
+    if (c.groups !== void 0 && !(Array.isArray(c.groups) && c.groups.every((g) => typeof g === "string"))) return void 0;
+    const w = v.watch;
+    if (w !== null && !(w && typeof w.watchName === "string" && (w.watchMember === void 0 || typeof w.watchMember === "number"))) return void 0;
+    return { cue: c, watch: w, words: v.words };
+  }
+  var CHAIN_STEPS_MAX, CHAIN_WAIT_MAX_MS, CHAIN_STEPS_MAX_BIG, CHAIN_TOTAL_MAX_MS, CHAIN_WAIT_MIN_MS, HOLD_MAX_MS, NUM, UNIT, WORDS, UNIT_MS2, bigPlanter, STEP_LEAD, HOLD, KEEP, CUE_KINDS;
+  var init_chain = __esm({
+    "src/chain.ts"() {
+      "use strict";
+      init_words();
+      CHAIN_STEPS_MAX = 10;
+      CHAIN_WAIT_MAX_MS = 4 * 36e5;
+      CHAIN_STEPS_MAX_BIG = 25;
+      CHAIN_TOTAL_MAX_MS = 30 * 864e5;
+      CHAIN_WAIT_MIN_MS = 1e4;
+      HOLD_MAX_MS = 864e5;
+      NUM = String.raw`(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty five|forty|fifty|sixty|ninety|half an?)`;
+      UNIT = String.raw`(seconds?|secs?|minutes?|mins?|hours?|hrs?|days?)`;
+      WORDS = {
+        a: 1,
+        an: 1,
+        one: 1,
+        two: 2,
+        three: 3,
+        four: 4,
+        five: 5,
+        six: 6,
+        seven: 7,
+        eight: 8,
+        nine: 9,
+        ten: 10,
+        eleven: 11,
+        twelve: 12,
+        fifteen: 15,
+        twenty: 20,
+        thirty: 30,
+        "forty five": 45,
+        forty: 40,
+        fifty: 50,
+        sixty: 60,
+        ninety: 90,
+        "half a": 0.5,
+        "half an": 0.5
+      };
+      UNIT_MS2 = { s: 1e3, m: 6e4, h: 36e5, d: 864e5 };
+      bigPlanter = () => false;
+      STEP_LEAD = new RegExp(
+        String.raw`(?:^|[,;.!?]+\s*|\s+[-–—]+\s*|\s+)(?:(?:and|so)\s+)?(?:then\s+)?(?:` + String.raw`(?:(?:about|exactly|some|another|roughly)\s+)?${NUM}\s+${UNIT}\s+later` + String.raw`|(?<!(?:fades?|wears? off|goes away|disappears?|ends?|expires?|lasts?)\s)after\s+(?:(?:another|about|exactly|roughly)\s+)?${NUM}\s+${UNIT}(?!\s+after\b)` + String.raw`)\b[,:]?\s*`,
+        "gi"
+      );
+      HOLD = new RegExp(
+        String.raw`[,]?\s*(?<!(?:lasts?|holds?|works?|it|this|that|trigger|obey|respond to|answer|react to)\s)\bfor\s+(?:(?:about|exactly|the next)\s+)?${NUM}\s+${UNIT}\b`,
+        "i"
+      );
+      KEEP = /[,]?\s*(?:and\s+)?\beven (?:after|when|once|if) you (?:wake(?: up)?|open your eyes|come (?:back|up|out of it))\b/i;
+      CUE_KINDS = ["word", "snap", "arrive", "speak", "act", "orgasm"];
     }
   });
 
@@ -9059,7 +9191,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/count-wake.ts
   function value(word) {
-    return /^\d+$/.test(word) ? Number(word) : WORDS[word] ?? 0;
+    return /^\d+$/.test(word) ? Number(word) : WORDS2[word] ?? 0;
   }
   function countStart(text2) {
     if (!WAKES.test(text2)) return 0;
@@ -9072,20 +9204,20 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return 0;
   }
   function countNumber(text2) {
-    const m = new RegExp(String.raw`^(?:and |now |then )?${NUM}(?:$|\s+(?!more\b|of\b|thing\b|last\b|day\b|time\b|minute|second|hour))`).exec(text2.trim());
+    const m = new RegExp(String.raw`^(?:and |now |then )?${NUM2}(?:$|\s+(?!more\b|of\b|thing\b|last\b|day\b|time\b|minute|second|hour))`).exec(text2.trim());
     return m ? value(m[1]) : 0;
   }
   function countDepth(start, n, total) {
     return Math.max(0, Math.round(start * (1 - n / total)));
   }
-  var COUNT_STALE_MS, COUNT_MIN, COUNT_MAX, WORDS, NUM, START, WAKES;
+  var COUNT_STALE_MS, COUNT_MIN, COUNT_MAX, WORDS2, NUM2, START, WAKES;
   var init_count_wake = __esm({
     "src/count-wake.ts"() {
       "use strict";
       COUNT_STALE_MS = 12e4;
       COUNT_MIN = 2;
       COUNT_MAX = 10;
-      WORDS = {
+      WORDS2 = {
         one: 1,
         two: 2,
         three: 3,
@@ -9097,10 +9229,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
         nine: 9,
         ten: 10
       };
-      NUM = String.raw`(10|[1-9]|one|two|three|four|five|six|seven|eight|nine|ten)`;
+      NUM2 = String.raw`(10|[1-9]|one|two|three|four|five|six|seven|eight|nine|ten)`;
       START = [
-        new RegExp(String.raw`\b(?:on|by|at) (?:the|a|my) count of ${NUM}\b`),
-        new RegExp(String.raw`\b(?:i ll|i will|i am going to|i m going to|im going to|let me|as i|when i|while i|i) count (?:you )?(?:up )?(?:from (?:one|1|zero|0) )?(?:up )?to ${NUM}\b`)
+        new RegExp(String.raw`\b(?:on|by|at) (?:the|a|my) count of ${NUM2}\b`),
+        new RegExp(String.raw`\b(?:i ll|i will|i am going to|i m going to|im going to|let me|as i|when i|while i|i) count (?:you )?(?:up )?(?:from (?:one|1|zero|0) )?(?:up )?to ${NUM2}\b`)
       ];
       WAKES = /\b(?:wake|wakes|waking|awake|awaken|come up|come back|surface|open your eyes|eyes open)\b/;
     }
@@ -11081,11 +11213,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
           t.then = Array.isArray(t.then) ? t.then.filter((st) => st && typeof st.waitMs === "number" && st.waitMs > 0 && Array.isArray(st.actions)).map((st) => ({
             waitMs: st.waitMs,
             actions: st.actions.filter((a) => typeof a === "string"),
-            ...typeof st.holdMs === "number" && st.holdMs > 0 ? { holdMs: st.holdMs } : {}
+            ...typeof st.holdMs === "number" && st.holdMs > 0 ? { holdMs: st.holdMs } : {},
+            ...cleanEndRule(st.until) ? { until: cleanEndRule(st.until) } : {}
           })) : [];
           if (!t.then.length) delete t.then;
         }
         if (t.holdMs !== void 0 && !(typeof t.holdMs === "number" && t.holdMs > 0)) delete t.holdMs;
+        if (t.until !== void 0) {
+          const rule = cleanEndRule(t.until);
+          if (rule) t.until = rule;
+          else delete t.until;
+        }
         if (t.chainKeep !== void 0 && t.chainKeep !== true) delete t.chainKeep;
         if (t.chainRun !== void 0) {
           const r = t.chainRun;
@@ -12033,6 +12171,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_curve();
       init_settings();
       init_permissions();
+      init_chain();
       init_session();
       init_settings();
       init_permissions();
@@ -12536,7 +12675,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.68.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.68.1", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -12615,7 +12754,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.68.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.68.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -12664,7 +12803,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.68.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.68.1", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -13555,126 +13694,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
-  // src/chain.ts
-  function registerBigPlanter(check) {
-    bigPlanter = check;
-  }
-  function isBigPlanter(member) {
-    return bigPlanter(member);
-  }
-  function spanMs2(num, unit) {
-    const n = num.toLowerCase().replace(/\s+/g, " ");
-    const amount = /^\d+$/.test(n) ? Number(n) : WORDS2[n];
-    const ms = UNIT_MS2[unit.toLowerCase()[0]];
-    return amount && ms ? Math.round(amount * ms) : 0;
-  }
-  function splitChainLine(raw) {
-    const marks = [];
-    STEP_LEAD.lastIndex = 0;
-    let m;
-    while (m = STEP_LEAD.exec(raw)) {
-      const num = m[1] ?? m[3];
-      const unit = m[2] ?? m[4];
-      marks.push({ at: m.index, end: m.index + m[0].length, waitMs: spanMs2(num, unit) });
-      if (m[0].length === 0) STEP_LEAD.lastIndex++;
-    }
-    if (!marks.length) return { first: raw, steps: [] };
-    const steps = marks.map((mk, i) => ({
-      waitMs: mk.waitMs,
-      text: raw.slice(mk.end, i + 1 < marks.length ? marks[i + 1].at : raw.length).replace(/^[\s,;:.]+|[\s,;.]+$/g, "")
-      // a closing full stop is the line's, not the words'
-    }));
-    return { first: raw.slice(0, marks[0].at).replace(/[\s,;]+$/, ""), steps: steps.filter((s) => s.waitMs > 0) };
-  }
-  function takeHold(raw) {
-    const m = HOLD.exec(raw);
-    if (!m) return { text: raw, holdMs: 0 };
-    const ms = spanMs2(m[1], m[2]);
-    if (!ms) return { text: raw, holdMs: 0 };
-    return { text: (raw.slice(0, m.index) + raw.slice(m.index + m[0].length)).replace(/\s{2,}/g, " ").trim(), holdMs: Math.min(ms, HOLD_MAX_MS) };
-  }
-  function takeKeep(raw) {
-    const m = KEEP.exec(raw);
-    if (!m) return { text: raw, keep: false };
-    return { text: (raw.slice(0, m.index) + raw.slice(m.index + m[0].length)).replace(/\s{2,}/g, " ").trim(), keep: true };
-  }
-  function stepRefusal(waits, waitMs, big, own = {}) {
-    if (own.steps !== void 0 && waits.length >= own.steps)
-      return own.steps === 0 ? "their own settings allow no later steps" : `their own settings allow at most ${plural(own.steps, "later step")}`;
-    const max = big ? CHAIN_STEPS_MAX_BIG : CHAIN_STEPS_MAX;
-    if (waits.length >= max) return `a chain can have at most ${max} later steps${big ? "" : " (their owner or a full keyholder can plant up to " + CHAIN_STEPS_MAX_BIG + ")"}`;
-    if (waitMs < CHAIN_WAIT_MIN_MS) return "a step needs a wait of at least 10 seconds";
-    if (own.waitMs !== void 0 && waitMs > own.waitMs) return `their own settings allow a wait of at most ${describeWait(own.waitMs)} between steps`;
-    if (!big && waitMs > CHAIN_WAIT_MAX_MS) return "a wait can be at most 4 hours (no limit for their owner or a full keyholder)";
-    const total = waits.reduce((a, b) => a + b, 0) + waitMs;
-    if (total > CHAIN_TOTAL_MAX_MS) return "a whole chain can last at most 30 days";
-    return null;
-  }
-  function describeWait(ms) {
-    if (ms < 6e4) return plural(Math.round(ms / 1e3), "second");
-    if (ms < 36e5) return plural(Math.round(ms / 6e4), "minute");
-    if (ms < 864e5) {
-      const h2 = Math.floor(ms / 36e5);
-      const min = Math.round(ms % 36e5 / 6e4);
-      return min ? `${plural(h2, "hour")} ${plural(min, "minute")}` : plural(h2, "hour");
-    }
-    const d = Math.floor(ms / 864e5);
-    const h = Math.round(ms % 864e5 / 36e5);
-    return h ? `${plural(d, "day")} ${plural(h, "hour")}` : plural(d, "day");
-  }
-  var CHAIN_STEPS_MAX, CHAIN_WAIT_MAX_MS, CHAIN_STEPS_MAX_BIG, CHAIN_TOTAL_MAX_MS, CHAIN_WAIT_MIN_MS, HOLD_MAX_MS, NUM2, UNIT, WORDS2, UNIT_MS2, bigPlanter, STEP_LEAD, HOLD, KEEP;
-  var init_chain = __esm({
-    "src/chain.ts"() {
-      "use strict";
-      init_words();
-      CHAIN_STEPS_MAX = 10;
-      CHAIN_WAIT_MAX_MS = 4 * 36e5;
-      CHAIN_STEPS_MAX_BIG = 25;
-      CHAIN_TOTAL_MAX_MS = 30 * 864e5;
-      CHAIN_WAIT_MIN_MS = 1e4;
-      HOLD_MAX_MS = 864e5;
-      NUM2 = String.raw`(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty five|forty|fifty|sixty|ninety|half an?)`;
-      UNIT = String.raw`(seconds?|secs?|minutes?|mins?|hours?|hrs?|days?)`;
-      WORDS2 = {
-        a: 1,
-        an: 1,
-        one: 1,
-        two: 2,
-        three: 3,
-        four: 4,
-        five: 5,
-        six: 6,
-        seven: 7,
-        eight: 8,
-        nine: 9,
-        ten: 10,
-        eleven: 11,
-        twelve: 12,
-        fifteen: 15,
-        twenty: 20,
-        thirty: 30,
-        "forty five": 45,
-        forty: 40,
-        fifty: 50,
-        sixty: 60,
-        ninety: 90,
-        "half a": 0.5,
-        "half an": 0.5
-      };
-      UNIT_MS2 = { s: 1e3, m: 6e4, h: 36e5, d: 864e5 };
-      bigPlanter = () => false;
-      STEP_LEAD = new RegExp(
-        String.raw`(?:^|[,;.!?]+\s*|\s+[-–—]+\s*|\s+)(?:(?:and|so)\s+)?(?:then\s+)?(?:` + String.raw`(?:(?:about|exactly|some|another|roughly)\s+)?${NUM2}\s+${UNIT}\s+later` + String.raw`|(?<!(?:fades?|wears? off|goes away|disappears?|ends?|expires?|lasts?)\s)after\s+(?:(?:another|about|exactly|roughly)\s+)?${NUM2}\s+${UNIT}(?!\s+after\b)` + String.raw`)\b[,:]?\s*`,
-        "gi"
-      );
-      HOLD = new RegExp(
-        String.raw`[,]?\s*(?<!(?:lasts?|holds?|works?|it|this|that|trigger|obey|respond to|answer|react to)\s)\bfor\s+(?:(?:about|exactly|the next)\s+)?${NUM2}\s+${UNIT}\b`,
-        "i"
-      );
-      KEEP = /[,]?\s*(?:and\s+)?\beven (?:after|when|once|if) you (?:wake(?: up)?|open your eyes|come (?:back|up|out of it))\b/i;
-    }
-  });
-
   // src/trigger-conditions.ts
   function describeConditionFor(c, installerId, subject) {
     const who = c.watchName === "*" ? "anyone" : c.watchMember === installerId ? subject === "they" ? "you" : "the one who set it" : c.watchName ? c.watchName.replace(/(^|\s)([a-z])/g, (_m, sp, ch) => sp + ch.toUpperCase()) : "someone";
@@ -13867,13 +13886,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
     else recording.holdMs = ms;
     tellHypnotist2(recording.hypnotistId, `[trigger] Step ${currentStepNumber()} holds for ${describeWait(ms)}.`);
   }
+  function setRecordingUntil(rule) {
+    if (!recording) return;
+    if (recording.steps?.length) recording.steps[recording.steps.length - 1].until = rule;
+    else recording.until = rule;
+    tellHypnotist2(recording.hypnotistId, `[trigger] Step ${currentStepNumber()} holds until ${rule.words}, or until its time is up.`);
+  }
   function setRecordingKeep() {
     if (!recording) return;
     recording.keep = true;
   }
   function describeChain(t) {
     return (t.then ?? []).map(
-      (st) => `${describeWait(st.waitMs)} later: ${st.actions.map(describeAction).join("; ") || "nothing"}${st.holdMs ? ` (for ${describeWait(st.holdMs)})` : ""}`
+      (st) => `${describeWait(st.waitMs)} later: ${st.actions.map(describeAction).join("; ") || "nothing"}${st.holdMs ? ` (for ${describeWait(st.holdMs)})` : ""}${st.until ? ` (until ${st.until.words})` : ""}`
     );
   }
   function describeRecording() {
@@ -14121,6 +14146,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const notes2 = storeOptions(trigger, recording.asked, herLimits(), trigger.actions.includes(DROP_ACTION));
     if (steps.length) trigger.then = steps.map((st) => ({ ...st, actions: st.actions.slice() }));
     if (recording.holdMs) trigger.holdMs = recording.holdMs;
+    if (recording.until) trigger.until = recording.until;
     if (recording.keep && steps.length) trigger.chainKeep = true;
     const reactions = recording.condition ? [] : recording.reactions ?? [];
     const children = reactions.map((r, i) => {
@@ -14155,7 +14181,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     tellHypnotistWithList(
       trigger.installedBy,
       // v1.16.39 (review F9): in words, not ids and a number ("SAVED … 1 action(s): kneel. Planted at 80").
-      `[trigger] Saved ${recordingLabel()}: ${trigger.actions.map(describeAction).join("; ")}. Planted at ${tierLabel(tierOf(trigger.plantedDepth))} depth. ` + (options ? `Options: ${options}. ` : "") + (trigger.holdMs ? `It holds for ${describeWait(trigger.holdMs)}. ` : "") + (trigger.then ? `Then ${describeChain(trigger).join("; then ")}. ` : "") + (trigger.chainKeep ? "The chain keeps going after they wake. " : "") + (condition ? `It fires ${describeConditionFor(condition, trigger.installedBy, "they")}.` : `Saying it will now fire them, in or out of trance.`) + (notes2.length ? ` ${notes2.join(" ")}` : "")
+      `[trigger] Saved ${recordingLabel()}: ${trigger.actions.map(describeAction).join("; ")}. Planted at ${tierLabel(tierOf(trigger.plantedDepth))} depth. ` + (options ? `Options: ${options}. ` : "") + (trigger.holdMs ? `It holds for ${describeWait(trigger.holdMs)}. ` : "") + (trigger.until ? `It lets go when ${trigger.until.words}, or when its time is up. ` : "") + (trigger.then ? `Then ${describeChain(trigger).join("; then ")}. ` : "") + (trigger.chainKeep ? "The chain keeps going after they wake. " : "") + (condition ? `It fires ${describeConditionFor(condition, trigger.installedBy, "they")}.` : `Saying it will now fire them, in or out of trance.`) + (notes2.length ? ` ${notes2.join(" ")}` : "")
     );
     recording = null;
     return displaced ? "Something already set aside in you comes loose \u2014 and something new settles into the space it leaves." : "It settles somewhere you won't think to look for it.";
@@ -17596,9 +17622,80 @@ One of mods you are using is using an old version of SDK. It will work for now b
   });
 
   // src/end-watch.ts
+  function registerTriggerHoldRelease(release, holding) {
+    releaseTriggerHold = release;
+    triggerHolding = holding;
+  }
+  function saveKey() {
+    const n = Player?.MemberNumber;
+    return typeof n === "number" && n > 0 ? `HypnosisAddon_EndOrders_${n}` : null;
+  }
+  function save() {
+    const key2 = saveKey();
+    if (!key2 || !loaded) return;
+    try {
+      if (orders.length) localStorage.setItem(key2, JSON.stringify(orders));
+      else localStorage.removeItem(key2);
+    } catch (err) {
+      log(`could not save orders: ${err}`);
+    }
+  }
+  function loadEndOrders(now = Date.now()) {
+    if (loaded) return;
+    const key2 = saveKey();
+    if (!key2) return;
+    loaded = true;
+    graceUntil = now + RELOAD_GRACE_MS;
+    let saved = [];
+    try {
+      saved = JSON.parse(localStorage.getItem(key2) ?? "[]");
+    } catch {
+      saved = [];
+    }
+    if (!Array.isArray(saved)) saved = [];
+    for (const o of saved) {
+      if (!o || !Array.isArray(o.ids) || !o.ids.every((i) => typeof i === "string") || typeof o.sender !== "number" || typeof o.endAt !== "number") continue;
+      if (o.cue !== null && (typeof o.cue?.kind !== "string" || !isWatch(o.watch))) continue;
+      if (o.trigger !== void 0 && typeof o.trigger !== "string") continue;
+      orders.push({ ids: o.ids, sender: o.sender, endAt: o.endAt, cue: o.cue ?? null, watch: o.watch ?? null, ...o.trigger ? { trigger: o.trigger } : {} });
+    }
+    if (saved.length) log(`orders back after a reload: ${orders.length}`);
+    save();
+  }
   function forgetEndOf(ids2) {
     if (!ids2.length || !orders.length) return;
-    orders = orders.map((o) => ({ ...o, ids: o.ids.filter((id) => !ids2.includes(id)) })).filter((o) => o.ids.length);
+    const before = orders.length;
+    orders = orders.map((o) => o.trigger ? o : { ...o, ids: o.ids.filter((id) => !ids2.includes(id)) }).filter((o) => o.ids.length);
+    if (orders.length !== before) save();
+  }
+  function forgetTriggerEnd(key2) {
+    const before = orders.length;
+    orders = orders.filter((o) => o.trigger !== key2);
+    if (orders.length !== before) save();
+  }
+  function makeEndRule(sender, cue) {
+    if (!cue) return null;
+    if (cue.kind === "unknown") {
+      tellHypnotist2(sender, `[trigger] "until ${cue.said}" is not a cue I know, so that part is left out.`);
+      return null;
+    }
+    if (cue.kind === "plain") return null;
+    const who = cueWho(cue);
+    let watch = null;
+    if (who) {
+      watch = who === "you" ? { watchName: "you" } : resolveWatch(who, sender);
+      if (!watch) {
+        tellHypnotist2(sender, `[trigger] I could not tell who "${who}" is, so the "until" part is left out.`);
+        return null;
+      }
+    }
+    return { cue, watch, words: describeCue(cue, whoWords(watch, sender, "her"), "you") };
+  }
+  function startTriggerEnd(key2, ids2, rule, planter) {
+    orders = orders.filter((o) => o.trigger !== key2);
+    orders.push({ ids: [...ids2], sender: planter, endAt: 0, cue: rule.cue, watch: rule.watch, trigger: key2 });
+    tellPlayer(`This holds until ${rule.words}.`);
+    save();
   }
   function whoWords(w, sender, reader) {
     if (!w) return "";
@@ -17631,6 +17728,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     if (!cue && !ask2.holdMs) return;
     orders.push({ ids: [...ids2], sender, endAt: ask2.holdMs ? now + ask2.holdMs : 0, cue, watch });
+    save();
     const time = ask2.holdMs ? `for ${describeWait(ask2.holdMs)}` : "";
     const herCue = cue ? `until ${describeCue(cue, whoWords(watch, sender, "her"), "you")}` : "";
     const hypCue = cue ? `until ${describeCue(cue, whoWords(watch, sender, "hypnotist"), "they", watch?.watchMember === sender)}` : "";
@@ -17639,16 +17737,23 @@ One of mods you are using is using an old version of SDK. It will work for now b
     tellHypnotist2(sender, `[suggestion] It holds ${join(time, hypCue)}.`);
     log(`order ${ids2.join(",")} ends ${join(time, herCue)}`);
   }
-  function finish2(o, line, why2) {
-    orders = orders.filter((x) => x !== o);
+  function finish2(o, line, why2, now = Date.now()) {
     let undone = 0;
-    for (const id of o.ids) {
-      if (!appliedSuggestions().includes(id) && !isCarried(id)) continue;
-      undoAction(id);
-      noteReleased(id);
-      dropCarried(id);
-      undone++;
+    if (o.trigger) {
+      orders = orders.filter((x) => x !== o);
+      if (releaseTriggerHold(o.trigger)) undone++;
+    } else {
+      const holding = o.ids.filter((id) => appliedSuggestions().includes(id) || isCarried(id));
+      if (!holding.length && now < graceUntil) return;
+      orders = orders.filter((x) => x !== o);
+      for (const id of holding) {
+        undoAction(id);
+        noteReleased(id);
+        dropCarried(id);
+        undone++;
+      }
     }
+    save();
     if (!undone) return;
     tellPlayer(line);
     log(`order ${o.ids.join(",")} ended: ${why2}`);
@@ -17694,9 +17799,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
     for (const o of [...orders]) if (o.cue?.kind === "orgasm") finish2(o, "As the orgasm fades, so does the hold on you.", "her orgasm");
   }
   function checkEndTimes(now = Date.now()) {
-    for (const o of [...orders]) if (o.endAt && now >= o.endAt) finish2(o, "Your time is up. It lets go of you.", "time");
+    loadEndOrders(now);
+    for (const o of [...orders]) if (o.endAt && now >= o.endAt) finish2(o, "Your time is up. It lets go of you.", "time", now);
+    const holds2 = (o) => o.trigger ? triggerHolding(o.trigger) : o.ids.some((id) => appliedSuggestions().includes(id) || isCarried(id));
+    if (now >= graceUntil && orders.some((o) => !holds2(o))) {
+      orders = orders.filter(holds2);
+      save();
+    }
   }
-  var orders;
+  var orders, releaseTriggerHold, triggerHolding, RELOAD_GRACE_MS, loaded, graceUntil, isWatch;
   var init_end_watch = __esm({
     "src/end-watch.ts"() {
       "use strict";
@@ -17714,11 +17825,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_undress();
       init_end_cue();
       orders = [];
+      releaseTriggerHold = () => false;
+      triggerHolding = () => false;
+      RELOAD_GRACE_MS = 15e4;
+      loaded = false;
+      graceUntil = 0;
+      isWatch = (w) => w === null || !!w && typeof w.watchName === "string" && (w.watchMember === void 0 || typeof w.watchMember === "number");
       onTeardown(() => {
-        orders = orders.map((o) => ({ ...o, ids: o.ids.filter(isCarried) })).filter((o) => o.ids.length);
+        orders = orders.map((o) => o.trigger ? o : { ...o, ids: o.ids.filter(isCarried) }).filter((o) => o.ids.length);
+        save();
       });
       onTotalStop(() => {
         orders = [];
+        save();
       });
     }
   });
@@ -18523,8 +18642,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function stepView(t, n) {
     const st = t.then[n - 2];
     const v = { ...t, key: `${t.key}#${n}`, actions: st.actions };
-    for (const k of ["then", "chainRun", "chainKeep", "spent", "holdMs", "wornHold", ...FIRST_STEP_FIELDS]) delete v[k];
+    for (const k of ["then", "chainRun", "chainKeep", "spent", "holdMs", "until", "wornHold", ...FIRST_STEP_FIELDS]) delete v[k];
     if (st.holdMs) v.holdMs = st.holdMs;
+    if (st.until) v.until = st.until;
     stepParents.set(v, t);
     return v;
   }
@@ -18952,6 +19072,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       markActive(timerKey(trigger));
       holdStartedAt.set(timerKey(trigger), Date.now());
       if (!worn) scheduleAutoRelease(trigger);
+      if (!worn && trigger.until) startTriggerEnd(trigger.key, trigger.actions, trigger.until, trigger.installedBy);
       saveForReconnect();
     }
     if (trigger.then?.length && !stepParents.has(trigger)) startChain(trigger);
@@ -19109,6 +19230,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       undoAction(id);
     }
     cancelTimer(timerKey(trigger));
+    forgetTriggerEnd(trigger.key);
     cancelTimer(drainKey(trigger));
     clearActive(timerKey(trigger));
     saveForReconnect();
@@ -19752,6 +19874,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function landCommand(sender, line) {
     const end = splitEnd(line);
+    if (isRecording() && recordingBy() === sender && (end.cue || end.holdMs)) {
+      landOrder(sender, end.text);
+      if (recordingBy() !== sender) return;
+      if (end.holdMs) setRecordingHold(end.holdMs);
+      const rule = makeEndRule(sender, end.cue);
+      if (rule) setRecordingUntil(rule);
+      return;
+    }
     const stamp = appliedStamp();
     landOrder(sender, end.text);
     const ids2 = [...new Set(appliedSince(stamp))].filter((id) => appliedSuggestions().includes(id));
@@ -19840,7 +19970,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       noteApplied(id);
     }
   }
-  var REMEMBER_PATTERNS, SAY_GAP_MS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, stepParents, CHAIN_GAP_MAX_MS, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, chainStarts, keptByCarry, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther;
+  var REMEMBER_PATTERNS, SAY_GAP_MS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, stepParents, CHAIN_GAP_MAX_MS, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, chainStarts, keptByCarry, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, holdingNow, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther;
   var init_voice = __esm({
     "src/voice.ts"() {
       "use strict";
@@ -20069,6 +20199,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
         /\bforget what i (?:said|told you)\b/,
         /\bnothing stays with you\b/
       ];
+      holdingNow = (v) => isActive(timerKey(v)) || timerDeadline(drainKey(v)) > 0;
+      registerTriggerHoldRelease(
+        (key2) => {
+          const v = holdables().find((h) => h.key === key2);
+          if (!v || !holdingNow(v)) return false;
+          undoHold(v);
+          return true;
+        },
+        (key2) => holdables().some((h) => h.key === key2 && holdingNow(h))
+      );
       registerSuggestionActions({
         describe: (id) => SUGGESTIONS.find((s) => s.id === id)?.examples[0],
         reapply: (id) => void SUGGESTIONS.find((s) => s.id === id)?.run(),
@@ -23363,7 +23503,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.68.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.68.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -23436,7 +23576,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.68.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.68.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -28880,7 +29020,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.68.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.68.1"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -30070,7 +30210,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.68.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.68.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -30099,7 +30239,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.68.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.68.1"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -30224,14 +30364,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.68.0"})`);
+      info(`script loaded (v${"1.68.1"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.68.0",
+          version: "1.68.1",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -30445,10 +30585,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.68.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.68.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.68.0";
+    page2.__ECHS_LOADED__ = "1.68.1";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

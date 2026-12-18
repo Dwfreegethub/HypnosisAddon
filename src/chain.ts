@@ -7,6 +7,7 @@
 
 /** One later step of a chain: how long after the step before, and what it does. */
 import { plural } from "./words";
+import type { EndRule } from "./end-cue";
 
 export interface ChainStep {
 	waitMs: number;
@@ -15,6 +16,8 @@ export interface ChainStep {
 	/** How long this step's hold lasts when the hypnotist said ("kneel for 10 minutes"). Absent =
 	 * her usual "Minutes a fired trigger lasts". */
 	holdMs?: number;
+	/** "until I snap my fingers" on this step (v1.68.1): its hold ends on the cue, or at its time. */
+	until?: EndRule;
 }
 
 /** A chain on its way: the next step (1 = the first later step) and the wait left before it.
@@ -162,4 +165,20 @@ export function describeWait(ms: number): string {
 	const d = Math.floor(ms / 86_400_000);
 	const h = Math.round((ms % 86_400_000) / 3_600_000);
 	return h ? `${plural(d, "day")} ${plural(h, "hour")}` : plural(d, "day");
+}
+
+// A saved cue (v1.68.1, end-cue.ts), checked here, where storage.ts can import it without the parser.
+const CUE_KINDS = ["word", "snap", "arrive", "speak", "act", "orgasm"];
+
+/** A saved cue, checked: anything malformed is dropped (a reload or an old save). */
+export function cleanEndRule(v: any): EndRule | undefined {
+	const c = v?.cue;
+	if (!c || !CUE_KINDS.includes(c.kind) || typeof v.words !== "string") return undefined;
+	if (c.kind !== "orgasm" && typeof c.who !== "string") return undefined;
+	if (c.kind === "word" && typeof c.word !== "string") return undefined;
+	if (c.kind === "act" && typeof c.act !== "string") return undefined;
+	if (c.groups !== undefined && !(Array.isArray(c.groups) && c.groups.every((g: unknown) => typeof g === "string"))) return undefined;
+	const w = v.watch;
+	if (w !== null && !(w && typeof w.watchName === "string" && (w.watchMember === undefined || typeof w.watchMember === "number"))) return undefined;
+	return { cue: c, watch: w, words: v.words };
 }

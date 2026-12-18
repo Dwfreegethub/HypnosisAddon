@@ -18,6 +18,23 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-18 (v1.68.1) — Cues in triggers; orders survive a reload
+
+DW: "For the limits, why can't it apply. It would just release at the time limit if the condition was not met prior. And can we do
+anything to protect someone from being stuck if browser reload?"
+
+Triggers: a line said into a trigger being set up keeps its cue on the step (`Trigger.until`, `ChainStep.until`: an `EndRule`, the
+cue with its "who" resolved against the room at planting and its words for her). On firing, `startTriggerEnd` waits for the cue;
+the trigger's own auto-release (its "for N minutes", else her setting) is the time limit, and `undoHold` takes the order away
+whichever way the hold ends. A cue ends the hold through a handler voice.ts registers (`undoHold` on that step's view), so a chain
+step's cue ends only that step. `cleanEndRule` (chain.ts, which storage.ts can import without the parser) checks saved cues.
+
+Reload: the orders are saved in their own key on this device (`HypnosisAddon_EndOrders_<member>`), like the reconnect save, and
+read back at the first poll. What they hold comes back by its own way (recovery.ts), sometimes later, so for 150 s an order whose time
+is up but finds nothing to undo waits instead of going; after that, an order holding nothing is dropped. A trigger's order goes when
+its hold is not back. Checks: `test/end-cue.mjs` 83 (22 new: trigger cue, the trigger's time as the backstop, time and cue
+together, a chain step's cue, save and reload, the wait for the hold to come back).
+
 ### Added 2026-12-18 (v1.68.0) — Orders that end on their own (job17 items 4 and 5)
 
 DW asked for the cue to be flexible ("touching a body part, snapping fingers, OR ... kneel until strip ... can't speak until you

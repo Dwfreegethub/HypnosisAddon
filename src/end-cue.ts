@@ -29,6 +29,21 @@ export type EndCue =
 	/** Words after "until" that name no cue ECHS knows. */
 	| { kind: "unknown"; said: string };
 
+/** Who a cue waits for, as resolved against the room when it was said. "*" anyone, "you" herself, else a
+ * name as said, lower-case. */
+export interface EndWatch {
+	watchName: string;
+	watchMember?: number;
+}
+
+/** A cue kept on a trigger or a chain step (v1.68.1): what ends its hold, who it waits for, and the cue in
+ * her words as it was planted ("GameBot snaps their fingers"). */
+export interface EndRule {
+	cue: EndCue;
+	watch: EndWatch | null;
+	words: string;
+}
+
 export interface EndAsk {
 	/** The line without its time and its "until …". */
 	text: string;
