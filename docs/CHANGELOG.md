@@ -18,6 +18,15 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-18 (v1.73.0) — Sets through the room bot
+
+DW 2026-12-18: the greeter in the ECHS room learns every set offered and teaches only the ones its host has checked (whisper
+commands or the bot's own sets file, both), crediting the maker. The bot speaks ECHS's hidden messages itself (state-response,
+set-offer, set-list-ask, set-request), so players need nothing new: it shows in the Sets tab like any player, also on stable.
+Two small ECHS changes, both optional to old versions: a `set-give` may carry `madeBy`, kept as `from: "<bot>, made by <maker>"`
+(30 chars); a `set-offer-answer` of `learned` with `review: true` reads "kept … once it has been checked" (older ECHS shows
+"learned it", and the bot also whispers what happens). Checks: `test/trigger-sets-trade.mjs` 43 (2 new).
+
 ### Added 2026-12-18 (v1.72.0) — Triggers you planted, kept for sets (job17 8b part 3)
 
 DW 2026-12-18 picked "your ECHS remembers" over rebuilding lines from her stored actions (exact, no change on her side), with a

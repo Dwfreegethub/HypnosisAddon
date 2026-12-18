@@ -16,6 +16,7 @@ Make a trigger set without anyone under you. On the popup's **Sets** tab:
 * **copy** a set as text to share, and **import** one someone gave you
 * **add from Suggestions** / **add from Triggers**: build it by clicking lines instead of typing them
 * **Triggers you planted**: your last 30 triggers, in your own words. **add to set** reuses one without planting it again
+* **The room's greeter collects sets**: teach her yours, and learn the checked ones from her, from the same tab
 
 **Full details:** [The popup's Sets tab](The-ECHS-Popup#sets)
 
