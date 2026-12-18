@@ -8,6 +8,16 @@ The newest things you can do with ECHS, with lines to try. The **bold** part of 
 
 ## December 2026
 
+### 🔥 Routines: the same start to every session
+Do the same few things at the start of most sessions? Record them once. On the popup's **Sets** tab:
+
+* Press **kind: triggers** so it says **kind: routine**, then **record**: **everything you say to her** is kept, in order
+* Later, **run on Missy** while she's under: each line again, **10 seconds apart**
+* Put *"**wait 30 seconds**"* between lines to hold the next one longer
+* Write, copy, import and teach routines like sets. Her own **Routines** setting asks her first
+
+**Full details:** [Routines](Triggers-and-Lasting-Effects#9c-routines-the-same-start-to-every-session)
+
 ### ✨ Trigger limits
 Three new ways to shape a trigger before *"remember trigger"*:
 

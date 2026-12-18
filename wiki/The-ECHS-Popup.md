@@ -139,6 +139,8 @@ Your sets are listed at the top, with **plant in …** (whoever is under you), *
 
 **Copy and import** (since v1.70.0): **copy** on a set puts it on your clipboard as text, its name on the first line (*ECHS set: Doll*), to share or keep anywhere. **import** opens the box: paste it, and the name is filled in and every line checked before you save.
 
+**Routines** (since v1.78.0): **kind: triggers** switches to **kind: routine**, and **record** and **write** then make a routine: every line said to the one under you, in order, talk included, said again later with **run on …**, 10 seconds apart. *wait 30 seconds* lines (or the wait buttons while recording) hold the next line longer. Their ECHS asks first, by their **Routines** setting. See [Routines](Triggers-and-Lasting-Effects#9c-routines-the-same-start-to-every-session).
+
 **Passing sets on** (since v1.28.0; both of you need it): **teach…** on a set, then **teach Kay**, offers it; Kay chooses **Learn it**, **View lines** or **No thanks**. Under your sets, **Kay's sets** asks which sets Kay knows; click one of them to ask Kay for it, and Kay chooses **Teach** or **No**. Nobody learns a set without choosing to. Your sets are also on the settings screen's **Sets** tab, where you can read and rename them. See [Trigger Sets](Triggers-and-Lasting-Effects#9b-trigger-sets-several-at-once).
 
 ## Access

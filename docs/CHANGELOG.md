@@ -18,6 +18,22 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-18 (v1.78.0) — Routines: a set that keeps a stretch of a session
+
+DW 2026-12-18: "You do the same 5 things at the start of most of your sessions. Record something to do those." DW's calls: the kind
+is picked when recording or writing; a routine runs only once she is already under (no starting it awake with an induction); 10 s
+between lines so they don't stack; "wait N seconds/minutes" lines (up to 10 minutes) hold the next one; recording keeps everything
+said to her (by name or whisper), talk included; her own "Routines" setting (Ask / Accept / Refuse), apart from trigger sets.
+A routine is a `TriggerSet` with `routine: true` and `lines` (`triggers` empty); `src/routine.ts` holds the pure parts (wait lines,
+gaps, trimming). Playing reuses the set player: steps carry `after` (ms to the next line) and `last` (no trigger left open, worked
+out by running recording's grouping over the lines, so stopping inside a trigger planted by a routine still lets it go). The ask
+carries `routine: true`; her side checks only hypnosis on, under the asker, and her Routines setting, since every line is then
+read as typed. No planted-list check at the end: her client answers each line as it comes. Routines need v1.78.0 on both sides
+to run, teach or learn (an older client would read one as an empty set). An older ECHS loading settings with routines in them
+drops them, so going back to stable and saving loses them. Missys Helper doesn't take routines yet (a second step). Checks:
+`test/routines.mjs` 57 (new), popup 263 (kind switch, routine editor), trigger-sets, trigger-sets-her, trigger-sets-trade,
+set-editor, settings-load, menu-layout (captions shortened to keep one size), keyholder suites, wizard, help-layout, voicetest.
+
 ### Added 2026-12-18 (v1.77.0) — Trigger limits: N times, a rest, whispered only (job17 item 11)
 
 DW 2026-12-18: the count is shown to the hypnotist, not to her; the rest belongs to that one trigger; whispered-only is its own

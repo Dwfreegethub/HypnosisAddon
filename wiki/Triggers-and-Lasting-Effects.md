@@ -449,6 +449,23 @@ Since v1.26.0 a hypnotist can save the triggers they plant as a **set** with a n
   * Both ECHS must be v1.28.0 or newer.
 * **Your sets on the settings screen** (since v1.28.0): the **Sets** tab lists them with how many triggers each has and where it came from (*recorded by you* or *learned from …*). **Lines** shows what one says, with a box to **Rename** it; **Forget** takes two clicks.
 
+## 9c. Routines: the Same Start to Every Session
+
+Since v1.78.0 a set can be a **routine** instead: not triggers, but a stretch of a session said again in order. Useful for the
+things you do at the start of most sessions. Both sides need ECHS v1.78.0 or newer.
+
+* **Recording:** on the popup's Sets tab, press **kind: triggers** so it says **kind: routine**, name it and press **record from …**.
+  Every line you say to the one under you (by name, or whispered) is kept in order, talk included. OOC, emotes and lines to
+  others are not. Each line is marked *order* or *said*. The **wait 30 s / 1 min / 2 min** buttons put a pause in. Up to 40 lines.
+* **Writing one:** **write a routine** (with **kind: routine**), one line each, no name. A line like *wait 30 seconds* or
+  *pause for 2 minutes* holds the next line that long (up to 10 minutes). **copy** gives *ECHS routine: Name* on the first line, and
+  **import** reads it back as a routine.
+* **Running it:** only on someone already under you. Their ECHS asks first, by their own **Routines** setting (*Ask me each time ·
+  Accept them · Refuse them*, on their Triggers tab). Then the lines are said 10 seconds apart, or as the waits say, with their
+  name in front, exactly as if you typed them, so their own settings decide each line. It stops if they wake or leave, or if you
+  type something yourself.
+* **Teaching:** routines are taught and learned like sets.
+
 ## 10. Carrying Suggestions Past Waking
 
 Carry-forward suggestions allow active trance commands to persist after waking:

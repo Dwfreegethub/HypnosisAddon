@@ -29,6 +29,7 @@ import {
 import { type FeatureToggles, PERMISSION_KEYS, standardToggles } from "./permissions";
 import { cleanEndRule, type ChainStep, type ChainRun } from "./chain";
 import type { EndRule } from "./end-cue";
+import { MAX_ROUTINE_LINES, spokenCount, trimRoutine } from "./routine";
 // A deliberate cycle: session.ts imports this module, and this module imports it back. DW's
 // call, made 2026-09-12 with the cost stated — see the Known Bug #4 note in design.md. It is
 // safe because nothing here calls into session.ts at module-init time; stopForReset() is
@@ -363,6 +364,8 @@ interface HypnoAddonSettings {
 	rememberedTriggers?: RememberedTrigger[];
 	/** Hers: what happens when someone plants a set in her (v1.26.0). Absent = "ask". */
 	triggerSetMode?: TriggerSetMode;
+	/** Hers: what happens when someone runs a routine on her (v1.78.0). Absent = "ask". */
+	routineMode?: TriggerSetMode;
 	/** Her hard limits (v1.50.0, hard-limits.ts): acts she never does. Hers alone: no keyholder,
 	 * owner, setup or lock changes them. Absent = none. */
 	hardLimits?: string[];
@@ -1940,6 +1943,9 @@ export interface TriggerSet {
 	madeAt: number;
 	/** Who taught it (v1.28.0), by name; absent for one she recorded herself. */
 	from?: string;
+	/** A routine (v1.78.0, routine.ts): `lines` said in order, waits included; `triggers` is empty. */
+	routine?: true;
+	lines?: string[];
 }
 /** DW 2026-11-28: ten triggers a set, about 40 lines. */
 export const MAX_SET_TRIGGERS = 10;
@@ -1966,6 +1972,13 @@ export function cleanTriggerSet(s: any): TriggerSet | null {
 	if (!s || typeof s !== "object") return null;
 	const name = setText(s.name, MAX_SET_NAME_LENGTH);
 	if (!name) return null;
+	const from = setText(s.from, 60);
+	const madeAt = typeof s.madeAt === "number" && s.madeAt > 0 ? s.madeAt : Date.now();
+	if (s.routine === true) {
+		const lines = trimRoutine((Array.isArray(s.lines) ? s.lines : []).map((l: unknown) => setText(l, MAX_SET_LINE_LENGTH)).filter(Boolean).slice(0, MAX_ROUTINE_LINES));
+		if (!spokenCount(lines)) return null;
+		return { name, triggers: [], madeAt, routine: true, lines, ...(from ? { from } : {}) };
+	}
 	const triggers: SetTrigger[] = (Array.isArray(s.triggers) ? s.triggers : [])
 		.slice(0, MAX_SET_TRIGGERS)
 		.map((t: any) => ({
@@ -1974,8 +1987,7 @@ export function cleanTriggerSet(s: any): TriggerSet | null {
 		}))
 		.filter((t: SetTrigger) => t.lines.length > 0);
 	if (!triggers.length) return null;
-	const from = setText(s.from, 60);
-	return { name, triggers, madeAt: typeof s.madeAt === "number" && s.madeAt > 0 ? s.madeAt : Date.now(), ...(from ? { from } : {}) };
+	return { name, triggers, madeAt, ...(from ? { from } : {}) };
 }
 
 /** A trigger you finished planting, in the words you said (v1.72.0; DW 2026-12-18, job17 8b part 3): kept so it
@@ -2100,6 +2112,14 @@ export function getTriggerSetMode(): TriggerSetMode {
 
 export function setTriggerSetMode(key: TriggerSetMode): void {
 	setChoice("triggerSetMode", key);
+}
+
+export function getRoutineMode(): TriggerSetMode {
+	return getChoice("routineMode") as TriggerSetMode;
+}
+
+export function setRoutineMode(key: TriggerSetMode): void {
+	setChoice("routineMode", key);
 }
 
 // --- Her hard limits (v1.50.0, hard-limits.ts holds the list and the checks) ----------------------

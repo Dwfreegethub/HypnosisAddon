@@ -175,6 +175,7 @@ export const PRESETS: Preset[] = [
 				triggerScope: "notblack",
 				dropTriggers: "unlimited",
 				triggerSetMode: "accept", // DW 2026-11-28
+				routineMode: "accept", // as trigger sets
 				triggerRemoval: "cant", // DW 2026-11-28
 				triggerProbe: "yes",
 				triggerClaim: "yes",

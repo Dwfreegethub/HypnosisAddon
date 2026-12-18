@@ -623,6 +623,19 @@ export const SETTINGS = [
 		keyholder: { since: "1.26.0" }, setup: "standard",
 	}),
 	setting({
+		// Routines (v1.78.0, DW 2026-12-18): a saved stretch of a session, run while she is under. Its own
+		// setting, apart from trigger sets.
+		key: "routineMode", field: "routineMode", standard: "ask", options: TRIGGER_SET_MODES,
+		tab: "Triggers", id: "HypnosisAddonRoutines", label: "Routines",
+		caption: (v) =>
+			v === "ask"
+				? "A hypnotist running a saved routine on you asks you first. Each line still needs your settings."
+				: v === "accept"
+					? "A saved routine runs without asking. Each line still needs your settings."
+					: "Saved routines are refused. Lines said one at a time are not affected.",
+		keyholder: { since: "1.78.0" }, setup: "standard",
+	}),
+	setting({
 		// Removing her own triggers (v1.29.0, DW; removal.ts). Extreme sets Can't.
 		key: "triggerRemoval", field: "triggerRemoval", standard: "legacy", options: TRIGGER_REMOVALS,
 		tab: "Triggers", id: "HypnosisAddonTriggerRemoval", label: "When I try to remove a trigger",

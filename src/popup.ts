@@ -52,7 +52,8 @@ import { listTriggers, getTriggerView, getTriggerDecayRate, DECAY_RATES } from "
 import { getPopupEnabled, getPopupPos, setPopupPos, PopupSpot, getPopupSize, setPopupSize } from "./storage";
 import { SPIRAL_ICON } from "./icon";
 import { peerFor } from "./badge";
-import { setsKey, setRecording, setPlaying, lastSetSummary, startSetRecording, stopSetRecording, cancelSetRecording, plantSet, stopSet, SETS_VERSION, TEACH_VERSION, canTrade, teachSet, askSetList, requestSet, theirSetList, setAsText, readSetText, saveWrittenSet, exportSetText, splitImported, addToSetText } from "./trigger-sets";
+import { setsKey, setRecording, setPlaying, lastSetSummary, startSetRecording, stopSetRecording, cancelSetRecording, plantSet, stopSet, SETS_VERSION, ROUTINE_VERSION, TEACH_VERSION, canTrade, teachSet, askSetList, requestSet, theirSetList, setAsText, readSetText, saveWrittenSet, exportSetText, splitImported, addToSetText, readRoutineText, addRoutineWait, setSize } from "./trigger-sets";
+import { spokenCount, MAX_ROUTINE_LINES } from "./routine";
 import { listTriggerSets, forgetTriggerSet, MAX_SET_TRIGGERS, getTriggerRemoval, listRemembered, forgetRemembered, listPlantedNotes, MAX_REMEMBERED, type RememberedTrigger } from "./storage";
 import { safewordIsOff, safewordOffShort } from "./safeword-off";
 
@@ -1230,13 +1231,15 @@ function triggerLineButton(line: TriggerLine, name: string, status: any): any {
 // rename lives on the settings screen's Sets tab.
 
 let setNameDraft = "";
+/** What "record" and "write" make (v1.78.0): a set of triggers, or a routine. */
+let setKindRoutine = false;
 /** The set whose lines are shown, and the one a second "forget" click would forget. */
 let setShown = "";
 let setForgetArmed = "";
 /** The set whose "teach to" row is open. */
 let setTeachOpen = "";
 /** A set being written or edited by hand (v1.70.0): `was` is the name of the one edited, "" for a new one. */
-let setEdit: { was: string; name: string; text: string } | null = null;
+let setEdit: { was: string; name: string; text: string; routine: boolean } | null = null;
 /** Clicks on the Suggestions and Triggers tabs add to the set being written (v1.71.0; DW 2026-12-18, job17 8b
  * part 2), with no one under you. */
 let setPicking = false;
@@ -1272,7 +1275,7 @@ function renderRemembered(list: any, status: any): void {
 		row.appendChild(el("div", "echs-pop-person", `${r.label} · ${r.subjectName} · ${new Date(r.at).toLocaleDateString()}${still ? " · still planted" : ""}`));
 		const chips = el("div", "echs-pop-buttons");
 		chips.appendChild(chip("add to set", setEdit ? "Add its lines to the set you are writing" : "Start a new set with its lines", () => {
-			if (!setEdit) setEdit = { was: "", name: "", text: "" };
+			if (!setEdit) setEdit = { was: "", name: "", text: "", routine: false };
 			setEdit.text = [setEdit.text.trimEnd(), r.lines.join("\n")].filter(Boolean).join("\n\n");
 			setStatus(status, `Added ${r.label} to the set's box.`);
 			renderBody();
@@ -1325,10 +1328,15 @@ const SET_EDIT_HINT =
 	'a "when" ("when anyone kisses your neck, kneel"), then what it does, and end it with "remember trigger". ' +
 	"Your own name in a line means whoever plants the set. To import one, paste it here: an \"ECHS set:\" first line gives its name.";
 
+const ROUTINE_EDIT_HINT =
+	"A routine: one line each, as you would say it to her, with no name. Every line is said in order, 10 seconds apart; " +
+	'a line like "wait 30 seconds" holds the next one longer (up to 10 minutes). It runs only while she is under you. ' +
+	"Your own name in a line means whoever runs it.";
+
 /** The editor, in place of the list. Each line is checked as you type, the way recording marks them. */
 function renderSetEditor(list: any, status: any): void {
 	const edit = setEdit!;
-	list.appendChild(el("div", "echs-pop-hint", SET_EDIT_HINT));
+	list.appendChild(el("div", "echs-pop-hint", edit.routine ? ROUTINE_EDIT_HINT : SET_EDIT_HINT));
 	const name = el("input", "echs-pop-select");
 	name.type = "text";
 	name.placeholder = "set name";
@@ -1341,13 +1349,19 @@ function renderSetEditor(list: any, status: any): void {
 	box.rows = 12;
 	box.style.width = "100%";
 	box.style.boxSizing = "border-box";
-	box.placeholder = "your trigger word is sleepy\nyou cannot move\nremember trigger";
+	box.placeholder = edit.routine ? "sink deeper for me\nkneel\nwait 30 seconds\nyou feel warm and heavy" : "your trigger word is sleepy\nyou cannot move\nremember trigger";
 	box.value = edit.text;
 	list.appendChild(box);
 	const notes = el("div", "");
 	list.appendChild(notes);
 	const check = (): void => {
 		notes.textContent = "";
+		if (edit.routine) {
+			const r = readRoutineText(edit.text);
+			notes.appendChild(el("div", "echs-pop-desc", `${plural(spokenCount(r.lines), "line")} so far (up to ${MAX_ROUTINE_LINES}, waits included).`));
+			for (const n of r.notes) notes.appendChild(el("div", n.ok ? "echs-pop-hint" : "echs-pop-desc", `${n.ok ? "✓" : "✗"} ${n.text}`));
+			return;
+		}
 		const read = readSetText(edit.text);
 		notes.appendChild(el("div", "echs-pop-desc", `${plural(read.triggers.length, "trigger")} so far (up to ${MAX_SET_TRIGGERS}).`));
 		for (const n of read.notes) notes.appendChild(el("div", n.ok ? "echs-pop-hint" : "echs-pop-desc", `${n.ok ? "✓" : "✗"} ${n.text}`));
@@ -1358,6 +1372,12 @@ function renderSetEditor(list: any, status: any): void {
 		if (pasted.name) {
 			edit.name = name.value = pasted.name;
 			box.value = pasted.text;
+			if (!!pasted.routine !== edit.routine) {
+				edit.routine = !!pasted.routine;
+				edit.text = box.value;
+				renderBody();
+				return;
+			}
 		}
 		edit.text = box.value;
 		check();
@@ -1372,10 +1392,15 @@ function renderSetEditor(list: any, status: any): void {
 		setPicking = true;
 		setPopupTab("triggers");
 	}));
+	if (!edit.was)
+		add.appendChild(chip(edit.routine ? "make it a set of triggers" : "make it a routine", "Switch what kind of set this is", () => {
+			edit.routine = !edit.routine;
+			renderBody();
+		}));
 	list.appendChild(add);
 	const chips = el("div", "echs-pop-buttons");
 	chips.appendChild(chip("save", "Keep it as a set", () => {
-		const r = saveWrittenSet(edit.name, edit.text, edit.was);
+		const r = saveWrittenSet(edit.name, edit.text, edit.was, edit.routine);
 		setStatus(status, r.text);
 		if (!r.saved) return;
 		setEdit = null;
@@ -1403,11 +1428,37 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 	const sets = listTriggerSets();
 	const rec = setRecording();
 	const play = setPlaying();
-	const title = rec ? `Recording "${rec.name}"` : play ? `Planting "${play.name}"` : setEdit ? (setEdit.was ? `Editing "${setEdit.was}"` : "A new set") : `Your trigger sets (${sets.length})`;
+	const title = rec
+		? `Recording "${rec.name}"`
+		: play
+			? `${play.routine ? "Running" : "Planting"} "${play.name}"`
+			: setEdit
+				? setEdit.was
+					? `Editing "${setEdit.was}"`
+					: setEdit.routine
+						? "A new routine"
+						: "A new set"
+				: `Your sets and routines (${sets.length})`;
 	body.appendChild(el("div", "echs-pop-person", title));
 	const list = el("div", "echs-pop-list");
 	body.appendChild(list);
 	{
+		if (rec?.routine) {
+			list.appendChild(el("div", "echs-pop-hint", `Recording a routine from what you say to ${rec.subjectName}: every line to them, by name or whispered, in order. Up to ${MAX_ROUTINE_LINES} lines; ${rec.lines.length} so far. A wait button holds the next line longer when it is run.`));
+			for (const n of rec.notes) list.appendChild(el("div", "echs-pop-desc", `${n.ok ? "✓" : "✗"} ${n.text}`));
+			const waits = el("div", "echs-pop-buttons");
+			for (const [label, ms] of [["wait 30 s", 30_000], ["wait 1 min", 60_000], ["wait 2 min", 120_000]] as [string, number][])
+				waits.appendChild(chip(label, "Hold the next line this long when the routine is run", () => setStatus(status, addRoutineWait(ms))));
+			list.appendChild(waits);
+			const chips = el("div", "echs-pop-buttons");
+			chips.appendChild(chip("stop and save", "Keep what you said as the routine", () => setStatus(status, stopSetRecording())));
+			chips.appendChild(chip("cancel", "Throw this recording away", () => {
+				cancelSetRecording();
+				setStatus(status, "Recording thrown away. Nothing was saved.");
+			}));
+			list.appendChild(chips);
+			return;
+		}
 		if (rec) {
 			list.appendChild(el("div", "echs-pop-hint", `Recording from what you plant in ${rec.subjectName}. Plant triggers the usual way, each ending with "remember trigger". Up to ${MAX_SET_TRIGGERS}. ${rec.kept.length} kept so far${rec.open ? `, ${rec.open.label} open` : ""}.`));
 			for (const n of rec.notes) list.appendChild(el("div", "echs-pop-desc", `${n.ok ? "✓" : "✗"} ${n.text}`));
@@ -1425,9 +1476,14 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 			return;
 		}
 		if (play) {
-			const what = play.phase === "asking" ? `Asking ${play.subjectName} first…` : play.phase === "checking" ? "All said. Checking what took…" : `Saying line ${play.sent} of ${play.total} to ${play.subjectName}, one every 4 seconds. Typing anything yourself stops it.`;
+			const what =
+				play.phase === "asking"
+					? `Asking ${play.subjectName} first…`
+					: play.phase === "checking"
+						? play.routine ? "All said." : "All said. Checking what took…"
+						: `Saying line ${play.sent} of ${play.total} to ${play.subjectName}, ${play.routine ? "10 seconds apart or as its waits say" : "one every 4 seconds"}. Typing anything yourself stops it.`;
 			list.appendChild(el("div", "echs-pop-hint", what));
-			list.appendChild(chip("stop", "Stop planting the set", () => stopSet()));
+			list.appendChild(chip("stop", play.routine ? "Stop the routine" : "Stop planting the set", () => stopSet()));
 			return;
 		}
 		const summary = lastSetSummary();
@@ -1437,11 +1493,20 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 		if (!sets.length) list.appendChild(el("div", "echs-pop-empty", 'No sets yet. Write one with "write a set" below, or put someone under, name a set and press record, then plant triggers the usual way.'));
 		for (const s of sets) {
 			const row = el("div", "echs-pop-entry");
-			row.appendChild(el("div", "echs-pop-person", `${s.name} · ${plural(s.triggers.length, "trigger")}${s.from ? ` · from ${s.from}` : ""}`));
+			row.appendChild(el("div", "echs-pop-person", `${s.name} · ${setSize(s)}${s.from ? ` · from ${s.from}` : ""}`));
 			const chips = el("div", "echs-pop-buttons");
-			const why = !who ? "Put someone under first." : tooOld ? `${who.name}'s ECHS is too old for sets (needs v${SETS_VERSION}).` : "";
+			const routineOld = !!who && !!s.routine && !versionAtLeast(peer?.version, ROUTINE_VERSION);
+			const why = !who
+				? "Put someone under first."
+				: tooOld
+					? `${who.name}'s ECHS is too old for sets (needs v${SETS_VERSION}).`
+					: routineOld
+						? `${who.name}'s ECHS is too old for routines (needs v${ROUTINE_VERSION}).`
+						: "";
+			const verb = s.routine ? "run on" : "plant in";
+			const tip = s.routine ? `Say its lines to ${who?.name}, 10 seconds apart or as its waits say. Their settings decide each line.` : `Say its lines to ${who?.name}, 4 seconds apart. Their settings decide each trigger.`;
 			chips.appendChild(
-				chip(who ? `plant in ${who.name}` : "plant", why || `Say its lines to ${who!.name}, 4 seconds apart. Their settings decide each trigger.`, () => {
+				chip(who ? `${verb} ${who.name}` : s.routine ? "run" : "plant", why || tip, () => {
 					if (why) return setStatus(status, why);
 					const refused = plantSet(s.name, who!.id);
 					setStatus(status, refused ?? `Asking ${who!.name} first. The lines start when they agree.`);
@@ -1461,7 +1526,7 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 				);
 			}));
 			chips.appendChild(chip("edit", "Change its lines or its name", () => {
-				setEdit = { was: s.name, name: s.name, text: setAsText(s) };
+				setEdit = { was: s.name, name: s.name, text: setAsText(s), routine: !!s.routine };
 				renderBody();
 			}));
 			chips.appendChild(chip(setTeachOpen === s.name ? "teach: pick who" : "teach…", "Offer it to someone here. They choose whether to learn it.", () => {
@@ -1492,7 +1557,8 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 					}));
 				row.appendChild(to);
 			}
-			if (setShown === s.name)
+			if (setShown === s.name && s.routine) (s.lines ?? []).forEach((l, i) => row.appendChild(el("div", "echs-pop-hint", `${i + 1}. ${l}`)));
+			else if (setShown === s.name)
 				s.triggers.forEach((t, i) => {
 					row.appendChild(el("div", "echs-pop-desc", `${i + 1}. ${t.label}`));
 					for (const l of t.lines) row.appendChild(el("div", "echs-pop-hint", `   ${l}`));
@@ -1521,7 +1587,7 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 				list.appendChild(el("div", "echs-pop-desc", `${p.name} knows:`));
 				const row = el("div", "echs-pop-buttons");
 				for (const t of theirs.sets)
-					row.appendChild(chip(`${t.name} (${t.count})`, `Ask ${p.name} to teach you "${t.name}"`, () => setStatus(status, requestSet(p.id, t.name) ?? `Asked ${p.name} to teach you "${t.name}". They choose.`)));
+					row.appendChild(chip(`${t.name} (${t.routine ? `routine, ${t.count}` : t.count})`, `Ask ${p.name} to teach you "${t.name}"`, () => setStatus(status, requestSet(p.id, t.name) ?? `Asked ${p.name} to teach you "${t.name}". They choose.`)));
 				list.appendChild(row);
 			}
 		}
@@ -1535,22 +1601,26 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 		name.value = setNameDraft;
 		name.addEventListener("input", () => (setNameDraft = name.value));
 		rowRec.appendChild(name);
+		rowRec.appendChild(chip(setKindRoutine ? "kind: routine" : "kind: triggers", "What record and write make: a set of triggers, or a routine (a stretch of a session, said in order)", () => {
+			setKindRoutine = !setKindRoutine;
+			renderBody();
+		}));
 		rowRec.appendChild(
-			chip(who ? `record from ${who.name}` : "record", who ? `Record the triggers you plant in ${who.name}` : "Put someone under first.", () => {
-				if (!who) return setStatus(status, "Put someone under first: a set is recorded from triggers you plant.");
-				const refused = startSetRecording(setNameDraft, who.id);
+			chip(who ? `record from ${who.name}` : "record", who ? (setKindRoutine ? `Record what you say to ${who.name} as a routine` : `Record the triggers you plant in ${who.name}`) : "Put someone under first.", () => {
+				if (!who) return setStatus(status, `Put someone under first: a ${setKindRoutine ? "routine" : "set"} is recorded from what you say to them.`);
+				const refused = startSetRecording(setNameDraft, who.id, setKindRoutine);
 				if (refused) return setStatus(status, refused);
 				setNameDraft = "";
-				setStatus(status, `Recording. Plant triggers in ${who.name} the usual way; press "stop and save" when done.`);
+				setStatus(status, setKindRoutine ? `Recording a routine. Talk to ${who.name} as you usually would; press "stop and save" when done.` : `Recording. Plant triggers in ${who.name} the usual way; press "stop and save" when done.`);
 			}, !who),
 		);
-		rowRec.appendChild(chip("write a set", "Type its lines yourself; no one needs to be under you", () => {
-			setEdit = { was: "", name: setNameDraft, text: "" };
+		rowRec.appendChild(chip(setKindRoutine ? "write a routine" : "write a set", "Type its lines yourself; no one needs to be under you", () => {
+			setEdit = { was: "", name: setNameDraft, text: "", routine: setKindRoutine };
 			setNameDraft = "";
 			renderBody();
 		}));
-		rowRec.appendChild(chip("import", "Paste a set someone copied; every line is checked before you save", () => {
-			setEdit = { was: "", name: "", text: "" };
+		rowRec.appendChild(chip("import", "Paste a set or routine someone copied; every line is checked before you save", () => {
+			setEdit = { was: "", name: "", text: "", routine: setKindRoutine };
 			renderBody();
 		}));
 		list.appendChild(rowRec);
