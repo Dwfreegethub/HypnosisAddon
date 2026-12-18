@@ -1,3 +1,5 @@
+**[🔥 What's Hot](Whats-Hot)**
+
 **[What's New (changelog)](https://github.com/Dwfreegethub/HypnosisAddon/blob/main/CHANGELOG.md)**
 
 **Mid-scene quick card**
