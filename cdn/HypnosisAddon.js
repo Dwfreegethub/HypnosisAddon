@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.66.10. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.67.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -12536,7 +12536,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.66.10", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.67.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -12615,7 +12615,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.66.10", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.67.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -12664,7 +12664,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.66.10", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.67.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -23119,7 +23119,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.66.10"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.67.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -23192,7 +23192,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.66.10"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.67.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -28081,6 +28081,32 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return out;
   }
+  function findWords(query2) {
+    return query2.toLowerCase().split(/\s+/).filter(Boolean);
+  }
+  function findSuggestions(cats, query2) {
+    const words = findWords(query2);
+    if (!words.length) return [];
+    const has = (text2) => {
+      const t = text2.toLowerCase();
+      return words.every((w) => t.includes(w));
+    };
+    const out = [];
+    for (const cat of cats) {
+      if (has(cat.title)) {
+        out.push({ cat, items: cat.items.map((item2) => ({ item: item2 })), whole: true });
+        continue;
+      }
+      const items = [];
+      for (const item2 of cat.items) {
+        if (!has([item2.label, item2.phrase, ...item2.alternates].join(" "))) continue;
+        const alt2 = has(`${item2.label} ${item2.phrase}`) ? void 0 : item2.alternates.find(has);
+        items.push(alt2 ? { item: item2, alt: alt2 } : { item: item2 });
+      }
+      if (items.length) out.push({ cat, items, whole: false });
+    }
+    return out;
+  }
   function suggestionText(subjectName, phrase) {
     return `${subjectName}, ${phrase}`;
   }
@@ -28607,7 +28633,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.66.10"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.67.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -28714,6 +28740,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     else body3.appendChild(chip("turn my safeword off\u2026", "Types /echs safewordoff. Two warnings follow; only your BC owner or a full keyholder can turn it back on.", () => typeIt(status, "/echs safewordoff", "Typed. Press Enter: two warnings follow before anything changes.")));
   }
   function renderSuggest(body3, status) {
+    const typing = typeof document !== "undefined" && document.activeElement?.id === SUGGEST_FIND_ID;
     body3.textContent = "";
     const subs = popupSubjects();
     const who = currentSubject();
@@ -28747,10 +28774,68 @@ One of mods you are using is using an old version of SDK. It will work for now b
     } else body3.appendChild(el3("div", "echs-pop-hint", `Speaking to ${who.name}. Click a line to type it with their name. \u21BA gives something back.`));
     const gates = getSessionView(who.id)?.gates ?? null;
     if (!gates) body3.appendChild(el3("div", "echs-pop-hint", `${who.name}'s ECHS doesn't say what they allow (an older version), so nothing is greyed.`));
+    const findRow = el3("div", "echs-pop-buttons");
+    findRow.appendChild(el3("span", "echs-pop-keys-label", "Find:"));
+    const box = el3("input", "echs-pop-select echs-pop-find");
+    box.type = "text";
+    box.id = SUGGEST_FIND_ID;
+    box.placeholder = "kneel, see, moan...";
+    box.value = suggestFind;
+    findRow.appendChild(box);
+    const lists = el3("div", "");
+    const fill = () => fillSuggestions(lists, who, status, gates);
+    const clear = el3("button", "echs-pop-more", "\xD7");
+    clear.type = "button";
+    clear.title = "Clear the search";
+    clear.addEventListener("click", () => {
+      suggestFind = "";
+      box.value = "";
+      findShut.clear();
+      fill();
+      box.focus?.();
+    });
+    findRow.appendChild(clear);
+    body3.appendChild(findRow);
+    body3.appendChild(lists);
+    box.addEventListener("input", () => {
+      const was = suggestFind.trim();
+      suggestFind = box.value;
+      if (suggestFind.trim() !== was) findShut.clear();
+      fill();
+    });
+    fill();
+    if (typing) {
+      box.focus?.();
+      box.setSelectionRange?.(box.value.length, box.value.length);
+    }
+  }
+  function fillSuggestions(body3, who, status, gates) {
+    body3.textContent = "";
+    const fill = () => fillSuggestions(body3, who, status, gates);
+    if (findWords(suggestFind).length) {
+      const found = findSuggestions(suggestCategories(), suggestFind);
+      const count = found.reduce((n, f) => n + f.items.length, 0);
+      body3.appendChild(el3("div", "echs-pop-hint", count ? `${plural(count, "line")} ${count === 1 ? "matches" : "match"}` : `Nothing matches "${suggestFind.trim()}".`));
+      for (const f of found) {
+        const open5 = new Set(findShut.has(f.cat.key) ? [] : [f.cat.key]);
+        const toggled = () => {
+          if (open5.has(f.cat.key)) findShut.delete(f.cat.key);
+          else findShut.add(f.cat.key);
+          fill();
+        };
+        if (!foldHead(body3, open5, f.cat.key, `${f.cat.title} (${f.items.length})`, { redraw: toggled })) continue;
+        const list = el3("div", "echs-pop-list");
+        if (f.whole && f.cat.key === "touch") list.appendChild(touchPicker(who, status, gates));
+        if (f.whole && f.cat.key === "clothes") list.appendChild(itemPicker(who, status, gates));
+        for (const x of f.items) list.appendChild(suggestButton(x.item, who.name, status, gateOf(x.item, gates), x.alt));
+        body3.appendChild(list);
+      }
+      return;
+    }
     for (const cat of suggestCategories()) {
       const gated = cat.items.filter((i) => !i.release && i.permission);
       const noneLand = gates !== null && gated.length > 0 && gated.every((i) => ["off", "who"].includes(gateOf(i, gates)));
-      if (!foldHead(body3, suggestOpen, cat.key, `${cat.title}${noneLand ? "  (not allowed)" : ""}`, { cls: noneLand ? " echs-pop-off" : "" })) continue;
+      if (!foldHead(body3, suggestOpen, cat.key, `${cat.title}${noneLand ? "  (not allowed)" : ""}`, { cls: noneLand ? " echs-pop-off" : "", redraw: fill })) continue;
       const list = el3("div", "echs-pop-list");
       if (cat.key === "touch") list.appendChild(touchPicker(who, status, gates));
       if (cat.key === "clothes") list.appendChild(itemPicker(who, status, gates));
@@ -28956,7 +29041,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function notForYou(name) {
     return `${name}'s "Lasting effects are for" setting doesn't include you.`;
   }
-  function suggestButton(it, name, status, gate3) {
+  function suggestButton(it, name, status, gate3, alt2) {
     const wrap = el3("div", `echs-pop-sug${gate3 === "off" || gate3 === "who" ? " echs-pop-off" : gate3 === "deeper" ? " echs-pop-deeper" : ""}`);
     const row = el3("div", "echs-pop-row");
     const done = gate3 === "off" ? `Typed, but ${name} hasn't allowed this. It won't land.` : gate3 === "who" ? `Typed, but ${notForYou(name)} It won't land.` : gate3 === "deeper" ? `Typed, but ${name} isn't deep enough for this yet. Take them deeper first.` : `Typed. Press Enter to say it to ${name}.`;
@@ -29006,6 +29091,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (isOpen) {
       const alts = el3("div", "echs-pop-alts");
       for (const a of it.alternates) alts.appendChild(say2(a, a, `echs-pop-item echs-pop-alt${it.release ? " echs-pop-release" : ""}`));
+      wrap.appendChild(alts);
+    } else if (alt2) {
+      const alts = el3("div", "echs-pop-alts");
+      alts.appendChild(say2(alt2, `also: "${alt2}"`, `echs-pop-item echs-pop-alt${it.release ? " echs-pop-release" : ""}`));
       wrap.appendChild(alts);
     }
     return wrap;
@@ -29458,7 +29547,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }, TICK_MS);
     popupTick();
   }
-  var POPUP_ID, LAUNCHER_ID, STYLE_ID2, TICK_MS, DRAG_SLOP, LAUNCHER_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT, KEEP_VISIBLE, MIN_WIDTH, MIN_HEIGHT, SIZE_SAVE_MS, GROUP_ORDER, GROUP_TITLES, open4, timer, expanded, tab, suggestOpen, altOpen, chosenSubject, pickWho, pickPhantom, pickVerb, itemSlot, itemAsset, itemFilter, itemChosen, wasSubjectSide, hadSubjects, drawnTab, bodyEl, statusEl, tabsEl, shownKey, finishing, TABS3, shownTabs, sizeWatch, sizeTimer, safewordBtn, triggerOpen, plantedAskedAt, PLANTED_REASK_MS, setNameDraft, setShown, setForgetArmed2, setTeachOpen, LAUNCHER_LOCK, POPUP_CSS;
+  var POPUP_ID, LAUNCHER_ID, STYLE_ID2, TICK_MS, DRAG_SLOP, LAUNCHER_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT, KEEP_VISIBLE, MIN_WIDTH, MIN_HEIGHT, SIZE_SAVE_MS, GROUP_ORDER, GROUP_TITLES, open4, timer, expanded, tab, suggestOpen, altOpen, SUGGEST_FIND_ID, suggestFind, findShut, chosenSubject, pickWho, pickPhantom, pickVerb, itemSlot, itemAsset, itemFilter, itemChosen, wasSubjectSide, hadSubjects, drawnTab, bodyEl, statusEl, tabsEl, shownKey, finishing, TABS3, shownTabs, sizeWatch, sizeTimer, safewordBtn, triggerOpen, plantedAskedAt, PLANTED_REASK_MS, setNameDraft, setShown, setForgetArmed2, setTeachOpen, LAUNCHER_LOCK, POPUP_CSS;
   var init_popup = __esm({
     "src/popup.ts"() {
       "use strict";
@@ -29515,6 +29604,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       tab = "people";
       suggestOpen = /* @__PURE__ */ new Set(["trance"]);
       altOpen = /* @__PURE__ */ new Set();
+      SUGGEST_FIND_ID = "echs-pop-suggest-find";
+      suggestFind = "";
+      findShut = /* @__PURE__ */ new Set();
       chosenSubject = null;
       pickWho = "self";
       pickPhantom = false;
@@ -29607,6 +29699,7 @@ ${LAUNCHER_LOCK}
 .echs-pop-picker{border:1px solid #2a3760;border-radius:8px;padding:6px 8px;margin:4px 0 8px}
 .echs-pop-pick-label{min-width:46px;color:#8a93b8;font-size:11px;align-self:center}
 .echs-pop-select{background:#18213b;color:inherit;border:1px solid #3b4f86;border-radius:12px;padding:2px 6px}
+.echs-pop-find{flex:1;min-width:0}
 .echs-pop-keys-label{align-self:center;font-size:12px;opacity:.85}
 .echs-pop-peer-ver{font-weight:400;font-size:10px;margin-left:8px;color:#8a93b8}
 .echs-pop-state{font-weight:400;font-size:11px;margin-left:8px;padding:0 6px;border-radius:8px;background:#26335c;color:#ffd58a}
@@ -29730,7 +29823,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.66.10"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.67.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -29759,7 +29852,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.66.10"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.67.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -29883,14 +29976,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.66.10"})`);
+      info(`script loaded (v${"1.67.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.66.10",
+          version: "1.67.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -30082,10 +30175,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.66.10"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.67.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.66.10";
+    page2.__ECHS_LOADED__ = "1.67.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

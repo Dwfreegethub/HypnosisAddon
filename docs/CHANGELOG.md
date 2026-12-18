@@ -18,6 +18,17 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-17 (v1.67.0) — Find on the Suggestions tab (job17 item 1)
+
+DW picked it from job17.md and approved a sketch first. `popup-suggest.ts` `findSuggestions()`: every word typed must be in a
+line's label, its wording or one of its other wordings; a group whose title matches shows whole (with its touch or item
+picker). Lines that don't match are hidden, not highlighted (the popup is small; the Permissions search highlights). A line
+found only by another wording shows that wording under it as `also: "..."`, clickable. Groups with a match start open and
+can be closed while searching (`findShut`); `suggestOpen` is not touched, so clearing puts the groups back as they were.
+Typing redraws only the lists under the box (`fillSuggestions`), so the box keeps focus; a full redraw while typing
+(a gate report arriving) puts the focus and caret back. Checks: `test/popup.mjs` (13 new), playbot test 10 types in the real
+box (passed offline on R135; picture `shots/helper-test10-find.png`).
+
 ### Fixed 2026-12-17 (v1.66.10) — the menu review (batch 8c) and the small files (batch 7): the settings tab kept by name
 
 Read: `menu.ts` and every `menu-*.ts`; and ask, notify, messaging, safeword-off, command-gate, away, names, stay, badge, update,

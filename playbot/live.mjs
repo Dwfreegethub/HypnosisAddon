@@ -493,6 +493,14 @@ const TESTS = {
 			await helper("say", line);
 			const down = await poseIs(m.number, /Kneel/);
 			check("sent, she kneels", down.ok, down.pose);
+			step("Helper searches the Suggestions for \"blind\" (v1.67.0).");
+			const find = (text) => inPopup(helper, `const b = document.getElementById("echs-pop-suggest-find"); if (!b) return null; b.focus(); b.value = ${JSON.stringify(text)}; b.dispatchEvent(new Event("input", { bubbles: true })); return pop.querySelector(".echs-pop-body").innerText`);
+			const found = (await find("blind")) ?? "";
+			check("only the lines that match", /match/.test(found) && /blind/i.test(found) && !/wake up/i.test(found), found);
+			check("  the box keeps focus", (await helper("eval", 'document.activeElement && document.activeElement.id')) === "echs-pop-suggest-find");
+			console.log(`    picture: ${await helper("shot", "test10-find")}`);
+			const cleared = (await find("")) ?? "";
+			check("  emptied, the list is back", /wake up/i.test(cleared) && !/match/.test(cleared), cleared);
 			step("The Triggers tab has its planting lines.");
 			await popTab(helper, "Triggers");
 			const lines = await popText(helper);
