@@ -977,6 +977,17 @@ openTab(0); frame();
 screen.exit();
 check("exit stops listening for the wheel", wheelListeners.size, 0);
 screen.load();
+// v1.66.10: the Planted tab coming and going (a keyholder or an import changing "My triggers list") keeps her tab.
+openTab(9); frame();
+storage.setTriggerView("hidden"); frame();
+check("Planted hidden while on General: still General", menu.activeTabNow(), "General");
+storage.setTriggerView("full"); frame();
+check("  and back: still General", menu.activeTabNow(), "General");
+openTab(5); frame();
+storage.setTriggerView("hidden"); frame();
+check("  on Planted when it goes: the first tab", menu.activeTabNow(), "Permissions");
+storage.setTriggerView("full"); frame();
+
 screen.unload();
 check("unload stops listening too", wheelListeners.size, 0);
 
