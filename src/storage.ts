@@ -203,6 +203,10 @@ export interface Trigger {
 	sayWord?: string;
 	/** `emote` (v1.79.0): the gesture an emote must have, as compulsion-kinds.ts keeps it ("snap ~ fingers"). */
 	emote?: string;
+	/** `worn` (v1.82.0): what she must have on, as worn-states.ts keeps it ("blind", "tag:pet", "item:leather collar"). */
+	worn?: string;
+	/** With `worn`: when it comes off, not on. */
+	wornOff?: true;
 	/** A REACTION (v1.16.13; DW 2026-11-22, "sensitive"): this compulsion belongs to the word trigger
 	 * whose key this is (same installer), and is switched on only while that trigger holds her. */
 	gate?: string;

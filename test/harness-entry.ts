@@ -70,6 +70,7 @@ export * as routine from "../src/routine";
 export * as boop from "../src/boop";
 export * as waysOut from "../src/ways-out";
 export * as releaseWord from "../src/release-word";
+export * as wornStates from "../src/worn-states";
 export * as safewordOff from "../src/safeword-off";
 export * as removal from "../src/removal";
 export * as discovery from "../src/discovery";

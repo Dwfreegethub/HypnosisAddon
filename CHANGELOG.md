@@ -13,6 +13,14 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.82.0 · 18 December 2026
+
+- **New:** compulsions for what she has on. *"Missy, whenever you can't see, …"*, *"when your gag comes off, …"*, and
+  gagged, can't hear, hands bound, can't walk, leashed, caged, in chastity, plugged, toy running, a collar. A blindfold, a hood
+  or a crafted mask all count as "can't see".
+- **New:** *"whenever you wear anything tagged pet, …"* for a crafted item with **[echs:pet]** in its name or description,
+  and *"when you wear the leather collar, …"* for an item by name.
+
 ## v1.81.0 · 18 December 2026
 
 - **New:** a **release word**. *"Missy, your release word is pineapple"* while she's under you; later anyone who says it wakes her

@@ -9,6 +9,8 @@
 //   - set off by a PERSON (`person`): call fireEventCompulsions in voice.ts when it happens;
 //   - set off by TIME (`state`): the 5 s poll in voice.ts asks, and nothing else is needed;
 //   - set off by HER OWN DOING (`own`): call fireOwnCompulsions in voice.ts when she does it.
+// Something she has on ("whenever you can't see") is a `state` kind too: a new thing to have on is an entry in
+// worn-states.ts, not here.
 // For a new thing done TO her, see compulsion-acts.ts instead: that is an act, not a kind.
 //
 // A leaf but for other leaves: storage.ts imports it.
@@ -18,6 +20,7 @@ import { BODY_PARTS } from "./body-parts";
 import { clockState, describeClock, nextSlot, parseClock, CLOCK_LATE_MS } from "./clock";
 import { OPT_NUM, OPT_UNIT, spanMs } from "./trigger-options";
 import { describeSpan } from "./words";
+import { describeWorn, isWornKey, readWorn, wornNow, WORN_LIST } from "./worn-states";
 import type { Trigger } from "./storage";
 import type { TriggerLine } from "./popup-triggers";
 
@@ -38,6 +41,9 @@ interface Asks {
 	/** v1.79.0 (DW job17 item 10): a gesture someone emotes, as kept ("snap ~ fingers", "ring the bell",
 	 * "whistle"; "~" is the doer's own "my/their"). */
 	emote: { who: string; gesture: string };
+	/** v1.82.0 (DW job17 item 13): something she has on, worn-states.ts: a state ("blind"), "tag:pet" or
+	 * "item:leather collar"; `off`: when it comes off. */
+	worn: { worn: string; off: boolean };
 }
 export type CompulsionKind = keyof Asks;
 /** The kinds she sets off herself. */
@@ -51,7 +57,7 @@ export type ParsedCondition = { [K in CompulsionKind]: { fireOn: K } & Asks[K] &
 
 /** What a compulsion waits for, as it is kept on the trigger (storage.ts says what each field is).
  * `gate`: a reaction, switched on by the word trigger with that key (v1.16.13). */
-export type TriggerCondition = { fireOn: CompulsionKind } & Pick<Trigger, "delayMs" | "clockMinute" | "watchName" | "watchMember" | "act" | "actPart" | "roomName" | "sayWord" | "emote" | "gate">;
+export type TriggerCondition = { fireOn: CompulsionKind } & Pick<Trigger, "delayMs" | "clockMinute" | "watchName" | "watchMember" | "act" | "actPart" | "roomName" | "sayWord" | "emote" | "worn" | "wornOff" | "gate">;
 
 /** Where a clause was found in a line, and what it asks for. Null: the words are this kind's but make no
  * sense ("0 minutes after you wake"), so the line is no condition at all. */
@@ -122,6 +128,13 @@ interface KindDef<K extends CompulsionKind> {
 	endsWithSafeword?: true;
 }
 const kindOf = <K extends CompulsionKind>(def: KindDef<K>): KindDef<K> => def;
+
+/** What each "worn" compulsion last saw her have on, and when it last went off (v1.82.0). Not saved: a reload
+ * starts from what she has on then. */
+const wornWas = new Map<string, boolean>();
+const wornFiredAt = new Map<string, number>();
+/** So a blindfold flicked on and off can't set it off over and over. */
+const WORN_REST_MS = 15_000;
 
 /** The longest "after you wake" an installer may ask for. */
 const MAX_WAKE_DELAY_MS = 86_400_000;
@@ -474,6 +487,52 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 		// v1.16.9: so one that answers a kiss with a kiss can't ping-pong between two clients, nor a run of
 		// clicks fire it ten times.
 		restMs: 15_000,
+	}),
+	// Something she has on, or that comes off (v1.82.0, worn-states.ts; DW job17 item 13). Asked every 5 s, as
+	// the clock is: it goes off when the thing changes to what it waits for, from anyone, her own hands too.
+	kindOf({
+		kind: "worn",
+		fields: { worn: isWornKey, wornOff: (v) => v === true },
+		*read(text) {
+			for (const c of readWorn(text, COND_LEAD, UNTIL_REST)) {
+				yield { index: c.index, length: c.length, asks: { worn: c.worn, off: c.off }, every: EVERY_LEAD.test(text.slice(c.index)) || undefined };
+			}
+		},
+		keep: ({ worn, off }) => ({ worn, ...(off ? { wornOff: true } : {}) }),
+		says: (c, { subject }) => `when ${describeWorn(c.worn ?? "", !!c.wornOff, subject)}`,
+		popup: [
+			{
+				id: "wear",
+				label: "whenever you can't see, … (or gagged, a collar, \"anything tagged pet\", \"the leather collar\"…)",
+				phrase: "whenever you cannot see, ",
+				finish: `what they will do. Or: ${WORN_LIST}; "anything tagged pet" (a crafted item with [echs:pet] in its name or description); "the leather collar" (an item by name)`,
+				sample: "whenever you cannot see, you will kneel",
+			},
+			{
+				id: "wear-off",
+				label: "when your gag comes off, … (or your collar, your blindfold…)",
+				phrase: "when your gag comes off, ",
+				finish: "what they will do",
+				sample: "when your gag comes off, you will kneel",
+			},
+		],
+		begin: (t) => {
+			wornWas.set(t.key, wornNow(t.worn ?? ""));
+		},
+		state: (t, now) => {
+			const is = wornNow(t.worn ?? "");
+			const was = wornWas.get(t.key);
+			// After a reload: what she has on now is where it starts, so nothing goes off at login.
+			if (was === undefined) wornWas.set(t.key, is);
+			if (was === undefined || is === was) return "wait";
+			if (is === !t.wornOff) return now - (wornFiredAt.get(t.key) ?? 0) < WORN_REST_MS ? "wait" : "due";
+			wornWas.set(t.key, is);
+			return "wait";
+		},
+		next: (t, now) => {
+			wornWas.set(t.key, wornNow(t.worn ?? ""));
+			wornFiredAt.set(t.key, now);
+		},
 	}),
 	kindOf({
 		kind: "emote",

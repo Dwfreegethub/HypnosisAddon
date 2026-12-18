@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.81.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.82.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -627,8 +627,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function describeSee(s) {
     if (s.kind === "strip") {
       if (s.slots === "all") return "you see yourself naked";
-      const words = [...new Set(s.slots.map((x) => SLOT_WORDS[x] ?? x))];
-      return `you see yourself without your ${words.join(", ")}`;
+      const words2 = [...new Set(s.slots.map((x) => SLOT_WORDS[x] ?? x))];
+      return `you see yourself without your ${words2.join(", ")}`;
     }
     const byAsset = /* @__PURE__ */ new Map();
     for (const g of s.ghosts) {
@@ -2728,6 +2728,228 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/ignored-items.ts
+  function isIgnoredItemName(group, name) {
+    return MARKER_SLOTS.has(group) && IGNORED_NAMES.has(name);
+  }
+  function isIgnoredItem(group, asset) {
+    return MARKER_SLOTS.has(group) && (asset?.Visible === false || IGNORED_NAMES.has(String(asset?.Name ?? "")));
+  }
+  var IGNORED_NAMES, MARKER_SLOTS;
+  var init_ignored_items = __esm({
+    "src/ignored-items.ts"() {
+      "use strict";
+      IGNORED_NAMES = /* @__PURE__ */ new Set([
+        "\u8D34\u8D34",
+        // Echo: Cuddle
+        "\u625B\u8D77\u6765\u7684\u9EBB\u888B",
+        // Echo: Carried sack
+        "\u62C9\u7D27\u7684\u7275\u7EF3",
+        // Echo: Pulled Leash
+        "\u62C9\u7D27\u7684\u94FE\u5B50",
+        // Echo: Pulled Chain
+        "\u6293\u4F4F\u63A8\u8F66",
+        // Echo: Grabbed Trolley
+        "\u6293\u4F4F\u884C\u674E\u7BB1",
+        // Echo: Grabbed Luggage
+        "\u6293\u4F4F\u786C\u58F3\u884C\u674E\u7BB1",
+        // Echo: Grabbed Hard-Shell Luggage
+        "\u6293\u4F4F\u5BA0\u7269\u7BB1",
+        // Echo: Grabbed Pet Carrier
+        "BountySuitcase",
+        // BC's bounty mini-game
+        "BountySuitcaseEmpty"
+      ]);
+      MARKER_SLOTS = /* @__PURE__ */ new Set(["ItemMisc", "ItemHandheld"]);
+    }
+  });
+
+  // src/worn-states.ts
+  function gagEffects() {
+    const table = globalThis.SpeechGagLevelLookup;
+    return table && typeof table === "object" ? Object.keys(table) : ["GagVeryLight", "GagEasy", "GagLight", "GagNormal", "GagMedium", "GagHeavy", "GagVeryHeavy", "GagTotal", "GagTotal2", "GagTotal3", "GagTotal4"];
+  }
+  function wornKey(kind, what) {
+    return kind === "state" ? what : `${kind}:${what}`;
+  }
+  function isWornKey(v) {
+    if (typeof v !== "string" || !v || v.length > 60) return false;
+    const m = /^(tag|item):([a-z0-9 ]+)$/.exec(v);
+    return m ? !!m[2].trim() : WORN_STATES.some((w) => w.key === v);
+  }
+  function* readWorn(text2, lead, rest) {
+    const found = (re, worn, off2) => {
+      const m = re.exec(text2);
+      if (!m) return null;
+      const w = worn(m);
+      return w ? { index: m.index, length: m[0].length, worn: w, off: off2 } : null;
+    };
+    const tries = [];
+    for (const s of WORN_STATES) {
+      tries.push(found(new RegExp(String.raw`\b${lead} (?:${s.on.join("|")})\b`), () => s.key, false));
+      tries.push(found(new RegExp(String.raw`\b${lead} (?:${s.off.join("|")})\b`), () => s.key, true));
+      if (s.nouns) {
+        tries.push(found(new RegExp(String.raw`\b${lead} ${WEAR} ${ARTICLE} ${s.nouns}\b`), () => s.key, false));
+        tries.push(found(new RegExp(String.raw`\b${lead} (?:your|the|her) ${s.nouns}s? ${COMES_OFF}`), () => s.key, true));
+        tries.push(found(new RegExp(String.raw`\b${lead} ${OFF_WEAR} ${ARTICLE} ${s.nouns}\b`), () => s.key, true));
+      }
+    }
+    tries.push(found(new RegExp(String.raw`\b${lead} ${WEAR} ${TAGGED}\b`), (m) => wornKey("tag", m[1]), false));
+    tries.push(found(new RegExp(String.raw`\b${lead} ${TAGGED} ${COMES_OFF}`), (m) => wornKey("tag", m[1]), true));
+    const named = (m) => {
+      const name = m[1].trim();
+      return name && name.length <= 40 && name.split(" ").length <= 4 && !NOT_AN_ITEM.test(name) ? wornKey("item", name) : null;
+    };
+    tries.push(found(new RegExp(String.raw`\b${lead} ${WEAR_NAMED} (?:the|your|a|an) ([a-z0-9][a-z0-9 ]*?)${rest}`), named, false));
+    tries.push(found(new RegExp(String.raw`\b${lead} (?:your|the) ([a-z0-9][a-z0-9 ]*?) ${COMES_OFF}`), named, true));
+    tries.push(found(new RegExp(String.raw`\b${lead} ${OFF_WEAR} (?:the|your) ([a-z0-9][a-z0-9 ]*?)${rest}`), named, true));
+    for (const t of tries) if (t) yield t;
+  }
+  function describeWorn(worn, off2, subject) {
+    const p = subject === "you" ? "your" : "their";
+    const state = WORN_STATES.find((w) => w.key === worn);
+    if (state) return (off2 ? state.says.off : state.says.on).replace("{s}", subject).replace("{p}", p);
+    const [kind, what] = [worn.slice(0, worn.indexOf(":")), worn.slice(worn.indexOf(":") + 1)];
+    if (kind === "tag") return off2 ? `something tagged "${what}" comes off` : `${subject} wear something tagged "${what}"`;
+    return off2 ? `"${what}" comes off ${subject === "you" ? "you" : "them"}` : `${subject} wear "${what}"`;
+  }
+  function wornItems() {
+    const all = Array.isArray(Player?.Appearance) ? Player.Appearance : [];
+    return all.filter((i) => i?.Asset && !isIgnoredItem(String(i.Asset.Group?.Name ?? ""), i.Asset));
+  }
+  function wornNow(worn, items = wornItems()) {
+    const state = WORN_STATES.find((w) => w.key === worn);
+    if (state) return state.test(items);
+    const at2 = worn.indexOf(":");
+    const kind = worn.slice(0, at2), what = worn.slice(at2 + 1);
+    if (kind === "tag") {
+      const tag = `[echs:${what}]`;
+      return items.some((i) => [i?.Craft?.Name, i?.Craft?.Description].some((t) => String(t ?? "").toLowerCase().replace(/\s+/g, "").includes(tag.replace(/\s+/g, ""))));
+    }
+    if (kind === "item") return items.some((i) => [i?.Craft?.Name, i?.Asset?.Description, i?.Asset?.Name].some((t) => holds(t, what)));
+    return false;
+  }
+  var hasEffect, anyEffect, inSlot, BOUND, FREED, WORN_STATES, WEAR, WEAR_NAMED, ARTICLE, COMES_OFF, OFF_WEAR, TAGGED, NOT_AN_ITEM, words, holds, WORN_LIST;
+  var init_worn_states = __esm({
+    "src/worn-states.ts"() {
+      "use strict";
+      init_ignored_items();
+      hasEffect = (item2, effects) => {
+        try {
+          if (typeof InventoryItemHasEffect === "function") return effects.some((e) => InventoryItemHasEffect(item2, e, true));
+        } catch {
+        }
+        const all = [...item2?.Property?.Effect ?? [], ...item2?.Asset?.Effect ?? []];
+        return effects.some((e) => all.includes(e));
+      };
+      anyEffect = (effects) => (items) => items.some((i) => hasEffect(i, effects));
+      inSlot = (slots) => (items) => items.some((i) => slots.includes(i?.Asset?.Group?.Name));
+      BOUND = String.raw`(?:tied|bound|cuffed|restrained|locked|chained|tied up|bound up)`;
+      FREED = String.raw`(?:free|freed|untied|unbound|released|uncuffed|unlocked)`;
+      WORN_STATES = [
+        {
+          key: "blind",
+          on: [String.raw`you (?:are|get|have been) (?:blindfolded|hooded|blinded|blind)`, "you cannot see", "your eyes are covered"],
+          off: ["you can see again", "you are no longer blind(?:folded)?", "your eyes are uncovered"],
+          nouns: "(?:blindfold|hood)",
+          says: { on: "{s} cannot see", off: "{s} can see again" },
+          // Medium and up, so a see-through veil (BlindLight) does not count.
+          test: anyEffect(["BlindNormal", "BlindHeavy", "BlindTotal"])
+        },
+        {
+          key: "deaf",
+          on: [String.raw`you (?:are|get) (?:deafened|deaf)`, "you cannot hear", String.raw`your ears are (?:covered|plugged|blocked)`],
+          off: ["you can hear again", "you are no longer deaf(?:ened)?"],
+          nouns: String.raw`(?:earplugs?|ear plugs?|headphones|earmuffs)`,
+          says: { on: "{s} cannot hear", off: "{s} can hear again" },
+          test: anyEffect(["DeafNormal", "DeafHeavy", "DeafTotal"])
+        },
+        {
+          key: "gagged",
+          on: [String.raw`you (?:are|get) gagged`, String.raw`your mouth is (?:gagged|filled|stuffed|taped|taped shut)`],
+          off: [String.raw`you (?:are|get) ungagged`, "you are no longer gagged"],
+          nouns: "gag",
+          says: { on: "{s} are gagged", off: "{s} are ungagged" },
+          test: (items) => anyEffect(gagEffects())(items)
+        },
+        {
+          key: "hands",
+          on: [String.raw`your (?:hands|arms|wrists) are ${BOUND}`, String.raw`you (?:are|get) (?:tied|bound) up`],
+          off: [String.raw`your (?:hands|arms|wrists) are ${FREED}`, String.raw`you (?:are|get) (?:untied|unbound)`],
+          nouns: String.raw`(?:mittens|armbinder|straitjacket|handcuffs|cuffs)`,
+          says: { on: "{p} hands are bound", off: "{p} hands are free" },
+          // BC's "can't use your hands" (Block): arms bound, mittens, a straitjacket.
+          test: anyEffect(["Block"])
+        },
+        {
+          key: "legs",
+          on: [String.raw`your (?:legs|ankles|feet) are ${BOUND}`, "you cannot walk"],
+          off: [String.raw`your (?:legs|ankles|feet) are ${FREED}`, "you can walk again"],
+          says: { on: "{s} cannot walk", off: "{s} can walk again" },
+          // BC's CanWalk: Freeze, Tethered or Mounted.
+          test: anyEffect(["Freeze", "Tethered", "Mounted"])
+        },
+        {
+          key: "leashed",
+          on: [String.raw`you (?:are|get) (?:leashed|on a leash|put on a leash)`],
+          off: [String.raw`you (?:are|get) (?:unleashed|off (?:the|your) leash|taken off (?:the|your) leash)`],
+          nouns: "leash",
+          says: { on: "{s} are on a leash", off: "{s} are off the leash" },
+          test: (items) => anyEffect(["IsLeashed"])(items) || items.some((i) => i?.Asset?.Group?.Name === "ItemNeckRestraints" && hasEffect(i, ["Leash"]))
+        },
+        {
+          key: "caged",
+          on: [String.raw`you (?:are|get) (?:caged|boxed|enclosed|locked (?:in|inside) (?:a|the) (?:cage|box|crate))`, String.raw`you are in (?:a|the) (?:cage|box|crate)`],
+          off: [String.raw`you (?:are|get) (?:let out|released) (?:of|from) (?:the|your|a) (?:cage|box|crate)`, String.raw`you (?:are|get) let out`],
+          says: { on: "{s} are shut in a cage or box", off: "{s} are let out" },
+          test: anyEffect(["Enclose", "OneWayEnclose"])
+        },
+        {
+          key: "chaste",
+          on: [String.raw`you (?:are|get) (?:locked )?in chastity`],
+          off: [String.raw`you (?:are|get) (?:out of|let out of|released from) chastity`],
+          nouns: String.raw`chastity(?: belt| cage| bra)?`,
+          says: { on: "{s} are in chastity", off: "{s} are out of chastity" },
+          test: anyEffect(["Chaste", "BreastChaste"])
+        },
+        {
+          key: "plugged",
+          on: [String.raw`you (?:are|get) plugged`],
+          off: [String.raw`you (?:are|get) unplugged`],
+          nouns: String.raw`(?:butt ?)?plug`,
+          says: { on: "{s} are plugged", off: "{s} are unplugged" },
+          test: anyEffect(["IsPlugged"])
+        },
+        {
+          key: "vibe",
+          on: [String.raw`your (?:vibrator|vibe|toy|egg|plug) (?:is|turns|starts|comes|gets turned) (?:on|running|buzzing|vibrating)`, "you are vibrating"],
+          off: [String.raw`your (?:vibrator|vibe|toy|egg|plug) (?:stops|turns off|is (?:off|turned off|switched off))`],
+          says: { on: "{p} toy is running", off: "{p} toy stops" },
+          test: anyEffect(["Vibrating"])
+        },
+        {
+          key: "collar",
+          on: [String.raw`you (?:are|get) collared`],
+          off: [String.raw`you (?:are|get) uncollared`],
+          nouns: "collar",
+          says: { on: "{s} wear a collar", off: "{p} collar comes off" },
+          // A slot, not an effect: nothing in BC marks a collar.
+          test: inSlot(["ItemNeck"])
+        }
+      ];
+      WEAR = String.raw`you (?:wear|are wearing|have on|put on|are put in|get put in|are in)`;
+      WEAR_NAMED = String.raw`you (?:wear|are wearing|have on|put on)`;
+      ARTICLE = String.raw`(?:a|an|your|the|any|some)`;
+      COMES_OFF = String.raw`(?:comes? off|is (?:taken off|removed)|are (?:taken off|removed)|gets? (?:taken off|removed))`;
+      OFF_WEAR = String.raw`you (?:take off|remove|are no longer wearing|no longer wear|stop wearing)`;
+      TAGGED = String.raw`(?:anything|something|an item|any item|the item|your item|items?) tagged ([a-z0-9]+)`;
+      NOT_AN_ITEM = /^(?:nothing|anything|something|it|this|that|them|clothes|clothing|everything|what i|whatever|more|less)$|^(?:same|right|wrong)\b/;
+      words = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      holds = (haystack, needle) => ` ${words(haystack)} `.includes(` ${needle} `);
+      WORN_LIST = WORN_STATES.map((w) => w.says.on.replace("{s} ", "").replace("{p} ", "")).join(", ");
+    }
+  });
+
   // src/compulsion-kinds.ts
   function saidWord(line, word) {
     const key2 = wordKey(word).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -2777,7 +2999,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
     }
   }
-  var kindOf, MAX_WAKE_DELAY_MS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, COND_ARRIVE, COND_SPEAK, COND_ACTS, UNTIL_REST, ENTER_VERB, COND_ENTER_ANY, COND_ENTER_NAMED, COND_ORGASM, COND_SAY, NOT_A_NAME, wordKey, roomKey, titled, MAX_OWN_WORDS, NOT_GESTURE, COND_EMOTE_OBJ, BARE_GESTURES, COND_EMOTE_BARE, EMOTE_FILLER, gestureWords, third, isPositive, WATCHED, pick, COMPULSION_KINDS, COMPULSION_STARTS;
+  var kindOf, wornWas, wornFiredAt, WORN_REST_MS, MAX_WAKE_DELAY_MS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, COND_ARRIVE, COND_SPEAK, COND_ACTS, UNTIL_REST, ENTER_VERB, COND_ENTER_ANY, COND_ENTER_NAMED, COND_ORGASM, COND_SAY, NOT_A_NAME, wordKey, roomKey, titled, MAX_OWN_WORDS, NOT_GESTURE, COND_EMOTE_OBJ, BARE_GESTURES, COND_EMOTE_BARE, EMOTE_FILLER, gestureWords, third, isPositive, WATCHED, pick, COMPULSION_KINDS, COMPULSION_STARTS;
   var init_compulsion_kinds = __esm({
     "src/compulsion-kinds.ts"() {
       "use strict";
@@ -2786,7 +3008,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_clock();
       init_trigger_options();
       init_words();
+      init_worn_states();
       kindOf = (def) => def;
+      wornWas = /* @__PURE__ */ new Map();
+      wornFiredAt = /* @__PURE__ */ new Map();
+      WORN_REST_MS = 15e3;
       MAX_WAKE_DELAY_MS = 864e5;
       COND_LEAD = String.raw`(?:whenever|every time|each time|any time|when|as soon as|the moment|once)`;
       EVERY_LEAD = /^\s*(?:whenever|every time|each time|any time)\b/;
@@ -2827,7 +3053,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       third = (v) => /[^aeiou]y$/.test(v) ? `${v.slice(0, -1)}ies` : /(?:sh|ch|x|z|s)$/.test(v) ? `${v}es` : `${v}s`;
       isPositive = (v) => typeof v === "number" && v > 0;
       WATCHED = { watchName: (v) => typeof v === "string", watchMember: (v) => typeof v === "number" };
-      pick = (from, lead, words = (a) => a.label) => from.map((a) => ({ label: words(a), phrase: `${lead} ${words(a)}, ` }));
+      pick = (from, lead, words2 = (a) => a.label) => from.map((a) => ({ label: words2(a), phrase: `${lead} ${words2(a)}, ` }));
       COMPULSION_KINDS = [
         kindOf({
           kind: "wake",
@@ -2994,9 +3220,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
             if (act?.pose && c.watchName === "*") {
               return `when ${subject === "they" ? act.pose.self.replace(/\byou\b/g, "they").replace(/\byour\b/g, "their") : act.pose.self}`;
             }
-            let words = act ? toDoer ? act.base : act.label : "does something to you";
-            if (c.actPart) words = words.replace(/\byou$/, `your ${c.actPart}`);
-            return `when ${who} ${subject === "they" ? words.replace(/\byou\b/, "them").replace(/\byour\b/, "their") : words}`;
+            let words2 = act ? toDoer ? act.base : act.label : "does something to you";
+            if (c.actPart) words2 = words2.replace(/\byou$/, `your ${c.actPart}`);
+            return `when ${who} ${subject === "they" ? words2.replace(/\byou\b/, "them").replace(/\byour\b/, "their") : words2}`;
           },
           popup: [
             {
@@ -3054,14 +3280,59 @@ One of mods you are using is using an old version of SDK. It will work for now b
           // clicks fire it ten times.
           restMs: 15e3
         }),
+        // Something she has on, or that comes off (v1.82.0, worn-states.ts; DW job17 item 13). Asked every 5 s, as
+        // the clock is: it goes off when the thing changes to what it waits for, from anyone, her own hands too.
+        kindOf({
+          kind: "worn",
+          fields: { worn: isWornKey, wornOff: (v) => v === true },
+          *read(text2) {
+            for (const c of readWorn(text2, COND_LEAD, UNTIL_REST)) {
+              yield { index: c.index, length: c.length, asks: { worn: c.worn, off: c.off }, every: EVERY_LEAD.test(text2.slice(c.index)) || void 0 };
+            }
+          },
+          keep: ({ worn, off: off2 }) => ({ worn, ...off2 ? { wornOff: true } : {} }),
+          says: (c, { subject }) => `when ${describeWorn(c.worn ?? "", !!c.wornOff, subject)}`,
+          popup: [
+            {
+              id: "wear",
+              label: `whenever you can't see, \u2026 (or gagged, a collar, "anything tagged pet", "the leather collar"\u2026)`,
+              phrase: "whenever you cannot see, ",
+              finish: `what they will do. Or: ${WORN_LIST}; "anything tagged pet" (a crafted item with [echs:pet] in its name or description); "the leather collar" (an item by name)`,
+              sample: "whenever you cannot see, you will kneel"
+            },
+            {
+              id: "wear-off",
+              label: "when your gag comes off, \u2026 (or your collar, your blindfold\u2026)",
+              phrase: "when your gag comes off, ",
+              finish: "what they will do",
+              sample: "when your gag comes off, you will kneel"
+            }
+          ],
+          begin: (t) => {
+            wornWas.set(t.key, wornNow(t.worn ?? ""));
+          },
+          state: (t, now) => {
+            const is = wornNow(t.worn ?? "");
+            const was = wornWas.get(t.key);
+            if (was === void 0) wornWas.set(t.key, is);
+            if (was === void 0 || is === was) return "wait";
+            if (is === !t.wornOff) return now - (wornFiredAt.get(t.key) ?? 0) < WORN_REST_MS ? "wait" : "due";
+            wornWas.set(t.key, is);
+            return "wait";
+          },
+          next: (t, now) => {
+            wornWas.set(t.key, wornNow(t.worn ?? ""));
+            wornFiredAt.set(t.key, now);
+          }
+        }),
         kindOf({
           kind: "emote",
           fields: { ...WATCHED, emote: (v) => typeof v === "string" && gestureWords(v).length > 0 && v.length <= 60 },
           *read(text2) {
             yield* clause(COND_EMOTE_OBJ, text2, (m) => ({ who: m[1], gesture: keptGesture(m[2], m[3], m[4]) }));
             yield* clause(COND_EMOTE_BARE, text2, (m) => {
-              const words = m[2].split(" ");
-              return { who: m[1], gesture: keptGesture(words[0], words[1] ?? "", words[2] ?? "") };
+              const words2 = m[2].split(" ");
+              return { who: m[1], gesture: keptGesture(words2[0], words2[1] ?? "", words2[2] ?? "") };
             });
           },
           keep: ({ gesture }) => ({ emote: gesture }),
@@ -4171,8 +4442,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function tellPlayer(message) {
     printLine(plainText(message));
   }
-  function tellPlayerWithLink(message, url, words) {
-    printLine(`${plainText(message)} <a href="${plainText(url).replace(/"/g, "&quot;")}" target="_blank" rel="noopener">${plainText(words)}</a>`);
+  function tellPlayerWithLink(message, url, words2) {
+    printLine(`${plainText(message)} <a href="${plainText(url).replace(/"/g, "&quot;")}" target="_blank" rel="noopener">${plainText(words2)}</a>`);
   }
   function printLine(html) {
     if (typeof ChatRoomSendLocal !== "function") return;
@@ -8654,13 +8925,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!pet) return { send: msg };
     const a = animalOf(pet.animal);
     if (!a) return { send: msg };
-    const words = icWords(msg);
-    if (!words.length) return { send: msg };
+    const words2 = icWords(msg);
+    if (!words2.length) return { send: msg };
     if (pet.level === "translated") return { send: translate(msg, a) };
     if (pet.level === "mixed") {
-      return words.some((w) => isSound(w, a)) ? { send: msg } : { hold: `The words won't leave you without ${a.plural} among them.` };
+      return words2.some((w) => isSound(w, a)) ? { send: msg } : { hold: `The words won't leave you without ${a.plural} among them.` };
     }
-    return words.every((w) => isSound(w, a)) ? { send: msg } : { hold: `Only ${a.plural} will come out.` };
+    return words2.every((w) => isSound(w, a)) ? { send: msg } : { hold: `Only ${a.plural} will come out.` };
   }
   function gate3(args, index, next) {
     if (!current || isForcedSpeech() || typeof args[index] !== "string") return next(args);
@@ -11353,11 +11624,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function probeRecord() {
     return { lastProbeAt: session.lastProbeAt, found: session.probeFound, sinceFind: session.probesSinceFind };
   }
-  function noteProbe(at2, found, words = []) {
+  function noteProbe(at2, found, words2 = []) {
     if (session.probeFound) session.probesSinceFind++;
     session.lastProbeAt = at2;
     if (found) session.probeFound = true;
-    for (const id of words) if (!session.revealedIds.includes(id)) session.revealedIds.push(id);
+    for (const id of words2) if (!session.revealedIds.includes(id)) session.revealedIds.push(id);
   }
   function claimRecord() {
     return { lastClaimAt: session.lastClaimAt, revealed: [...session.revealedIds] };
@@ -13377,7 +13648,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.81.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.82.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -13456,7 +13727,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.81.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.82.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -13505,7 +13776,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.81.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.82.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -14372,42 +14643,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
-  // src/ignored-items.ts
-  function isIgnoredItemName(group, name) {
-    return MARKER_SLOTS.has(group) && IGNORED_NAMES.has(name);
-  }
-  function isIgnoredItem(group, asset) {
-    return MARKER_SLOTS.has(group) && (asset?.Visible === false || IGNORED_NAMES.has(String(asset?.Name ?? "")));
-  }
-  var IGNORED_NAMES, MARKER_SLOTS;
-  var init_ignored_items = __esm({
-    "src/ignored-items.ts"() {
-      "use strict";
-      IGNORED_NAMES = /* @__PURE__ */ new Set([
-        "\u8D34\u8D34",
-        // Echo: Cuddle
-        "\u625B\u8D77\u6765\u7684\u9EBB\u888B",
-        // Echo: Carried sack
-        "\u62C9\u7D27\u7684\u7275\u7EF3",
-        // Echo: Pulled Leash
-        "\u62C9\u7D27\u7684\u94FE\u5B50",
-        // Echo: Pulled Chain
-        "\u6293\u4F4F\u63A8\u8F66",
-        // Echo: Grabbed Trolley
-        "\u6293\u4F4F\u884C\u674E\u7BB1",
-        // Echo: Grabbed Luggage
-        "\u6293\u4F4F\u786C\u58F3\u884C\u674E\u7BB1",
-        // Echo: Grabbed Hard-Shell Luggage
-        "\u6293\u4F4F\u5BA0\u7269\u7BB1",
-        // Echo: Grabbed Pet Carrier
-        "BountySuitcase",
-        // BC's bounty mini-game
-        "BountySuitcaseEmpty"
-      ]);
-      MARKER_SLOTS = /* @__PURE__ */ new Set(["ItemMisc", "ItemHandheld"]);
-    }
-  });
-
   // src/trigger-conditions.ts
   function describeConditionFor(c, installerId, subject) {
     const who = c.watchName === "*" ? "anyone" : c.watchMember === installerId ? subject === "they" ? "you" : "the one who set it" : c.watchName ? c.watchName.replace(/(^|\s)([a-z])/g, (_m, sp, ch) => sp + ch.toUpperCase()) : "someone";
@@ -15083,9 +15318,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!PLACE.test(rest) && !ALL_OVER.test(rest) && !verb && !STROKE2.test(rest)) return null;
     const activity = withVerb(kind, verb);
     if (ALL_OVER.test(rest)) return fit({ activity, part: "all" });
-    const words = /\byour ([a-z]+)\b/g;
+    const words2 = /\byour ([a-z]+)\b/g;
     let w;
-    while (w = words.exec(rest)) {
+    while (w = words2.exec(rest)) {
       const word = w[1];
       if (phantomZone(word)) return fit({ activity, part: word });
       if (phantomZone(`${word}s`)) return fit({ activity, part: `${word}s` });
@@ -15511,8 +15746,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/voice-activities.ts
   function verbParts(v) {
-    const words = actPartWords();
-    return v.parts ? words.filter((w) => v.parts.includes(w)) : words.filter((w) => !LISTED_ONLY.has(w));
+    const words2 = actPartWords();
+    return v.parts ? words2.filter((w) => v.parts.includes(w)) : words2.filter((w) => !LISTED_ONLY.has(w));
   }
   function partGroups(word) {
     return word ? ACT_PARTS[word] ?? [] : [];
@@ -18012,11 +18247,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return { sense: o.sense * factor, count: o.count, effect: o.effect * factor, hint: o.hint * factor, word: o.word * factor };
   }
   function hintFor(phrase) {
-    const words = normalize(phrase).split(" ").filter(Boolean);
-    if (!words.length) return "a word they can't shape";
-    const letter = words[0][0].toUpperCase();
-    if (words.length > 1) return `a phrase of ${NUMBER_WORDS3[words.length] ?? words.length} words, starting with ${letter}`;
-    const n = words[0].length;
+    const words2 = normalize(phrase).split(" ").filter(Boolean);
+    if (!words2.length) return "a word they can't shape";
+    const letter = words2[0][0].toUpperCase();
+    if (words2.length > 1) return `a phrase of ${NUMBER_WORDS3[words2.length] ?? words2.length} words, starting with ${letter}`;
+    const n = words2[0].length;
     return `${n <= 4 ? "a short word" : n <= 7 ? "a word" : "a long word"} starting with ${letter}`;
   }
   function foundId(t) {
@@ -18346,9 +18581,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
         return "";
     }
     const says = compulsionKind(cue.kind).says({ fireOn: cue.kind, watchName: who === "anyone" ? "*" : who, act: cue.act }, { subject, who, toDoer: doerIsReader });
-    let words = says.replace(/^when /, "");
-    if (cue.part) words = words.replace(/\b(you|them)$/, subject === "you" ? `your ${cue.part}` : `their ${cue.part}`);
-    return words;
+    let words2 = says.replace(/^when /, "");
+    if (cue.part) words2 = words2.replace(/\b(you|them)$/, subject === "you" ? `your ${cue.part}` : `their ${cue.part}`);
+    return words2;
   }
   var UNTIL, WHO2, PLAIN, ORGASM, SNAP, SAYS, NOT_A_WORD2;
   var init_end_cue = __esm({
@@ -18548,9 +18783,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function checkEndTimes(now = Date.now()) {
     loadEndOrders(now);
     for (const o of [...orders]) if (o.endAt && now >= o.endAt) finish2(o, "Your time is up. It lets go of you.", "time", now);
-    const holds2 = (o) => o.trigger ? triggerHolding(o.trigger) : o.ids.some((id) => appliedSuggestions().includes(id) || isCarried(id));
-    if (now >= graceUntil && orders.some((o) => !holds2(o))) {
-      orders = orders.filter(holds2);
+    const holds3 = (o) => o.trigger ? triggerHolding(o.trigger) : o.ids.some((id) => appliedSuggestions().includes(id) || isCarried(id));
+    if (now >= graceUntil && orders.some((o) => !holds3(o))) {
+      orders = orders.filter(holds3);
       save();
     }
   }
@@ -18794,8 +19029,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (!found) break;
       const { option: option2, match: m } = found;
       if (option2) options.push(option2);
-      const words = m[0].trim().split(" ").filter(Boolean);
-      if (words.length) raw = raw.replace(new RegExp(String.raw`(?:[\s,;:.!?-]*\b(?:and|then|so)\b)?[\s,;:.!?-]*${words.join(String.raw`[^a-z0-9]+`)}[\s,;:.!?-]*`, "i"), " ");
+      const words2 = m[0].trim().split(" ").filter(Boolean);
+      if (words2.length) raw = raw.replace(new RegExp(String.raw`(?:[\s,;:.!?-]*\b(?:and|then|so)\b)?[\s,;:.!?-]*${words2.join(String.raw`[^a-z0-9]+`)}[\s,;:.!?-]*`, "i"), " ");
       rest = (rest.slice(0, m.index) + " " + rest.slice(m.index + m[0].length)).replace(/\s+/g, " ").replace(/(?:\s*\b(?:and|then|so)\b)+\s*$/, "").trim();
     }
     return { rest, raw, options };
@@ -19021,9 +19256,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const hit = currentRules().filter((r) => r.kind === rel.kind && mine(r) && ("all" in rel || ruleKey(r.text) === ruleKey(rel.text)));
     if (!hit.length || !mentionsAnyName(line, playerOwnNames())) return false;
     dropRules(hit);
-    const words = hit.map((r) => `"${r.text}"`).join(", ");
-    tellPlayer(rel.kind === "ban" ? `${words} can come out of you again.` : `Your words come out without ${words} again.`);
-    tellHypnotist2(sender, `[suggestion] That speech rule is gone: ${words}.`);
+    const words2 = hit.map((r) => `"${r.text}"`).join(", ");
+    tellPlayer(rel.kind === "ban" ? `${words2} can come out of you again.` : `Your words come out without ${words2} again.`);
+    tellHypnotist2(sender, `[suggestion] That speech rule is gone: ${words2}.`);
     return true;
   }
   function sayNowForSubject(sender, content, text2, times) {
@@ -19117,24 +19352,24 @@ One of mods you are using is using an old version of SDK. It will work for now b
     for (const chunk of String(content ?? "").split(CLAUSE_SPLIT)) {
       const seg = chunk.trim();
       if (!seg) continue;
-      let words = seg.split(/\s+/);
-      while (words.length) {
+      let words2 = seg.split(/\s+/);
+      while (words2.length) {
         let i = 0;
-        while (i < words.length && isFiller(words[i])) i++;
+        while (i < words2.length && isFiller(words2[i])) i++;
         const lead = [];
-        while (i < words.length && isName(words[i])) lead.push(bareWord(words[i++]));
+        while (i < words2.length && isName(words2[i])) lead.push(bareWord(words2[i++]));
         let cut = -1;
-        for (let j = i + 1; j < words.length; j++) {
-          const before = bareWord(words[j - 1]);
-          if (isName(words[j]) && !OBJECT_MARKERS.has(before) && !OBJECT_VERBS.has(before)) {
+        for (let j = i + 1; j < words2.length; j++) {
+          const before = bareWord(words2[j - 1]);
+          if (isName(words2[j]) && !OBJECT_MARKERS.has(before) && !OBJECT_VERBS.has(before)) {
             cut = j;
             break;
           }
         }
-        const end = cut === -1 ? words.length : cut;
-        out.push({ lead, body: words.slice(i, end).join(" ") });
+        const end = cut === -1 ? words2.length : cut;
+        out.push({ lead, body: words2.slice(i, end).join(" ") });
         if (cut === -1) break;
-        words = words.slice(cut);
+        words2 = words2.slice(cut);
       }
     }
     return out;
@@ -19276,8 +19511,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   }
   function afterSaidWord(raw, word) {
-    const words = word.split(" ").filter(Boolean).join("[^a-z0-9]+");
-    const m = new RegExp(String.raw`\b(?:say|utter|use|speak)\b[^a-z0-9]+(?:the (?:words?|phrase)[^a-z0-9]+)?["'“‘]?${words}(?:e?s)?\b["'”’]?`, "i").exec(raw);
+    const words2 = word.split(" ").filter(Boolean).join("[^a-z0-9]+");
+    const m = new RegExp(String.raw`\b(?:say|utter|use|speak)\b[^a-z0-9]+(?:the (?:words?|phrase)[^a-z0-9]+)?["'“‘]?${words2}(?:e?s)?\b["'”’]?`, "i").exec(raw);
     return m ? raw.slice(m.index + m[0].length) : raw;
   }
   function conditionStartHeld(sender, content, parsed, condition, decide2) {
@@ -20189,8 +20424,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return isTestingMode() && fullRequested;
   }
   function describeTriggerList(fullRequested) {
-    const words = listReleaseWords().map((r) => `"${r.word}" (${r.byName})`);
-    const release = words.length ? [`Release words: ${words.join(", ")}. Anyone saying one wakes you from that hypnotist's trance.`] : [];
+    const words2 = listReleaseWords().map((r) => `"${r.word}" (${r.byName})`);
+    const release = words2.length ? [`Release words: ${words2.join(", ")}. Anyone saying one wakes you from that hypnotist's trance.`] : [];
     const all = sweptTriggers();
     if (!all.length) return ["no triggers planted", ...release];
     if (getTriggerView() === "hidden") return [triggersHiddenLine(all.length), ...release];
@@ -21429,10 +21664,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function wrapText(text2, size) {
     MainCanvas.save();
     MainCanvas.font = helpFont(size);
-    const words = text2.split(/\s+/).filter(Boolean);
+    const words2 = text2.split(/\s+/).filter(Boolean);
     const out = [];
     let line = "";
-    for (const w of words) {
+    for (const w of words2) {
       const trial = line ? `${line} ${w}` : w;
       if (!line || MainCanvas.measureText(trial).width <= HELP_WIDTH) line = trial;
       else {
@@ -21982,6 +22217,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("A real orgasm only. Their own words in chat or a whisper, never OOC."),
       body2(`"Missy, whenever I snap my fingers, ..."   "when anyone rings the bell, ..."`),
       dim("An emote with those words (*snaps her fingers*), or *stars* in a line."),
+      body2(`"Missy, whenever you can't see, ..."   "when your gag comes off, ..."`),
+      dim("Or gagged, can't hear, hands bound, can't walk, leashed, caged, in chastity,"),
+      dim("plugged, toy running, a collar. Whoever puts it on, her too."),
+      body2(`"Missy, whenever you wear anything tagged pet, ..."   "...the leather collar, ..."`),
+      dim("Tagged: a crafted item with [echs:pet] in its name or description."),
       body2(`"Missy, when anyone kisses you, ..."   "when Rei spanks you, ..."`),
       dim("Or touches, hugs, pets, slaps, tickles, pinches, gropes, licks, bites,"),
       dim("kicks you, pulls your hair, fucks you, sucks you, sucks your strap-on or cock,"),
@@ -23001,9 +23241,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     });
   }
   function rowMatches(row) {
-    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const words2 = query.toLowerCase().split(/\s+/).filter(Boolean);
     const text2 = `${row.label} ${row.tip ?? ""}`.toLowerCase();
-    return words.length > 0 && words.every((w) => text2.includes(w));
+    return words2.length > 0 && words2.every((w) => text2.includes(w));
   }
   function search(items, text2) {
     query = text2.trim();
@@ -24568,7 +24808,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.81.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.82.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -24641,7 +24881,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.81.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.82.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -25627,12 +25867,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function receiveKeyholderFields(sender, message) {
     const held = levelFromWire(message?.keyLevel, message?.keyholder);
-    const before = holds.get(sender);
+    const before = holds2.get(sender);
     if (message?.keyholder === "none" || message?.keyLevel === "none") {
-      holds.delete(sender);
+      holds2.delete(sender);
       snapshots.delete(sender);
-    } else if (held) holds.set(sender, held);
-    const after = holds.get(sender);
+    } else if (held) holds2.set(sender, held);
+    const after = holds2.get(sender);
     if (message?.keysChanged === true && after !== before) {
       const name = roomName(sender);
       tellPlayer(
@@ -25676,7 +25916,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   }
   function heldKeys() {
-    return [...holds.entries()].filter(([id]) => roomCharacter(id)).map(([id, mode]) => ({ id, name: roomName(id), mode }));
+    return [...holds2.entries()].filter(([id]) => roomCharacter(id)).map(([id, mode]) => ({ id, name: roomName(id), mode }));
   }
   function settingsOf(member) {
     return snapshots.get(member)?.snap ?? null;
@@ -25749,7 +25989,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function requestRemoveTrigger(member, id) {
     ask(member, { action: "remove-trigger", id });
   }
-  var KEY_LEVEL_WORDS, KEY_REQUEST_GAP_MS, KEY_REQUEST_SINCE, requestedFrom, lockAskedBy, holds, snapshots, results, askedAt2, SETTINGS_ASK_MS, keysAskedOf;
+  var KEY_LEVEL_WORDS, KEY_REQUEST_GAP_MS, KEY_REQUEST_SINCE, requestedFrom, lockAskedBy, holds2, snapshots, results, askedAt2, SETTINGS_ASK_MS, keysAskedOf;
   var init_keyholder = __esm({
     "src/keyholder.ts"() {
       "use strict";
@@ -25786,7 +26026,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       KEY_REQUEST_SINCE = "1.16.1";
       requestedFrom = /* @__PURE__ */ new Map();
       lockAskedBy = /* @__PURE__ */ new Map();
-      holds = /* @__PURE__ */ new Map();
+      holds2 = /* @__PURE__ */ new Map();
       snapshots = /* @__PURE__ */ new Map();
       results = /* @__PURE__ */ new Map();
       askedAt2 = /* @__PURE__ */ new Map();
@@ -26391,13 +26631,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
           args: "[<name|number> blocked|normal|toy]",
           Description: "Block someone from hypnotizing you, or give them toy access; with nothing after it, lists who has a level",
           Action: (args) => {
-            const words = (args ?? "").trim().split(/\s+/).filter(Boolean);
-            if (!words.length || words.length === 1 && words[0].toLowerCase() === "list") {
+            const words2 = (args ?? "").trim().split(/\s+/).filter(Boolean);
+            if (!words2.length || words2.length === 1 && words2[0].toLowerCase() === "list") {
               for (const line of describeAccess()) reply2(line);
               return;
             }
-            const level2 = toAccessLevel((words[words.length - 1] ?? "").toLowerCase());
-            const token = words.slice(0, -1).join(" ");
+            const level2 = toAccessLevel((words2[words2.length - 1] ?? "").toLowerCase());
+            const token = words2.slice(0, -1).join(" ");
             if (!level2 || !token) {
               reply2("Usage: /echs access <name or member number> blocked|normal|toy");
               return;
@@ -26418,15 +26658,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
           args: `[add <name|number> [${KEY_LEVEL_ARGS}] | remove <name|number> | owner <off|${KEY_LEVEL_ARGS}> | request <name> [${KEY_LEVEL_ARGS}]]`,
           Description: "Choose who may change your ECHS settings for you (minimal = only switch off; moderate = also shape your trance; full = everything)",
           Action: (args) => {
-            const words = (args ?? "").trim().split(/\s+/).filter(Boolean);
-            const sub = (words[0] ?? "").toLowerCase();
+            const words2 = (args ?? "").trim().split(/\s+/).filter(Boolean);
+            const sub = (words2[0] ?? "").toLowerCase();
             if (!sub || sub === "list") {
               for (const line of describeKeyholders()) reply2(line);
               return;
             }
             if (sub === "request") {
-              const typedLevel = words.length > 2 ? toKeyMode((words[words.length - 1] ?? "").toLowerCase()) : null;
-              const token = words.slice(1, typedLevel ? -1 : void 0).join(" ");
+              const typedLevel = words2.length > 2 ? toKeyMode((words2[words2.length - 1] ?? "").toLowerCase()) : null;
+              const token = words2.slice(1, typedLevel ? -1 : void 0).join(" ");
               const target = token ? resolveTarget(token) : null;
               if (!target) {
                 reply2(token ? noMatch(token) : `Usage: /echs keyholder request <name> [${KEY_LEVEL_ARGS}]`);
@@ -26455,7 +26695,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
             const lockerNamedFull = !!locker && listKeyholders().some((k) => k.id === locker.id && k.mode === "full");
             const keepsLocker = (what) => reply2(`${locker?.name} locked your settings, so ${what} while the lock holds. Any of your full keyholders can unlock it.`);
             if (sub === "owner") {
-              const word = (words[1] ?? "").toLowerCase();
+              const word = (words2[1] ?? "").toLowerCase();
               const m = word === "off" ? "off" : toKeyMode(word);
               if (!m) {
                 reply2(`Usage: /echs keyholder owner <off|${KEY_LEVEL_ARGS}>`);
@@ -26473,8 +26713,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
               return;
             }
             if (sub === "add" || sub === "remove") {
-              const typedLevel = sub === "add" && words.length > 2 ? toKeyMode((words[words.length - 1] ?? "").toLowerCase()) : null;
-              const token = words.slice(1, typedLevel ? -1 : void 0).join(" ");
+              const typedLevel = sub === "add" && words2.length > 2 ? toKeyMode((words2[words2.length - 1] ?? "").toLowerCase()) : null;
+              const token = words2.slice(1, typedLevel ? -1 : void 0).join(" ");
               if (!token) {
                 reply2(`Usage: /echs keyholder ${sub} <name or member number>${sub === "add" ? ` [${KEY_LEVEL_ARGS}]` : ""}`);
                 return;
@@ -26531,9 +26771,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
           },
           Description: "List the triggers planted in you; add a number to see what one does",
           Action: (args) => {
-            const words = args.trim().toLowerCase().split(/\s+/).filter(Boolean);
-            const full = isTestingMode() && words.includes("full");
-            const number = words.find((w) => w !== "full");
+            const words2 = args.trim().toLowerCase().split(/\s+/).filter(Boolean);
+            const full = isTestingMode() && words2.includes("full");
+            const number = words2.find((w) => w !== "full");
             if (number !== void 0) {
               describeTriggerDetail(Number(number), full).forEach(reply2);
               return;
@@ -27478,14 +27718,14 @@ ${setAsText(set)}`;
     const after = plantedNote(p.subject)?.triggers ?? [];
     const before = new Set((p.before ?? []).map(entryKey));
     const fresh = after.filter((e) => !before.has(entryKey(e)));
-    const words = new Set(after.filter((e) => e.word).map((e) => e.word.toLowerCase()));
+    const words2 = new Set(after.filter((e) => e.word).map((e) => e.word.toLowerCase()));
     let landed = 0;
     const missing = [];
     let compulsions = 0;
     for (const t of p.set.triggers) {
       const word = /^"(.*)"$/.exec(t.label)?.[1];
       if (word) {
-        if (words.has(word.toLowerCase())) landed++;
+        if (words2.has(word.toLowerCase())) landed++;
         else missing.push(t.label);
       } else compulsions++;
     }
@@ -28918,17 +29158,17 @@ ${setAsText(set)}`;
     return stutter + (WORD_SPELLINGS[word] ?? word);
   }
   function phrasePattern(phrase, strict) {
-    const words = phrase.split(" ").filter(Boolean);
-    if (!words.length) return null;
+    const words2 = phrase.split(" ").filter(Boolean);
+    if (!words2.length) return null;
     const parts = [];
-    for (let i = 0; i < words.length; i++) {
-      const pair = words[i + 1] !== void 0 ? PAIR_SPELLINGS[`${words[i]} ${words[i + 1]}`] : void 0;
+    for (let i = 0; i < words2.length; i++) {
+      const pair = words2[i + 1] !== void 0 ? PAIR_SPELLINGS[`${words2[i]} ${words2[i + 1]}`] : void 0;
       if (pair) {
-        parts.push(`(?:${words[i][0]}-)*${pair}`);
+        parts.push(`(?:${words2[i][0]}-)*${pair}`);
         i++;
         continue;
       }
-      parts.push(wordPattern(words[i]));
+      parts.push(wordPattern(words2[i]));
     }
     const body3 = parts.join("[^a-z]+");
     return strict ? `(?<![a-z])${body3}(?![a-z])` : body3;
@@ -29802,11 +30042,11 @@ ${setAsText(set)}`;
     return query2.toLowerCase().split(/\s+/).filter(Boolean);
   }
   function findSuggestions(cats, query2) {
-    const words = findWords(query2);
-    if (!words.length) return [];
+    const words2 = findWords(query2);
+    if (!words2.length) return [];
     const has = (text2) => {
       const t = text2.toLowerCase();
-      return words.every((w) => t.includes(w));
+      return words2.every((w) => t.includes(w));
     };
     const out = [];
     for (const cat of cats) {
@@ -30372,7 +30612,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.81.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.82.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -31787,7 +32027,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.81.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.82.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -31816,7 +32056,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.81.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.82.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -31951,14 +32191,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.81.0"})`);
+      info(`script loaded (v${"1.82.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.81.0",
+          version: "1.82.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -32201,10 +32441,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.81.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.82.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.81.0";
+    page2.__ECHS_LOADED__ = "1.82.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();
