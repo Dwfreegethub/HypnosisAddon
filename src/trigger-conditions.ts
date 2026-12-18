@@ -80,6 +80,7 @@ export function compulsionsFor(
 	member: number,
 	activity = "",
 	isOn: (t: Trigger) => boolean = () => false,
+	group?: string,
 ): Trigger[] {
 	const self = member === Player?.MemberNumber;
 	const kind = compulsionKind(event);
@@ -94,7 +95,7 @@ export function compulsionsFor(
 			const word = all.find((p) => isReactionOf(t, p));
 			if (!word || !isOn(word)) return false;
 		}
-		if (kind?.matches && !kind.matches(t, activity)) return false;
+		if (kind?.matches && !kind.matches(t, activity, group)) return false;
 		if (t.watchName === "*") return true;
 		if (t.watchMember === member) return true;
 		return !!t.watchName && names.includes(t.watchName);

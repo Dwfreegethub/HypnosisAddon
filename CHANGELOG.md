@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.68.2 · 18 December 2026
+
+- **Changed:** a touch compulsion now checks the body part: *"when anyone kisses your neck, kneel"* goes off only on a kiss to the
+  neck. *"when anyone kisses you"* still means anywhere, and ones planted before this version still go off on any part.
+
 ## v1.68.1 · 18 December 2026
 
 - **New:** "until …" works in a planted trigger too: *"your trigger word is silver bell, kneel until I snap my fingers"*. The hold

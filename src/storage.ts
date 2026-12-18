@@ -183,6 +183,8 @@ export interface Trigger {
 	watchMember?: number;
 	/** `act` (v1.16.9): what they do to her, a compulsion-acts.ts key ("kiss", "spank", "any"). */
 	act?: string;
+	/** A touch compulsion's body part (v1.68.2), the word as said: "neck". Absent = any part. */
+	actPart?: string;
 	/** A REACTION (v1.16.13; DW 2026-11-22, "sensitive"): this compulsion belongs to the word trigger
 	 * whose key this is (same installer), and is switched on only while that trigger holds her. */
 	gate?: string;

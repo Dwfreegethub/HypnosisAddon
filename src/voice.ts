@@ -1084,13 +1084,13 @@ const actFiredAt = new Map<string, number>();
 /** Who last set off each arrival, speech or activity compulsion (v1.16.10): they may release it
  * while it holds her. In memory only; after a reload only the planter can. */
 const compulsionSetOffBy = new Map<string, number>();
-function fireEventCompulsions(event: PersonKind, member: number, activity = ""): void {
+function fireEventCompulsions(event: PersonKind, member: number, activity = "", group?: string): void {
 	// A compulsion is post-hypnotic and waits for her to be awake; a reaction (v1.16.13) works while
 	// its word holds her, in or out of trance, as the word itself does.
 	const under = isHypnotized();
 	const now = Date.now();
 	const restMs = compulsionKind(event)?.restMs ?? 0;
-	const due = compulsionsFor(event, member, activity, isTriggerInEffect)
+	const due = compulsionsFor(event, member, activity, isTriggerInEffect, group)
 		.filter((t) => !under || !!t.gate)
 		.filter((t) => now - (actFiredAt.get(t.key) ?? -Infinity) >= restMs);
 	for (const t of due) {
@@ -1137,7 +1137,7 @@ export function noteActivity(member: number, activity: string, group?: string): 
 		warn("order end check failed:", err);
 	}
 	try {
-		fireEventCompulsions("act", member, activity);
+		fireEventCompulsions("act", member, activity, group);
 	} catch (err) {
 		warn("activity compulsion failed:", err);
 	}

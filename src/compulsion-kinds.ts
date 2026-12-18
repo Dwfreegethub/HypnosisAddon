@@ -13,6 +13,7 @@
 // A leaf but for other leaves: storage.ts imports it.
 
 import { compulsionAct, actMatches, compulsionActList, poseActList, COMPULSION_ACTS, COMPULSION_ACT_KEYS, DEFAULT_ACT_OBJECT } from "./compulsion-acts";
+import { BODY_PARTS } from "./body-parts";
 import { clockState, describeClock, nextSlot, parseClock, CLOCK_LATE_MS } from "./clock";
 import { OPT_NUM, OPT_UNIT, spanMs } from "./trigger-options";
 import { describeSpan } from "./words";
@@ -25,7 +26,8 @@ interface Asks {
 	clock: { minute: number };
 	arrive: { who: string };
 	speak: { who: string };
-	act: { who: string; act: string };
+	/** `part` (v1.68.2, DW job17 17b): "when anyone kisses your neck" waits for a kiss on the neck. */
+	act: { who: string; act: string; part?: string };
 }
 export type CompulsionKind = keyof Asks;
 /** The kinds a person sets off. */
@@ -37,7 +39,7 @@ export type ParsedCondition = { [K in CompulsionKind]: { fireOn: K } & Asks[K] &
 
 /** What a compulsion waits for, as it is kept on the trigger (storage.ts says what each field is).
  * `gate`: a reaction, switched on by the word trigger with that key (v1.16.13). */
-export type TriggerCondition = { fireOn: CompulsionKind } & Pick<Trigger, "delayMs" | "clockMinute" | "watchName" | "watchMember" | "act" | "gate">;
+export type TriggerCondition = { fireOn: CompulsionKind } & Pick<Trigger, "delayMs" | "clockMinute" | "watchName" | "watchMember" | "act" | "actPart" | "gate">;
 
 /** Where a clause was found in a line, and what it asks for. Null: the words are this kind's but make no
  * sense ("0 minutes after you wake"), so the line is no condition at all. */
@@ -82,7 +84,7 @@ interface KindDef<K extends CompulsionKind> {
 	 * (the name in it is not who is spoken to). */
 	person?: true;
 	/** Is this what it waits for? Absent: the kind says it all. */
-	matches?: (t: Trigger, activity: string) => boolean;
+	matches?: (t: Trigger, activity: string, group?: string) => boolean;
 	/** She can set it off herself. */
 	byHerself?: (t: Trigger) => boolean;
 	/** How long it rests after going off. */
@@ -126,13 +128,23 @@ const COND_SPEAK = new RegExp(
 );
 
 // "when anyone kisses you, ..." (v1.16.9): something done TO her with a BC activity. The verb list is
-// compulsion-acts.ts's; the body part after "your" is not checked. "you" as the doer is no one.
+// compulsion-acts.ts's; the body part after "your" is kept (v1.68.2, partOf). "you" as the doer is no one.
 // Clothing (v1.18.0) can also be said with no doer ("whenever you take your top off"): anyone.
 const COND_ACTS = COMPULSION_ACTS.map((a) => ({
 	key: a.key,
 	re: new RegExp(String.raw`\b${COND_LEAD} (?!you\b)([a-z]+) ${a.phrase ?? `${a.verb} ${a.object ?? DEFAULT_ACT_OBJECT}`}\b`),
 	anyone: a.anyonePhrase ? new RegExp(String.raw`\b${COND_LEAD} ${a.anyonePhrase}\b`) : null,
 }));
+
+/** The body part a touch names ("kisses your neck" -> "neck"), for a touch with the plain object only:
+ * an item, a garment, a pose, or an act with its own object ("pulls your hair") says it already. */
+function partOf(key: string, said: string): { part?: string } {
+	const a = COMPULSION_ACTS.find((x) => x.key === key);
+	// "pulls your hair": the part is the act's own words, not one said on top.
+	if (!a || a.items || a.clothes || a.pose || a.object || /\byour\b/.test(a.label)) return {};
+	const part = /\byour ([a-z]+)$/.exec(said.trim())?.[1];
+	return part && BODY_PARTS[part] ? { part } : {};
+}
 
 function* clause<K extends CompulsionKind>(re: RegExp, text: string, asks: (m: RegExpExecArray) => Asks[K] | null): Generator<Clause<K>> {
 	const m = re.exec(text);
@@ -232,21 +244,22 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 	}),
 	kindOf({
 		kind: "act",
-		fields: { ...WATCHED, act: (v) => COMPULSION_ACT_KEYS.includes(v) },
+		fields: { ...WATCHED, act: (v) => COMPULSION_ACT_KEYS.includes(v), actPart: (v) => typeof v === "string" && !!BODY_PARTS[v] },
 		*read(text) {
 			for (const a of COND_ACTS) {
-				yield* clause<"act">(a.re, text, (m) => ({ who: m[1], act: a.key }));
+				yield* clause<"act">(a.re, text, (m) => ({ who: m[1], act: a.key, ...partOf(a.key, m[0]) }));
 				if (a.anyone) yield* clause<"act">(a.anyone, text, () => ({ who: "anyone", act: a.key }));
 			}
 		},
-		keep: ({ act }) => ({ act }),
+		keep: ({ act, part }) => ({ act, ...(part ? { actPart: part } : {}) }),
 		says: (c, { who, subject, toDoer }) => {
 			const act = compulsionAct(c.act);
 			// A pose (v1.19.7) by anyone reads as hers: "when you kneel", "when they kneel".
 			if (act?.pose && c.watchName === "*") {
 				return `when ${subject === "they" ? act.pose.self.replace(/\byou\b/g, "they").replace(/\byour\b/g, "their") : act.pose.self}`;
 			}
-			const words = act ? (toDoer ? act.base : act.label) : "does something to you";
+			let words = act ? (toDoer ? act.base : act.label) : "does something to you";
+			if (c.actPart) words = words.replace(/\byou$/, `your ${c.actPart}`);
 			return `when ${who} ${subject === "they" ? words.replace(/\byou\b/, "them").replace(/\byour\b/, "their") : words}`;
 		},
 		popup: [
@@ -294,7 +307,8 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 			},
 		],
 		person: true,
-		matches: (t, activity) => actMatches(t.act, activity),
+		// A part named at planting (v1.68.2) must be where it landed. Planted before: any part, as then (DW).
+		matches: (t, activity, group) => actMatches(t.act, activity) && (!t.actPart || (!!group && (BODY_PARTS[t.actPart] ?? []).includes(group))),
 		// For anyone, her own clothing, items and poses count (v1.18.0 and v1.19.4, DW: who took it off
 		// doesn't matter unless the hypnotist names someone; "work if someone self binds themself").
 		byHerself: (t) => {
