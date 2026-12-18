@@ -18,6 +18,19 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-18 (v1.75.0) — Speech rules (job17 item 7)
+
+DW 2026-12-18: held back, not added for her (as pet speech and must-say); the room and whispers to whoever set the rule, while they
+are in the room (whispers to others free, so she can still talk privately); two kinds, a word she must use and a word she must not
+say (start/end-of-line left out); live for the trance, plantable and carriable under the lasting rules. `src/speech-rules.ts`
+on pet speech's pattern: hooks at priority 8 (after must-say 11, silence 10, pet 9), skipped under forced speech; action ids
+`rule:must:<word>` / `rule:ban:<word>`, so endings ("for 10 minutes", "until …"), carry and triggers come from the existing
+machinery (handler in landOrder before pet speech). Each rule keeps who set it (`from`): the trigger's planter, the carrier, or
+the sender. Up to five; a word required stops being banned. Releases: one rule by its word, or "you may speak freely" (with
+must-say). Held state (`speechRules`) for reloads and release-all; hard limit `speech-rules`. Found while testing: a recording
+read "you don't have to call me Mistress anymore" as a new rule; the release wording is now ruled out first. Checks:
+`test/speech-rules.mjs` 61 (new), held 166, popup 259, popup-finish 17, and the related suites.
+
 ### Added 2026-12-18 (v1.74.0) — Her depth and "only what lands now" on Suggestions (job17 items 3 and 2)
 
 Item 3: the band her session-update already carried (`depthBand`, never the number) as a line at the top; it also goes into the tab's

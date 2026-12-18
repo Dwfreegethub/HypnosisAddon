@@ -45,6 +45,7 @@ const SAMPLES = {
 	forget: [(m) => m.forget.startForget(HYP, 5), (m) => m.forget.isForgetPending()],
 	pet: [(m) => m.pet.applyPet("cat", "mixed"), (m) => m.pet.currentPet()?.level === "mixed"],
 	"must-say": [(m) => m.mustSay.requireSay(HYP, "I obey", 2), (m) => m.mustSay.currentMustSay()?.left === 2],
+	"speech-rules": [(m) => m.rules.applyRule("must", "Mistress", HYP), (m) => m.rules.currentRules()[0]?.text === "Mistress" && m.rules.currentRules()[0]?.from === HYP],
 	pose: [(m) => m.effects.setSuggestedPose("Kneel"), (m) => !!m.effects.suggestedPose()?.includes("Kneel")],
 	"self-touch": [(m) => m.selftouch.setAllSelfTouchBlocked(true), (m) => m.selftouch.selfTouchSnapshot().all],
 	silence: [(m) => m.effects.setSpeechBlocked(true), (m) => m.effects.isSpeechBlocked()],

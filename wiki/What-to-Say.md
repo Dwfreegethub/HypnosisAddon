@@ -245,6 +245,19 @@ Three levels, picked by how you say it. Each works for a cat (meow, mew, purr), 
 
 It covers room speech and whispers. **Emotes, anything out of character in (parentheses) and `/echs` commands are never touched.** A line that is held back stays in her chat box, and she is told why. It ends when she wakes, with the release words, a trigger's time or the safeword; *"that will stay with you"* can carry it, and it can be planted in a trigger.
 
+#### Speech rules — Speech Restriction · Yielding (20)
+
+*(since v1.75.0)* A word she must use, or one she must not say. ECHS only checks whether the word is in the line, so *"call me Mistress"* means every line has *Mistress* in it somewhere.
+
+| Say | What changes for her |
+|---|---|
+| *"call me Mistress"* · *"you will always call me my lady"* · *"you will address me as Goddess"* · *"you must always say please"* · *"every sentence must include the word sir"* | **A word she must use:** a line without it won't go out. Plurals and possessives count (*Mistress's*). |
+| *"never say no"* · *"you will never say no to me"* · *"you cannot say the word stop"* · *"the word please is forbidden"* | **A word she must not say:** a line with it won't go out. Only the whole word counts: *know* is not *no*. |
+| *"you can say no again"* · *"you don't have to call me Mistress anymore"* · *"you can call me whatever you like"* | — *release*, one rule |
+| *"you may speak freely"* | — *release*, every rule (and *"repeat after me"* words) |
+
+It covers what she says aloud in the room, and whispers to whoever set the rule, **while that person is in the room**. Whispers to anyone else are free, so she can still talk privately. **Emotes, anything out of character in (parentheses) and `/echs` commands are never checked.** A line that is held back stays in her chat box, and she is told why. Up to five rules at once; a word can't be both required and banned. Like pet speech, it ends when she wakes, with the release words, after *"for 10 minutes"* or *"until I snap my fingers"*, or with the safeword. *"That will stay with you"* can carry it, and it can be planted in a trigger. It has its own hard limit.
+
 #### Making Them Say Words — Made to Speak · Entranced (40)
 
 There are two kinds, picked by how you say it. Both need the **Made to Speak** permission (off by default).

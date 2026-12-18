@@ -121,6 +121,7 @@ import { rememberFrom, hasForgottenFor } from "./forget";
 import { describeAction, reapplyAction, undoAction, registerSuggestionActions, kindOf, type FireContext } from "./trigger-actions";
 // Kept on voice.ts's surface: the tests and older callers read it from here.
 export { describeAction };
+import { parseSpeechRule, parseRuleRelease, ruleActionId, applyRule, removeRule, currentRules, describeRule, ruleLine, parseRuleId, ruleKey } from "./speech-rules";
 import { parseMustSay, isSpeakFreely, mustSayActionId, requireSay, clearMustSay, currentMustSay } from "./must-say";
 import { matchPet, isPetRelease, petActionId, describePet, petLine, applyPet, releasePet, currentPet, PET_PREFIX } from "./pet-speech";
 import { depthAllows, depthRefusal, tierOf, tierLabel, gateFor } from "./depth";
@@ -302,12 +303,80 @@ function handleMustSay(sender: number, line: string): boolean {
 /** "You may speak freely": lets her off the words, from whoever set them or her hypnotist now. */
 function handleSpeakFreely(sender: number, line: string): boolean {
 	const cur = currentMustSay();
-	if (!cur || !isSpeakFreely(normalize(line))) return false;
-	if (cur.from !== sender && !canCommand(sender, "suggestion")) return false;
+	// Speech rules (v1.75.0) end on the same words.
+	const ruled = currentRules().filter((r) => r.from === sender || canCommand(sender, "suggestion") || isCarrierOf(sender));
+	if ((!cur && !ruled.length) || !isSpeakFreely(normalize(line))) return false;
+	const mustToo = !!cur && (cur.from === sender || canCommand(sender, "suggestion"));
+	if (!mustToo && !ruled.length) return false;
 	if (!mentionsAnyName(line, playerOwnNames())) return false;
-	clearMustSay();
+	if (mustToo) clearMustSay();
+	if (ruled.length) dropRules(ruled);
 	tellPlayer("The words stop waiting on your tongue. You can say what you like.");
-	tellHypnotist(sender, "[say] They no longer have to say it.");
+	tellHypnotist(sender, mustToo ? "[say] They no longer have to say it." : "[suggestion] Their speech rules are gone.");
+	return true;
+}
+
+/** Let rules go, and stop them being re-applied or carried. */
+function dropRules(list: { kind: "must" | "ban"; text: string }[]): void {
+	for (const r of list) {
+		removeRule(r);
+		for (const a of [...appliedSuggestions(), ...carriedIds()]) {
+			const id = parseRuleId(a);
+			if (!id || id.kind !== r.kind || ruleKey(id.text) !== ruleKey(r.text)) continue;
+			noteReleased(a);
+			dropCarried(a);
+		}
+	}
+}
+
+/** Speech rules (v1.75.0, speech-rules.ts): "call me Mistress", "never say no". Under Speech Restriction,
+ * at its depth; planted and carried as a "rule:<kind>:<word>" action. Before pet speech and the table,
+ * whose "you cannot say…" lines it must win over for a single word. */
+function handleSpeechRule(sender: number, line: string): boolean {
+	const rule = parseSpeechRule(line);
+	if (!rule) return false;
+	if (!canCommand(sender, "suggestion")) {
+		log(`heard a speech rule from ${sender} but no active session with them`);
+		return true;
+	}
+	if (!mentionsAnyName(line, playerOwnNames())) return true;
+	const f = getFeatures();
+	if (!f.hypnoEnabled || !f.speechRestriction) {
+		tellHypnotist(sender, '[suggestion] Refused — they have not enabled "Speech Restriction".');
+		return true;
+	}
+	const id = ruleActionId(rule.kind, rule.text);
+	const recorded = recordAction(id);
+	if (recorded) {
+		tellPlayer(recorded);
+		return true;
+	}
+	if (refuseLive(sender, "speechRestriction", "a speech rule", id)) return true;
+	// The same word the other way round goes: it can't be both required and banned.
+	for (const a of appliedSuggestions()) {
+		const old = parseRuleId(a);
+		if (old && ruleKey(old.text) === ruleKey(rule.text)) noteReleased(a);
+	}
+	applyRule(rule.kind, rule.text, sender);
+	noteApplied(id);
+	noteLanded(sender);
+	tellPlayer(ruleLine(rule));
+	tellHypnotist(sender, `[suggestion] It takes: ${describeRule(rule)}, in the room and in whispers to you.`);
+	return true;
+}
+
+/** "You can say no again", "you don't have to call me Mistress anymore": one rule off, from her hypnotist in
+ * a trance, whoever set it, or whoever carried it past the wake. Not claimed while there is no such rule. */
+function handleRuleRelease(sender: number, line: string): boolean {
+	const rel = parseRuleRelease(line);
+	if (!rel) return false;
+	const mine = (r: { from: number | null }) => r.from === sender || canCommand(sender, "suggestion") || isCarrierOf(sender);
+	const hit = currentRules().filter((r) => r.kind === rel.kind && mine(r) && ("all" in rel || ruleKey(r.text) === ruleKey(rel.text)));
+	if (!hit.length || !mentionsAnyName(line, playerOwnNames())) return false;
+	dropRules(hit);
+	const words = hit.map((r) => `"${r.text}"`).join(", ");
+	tellPlayer(rel.kind === "ban" ? `${words} can come out of you again.` : `Your words come out without ${words} again.`);
+	tellHypnotist(sender, `[suggestion] That speech rule is gone: ${words}.`);
 	return true;
 }
 
@@ -2986,6 +3055,7 @@ export function handleSpokenLine(sender: number, content: string): void {
 		// it works after she wakes.
 		if (handleRemember(sender, line)) return;
 		if (handlePetRelease(sender, line)) return;
+		if (handleRuleRelease(sender, line)) return;
 		if (handleSpeakFreely(sender, line)) return;
 	} else if (isTriggerRemovalLine(content) || parseTakeover(content)) {
 		// v1.3.0: the same rule for removal. Not addressed to her, so it removes nothing of hers,
@@ -3234,6 +3304,8 @@ function landOrder(sender: number, line: string): void {
 	if (handleSeeRelease(sender, line)) return;
 	if (handleFeelReal(sender, line)) return;
 	if (handleSeeIllusion(sender, line)) return;
+	// Speech rules (v1.75.0) before pet speech and the table: "you cannot say the word no".
+	if (handleSpeechRule(sender, line)) return;
 	// Pet speech (v1.40.0) before the table, whose speech lines ("you can only say…") it must win over.
 	if (handlePetSpeech(sender, line)) return;
 	// A phantom touch (v1.19.0) first: "you feel fingers stroke your thigh" must not read as an
