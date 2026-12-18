@@ -344,6 +344,8 @@ interface HypnoAddonSettings {
 	plantedNotes?: Record<string, PlantedNote>;
 	/** A hypnotist's trigger sets (v1.26.0, trigger-sets.ts): named lists of planting lines. */
 	triggerSets?: TriggerSet[];
+	/** A hypnotist's triggers, in the words they were planted with (v1.72.0, trigger-sets.ts), newest last. */
+	rememberedTriggers?: RememberedTrigger[];
 	/** Hers: what happens when someone plants a set in her (v1.26.0). Absent = "ask". */
 	triggerSetMode?: TriggerSetMode;
 	/** Her hard limits (v1.50.0, hard-limits.ts): acts she never does. Hers alone: no keyholder,
@@ -576,6 +578,11 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 		const sets = cleanTriggerSets(s.triggerSets);
 		if (sets.length) s.triggerSets = sets;
 		else delete s.triggerSets;
+	}
+	if (s.rememberedTriggers !== undefined) {
+		const kept = cleanRemembered(s.rememberedTriggers);
+		if (kept.length) s.rememberedTriggers = kept;
+		else delete s.rememberedTriggers;
 	}
 	if (s.hardLimits !== undefined && !(Array.isArray(s.hardLimits) && s.hardLimits.every((k: unknown) => typeof k === "string"))) delete s.hardLimits;
 	if (s.lastRemovalTry !== undefined && !(typeof s.lastRemovalTry === "number" && s.lastRemovalTry > 0)) delete s.lastRemovalTry;
@@ -1950,6 +1957,57 @@ export function cleanTriggerSet(s: any): TriggerSet | null {
 	if (!triggers.length) return null;
 	const from = setText(s.from, 60);
 	return { name, triggers, madeAt: typeof s.madeAt === "number" && s.madeAt > 0 ? s.madeAt : Date.now(), ...(from ? { from } : {}) };
+}
+
+/** A trigger you finished planting, in the words you said (v1.72.0; DW 2026-12-18, job17 8b part 3): kept so it
+ * can go into a set later. Only ever words: nothing here says what is planted in her (rule 1). */
+export interface RememberedTrigger {
+	subject: number;
+	subjectName: string;
+	label: string;
+	lines: string[];
+	at: number;
+}
+/** DW 2026-12-18: the last 30, oldest dropped first. */
+export const MAX_REMEMBERED = 30;
+
+function cleanRemembered(raw: unknown): RememberedTrigger[] {
+	if (!Array.isArray(raw)) return [];
+	const out: RememberedTrigger[] = [];
+	for (const r of raw) {
+		if (!r || typeof r !== "object") continue;
+		const lines = (Array.isArray(r.lines) ? r.lines : []).map((l: unknown) => setText(l, MAX_SET_LINE_LENGTH)).filter(Boolean).slice(0, MAX_SET_TRIGGER_LINES);
+		const at = typeof r.at === "number" && r.at > 0 ? r.at : 0;
+		if (!lines.length || !at || out.some((o) => o.at === at)) continue;
+		out.push({ subject: typeof r.subject === "number" ? r.subject : 0, subjectName: setText(r.subjectName, 60), label: setText(r.label, 100) || lines[0].slice(0, 60), lines, at });
+	}
+	return out.slice(-MAX_REMEMBERED);
+}
+
+export function listRemembered(): RememberedTrigger[] {
+	return loadSettings().rememberedTriggers ?? [];
+}
+
+/** Keep one more; the oldest goes past the cap. `at` must be new (it is the key). */
+export function rememberTrigger(r: RememberedTrigger): void {
+	const settings = loadSettings();
+	const list = [...(settings.rememberedTriggers ?? [])];
+	while (list.some((o) => o.at === r.at)) r = { ...r, at: r.at + 1 };
+	list.push(r);
+	settings.rememberedTriggers = cleanRemembered(list);
+	saveSettings();
+}
+
+/** Forget one, by its time. */
+export function forgetRemembered(at: number): boolean {
+	const settings = loadSettings();
+	const list = settings.rememberedTriggers ?? [];
+	const left = list.filter((o) => o.at !== at);
+	if (left.length === list.length) return false;
+	if (left.length) settings.rememberedTriggers = left;
+	else delete settings.rememberedTriggers;
+	saveSettings();
+	return true;
 }
 
 export function listTriggerSets(): TriggerSet[] {

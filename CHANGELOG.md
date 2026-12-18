@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.72.0 · 18 December 2026
+
+- **New:** **Triggers you planted** on the popup's Sets tab. Your ECHS keeps the lines of your last 30 finished triggers, so you can
+  **add** one **to a set** later without planting it again, or **forget** it. Only triggers planted from now on are listed.
+
 ## v1.71.0 · 18 December 2026
 
 - **New:** build a trigger set by clicking. In the set's box, **add from Suggestions** or **add from Triggers**, then click lines:

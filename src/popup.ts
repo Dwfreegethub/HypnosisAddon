@@ -53,7 +53,7 @@ import { getPopupEnabled, getPopupPos, setPopupPos, PopupSpot, getPopupSize, set
 import { SPIRAL_ICON } from "./icon";
 import { peerFor } from "./badge";
 import { setsKey, setRecording, setPlaying, lastSetSummary, startSetRecording, stopSetRecording, cancelSetRecording, plantSet, stopSet, SETS_VERSION, TEACH_VERSION, canTrade, teachSet, askSetList, requestSet, theirSetList, setAsText, readSetText, saveWrittenSet, exportSetText, splitImported, addToSetText } from "./trigger-sets";
-import { listTriggerSets, forgetTriggerSet, MAX_SET_TRIGGERS, getTriggerRemoval } from "./storage";
+import { listTriggerSets, forgetTriggerSet, MAX_SET_TRIGGERS, getTriggerRemoval, listRemembered, forgetRemembered, listPlantedNotes, MAX_REMEMBERED, type RememberedTrigger } from "./storage";
 import { safewordIsOff, safewordOffShort } from "./safeword-off";
 
 export const POPUP_ID = "echs-popup";
@@ -1232,6 +1232,49 @@ function collectForSet(text: string): string | null {
 }
 setLineCollector(collectForSet);
 
+/** Triggers you planted, in your words (v1.72.0): into the set box, or forgotten. Folded at first. */
+const rememberedOpen = new Set<string>();
+function renderRemembered(list: any, status: any): void {
+	const all = listRemembered();
+	if (!all.length) return;
+	if (!foldHead(list, rememberedOpen, "remembered", `Triggers you planted (${all.length} of the last ${MAX_REMEMBERED})`, { redraw: renderBody })) return;
+	list.appendChild(el("div", "echs-pop-hint", '"add to set" puts its lines in the set box. Only lines your ECHS saw you say are kept here; whether it is still in them is their ECHS\'s to say.'));
+	const notes = listPlantedNotes();
+	for (const r of [...all].reverse()) {
+		const row = el("div", "echs-pop-entry");
+		const still = stillPlanted(r, notes);
+		row.appendChild(el("div", "echs-pop-person", `${r.label} · ${r.subjectName} · ${new Date(r.at).toLocaleDateString()}${still ? " · still planted" : ""}`));
+		const chips = el("div", "echs-pop-buttons");
+		chips.appendChild(chip("add to set", setEdit ? "Add its lines to the set you are writing" : "Start a new set with its lines", () => {
+			if (!setEdit) setEdit = { was: "", name: "", text: "" };
+			setEdit.text = [setEdit.text.trimEnd(), r.lines.join("\n")].filter(Boolean).join("\n\n");
+			setStatus(status, `Added ${r.label} to the set's box.`);
+			renderBody();
+		}));
+		chips.appendChild(chip("lines", "Show what you said", () => {
+			const key = `lines-${r.at}`;
+			if (rememberedOpen.has(key)) rememberedOpen.delete(key);
+			else rememberedOpen.add(key);
+			renderBody();
+		}));
+		chips.appendChild(chip("forget", "Take it off this list (nothing changes in them)", () => {
+			forgetRemembered(r.at);
+			setStatus(status, `Forgot ${r.label} from your list.`);
+			renderBody();
+		}));
+		row.appendChild(chips);
+		if (rememberedOpen.has(`lines-${r.at}`)) for (const l of r.lines) row.appendChild(el("div", "echs-pop-hint", `   ${l}`));
+		list.appendChild(row);
+	}
+}
+
+/** Her last known list (planted.ts notes) has a trigger by this word. Only words: a compulsion's wording there is
+ * ECHS's own, not what was said. */
+function stillPlanted(r: RememberedTrigger, notes: ReturnType<typeof listPlantedNotes>): boolean {
+	const word = /^"(.+)"$/.exec(r.label)?.[1]?.toLowerCase();
+	return !!word && !!notes[r.subject]?.triggers.some((t) => t.word.toLowerCase() === word);
+}
+
 /** Over the Suggestions and Triggers tabs while building a set. */
 function pickBanner(body: any, status: any): void {
 	const name = setEdit?.name.trim() || "the new set";
@@ -1320,6 +1363,7 @@ function renderSetEditor(list: any, status: any): void {
 		renderBody();
 	}));
 	list.appendChild(chips);
+	renderRemembered(list, status);
 }
 
 /** People here who can be taught a set, or asked for one. */
@@ -1429,6 +1473,7 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 				});
 			list.appendChild(row);
 		}
+		renderRemembered(list, status);
 		// Learn one from someone here (v1.28.0): ask what they know, then ask for one.
 		const people = traders();
 		if (people.length) {
