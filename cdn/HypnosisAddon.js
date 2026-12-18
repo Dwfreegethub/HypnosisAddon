@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.69.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.70.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -12716,7 +12716,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.69.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.70.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -12795,7 +12795,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.69.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.70.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -12844,7 +12844,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.69.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.70.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -23563,7 +23563,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.69.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.70.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -23636,7 +23636,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.69.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.70.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -26122,6 +26122,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (r.open) note(false, `not something a trigger holds, left out: "${clip(text2 || raw)}"`);
       return;
     }
+    takeLine(r, text2, kind, note);
+  }
+  function takeLine(r, text2, kind, note2) {
     const open5 = r.open;
     switch (kind.kind) {
       case "start":
@@ -26129,73 +26132,122 @@ One of mods you are using is using an old version of SDK. It will work for now b
           open5.lines.push(text2);
           open5.label = `"${kind.phrase}"`;
           open5.acts || (open5.acts = kind.acts);
-          note(true, `renamed to "${kind.phrase}"`);
+          note2(true, `renamed to "${kind.phrase}"`);
           return;
         }
         if (open5) {
-          note(false, `finish ${open5.word ? open5.label : `"${open5.label}"`} first, left out: "${clip(text2)}"`);
+          note2(false, `finish ${open5.word ? open5.label : `"${open5.label}"`} first, left out: "${clip(text2)}"`);
           return;
         }
         if (r.kept.length >= MAX_SET_TRIGGERS) {
-          note(false, `the set is full (${MAX_SET_TRIGGERS} triggers), left out`);
+          note2(false, `the set is full (${MAX_SET_TRIGGERS} triggers), left out`);
           return;
         }
         r.open = { label: `"${kind.phrase}"`, lines: [text2], acts: kind.acts, word: true };
-        note(true, `started "${kind.phrase}"`);
+        note2(true, `started "${kind.phrase}"`);
         return;
       case "condition":
         if (open5?.word && kind.person) {
-          addLine(open5, text2, true);
+          addLine(open5, text2, true, note2);
           return;
         }
         if (open5) {
-          note(false, `finish ${open5.word ? open5.label : `"${open5.label}"`} first, left out: "${clip(text2)}"`);
+          note2(false, `finish ${open5.word ? open5.label : `"${open5.label}"`} first, left out: "${clip(text2)}"`);
           return;
         }
         if (r.kept.length >= MAX_SET_TRIGGERS) {
-          note(false, `the set is full (${MAX_SET_TRIGGERS} triggers), left out`);
+          note2(false, `the set is full (${MAX_SET_TRIGGERS} triggers), left out`);
           return;
         }
         r.open = { label: clip(text2, 60), lines: [text2], acts: kind.acts, word: false };
-        note(true, `started a compulsion: "${clip(text2, 60)}"`);
+        note2(true, `started a compulsion: "${clip(text2, 60)}"`);
         return;
       case "option":
       case "action":
         if (!open5) {
-          note(false, `no trigger started, left out: "${clip(text2)}"`);
+          note2(false, `no trigger started, left out: "${clip(text2)}"`);
           return;
         }
-        addLine(open5, text2, kind.kind === "action");
+        addLine(open5, text2, kind.kind === "action", note2);
         return;
       case "cancel":
         if (open5) {
           r.open = null;
-          note(false, `${open5.label} cancelled, not kept`);
+          note2(false, `${open5.label} cancelled, not kept`);
         }
         return;
       case "commit":
         if (!open5) return;
         r.open = null;
         if (!open5.acts) {
-          note(false, `${open5.label} had nothing to do, not kept`);
+          note2(false, `${open5.label} had nothing to do, not kept`);
           return;
         }
         r.kept.push({ label: open5.label, lines: [...open5.lines, text2] });
-        note(true, `kept ${open5.label} (${r.kept.length} of ${MAX_SET_TRIGGERS})`);
+        note2(true, `kept ${open5.label} (${r.kept.length} of ${MAX_SET_TRIGGERS})`);
         return;
     }
   }
-  function addLine(open5, text2, acts) {
+  function addLine(open5, text2, acts, note2) {
     if (open5.lines.length >= MAX_SET_TRIGGER_LINES - 1) {
-      note(false, `${open5.label} is as long as a trigger in a set can be, left out`);
+      note2(false, `${open5.label} is as long as a trigger in a set can be, left out`);
       return;
     }
     open5.lines.push(text2);
     open5.acts || (open5.acts = acts);
-    note(true, clip(text2));
+    note2(true, clip(text2));
   }
   function clip(s, max = 50) {
     return s.length > max ? `${s.slice(0, max - 1)}\u2026` : s;
+  }
+  function setAsText(set) {
+    const mine = myName();
+    return set.triggers.map((t) => t.lines.map((l) => l.split(ME_TOKEN).join(mine)).join("\n")).join("\n\n");
+  }
+  function exportSetText(set) {
+    return `ECHS set: ${set.name}
+${setAsText(set)}`;
+  }
+  function splitImported(text2) {
+    const lines2 = String(text2 ?? "").split(/\r?\n/);
+    const first = lines2.findIndex((l) => l.trim());
+    const m = first >= 0 ? EXPORT_HEAD.exec(lines2[first]) : null;
+    if (!m) return { name: "", text: text2 };
+    return { name: m[1].trim().slice(0, MAX_SET_NAME_LENGTH), text: lines2.slice(first + 1).join("\n").replace(/^\s*\n/, "") };
+  }
+  function readSetText(text2) {
+    const b = { kept: [], open: null };
+    const notes2 = [];
+    const note2 = (ok, t) => notes2.push({ ok, text: t });
+    const myNames = [Player?.Name, Player?.Nickname].filter(Boolean);
+    for (const raw of String(text2 ?? "").split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line) continue;
+      const stored = storedLine(line, [], myNames);
+      const kind = stored ? classifyPlantingLine(stored.split(ME_TOKEN).join(myNames[0] ?? "")) : null;
+      if (!kind) {
+        note2(false, `not something a trigger holds: "${clip(line)}"`);
+        continue;
+      }
+      takeLine(b, stored, kind, note2);
+    }
+    if (b.open) note2(false, `${b.open.label} has no "remember trigger" at the end, so it is left out`);
+    return { triggers: b.kept, notes: notes2 };
+  }
+  function saveWrittenSet(name, text2, was = "") {
+    const clean = name.replace(/\s+/g, " ").trim().slice(0, MAX_SET_NAME_LENGTH);
+    if (!clean) return { saved: false, text: "Give the set a name first." };
+    const old = was ? findTriggerSet(was) : void 0;
+    const clash = findTriggerSet(clean);
+    if (clash && clash !== old) return { saved: false, text: `You already have a set called "${clash.name}". Pick another name.` };
+    const { triggers } = readSetText(text2);
+    if (!triggers.length) return { saved: false, text: 'Nothing to keep: no trigger ends with "remember trigger".' };
+    if (old && old.name.toLowerCase() !== clean.toLowerCase()) forgetTriggerSet(old.name);
+    const why2 = saveTriggerSet({ name: clean, triggers, madeAt: Date.now(), ...old?.from ? { from: old.from } : {} }, true);
+    if (why2) return { saved: false, text: `"${clean}" was not saved: ${why2}` };
+    log(`trigger set: ${old ? "edited" : "wrote"} "${clean}", ${triggers.length} trigger(s)`);
+    bump();
+    return { saved: true, text: `Saved the set "${clean}": ${plural(triggers.length, "trigger")}.` };
   }
   function setsKey() {
     return `${version}`;
@@ -26540,7 +26592,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return next(args);
     }));
   }
-  var SETS_VERSION, SET_LINE_GAP_MS, SET_ANSWER_WAIT_MS, ME_TOKEN, me3, recording2, MAX_NOTES, playing, ownLines, lastSummary, version, entryKey, TEACH_VERSION, REQUEST_WAIT_MS, BOX_MS, wire, OFFER_WORDS, theirSets, requested, reqKey;
+  var SETS_VERSION, SET_LINE_GAP_MS, SET_ANSWER_WAIT_MS, ME_TOKEN, me3, recording2, MAX_NOTES, EXPORT_HEAD, playing, ownLines, lastSummary, version, entryKey, TEACH_VERSION, REQUEST_WAIT_MS, BOX_MS, wire, OFFER_WORDS, theirSets, requested, reqKey;
   var init_trigger_sets = __esm({
     "src/trigger-sets.ts"() {
       "use strict";
@@ -26566,6 +26618,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       me3 = () => typeof Player === "object" ? Player?.MemberNumber : void 0;
       recording2 = null;
       MAX_NOTES = 12;
+      EXPORT_HEAD = /^\s*ECHS set:\s*(.*)$/i;
       playing = null;
       ownLines = /* @__PURE__ */ new Set();
       lastSummary = "";
@@ -28501,7 +28554,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function notInTrigger(it, phrase = it.phrase) {
     if (TRANCE_MOVES.has(it.id)) return `A trigger can't hold a trance move (deeper, walk, wake). Try "\u2026you will drop into trance" instead.`;
-    if (it.id.startsWith("x-carry")) return "That's about this trance, so a trigger can't hold it. A trigger already lasts.";
+    if (it.id.startsWith("x-carry") || it.id === "x-release-all") return "That's about this trance, so a trigger can't hold it. A trigger already lasts.";
     if (AIMED_AT_YOU.has(it.id)) return "A trigger can't aim at a person yet, only at them.";
     if (WORDINGS_NOT_KEPT.has(phrase.toLowerCase())) return "This wording isn't kept in a trigger. Use another wording of it.";
     return null;
@@ -29082,7 +29135,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.69.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.70.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -29584,6 +29637,57 @@ One of mods you are using is using an old version of SDK. It will work for now b
     });
     return b;
   }
+  function renderSetEditor(list, status) {
+    const edit = setEdit;
+    list.appendChild(el3("div", "echs-pop-hint", SET_EDIT_HINT));
+    const name = el3("input", "echs-pop-select");
+    name.type = "text";
+    name.placeholder = "set name";
+    name.maxLength = 40;
+    name.size = 20;
+    name.value = edit.name;
+    name.addEventListener("input", () => edit.name = name.value);
+    list.appendChild(name);
+    const box = el3("textarea", "echs-pop-select");
+    box.rows = 12;
+    box.style.width = "100%";
+    box.style.boxSizing = "border-box";
+    box.placeholder = "your trigger word is sleepy\nyou cannot move\nremember trigger";
+    box.value = edit.text;
+    list.appendChild(box);
+    const notes2 = el3("div", "");
+    list.appendChild(notes2);
+    const check = () => {
+      notes2.textContent = "";
+      const read2 = readSetText(edit.text);
+      notes2.appendChild(el3("div", "echs-pop-desc", `${plural(read2.triggers.length, "trigger")} so far (up to ${MAX_SET_TRIGGERS}).`));
+      for (const n of read2.notes) notes2.appendChild(el3("div", n.ok ? "echs-pop-hint" : "echs-pop-desc", `${n.ok ? "\u2713" : "\u2717"} ${n.text}`));
+    };
+    box.addEventListener("input", () => {
+      const pasted = splitImported(box.value);
+      if (pasted.name) {
+        edit.name = name.value = pasted.name;
+        box.value = pasted.text;
+      }
+      edit.text = box.value;
+      check();
+    });
+    check();
+    const chips = el3("div", "echs-pop-buttons");
+    chips.appendChild(chip("save", "Keep it as a set", () => {
+      const r = saveWrittenSet(edit.name, edit.text, edit.was);
+      setStatus(status, r.text);
+      if (!r.saved) return;
+      setEdit = null;
+      renderBody();
+    }));
+    chips.appendChild(chip("cancel", "Close without saving", () => {
+      setEdit = null;
+      setStatus(status, "Nothing was changed.");
+      renderBody();
+    }));
+    list.appendChild(chips);
+  }
   function traders() {
     return roomOthers3().filter((c) => canTrade(c.MemberNumber)).map((c) => ({ id: c.MemberNumber, name: shownName(c) }));
   }
@@ -29591,7 +29695,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const sets = listTriggerSets();
     const rec = setRecording();
     const play = setPlaying();
-    const title = rec ? `Recording "${rec.name}"` : play ? `Planting "${play.name}"` : `Your trigger sets (${sets.length})`;
+    const title = rec ? `Recording "${rec.name}"` : play ? `Planting "${play.name}"` : setEdit ? setEdit.was ? `Editing "${setEdit.was}"` : "A new set" : `Your trigger sets (${sets.length})`;
     body3.appendChild(el3("div", "echs-pop-person", title));
     const list = el3("div", "echs-pop-list");
     body3.appendChild(list);
@@ -29608,6 +29712,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
         list.appendChild(chips);
         return;
       }
+      if (setEdit && !play) {
+        renderSetEditor(list, status);
+        return;
+      }
       if (play) {
         const what = play.phase === "asking" ? `Asking ${play.subjectName} first\u2026` : play.phase === "checking" ? "All said. Checking what took\u2026" : `Saying line ${play.sent} of ${play.total} to ${play.subjectName}, one every 4 seconds. Typing anything yourself stops it.`;
         list.appendChild(el3("div", "echs-pop-hint", what));
@@ -29618,7 +29726,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (summary) list.appendChild(el3("div", "echs-pop-desc", summary));
       const peer = who ? peerFor(who.id) : void 0;
       const tooOld = !!who && !versionAtLeast(peer?.version, SETS_VERSION);
-      if (!sets.length) list.appendChild(el3("div", "echs-pop-empty", "No sets yet. Put someone under, name a set below and press record, then plant triggers the usual way."));
+      if (!sets.length) list.appendChild(el3("div", "echs-pop-empty", 'No sets yet. Write one with "write a set" below, or put someone under, name a set and press record, then plant triggers the usual way.'));
       for (const s of sets) {
         const row = el3("div", "echs-pop-entry");
         row.appendChild(el3("div", "echs-pop-person", `${s.name} \xB7 ${plural(s.triggers.length, "trigger")}${s.from ? ` \xB7 from ${s.from}` : ""}`));
@@ -29633,6 +29741,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
         );
         chips.appendChild(chip(setShown === s.name ? "hide lines" : "lines", "Show what it says", () => {
           setShown = setShown === s.name ? "" : s.name;
+          renderBody();
+        }));
+        chips.appendChild(chip("copy", 'Copy it as text, to share or keep. "import" reads it back.', () => {
+          const text2 = exportSetText(s);
+          const clip2 = globalThis.navigator?.clipboard;
+          if (!clip2?.writeText) return setStatus(status, 'Could not reach the clipboard. Press "edit" and copy the lines from the box.');
+          clip2.writeText(text2).then(
+            () => setStatus(status, `Copied "${s.name}". Paste it into "import" to bring it back.`),
+            () => setStatus(status, 'Could not reach the clipboard. Press "edit" and copy the lines from the box.')
+          );
+        }));
+        chips.appendChild(chip("edit", "Change its lines or its name", () => {
+          setEdit = { was: s.name, name: s.name, text: setAsText(s) };
           renderBody();
         }));
         chips.appendChild(chip(setTeachOpen === s.name ? "teach: pick who" : "teach\u2026", "Offer it to someone here. They choose whether to learn it.", () => {
@@ -29712,6 +29833,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
           setStatus(status, `Recording. Plant triggers in ${who.name} the usual way; press "stop and save" when done.`);
         }, !who)
       );
+      rowRec.appendChild(chip("write a set", "Type its lines yourself; no one needs to be under you", () => {
+        setEdit = { was: "", name: setNameDraft, text: "" };
+        setNameDraft = "";
+        renderBody();
+      }));
+      rowRec.appendChild(chip("import", "Paste a set someone copied; every line is checked before you save", () => {
+        setEdit = { was: "", name: "", text: "" };
+        renderBody();
+      }));
       list.appendChild(rowRec);
     }
   }
@@ -29996,7 +30126,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }, TICK_MS);
     popupTick();
   }
-  var POPUP_ID, LAUNCHER_ID, STYLE_ID2, TICK_MS, DRAG_SLOP, LAUNCHER_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT, KEEP_VISIBLE, MIN_WIDTH, MIN_HEIGHT, SIZE_SAVE_MS, GROUP_ORDER, GROUP_TITLES, open4, timer, expanded, tab, suggestOpen, altOpen, SUGGEST_FIND_ID, suggestFind, findShut, chosenSubject, pickWho, pickPhantom, pickVerb, itemSlot, itemAsset, itemFilter, itemChosen, wasSubjectSide, hadSubjects, drawnTab, bodyEl, statusEl, tabsEl, shownKey, finishing, TABS3, shownTabs, sizeWatch, sizeTimer, safewordBtn, triggerOpen, plantedAskedAt, PLANTED_REASK_MS, setNameDraft, setShown, setForgetArmed2, setTeachOpen, LAUNCHER_LOCK, POPUP_CSS;
+  var POPUP_ID, LAUNCHER_ID, STYLE_ID2, TICK_MS, DRAG_SLOP, LAUNCHER_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT, KEEP_VISIBLE, MIN_WIDTH, MIN_HEIGHT, SIZE_SAVE_MS, GROUP_ORDER, GROUP_TITLES, open4, timer, expanded, tab, suggestOpen, altOpen, SUGGEST_FIND_ID, suggestFind, findShut, chosenSubject, pickWho, pickPhantom, pickVerb, itemSlot, itemAsset, itemFilter, itemChosen, wasSubjectSide, hadSubjects, drawnTab, bodyEl, statusEl, tabsEl, shownKey, finishing, TABS3, shownTabs, sizeWatch, sizeTimer, safewordBtn, triggerOpen, plantedAskedAt, PLANTED_REASK_MS, setNameDraft, setShown, setForgetArmed2, setTeachOpen, setEdit, SET_EDIT_HINT, LAUNCHER_LOCK, POPUP_CSS;
   var init_popup = __esm({
     "src/popup.ts"() {
       "use strict";
@@ -30094,6 +30224,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       setShown = "";
       setForgetArmed2 = "";
       setTeachOpen = "";
+      setEdit = null;
+      SET_EDIT_HINT = 'One line each, as you would say it, with no name. Start a trigger with its word ("your trigger word is sleepy") or a "when" ("when anyone kisses your neck, kneel"), then what it does, and end it with "remember trigger". Your own name in a line means whoever plants the set. To import one, paste it here: an "ECHS set:" first line gives its name.';
       LAUNCHER_LOCK = `#${LAUNCHER_ID}#${LAUNCHER_ID}{box-sizing:border-box!important;width:${LAUNCHER_SIZE}px!important;height:${LAUNCHER_SIZE}px!important;
  min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;padding:0!important;margin:0!important}
 #${LAUNCHER_ID}#${LAUNCHER_ID} img{position:absolute!important;inset:4px!important;display:block!important;box-sizing:border-box!important;
@@ -30272,7 +30404,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.69.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.70.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -30301,7 +30433,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.69.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.70.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -30426,14 +30558,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.69.0"})`);
+      info(`script loaded (v${"1.70.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.69.0",
+          version: "1.70.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -30647,10 +30779,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.69.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.70.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.69.0";
+    page2.__ECHS_LOADED__ = "1.70.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

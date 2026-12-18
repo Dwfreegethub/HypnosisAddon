@@ -139,7 +139,7 @@ const WORDINGS_NOT_KEPT = new Set(["moan"]);
 /** Why this wording can't be one of a trigger's actions, or null if it can. */
 export function notInTrigger(it: SuggestItem, phrase: string = it.phrase): string | null {
 	if (TRANCE_MOVES.has(it.id)) return 'A trigger can\'t hold a trance move (deeper, walk, wake). Try "…you will drop into trance" instead.';
-	if (it.id.startsWith("x-carry")) return "That's about this trance, so a trigger can't hold it. A trigger already lasts.";
+	if (it.id.startsWith("x-carry") || it.id === "x-release-all") return "That's about this trance, so a trigger can't hold it. A trigger already lasts.";
 	if (AIMED_AT_YOU.has(it.id)) return "A trigger can't aim at a person yet, only at them.";
 	if (WORDINGS_NOT_KEPT.has(phrase.toLowerCase())) return "This wording isn't kept in a trigger. Use another wording of it.";
 	return null;

@@ -18,6 +18,15 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-18 (v1.70.0) — Writing, editing, copying and importing sets (job17 8b part 1)
+
+DW 2026-12-18: easier sets, in three parts (editor, then picking from the Suggestions list, then saving what is planted). Editor on the
+popup's Sets tab (DW). Import and export as copy/paste text (DW), with the line check as the syntax check. `trigger-sets.ts`:
+recording's grouping split out as `takeLine(Builder, …)`, so `readSetText` groups written lines exactly as recording does (same
+caps, same ✓/✗ notes, an unfinished trigger dropped). `saveWrittenSet` edits in place (a rename forgets the old name; a learned set
+keeps `from`). `exportSetText` / `splitImported`: an "ECHS set: <name>" first line. Also: `x-release-all` greyed in trigger mode
+(`notInTrigger`), which `test/popup-finish.mjs` caught after v1.69.0 shipped. Checks: `test/set-editor.mjs` 34.
+
 ### Added 2026-12-18 (v1.69.0) — Release all (job17 item 8)
 
 DW 2026-12-18: carried ones go too; either voice she obeys may say it (ECHS does not record who gave what, so it clears everything,

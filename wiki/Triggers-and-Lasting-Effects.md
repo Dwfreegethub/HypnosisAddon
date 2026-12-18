@@ -429,6 +429,7 @@ Shallower than it was planted, neither works. One planted at Blank can be taken 
 Since v1.26.0 a hypnotist can save the triggers they plant as a **set** with a name, and later plant the whole set in someone under them in one go. Both sides need ECHS v1.26.0 or newer. The buttons are on the [popup](The-ECHS-Popup#sets)'s **Sets** tab.
 
 * **Recording:** name the set, press record, and plant triggers in the person under you the usual way. Every line ECHS reads as planting is kept, whether or not it took on them (it may take on someone else). Their name is taken out, and your own name in a line (*"when Rei speaks"*) is kept as *you*, whoever later plants the set. Up to 10 triggers.
+* **Writing one yourself** (since v1.70.0): **write a set** on the Sets tab, with no one under you. Type the lines you would say, one a line, no name, each trigger ending with *remember trigger*. Every line is checked as you type. **edit** changes a set you have; **copy** and **import** pass one on as text. See [the popup's Sets tab](The-ECHS-Popup#sets).
 * **Planting:** their ECHS asks first, by their own **Trigger sets** setting (*Ask me each time · Accept them · Refuse them*, on their Triggers tab). Then the lines are said one every 4 seconds, exactly as if you typed them, so their trust, depth and permissions decide each trigger as always. A set can't do anything typing the lines couldn't. It stops if they wake or leave, or if you type something yourself.
 * **Afterwards** you are told how many triggers took, from their own list of what you planted.
 
