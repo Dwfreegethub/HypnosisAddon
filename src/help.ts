@@ -349,6 +349,8 @@ function lastingLines(): HelpLine[] {
 		body(`"Missy, it lasts 2 hours"     "Missy, anyone can use it"`),
 		body(`"Missy, only I can use it"    "your owner / lovers / friends can use it"`),
 		body(`"Missy, only when you hear it exactly"   ← whole words only`),
+		body(`"Missy, this trigger works 3 times"   ← only you see how many are left`),
+		body(`"Missy, it works at most once an hour"   "only when whispered"`),
 		dim("Their own settings still cap how long it lasts and who may fire it."),
 		dim("Lines marked instant (cum, undress, arousal, made to act, say) are over"),
 		dim("when they land: no timer. A trigger of only those is done once it fires."),

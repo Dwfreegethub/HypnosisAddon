@@ -72,6 +72,7 @@ export function receivePlanted(subject: number, name: string, raw: unknown, now:
 			strength: text(e.strength, 60),
 			once: !!e.once,
 			holding: !!e.holding,
+			...(e.uses ? { uses: text(e.uses, 40) } : {}),
 		}));
 	savePlantedNote(subject, triggers.length ? { name, updatedAt: now, triggers } : null);
 	log(`planted list from ${subject}: ${triggers.length} trigger(s)`);
@@ -175,7 +176,7 @@ export const ORDINALS: string[] = [
 
 /** Strength and options, in words. */
 export function plantedState(entry: PlantedEntry): string {
-	return [entry.strength, entry.once ? "works once" : "", entry.holding ? "holding them now" : ""].filter(Boolean).join(", ");
+	return [entry.strength, entry.once ? "works once" : "", entry.uses ?? "", entry.holding ? "holding them now" : ""].filter(Boolean).join(", ");
 }
 
 function dateText(ms: number): string {

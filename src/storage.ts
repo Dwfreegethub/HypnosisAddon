@@ -185,6 +185,16 @@ export interface Trigger {
 	act?: string;
 	/** A touch compulsion's body part (v1.68.2), the word as said: "neck". Absent = any part. */
 	actPart?: string;
+	/** v1.77.0 (DW job17 item 11, trigger-options.ts): times left to work; at nought it is used up. */
+	usesLeft?: number;
+	/** v1.77.0: the times asked for, to say "3 times, 2 left" to the hypnotist. */
+	maxUses?: number;
+	/** v1.77.0: how long it rests after each firing, in ms. */
+	restBetweenMs?: number;
+	/** v1.77.0: when it last fired, for the rest (trigger-strength.ts noteTriggerFired). */
+	lastFiredAt?: number;
+	/** v1.77.0: a word trigger that works only when whispered to her. */
+	whisperOnly?: true;
 	/** `enter` (v1.76.0): the room she must come into, as compulsion-kinds.ts roomKey keeps it ("dungeon").
 	 * Absent = any room. */
 	roomName?: string;
@@ -623,6 +633,8 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 			// skillHonour rule.
 			cleanOptions(t);
 			if (typeof t.spent !== "boolean") delete t.spent;
+			if (!(Number.isInteger(t.maxUses) && t.maxUses! >= 1 && t.maxUses! <= 20)) delete t.maxUses;
+			if (!(typeof t.lastFiredAt === "number" && t.lastFiredAt > 0)) delete t.lastFiredAt;
 			cleanCompulsion(t);
 			if (t.gate !== undefined && typeof t.gate !== "string") delete t.gate;
 			if (t.wornHold !== undefined && (typeof t.wornHold?.group !== "string" || typeof t.wornHold?.asset !== "string")) delete t.wornHold;
@@ -1759,6 +1771,8 @@ export interface PlantedEntry {
 	strength: string;
 	once: boolean;
 	holding: boolean;
+	/** v1.77.0: "2 of 3 uses left", for a trigger that works N times. */
+	uses?: string;
 }
 export interface PlantedNote {
 	name: string;
