@@ -421,6 +421,18 @@ const TESTS = {
 			const up = await poseIs(m.number, /Kneel/, false);
 			check("she stands", up.ok, up.pose);
 			await pause(BEAT);
+			// v1.68.0: an order that ends on a cue.
+			step(`${h.player}: "${m.player}, kneel until I snap my fingers", then snaps their fingers.`);
+			const told = await doThen(() => helper("say", `${m.player}, kneel until I snap my fingers`), { missy: "This holds until" });
+			check("she is told what ends it", /snaps their fingers/.test(told.missy ?? ""), told.missy);
+			const down2 = await poseIs(m.number, /Kneel/);
+			check("she kneels (and is not stripped or anything else)", down2.ok, down2.pose);
+			await pause(BEAT);
+			const freed = await doThen(() => helper("say", "*snaps their fingers"), { missy: "The snap of fingers releases you" });
+			check("the snap lets her go", !!freed.missy, freed.missy);
+			const up2 = await poseIs(m.number, /Kneel/, false);
+			check("she stands again", up2.ok, up2.pose);
+			await pause(BEAT);
 			step(`${h.player}: counts her up, and says "wake up now" on two.`);
 			await helper("say", `${m.player}, on the count of five you will wake up`);
 			await pause(BEAT);

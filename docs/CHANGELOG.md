@@ -18,6 +18,30 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-18 (v1.68.0) — Orders that end on their own (job17 items 4 and 5)
+
+DW asked for the cue to be flexible ("touching a body part, snapping fingers, OR ... kneel until strip ... can't speak until you
+orgasm") and added "until anyone comes into the room". Decisions (DW): the cue comes from the hypnotist, a named person or
+anyone; a touch that names a part counts only on that part; only a real orgasm counts; waking, the safeword and the release end
+it as any live line, "that will stay with you" carries it; the end is a quiet line on her screen only.
+
+`end-cue.ts` (pure) takes "for N minutes" (chain.ts `takeHold`) and "until …" (to the end of its sentence) off the line before
+anything reads it as an order, so "until you strip" never strips her. The cue reads as a compulsion's condition would:
+"until X" is tried as "when X" against the arrive, speak and act kinds of `compulsion-kinds.ts`, so every touch, item, garment and
+pose a compulsion can wait for is a cue too. Its own: a word said ("until I say free", whole words), a snap (an emote with
+"snap", or `*snap*` in chat), her orgasm. "Until I say so / release you" is the ordinary hold; an unknown cue is dropped and the
+hypnotist told. `end-watch.ts` keeps the orders: `landCommand` now wraps `landOrder` and hands over what landed
+(`appliedSince`), and an order said again without a cue, or released, is no longer ended by the old one. Ending calls the same
+`undoAction` a trigger letting go does, only for what still holds. Cues come from `noteActivity` (the activity's `FocusGroup` is
+now passed, for the part), `noteArrival`, main.ts's message hook (before the line is read as an order, so a line is never its own
+cue) and a new `ActivityOrgasmStart` hook (R135: `OrgasmCount` goes up only for a real orgasm). The time is checked by the
+5 s compulsion poll, not a timer, since every trance end clears the timers. A name only inside the "until" is no longer read as a
+second person spoken to ("Missy, kneel until Rei says go"). "Until you strip" waits for the last garment.
+
+Not done: an "until" inside a planted trigger (a trigger has its own time); after a reload a carried order holds until released.
+Also on the list (job17 17b, DW): touch compulsions to check the body part the same way. Checks: `test/end-cue.mjs` (61),
+`test/popup.mjs` (phrase check knows the new lines).
+
 ### Added 2026-12-17 (v1.67.0) — Find on the Suggestions tab (job17 item 1)
 
 DW picked it from job17.md and approved a sketch first. `popup-suggest.ts` `findSuggestions()`: every word typed must be in a

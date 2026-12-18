@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.67.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.68.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -12536,7 +12536,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.67.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.68.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -12615,7 +12615,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.67.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.68.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -12664,7 +12664,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.67.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.68.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -17516,6 +17516,213 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/end-cue.ts
+  function untilText(raw) {
+    return UNTIL.exec(raw)?.[0] ?? "";
+  }
+  function splitEnd(raw) {
+    let text2 = raw;
+    let cue = null;
+    const u = UNTIL.exec(text2);
+    if (u) {
+      cue = readCue(u[1]);
+      text2 = text2.slice(0, u.index) + text2.slice(u.index + u[0].length);
+    }
+    const hold2 = takeHold(text2);
+    if (!u && !hold2.holdMs) return { text: raw, holdMs: 0, cue: null };
+    return { text: hold2.text.replace(/\s{2,}/g, " ").replace(/\s+([,.!?])/g, "$1").trim(), holdMs: hold2.holdMs, cue };
+  }
+  function readCue(said) {
+    const n = normalize(said);
+    if (!n) return { kind: "unknown", said };
+    if (PLAIN.test(n)) return { kind: "plain" };
+    if (ORGASM.test(n)) return { kind: "orgasm" };
+    const snap = SNAP.exec(n);
+    if (snap) return { kind: "snap", who: snap[1] ?? snap[2] };
+    const says = SAYS.exec(n);
+    if (says && !NOT_A_WORD.test(says[2])) return { kind: "word", who: says[1], word: says[2] };
+    for (const kind of ["arrive", "speak", "act"]) {
+      for (const c of compulsionKind(kind).read(`when ${n}`)) {
+        if (c.index !== 0 || !c.asks) continue;
+        const asks = c.asks;
+        if (kind !== "act") return { kind, who: asks.who };
+        const act = compulsionAct(asks.act);
+        const part = !act || act.items || act.clothes || act.pose ? void 0 : /\byour ([a-z]+)\b/.exec(n)?.[1];
+        const groups = part ? BODY_PARTS[part] : void 0;
+        return { kind, who: asks.who, act: asks.act, ...part && groups ? { part, groups } : {} };
+      }
+    }
+    return { kind: "unknown", said: said.trim() };
+  }
+  function cueWho(cue) {
+    return cue && "who" in cue ? cue.who : null;
+  }
+  function describeCue(cue, who, subject, doerIsReader = false) {
+    const second = doerIsReader || who === "you";
+    const their = second ? "your" : "their";
+    switch (cue.kind) {
+      case "orgasm":
+        return subject === "you" ? "you orgasm" : "they orgasm";
+      case "word":
+        return `${who} ${second ? "say" : "says"} "${cue.word}"`;
+      case "snap":
+        return `${who} ${second ? "snap" : "snaps"} ${their} fingers`;
+      case "plain":
+      case "unknown":
+        return "";
+    }
+    const says = compulsionKind(cue.kind).says({ fireOn: cue.kind, watchName: who === "anyone" ? "*" : who, act: cue.act }, { subject, who, toDoer: doerIsReader });
+    let words = says.replace(/^when /, "");
+    if (cue.part) words = words.replace(/\b(you|them)$/, subject === "you" ? `your ${cue.part}` : `their ${cue.part}`);
+    return words;
+  }
+  var UNTIL, WHO2, PLAIN, ORGASM, SNAP, SAYS, NOT_A_WORD;
+  var init_end_cue = __esm({
+    "src/end-cue.ts"() {
+      "use strict";
+      init_voice_common();
+      init_chain();
+      init_compulsion_kinds();
+      init_compulsion_acts();
+      init_selftouch();
+      UNTIL = /(?:\s*,\s*|\s+)(?:or\s+)?(?:at least\s+)?(?:until|till|til)\s+([^.!?;]*)/i;
+      WHO2 = String.raw`([a-z]+)`;
+      PLAIN = /^(?:i|we) (?:say so|say otherwise|tell you(?: (?:so|otherwise|to stop|that you can|you can|to))?|let you|release you|allow (?:it|you)|am (?:done|finished)|decide|wake you|bring you back)\b|^(?:you are|you re) (?:released|told|allowed|let go)\b|^further notice\b|^told otherwise\b/;
+      ORGASM = /^you (?:cum|climax|orgasm|have (?:an |your )?(?:orgasm|climax)|come(?! (?:back|in|here|to|out|over|down|up|with)\b))\b/;
+      SNAP = new RegExp(String.raw`^${WHO2} snaps? (?:(?:my|his|her|their|your) )?fingers?\b|^${WHO2} snaps?$`);
+      SAYS = new RegExp(String.raw`^${WHO2} says? (?:the (?:words?|phrase) )?(.+)$`);
+      NOT_A_WORD = /^(?:anything|something|a word|so|otherwise|stop(?: it)?|that you can|you can|when)$/;
+    }
+  });
+
+  // src/end-watch.ts
+  function forgetEndOf(ids2) {
+    if (!ids2.length || !orders.length) return;
+    orders = orders.map((o) => ({ ...o, ids: o.ids.filter((id) => !ids2.includes(id)) })).filter((o) => o.ids.length);
+  }
+  function whoWords(w, sender, reader) {
+    if (!w) return "";
+    if (w.watchName === "*") return "anyone";
+    if (w.watchName === "you") return reader === "her" ? "you" : "they";
+    if (w.watchMember === sender) return reader === "her" ? displayNameOf(roomCharacter(sender)) || "your hypnotist" : "you";
+    const C = w.watchMember != null ? roomCharacter(w.watchMember) : null;
+    return C ? displayNameOf(C) : w.watchName.replace(/(^|\s)([a-z])/g, (_m, sp, ch) => sp + ch.toUpperCase());
+  }
+  function startEnd(sender, ids2, ask2, now = Date.now()) {
+    if (!ids2.length) return;
+    forgetEndOf(ids2);
+    let cue = ask2.cue;
+    if (cue?.kind === "unknown") {
+      tellHypnotist2(
+        sender,
+        `[suggestion] "until ${cue.said}" is not a cue I know, so that part is left out. Cues: a word you say, snapping your fingers, a touch, a garment off or on, someone coming in, you speaking, their orgasm.`
+      );
+      cue = null;
+    }
+    if (cue?.kind === "plain") cue = null;
+    let watch = null;
+    const who = cueWho(cue);
+    if (who) {
+      watch = who === "you" ? { watchName: "you" } : resolveWatch(who, sender);
+      if (!watch) {
+        tellHypnotist2(sender, `[suggestion] I could not tell who "${who}" is, so the "until" part is left out.`);
+        cue = null;
+      }
+    }
+    if (!cue && !ask2.holdMs) return;
+    orders.push({ ids: [...ids2], sender, endAt: ask2.holdMs ? now + ask2.holdMs : 0, cue, watch });
+    const time = ask2.holdMs ? `for ${describeWait(ask2.holdMs)}` : "";
+    const herCue = cue ? `until ${describeCue(cue, whoWords(watch, sender, "her"), "you")}` : "";
+    const hypCue = cue ? `until ${describeCue(cue, whoWords(watch, sender, "hypnotist"), "they", watch?.watchMember === sender)}` : "";
+    const join = (a, b) => a && b ? `${a}, or ${b}` : a || b;
+    tellPlayer(`This holds ${join(time, herCue)}.`);
+    tellHypnotist2(sender, `[suggestion] It holds ${join(time, hypCue)}.`);
+    log(`order ${ids2.join(",")} ends ${join(time, herCue)}`);
+  }
+  function finish2(o, line, why2) {
+    orders = orders.filter((x) => x !== o);
+    let undone = 0;
+    for (const id of o.ids) {
+      if (!appliedSuggestions().includes(id) && !isCarried(id)) continue;
+      undoAction(id);
+      noteReleased(id);
+      dropCarried(id);
+      undone++;
+    }
+    if (!undone) return;
+    tellPlayer(line);
+    log(`order ${o.ids.join(",")} ended: ${why2}`);
+  }
+  function isWho(o, member, herself = false) {
+    const w = o.watch;
+    if (!w) return false;
+    const self = member === Player?.MemberNumber;
+    if (w.watchName === "you") return self;
+    if (self) return herself && w.watchName === "*";
+    if (w.watchName === "*" || w.watchMember === member) return true;
+    const C = roomCharacter(member);
+    return [C?.Name, C?.Nickname].some((n) => !!n && normalize(String(n)) === w.watchName);
+  }
+  function noteEndLine(member, type, text2) {
+    if (!orders.length || !text2) return;
+    const n = ` ${normalize(text2)} `;
+    const spoken = type === "Chat" || type === "Whisper";
+    const snapped = type === "Emote" ? /\bsnap/.test(n) : spoken && /\*[^*]*\bsnap/i.test(text2);
+    for (const o of [...orders]) {
+      const c = o.cue;
+      if (!c || !isWho(o, member)) continue;
+      if (c.kind === "speak" && spoken) finish2(o, "The sound of that voice releases you.", "they spoke");
+      else if (c.kind === "word" && spoken && n.includes(` ${c.word} `)) finish2(o, `"${c.word}". It lets go of you.`, `"${c.word}" was said`);
+      else if (c.kind === "snap" && snapped) finish2(o, "The snap of fingers releases you.", "a snap");
+    }
+  }
+  function noteEndAct(member, activity, group) {
+    for (const o of [...orders]) {
+      const c = o.cue;
+      if (c?.kind !== "act" || !actMatches(c.act, activity)) continue;
+      if (c.groups && !(group && c.groups.includes(group))) continue;
+      if (c.act === "undress" && wornGarments().length) continue;
+      const act = compulsionAct(c.act);
+      if (!isWho(o, member, !!(act?.clothes || act?.items || act?.pose))) continue;
+      finish2(o, act?.clothes || act?.items || act?.pose ? "With that, it lets go of you." : "That touch releases you.", `act ${activity}`);
+    }
+  }
+  function noteEndArrival(member) {
+    for (const o of [...orders]) if (o.cue?.kind === "arrive" && isWho(o, member)) finish2(o, "Someone comes in, and it lets go of you.", "an arrival");
+  }
+  function noteEndOrgasm() {
+    for (const o of [...orders]) if (o.cue?.kind === "orgasm") finish2(o, "As the orgasm fades, so does the hold on you.", "her orgasm");
+  }
+  function checkEndTimes(now = Date.now()) {
+    for (const o of [...orders]) if (o.endAt && now >= o.endAt) finish2(o, "Your time is up. It lets go of you.", "time");
+  }
+  var orders;
+  var init_end_watch = __esm({
+    "src/end-watch.ts"() {
+      "use strict";
+      init_log();
+      init_notify();
+      init_trigger_notes();
+      init_voice_common();
+      init_names();
+      init_carry();
+      init_trigger_actions();
+      init_trigger_conditions();
+      init_compulsion_acts();
+      init_teardown();
+      init_chain();
+      init_undress();
+      init_end_cue();
+      orders = [];
+      onTeardown(() => {
+        orders = orders.map((o) => ({ ...o, ids: o.ids.filter(isCarried) })).filter((o) => o.ids.length);
+      });
+      onTotalStop(() => {
+        orders = [];
+      });
+    }
+  });
+
   // src/trigger-words.ts
   function cleanPhrase(raw) {
     let phrase = raw.trim();
@@ -18287,8 +18494,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
       fireTrigger(t, t.installedBy);
     }
   }
-  function noteActivity2(member, activity) {
+  function noteActivity2(member, activity, group) {
     if (accessLevelOf(member) === "blocked") return;
+    try {
+      noteEndAct(member, activity, group);
+    } catch (err) {
+      warn("order end check failed:", err);
+    }
     try {
       fireEventCompulsions("act", member, activity);
     } catch (err) {
@@ -18297,6 +18509,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function noteArrival(member) {
     if (accessLevelOf(member) === "blocked") return;
+    try {
+      noteEndArrival(member);
+    } catch (err) {
+      warn("order end check failed:", err);
+    }
     try {
       fireEventCompulsions("arrive", member);
     } catch (err) {
@@ -18601,7 +18818,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           try {
             const by = sender?.MemberNumber;
             if (metadata?.ActivityName && metadata?.TargetMemberNumber === Player?.MemberNumber && typeof by === "number") {
-              noteActivity2(by, String(metadata.ActivityName));
+              noteActivity2(by, String(metadata.ActivityName), metadata.FocusGroup?.Name);
             }
             if (typeof by === "number") for (const item2 of itemEventsOf(_data, metadata)) noteActivity2(by, item2);
           } catch (err) {
@@ -18612,6 +18829,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       });
     }
     compulsionPoll = setInterval(() => {
+      try {
+        checkEndTimes();
+      } catch (err) {
+        warn("order time check failed:", err);
+      }
       try {
         checkWornHolds();
       } catch (err) {
@@ -19407,7 +19629,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (commandQueue.length && !rereadingRest && !isOtherVoice(sender) && isControlLine(content)) flushCommands();
     if (!rereadingRest && personCondition(content) && handleTriggerControl(sender, content)) return;
     if (!rereadingRest && handleOpenLine(sender, content)) return;
-    const scope = scopeToAddressee(content, playerOwnNames(), otherRoomNames(sender));
+    const until = untilText(content);
+    const rest = until ? content.replace(until, " ") : content;
+    const others2 = otherRoomNames(sender).filter((n) => !until || !mentionsAnyName(until, [n]) || mentionsAnyName(rest, [n]));
+    const scope = scopeToAddressee(content, playerOwnNames(), others2);
     const line = scope.text;
     if (line !== null) {
       if (handleTriggerRemoval(sender, line)) return;
@@ -19526,6 +19751,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return !!parseTriggerControl(content) || [...CARRY_LAST, ...CARRY_ALL, ...CARRY_CANCEL].some((p) => p.test(text2));
   }
   function landCommand(sender, line) {
+    const end = splitEnd(line);
+    const stamp = appliedStamp();
+    landOrder(sender, end.text);
+    const ids2 = [...new Set(appliedSince(stamp))].filter((id) => appliedSuggestions().includes(id));
+    forgetEndOf(ids2);
+    if (end.cue || end.holdMs) startEnd(sender, ids2, end);
+  }
+  function landOrder(sender, line) {
     if (handleWalkingTrance(sender, line)) return;
     if (handleDeepening(sender, line)) return;
     if (handleProbe(sender, line, () => sweptTriggers().filter((t) => t.installedBy !== sender && !t.spent && triggerStrength(t) > 0))) return;
@@ -19595,6 +19828,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         noteReleased(of);
         dropCarried(of);
       }
+      forgetEndOf(releasesOf(suggestion));
       if (id === "illusion-release" || id === "awareness-release") {
         for (const c of [...appliedSuggestions(), ...carriedIds()]) {
           if (!c.startsWith(SEE_PREFIX)) continue;
@@ -19644,6 +19878,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_count_wake();
       init_hard_limits();
       init_notify();
+      init_end_cue();
+      init_end_watch();
       init_see();
       init_messaging();
       init_feel_real();
@@ -20637,6 +20873,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body2("planted it \u2014 resets the clock. Firing it only slows the fade."),
       dim("A trigger opened to arousal (above) fades fast whatever the rate."),
       dim("/echs triggers lists each one's strength; add its number to see what it does."),
+      gap(),
+      head("Orders that end on their own"),
+      body2(`"Missy, kneel for 10 minutes"            \u2190 lets go when the time is up`),
+      body2(`"Missy, kneel until I snap my fingers"   \u2190 lets go on the cue`),
+      body2(`"..., for 10 minutes or until I say free" \u2190 whichever comes first`),
+      dim("Cues: I say <word>, I snap my fingers, I speak, anyone comes in, a touch"),
+      dim(`("I kiss your neck": that part only), "you strip", "you orgasm". "I" can be`),
+      dim("a name or anyone. Waking, the safeword and the release still end it."),
       gap(),
       head("Carrying a suggestion past waking"),
       body2(`"Missy, you cannot tell what you are wearing"`),
@@ -22542,14 +22786,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
     stage = "welcome";
     answers = {};
   }
-  function finish2() {
+  function finish3() {
     forced = false;
     stage = "welcome";
     answers = {};
   }
   function cancelWizard() {
     if (getStarterState() === "new") setStarterState("done");
-    finish2();
+    finish3();
   }
   function optionTop(i) {
     return OPT_TOP + i * (OPT_HEIGHT + OPT_GAP);
@@ -22671,7 +22915,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         applySetup(wizardConfig(answers, again()));
         tellPlayer("Your setup answers were applied. You can change any of it on the tabs.");
         const subject = !answers.role?.includes("hypnotist");
-        finish2();
+        finish3();
         if (subject) openHardLimits({ fromSetup: true });
       } else if (navBackHit()) {
         stage = shownQuestions(answers).slice(-1)[0].key;
@@ -22705,7 +22949,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
       applyPreset(key2);
       tellPlayer(`The ${PRESETS[i].name} setup was applied. You can change any of it on the tabs.`);
-      finish2();
+      finish3();
       if (key2 !== "hypnotist") openHardLimits({ fromSetup: true });
       return true;
     }
@@ -22715,14 +22959,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       stage = QUESTIONS[0].key;
     } else if (MouseIn(CONTENT_X + QUESTIONS_BUTTON_WIDTH + 20, bottom, SKIP_BUTTON_WIDTH, 60)) {
       setStarterState("done");
-      finish2();
+      finish3();
     }
     return true;
   }
   function clickExtremeWarning() {
     if (MouseIn(CONFIRM_LEFT, NAV_TOP, CONFIRM_WIDTH, NAV_HEIGHT)) {
       tellPlayer(confirmExtreme());
-      finish2();
+      finish3();
       openHardLimits({ fromSetup: true });
     } else if (MouseIn(CONFIRM_CANCEL_LEFT2, NAV_TOP, NAV_CANCEL_WIDTH, NAV_HEIGHT)) {
       cancelWizard();
@@ -23119,7 +23363,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.67.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.68.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -23192,7 +23436,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.67.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.68.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -28135,6 +28379,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
         { cat: "trance", item: { id: "x-walk", label: "walk with me (stay under, on your feet)", phrase: "walk with me", release: false, permission: "", alternates: [] } },
         { cat: "trance", item: { id: "x-still", label: "be still (back to the full trance)", phrase: "be still", release: false, permission: "", alternates: [] } },
         // v1.19.2 (DW): carrying a suggestion past waking was typed-only until now.
+        // Orders that end on their own (v1.68.0): "for" or "until" after any order.
+        { cat: "trance", item: { id: "x-for", label: "kneel for 10 minutes (after any order: it ends when the time is up)", phrase: "kneel for 10 minutes", release: false, permission: "", alternates: ["you cannot speak for 5 minutes", "kneel for 10 minutes or until I say free"] } },
+        { cat: "trance", item: { id: "x-until", label: "kneel until I snap my fingers (after any order: it ends on the cue)", phrase: "kneel until I snap my fingers", release: false, permission: "", alternates: ["kneel until I say free", "you cannot speak until you orgasm", "kneel until anyone comes in", "kneel until I kiss your neck", "kneel until you strip", "kneel until Rei snaps their fingers"] } },
         { cat: "trance", item: { id: "x-carry", label: "that will stay with you (the last suggestion lasts after they wake)", phrase: "that will stay with you", release: false, permission: "", alternates: ["you will keep that"] } },
         { cat: "trance", item: { id: "x-carry-all", label: "all of this will stay with you (everything from this trance)", phrase: "all of this will stay with you", release: false, permission: "", alternates: ["you will keep everything", "everything I told you stays"] } },
         { cat: "trance", item: { id: "x-carry-none", label: "nothing stays with you (take back what was going to stay)", phrase: "nothing stays with you", release: true, permission: "", alternates: ["that will not stay with you", "forget what I told you"] } },
@@ -28350,8 +28597,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if ((chatValue() ?? "").trimEnd() !== finishing.trimEnd()) finishing = null;
     return finishing;
   }
-  function startsCompulsion(text2, finish3) {
-    return !!finish3 && /,\s*$/.test(text2);
+  function startsCompulsion(text2, finish4) {
+    return !!finish4 && /,\s*$/.test(text2);
   }
   function typeStart(status, text2) {
     if (!fillChat(text2)) {
@@ -28633,7 +28880,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.67.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.68.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -29823,7 +30070,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.67.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.68.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -29852,7 +30099,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.67.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.68.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -29952,6 +30199,7 @@ ${LAUNCHER_LOCK}
       init_pose_watch();
       init_without_echs();
       init_storage();
+      init_end_watch();
       init_prompt();
       init_remote();
       init_session();
@@ -29976,14 +30224,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.67.0"})`);
+      info(`script loaded (v${"1.68.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.67.0",
+          version: "1.68.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -30030,6 +30278,13 @@ ${LAUNCHER_LOCK}
               }
             }
             const result = next(args);
+            if ((data?.Type === "Chat" || data?.Type === "Whisper" || data?.Type === "Emote") && inCharacter2 && heard && typeof data?.Sender === "number" && accessLevelOf(data.Sender) !== "blocked") {
+              try {
+                noteEndLine(data.Sender, data.Type, inCharacter2);
+              } catch (err) {
+                warn("order end check failed:", err);
+              }
+            }
             if (data?.Type === "Action" && data?.Content === "ServerEnter" && typeof data?.Sender === "number") {
               noteArrival(data.Sender);
             }
@@ -30133,6 +30388,21 @@ ${LAUNCHER_LOCK}
       safely("drinks and cigarettes", installDrugs);
       safely("self-touch hook", () => installSelfTouch(modApi));
       safely("orgasm denial hooks", () => installDenial(modApi));
+      safely(
+        "orgasm cue hook",
+        () => modApi.hookFunction("ActivityOrgasmStart", 5, ((args, next) => {
+          const C = args[0];
+          const mine = C === Player || C?.IsPlayer?.();
+          const before = mine ? Number(C?.ArousalSettings?.OrgasmCount ?? 0) : 0;
+          const result = next(args);
+          try {
+            if (mine && Number(C?.ArousalSettings?.OrgasmCount ?? 0) > before) noteEndOrgasm();
+          } catch (err) {
+            warn("orgasm cue failed:", err);
+          }
+          return result;
+        }))
+      );
       safely("follow-leash hook", () => installFollow(modApi));
       safely("stay-in-room hook", () => installStay(modApi));
       safely("anonymous hooks", () => installAnonymous(modApi));
@@ -30175,10 +30445,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.67.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.68.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.67.0";
+    page2.__ECHS_LOADED__ = "1.68.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.68.0 · 18 December 2026
+
+- **New:** orders that end on their own. Add a time or a cue to any order: *"Missy, kneel for 10 minutes"*, *"kneel until I snap
+  my fingers"*, *"kneel until I say free"*, *"you can't speak until you orgasm"*, *"kneel until anyone comes in"*, *"kneel until
+  I kiss your neck"*, *"kneel until you strip"*, or *"kneel for 10 minutes or until I say free"* (whichever comes first). The cue
+  can come from you, someone named, or anyone. Only the subject needs this version. In the popup: Suggestions → Trance.
+
 ## v1.67.0 · 17 December 2026
 
 - **New:** a Find box on the popup's Suggestions tab. Type a word ("kneel", "see", "moan") and only the lines with it show,

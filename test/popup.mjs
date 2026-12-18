@@ -262,7 +262,8 @@ check("no + for a single wording", !moreBtn("elbows behind your back"), "no + be
 	check("find: the same box, so it keeps focus", findBox() === theBox, "the box not rebuilt by typing");
 	check("find kneel: kneel shown, wake up hidden", !!sayBtn("kneel") && !sayBtn("wake up") && /\d+ lines? match/.test(hintText()), `kneel only and a count, got ${hintText()}`);
 	check("  its group open, with how many", /^−  Body & pose \(\d+\)$/.test(head("Body & pose")?.textContent ?? ""), `"−  Body & pose (n)", got "${head("Body & pose")?.textContent}"`);
-	check("  only groups with a match", !head("Trance") && !head("Arousal"), "no Trance or Arousal heading");
+	// Trance has "kneel until I snap my fingers" (v1.68.0), so it is shown too.
+	check("  only groups with a match", !head("Arousal") && !head("Clothes"), "no Arousal or Clothes heading");
 	sayBtn("kneel").click();
 	check("  a click still types it", chatBox.value === "Bea, kneel", `"Bea, kneel", got "${chatBox.value}"`);
 	head("Body & pose").click();
@@ -284,6 +285,7 @@ check("no + for a single wording", !moreBtn("elbows behind your back"), "no + be
 // Every phrase it can type, with a name in front, is what the add-on listens for.
 const { voice } = await import("./harness-bundle.mjs");
 const sug = await import("./harness-bundle.mjs").then((m) => m.popupSuggest);
+globalThis.__endCue = (await import("./harness-bundle.mjs")).endCue;
 const cats = sug.suggestCategories();
 check("every permission has a group", !cats.some((c) => c.key === "other"), `no "Other" group, got ${JSON.stringify(cats.find((c) => c.key === "other")?.items.map((i) => i.permission))}`);
 const itemIds = cats.flatMap((c) => c.items.map((i) => i.id));
@@ -310,6 +312,7 @@ for (const c of cats) for (const it of c.items) for (const phrase of [it.phrase,
 		: it.id === "x-fuck-me" ? /^Penetrate/.test(voice.matchTargetedActivityCommand(line, ["Bea"])?.activity ?? "")
 		: it.id === "x-suck-strapon" ? voice.matchTargetedActivityCommand(line, ["Bea"])?.activity === "SuckPenetrateItem"
 		: ["x-wiggle", "x-nod", "x-struggle", "x-cover-mouth", "x-gag-moan"].includes(it.id) ? !!voice.matchActivityCommand(line)
+		: it.id === "x-for" || it.id === "x-until" ? (() => { const e = (globalThis.__endCue).splitEnd(line); return (e.holdMs > 0 || (!!e.cue && e.cue.kind !== "unknown" && e.cue.kind !== "plain")) && !!voice.matchSuggestion(e.text); })()
 		: it.id.startsWith("undress:") ? voice.matchSuggestion(line)?.startsWith("undress:")
 		: voice.matchSuggestion(line) === it.id;
 	if (!ok) wrong.push(`${it.id}: "${line}" -> ${voice.matchSuggestion(line)}`);

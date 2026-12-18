@@ -17,7 +17,8 @@ import { installSessionItems } from "./session-items";
 import { installGroup, noteOwnGroupLine } from "./group";
 import { installPoseWatch } from "./pose-watch";
 import { installWithoutEchs, onSettingChanged } from "./without-echs";
-import { onChoiceChange, type ReportWithout } from "./storage";
+import { onChoiceChange, accessLevelOf, type ReportWithout } from "./storage";
+import { noteEndLine, noteEndOrgasm } from "./end-watch";
 import { installPrompt } from "./prompt";
 import { installRemote } from "./remote";
 import { installSession, noteInductionLine, noticeTrustLine } from "./session";
@@ -172,6 +173,22 @@ safely("ChatRoomMessage hook", () => {
 			// above the line that caused it ("Your knees fold under you." printing before
 			// "GameBot: Missy Kneel"). Cause should read before effect.
 			const result = next(args);
+
+			// An order said to end on a word or a snap (v1.68.0, end-watch.ts). Before the line is read as an
+			// order below, so the line that sets a cue is never its own cue. Not from someone she blocked.
+			if (
+				(data?.Type === "Chat" || data?.Type === "Whisper" || data?.Type === "Emote") &&
+				inCharacter &&
+				heard &&
+				typeof data?.Sender === "number" &&
+				accessLevelOf(data.Sender) !== "blocked"
+			) {
+				try {
+					noteEndLine(data.Sender, data.Type, inCharacter);
+				} catch (err) {
+					warn("order end check failed:", err);
+				}
+			}
 
 			// Someone came in. BC announces it as an Action message whose Content is exactly
 			// "ServerEnter", sent by the arriving member (R132 ChatRoom.js). After next(), so
@@ -366,6 +383,22 @@ safely("self-touch hook", () => installSelfTouch(modApi));
 // Holds an orgasm BC tries to start while OUR spoken denial is on, rather than trusting BC's
 // DenialMode to — v0.83.1's live run showed it does not stop one. See denial.ts.
 safely("orgasm denial hooks", () => installDenial(modApi));
+// "Until you orgasm" (v1.68.0): BC counts only a real one (R135 Activity.js ActivityOrgasmStart adds to
+// OrgasmCount only when it is not ruined; a resisted one never gets there).
+safely("orgasm cue hook", () =>
+	modApi.hookFunction("ActivityOrgasmStart", 5, ((args: [any], next: (a: [any]) => any) => {
+		const C = args[0];
+		const mine = C === Player || C?.IsPlayer?.();
+		const before = mine ? Number(C?.ArousalSettings?.OrgasmCount ?? 0) : 0;
+		const result = next(args);
+		try {
+			if (mine && Number(C?.ArousalSettings?.OrgasmCount ?? 0) > before) noteEndOrgasm();
+		} catch (err) {
+			warn("orgasm cue failed:", err);
+		}
+		return result;
+	}) as any),
+);
 
 // Follow / leash (v1.1.0): lets BC's own leash carry a compelled subject after the one who said
 // "follow me", with no leash item, and has a hypnotist's ECHS call their followers on a room

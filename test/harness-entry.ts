@@ -79,3 +79,5 @@ export * as group from "../src/group";
 export * as groupWords from "../src/group-words";
 export * as triggerOptions from "../src/trigger-options";
 export * as relogin from "../src/relog";
+export * as endCue from "../src/end-cue";
+export * as endWatch from "../src/end-watch";
