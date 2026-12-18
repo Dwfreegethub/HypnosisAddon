@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.71.0 · 18 December 2026
+
+- **New:** build a trigger set by clicking. In the set's box, **add from Suggestions** or **add from Triggers**, then click lines:
+  each one is added to the set instead of typed in chat. No one needs to be under you.
+
 ## v1.70.0 · 18 December 2026
 
 - **New:** write a trigger set yourself, with no one under you. On the popup's **Sets** tab, **write a set** opens a box: type the

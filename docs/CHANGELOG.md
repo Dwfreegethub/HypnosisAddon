@@ -18,6 +18,16 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-18 (v1.71.0) — Building a set by clicking (job17 8b part 2)
+
+`popup-parts.ts` `typeIt` asks a registered collector first (`setLineCollector`); `typeStart` too. popup.ts `pickTarget()`
+(set open and `setPicking`) gives the Suggestions and Triggers tabs a pretend subject "(set)", whose prefix the collector takes off;
+gates are null, finishing mode is off, and every line is greyed by `notInTrigger` as when finishing a compulsion. The bondage picker is
+left out (it sends the item ahead of the line). `trigger-sets.ts` `addToSetText`: a new line, a blank line after "remember
+trigger", and a line ending in a comma finished by the next click. Tried in the real game (playbot offline): clicks land in the box
+and not in chat, real key presses in the box stay out of BC's chat, save, edit, import and the clipboard fallback. Checks:
+`test/set-editor.mjs` 38.
+
 ### Added 2026-12-18 (v1.70.0) — Writing, editing, copying and importing sets (job17 8b part 1)
 
 DW 2026-12-18: easier sets, in three parts (editor, then picking from the Suggestions list, then saving what is planted). Editor on the
