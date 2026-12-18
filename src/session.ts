@@ -55,7 +55,7 @@ import {
 	SavedSession,
 } from "./recovery";
 import { clearOrgasmDenial } from "./arousal";
-import { freezeAppearance, clearIllusion, describeIllusion, currentSees } from "./illusion";
+import { freezeAppearance, clearIllusion, describeIllusion, currentSees, illusionSnapshot, restoreIllusion } from "./illusion";
 import {
 	carryThroughWake,
 	releaseCarried,
@@ -1561,6 +1561,35 @@ function totalStop(hypnotistMessage: string, localMessage: string): void {
 	// Empty means the caller is saying it instead, in its own wording — only stopForReset
 	// does that. It is never a silent stop: the subject is told either way.
 	if (localMessage) notify(localMessage);
+}
+
+/** "Everything I said is gone" (v1.69.0, job17 item 8; DW 2026-12-18): what the safeword clears, live and
+ * carried, waiting and "after you wake", but she stays under, as deep as she was. Planted triggers stay, and
+ * so does what the trance itself puts on her (her trance settings), put back after the clear as she went
+ * under, walking or still, and with the same frozen clothes. Either of the voices she obeys may say it. */
+export function releaseAll(): boolean {
+	if (session.phase !== "Hypnotized") return false;
+	const f = getFeatures();
+	const walking = isWalkingTrance();
+	// The trance's own frozen view, from when she went under; a "you cannot tell what you are wearing" on
+	// top of it froze nothing new (freezeAppearance keeps the first snapshot).
+	const frozen = f.tranceClothingFreeze ? illusionSnapshot() : null;
+	clearSessionEffects();
+	clearOrgasmDenial();
+	clearIllusion();
+	releaseCarried("released all");
+	clearAllTimers();
+	runTeardown();
+	runTotalStop(true);
+	if (frozen) restoreIllusion(frozen);
+	if (!walking && f.tranceCannotMove && applyEffect("Freeze")) setHoldFully(f.tranceNoOneMoves);
+	if (f.tranceCannotSpeak) setSpeechBlocked(true);
+	if (f.tranceScreenFade) setScreenFade(walking ? WALKING_FADE_OPACITY : TRANCE_FADE_OPACITY);
+	if (walking) setWalkingTrance(true);
+	applyTranceEyes();
+	log("release all: everything said is gone, still under");
+	pushUpdate();
+	return true;
 }
 
 export function describeSession(): string {

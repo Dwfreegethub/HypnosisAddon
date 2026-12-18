@@ -18,6 +18,16 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-18 (v1.69.0) — Release all (job17 item 8)
+
+DW 2026-12-18: carried ones go too; either voice she obeys may say it (ECHS does not record who gave what, so it clears everything,
+not only the speaker's); same list as the safeword minus the trance and planted triggers. `session.ts` `releaseAll()` runs the
+safeword's clear (`clearSessionEffects`, denial, illusion, `releaseCarried`, timers, teardown) and `runTotalStop(true)`, which skips
+listeners registered `aboutTrance` (only fractionation). Then it puts back what the trance itself puts on her from her trance
+settings, walking or still, and the trance's frozen clothes snapshot (not a fresh one, which would show the truth). `voice.ts`
+`handleReleaseAll` first in the addressed block, so "let go of" and "what I told you" are read as it, not as a release or a carry
+cancel. Popup: Trance group. Checks: `test/release-all.mjs` 33, `test/popup.mjs` (the four wordings match).
+
 ### Changed 2026-12-18 (v1.68.2) — Touch compulsions check the body part (job17 17b)
 
 DW 2026-12-18, after the end cues did it: compulsions the same way. Already planted ones stay any part (DW: their line is gone,

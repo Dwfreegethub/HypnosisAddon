@@ -11,7 +11,7 @@ import { warn } from "./log";
 
 const cleanups = new Set<() => void>();
 const wakeListeners = new Set<(hypnotistId: number | null) => void>();
-const totalStopListeners = new Set<() => void>();
+const totalStopListeners = new Map<() => void, boolean>();
 
 /** Run on an ORDINARY end of a trance — a wake, a timeout — and not on the safeword or the hard
  * floor, which have their own hook below. Delayed compulsions arm here (trigger-conditions.ts). */
@@ -53,11 +53,14 @@ export function captureWakeKeeps(hypnotizedAt: number): (() => void)[] {
 
 /** Run on the safeword and the hard floor only. Nothing that was waiting for a wake may go off
  * after someone has said stop (rule 2). */
-export function onTotalStop(listener: () => void): void {
-	totalStopListeners.add(listener);
+/** `aboutTrance`: it is about the trance itself, not what was said in it, so "everything I said is gone"
+ * (release all, v1.69.0), which clears the rest and leaves her under, skips it. */
+export function onTotalStop(listener: () => void, aboutTrance = false): void {
+	totalStopListeners.set(listener, aboutTrance);
 }
-export function runTotalStop(): void {
-	for (const listener of totalStopListeners) {
+export function runTotalStop(keepTrance = false): void {
+	for (const [listener, aboutTrance] of totalStopListeners) {
+		if (keepTrance && aboutTrance) continue;
 		try {
 			listener();
 		} catch (err) {
