@@ -18,6 +18,23 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-18 (v1.83.0) — Random choices on a trigger (job17 item 28 A)
+
+DW 2026-12-18 (job17.md item 28): a choice may hold several actions; one choice a line while recording, "or" starts the next,
+"that is the list" (alone or at a line's end) closes it and later lines happen every time; "either kneel and blush, or giggle"
+on one line works too; never the same choice twice in a row; equal chance (planning doc). Defaults chosen by me and recorded in
+job17.md: step 1 only, at most 5 choices, the 8-action cap covers every choice, the hypnotist is told which fired, a release
+undoes only the pick, sets/import/remembered triggers carry it (they carry the words). `src/trigger-choices.ts`: the reader, the
+picker, `liveActions` (every-time actions + the last pick). The trigger stores `choices` and `lastPick`; `lastPick` is saved on
+firing, so the hold, the named release, recovery after a reload, the worn repeats and the end cue all work on `liveActions`.
+Fired again while holding, what the old pick applied and the new one doesn't is undone first, so nothing is stranded.
+Recording (`trigger-record.ts`): `currentActions` goes to the open choice; "or" on a line of its own makes the previous line
+that recorded something choice 1 (`markRecordingLine`, called at the top of every planter line). A list of one folds back into
+every-time actions. Refused: choices after a chain step, a reaction while the list is open (both ways round), a 6th choice.
+Found while building: an ordinary line records only its FIRST action ("Missy, kneel and blush" keeps blush only) — not changed
+here; inside a choice the words are cut at "and"/"then" when every piece is an action on its own (so "hands and knees" stays
+whole), since DW's example needs "kneel and blush" to be both. Tests: `test/trigger-choices.mjs`.
+
 ### Added 2026-12-18 (v1.82.0) — Compulsions for what she has on (job17 item 13)
 
 DW 2026-12-18: BC's effects rather than item names where they can tell things apart ("anything that blinds you": blindfolds,

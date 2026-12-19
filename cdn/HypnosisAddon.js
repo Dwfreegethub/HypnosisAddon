@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.82.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.83.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -759,6 +759,90 @@ One of mods you are using is using an old version of SDK. It will work for now b
       PENDING_MS = 5 * 6e4;
       PICK_IN_COMPULSION_VERSION = "1.35.0";
       squash = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    }
+  });
+
+  // src/trigger-choices.ts
+  function endsChoiceList(text2) {
+    return CLOSE.test(text2.replace(/[\u2018\u2019]/g, "'"));
+  }
+  function readChoiceWords(body3) {
+    let text2 = body3.replace(/[\u2018\u2019]/g, "'").trim();
+    let closes = false;
+    const c = CLOSE.exec(text2);
+    if (c) {
+      closes = true;
+      text2 = text2.slice(0, c.index);
+    }
+    text2 = text2.replace(TRIM, "");
+    let lead = null;
+    const m = LEAD.exec(text2);
+    if (m) {
+      lead = m[1].toLowerCase();
+      text2 = text2.slice(m[0].length);
+    }
+    if (!lead && !closes) return null;
+    const parts = (lead === "either" ? text2.split(EITHER_SPLIT) : [text2]).map((p) => p.replace(TRIM, "")).filter(Boolean);
+    return { lead, parts, closes };
+  }
+  function splitChoiceActions(part) {
+    const pieces = [];
+    let from = 0;
+    let quoted = false;
+    const sep = /^\s*,?\s*\b(?:and then|and|then)\b\s+/i;
+    for (let i = 0; i < part.length; i++) {
+      const ch = part[i];
+      if (ch === '"' || ch === "\u201C" || ch === "\u201D") quoted = !quoted;
+      if (quoted || !/[\s,]/.test(ch) || i > 0 && /[\s,]/.test(part[i - 1])) continue;
+      const m = sep.exec(part.slice(i));
+      if (!m) continue;
+      pieces.push(part.slice(from, i));
+      from = i + m[0].length;
+      i = from - 1;
+    }
+    pieces.push(part.slice(from));
+    return pieces.map((p) => p.replace(TRIM, "")).filter(Boolean);
+  }
+  function liveActions(t) {
+    const pick4 = t.choices && t.lastPick !== void 0 ? t.choices[t.lastPick] ?? [] : [];
+    return pick4.length ? [...t.actions, ...pick4] : t.actions;
+  }
+  function allActions(t) {
+    return t.choices ? [...t.actions, ...t.choices.flat()] : t.actions;
+  }
+  function pickChoice(t, rand = Math.random) {
+    const n = t.choices?.length ?? 0;
+    if (n < 2) return 0;
+    const last = t.lastPick;
+    if (last === void 0 || last < 0 || last >= n) return Math.min(n - 1, Math.floor(rand() * n));
+    const i = Math.min(n - 2, Math.floor(rand() * (n - 1)));
+    return i >= last ? i + 1 : i;
+  }
+  function choiceWords(t, describe) {
+    if (!t.choices?.length) return "";
+    return `one of: ${t.choices.map((c) => c.map(describe).join(" and ")).join(" / ")}`;
+  }
+  function doesWords(t, describe) {
+    const words2 = t.actions.map(describe);
+    const choices = choiceWords(t, describe);
+    return choices ? [...words2, choices] : words2;
+  }
+  function cleanChoices(t) {
+    if (t.choices !== void 0) {
+      const ok = Array.isArray(t.choices) && t.choices.length >= 2 && t.choices.length <= MAX_CHOICES && t.choices.every((c) => Array.isArray(c) && c.length > 0 && c.every((a) => typeof a === "string"));
+      if (!ok) delete t.choices;
+    }
+    if (t.lastPick !== void 0 && !(t.choices && Number.isInteger(t.lastPick) && t.lastPick >= 0 && t.lastPick < t.choices.length)) delete t.lastPick;
+  }
+  var MAX_CHOICES, CLOSE, LEAD, EITHER_SPLIT, TRIM;
+  var init_trigger_choices = __esm({
+    "src/trigger-choices.ts"() {
+      "use strict";
+      MAX_CHOICES = 5;
+      CLOSE = /[\s,;:.!-]*(?:\band\s+)?\bthat(?:\s+is|'s|s|\s+s)\s+(?:the|your|my)\s+(?:whole\s+)?list\b[\s.!]*$/i;
+      LEAD = /^(either|or)\b[\s,;:-]*/i;
+      EITHER_SPLIT = /\s*,?\s*\bor\b\s+/i;
+      TRIM = /^[\s,;:]+|[\s,;:.]+$/g;
     }
   });
 
@@ -12121,6 +12205,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           else delete t.until;
         }
         if (t.chainKeep !== void 0 && t.chainKeep !== true) delete t.chainKeep;
+        cleanChoices(t);
         if (t.chainRun !== void 0) {
           const r = t.chainRun;
           const ok = t.then && r && Number.isInteger(r.next) && r.next >= 1 && r.next <= t.then.length && typeof r.leftMs === "number";
@@ -13141,6 +13226,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_settings();
       init_permissions();
       init_chain();
+      init_trigger_choices();
       init_routine();
       init_session();
       init_settings();
@@ -13648,7 +13734,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.82.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.83.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -13727,7 +13813,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.82.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.83.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -13776,7 +13862,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.82.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.83.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -13907,7 +13993,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function groupAddress(text2, name) {
     const line = String(text2 ?? "").trim();
     const alt2 = wordsFor(name).sort((a, b) => b.length - a.length).map((w) => w.split(/\s+/).map(escapeRegExp).join(String.raw`\s+`)).join("|");
-    const start = new RegExp(String.raw`^${LEAD}(?:${alt2})\b\s*[,:;!.\-]*\s*(.+)$`, "i").exec(line);
+    const start = new RegExp(String.raw`^${LEAD2}(?:${alt2})\b\s*[,:;!.\-]*\s*(.+)$`, "i").exec(line);
     if (start && start[1].trim()) return start[1].trim();
     const end = new RegExp(String.raw`^(.+?)\s*,\s*(?:${alt2})\s*([.!?]*)$`, "i").exec(line);
     if (end && end[1].trim()) return `${end[1].trim()}${end[2] ?? ""}`;
@@ -13943,18 +14029,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return parseGroupNaming(rest) !== null || isGroupJoin(rest, name) || isGroupLeave(rest, name) || isGroupDismiss(rest);
   }
   function isGroupInductionLine(text2) {
-    const m = new RegExp(String.raw`^${LEAD}(?:everyone|everybody|all\s+of\s+you)\b\s*[,:;!.\-]*\s*(.+)$`, "i").exec(String(text2 ?? "").trim());
+    const m = new RegExp(String.raw`^${LEAD2}(?:everyone|everybody|all\s+of\s+you)\b\s*[,:;!.\-]*\s*(.+)$`, "i").exec(String(text2 ?? "").trim());
     if (!m) return false;
     return new RegExp(String.raw`^(?:now\s+)?(?:${INDUCTION.join("|")})\b`, "i").test(m[1]);
   }
-  var DEFAULT_GROUP_WORDS, GROUP_NAME_MAX, LEAD, GROUP_REF, INDUCTION;
+  var DEFAULT_GROUP_WORDS, GROUP_NAME_MAX, LEAD2, GROUP_REF, INDUCTION;
   var init_group_words = __esm({
     "src/group-words.ts"() {
       "use strict";
       init_names();
       DEFAULT_GROUP_WORDS = ["everyone", "everybody", "all of you", "you all"];
       GROUP_NAME_MAX = 24;
-      LEAD = String.raw`(?:(?:ok(?:ay)?|now|alright|right|and)[,]?\s+)?`;
+      LEAD2 = String.raw`(?:(?:ok(?:ay)?|now|alright|right|and)[,]?\s+)?`;
       GROUP_REF = (name) => {
         const own = name ? `|my\\s+${escapeRegExp(name)}|${escapeRegExp(name)}` : "";
         return String.raw`(?:(?:the|my)\s+group${own})`;
@@ -14809,10 +14895,69 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function currentActions() {
     if (!recording) return [];
-    return recording.steps?.length ? recording.steps[recording.steps.length - 1].actions : recording.actions;
+    if (recording.steps?.length) return recording.steps[recording.steps.length - 1].actions;
+    if (recording.choiceOpen && recording.choices?.length) return recording.choices[recording.choices.length - 1];
+    return recording.actions;
+  }
+  function stepOneCount() {
+    return recording ? allActions(recording).length : 0;
+  }
+  function markRecordingLine() {
+    if (!recording || recording.choiceOpen) return;
+    const at2 = recording.actions.length;
+    if (at2 > (recording.lineFrom ?? 0)) recording.prevLineFrom = recording.lineFrom ?? 0;
+    recording.lineFrom = at2;
+  }
+  function openChoice(lead) {
+    if (!recording) return "nothing is being set up";
+    const r = recording;
+    const refuse2 = (why2) => {
+      tellHypnotist2(r.hypnotistId, `[trigger] ${why2}`);
+      return why2;
+    };
+    if (r.steps?.length) return refuse2('Choices are for the first step only: say them before any "\u2026 minutes later".');
+    if (r.choiceOpen && r.choices?.length) {
+      const last = r.choices[r.choices.length - 1];
+      if (!last.length) return null;
+      if (r.choices.length >= MAX_CHOICES) return refuse2(`Not added: a trigger can have at most ${MAX_CHOICES} choices. Say "that is the list" to close it.`);
+      if (stepOneCount() >= MAX_ACTIONS) return refuse2(`Not added: already at the ${MAX_ACTIONS} action limit, choices included.`);
+      r.choices.push([]);
+      return null;
+    }
+    if (r.choices?.length) return refuse2("This trigger already has its list of choices; one list a trigger.");
+    if (lead === "either") {
+      r.choices = [[]];
+      r.choiceOpen = true;
+      return null;
+    }
+    const first = r.actions.splice(r.prevLineFrom ?? 0);
+    if (!first.length) return refuse2('"Or" needs a choice before it: say the first choice on the line before, or start with "either".');
+    r.choices = [first, []];
+    r.choiceOpen = true;
+    return null;
+  }
+  function endChoices() {
+    const r = recording;
+    if (!r?.choices) return "";
+    r.choiceOpen = false;
+    r.choices = r.choices.filter((c) => c.length);
+    if (r.choices.length >= 2) return `List closed: ${r.choices.length} choices, one picked each time it fires (never the same twice in a row).`;
+    const only = r.choices.flat();
+    delete r.choices;
+    r.actions.push(...only);
+    return only.length ? "Only one choice was recorded, so it happens every time." : "No choices were recorded, so there is no list.";
+  }
+  function closeChoices() {
+    if (!recording) return;
+    if (!recording.choiceOpen) {
+      tellHypnotist2(recording.hypnotistId, '[trigger] No list of choices is open: start one with "either", or "or" on the line after the first choice.');
+      return;
+    }
+    tellHypnotist2(recording.hypnotistId, `[trigger] ${endChoices()} What you say now happens every time.`);
   }
   function openRecordingStep(waitMs, big) {
     if (!recording) return "nothing is being set up";
+    if (recording.choiceOpen) tellHypnotist2(recording.hypnotistId, `[trigger] ${endChoices()}`);
     if (recording.reactions?.length) {
       const why2 = "a trigger with reactions can't have later steps";
       tellHypnotist2(recording.hypnotistId, `[trigger] Step not added: ${why2}.`);
@@ -14857,7 +15002,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function describeRecording() {
     if (!recording) return "not recording a trigger";
     const reactions = recording.reactions?.length ? `; ${recording.reactions.length} reaction(s)` : "";
-    return `recording ${recordingLabel()} \u2014 ${recording.actions.length} action(s): ${recording.actions.join(", ") || "none yet"}${reactions}`;
+    const choices = recording.choices?.length ? `; choices: ${recording.choices.map((c) => c.join(" + ") || "(empty)").join(" / ")}${recording.choiceOpen ? " (open)" : ""}` : "";
+    return `recording ${recordingLabel()} \u2014 ${recording.actions.length} action(s): ${recording.actions.join(", ") || "none yet"}${choices}${reactions}`;
   }
   function isRecordingWord() {
     return !!recording && !recording.condition;
@@ -14866,6 +15012,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return recording?.actions.length ?? 0;
   }
   function reactionRefusal() {
+    if (recording?.choiceOpen) return `a reaction can't be one of the choices: say "that is the list" first`;
     return recording?.steps?.length ? "a trigger with later steps can't have reactions" : null;
   }
   function addReaction(condition, from) {
@@ -14986,7 +15133,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       actions: [],
       asked: {},
       plantedDepth,
-      condition
+      condition,
+      lineFrom: 0,
+      prevLineFrom: 0
     };
     log(`recording ${recordingLabel()} for ${hypnotistName2}`);
     tellHypnotist2(
@@ -15037,14 +15186,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
     }
     const into = currentActions();
-    if (into.length >= MAX_ACTIONS) {
+    const inStep = !!recording.steps?.length;
+    if ((inStep ? into.length : stepOneCount()) >= MAX_ACTIONS) {
       log(`trigger action ignored \u2014 already at the ${MAX_ACTIONS} action cap`);
-      tellHypnotist2(recording.hypnotistId, `[trigger] Ignored \u2014 already at the ${MAX_ACTIONS} action limit${recording.steps?.length ? " for this step" : ""}.`);
+      tellHypnotist2(recording.hypnotistId, `[trigger] Ignored \u2014 already at the ${MAX_ACTIONS} action limit${inStep ? " for this step" : recording.choices ? ", choices included" : ""}.`);
       return "Nothing more will fit.";
     }
     into.push(id);
     log(`trigger ${recordingLabel()} now has ${into.length} action(s) in step ${currentStepNumber()}`);
-    const step = recording.steps?.length ? ` (step ${currentStepNumber()}, ${describeWait(recording.steps[recording.steps.length - 1].waitMs)} after the one before)` : "";
+    const step = inStep ? ` (step ${currentStepNumber()}, ${describeWait(recording.steps[recording.steps.length - 1].waitMs)} after the one before)` : recording.choiceOpen && recording.choices ? ` (choice ${recording.choices.length})` : "";
     tellHypnotist2(
       recording.hypnotistId,
       `[trigger] Recorded for ${recordingLabel()}${step}: ${describeAction(id)}.`
@@ -15057,8 +15207,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function commitRecording(isHolding = () => false) {
     if (!recording) return "";
+    if (recording.choiceOpen) {
+      const closed = endChoices();
+      if (!recording.choices) tellHypnotist2(recording.hypnotistId, `[trigger] ${closed}`);
+    }
     const steps = (recording.steps ?? []).filter((st) => st.actions.length);
-    if (!recording.actions.length && !recording.reactions?.length && !steps.length) {
+    if (!recording.actions.length && !recording.choices?.length && !recording.reactions?.length && !steps.length) {
       tellHypnotist2(recording.hypnotistId, `[trigger] Nothing was recorded for ${recordingLabel()}, so nothing was saved.`);
       recording = null;
       return "Whatever it was, it comes to nothing.";
@@ -15096,7 +15250,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       trigger.key = `${condition.fireOn}:${recording.hypnotistId}:${trigger.installedAt}`;
       keepCondition(condition, trigger);
     }
-    const notes2 = storeOptions(trigger, recording.asked, herLimits(), trigger.actions.includes(DROP_ACTION));
+    if (recording.choices && recording.choices.length >= 2) trigger.choices = recording.choices.map((c) => c.slice());
+    const notes2 = storeOptions(trigger, recording.asked, herLimits(), allActions(trigger).includes(DROP_ACTION));
     if (steps.length) trigger.then = steps.map((st) => ({ ...st, actions: st.actions.slice() }));
     if (recording.holdMs) trigger.holdMs = recording.holdMs;
     if (recording.until) trigger.until = recording.until;
@@ -15128,13 +15283,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
       );
       return "";
     }
-    const count = trigger.actions.length;
+    const count = allActions(trigger).length;
     const options = describeOptions(trigger);
     log(`trigger committed: ${recordingLabel()} (${count} actions${options ? `; ${options}` : ""}) by ${trigger.installedByName}`);
     tellHypnotistWithList(
       trigger.installedBy,
       // v1.16.39 (review F9): in words, not ids and a number ("SAVED … 1 action(s): kneel. Planted at 80").
-      `[trigger] Saved ${recordingLabel()}: ${trigger.actions.map(describeAction).join("; ")}. Planted at ${tierLabel(tierOf(trigger.plantedDepth))} depth. ` + (options ? `Options: ${options}. ` : "") + (trigger.holdMs ? `It holds for ${describeWait(trigger.holdMs)}. ` : "") + (trigger.until ? `It lets go when ${trigger.until.words}, or when its time is up. ` : "") + (trigger.then ? `Then ${describeChain(trigger).join("; then ")}. ` : "") + (trigger.chainKeep ? "The chain keeps going after they wake. " : "") + (condition ? `It fires ${describeConditionFor(condition, trigger.installedBy, "they")}.` : `Saying it will now fire them, in or out of trance.`) + (notes2.length ? ` ${notes2.join(" ")}` : "")
+      `[trigger] Saved ${recordingLabel()}: ${[...trigger.actions.length ? [trigger.actions.map(describeAction).join("; ")] : [], ...trigger.choices ? [`each time ${choiceWords(trigger, describeAction)} (never the same twice in a row)`] : []].join("; and ")}. Planted at ${tierLabel(tierOf(trigger.plantedDepth))} depth. ` + (options ? `Options: ${options}. ` : "") + (trigger.holdMs ? `It holds for ${describeWait(trigger.holdMs)}. ` : "") + (trigger.until ? `It lets go when ${trigger.until.words}, or when its time is up. ` : "") + (trigger.then ? `Then ${describeChain(trigger).join("; then ")}. ` : "") + (trigger.chainKeep ? "The chain keeps going after they wake. " : "") + (condition ? `It fires ${describeConditionFor(condition, trigger.installedBy, "they")}.` : `Saying it will now fire them, in or out of trance.`) + (notes2.length ? ` ${notes2.join(" ")}` : "")
     );
     recording = null;
     return displaced ? "Something already set aside in you comes loose \u2014 and something new settles into the space it leaves." : "It settles somewhere you won't think to look for it.";
@@ -15157,6 +15312,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_trigger_conditions();
       init_compulsion_kinds();
       init_triggers();
+      init_trigger_choices();
       MIN_PHRASE_LENGTH = 5;
       MAX_ACTIONS = 8;
       describeAction = (id) => id;
@@ -15295,7 +15451,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function matchPhantomTouch(content) {
     const text2 = content.toLowerCase().replace(/[‘’ʼ']/g, "").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
-    const m = LEAD2.exec(text2);
+    const m = LEAD3.exec(text2);
     if (!m) return null;
     const rest = plainParts(m[1]).split(/\s(?:and|then|but|while|as)\s(?=you\b|your\b)/)[0];
     if (NEGATED.test(rest)) return null;
@@ -15382,7 +15538,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     log(`phantom ${t.activity}:${t.part}${arousal ? "" : " (no arousal)"}`);
     return arousal ? "felt" : "no-arousal";
   }
-  var PHANTOM_PREFIX, IMAGINED, imagined, nounIn, verbIn, HAND, FINGERS, INSIDE, COCK, SEX, FUCK, ENTER, HARD, OVER_MOUTH, ON_THROAT, LEAD2, NEGATED, PLACE, STROKE2, ALL_OVER, EXTRA_ZONES, ALL_ZONES, withVerb, pick3, ROOM_LINES, ROOM_CHANCE, ROOM_GAP_MS, lastRoomAt;
+  var PHANTOM_PREFIX, IMAGINED, imagined, nounIn, verbIn, HAND, FINGERS, INSIDE, COCK, SEX, FUCK, ENTER, HARD, OVER_MOUTH, ON_THROAT, LEAD3, NEGATED, PLACE, STROKE2, ALL_OVER, EXTRA_ZONES, ALL_ZONES, withVerb, pick3, ROOM_LINES, ROOM_CHANCE, ROOM_GAP_MS, lastRoomAt;
   var init_phantom = __esm({
     "src/phantom.ts"() {
       "use strict";
@@ -15409,7 +15565,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       HARD = /\b(?:hard|harder|fast|faster|rough|roughly|pound|pounds|pounding)\b/;
       OVER_MOUTH = /\b(?:over|covers?|covering|clamps?|clamping|muffles?|muffling) (?:your )?(?:mouth|lips)\b|\bcovers? your (?:mouth|lips)\b/;
       ON_THROAT = /\b(?:on|around|round|against) your throat\b|\b(?:around|round) your neck\b|\b(?:choke|chokes|choking|tighten|tightens|tightening|grip|grips|gripping|squeeze|squeezes|squeezing|wrap|wraps|wrapping|close|closes|closing)\b.*\byour (?:throat|neck)\b/;
-      LEAD2 = /\byou (?:can |will |suddenly |slowly |begin to |start to |now )?feel (.+)$/;
+      LEAD3 = /\byou (?:can |will |suddenly |slowly |begin to |start to |now )?feel (.+)$/;
       NEGATED = /\b(?:not|never|nothing|no|nobody|cannot|stop)\b/;
       PLACE = /\b(?:on|against|over|along|across|between|around|up|down|in|inside|at|under|through|behind) (?:the (?:back|side|nape|small|top|front|inside|tip|curve) of )?(?:you|your)\b/;
       STROKE2 = /\b(?:strokes?|stroking|brush(?:es)?|slides?|runs?|traces?|rubs?|caress(?:es)?|massages?|brushing|sliding|running|tracing|rubbing|caressing|touching)\b/;
@@ -19020,7 +19176,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (parsed.kind === "say" || parsed.kind === "drop") return { kind: "action" };
       return { kind: parsed.kind };
     }
-    return normalize(text2) && isRecordableAction(text2) ? { kind: "action" } : null;
+    if (normalize(text2) && isRecordableAction(text2)) return { kind: "action" };
+    return endsChoiceList(text2) ? { kind: "option" } : null;
   }
   function takeOptions(rest, raw) {
     const options = [];
@@ -19080,6 +19237,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var init_trigger_words = __esm({
     "src/trigger-words.ts"() {
       "use strict";
+      init_trigger_choices();
       init_trigger_options();
       init_names();
       init_voice_common();
@@ -19821,7 +19979,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function stepView(t, n) {
     const st = t.then[n - 2];
     const v = { ...t, key: `${t.key}#${n}`, actions: st.actions };
-    for (const k of ["then", "chainRun", "chainKeep", "spent", "holdMs", "until", "wornHold", ...FIRST_STEP_FIELDS]) delete v[k];
+    for (const k of ["then", "chainRun", "chainKeep", "spent", "holdMs", "until", "wornHold", "choices", "lastPick", ...FIRST_STEP_FIELDS]) delete v[k];
     if (st.holdMs) v.holdMs = st.holdMs;
     if (st.until) v.until = st.until;
     stepParents.set(v, t);
@@ -19932,6 +20090,50 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (h.holdMs) setRecordingHold(h.holdMs);
     }
     if (kept.keep && !split.steps.length) tellHypnotist2(sender, "[trigger] Noted: a chain in this trigger keeps going after they wake.");
+    return true;
+  }
+  function withoutOwnNames(content) {
+    let text2 = content;
+    for (const n of playerOwnNames()) {
+      if (!n) continue;
+      text2 = text2.replace(new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegExp(n)}(?=$|[^\\p{L}\\p{N}])`, "giu"), "$1");
+    }
+    return text2.replace(/^[\s,;:!.-]+/, "");
+  }
+  function handleChoiceLine(sender, content) {
+    if (recordingBy() !== sender || !mentionsAnyName(content, playerOwnNames())) return false;
+    const words2 = readChoiceWords(withoutOwnNames(content));
+    if (!words2) return false;
+    const name = playerOwnNames()[0] ?? "";
+    const readOne = (text2) => {
+      rereadingRest = true;
+      try {
+        handleSpokenLine(sender, `${name}, ${text2}`);
+      } finally {
+        rereadingRest = false;
+      }
+    };
+    const reread = (text2) => {
+      const pieces = splitChoiceActions(text2);
+      if (pieces.length > 1 && pieces.every((p) => classifyPlantingLine(`${name}, ${p}`)?.kind === "action")) pieces.forEach(readOne);
+      else readOne(text2);
+    };
+    const parts = [...words2.parts];
+    let refused = false;
+    if (words2.lead) {
+      refused = !!openChoice(words2.lead);
+      if (!refused) {
+        if (parts.length) reread(parts.shift());
+        for (const p of parts) {
+          if (openChoice("or")) {
+            refused = true;
+            break;
+          }
+          reread(p);
+        }
+      }
+    } else if (parts.length) reread(parts[0]);
+    if (words2.closes && !refused) closeChoices();
     return true;
   }
   function checkDueCompulsions(now = Date.now()) {
@@ -20073,7 +20275,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function repeatWornActions(t, kind) {
     const features = getFeatures();
     const strength = triggerStrength(t);
-    for (const id of t.actions) {
+    for (const id of liveActions(t)) {
       if (wornRepeatKind(id) !== kind) continue;
       const phantom = parsePhantomId(id);
       if (phantom) {
@@ -20175,7 +20377,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
       markSpent(trigger, false);
       return;
     }
-    if (trigger.actions.includes(DROP_ACTION)) fireDrop(trigger, speaker, strength);
+    if (trigger.choices?.length) {
+      const before = isActive(timerKey(trigger)) ? liveActions(trigger) : [];
+      trigger.lastPick = pickChoice(trigger);
+      const now = liveActions(trigger);
+      for (const id of before) if (!now.includes(id) && !id.startsWith(REACT_PREFIX)) undoAction(id);
+      tellHypnotist2(
+        trigger.installedBy,
+        `[trigger] ${trigger.phrase ? `"${trigger.phrase}"` : `The compulsion (${describeCondition(trigger)})`} picked choice ${trigger.lastPick + 1} of ${trigger.choices.length}: ${trigger.choices[trigger.lastPick].map(describeAction2).join(" and ")}.`
+      );
+    }
+    const actions = liveActions(trigger);
+    if (actions.includes(DROP_ACTION)) fireDrop(trigger, speaker, strength);
     const steps = [];
     let holding = 0;
     let compels = 0;
@@ -20194,7 +20407,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return true;
     };
     const fireCtx = { trigger, strength, speak: speakForSubject };
-    for (const id of trigger.actions) {
+    for (const id of actions) {
       if (id === DROP_ACTION) continue;
       if (isHardLimited(id)) {
         log(`trigger "${trigger.phrase}": ${id} skipped, a hard limit`);
@@ -20245,13 +20458,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     );
     noteTriggerFired(trigger);
     if (reactions) steps.push(() => tellPlayer("Something in you switches on, waiting to be touched."));
-    if (steps.length || trigger.actions.includes(DROP_ACTION)) pulse();
+    if (steps.length || actions.includes(DROP_ACTION)) pulse();
     const worn = !!trigger.wornHold;
     if (holding || worn) {
       markActive(timerKey(trigger));
       holdStartedAt.set(timerKey(trigger), Date.now());
       if (!worn) scheduleAutoRelease(trigger);
-      if (!worn && trigger.until) startTriggerEnd(trigger.key, trigger.actions, trigger.until, trigger.installedBy);
+      if (!worn && trigger.until) startTriggerEnd(trigger.key, actions, trigger.until, trigger.installedBy);
       saveForReconnect();
     }
     if (trigger.then?.length && !stepParents.has(trigger)) startChain(trigger);
@@ -20400,7 +20613,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     undoHold(trigger);
   }
   function undoHold(trigger) {
-    for (const id of trigger.actions) {
+    for (const id of liveActions(trigger)) {
       if (id.startsWith(REACT_PREFIX)) {
         const r = listTriggers().find((t) => t.key === id.slice(REACT_PREFIX.length));
         if (r && isTriggerInEffect(r)) undoTrigger(r);
@@ -20413,7 +20626,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     cancelTimer(drainKey(trigger));
     clearActive(timerKey(trigger));
     saveForReconnect();
-    log(`released trigger "${trigger.phrase}" (${trigger.actions.length} actions undone)`);
+    log(`released trigger "${trigger.phrase}" (${liveActions(trigger).length} actions undone)`);
     sweepSpent(ownerOf(trigger));
   }
   function isTriggerInEffect(trigger) {
@@ -20447,7 +20660,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       `Trigger ${index}, planted by ${t.installedByName} (#${t.installedBy}) at ${tierLabel(tierOf(t.plantedDepth))}.`,
       `Strength now: ${describeStrength(t)}.`,
       t.fireOn ? `When: ${describeCondition(t)}.` : triggerPhrasesVisible(fullRequested) ? `Word: "${t.phrase}".` : "Word: hidden. Show trigger words, on the Triggers tab, reveals it.",
-      `What it does: ${t.actions.map(describeAction2).join("; ") || "nothing at first"}.`
+      `What it does: ${doesWords(t, describeAction2).join("; ") || "nothing at first"}.`
     ];
     if (t.holdMs) lines2.push(`It holds for ${describeWait(t.holdMs)}.`);
     if (t.then) lines2.push(`Then: ${describeChain(t).join("; then ")}.`);
@@ -20463,7 +20676,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const holding = isTriggerInEffect(t) ? " \xB7 holding you now" : "";
     if (getTriggerView() === "who") return `${who}: ${reveal && t.phrase ? `"${t.phrase}", ` : ""}${describeStrength(t)}${t.spent ? " \xB7 used up" : ""}${holding}`;
     const when2 = t.fireOn ? describeCondition(t) : reveal && t.phrase ? `"${t.phrase}"` : "a word (hidden)";
-    const acts = t.actions.map(describeAction2);
+    const acts = doesWords(t, describeAction2);
     const does = acts.length ? acts.slice(0, ROW_ACTIONS).join("; ") + (acts.length > ROW_ACTIONS ? ` +${acts.length - ROW_ACTIONS} more` : "") : "nothing yet";
     const tags = [];
     if (t.spent) tags.push("used up");
@@ -20736,7 +20949,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       bestStamp = stamp;
     }
     if (!best) return null;
-    const own = new Set(best.actions);
+    const own = new Set(liveActions(best));
     return appliedSince(bestStamp).every((id) => own.has(id)) ? best : null;
   }
   function keepChains(sender, all) {
@@ -20766,7 +20979,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return ts.map((t) => t.phrase ? `"${t.phrase}"` : "the compulsion").join(", ");
   }
   function holdRecord(t) {
-    return { key: timerKey(t), actions: t.actions, until: timerDeadline(timerKey(t)) };
+    return { key: timerKey(t), actions: liveActions(t), until: timerDeadline(timerKey(t)) };
   }
   function restoreHold(saved) {
     const trigger = holdables().find((t) => timerKey(t) === saved.key);
@@ -20805,7 +21018,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return {
       word: t.phrase,
       when: t.fireOn && describeCondition(t) || "",
-      does: [...t.actions.map(describeAction2), ...describeChain(t).map((d) => `then ${d}`)],
+      does: [...doesWords(t, describeAction2), ...describeChain(t).map((d) => `then ${d}`)],
       strength: now < TRIGGER_GHOST_THRESHOLD ? "a vague pull only" : now >= t.plantedDepth ? "full strength" : `fading, reaches ${tierLabel(tierOf(now))}`,
       once: !!t.oneShot,
       holding: isTriggerInEffect(t),
@@ -20989,8 +21202,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!rereadingRest) {
       conditionFailedOnLine = false;
       toldNotRecordingOnLine = false;
+      if (recordingBy() === sender) markRecordingLine();
     }
     if (!rereadingRest && handleChainLine(sender, content)) return;
+    if (!rereadingRest && handleChoiceLine(sender, content)) return;
     if (commandQueue.length && !rereadingRest && !isOtherVoice(sender) && isControlLine(content)) flushCommands();
     if (!rereadingRest && personCondition(content) && handleTriggerControl(sender, content)) return;
     if (!rereadingRest && handleOpenLine(sender, content)) return;
@@ -21268,6 +21483,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_extreme();
       init_phantom();
       init_trigger_record();
+      init_trigger_choices();
       init_triggers();
       init_trigger_notes();
       init_trigger_strength();
@@ -22205,6 +22421,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim(`time doesn't count. "kneel for 10 minutes" sets how long a step holds.`),
       dim(`Their own settings may allow fewer. "That will stay with you", said`),
       dim("right after one fires in your trance, keeps it going past the wake."),
+      body2(`"Missy, either kneel and blush, or giggle"   \u2190 one picked each time`),
+      dim(`Or a choice a line: "Missy, or cry". "That is the list" closes it;`),
+      dim("what you say after it happens every time. Up to 5 choices, never"),
+      dim("the same one twice in a row."),
       gap(),
       head("Compulsions \u2014 waiting for something, not a word"),
       body2(`"Missy, five minutes after you wake, you will kneel"`),
@@ -24808,7 +25028,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.82.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.83.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -24881,7 +25101,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.82.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.83.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -26253,6 +26473,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var init_commands = __esm({
     "src/commands.ts"() {
       "use strict";
+      init_trigger_choices();
       init_hard_limits();
       init_group();
       init_hard_limits_window();
@@ -26378,7 +26599,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
             for (const line of describeCurrentState()) reply2(line);
             const held = listTriggers().filter(isTriggerInEffect);
             reply2(
-              held.length ? `triggers holding you: ${held.map((t) => `"${t.actions.join(", ")}" (by ${t.installedByName})`).join("; ")}` : "no trigger is holding you"
+              held.length ? `triggers holding you: ${held.map((t) => `"${liveActions(t).join(", ")}" (by ${t.installedByName})`).join("; ")}` : "no trigger is holding you"
             );
             reply2(describeCarry());
             reply2(describeSavedState());
@@ -30612,7 +30833,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.82.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.83.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -32027,7 +32248,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.82.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.83.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -32056,7 +32277,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.82.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.83.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -32191,14 +32412,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.82.0"})`);
+      info(`script loaded (v${"1.83.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.82.0",
+          version: "1.83.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -32441,10 +32662,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.82.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.83.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.82.0";
+    page2.__ECHS_LOADED__ = "1.83.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.83.0 · 18 December 2026
+
+- **New:** a trigger can do something different each time. While planting, *"Missy, either kneel and blush, or giggle"*, or a
+  choice a line starting with *"or"*. *"That is the list"* ends it; what you say after happens every time. One choice is picked
+  each time it fires, never the same one twice in a row, and the planter is told which. Up to 5 choices.
+
 ## v1.82.0 · 18 December 2026
 
 - **New:** compulsions for what she has on. *"Missy, whenever you can't see, …"*, *"when your gag comes off, …"*, and
