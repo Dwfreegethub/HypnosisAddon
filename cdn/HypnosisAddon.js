@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.83.1. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.84.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -12206,6 +12206,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
         }
         if (t.chainKeep !== void 0 && t.chainKeep !== true) delete t.chainKeep;
         cleanChoices(t);
+        if (t.sharedWith !== void 0) {
+          const ok = Array.isArray(t.sharedWith) ? t.sharedWith.filter((s2) => s2 && Number.isInteger(s2.id) && s2.id > 0 && typeof s2.name === "string").slice(0, 3) : [];
+          if (ok.length && !t.fireOn) t.sharedWith = ok.map((s2) => ({ id: s2.id, name: s2.name.slice(0, 60) }));
+          else delete t.sharedWith;
+        }
         if (t.chainRun !== void 0) {
           const r = t.chainRun;
           const ok = t.then && r && Number.isInteger(r.next) && r.next >= 1 && r.next <= t.then.length && typeof r.leftMs === "number";
@@ -12639,6 +12644,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       t.installedBy = member;
       t.installedByName = name;
     }
+    delete trigger.sharedWith;
     saveSettings();
   }
   function isReactionOf(t, parent) {
@@ -13734,7 +13740,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.83.1", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.84.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -13813,7 +13819,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.83.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.84.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -13862,7 +13868,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.83.1", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.84.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -14306,15 +14312,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
     updateTriggers();
   }
   function ageTriggers(days, index) {
-    const refuse2 = (why2) => ({ refusal: why2, lines: [], aged: 0 });
-    if (!isTestingMode()) return refuse2("not available outside the testing room");
+    const refuse3 = (why2) => ({ refusal: why2, lines: [], aged: 0 });
+    if (!isTestingMode()) return refuse3("not available outside the testing room");
     if (!Number.isFinite(days) || days === 0) {
-      return refuse2("give a number of days to age by \u2014 1, 0.5, or a negative number to wind it back");
+      return refuse3("give a number of days to age by \u2014 1, 0.5, or a negative number to wind it back");
     }
     const all = listTriggers();
-    if (!all.length) return refuse2("no triggers planted");
+    if (!all.length) return refuse3("no triggers planted");
     if (index !== void 0 && (!Number.isInteger(index) || index < 1 || index > all.length)) {
-      return refuse2(`no trigger ${index} \u2014 you have ${all.length}. See /echs triggers for the numbering`);
+      return refuse3(`no trigger ${index} \u2014 you have ${all.length}. See /echs triggers for the numbering`);
     }
     const chosen = index === void 0 ? all.slice() : [all[index - 1]];
     const lines2 = [];
@@ -14838,13 +14844,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!normalisedText) return [];
     const matching = listTriggers().filter((t) => triggerCanFire(t) && phraseMatches(t, normalisedText));
     if (speaker === Player?.MemberNumber) return getFeatures().selfTrigger ? matching : [];
-    return matching.filter((t) => t.installedBy === speaker || speakerAllowedByScope(speaker, effectiveScope(t)));
+    return matching.filter((t) => t.installedBy === speaker || sharedUser(t, speaker) || speakerAllowedByScope(speaker, effectiveScope(t)));
+  }
+  function sharedUser(t, speaker) {
+    return !!t.sharedWith?.some((s) => s.id === speaker) && accessLevelOf(speaker) !== "blocked" && allowedByLadder(speaker, "notblack");
   }
   function triggersReleasableBy(speaker, normalisedText) {
     if (!normalisedText) return [];
     const matching = listTriggers().filter((t) => !t.fireOn && !!t.phrase && normalisedText.includes(t.phrase)).sort((a, b) => b.phrase.length - a.phrase.length);
     if (speaker === Player?.MemberNumber) return [];
-    return matching.filter((t) => t.installedBy === speaker || speakerAllowedByScope(speaker, effectiveScope(t)));
+    return matching.filter((t) => t.installedBy === speaker || sharedUser(t, speaker) || speakerAllowedByScope(speaker, effectiveScope(t)));
   }
   function triggersArmed() {
     const features = getFeatures();
@@ -14911,27 +14920,27 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function openChoice(lead) {
     if (!recording) return "nothing is being set up";
     const r = recording;
-    const refuse2 = (why2) => {
+    const refuse3 = (why2) => {
       tellHypnotist2(r.hypnotistId, `[trigger] ${why2}`);
       return why2;
     };
-    if (r.steps?.length) return refuse2('Choices are for the first step only: say them before any "\u2026 minutes later".');
+    if (r.steps?.length) return refuse3('Choices are for the first step only: say them before any "\u2026 minutes later".');
     if (r.choiceOpen && r.choices?.length) {
       const last = r.choices[r.choices.length - 1];
       if (!last.length) return null;
-      if (r.choices.length >= MAX_CHOICES) return refuse2(`Not added: a trigger can have at most ${MAX_CHOICES} choices. Say "that is the list" to close it.`);
-      if (stepOneCount() >= MAX_ACTIONS) return refuse2(`Not added: already at the ${MAX_ACTIONS} action limit, choices included.`);
+      if (r.choices.length >= MAX_CHOICES) return refuse3(`Not added: a trigger can have at most ${MAX_CHOICES} choices. Say "that is the list" to close it.`);
+      if (stepOneCount() >= MAX_ACTIONS) return refuse3(`Not added: already at the ${MAX_ACTIONS} action limit, choices included.`);
       r.choices.push([]);
       return null;
     }
-    if (r.choices?.length) return refuse2("This trigger already has its list of choices; one list a trigger.");
+    if (r.choices?.length) return refuse3("This trigger already has its list of choices; one list a trigger.");
     if (lead === "either") {
       r.choices = [[]];
       r.choiceOpen = true;
       return null;
     }
     const first = r.actions.splice(r.prevLineFrom ?? 0);
-    if (!first.length) return refuse2('"Or" needs a choice before it: say the first choice on the line before, or start with "either".');
+    if (!first.length) return refuse3('"Or" needs a choice before it: say the first choice on the line before, or start with "either".');
     r.choices = [first, []];
     r.choiceOpen = true;
     return null;
@@ -15103,22 +15112,22 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return notTheirs ? `they don't let you plant triggers: ${notTheirs}.` : null;
   }
   function beginRecording(hypnotistId, hypnotistName2, phrase, isHolding = () => false, condition) {
-    const refuse2 = (why2) => {
+    const refuse3 = (why2) => {
       log(`trigger plant refused: ${why2}`);
       tellHypnotist2(hypnotistId, `[trigger] Refused \u2014 ${why2}`);
       return "";
     };
     if (condition) phrase = "";
     const notAllowed = plantingRefusal(hypnotistId);
-    if (notAllowed) return refuse2(notAllowed);
+    if (notAllowed) return refuse3(notAllowed);
     const tooShallow = depthRefusal("triggerControl");
-    if (tooShallow) return refuse2(`planting a trigger ${tooShallow}. Take them deeper first.`);
+    if (tooShallow) return refuse3(`planting a trigger ${tooShallow}. Take them deeper first.`);
     if (!condition && phrase.length < MIN_PHRASE_LENGTH) {
-      return refuse2(`"${phrase}" is too short; a trigger phrase must be at least ${MIN_PHRASE_LENGTH} characters.`);
+      return refuse3(`"${phrase}" is too short; a trigger phrase must be at least ${MIN_PHRASE_LENGTH} characters.`);
     }
     const plantedDepth = currentDepth();
     if (plantedDepth < TRIGGER_GHOST_THRESHOLD) {
-      return refuse2("at this depth a trigger is too faint to ever fire (it would be a ghost). Take them deeper first.");
+      return refuse3("at this depth a trigger is too faint to ever fire (it would be a ghost). Take them deeper first.");
     }
     const unavailable = condition ? null : phraseAvailability(hypnotistId, phrase, isHolding);
     if (unavailable) {
@@ -18980,6 +18989,176 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/trigger-share.ts
+  function withoutOwnNames(text2) {
+    const own = playerOwnNames().map((n) => normalize(n)).filter(Boolean);
+    return text2.split(" ").filter((w) => !own.includes(w)).join(" ").trim();
+  }
+  function parseShareLine(content) {
+    const text2 = withoutOwnNames(normalize(content));
+    if (!text2) return null;
+    const ok = (who, what) => !!who && !!what && !NOT_A_NAME3.test(who) && !NOT_A_NAME3.test(what);
+    let m = ONLY.exec(text2);
+    if (m) return { kind: "only", what: m[1].trim() };
+    m = UNSHARE.exec(text2);
+    if (m && ok(m[1].trim(), m[2].trim())) return { kind: "unshare", who: m[1].trim(), what: m[2].trim() };
+    m = GIVE_I.exec(text2);
+    if (m && ok(m[2].trim(), m[1].trim())) return { kind: "give", who: m[2].trim(), what: m[1].trim() };
+    for (const p of GIVE_WHAT_FIRST) {
+      m = p.exec(text2);
+      if (m && ok(m[2].trim(), m[1].trim())) return { kind: "give", who: m[2].trim(), what: m[1].trim() };
+    }
+    for (const p of SHARE) {
+      m = p.exec(text2);
+      if (m && ok(m[1].trim(), m[2].trim())) return { kind: "share", who: m[1].trim(), what: m[2].trim() };
+    }
+    return null;
+  }
+  function compulsionNumber(what) {
+    const m = /^(?:the )?(.+?) compulsion$/.exec(what);
+    if (m) {
+      const i = ORDINALS.indexOf(m[1]);
+      if (i >= 0) return i + 1;
+    }
+    const d = /^(?:the )?compulsion (?:number )?(\d+)$/.exec(what);
+    return d && Number(d[1]) > 0 ? Number(d[1]) : null;
+  }
+  function ownTriggerNamed(sender, what, compulsionsOf) {
+    const n = compulsionNumber(what);
+    if (n) return compulsionsOf(sender)[n - 1] ?? null;
+    const word = what.replace(/^(?:the )?(?:trigger |word )?/, "").replace(/^["']|["']$/g, "");
+    return listTriggers().find((t) => !t.fireOn && !!t.phrase && t.installedBy === sender && (t.phrase === word || t.phrase === what)) ?? null;
+  }
+  function labelOf(t) {
+    return t.phrase ? `"${t.phrase}"` : "the compulsion";
+  }
+  function herView(t, planter) {
+    const view = getTriggerView();
+    if (view === "hidden") return `It is one of the triggers ${planter} planted in you.`;
+    if (view === "who") return `It is one of ${planter}'s triggers in you.`;
+    const does = doesWords(t, describeAction2);
+    return `It is one of ${planter}'s triggers in you. What it does: ${does.join("; ") || "nothing at first"}.`;
+  }
+  function sharesTrigger(t, member) {
+    return !!t.sharedWith?.some((s) => s.id === member);
+  }
+  function sharerNames(t) {
+    return (t.sharedWith ?? []).map((s) => s.name);
+  }
+  function refuse2(sender, why2) {
+    tellHypnotist2(sender, `[trigger] Not handed over: ${why2}`);
+    return true;
+  }
+  function handleShareLine(sender, content, compulsionsOf) {
+    if (!sender || sender === Player?.MemberNumber || !mentionsAnyName(content, playerOwnNames())) return false;
+    const parsed = parseShareLine(content);
+    if (!parsed) return false;
+    const t = ownTriggerNamed(sender, parsed.what, compulsionsOf);
+    if (!t) return false;
+    const her = displayNameOf(Player);
+    const label = labelOf(t);
+    if (parsed.kind === "only") {
+      const had = sharerNames(t);
+      if (!had.length) return refuse2(sender, `nobody else uses ${label}.`);
+      for (const s of t.sharedWith ?? []) tellHypnotist2(s.id, `[trigger] You can no longer use ${label} on ${her}.`);
+      delete t.sharedWith;
+      updateTriggers();
+      log(`trigger share: ${t.key} unshared from everyone`);
+      tellHypnotistWithList(sender, `[trigger] Only you can use ${label} now (${had.join(", ")} no longer can).`);
+      tellPlayer(`Only ${roomName(sender)} can use that trigger of theirs on you now.`);
+      return true;
+    }
+    if (parsed.kind === "unshare") {
+      const member2 = memberNamed(parsed.who);
+      const s = t.sharedWith?.find((x) => x.id === member2 || normalize(x.name) === parsed.who);
+      if (!s) return refuse2(sender, `${parsed.who} does not use ${label}.`);
+      t.sharedWith = t.sharedWith.filter((x) => x !== s);
+      if (!t.sharedWith.length) delete t.sharedWith;
+      updateTriggers();
+      log(`trigger share: ${t.key} unshared from ${s.id}`);
+      tellHypnotist2(s.id, `[trigger] You can no longer use ${label} on ${her}.`);
+      tellHypnotistWithList(sender, `[trigger] ${s.name} can no longer use ${label}.`);
+      tellPlayer(`${s.name} can no longer use that trigger of ${roomName(sender)}'s on you.`);
+      return true;
+    }
+    if (!isHypnotized() || !isSessionActiveWith(sender)) return refuse2(sender, `${her} must be under you to agree to it.`);
+    if (parsed.kind === "share" && t.fireOn) return refuse2(sender, `only a word trigger can be shared. A compulsion can be given ("${her}, the compulsion belongs to Rei now").`);
+    const member = memberNamed(parsed.who);
+    if (!member) return refuse2(sender, `I can't find just one person here called "${parsed.who}".`);
+    const name = roomName(member);
+    if (member === sender) return refuse2(sender, `${label} is already yours.`);
+    if (!admissible(member)) return refuse2(sender, `${her} cannot hand it to ${name}.`);
+    if (parsed.kind === "share") {
+      if (sharesTrigger(t, member)) return refuse2(sender, `${name} can already use ${label}.`);
+      if ((t.sharedWith?.length ?? 0) >= MAX_SHARERS) return refuse2(sender, `${MAX_SHARERS} people already share ${label}. Take one back first ("${her}, Rei can no longer use ...").`);
+    }
+    const planter = roomName(sender);
+    const giving = parsed.kind === "give";
+    const asked = askPlayer({
+      title: giving ? `Give a trigger to ${name}?` : `Let ${name} use a trigger?`,
+      lines: giving ? [`${planter} wants to give one of their triggers in you to ${name}. ${name} would become its planter: they could use it and remove it, and ${planter} could not.`, herView(t, planter), "Your safeword still clears it."] : [`${planter} wants ${name} to be able to set off one of their triggers in you, as ${planter} can, until ${planter} takes it back.`, herView(t, planter), "Your safeword still clears it."],
+      accept: "Yes",
+      decline: "No",
+      timeoutMs: SHARE_ASK_MS
+    });
+    if (!asked) return refuse2(sender, `${her} has another question open. Try again in a moment.`);
+    tellHypnotist2(sender, `[trigger] Asked ${her} whether ${name} may ${giving ? "have" : "use"} ${label}. No answer in ${Math.round(SHARE_ASK_MS / 6e4)} minutes is a No.`);
+    const key2 = t.key;
+    asked.then((answer) => {
+      if (answer !== "accept") {
+        tellHypnotist2(sender, `[trigger] ${her} said no${answer === "timeout" ? " (no answer)" : ""}: ${name} ${giving ? "does not get" : "cannot use"} ${label}.`);
+        return;
+      }
+      const now = listTriggers().find((x) => x.key === key2 && x.installedBy === sender);
+      if (!now) return void tellHypnotist2(sender, `[trigger] ${her} said yes, but ${label} is no longer yours to hand over.`);
+      if (!admissible(member)) return void tellHypnotist2(sender, `[trigger] ${her} said yes, but ${name} has left or may not have it now.`);
+      if (giving) {
+        reassignTrigger(now, member, name.slice(0, 60));
+        log(`trigger share: ${key2} given to ${member}`);
+        tellHypnotist2(sender, `[trigger] ${her} said yes: ${label} is ${name}'s now. You no longer hold it.`);
+        tellHypnotistWithList(member, `[trigger] ${planter} gave you ${label} in ${her}, and ${her} agreed: you are its planter now. What it does: ${doesWords(now, describeAction2).join("; ") || "nothing at first"}.`);
+        tellPlayer(`That trigger is ${name}'s now.`);
+        return;
+      }
+      if (sharesTrigger(now, member) || (now.sharedWith?.length ?? 0) >= MAX_SHARERS) return void tellHypnotist2(sender, `[trigger] ${her} said yes, but ${name} can't be added to ${label} now.`);
+      (now.sharedWith ?? (now.sharedWith = [])).push({ id: member, name: name.slice(0, 60) });
+      updateTriggers();
+      log(`trigger share: ${key2} shared with ${member}`);
+      tellHypnotistWithList(sender, `[trigger] ${her} said yes: ${name} can use ${label} too. "${her}, ${name} can no longer use ${t.phrase}" takes it back.`);
+      sendHiddenMessage({ type: "trigger-status", text: `[trigger] ${planter} lets you use "${now.phrase}" on ${her}, and ${her} agreed. What it does: ${doesWords(now, describeAction2).join("; ") || "nothing at first"}.` }, member);
+      tellPlayer(`${name} can use that trigger of ${planter}'s on you now.`);
+    });
+    return true;
+  }
+  var MAX_SHARERS, SHARE_ASK_MS, TAIL, SHARE, GIVE_WHAT_FIRST, GIVE_I, UNSHARE, ONLY, NOT_A_NAME3;
+  var init_trigger_share = __esm({
+    "src/trigger-share.ts"() {
+      "use strict";
+      init_log();
+      init_notify();
+      init_messaging();
+      init_names();
+      init_voice_common();
+      init_session();
+      init_ask();
+      init_others();
+      init_storage();
+      init_trigger_notes();
+      init_trigger_actions();
+      init_trigger_choices();
+      init_planted();
+      MAX_SHARERS = 3;
+      SHARE_ASK_MS = 2 * 6e4;
+      TAIL = String.raw`(?: too| as well| also)?(?: now| from now on)?`;
+      SHARE = [new RegExp(String.raw`^(.+?) (?:can|may) (?:also )?use (.+?)${TAIL}$`), new RegExp(String.raw`^i (?:let|allow) (.+?) (?:to )?use (.+?)${TAIL}$`)];
+      GIVE_WHAT_FIRST = [/^(.+?) (?:belongs|now belongs) to (.+?)(?: now| from now on)?$/];
+      GIVE_I = /^i (?:give|hand) (.+?) (?:over )?to (.+?)(?: now)?$/;
+      UNSHARE = /^(.+?) (?:can no longer|cannot|may no longer|may not|can not) use (.+?)(?: any ?more| now)?$/;
+      ONLY = /^only i (?:can|may) use (.+?)(?: now| from now on)?$/;
+      NOT_A_NAME3 = /^(?:i|me|my|you|your|yourself|it|this|that|we|they|everyone|anyone)$/;
+    }
+  });
+
   // src/boop.ts
   function isBoop(activity, group) {
     return activity === "Pet" && group === "ItemNose";
@@ -20092,7 +20271,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (kept.keep && !split.steps.length) tellHypnotist2(sender, "[trigger] Noted: a chain in this trigger keeps going after they wake.");
     return true;
   }
-  function withoutOwnNames(content) {
+  function withoutOwnNames2(content) {
     let text2 = content;
     for (const n of playerOwnNames()) {
       if (!n) continue;
@@ -20102,7 +20281,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function handleChoiceLine(sender, content) {
     if (recordingBy() !== sender || !mentionsAnyName(content, playerOwnNames())) return false;
-    const words2 = readChoiceWords(withoutOwnNames(content));
+    const words2 = readChoiceWords(withoutOwnNames2(content));
     if (!words2) return false;
     const name = playerOwnNames()[0] ?? "";
     const reread = (text2) => {
@@ -20133,7 +20312,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function handleSeveralActions(sender, content) {
     if (recordingBy() !== sender || !mentionsAnyName(content, playerOwnNames())) return false;
-    const pieces = splitChoiceActions(withoutOwnNames(content));
+    const pieces = splitChoiceActions(withoutOwnNames2(content));
     if (pieces.length < 2) return false;
     const name = playerOwnNames()[0] ?? "";
     const kinds = pieces.map((p) => classifyPlantingLine(`${name}, ${p}`)?.kind);
@@ -20678,6 +20857,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (t.chainRun) lines2.push(`Its chain is running: step ${t.chainRun.next + 1} in ${describeWait(Math.max(0, t.chainRun.leftMs))}.`);
     const options = describeOptions(t, "her");
     if (options) lines2.push(`Also: ${options}.`);
+    if (t.sharedWith?.length) lines2.push(`${sharerNames(t).join(", ")} can use it too.`);
     if (isTriggerInEffect(t)) lines2.push("It is holding you right now.");
     return lines2;
   }
@@ -20693,6 +20873,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (t.spent) tags.push("used up");
     tags.push(...optionWords(t, herLimits(), true, "her"));
     if (t.then) tags.push(t.chainRun ? `next step in ${describeWait(Math.max(0, t.chainRun.leftMs))}` : `${t.then.length + 1} steps`);
+    if (t.sharedWith?.length) tags.push(`${sharerNames(t).join(", ")} can use it too`);
     const strength = describeStrength(t);
     if (!strength.startsWith("full strength")) tags.push(/faded|expired|vague/.test(strength) ? strength.replace(/\s*\(\d+\)$/, "") : "fading");
     if (holding) tags.push("holding you now");
@@ -21029,7 +21210,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return {
       word: t.phrase,
       when: t.fireOn && describeCondition(t) || "",
-      does: [...doesWords(t, describeAction2), ...describeChain(t).map((d) => `then ${d}`)],
+      does: [...doesWords(t, describeAction2), ...describeChain(t).map((d) => `then ${d}`), ...t.sharedWith?.length ? [`${sharerNames(t).join(", ")} can use it too`] : []],
       strength: now < TRIGGER_GHOST_THRESHOLD ? "a vague pull only" : now >= t.plantedDepth ? "full strength" : `fading, reaches ${tierLabel(tierOf(now))}`,
       once: !!t.oneShot,
       holding: isTriggerInEffect(t),
@@ -21215,6 +21396,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       toldNotRecordingOnLine = false;
       if (recordingBy() === sender) markRecordingLine();
     }
+    if (!rereadingRest && handleShareLine(sender, content, compulsionsNumberedFor)) return;
     if (!rereadingRest && handleChainLine(sender, content)) return;
     if (!rereadingRest && handleChoiceLine(sender, content)) return;
     if (handleSeveralActions(sender, content)) return;
@@ -21496,6 +21678,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_phantom();
       init_trigger_record();
       init_trigger_choices();
+      init_trigger_share();
       init_triggers();
       init_trigger_notes();
       init_trigger_strength();
@@ -22515,6 +22698,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("Numbered as /echs planted and the popup list yours."),
       dim("Only the one who planted it; no trance needed. One holding them lets go first."),
       dim("Refused while they are under an Extreme lock: triggers can only be added then."),
+      body2(`"Missy, Rei can use sleepy time too": Rei can set it off and release it.`),
+      body2(`"Missy, sleepy time belongs to Rei now": it is Rei's (a compulsion too).`),
+      dim("She says yes or no on her screen first. She must be under you, Rei in the"),
+      dim(`room; up to 3 share one. "Missy, Rei can no longer use sleepy time" or`),
+      dim(`"Missy, only I can use sleepy time" takes a share back, no yes needed.`),
       body2(`"Missy, your release word is pineapple" (while she is under you):`),
       dim("anyone who says it later wakes her from your trance and lets go of what your"),
       dim('triggers hold; they stay planted. One each: a new one replaces it. "Forget your release word".'),
@@ -25040,7 +25228,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.83.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.84.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -25113,7 +25301,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.83.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.84.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -30845,7 +31033,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.83.1"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.84.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -32260,7 +32448,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.83.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.84.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -32289,7 +32477,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.83.1"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.84.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -32424,14 +32612,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.83.1"})`);
+      info(`script loaded (v${"1.84.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.83.1",
+          version: "1.84.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -32674,10 +32862,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.83.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.84.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.83.1";
+    page2.__ECHS_LOADED__ = "1.84.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

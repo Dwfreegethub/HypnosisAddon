@@ -3,7 +3,7 @@
 // what a compulsion waits for, trigger-words.ts reads the lines, trigger-notes.ts tells the hypnotist.
 // voice.ts runs a trigger once it is set off.
 import { optionWords, scopeWithin, type HerLimits } from "./trigger-options";
-import { getFeatures, listTriggers, getTriggerScope, getTriggerLifespan, getDropMode, type Trigger, type TriggerScope } from "./storage";
+import { getFeatures, listTriggers, getTriggerScope, getTriggerLifespan, getDropMode, accessLevelOf, type Trigger, type TriggerScope } from "./storage";
 import { isSessionActiveWith } from "./session";
 import { allowedByLadder } from "./ladder";
 import { triggerCanFire } from "./trigger-strength";
@@ -82,7 +82,13 @@ export function triggersFiredBy(speaker: number, normalisedText: string): Trigge
 	// shortcut below, which would otherwise let a trigger you somehow planted in yourself
 	// fire regardless of the setting.
 	if (speaker === Player?.MemberNumber) return getFeatures().selfTrigger ? matching : [];
-	return matching.filter((t) => t.installedBy === speaker || speakerAllowedByScope(speaker, effectiveScope(t)));
+	return matching.filter((t) => t.installedBy === speaker || sharedUser(t, speaker) || speakerAllowedByScope(speaker, effectiveScope(t)));
+}
+
+/** Someone its planter shares it with (v1.84.0, trigger-share.ts), and whom she still allows: her yes
+ * covers the scope, but someone she has since blocked or blacklisted is out. */
+function sharedUser(t: Trigger, speaker: number): boolean {
+	return !!t.sharedWith?.some((s) => s.id === speaker) && accessLevelOf(speaker) !== "blocked" && allowedByLadder(speaker, "notblack");
 }
 
 /** Triggers this speaker may RELEASE by name: the planter, or whoever the trigger's scope lets
@@ -98,7 +104,7 @@ export function triggersReleasableBy(speaker: number, normalisedText: string): T
 		.filter((t) => !t.fireOn && !!t.phrase && normalisedText.includes(t.phrase))
 		.sort((a, b) => b.phrase.length - a.phrase.length);
 	if (speaker === Player?.MemberNumber) return [];
-	return matching.filter((t) => t.installedBy === speaker || speakerAllowedByScope(speaker, effectiveScope(t)));
+	return matching.filter((t) => t.installedBy === speaker || sharedUser(t, speaker) || speakerAllowedByScope(speaker, effectiveScope(t)));
 }
 
 /** Can this hypnotist still reach us at all? Firing needs Hypnosis Enabled and the trigger

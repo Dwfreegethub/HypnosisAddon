@@ -99,6 +99,16 @@ Since v1.33.0. Only if her setting is *Suggestions and hand-over* (since v1.33.1
 | *"I take Missy"* · *"I'll take Missy"* · *"Missy is mine now"* | Ella, within 2 minutes | Ella is her only hypnotist from now on. You have no control left at all. |
 | *"Missy, I keep you"* | You | The offer is taken back. |
 
+### Sharing or giving one of your triggers
+
+Since v1.84.0. She says Yes or No on her screen first; she must be under you. [More](Triggers-and-Lasting-Effects#sharing-or-giving-away-your-own-trigger).
+
+| Say | Who | Effect |
+|---|---|---|
+| *"Missy, Rei can use dolly too"* | You | Rei can set off and release *dolly*. It stays yours. Up to 3 people. |
+| *"Missy, dolly belongs to Rei now"* · *"Missy, the second compulsion belongs to Rei now"* | You | Rei becomes its planter. |
+| *"Missy, Rei can no longer use dolly"* · *"Missy, only I can use dolly"* | You | Takes a share back. No yes needed. |
+
 * Her depth and the trance carry over. Whom you had opened her to does not: that was yours to give.
 * If she hears only your voice, she hears only Ella's from then on. If she was following you, she stops.
 * Never to someone she blocked or blacklisted.

@@ -18,6 +18,18 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-18 (v1.84.0) — Sharing or giving a trigger (job17 item 28 C)
+
+DW 2026-12-18: share and give told apart by wording ("Rei can use dolly too" / "dolly belongs to Rei now"); her yes is a Yes/No box,
+no answer in 2 minutes a No; only while she is under the planter; the other person in the room. Defaults (job17.md): planter only;
+Blocked or blacklisted refused (`admissible` in others.ts, now exported with `memberNamed`); a share skips the scope check, her yes
+covering it; up to 3 sharers; take-back without her yes; share = word triggers, give = words and compulsions.
+`src/trigger-share.ts` reads the lines and asks; a line only counts when what it names is one of the speaker's own triggers, so
+"Rei can use the bathroom too" falls through untouched. `Trigger.sharedWith` ({id, name}[], cleaned on load, dropped on a
+compulsion). triggers.ts: firing and release-by-name let a sharer in (`sharedUser`), rechecking Blocked and blacklist each time.
+A give is `reassignTrigger`, which now also clears the shares. Everything is checked again when her answer comes back. Her box
+shows what the trigger does by her trigger-view setting, never its word. Tests: `test/trigger-share.mjs`.
+
 ### Changed 2026-12-18 (v1.83.1) — Several actions on one planting line (DW)
 
 DW 2026-12-18, after v1.83.0 found it: "make ordinary lines keep every action". A line said while a trigger is being set up used
