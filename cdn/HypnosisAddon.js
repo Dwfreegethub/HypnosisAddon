@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.84.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.85.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -759,90 +759,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       PENDING_MS = 5 * 6e4;
       PICK_IN_COMPULSION_VERSION = "1.35.0";
       squash = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-    }
-  });
-
-  // src/trigger-choices.ts
-  function endsChoiceList(text2) {
-    return CLOSE.test(text2.replace(/[\u2018\u2019]/g, "'"));
-  }
-  function readChoiceWords(body3) {
-    let text2 = body3.replace(/[\u2018\u2019]/g, "'").trim();
-    let closes = false;
-    const c = CLOSE.exec(text2);
-    if (c) {
-      closes = true;
-      text2 = text2.slice(0, c.index);
-    }
-    text2 = text2.replace(TRIM, "");
-    let lead = null;
-    const m = LEAD.exec(text2);
-    if (m) {
-      lead = m[1].toLowerCase();
-      text2 = text2.slice(m[0].length);
-    }
-    if (!lead && !closes) return null;
-    const parts = (lead === "either" ? text2.split(EITHER_SPLIT) : [text2]).map((p) => p.replace(TRIM, "")).filter(Boolean);
-    return { lead, parts, closes };
-  }
-  function splitChoiceActions(part) {
-    const pieces = [];
-    let from = 0;
-    let quoted = false;
-    const sep = /^\s*,?\s*\b(?:and then|and|then)\b\s+/i;
-    for (let i = 0; i < part.length; i++) {
-      const ch = part[i];
-      if (ch === '"' || ch === "\u201C" || ch === "\u201D") quoted = !quoted;
-      if (quoted || !/[\s,]/.test(ch) || i > 0 && /[\s,]/.test(part[i - 1])) continue;
-      const m = sep.exec(part.slice(i));
-      if (!m) continue;
-      pieces.push(part.slice(from, i));
-      from = i + m[0].length;
-      i = from - 1;
-    }
-    pieces.push(part.slice(from));
-    return pieces.map((p) => p.replace(TRIM, "")).filter(Boolean);
-  }
-  function liveActions(t) {
-    const pick4 = t.choices && t.lastPick !== void 0 ? t.choices[t.lastPick] ?? [] : [];
-    return pick4.length ? [...t.actions, ...pick4] : t.actions;
-  }
-  function allActions(t) {
-    return t.choices ? [...t.actions, ...t.choices.flat()] : t.actions;
-  }
-  function pickChoice(t, rand = Math.random) {
-    const n = t.choices?.length ?? 0;
-    if (n < 2) return 0;
-    const last = t.lastPick;
-    if (last === void 0 || last < 0 || last >= n) return Math.min(n - 1, Math.floor(rand() * n));
-    const i = Math.min(n - 2, Math.floor(rand() * (n - 1)));
-    return i >= last ? i + 1 : i;
-  }
-  function choiceWords(t, describe) {
-    if (!t.choices?.length) return "";
-    return `one of: ${t.choices.map((c) => c.map(describe).join(" and ")).join(" / ")}`;
-  }
-  function doesWords(t, describe) {
-    const words2 = t.actions.map(describe);
-    const choices = choiceWords(t, describe);
-    return choices ? [...words2, choices] : words2;
-  }
-  function cleanChoices(t) {
-    if (t.choices !== void 0) {
-      const ok = Array.isArray(t.choices) && t.choices.length >= 2 && t.choices.length <= MAX_CHOICES && t.choices.every((c) => Array.isArray(c) && c.length > 0 && c.every((a) => typeof a === "string"));
-      if (!ok) delete t.choices;
-    }
-    if (t.lastPick !== void 0 && !(t.choices && Number.isInteger(t.lastPick) && t.lastPick >= 0 && t.lastPick < t.choices.length)) delete t.lastPick;
-  }
-  var MAX_CHOICES, CLOSE, LEAD, EITHER_SPLIT, TRIM;
-  var init_trigger_choices = __esm({
-    "src/trigger-choices.ts"() {
-      "use strict";
-      MAX_CHOICES = 5;
-      CLOSE = /[\s,;:.!-]*(?:\band\s+)?\bthat(?:\s+is|'s|s|\s+s)\s+(?:the|your|my)\s+(?:whole\s+)?list\b[\s.!]*$/i;
-      LEAD = /^(either|or)\b[\s,;:-]*/i;
-      EITHER_SPLIT = /\s*,?\s*\bor\b\s+/i;
-      TRIM = /^[\s,;:]+|[\s,;:.]+$/g;
     }
   });
 
@@ -2139,6 +2055,50 @@ One of mods you are using is using an old version of SDK. It will work for now b
             return `rests ${describeSpan(t.restBetweenMs)} after it fires${left > 0 ? ` (resting, ${describeSpan(left)} left)` : ""}`;
           },
           popup: [{ id: "rest", label: "this trigger works at most once an hour (rests after each time)", on: "both" }]
+        }),
+        // v1.85.0 (trigger-builds.ts): "it grows each time", with "… until you wake" / "… forever" for when the
+        // count starts over (an hour with no firing if unsaid). The reset alone works too, for a trigger that only
+        // counts ("the third time you will also …").
+        option({
+          kind: "builds",
+          field: "grows",
+          firstStepOnly: true,
+          inRow: true,
+          ok: (v) => v === true,
+          says: [
+            { value: (m) => ({ grow: true, ...m[1] ? { reset: /wake/.test(m[1]) ? "wake" : "forever" } : {} }), lines: [
+              String.raw`${OPT_HEAD}(?:grows?|builds?(?: up)?|(?:gets?|grows?) (?:a (?:little|bit) )?(?:stronger|deeper|longer)(?: and (?:stronger|deeper|longer))?) (?:each|every) time(?: it fires| you hear it| it is said| i say it)?(?: (until you wake(?: up)?|forever|for good))?\b`,
+              String.raw`\b(?:each|every) time (?:it fires |you hear it |i say it )?(?:it|the trigger|this trigger) (?:grows?|builds?|gets? (?:stronger|deeper))(?: (until you wake(?: up)?|forever|for good))?\b`
+            ] },
+            { value: { grow: false, reset: "wake" }, lines: [
+              String.raw`\b(?:the |its |your )?count (?:resets|starts over|starts again|goes back to (?:zero|nothing)) (?:when|each time|every time|whenever) you wake(?: up)?\b`
+            ] },
+            { value: { grow: false, reset: "forever" }, lines: [
+              String.raw`\b(?:the |its |your )?count (?:never resets|never starts over|lasts forever|is kept forever)\b`,
+              String.raw`\b${OPT_SUBJ} keeps count forever\b`
+            ] }
+          ],
+          ask: (v, asked) => {
+            const prev = asked.builds;
+            asked.builds = { grow: v.grow || !!prev?.grow, ...v.reset ?? prev?.reset ? { reset: v.reset ?? prev?.reset } : {} };
+            const reset = asked.builds.reset === "wake" ? "the count starts over each time they wake" : asked.builds.reset === "forever" ? "the count never starts over" : "the count starts over after an hour with no firing";
+            return v.grow ? `it grows each time it fires: longer and deeper, up to 3 times as long (${reset})` : `${reset}`;
+          },
+          store: (t, { builds }) => {
+            if (!builds) return;
+            if (builds.grow) t.grows = true;
+            if (!builds.reset) return;
+            if (t.grows || t.atCount?.length) t.buildReset = builds.reset;
+            else return "Nothing on it counts its firings, so when the count starts over doesn't matter.";
+          },
+          told: (t, _her, side) => {
+            if (!t.grows && !t.atCount?.length) return "";
+            const wake = side === "her" ? "you wake" : "they wake";
+            const reset = t.buildReset === "wake" ? `starts over when ${wake}` : t.buildReset === "forever" ? "never starts over" : "starts over after a quiet hour";
+            const at2 = t.buildCount ? `, ${t.buildCount} so far` : "";
+            return t.grows ? `grows each time (${reset}${at2})` : `counts its firings (${reset}${at2})`;
+          },
+          popup: [{ id: "grows", label: "it grows each time", on: "both" }]
         }),
         // v1.77.0: "this trigger only works when whispered". With who may say it (DW): "only I can use it" too is
         // only my whisper. A word trigger's only.
@@ -6675,6 +6635,431 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/touches.ts
+  function touchOf(activity) {
+    return TOUCHES.find((t) => t.activity === activity);
+  }
+  function limitedTouches(limit) {
+    return TOUCHES.filter((t) => t.limit === limit).map((t) => t.activity);
+  }
+  var MOUTH_WORDS, PENETRATE_WORDS, PENETRATE_ZONES, STEP_WORDS, LAP_WORDS, PLURAL_PART, TOUCHES;
+  var init_touches = __esm({
+    "src/touches.ts"() {
+      "use strict";
+      MOUTH_WORDS = ["mouth", "lips"];
+      PENETRATE_WORDS = ["pussy", "vulva", "cunt", "ass", "butt", "bottom", "mouth"];
+      PENETRATE_ZONES = ["ItemButt", "ItemMouth", "ItemVulva"];
+      STEP_WORDS = ["back", "breasts", "breast", "chest", "butt", "ass", "bottom", "head", "face", "hair", "neck", "nose", "hips", "belly", "stomach", "tummy", "waist", "ribs"];
+      LAP_WORDS = ["lap", "thighs", "legs"];
+      PLURAL_PART = /[^s]s$|^feet$/;
+      TOUCHES = [
+        // v1.16.5 (DW 2026-11-22): BC's own movements. Wiggle is BC's self-only "wiggle" on most of the
+        // body (R134 Female3DCG TargetSelf); "wiggle your hips", "shake your breasts", "sway your hips".
+        { activity: "Wiggle", order: [{ re: /\b(?:wiggle|wriggle|shake|sway|jiggle|bounce|shimmy)\b/, adjacent: true, selfOnly: true }] },
+        // A hand over the mouth: hers or someone else's. "hand gag Rei" needs no part; "cover" does.
+        {
+          activity: "HandGag",
+          order: [
+            { re: /\bhand ?gag\b/, parts: MOUTH_WORDS, defaultPart: "mouth" },
+            { re: /\b(?:cover|(?:put|clamp|press) your hand (?:over|on))\b/, parts: MOUTH_WORDS, adjacent: true }
+          ],
+          say: "put a hand over",
+          limit: "handgag",
+          imagined: {
+            zones: ["ItemMouth"],
+            part: "mouth",
+            words: "a hand over",
+            lines: () => [`A hand clamps over your mouth, firm, and stays there.`, `A palm presses over your lips, muffling you, from nowhere.`]
+          }
+        },
+        // BC's CollarGrab: the neck, and only on someone wearing a collar (BC's own check).
+        { activity: "CollarGrab", order: [{ re: /\bgrab\b/, parts: ["collar"], defaultPart: "collar" }], say: "grab" },
+        // Cuddle has no TargetSelf in BC: arms, or the nose for a nuzzle.
+        {
+          activity: "Cuddle",
+          order: [
+            { re: /\b(?:cuddle|hug|snuggle)\b/, othersOnly: true, parts: ["arms", "shoulders"], defaultPart: "arms" },
+            { re: /\bnuzzle\b/, othersOnly: true, parts: ["nose"], defaultPart: "nose" }
+          ],
+          imagined: {
+            noun: /\b(?:arms)\b/,
+            verb: /\b(?:hug|hugs|hugging|embrace|embraces|embracing|cuddle|cuddles|cuddling|nuzzle|nuzzles|nuzzling)\b/,
+            strong: true,
+            zones: ["ItemArms", "ItemNose"],
+            otherwise: "Caress",
+            part: "arms",
+            words: "arms around",
+            lines: () => [`Arms wrap around you and hold you close, and nobody is there.`, `You are held, warm and tight, by arms that aren't there.`]
+          }
+        },
+        { activity: "Kick", order: [{ re: /\bkick\b/, othersOnly: true, defaultPart: "legs" }], limit: "trample" },
+        // v1.34.0 (DW): BC's Step, Sit and RestHead, done to someone KNEELING. BC has no TargetSelf for
+        // them. Every alternative is two words or more, so a bare "stand" or "sit" never becomes an object
+        // verb (touch-others checks the single words).
+        { activity: "Step", order: [{ re: /\b(?:step on|stand on|walk on|trample)\b/, othersOnly: true, parts: STEP_WORDS, defaultPart: "back" }], say: "step on", limit: "trample", needsKneeling: true, needsFeet: true },
+        { activity: "Sit", order: [{ re: /\b(?:sit on|sit in|sit down on|sit down in)\b/, othersOnly: true, parts: LAP_WORDS, defaultPart: "lap" }], say: "sit on", limit: "trample", needsKneeling: true, needsFeet: true },
+        {
+          activity: "RestHead",
+          order: [{ re: /\b(?:rest your head|lay your head|put your head|lean your head) (?:on|in|against)\b/, othersOnly: true, parts: [...LAP_WORDS, "breasts", "breast", "chest"], defaultPart: "lap" }],
+          say: "rest your head on",
+          needsKneeling: true
+        },
+        // A polite kiss: hands, feet, lips. "kiss my hand" stays an ordinary kiss.
+        { activity: "PoliteKiss", order: [{ re: /\b(?:peck|politely kiss)\b/, parts: ["hand", "hands", "feet", "toes", "lips", "mouth"], defaultPart: "hand" }], say: "kiss", limit: "kiss" },
+        // v1.16.17 (DW, from a player's suggestion): "Missy, fuck me", "fuck Rei's ass", "fuck me hard".
+        // BC's PenetrateSlow, swapped for PenetrateFast when the line says hard/rough/fast (see
+        // matchTargetedActivityCommand). R134 Female3DCG: Needs-PenetrateItem (a strap-on or other worn
+        // item that allows it), the target's zone naked and empty, mouth open; no UseHands, so a worn
+        // strap-on works while she is bound (a hand-held dildo needs her hands: Activity.js).
+        {
+          activity: "PenetrateSlow",
+          order: [{ re: /\b(?:fuck|penetrate|screw|pound)\b/, othersOnly: true, parts: PENETRATE_WORDS, defaultPart: "pussy" }],
+          say: "fuck",
+          limit: "penetration",
+          imagined: {
+            zones: PENETRATE_ZONES,
+            part: "pussy",
+            words: "a cock inside",
+            lines: (p) => [`Something hard fills your ${p}, slow and deep, and nobody is there.`, `You are taken slowly, inch by inch, your ${p} filled by no one at all.`]
+          }
+        },
+        {
+          activity: "PenetrateFast",
+          say: "fuck",
+          limit: "penetration",
+          imagined: {
+            zones: PENETRATE_ZONES,
+            part: "pussy",
+            words: "a cock pounding",
+            lines: (p) => [`You are fucked hard and fast, your ${p} filled again and again by no one you can see.`, `Something drives into your ${p}, rough and relentless, and nobody is there.`]
+          }
+        },
+        // v1.16.18 (DW): "Missy, suck my strap-on". BC's SuckPenetrateItem: on ItemVulva, needs the
+        // TARGET's strap-on (TargetNeeds-PenetrateItem), her tongue (UseTongue: not gagged) and the zone
+        // bare. v1.16.31 (DW): "suck my cock/dick/penis" too. BC's plain Suck never reaches a penis (R134
+        // Suck targets ItemBoots/ItemHands/ItemNipples only), while a real penis allows PenetrateItem
+        // (Female3DCG Pussy > Penis), so SuckPenetrateItem lands on it as it does on a strap-on.
+        { activity: "SuckPenetrateItem", order: [{ re: /\bsuck(?: on)?\b/, othersOnly: true, parts: ["strap", "strapon", "dildo", "cock", "dick", "penis"] }], say: "suck", limit: "oral" },
+        {
+          activity: "Grope",
+          order: [
+            { re: /\b(?:grope|squeeze|fondle)\b/ },
+            // v1.65.0: "cup your breasts", "grab your ass". With a list, so "grab me a drink" is left alone.
+            { re: /\b(?:grab|cup)\b/, parts: ["breasts", "breast", "tits", "boobs", "butt", "ass", "bottom", "bum"] }
+          ],
+          limit: "grope",
+          imagined: {
+            verb: /\b(?:grope|gropes|groping|squeeze|squeezes|squeezing|fondle|fondles|fondling|grab|grabs|grabbing|knead|kneads)\b/,
+            part: "breasts",
+            words: "a hand squeezing",
+            lines: (p) => [`A hand squeezes your ${p}, greedy and sure.`]
+          },
+          picker: [{ at: 5, word: "grope", phantom: "a hand squeeze", phantomAreas: ["hair", "face", "ears", "nose", "lips", "shoulders", "arms", "hands", "breasts", "nipples", "belly", "waist", "hips", "butt", "pussy", "clit", "cock", "thighs", "legs", "feet", "toes"] }]
+        },
+        {
+          activity: "Pinch",
+          order: [{ re: /\bpinch\b/ }],
+          limit: "pinch",
+          imagined: {
+            noun: /\b(?:pinch)\b/,
+            verb: /\b(?:pinch|pinches|pinching|twist|twists|tweak|tweaks)\b/,
+            part: "butt",
+            words: "a pinch on",
+            lines: (p) => [`Fingers pinch your ${p}, sharp and sudden.`]
+          },
+          picker: [{ at: 6, word: "pinch", phantom: "fingers pinch" }]
+        },
+        {
+          activity: "Spank",
+          order: [{ re: /\b(?:spank|smack)\b/ }],
+          limit: "spank",
+          imagined: {
+            noun: /\b(?:spank|smack|swat)\b/,
+            verb: /\b(?:spank|spanks|spanking|smack|smacks|swat|swats)\b/,
+            part: "butt",
+            words: "a spank on",
+            lines: (p) => [`A sharp smack lands on your ${p}, and the sting blooms.`]
+          },
+          picker: [{ at: 7, word: "spank", phantom: "a hand spank" }]
+        },
+        {
+          activity: "Slap",
+          order: [{ re: /\bslap\b/ }],
+          limit: "slap",
+          imagined: {
+            noun: /\b(?:slap)\b/,
+            verb: /\b(?:slap|slaps|slapping)\b/,
+            part: "butt",
+            words: "a slap on",
+            lines: (p) => [`A slap stings your ${p}.`]
+          },
+          picker: [{ at: 8, word: "slap", phantom: "a hand slap" }]
+        },
+        {
+          activity: "Tickle",
+          order: [{ re: /\btickle\b/ }],
+          imagined: {
+            verb: /\b(?:tickle|tickles|tickling)\b/,
+            part: "ribs",
+            words: "fingers tickling",
+            lines: (p) => [`Fingers dance over your ${p}, tickling, and you can't squirm away from no one.`]
+          },
+          picker: [{ at: 9, word: "tickle", phantom: "fingers tickle" }]
+        },
+        {
+          activity: "Scratch",
+          order: [{ re: /\bscratch\b/ }],
+          limit: "pinch",
+          imagined: {
+            noun: /\b(?:nails|scratch)\b/,
+            verb: /\b(?:scratch|scratches|scratching|rake|rakes)\b/,
+            part: "back",
+            words: "nails on",
+            lines: (p) => [`Nails drag slowly down your ${p}.`]
+          },
+          picker: [{ at: 12, word: "scratch", phantom: "nails scratch" }]
+        },
+        {
+          activity: "Pull",
+          order: [{ re: /\b(?:pull|tug)\b/ }],
+          imagined: {
+            verb: /\b(?:tug|tugs|tugging|pull|pulls|pulling|yank|yanks)\b(?=.*\bhair\b)/,
+            strong: true,
+            part: "hair",
+            words: "a hand tugging",
+            lines: () => [`A hand closes in your hair and tugs.`]
+          },
+          picker: [{ at: 15, word: "pull", phantom: "a hand tug", areas: ["hair"] }]
+        },
+        {
+          activity: "Choke",
+          order: [{ re: /\bchoke\b/ }],
+          limit: "choke",
+          imagined: {
+            zones: ["ItemNeck", "ItemNose"],
+            part: "throat",
+            words: "a hand around",
+            lines: () => [`A hand closes around your throat, firm, and squeezes just enough.`, `Fingers wrap your throat and hold it, and nobody is there.`]
+          }
+        },
+        {
+          activity: "Suck",
+          order: [{ re: /\bsuck\b/ }],
+          limit: "suck",
+          imagined: {
+            verb: /\b(?:suck|sucks|sucking|suckle|suckles|suckling)\b/,
+            strong: true,
+            zones: ["ItemBoots", "ItemHands", "ItemNipples"],
+            otherwise: "Kiss",
+            part: "nipples",
+            words: "lips sucking",
+            lines: (p) => [`Warm lips close around your ${p} and suck, slow and hungry.`, `Your ${p} ${PLURAL_PART.test(p) ? "are" : "is"} drawn into a hot mouth that isn't there, and sucked.`]
+          },
+          picker: [{ at: 16, word: "suck", phantom: "lips suck", phantomAreas: ["hands", "breasts", "nipples", "feet", "toes"], byArea: { cock: "SuckPenetrateItem" } }]
+        },
+        {
+          activity: "Nibble",
+          order: [{ re: /\bnibble\b/ }],
+          limit: "bite",
+          imagined: {
+            verb: /\b(?:nibble|nibbles|nibbling)\b/,
+            strong: true,
+            zones: ["ItemArms", "ItemBoots", "ItemEars", "ItemFeet", "ItemHands", "ItemLegs", "ItemMouth", "ItemNeck", "ItemNipples", "ItemNose", "ItemPelvis", "ItemTorso", "ItemTorso2", "ItemVulva", "ItemVulvaPiercings"],
+            otherwise: "Bite",
+            part: "neck",
+            words: "teeth nibbling",
+            lines: (p) => [`Teeth nibble at your ${p}, teasing.`, `Little bites tease along your ${p}, from nowhere.`]
+          },
+          picker: [{ at: 11, word: "nibble", phantom: "teeth nibble", phantomAreas: ["ears", "nose", "lips", "neck", "shoulders", "arms", "hands", "breasts", "nipples", "belly", "waist", "hips", "pussy", "clit", "cock", "thighs", "legs", "feet", "toes"] }]
+        },
+        {
+          activity: "MassageHands",
+          order: [{ re: /\b(?:massage|knead)\b/ }],
+          say: "massage",
+          imagined: {
+            verb: /\b(?:massage|massages|massaging)\b/,
+            zones: ["ItemArms", "ItemBoots", "ItemButt", "ItemFeet", "ItemLegs", "ItemNeck", "ItemPelvis", "ItemTorso", "ItemTorso2"],
+            otherwise: "Grope",
+            part: "back",
+            words: "hands massaging",
+            lines: (p) => [`Strong hands knead your ${p}, slow and deep, and the tension melts.`, `Unseen hands work slowly into your ${p}.`]
+          },
+          picker: [{ at: 13, word: "massage", phantom: "hands massage", phantomAreas: ["neck", "shoulders", "arms", "belly", "waist", "hips", "butt", "thighs", "legs", "feet", "toes"] }]
+        },
+        {
+          activity: "Kiss",
+          order: [{ re: /\bkiss\b/ }],
+          limit: "kiss",
+          imagined: {
+            noun: /\b(?:lips|kiss|kisses|mouth)\b/,
+            verb: /\b(?:kiss|kisses|kissing)\b/,
+            part: "neck",
+            words: "lips on",
+            lines: (p) => [`Soft lips press to your ${p}.`, `A slow kiss lands on your ${p}, from nowhere.`]
+          },
+          picker: [{ at: 3, word: "kiss", phantom: "lips on" }]
+        },
+        {
+          activity: "Lick",
+          order: [{ re: /\blick\b/ }],
+          limit: "lick",
+          imagined: {
+            noun: /\b(?:tongue|lick|licks)\b/,
+            verb: /\b(?:lick|licks|licking)\b/,
+            part: "neck",
+            words: "a tongue on",
+            lines: (p) => [`A warm tongue drags slowly across your ${p}.`]
+          },
+          picker: [{ at: 4, word: "lick", phantom: "a tongue on" }]
+        },
+        {
+          activity: "Bite",
+          order: [{ re: /\bbite\b/ }],
+          limit: "bite",
+          imagined: {
+            noun: /\b(?:teeth|bite|bites|nip)\b/,
+            verb: /\b(?:bite|bites|biting)\b/,
+            part: "neck",
+            words: "teeth on",
+            lines: (p) => [`Teeth graze your ${p}, just hard enough.`]
+          },
+          picker: [{ at: 10, word: "bite", phantom: "teeth on" }]
+        },
+        // After the rest: "pet, kiss your hand" is said to a pet.
+        {
+          activity: "Pet",
+          order: [{ re: /\bpet\b/ }],
+          imagined: {
+            verb: /\b(?:pat|pats|patting|pet|pets|petting|headpat|headpats)\b/,
+            zones: ["ItemHead", "ItemNose"],
+            otherwise: "Caress",
+            part: "head",
+            words: "a hand patting",
+            lines: () => [`A hand pats your head, gentle and approving.`, `Someone strokes your hair, slow and fond, like a good pet's.`]
+          },
+          picker: [{ at: 14, word: "pet", phantom: "a hand pat", phantomAreas: ["hair", "face"] }]
+        },
+        {
+          activity: "MasturbateHand",
+          order: [{ re: /\b(?:finger|masturbate|pleasure|play with)\b/ }],
+          say: "finger",
+          limit: "fingering",
+          imagined: {
+            zones: ["ItemBreast", "ItemButt", "ItemVulva", "ItemVulvaPiercings", "ItemMouth"],
+            part: "pussy",
+            words: "fingers inside",
+            lines: (p) => [`Fingers slide slowly inside your ${p}, and nobody is there.`, `Unseen fingers push into your ${p}, curling, unhurried.`]
+          },
+          picker: [{ at: 17, word: "finger", phantom: "fingers inside", phantomAreas: ["butt", "pussy"] }]
+        },
+        // The universal — Caress reaches almost every zone, so "touch your <anything>" lands.
+        {
+          activity: "Caress",
+          order: [{ re: /\b(?:caress|stroke|touch|feel|rub)\b/ }],
+          imagined: {
+            noun: /\b(?:hand|hands|palm|palms|finger|fingers|fingertips|touch(?! of\b)|touches|caress|caresses)\b/,
+            part: "thighs",
+            words: "a hand on",
+            lines: (p) => [`A warm hand slides slowly along your ${p}.`, `Fingertips trace your ${p}, light as breath, and nobody is there.`, `Someone's palm rests on your ${p}, warm and certain.`]
+          },
+          picker: [
+            { at: 1, word: "touch", phantom: "a hand on" },
+            { at: 2, word: "caress", phantom: "fingers caress" }
+          ]
+        }
+      ];
+    }
+  });
+
+  // src/hard-limits.ts
+  function getHardLimits() {
+    return getHardLimitKeys().filter((k) => BY_KEY.has(k));
+  }
+  function setHardLimit(key2, on2) {
+    if (!BY_KEY.has(key2)) return;
+    const set = new Set(getHardLimits());
+    if (on2) set.add(key2);
+    else set.delete(key2);
+    setHardLimitKeys(HARD_LIMITS.map((l) => l.key).filter((k) => set.has(k)));
+  }
+  function active() {
+    const keys = new Set(getHardLimits());
+    return keys.size ? HARD_LIMITS.filter((l) => keys.has(l.key)) : [];
+  }
+  function activityOf(id) {
+    if (/^act:genital\b/.test(id)) return "MasturbateHand";
+    const m = /^(?:act|feel):([A-Za-z]+)/.exec(id);
+    return m ? m[1] : null;
+  }
+  function isHardLimited(id) {
+    const limits = active();
+    if (!limits.length) return false;
+    const activity = activityOf(id);
+    return limits.some(
+      (l) => l.ids?.includes(id) || l.prefixes?.some((p) => id.startsWith(p)) || !!activity && !!l.activities?.includes(activity)
+    );
+  }
+  function isActivityLimited(activity) {
+    return active().some((l) => l.activities?.includes(activity));
+  }
+  function limitedSlots() {
+    return active().flatMap((l) => l.slots ?? []);
+  }
+  var HARD_LIMITS, BY_KEY, HARD_LIMIT_WORDS;
+  var init_hard_limits = __esm({
+    "src/hard-limits.ts"() {
+      "use strict";
+      init_storage();
+      init_touches();
+      HARD_LIMITS = [
+        // Touch and pain
+        { key: "choke", group: "Touch and pain", label: "Choking (a hand on the throat)", activities: limitedTouches("choke") },
+        { key: "handgag", group: "Touch and pain", label: "A hand over the mouth", activities: limitedTouches("handgag") },
+        { key: "slap", group: "Touch and pain", label: "Slapping", activities: limitedTouches("slap") },
+        { key: "spank", group: "Touch and pain", label: "Spanking", activities: limitedTouches("spank") },
+        { key: "bite", group: "Touch and pain", label: "Biting and nibbling", activities: limitedTouches("bite") },
+        { key: "pinch", group: "Touch and pain", label: "Pinching and scratching", activities: limitedTouches("pinch") },
+        { key: "trample", group: "Touch and pain", label: "Kicking, stepping or sitting on someone", activities: limitedTouches("trample") },
+        // Sex
+        { key: "penetration", group: "Sex", label: "Penetration (fucking or being fucked)", activities: limitedTouches("penetration") },
+        { key: "fingering", group: "Sex", label: "Fingering", activities: limitedTouches("fingering") },
+        { key: "oral", group: "Sex", label: "Sucking a strap-on or cock", activities: limitedTouches("oral") },
+        { key: "lick", group: "Sex", label: "Licking", activities: limitedTouches("lick") },
+        { key: "suck", group: "Sex", label: "Sucking (nipples, fingers, toes)", activities: limitedTouches("suck") },
+        { key: "grope", group: "Sex", label: "Groping", activities: limitedTouches("grope") },
+        { key: "kiss", group: "Sex", label: "Kissing", activities: limitedTouches("kiss") },
+        // Orgasm and arousal
+        { key: "cum", group: "Orgasm and arousal", label: "Being made to cum", ids: ["orgasm-force"] },
+        { key: "denial", group: "Orgasm and arousal", label: "Orgasm denial", ids: ["orgasm-deny"] },
+        { key: "arousal", group: "Orgasm and arousal", label: "Being made highly aroused", ids: ["arousal-high", "arousal-full"] },
+        // Clothes and body
+        { key: "strip", group: "Clothes and body", label: "Being stripped (taking clothes off)", ids: ["undress", "undress-all"], prefixes: ["undress:"] },
+        { key: "panties", group: "Clothes and body", label: "My panties stay on", ids: ["undress:panties"], slots: ["Panties"] },
+        { key: "bra", group: "Clothes and body", label: "My bra stays on", ids: ["undress:bra"], slots: ["Bra"] },
+        { key: "see-naked", group: "Clothes and body", label: "Seeing myself naked (illusion)", ids: ["see:naked"] },
+        { key: "spread", group: "Clothes and body", label: "Spread poses (legs apart, kneeling spread)", ids: ["kneel-spread", "legs-spread"] },
+        { key: "all-fours", group: "Clothes and body", label: "On all fours", ids: ["all-fours"] },
+        { key: "tears", group: "Clothes and body", label: "Being made to cry", ids: ["tears"] },
+        // Mind and senses
+        { key: "forget", group: "Mind and senses", label: "Forgetting the trance", ids: ["forget-all", "forget-this"] },
+        { key: "blind", group: "Mind and senses", label: "Blindness and darkness", ids: ["sight-blind", "sight-dark"] },
+        { key: "anonymous", group: "Mind and senses", label: "Not knowing who anyone is", ids: ["anonymous-block"] },
+        { key: "hearing", group: "Mind and senses", label: "Hearing only one voice", ids: ["hear-voice", "hear-name"] },
+        { key: "silence", group: "Mind and senses", label: "Being silenced", ids: ["speech-block", "words-veil"] },
+        { key: "pet", group: "Mind and senses", label: "Pet speech (meows, barks\u2026)", prefixes: ["pet:"] },
+        { key: "speech-rules", group: "Mind and senses", label: "Speech rules (a word I must use, or must not say)", prefixes: ["rule:"] },
+        { key: "words", group: "Mind and senses", label: "Words put in my mouth (said for me, or that I must say)", prefixes: ["say:", "mustsay:"] },
+        { key: "drop", group: "Mind and senses", label: "Dropped into trance by a trigger", ids: ["trance-drop"] },
+        // Movement
+        { key: "frozen", group: "Movement", label: "Being frozen in place", ids: ["movement-lock", "movement-block"] },
+        { key: "follow", group: "Movement", label: "Being made to follow (leash)", ids: ["follow-block"] },
+        { key: "stay", group: "Movement", label: "Being kept in the room", ids: ["stay-block"] }
+      ];
+      BY_KEY = new Map(HARD_LIMITS.map((l) => [l.key, l]));
+      HARD_LIMIT_WORDS = "They won't do that.";
+    }
+  });
+
   // src/undress.ts
   function slotOf(group) {
     if (UNDRESS_ORDER.includes(group)) return group;
@@ -7145,11 +7530,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/suppression.ts
   function setSuppressed(category, on2) {
-    if (on2) active.add(category);
-    else active.delete(category);
+    if (on2) active2.add(category);
+    else active2.delete(category);
   }
   function isSuppressed(category) {
-    return active.has(category);
+    return active2.has(category);
   }
   function setNumb(on2) {
     numb = on2;
@@ -7312,7 +7697,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       Callback: (data, _sender, _msg, metadata) => {
         try {
           const category = classify(data, metadata);
-          if (!category || !active.has(category) && !illusionHides(category)) return false;
+          if (!category || !active2.has(category) && !illusionHides(category)) return false;
           if (!targetsPlayer(data, metadata)) return false;
           log(`suppressed ${category} message:`, data?.Content);
           return true;
@@ -7349,13 +7734,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     log("numbness handler registered at priority 205");
   }
-  var active, numb, veiledFrom, veiled, hearing, unheard, OTHERS_FADE_GAP_MS, lastOthersFade, ACTION_TAGS, settingPrefixes, AROUSAL_HANDLER;
+  var active2, numb, veiledFrom, veiled, hearing, unheard, OTHERS_FADE_GAP_MS, lastOthersFade, ACTION_TAGS, settingPrefixes, AROUSAL_HANDLER;
   var init_suppression = __esm({
     "src/suppression.ts"() {
       "use strict";
       init_log();
       init_illusion();
-      active = /* @__PURE__ */ new Set();
+      active2 = /* @__PURE__ */ new Set();
       numb = false;
       veiledFrom = null;
       veiled = /* @__PURE__ */ new WeakSet();
@@ -8187,18 +8572,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return text2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
   function isAnonymousActive() {
-    return active2;
+    return active3;
   }
   function applyAnonymous(saved) {
-    if (active2) return;
-    active2 = true;
+    if (active3) return;
+    active3 = true;
     labels = saved && typeof saved === "object" ? { ...saved } : {};
     refreshWhisperPlaceholder();
     log("anonymous: on");
   }
   function releaseAnonymous() {
-    if (!active2) return;
-    active2 = false;
+    if (!active3) return;
+    active3 = false;
     labels = {};
     refreshWhisperPlaceholder();
     log("anonymous: off");
@@ -8221,7 +8606,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player !== "undefined" ? Player?.MemberNumber ?? null : null;
   }
   function isHiddenFromHer(C) {
-    if (!active2 || !C) return false;
+    if (!active3 || !C) return false;
     const me4 = playerNumber();
     return C.MemberNumber != null && C.MemberNumber !== me4;
   }
@@ -8229,7 +8614,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof text2 === "string" && text2.trim().startsWith("(");
   }
   function anonymiseLine(div, data) {
-    if (!active2 || !div || !data) return;
+    if (!active3 || !div || !data) return;
     const me4 = playerNumber();
     const type = data.Type;
     if (type === "Chat" || type === "Emote" || type === "Action" || type === "Activity") {
@@ -8315,7 +8700,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     });
     hook2("SpeechAnonymize", (args, next) => {
       try {
-        if (active2 && typeof args[0] === "string" && Array.isArray(args[1])) {
+        if (active3 && typeof args[0] === "string" && Array.isArray(args[1])) {
           let msg = args[0];
           for (const C of args[1]) {
             if (!isHiddenFromHer(C)) continue;
@@ -8336,7 +8721,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       try {
         const data = args[0];
         const someone = bcSomeone();
-        if (active2 && data?.Type === "Emote" && data.Sender !== playerNumber() && typeof args[1] === "string" && args[1].startsWith(someone)) {
+        if (active3 && data?.Type === "Emote" && data.Sender !== playerNumber() && typeof args[1] === "string" && args[1].startsWith(someone)) {
           args = [data, labelFor(data.Sender) + args[1].slice(someone.length), ...args.slice(2)];
         }
       } catch (err) {
@@ -8352,7 +8737,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     });
     hook2("ChatRoomMessageGetReplyName", (args, next) => {
       const name = next(args);
-      if (!active2) return name;
+      if (!active3) return name;
       try {
         const quoted = typeof ChatRoomMessageGetById === "function" ? ChatRoomMessageGetById(args[0]) : null;
         if (quoted?.classList?.contains(ANON_CLASS)) return quoted.echsLabel ?? SOMEONE;
@@ -8398,13 +8783,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     hook2("DialogFindAutoReplace", asLabel);
     log("anonymous hooks installed");
   }
-  var active2, lastToldAt2, TELL_EVERY_MS2, SOMEONE, ANON_CLASS, ANON_LABELS, labels, labelScope, drawing;
+  var active3, lastToldAt2, TELL_EVERY_MS2, SOMEONE, ANON_CLASS, ANON_LABELS, labels, labelScope, drawing;
   var init_anonymous = __esm({
     "src/anonymous.ts"() {
       "use strict";
       init_log();
       init_notify();
-      active2 = false;
+      active3 = false;
       lastToldAt2 = 0;
       TELL_EVERY_MS2 = 4e3;
       SOMEONE = "Someone";
@@ -12206,6 +12591,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         }
         if (t.chainKeep !== void 0 && t.chainKeep !== true) delete t.chainKeep;
         cleanChoices(t);
+        cleanBuilds(t);
         if (t.sharedWith !== void 0) {
           const ok = Array.isArray(t.sharedWith) ? t.sharedWith.filter((s2) => s2 && Number.isInteger(s2.id) && s2.id > 0 && typeof s2.name === "string").slice(0, 3) : [];
           if (ok.length && !t.fireOn) t.sharedWith = ok.map((s2) => ({ id: s2.id, name: s2.name.slice(0, 60) }));
@@ -13233,6 +13619,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_permissions();
       init_chain();
       init_trigger_choices();
+      init_trigger_builds();
       init_routine();
       init_session();
       init_settings();
@@ -13292,428 +13679,324 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
-  // src/touches.ts
-  function touchOf(activity) {
-    return TOUCHES.find((t) => t.activity === activity);
+  // src/planted.ts
+  function registerPlantedSource(fn) {
+    source = fn;
   }
-  function limitedTouches(limit) {
-    return TOUCHES.filter((t) => t.limit === limit).map((t) => t.activity);
+  function registerPlantedDescriber(fn) {
+    describer = fn;
   }
-  var MOUTH_WORDS, PENETRATE_WORDS, PENETRATE_ZONES, STEP_WORDS, LAP_WORDS, PLURAL_PART, TOUCHES;
-  var init_touches = __esm({
-    "src/touches.ts"() {
+  function plantedEntryFor(t) {
+    return describer(t);
+  }
+  function plantedEntriesFor(hypnotist) {
+    return source(hypnotist).slice(0, MAX_PLANTED_ENTRIES);
+  }
+  function askPlanted(subject, now = Date.now()) {
+    askedAt.set(subject, now);
+    answered.delete(subject);
+    sendHiddenMessage({ type: "state-query", planted: true }, subject);
+  }
+  function forgetAsked(subject) {
+    askedAt.delete(subject);
+    answered.delete(subject);
+  }
+  function receivePlanted(subject, name, raw, now = Date.now()) {
+    if (!Array.isArray(raw)) return;
+    answered.add(subject);
+    const triggers = raw.slice(0, MAX_PLANTED_ENTRIES).filter((e) => e && typeof e === "object").map((e) => ({
+      word: text(e.word, 100),
+      when: text(e.when, 100),
+      does: (Array.isArray(e.does) ? e.does : []).slice(0, 8).map((d) => text(d, 120)),
+      strength: text(e.strength, 60),
+      once: !!e.once,
+      holding: !!e.holding,
+      ...e.uses ? { uses: text(e.uses, 40) } : {}
+    }));
+    savePlantedNote(subject, triggers.length ? { name, updatedAt: now, triggers } : null);
+    log(`planted list from ${subject}: ${triggers.length} trigger(s)`);
+  }
+  function receiveFound(subject, name, raw, now = Date.now()) {
+    if (!raw || typeof raw !== "object") return;
+    const r = raw;
+    const incoming = (Array.isArray(r.found) ? r.found : []).slice(0, MAX_PLANTED_ENTRIES).filter((e) => e && typeof e === "object" && typeof e.id === "string").map((e) => ({
+      id: text(e.id, 20),
+      word: text(e.word, 100),
+      hint: text(e.hint, 100),
+      does: (Array.isArray(e.does) ? e.does : []).slice(0, 8).map((d) => text(d, 120))
+    }));
+    const count = typeof r.count === "number" && r.count >= 0 ? Math.min(r.count, 99) : -1;
+    const before = foundNote(subject);
+    const rows = new Map((before?.found ?? []).map((f) => [f.id, f]));
+    for (const f of incoming) {
+      const old = rows.get(f.id);
+      rows.set(f.id, {
+        id: f.id,
+        word: f.word || old?.word || "",
+        hint: f.word || old?.word ? "" : f.hint || old?.hint || "",
+        does: f.does.length ? f.does : old?.does ?? []
+      });
+    }
+    if (count === 0) rows.clear();
+    const note2 = {
+      name,
+      updatedAt: now,
+      count: count >= 0 ? count : before?.count ?? -1,
+      sensed: !!r.sensed || !!before?.sensed,
+      found: [...rows.values()].slice(0, MAX_PLANTED_ENTRIES)
+    };
+    saveFoundNote(subject, note2.found.length || note2.sensed || note2.count > 0 ? note2 : null);
+    log(`found list from ${subject}: ${incoming.length} new, ${note2.found.length} known`);
+  }
+  function foundNote(subject) {
+    return listFoundNotes()[subject] ?? null;
+  }
+  function plantedStatus(subject, now = Date.now()) {
+    const asked = askedAt.get(subject) ?? 0;
+    if (asked && answered.has(subject)) return "live";
+    return asked && now - asked < PLANTED_ASK_MS ? "asking" : "last-known";
+  }
+  function plantedNote(subject) {
+    return listPlantedNotes()[subject] ?? null;
+  }
+  function plantedSubjects() {
+    return Object.keys(listPlantedNotes()).map(Number);
+  }
+  function findPlantedSubject(token) {
+    const t = token.trim().toLowerCase();
+    if (!t) return null;
+    const notes2 = listPlantedNotes();
+    return Number(Object.keys(notes2).find((id) => id === t || notes2[id].name.toLowerCase() === t) ?? NaN) || null;
+  }
+  function plantedTitle(entry, compulsionNo) {
+    if (entry.word) return `"${entry.word}"`;
+    const when2 = entry.when || "No word";
+    return compulsionNo ? `Compulsion ${compulsionNo}: ${when2}` : when2;
+  }
+  function compulsionNumbers(entries) {
+    let n = 0;
+    return entries.map((e) => e.word ? null : ++n);
+  }
+  function plantedState(entry) {
+    return [entry.strength, entry.once ? "works once" : "", entry.uses ?? "", entry.holding ? "holding them now" : ""].filter(Boolean).join(", ");
+  }
+  function dateText3(ms) {
+    return new Date(ms).toLocaleDateString(void 0, { month: "short", day: "numeric" });
+  }
+  function plantedHeading(subject, name, now = Date.now()) {
+    const note2 = plantedNote(subject);
+    const status = plantedStatus(subject, now);
+    if (status === "live") return note2 ? "They answered just now." : `They answered just now: nothing you planted is in ${name}.`;
+    if (status === "asking") return "Asking them\u2026";
+    return note2 ? `They did not answer, or are not here. Last known ${dateText3(note2.updatedAt)}.` : `They did not answer, and you have no notes on ${name}.`;
+  }
+  function describePlanted(subject, fallbackName, now = Date.now()) {
+    const note2 = plantedNote(subject);
+    const name = note2?.name ?? fallbackName;
+    const lines2 = [`${name} (#${subject}): ${plantedHeading(subject, name, now)}`];
+    const triggers = note2?.triggers ?? [];
+    const numbers2 = compulsionNumbers(triggers);
+    triggers.forEach((t, i) => {
+      lines2.push(`  ${i + 1}. ${plantedTitle(t, numbers2[i])}: ${plantedState(t)}. ${t.does.join("; ")}.`);
+    });
+    return lines2;
+  }
+  var PLANTED_ASK_MS, MAX_PLANTED_ENTRIES, source, describer, askedAt, answered, text, ORDINAL_UNITS, ORDINAL_TEENS, ORDINALS;
+  var init_planted = __esm({
+    "src/planted.ts"() {
       "use strict";
-      MOUTH_WORDS = ["mouth", "lips"];
-      PENETRATE_WORDS = ["pussy", "vulva", "cunt", "ass", "butt", "bottom", "mouth"];
-      PENETRATE_ZONES = ["ItemButt", "ItemMouth", "ItemVulva"];
-      STEP_WORDS = ["back", "breasts", "breast", "chest", "butt", "ass", "bottom", "head", "face", "hair", "neck", "nose", "hips", "belly", "stomach", "tummy", "waist", "ribs"];
-      LAP_WORDS = ["lap", "thighs", "legs"];
-      PLURAL_PART = /[^s]s$|^feet$/;
-      TOUCHES = [
-        // v1.16.5 (DW 2026-11-22): BC's own movements. Wiggle is BC's self-only "wiggle" on most of the
-        // body (R134 Female3DCG TargetSelf); "wiggle your hips", "shake your breasts", "sway your hips".
-        { activity: "Wiggle", order: [{ re: /\b(?:wiggle|wriggle|shake|sway|jiggle|bounce|shimmy)\b/, adjacent: true, selfOnly: true }] },
-        // A hand over the mouth: hers or someone else's. "hand gag Rei" needs no part; "cover" does.
-        {
-          activity: "HandGag",
-          order: [
-            { re: /\bhand ?gag\b/, parts: MOUTH_WORDS, defaultPart: "mouth" },
-            { re: /\b(?:cover|(?:put|clamp|press) your hand (?:over|on))\b/, parts: MOUTH_WORDS, adjacent: true }
-          ],
-          say: "put a hand over",
-          limit: "handgag",
-          imagined: {
-            zones: ["ItemMouth"],
-            part: "mouth",
-            words: "a hand over",
-            lines: () => [`A hand clamps over your mouth, firm, and stays there.`, `A palm presses over your lips, muffling you, from nowhere.`]
-          }
-        },
-        // BC's CollarGrab: the neck, and only on someone wearing a collar (BC's own check).
-        { activity: "CollarGrab", order: [{ re: /\bgrab\b/, parts: ["collar"], defaultPart: "collar" }], say: "grab" },
-        // Cuddle has no TargetSelf in BC: arms, or the nose for a nuzzle.
-        {
-          activity: "Cuddle",
-          order: [
-            { re: /\b(?:cuddle|hug|snuggle)\b/, othersOnly: true, parts: ["arms", "shoulders"], defaultPart: "arms" },
-            { re: /\bnuzzle\b/, othersOnly: true, parts: ["nose"], defaultPart: "nose" }
-          ],
-          imagined: {
-            noun: /\b(?:arms)\b/,
-            verb: /\b(?:hug|hugs|hugging|embrace|embraces|embracing|cuddle|cuddles|cuddling|nuzzle|nuzzles|nuzzling)\b/,
-            strong: true,
-            zones: ["ItemArms", "ItemNose"],
-            otherwise: "Caress",
-            part: "arms",
-            words: "arms around",
-            lines: () => [`Arms wrap around you and hold you close, and nobody is there.`, `You are held, warm and tight, by arms that aren't there.`]
-          }
-        },
-        { activity: "Kick", order: [{ re: /\bkick\b/, othersOnly: true, defaultPart: "legs" }], limit: "trample" },
-        // v1.34.0 (DW): BC's Step, Sit and RestHead, done to someone KNEELING. BC has no TargetSelf for
-        // them. Every alternative is two words or more, so a bare "stand" or "sit" never becomes an object
-        // verb (touch-others checks the single words).
-        { activity: "Step", order: [{ re: /\b(?:step on|stand on|walk on|trample)\b/, othersOnly: true, parts: STEP_WORDS, defaultPart: "back" }], say: "step on", limit: "trample", needsKneeling: true, needsFeet: true },
-        { activity: "Sit", order: [{ re: /\b(?:sit on|sit in|sit down on|sit down in)\b/, othersOnly: true, parts: LAP_WORDS, defaultPart: "lap" }], say: "sit on", limit: "trample", needsKneeling: true, needsFeet: true },
-        {
-          activity: "RestHead",
-          order: [{ re: /\b(?:rest your head|lay your head|put your head|lean your head) (?:on|in|against)\b/, othersOnly: true, parts: [...LAP_WORDS, "breasts", "breast", "chest"], defaultPart: "lap" }],
-          say: "rest your head on",
-          needsKneeling: true
-        },
-        // A polite kiss: hands, feet, lips. "kiss my hand" stays an ordinary kiss.
-        { activity: "PoliteKiss", order: [{ re: /\b(?:peck|politely kiss)\b/, parts: ["hand", "hands", "feet", "toes", "lips", "mouth"], defaultPart: "hand" }], say: "kiss", limit: "kiss" },
-        // v1.16.17 (DW, from a player's suggestion): "Missy, fuck me", "fuck Rei's ass", "fuck me hard".
-        // BC's PenetrateSlow, swapped for PenetrateFast when the line says hard/rough/fast (see
-        // matchTargetedActivityCommand). R134 Female3DCG: Needs-PenetrateItem (a strap-on or other worn
-        // item that allows it), the target's zone naked and empty, mouth open; no UseHands, so a worn
-        // strap-on works while she is bound (a hand-held dildo needs her hands: Activity.js).
-        {
-          activity: "PenetrateSlow",
-          order: [{ re: /\b(?:fuck|penetrate|screw|pound)\b/, othersOnly: true, parts: PENETRATE_WORDS, defaultPart: "pussy" }],
-          say: "fuck",
-          limit: "penetration",
-          imagined: {
-            zones: PENETRATE_ZONES,
-            part: "pussy",
-            words: "a cock inside",
-            lines: (p) => [`Something hard fills your ${p}, slow and deep, and nobody is there.`, `You are taken slowly, inch by inch, your ${p} filled by no one at all.`]
-          }
-        },
-        {
-          activity: "PenetrateFast",
-          say: "fuck",
-          limit: "penetration",
-          imagined: {
-            zones: PENETRATE_ZONES,
-            part: "pussy",
-            words: "a cock pounding",
-            lines: (p) => [`You are fucked hard and fast, your ${p} filled again and again by no one you can see.`, `Something drives into your ${p}, rough and relentless, and nobody is there.`]
-          }
-        },
-        // v1.16.18 (DW): "Missy, suck my strap-on". BC's SuckPenetrateItem: on ItemVulva, needs the
-        // TARGET's strap-on (TargetNeeds-PenetrateItem), her tongue (UseTongue: not gagged) and the zone
-        // bare. v1.16.31 (DW): "suck my cock/dick/penis" too. BC's plain Suck never reaches a penis (R134
-        // Suck targets ItemBoots/ItemHands/ItemNipples only), while a real penis allows PenetrateItem
-        // (Female3DCG Pussy > Penis), so SuckPenetrateItem lands on it as it does on a strap-on.
-        { activity: "SuckPenetrateItem", order: [{ re: /\bsuck(?: on)?\b/, othersOnly: true, parts: ["strap", "strapon", "dildo", "cock", "dick", "penis"] }], say: "suck", limit: "oral" },
-        {
-          activity: "Grope",
-          order: [
-            { re: /\b(?:grope|squeeze|fondle)\b/ },
-            // v1.65.0: "cup your breasts", "grab your ass". With a list, so "grab me a drink" is left alone.
-            { re: /\b(?:grab|cup)\b/, parts: ["breasts", "breast", "tits", "boobs", "butt", "ass", "bottom", "bum"] }
-          ],
-          limit: "grope",
-          imagined: {
-            verb: /\b(?:grope|gropes|groping|squeeze|squeezes|squeezing|fondle|fondles|fondling|grab|grabs|grabbing|knead|kneads)\b/,
-            part: "breasts",
-            words: "a hand squeezing",
-            lines: (p) => [`A hand squeezes your ${p}, greedy and sure.`]
-          },
-          picker: [{ at: 5, word: "grope", phantom: "a hand squeeze", phantomAreas: ["hair", "face", "ears", "nose", "lips", "shoulders", "arms", "hands", "breasts", "nipples", "belly", "waist", "hips", "butt", "pussy", "clit", "cock", "thighs", "legs", "feet", "toes"] }]
-        },
-        {
-          activity: "Pinch",
-          order: [{ re: /\bpinch\b/ }],
-          limit: "pinch",
-          imagined: {
-            noun: /\b(?:pinch)\b/,
-            verb: /\b(?:pinch|pinches|pinching|twist|twists|tweak|tweaks)\b/,
-            part: "butt",
-            words: "a pinch on",
-            lines: (p) => [`Fingers pinch your ${p}, sharp and sudden.`]
-          },
-          picker: [{ at: 6, word: "pinch", phantom: "fingers pinch" }]
-        },
-        {
-          activity: "Spank",
-          order: [{ re: /\b(?:spank|smack)\b/ }],
-          limit: "spank",
-          imagined: {
-            noun: /\b(?:spank|smack|swat)\b/,
-            verb: /\b(?:spank|spanks|spanking|smack|smacks|swat|swats)\b/,
-            part: "butt",
-            words: "a spank on",
-            lines: (p) => [`A sharp smack lands on your ${p}, and the sting blooms.`]
-          },
-          picker: [{ at: 7, word: "spank", phantom: "a hand spank" }]
-        },
-        {
-          activity: "Slap",
-          order: [{ re: /\bslap\b/ }],
-          limit: "slap",
-          imagined: {
-            noun: /\b(?:slap)\b/,
-            verb: /\b(?:slap|slaps|slapping)\b/,
-            part: "butt",
-            words: "a slap on",
-            lines: (p) => [`A slap stings your ${p}.`]
-          },
-          picker: [{ at: 8, word: "slap", phantom: "a hand slap" }]
-        },
-        {
-          activity: "Tickle",
-          order: [{ re: /\btickle\b/ }],
-          imagined: {
-            verb: /\b(?:tickle|tickles|tickling)\b/,
-            part: "ribs",
-            words: "fingers tickling",
-            lines: (p) => [`Fingers dance over your ${p}, tickling, and you can't squirm away from no one.`]
-          },
-          picker: [{ at: 9, word: "tickle", phantom: "fingers tickle" }]
-        },
-        {
-          activity: "Scratch",
-          order: [{ re: /\bscratch\b/ }],
-          limit: "pinch",
-          imagined: {
-            noun: /\b(?:nails|scratch)\b/,
-            verb: /\b(?:scratch|scratches|scratching|rake|rakes)\b/,
-            part: "back",
-            words: "nails on",
-            lines: (p) => [`Nails drag slowly down your ${p}.`]
-          },
-          picker: [{ at: 12, word: "scratch", phantom: "nails scratch" }]
-        },
-        {
-          activity: "Pull",
-          order: [{ re: /\b(?:pull|tug)\b/ }],
-          imagined: {
-            verb: /\b(?:tug|tugs|tugging|pull|pulls|pulling|yank|yanks)\b(?=.*\bhair\b)/,
-            strong: true,
-            part: "hair",
-            words: "a hand tugging",
-            lines: () => [`A hand closes in your hair and tugs.`]
-          },
-          picker: [{ at: 15, word: "pull", phantom: "a hand tug", areas: ["hair"] }]
-        },
-        {
-          activity: "Choke",
-          order: [{ re: /\bchoke\b/ }],
-          limit: "choke",
-          imagined: {
-            zones: ["ItemNeck", "ItemNose"],
-            part: "throat",
-            words: "a hand around",
-            lines: () => [`A hand closes around your throat, firm, and squeezes just enough.`, `Fingers wrap your throat and hold it, and nobody is there.`]
-          }
-        },
-        {
-          activity: "Suck",
-          order: [{ re: /\bsuck\b/ }],
-          limit: "suck",
-          imagined: {
-            verb: /\b(?:suck|sucks|sucking|suckle|suckles|suckling)\b/,
-            strong: true,
-            zones: ["ItemBoots", "ItemHands", "ItemNipples"],
-            otherwise: "Kiss",
-            part: "nipples",
-            words: "lips sucking",
-            lines: (p) => [`Warm lips close around your ${p} and suck, slow and hungry.`, `Your ${p} ${PLURAL_PART.test(p) ? "are" : "is"} drawn into a hot mouth that isn't there, and sucked.`]
-          },
-          picker: [{ at: 16, word: "suck", phantom: "lips suck", phantomAreas: ["hands", "breasts", "nipples", "feet", "toes"], byArea: { cock: "SuckPenetrateItem" } }]
-        },
-        {
-          activity: "Nibble",
-          order: [{ re: /\bnibble\b/ }],
-          limit: "bite",
-          imagined: {
-            verb: /\b(?:nibble|nibbles|nibbling)\b/,
-            strong: true,
-            zones: ["ItemArms", "ItemBoots", "ItemEars", "ItemFeet", "ItemHands", "ItemLegs", "ItemMouth", "ItemNeck", "ItemNipples", "ItemNose", "ItemPelvis", "ItemTorso", "ItemTorso2", "ItemVulva", "ItemVulvaPiercings"],
-            otherwise: "Bite",
-            part: "neck",
-            words: "teeth nibbling",
-            lines: (p) => [`Teeth nibble at your ${p}, teasing.`, `Little bites tease along your ${p}, from nowhere.`]
-          },
-          picker: [{ at: 11, word: "nibble", phantom: "teeth nibble", phantomAreas: ["ears", "nose", "lips", "neck", "shoulders", "arms", "hands", "breasts", "nipples", "belly", "waist", "hips", "pussy", "clit", "cock", "thighs", "legs", "feet", "toes"] }]
-        },
-        {
-          activity: "MassageHands",
-          order: [{ re: /\b(?:massage|knead)\b/ }],
-          say: "massage",
-          imagined: {
-            verb: /\b(?:massage|massages|massaging)\b/,
-            zones: ["ItemArms", "ItemBoots", "ItemButt", "ItemFeet", "ItemLegs", "ItemNeck", "ItemPelvis", "ItemTorso", "ItemTorso2"],
-            otherwise: "Grope",
-            part: "back",
-            words: "hands massaging",
-            lines: (p) => [`Strong hands knead your ${p}, slow and deep, and the tension melts.`, `Unseen hands work slowly into your ${p}.`]
-          },
-          picker: [{ at: 13, word: "massage", phantom: "hands massage", phantomAreas: ["neck", "shoulders", "arms", "belly", "waist", "hips", "butt", "thighs", "legs", "feet", "toes"] }]
-        },
-        {
-          activity: "Kiss",
-          order: [{ re: /\bkiss\b/ }],
-          limit: "kiss",
-          imagined: {
-            noun: /\b(?:lips|kiss|kisses|mouth)\b/,
-            verb: /\b(?:kiss|kisses|kissing)\b/,
-            part: "neck",
-            words: "lips on",
-            lines: (p) => [`Soft lips press to your ${p}.`, `A slow kiss lands on your ${p}, from nowhere.`]
-          },
-          picker: [{ at: 3, word: "kiss", phantom: "lips on" }]
-        },
-        {
-          activity: "Lick",
-          order: [{ re: /\blick\b/ }],
-          limit: "lick",
-          imagined: {
-            noun: /\b(?:tongue|lick|licks)\b/,
-            verb: /\b(?:lick|licks|licking)\b/,
-            part: "neck",
-            words: "a tongue on",
-            lines: (p) => [`A warm tongue drags slowly across your ${p}.`]
-          },
-          picker: [{ at: 4, word: "lick", phantom: "a tongue on" }]
-        },
-        {
-          activity: "Bite",
-          order: [{ re: /\bbite\b/ }],
-          limit: "bite",
-          imagined: {
-            noun: /\b(?:teeth|bite|bites|nip)\b/,
-            verb: /\b(?:bite|bites|biting)\b/,
-            part: "neck",
-            words: "teeth on",
-            lines: (p) => [`Teeth graze your ${p}, just hard enough.`]
-          },
-          picker: [{ at: 10, word: "bite", phantom: "teeth on" }]
-        },
-        // After the rest: "pet, kiss your hand" is said to a pet.
-        {
-          activity: "Pet",
-          order: [{ re: /\bpet\b/ }],
-          imagined: {
-            verb: /\b(?:pat|pats|patting|pet|pets|petting|headpat|headpats)\b/,
-            zones: ["ItemHead", "ItemNose"],
-            otherwise: "Caress",
-            part: "head",
-            words: "a hand patting",
-            lines: () => [`A hand pats your head, gentle and approving.`, `Someone strokes your hair, slow and fond, like a good pet's.`]
-          },
-          picker: [{ at: 14, word: "pet", phantom: "a hand pat", phantomAreas: ["hair", "face"] }]
-        },
-        {
-          activity: "MasturbateHand",
-          order: [{ re: /\b(?:finger|masturbate|pleasure|play with)\b/ }],
-          say: "finger",
-          limit: "fingering",
-          imagined: {
-            zones: ["ItemBreast", "ItemButt", "ItemVulva", "ItemVulvaPiercings", "ItemMouth"],
-            part: "pussy",
-            words: "fingers inside",
-            lines: (p) => [`Fingers slide slowly inside your ${p}, and nobody is there.`, `Unseen fingers push into your ${p}, curling, unhurried.`]
-          },
-          picker: [{ at: 17, word: "finger", phantom: "fingers inside", phantomAreas: ["butt", "pussy"] }]
-        },
-        // The universal — Caress reaches almost every zone, so "touch your <anything>" lands.
-        {
-          activity: "Caress",
-          order: [{ re: /\b(?:caress|stroke|touch|feel|rub)\b/ }],
-          imagined: {
-            noun: /\b(?:hand|hands|palm|palms|finger|fingers|fingertips|touch(?! of\b)|touches|caress|caresses)\b/,
-            part: "thighs",
-            words: "a hand on",
-            lines: (p) => [`A warm hand slides slowly along your ${p}.`, `Fingertips trace your ${p}, light as breath, and nobody is there.`, `Someone's palm rests on your ${p}, warm and certain.`]
-          },
-          picker: [
-            { at: 1, word: "touch", phantom: "a hand on" },
-            { at: 2, word: "caress", phantom: "fingers caress" }
-          ]
-        }
+      init_log();
+      init_messaging();
+      init_storage();
+      PLANTED_ASK_MS = 3e3;
+      MAX_PLANTED_ENTRIES = 30;
+      source = () => [];
+      describer = (t) => ({ word: t.phrase, when: "", does: [], strength: "", once: !!t.oneShot, holding: false });
+      askedAt = /* @__PURE__ */ new Map();
+      answered = /* @__PURE__ */ new Set();
+      text = (value2, max) => typeof value2 === "string" ? value2.slice(0, max) : "";
+      ORDINAL_UNITS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"];
+      ORDINAL_TEENS = ["tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth"];
+      ORDINALS = [
+        ...ORDINAL_UNITS,
+        ...ORDINAL_TEENS,
+        "twentieth",
+        ...ORDINAL_UNITS.map((u) => `twenty ${u}`),
+        "thirtieth"
       ];
     }
   });
 
-  // src/hard-limits.ts
-  function getHardLimits() {
-    return getHardLimitKeys().filter((k) => BY_KEY.has(k));
+  // src/trigger-builds.ts
+  function keepsCount(t) {
+    return !!t.grows || !!t.atCount?.length;
   }
-  function setHardLimit(key2, on2) {
-    if (!BY_KEY.has(key2)) return;
-    const set = new Set(getHardLimits());
-    if (on2) set.add(key2);
-    else set.delete(key2);
-    setHardLimitKeys(HARD_LIMITS.map((l) => l.key).filter((k) => set.has(k)));
+  function advanceCount(t, now) {
+    if (!keepsCount(t)) return 1;
+    const quiet = !t.buildReset && !!t.buildAt && now - t.buildAt > QUIET_RESET_MS;
+    if (quiet || t.buildWoke) t.buildCount = 0;
+    delete t.buildWoke;
+    t.buildCount = Math.min(MAX_KEPT_COUNT, (t.buildCount ?? 0) + 1);
+    t.buildAt = now;
+    return t.buildCount;
   }
-  function active3() {
-    const keys = new Set(getHardLimits());
-    return keys.size ? HARD_LIMITS.filter((l) => keys.has(l.key)) : [];
+  function markWoke(triggers) {
+    let any = false;
+    for (const t of triggers) {
+      if (t.buildReset === "wake" && (t.buildCount ?? 0) > 0 && !t.buildWoke) {
+        t.buildWoke = true;
+        any = true;
+      }
+    }
+    return any;
   }
-  function activityOf(id) {
-    if (/^act:genital\b/.test(id)) return "MasturbateHand";
-    const m = /^(?:act|feel):([A-Za-z]+)/.exec(id);
-    return m ? m[1] : null;
+  function growFactor(t) {
+    if (!t.grows) return 1;
+    return Math.min(MAX_GROW, 1 + GROW_STEP * Math.max(0, (t.buildCount ?? 1) - 1));
   }
-  function isHardLimited(id) {
-    const limits = active3();
-    if (!limits.length) return false;
-    const activity = activityOf(id);
-    return limits.some(
-      (l) => l.ids?.includes(id) || l.prefixes?.some((p) => id.startsWith(p)) || !!activity && !!l.activities?.includes(activity)
-    );
+  function grownStrength(t, strength, ceiling) {
+    if (!t.grows || ceiling === null) return strength;
+    const deeper = Math.min(100, strength + DEEPER_STEP * Math.max(0, (t.buildCount ?? 1) - 1));
+    return Math.max(strength, Math.min(deeper, ceiling));
   }
-  function isActivityLimited(activity) {
-    return active3().some((l) => l.activities?.includes(activity));
+  function countActions(t) {
+    const n = t.buildCount ?? 0;
+    return (t.atCount ?? []).filter((c) => c.n <= n).flatMap((c) => c.actions);
   }
-  function limitedSlots() {
-    return active3().flatMap((l) => l.slots ?? []);
+  function readCountLine(text2) {
+    const m = /^(?:and )?(?:on |from )?the ([a-z]+(?: [a-z]+)?|\d+(?:st|nd|rd|th)?) time(?: (?:it fires|it happens|you hear it|i say it|it is said))?(?: and (?:after|every time after))?(?: on)? (?:you will |you ll |it will )?(?:also |too )?(.+)$/.exec(text2);
+    if (!m) return null;
+    const d = /^(\d+)/.exec(m[1]);
+    const n = d ? Number(d[1]) : ORDINALS.indexOf(m[1]) + 1;
+    if (!n) return null;
+    const rest = m[2].replace(/ (?:too|as well)$/, "").trim();
+    return rest ? { n, rest } : null;
   }
-  var HARD_LIMITS, BY_KEY, HARD_LIMIT_WORDS;
-  var init_hard_limits = __esm({
-    "src/hard-limits.ts"() {
+  function nth(n) {
+    const s = n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th";
+    return `${n}${s}`;
+  }
+  function countWords(t, describe) {
+    return (t.atCount ?? []).map((c) => `from the ${nth(c.n)} time also: ${c.actions.map(describe).join(" and ")}`);
+  }
+  function cleanBuilds(t) {
+    if (t.grows !== void 0 && t.grows !== true) delete t.grows;
+    if (t.buildReset !== void 0 && t.buildReset !== "wake" && t.buildReset !== "forever") delete t.buildReset;
+    if (t.atCount !== void 0) {
+      const ok = Array.isArray(t.atCount) ? t.atCount.filter((c) => c && Number.isInteger(c.n) && c.n >= 2 && c.n <= MAX_COUNT_AT && Array.isArray(c.actions) && c.actions.length && c.actions.every((a) => typeof a === "string")).slice(0, MAX_COUNT_STEPS) : [];
+      if (ok.length) t.atCount = ok.sort((a, b) => a.n - b.n);
+      else delete t.atCount;
+    }
+    if (!keepsCount(t)) {
+      delete t.buildReset;
+      delete t.buildCount;
+      delete t.buildAt;
+      delete t.buildWoke;
+      return;
+    }
+    if (t.buildCount !== void 0 && !(Number.isInteger(t.buildCount) && t.buildCount >= 0 && t.buildCount <= MAX_KEPT_COUNT)) delete t.buildCount;
+    if (t.buildAt !== void 0 && !(typeof t.buildAt === "number" && t.buildAt > 0)) delete t.buildAt;
+    if (t.buildWoke !== void 0 && t.buildWoke !== true) delete t.buildWoke;
+  }
+  var MAX_GROW, GROW_STEP, DEEPER_STEP, QUIET_RESET_MS, MAX_COUNT_AT, MAX_COUNT_STEPS, MAX_KEPT_COUNT;
+  var init_trigger_builds = __esm({
+    "src/trigger-builds.ts"() {
       "use strict";
-      init_storage();
-      init_touches();
-      HARD_LIMITS = [
-        // Touch and pain
-        { key: "choke", group: "Touch and pain", label: "Choking (a hand on the throat)", activities: limitedTouches("choke") },
-        { key: "handgag", group: "Touch and pain", label: "A hand over the mouth", activities: limitedTouches("handgag") },
-        { key: "slap", group: "Touch and pain", label: "Slapping", activities: limitedTouches("slap") },
-        { key: "spank", group: "Touch and pain", label: "Spanking", activities: limitedTouches("spank") },
-        { key: "bite", group: "Touch and pain", label: "Biting and nibbling", activities: limitedTouches("bite") },
-        { key: "pinch", group: "Touch and pain", label: "Pinching and scratching", activities: limitedTouches("pinch") },
-        { key: "trample", group: "Touch and pain", label: "Kicking, stepping or sitting on someone", activities: limitedTouches("trample") },
-        // Sex
-        { key: "penetration", group: "Sex", label: "Penetration (fucking or being fucked)", activities: limitedTouches("penetration") },
-        { key: "fingering", group: "Sex", label: "Fingering", activities: limitedTouches("fingering") },
-        { key: "oral", group: "Sex", label: "Sucking a strap-on or cock", activities: limitedTouches("oral") },
-        { key: "lick", group: "Sex", label: "Licking", activities: limitedTouches("lick") },
-        { key: "suck", group: "Sex", label: "Sucking (nipples, fingers, toes)", activities: limitedTouches("suck") },
-        { key: "grope", group: "Sex", label: "Groping", activities: limitedTouches("grope") },
-        { key: "kiss", group: "Sex", label: "Kissing", activities: limitedTouches("kiss") },
-        // Orgasm and arousal
-        { key: "cum", group: "Orgasm and arousal", label: "Being made to cum", ids: ["orgasm-force"] },
-        { key: "denial", group: "Orgasm and arousal", label: "Orgasm denial", ids: ["orgasm-deny"] },
-        { key: "arousal", group: "Orgasm and arousal", label: "Being made highly aroused", ids: ["arousal-high", "arousal-full"] },
-        // Clothes and body
-        { key: "strip", group: "Clothes and body", label: "Being stripped (taking clothes off)", ids: ["undress", "undress-all"], prefixes: ["undress:"] },
-        { key: "panties", group: "Clothes and body", label: "My panties stay on", ids: ["undress:panties"], slots: ["Panties"] },
-        { key: "bra", group: "Clothes and body", label: "My bra stays on", ids: ["undress:bra"], slots: ["Bra"] },
-        { key: "see-naked", group: "Clothes and body", label: "Seeing myself naked (illusion)", ids: ["see:naked"] },
-        { key: "spread", group: "Clothes and body", label: "Spread poses (legs apart, kneeling spread)", ids: ["kneel-spread", "legs-spread"] },
-        { key: "all-fours", group: "Clothes and body", label: "On all fours", ids: ["all-fours"] },
-        { key: "tears", group: "Clothes and body", label: "Being made to cry", ids: ["tears"] },
-        // Mind and senses
-        { key: "forget", group: "Mind and senses", label: "Forgetting the trance", ids: ["forget-all", "forget-this"] },
-        { key: "blind", group: "Mind and senses", label: "Blindness and darkness", ids: ["sight-blind", "sight-dark"] },
-        { key: "anonymous", group: "Mind and senses", label: "Not knowing who anyone is", ids: ["anonymous-block"] },
-        { key: "hearing", group: "Mind and senses", label: "Hearing only one voice", ids: ["hear-voice", "hear-name"] },
-        { key: "silence", group: "Mind and senses", label: "Being silenced", ids: ["speech-block", "words-veil"] },
-        { key: "pet", group: "Mind and senses", label: "Pet speech (meows, barks\u2026)", prefixes: ["pet:"] },
-        { key: "speech-rules", group: "Mind and senses", label: "Speech rules (a word I must use, or must not say)", prefixes: ["rule:"] },
-        { key: "words", group: "Mind and senses", label: "Words put in my mouth (said for me, or that I must say)", prefixes: ["say:", "mustsay:"] },
-        { key: "drop", group: "Mind and senses", label: "Dropped into trance by a trigger", ids: ["trance-drop"] },
-        // Movement
-        { key: "frozen", group: "Movement", label: "Being frozen in place", ids: ["movement-lock", "movement-block"] },
-        { key: "follow", group: "Movement", label: "Being made to follow (leash)", ids: ["follow-block"] },
-        { key: "stay", group: "Movement", label: "Being kept in the room", ids: ["stay-block"] }
-      ];
-      BY_KEY = new Map(HARD_LIMITS.map((l) => [l.key, l]));
-      HARD_LIMIT_WORDS = "They won't do that.";
+      init_planted();
+      MAX_GROW = 3;
+      GROW_STEP = 0.5;
+      DEEPER_STEP = 10;
+      QUIET_RESET_MS = 60 * 6e4;
+      MAX_COUNT_AT = 20;
+      MAX_COUNT_STEPS = 5;
+      MAX_KEPT_COUNT = 99;
+    }
+  });
+
+  // src/trigger-choices.ts
+  function endsChoiceList(text2) {
+    return CLOSE.test(text2.replace(/[\u2018\u2019]/g, "'"));
+  }
+  function readChoiceWords(body3) {
+    let text2 = body3.replace(/[\u2018\u2019]/g, "'").trim();
+    let closes = false;
+    const c = CLOSE.exec(text2);
+    if (c) {
+      closes = true;
+      text2 = text2.slice(0, c.index);
+    }
+    text2 = text2.replace(TRIM, "");
+    let lead = null;
+    const m = LEAD.exec(text2);
+    if (m) {
+      lead = m[1].toLowerCase();
+      text2 = text2.slice(m[0].length);
+    }
+    if (!lead && !closes) return null;
+    const parts = (lead === "either" ? text2.split(EITHER_SPLIT) : [text2]).map((p) => p.replace(TRIM, "")).filter(Boolean);
+    return { lead, parts, closes };
+  }
+  function splitChoiceActions(part) {
+    const pieces = [];
+    let from = 0;
+    let quoted = false;
+    const sep = /^\s*,?\s*\b(?:and then|and|then)\b\s+/i;
+    for (let i = 0; i < part.length; i++) {
+      const ch = part[i];
+      if (ch === '"' || ch === "\u201C" || ch === "\u201D") quoted = !quoted;
+      if (quoted || !/[\s,]/.test(ch) || i > 0 && /[\s,]/.test(part[i - 1])) continue;
+      const m = sep.exec(part.slice(i));
+      if (!m) continue;
+      pieces.push(part.slice(from, i));
+      from = i + m[0].length;
+      i = from - 1;
+    }
+    pieces.push(part.slice(from));
+    return pieces.map((p) => p.replace(TRIM, "")).filter(Boolean);
+  }
+  function liveActions(t) {
+    const pick4 = t.choices && t.lastPick !== void 0 ? t.choices[t.lastPick] ?? [] : [];
+    const counted = countActions(t);
+    return pick4.length || counted.length ? [...t.actions, ...pick4, ...counted] : t.actions;
+  }
+  function allActions(t) {
+    const counted = (t.atCount ?? []).flatMap((c) => c.actions);
+    return t.choices || counted.length ? [...t.actions, ...(t.choices ?? []).flat(), ...counted] : t.actions;
+  }
+  function pickChoice(t, rand = Math.random) {
+    const n = t.choices?.length ?? 0;
+    if (n < 2) return 0;
+    const last = t.lastPick;
+    if (last === void 0 || last < 0 || last >= n) return Math.min(n - 1, Math.floor(rand() * n));
+    const i = Math.min(n - 2, Math.floor(rand() * (n - 1)));
+    return i >= last ? i + 1 : i;
+  }
+  function choiceWords(t, describe) {
+    if (!t.choices?.length) return "";
+    return `one of: ${t.choices.map((c) => c.map(describe).join(" and ")).join(" / ")}`;
+  }
+  function doesWords(t, describe) {
+    const words2 = t.actions.map(describe);
+    const choices = choiceWords(t, describe);
+    return [...words2, ...choices ? [choices] : [], ...countWords(t, describe)];
+  }
+  function cleanChoices(t) {
+    if (t.choices !== void 0) {
+      const ok = Array.isArray(t.choices) && t.choices.length >= 2 && t.choices.length <= MAX_CHOICES && t.choices.every((c) => Array.isArray(c) && c.length > 0 && c.every((a) => typeof a === "string"));
+      if (!ok) delete t.choices;
+    }
+    if (t.lastPick !== void 0 && !(t.choices && Number.isInteger(t.lastPick) && t.lastPick >= 0 && t.lastPick < t.choices.length)) delete t.lastPick;
+  }
+  var MAX_CHOICES, CLOSE, LEAD, EITHER_SPLIT, TRIM;
+  var init_trigger_choices = __esm({
+    "src/trigger-choices.ts"() {
+      "use strict";
+      init_trigger_builds();
+      MAX_CHOICES = 5;
+      CLOSE = /[\s,;:.!-]*(?:\band\s+)?\bthat(?:\s+is|'s|s|\s+s)\s+(?:the|your|my)\s+(?:whole\s+)?list\b[\s.!]*$/i;
+      LEAD = /^(either|or)\b[\s,;:-]*/i;
+      EITHER_SPLIT = /\s*,?\s*\bor\b\s+/i;
+      TRIM = /^[\s,;:]+|[\s,;:.]+$/g;
     }
   });
 
@@ -13740,7 +14023,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.84.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.85.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -13819,7 +14102,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.84.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.85.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -13868,7 +14151,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.84.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.85.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -14057,154 +14340,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
         String.raw`watch\s+(?:the|my)\s+(?:spiral|pendulum|watch|light|swirl)`,
         String.raw`(?:relax|breathe)\s+and\s+(?:sleep|listen|let\s+go|sink)`,
         String.raw`(?:you\s+are|you're)\s+(?:all\s+)?getting\s+(?:very\s+)?sleepy`
-      ];
-    }
-  });
-
-  // src/planted.ts
-  function registerPlantedSource(fn) {
-    source = fn;
-  }
-  function registerPlantedDescriber(fn) {
-    describer = fn;
-  }
-  function plantedEntryFor(t) {
-    return describer(t);
-  }
-  function plantedEntriesFor(hypnotist) {
-    return source(hypnotist).slice(0, MAX_PLANTED_ENTRIES);
-  }
-  function askPlanted(subject, now = Date.now()) {
-    askedAt.set(subject, now);
-    answered.delete(subject);
-    sendHiddenMessage({ type: "state-query", planted: true }, subject);
-  }
-  function forgetAsked(subject) {
-    askedAt.delete(subject);
-    answered.delete(subject);
-  }
-  function receivePlanted(subject, name, raw, now = Date.now()) {
-    if (!Array.isArray(raw)) return;
-    answered.add(subject);
-    const triggers = raw.slice(0, MAX_PLANTED_ENTRIES).filter((e) => e && typeof e === "object").map((e) => ({
-      word: text(e.word, 100),
-      when: text(e.when, 100),
-      does: (Array.isArray(e.does) ? e.does : []).slice(0, 8).map((d) => text(d, 120)),
-      strength: text(e.strength, 60),
-      once: !!e.once,
-      holding: !!e.holding,
-      ...e.uses ? { uses: text(e.uses, 40) } : {}
-    }));
-    savePlantedNote(subject, triggers.length ? { name, updatedAt: now, triggers } : null);
-    log(`planted list from ${subject}: ${triggers.length} trigger(s)`);
-  }
-  function receiveFound(subject, name, raw, now = Date.now()) {
-    if (!raw || typeof raw !== "object") return;
-    const r = raw;
-    const incoming = (Array.isArray(r.found) ? r.found : []).slice(0, MAX_PLANTED_ENTRIES).filter((e) => e && typeof e === "object" && typeof e.id === "string").map((e) => ({
-      id: text(e.id, 20),
-      word: text(e.word, 100),
-      hint: text(e.hint, 100),
-      does: (Array.isArray(e.does) ? e.does : []).slice(0, 8).map((d) => text(d, 120))
-    }));
-    const count = typeof r.count === "number" && r.count >= 0 ? Math.min(r.count, 99) : -1;
-    const before = foundNote(subject);
-    const rows = new Map((before?.found ?? []).map((f) => [f.id, f]));
-    for (const f of incoming) {
-      const old = rows.get(f.id);
-      rows.set(f.id, {
-        id: f.id,
-        word: f.word || old?.word || "",
-        hint: f.word || old?.word ? "" : f.hint || old?.hint || "",
-        does: f.does.length ? f.does : old?.does ?? []
-      });
-    }
-    if (count === 0) rows.clear();
-    const note2 = {
-      name,
-      updatedAt: now,
-      count: count >= 0 ? count : before?.count ?? -1,
-      sensed: !!r.sensed || !!before?.sensed,
-      found: [...rows.values()].slice(0, MAX_PLANTED_ENTRIES)
-    };
-    saveFoundNote(subject, note2.found.length || note2.sensed || note2.count > 0 ? note2 : null);
-    log(`found list from ${subject}: ${incoming.length} new, ${note2.found.length} known`);
-  }
-  function foundNote(subject) {
-    return listFoundNotes()[subject] ?? null;
-  }
-  function plantedStatus(subject, now = Date.now()) {
-    const asked = askedAt.get(subject) ?? 0;
-    if (asked && answered.has(subject)) return "live";
-    return asked && now - asked < PLANTED_ASK_MS ? "asking" : "last-known";
-  }
-  function plantedNote(subject) {
-    return listPlantedNotes()[subject] ?? null;
-  }
-  function plantedSubjects() {
-    return Object.keys(listPlantedNotes()).map(Number);
-  }
-  function findPlantedSubject(token) {
-    const t = token.trim().toLowerCase();
-    if (!t) return null;
-    const notes2 = listPlantedNotes();
-    return Number(Object.keys(notes2).find((id) => id === t || notes2[id].name.toLowerCase() === t) ?? NaN) || null;
-  }
-  function plantedTitle(entry, compulsionNo) {
-    if (entry.word) return `"${entry.word}"`;
-    const when2 = entry.when || "No word";
-    return compulsionNo ? `Compulsion ${compulsionNo}: ${when2}` : when2;
-  }
-  function compulsionNumbers(entries) {
-    let n = 0;
-    return entries.map((e) => e.word ? null : ++n);
-  }
-  function plantedState(entry) {
-    return [entry.strength, entry.once ? "works once" : "", entry.uses ?? "", entry.holding ? "holding them now" : ""].filter(Boolean).join(", ");
-  }
-  function dateText3(ms) {
-    return new Date(ms).toLocaleDateString(void 0, { month: "short", day: "numeric" });
-  }
-  function plantedHeading(subject, name, now = Date.now()) {
-    const note2 = plantedNote(subject);
-    const status = plantedStatus(subject, now);
-    if (status === "live") return note2 ? "They answered just now." : `They answered just now: nothing you planted is in ${name}.`;
-    if (status === "asking") return "Asking them\u2026";
-    return note2 ? `They did not answer, or are not here. Last known ${dateText3(note2.updatedAt)}.` : `They did not answer, and you have no notes on ${name}.`;
-  }
-  function describePlanted(subject, fallbackName, now = Date.now()) {
-    const note2 = plantedNote(subject);
-    const name = note2?.name ?? fallbackName;
-    const lines2 = [`${name} (#${subject}): ${plantedHeading(subject, name, now)}`];
-    const triggers = note2?.triggers ?? [];
-    const numbers2 = compulsionNumbers(triggers);
-    triggers.forEach((t, i) => {
-      lines2.push(`  ${i + 1}. ${plantedTitle(t, numbers2[i])}: ${plantedState(t)}. ${t.does.join("; ")}.`);
-    });
-    return lines2;
-  }
-  var PLANTED_ASK_MS, MAX_PLANTED_ENTRIES, source, describer, askedAt, answered, text, ORDINAL_UNITS, ORDINAL_TEENS, ORDINALS;
-  var init_planted = __esm({
-    "src/planted.ts"() {
-      "use strict";
-      init_log();
-      init_messaging();
-      init_storage();
-      PLANTED_ASK_MS = 3e3;
-      MAX_PLANTED_ENTRIES = 30;
-      source = () => [];
-      describer = (t) => ({ word: t.phrase, when: "", does: [], strength: "", once: !!t.oneShot, holding: false });
-      askedAt = /* @__PURE__ */ new Map();
-      answered = /* @__PURE__ */ new Set();
-      text = (value2, max) => typeof value2 === "string" ? value2.slice(0, max) : "";
-      ORDINAL_UNITS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"];
-      ORDINAL_TEENS = ["tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth"];
-      ORDINALS = [
-        ...ORDINAL_UNITS,
-        ...ORDINAL_TEENS,
-        "twentieth",
-        ...ORDINAL_UNITS.map((u) => `twenty ${u}`),
-        "thirtieth"
       ];
     }
   });
@@ -14904,6 +15039,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function currentActions() {
     if (!recording) return [];
+    if (recording.countOpen) return recording.atCount?.find((c) => c.n === recording.countOpen)?.actions ?? [];
     if (recording.steps?.length) return recording.steps[recording.steps.length - 1].actions;
     if (recording.choiceOpen && recording.choices?.length) return recording.choices[recording.choices.length - 1];
     return recording.actions;
@@ -14955,6 +15091,34 @@ One of mods you are using is using an old version of SDK. It will work for now b
     delete r.choices;
     r.actions.push(...only);
     return only.length ? "Only one choice was recorded, so it happens every time." : "No choices were recorded, so there is no list.";
+  }
+  function openCount(n) {
+    if (!recording) return "nothing is being set up";
+    const r = recording;
+    const refuse3 = (why2) => {
+      tellHypnotist2(r.hypnotistId, `[trigger] ${why2}`);
+      return why2;
+    };
+    if (r.steps?.length) return refuse3('"The third time \u2026" is for the first step only: say it before any "\u2026 minutes later".');
+    if (r.choiceOpen) return refuse3('Say "that is the list" before "the third time \u2026".');
+    if (n < 2 || n > MAX_COUNT_AT) return refuse3(`Count from the second time to the ${nth(MAX_COUNT_AT)}.`);
+    r.atCount ?? (r.atCount = []);
+    if (!r.atCount.some((c) => c.n === n)) {
+      if (r.atCount.length >= MAX_COUNT_STEPS) return refuse3(`Not added: at most ${MAX_COUNT_STEPS} different counts on one trigger.`);
+      r.atCount.push({ n, actions: [] });
+    }
+    r.countOpen = n;
+    return null;
+  }
+  function closeCount() {
+    if (!recording?.countOpen) return;
+    const n = recording.countOpen;
+    delete recording.countOpen;
+    const step = recording.atCount?.find((c) => c.n === n);
+    if (step && !step.actions.length) {
+      recording.atCount = recording.atCount.filter((c) => c !== step);
+      tellHypnotist2(recording.hypnotistId, `[trigger] Nothing was recorded for the ${nth(n)} time.`);
+    }
   }
   function closeChoices() {
     if (!recording) return;
@@ -15021,6 +15185,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return recording?.actions.length ?? 0;
   }
   function reactionRefusal() {
+    if (recording?.countOpen) return "a reaction can't wait for a count: say it on a line of its own";
     if (recording?.choiceOpen) return `a reaction can't be one of the choices: say "that is the list" first`;
     return recording?.steps?.length ? "a trigger with later steps can't have reactions" : null;
   }
@@ -15203,7 +15368,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     into.push(id);
     log(`trigger ${recordingLabel()} now has ${into.length} action(s) in step ${currentStepNumber()}`);
-    const step = inStep ? ` (step ${currentStepNumber()}, ${describeWait(recording.steps[recording.steps.length - 1].waitMs)} after the one before)` : recording.choiceOpen && recording.choices ? ` (choice ${recording.choices.length})` : "";
+    const step = inStep ? ` (step ${currentStepNumber()}, ${describeWait(recording.steps[recording.steps.length - 1].waitMs)} after the one before)` : recording.countOpen ? ` (from the ${nth(recording.countOpen)} time on)` : recording.choiceOpen && recording.choices ? ` (choice ${recording.choices.length})` : "";
     tellHypnotist2(
       recording.hypnotistId,
       `[trigger] Recorded for ${recordingLabel()}${step}: ${describeAction(id)}.`
@@ -15221,7 +15386,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (!recording.choices) tellHypnotist2(recording.hypnotistId, `[trigger] ${closed}`);
     }
     const steps = (recording.steps ?? []).filter((st) => st.actions.length);
-    if (!recording.actions.length && !recording.choices?.length && !recording.reactions?.length && !steps.length) {
+    if (!recording.actions.length && !recording.choices?.length && !recording.reactions?.length && !steps.length && !recording.atCount?.some((c) => c.actions.length)) {
       tellHypnotist2(recording.hypnotistId, `[trigger] Nothing was recorded for ${recordingLabel()}, so nothing was saved.`);
       recording = null;
       return "Whatever it was, it comes to nothing.";
@@ -15260,6 +15425,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       keepCondition(condition, trigger);
     }
     if (recording.choices && recording.choices.length >= 2) trigger.choices = recording.choices.map((c) => c.slice());
+    const counted = (recording.atCount ?? []).filter((c) => c.actions.length).sort((a, b) => a.n - b.n);
+    if (counted.length) trigger.atCount = counted.map((c) => ({ n: c.n, actions: c.actions.slice() }));
     const notes2 = storeOptions(trigger, recording.asked, herLimits(), allActions(trigger).includes(DROP_ACTION));
     if (steps.length) trigger.then = steps.map((st) => ({ ...st, actions: st.actions.slice() }));
     if (recording.holdMs) trigger.holdMs = recording.holdMs;
@@ -15298,7 +15465,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     tellHypnotistWithList(
       trigger.installedBy,
       // v1.16.39 (review F9): in words, not ids and a number ("SAVED … 1 action(s): kneel. Planted at 80").
-      `[trigger] Saved ${recordingLabel()}: ${[...trigger.actions.length ? [trigger.actions.map(describeAction).join("; ")] : [], ...trigger.choices ? [`each time ${choiceWords(trigger, describeAction)} (never the same twice in a row)`] : []].join("; and ")}. Planted at ${tierLabel(tierOf(trigger.plantedDepth))} depth. ` + (options ? `Options: ${options}. ` : "") + (trigger.holdMs ? `It holds for ${describeWait(trigger.holdMs)}. ` : "") + (trigger.until ? `It lets go when ${trigger.until.words}, or when its time is up. ` : "") + (trigger.then ? `Then ${describeChain(trigger).join("; then ")}. ` : "") + (trigger.chainKeep ? "The chain keeps going after they wake. " : "") + (condition ? `It fires ${describeConditionFor(condition, trigger.installedBy, "they")}.` : `Saying it will now fire them, in or out of trance.`) + (notes2.length ? ` ${notes2.join(" ")}` : "")
+      `[trigger] Saved ${recordingLabel()}: ${[...trigger.actions.length ? [trigger.actions.map(describeAction).join("; ")] : [], ...trigger.choices ? [`each time ${choiceWords(trigger, describeAction)} (never the same twice in a row)`] : [], ...countWords(trigger, describeAction)].join("; and ")}. Planted at ${tierLabel(tierOf(trigger.plantedDepth))} depth. ` + (options ? `Options: ${options}. ` : "") + (trigger.holdMs ? `It holds for ${describeWait(trigger.holdMs)}. ` : "") + (trigger.until ? `It lets go when ${trigger.until.words}, or when its time is up. ` : "") + (trigger.then ? `Then ${describeChain(trigger).join("; then ")}. ` : "") + (trigger.chainKeep ? "The chain keeps going after they wake. " : "") + (condition ? `It fires ${describeConditionFor(condition, trigger.installedBy, "they")}.` : `Saying it will now fire them, in or out of trance.`) + (notes2.length ? ` ${notes2.join(" ")}` : "")
     );
     recording = null;
     return displaced ? "Something already set aside in you comes loose \u2014 and something new settles into the space it leaves." : "It settles somewhere you won't think to look for it.";
@@ -15322,6 +15489,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_compulsion_kinds();
       init_triggers();
       init_trigger_choices();
+      init_trigger_builds();
       MIN_PHRASE_LENGTH = 5;
       MAX_ACTIONS = 8;
       describeAction = (id) => id;
@@ -19310,9 +19478,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!text2 || isSelfReferential(text2)) return null;
     if (TRIGGER_CANCEL.some((p) => p.test(text2))) return { kind: "cancel" };
     if (TRIGGER_COMMIT.some((p) => p.test(text2))) return { kind: "commit" };
+    const option2 = parseTriggerOption(content);
+    if (option2?.kind === "builds") return { kind: "option", option: option2 };
     const condition = parseCondition(content);
     if (condition) return { kind: "condition", condition };
-    const option2 = parseTriggerOption(content);
     if (option2) return { kind: "option", option: option2 };
     for (const pattern of TRIGGER_START) {
       const match = pattern.exec(text2);
@@ -20158,7 +20327,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function stepView(t, n) {
     const st = t.then[n - 2];
     const v = { ...t, key: `${t.key}#${n}`, actions: st.actions };
-    for (const k of ["then", "chainRun", "chainKeep", "spent", "holdMs", "until", "wornHold", "choices", "lastPick", ...FIRST_STEP_FIELDS]) delete v[k];
+    for (const k of ["then", "chainRun", "chainKeep", "spent", "holdMs", "until", "wornHold", "choices", "lastPick", "atCount", "buildReset", "buildCount", "buildAt", "buildWoke", ...FIRST_STEP_FIELDS]) delete v[k];
     if (st.holdMs) v.holdMs = st.holdMs;
     if (st.until) v.until = st.until;
     stepParents.set(v, t);
@@ -20278,6 +20447,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
       text2 = text2.replace(new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegExp(n)}(?=$|[^\\p{L}\\p{N}])`, "giu"), "$1");
     }
     return text2.replace(/^[\s,;:!.-]+/, "");
+  }
+  function handleCountLine(sender, content) {
+    if (recordingBy() !== sender || !mentionsAnyName(content, playerOwnNames())) return false;
+    const read2 = readCountLine(normalize(withoutOwnNames2(content)));
+    if (!read2) return false;
+    if (openCount(read2.n)) return true;
+    const name = playerOwnNames()[0] ?? "";
+    rereadingRest = true;
+    try {
+      handleSpokenLine(sender, `${name}, ${/^(?:you|it) /.test(read2.rest) ? read2.rest : `you will ${read2.rest}`}`);
+    } finally {
+      rereadingRest = false;
+      closeCount();
+    }
+    return true;
   }
   function handleChoiceLine(sender, content) {
     if (recordingBy() !== sender || !mentionsAnyName(content, playerOwnNames())) return false;
@@ -20559,25 +20743,36 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return;
     }
     const features = getFeatures();
-    const strength = triggerStrength(trigger);
-    if (strength < TRIGGER_GHOST_THRESHOLD) {
-      log(`trigger "${trigger.phrase}" is a ghost at strength ${strength} \u2014 no actions`);
+    const planted = triggerStrength(trigger);
+    if (planted < TRIGGER_GHOST_THRESHOLD) {
+      log(`trigger "${trigger.phrase}" is a ghost at strength ${planted} \u2014 no actions`);
       announce("trigger-ghost");
       noteTriggerFired(trigger);
       markSpent(trigger, false);
       return;
     }
-    if (trigger.choices?.length) {
-      const before = isActive(timerKey(trigger)) ? liveActions(trigger) : [];
-      trigger.lastPick = pickChoice(trigger);
-      const now = liveActions(trigger);
-      for (const id of before) if (!now.includes(id) && !id.startsWith(REACT_PREFIX)) undoAction(id);
+    const before = isActive(timerKey(trigger)) ? liveActions(trigger) : [];
+    const count = advanceCount(trigger, Date.now());
+    if (trigger.choices?.length) trigger.lastPick = pickChoice(trigger);
+    const nowActs = liveActions(trigger);
+    for (const id of before) if (!nowActs.includes(id) && !id.startsWith(REACT_PREFIX)) undoAction(id);
+    if (keepsCount(trigger) && count > 1) {
+      const joined = (trigger.atCount ?? []).filter((c) => c.n === count).flatMap((c) => c.actions);
+      const bits = [
+        trigger.grows ? `it holds ${growFactor(trigger)} times as long and lands deeper` : "",
+        joined.length ? `joining in now: ${joined.map(describeAction2).join(" and ")}` : ""
+      ].filter(Boolean);
+      if (bits.length) tellHypnotist2(trigger.installedBy, `[trigger] ${trigger.phrase ? `"${trigger.phrase}"` : `The compulsion (${describeCondition(trigger)})`}, the ${nth(count)} time: ${bits.join("; ")}.`);
+    }
+    if (trigger.choices?.length && trigger.lastPick !== void 0) {
+      const pick4 = trigger.lastPick;
       tellHypnotist2(
         trigger.installedBy,
-        `[trigger] ${trigger.phrase ? `"${trigger.phrase}"` : `The compulsion (${describeCondition(trigger)})`} picked choice ${trigger.lastPick + 1} of ${trigger.choices.length}: ${trigger.choices[trigger.lastPick].map(describeAction2).join(" and ")}.`
+        `[trigger] ${trigger.phrase ? `"${trigger.phrase}"` : `The compulsion (${describeCondition(trigger)})`} picked choice ${pick4 + 1} of ${trigger.choices.length}: ${trigger.choices[pick4].map(describeAction2).join(" and ")}.`
       );
     }
     const actions = liveActions(trigger);
+    const strength = grownStrength(trigger, planted, ceilingDepth());
     if (actions.includes(DROP_ACTION)) fireDrop(trigger, speaker, strength);
     const steps = [];
     let holding = 0;
@@ -20904,7 +21099,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return `trigger:${trigger.installedBy}:${trigger.key}`;
   }
   function scheduleAutoRelease(trigger) {
-    const ms = trigger.holdMs ?? getTriggerDuration() * 6e4;
+    const ms = Math.round((trigger.holdMs ?? getTriggerDuration() * 6e4) * growFactor(trigger));
     cancelTimer(timerKey(trigger));
     if (ms <= 0) return;
     scheduleTimer(timerKey(trigger), ms, () => {
@@ -21398,6 +21593,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     if (!rereadingRest && handleShareLine(sender, content, compulsionsNumberedFor)) return;
     if (!rereadingRest && handleChainLine(sender, content)) return;
+    if (!rereadingRest && handleCountLine(sender, content)) return;
     if (!rereadingRest && handleChoiceLine(sender, content)) return;
     if (handleSeveralActions(sender, content)) return;
     if (commandQueue.length && !rereadingRest && !isOtherVoice(sender) && isControlLine(content)) flushCommands();
@@ -21679,6 +21875,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_trigger_record();
       init_trigger_choices();
       init_trigger_share();
+      init_trigger_builds();
+      init_session_odds();
       init_triggers();
       init_trigger_notes();
       init_trigger_strength();
@@ -21820,6 +22018,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       lastChainTick = 0;
       chainSavedAt = 0;
       onWake((hypnotistId) => {
+        if (markWoke(listTriggers())) updateTriggers();
         chainStarts.clear();
         keptByCarry.clear();
         if (hypnotistId == null) return;
@@ -22620,6 +22819,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim(`Or a choice a line: "Missy, or cry". "That is the list" closes it;`),
       dim("what you say after it happens every time. Up to 5 choices, never"),
       dim("the same one twice in a row."),
+      body2(`"Missy, it grows each time"   \u2190 longer and deeper each firing`),
+      dim("Half as long again each time (up to 3x), and deeper, never past her"),
+      dim(`"deepest I go". "Missy, the third time you will also go quiet" joins in`),
+      dim(`from then on. The count starts over after a quiet hour; "\u2026 until you wake"`),
+      dim(`or "\u2026 forever" changes that ("Missy, the count never resets").`),
       gap(),
       head("Compulsions \u2014 waiting for something, not a word"),
       body2(`"Missy, five minutes after you wake, you will kneel"`),
@@ -25228,7 +25432,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.84.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.85.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -25301,7 +25505,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.84.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.85.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -31033,7 +31237,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.84.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.85.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -32448,7 +32652,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.84.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.85.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -32477,7 +32681,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.84.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.85.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -32612,14 +32816,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.84.0"})`);
+      info(`script loaded (v${"1.85.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.84.0",
+          version: "1.85.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -32862,10 +33066,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.84.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.85.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.84.0";
+    page2.__ECHS_LOADED__ = "1.85.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

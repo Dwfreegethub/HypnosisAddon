@@ -28,6 +28,8 @@ interface OptionValues {
 	rest: number;
 	/** v1.77.0: a word trigger that works only when whispered to her; with who may say it, not part of it (DW). */
 	whisperOnly: true;
+	/** v1.85.0 (DW job17 item 28 B): it grows each time, and/or when its count starts over. */
+	builds: { grow: boolean; reset?: "wake" | "forever" };
 }
 type OptionKind = keyof OptionValues;
 /** One thing said about the trigger being set up. */
@@ -353,6 +355,47 @@ export const TRIGGER_OPTIONS: OptionDef<any>[] = [
 			return `rests ${describeSpan(t.restBetweenMs)} after it fires${left > 0 ? ` (resting, ${describeSpan(left)} left)` : ""}`;
 		},
 		popup: [{ id: "rest", label: "this trigger works at most once an hour (rests after each time)", on: "both" }],
+	}),
+	// v1.85.0 (trigger-builds.ts): "it grows each time", with "… until you wake" / "… forever" for when the
+	// count starts over (an hour with no firing if unsaid). The reset alone works too, for a trigger that only
+	// counts ("the third time you will also …").
+	option({
+		kind: "builds", field: "grows", firstStepOnly: true, inRow: true,
+		ok: (v) => v === true,
+		says: [
+			{ value: (m) => ({ grow: true, ...(m[1] ? { reset: /wake/.test(m[1]) ? ("wake" as const) : ("forever" as const) } : {}) }), lines: [
+				String.raw`${OPT_HEAD}(?:grows?|builds?(?: up)?|(?:gets?|grows?) (?:a (?:little|bit) )?(?:stronger|deeper|longer)(?: and (?:stronger|deeper|longer))?) (?:each|every) time(?: it fires| you hear it| it is said| i say it)?(?: (until you wake(?: up)?|forever|for good))?\b`,
+				String.raw`\b(?:each|every) time (?:it fires |you hear it |i say it )?(?:it|the trigger|this trigger) (?:grows?|builds?|gets? (?:stronger|deeper))(?: (until you wake(?: up)?|forever|for good))?\b`,
+			] },
+			{ value: { grow: false, reset: "wake" }, lines: [
+				String.raw`\b(?:the |its |your )?count (?:resets|starts over|starts again|goes back to (?:zero|nothing)) (?:when|each time|every time|whenever) you wake(?: up)?\b`,
+			] },
+			{ value: { grow: false, reset: "forever" }, lines: [
+				String.raw`\b(?:the |its |your )?count (?:never resets|never starts over|lasts forever|is kept forever)\b`,
+				String.raw`\b${OPT_SUBJ} keeps count forever\b`,
+			] },
+		],
+		ask: (v, asked) => {
+			const prev = asked.builds;
+			asked.builds = { grow: v.grow || !!prev?.grow, ...(v.reset ?? prev?.reset ? { reset: v.reset ?? prev?.reset } : {}) };
+			const reset = asked.builds.reset === "wake" ? "the count starts over each time they wake" : asked.builds.reset === "forever" ? "the count never starts over" : "the count starts over after an hour with no firing";
+			return v.grow ? `it grows each time it fires: longer and deeper, up to 3 times as long (${reset})` : `${reset}`;
+		},
+		store: (t, { builds }) => {
+			if (!builds) return;
+			if (builds.grow) t.grows = true;
+			if (!builds.reset) return;
+			if (t.grows || t.atCount?.length) t.buildReset = builds.reset;
+			else return "Nothing on it counts its firings, so when the count starts over doesn't matter.";
+		},
+		told: (t, _her, side) => {
+			if (!t.grows && !t.atCount?.length) return "";
+			const wake = side === "her" ? "you wake" : "they wake";
+			const reset = t.buildReset === "wake" ? `starts over when ${wake}` : t.buildReset === "forever" ? "never starts over" : "starts over after a quiet hour";
+			const at = t.buildCount ? `, ${t.buildCount} so far` : "";
+			return t.grows ? `grows each time (${reset}${at})` : `counts its firings (${reset}${at})`;
+		},
+		popup: [{ id: "grows", label: "it grows each time", on: "both" }],
 	}),
 	// v1.77.0: "this trigger only works when whispered". With who may say it (DW): "only I can use it" too is
 	// only my whisper. A word trigger's only.

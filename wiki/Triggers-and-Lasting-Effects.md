@@ -150,6 +150,22 @@ The wait can be said as *"30 minutes later"*, *"an hour later"*, *"half an hour 
 * **Releasing it** lets go of what that firing picked. Fired again while it holds, the new choice replaces the old one.
 * **Trigger sets** keep the list, since they keep the words.
 
+### Building: Stronger Each Time
+
+*(Since v1.85.0.)* A trigger or compulsion can keep count of how often it fires in a row, and grow with it.
+
+> *"Missy, your trigger word is dolly"*  
+> *"Missy, you cannot move"*  
+> *"Missy, it grows each time"* ← longer and deeper each firing  
+> *"Missy, the third time you will also go quiet"* ← joins in from the third firing on  
+> *"Missy, remember trigger"*
+
+* **Growing:** each firing in a row holds half as long again as the one before, up to 3 times its usual hold, and lands 10 points deeper (which can let deeper actions through, and a drop take her further). Never deeper than her *Deepest I go* setting; at *Never deeper* it does not get deeper at all.
+* **A count:** *"the third time you will also …"* (or *"from the 5th time on …"*) adds actions that join in from that firing and stay. Counts from the second to the twentieth; up to 5 different counts on one trigger. They count toward its limit of 8 actions, and are for the first step only.
+* **Starting over:** the count starts over after **an hour with no firing**. *"… until you wake"* (*"it grows each time until you wake"*, or *"the count resets when you wake"*) starts it over each time she comes out of a trance instead; *"… forever"* (*"the count never resets"*) never does.
+* **The planter is told** when it grows and when an action joins in.
+* Releasing it, her safeword and her release word work as always: they let go of what it is doing now.
+
 ## 2. Uniqueness, Overrides, and Clashes
 
 Every trigger word is **unique per subject** — two different players cannot hold the identical trigger word on you at the same time. When a hypnotist attempts to plant a word that is already registered in your client, the parser handles it in one of three ways:

@@ -178,9 +178,12 @@ export function parseTriggerControl(content: string): TriggerControl {
 	if (TRIGGER_COMMIT.some((p) => p.test(text))) return { kind: "commit" };
 	// A condition first (v1.16.12): a line that starts a compulsion and also says "this trigger works
 	// every time" is a compulsion with an option, not an option on nothing.
+	// Except when the count of a building trigger is meant (v1.85.0): "the count resets when you wake" is
+	// about the count, not a compulsion that waits for her to wake.
+	const option = parseTriggerOption(content);
+	if (option?.kind === "builds") return { kind: "option", option };
 	const condition = parseCondition(content);
 	if (condition) return { kind: "condition", condition };
-	const option = parseTriggerOption(content);
 	if (option) return { kind: "option", option };
 	for (const pattern of TRIGGER_START) {
 		const match = pattern.exec(text);
