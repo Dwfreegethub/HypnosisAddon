@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.86.2 · 19 December 2026
+
+- **Fixed:** after joining a room, people running ECHS often didn't show as running it (no spiral icon, not on the popup's People
+  list, not offered under the Sets tab's *teach…*) until they spoke to you or you opened them directly. ECHS now asks the room once
+  the game has finished letting you in. Following your hypnotist into a room had the same problem and is fixed too.
+
 ## v1.86.1 · 19 December 2026
 
 - **New:** *"Missy, then"* on a line of its own starts the next step of a trigger; everything said after it goes into that step,
