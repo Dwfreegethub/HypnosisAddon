@@ -212,7 +212,8 @@ check("closing with nothing open is told", (() => { toHyp = []; session.forceTra
 plant(["Missy, your trigger word is two things", "Missy, kneel and blush"]);
 check("ordinary line: both kept", find("two things")?.actions?.length, 2);
 plant(["Missy, your trigger word is three things, kneel, then blush and giggle"]);
-check("on the planting line: all three", find("three things")?.actions?.length, 3);
+// v1.86.0 (DW 2026-12-19): "then" now starts a step that waits for this one to end.
+check("on the planting line: kneel, then the other two", [find("three things")?.actions?.length, find("three things")?.then?.[0]?.actions?.length], [1, 2]);
 plant(["Missy, your trigger word is salty talk", "Missy, you will say \"salt and pepper\" and kneel"]);
 check("quoted words stay whole", find("salty talk")?.actions?.some((a) => a === "say:1:salt and pepper"), true);
 check("quoted words: and the kneel", find("salty talk")?.actions?.length, 2);

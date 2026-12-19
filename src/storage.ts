@@ -680,9 +680,10 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 			if (t.then !== undefined) {
 				t.then = Array.isArray(t.then)
 					? t.then
-							.filter((st: any) => st && typeof st.waitMs === "number" && st.waitMs > 0 && Array.isArray(st.actions))
+							.filter((st: any) => st && typeof st.waitMs === "number" && (st.waitMs > 0 || (st.afterEnd === true && st.waitMs === 0)) && Array.isArray(st.actions))
 							.map((st: any) => ({
 								waitMs: st.waitMs,
+								...(st.afterEnd === true ? { afterEnd: true as const } : {}),
 								actions: st.actions.filter((a: unknown) => typeof a === "string"),
 								...(typeof st.holdMs === "number" && st.holdMs > 0 ? { holdMs: st.holdMs } : {}),
 								...(cleanEndRule(st.until) ? { until: cleanEndRule(st.until) } : {}),
@@ -709,6 +710,7 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 				const ok = t.then && r && Number.isInteger(r.next) && r.next >= 1 && r.next <= t.then.length && typeof r.leftMs === "number";
 				if (!ok) delete t.chainRun;
 				else if (r.session !== undefined && typeof r.session !== "number") delete r.session;
+				if (ok && r.waiting !== undefined && r.waiting !== true) delete r.waiting;
 			}
 		}
 		// Reactions left behind by a take-over before v1.61.2: they follow their word to its new planter,

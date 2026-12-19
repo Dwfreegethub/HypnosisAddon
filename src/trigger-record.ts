@@ -156,7 +156,7 @@ export function openChoice(lead: "either" | "or"): string | null {
 		tellHypnotist(r.hypnotistId, `[trigger] ${why}`);
 		return why;
 	};
-	if (r.steps?.length) return refuse('Choices are for the first step only: say them before any "… minutes later".');
+	if (r.steps?.length) return refuse('Choices are for the first step only: say them before any "then" or "… minutes later".');
 	if (r.choiceOpen && r.choices?.length) {
 		const last = r.choices[r.choices.length - 1];
 		if (!last.length) return null; // the choice before took nothing: this one goes in its place
@@ -203,7 +203,7 @@ export function openCount(n: number): string | null {
 		tellHypnotist(r.hypnotistId, `[trigger] ${why}`);
 		return why;
 	};
-	if (r.steps?.length) return refuse('"The third time …" is for the first step only: say it before any "… minutes later".');
+	if (r.steps?.length) return refuse('"The third time …" is for the first step only: say it before any "then" or "… minutes later".');
 	if (r.choiceOpen) return refuse('Say "that is the list" before "the third time …".');
 	if (n < 2 || n > MAX_COUNT_AT) return refuse(`Count from the second time to the ${nth(MAX_COUNT_AT)}.`);
 	r.atCount ??= [];
@@ -238,7 +238,7 @@ export function closeChoices(): void {
 }
 
 /** Open a later step. Null when opened; otherwise why not, already told to the hypnotist. */
-export function openRecordingStep(waitMs: number, big: boolean): string | null {
+export function openRecordingStep(waitMs: number, big: boolean, afterEnd = false): string | null {
 	if (!recording) return "nothing is being set up";
 	if (recording.choiceOpen) tellHypnotist(recording.hypnotistId, `[trigger] ${endChoices()}`);
 	if (recording.reactions?.length) {
@@ -247,12 +247,12 @@ export function openRecordingStep(waitMs: number, big: boolean): string | null {
 		return why;
 	}
 	const waits = (recording.steps ?? []).map((st) => st.waitMs);
-	const refusal = stepRefusal(waits, waitMs, big, ownChainLimits());
+	const refusal = stepRefusal(waits, waitMs, big, ownChainLimits(), afterEnd);
 	if (refusal) {
 		tellHypnotist(recording.hypnotistId, `[trigger] Step not added: ${refusal}.`);
 		return refusal;
 	}
-	(recording.steps ??= []).push({ waitMs, actions: [] });
+	(recording.steps ??= []).push({ waitMs, actions: [], ...(afterEnd ? { afterEnd: true as const } : {}) });
 	return null;
 }
 
@@ -286,10 +286,22 @@ export function setRecordingKeep(): void {
 	recording.keep = true;
 }
 
-/** A trigger's later steps in words: ["30 minutes later: stand", …]. */
+/** When a step starts, in words: "30 minutes later", "when that ends", "5 minutes after that ends". */
+export function describeStepStart(st: ChainStep): string {
+	if (!st.afterEnd) return `${describeWait(st.waitMs)} later`;
+	return st.waitMs ? `${describeWait(st.waitMs)} after that ends` : "when that ends";
+}
+
+/** "10 minutes after the one before", "when the one before ends", "5 minutes after the one before ends". */
+function stepStartWords(st: ChainStep): string {
+	if (!st.afterEnd) return `${describeWait(st.waitMs)} after the one before`;
+	return st.waitMs ? `${describeWait(st.waitMs)} after the one before ends` : "when the one before ends";
+}
+
+/** A trigger's later steps in words: ["30 minutes later: stand", "when that ends: kneel", …]. */
 export function describeChain(t: { then?: ChainStep[]; holdMs?: number }): string[] {
 	return (t.then ?? []).map(
-		(st) => `${describeWait(st.waitMs)} later: ${st.actions.map(describeAction).join("; ") || "nothing"}${st.holdMs ? ` (for ${describeWait(st.holdMs)})` : ""}${st.until ? ` (until ${st.until.words})` : ""}`,
+		(st) => `${describeStepStart(st)}: ${st.actions.map(describeAction).join("; ") || "nothing"}${st.holdMs ? ` (for ${describeWait(st.holdMs)})` : ""}${st.until ? ` (until ${st.until.words})` : ""}`,
 	);
 }
 
@@ -646,7 +658,7 @@ export function recordAction(id: string): string | null {
 	into.push(id);
 	log(`trigger ${recordingLabel()} now has ${into.length} action(s) in step ${currentStepNumber()}`);
 	const step = inStep
-		? ` (step ${currentStepNumber()}, ${describeWait(recording.steps![recording.steps!.length - 1].waitMs)} after the one before)`
+		? ` (step ${currentStepNumber()}, ${stepStartWords(recording.steps![recording.steps!.length - 1])})`
 		: recording.countOpen
 			? ` (from the ${nth(recording.countOpen)} time on)`
 			: recording.choiceOpen && recording.choices

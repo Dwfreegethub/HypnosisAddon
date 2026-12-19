@@ -13,6 +13,15 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.86.0 · 19 December 2026
+
+- **New:** *"then"* in a trigger waits for the step before to end. *"Missy, kneel spread until you orgasm, then on all fours until
+  you orgasm, then lie down"*: each orgasm moves her to the next pose. Works with every way a step ends: a cue (*"until I snap my
+  fingers"*…), *"for 10 minutes"*, her usual trigger time, or at once for something like *"say 'yes'"*. *"Then 2 minutes later, …"*
+  waits 2 minutes after the step before ends.
+- **Changed:** while setting up a trigger, *"kneel, then blush"* used to do both at once; now the blush waits for the kneel to end.
+  To have both at once, say *"kneel and blush"*. Outside a trigger, *"then"* is read as before.
+
 ## v1.85.0 · 18 December 2026
 
 - **New:** triggers that build. *"Missy, it grows each time"* makes each firing in a row hold longer (up to 3 times) and land deeper,
