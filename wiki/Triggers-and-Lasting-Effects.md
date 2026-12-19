@@ -110,6 +110,8 @@ Put the words in quotes. *"three times"* makes it a mantra (up to five times).
 > *"Missy, you will say 'I'm up'"* ← also step 2  
 > *"Missy, remember trigger"*
 
+*"Missy, 30 minutes later"* with nothing after it works too *(since v1.86.1)*: the lines after it go into that step.
+
 The wait can be said as *"30 minutes later"*, *"an hour later"*, *"half an hour later"*, *"after 20 minutes"* or *"45 seconds later"* (10 seconds at least). Compulsions take steps too: *"Missy, when Rei comes in, kneel, 10 minutes later you will stand"*.
 
 **"Then": when the step before ends** *(since v1.86.0)*. A step said with *"then"* has no set time: it starts when the step before it ends, however that ends.
@@ -120,7 +122,20 @@ The wait can be said as *"30 minutes later"*, *"an hour later"*, *"half an hour 
 > *"Missy, then lie down until you orgasm"*  
 > *"Missy, remember trigger"*
 
-Each orgasm moves the subject on to the next pose; the third lets them go. It works with every way a step can end:
+Each orgasm moves the subject on to the next pose; the third lets them go.
+
+**Or with "then" on a line of its own** *(since v1.86.1)*: everything said after it goes into that step, until the next *"then"* or *"remember trigger"*. ECHS tells you when each step starts.
+
+> *"Missy, your trigger word is around the world"*  
+> *"Missy, kneel spread until you orgasm"*  
+> *"Missy, then"* ← step 2 starts when step 1 ends  
+> *"Missy, on all fours until you orgasm"*  
+> *"Missy, you will say 'yes'"* ← also step 2  
+> *"Missy, then"* ← step 3  
+> *"Missy, lie down"*  
+> *"Missy, remember trigger"*
+
+*"Missy, 30 minutes later"* on a line of its own works the same way, for a timed step. A step left empty is left out, and you are told. It works with every way a step can end:
 
 | The step before ends by… | The *"then"* step starts… |
 |---|---|

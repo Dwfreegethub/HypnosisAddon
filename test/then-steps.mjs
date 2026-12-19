@@ -64,7 +64,13 @@ check("not inside double quotes", sp('say "now then", then kneel').steps.map((s)
 check("not until then", sp("kneel until then you will wait").steps, []);
 check("not now and then", sp("giggle now and then you will").steps, []);
 check("not by then", sp("by then you will kneel").steps, []);
-check("not a then with nothing after", sp("kneel, then").steps, []);
+// v1.86.1: a bare "then" after a comma opens a step for the lines after it; at the end of words it does not.
+check("a bare then on its own line", sp("Missy, then"), { first: "Missy", steps: [{ waitMs: 0, text: "", afterEnd: true }] });
+check("  after a comma", sp("kneel, then").steps, [{ waitMs: 0, text: "", afterEnd: true }]);
+check("  not at the end of words", sp("kneel then").steps, []);
+check("  not okay then", sp("Missy, okay then").steps, []);
+check("  not okay, then", sp("Missy, okay, then").steps, []);
+check("  a bare wait too", sp("Missy, 30 minutes later").steps, [{ waitMs: 1_800_000, text: "" }]);
 check("not 'then some'", sp("blush and then some").steps, []);
 check("a plain then is not timed", chain.hasTimedSteps(sp("kneel then stand")), false);
 check("  a wait is", chain.hasTimedSteps(sp("kneel, then 5 minutes later stand")), true);
@@ -167,6 +173,34 @@ check("no steps note for a plain then", heard(/only waits inside a trigger/), fa
 toHyp = [];
 say("Missy, kneel, 5 minutes later stand");
 check("  a timed one still gets it", heard(/only waits inside a trigger/), true);
+
+// --- a bare "Missy, then" (v1.86.1) ---
+session.safeword();
+toHyp = [];
+plant([
+	"Missy, your trigger word is merry go round",
+	"Missy, kneel spread until you orgasm",
+	"Missy, then",
+	"Missy, on all fours until you orgasm",
+	"Missy, you will say 'yes'",
+	"Missy, then",
+	"Missy, lie down",
+]);
+const mg = find("merry go round");
+check("bare then: three steps", [mg?.actions, mg?.then?.map((s) => [s.afterEnd, s.actions, s.until?.words ?? null])], [["kneel-spread"], [[true, ["all-fours", "say:1:yes"], "you orgasm"], [true, ["lie-down"], null]]]);
+check("  told what a bare then does", heard(/Step 2 starts when step 1 ends\. Now say what they do in it; "then" starts another step, "remember trigger" saves\./), true);
+check("  the next lines go into it", heard(/Recorded for "merry go round" \(step 2, when the one before ends\): on all fours/), true);
+
+toHyp = [];
+plant(["Missy, your trigger word is ticking clock", "Missy, kneel", "Missy, 5 minutes later", "Missy, lie down"]);
+check("a bare wait: its own step", find("ticking clock")?.then?.map((s) => [s.waitMs, s.actions]), [[300_000, ["lie-down"]]]);
+check("  told", heard(/Step 2 starts 5 minutes after step 1 begins\./), true);
+
+toHyp = [];
+plant(["Missy, your trigger word is empty step", "Missy, kneel", "Missy, then", "Missy, then", "Missy, lie down", "Missy, then"]);
+check("empty steps left out", find("empty step")?.then?.map((s) => s.actions), [["lie-down"]]);
+check("  told when another opens", heard(/Step 2 had nothing in it, so it was left out/), true);
+check("  told at save", heard(/The last step had nothing in it, so it was left out/), true);
 
 console.log(`then-steps: ${pass} passed, ${fail} failed`);
 if (fail) process.exitCode = 1;

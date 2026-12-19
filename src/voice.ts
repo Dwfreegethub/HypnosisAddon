@@ -1537,6 +1537,13 @@ function handleChainLine(sender: number, content: string): boolean {
 	for (const step of split.steps) {
 		if (openRecordingStep(step.waitMs, big, !!step.afterEnd)) break;
 		const n = currentStepNumber();
+		// A step on a line of its own ("Missy, then", "Missy, 30 minutes later", v1.86.1): it stays open,
+		// and what they say next goes into it.
+		if (!step.text) {
+			const when = step.afterEnd ? (step.waitMs ? `${describeWait(step.waitMs)} after step ${n - 1} ends` : `when step ${n - 1} ends`) : `${describeWait(step.waitMs)} after step ${n - 1} begins`;
+			tellHypnotist(sender, `[trigger] Step ${n} starts ${when}. Now say what they do in it; "then" starts another step, "remember trigger" saves.`);
+			continue;
+		}
 		const h = takeHold(step.text);
 		if (h.text) {
 			rereadingRest = true;

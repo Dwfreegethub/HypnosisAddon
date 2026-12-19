@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.86.1 · 19 December 2026
+
+- **New:** *"Missy, then"* on a line of its own starts the next step of a trigger; everything said after it goes into that step,
+  until the next *"then"* or *"remember trigger"*. ECHS tells the planter when each step starts. *"Missy, 30 minutes later"* on its
+  own line works the same way. An empty step is left out, and the planter is told.
+
 ## v1.86.0 · 19 December 2026
 
 - **New:** *"then"* in a trigger waits for the step before to end. *"Missy, kneel spread until you orgasm, then on all fours until
