@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.83.1 · 18 December 2026
+
+- **Better:** while planting a trigger, a line with several actions keeps them all. *"Missy, kneel and blush"* used to keep only
+  the blush, and *"Missy, kneel and this trigger works once"* lost the kneel. Words in double quotes are never cut.
+
 ## v1.83.0 · 18 December 2026
 
 - **New:** a trigger can do something different each time. While planting, *"Missy, either kneel and blush, or giggle"*, or a
