@@ -112,6 +112,25 @@ Put the words in quotes. *"three times"* makes it a mantra (up to five times).
 
 The wait can be said as *"30 minutes later"*, *"an hour later"*, *"half an hour later"*, *"after 20 minutes"* or *"45 seconds later"* (10 seconds at least). Compulsions take steps too: *"Missy, when Rei comes in, kneel, 10 minutes later you will stand"*.
 
+**"Then": when the step before ends** *(since v1.86.0)*. A step said with *"then"* has no set time: it starts when the step before it ends, however that ends.
+
+> *"Missy, your trigger word is around the world"*  
+> *"Missy, kneel spread until you orgasm"*  
+> *"Missy, then on all fours until you orgasm"*  
+> *"Missy, then lie down until you orgasm"*  
+> *"Missy, remember trigger"*
+
+Each orgasm moves the subject on to the next pose; the third lets them go. It works with every way a step can end:
+
+| The step before ends by… | The *"then"* step starts… |
+|---|---|
+| A cue: *"until you orgasm"*, *"until I snap my fingers"*, *"until I say free"*, *"until you strip"*… | the moment the cue happens |
+| A set hold: *"kneel for 10 minutes"* | when the 10 minutes are up |
+| Nothing said: *"kneel"* | when their usual *Minutes a fired trigger lasts* runs out |
+| Something over at once: *"say 'yes'"* | right after it |
+
+*"Then 2 minutes later, stand"* waits 2 minutes **after** the step before ends. Without *"then"*, *"2 minutes later"* still counts from when the step before **began**, as it always has. A cue that never comes still has the hold's time limit, so a chain never gets stuck. It also works on one line: *"Missy, kneel until you orgasm, then crawl, then lie down"*. Words in quotes are never split (*"say 'and then I fell'"*), and outside a trigger being set up, *"then"* is just ordinary speech.
+
 * **How long each step holds:** the subject's usual *Minutes a fired trigger lasts*, or what you say: *"kneel for 10 minutes"*. A step can let go before the next one comes.
 * **The clock stops while the subject is offline,** out of a room, or in another hypnotist's trance, and goes on when they are back. Every step still happens, spaced as planned; nothing piles up at login.
 * **Fired again mid-chain:** it starts over from the beginning. Only one copy ever runs.

@@ -55,7 +55,7 @@ check("two steps on one line", sp("Missy, your trigger word is bells, kneel, 30 
 	first: "Missy, your trigger word is bells, kneel",
 	steps: [{ waitMs: 1_800_000, text: "you will stand" }, { waitMs: 1_200_000, text: "you will kneel" }],
 });
-check("then an hour later", sp("kneel, then an hour later you will stand").steps, [{ waitMs: 3_600_000, text: "you will stand" }]);
+check("then an hour later (v1.86.0: an hour after it ends)", sp("kneel, then an hour later you will stand").steps, [{ waitMs: 3_600_000, text: "you will stand", afterEnd: true }]);
 check("half an hour later", sp("kneel. Half an hour later, stand").steps, [{ waitMs: 1_800_000, text: "stand" }]);
 check("after 5 minutes", sp("kneel, after 5 minutes you will stand").steps, [{ waitMs: 300_000, text: "you will stand" }]);
 check("seconds", sp("kneel, 45 seconds later stand").steps[0].waitMs, 45_000);

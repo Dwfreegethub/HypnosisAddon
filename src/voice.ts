@@ -77,7 +77,7 @@ import { handleProbe, tryClaim, parseTakeover, type ClaimKind } from "./discover
 import { canCommand, handleOpenLine, handleHandLine, isOtherVoice } from "./others";
 import { currentPoseStates } from "./pose-states";
 import { onTeardown, onWakeKeep, onWake, onTotalStop } from "./teardown";
-import { splitChainLine, takeHold, takeKeep, describeWait, isBigPlanter } from "./chain";
+import { splitChainLine, hasTimedSteps, takeHold, takeKeep, describeWait, isBigPlanter, type ChainRun } from "./chain";
 import { isWalkingTrance, withForcedSpeech } from "./effects";
 import { hearingMode, hearsLine } from "./suppression";
 import { setBodyPartBlocked, setAllSelfTouchBlocked } from "./selftouch";
@@ -1381,9 +1381,21 @@ function sweepSpent(t: Trigger): void {
 	if (forgetTrigger(t.key) > 0) log(`one-shot trigger "${t.phrase || t.key}" let go and is gone`);
 }
 
+/** "in 10 minutes", "when step 2 ends", "5 minutes after step 2 ends". */
+function chainNextWords(run: ChainRun): string {
+	if (!run.waiting) return `in ${describeWait(Math.max(0, run.leftMs))}`;
+	return run.leftMs > 0 ? `${describeWait(run.leftMs)} after step ${run.next} ends` : `when step ${run.next} ends`;
+}
+
+/** Step `n` (1 = the trigger itself) is still at work on her: holding, or its paced actions still landing. */
+function stepBusy(t: Trigger, n: number): boolean {
+	const v = n === 1 ? t : stepView(t, n);
+	return isActive(timerKey(v)) || timerDeadline(drainKey(v)) > 0;
+}
+
 function startChain(t: Trigger): void {
 	const inSession = isSessionActiveWith(t.installedBy) && !t.chainKeep;
-	t.chainRun = { next: 1, leftMs: t.then![0].waitMs, ...(inSession ? { session: t.installedBy } : {}) };
+	t.chainRun = { next: 1, leftMs: t.then![0].waitMs, ...(inSession ? { session: t.installedBy } : {}), ...(t.then![0].afterEnd ? { waiting: true as const } : {}) };
 	if (inSession) chainStarts.set(t.key, appliedStamp());
 	else chainStarts.delete(t.key);
 	keptByCarry.delete(t.key);
@@ -1429,14 +1441,28 @@ export function tickChains(now: number = Date.now(), elapsed?: number): number {
 			sweepSpent(t);
 			continue;
 		}
-		run.leftMs -= delta;
+		// A "then" step (v1.86.0): nothing counts down while the step before still holds her. Its wait
+		// starts on the poll that finds it ended (or on the release itself: see undoHold).
+		if (run.waiting) {
+			if (stepBusy(t, run.next)) continue;
+			delete run.waiting;
+			if (run.leftMs > 0) {
+				updateTriggers();
+				continue;
+			}
+		} else run.leftMs -= delta;
 		if (run.leftMs > 0) continue;
 		const n = run.next;
 		if (n < t.then!.length) {
 			run.next = n + 1;
+			const after = t.then![n];
 			// The few seconds this step came late come off the next wait (v1.43.1), so steps do not drift
 			// later one poll at a time; never more than one poll, so a slept computer fires one step.
-			run.leftMs = t.then![n].waitMs + Math.max(run.leftMs, -COMPULSION_POLL_MS);
+			// A "then" step's wait starts when this one ends, so nothing comes off it.
+			if (after.afterEnd) {
+				run.leftMs = after.waitMs;
+				run.waiting = true;
+			} else run.leftMs = after.waitMs + Math.max(run.leftMs, -COMPULSION_POLL_MS);
 		} else delete t.chainRun;
 		updateTriggers();
 		chainSavedAt = now;
@@ -1496,7 +1522,8 @@ function handleChainLine(sender: number, content: string): boolean {
 	if (!mine && !starts) {
 		// Said with nothing being set up: read as it always was, and the hypnotist told why it did
 		// not wait (rule 5). "for 10 minutes" alone is ordinary patter and says nothing.
-		if (split.steps.length && !isRecording())
+		// A plain "then" outside a trigger is just how people talk (v1.86.0): no note.
+		if (hasTimedSteps(split) && !isRecording())
 			tellHypnotist(sender, '[trigger] "… minutes later" only waits inside a trigger you are setting up: say the steps before "remember trigger". This line was read as it is.');
 		return false;
 	}
@@ -1508,7 +1535,7 @@ function handleChainLine(sender: number, content: string): boolean {
 	if (first.holdMs) setRecordingHold(first.holdMs);
 	const big = isBigPlanter(sender);
 	for (const step of split.steps) {
-		if (openRecordingStep(step.waitMs, big)) break;
+		if (openRecordingStep(step.waitMs, big, !!step.afterEnd)) break;
 		const n = currentStepNumber();
 		const h = takeHold(step.text);
 		if (h.text) {
@@ -1520,7 +1547,7 @@ function handleChainLine(sender: number, content: string): boolean {
 			}
 		}
 		if (dropEmptyStep()) {
-			tellHypnotist(sender, h.text ? `[trigger] Step ${n} was not added: nothing in "${h.text}" could be recorded.` : `[trigger] Step ${n} was not added: say what they do after the wait.`);
+			tellHypnotist(sender, h.text ? `[trigger] Step ${n} was not added: nothing in "${h.text}" could be recorded.` : `[trigger] Step ${n} was not added: say what they do after ${step.afterEnd && !step.waitMs ? '"then"' : "the wait"}.`);
 			continue;
 		}
 		if (h.holdMs) setRecordingHold(h.holdMs);
@@ -2327,6 +2354,9 @@ function undoHold(trigger: Trigger): void {
 	log(`released trigger "${trigger.phrase}" (${liveActions(trigger).length} actions undone)`);
 	// A used-up one-shot was only being kept so this could run (and, v1.43.0, for its chain).
 	sweepSpent(ownerOf(trigger));
+	// A "then" step waiting on this one (v1.86.0) goes now, not at the next poll. A moment later, so
+	// the cue that ended this hold (one orgasm) is done before the next step starts watching for its own.
+	if (ownerOf(trigger).chainRun?.waiting) setTimeout(() => tickChains(), 0);
 }
 
 /** Is this trigger's grip currently on the subject? Read by `/echs forgettrigger`, which
@@ -2399,7 +2429,7 @@ export function describeTriggerDetail(index: number, fullRequested: boolean): st
 	// Delay chains (v1.43.0): she sees the chain only here and in the lists (decision 4).
 	if (t.holdMs) lines.push(`It holds for ${describeWait(t.holdMs)}.`);
 	if (t.then) lines.push(`Then: ${describeChain(t).join("; then ")}.`);
-	if (t.chainRun) lines.push(`Its chain is running: step ${t.chainRun.next + 1} in ${describeWait(Math.max(0, t.chainRun.leftMs))}.`);
+	if (t.chainRun) lines.push(`Its chain is running: step ${t.chainRun.next + 1} ${chainNextWords(t.chainRun)}.`);
 	const options = describeOptions(t, "her");
 	if (options) lines.push(`Also: ${options}.`);
 	if (t.sharedWith?.length) lines.push(`${sharerNames(t).join(", ")} can use it too.`);
@@ -2427,7 +2457,7 @@ export function triggerRow(t: Trigger, reveal: boolean, all: Trigger[] = [t]): s
 	const tags: string[] = [];
 	if (t.spent) tags.push("used up");
 	tags.push(...optionWords(t, herLimits(), true, "her"));
-	if (t.then) tags.push(t.chainRun ? `next step in ${describeWait(Math.max(0, t.chainRun.leftMs))}` : `${t.then.length + 1} steps`);
+	if (t.then) tags.push(t.chainRun ? `next step ${chainNextWords(t.chainRun)}` : `${t.then.length + 1} steps`);
 	if (t.sharedWith?.length) tags.push(`${sharerNames(t).join(", ")} can use it too`);
 	const strength = describeStrength(t);
 	if (!strength.startsWith("full strength")) tags.push(/faded|expired|vague/.test(strength) ? strength.replace(/\s*\(\d+\)$/, "") : "fading");
@@ -3226,7 +3256,7 @@ export function groupAddressedLine(sender: number, line: string): string | null 
 	const rest = groupAddress(line, name);
 	if (!rest) return null;
 	if (isGroupMetaLine(rest, name)) return null;
-	if (parseTriggerControl(rest) || isRecording() || splitChainLine(rest).steps.length) {
+	if (parseTriggerControl(rest) || isRecording() || hasTimedSteps(splitChainLine(rest))) {
 		log(`group line from ${sender} plants or records: one person at a time, ignored`);
 		return null;
 	}

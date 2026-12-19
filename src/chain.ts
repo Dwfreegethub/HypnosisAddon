@@ -1,6 +1,7 @@
 // Delay chains (v1.43.0; DW 2026-12-11, job7): "Missy, your trigger word is bell, kneel, 30 minutes
 // later you will stand, 20 minutes later you will giggle". A trigger or compulsion carries later
-// steps; each runs a set wait after the one before. The pure half lives here (reading the words,
+// steps; each runs a set wait after the one before. "Then" steps (v1.86.0; DW 2026-12-19): "kneel
+// until you orgasm, then crawl" waits for the step before to END, however it ends. The pure half lives here (reading the words,
 // the limits); recording a step is trigger-record.ts, running a chain is voice.ts.
 //
 // Imports nothing from voice.ts or the trigger files, so both may use it.
@@ -10,7 +11,11 @@ import { plural } from "./words";
 import type { EndRule } from "./end-cue";
 
 export interface ChainStep {
+	/** The wait before this step. Counted from when the step before began, or (afterEnd) from when it ended. */
 	waitMs: number;
+	/** "then …" (v1.86.0; DW 2026-12-19): this step waits for the step before to END (its cue, its hold
+	 * running out, or at once for an instant one), then for waitMs (0 for a plain "then"). */
+	afterEnd?: true;
 	/** Action ids, as a trigger's own `actions`. */
 	actions: string[];
 	/** How long this step's hold lasts when the hypnotist said ("kneel for 10 minutes"). Absent =
@@ -26,6 +31,8 @@ export interface ChainRun {
 	next: number;
 	leftMs: number;
 	session?: number;
+	/** v1.86.0: the next step is an afterEnd one, and the step before it is still holding her. */
+	waiting?: true;
 }
 
 /** Everyone but her BC owner and her full keyholders (DW decision 8). */
@@ -71,7 +78,7 @@ export function spanMs(num: string, unit: string): number {
 // "after 20 minutes", "then after another 5 minutes". Not "fades after 10 minutes" (a lifespan) and
 // not "5 minutes after you wake" (a wake compulsion: there the number comes first).
 const STEP_LEAD = new RegExp(
-	String.raw`(?:^|[,;.!?]+\s*|\s+[-–—]+\s*|\s+)(?:(?:and|so)\s+)?(?:then\s+)?(?:` +
+	String.raw`(?:^|[,;.!?]+\s*|\s+[-–—]+\s*|\s+)(?:(?:and|so)\s+)?(then\s+)?(?:` +
 		String.raw`(?:(?:about|exactly|some|another|roughly)\s+)?${NUM}\s+${UNIT}\s+later` +
 		String.raw`|(?<!(?:fades?|wears? off|goes away|disappears?|ends?|expires?|lasts?)\s)after\s+(?:(?:another|about|exactly|roughly)\s+)?${NUM}\s+${UNIT}(?!\s+after\b)` +
 		String.raw`)\b[,:]?\s*`,
@@ -88,31 +95,67 @@ const HOLD = new RegExp(
 // "even after you wake": keep a chain started in a trance going once she wakes (decision 5).
 const KEEP = /[,]?\s*(?:and\s+)?\beven (?:after|when|once|if) you (?:wake(?: up)?|open your eyes|come (?:back|up|out of it))\b/i;
 
+// "then" (v1.86.0): the next step starts when this one ends. At a clause's edge ("…, then kneel",
+// "… and then kneel", "… orgasm then kneel", a line of its own "then kneel"). Not "until then", "by then",
+// "now and then", "back then", "only then", and never inside quoted words.
+const THEN_LEAD = /(?:^|[,;.!?]+\s*|\s+[-–—]+\s*|\s+)(?<!\b(?:until|till|til|by|since|now|back|just|only|even|right|from|and)\s+)(?:(?:and|so)\s+)?then\b(?!\s+some\b)[,:]?\s*/gi;
+
+/** Where quoted words sit in a line ('meow', "thank you"): "then" there is something to say. */
+function quotedSpans(raw: string): [number, number][] {
+	const spans: [number, number][] = [];
+	const re = /(^|[\s:,(])(["“‘']).*?(["”’'])(?=$|[\s,.!?;:)])/g;
+	let m: RegExpExecArray | null;
+	while ((m = re.exec(raw))) spans.push([m.index + m[1].length, m.index + m[0].length]);
+	return spans;
+}
+
 export interface ChainSplit {
 	/** The line before the first step phrase (the planting itself, or a step's first part). */
 	first: string;
-	steps: { waitMs: number; text: string }[];
+	steps: { waitMs: number; text: string; afterEnd?: true }[];
+}
+
+/** A step a planter would have to be setting up a trigger for: one with a wait. A plain "then" outside
+ * a trigger is just how people talk ("kneel then stand"), so it plants nothing. */
+export function hasTimedSteps(split: ChainSplit): boolean {
+	return split.steps.some((s) => s.waitMs > 0);
 }
 
 /** Split a raw line at its step phrases. `steps` is empty when it has none. Text is kept raw, so
  * words to say keep their case. A step phrase with nothing after it is dropped. */
 export function splitChainLine(raw: string): ChainSplit {
-	const marks: { at: number; end: number; waitMs: number }[] = [];
+	const marks: { at: number; end: number; waitMs: number; afterEnd: boolean }[] = [];
 	STEP_LEAD.lastIndex = 0;
 	let m: RegExpExecArray | null;
 	while ((m = STEP_LEAD.exec(raw))) {
-		const num = m[1] ?? m[3];
-		const unit = m[2] ?? m[4];
-		marks.push({ at: m.index, end: m.index + m[0].length, waitMs: spanMs(num, unit) });
+		const num = m[2] ?? m[4];
+		const unit = m[3] ?? m[5];
+		// "then 5 minutes later" (v1.86.0): 5 minutes after the step before ENDS.
+		marks.push({ at: m.index, end: m.index + m[0].length, waitMs: spanMs(num, unit), afterEnd: !!m[1] });
 		if (m[0].length === 0) STEP_LEAD.lastIndex++;
 	}
+	const quoted = quotedSpans(raw);
+	THEN_LEAD.lastIndex = 0;
+	while ((m = THEN_LEAD.exec(raw))) {
+		const at = m.index, end = m.index + m[0].length;
+		if (m[0].length === 0) {
+			THEN_LEAD.lastIndex++;
+			continue;
+		}
+		const thenAt = at + m[0].search(/then/i);
+		if (quoted.some(([a, b]) => thenAt >= a && thenAt < b)) continue;
+		if (marks.some((mk) => at < mk.end && end > mk.at)) continue; // part of "then 5 minutes later"
+		if (!raw.slice(end).trim()) continue; // nothing after it
+		marks.push({ at, end, waitMs: 0, afterEnd: true });
+	}
 	if (!marks.length) return { first: raw, steps: [] };
+	marks.sort((a, b) => a.at - b.at);
 	const steps = marks.map((mk, i) => ({
 		waitMs: mk.waitMs,
 		text: raw.slice(mk.end, i + 1 < marks.length ? marks[i + 1].at : raw.length).replace(/^[\s,;:.]+|[\s,;.]+$/g, ""), // a closing full stop is the line's, not the words'
-
+		...(mk.afterEnd ? { afterEnd: true as const } : {}),
 	}));
-	return { first: raw.slice(0, marks[0].at).replace(/[\s,;]+$/, ""), steps: steps.filter((s) => s.waitMs > 0) };
+	return { first: raw.slice(0, marks[0].at).replace(/[\s,;]+$/, ""), steps: steps.filter((s) => s.waitMs > 0 || s.afterEnd) };
 }
 
 /** Take "for 10 minutes" out of a clause: the clause without it, and the hold asked for (0 = none). */
@@ -140,12 +183,13 @@ export interface OwnChainLimits {
 /** Why one more step of `waitMs` may not be added to a chain already holding `waits`, or null.
  * `big`: the planter is her BC owner or a full keyholder. `own`: her own settings, which hold for
  * everyone. In the hypnotist's words. */
-export function stepRefusal(waits: number[], waitMs: number, big: boolean, own: OwnChainLimits = {}): string | null {
+export function stepRefusal(waits: number[], waitMs: number, big: boolean, own: OwnChainLimits = {}, afterEnd = false): string | null {
 	if (own.steps !== undefined && waits.length >= own.steps)
 		return own.steps === 0 ? "their own settings allow no later steps" : `their own settings allow at most ${plural(own.steps, "later step")}`;
 	const max = big ? CHAIN_STEPS_MAX_BIG : CHAIN_STEPS_MAX;
 	if (waits.length >= max) return `a chain can have at most ${max} later steps${big ? "" : " (their owner or a full keyholder can plant up to " + CHAIN_STEPS_MAX_BIG + ")"}`;
-	if (waitMs < CHAIN_WAIT_MIN_MS) return "a step needs a wait of at least 10 seconds";
+	// "then" (v1.86.0) may start at once when the step before ends; a wait said with it still has the floor.
+	if (!(afterEnd && waitMs === 0) && waitMs < CHAIN_WAIT_MIN_MS) return "a step needs a wait of at least 10 seconds";
 	if (own.waitMs !== undefined && waitMs > own.waitMs) return `their own settings allow a wait of at most ${describeWait(own.waitMs)} between steps`;
 	if (!big && waitMs > CHAIN_WAIT_MAX_MS) return "a wait can be at most 4 hours (no limit for their owner or a full keyholder)";
 	const total = waits.reduce((a, b) => a + b, 0) + waitMs;

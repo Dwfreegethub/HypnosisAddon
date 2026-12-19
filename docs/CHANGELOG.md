@@ -18,6 +18,19 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-19 (v1.86.0) — "Then" steps: start when the step before ends
+
+DW 2026-12-19, from a set of theirs ("around the world": three poses each "until you orgasm") that fired every pose at once and
+let go on the first orgasm. Asked for one word that works with every chain/end cue we have; "then" chosen. `ChainStep.afterEnd`
+(chain.ts) with `waitMs` 0 for a plain "then", or the wait in "then 2 minutes later" counted from the end (a change for that phrase:
+it used to count from the start; saved steps have no flag, so planted chains keep their timing). `THEN_LEAD` splits at a clause edge,
+not in quotes, not "until/by/since/now and then", not with nothing after; `hasTimedSteps` keeps a plain "then" outside a recording
+from earning the "only waits inside a trigger" note or dropping a group line. Runner (voice.ts tickChains): `ChainRun.waiting` stops
+the countdown while `stepBusy` (the step's hold active or its paced actions still landing); the step's own end is the trigger, so
+every cue, hold, worn hold and instant step is covered without naming any. `undoHold` queues a tick at 0 ms so a cue moves the chain
+on at once, after the cue's own handling (one orgasm cannot end the next step: end-watch walks a copy of its list). Side effect,
+accepted: "kneel, then blush" while recording is now two steps (v1.83.1's trigger-choices check updated). Tests: `test/then-steps.mjs`.
+
 ### Added 2026-12-18 (v1.85.0) — Triggers that build (job17 item 28 B; item 24's counting)
 
 DW 2026-12-18: grows = hold time and depth (capped at 3x the hold, her depth limit) AND actions that join in on a count ("the third
