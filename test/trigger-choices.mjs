@@ -207,6 +207,24 @@ plant(["Missy, your trigger word is lonely one", "Missy, you will say e1", "Miss
 check("a list of one happens every time", [find("lonely one")?.actions, find("lonely one")?.choices], [["say:1:e1"], undefined]);
 check("closing with nothing open is told", (() => { toHyp = []; session.forceTrance(HYP, 80); say("Missy, your trigger word is nothing open"); say("Missy, that is the list"); say("Missy, forget the trigger"); session.wakeByHypnotist(HYP); return heard(/No list of choices is open/); })(), true);
 
+// Several actions on an ordinary line (v1.83.1, DW 2026-12-18): all kept, not only the first.
+// Failure: only one recorded, words in quotes cut, or a line with an option or condition broken up.
+plant(["Missy, your trigger word is two things", "Missy, kneel and blush"]);
+check("ordinary line: both kept", find("two things")?.actions?.length, 2);
+plant(["Missy, your trigger word is three things, kneel, then blush and giggle"]);
+check("on the planting line: all three", find("three things")?.actions?.length, 3);
+plant(["Missy, your trigger word is salty talk", "Missy, you will say \"salt and pepper\" and kneel"]);
+check("quoted words stay whole", find("salty talk")?.actions?.some((a) => a === "say:1:salt and pepper"), true);
+check("quoted words: and the kneel", find("salty talk")?.actions?.length, 2);
+toHyp = [];
+session.forceTrance(HYP, 80);
+say("Missy, five minutes after you wake, kneel and blush");
+say("Missy, remember trigger");
+session.wakeByHypnotist(HYP);
+check("a compulsion's line: both", storage.listTriggers().find((t) => t.fireOn === "wake")?.actions?.length, 2);
+plant(["Missy, your trigger word is once only", "Missy, kneel and this trigger works once"]);
+check("an action and an option: both kept", [find("once only")?.actions?.length, find("once only")?.oneShot], [1, true]);
+
 // Not recording: an ordinary "or" line is read as it always was (no choice handling, no refusal).
 toHyp = [];
 session.forceTrance(HYP, 80);

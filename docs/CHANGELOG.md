@@ -18,6 +18,17 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-18 (v1.83.1) — Several actions on one planting line (DW)
+
+DW 2026-12-18, after v1.83.0 found it: "make ordinary lines keep every action". A line said while a trigger is being set up used
+to record only its first match ("Missy, kneel and blush" kept blush; matchSuggestion picks one), and an option on the line ate it
+("kneel and this trigger works once" kept only the option). `handleSeveralActions` (voice.ts), run on every line from the
+recorder, re-reads included (the start line's rest, a compulsion's rest, a chain step, a choice): cut at and/then outside double
+quotes (`splitChoiceActions`), used only when each piece classifies as an action or an option and at least one is an action, so
+"hands and knees" and condition lines are read whole. Each piece is re-read, so it lands in whatever step or choice is open; the
+v1.83.0 split inside handleChoiceLine is gone (this covers it). Live commands outside recording are unchanged. Tests in
+`test/trigger-choices.mjs`.
+
 ### Added 2026-12-18 (v1.83.0) — Random choices on a trigger (job17 item 28 A)
 
 DW 2026-12-18 (job17.md item 28): a choice may hold several actions; one choice a line while recording, "or" starts the next,
@@ -31,9 +42,9 @@ Fired again while holding, what the old pick applied and the new one doesn't is 
 Recording (`trigger-record.ts`): `currentActions` goes to the open choice; "or" on a line of its own makes the previous line
 that recorded something choice 1 (`markRecordingLine`, called at the top of every planter line). A list of one folds back into
 every-time actions. Refused: choices after a chain step, a reaction while the list is open (both ways round), a 6th choice.
-Found while building: an ordinary line records only its FIRST action ("Missy, kneel and blush" keeps blush only) — not changed
-here; inside a choice the words are cut at "and"/"then" when every piece is an action on its own (so "hands and knees" stays
-whole), since DW's example needs "kneel and blush" to be both. Tests: `test/trigger-choices.mjs`.
+Found while building: an ordinary line records only its FIRST action ("Missy, kneel and blush" keeps blush only); inside a choice
+the words are cut at "and"/"then" when every piece is an action on its own (so "hands and knees" stays whole), since DW's example
+needs "kneel and blush" to be both. (v1.83.1 does this for every line.) Tests: `test/trigger-choices.mjs`.
 
 ### Added 2026-12-18 (v1.82.0) — Compulsions for what she has on (job17 item 13)
 

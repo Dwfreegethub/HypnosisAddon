@@ -1540,19 +1540,14 @@ function handleChoiceLine(sender: number, content: string): boolean {
 	const words = readChoiceWords(withoutOwnNames(content));
 	if (!words) return false;
 	const name = playerOwnNames()[0] ?? "";
-	const readOne = (text: string) => {
+	// "kneel and blush" goes into the choice as both (handleSeveralActions, on the re-read).
+	const reread = (text: string) => {
 		rereadingRest = true;
 		try {
 			handleSpokenLine(sender, `${name}, ${text}`);
 		} finally {
 			rereadingRest = false;
 		}
-	};
-	// "kneel and blush": both, when each is an action on its own (a line otherwise keeps its first).
-	const reread = (text: string) => {
-		const pieces = splitChoiceActions(text);
-		if (pieces.length > 1 && pieces.every((p) => classifyLine(`${name}, ${p}`)?.kind === "action")) pieces.forEach(readOne);
-		else readOne(text);
 	};
 	const parts = [...words.parts];
 	let refused = false;
@@ -1570,6 +1565,30 @@ function handleChoiceLine(sender: number, content: string): boolean {
 		}
 	} else if (parts.length) reread(parts[0]);
 	if (words.closes && !refused) closeChoices();
+	return true;
+}
+
+/** Several actions on one line while a trigger is set up (v1.83.1, DW 2026-12-18): "Missy, kneel and
+ * blush" records both. A line used to record only its first match. Cut at "and" / "then" (never inside
+ * double quotes), and only when every piece is an action or a trigger option on its own ("kneel and this
+ * trigger works once" keeps both: the option used to eat the line), so "on your hands and knees" or a
+ * condition line is read whole, as before. Each piece is re-read, so it
+ * records into the step or choice open now. False when the line is not cut. */
+function handleSeveralActions(sender: number, content: string): boolean {
+	if (recordingBy() !== sender || !mentionsAnyName(content, playerOwnNames())) return false;
+	const pieces = splitChoiceActions(withoutOwnNames(content));
+	if (pieces.length < 2) return false;
+	const name = playerOwnNames()[0] ?? "";
+	// An option piece ("… and this trigger works once") is applied as one; at least one piece must act.
+	const kinds = pieces.map((p) => classifyLine(`${name}, ${p}`)?.kind);
+	if (!kinds.includes("action") || !kinds.every((k) => k === "action" || k === "option")) return false;
+	const was = rereadingRest;
+	rereadingRest = true;
+	try {
+		for (const p of pieces) handleSpokenLine(sender, `${name}, ${p}`);
+	} finally {
+		rereadingRest = was;
+	}
 	return true;
 }
 
@@ -3223,6 +3242,8 @@ function readSpokenLine(sender: number, content: string): void {
 	if (!rereadingRest && handleChainLine(sender, content)) return;
 	// Random choices (v1.83.0): "either … or …", "or …", "that is the list".
 	if (!rereadingRest && handleChoiceLine(sender, content)) return;
+	// "kneel and blush" while a trigger is set up: both recorded (v1.83.1).
+	if (handleSeveralActions(sender, content)) return;
 	if (commandQueue.length && !rereadingRest && !isOtherVoice(sender) && isControlLine(content)) flushCommands();
 	// ADDRESSEE SCOPING, BEFORE ANY MATCHER READS THE LINE. "Missy, cum. Ella, kneel." used to
 	// reach both clients whole: each saw its own name, each matched the whole line, and both

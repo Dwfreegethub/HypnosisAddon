@@ -62,9 +62,9 @@ export function readChoiceWords(body: string): ChoiceWords | null {
 	return { lead, parts, closes };
 }
 
-/** A choice's words cut at "and" / "then" (not inside double quotes): "kneel and blush" -> ["kneel",
- * "blush"]. The caller uses the pieces only when each is an action on its own, so "hands and knees"
- * stays whole. A line otherwise records only its first action. */
+/** Words cut at "and" / "then" (not inside double quotes): "kneel and blush" -> ["kneel", "blush"].
+ * Used for any line said while a trigger is set up, choices included (voice.ts handleSeveralActions),
+ * and only when each piece is an action on its own, so "hands and knees" stays whole. */
 export function splitChoiceActions(part: string): string[] {
 	const pieces: string[] = [];
 	let from = 0;
