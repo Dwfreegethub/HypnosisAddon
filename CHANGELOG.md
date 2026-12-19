@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.84.0 · 18 December 2026
+
+- **New:** share or give away a trigger you planted. *"Missy, Rei can use dolly too"* lets Rei set it off and release it while it stays
+  yours; *"Missy, dolly belongs to Rei now"* makes it Rei's (compulsions too: *"the second compulsion belongs to Rei now"*). She is asked
+  Yes or No on her screen first, and must be under you. *"Missy, Rei can no longer use dolly"* takes a share back.
+  [More](https://github.com/Dwfreegethub/HypnosisAddon/wiki/Triggers-and-Lasting-Effects#sharing-or-giving-away-your-own-trigger)
+
 ## v1.83.1 · 18 December 2026
 
 - **Better:** while planting a trigger, a line with several actions keeps them all. *"Missy, kneel and blush"* used to keep only

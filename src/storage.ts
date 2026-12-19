@@ -239,6 +239,9 @@ export interface Trigger {
 	choices?: string[][];
 	/** Which choice the last firing picked: what its hold applied, and never picked twice in a row. */
 	lastPick?: number;
+	/** Others its planter lets use it, with her yes (v1.84.0, trigger-share.ts): they can set it off and
+	 * release it by name. Word triggers only; at most 3. */
+	sharedWith?: { id: number; name: string }[];
 }
 
 
@@ -683,6 +686,11 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 			}
 			if (t.chainKeep !== undefined && t.chainKeep !== true) delete t.chainKeep;
 			cleanChoices(t);
+			if (t.sharedWith !== undefined) {
+				const ok = Array.isArray(t.sharedWith) ? t.sharedWith.filter((s: any) => s && Number.isInteger(s.id) && s.id > 0 && typeof s.name === "string").slice(0, 3) : [];
+				if (ok.length && !t.fireOn) t.sharedWith = ok.map((s) => ({ id: s.id, name: s.name.slice(0, 60) }));
+				else delete t.sharedWith;
+			}
 			if (t.chainRun !== undefined) {
 				const r: any = t.chainRun;
 				const ok = t.then && r && Number.isInteger(r.next) && r.next >= 1 && r.next <= t.then.length && typeof r.leftMs === "number";
@@ -1358,6 +1366,8 @@ export function reassignTrigger(trigger: Trigger, member: number, name: string):
 		t.installedBy = member;
 		t.installedByName = name;
 	}
+	// Whom the old planter shared it with was theirs to choose (v1.84.0); the new planter starts clean.
+	delete trigger.sharedWith;
 	saveSettings();
 }
 

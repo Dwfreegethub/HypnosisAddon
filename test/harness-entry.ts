@@ -89,3 +89,4 @@ export * as endCue from "../src/end-cue";
 export * as endWatch from "../src/end-watch";
 export * as choices from "../src/trigger-choices";
 export * as triggerWords from "../src/trigger-words";
+export * as triggerShare from "../src/trigger-share";

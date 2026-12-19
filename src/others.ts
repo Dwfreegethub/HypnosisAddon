@@ -55,7 +55,7 @@ export function isOpenTo(sender: number): boolean {
 
 /** Never: not in the room, Blocked on her own list, or on her BC blacklist (her owner always passes,
  * as BC's own ladder has it). */
-function admissible(member: number): boolean {
+export function admissible(member: number): boolean {
 	if (!roomCharacter(member)) return false;
 	if (accessLevelOf(member) === "blocked") return false;
 	return allowedByLadder(member, "notblack");
@@ -137,7 +137,7 @@ function withoutOwnName(text: string): string {
 }
 
 /** Who in the room answers to `name`, by name or nickname. Several = null (never guess). */
-function memberNamed(name: string): number | null {
+export function memberNamed(name: string): number | null {
 	const roster: any[] = typeof ChatRoomCharacter !== "undefined" && Array.isArray(ChatRoomCharacter) ? ChatRoomCharacter : [];
 	const hits = roster.filter((c) => c && c.MemberNumber !== Player?.MemberNumber && [c.Name, c.Nickname].some((n) => typeof n === "string" && normalize(n) === name));
 	return hits.length === 1 ? hits[0].MemberNumber : null;

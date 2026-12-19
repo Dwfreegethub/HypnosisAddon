@@ -182,6 +182,7 @@ import {
 	closeChoices,
 } from "./trigger-record";
 import { readChoiceWords, splitChoiceActions, liveActions, pickChoice, doesWords } from "./trigger-choices";
+import { handleShareLine, sharerNames } from "./trigger-share";
 import { triggersFiredBy, triggersReleasableBy, triggersArmed, installerHasSession, describeOptions, herLimits } from "./triggers";
 import { tellHypnotist, tellHypnotistWithList, holdHypnotistNotes, takeHeldNotes, sendHeldNotes, type HeldNote } from "./trigger-notes";
 import {
@@ -2363,6 +2364,7 @@ export function describeTriggerDetail(index: number, fullRequested: boolean): st
 	if (t.chainRun) lines.push(`Its chain is running: step ${t.chainRun.next + 1} in ${describeWait(Math.max(0, t.chainRun.leftMs))}.`);
 	const options = describeOptions(t, "her");
 	if (options) lines.push(`Also: ${options}.`);
+	if (t.sharedWith?.length) lines.push(`${sharerNames(t).join(", ")} can use it too.`);
 	if (isTriggerInEffect(t)) lines.push("It is holding you right now.");
 	return lines;
 }
@@ -2388,6 +2390,7 @@ export function triggerRow(t: Trigger, reveal: boolean, all: Trigger[] = [t]): s
 	if (t.spent) tags.push("used up");
 	tags.push(...optionWords(t, herLimits(), true, "her"));
 	if (t.then) tags.push(t.chainRun ? `next step in ${describeWait(Math.max(0, t.chainRun.leftMs))}` : `${t.then.length + 1} steps`);
+	if (t.sharedWith?.length) tags.push(`${sharerNames(t).join(", ")} can use it too`);
 	const strength = describeStrength(t);
 	if (!strength.startsWith("full strength")) tags.push(/faded|expired|vague/.test(strength) ? strength.replace(/\s*\(\d+\)$/, "") : "fading");
 	if (holding) tags.push("holding you now");
@@ -2919,7 +2922,7 @@ function plantedEntryOf(t: Trigger): PlantedEntry {
 	return {
 		word: t.phrase,
 		when: (t.fireOn && describeCondition(t)) || "",
-		does: [...doesWords(t, describeAction), ...describeChain(t).map((d) => `then ${d}`)],
+		does: [...doesWords(t, describeAction), ...describeChain(t).map((d) => `then ${d}`), ...(t.sharedWith?.length ? [`${sharerNames(t).join(", ")} can use it too`] : [])],
 		strength:
 			now < TRIGGER_GHOST_THRESHOLD
 				? "a vague pull only"
@@ -3238,6 +3241,9 @@ function readSpokenLine(sender: number, content: string): void {
 		toldNotRecordingOnLine = false;
 		if (recordingBy() === sender) markRecordingLine();
 	}
+	// Handing a trigger over (v1.84.0, trigger-share.ts): "Missy, Rei can use dolly too". Before the
+	// line can fire the word it names.
+	if (!rereadingRest && handleShareLine(sender, content, compulsionsNumberedFor)) return;
 	// Delay chains (v1.43.0): "…, 30 minutes later you will stand" while a trigger is set up.
 	if (!rereadingRest && handleChainLine(sender, content)) return;
 	// Random choices (v1.83.0): "either … or …", "or …", "that is the list".

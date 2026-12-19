@@ -442,6 +442,24 @@ A compulsion has no word: at Blank what sets it off can slip out instead. A hint
 
 You are told that something slipped out, but not what, if your *My triggers list* is *Hidden* or *Show trigger words* is off. **Hypnotists can find my triggers** on your Triggers tab turns it off (default *Yes*; the Extreme template sets *Yes*; keyholders with full keys can change it).
 
+### Sharing or giving away your own trigger
+
+*(Since v1.84.0.)* You can let someone else use a trigger you planted, or give it to them outright. Either way she is asked first: a box on her screen says what it does (by her *My triggers list* setting, so never its word) and asks Yes or No. No answer within 2 minutes is a No.
+
+| Say | Effect |
+|---|---|
+| *"Missy, Rei can use dolly too"* · *"Missy, I let Rei use dolly"* | **Share:** Rei can set it off and release it by name, as you can. It stays yours. |
+| *"Missy, dolly belongs to Rei now"* · *"Missy, I give dolly to Rei"* · *"Missy, the second compulsion belongs to Rei now"* | **Give:** Rei becomes its planter. You can no longer use it or remove it. |
+| *"Missy, Rei can no longer use dolly"* | Takes Rei's share back. No yes needed, no trance needed. |
+| *"Missy, only I can use dolly"* | Takes every share of it back. |
+
+* Only whoever planted it can share or give it, and only while she is under them. Rei must be in the room.
+* Never to someone she has **Blocked** or put on her BC blacklist. A share needs nothing else from her settings: her yes covers it.
+* Up to **3 people** share one trigger. Only word triggers can be shared; words and compulsions can both be given.
+* A given trigger starts with no shares: whom the old planter shared it with was theirs to choose.
+* Her safeword and release word work as before. Her trigger list shows who shares one.
+* Said about something that is not one of your triggers (*"Missy, Rei can use the bathroom too"*), the line is read as it always was.
+
 ### Removing or taking someone else's trigger
 
 Since v1.31.0, a hypnotist who has you under can try to **remove** a trigger someone else planted, or **take it over** so it answers only to them. They need its word: from a search, a hint they worked out, or having seen it used. Compulsions have no word, so they can't be reached this way.
