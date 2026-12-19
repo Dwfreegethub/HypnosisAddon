@@ -246,6 +246,8 @@ export function openRecordingStep(waitMs: number, big: boolean, afterEnd = false
 		tellHypnotist(recording.hypnotistId, `[trigger] Step not added: ${why}.`);
 		return why;
 	}
+	// A step opened on a line of its own and left empty (v1.86.1): it goes, and they are told.
+	if (dropEmptyStep()) tellHypnotist(recording.hypnotistId, `[trigger] Step ${currentStepNumber() + 1} had nothing in it, so it was left out.`);
 	const waits = (recording.steps ?? []).map((st) => st.waitMs);
 	const refusal = stepRefusal(waits, waitMs, big, ownChainLimits(), afterEnd);
 	if (refusal) {
@@ -686,6 +688,8 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 		if (!recording.choices) tellHypnotist(recording.hypnotistId, `[trigger] ${closed}`);
 	}
 	const steps = (recording.steps ?? []).filter((st) => st.actions.length);
+	// "Missy, then" said and nothing after it (v1.86.1): that step goes, and they are told.
+	if (steps.length < (recording.steps?.length ?? 0)) tellHypnotist(recording.hypnotistId, `[trigger] The last step had nothing in it, so it was left out.`);
 	if (!recording.actions.length && !recording.choices?.length && !recording.reactions?.length && !steps.length && !recording.atCount?.some((c) => c.actions.length)) {
 		tellHypnotist(recording.hypnotistId, `[trigger] Nothing was recorded for ${recordingLabel()}, so nothing was saved.`);
 		recording = null;

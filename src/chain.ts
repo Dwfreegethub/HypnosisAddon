@@ -97,8 +97,10 @@ const KEEP = /[,]?\s*(?:and\s+)?\beven (?:after|when|once|if) you (?:wake(?: up)
 
 // "then" (v1.86.0): the next step starts when this one ends. At a clause's edge ("…, then kneel",
 // "… and then kneel", "… orgasm then kneel", a line of its own "then kneel"). Not "until then", "by then",
-// "now and then", "back then", "only then", and never inside quoted words.
-const THEN_LEAD = /(?:^|[,;.!?]+\s*|\s+[-–—]+\s*|\s+)(?<!\b(?:until|till|til|by|since|now|back|just|only|even|right|from|and)\s+)(?:(?:and|so)\s+)?then\b(?!\s+some\b)[,:]?\s*/gi;
+// "now and then", "back then", "only then", "okay then", and never inside quoted words. A bare "then" at
+// the end ("Missy, then", v1.86.1) opens a step for the lines after it, but only after a comma or the
+// like, never at the end of words ("kneel then").
+const THEN_LEAD = /(?:^|[,;.!?]+\s*|\s+[-–—]+\s*|\s+)(?<!\b(?:until|till|til|by|since|now|back|just|only|even|right|from|and|okay|ok|alright|well|fine)[,]?\s+)(?:(?:and|so)\s+)?then\b(?!\s+some\b)[,:]?\s*/gi;
 
 /** Where quoted words sit in a line ('meow', "thank you"): "then" there is something to say. */
 function quotedSpans(raw: string): [number, number][] {
@@ -145,7 +147,8 @@ export function splitChainLine(raw: string): ChainSplit {
 		const thenAt = at + m[0].search(/then/i);
 		if (quoted.some(([a, b]) => thenAt >= a && thenAt < b)) continue;
 		if (marks.some((mk) => at < mk.end && end > mk.at)) continue; // part of "then 5 minutes later"
-		if (!raw.slice(end).trim()) continue; // nothing after it
+		// Nothing after it: a step of its own line ("Missy, then"), so after a comma, never "kneel then".
+		if (!raw.slice(end).trim() && !(at === 0 || /^[,;.!?\-–—]/.test(m[0].trimStart()) || /^[,;.!?]/.test(m[0]))) continue;
 		marks.push({ at, end, waitMs: 0, afterEnd: true });
 	}
 	if (!marks.length) return { first: raw, steps: [] };

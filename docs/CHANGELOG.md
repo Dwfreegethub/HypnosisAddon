@@ -18,6 +18,14 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-19 (v1.86.1) — A bare "Missy, then" opens a step
+
+DW 2026-12-19: "make a bare Missy then start a new step, easy for people to see how it works". A "then" with nothing after it is
+kept as a step with empty text when it follows a comma or the like ("Missy, then", "kneel, then"), never at the end of words ("kneel
+then") or after "okay/ok/alright/well/fine". handleChainLine leaves an empty-text step open (bare waits too: "Missy, 30 minutes
+later" used to say "not added") and tells the planter when it starts and what to say next. An empty step goes when the next one
+opens (openRecordingStep) or at save, each with a note. Tests: test/then-steps.mjs (61).
+
 ### Added 2026-12-19 (v1.86.0) — "Then" steps: start when the step before ends
 
 DW 2026-12-19, from a set of theirs ("around the world": three poses each "until you orgasm") that fired every pose at once and

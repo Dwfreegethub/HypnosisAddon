@@ -368,6 +368,8 @@ function lastingLines(): HelpLine[] {
 		body(`"Missy, kneel until you orgasm, then crawl"   ← a step after it ends`),
 		dim(`"Then" waits for the step before to end: its cue, its time, or at once`),
 		dim(`if it holds nothing. "Then 2 minutes later, stand" waits 2 minutes more.`),
+		dim(`"Missy, then" on a line of its own starts the next step: the lines`),
+		dim(`after it go into that step, until the next "then" or "remember trigger".`),
 		body(`"Missy, either kneel and blush, or giggle"   ← one picked each time`),
 		dim(`Or a choice a line: "Missy, or cry". "That is the list" closes it;`),
 		dim("what you say after it happens every time. Up to 5 choices, never"),

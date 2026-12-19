@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.86.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.86.1. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -3984,7 +3984,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const thenAt = at2 + m[0].search(/then/i);
       if (quoted.some(([a, b]) => thenAt >= a && thenAt < b)) continue;
       if (marks.some((mk) => at2 < mk.end && end > mk.at)) continue;
-      if (!raw.slice(end).trim()) continue;
+      if (!raw.slice(end).trim() && !(at2 === 0 || /^[,;.!?\-–—]/.test(m[0].trimStart()) || /^[,;.!?]/.test(m[0]))) continue;
       marks.push({ at: at2, end, waitMs: 0, afterEnd: true });
     }
     if (!marks.length) return { first: raw, steps: [] };
@@ -4094,7 +4094,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "i"
       );
       KEEP = /[,]?\s*(?:and\s+)?\beven (?:after|when|once|if) you (?:wake(?: up)?|open your eyes|come (?:back|up|out of it))\b/i;
-      THEN_LEAD = /(?:^|[,;.!?]+\s*|\s+[-–—]+\s*|\s+)(?<!\b(?:until|till|til|by|since|now|back|just|only|even|right|from|and)\s+)(?:(?:and|so)\s+)?then\b(?!\s+some\b)[,:]?\s*/gi;
+      THEN_LEAD = /(?:^|[,;.!?]+\s*|\s+[-–—]+\s*|\s+)(?<!\b(?:until|till|til|by|since|now|back|just|only|even|right|from|and|okay|ok|alright|well|fine)[,]?\s+)(?:(?:and|so)\s+)?then\b(?!\s+some\b)[,:]?\s*/gi;
       CUE_KINDS = ["word", "snap", "arrive", "speak", "act", "orgasm"];
     }
   });
@@ -14052,7 +14052,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.86.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.86.1", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -14131,7 +14131,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.86.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.86.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -14180,7 +14180,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.86.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.86.1", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -15165,6 +15165,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       tellHypnotist2(recording.hypnotistId, `[trigger] Step not added: ${why2}.`);
       return why2;
     }
+    if (dropEmptyStep()) tellHypnotist2(recording.hypnotistId, `[trigger] Step ${currentStepNumber() + 1} had nothing in it, so it was left out.`);
     const waits = (recording.steps ?? []).map((st) => st.waitMs);
     const refusal = stepRefusal(waits, waitMs, big, ownChainLimits(), afterEnd);
     if (refusal) {
@@ -15423,6 +15424,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (!recording.choices) tellHypnotist2(recording.hypnotistId, `[trigger] ${closed}`);
     }
     const steps = (recording.steps ?? []).filter((st) => st.actions.length);
+    if (steps.length < (recording.steps?.length ?? 0)) tellHypnotist2(recording.hypnotistId, `[trigger] The last step had nothing in it, so it was left out.`);
     if (!recording.actions.length && !recording.choices?.length && !recording.reactions?.length && !steps.length && !recording.atCount?.some((c) => c.actions.length)) {
       tellHypnotist2(recording.hypnotistId, `[trigger] Nothing was recorded for ${recordingLabel()}, so nothing was saved.`);
       recording = null;
@@ -20478,6 +20480,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     for (const step of split.steps) {
       if (openRecordingStep(step.waitMs, big, !!step.afterEnd)) break;
       const n = currentStepNumber();
+      if (!step.text) {
+        const when2 = step.afterEnd ? step.waitMs ? `${describeWait(step.waitMs)} after step ${n - 1} ends` : `when step ${n - 1} ends` : `${describeWait(step.waitMs)} after step ${n - 1} begins`;
+        tellHypnotist2(sender, `[trigger] Step ${n} starts ${when2}. Now say what they do in it; "then" starts another step, "remember trigger" saves.`);
+        continue;
+      }
       const h = takeHold(step.text);
       if (h.text) {
         rereadingRest = true;
@@ -22875,6 +22882,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body2(`"Missy, kneel until you orgasm, then crawl"   \u2190 a step after it ends`),
       dim(`"Then" waits for the step before to end: its cue, its time, or at once`),
       dim(`if it holds nothing. "Then 2 minutes later, stand" waits 2 minutes more.`),
+      dim(`"Missy, then" on a line of its own starts the next step: the lines`),
+      dim(`after it go into that step, until the next "then" or "remember trigger".`),
       body2(`"Missy, either kneel and blush, or giggle"   \u2190 one picked each time`),
       dim(`Or a choice a line: "Missy, or cry". "That is the list" closes it;`),
       dim("what you say after it happens every time. Up to 5 choices, never"),
@@ -25492,7 +25501,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.86.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.86.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -25565,7 +25574,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.86.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.86.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -31297,7 +31306,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.86.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.86.1"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -32712,7 +32721,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.86.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.86.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -32741,7 +32750,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.86.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.86.1"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -32876,14 +32885,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.86.0"})`);
+      info(`script loaded (v${"1.86.1"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.86.0",
+          version: "1.86.1",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -33126,10 +33135,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.86.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.86.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.86.0";
+    page2.__ECHS_LOADED__ = "1.86.1";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();
