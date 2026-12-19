@@ -178,11 +178,15 @@ import {
 	currentStepNumber,
 	describeChain,
 	markRecordingLine,
+	openCount,
+	closeCount,
 	openChoice,
 	closeChoices,
 } from "./trigger-record";
 import { readChoiceWords, splitChoiceActions, liveActions, pickChoice, doesWords } from "./trigger-choices";
 import { handleShareLine, sharerNames } from "./trigger-share";
+import { advanceCount, markWoke, growFactor, grownStrength, readCountLine, nth, keepsCount } from "./trigger-builds";
+import { ceilingDepth } from "./session-odds";
 import { triggersFiredBy, triggersReleasableBy, triggersArmed, installerHasSession, describeOptions, herLimits } from "./triggers";
 import { tellHypnotist, tellHypnotistWithList, holdHypnotistNotes, takeHeldNotes, sendHeldNotes, type HeldNote } from "./trigger-notes";
 import {
@@ -1351,7 +1355,7 @@ const stepParents = new WeakMap<Trigger, Trigger>();
 function stepView(t: Trigger, n: number): Trigger {
 	const st = t.then![n - 2];
 	const v: Trigger = { ...t, key: `${t.key}#${n}`, actions: st.actions };
-	for (const k of ["then", "chainRun", "chainKeep", "spent", "holdMs", "until", "wornHold", "choices", "lastPick", ...FIRST_STEP_FIELDS] as const) delete v[k];
+	for (const k of ["then", "chainRun", "chainKeep", "spent", "holdMs", "until", "wornHold", "choices", "lastPick", "atCount", "buildReset", "buildCount", "buildAt", "buildWoke", ...FIRST_STEP_FIELDS] as const) delete v[k];
 	if (st.holdMs) v.holdMs = st.holdMs;
 	if (st.until) v.until = st.until;
 	stepParents.set(v, t);
@@ -1451,6 +1455,8 @@ export function tickChains(now: number = Date.now(), elapsed?: number): number {
 // A chain started in its planter's trance ends with that trance, unless planted "even after you
 // wake" (decision 5). The holds its steps took then were taken in the trance, so the wake ends them.
 onWake((hypnotistId) => {
+	// "It grows each time until you wake" (v1.85.0): those counts start over at their next firing.
+	if (markWoke(listTriggers())) updateTriggers();
 	// What the carry phrases look at belongs to the trance that just ended (v1.47.0).
 	chainStarts.clear();
 	keptByCarry.clear();
@@ -1536,6 +1542,24 @@ function withoutOwnNames(content: string): string {
 /** Random choices (v1.83.0; trigger-choices.ts), from whoever is setting up a trigger: "either kneel and
  * blush, or giggle" records each part into a choice of its own, "or giggle" starts the next choice, and
  * "that is the list" (alone or at the end) closes the list. False when the line has none of these. */
+/** "Missy, the third time you will also go quiet" (v1.85.0, trigger-builds.ts) while a trigger is set up:
+ * the rest is re-read into that count step. */
+function handleCountLine(sender: number, content: string): boolean {
+	if (recordingBy() !== sender || !mentionsAnyName(content, playerOwnNames())) return false;
+	const read = readCountLine(normalize(withoutOwnNames(content)));
+	if (!read) return false;
+	if (openCount(read.n)) return true;
+	const name = playerOwnNames()[0] ?? "";
+	rereadingRest = true;
+	try {
+		handleSpokenLine(sender, `${name}, ${/^(?:you|it) /.test(read.rest) ? read.rest : `you will ${read.rest}`}`);
+	} finally {
+		rereadingRest = false;
+		closeCount();
+	}
+	return true;
+}
+
 function handleChoiceLine(sender: number, content: string): boolean {
 	if (recordingBy() !== sender || !mentionsAnyName(content, playerOwnNames())) return false;
 	const words = readChoiceWords(withoutOwnNames(content));
@@ -1931,12 +1955,12 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 	// Note what this is NOT: the SESSION's depth, which is zero outside a trance and would
 	// disarm every trigger ever planted. That mistake was made once already and caught by the
 	// suite; the comment below about permission-not-depth still holds for the same reason.
-	const strength = triggerStrength(trigger);
-	if (strength < TRIGGER_GHOST_THRESHOLD) {
+	const planted = triggerStrength(trigger);
+	if (planted < TRIGGER_GHOST_THRESHOLD) {
 		// Far enough gone to be a feeling and nothing else. Deliberately still announced: the
 		// subject feeling a pull they cannot name is the point, and silence here would make a
 		// nearly-dead trigger indistinguishable from one that had already gone.
-		log(`trigger "${trigger.phrase}" is a ghost at strength ${strength} — no actions`);
+		log(`trigger "${trigger.phrase}" is a ghost at strength ${planted} — no actions`);
 		announce("trigger-ghost");
 		noteTriggerFired(trigger);
 		markSpent(trigger, false);
@@ -1950,17 +1974,31 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 	// Random choices (v1.83.0, trigger-choices.ts): one picked now, never the last one. Kept on the
 	// trigger (saved by noteTriggerFired below), so its hold, release and a reload use that pick. A pick
 	// still holding her from the last firing lets go of what the new one does not do.
-	if (trigger.choices?.length) {
-		const before = isActive(timerKey(trigger)) ? liveActions(trigger) : [];
-		trigger.lastPick = pickChoice(trigger);
-		const now = liveActions(trigger);
-		for (const id of before) if (!now.includes(id) && !id.startsWith(REACT_PREFIX)) undoAction(id);
+	// Building (v1.85.0, trigger-builds.ts): its count goes up (or starts over) now, and with it what has
+	// joined in. What the last firing applied and this one does not lets go, as for a new pick.
+	const before = isActive(timerKey(trigger)) ? liveActions(trigger) : [];
+	const count = advanceCount(trigger, Date.now());
+	if (trigger.choices?.length) trigger.lastPick = pickChoice(trigger);
+	const nowActs = liveActions(trigger);
+	for (const id of before) if (!nowActs.includes(id) && !id.startsWith(REACT_PREFIX)) undoAction(id);
+	if (keepsCount(trigger) && count > 1) {
+		const joined = (trigger.atCount ?? []).filter((c) => c.n === count).flatMap((c) => c.actions);
+		const bits = [
+			trigger.grows ? `it holds ${growFactor(trigger)} times as long and lands deeper` : "",
+			joined.length ? `joining in now: ${joined.map(describeAction).join(" and ")}` : "",
+		].filter(Boolean);
+		if (bits.length) tellHypnotist(trigger.installedBy, `[trigger] ${trigger.phrase ? `"${trigger.phrase}"` : `The compulsion (${describeCondition(trigger)})`}, the ${nth(count)} time: ${bits.join("; ")}.`);
+	}
+	if (trigger.choices?.length && trigger.lastPick !== undefined) {
+		const pick = trigger.lastPick;
 		tellHypnotist(
 			trigger.installedBy,
-			`[trigger] ${trigger.phrase ? `"${trigger.phrase}"` : `The compulsion (${describeCondition(trigger)})`} picked choice ${trigger.lastPick + 1} of ${trigger.choices.length}: ${trigger.choices[trigger.lastPick].map(describeAction).join(" and ")}.`,
+			`[trigger] ${trigger.phrase ? `"${trigger.phrase}"` : `The compulsion (${describeCondition(trigger)})`} picked choice ${pick + 1} of ${trigger.choices.length}: ${trigger.choices[pick].map(describeAction).join(" and ")}.`,
 		);
 	}
 	const actions = liveActions(trigger);
+	// Growing, it lands deeper each time, never past her "deepest I go" (v1.85.0).
+	const strength = grownStrength(trigger, planted, ceilingDepth());
 	// THE DROP FIRST, and not paced: the rest of the trigger's actions land on someone already under,
 	// which is the order the words promise.
 	if (actions.includes(DROP_ACTION)) fireDrop(trigger, speaker, strength);
@@ -2444,7 +2482,8 @@ function timerKey(trigger: Trigger): string {
  * stacking a second timer — scheduleTimer replaces by key. */
 function scheduleAutoRelease(trigger: Trigger): void {
 	// A length the hypnotist said for this step ("kneel for 10 minutes", v1.43.0), else her setting.
-	const ms = trigger.holdMs ?? getTriggerDuration() * 60_000;
+	// Growing (v1.85.0): stretched by its count, up to 3 times.
+	const ms = Math.round((trigger.holdMs ?? getTriggerDuration() * 60_000) * growFactor(trigger));
 	cancelTimer(timerKey(trigger));
 	if (ms <= 0) return; // 0 means it holds until released deliberately
 	scheduleTimer(timerKey(trigger), ms, () => {
@@ -3247,6 +3286,7 @@ function readSpokenLine(sender: number, content: string): void {
 	// Delay chains (v1.43.0): "…, 30 minutes later you will stand" while a trigger is set up.
 	if (!rereadingRest && handleChainLine(sender, content)) return;
 	// Random choices (v1.83.0): "either … or …", "or …", "that is the list".
+	if (!rereadingRest && handleCountLine(sender, content)) return;
 	if (!rereadingRest && handleChoiceLine(sender, content)) return;
 	// "kneel and blush" while a trigger is set up: both recorded (v1.83.1).
 	if (handleSeveralActions(sender, content)) return;

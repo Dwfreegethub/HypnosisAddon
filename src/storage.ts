@@ -29,6 +29,7 @@ import {
 import { type FeatureToggles, PERMISSION_KEYS, standardToggles } from "./permissions";
 import { cleanEndRule, type ChainStep, type ChainRun } from "./chain";
 import { cleanChoices } from "./trigger-choices";
+import { cleanBuilds } from "./trigger-builds";
 import type { EndRule } from "./end-cue";
 import { MAX_ROUTINE_LINES, spokenCount, trimRoutine } from "./routine";
 // A deliberate cycle: session.ts imports this module, and this module imports it back. DW's
@@ -242,6 +243,17 @@ export interface Trigger {
 	/** Others its planter lets use it, with her yes (v1.84.0, trigger-share.ts): they can set it off and
 	 * release it by name. Word triggers only; at most 3. */
 	sharedWith?: { id: number; name: string }[];
+	/** It builds each time (v1.85.0, trigger-builds.ts): "it grows each time". */
+	grows?: true;
+	/** When its count starts over: "wake" (each time she comes out of a trance) or "forever" (never). Absent:
+	 * after an hour with no firing. */
+	buildReset?: "wake" | "forever";
+	/** Actions that join in from a firing on: "the third time you will also go quiet". */
+	atCount?: { n: number; actions: string[] }[];
+	/** The count so far, when it last fired, and whether she has woken since (an "until you wake" reset due). */
+	buildCount?: number;
+	buildAt?: number;
+	buildWoke?: true;
 }
 
 
@@ -686,6 +698,7 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 			}
 			if (t.chainKeep !== undefined && t.chainKeep !== true) delete t.chainKeep;
 			cleanChoices(t);
+			cleanBuilds(t);
 			if (t.sharedWith !== undefined) {
 				const ok = Array.isArray(t.sharedWith) ? t.sharedWith.filter((s: any) => s && Number.isInteger(s.id) && s.id > 0 && typeof s.name === "string").slice(0, 3) : [];
 				if (ok.length && !t.fireOn) t.sharedWith = ok.map((s) => ({ id: s.id, name: s.name.slice(0, 60) }));

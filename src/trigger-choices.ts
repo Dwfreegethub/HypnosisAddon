@@ -16,6 +16,7 @@
 //
 // Firing: `lastPick` is saved on the trigger, so the hold, its release and a reload all work on the
 // actions that pick applied (liveActions) and nothing else.
+import { countActions, countWords } from "./trigger-builds";
 import type { Trigger } from "./storage";
 
 /** DW's default (2026-12-18): up to five choices on one trigger. */
@@ -85,14 +86,17 @@ export function splitChoiceActions(part: string): string[] {
 }
 
 /** The actions the trigger's last firing applied: its every-time ones and the choice it picked. */
-export function liveActions(t: Pick<Trigger, "actions" | "choices" | "lastPick">): string[] {
+export function liveActions(t: Pick<Trigger, "actions" | "choices" | "lastPick" | "atCount" | "buildCount">): string[] {
 	const pick = t.choices && t.lastPick !== undefined ? (t.choices[t.lastPick] ?? []) : [];
-	return pick.length ? [...t.actions, ...pick] : t.actions;
+	// Actions that joined in on a count (v1.85.0, trigger-builds.ts).
+	const counted = countActions(t);
+	return pick.length || counted.length ? [...t.actions, ...pick, ...counted] : t.actions;
 }
 
 /** Every action it could apply: every-time ones and all its choices. */
-export function allActions(t: Pick<Trigger, "actions" | "choices">): string[] {
-	return t.choices ? [...t.actions, ...t.choices.flat()] : t.actions;
+export function allActions(t: Pick<Trigger, "actions" | "choices" | "atCount">): string[] {
+	const counted = (t.atCount ?? []).flatMap((c) => c.actions);
+	return t.choices || counted.length ? [...t.actions, ...(t.choices ?? []).flat(), ...counted] : t.actions;
 }
 
 /** Pick the next choice: equal chance, never the one picked last time. `rand` is for the suites. */
@@ -112,10 +116,10 @@ export function choiceWords(t: Pick<Trigger, "choices">, describe: (id: string) 
 }
 
 /** What a trigger does, in words, choices included: for the lists and detail views. */
-export function doesWords(t: Pick<Trigger, "actions" | "choices">, describe: (id: string) => string): string[] {
+export function doesWords(t: Pick<Trigger, "actions" | "choices" | "atCount">, describe: (id: string) => string): string[] {
 	const words = t.actions.map(describe);
 	const choices = choiceWords(t, describe);
-	return choices ? [...words, choices] : words;
+	return [...words, ...(choices ? [choices] : []), ...countWords(t, describe)];
 }
 
 /** On load and import: a malformed list goes (its actions are not guessed at), and a pick out of range. */

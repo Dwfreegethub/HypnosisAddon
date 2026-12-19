@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.85.0 · 18 December 2026
+
+- **New:** triggers that build. *"Missy, it grows each time"* makes each firing in a row hold longer (up to 3 times) and land deeper,
+  never past her *Deepest I go*. *"Missy, the third time you will also go quiet"* adds something from the third firing on. The count
+  starts over after a quiet hour, or when she wakes (*"… until you wake"*), or never (*"… forever"*). Works on compulsions too.
+  [More](https://github.com/Dwfreegethub/HypnosisAddon/wiki/Triggers-and-Lasting-Effects#building-stronger-each-time)
+
 ## v1.84.0 · 18 December 2026
 
 - **New:** share or give away a trigger you planted. *"Missy, Rei can use dolly too"* lets Rei set it off and release it while it stays

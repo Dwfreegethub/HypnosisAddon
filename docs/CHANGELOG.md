@@ -18,6 +18,18 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-18 (v1.85.0) — Triggers that build (job17 item 28 B; item 24's counting)
+
+DW 2026-12-18: grows = hold time and depth (capped at 3x the hold, her depth limit) AND actions that join in on a count ("the third
+time you will also go quiet"); the reset by the planter's words ("until you wake", "forever"), a quiet hour if unsaid. My numbers:
+half as long again per firing, 10 deeper per firing (tiers are 20 apart), the hour; counts 2..20, 5 count steps, inside the 8-action
+cap, step 1 only. `src/trigger-builds.ts`; the "builds" option in trigger-options.ts (field `grows`, reset in `buildReset`), read
+before conditions in parseTriggerControl so "the count resets when you wake" is not a "when you wake" compulsion. Count steps are
+recorded like choices (openCount/closeCount, handleCountLine re-reads the rest) into `atCount`; `liveActions` adds those due, so a
+hold's release matches what the firing applied. The count advances at firing and a reset is applied then (a wake only marks
+`buildWoke`), for the same reason. Depth growth is `grownStrength` against `ceilingDepth()`; hold growth in scheduleAutoRelease.
+Tests: `test/trigger-builds.mjs`.
+
 ### Added 2026-12-18 (v1.84.0) — Sharing or giving a trigger (job17 item 28 C)
 
 DW 2026-12-18: share and give told apart by wording ("Rei can use dolly too" / "dolly belongs to Rei now"); her yes is a Yes/No box,

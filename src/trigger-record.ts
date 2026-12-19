@@ -17,6 +17,7 @@ import { compulsionKind, type TriggerCondition } from "./compulsion-kinds";
 import { describeOptions, herLimits } from "./triggers";
 import type { EndRule } from "./end-cue";
 import { MAX_CHOICES, choiceWords, allActions } from "./trigger-choices";
+import { MAX_COUNT_AT, MAX_COUNT_STEPS, nth, countWords } from "./trigger-builds";
 /** Shortest phrase we'll accept. Went 3 → 6 with the uniqueness decision, then 6 → 5
  * (DW, 2026-09-17: six felt too restrictive in play — trying five to see how it wears). A
  * phrase blocks anything it is contained by, so a short one poisons too much ordinary speech:
@@ -64,6 +65,10 @@ interface Recording {
 	 * something: "or" on a line of its own makes that line choice 1. */
 	lineFrom?: number;
 	prevLineFrom?: number;
+	/** Count steps (v1.85.0, trigger-builds.ts): "the third time you will also …". */
+	atCount?: { n: number; actions: string[] }[];
+	/** The count step what is recorded goes into, while its line is read. */
+	countOpen?: number;
 }
 
 /** The action ids in words. Handed over by trigger-actions.ts (v1.54.0) rather than imported: that
@@ -121,6 +126,7 @@ export function currentStepNumber(): number {
 
 function currentActions(): string[] {
 	if (!recording) return [];
+	if (recording.countOpen) return recording.atCount?.find((c) => c.n === recording!.countOpen)?.actions ?? [];
 	if (recording.steps?.length) return recording.steps[recording.steps.length - 1].actions;
 	if (recording.choiceOpen && recording.choices?.length) return recording.choices[recording.choices.length - 1];
 	return recording.actions;
@@ -184,6 +190,41 @@ function endChoices(): string {
 	delete r.choices;
 	r.actions.push(...only);
 	return only.length ? "Only one choice was recorded, so it happens every time." : "No choices were recorded, so there is no list.";
+}
+
+// --- counts (v1.85.0; DW 2026-12-18, job17 item 28 B; trigger-builds.ts) -----------------------------
+
+/** "the third time …": what the rest of the line records goes into that count step. Null when open;
+ * otherwise why not, already told to the hypnotist. */
+export function openCount(n: number): string | null {
+	if (!recording) return "nothing is being set up";
+	const r = recording;
+	const refuse = (why: string): string => {
+		tellHypnotist(r.hypnotistId, `[trigger] ${why}`);
+		return why;
+	};
+	if (r.steps?.length) return refuse('"The third time …" is for the first step only: say it before any "… minutes later".');
+	if (r.choiceOpen) return refuse('Say "that is the list" before "the third time …".');
+	if (n < 2 || n > MAX_COUNT_AT) return refuse(`Count from the second time to the ${nth(MAX_COUNT_AT)}.`);
+	r.atCount ??= [];
+	if (!r.atCount.some((c) => c.n === n)) {
+		if (r.atCount.length >= MAX_COUNT_STEPS) return refuse(`Not added: at most ${MAX_COUNT_STEPS} different counts on one trigger.`);
+		r.atCount.push({ n, actions: [] });
+	}
+	r.countOpen = n;
+	return null;
+}
+
+/** The count line has been read. */
+export function closeCount(): void {
+	if (!recording?.countOpen) return;
+	const n = recording.countOpen;
+	delete recording.countOpen;
+	const step = recording.atCount?.find((c) => c.n === n);
+	if (step && !step.actions.length) {
+		recording.atCount = recording.atCount!.filter((c) => c !== step);
+		tellHypnotist(recording.hypnotistId, `[trigger] Nothing was recorded for the ${nth(n)} time.`);
+	}
 }
 
 /** "That is the list". */
@@ -304,6 +345,7 @@ export function recordedActionCount(): number {
 /** Why the word being recorded can't take a reaction, or null. The other half of openRecordingStep's
  * rule, so neither order gets round it (v1.61.2: a reaction said after a step went into that step). */
 export function reactionRefusal(): string | null {
+	if (recording?.countOpen) return 'a reaction can\'t wait for a count: say it on a line of its own';
 	if (recording?.choiceOpen) return 'a reaction can\'t be one of the choices: say "that is the list" first';
 	return recording?.steps?.length ? "a trigger with later steps can't have reactions" : null;
 }
@@ -605,9 +647,11 @@ export function recordAction(id: string): string | null {
 	log(`trigger ${recordingLabel()} now has ${into.length} action(s) in step ${currentStepNumber()}`);
 	const step = inStep
 		? ` (step ${currentStepNumber()}, ${describeWait(recording.steps![recording.steps!.length - 1].waitMs)} after the one before)`
-		: recording.choiceOpen && recording.choices
-			? ` (choice ${recording.choices.length})`
-			: "";
+		: recording.countOpen
+			? ` (from the ${nth(recording.countOpen)} time on)`
+			: recording.choiceOpen && recording.choices
+				? ` (choice ${recording.choices.length})`
+				: "";
 	tellHypnotist(
 		recording.hypnotistId,
 		`[trigger] Recorded for ${recordingLabel()}${step}: ${describeAction(id)}.`,
@@ -630,7 +674,7 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 		if (!recording.choices) tellHypnotist(recording.hypnotistId, `[trigger] ${closed}`);
 	}
 	const steps = (recording.steps ?? []).filter((st) => st.actions.length);
-	if (!recording.actions.length && !recording.choices?.length && !recording.reactions?.length && !steps.length) {
+	if (!recording.actions.length && !recording.choices?.length && !recording.reactions?.length && !steps.length && !recording.atCount?.some((c) => c.actions.length)) {
 		tellHypnotist(recording.hypnotistId, `[trigger] Nothing was recorded for ${recordingLabel()}, so nothing was saved.`);
 		recording = null;
 		return "Whatever it was, it comes to nothing.";
@@ -681,6 +725,9 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 	// hypnotist plainly. The trigger works, just not quite as asked, and they cannot see her settings.
 	// Random choices (v1.83.0): copied before the options, so a drop in a choice counts as one.
 	if (recording.choices && recording.choices.length >= 2) trigger.choices = recording.choices.map((c) => c.slice());
+	// Count steps (v1.85.0), before the options too: "the count starts over when you wake" needs to see them.
+	const counted = (recording.atCount ?? []).filter((c) => c.actions.length).sort((a, b) => a.n - b.n);
+	if (counted.length) trigger.atCount = counted.map((c) => ({ n: c.n, actions: c.actions.slice() }));
 	const notes = storeOptions(trigger, recording.asked, herLimits(), allActions(trigger).includes(DROP_ACTION));
 	// Delay chains (v1.43.0).
 	if (steps.length) trigger.then = steps.map((st) => ({ ...st, actions: st.actions.slice() }));
@@ -725,7 +772,7 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 	tellHypnotistWithList(
 		trigger.installedBy,
 		// v1.16.39 (review F9): in words, not ids and a number ("SAVED … 1 action(s): kneel. Planted at 80").
-		`[trigger] Saved ${recordingLabel()}: ${[...(trigger.actions.length ? [trigger.actions.map(describeAction).join("; ")] : []), ...(trigger.choices ? [`each time ${choiceWords(trigger, describeAction)} (never the same twice in a row)`] : [])].join("; and ")}. ` +
+		`[trigger] Saved ${recordingLabel()}: ${[...(trigger.actions.length ? [trigger.actions.map(describeAction).join("; ")] : []), ...(trigger.choices ? [`each time ${choiceWords(trigger, describeAction)} (never the same twice in a row)`] : []), ...countWords(trigger, describeAction)].join("; and ")}. ` +
 			`Planted at ${tierLabel(tierOf(trigger.plantedDepth))} depth. ` +
 			(options ? `Options: ${options}. ` : "") +
 			(trigger.holdMs ? `It holds for ${describeWait(trigger.holdMs)}. ` : "") +
