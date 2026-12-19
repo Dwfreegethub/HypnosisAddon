@@ -1,3 +1,4 @@
+import { liveActions } from "./trigger-choices";
 import { getHardLimits, HARD_LIMITS } from "./hard-limits";
 import { callGroup, nameGroup, disbandGroup, addToGroup, removeFromGroup, groupMembers, currentGroupName } from "./group";
 import { openHardLimits } from "./hard-limits-window";
@@ -573,7 +574,7 @@ const COMMANDS: HypnoCommand[] = [
 			const held = listTriggers().filter(isTriggerInEffect);
 			reply(
 				held.length
-					? `triggers holding you: ${held.map((t) => `"${t.actions.join(", ")}" (by ${t.installedByName})`).join("; ")}`
+					? `triggers holding you: ${held.map((t) => `"${liveActions(t).join(", ")}" (by ${t.installedByName})`).join("; ")}`
 					: "no trigger is holding you",
 			);
 			reply(describeCarry());

@@ -122,6 +122,33 @@ The wait can be said as *"30 minutes later"*, *"an hour later"*, *"half an hour 
 
 ---
 
+### Random Choices: Something Different Each Time
+
+*(Since v1.83.0.)* A trigger or compulsion can pick one of several things each time it fires, as well as anything it does every time. Each choice has an equal chance, and the same one never comes twice in a row.
+
+**In one line:**
+
+> *"Missy, your trigger word is dolly"*  
+> *"Missy, either kneel and blush, or giggle"*  
+> *"Missy, remember trigger"*
+
+**Or a choice a line**, each after the first starting with *"or"*:
+
+> *"Missy, your trigger word is dolly"*  
+> *"Missy, kneel and blush"* ← choice 1  
+> *"Missy, or giggle"* ← choice 2  
+> *"Missy, or you will say 'oops', that is the list"* ← choice 3, and the list ends  
+> *"Missy, you will blush"* ← every time  
+> *"Missy, remember trigger"*
+
+* **Closing the list:** *"that is the list"*, alone or at the end of a line. Everything said after it happens every time. A list still open at *"remember trigger"* simply ends there.
+* **A choice can do several things:** *"kneel and blush"* puts both in the same choice.
+* **Say the list on its own line,** not on the planting line itself.
+* **Limits:** up to 5 choices. The trigger's limit of 8 actions counts every choice. Choices are for the first step only, not for the later steps of a [delay chain](#later-steps-a-delay-chain).
+* **The planter is told** which choice it picked each time it fires (if they are in the room).
+* **Releasing it** lets go of what that firing picked. Fired again while it holds, the new choice replaces the old one.
+* **Trigger sets** keep the list, since they keep the words.
+
 ## 2. Uniqueness, Overrides, and Clashes
 
 Every trigger word is **unique per subject** — two different players cannot hold the identical trigger word on you at the same time. When a hypnotist attempts to plant a word that is already registered in your client, the parser handles it in one of three ways:

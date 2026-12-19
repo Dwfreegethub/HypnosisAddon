@@ -28,6 +28,7 @@ import {
 } from "./settings";
 import { type FeatureToggles, PERMISSION_KEYS, standardToggles } from "./permissions";
 import { cleanEndRule, type ChainStep, type ChainRun } from "./chain";
+import { cleanChoices } from "./trigger-choices";
 import type { EndRule } from "./end-cue";
 import { MAX_ROUTINE_LINES, spokenCount, trimRoutine } from "./routine";
 // A deliberate cycle: session.ts imports this module, and this module imports it back. DW's
@@ -233,6 +234,11 @@ export interface Trigger {
 	chainKeep?: true;
 	/** A chain on its way. Saved, so a reload carries on (at most a minute late, never early). */
 	chainRun?: ChainRun;
+	// --- random choices (v1.83.0; DW 2026-12-18, job17 item 28 A; trigger-choices.ts) -------------
+	/** Step 1's choices: each firing applies ONE of them (2..5), as well as `actions`. */
+	choices?: string[][];
+	/** Which choice the last firing picked: what its hold applied, and never picked twice in a row. */
+	lastPick?: number;
 }
 
 
@@ -676,6 +682,7 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 				else delete t.until;
 			}
 			if (t.chainKeep !== undefined && t.chainKeep !== true) delete t.chainKeep;
+			cleanChoices(t);
 			if (t.chainRun !== undefined) {
 				const r: any = t.chainRun;
 				const ok = t.then && r && Number.isInteger(r.next) && r.next >= 1 && r.next <= t.then.length && typeof r.leftMs === "number";

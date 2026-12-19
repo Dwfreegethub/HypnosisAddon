@@ -5,6 +5,7 @@
 //
 // The options ("this trigger works once") are in trigger-options.ts, what a compulsion can wait for
 // in compulsion-kinds.ts. Imports nothing from voice.ts.
+import { endsChoiceList } from "./trigger-choices";
 import { findOption, parseTriggerOption, type TriggerOption } from "./trigger-options";
 import { escapeRegExp } from "./names";
 import { normalize, isSelfReferential, playerOwnNames, SAY_TIME_WORDS } from "./voice-common";
@@ -242,7 +243,9 @@ export function classifyPlantingLine(text: string): PlantingLine | null {
 		return { kind: parsed.kind };
 	}
 	// Raw, as isTriggerSetupLine hands the same matchers the line.
-	return normalize(text) && isRecordableAction(text) ? { kind: "action" } : null;
+	if (normalize(text) && isRecordableAction(text)) return { kind: "action" };
+	// "That is the list" (v1.83.0, trigger-choices.ts) closes a list of choices: kept, though it does nothing itself.
+	return endsChoiceList(text) ? { kind: "option" } : null;
 }
 
 /** Options said inside a condition line ("…, this trigger works every time"), taken out of the rest

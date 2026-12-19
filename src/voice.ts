@@ -177,7 +177,11 @@ import {
 	setRecordingKeep,
 	currentStepNumber,
 	describeChain,
+	markRecordingLine,
+	openChoice,
+	closeChoices,
 } from "./trigger-record";
+import { readChoiceWords, splitChoiceActions, liveActions, pickChoice, doesWords } from "./trigger-choices";
 import { triggersFiredBy, triggersReleasableBy, triggersArmed, installerHasSession, describeOptions, herLimits } from "./triggers";
 import { tellHypnotist, tellHypnotistWithList, holdHypnotistNotes, takeHeldNotes, sendHeldNotes, type HeldNote } from "./trigger-notes";
 import {
@@ -219,6 +223,7 @@ import {
 	parseTriggerRemoval,
 	personCondition,
 	takeOptions,
+	classifyPlantingLine as classifyLine,
 } from "./trigger-words";
 // Kept on voice.ts's surface (v1.63.1 split): the tests read these from here.
 export {
@@ -1345,7 +1350,7 @@ const stepParents = new WeakMap<Trigger, Trigger>();
 function stepView(t: Trigger, n: number): Trigger {
 	const st = t.then![n - 2];
 	const v: Trigger = { ...t, key: `${t.key}#${n}`, actions: st.actions };
-	for (const k of ["then", "chainRun", "chainKeep", "spent", "holdMs", "until", "wornHold", ...FIRST_STEP_FIELDS] as const) delete v[k];
+	for (const k of ["then", "chainRun", "chainKeep", "spent", "holdMs", "until", "wornHold", "choices", "lastPick", ...FIRST_STEP_FIELDS] as const) delete v[k];
 	if (st.holdMs) v.holdMs = st.holdMs;
 	if (st.until) v.until = st.until;
 	stepParents.set(v, t);
@@ -1514,6 +1519,57 @@ function handleChainLine(sender: number, content: string): boolean {
 		if (h.holdMs) setRecordingHold(h.holdMs);
 	}
 	if (kept.keep && !split.steps.length) tellHypnotist(sender, "[trigger] Noted: a chain in this trigger keeps going after they wake.");
+	return true;
+}
+
+/** The line with her own names taken out, for reading the words around them. */
+function withoutOwnNames(content: string): string {
+	let text = content;
+	for (const n of playerOwnNames()) {
+		if (!n) continue;
+		text = text.replace(new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegExp(n)}(?=$|[^\\p{L}\\p{N}])`, "giu"), "$1");
+	}
+	return text.replace(/^[\s,;:!.-]+/, "");
+}
+
+/** Random choices (v1.83.0; trigger-choices.ts), from whoever is setting up a trigger: "either kneel and
+ * blush, or giggle" records each part into a choice of its own, "or giggle" starts the next choice, and
+ * "that is the list" (alone or at the end) closes the list. False when the line has none of these. */
+function handleChoiceLine(sender: number, content: string): boolean {
+	if (recordingBy() !== sender || !mentionsAnyName(content, playerOwnNames())) return false;
+	const words = readChoiceWords(withoutOwnNames(content));
+	if (!words) return false;
+	const name = playerOwnNames()[0] ?? "";
+	const readOne = (text: string) => {
+		rereadingRest = true;
+		try {
+			handleSpokenLine(sender, `${name}, ${text}`);
+		} finally {
+			rereadingRest = false;
+		}
+	};
+	// "kneel and blush": both, when each is an action on its own (a line otherwise keeps its first).
+	const reread = (text: string) => {
+		const pieces = splitChoiceActions(text);
+		if (pieces.length > 1 && pieces.every((p) => classifyLine(`${name}, ${p}`)?.kind === "action")) pieces.forEach(readOne);
+		else readOne(text);
+	};
+	const parts = [...words.parts];
+	let refused = false;
+	if (words.lead) {
+		refused = !!openChoice(words.lead);
+		if (!refused) {
+			if (parts.length) reread(parts.shift()!);
+			for (const p of parts) {
+				if (openChoice("or")) {
+					refused = true;
+					break;
+				}
+				reread(p);
+			}
+		}
+	} else if (parts.length) reread(parts[0]);
+	if (words.closes && !refused) closeChoices();
 	return true;
 }
 
@@ -1723,7 +1779,7 @@ export function checkWornHolds(now: number = Date.now()): number {
 function repeatWornActions(t: Trigger, kind: WornRepeatKind): void {
 	const features = getFeatures();
 	const strength = triggerStrength(t);
-	for (const id of t.actions) {
+	for (const id of liveActions(t)) {
 		if (wornRepeatKind(id) !== kind) continue;
 		const phantom = parsePhantomId(id);
 		if (phantom) {
@@ -1871,9 +1927,23 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 	// and so arm the auto-release; a compel is a one-shot event and must NOT reach that machinery,
 	// or a compel-only trigger would report itself as gripping her and refuse forgettrigger — so
 	// it is counted apart.
+	// Random choices (v1.83.0, trigger-choices.ts): one picked now, never the last one. Kept on the
+	// trigger (saved by noteTriggerFired below), so its hold, release and a reload use that pick. A pick
+	// still holding her from the last firing lets go of what the new one does not do.
+	if (trigger.choices?.length) {
+		const before = isActive(timerKey(trigger)) ? liveActions(trigger) : [];
+		trigger.lastPick = pickChoice(trigger);
+		const now = liveActions(trigger);
+		for (const id of before) if (!now.includes(id) && !id.startsWith(REACT_PREFIX)) undoAction(id);
+		tellHypnotist(
+			trigger.installedBy,
+			`[trigger] ${trigger.phrase ? `"${trigger.phrase}"` : `The compulsion (${describeCondition(trigger)})`} picked choice ${trigger.lastPick + 1} of ${trigger.choices.length}: ${trigger.choices[trigger.lastPick].map(describeAction).join(" and ")}.`,
+		);
+	}
+	const actions = liveActions(trigger);
 	// THE DROP FIRST, and not paced: the rest of the trigger's actions land on someone already under,
 	// which is the order the words promise.
-	if (trigger.actions.includes(DROP_ACTION)) fireDrop(trigger, speaker, strength);
+	if (actions.includes(DROP_ACTION)) fireDrop(trigger, speaker, strength);
 	const steps: (() => void)[] = [];
 	let holding = 0;
 	let compels = 0;
@@ -1894,7 +1964,7 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 		return true;
 	};
 	const fireCtx: FireContext = { trigger, strength, speak: speakForSubject };
-	for (const id of trigger.actions) {
+	for (const id of actions) {
 		if (id === DROP_ACTION) continue; // handled above
 		// Her hard limits (v1.50.0, DW): a trigger planted before the limit just skips that step.
 		if (isHardLimited(id)) {
@@ -1963,7 +2033,7 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 	// a paced tick — the few seconds of drain is nothing against a release measured in minutes,
 	// and a teardown clears the drain and the release together. A compel holds nothing.
 	if (reactions) steps.push(() => tellPlayer("Something in you switches on, waiting to be touched."));
-	if (steps.length || trigger.actions.includes(DROP_ACTION)) pulse();
+	if (steps.length || actions.includes(DROP_ACTION)) pulse();
 	// Held while worn (v1.16.20): holds even with only instant actions (they repeat), and on no timer.
 	const worn = !!trigger.wornHold;
 	if (holding || worn) {
@@ -1971,7 +2041,7 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 		holdStartedAt.set(timerKey(trigger), Date.now());
 		if (!worn) scheduleAutoRelease(trigger);
 		// Planted with a cue (v1.68.1): it lets go on the cue, or on the clock just set, whichever first.
-		if (!worn && trigger.until) startTriggerEnd(trigger.key, trigger.actions, trigger.until, trigger.installedBy);
+		if (!worn && trigger.until) startTriggerEnd(trigger.key, actions, trigger.until, trigger.installedBy);
 		// Written down NOW. A trigger normally fires with no trance running, so no session
 		// transition will ever save it, and a reload with nothing saved treats its Freeze as an
 		// orphan and takes it off.
@@ -2176,7 +2246,8 @@ function undoTrigger(trigger: Trigger): void {
 
 /** Undo one hold: a trigger's own, or one chain step's. */
 function undoHold(trigger: Trigger): void {
-	for (const id of trigger.actions) {
+	// Only what its last firing applied: its every-time actions and the choice it picked (v1.83.0).
+	for (const id of liveActions(trigger)) {
 		// The word letting go ends what its reactions are holding too (v1.16.13).
 		if (id.startsWith(REACT_PREFIX)) {
 			const r = listTriggers().find((t) => t.key === id.slice(REACT_PREFIX.length));
@@ -2195,7 +2266,7 @@ function undoHold(trigger: Trigger): void {
 	// The other direction: a released trigger left in the saved copy would be put back on by
 	// the next reload, restoring something that had already let go.
 	saveForReconnect();
-	log(`released trigger "${trigger.phrase}" (${trigger.actions.length} actions undone)`);
+	log(`released trigger "${trigger.phrase}" (${liveActions(trigger).length} actions undone)`);
 	// A used-up one-shot was only being kept so this could run (and, v1.43.0, for its chain).
 	sweepSpent(ownerOf(trigger));
 }
@@ -2265,7 +2336,7 @@ export function describeTriggerDetail(index: number, fullRequested: boolean): st
 			: triggerPhrasesVisible(fullRequested)
 			? `Word: "${t.phrase}".`
 			: "Word: hidden. Show trigger words, on the Triggers tab, reveals it.",
-		`What it does: ${t.actions.map(describeAction).join("; ") || "nothing at first"}.`,
+		`What it does: ${doesWords(t, describeAction).join("; ") || "nothing at first"}.`,
 	];
 	// Delay chains (v1.43.0): she sees the chain only here and in the lists (decision 4).
 	if (t.holdMs) lines.push(`It holds for ${describeWait(t.holdMs)}.`);
@@ -2292,7 +2363,7 @@ export function triggerRow(t: Trigger, reveal: boolean, all: Trigger[] = [t]): s
 	// "Who only" (v1.16.30): the v0.88.0 row, who and how strong, with the name first (DW).
 	if (getTriggerView() === "who") return `${who}: ${reveal && t.phrase ? `"${t.phrase}", ` : ""}${describeStrength(t)}${t.spent ? " · used up" : ""}${holding}`;
 	const when = t.fireOn ? describeCondition(t) : reveal && t.phrase ? `"${t.phrase}"` : "a word (hidden)";
-	const acts = t.actions.map(describeAction);
+	const acts = doesWords(t, describeAction);
 	const does = acts.length ? acts.slice(0, ROW_ACTIONS).join("; ") + (acts.length > ROW_ACTIONS ? ` +${acts.length - ROW_ACTIONS} more` : "") : "nothing yet";
 	const tags: string[] = [];
 	if (t.spent) tags.push("used up");
@@ -2662,7 +2733,7 @@ function lastChainOf(sender: number): Trigger | null {
 		bestStamp = stamp;
 	}
 	if (!best) return null;
-	const own = new Set(best.actions);
+	const own = new Set(liveActions(best));
 	return appliedSince(bestStamp).every((id) => own.has(id)) ? best : null;
 }
 
@@ -2755,7 +2826,7 @@ setSharedHeldElsewhere((e) => {
 // hypnotist ever comes back. Dropping and rejoining must not be a way to reset every clock
 // currently holding you.
 function holdRecord(t: Trigger): SavedTrigger {
-	return { key: timerKey(t), actions: t.actions, until: timerDeadline(timerKey(t)) };
+	return { key: timerKey(t), actions: liveActions(t), until: timerDeadline(timerKey(t)) };
 }
 
 /** Put a trigger's hold back, on the time it had left. Shared by a reconnect and a wake. */
@@ -2829,7 +2900,7 @@ function plantedEntryOf(t: Trigger): PlantedEntry {
 	return {
 		word: t.phrase,
 		when: (t.fireOn && describeCondition(t)) || "",
-		does: [...t.actions.map(describeAction), ...describeChain(t).map((d) => `then ${d}`)],
+		does: [...doesWords(t, describeAction), ...describeChain(t).map((d) => `then ${d}`)],
 		strength:
 			now < TRIGGER_GHOST_THRESHOLD
 				? "a vague pull only"
@@ -3146,9 +3217,12 @@ function readSpokenLine(sender: number, content: string): void {
 	if (!rereadingRest) {
 		conditionFailedOnLine = false;
 		toldNotRecordingOnLine = false;
+		if (recordingBy() === sender) markRecordingLine();
 	}
 	// Delay chains (v1.43.0): "…, 30 minutes later you will stand" while a trigger is set up.
 	if (!rereadingRest && handleChainLine(sender, content)) return;
+	// Random choices (v1.83.0): "either … or …", "or …", "that is the list".
+	if (!rereadingRest && handleChoiceLine(sender, content)) return;
 	if (commandQueue.length && !rereadingRest && !isOtherVoice(sender) && isControlLine(content)) flushCommands();
 	// ADDRESSEE SCOPING, BEFORE ANY MATCHER READS THE LINE. "Missy, cum. Ella, kneel." used to
 	// reach both clients whole: each saw its own name, each matched the whole line, and both
