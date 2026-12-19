@@ -18,6 +18,17 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-19 (v1.86.2) — Who runs ECHS: asked after BC's async room join
+
+DW 2026-12-19: Helper not offered under Sets > teach…, and a regular ECHS player not shown as running it, until DW induced Helper
+from her profile. R135's ChatRoomSync is async: it awaits CommonSetScreen("Online", "ChatRoom") before loading the room. badge.ts
+ran onRoomSync straight after next(), on the search screen, so announce() returned early (ServerPlayerIsInChatRoom false) but the
+new room key had already wiped `peers`; after that a peer was learned only from their own ask or a direct query. Now `afterBc`
+waits for the promise (as outfit-watch, pose-watch and session-items already did), and onRoomSync does nothing, keeping the old
+key, while she is not in a room, so the next sync still asks. follow.ts's ChatRoomSync hook had the same fault (the leader looked
+for before the room's people were loaded) and uses afterBc too. main.ts's room-entry hook already waited 2 s. Tests: echs-icon (4
+new checks, which fail on the old code).
+
 ### Added 2026-12-19 (v1.86.1) — A bare "Missy, then" opens a step
 
 DW 2026-12-19: "make a bare Missy then start a new step, easy for people to see how it works". A "then" with nothing after it is
