@@ -60,6 +60,8 @@ These appear **once per install** to let you know the script is alive and runnin
 To configure your permissions or run the setup wizard, navigate to:
 * **Preferences → Extensions → ECHS Hypnosis**
 
+![The setup wizard's first page](images/wizard-start.png)
+
 Here, you can choose one of four starting templates, each applied with one click:
 * **[Hypnotist only](Settings-Reference#10-setup-wizard)** — you hypnotize others; nobody can hypnotize you.
 * **[Light / safe](Settings-Reference#10-setup-wizard)** — poses and being held still, nothing more. A trance never silences you, and you are always asked first.
