@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.95.5. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.95.8. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -8743,7 +8743,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.95.5", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.95.8", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -8798,7 +8798,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.95.5", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.95.8", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -14937,8 +14937,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function versionAtLeast(version2, min) {
     return /^\D*\d+\D+\d+\D+\d/.test(version2 ?? "") && compareVersions(version2.replace(/^\D+/, ""), min) >= 0;
   }
-  function updateNoteText(version2) {
-    return UPDATE_NOTE.version === version2 ? UPDATE_NOTE.text : `ECHS was updated to v${version2}.`;
+  function updateNoteText(version2, lastSeen) {
+    if (UPDATE_NOTE.version !== version2) return `ECHS was updated to v${version2}.`;
+    const short = UPDATE_NOTE.short;
+    return short && lastSeen && compareVersions(lastSeen, short.after) >= 0 ? short.text : UPDATE_NOTE.text;
   }
   function updateNoticeDue(current4, lastSeen, freshInstall, dev) {
     if (freshInstall) return false;
@@ -14947,13 +14949,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current4, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current4 = "1.95.5", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current4 = "1.95.8", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current4)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current4, lastSeen, freshInstall, dev);
     if (lastSeen !== current4) setLastSeenVersion(current4);
     if (!due) return false;
-    const text2 = dev ? DEV_NOTE.text : updateNoteText(current4);
+    const text2 = dev ? DEV_NOTE.text : updateNoteText(current4, lastSeen);
     const beep2 = dev ? DEV_NOTE.beep : text2;
     const url = dev ? DEV_CHANGELOG_URL : CHANGELOG_URL;
     const name = dev ? `ECHS dev build updated to v${current4}` : `ECHS updated to v${current4}`;
@@ -14975,8 +14977,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_log();
       init_storage();
       UPDATE_NOTE = {
-        version: "1.95.5",
-        text: "A big update. New: compulsions for almost anything (a snap of the fingers, what you wear, your arousal, your owner coming in, every 20 minutes), orders that end on their own (kneel for 10 minutes, or until I snap my fingers), mantras, speech rules, feelings and sensations, triggers that change or grow each time, a release word and a boop on the nose to wake you, and trigger sets you can write and share. Also safety fixes. The wiki page What's Hot has lines to try. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis."
+        version: "1.95.8",
+        text: "A big update. New: compulsions for almost anything (a snap of the fingers, what you wear, your arousal, your owner coming in, every 20 minutes), orders that end on their own (kneel for 10 minutes, or until I snap my fingers), mantras, speech rules, feelings and sensations, triggers that change or grow each time, a release word and a boop on the nose to wake you, and trigger sets you can write and share. Also safety and other fixes. The wiki page What's Hot has lines to try. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis.",
+        short: {
+          after: "1.95.5",
+          text: "Fixes: an orgasm is noticed again with some other add-ons, so until you orgasm and its trigger steps let go; a moan no longer leaves the mouth open; and the popup has a line to lift call me Mistress."
+        }
       };
       DEV_NOTE = {
         version: "1.60.0",
@@ -17864,14 +17870,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function applyFace(group, expression) {
     if (!setFace(group, expression)) return "face-blocked";
   }
-  function faceSuggestion(id, group, expression, examples, patterns, unless) {
+  function faceSuggestion(id, group, expression, examples, patterns, unless, momentMs) {
     return {
       id,
       examples,
       permission: "postureControl",
       patterns,
       unless,
-      run: () => applyFace(group, expression),
+      run: () => {
+        const blocked = applyFace(group, expression);
+        if (!blocked && momentMs) setTimeout(() => clearFace(group, expression), momentMs);
+        return blocked;
+      },
       // Only while it is still this face: a trigger's smile must not undo a pout said since.
       undo: () => {
         clearFace(group, expression);
@@ -17948,7 +17958,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const keys = permissionKeys(suggestion);
     return keys.find((k) => features[k]) ?? keys[0];
   }
-  var ORGASM_DENIED_UNTIL, UNDRESS_IS_THE_OBJECT, CATEGORY_WORDS, HEARING_IDS, FORGET_IDS, lastOutfitResult, outfitSpeaker, SIGHT_IDS, NOT_POSE, notPose, STANCE_IDS, ARM_IDS, POSE_SUGGESTIONS, EYE_FACE_IDS, MOUTH_FACE_IDS, BROW_FACE_IDS, FLUID_FACE_IDS, BODY2, FEELINGS, FEELING_IDS, feelingNow, FEELING_SUGGESTIONS, FACE_IDS, NEGATED2, FACE_SUGGESTIONS, SUGGESTIONS, PART_BLOCK, PART_RELEASE, SELF_BLOCK, SELF_RELEASE;
+  var ORGASM_DENIED_UNTIL, UNDRESS_IS_THE_OBJECT, CATEGORY_WORDS, HEARING_IDS, FORGET_IDS, lastOutfitResult, outfitSpeaker, SIGHT_IDS, NOT_POSE, notPose, STANCE_IDS, ARM_IDS, POSE_SUGGESTIONS, MOMENT_FACE_MS, EYE_FACE_IDS, MOUTH_FACE_IDS, BROW_FACE_IDS, FLUID_FACE_IDS, BODY2, FEELINGS, FEELING_IDS, feelingNow, FEELING_SUGGESTIONS, FACE_IDS, NEGATED2, FACE_SUGGESTIONS, SUGGESTIONS, PART_BLOCK, PART_RELEASE, SELF_BLOCK, SELF_RELEASE;
   var init_voice_suggestions = __esm({
     "src/voice-suggestions.ts"() {
       "use strict";
@@ -18056,6 +18066,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           run: () => setSuggestedPose(null, "arms") ? void 0 : "pose-blocked"
         }
       ];
+      MOMENT_FACE_MS = 5e3;
       EYE_FACE_IDS = ["eyes-closed", "eyes-wide", "eyes-dazed", "eyes-hearts"];
       MOUTH_FACE_IDS = ["mouth-open", "mouth-parted", "tongue-out", "tongue-hang", "lip-bite", "smile", "grin", "smirk", "pout", "moan", "frown", "mouth-sad", "wince"];
       BROW_FACE_IDS = ["brows-raised", "brow-raise", "brows-furrow"];
@@ -18185,7 +18196,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         faceSuggestion("pout", "Mouth", "Pout", ["pout", "pout for me"], [bare("pout")], [NEGATED2]),
         faceSuggestion("moan", "Mouth", "Moan", ["moan for me"], [
           /\bmoan (?:for me|for us|softly|quietly|for them)\b/
-        ], [NEGATED2]),
+        ], [NEGATED2], MOMENT_FACE_MS),
         // v1.16.5 (DW 2026-11-22): the rest of BC's mouth, eyebrows and fluids worth asking for.
         faceSuggestion("frown", "Mouth", "Frown", ["frown"], [bare("frown")], [NEGATED2]),
         faceSuggestion("mouth-sad", "Mouth", "Sad", ["look sad", "you feel sad"], [
@@ -26564,7 +26575,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.5"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.8"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -26637,7 +26648,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.5"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.8"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -30372,6 +30383,30 @@ ${setAsText(set)}`;
     }
   });
 
+  // src/orgasm-seen.ts
+  function noteRealOrgasm(source2, now = Date.now()) {
+    if (now - lastAt < SAME_ORGASM_MS) return false;
+    lastAt = now;
+    log(`orgasm seen (${source2})`);
+    noteEndOrgasm();
+    noteOwnOrgasm();
+    return true;
+  }
+  function isOwnOrgasmLine(data, me4) {
+    return data?.Type === "Activity" && typeof me4 === "number" && data.Sender === me4 && /^Orgasm\d$/.test(String(data.Content ?? ""));
+  }
+  var SAME_ORGASM_MS, lastAt;
+  var init_orgasm_seen = __esm({
+    "src/orgasm-seen.ts"() {
+      "use strict";
+      init_log();
+      init_end_watch();
+      init_voice();
+      SAME_ORGASM_MS = 4e3;
+      lastAt = 0;
+    }
+  });
+
   // src/prompt.ts
   function buttonLeft(index) {
     return FIRST_BUTTON_LEFT + index * (BUTTON_WIDTH + BUTTON_GAP);
@@ -31772,7 +31807,7 @@ ${setAsText(set)}`;
     if (TRANCE_MOVES.has(it.id)) return `A trigger can't hold a trance move (deeper, walk, wake). Try "\u2026you will drop into trance" instead.`;
     if (it.id.startsWith("x-carry") || it.id === "x-release-all") return "That's about this trance, so a trigger can't hold it. A trigger already lasts.";
     if (AIMED_AT_YOU.has(it.id)) return "A trigger can't aim at a person yet, only at them.";
-    if (it.id === "x-rule-off" && !/speak freely/i.test(phrase)) return "That lets a speech rule go now, so a trigger can't hold it.";
+    if (it.id.startsWith("x-rule-off") && !/speak freely/i.test(phrase)) return "That lets a speech rule go now, so a trigger can't hold it.";
     if (it.id === "x-mantra-off") return "That lets a mantra go now, so a trigger can't hold it.";
     if (WORDINGS_NOT_KEPT.has(phrase.toLowerCase())) return "This wording isn't kept in a trigger. Use another wording of it.";
     return null;
@@ -31889,7 +31924,11 @@ ${setAsText(set)}`;
         // v1.75.0 (DW, job17 item 7): speech rules. A line without the word, or with the banned one, is held back.
         { cat: "senses", item: { id: "x-rule-must", label: "call me Mistress (every line must have the word)", phrase: "call me Mistress", release: false, permission: "speechRestriction", alternates: ["you will always call me my lady", "you must always say please", "every sentence must include the word sir"] } },
         { cat: "senses", item: { id: "x-rule-ban", label: "never say no (that word won't come out)", phrase: "never say no", release: false, permission: "speechRestriction", alternates: ["you cannot say the word stop", "the word please is forbidden"] } },
-        { cat: "senses", item: { id: "x-rule-off", label: "you can say no again (one rule off)", phrase: "you can say no again", release: true, permission: "speechRestriction", alternates: ["you don't have to call me Mistress anymore", "you may speak freely"], releaseOf: ["x-rule-must", "x-rule-ban"] } },
+        // One release a rule (v1.95.6, DW 2026-12-20: "nothing in the window to clear the call me Mistress"): the
+        // Mistress one was only an other wording of "you can say no again".
+        { cat: "senses", item: { id: "x-rule-off-must", label: "you don't have to call me Mistress anymore (that rule off)", phrase: "you don't have to call me Mistress anymore", release: true, permission: "speechRestriction", alternates: ["you no longer need to say please", "you may call me whatever you like"], releaseOf: ["x-rule-must"] } },
+        { cat: "senses", item: { id: "x-rule-off", label: "you can say no again (that rule off)", phrase: "you can say no again", release: true, permission: "speechRestriction", alternates: ["you may say stop again"], releaseOf: ["x-rule-ban"] } },
+        { cat: "senses", item: { id: "x-rule-off-all", label: "you may speak freely (every speech rule off)", phrase: "you may speak freely", release: true, permission: "speechRestriction", alternates: [], releaseOf: ["x-rule-must", "x-rule-ban"] } },
         { cat: "senses", item: { id: "x-mantra", label: "every few minutes you will say: I love to obey (a mantra, said for them; one at a time)", phrase: "every few minutes you will say: I love to obey", release: false, permission: "forcedSpeech", alternates: ["every 5 minutes you will say: I am a good pet", "your mantra is: obey and sink"] } },
         { cat: "senses", item: { id: "x-mantra-off", label: "you can stop saying it (the mantra ends)", phrase: "you can stop saying it", release: true, permission: "forcedSpeech", alternates: ["no more mantra"], releaseOf: ["x-mantra"] } },
         { cat: "senses", item: { id: "x-gag-moan", instant: true, label: "moan into your gag (while gagged)", phrase: "moan", release: false, permission: "compelActivity", alternates: ["whimper", "groan", "giggle", "growl", "mumble"] } }
@@ -32376,7 +32415,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.95.5"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.95.8"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -33855,7 +33894,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.95.5"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.95.8"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -33884,7 +33923,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.95.5"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.95.8"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -33994,6 +34033,7 @@ ${LAUNCHER_LOCK}
       init_without_echs();
       init_storage();
       init_end_watch();
+      init_orgasm_seen();
       init_prompt();
       init_remote();
       init_session();
@@ -34019,14 +34059,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.95.5"})`);
+      info(`script loaded (v${"1.95.8"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.95.5",
+          version: "1.95.8",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -34047,6 +34087,11 @@ ${LAUNCHER_LOCK}
               return void 0;
             }
             log("ChatRoomMessage", data);
+            try {
+              if (isOwnOrgasmLine(data, Player?.MemberNumber)) noteRealOrgasm("chat");
+            } catch (err) {
+              warn("orgasm line check failed:", err);
+            }
             const inCharacter3 = typeof data?.Content === "string" ? stripOOC(unstutter(data.Content)) : null;
             const whisperedToMe = data?.Type === "Whisper" && typeof Player?.MemberNumber === "number" && data.Sender !== Player.MemberNumber;
             const addressed = inCharacter3 ? asAddressed(inCharacter3, whisperedToMe) : null;
@@ -34197,8 +34242,7 @@ ${LAUNCHER_LOCK}
           const result = next(args);
           try {
             if (mine && Number(C?.ArousalSettings?.OrgasmCount ?? 0) > before) {
-              noteEndOrgasm();
-              noteOwnOrgasm();
+              noteRealOrgasm("hook");
             }
           } catch (err) {
             warn("orgasm cue failed:", err);
@@ -34285,10 +34329,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.95.5"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.95.8"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.95.5";
+    page2.__ECHS_LOADED__ = "1.95.8";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

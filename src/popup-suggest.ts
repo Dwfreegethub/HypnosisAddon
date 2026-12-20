@@ -100,7 +100,11 @@ export const EXTRA_ITEMS: { cat: string; item: SuggestItem }[] = [
 	// v1.75.0 (DW, job17 item 7): speech rules. A line without the word, or with the banned one, is held back.
 	{ cat: "senses", item: { id: "x-rule-must", label: "call me Mistress (every line must have the word)", phrase: "call me Mistress", release: false, permission: "speechRestriction", alternates: ["you will always call me my lady", "you must always say please", "every sentence must include the word sir"] } },
 	{ cat: "senses", item: { id: "x-rule-ban", label: "never say no (that word won't come out)", phrase: "never say no", release: false, permission: "speechRestriction", alternates: ["you cannot say the word stop", "the word please is forbidden"] } },
-	{ cat: "senses", item: { id: "x-rule-off", label: "you can say no again (one rule off)", phrase: "you can say no again", release: true, permission: "speechRestriction", alternates: ["you don't have to call me Mistress anymore", "you may speak freely"], releaseOf: ["x-rule-must", "x-rule-ban"] } },
+	// One release a rule (v1.95.6, DW 2026-12-20: "nothing in the window to clear the call me Mistress"): the
+	// Mistress one was only an other wording of "you can say no again".
+	{ cat: "senses", item: { id: "x-rule-off-must", label: "you don't have to call me Mistress anymore (that rule off)", phrase: "you don't have to call me Mistress anymore", release: true, permission: "speechRestriction", alternates: ["you no longer need to say please", "you may call me whatever you like"], releaseOf: ["x-rule-must"] } },
+	{ cat: "senses", item: { id: "x-rule-off", label: "you can say no again (that rule off)", phrase: "you can say no again", release: true, permission: "speechRestriction", alternates: ["you may say stop again"], releaseOf: ["x-rule-ban"] } },
+	{ cat: "senses", item: { id: "x-rule-off-all", label: "you may speak freely (every speech rule off)", phrase: "you may speak freely", release: true, permission: "speechRestriction", alternates: [], releaseOf: ["x-rule-must", "x-rule-ban"] } },
 	{ cat: "senses", item: { id: "x-mantra", label: "every few minutes you will say: I love to obey (a mantra, said for them; one at a time)", phrase: "every few minutes you will say: I love to obey", release: false, permission: "forcedSpeech", alternates: ["every 5 minutes you will say: I am a good pet", "your mantra is: obey and sink"] } },
 	{ cat: "senses", item: { id: "x-mantra-off", label: "you can stop saying it (the mantra ends)", phrase: "you can stop saying it", release: true, permission: "forcedSpeech", alternates: ["no more mantra"], releaseOf: ["x-mantra"] } },
 	{ cat: "senses", item: { id: "x-gag-moan", instant: true, label: "moan into your gag (while gagged)", phrase: "moan", release: false, permission: "compelActivity", alternates: ["whimper", "groan", "giggle", "growl", "mumble"] } },
@@ -153,7 +157,7 @@ export function notInTrigger(it: SuggestItem, phrase: string = it.phrase): strin
 	if (TRANCE_MOVES.has(it.id)) return 'A trigger can\'t hold a trance move (deeper, walk, wake). Try "…you will drop into trance" instead.';
 	if (it.id.startsWith("x-carry") || it.id === "x-release-all") return "That's about this trance, so a trigger can't hold it. A trigger already lasts.";
 	if (AIMED_AT_YOU.has(it.id)) return "A trigger can't aim at a person yet, only at them.";
-	if (it.id === "x-rule-off" && !/speak freely/i.test(phrase)) return "That lets a speech rule go now, so a trigger can't hold it.";
+	if (it.id.startsWith("x-rule-off") && !/speak freely/i.test(phrase)) return "That lets a speech rule go now, so a trigger can't hold it.";
 	if (it.id === "x-mantra-off") return "That lets a mantra go now, so a trigger can't hold it.";
 	if (WORDINGS_NOT_KEPT.has(phrase.toLowerCase())) return "This wording isn't kept in a trigger. Use another wording of it.";
 	return null;

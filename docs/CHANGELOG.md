@@ -18,6 +18,40 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-20 (v1.95.8) — the fixes to stable, with a short note for who saw the last one
+
+DW confirmed the orgasm fix on dev and asked for it on stable the same day as the v1.95.5 release. Moving UPDATE_NOTE to
+the new version alone would show the whole release note again to everyone who saw it an hour earlier; leaving it would give
+anyone who hasn't logged in since only "ECHS was updated". UPDATE_NOTE gains an optional `short` {after, text}: from
+`after` (1.95.5) on, updateNoteText gives the short text. Tests in update-notice.mjs.
+
+### Fixed 2026-12-20 (v1.95.7) — her orgasm also seen by BC's own room line
+
+DW, live on stable: the greeter's set "around the world" ("then on all fours until you orgasm, then lie down until you
+orgasm") stayed on all fours through two real orgasms. BC's "Orgasm7"/"Orgasm4" room lines went out, so ActivityOrgasmStart
+ran on her client, yet "As the orgasm fades…" never came: the main.ts hook (priority 5) did not report it. Offline, with
+ECHS alone, the same set works step by step. The likeliest cause is another add-on hooking ActivityOrgasmStart above ours
+without calling next; which one is not known (her add-ons were not checked).
+
+New orgasm-seen.ts: noteRealOrgasm(source) ends "until you orgasm" holds and fires "whenever you orgasm"; called from the
+hook as before and from the ChatRoomMessage hook for her own Type Activity "Orgasm<digit>" line, which BC sends only for a
+real orgasm (OrgasmFail… otherwise). One orgasm reaches it twice; a second call within 4 s is ignored (BC's orgasm lasts
+5-15 s, so two real ones are never that close). Tests in end-cue.mjs; offline playbot: with only the room line sent, the
+set goes all fours, lie down, free; with a real orgasm, one "orgasm seen (hook)" and the line ignored.
+
+### Fixed 2026-12-20 (v1.95.6) — the moan face is a moment; a popup line for each speech-rule release
+
+DW: "Moan command leaves the mouth in the open moan position." The moan was a faceSuggestion like smile, held until
+"relax your face" or waking; a moan is a sound, not a look. faceSuggestion takes an optional momentMs; the moan's run sets a
+5 s timer that clears the Mouth only if it still shows Moan (clearFace's `only`), so a smile said meanwhile stays.
+test/face.mjs: on, back after, and a smile said during it stays (the "back" check fails on v1.95.5). Checked in the offline
+playbot too.
+
+DW: "there is nothing in the window to clear the you must call me Mistress". The single release line x-rule-off was labelled
+"you can say no again", with the Mistress wording only as an alternate behind ↺. Now three: x-rule-off-must (under call me
+Mistress), x-rule-off (under never say no), x-rule-off-all ("you may speak freely"). notInTrigger and test/popup.mjs match
+the x-rule-off prefix.
+
 ### Changed 2026-12-20 (v1.95.5) — ready for stable
 
 The weekly dev-to-main release (stable v1.66.3 to v1.95.5). UPDATE_NOTE set for this version: one beep naming the biggest

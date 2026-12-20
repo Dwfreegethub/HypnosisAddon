@@ -13,6 +13,25 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.95.8 · 20 December 2026
+
+- **The stable update, again:** v1.95.6 and v1.95.7 below (the orgasm, moan and *call me Mistress* fixes) are now on stable too.
+  If you already saw the last update's note, you get a short one about these fixes instead of the whole note again.
+
+## v1.95.7 · 20 December 2026
+
+- **Fixed:** with some other add-ons, ECHS could miss your orgasm, so *"kneel until you orgasm"* and *"whenever you orgasm, …"*
+  didn't let go or go off, and a trigger's next step (*"then lie down until you orgasm"*) never came. ECHS now also sees it by
+  the game's own orgasm line in the room.
+
+## v1.95.6 · 20 December 2026
+
+- **Fixed:** *"moan for me"* left her mouth open in the moan. A moan is a moment now: her mouth goes back after a few seconds,
+  unless she was given another face since.
+- **Better:** the popup's Suggestions tab has a line to lift each speech rule: *"you don't have to call me Mistress anymore"* under
+  *call me Mistress*, *"you can say no again"* under *never say no*, and *"you may speak freely"* for all of them. The Mistress
+  one used to be hidden behind ↺. Only the hypnotist needs the update for this one.
+
 ## v1.95.5 · 20 December 2026
 
 - **The stable update.** Everything from v1.66.4 to v1.95.4 below is now on stable. The newest things to try, with lines to
