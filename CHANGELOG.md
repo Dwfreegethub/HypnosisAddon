@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.95.8 · 20 December 2026
+
+- **The stable update, again:** v1.95.6 and v1.95.7 below (the orgasm, moan and *call me Mistress* fixes) are now on stable too.
+  If you already saw the last update's note, you get a short one about these fixes instead of the whole note again.
+
 ## v1.95.7 · 20 December 2026
 
 - **Fixed:** with some other add-ons, ECHS could miss your orgasm, so *"kneel until you orgasm"* and *"whenever you orgasm, …"*

@@ -37,6 +37,16 @@ check("due: from before the feature", update.updateNoticeDue("1.15.0", undefined
 check("note: written for this version", update.updateNoteText(update.UPDATE_NOTE.version) === update.UPDATE_NOTE.text, "the note's own text");
 check("note: other version falls back", update.updateNoteText("9.9.9") === "ECHS was updated to v9.9.9.", "the plain fallback");
 check("note has no HTML of its own", !/[<>&]/.test(update.UPDATE_NOTE.text), "plain words (the chat line is HTML)");
+// A fix right after a release (v1.95.8): who saw the release's note gets the short one, not the whole note again.
+{
+	const v = update.UPDATE_NOTE.version, short = update.UPDATE_NOTE.short;
+	if (short) {
+		check("short: someone who saw the release before gets the short note", update.updateNoteText(v, short.after), short.text);
+		check("short: someone further back gets the whole note", update.updateNoteText(v, "1.66.3"), update.UPDATE_NOTE.text);
+		check("short: no record gets the whole note", update.updateNoteText(v, undefined), update.UPDATE_NOTE.text);
+		check("short note has no HTML either", !/[<>&]/.test(short.text), "plain words");
+	}
+}
 
 // The real thing: an existing player on a new stable version.
 storage.markWelcomeShown();
