@@ -2010,15 +2010,26 @@ function takeAttempt(sender: number, message: Record<string, any>, group: boolea
 		decline(sender, "Someone else is already working on them.");
 		return;
 	}
+	// The same hypnotist again while she is still being asked, or while it runs (v1.95.3, security, DW 2026-12-20):
+	// it used to start over, with another line on her screen and a fresh minute on her box, so a modified client
+	// could keep the box up, and fill her chat, as long as it liked. Now it waits.
+	if (!group && session.hypnotistId === sender && (session.phase === "AttemptMade" || session.phase === "InductionInProgress")) {
+		decline(sender, session.phase === "AttemptMade" ? "They are already being asked: wait for their answer." : "The attempt is still running — wait for it to land or miss.");
+		return;
+	}
 	// A group call must not wipe a one-on-one induction this hypnotist already has going, nor the
 	// tries it has spent (v1.52.0): the fresh session below would.
 	if (group && session.phase !== "Idle" && !(session.phase === "CooldownRequired" && answer.kind === "toy")) {
 		decline(sender, session.phase === "CooldownRequired" ? "Not yet — try again later." : "You are already working on them one-on-one.");
 		return;
 	}
+	// A fresh attempt after a miss by the same hypnotist keeps her count of tries (v1.95.3): ECHS sends a retry
+	// there, and a fresh one used to reset the count, so the cooldown never came.
+	const triesSoFar = session.phase === "AttemptFailed" && session.hypnotistId === sender ? session.attempts : 0;
 	clearTimers();
 	newSession();
 	session.hypnotistId = sender;
+	session.attempts = triesSoFar;
 	session.phase = "AttemptMade";
 	session.groupCall = group;
 	// Honour the claim HERE, once, against trust as it stands at the attempt — the rung and

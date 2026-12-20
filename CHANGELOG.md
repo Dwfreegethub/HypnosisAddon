@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.95.3 · 20 December 2026
+
+- **Safer:** someone already trying to hypnotize you can't start over while you are still being asked, so your chat
+  can't be filled with the same request and the box can't be kept up. And starting over after a miss no longer gives
+  them fresh tries: the cooldown comes as it should.
+
 ## v1.95.2 · 20 December 2026
 
 - **Fairer:** a hypnotist's practice only grows from people they really tried to put under, one try at a time, so

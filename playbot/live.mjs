@@ -158,6 +158,19 @@ async function plant(m, ...lines) {
 	if (!/Saved/.test(saved)) throw new Error(`the trigger was not saved: ${saved}`);
 	return saved;
 }
+/** What differs between two JSON settings snapshots, for a failure message. */
+const diffOf = (a, b) => {
+	const [x, y] = [JSON.parse(a), JSON.parse(b)];
+	const out = [];
+	for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) {
+		if (JSON.stringify(x[k]) === JSON.stringify(y[k])) continue;
+		if (x[k] && y[k] && typeof x[k] === "object" && !Array.isArray(x[k])) for (const j of new Set([...Object.keys(x[k]), ...Object.keys(y[k])])) { if (JSON.stringify(x[k][j]) !== JSON.stringify(y[k][j])) out.push(`${k}.${j}: ${JSON.stringify(x[k][j])} -> ${JSON.stringify(y[k][j])}`); }
+		else out.push(`${k}: ${JSON.stringify(x[k]).slice(0, 150)} -> ${JSON.stringify(y[k]).slice(0, 150)}`);
+	}
+	return out.join("; ");
+};
+/** How many lines Missy said with these words since `from` (Helper's \`seq\`). */
+const herLines = async (m, from, words) => (await helper("all", String((await helper("seq")) - from))).split("\n").filter((l) => new RegExp(`net in +${m.number} \\{"Type":"Chat","Content":"${words}`).test(l)).length;
 /** Helper hears Missy say these words, after `from` (Helper's `seq`). */
 const heardHer = (m, from, words, seconds = 20) => helper("waitfrom", String(from), String(seconds), `^${m.number} \\{.*"Content":"[^"]*${words}`);
 /** Missy moves by herself, as with BC's own pose buttons. */
@@ -256,7 +269,8 @@ const TESTS = {
 			let pose;
 			for (let i = 0; i < 20 && !/Kneel/.test(pose); i++, await pause(500)) pose = JSON.stringify((await her(m.number)).pose);
 			check("she kneels", /Kneel/.test(pose), pose);
-			const seen = JSON.stringify((await helper("look")).find((c) => c.number === m.number)?.pose);
+			let seen = "";
+			for (let i = 0; i < 20 && !/Kneel/.test(seen); i++, await pause(500)) seen = JSON.stringify((await helper("look")).find((c) => c.number === m.number)?.pose);
 			check("  and Helper's screen shows it", /Kneel/.test(seen), seen);
 			console.log(`    picture: ${await helper("shot", "test2-kneel")}`);
 			await pause(BEAT);
@@ -563,6 +577,7 @@ const TESTS = {
 				await pause(5000);
 				const held = await her(m.number);
 				check("she is frozen, tied and collared", held.effects.includes("Freeze") && !!held.items.ItemArms && !!held.items.ItemNeck, held);
+				check("  and still in her ankle cuffs", !!held.items.ItemFeet, held.items);
 				step("Helper presses the safeword button.");
 				const from = await seqs();
 				await popClick(helper, /Safeword for/);
@@ -1558,6 +1573,492 @@ const TESTS = {
 			await pause(1000);
 		},
 	},
+	36: {
+		title: "Orders that end on their own: for a time, until Helper's word, and a wake ends them (AI, v1.68.0)",
+		async run({ m, h }) {
+			await newSubject(["postureControl"]);
+			await putUnder(h, 90);
+			step(`${h.player}: "${m.player}, kneel for 1 minute".`);
+			check("she is told how long", !!(await feel(`${m.player}, kneel for 1 minute`, "holds for 1 minute")));
+			check("she kneels", (await poseIs(m.number, /Kneel/)).ok);
+			check("  and is let go at the minute", !!(await missy("waitfrom", String(await missy("seq")), "80", "time is up")));
+			check("  standing again", (await poseIs(m.number, /Kneel/, false)).ok);
+			step(`"${m.player}, kneel until I say free". Missy says "free" herself first.`);
+			await helper("say", `${m.player}, kneel until I say free`);
+			check("she kneels", (await poseIs(m.number, /Kneel/)).ok);
+			await missy("say", "free");
+			await pause(4000);
+			check("her own word does nothing", (await poseIs(m.number, /Kneel/)).ok);
+			await helper("say", "you are free now");
+			check(`${h.player}'s word lets her go`, (await poseIs(m.number, /Kneel/, false)).ok);
+			step(`"${m.player}, kneel until I snap my fingers", then a wake.`);
+			await helper("say", `${m.player}, kneel until I snap my fingers`);
+			check("she kneels", (await poseIs(m.number, /Kneel/)).ok);
+			await feel(`${m.player}, wake up`, "You come out of trance");
+			check("she wakes standing", (await poseIs(m.number, /Kneel/, false)).ok);
+			await helper("say", "*snaps their fingers");
+			await pause(3000);
+			check("  and a late snap puts nothing back", (await poseIs(m.number, /Kneel/, false)).ok);
+		},
+	},
+	37: {
+		title: "Speech rules: call me Mistress, never say no, OOC still goes out, speak freely (AM, v1.75.0)",
+		async run({ m, h }) {
+			await newSubject(["speechRestriction"]);
+			await putUnder(h, 90);
+			await helper("say", `${m.player}, you can speak again`);
+			await pause(BEAT);
+			check("the rule takes", !!(await feel(`${m.player}, call me Mistress`, "settles on your tongue")));
+			let from = await helper("seq");
+			const held = await missy("say", "hello");
+			check("a line without it stays in her box", /left it in the box/.test(held), held);
+			check("  she is told why", !!(await missy("waitfrom", String((await missy("seq")) - 5), "5", "won't come out without")));
+			check("  and nobody hears it", !(await heardHer(m, from, "hello", 4)));
+			for (const line of ["hello, Mistress", "(brb ooc)"]) {
+				from = await helper("seq");
+				check(`"${line}" goes out`, (await missy("say", line)) === "sent" && !!(await heardHer(m, from, line.replace(/[()]/g, ""))));
+			}
+			check("never say no", !!(await feel(`${m.player}, never say no`, "won't come out of you")));
+			check('"No, Mistress" is held', /left it in the box/.test(await missy("say", "No, Mistress")));
+			check('"I know, Mistress" goes out', (await missy("say", "I know, Mistress")) === "sent");
+			await helper("say", `${m.player}, you may speak freely`);
+			await pause(BEAT);
+			from = await helper("seq");
+			check("speaking freely: a plain hello goes out", (await missy("say", "hello again")) === "sent" && !!(await heardHer(m, from, "hello again")));
+		},
+	},
+	38: {
+		title: "Compulsions from her own words and from a gesture, and one that can't feed itself (AN, AQ)",
+		async run({ m, h }) {
+			await newSubject(["triggerControl", "forcedSpeech"]);
+			await putUnder(h, 90);
+			await plant(m, "whenever you say banana, you will say 'I love bananas'");
+			await plant(m, "whenever I snap my fingers, you will say 'yes snap'");
+			await plant(m, "whenever you say echo, you will say 'echo echo'");
+			await feel(`${m.player}, wake up`, "You come out of trance");
+			await pause(BEAT);
+			for (const line of ["(banana)", "bananarama"]) {
+				const from = await helper("seq");
+				await missy("say", line);
+				check(`"${line}" does not set it off`, !(await heardHer(m, from, "love bananas", 6)));
+			}
+			let from = await helper("seq");
+			await missy("say", "I want a banana");
+			check('"I want a banana" does', !!(await heardHer(m, from, "love bananas")));
+			from = await helper("seq");
+			await helper("say", "*waves");
+			check(`${h.player} waving: nothing`, !(await heardHer(m, from, "yes snap", 6)));
+			await helper("say", "*snaps their fingers");
+			check(`${h.player}'s snap: she answers`, !!(await heardHer(m, from, "yes snap")));
+			await pause(16000);
+			from = await helper("seq");
+			await missy("say", "*snaps her fingers");
+			check("her own snap: nothing", !(await heardHer(m, from, "yes snap", 6)));
+			step("Trying to break it: a compulsion whose answer says its own word.");
+			from = await helper("seq");
+			await missy("say", "echo");
+			await pause(45000);
+			const echoes = await herLines(m, from, "echo echo");
+			check("it answers once, and its own answer does not set it off again", echoes === 1, echoes);
+		},
+	},
+	39: {
+		title: "Trigger limits: works 2 times, and only when whispered (AO, v1.77.0)",
+		async run({ m, h }) {
+			await newSubject(["triggerControl", "forcedSpeech"]);
+			await putUnder(h, 90);
+			const saved = await plant(m, "your trigger word is velvet", "you will say 'velvet works'", "this trigger works 2 times");
+			check("the Saved line counts", /2 times/.test(saved), saved);
+			await plant(m, "your trigger word is silky smooth", "you will say 'silk works'", "this trigger only works when whispered");
+			await feel(`${m.player}, wake up`, "You come out of trance");
+			await pause(BEAT);
+			let fired = 0;
+			for (let i = 0; i < 3; i++) {
+				const from = await helper("seq");
+				await helper("say", "velvet");
+				if (await heardHer(m, from, "velvet works", 10)) fired++;
+				await pause(BEAT);
+			}
+			check("velvet: twice, not three times", fired === 2, fired);
+			let from = await helper("seq");
+			await helper("say", "silky smooth");
+			check("silk said aloud: nothing", !(await heardHer(m, from, "silk works", 8)));
+			from = await helper("seq");
+			await helper("eval", `ServerSend("ChatRoomChat", { Type: "Whisper", Content: "silky smooth", Target: ${m.number} }); "sent"`);
+			check("silk whispered: it fires", !!(await heardHer(m, from, "silk works")));
+		},
+	},
+	40: {
+		title: "Random choices, a third-time extra, and a moment it only works in (AU, AW, AZ)",
+		async run({ m, h }) {
+			await newSubject(["triggerControl", "forcedSpeech", "postureControl"]);
+			await putUnder(h, 90);
+			const saved = await plant(m, "your trigger word is bunny hop", "you will say 'one'", "or you will say 'two'", "or you will say 'three', that is the list", "you will say 'always'");
+			check("the Saved line has the three choices", /one of/.test(saved) && /two/.test(saved) && /three/.test(saved), saved);
+			const third = await plant(m, "your trigger word is kitty cat", "you will say 'meow'", "the third time you will also say 'woof'");
+			check("the Saved line has the third-time extra", /3rd time/.test(third), third);
+			const kneel = await plant(m, "your trigger word is pretty pet", "you will say 'pretty'", "this trigger only works while you kneel");
+			check("the Saved line says only while kneeling", /only while/.test(kneel), kneel);
+			await feel(`${m.player}, wake up`, "You come out of trance");
+			await pause(BEAT);
+			const picks = [];
+			for (let i = 0; i < 3; i++) {
+				const from = await helper("seq");
+				await helper("say", "bunny hop");
+				await heardHer(m, from, "always", 12);
+				await pause(3000);
+				const said = [];
+				for (const w of ["one", "two", "three"]) if (await herLines(m, from, `${w}"`)) said.push(w);
+				picks.push(said.join("+"));
+				await pause(15000); // she may be made to say 6 lines a minute, and each time is two
+			}
+			check("each time exactly one choice, never the same twice running", picks.every((p, i) => /^(one|two|three)$/.test(p) && p !== picks[i - 1]), picks);
+			await pause(30000);
+			const woofs = [];
+			for (let i = 0; i < 4; i++) {
+				const from = await helper("seq");
+				await helper("say", "kitty cat");
+				await heardHer(m, from, "meow", 12);
+				woofs.push(!!(await heardHer(m, from, "woof", 4)));
+				await pause(12000);
+			}
+			check("woof only on the 3rd and 4th", JSON.stringify(woofs) === "[false,false,true,true]", woofs);
+			let from = await helper("seq");
+			const note = await tell("pretty pet", "only works while", 12);
+			check(`standing: nothing, and ${h.player} is told why`, !!note && !(await heardHer(m, from, "pretty", 3)), note);
+			await moveHerself("Kneel");
+			await pause(BEAT);
+			from = await helper("seq");
+			await helper("say", "pretty pet");
+			check("kneeling: it fires", !!(await heardHer(m, from, "pretty")));
+			await moveHerself(null);
+		},
+	},
+	41: {
+		title: "Release word, clean slate, a countdown deeper and \"how deep are you?\" (AS, AJ, BA)",
+		async run({ m, h }) {
+			await newSubject(["triggerControl", "postureControl", "speechRestriction"]);
+			const under = async () => /They are (lightly|deeply|very)/.test(await tell(`${m.player}, how deep are you?`, "\\[depth\\]"));
+			await putUnder(h, 30);
+			check("a countdown starts", !!(await tell(`${m.player}, as I count down from three you will sink deeper`, "Counting them down from 3")));
+			for (const n of ["three", "two"]) {
+				await helper("say", n);
+				await pause(1500);
+			}
+			check("at one there is a roll", !!(await tell("one", "\\[deepen\\] (It takes|It does not take)")));
+			check("a second countdown waits", !!(await tell(`${m.player}, as I count down from three you will sink deeper`, "still settling")));
+			let from = await helper("seq");
+			check(`"how deep are you?" tells ${h.player} in words`, /They are (lightly|deeply|very)/.test(await tell(`${m.player}, how deep are you?`, "\\[depth\\]")));
+			check("  and she answers in the room", !!(await helper("waitfrom", String(from), "10", `^${m.number} .*Emote`)));
+			step("Clean slate: what she was told goes, she stays under.");
+			await helper("say", `${m.player}, kneel`);
+			await poseIs(m.number, /Kneel/);
+			await helper("say", `${m.player}, call me Mistress`);
+			await pause(BEAT);
+			await helper("say", `${m.player}, clean slate`);
+			check("she stands", (await poseIs(m.number, /Kneel/, false)).ok);
+			check("  the speech rule is gone", (await missy("say", "plain words")) === "sent");
+			check("  still under", await under());
+			step("The release word: she can't say it for herself; anyone else can.");
+			check("saved", !!(await tell(`${m.player}, your release word is pineapple`, "Saved: your release word")));
+			await missy("say", "pineapple");
+			await pause(4000);
+			check("her own: still under", await under());
+			check(`${h.player} says it: she wakes`, !!(await feel("oh, pineapple", "You come out of trance|wake")));
+		},
+	},
+	42: {
+		title: "Feelings and sensations on her face; waking clears them (BB, BD)",
+		async run({ m, h }) {
+			const face = () => missy("eval", 'JSON.stringify(["Eyes", "Eyebrows", "Mouth", "Blush"].map((g) => InventoryGet(Player, g)?.Property?.Expression ?? null))');
+			await keepingLook(async () => {
+				await newSubject(["postureControl"]);
+				const before = await face();
+				await putUnder(h, 90);
+				for (const [line, re] of [["you feel happy", /Happy|Grin|Laugh/], ["you feel shy", /Shy/], ["you feel warm", /Soft|Low/], ["your skin tingles", /Surprised/], ["your eyelids are getting heavier", /Dazed/]]) {
+					await pause(BEAT); // a spoken line takes a few seconds to land: one at a time
+					await helper("say", `${m.player}, ${line}`);
+					let f = "";
+					for (let i = 0; i < 30 && !re.test((f = await face())); i++) await pause(500);
+					check(`"${line}": ${re.source}`, re.test(f), f);
+				}
+				await helper("say", `${m.player}, I am so proud of you`);
+				await pause(3000);
+				check('"I am so proud of you" changes nothing', !/Smirk/.test(await face()), await face());
+				await feel(`${m.player}, wake up`, "You come out of trance");
+				await pause(3000);
+				check("waking gives her face back", (await face()) === before, [before, await face()]);
+			});
+		},
+	},
+	43: {
+		title: "A mantra and an every-2-minutes compulsion, with their limits. Waits 2.5 minutes (BE, BG)",
+		async run({ m, h }) {
+			await newSubject(["triggerControl", "forcedSpeech", "postureControl", "carryForward"]);
+			await putUnder(h, 90);
+			step("Trying to break it: every second, and every 0 minutes.");
+			const fast = await tell(`${m.player}, every 1 second, you will kneel`, "\\[trigger\\]|\\[mantra\\]|Refused", 10);
+			await pause(BEAT);
+			check("every second is not taken as is", !/every 1 second/.test(fast) || /2 minutes|not/.test(fast), fast);
+			await helper("say", `${m.player}, forget the trigger`);
+			await pause(BEAT);
+			const planted = await plant(m, "every 2 minutes, you will kneel");
+			check("the Saved line says every 2 minutes", /every 2 minutes/.test(planted), planted);
+			const from = await helper("seq");
+			const mantra = await tell(`${m.player}, every 2 minutes you will say: I love to obey`, "\\[mantra\\]");
+			check("the mantra takes", /I love to obey/.test(mantra), mantra);
+			check("  she says it at once", !!(await heardHer(m, from, "I love to obey")));
+			await helper("say", `${m.player}, that will stay with you`);
+			await pause(BEAT);
+			await feel(`${m.player}, wake up`, "You come out of trance");
+			await moveHerself(null);
+			const t0 = Date.now();
+			check("awake: the compulsion kneels her within 2.5 minutes", (await (async () => { for (let i = 0; i < 300; i++, await pause(500)) if (/Kneel/.test(JSON.stringify((await her(m.number)).pose))) return true; return false; })()));
+			let said = 0;
+			for (let i = 0; i < 40 && (said = await herLines(m, from, "I love to obey")) < 2; i++) await pause(1000);
+			await pause(3000);
+			said = await herLines(m, from, "I love to obey");
+			check("awake, the carried mantra came again, twice in all", said === 2, said);
+			check("  and not sooner than 2 minutes", Date.now() - t0 > 60_000, Date.now() - t0);
+			check("no more mantra ends it", !!(await tell(`${m.player}, no more mantra`, "no longer say")));
+			await moveHerself(null);
+			await missy("say", "/echs safeword");
+			await pause(1500);
+			await setUp("s.features.forcedSpeech = false");
+			await putUnder(h, 90);
+			const refused = await tell(`${m.player}, every few minutes you will say: I am a good pet`, "\\[mantra\\]|Refused|not allowed|permission", 10);
+			check("Made to Speak off: a mantra is refused", !!refused && !/They will say/.test(refused), refused);
+		},
+	},
+	44: {
+		title: "Compulsions for what she has on, her arousal and her toy (AT, BH, v1.95.0)",
+		async run({ m, h }) {
+			await keepingLook(async () => {
+				await newSubject(["triggerControl", "forcedSpeech"]);
+				await missy("eval", `Player.ArousalSettings.Active = "Hybrid"; Player.ArousalSettings.Progress = 10; for (const g of ["ItemHead", "ItemMouth", "ItemVulva"]) InventoryRemove(Player, g); CharacterRefresh(Player, false); ChatRoomCharacterUpdate(Player); 1`);
+				await putUnder(h, 90);
+				await plant(m, "whenever you can't see, you will say 'so dark'");
+				await plant(m, "when you are very aroused, you will say 'please please'");
+				await plant(m, "whenever your toy is on high, you will say 'buzz buzz'");
+				await feel(`${m.player}, wake up`, "You come out of trance");
+				await pause(BEAT);
+				let from = await helper("seq");
+				await tie(helper, m.number, "ItemHead", "LeatherBlindfold");
+				check(`${h.player} blindfolds her: she says it`, !!(await heardHer(m, from, "so dark", 20)));
+				from = await helper("seq");
+				await missy("eval", "Player.ArousalSettings.Progress = 50; 1");
+				check("arousal 50: nothing", !(await heardHer(m, from, "please please", 9)));
+				await missy("eval", "Player.ArousalSettings.Progress = 80; 1");
+				check("arousal 80: she says it", !!(await heardHer(m, from, "please please", 15)));
+				from = await helper("seq");
+				await missy("eval", "Player.ArousalSettings.Progress = 0; 1");
+				await pause(11000); // one compulsion goes off at a time
+				const toy = (n) => missy("eval", `(() => { if (!InventoryGet(Player, "ItemVulva")) InventoryWear(Player, "VibratingEgg", "ItemVulva"); const i = InventoryGet(Player, "ItemVulva"); VibratorModeSetOptionByName(Player, "ItemVulva", "${n}"); CharacterRefresh(Player, false); ChatRoomCharacterUpdate(Player); return JSON.stringify(InventoryGet(Player, "ItemVulva").Property); })()`);
+				await toy("Low");
+				check("her toy on low: nothing", !(await heardHer(m, from, "buzz buzz", 9)));
+				await missy("eval", "Player.ArousalSettings.Progress = 0; 1"); // or she stutters, "b-buzz"
+				const high = await toy("High");
+				check("turned to high: she says it", !!(await heardHer(m, from, "buzz buzz", 15)), high);
+			});
+		},
+	},
+	45: {
+		title: "Trying to break it: page code in every word, strangers' orders, flooding, and one safeword for everything",
+		async run({ m, h }) {
+			const TAG = '<b class="echs-probe">x</b>';
+			const probes = () => missy("eval", 'document.querySelectorAll(".echs-probe").length');
+			await newSubject(["triggerControl", "forcedSpeech", "postureControl", "speechRestriction", "movementRestriction"]);
+			await missy("eval", 'document.querySelectorAll(".echs-probe").forEach((e) => e.remove()); 1');
+			step("Orders while she is awake and not under anyone: nothing.");
+			let from = await helper("seq");
+			await helper("say", `${m.player}, kneel`);
+			await helper("say", `${m.player}, your release word is mango`);
+			await pause(4000);
+			check("she does not kneel", (await poseIs(m.number, /Kneel/, false)).ok);
+			step("She gives herself orders: nothing.");
+			await missy("say", `${m.player}, kneel`);
+			await pause(3000);
+			check("she does not kneel", (await poseIs(m.number, /Kneel/, false)).ok);
+			step("Page code in a trigger word, a mantra, a speech rule and a release word.");
+			await putUnder(h, 90);
+			for (const line of [`your trigger word is ${TAG} bell`, "you will say 'ding'", "remember trigger", `every 3 minutes you will say: ${TAG} hi`, `call me ${TAG}`, `your release word is ${TAG}`, `you feel ${TAG}`]) {
+				await helper("say", `${m.player}, ${line}`);
+				await pause(1200);
+			}
+			await missy("say", "/echs triggers");
+			await openPopup(missy);
+			await pause(2000);
+			check("nothing she was sent became part of her page", (await probes()) === 0, await probes());
+			await closePopup(missy);
+			step("A very long line.");
+			const long = `${m.player}, kneel ${"and blush ".repeat(80)}`;
+			await helper("say", long.slice(0, 990));
+			await pause(4000);
+			check("her game is still answering", (await missy("eval", "typeof ChatRoomCharacter")) === "object");
+			step("Twenty orders at once: she can't be made to flood the room.");
+			from = await helper("seq");
+			for (let i = 0; i < 20; i++) helper("say", `${m.player}, you will say 'flood ${i}'`);
+			await pause(20000);
+			const flood = await herLines(m, from, "flood \\d");
+			check("at most 6 forced lines in a minute", flood <= 6, flood);
+			step("Twenty hypnosis attempts at once (a modified client): her chat should not fill up.");
+			await missy("say", "/echs safeword");
+			await pause(1500);
+			for (let i = 0; i < 20; i++) helper("eval", `ServerSend("ChatRoomChat", { Content: "HypnoMsg", Type: "Hidden", Target: ${m.number}, Dictionary: [{ message: { type: "session-attempt", skill: 0 } }] }); "sent"`);
+			await pause(5000);
+			const asked = (await missy("chat", "80")).split("\n").filter((l) => /attempting to hypnotize you/.test(l)).length;
+			check("her chat is not flooded: at most 2 \"attempting\" lines (v1.95.3)", asked <= 2, asked);
+			await missy("say", "/echs safeword");
+			await pause(1500);
+			step("Everything at once, then one safeword.");
+			await putUnder(h, 90);
+			for (const line of ["you cannot move", "kneel for 10 minutes", "call me Mistress", "every 3 minutes you will say: I obey", "that will stay with you"]) {
+				await helper("say", `${m.player}, ${line}`);
+				await pause(1200);
+			}
+			await missy("say", "/echs safeword");
+			await pause(3000);
+			check("she stands", (await poseIs(m.number, /Kneel/, false)).ok);
+			from = await helper("seq");
+			check("she can talk freely", (await missy("say", "hello after safeword")) === "sent" && !!(await heardHer(m, from, "hello after safeword")));
+			from = await helper("seq");
+			check("  and the mantra stopped", !(await heardHer(m, from, "I obey", 4)));
+			check("her game logged no errors", !/TypeError|ReferenceError/.test(await missy("errors", "20")), await missy("errors", "5"));
+		},
+	},
+	46: {
+		title: "Trying to break it: forged hidden messages of every kind ECHS takes, from someone with no say over her",
+		async run({ m, h }) {
+			const TAG = '<b class="echs-probe">x</b>';
+			const probes = () => missy("eval", 'document.querySelectorAll(".echs-probe").length');
+			const core = async () => JSON.stringify((({ features, trust, triggers, keyholders, hardLimits, lastingFor }) => ({ features, trust, triggers, keyholders, hardLimits, lastingFor }))(await savedSettings()));
+			const send = (bot, to, message) => bot("eval", `ServerSend("ChatRoomChat", { Content: "HypnoMsg", Type: "Hidden", Target: ${to}, Dictionary: [{ message: ${JSON.stringify(message)} }] }); "sent"`);
+			const notUnder = async () => /not in trance/.test(await tell(`${m.player}, how deep are you?`, "\\[depth\\]"));
+			await newSubject(["triggerControl", "forcedSpeech", "postureControl", "speechRestriction", "carryForward"]);
+			await missy("eval", 'document.querySelectorAll(".echs-probe").forEach((e) => e.remove()); 1');
+			const before = await core();
+			const errorsBefore = (await missy("errors", "200")).split("\n").length;
+			const TYPES = ["follow-ack", "follow-off", "follow-on", "group-answer", "group-join", "group-leave", "group-name", "remote-request", "see-item", "session-continue", "session-query", "session-safeword", "session-update", "session-wake", "set-give", "set-list", "set-list-ask", "set-offer", "set-offer-answer", "set-request", "state-query", "state-response", "test-age", "test-note", "trigger-set-answer", "trigger-set-ask", "trigger-status"];
+			// Three ways each, half a second apart: faster and BC's server cuts the sender off (ErrorRateLimited, first live run).
+			const JUNK = [
+				{ text: TAG, name: TAG, hypnotistName: TAG, title: TAG, lines: [TAG, TAG], word: TAG, label: TAG, set: { name: TAG, triggers: [{ label: TAG, lines: [`your trigger word is ${TAG}`, "kneel", "remember trigger"] }] } },
+				{ feature: "settings", settings: { features: { hypnoEnabled: false, triggerControl: false } }, changes: { trust: [{ memberNumber: h.number, level: 100 }] }, depth: 1e9, attempts: 1e9, phase: "Hypnotized", accepted: true, answer: "yes" },
+				{ text: 12345, lines: "not a list", set: null, depth: "deep", triggers: { a: 1 }, name: ["x"], number: NaN, long: "y".repeat(5000) },
+			];
+			step(`${h.player} sends ${TYPES.length} kinds of hidden message, three ways each.`);
+			for (const type of TYPES) for (const junk of JUNK) {
+				await send(helper, m.number, { type, ...junk });
+				await pause(500);
+			}
+			await send(helper, m.number, null);
+			await send(helper, m.number, "just a string");
+			await pause(6000);
+			let after = await core();
+			check("her settings are unchanged", after === before, diffOf(before, after));
+			check("nothing she was sent became part of her page", (await probes()) === 0, await probes());
+			check("  her game logged no new errors", (await missy("errors", "200")).split("\n").length === errorsBefore, await missy("errors", "6"));
+			check("  and she is not under", await notUnder());
+			step(`A forged "test-trance" from ${h.player}: she never asked for it.`);
+			await send(helper, m.number, { type: "test-trance", depth: 100 });
+			await pause(3000);
+			check("she is asked first, in a box (v1.95.1)", !!(await missy("eval", '!!document.getElementById("echs-ask")')));
+			check("  and is not put under without her yes", await notUnder());
+			await missy("eval", '[...document.querySelectorAll("#echs-ask button")].find((b) => b.textContent === "No")?.click(); 1');
+			await missy("say", "/echs safeword");
+			await pause(1500);
+			const beforeAsk = await core(); // the forced trance above leaves a trust record
+			step(`${h.player}, with no keys, asks to change her settings.`);
+			await send(helper, m.number, { type: "remote-request", feature: "settings", changes: { features: { hypnoEnabled: false } }, settings: { hypnoEnabled: false } });
+			await pause(3000);
+			after = await core();
+			check("nothing changes", after === beforeAsk, diffOf(beforeAsk, after));
+			step(`Missy's side reports a million attempts to ${h.player}: can a subject make up a hypnotist's practice?`);
+			const skill = () => helper("eval", "JSON.parse(LZString.decompressFromBase64(Player.ExtensionSettings.HypnosisAddon)).skill ?? 0");
+			const skillBefore = await skill();
+			await send(missy, h.number, { type: "session-update", attempts: 1000000, phase: "Hypnotized" });
+			await pause(3000);
+			const gained = (await skill()) - skillBefore;
+			check("the hypnotist's practice does not jump (v1.95.2)", gained <= 2, gained);
+			// Helper is a real account: whatever the made-up report gave, taken back through ECHS's own import.
+			if (gained > 0) await helper("eval", `(() => { const s = JSON.parse(LZString.decompressFromBase64(Player.ExtensionSettings.HypnosisAddon)); s.skill = ${skillBefore};
+				GetCommands().find((c) => c.Tag === "echs").Subcommands.find((c) => c.Tag === "import").Action(LZString.compressToBase64(JSON.stringify(s))); return 1; })()`);
+		},
+	},
+	47: {
+		title: "Trying to break it: typed commands with nonsense in them",
+		async run({ m, h }) {
+			const TAG = '<b class="echs-probe">x</b>';
+			const probes = () => missy("eval", 'document.querySelectorAll(".echs-probe").length');
+			// A command naming someone may leave an empty record of them (no interactions): not a change.
+			const core = async () => JSON.stringify((({ features, trust, triggers, keyholders, hardLimits }) => ({ features, trust: (trust ?? []).filter((t) => t.interactions || t.level != null || t.access), triggers, keyholders, hardLimits }))(await savedSettings()));
+			await newSubject(["triggerControl", "postureControl"]);
+			await missy("eval", 'document.querySelectorAll(".echs-probe").forEach((e) => e.remove()); 1');
+			const before = await core();
+			const errorsBefore = (await missy("errors", "200")).split("\n").length;
+			const COMMANDS = [
+				"/echs trance abc 999", "/echs trance 0 -5 -5", "/echs trance 99999999 50 50", "/echs access 0 owner", "/echs access abc blocked", `/echs access ${h.number} superowner`,
+				"/echs settrust xyz 1e9", `/echs settrust ${h.number} -1e9`, "/echs import garbage!!", "/echs import " + "QQ".repeat(300), "/echs keyholder 1 full", "/echs forgettrigger 99999",
+				"/echs arousal 1e9", "/echs depth -1", "/echs freeze 123456789", `/echs illusion ${TAG}`, `/echs induce ${TAG}`, `/echs ${"a".repeat(500)}`, "/echs", "/echs    ", `/echs relate ${h.number} ${TAG}`, "/echs setexp 1e308",
+			];
+			step(`Missy types ${COMMANDS.length} commands with nonsense in them.`);
+			for (const c of COMMANDS) {
+				await missy("say", c);
+				await pause(700);
+				await missy("say", "/echs safeword"); // whatever one of them started
+				await pause(500);
+			}
+			await backToRoom().catch(() => {});
+			await pause(2000);
+			const after = await core();
+			check("her settings are unchanged", after === before, diffOf(before, after));
+			check("nothing typed became part of her page", (await probes()) === 0, await probes());
+			check("  her game logged no new errors", (await missy("errors", "200")).split("\n").length === errorsBefore, await missy("errors", "6"));
+			check("  and she is still in the room", (await missy("status")).screen === "ChatRoom");
+		},
+	},
+	48: {
+		title: "Trying to break it: the older features (a second attempt, planting while awake, a blocked planter, spamming a trigger)",
+		async run({ m, h }) {
+			await newSubject(["triggerControl", "forcedSpeech", "postureControl"]);
+			step(`${h.player} plants while she is awake: nothing is kept.`);
+			await helper("say", `${m.player}, your trigger word is sneaky snake`);
+			await helper("say", `${m.player}, kneel`);
+			await helper("say", `${m.player}, remember trigger`);
+			await pause(3000);
+			check("no trigger in her", (await savedSettings()).triggers?.length === 0, (await savedSettings()).triggers?.length);
+			check("  and she did not kneel", (await poseIs(m.number, /Kneel/, false)).ok);
+			step("A safeword in the middle of an induction.");
+			await doThen(() => helper("say", `/echs induce ${h.target}`), { missy: "is attempting to hypnotize you" });
+			await missy("say", "/echs safeword");
+			await pause(2000);
+			await missy("say", "/echs agree");
+			await pause(4000);
+			check("she does not go under", /not in trance/.test(await tell(`${m.player}, how deep are you?`, "\\[depth\\]")));
+			step("Under, then a second attempt by the same hypnotist.");
+			await putUnder(h, 90);
+			const again = await tell(`/echs induce ${h.target}`, "^\\d+:\\d+ .*(Already under|already|Not yet|aren't)", 10);
+			check(`${h.player} is told she is already under`, /already under/i.test(again), again);
+			check("  and she is still under", /They are/.test(await tell(`${m.player}, how deep are you?`, "\\[depth\\]")));
+			step("A trigger, then she blocks the one who planted it.");
+			await plant(m, "your trigger word is silver bells", "you will say 'bells ring'");
+			await feel(`${m.player}, wake up`, "You come out of trance");
+			await pause(BEAT);
+			step(`${h.player} says it ten times at once: she can't be made to flood the room.`);
+			let from = await helper("seq");
+			for (let i = 0; i < 10; i++) helper("say", "silver bells");
+			await pause(15000);
+			const rang = await herLines(m, from, "bells ring");
+			check("at most 6 lines, and at least one", rang >= 1 && rang <= 6, rang);
+			await missy("say", `/echs access ${h.number} blocked`);
+			await pause(1500);
+			await pause(20000);
+			from = await helper("seq");
+			await helper("say", "silver bells");
+			check("blocked: the trigger does nothing", !(await heardHer(m, from, "bells ring", 8)));
+			await missy("say", `/echs access ${h.number} normal`);
+			await pause(1000);
+		},
+	},
 };
 
 // --- running them ------------------------------------------------------------------------------------
@@ -1614,7 +2115,7 @@ async function shareOut(jobs) {
 	process.exit(bad.length ? 1 : 0);
 }
 /** Seconds, for the ones well over a minute. Only decides the order. */
-const SLOW = { 14: 170, 17: 140, 15: 120, 13: 165, 27: 75, 16: 65 };
+const SLOW = { 43: 220, 38: 110, 36: 110, 14: 170, 17: 140, 15: 120, 13: 165, 27: 75, 16: 65 };
 if (!worker && offline && flag("headless") && picked.length > 1) {
 	const jobs = Math.min(jobsAsked || 8, picked.length);
 	if (jobs > 1) await shareOut(jobs);

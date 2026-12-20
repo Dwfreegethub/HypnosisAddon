@@ -350,5 +350,31 @@ check("  still cooling down", phase(), "CooldownRequired");
 session.safeword();
 storage.setMaxAttempts(2);
 
+// --- a modified client: repeats, and a fresh attempt instead of a retry (v1.95.3, security) ---------
+{
+	const local = [];
+	const was = globalThis.ChatRoomSendLocal;
+	globalThis.ChatRoomSendLocal = (t) => local.push(String(t));
+	session.safeword();
+	local.length = 0;
+	incoming(HYP, { type: "session-attempt", hypnotistName: "GameBot" });
+	const asked = local.filter((t) => /attempting to hypnotize you/.test(t)).length;
+	sent.length = 0;
+	for (let i = 0; i < 20; i++) incoming(HYP, { type: "session-attempt", hypnotistName: "GameBot" });
+	check("twenty repeats while she is asked: still one line on her screen", local.filter((t) => /attempting to hypnotize you/.test(t)).length, asked);
+	check("  each one turned down", sent.filter((m) => /already being asked/.test(m.refusedReason ?? "")).length, 20);
+	check("  still waiting for her answer", phase(), "AttemptMade");
+	session.answerPrompt("ignore");
+	incoming(HYP, { type: "session-attempt", hypnotistName: "GameBot" });
+	check("a repeat while it runs: still running", phase(), "InductionInProgress");
+	runRoll();
+	check("the miss: one of two", tally(), "1/2");
+	attempt(); // a fresh attempt, where ECHS would send a retry
+	runRoll();
+	check("a fresh attempt after a miss does not reset her count: cooldown", phase(), "CooldownRequired");
+	globalThis.ChatRoomSendLocal = was;
+	session.safeword();
+}
+
 console.log(`attempts: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);
