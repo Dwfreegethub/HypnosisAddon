@@ -47,6 +47,13 @@ export type FlavorKey =
 	| "arms-relax"
 	/** A pose matched and was permitted, and BC did not take it — bondage, most likely. */
 	| "pose-blocked"
+	// Feelings (v1.89.0): a feeling with its face. Suggestion ids too.
+	| "feel-happy"
+	| "feel-giggly"
+	| "feel-shy"
+	| "feel-proud"
+	| "feel-obedient"
+	| "feel-release"
 	// Her face (v1.11.0). Each is a suggestion id as well.
 	| "tongue-hang"
 	| "tongue-out"
@@ -251,6 +258,13 @@ const PUBLIC_LINES: Partial<Record<FlavorKey, string[]>> = {
 	"mouth-parted": ["{name}'s lips part softly."],
 	"lip-bite": ["{name} catches {their} lower lip between {their} teeth."],
 	smile: ["A slow, dreamy smile spreads across {name}'s face."],
+	// Feelings (v1.89.0): what the room can see of each.
+	"feel-happy": ["{name} lights up, a warm, easy smile spreading across {their} face.", "{name} glows, quietly and plainly happy."],
+	"feel-giggly": ["{name} dissolves into helpless giggles, cheeks going pink.", "A giggle bubbles out of {name}, and then another."],
+	"feel-shy": ["{name} blushes and looks away, suddenly bashful.", "{name} goes pink and shy, peeking up through {their} lashes."],
+	"feel-proud": ["{name} straightens, a pleased little smirk on {their} lips.", "{name} looks very pleased with {themselves}."],
+	"feel-obedient": ["{name}'s face goes soft and dreamy, waiting to be told.", "{name} looks up, eager and docile."],
+	"feel-release": ["{name}'s face settles back to {their} own."],
 	grin: ["{name} breaks into a wide, helpless grin."],
 	smirk: ["One corner of {name}'s mouth curls up into a smirk."],
 	pout: ["{name}'s lower lip pushes out into a pout."],
@@ -420,6 +434,28 @@ const LINES: Record<FlavorKey, string[]> = {
 	"mouth-parted": ["Your lips part on their own, just a little."],
 	"lip-bite": ["Your teeth find your lower lip and hold it."],
 	smile: ["A smile spreads across your face before you know why. It feels good to wear it."],
+	// Feelings (v1.89.0, job17 item 16): hers, in the second person.
+	"feel-happy": [
+		"Happiness wells up in you, warm and simple. You can't help smiling.",
+		"Everything feels good. You are happy, and it shows on your face.",
+	],
+	"feel-giggly": [
+		"A giggle rises in you and won't stay down. Everything is a little bit funny.",
+		"You feel bubbly and silly, and the giggles keep escaping.",
+	],
+	"feel-shy": [
+		"Shyness washes over you. Your cheeks go warm and you can't quite meet anyone's eyes.",
+		"You feel small and bashful, and very aware of being looked at.",
+	],
+	"feel-proud": [
+		"Pride swells in your chest. You did well, and you know it.",
+		"You feel proud of yourself, and you can't hide how pleased you are.",
+	],
+	"feel-obedient": [
+		"A soft, eager wish to obey settles over you. You want to be told what to do.",
+		"You feel docile and willing, waiting for the next word.",
+	],
+	"feel-release": ["The feeling ebbs away, and your face is your own again."],
 	grin: ["You grin, wide and helpless, and can't stop."],
 	smirk: ["One side of your mouth curls up, all on its own."],
 	pout: ["Your lower lip pushes out into a pout."],

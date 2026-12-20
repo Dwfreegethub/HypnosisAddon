@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.89.0 · 20 December 2026
+
+- **New:** feelings. *"Missy, you feel happy"*, or *giggly*, *shy*, *proud*, *obedient* (also *"you are so happy"*, *"you're
+  bashful"*, *"you are docile"*…). She is told how it feels, her face shows it (shy: shy eyes and a deep blush; proud: a smirk and
+  raised brows…), and the room sees it. It lasts like a face: until *"the feeling fades"*, *"relax your face"*, another feeling, or
+  waking. Needs Posture Control, as faces do, and a trigger can hold one.
+
 ## v1.88.0 · 20 December 2026
 
 - **New:** counting her down. *"Missy, as I count down from five you will sink deeper"* (or *"I will count you down from ten"*),

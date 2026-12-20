@@ -228,6 +228,8 @@ The subject's face changes the way they are told, and everyone in the room sees 
 | *"cry"* · *"cry for me"* · *"tears roll down your cheeks"* | Tears (since v1.16.5). Not *"cry out"*. |
 | *"dry your eyes"* · *"wipe your mouth"* | — *release* (drool and tears) |
 | *"relax your face"* · *"your face relaxes"* | — *release* (the whole face) |
+| *"you feel happy"* · *"you feel giggly"* · *"you feel shy"* · *"you feel proud"* · *"you feel obedient"* | **A feeling** (since v1.89.0): the subject feels it, their face shows it, and the room sees it. Happy: a smile, soft brows, a light blush. Giggly: laughing, brows up, pink cheeks. Shy: shy eyes, a deep blush. Proud: a smirk, brows up. Obedient: dreamy eyes, lips parted. Also *"you are so happy"*, *"you're bashful"*, *"you feel silly"*, *"you are docile"*. A new feeling replaces the last. |
+| *"the feeling fades"* · *"you feel like yourself again"* · *"you are no longer shy"* | — *release* (the feeling) |
 
 **A face lasts until it is let go or the subject wakes.** Waking, the safeword, or turning hypnosis off puts the face back as it was before, and *"that will stay with you"* does not carry it past the wake. If the subject has spiral eyes on (Trance Defaults), *"close your eyes"* closes them and *"open your eyes"* brings the spirals back. A face the subject changes themselves in the meantime is theirs, and is left alone. A face can also be a trigger's action, like any other suggestion.
 
