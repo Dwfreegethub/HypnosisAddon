@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.95.1. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.95.2. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -8743,7 +8743,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.95.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.95.2", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -8798,7 +8798,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.95.1", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.95.2", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -11841,7 +11841,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const name = roomName(sender);
     tellPlayer(`${hypnotistExpiryFlavor(name)} The trance has run its course and ended.`);
   }
+  function noteReachedFor(memberNumber, fresh = true, now = Date.now()) {
+    const was = reachedFor.get(memberNumber);
+    reachedFor.set(memberNumber, { at: now, under: !fresh && !!was && now - was.at < REACH_MS && was.under });
+  }
+  function reachOpen(memberNumber, now = Date.now()) {
+    const r = reachedFor.get(memberNumber);
+    return r && now - r.at < REACH_MS ? r : null;
+  }
   function requestAttempt(memberNumber) {
+    noteReachedFor(memberNumber);
     sendHiddenMessage(
       { type: "session-attempt", hypnotistName: displayNameOf(Player) || "Someone", skill: skillValue() },
       memberNumber
@@ -11849,6 +11858,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     log(`sent session-attempt to ${memberNumber} (skill ${skillValue().toFixed(1)})`);
   }
   function requestContinue(memberNumber) {
+    noteReachedFor(memberNumber, false);
     sendHiddenMessage({ type: "session-continue" }, memberNumber);
     log(`sent session-continue to ${memberNumber}`);
   }
@@ -11889,9 +11899,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     registerHiddenHandler("session-update", (sender, message) => {
       const prev = lastReported.get(sender);
       const newAttempts = Number(message.attempts ?? 0);
-      const gained = newAttempts - (prev?.attempts ?? 0);
-      if (gained > 0) addSkill(SKILL_ATTEMPT_CREDIT * gained);
-      if (message.phase === "Hypnotized" && prev?.phase !== "Hypnotized" && !message.handedOver) addSkill(SKILL_SUCCESS_CREDIT);
+      const gained = Number.isFinite(newAttempts) ? newAttempts - (prev?.attempts ?? 0) : 0;
+      const reach = reachOpen(sender);
+      if (reach && gained > 0) addSkill(SKILL_ATTEMPT_CREDIT);
+      if (reach && !reach.under && message.phase === "Hypnotized" && prev?.phase !== "Hypnotized" && !message.handedOver) {
+        reach.under = true;
+        addSkill(SKILL_SUCCESS_CREDIT);
+      }
       reportMissToHypnotist(sender, message, prev);
       reportExpiryToHypnotist(sender, message);
       reportRefusalToHypnotist(sender, message);
@@ -11915,7 +11929,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       lastReported.set(sender, view);
     });
   }
-  var SKILL_ATTEMPT_CREDIT, SKILL_SUCCESS_CREDIT, views, lastReported, lastInduced;
+  var SKILL_ATTEMPT_CREDIT, SKILL_SUCCESS_CREDIT, views, lastReported, REACH_MS, reachedFor, lastInduced;
   var init_session_view = __esm({
     "src/session-view.ts"() {
       "use strict";
@@ -11929,6 +11943,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       SKILL_SUCCESS_CREDIT = 1;
       views = /* @__PURE__ */ new Map();
       lastReported = /* @__PURE__ */ new Map();
+      REACH_MS = 15 * 6e4;
+      reachedFor = /* @__PURE__ */ new Map();
       lastInduced = null;
     }
   });
@@ -14925,7 +14941,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current4, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current4 = "1.95.1", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current4 = "1.95.2", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current4)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current4, lastSeen, freshInstall, dev);
@@ -15293,6 +15309,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       else if (!versionAtLeast(peer.version, GROUP_MIN_VERSION)) next.skipped.push({ id, why: "their ECHS is too old" });
       else next.pending.add(id);
     }
+    for (const id of next.pending) noteReachedFor(id);
     if (!next.pending.size) {
       const bits = [next.skipped.length ? `skipped: ${describeSkipped(next.skipped)}` : "", next.noEchs ? withoutEchs(next.noEchs) : ""].filter(Boolean);
       return `Nobody here can be reached${bits.length ? ` (${bits.join("; ")})` : ""}.`;
@@ -26525,7 +26542,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.2"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -26598,7 +26615,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.2"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -32337,7 +32354,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.95.1"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.95.2"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -33816,7 +33833,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.95.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.95.2"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -33845,7 +33862,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.95.1"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.95.2"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -33980,14 +33997,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.95.1"})`);
+      info(`script loaded (v${"1.95.2"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.95.1",
+          version: "1.95.2",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -34246,10 +34263,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.95.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.95.2"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.95.1";
+    page2.__ECHS_LOADED__ = "1.95.2";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();
