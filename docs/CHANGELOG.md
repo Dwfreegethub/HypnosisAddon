@@ -18,6 +18,21 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-20 (v1.95.0) — Her own state: arousal, toy speed, logging in, back from away
+
+DW job18 item 7 (job17 26), 2026-12-20. Arousal and toy speed are "worn" states (worn-states.ts), not a kind of their own: the
+5 s poll already fires a worn state on the change from not-so to so, rests it 15 s, ignores what was already so at planting, and
+"this trigger only works while" (trigger-moment.ts) reads the same table, so both came for nothing. Arousal reads BC's
+ArousalSettings.Progress (0 when the meter is Inactive): aroused 40, very-aroused 70, edge 90, and "arousal:N" for a number (a
+fourth key form beside tag: and item:). Toy speed reads BC's Property.Intensity on a Vibrating item: vibe-high (2+), vibe-max (3);
+both listed before "vibe", whose "your toy is on" would otherwise take "your toy is on max". "Speeds up" reads as reaching high: a
+change of speed is no state, and a one-poll true would break holds that ask wornNow. Login and back-from-away are a new own kind
+"back" (backHow login/away). Login: BC's LoginResponse, counted only if the time last online (localStorage per member, written by
+the compulsion poll at most once a minute) is 5 minutes or more ago, so a reload or reconnect is not one; it fires in the first
+room after it (ChatRoomSync + 2.5 s). Away: away.ts now tells listeners when input comes after 10 minutes away; fired only in a
+room. The orgasm reading's "you come" now leaves "you come online" alone. test/own-state.mjs (17); worn and compulsion-kinds get
+samples (arousal samples are meter values; a higher level is allowed to count as the lower ones).
+
 ### Added 2026-12-20 (v1.94.0) — "Every 20 minutes, …" compulsions
 
 DW job18 item 6 (job17 18), 2026-12-20. DW: their number with a 2-minute floor (over 5 or 10); no number is a fresh pick, 3 to

@@ -48,6 +48,8 @@ import {
 	unstutter,
 	noteArrival,
 	noteLeave,
+	noteLogin,
+	noteInRoomAfterLogin,
 	noteOwnEntry,
 	noteOwnOrgasm,
 	noteOwnWords,
@@ -437,6 +439,10 @@ function lastRoom(set?: string | null): string | null {
 safely("room entry hook", () => {
 	modApi.hookFunction("ChatRoomSync", 10, ((args: [any], next: (a: [any]) => any) => {
 		const result = next(args);
+		// "Whenever you log in" (v1.95.0) goes off in the first room after a login.
+		setTimeout(() => {
+			if (ServerPlayerIsInChatRoom?.()) noteInRoomAfterLogin();
+		}, 2500);
 		try {
 			const name = typeof args[0]?.Name === "string" ? args[0].Name : "";
 			// BC's ChatRoomSync is async and may still turn the room down, so it counts only once she is in.
@@ -449,6 +455,16 @@ safely("room entry hook", () => {
 			}
 		} catch (err) {
 			warn("room entry check failed:", err);
+		}
+		return result;
+	}) as any);
+	// A login (v1.95.0): voice.ts decides whether it was one after time offline.
+	modApi.hookFunction("LoginResponse", 10, ((args: any[], next: (a: any[]) => any) => {
+		const result = next(args);
+		try {
+			if (typeof Player?.MemberNumber === "number") noteLogin();
+		} catch (err) {
+			warn("login check failed:", err);
 		}
 		return result;
 	}) as any);

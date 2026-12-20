@@ -213,6 +213,8 @@ export interface Trigger {
 	roomName?: string;
 	/** `say` (v1.76.0): the word or words she must say, as wordKey keeps them ("thank you"). */
 	sayWord?: string;
+	/** `back` (v1.95.0): "login" (she logs in after time offline) or "away" (she comes back to the keyboard). */
+	backHow?: "login" | "away";
 	/** `emote` (v1.79.0): the gesture an emote must have, as compulsion-kinds.ts keeps it ("snap ~ fingers"). */
 	emote?: string;
 	/** `worn` (v1.82.0): what she must have on, as worn-states.ts keeps it ("blind", "tag:pet", "item:leather collar"). */

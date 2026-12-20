@@ -44,6 +44,23 @@ function gagEffects(): string[] {
 	return table && typeof table === "object" ? Object.keys(table) : ["GagVeryLight", "GagEasy", "GagLight", "GagNormal", "GagMedium", "GagHeavy", "GagVeryHeavy", "GagTotal", "GagTotal2", "GagTotal3", "GagTotal4"];
 }
 
+/** The fastest a running toy she has on is set to: -1 off, 0 low, 1 medium, 2 high, 3 max (BC's Intensity). */
+function toySpeed(items: any[]): number {
+	let top = -1;
+	for (const i of items) {
+		const n = i?.Property?.Intensity;
+		if (typeof n === "number" && hasEffect(i, ["Vibrating"]) && n > top) top = n;
+	}
+	return top;
+}
+/** Her arousal meter, 0 to 100 (BC's ArousalSettings.Progress); 0 when the meter is off. */
+export function arousalNow(): number {
+	const a = (globalThis as any).Player?.ArousalSettings;
+	if (!a || a.Active === "Inactive") return 0;
+	return typeof a.Progress === "number" ? a.Progress : 0;
+}
+
+const TOY = String.raw`your (?:vibrator|vibe|toy|egg|plug)`;
 const BOUND = String.raw`(?:tied|bound|cuffed|restrained|locked|chained|tied up|bound up)`;
 const FREED = String.raw`(?:free|freed|untied|unbound|released|uncuffed|unlocked)`;
 
@@ -121,12 +138,55 @@ export const WORN_STATES: WornState[] = [
 		says: { on: "{s} are plugged", off: "{s} are unplugged" },
 		test: anyEffect(["IsPlugged"]),
 	},
+	// Toy speed (v1.95.0, DW job18 item 7): from BC's own Intensity on a running toy. "High" counts high or max.
+	{
+		key: "vibe-max",
+		on: [String.raw`${TOY} (?:is|goes|turns|gets turned|is turned|is set) (?:up )?(?:on |to )?(?:max|maximum|full|full power|the highest)`],
+		off: [String.raw`${TOY} (?:is turned |turns |goes |comes )?down from (?:max|maximum|full)`],
+		says: { on: "{p} toy is on max", off: "{p} toy comes down from max" },
+		test: (items) => toySpeed(items) >= 3,
+	},
+	{
+		key: "vibe-high",
+		on: [String.raw`${TOY} (?:is|goes|turns|gets turned|is turned|is set) (?:up )?(?:on |to )?high`, String.raw`${TOY} (?:speeds|is turned) up`],
+		off: [String.raw`${TOY} (?:slows down|is turned down|turns down|goes down)`],
+		says: { on: "{p} toy is on high or more", off: "{p} toy slows down" },
+		test: (items) => toySpeed(items) >= 2,
+	},
 	{
 		key: "vibe",
 		on: [String.raw`your (?:vibrator|vibe|toy|egg|plug) (?:is|turns|starts|comes|gets turned) (?:on|running|buzzing|vibrating)`, "you are vibrating"],
 		off: [String.raw`your (?:vibrator|vibe|toy|egg|plug) (?:stops|turns off|is (?:off|turned off|switched off))`],
 		says: { on: "{p} toy is running", off: "{p} toy stops" },
 		test: anyEffect(["Vibrating"]),
+	},
+	// Her arousal (v1.95.0, DW job18 item 7): BC's arousal meter, when it rises past the level. "your arousal
+	// reaches 50" is read below as "arousal:50".
+	{
+		key: "edge",
+		on: [
+			String.raw`you are (?:close to|near|at|on|right at) the edge`,
+			String.raw`you are (?:about to|close to|near to|ready to) (?:cum|come|orgasm|climax)`,
+			String.raw`you are close to (?:cumming|coming|orgasm|climax)`,
+			"you are edging",
+		],
+		off: [String.raw`you are (?:no longer|not) (?:close to|near|at) the edge`],
+		says: { on: "{s} are close to the edge", off: "{s} are no longer close to the edge" },
+		test: () => arousalNow() >= 90,
+	},
+	{
+		key: "very-aroused",
+		on: [String.raw`you are (?:very|really|so|highly|extremely) (?:aroused|turned on|horny)`, String.raw`you get (?:very|really|so) (?:aroused|turned on|horny)`],
+		off: [String.raw`you are no longer (?:very|so) (?:aroused|turned on|horny)`],
+		says: { on: "{s} are very aroused", off: "{s} are no longer very aroused" },
+		test: () => arousalNow() >= 70,
+	},
+	{
+		key: "aroused",
+		on: [String.raw`you (?:are|get|become) (?:aroused|turned on|horny)`],
+		off: [String.raw`you are no longer (?:aroused|turned on|horny)`, String.raw`your arousal (?:fades|is gone|drains away)`],
+		says: { on: "{s} are aroused", off: "{s} are no longer aroused" },
+		test: () => arousalNow() >= 40,
 	},
 	{
 		key: "collar",
@@ -158,6 +218,8 @@ export function wornKey(kind: "state" | "tag" | "item", what: string): string {
 /** Is a kept key any good? */
 export function isWornKey(v: unknown): boolean {
 	if (typeof v !== "string" || !v || v.length > 60) return false;
+	const level = /^arousal:(\d{1,3})$/.exec(v);
+	if (level) return Number(level[1]) >= 1 && Number(level[1]) <= 100;
 	const m = /^(tag|item):([a-z0-9 ]+)$/.exec(v);
 	return m ? !!m[2].trim() : WORN_STATES.some((w) => w.key === v);
 }
@@ -191,6 +253,13 @@ export function wornPatterns(lead: string, rest: string): WornPattern[] {
 			add(String.raw`\b${lead} ${OFF_WEAR} ${ARTICLE} ${s.nouns}\b`, () => s.key, true);
 		}
 	}
+	// "your arousal reaches 50" (v1.95.0): the meter passing a number.
+	const level = (m: RegExpExecArray) => {
+		const n = Number(m[1]);
+		return n >= 1 && n <= 100 ? `arousal:${n}` : null;
+	};
+	add(String.raw`\b${lead} your arousal (?:reaches|hits|passes|gets to|goes (?:over|above|past)|is (?:at|over|above)|climbs (?:to|past|over)) (\d{1,3})(?: ?%| percent)?`, level, false);
+	add(String.raw`\b${lead} your arousal (?:drops|falls|goes) (?:below|under) (\d{1,3})(?: ?%| percent)?`, level, true);
 	add(String.raw`\b${lead} ${WEAR} ${TAGGED}\b`, (m) => wornKey("tag", m[1]), false);
 	add(String.raw`\b${lead} ${TAGGED} ${COMES_OFF}`, (m) => wornKey("tag", m[1]), true);
 	const named = (m: RegExpExecArray) => {
@@ -219,6 +288,7 @@ export function describeWorn(worn: string, off: boolean, subject: "you" | "they"
 	const state = WORN_STATES.find((w) => w.key === worn);
 	if (state) return (off ? state.says.off : state.says.on).replace("{s}", subject).replace("{p}", p);
 	const [kind, what] = [worn.slice(0, worn.indexOf(":")), worn.slice(worn.indexOf(":") + 1)];
+	if (kind === "arousal") return off ? `${p} arousal drops below ${what}%` : `${p} arousal reaches ${what}%`;
 	if (kind === "tag") return off ? `something tagged "${what}" comes off` : `${subject} wear something tagged "${what}"`;
 	return off ? `"${what}" comes off ${subject === "you" ? "you" : "them"}` : `${subject} wear "${what}"`;
 }
@@ -238,6 +308,7 @@ export function wornNow(worn: string, items: any[] = wornItems()): boolean {
 	if (state) return state.test(items);
 	const at = worn.indexOf(":");
 	const kind = worn.slice(0, at), what = worn.slice(at + 1);
+	if (kind === "arousal") return arousalNow() >= Number(what);
 	if (kind === "tag") {
 		const tag = `[echs:${what}]`;
 		return items.some((i) => [i?.Craft?.Name, i?.Craft?.Description].some((t) => String(t ?? "").toLowerCase().replace(/\s+/g, "").includes(tag.replace(/\s+/g, ""))));
