@@ -13,6 +13,14 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.88.0 · 20 December 2026
+
+- **New:** counting her down. *"Missy, as I count down from five you will sink deeper"* (or *"I will count you down from ten"*),
+  then *"five"*, *"four"*… *"one"*, no name needed for the numbers. On *one* it is one try at taking her deeper, with a better
+  chance than a plain *"sink deeper"*, and a much better one if she is fighting it. It works once every 10 minutes.
+- **New:** *"Missy, how deep are you?"* (or *how far under are you*). She answers aloud in the room, in her own words for how deep
+  she is, and her hypnotist is told: lightly under, deeply under or very deep. Only the one she is under with can ask.
+
 ## v1.87.0 · 19 December 2026
 
 - **New:** a trigger can work only in certain moments. *"Missy, this trigger only works while you kneel"* (or on all fours, arms

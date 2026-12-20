@@ -31,6 +31,8 @@ export interface SubjectSession {
 	 * from the hypnotist has landed since. DW: 60 seconds AND at least one command between them. */
 	lastDeepenAt: number;
 	landedSinceDeepen: boolean;
+	/** When her last countdown deeper rolled (v1.88.0, count-wake.ts): one every 10 minutes (DW). */
+	lastCountDownAt: number;
 	/** When she last struggled, fighting (v0.97.0): at most one struggle roll a minute, whether a
 	 * missed deepening or her own /echs fight set it off. */
 	lastStruggleAt: number;
@@ -98,6 +100,7 @@ function freshSession(): SubjectSession {
 		hypnotizedAt: 0,
 		lastDeepenAt: 0,
 		landedSinceDeepen: true,
+		lastCountDownAt: 0,
 		lastStruggleAt: 0,
 		promptName: "",
 		promptExpiresAt: 0,

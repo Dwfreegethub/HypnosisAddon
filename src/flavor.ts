@@ -982,6 +982,16 @@ export function gentleWakeStartLine(): string {
 	]);
 }
 
+/** One number of a countdown deeper (v1.88.0): hers only, the roll comes on "one". */
+export function countSinkLine(): string {
+	return pick([
+		"Down... a little further with the number.",
+		"Each number draws you lower, softer, quieter.",
+		"Sinking with the count. Nothing to do but listen.",
+		"Lower... and the next number will take you lower still.",
+	]);
+}
+
 export function gentleRiseLine(): string {
 	return pick([
 		"Rising... a little lighter now.",
