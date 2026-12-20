@@ -50,6 +50,8 @@ When you have someone under (and nobody has you under), it becomes **Safeword fo
 
 ## People
 
+![The popup's People tab](images/popup-people.png)
+
 Everyone else in the room who runs ECHS. **Click a name** to type the induction for them, `/echs induce Missy`; press Enter to start it. They still choose, on their own screen, how to respond.
 
 **Everyone in the room**, at the top, types `/echs group` (since v1.52.0): one call to everyone here at once. Each decides on their own screen, and you get one summary. See [Everyone at once](How-Inductions-Work#9-everyone-at-once-group-hypnosis).
@@ -62,6 +64,8 @@ While you have a group (since v1.53.0) the top shows it instead: who is in it an
 * Players who untick **Show others that I run ECHS** (Settings → General) are not listed. See [What it shares](#what-it-shares-and-with-whom).
 
 ## Suggestions (while someone is under you)
+
+![The popup's Suggestions tab](images/popup-suggestions.png)
 
 Everything you can say to them, in groups you open and close with **+** and **−**:
 
@@ -93,6 +97,8 @@ While someone is under you, their ECHS tells yours which kinds of suggestion the
 
 ## Me (while someone is hypnotizing you)
 
+![The popup's Me tab](images/popup-me.png)
+
 * **Someone is trying to hypnotize you:** *Agree*, *Ignore* or *Fight*. They are never told which. While ECHS's box is on the screen, the window folds up to its top bar and the Safeword button and moves out of the way, so it never covers the box. It opens again once you answer.
 * **While the induction runs:** what you chose, and the other two answers to change it. After a miss: that it missed (*1 of 2*). Your answer still counts if they try again, and you can still change it.
 * **While you are under:** who has you, your depth in the names the Depth tab uses (*Drifting*, *Yielding*…), and *Wake*, *Fight it* (push back up, and fight going deeper), *Let it* (stop resisting), *Drift* (neither help nor resist going deeper) and *What is on me* (`/echs effects`). They type `/echs wake`, `fight`, `agree`, `ignore` and `effects`. When your time is up and you are asked, **Stay** appears too.
@@ -100,6 +106,8 @@ While someone is under you, their ECHS tells yours which kinds of suggestion the
 * Under the [Extreme lock](Settings-Reference#the-extreme-lock), your depth line is hidden, as it is everywhere else.
 
 ## Triggers
+
+![The popup's Triggers tab](images/popup-triggers.png)
 
 Three parts. Each line types with the right name, as on Suggestions. **Triggers in you** comes first when anything is planted in you, and isn't shown when nothing is.
 
@@ -129,6 +137,8 @@ Lines that need finishing end where you type on, and the status line says what's
 
 ## Sets
 
+![The popup's Sets tab](images/popup-sets.png)
+
 Your **trigger sets** (since v1.26.0; their own tab since v1.29.1, on Triggers before). Several triggers saved under one name, planted in one go. With someone under you, type a name and press **record from …**, then plant triggers the usual way, each ending with *remember trigger*. Each line you say to them is marked as it is kept (✓) or left out (✗): only lines ECHS reads as planting are kept, whether or not that trigger took on them, since it may take on someone else. A trigger cancelled, or given nothing to do, is left out. Up to 10 triggers in a set. **stop and save** keeps it; **cancel** throws it away.
 
 Your sets are listed at the top, with **plant in …** (whoever is under you), **lines** (what it says) and **forget** (click twice). Planting asks their ECHS first: by their **Trigger sets** setting it asks them, goes ahead, or refuses. Then the lines are said for you, one every 4 seconds, with their name in front. Typing anything yourself stops it, and a trigger half-said is let go. When it is done, the line at the bottom says how many triggers took, from their own list. Their ECHS must be v1.26.0 or newer.
@@ -147,6 +157,8 @@ Your sets are listed at the top, with **plant in …** (whoever is under you), *
 
 ## Access
 
+![The popup's Access tab](images/popup-access.png)
+
 Called **Keys** before v1.17.0. When you hold someone's keys, **Settings you hold keys to** comes first on the tab. When someone gives you keys, changes your level or takes them back, a line in chat says so.
 
 **Your keyholders:** your BC owner, the people you've named, and everyone else here, each with **Give keys: minimal · moderate · full**. Each button types its own level; the level they hold now is highlighted. Anyone who holds your keys also has **Take keys back**. These type the `/echs keyholder` command, like everything else; press Enter. The last changes made to your settings are listed underneath. See [Keyholders](Consent-and-Safety#keyholders-someone-who-can-change-your-settings-for-you).
@@ -160,6 +172,8 @@ If you hold someone's keys, their list shows under **Who can hypnotize them**, r
 **Settings you hold keys to:** for anyone here who has given you their keys, their tick boxes from four settings tabs, and a row of buttons for each choice on their Inductions tab and for their screen effect (the spiral), eyes, eye colour and pulse colour. **Clicking one asks their ECHS to switch it**; it doesn't type anything, because there is no chat line for it. The line at the bottom of the window says *Asked…* and then their answer: *Done: …*, *Refused: …*, or that their ECHS did not answer. Whatever your level of keys can't do is faded, and clicking a faded box only says which keys it needs, without asking: with **minimal** keys, boxes that are off and every choice but the one that switches it off; with **moderate**, the Permissions and Triggers boxes that are off, and toy mode, auto-answer and who toy mode is for. With **full** keys there is more: their Triggers tab choices, **Stats** (how fast trust fades) and **Depth**. Depth and Stats start folded; click the heading to open one. A number (a depth, or minutes a fired trigger lasts) has step buttons (**−20 −5 +5 +20** for a depth, **−60 −5 +5 +60** minutes) instead of a row of choices. **Planted in them** (full keys, folded at first) lists their triggers: the word only if you planted it or they show their own words, who planted it, and what it does. **forget** takes two clicks; if it's faded, clicking it says why (they trust the planter at least as much as you, they planted it themselves, it's holding them, or their Extreme lock is on). With **full** keys there is also **lock who holds their keys** (if you're their BC owner it happens at once; otherwise they must accept; **unlock** takes two clicks), and **start Extreme for them** or **extend their Extreme lock** (they see the full warning and must accept). Their other keyholders are listed too, each with **take their keys back**: they get a popup and must accept, unless you're their BC owner (then it's two clicks and happens at once). And **lock their settings**: they get a popup and must accept. Once locked, the window says who locked them, and any full keyholder sees **unlock their settings** (click it twice). If their Extreme lock is on, **end their Extreme lock** appears: click it twice.
 
 ## Commands
+
+![The popup's Commands tab](images/popup-commands.png)
 
 Every `/echs` command in groups: **Hypnosis**, **Your data**, **Checking things** (and, in the Hypno Testing room only, **Testing room only**). Each shows what it does. A command that needs something after it, like a name, types with a space at the end so you can carry on. All of them are on **[Commands](Commands)** too.
 

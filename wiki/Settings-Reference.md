@@ -50,6 +50,8 @@ Every feature needs both its permission ticked **and** your trance at least as d
 
 ## 1. Permissions Tab
 
+![The Permissions tab](images/settings-permissions.png)
+
 What others may do to you. Everything here is off until you turn it on.
 
 **At the top, always in view:**
@@ -105,6 +107,8 @@ What others may do to you. Everything here is off until you turn it on.
 
 ## 2. Inductions Tab
 
+![The Inductions tab](images/settings-inductions.png)
+
 How someone gets you under: how many tries they get, whether you are asked, and how deep they can take you.
 
 * **Attempts before they must wait:** 2 or 3 attempts before a 10-minute cooldown (default: 2). Giving that hypnotist your keys, at any level, ends their cooldown at once.
@@ -125,6 +129,8 @@ How someone gets you under: how many tries they get, whether you are asked, and 
 ---
 
 ## 3. Trance Defaults Tab
+
+![The Trance Defaults tab](images/settings-trance.png)
 
 Defines baseline states that engage automatically when an induction succeeds, before verbal suggestions are spoken.
 
@@ -150,6 +156,8 @@ Under the list:
 
 ## 4. Awareness Tab
 
+![The Awareness tab](images/settings-awareness.png)
+
 Controls perceptual filtering — what your character can be hypnotically made not to notice. These hide **chat messages** only. Your own screen still shows your real body; making it show your old clothes is the separate **Clothing Illusion** permission.
 
 * **Clothing Changes:** Suppresses chat notices when items of clothing are removed or replaced.
@@ -161,6 +169,8 @@ Controls perceptual filtering — what your character can be hypnotically made n
 ---
 
 ## 5. Triggers Tab
+
+![The Triggers tab](images/settings-triggers.png)
 
 Manages long-term suggestions and conditioned words. One scrolling page: the tick boxes, then the choices under them.
 
@@ -184,9 +194,13 @@ Manages long-term suggestions and conditioned words. One scrolling page: the tic
 * **Trigger sets:** What happens when a hypnotist plants a saved set of triggers in you (since v1.26.0; *Ask me each time · Accept them · Refuse them*; default: *Ask me each time*). *Ask* shows a box with **Let them** and **Not now** (no answer in 30 seconds is Not now). Each trigger in the set is still planted the usual way, so your other settings still decide each one; this only decides whether a set may be started. Triggers typed one at a time are not affected. The Extreme template sets *Accept them*; a keyholder with full keys can change it. With *Trigger setup* hidden, the box doesn't say the set's name.
 * **Routines:** What happens when a hypnotist runs a saved routine on you while you are under them (since v1.78.0; *Ask me each time · Accept them · Refuse them*; default: *Ask me each time*). A routine is lines said in order, 10 seconds or more apart; each line is still read as if typed, so your other settings decide each one. The Extreme template sets *Accept them*; a keyholder with full keys can change it.
 
+![The Sets tab](images/settings-sets.png)
+
 ---
 
 ## 6. Planted Tab
+
+![The Planted tab](images/settings-planted.png)
 
 Lists the triggers planted in you, six to a page (Prev and Next under them): who planted each one, what sets it off and what it does (or less, by your *My triggers list* setting on the Triggers tab; with *Hidden*, this tab is not shown).
 
@@ -200,6 +214,8 @@ Forget and Forget All are not affected by the session lock: removing something p
 
 ## 7. Depth Tab
 
+![The Depth tab](images/settings-depth.png)
+
 One scrolling page: a row for each feature, then *Reset to defaults*, then one choice.
 
 * **Per-Feature Depth:** Each feature needs a depth from **0 to 99**. Type the number into its box (it saves when you click away or press Enter), or use **-5** and **+5**. The tier that number falls in is shown beside it, for example *45 [Entranced]*. A feature is reachable once you are at least that deep. These are personal comfort settings, not rigid game limits.
@@ -210,6 +226,8 @@ One scrolling page: a row for each feature, then *Reset to defaults*, then one c
 ---
 
 ## 8. Stats Tab
+
+![The Stats tab](images/settings-stats.png)
 
 Always shown since v1.16.37 (it used to hide behind an **Advanced** button under the tabs). The trust list scrolls (since v1.16.38; it had pages), and the heading says how many people are on it.
 
@@ -223,6 +241,8 @@ Always shown since v1.16.37 (it used to hide behind an **Advanced** button under
 ---
 
 ## 9. General Tab
+
+![The General tab](images/settings-general.png)
 
 How ECHS behaves for you: a safety net, what you see, and what others see of you. Last in the column (new in v1.16.37; these were on Trance Defaults). **Only a full keyholder can change these**, switching off included.
 
@@ -251,9 +271,13 @@ These two are your own display choices, so no lock stops you changing them.
 
 ## 10. Setup Wizard
 
+![The setup wizard's first page](images/wizard-start.png)
+
 On fresh installs or after running a reset, opening the settings menu launches the guided **Setup Wizard**. You can re-run it at any time from within the settings interface.
 
 Every page of the wizard has a **Cancel** button that closes it without changing anything. **Skip** on the first page does the same. It cannot be opened while your settings are locked.
+
+![A question in the setup wizard](images/wizard-question.png)
 
 **The four templates** apply with one click (Extreme asks first). Anything a template does not turn on is turned off. Your own preferences — showing trigger words, firing your own, whole-word matching, release on disconnect, silencing OOC, the room seeing your reactions — are left alone.
 

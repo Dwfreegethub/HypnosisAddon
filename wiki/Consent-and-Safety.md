@@ -124,6 +124,8 @@ Off by default, and while it is off ECHS keeps nothing about it. Turn it on (Set
 
 ### Hard limits: acts you never do
 
+![The hard limits window](images/hard-limits.png)
+
 *(Since v1.50.0.)* Your permission tick boxes switch whole features off. **Hard limits** are finer: single acts you never want done, whatever else you allow. For example, Made to Act on, but never choking; undressing on, but your panties stay on. Open them with **Hard limits** at the top of the Permissions tab (at the bottom of General before v1.66.1), or `/echs limits`; the first-time setup offers them at the end.
 
 * **Yours alone.** Nobody else can change them: not your keyholders, not your BC owner, not the Extreme setup or its lock. No setup resets them. You can change them any time, even in a trance.
