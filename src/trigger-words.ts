@@ -107,6 +107,8 @@ export function parseCondition(content: string): ParsedCondition | null {
 			if (afterSuggestion(before) || (kind.startsLine && !onlyNameBefore(before))) continue;
 			if (!c.asks) return null;
 			const rest = text.slice(c.index + c.length).replace(/^\s*(?:(?:and|then|so)\s+)*/, "").trim();
+			// "Every 5 minutes, you will say …" is a mantra (mantra.ts), not an "every" compulsion (v1.94.0).
+			if (kind.kind === "often" && /\b(?:say|repeat|recite|chant)\b/.test(rest)) continue;
 			return { fireOn: kind.kind, ...c.asks, rest, ...(c.every ? { every: true } : {}) };
 		}
 	}

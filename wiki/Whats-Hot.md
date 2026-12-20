@@ -8,6 +8,13 @@ The newest things you can do with ECHS, with lines to try. The **bold** part of 
 
 ## December 2026
 
+### 🔥 Every so often
+* *"Missy, **every 20 minutes, you will kneel**"*, then *"remember trigger"*: again and again, until it's removed
+* *"**every few minutes**, …"* (3 to 5) or *"**every so often**, …"* (15 to 30), a fresh wait each time. Never faster than every 2 minutes
+* It waits while she's in a trance, and time she was away isn't made up in a burst
+
+**Full details:** [Compulsions](Triggers-and-Lasting-Effects#5-compulsions-waiting-for-something-not-a-word)
+
 ### 🔥 Her owner, and someone leaving
 * *"Missy, **when your owner comes in**, kneel"*: it goes off for whoever owns her, even a new owner. *"Your lover"* works too
 * *"Missy, **when anyone leaves**, …"*, *"**when your owner leaves**, …"*, *"when Rei walks out, …"*

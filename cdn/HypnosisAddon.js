@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.93.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.94.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -3146,6 +3146,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
   });
 
   // src/compulsion-kinds.ts
+  function oftenWaitMs(t, rand = Math.random) {
+    if (t.oftenMs) return t.oftenMs;
+    const [lo, hi] = OFTEN_RANGES[t.oftenFew ?? "few"];
+    return Math.round((lo + rand() * (hi - lo)) * 6e4);
+  }
+  function oftenWords(c) {
+    if (c.oftenMs) return `every ${describeSpan(c.oftenMs)}`;
+    return c.oftenFew === "often" ? "every so often" : "every few minutes";
+  }
   function saidWord(line, word) {
     const key2 = wordKey(word).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     return !!key2 && new RegExp(`(?:^| )${key2}(?:e?s)?(?= |$)`).test(wordKey(line));
@@ -3179,9 +3188,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const part = /\byour ([a-z]+)$/.exec(said.trim())?.[1];
     return part && BODY_PARTS[part] ? { part } : {};
   }
-  function* clause(re, text2, asks) {
+  function* clause(re, text2, asks, always = false) {
     const m = re.exec(text2);
-    if (m) yield { index: m.index, length: m[0].length, asks: asks(m), every: EVERY_LEAD.test(m[0]) };
+    if (m) yield { index: m.index, length: m[0].length, asks: asks(m), every: always || EVERY_LEAD.test(m[0]) };
   }
   function compulsionKind(kind) {
     return COMPULSION_KINDS.find((k) => k.kind === kind);
@@ -3194,7 +3203,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
     }
   }
-  var kindOf, wornWas, wornFiredAt, WORN_REST_MS, MAX_WAKE_DELAY_MS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, WHO, COND_ARRIVE, COND_LEAVE, COND_SPEAK, COND_ACTS, UNTIL_REST, ENTER_VERB, COND_ENTER_ANY, COND_ENTER_NAMED, COND_ORGASM, COND_SAY, NOT_A_NAME, wordKey, roomKey, titled, MAX_OWN_WORDS, NOT_GESTURE, COND_EMOTE_OBJ, BARE_GESTURES, COND_EMOTE_BARE, EMOTE_FILLER, gestureWords, third, isPositive, WATCHED, pick, COMPULSION_KINDS, COMPULSION_STARTS;
+  var kindOf, wornWas, wornFiredAt, WORN_REST_MS, MAX_WAKE_DELAY_MS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, OFTEN_MIN_MS, OFTEN_MAX_MS, OFTEN_RANGES, COND_OFTEN_NUM, COND_OFTEN_ONE, COND_OFTEN_FEW, COND_OFTEN_SO, COND_WAKE_NOW, WHO, COND_ARRIVE, COND_LEAVE, COND_SPEAK, COND_ACTS, UNTIL_REST, ENTER_VERB, COND_ENTER_ANY, COND_ENTER_NAMED, COND_ORGASM, COND_SAY, NOT_A_NAME, wordKey, roomKey, titled, MAX_OWN_WORDS, NOT_GESTURE, COND_EMOTE_OBJ, BARE_GESTURES, COND_EMOTE_BARE, EMOTE_FILLER, gestureWords, third, isPositive, WATCHED, pick, COMPULSION_KINDS, COMPULSION_STARTS;
   var init_compulsion_kinds = __esm({
     "src/compulsion-kinds.ts"() {
       "use strict";
@@ -3214,6 +3223,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
       WAKE_VERB = String.raw`(?:you (?:wake(?: up)?|awaken|awake|are (?:wide )?awake(?: again)?|open your eyes|come out of (?:it|trance|the trance|this))|waking(?: up)?|awakening)`;
       WAKE_LEAD = String.raw`(?:${COND_LEAD}|(?:right |just |soon |straight )?after|upon)`;
       COND_WAKE_DELAY = new RegExp(String.raw`\b(?:in |exactly |about |some )?${OPT_NUM} ${OPT_UNIT} after ${WAKE_VERB}\b`);
+      OFTEN_MIN_MS = 2 * 6e4;
+      OFTEN_MAX_MS = 7 * 864e5;
+      OFTEN_RANGES = { few: [3, 5], often: [15, 30] };
+      COND_OFTEN_NUM = new RegExp(String.raw`\bevery ${OPT_NUM} ${OPT_UNIT}\b`);
+      COND_OFTEN_ONE = /\bevery (minute|hour)\b/;
+      COND_OFTEN_FEW = /\bevery (?:few|couple of|several) minutes\b/;
+      COND_OFTEN_SO = /\b(?:every so often|(?:every )?now and (?:then|again)|from time to time|once in a while)\b/;
       COND_WAKE_NOW = new RegExp(String.raw`\b${WAKE_LEAD} ${WAKE_VERB}\b`);
       WHO = String.raw`(your (?:owner|lover)|[a-z]+)`;
       COND_ARRIVE = new RegExp(
@@ -3318,6 +3334,43 @@ One of mods you are using is using an old version of SDK. It will work for now b
             const left = nextSlot(t.clockMinute, Math.max(t.clockFrom ?? 0, now - CLOCK_LATE_MS)) - now;
             return left > 0 ? `next in ${describeSpan(left)}` : "due now";
           }
+        }),
+        kindOf({
+          kind: "often",
+          fields: {
+            oftenMs: (v) => typeof v === "number" && v >= OFTEN_MIN_MS && v <= OFTEN_MAX_MS,
+            oftenFew: (v) => v === "few" || v === "often",
+            oftenNext: isPositive
+          },
+          *read(text2) {
+            yield* clause(COND_OFTEN_NUM, text2, (m) => {
+              const ms = spanMs(m);
+              return ms ? { ms: Math.max(OFTEN_MIN_MS, Math.min(OFTEN_MAX_MS, ms)) } : null;
+            }, true);
+            yield* clause(COND_OFTEN_ONE, text2, (m) => ({ ms: m[1] === "hour" ? 36e5 : OFTEN_MIN_MS }), true);
+            yield* clause(COND_OFTEN_FEW, text2, () => ({ ms: 0, few: "few" }), true);
+            yield* clause(COND_OFTEN_SO, text2, () => ({ ms: 0, few: "often" }), true);
+          },
+          startsLine: true,
+          keep: ({ ms, few }) => ms ? { oftenMs: ms } : { oftenFew: few ?? "few" },
+          says: (c) => oftenWords(c),
+          popup: [
+            { id: "often", label: "every 20 minutes, \u2026 (repeats; never under 2 minutes)", phrase: "every 20 minutes, ", finish: 'what they will do. "Every few minutes" or "every so often" picks a fresh wait each time', sample: "every 20 minutes, you will kneel" }
+          ],
+          begin: (t, now) => {
+            t.oftenNext = now + oftenWaitMs(t);
+          },
+          // Due when its time comes; skipped, not made up, once it is later than one more wait.
+          state: (t, now) => {
+            if (!t.oftenNext) return "wait";
+            if (now < t.oftenNext) return "wait";
+            const longest = t.oftenMs ?? OFTEN_RANGES[t.oftenFew ?? "few"][1] * 6e4;
+            return now - t.oftenNext > Math.max(longest, 10 * 6e4) ? "missed" : "due";
+          },
+          next: (t, now) => {
+            t.oftenNext = now + oftenWaitMs(t);
+          },
+          left: (t, now) => !t.oftenNext ? "" : t.oftenNext > now ? `next in ${describeSpan(t.oftenNext - now)}` : "due now"
         }),
         // Her own doing (v1.76.0, DW job17 item 6): she sets these off herself, so no one's name is in them.
         // Before "arrive", whose "when you come in" names no one.
@@ -8591,7 +8644,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.93.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.94.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -8646,7 +8699,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.93.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.94.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -14731,7 +14784,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current4, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current4 = "1.93.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current4 = "1.94.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current4)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current4, lastSeen, freshInstall, dev);
@@ -20095,6 +20148,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         if (afterSuggestion(before) || kind.startsLine && !onlyNameBefore(before)) continue;
         if (!c.asks) return null;
         const rest = text2.slice(c.index + c.length).replace(/^\s*(?:(?:and|then|so)\s+)*/, "").trim();
+        if (kind.kind === "often" && /\b(?:say|repeat|recite|chant)\b/.test(rest)) continue;
         return { fireOn: kind.kind, ...c.asks, rest, ...c.every ? { every: true } : {} };
       }
     }
@@ -26289,7 +26343,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.93.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.94.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -26362,7 +26416,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.93.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.94.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -32101,7 +32155,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.93.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.94.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -33580,7 +33634,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.93.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.94.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -33609,7 +33663,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.93.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.94.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -33744,14 +33798,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.93.0"})`);
+      info(`script loaded (v${"1.94.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.93.0",
+          version: "1.94.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -33997,10 +34051,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.93.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.94.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.93.0";
+    page2.__ECHS_LOADED__ = "1.94.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

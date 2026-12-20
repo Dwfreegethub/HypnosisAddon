@@ -28,6 +28,8 @@ import type { TriggerLine } from "./popup-triggers";
 interface Asks {
 	wake: { delayMs: number };
 	clock: { minute: number };
+	/** v1.94.0 (DW job18 item 6): "every 20 minutes, …"; `ms` 0 with `few` for "every few minutes" / "every so often". */
+	often: { ms: number; few?: "few" | "often" };
 	arrive: { who: string };
 	/** v1.93.0 (DW job18 item 5): someone leaving the room (BC's ServerLeave or ServerDisconnect). */
 	leave: { who: string };
@@ -59,7 +61,7 @@ export type ParsedCondition = { [K in CompulsionKind]: { fireOn: K } & Asks[K] &
 
 /** What a compulsion waits for, as it is kept on the trigger (storage.ts says what each field is).
  * `gate`: a reaction, switched on by the word trigger with that key (v1.16.13). */
-export type TriggerCondition = { fireOn: CompulsionKind } & Pick<Trigger, "delayMs" | "clockMinute" | "watchName" | "watchMember" | "act" | "actPart" | "roomName" | "sayWord" | "emote" | "worn" | "wornOff" | "gate">;
+export type TriggerCondition = { fireOn: CompulsionKind } & Pick<Trigger, "delayMs" | "clockMinute" | "oftenMs" | "oftenFew" | "watchName" | "watchMember" | "act" | "actPart" | "roomName" | "sayWord" | "emote" | "worn" | "wornOff" | "gate">;
 
 /** Where a clause was found in a line, and what it asks for. Null: the words are this kind's but make no
  * sense ("0 minutes after you wake"), so the line is no condition at all. */
@@ -151,6 +153,26 @@ const EVERY_LEAD = /^\s*(?:whenever|every time|each time|any time)\b/;
 const WAKE_VERB = String.raw`(?:you (?:wake(?: up)?|awaken|awake|are (?:wide )?awake(?: again)?|open your eyes|come out of (?:it|trance|the trance|this))|waking(?: up)?|awakening)`;
 const WAKE_LEAD = String.raw`(?:${COND_LEAD}|(?:right |just |soon |straight )?after|upon)`;
 const COND_WAKE_DELAY = new RegExp(String.raw`\b(?:in |exactly |about |some )?${OPT_NUM} ${OPT_UNIT} after ${WAKE_VERB}\b`);
+// "Every 20 minutes, …" (v1.94.0, DW job18 item 6). DW: their number, never under 2 minutes; with no number
+// a fresh pick each time. A stored due time, asked by the 5 s poll like the clock: not while she is under
+// (it waits), and a time long gone by (offline, a long trance) is skipped, never made up in a burst.
+export const OFTEN_MIN_MS = 2 * 60_000;
+const OFTEN_MAX_MS = 7 * 86_400_000;
+const OFTEN_RANGES = { few: [3, 5], often: [15, 30] } as const;
+const COND_OFTEN_NUM = new RegExp(String.raw`\bevery ${OPT_NUM} ${OPT_UNIT}\b`);
+const COND_OFTEN_ONE = /\bevery (minute|hour)\b/;
+const COND_OFTEN_FEW = /\bevery (?:few|couple of|several) minutes\b/;
+const COND_OFTEN_SO = /\b(?:every so often|(?:every )?now and (?:then|again)|from time to time|once in a while)\b/;
+/** The wait before the next one, in ms. */
+export function oftenWaitMs(t: { oftenMs?: number; oftenFew?: "few" | "often" }, rand: () => number = Math.random): number {
+	if (t.oftenMs) return t.oftenMs;
+	const [lo, hi] = OFTEN_RANGES[t.oftenFew ?? "few"];
+	return Math.round((lo + rand() * (hi - lo)) * 60_000);
+}
+function oftenWords(c: { oftenMs?: number; oftenFew?: "few" | "often" }): string {
+	if (c.oftenMs) return `every ${describeSpan(c.oftenMs)}`;
+	return c.oftenFew === "often" ? "every so often" : "every few minutes";
+}
 const COND_WAKE_NOW = new RegExp(String.raw`\b${WAKE_LEAD} ${WAKE_VERB}\b`);
 // Who a person kind waits for (v1.93.0, DW job18 item 5): a name, "I", "anyone", or her owner or a lover
 // ("your owner", "your lover"), which trigger-conditions.ts resolveWatch keeps as "@owner" / "@lover".
@@ -255,9 +277,9 @@ function partOf(key: string, said: string): { part?: string } {
 	return part && BODY_PARTS[part] ? { part } : {};
 }
 
-function* clause<K extends CompulsionKind>(re: RegExp, text: string, asks: (m: RegExpExecArray) => Asks[K] | null): Generator<Clause<K>> {
+function* clause<K extends CompulsionKind>(re: RegExp, text: string, asks: (m: RegExpExecArray) => Asks[K] | null, always = false): Generator<Clause<K>> {
 	const m = re.exec(text);
-	if (m) yield { index: m.index, length: m[0].length, asks: asks(m), every: EVERY_LEAD.test(m[0]) };
+	if (m) yield { index: m.index, length: m[0].length, asks: asks(m), every: always || EVERY_LEAD.test(m[0]) };
 }
 
 const isPositive = (v: unknown) => typeof v === "number" && v > 0;
@@ -332,6 +354,43 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 			const left = nextSlot(t.clockMinute, Math.max(t.clockFrom ?? 0, now - CLOCK_LATE_MS)) - now;
 			return left > 0 ? `next in ${describeSpan(left)}` : "due now";
 		},
+	}),
+	kindOf({
+		kind: "often",
+		fields: {
+			oftenMs: (v) => typeof v === "number" && v >= OFTEN_MIN_MS && v <= OFTEN_MAX_MS,
+			oftenFew: (v) => v === "few" || v === "often",
+			oftenNext: isPositive,
+		},
+		*read(text) {
+			yield* clause<"often">(COND_OFTEN_NUM, text, (m) => {
+				const ms = spanMs(m);
+				return ms ? { ms: Math.max(OFTEN_MIN_MS, Math.min(OFTEN_MAX_MS, ms)) } : null;
+			}, true);
+			yield* clause<"often">(COND_OFTEN_ONE, text, (m) => ({ ms: m[1] === "hour" ? 3_600_000 : OFTEN_MIN_MS }), true);
+			yield* clause<"often">(COND_OFTEN_FEW, text, () => ({ ms: 0, few: "few" }), true);
+			yield* clause<"often">(COND_OFTEN_SO, text, () => ({ ms: 0, few: "often" }), true);
+		},
+		startsLine: true,
+		keep: ({ ms, few }) => (ms ? { oftenMs: ms } : { oftenFew: few ?? "few" }),
+		says: (c) => oftenWords(c),
+		popup: [
+			{ id: "often", label: "every 20 minutes, … (repeats; never under 2 minutes)", phrase: "every 20 minutes, ", finish: "what they will do. \"Every few minutes\" or \"every so often\" picks a fresh wait each time", sample: "every 20 minutes, you will kneel" },
+		],
+		begin: (t, now) => {
+			t.oftenNext = now + oftenWaitMs(t);
+		},
+		// Due when its time comes; skipped, not made up, once it is later than one more wait.
+		state: (t, now) => {
+			if (!t.oftenNext) return "wait";
+			if (now < t.oftenNext) return "wait";
+			const longest = t.oftenMs ?? OFTEN_RANGES[t.oftenFew ?? "few"][1] * 60_000;
+			return now - t.oftenNext > Math.max(longest, 10 * 60_000) ? "missed" : "due";
+		},
+		next: (t, now) => {
+			t.oftenNext = now + oftenWaitMs(t);
+		},
+		left: (t, now) => (!t.oftenNext ? "" : t.oftenNext > now ? `next in ${describeSpan(t.oftenNext - now)}` : "due now"),
 	}),
 	// Her own doing (v1.76.0, DW job17 item 6): she sets these off herself, so no one's name is in them.
 	// Before "arrive", whose "when you come in" names no one.
