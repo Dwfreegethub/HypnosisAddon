@@ -18,6 +18,19 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-20 (v1.89.0) — Feelings, each with its face
+
+DW job17 item 16 (2026-12-20). DW chose a face, a line for her and a room line (not speech changes, and not the face alone). Five
+feelings as ordinary suggestions in voice-suggestions.ts (FEELING_SUGGESTIONS, before the faces), so the popup, help, triggers and
+the release table get them for free. Each sets several face parts through face.ts's setFace, so what was there before is saved and
+put back exactly as for a single face; it lands if any part takes (none: face-blocked, told). Faces from R135 Female3DCG's
+AllowExpression lists: happy Mouth Happy + Eyebrows Soft + Blush Low; giggly Laughing + Raised + Medium; shy Eyes Shy + Blush High +
+Soft brows; proud Smirk + Raised; obedient Eyes Daydream + Mouth HalfOpen + Soft brows. A new feeling first clears the parts of the
+last one that it does not set itself (only where they still show that feeling's expression), so shy eyes do not stay on a proud face.
+"The feeling fades" / "you feel like yourself again" / "you are no longer shy" is the release; "relax your face" and waking take it
+too, and like a face it is not carried. Same permission as faces (Posture Control). "you feel sad" stays the existing mouth-sad. The
+wordings need "you feel / you are / feel / be" in front, and NOT_HERS keeps "I feel happy" out; "I am so proud of you" does not match.
+
 ### Added 2026-12-20 (v1.88.0) — Counting her down, deeper; "how deep are you?"
 
 DW job17 items 14 and 15 (2026-12-20). DW's framing of the countdown: it works slightly better, especially on someone fighting,

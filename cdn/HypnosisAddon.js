@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.88.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.89.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -5212,6 +5212,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "mouth-parted": ["{name}'s lips part softly."],
         "lip-bite": ["{name} catches {their} lower lip between {their} teeth."],
         smile: ["A slow, dreamy smile spreads across {name}'s face."],
+        // Feelings (v1.89.0): what the room can see of each.
+        "feel-happy": ["{name} lights up, a warm, easy smile spreading across {their} face.", "{name} glows, quietly and plainly happy."],
+        "feel-giggly": ["{name} dissolves into helpless giggles, cheeks going pink.", "A giggle bubbles out of {name}, and then another."],
+        "feel-shy": ["{name} blushes and looks away, suddenly bashful.", "{name} goes pink and shy, peeking up through {their} lashes."],
+        "feel-proud": ["{name} straightens, a pleased little smirk on {their} lips.", "{name} looks very pleased with {themselves}."],
+        "feel-obedient": ["{name}'s face goes soft and dreamy, waiting to be told.", "{name} looks up, eager and docile."],
+        "feel-release": ["{name}'s face settles back to {their} own."],
         grin: ["{name} breaks into a wide, helpless grin."],
         smirk: ["One corner of {name}'s mouth curls up into a smirk."],
         pout: ["{name}'s lower lip pushes out into a pout."],
@@ -5380,6 +5387,28 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "mouth-parted": ["Your lips part on their own, just a little."],
         "lip-bite": ["Your teeth find your lower lip and hold it."],
         smile: ["A smile spreads across your face before you know why. It feels good to wear it."],
+        // Feelings (v1.89.0, job17 item 16): hers, in the second person.
+        "feel-happy": [
+          "Happiness wells up in you, warm and simple. You can't help smiling.",
+          "Everything feels good. You are happy, and it shows on your face."
+        ],
+        "feel-giggly": [
+          "A giggle rises in you and won't stay down. Everything is a little bit funny.",
+          "You feel bubbly and silly, and the giggles keep escaping."
+        ],
+        "feel-shy": [
+          "Shyness washes over you. Your cheeks go warm and you can't quite meet anyone's eyes.",
+          "You feel small and bashful, and very aware of being looked at."
+        ],
+        "feel-proud": [
+          "Pride swells in your chest. You did well, and you know it.",
+          "You feel proud of yourself, and you can't hide how pleased you are."
+        ],
+        "feel-obedient": [
+          "A soft, eager wish to obey settles over you. You want to be told what to do.",
+          "You feel docile and willing, waiting for the next word."
+        ],
+        "feel-release": ["The feeling ebbs away, and your face is your own again."],
         grin: ["You grin, wide and helpless, and can't stop."],
         smirk: ["One side of your mouth curls up, all on its own."],
         pout: ["Your lower lip pushes out into a pout."],
@@ -8526,7 +8555,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.88.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.89.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -8581,7 +8610,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.88.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.89.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -14491,7 +14520,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.88.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.89.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -17374,6 +17403,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
     };
   }
+  function feelingFaces(id) {
+    return FEELINGS.find((f) => f.id === id)?.faces ?? [];
+  }
+  function letGoOfFeeling(keep2 = []) {
+    for (const [group, expression] of feelingFaces(feelingNow)) if (!keep2.some(([g]) => g === group)) clearFace(group, expression);
+    feelingNow = null;
+  }
+  function feelingPattern(words2) {
+    const how = String.raw`(?:so |very |all |a little |a bit |really |suddenly |quite |completely |deeply |utterly |wonderfully |terribly )?`;
+    return new RegExp(String.raw`(?:\byou (?:feel|are|re|will feel|will be|become|get|grow|start to feel)(?: feeling)?|${NOT_HERS}\b(?:feel|be|feeling)) ${how}(?:${words2})\b`);
+  }
   function matchSuggestion(content) {
     const text2 = normalize(content);
     if (!text2 || isSelfReferential(text2)) return null;
@@ -17433,7 +17473,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const keys = permissionKeys(suggestion);
     return keys.find((k) => features[k]) ?? keys[0];
   }
-  var ORGASM_DENIED_UNTIL, UNDRESS_IS_THE_OBJECT, CATEGORY_WORDS, HEARING_IDS, FORGET_IDS, lastOutfitResult, outfitSpeaker, SIGHT_IDS, NOT_POSE, notPose, STANCE_IDS, ARM_IDS, POSE_SUGGESTIONS, EYE_FACE_IDS, MOUTH_FACE_IDS, BROW_FACE_IDS, FLUID_FACE_IDS, FACE_IDS, NEGATED2, FACE_SUGGESTIONS, SUGGESTIONS, PART_BLOCK, PART_RELEASE, SELF_BLOCK, SELF_RELEASE;
+  var ORGASM_DENIED_UNTIL, UNDRESS_IS_THE_OBJECT, CATEGORY_WORDS, HEARING_IDS, FORGET_IDS, lastOutfitResult, outfitSpeaker, SIGHT_IDS, NOT_POSE, notPose, STANCE_IDS, ARM_IDS, POSE_SUGGESTIONS, EYE_FACE_IDS, MOUTH_FACE_IDS, BROW_FACE_IDS, FLUID_FACE_IDS, FEELINGS, FEELING_IDS, feelingNow, FEELING_SUGGESTIONS, FACE_IDS, NEGATED2, FACE_SUGGESTIONS, SUGGESTIONS, PART_BLOCK, PART_RELEASE, SELF_BLOCK, SELF_RELEASE;
   var init_voice_suggestions = __esm({
     "src/voice-suggestions.ts"() {
       "use strict";
@@ -17545,7 +17585,54 @@ One of mods you are using is using an old version of SDK. It will work for now b
       MOUTH_FACE_IDS = ["mouth-open", "mouth-parted", "tongue-out", "tongue-hang", "lip-bite", "smile", "grin", "smirk", "pout", "moan", "frown", "mouth-sad", "wince"];
       BROW_FACE_IDS = ["brows-raised", "brow-raise", "brows-furrow"];
       FLUID_FACE_IDS = ["drool", "tears"];
-      FACE_IDS = [...EYE_FACE_IDS, ...MOUTH_FACE_IDS, ...BROW_FACE_IDS, ...FLUID_FACE_IDS, "blush", "eyes-open", "mouth-close", "face-dry", "face-relax"];
+      FEELINGS = [
+        { id: "feel-happy", words: "happy|cheerful|joyful", faces: [["Mouth", "Happy"], ["Eyebrows", "Soft"], ["Blush", "Low"]], examples: ["you feel happy", "you are so happy"] },
+        { id: "feel-giggly", words: "giggly|bubbly|silly", faces: [["Mouth", "Laughing"], ["Eyebrows", "Raised"], ["Blush", "Medium"]], examples: ["you feel giggly", "you feel silly"] },
+        { id: "feel-shy", words: "shy|bashful|timid", faces: [["Eyes", "Shy"], ["Blush", "High"], ["Eyebrows", "Soft"]], examples: ["you feel shy", "you are bashful"] },
+        { id: "feel-proud", words: "proud", faces: [["Mouth", "Smirk"], ["Eyebrows", "Raised"]], examples: ["you feel proud", "you are proud of yourself"] },
+        { id: "feel-obedient", words: "obedient|docile|compliant|eager to obey", faces: [["Eyes", "Daydream"], ["Mouth", "HalfOpen"], ["Eyebrows", "Soft"]], examples: ["you feel obedient", "you are docile"] }
+      ];
+      FEELING_IDS = FEELINGS.map((f) => f.id);
+      feelingNow = null;
+      FEELING_SUGGESTIONS = [
+        ...FEELINGS.map(
+          (f) => ({
+            id: f.id,
+            examples: f.examples,
+            permission: "postureControl",
+            patterns: [feelingPattern(f.words)],
+            unless: [/\b(?:do not|don t|dont|never|not|no longer|stop)\b/],
+            run: () => {
+              letGoOfFeeling(f.faces);
+              let any = false;
+              for (const [group, expression] of f.faces) if (setFace(group, expression)) any = true;
+              if (!any) return "face-blocked";
+              feelingNow = f.id;
+            },
+            undo: () => {
+              if (feelingNow === f.id) letGoOfFeeling();
+              else for (const [group, expression] of f.faces) clearFace(group, expression);
+            }
+          })
+        ),
+        {
+          id: "feel-release",
+          examples: ["the feeling fades", "you feel like yourself again"],
+          release: true,
+          releaseOf: FEELING_IDS,
+          permission: "postureControl",
+          patterns: [
+            /\b(?:the|that|this|your) (?:feeling|mood) (?:fades|passes|goes|is gone|leaves you|ebbs away)\b/,
+            /\byou feel (?:like )?(?:yourself|normal) again\b/,
+            /\byou are (?:no longer|not) (?:happy|giggly|shy|proud|obedient|bashful|docile|silly)\b/
+          ],
+          run: () => {
+            for (const id of FEELING_IDS) for (const [group, expression] of feelingFaces(id)) clearFace(group, expression);
+            feelingNow = null;
+          }
+        }
+      ];
+      FACE_IDS = [...EYE_FACE_IDS, ...MOUTH_FACE_IDS, ...BROW_FACE_IDS, ...FLUID_FACE_IDS, ...FEELING_IDS, "blush", "eyes-open", "mouth-close", "face-dry", "face-relax", "feel-release"];
       NEGATED2 = /\b(?:do not|don t|dont|never|cannot|can t|will not|won t|not)\b/;
       FACE_SUGGESTIONS = [
         // The full tongue first: "let your tongue hang out" also says "tongue out".
@@ -17676,7 +17763,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           id: "face-relax",
           examples: ["relax your face", "your face relaxes"],
           release: true,
-          releaseOf: FACE_IDS.filter((f) => f !== "eyes-open" && f !== "mouth-close" && f !== "face-dry" && f !== "face-relax"),
+          releaseOf: FACE_IDS.filter((f) => f !== "eyes-open" && f !== "mouth-close" && f !== "face-dry" && f !== "face-relax" && f !== "feel-release"),
           permission: "postureControl",
           patterns: [
             /\brelax your (?:face|expression)\b/,
@@ -17684,6 +17771,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           ],
           run: () => {
             clearFace();
+            feelingNow = null;
           }
         }
       ];
@@ -18598,6 +18686,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           /\b(?:everything|the (?:world|room|light)) (?:is |)(?:dimming|dims|growing dim|grows dim|going dim|goes dim|fading|fades)\b/
         ]),
         ...POSE_SUGGESTIONS,
+        ...FEELING_SUGGESTIONS,
         ...FACE_SUGGESTIONS,
         {
           id: "stand",
@@ -25805,7 +25894,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.88.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.89.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -25878,7 +25967,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.88.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.89.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -31613,7 +31702,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.88.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.89.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -33028,7 +33117,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.88.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.89.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -33057,7 +33146,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.88.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.89.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -33192,14 +33281,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.88.0"})`);
+      info(`script loaded (v${"1.89.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.88.0",
+          version: "1.89.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -33442,10 +33531,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.88.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.89.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.88.0";
+    page2.__ECHS_LOADED__ = "1.89.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

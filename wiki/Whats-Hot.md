@@ -8,6 +8,13 @@ The newest things you can do with ECHS, with lines to try. The **bold** part of 
 
 ## December 2026
 
+### 🔥 Feelings, with faces to match
+* *"Missy, **you feel happy**"*, or **giggly**, **shy**, **proud**, **obedient**
+* She feels it, her face shows it (shy: shy eyes and a deep blush; proud: a smirk), and the room sees it
+* *"Missy, **the feeling fades**"* or *"relax your face"* lets it go; waking does too
+
+**Full details:** [Face](What-to-Say#face--posture-control--yielding-20)
+
 ### 🔥 Count her down, and ask how deep she is
 * *"Missy, **as I count down from five you will sink deeper**"*, then *"five… four… three… two… one"*
 * On *one* she sinks, with a better chance than a plain *"sink deeper"*, and much better if she's fighting it. Once every 10 minutes

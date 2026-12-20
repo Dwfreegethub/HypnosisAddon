@@ -8,6 +8,7 @@
 import {
 	normalize,
 	bare,
+	NOT_HERS,
 	isSelfReferential,
 	mentionsAnyName,
 	playerOwnNames,
@@ -532,9 +533,78 @@ const MOUTH_FACE_IDS: FlavorKey[] = ["mouth-open", "mouth-parted", "tongue-out",
 /** Eyebrows and fluids (v1.16.5). */
 const BROW_FACE_IDS: FlavorKey[] = ["brows-raised", "brow-raise", "brows-furrow"];
 const FLUID_FACE_IDS: FlavorKey[] = ["drool", "tears"];
+
+// --- Feelings (v1.89.0, DW 2026-12-20, job17 item 16) --------------------------------------------
+// "Missy, you feel happy" (giggly, shy, proud, obedient). DW: a face (several parts at once), a line
+// for her and one for the room; it lasts like a face, until "relax your face", another feeling, "the
+// feeling fades" or waking. Same permission as faces. A new feeling first lets go of the parts of the
+// last one it does not set itself, so shy eyes do not stay on a proud face.
+type FeelingFace = [FaceGroup, string];
+const FEELINGS: { id: FlavorKey; words: string; faces: FeelingFace[]; examples: string[] }[] = [
+	{ id: "feel-happy", words: "happy|cheerful|joyful", faces: [["Mouth", "Happy"], ["Eyebrows", "Soft"], ["Blush", "Low"]], examples: ["you feel happy", "you are so happy"] },
+	{ id: "feel-giggly", words: "giggly|bubbly|silly", faces: [["Mouth", "Laughing"], ["Eyebrows", "Raised"], ["Blush", "Medium"]], examples: ["you feel giggly", "you feel silly"] },
+	{ id: "feel-shy", words: "shy|bashful|timid", faces: [["Eyes", "Shy"], ["Blush", "High"], ["Eyebrows", "Soft"]], examples: ["you feel shy", "you are bashful"] },
+	{ id: "feel-proud", words: "proud", faces: [["Mouth", "Smirk"], ["Eyebrows", "Raised"]], examples: ["you feel proud", "you are proud of yourself"] },
+	{ id: "feel-obedient", words: "obedient|docile|compliant|eager to obey", faces: [["Eyes", "Daydream"], ["Mouth", "HalfOpen"], ["Eyebrows", "Soft"]], examples: ["you feel obedient", "you are docile"] },
+];
+const FEELING_IDS: FlavorKey[] = FEELINGS.map((f) => f.id);
+/** The feeling she is showing now, while its face is ours. Not saved: after a reload the face itself
+ * is still put back by "relax your face" or waking (face.ts saves it). */
+let feelingNow: FlavorKey | null = null;
+function feelingFaces(id: FlavorKey | null): FeelingFace[] {
+	return FEELINGS.find((f) => f.id === id)?.faces ?? [];
+}
+function letGoOfFeeling(keep: FeelingFace[] = []): void {
+	for (const [group, expression] of feelingFaces(feelingNow)) if (!keep.some(([g]) => g === group)) clearFace(group, expression);
+	feelingNow = null;
+}
+/** "you feel happy", "you're so shy", "you are feeling giggly", "be proud", "feel obedient". */
+function feelingPattern(words: string): RegExp {
+	const how = String.raw`(?:so |very |all |a little |a bit |really |suddenly |quite |completely |deeply |utterly |wonderfully |terribly )?`;
+	return new RegExp(String.raw`(?:\byou (?:feel|are|re|will feel|will be|become|get|grow|start to feel)(?: feeling)?|${NOT_HERS}\b(?:feel|be|feeling)) ${how}(?:${words})\b`);
+}
+const FEELING_SUGGESTIONS: Suggestion[] = [
+	...FEELINGS.map(
+		(f): Suggestion => ({
+			id: f.id,
+			examples: f.examples,
+			permission: "postureControl",
+			patterns: [feelingPattern(f.words)],
+			unless: [/\b(?:do not|don t|dont|never|not|no longer|stop)\b/],
+			run: () => {
+				letGoOfFeeling(f.faces);
+				let any = false;
+				for (const [group, expression] of f.faces) if (setFace(group, expression)) any = true;
+				if (!any) return "face-blocked";
+				feelingNow = f.id;
+			},
+			undo: () => {
+				if (feelingNow === f.id) letGoOfFeeling();
+				else for (const [group, expression] of f.faces) clearFace(group, expression);
+			},
+		}),
+	),
+	{
+		id: "feel-release",
+		examples: ["the feeling fades", "you feel like yourself again"],
+		release: true,
+		releaseOf: FEELING_IDS,
+		permission: "postureControl",
+		patterns: [
+			/\b(?:the|that|this|your) (?:feeling|mood) (?:fades|passes|goes|is gone|leaves you|ebbs away)\b/,
+			/\byou feel (?:like )?(?:yourself|normal) again\b/,
+			/\byou are (?:no longer|not) (?:happy|giggly|shy|proud|obedient|bashful|docile|silly)\b/,
+		],
+		run: () => {
+			for (const id of FEELING_IDS) for (const [group, expression] of feelingFaces(id)) clearFace(group, expression);
+			feelingNow = null;
+		},
+	},
+];
+
 /** Every face command, applied or released. None is carried by "that will stay with you": DW
- * wants a face to last until it is relaxed or she wakes. */
-export const FACE_IDS: FlavorKey[] = [...EYE_FACE_IDS, ...MOUTH_FACE_IDS, ...BROW_FACE_IDS, ...FLUID_FACE_IDS, "blush", "eyes-open", "mouth-close", "face-dry", "face-relax"];
+ * wants a face to last until it is relaxed or she wakes. Feelings too (v1.89.0). */
+export const FACE_IDS: FlavorKey[] = [...EYE_FACE_IDS, ...MOUTH_FACE_IDS, ...BROW_FACE_IDS, ...FLUID_FACE_IDS, ...FEELING_IDS, "blush", "eyes-open", "mouth-close", "face-dry", "face-relax", "feel-release"];
 
 /** "Do not close your eyes", "don't smile": the negation is not the command. */
 const NEGATED = /\b(?:do not|don t|dont|never|cannot|can t|will not|won t|not)\b/;
@@ -668,7 +738,7 @@ const FACE_SUGGESTIONS: Suggestion[] = [
 		id: "face-relax",
 		examples: ["relax your face", "your face relaxes"],
 		release: true,
-		releaseOf: FACE_IDS.filter((f) => f !== "eyes-open" && f !== "mouth-close" && f !== "face-dry" && f !== "face-relax"),
+		releaseOf: FACE_IDS.filter((f) => f !== "eyes-open" && f !== "mouth-close" && f !== "face-dry" && f !== "face-relax" && f !== "feel-release"),
 		permission: "postureControl",
 		patterns: [
 			/\brelax your (?:face|expression)\b/,
@@ -676,6 +746,7 @@ const FACE_SUGGESTIONS: Suggestion[] = [
 		],
 		run: () => {
 			clearFace();
+			feelingNow = null;
 		},
 	},
 ];
@@ -1589,6 +1660,7 @@ export const SUGGESTIONS: Suggestion[] = [
 		/\b(?:everything|the (?:world|room|light)) (?:is |)(?:dimming|dims|growing dim|grows dim|going dim|goes dim|fading|fades)\b/,
 	]),
 	...POSE_SUGGESTIONS,
+	...FEELING_SUGGESTIONS,
 	...FACE_SUGGESTIONS,
 	{
 		id: "stand",
