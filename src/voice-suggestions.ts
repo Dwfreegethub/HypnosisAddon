@@ -539,13 +539,46 @@ const FLUID_FACE_IDS: FlavorKey[] = ["drool", "tears"];
 // for her and one for the room; it lasts like a face, until "relax your face", another feeling, "the
 // feeling fades" or waking. Same permission as faces. A new feeling first lets go of the parts of the
 // last one it does not set itself, so shy eyes do not stay on a proud face.
+//
+// Sensations (v1.91.0, DW 2026-12-20, job18 item 1): "you feel warm" (cold, heavy, tingly) work the
+// same way, with a small face each (DW chose the face too), and share the feeling's place: a new
+// sensation or feeling replaces the last one. Their own wordings ("a warmth spreads through you",
+// "your arms are heavy", "your skin tingles") are in `more`. "You feel a little warm" stays arousal's:
+// that table is checked first.
 type FeelingFace = [FaceGroup, string];
-const FEELINGS: { id: FlavorKey; words: string; faces: FeelingFace[]; examples: string[] }[] = [
+const BODY = String.raw`(?:arms|legs|limbs|body|head|hands|feet|eyelids|eyes|whole body)`;
+const FEELINGS: { id: FlavorKey; words: string; faces: FeelingFace[]; examples: string[]; more?: RegExp[] }[] = [
 	{ id: "feel-happy", words: "happy|cheerful|joyful", faces: [["Mouth", "Happy"], ["Eyebrows", "Soft"], ["Blush", "Low"]], examples: ["you feel happy", "you are so happy"] },
 	{ id: "feel-giggly", words: "giggly|bubbly|silly", faces: [["Mouth", "Laughing"], ["Eyebrows", "Raised"], ["Blush", "Medium"]], examples: ["you feel giggly", "you feel silly"] },
 	{ id: "feel-shy", words: "shy|bashful|timid", faces: [["Eyes", "Shy"], ["Blush", "High"], ["Eyebrows", "Soft"]], examples: ["you feel shy", "you are bashful"] },
 	{ id: "feel-proud", words: "proud", faces: [["Mouth", "Smirk"], ["Eyebrows", "Raised"]], examples: ["you feel proud", "you are proud of yourself"] },
 	{ id: "feel-obedient", words: "obedient|docile|compliant|eager to obey", faces: [["Eyes", "Daydream"], ["Mouth", "HalfOpen"], ["Eyebrows", "Soft"]], examples: ["you feel obedient", "you are docile"] },
+	{
+		id: "sense-warm", words: "warm|warmer|toasty", faces: [["Blush", "Low"], ["Eyebrows", "Soft"]], examples: ["you feel warm", "a warmth spreads through you"],
+		more: [
+			/\ba (?:soft |gentle |pleasant |lovely |deep )?warmth (?:spreads|flows|fills|washes|seeps|blooms|pours|creeps)\b/,
+			/\b(?:warmth|heat) (?:spreads|flows|washes|seeps|pours) (?:through|over|into|across) you\b/,
+		],
+	},
+	{
+		id: "sense-cold", words: "cold|colder|chilly|chilled|freezing", faces: [["Mouth", "Frown"], ["Eyebrows", "Raised"]], examples: ["you feel cold", "a chill runs down your spine"],
+		more: [
+			/\ba (?:sudden |cold |little )?(?:chill|shiver) (?:runs|goes|creeps|races|spreads|ripples) (?:down|up|through|over|across)\b/,
+			/\byou (?:shiver|start to shiver|begin to shiver)\b/,
+		],
+	},
+	{
+		id: "sense-heavy", words: "heavy|heavier|leaden|weighed down", faces: [["Eyes", "Dazed"], ["Mouth", "HalfOpen"]], examples: ["you feel heavy", "your arms are heavy"],
+		more: [new RegExp(String.raw`\byour ${BODY} (?:(?:is|are|feel|feels|grow|grows|get|gets|become|becomes) )?(?:(?:getting|growing|becoming|feeling) )?(?:so |very |too |really |more and more |heavier and )?heav(?:y|ier)\b`)],
+	},
+	{
+		id: "sense-tingly", words: "tingly|tingling|tingles", faces: [["Eyes", "Surprised"], ["Blush", "Low"]], examples: ["you feel tingly", "your skin tingles"],
+		more: [
+			new RegExp(String.raw`\byour (?:skin|${BODY.slice(3, -1)}) (?:tingles|tingle|is tingling|are tingling|starts to tingle|start to tingle)\b`),
+			/\ba (?:soft |faint |little |sweet )?tingl(?:e|ing) (?:runs|spreads|goes|creeps|races|ripples|dances)\b/,
+			/\byou tingle\b/,
+		],
+	},
 ];
 const FEELING_IDS: FlavorKey[] = FEELINGS.map((f) => f.id);
 /** The feeling she is showing now, while its face is ours. Not saved: after a reload the face itself
@@ -569,7 +602,7 @@ const FEELING_SUGGESTIONS: Suggestion[] = [
 			id: f.id,
 			examples: f.examples,
 			permission: "postureControl",
-			patterns: [feelingPattern(f.words)],
+			patterns: [feelingPattern(f.words), ...(f.more ?? [])],
 			unless: [/\b(?:do not|don t|dont|never|not|no longer|stop)\b/],
 			run: () => {
 				letGoOfFeeling(f.faces);
@@ -593,7 +626,11 @@ const FEELING_SUGGESTIONS: Suggestion[] = [
 		patterns: [
 			/\b(?:the|that|this|your) (?:feeling|mood) (?:fades|passes|goes|is gone|leaves you|ebbs away)\b/,
 			/\byou feel (?:like )?(?:yourself|normal) again\b/,
-			/\byou are (?:no longer|not) (?:happy|giggly|shy|proud|obedient|bashful|docile|silly)\b/,
+			/\byou are (?:no longer|not) (?:happy|giggly|shy|proud|obedient|bashful|docile|silly|warm|cold|chilly|heavy|tingly)\b/,
+			// Sensations (v1.91.0).
+			/\bthe (?:warmth|heat|chill|cold|heaviness|weight|tingl(?:e|ing)) (?:fades|passes|goes|is gone|leaves you|ebbs away|lifts|drains away|stops)\b/,
+			/\byou (?:feel|are) light again\b/,
+			/\byour (?:skin|arms|legs|limbs|body|head|eyelids) (?:feel|feels|is|are) (?:light|normal) again\b/,
 		],
 		run: () => {
 			for (const id of FEELING_IDS) for (const [group, expression] of feelingFaces(id)) clearFace(group, expression);

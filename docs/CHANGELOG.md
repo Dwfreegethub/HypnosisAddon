@@ -18,6 +18,18 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-20 (v1.91.0) — Sensations: warm, cold, heavy, tingly
+
+DW job18 item 1 (job17 22), 2026-12-20. DW chose a small face as well as the two lines (over lines only, which would have needed no
+permission); so they sit under Posture Control like faces and feelings. Built as four more rows of FEELINGS in voice-suggestions.ts,
+not a table of their own: one place (feelingNow) for whatever she is feeling, so a sensation replaces a feeling's face and the other
+way round, and feel-release, face-relax, FACE_IDS and the popup's Face group (FACE_ID now also takes "sense") cover them with no new
+code. Each row may carry `more` patterns for the wordings that are not "you feel X": "a warmth spreads", "a chill runs down",
+"you shiver", "your arms / eyelids are (getting) heavy", "your skin tingles". Faces from the R134 AllowExpression lists: warm Blush
+Low + Eyebrows Soft; cold Mouth Frown + Eyebrows Raised; heavy Eyes Dazed + Mouth HalfOpen; tingly Eyes Surprised + Blush Low.
+"You feel a little warm" is left to arousal-light, which is checked first and has said so since before this; "you feel warm again"
+is the warm sensation, not a release (after cold it is what was meant). test/sensations.mjs (45).
+
 ### Added 2026-12-20 (v1.90.0) — Small buttons, recent and pinned lines on the Suggestions tab
 
 DW job17 item 17 (2026-12-20), with its third part (one group open at a time) dropped by DW. TILE_GROUPS in popup-suggest.ts names
