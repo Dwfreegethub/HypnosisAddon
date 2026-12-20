@@ -169,35 +169,48 @@ export interface WornClause {
 	off: boolean;
 }
 
-/** Every "when …" clause asking for something she has on, likeliest first. `lead` is the "when" that starts
- * one; `rest` is what must follow the item's name. */
-export function* readWorn(text: string, lead: string, rest: string): Generator<WornClause> {
-	const found = (re: RegExp, worn: (m: RegExpExecArray) => string | null, off: boolean): WornClause | null => {
-		const m = re.exec(text);
-		if (!m) return null;
-		const w = worn(m);
-		return w ? { index: m.index, length: m[0].length, worn: w, off } : null;
-	};
-	const tries: (WornClause | null)[] = [];
+/** One way to ask for something she has on: a pattern's source and what it asks for. */
+export interface WornPattern {
+	src: string;
+	worn: (m: RegExpExecArray) => string | null;
+	off: boolean;
+}
+
+/** Every way a clause can ask for something she has on, likeliest first. `lead` is what starts one ("when");
+ * `rest` is what must follow an item's name. Capture groups in `lead` would move the item's, so it has none.
+ * Shared with trigger-moment.ts (v1.87.0), whose lead is "this trigger only works while". */
+export function wornPatterns(lead: string, rest: string): WornPattern[] {
+	const out: WornPattern[] = [];
+	const add = (src: string, worn: (m: RegExpExecArray) => string | null, off: boolean) => out.push({ src, worn, off });
 	for (const s of WORN_STATES) {
-		tries.push(found(new RegExp(String.raw`\b${lead} (?:${s.on.join("|")})\b`), () => s.key, false));
-		tries.push(found(new RegExp(String.raw`\b${lead} (?:${s.off.join("|")})\b`), () => s.key, true));
+		add(String.raw`\b${lead} (?:${s.on.join("|")})\b`, () => s.key, false);
+		add(String.raw`\b${lead} (?:${s.off.join("|")})\b`, () => s.key, true);
 		if (s.nouns) {
-			tries.push(found(new RegExp(String.raw`\b${lead} ${WEAR} ${ARTICLE} ${s.nouns}\b`), () => s.key, false));
-			tries.push(found(new RegExp(String.raw`\b${lead} (?:your|the|her) ${s.nouns}s? ${COMES_OFF}`), () => s.key, true));
-			tries.push(found(new RegExp(String.raw`\b${lead} ${OFF_WEAR} ${ARTICLE} ${s.nouns}\b`), () => s.key, true));
+			add(String.raw`\b${lead} ${WEAR} ${ARTICLE} ${s.nouns}\b`, () => s.key, false);
+			add(String.raw`\b${lead} (?:your|the|her) ${s.nouns}s? ${COMES_OFF}`, () => s.key, true);
+			add(String.raw`\b${lead} ${OFF_WEAR} ${ARTICLE} ${s.nouns}\b`, () => s.key, true);
 		}
 	}
-	tries.push(found(new RegExp(String.raw`\b${lead} ${WEAR} ${TAGGED}\b`), (m) => wornKey("tag", m[1]), false));
-	tries.push(found(new RegExp(String.raw`\b${lead} ${TAGGED} ${COMES_OFF}`), (m) => wornKey("tag", m[1]), true));
+	add(String.raw`\b${lead} ${WEAR} ${TAGGED}\b`, (m) => wornKey("tag", m[1]), false);
+	add(String.raw`\b${lead} ${TAGGED} ${COMES_OFF}`, (m) => wornKey("tag", m[1]), true);
 	const named = (m: RegExpExecArray) => {
 		const name = m[1].trim();
 		return name && name.length <= 40 && name.split(" ").length <= 4 && !NOT_AN_ITEM.test(name) ? wornKey("item", name) : null;
 	};
-	tries.push(found(new RegExp(String.raw`\b${lead} ${WEAR_NAMED} (?:the|your|a|an) ([a-z0-9][a-z0-9 ]*?)${rest}`), named, false));
-	tries.push(found(new RegExp(String.raw`\b${lead} (?:your|the) ([a-z0-9][a-z0-9 ]*?) ${COMES_OFF}`), named, true));
-	tries.push(found(new RegExp(String.raw`\b${lead} ${OFF_WEAR} (?:the|your) ([a-z0-9][a-z0-9 ]*?)${rest}`), named, true));
-	for (const t of tries) if (t) yield t;
+	add(String.raw`\b${lead} ${WEAR_NAMED} (?:the|your|a|an) ([a-z0-9][a-z0-9 ]*?)${rest}`, named, false);
+	add(String.raw`\b${lead} (?:your|the) ([a-z0-9][a-z0-9 ]*?) ${COMES_OFF}`, named, true);
+	add(String.raw`\b${lead} ${OFF_WEAR} (?:the|your) ([a-z0-9][a-z0-9 ]*?)${rest}`, named, true);
+	return out;
+}
+
+/** Every "when …" clause asking for something she has on, likeliest first. */
+export function* readWorn(text: string, lead: string, rest: string): Generator<WornClause> {
+	for (const p of wornPatterns(lead, rest)) {
+		const m = new RegExp(p.src).exec(text);
+		if (!m) continue;
+		const w = p.worn(m);
+		if (w) yield { index: m.index, length: m[0].length, worn: w, off: p.off };
+	}
 }
 
 /** "{s} cannot see" for a kept key. */

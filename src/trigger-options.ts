@@ -10,6 +10,7 @@
 import { compulsionAct, type CompulsionAct } from "./compulsion-acts";
 import { TRIGGER_SCOPES, TRIGGER_SCOPE_KEYS } from "./settings";
 import { describeSpan } from "./words";
+import { describeMoment, isMoment, momentSays, type TriggerMoment } from "./trigger-moment";
 import type { Trigger, TriggerScope } from "./storage";
 
 /** What each option asks for. */
@@ -30,6 +31,9 @@ interface OptionValues {
 	whisperOnly: true;
 	/** v1.85.0 (DW job17 item 28 B): it grows each time, and/or when its count starts over. */
 	builds: { grow: boolean; reset?: "wake" | "forever" };
+	/** v1.87.0 (DW job17 item 9, trigger-moment.ts): a word trigger that works only while she kneels, at night,
+	 * while she wears her collar. */
+	moment: TriggerMoment;
 }
 type OptionKind = keyof OptionValues;
 /** One thing said about the trigger being set up. */
@@ -92,6 +96,10 @@ const OPT_FILL = String.raw`(?:(?:also|still|always|now|just|really|even|then|tr
 const OPT_HEAD = String.raw`(?:\b${OPT_SUBJ} ${OPT_FILL}(?:will )?${OPT_FILL}|(?<=^(?!(?:you|i|we|she|he|they) )(?:[a-z]+ )?)${OPT_FILL}will ${OPT_FILL})`;
 const OPT_YOU = String.raw`(?:you will|you ll|you)`;
 const OPT_OBEY = String.raw`(?:obey|respond to|answer|react to)`;
+/** "this trigger only works" (v1.87.0), before a moment: "… while you kneel", "… at night". "Only" is a must, so
+ * "this trigger works while you kneel" stays the compulsions' "holds while", and "you will kneel at night" a
+ * suggestion. Bare at the start of the line too, after the name: "Missy, only at night". No capture groups. */
+const OPT_ONLY = String.raw`(?:${OPT_HEAD}(?:only (?:works?|fires?|goes off)|(?:works?|fires?|goes off) only)|^(?:[a-z]+ )?only(?: works?)?)`;
 export const OPT_NUM = String.raw`(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty five|forty|fifty|sixty|ninety|half an?)`;
 export const OPT_UNIT = String.raw`(minutes?|mins?|hours?|hrs?|days?)`;
 /** How many times (v1.77.0): "3 times", "three times". */
@@ -265,6 +273,7 @@ export const TRIGGER_OPTIONS: OptionDef<any>[] = [
 		ask: (_value, asked, act) => {
 			// "you move" has no pose to stay in.
 			if (act?.pose && !act.pose.states.length) return "\"whenever you move\" has no pose to stay in, so holding while it lasts is ignored; name the pose (kneel, raise your arms…)";
+			if (!act) return "holding while worn is for compulsions (gags you, you kneel…), so it's ignored; for a word trigger that works only in a moment, say \"this trigger only works while you kneel\" (or \"… at night\", \"… while you wear a collar\")";
 			if (!canHold(act)) return "holding while worn only works on an item, clothing or pose compulsion (gags you, takes your top off, you kneel…), so it's ignored";
 			asked.whileWorn = true;
 			if (act!.pose) return `it holds while they stay that way (${act!.pose.self.replace(/^you /, "").replace(/\byour\b/g, "their")}) and lets go when they move out of it; ${REPEATS}`;
@@ -418,6 +427,26 @@ export const TRIGGER_OPTIONS: OptionDef<any>[] = [
 		},
 		told: (t) => (t.whisperOnly ? "only when whispered" : ""),
 		popup: [{ id: "whisper", label: "this trigger only works when whispered", on: "word" }],
+	}),
+	// v1.87.0 (trigger-moment.ts): "this trigger only works while you kneel", "… at night", "… while you wear
+	// your collar". At any other time it does nothing to her and its planter is told (DW). A word trigger's only.
+	option({
+		kind: "moment", field: "moment", firstStepOnly: true, inRow: true,
+		ok: isMoment,
+		says: momentSays(OPT_ONLY),
+		ask: (m, asked) => {
+			asked.moment = m;
+			return `it works only ${describeMoment(m, "they")}; at any other time it does nothing and you are told so (a compulsion has no word, so it ignores this)`;
+		},
+		store: (t, { moment }) => {
+			if (moment && !t.fireOn) t.moment = moment;
+		},
+		told: (t, _her, side = "hypnotist") => (t.moment ? `only ${describeMoment(t.moment, side === "her" ? "you" : "they")}` : ""),
+		popup: [
+			{ id: "moment-pose", label: "this trigger only works while you kneel (or are on all fours, your arms are behind your back…)", on: "word" },
+			{ id: "moment-time", label: "this trigger only works at night (10pm to 6am on their clock; or in the morning, during the day…)", on: "word" },
+			{ id: "moment-worn", label: "this trigger only works while you wear a collar (or are gagged, cannot see, wear anything tagged pet…)", on: "word" },
+		],
 	}),
 	option({
 		kind: "scope", field: "scope",

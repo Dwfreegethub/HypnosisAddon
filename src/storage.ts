@@ -30,6 +30,7 @@ import { type FeatureToggles, PERMISSION_KEYS, standardToggles } from "./permiss
 import { cleanEndRule, type ChainStep, type ChainRun } from "./chain";
 import { cleanChoices } from "./trigger-choices";
 import { cleanBuilds } from "./trigger-builds";
+import type { TriggerMoment } from "./trigger-moment";
 import type { EndRule } from "./end-cue";
 import { MAX_ROUTINE_LINES, spokenCount, trimRoutine } from "./routine";
 // A deliberate cycle: session.ts imports this module, and this module imports it back. DW's
@@ -198,6 +199,9 @@ export interface Trigger {
 	lastFiredAt?: number;
 	/** v1.77.0: a word trigger that works only when whispered to her. */
 	whisperOnly?: true;
+	/** v1.87.0 (DW job17 item 9, trigger-moment.ts): a word trigger that works only in this moment: a pose, something
+	 * she has on, or a time of day. */
+	moment?: TriggerMoment;
 	/** `enter` (v1.76.0): the room she must come into, as compulsion-kinds.ts roomKey keeps it ("dungeon").
 	 * Absent = any room. */
 	roomName?: string;

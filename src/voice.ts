@@ -76,6 +76,7 @@ import { registerPlantedSource, registerPlantedDescriber, MAX_PLANTED_ENTRIES } 
 import { handleProbe, tryClaim, parseTakeover, type ClaimKind } from "./discovery";
 import { canCommand, handleOpenLine, handleHandLine, isOtherVoice } from "./others";
 import { currentPoseStates } from "./pose-states";
+import { describeMoment, momentNow } from "./trigger-moment";
 import { onTeardown, onWakeKeep, onWake, onTotalStop } from "./teardown";
 import { splitChainLine, hasTimedSteps, takeHold, takeKeep, describeWait, isBigPlanter, type ChainRun } from "./chain";
 import { isWalkingTrance, withForcedSpeech } from "./effects";
@@ -2782,6 +2783,22 @@ registerStruggleReporter((hypnotistId: number, r: StruggleOutcome) => {
 	if (r.kind === "surfaced" || r.kind === "woke") reportSurfacing(hypnotistId, r, "They");
 });
 
+/** When each trigger's planter was last told it was said at the wrong moment, by trigger key. */
+const wrongMomentToldAt = new Map<string, number>();
+const WRONG_MOMENT_NOTE_MS = 60_000;
+
+/** Is it a moment this trigger works in (v1.87.0, trigger-moment.ts)? If not, its planter is told, at most once
+ * a minute a trigger, so a quiet trigger isn't taken for a broken one (DW 2026-12-19). */
+function rightMoment(t: Trigger, now: number = Date.now()): boolean {
+	if (!t.moment || momentNow(t.moment, now)) return true;
+	log(`trigger "${t.phrase}" heard at the wrong moment; it only works ${describeMoment(t.moment, "they")}`);
+	if (t.installedBy !== Player?.MemberNumber && now - (wrongMomentToldAt.get(t.key) ?? -Infinity) >= WRONG_MOMENT_NOTE_MS) {
+		wrongMomentToldAt.set(t.key, now);
+		tellHypnotist(t.installedBy, `[trigger] "${t.phrase}" was heard, but it only works ${describeMoment(t.moment, "they")}, and that isn't now, so nothing happened.`);
+	}
+	return false;
+}
+
 function handleTriggerFiring(sender: number, content: string): boolean {
 	const text = normalize(content);
 	if (!text) return false;
@@ -2792,7 +2809,8 @@ function handleTriggerFiring(sender: number, content: string): boolean {
 	// Someone speaking may be what a compulsion is waiting for.
 	fireEventCompulsions("speak", sender);
 	// "Only when whispered" (v1.77.0): said aloud, it is not set off (its word is still heard and hidden).
-	const matched = triggersFiredBy(sender, text).filter((t) => !t.whisperOnly || heardWhisper);
+	// "Only works while you kneel" (v1.87.0): at another moment it does nothing to her, as if unsaid.
+	const matched = triggersFiredBy(sender, text).filter((t) => (!t.whisperOnly || heardWhisper) && rightMoment(t));
 	if (!matched.length) return false;
 	// Don't double-fire while the installer already has us under and is speaking
 	// suggestions directly — the words would land twice.
