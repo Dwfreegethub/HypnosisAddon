@@ -180,5 +180,34 @@ Player.BCT = { bctSettings: { allIconOnlyShowOnHover: true } };
 check("  on: named as the reason", /BCT is set to show icons only on hover/.test(badge.describeIcons().join(" | ")), true);
 delete Player.BCT;
 
+// --- 7. R135's ChatRoomSync is async (v1.86.2, DW 2026-12-19) ------------------------------------------
+// BC awaits the switch to the room screen inside ChatRoomSync, so straight after next() she is still on
+// the search screen. Failure: the ask skipped there (nobody shows as running ECHS until they speak to
+// her), or the room we knew wiped with no ask sent.
+{
+	let inRoomNow = false;
+	globalThis.ServerPlayerIsInChatRoom = () => inRoomNow;
+	ChatRoomData = { Name: "Async Room" };
+	sent = [];
+	let finish;
+	const bcSync = new Promise((r) => (finish = r)).then(() => { inRoomNow = true; });
+	badgeHooks.ChatRoomSync([{}], () => bcSync);
+	check("async join: nothing asked while BC is still switching screens", roomAsks().length, 0);
+	finish();
+	await bcSync;
+	await Promise.resolve();
+	check("  asked once BC has put her in the room", roomAsks().length, 1);
+	// Turned away before the room loads: the room we knew is kept, so the next sync still asks.
+	inRoomNow = false;
+	ChatRoomData = { Name: "Another Room" };
+	sent = [];
+	badgeHooks.ChatRoomSync([{}], () => undefined);
+	check("  not in a room: no ask", roomAsks().length, 0);
+	inRoomNow = true;
+	badgeHooks.ChatRoomSync([{}], () => undefined);
+	check("  the next sync in that room still asks", roomAsks().length, 1);
+	globalThis.ServerPlayerIsInChatRoom = () => true;
+}
+
 console.log(`echs-icon: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

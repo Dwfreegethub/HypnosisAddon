@@ -22,6 +22,7 @@ import {
 	getSkillHonour, accessLevelOf, getInductionSeconds,
 } from "./storage";
 import { idleMinutes } from "./away";
+import { askPlayer } from "./ask";
 import {
 	noteInductionSuccess,
 	noteInductionAttempt,
@@ -55,7 +56,7 @@ import {
 	SavedSession,
 } from "./recovery";
 import { clearOrgasmDenial } from "./arousal";
-import { freezeAppearance, clearIllusion, describeIllusion, currentSees } from "./illusion";
+import { freezeAppearance, clearIllusion, describeIllusion, currentSees, illusionSnapshot, restoreIllusion } from "./illusion";
 import {
 	carryThroughWake,
 	releaseCarried,
@@ -73,7 +74,7 @@ import { applyEffect, removeEffect, setSpeechBlocked, setWalkingTrance, isWalkin
 import { setScreenFade, WALKING_FADE_OPACITY, TRANCE_FADE_OPACITY } from "./screen-effects";
 import { setHoldFully } from "./poses";
 import { applyTranceEyes } from "./eyes";
-import { letGoOfTrance } from "./held";
+import { anythingHeld, letGoOfTrance } from "./held";
 import { COUNT_STALE_MS, countDepth } from "./count-wake";
 import { session, newSession, SessionPhase, SessionChoice } from "./session-state";
 import { trustGiftWaiting, trustGiftSpent, spendTrustGift, offerTrustGift, clearTrustGift } from "./trust-gift";
@@ -258,7 +259,12 @@ function progressBand(chance: number): string {
 	return "almost under";
 }
 
-function depthBand(depth: number): string {
+/** Her band now, for "how deep are you?" (v1.88.0, depth-check.ts). */
+export function currentDepthBand(): string {
+	return depthBand(session.depth);
+}
+
+export function depthBand(depth: number): string {
 	if (depth < 25) return "lightly under";
 	if (depth < 60) return "deeply under";
 	return "very deep";
@@ -425,6 +431,12 @@ function sendBareUpdate(to: number, view: { phase: SessionPhase; attempts: numbe
 
 /** Send a one-off refusal to someone who isn't (and isn't becoming) our hypnotist,
  * without disturbing whatever session state we're actually in. */
+/** Who she let put her under for testing (v1.95.1): until she leaves the room (main.ts) or reloads. */
+const testAllowed = new Set<number>();
+export function forgetTestAllows(): void {
+	testAllowed.clear();
+}
+
 function refuse(to: number, reason: string): void {
 	// Our own hypnotist gets the real view with the reason on it (v1.55.2). A bare refusal replaced
 	// theirs with no attempts, no time left, no band and no gates until the next update. An empty
@@ -578,6 +590,7 @@ export function isCountingUp(sender?: number): boolean {
 /** Start a count of `total`. False when she isn't under with them. */
 export function startCountUp(sender: number, total: number): boolean {
 	if (session.phase !== "Hypnotized" || session.hypnotistId !== sender) return false;
+	countingDown = null;
 	counting = { by: sender, total, done: 0, start: session.depth, lastAt: Date.now() };
 	log(`session: count up to ${total} from depth ${session.depth}`);
 	return true;
@@ -620,6 +633,7 @@ function clearSessionEffects(): void {
 function endSession(reason: string, quiet = false, expiry?: Expiry, fraction = false): void {
 	clearTimers();
 	counting = null;
+	countingDown = null;
 	const had = session.phase === "Hypnotized";
 	const hypnotist = session.hypnotistId;
 	if (had) fractionTranceEnded(hypnotist, fraction);
@@ -680,6 +694,11 @@ export function giveTrust(memberId: number, name: string): string {
 	}
 	if (current && trustGiftSpent(memberId)) {
 		return `${name} already has your trust for this one.`;
+	}
+	// In their cooldown (v1.66.8): nothing is running for it to go to, so it waits for their next try.
+	if (current && session.phase === "CooldownRequired") {
+		const wait = offerTrustGift(memberId, name, session.cooldownUntil);
+		return `You trust ${name}. When they can try again, if they reach for you within ${wait} minutes, you will go along with it without being asked.`;
 	}
 	const minutes = offerTrustGift(memberId, name);
 	if (current && session.phase === "AttemptMade") {
@@ -1093,9 +1112,70 @@ function setTranceStance(choice: SessionChoice): void {
 	else struggleReporter?.(hypnotist, outcome);
 }
 
+// --- Counting her down, deeper (v1.88.0, DW 2026-12-20; count-wake.ts) ---------------------------
+// "As I count down from five you will sink deeper", then "five", "four"... "one". The numbers build it;
+// on "one" it is one deepening roll with a bonus: +15, or +30 while she is fighting (most of the
+// fighting penalty back). DW: better than a plain "deeper", above all on someone fighting, and rarer:
+// one countdown every 10 minutes. The other rules stand: her "deepest I go", a suggestion that
+// landed since the last deepening, and a miss while fighting still lets her struggle.
+export const COUNT_DOWN_BONUS = 15;
+export const COUNT_DOWN_FIGHT_BONUS = 30;
+export const COUNT_DOWN_REST_MS = 10 * 60_000;
+let countingDown: { by: number; from: number; last: number; lastAt: number } | null = null;
+
+function countDownBonus(): number {
+	return session.choice === "fight" ? COUNT_DOWN_FIGHT_BONUS : COUNT_DOWN_BONUS;
+}
+
+/** Is `sender` counting her down now? Dropped here after COUNT_STALE_MS with no number. */
+export function isCountingDown(sender?: number): boolean {
+	if (countingDown && (session.phase !== "Hypnotized" || session.hypnotistId !== countingDown.by || Date.now() - countingDown.lastAt > COUNT_STALE_MS)) {
+		log(`session: countdown dropped at ${countingDown.last}`);
+		countingDown = null;
+	}
+	return !!countingDown && (sender === undefined || countingDown.by === sender);
+}
+
+/** Why a countdown cannot start now, or null when it can. "rest" carries the minutes left. */
+export type CountDownRefusal = { kind: "never" | "ceiling" | "needs-command" } | { kind: "rest"; minutes: number };
+function countDownCheck(): CountDownRefusal | null {
+	if (ceilingDepth() == null) return { kind: "never" };
+	const pulling = isRisingGently();
+	const cap = ceilingDepth() ?? 0;
+	if (session.depth >= cap && !pulling) return { kind: "ceiling" };
+	const wait = session.lastCountDownAt + COUNT_DOWN_REST_MS - Date.now();
+	if (session.lastCountDownAt && wait > 0) return { kind: "rest", minutes: Math.ceil(wait / 60_000) };
+	if (!session.landedSinceDeepen && !pulling) return { kind: "needs-command" };
+	return null;
+}
+
+/** Start counting her down from `from`. Null when it started; otherwise why not. The caller has
+ * checked that she is under with `sender` and that the line named her. */
+export function startCountDown(sender: number, from: number): CountDownRefusal | null {
+	const no = countDownCheck();
+	if (no) return no;
+	counting = null;
+	countingDown = { by: sender, from, last: from + 1, lastAt: Date.now() };
+	log(`session: counting down from ${from}, depth ${session.depth}`);
+	return null;
+}
+
+/** Number `n` of the countdown. "step": a number on the way; the outcome of the roll on "one";
+ * "ignored": no countdown from them, or not a number below the last one said. */
+export function countDownStep(sender: number, n: number): "step" | "ignored" | DeepenOutcome {
+	if (!isCountingDown(sender) || !countingDown || n >= countingDown.last || n < 1) return "ignored";
+	if (n > 1) {
+		countingDown.last = n;
+		countingDown.lastAt = Date.now();
+		return "step";
+	}
+	countingDown = null;
+	return tryDeepen(sender, true);
+}
+
 /** One "sink deeper" from `sender`. The caller has checked that they are her hypnotist and that
  * the line named her. Returns what happened; voice.ts does the telling. */
-export function tryDeepen(sender: number): DeepenOutcome {
+export function tryDeepen(sender: number, countdown = false): DeepenOutcome {
 	const cap = ceilingDepth();
 	if (cap == null) return { kind: "never" };
 	// On her way up (v1.38.0) the hypnotist has minutes, not a whole trance: no suggestion needed
@@ -1103,14 +1183,20 @@ export function tryDeepen(sender: number): DeepenOutcome {
 	// the chance is lower.
 	const pulling = isRisingGently();
 	if (session.depth >= cap && !pulling) return { kind: "ceiling" };
-	const wait = session.lastDeepenAt + DEEPEN_COOLDOWN_MS - Date.now();
-	if (session.lastDeepenAt && wait > 0) return { kind: "cooldown", seconds: Math.ceil(wait / 1000) };
-	if (!session.landedSinceDeepen && !pulling) return { kind: "needs-command" };
-	const chance = pulling ? Math.max(PULLBACK_FLOOR, deepenChance(sender) - PULLBACK_PENALTY) : deepenChance(sender);
+	// A countdown's own rest and its "a suggestion first" were checked when it started (countDownCheck);
+	// the minute between plain deepenings does not apply to it.
+	if (!countdown) {
+		const wait = session.lastDeepenAt + DEEPEN_COOLDOWN_MS - Date.now();
+		if (session.lastDeepenAt && wait > 0) return { kind: "cooldown", seconds: Math.ceil(wait / 1000) };
+		if (!session.landedSinceDeepen && !pulling) return { kind: "needs-command" };
+	}
+	const base = pulling ? Math.max(PULLBACK_FLOOR, deepenChance(sender) - PULLBACK_PENALTY) : deepenChance(sender);
+	const chance = countdown ? Math.min(100, base + countDownBonus()) : base;
 	const roll = Math.random() * 100;
 	session.lastDeepenAt = Date.now();
+	if (countdown) session.lastCountDownAt = Date.now();
 	session.landedSinceDeepen = false;
-	log(`deepen from ${session.depth}: chance ${chance.toFixed(1)}, roll ${roll.toFixed(1)}`);
+	log(`deepen${countdown ? " (countdown)" : ""} from ${session.depth}: chance ${chance.toFixed(1)}, roll ${roll.toFixed(1)}`);
 	if (roll < chance) {
 		const [, lo, hi] = deepenStep(session.depth);
 		const bonus = deepenBonus(sender);
@@ -1192,15 +1278,16 @@ export function leaveWalkingTrance(): boolean {
 }
 
 /** Who to name when they are not here to be looked up. */
+// "Your hypnotist" when no name is known (v1.66.7): "They" read "They is not in the room".
 function hypnotistLabel(): string {
 	const id = session.hypnotistId;
-	if (id == null) return "They";
+	if (id == null) return "Your hypnotist";
 	const resolved = roomName(id);
 	// roomName falls back to "#12345" for anyone not on the roster — which is
 	// exactly this case, since they have gone. The name travelled with the attempt for this
 	// reason: so the subject can be told who, without depending on that character still
 	// being loaded on their client.
-	return resolved.startsWith("#") ? session.promptName || "They" : resolved;
+	return resolved.startsWith("#") ? session.promptName || "Your hypnotist" : resolved;
 }
 
 /** End an induction that nobody is running any more, WITHOUT spending anything.
@@ -1471,6 +1558,9 @@ export function safeword(): void {
  * that lets go is ever gated. Returns whether it ran. */
 export function safewordByHypnotist(sender: number): boolean {
 	if (session.hypnotistId !== sender || session.phase === "Idle") return false;
+	// Not under (v1.66.8): nothing to release, and the total stop would hand them fresh tries and end
+	// the cooldown. An induction ends as a lapse, which keeps both.
+	if (session.phase !== "Hypnotized") return letGoOfInduction("lets go of you");
 	const name = roomName(sender);
 	// Before the teardown: the record belongs to the trance.
 	const off = session.phase === "Hypnotized" ? releaseSessionRestraints() : 0;
@@ -1554,6 +1644,57 @@ function totalStop(hypnotistMessage: string, localMessage: string): void {
 	if (localMessage) notify(localMessage);
 }
 
+/** "Everything I said is gone" (v1.69.0, job17 item 8; DW 2026-12-18): what the safeword clears, live and
+ * carried, waiting and "after you wake", but she stays under, as deep as she was. Planted triggers stay, and
+ * so does what the trance itself puts on her (her trance settings), put back after the clear as she went
+ * under, walking or still, and with the same frozen clothes. Either of the voices she obeys may say it. */
+export function releaseAll(): boolean {
+	if (session.phase !== "Hypnotized") return false;
+	const f = getFeatures();
+	const walking = isWalkingTrance();
+	// The trance's own frozen view, from when she went under; a "you cannot tell what you are wearing" on
+	// top of it froze nothing new (freezeAppearance keeps the first snapshot).
+	const frozen = f.tranceClothingFreeze ? illusionSnapshot() : null;
+	clearWhatWasSaid("released all");
+	if (frozen) restoreIllusion(frozen);
+	if (!walking && f.tranceCannotMove && applyEffect("Freeze")) setHoldFully(f.tranceNoOneMoves);
+	if (f.tranceCannotSpeak) setSpeechBlocked(true);
+	if (f.tranceScreenFade) setScreenFade(walking ? WALKING_FADE_OPACITY : TRANCE_FADE_OPACITY);
+	if (walking) setWalkingTrance(true);
+	applyTranceEyes();
+	log("release all: everything said is gone, still under");
+	pushUpdate();
+	return true;
+}
+
+/** What release all and the boop wake-up clear: everything said, live, carried and waiting; not the planted
+ * triggers, nor the trance itself. */
+function clearWhatWasSaid(reason: string): void {
+	clearSessionEffects();
+	clearOrgasmDenial();
+	clearIllusion();
+	releaseCarried(reason);
+	clearAllTimers();
+	runTeardown();
+	runTotalStop(true);
+}
+
+/** Is there anything for a boop to end (v1.80.0): a trance, an induction, or something holding her? */
+export function somethingHoldsHer(): boolean {
+	return session.phase !== "Idle" || anythingHeld();
+}
+
+/** The boop wake-up (v1.80.0, boop.ts): she wakes, and what holds her lets go; her triggers stay planted, and
+ * her trust and stats are not touched. Less than the safeword (DW), and not gated by it being off. */
+export function boopRelease(byName: string): void {
+	const was = session.phase;
+	if (was === "Hypnotized") endSession(`${byName} booped you awake`, true);
+	else if (was === "AttemptMade" || was === "InductionInProgress") lapseInduction(`${byName} booped you`);
+	clearWhatWasSaid("boop");
+	persistState();
+	notify(`${byName} boops your nose. You blink${was === "Hypnotized" ? " awake" : ""}, and whatever held you lets go. (Your triggers are still planted.)`);
+}
+
 export function describeSession(): string {
 	// Permissions are reported alongside the session because a suggestion needs BOTH, and
 	// "nothing happened" never says which one was missing.
@@ -1593,7 +1734,18 @@ export function endSessionWith(member: number): boolean {
  * Returns false if this person isn't running a session on us. */
 export function wakeByHypnotist(sender: number): boolean {
 	if (session.hypnotistId !== sender || session.phase === "Idle") return false;
+	// Not under (v1.66.8): "Missy, wake up" after a miss used to end the session, which gave them fresh
+	// tries, and in the cooldown ended the wait. An induction ends as a lapse, which keeps both.
+	if (session.phase !== "Hypnotized") return letGoOfInduction("stops the induction");
 	endSession("they woke you", false, undefined, true);
+	return true;
+}
+
+/** Her hypnotist ends an induction, or wakes or safewords her while she is not under. A running one
+ * lapses (its count and cooldown stand); after a miss or in the cooldown nothing changes. */
+function letGoOfInduction(reason: string): boolean {
+	if (session.phase === "AttemptMade" || session.phase === "InductionInProgress") lapseInduction(reason);
+	else log(`session: ${reason} ignored in ${session.phase}, the count and the cooldown stand`);
 	return true;
 }
 
@@ -1652,6 +1804,9 @@ export function handOver(to: number): number | null {
 	resetFractionation();
 	sendBareUpdate(from, { phase: "Idle", attempts: 0, cooldownRemaining: 0, refusedReason: null, handedOver: true });
 	session.hypnotistId = to;
+	// Their name now, while they are here: it named the old hypnotist once the new one left (v1.66.8).
+	const named = roomName(to);
+	session.promptName = named.startsWith("#") ? "" : named;
 	session.handOffer = null;
 	session.openToEveryone = false;
 	session.openTo = [];
@@ -1855,15 +2010,26 @@ function takeAttempt(sender: number, message: Record<string, any>, group: boolea
 		decline(sender, "Someone else is already working on them.");
 		return;
 	}
+	// The same hypnotist again while she is still being asked, or while it runs (v1.95.3, security, DW 2026-12-20):
+	// it used to start over, with another line on her screen and a fresh minute on her box, so a modified client
+	// could keep the box up, and fill her chat, as long as it liked. Now it waits.
+	if (!group && session.hypnotistId === sender && (session.phase === "AttemptMade" || session.phase === "InductionInProgress")) {
+		decline(sender, session.phase === "AttemptMade" ? "They are already being asked: wait for their answer." : "The attempt is still running — wait for it to land or miss.");
+		return;
+	}
 	// A group call must not wipe a one-on-one induction this hypnotist already has going, nor the
 	// tries it has spent (v1.52.0): the fresh session below would.
 	if (group && session.phase !== "Idle" && !(session.phase === "CooldownRequired" && answer.kind === "toy")) {
 		decline(sender, session.phase === "CooldownRequired" ? "Not yet — try again later." : "You are already working on them one-on-one.");
 		return;
 	}
+	// A fresh attempt after a miss by the same hypnotist keeps her count of tries (v1.95.3): ECHS sends a retry
+	// there, and a fresh one used to reset the count, so the cooldown never came.
+	const triesSoFar = session.phase === "AttemptFailed" && session.hypnotistId === sender ? session.attempts : 0;
 	clearTimers();
 	newSession();
 	session.hypnotistId = sender;
+	session.attempts = triesSoFar;
 	session.phase = "AttemptMade";
 	session.groupCall = group;
 	// Honour the claim HERE, once, against trust as it stands at the attempt — the rung and
@@ -2018,8 +2184,9 @@ export function installSession(): void {
 	// Registered unconditionally so it exists the moment you enter the testing room; the gate
 	// is the isTestingMode() check inside, since this one relays raw text rather than calling a
 	// core function that would refuse on its own.
-	registerHiddenHandler("test-note", (_sender, message) => {
-		if (!isTestingMode()) return;
+	registerHiddenHandler("test-note", (sender, message) => {
+		// Only from someone she let test with her (v1.95.1): otherwise anyone could print lines that look like ECHS's.
+		if (!isTestingMode() || !testAllowed.has(sender)) return;
 		const text = typeof message.text === "string" ? message.text : "";
 		if (text) tellPlayer(text);
 	});
@@ -2029,14 +2196,54 @@ export function installSession(): void {
 	// message just gets refused back. Lets the test bot set up the precondition every depth
 	// scenario needs — a live session at a known depth — in one message instead of a handshake,
 	// a 60-second window, a dice roll and a plea to the RNG for the tier you wanted.
+	//
+	// v1.95.1 (security, DW 2026-12-20): the testing room is only a room name, and anyone can call a room that. So
+	// she is asked first, once per person: a box, and "Allow" lets them until she leaves the room or reloads.
 	registerHiddenHandler("test-trance", (sender, message) => {
-		const depth = Number(message.depth ?? 80);
-		const refused = forceTrance(sender, depth);
-		if (refused) {
-			refuse(sender, refused);
+		if (!isTestingMode()) {
+			refuse(sender, "not available outside the testing room");
 			return;
 		}
-		notify(`TESTING: forced under by ${roomName(sender)} at depth ${depth}.`);
+		const asked = Number(message.depth ?? 80);
+		const depth = Number.isFinite(asked) ? Math.max(0, Math.min(100, asked)) : 80;
+		const go = () => {
+			const refused = forceTrance(sender, depth);
+			if (refused) {
+				refuse(sender, refused);
+				return;
+			}
+			notify(`TESTING: forced under by ${roomName(sender)} at depth ${depth}.`);
+		};
+		if (testAllowed.has(sender)) return go();
+		if (memberInRoom(sender) === false) {
+			refuse(sender, "You aren't in the room with them.");
+			return;
+		}
+		const who = roomName(sender);
+		const answer = askPlayer({
+			title: "Put under for testing?",
+			lines: [
+				`${who} wants to put you under for testing, at depth ${depth}, with no roll and no box each time.`,
+				"Allow lets them do it again until you leave this room or reload. Your safeword still works.",
+			],
+			accept: "Allow",
+			decline: "No",
+			timeoutMs: 60_000,
+		});
+		if (!answer) {
+			refuse(sender, "They have another question open. Try again in a moment.");
+			return;
+		}
+		answer.then((a) => {
+			if (a !== "accept") {
+				refuse(sender, a === "timeout" ? "No answer: not put under." : "They said no.");
+				return;
+			}
+			if (!isTestingMode()) return;
+			testAllowed.add(sender);
+			log(`testing: ${sender} may put her under until she leaves the room`);
+			go();
+		});
 	});
 
 	registerHiddenHandler("session-continue", (sender) => {

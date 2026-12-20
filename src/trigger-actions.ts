@@ -29,6 +29,9 @@ import type { TriggerCondition } from "./compulsion-kinds";
 import { parsePhantomId, describePhantom, feelPhantom } from "./phantom";
 import { parsePetId, describePet, applyPet, releasePet, petLine } from "./pet-speech";
 import { parseMustSayAction, describeMustSay, requireSay } from "./must-say";
+import { parseMantraId, describeMantra, startMantra, stopMantra, currentMantra, sameMantra } from "./mantra";
+import { parseRuleId, describeRule, applyRule, removeRule, ruleLine, currentRules } from "./speech-rules";
+import { carrierId, isCarried } from "./carry";
 import { REAL_ACTION, makeReal, unmakeReal, bindingsShown, realTook } from "./feel-real";
 import { parseSeeId, describeSee, seeLine, SEE_PREFIX } from "./see";
 import { showSee, clearIllusion, undoSee, alreadyWorn } from "./illusion";
@@ -202,6 +205,35 @@ export const ACTION_KINDS: ActionKind[] = [
 		},
 	},
 	{
+		// Speech rules (v1.75.0): a hold, under Speech Restriction, at its depth. Who set it is whose
+		// whispers it covers: the trigger's planter, or whoever carried it past the wake.
+		name: "speech-rule",
+		match: (id) => parseRuleId(id) !== null,
+		describe: (id) => describeRule(parseRuleId(id)!),
+		reapply: (id) => {
+			const r = parseRuleId(id)!;
+			const had = currentRules().find((x) => x.kind === r.kind && x.text.toLowerCase() === r.text.toLowerCase());
+			if (getFeatures().speechRestriction) applyRule(r.kind, r.text, had?.from ?? (isCarried(id) ? carrierId() : null));
+		},
+		undo: (id) => {
+			removeRule(parseRuleId(id)!);
+		},
+		fire: {
+			gate: "speechRestriction",
+			holds: true,
+			steps: (id, ctx) => {
+				const r = parseRuleId(id)!;
+				return [
+					() => {
+						if (!getFeatures().speechRestriction) return;
+						applyRule(r.kind, r.text, ctx.trigger.installedBy);
+						tellPlayer(ruleLine(r));
+					},
+				];
+			},
+		},
+	},
+	{
 		name: "must-say",
 		match: (id) => parseMustSayAction(id) !== null,
 		describe: (id) => describeMustSay(parseMustSayAction(id)!),
@@ -214,6 +246,36 @@ export const ACTION_KINDS: ActionKind[] = [
 				return [
 					() => {
 						if (getFeatures().forcedSpeech) requireSay(ctx.trigger.installedBy, must.text, must.times);
+					},
+				];
+			},
+		},
+	},
+	{
+		// A mantra (v1.92.0, mantra.ts): said for her on a clock, under Made to Speak. A hold: it lasts as
+		// long as the trigger holds, and carries past the wake. One at a time, so a new one replaces it.
+		name: "mantra",
+		match: (id) => parseMantraId(id) !== null,
+		describe: (id) => describeMantra(parseMantraId(id)!),
+		reapply: (id) => {
+			const m = parseMantraId(id)!;
+			const had = currentMantra();
+			if (had && sameMantra(had, m)) return;
+			if (getFeatures().forcedSpeech) startMantra(m.text, m.minutes, isCarried(id) ? carrierId() : null, false);
+		},
+		undo: (id) => {
+			const had = currentMantra();
+			if (had && sameMantra(had, parseMantraId(id)!)) stopMantra();
+		},
+		fire: {
+			gate: "forcedSpeech",
+			holds: true,
+			logAs: "mantra",
+			steps: (id, ctx) => {
+				const m = parseMantraId(id)!;
+				return [
+					() => {
+						if (getFeatures().forcedSpeech) startMantra(m.text, m.minutes, ctx.trigger.installedBy);
 					},
 				];
 			},

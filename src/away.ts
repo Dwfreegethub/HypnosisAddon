@@ -14,9 +14,23 @@ import { log } from "./log";
 export const AWAY_AFTER_MS = 10 * 60_000;
 
 let lastActivity = Date.now();
+/** Told when she comes back after being away (v1.95.0: "when you come back to the keyboard"). */
+const backListeners: (() => void)[] = [];
+export function onBackFromAway(fn: () => void): void {
+	backListeners.push(fn);
+}
 
 export function noteActivity(): void {
+	const wasAway = isAway();
 	lastActivity = Date.now();
+	if (!wasAway) return;
+	for (const fn of backListeners) {
+		try {
+			fn();
+		} catch {
+			/* a listener's failure is its own */
+		}
+	}
 }
 
 export function isAway(): boolean {

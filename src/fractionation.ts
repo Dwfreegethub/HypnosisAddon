@@ -85,4 +85,4 @@ export function resetFractionation(): void {
 	live = 0;
 }
 
-onTotalStop(resetFractionation);
+onTotalStop(resetFractionation, true);

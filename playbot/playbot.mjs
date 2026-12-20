@@ -331,12 +331,24 @@ export class Playbot {
 			press: async () => (await this.page.locator(rest).first().click({ timeout: 5000 }), `pressed ${rest}`),
 			key: async () => (await this.page.keyboard.press(rest), `key ${rest}`),
 			eval: () => this.page.evaluate(rest),
-			// Offline, the other person: `other <line>`, or `other {"type":...}` for what her ECHS would send.
+			// Offline, the other person: `other <line>`, `other /w <line>` to whisper it to her, `other /me <action>`
+			// to emote it, or `other {"type":...}` for what her ECHS would send.
 			other: () => {
 				if (!this.offline) return "offline only: live, the other person is a person or the test bot";
 				const hidden = rest.startsWith("{");
-				this.server.from(OTHER, hidden ? { Type: "Hidden", Content: "HypnoMsg", Dictionary: [{ message: JSON.parse(rest) }] } : { Type: "Chat", Content: rest });
-				return hidden ? "sent" : "said";
+				const whisper = /^\/w /.exec(rest);
+				const emote = /^\/me /.exec(rest);
+				this.server.from(
+					OTHER,
+					hidden
+						? { Type: "Hidden", Content: "HypnoMsg", Dictionary: [{ message: JSON.parse(rest) }] }
+						: whisper
+							? { Type: "Whisper", Content: rest.slice(3), Target: this.server.who.number }
+							: emote
+								? { Type: "Emote", Content: `*${rest.slice(4)}` }
+								: { Type: "Chat", Content: rest },
+				);
+				return hidden ? "sent" : whisper ? "whispered" : emote ? "emoted" : "said";
 			},
 			// `choose <selector> = <option>`: a dropdown.
 			choose: async () => {

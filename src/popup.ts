@@ -35,13 +35,13 @@ import {
 	inductionStanding,
 } from "./session";
 import { subjectsUnderUs, requestSafewordFor, getSessionView } from "./session-view";
-import { el, chip, setStatus, currentStatus, clearTypedStatus, typeIt, fillChat, chatValue, foldHead, foldGroup, onRedraw } from "./popup-parts";
+import { el, chip, setStatus, currentStatus, clearTypedStatus, typeIt, fillChat, chatValue, foldHead, foldGroup, onRedraw, setLineCollector } from "./popup-parts";
 import { roomOthers, shownName, induceTarget, popupPeople, PopupPerson } from "./popup-people";
 import { keysKey, askHeldSettings, renderKeys } from "./popup-keys";
 import { tierLabel, type GateReport } from "./depth";
 import { groupMembers, currentGroupName, groupCalling } from "./group";
 import { extremeLocked } from "./extreme";
-import { suggestCategories, suggestionText, SuggestItem, notInTrigger } from "./popup-suggest";
+import { suggestCategories, suggestionText, SuggestItem, SuggestCategory, notInTrigger, findSuggestions, findWords, TILE_GROUPS } from "./popup-suggest";
 import { pickSlots, pickItems, pickChoices, pickActionId, pickLine, setPendingPick, PICK_IN_COMPULSION_VERSION } from "./popup-items";
 import { TOUCH_VERBS, TOUCH_AREAS, PICKER_CHIPS, touchLine, areaAllowed, verbActivity, TouchWho } from "./popup-touch";
 import { PLANT_GROUPS, plantedLines, FORGET_ALL, COMPULSION_LINES, compulsionLines, TriggerLine } from "./popup-triggers";
@@ -49,11 +49,12 @@ import { askPlanted, plantedNote, plantedStatus, plantedHeading, plantedTitle, p
 import { foundLine, PROBE_LINE } from "./discovery";
 import { sweptTriggers, triggerRow, triggersHiddenLine, triggerPhrasesVisible, isTriggerInEffect } from "./voice";
 import { listTriggers, getTriggerView, getTriggerDecayRate, DECAY_RATES } from "./storage";
-import { getPopupEnabled, getPopupPos, setPopupPos, PopupSpot, getPopupSize, setPopupSize } from "./storage";
+import { getPopupEnabled, getPopupPos, setPopupPos, PopupSpot, getPopupSize, setPopupSize, getPopupPins, togglePopupPin, getPopupRecent, notePopupRecent } from "./storage";
 import { SPIRAL_ICON } from "./icon";
 import { peerFor } from "./badge";
-import { setsKey, setRecording, setPlaying, lastSetSummary, startSetRecording, stopSetRecording, cancelSetRecording, plantSet, stopSet, SETS_VERSION, TEACH_VERSION, canTrade, teachSet, askSetList, requestSet, theirSetList } from "./trigger-sets";
-import { listTriggerSets, forgetTriggerSet, MAX_SET_TRIGGERS, getTriggerRemoval } from "./storage";
+import { setsKey, setRecording, setPlaying, lastSetSummary, startSetRecording, stopSetRecording, cancelSetRecording, plantSet, stopSet, SETS_VERSION, ROUTINE_VERSION, TEACH_VERSION, canTrade, teachSet, askSetList, requestSet, theirSetList, setAsText, readSetText, saveWrittenSet, exportSetText, splitImported, addToSetText, readRoutineText, addRoutineWait, setSize } from "./trigger-sets";
+import { spokenCount, MAX_ROUTINE_LINES } from "./routine";
+import { listTriggerSets, forgetTriggerSet, MAX_SET_TRIGGERS, getTriggerRemoval, listRemembered, forgetRemembered, listPlantedNotes, MAX_REMEMBERED, type RememberedTrigger } from "./storage";
 import { safewordIsOff, safewordOffShort } from "./safeword-off";
 
 export const POPUP_ID = "echs-popup";
@@ -96,6 +97,14 @@ let tab: PopupTab = "people";
 const suggestOpen = new Set<string>(["trance"]);
 /** Which suggestions have their other wordings showing. */
 const altOpen = new Set<string>();
+/** The Suggestions tab's Find box (v1.67.0): its id, what is typed, and the groups closed by hand
+ * while searching (every group with a match starts open). The groups opened without a search are
+ * suggestOpen, untouched by a search, so clearing it puts them back. */
+export const SUGGEST_FIND_ID = "echs-pop-suggest-find";
+let suggestFind = "";
+/** "Only what lands now" (v1.74.0, job17 item 2): hide the lines her report greys, not just grey them. */
+let onlyLands = false;
+const findShut = new Set<string>();
 /** The subject the Suggestions tab is for, when more than one is under you. */
 let chosenSubject: number | null = null;
 /** The touch picker (v1.19.2): who ("self", "me" or a member number), real or phantom, which touch. */
@@ -179,6 +188,8 @@ function startsCompulsion(text: string, finish: string | undefined): boolean {
 
 /** Type a compulsion start and go to Suggestions to finish it. */
 function typeStart(status: any, text: string): void {
+	const kept = collectForSet(text);
+	if (kept != null) return setStatus(status, kept);
 	if (!fillChat(text)) {
 		setStatus(status, "No chat box to type into. This works in a chat room.");
 		return;
@@ -274,8 +285,8 @@ interface Tab {
 const TABS: Tab[] = [
 	{ id: "me", label: "Me", shown: () => subjectSide() !== null, key: () => [subjectSide(), getPendingExtend() ? "extend" : isRisingGently() ? "rising" : "", JSON.stringify(inductionStanding())].join("#"), render: renderMe },
 	{ id: "people", label: "People", key: peopleKey, render: renderPeople },
-	{ id: "suggest", label: "Suggestions", shown: () => popupSubjects().length > 0, key: suggestKey, render: renderSuggest },
-	{ id: "triggers", label: "Triggers", key: triggersKey, ask: () => askPlantedLists(), render: renderTriggers },
+	{ id: "suggest", label: "Suggestions", shown: () => popupSubjects().length > 0 || !!pickTarget(), key: () => `${suggestKey()}#${pickTarget() ? "pick" : ""}`, render: renderSuggest },
+	{ id: "triggers", label: "Triggers", key: () => `${triggersKey()}#${pickTarget() ? "pick" : ""}`, ask: () => askPlantedLists(), render: renderTriggers },
 	// Trigger sets on a tab of their own (v1.29.1, DW: "move trigger sets to it's own tab in the Window").
 	{ id: "sets", label: "Sets", key: () => [setsKey(), currentSubject()?.id ?? "", traders().map((t) => t.id).join(",")].join("#"), render: renderSetsTab },
 	{ id: "keys", label: "Access", key: keysKey, ask: () => askHeldSettings(), render: renderKeys },
@@ -294,6 +305,7 @@ function suggestKey(): string {
 		popupSubjects().map((s) => `${s.id}:${s.name}`).join("|"),
 		String(chosenSubject),
 		JSON.stringify(who ? (getSessionView(who.id)?.gates ?? null) : null),
+		who ? (getSessionView(who.id)?.depthBand ?? "") : "",
 		finishingStart() ?? "",
 		`${String(pickWho)}:${pickPhantom}:${pickVerb}`,
 		roomOthers().map((c) => `${c.MemberNumber}:${shownName(c)}`).join(","),
@@ -721,14 +733,18 @@ function renderMe(body: any, status: any): void {
 }
 
 function renderSuggest(body: any, status: any): void {
+	// Typing in the Find box when something else redraws the tab: it keeps the caret.
+	const typing = typeof document !== "undefined" && (document as any).activeElement?.id === SUGGEST_FIND_ID;
 	body.textContent = "";
 	const subs = popupSubjects();
-	const who = currentSubject();
+	const picking = pickTarget();
+	const who = picking ?? currentSubject();
 	if (!who) {
 		body.appendChild(el("div", "echs-pop-empty", "Nobody is under you right now."));
 		return;
 	}
-	if (subs.length > 1) {
+	if (picking) pickBanner(body, status);
+	if (subs.length > 1 && !picking) {
 		const row = el("div", "echs-pop-buttons");
 		for (const s of subs) {
 			const chip = el("button", `echs-pop-chip${s.id === who.id ? " echs-pop-chip-on" : ""}`, s.name);
@@ -738,8 +754,13 @@ function renderSuggest(body: any, status: any): void {
 		}
 		body.appendChild(row);
 	}
-	const start = finishingStart();
-	if (start) {
+	const start = picking ? null : finishingStart();
+	// Her depth (v1.74.0, job17 item 3): the band her ECHS sends ("deeply under"), never the number.
+	const band = picking ? null : getSessionView(who.id)?.depthBand ?? null;
+	if (band) body.appendChild(el("div", "echs-pop-desc echs-pop-depth", `${who.name} is ${band}.`));
+	if (picking) {
+		// the banner above says it all
+	} else if (start) {
 		const banner = el("div", "echs-pop-finish", `Finishing: "${start.trimEnd()} …". Click what they will do and it is added to the line. Greyed lines can't go in a trigger.`);
 		body.appendChild(banner);
 		const row = el("div", "echs-pop-buttons");
@@ -752,18 +773,101 @@ function renderSuggest(body: any, status: any): void {
 		);
 		body.appendChild(row);
 	} else body.appendChild(el("div", "echs-pop-hint", `Speaking to ${who.name}. Click a line to type it with their name. ↺ gives something back.`));
-	const gates = getSessionView(who.id)?.gates ?? null;
-	if (!gates) body.appendChild(el("div", "echs-pop-hint", `${who.name}'s ECHS doesn't say what they allow (an older version), so nothing is greyed.`));
-	for (const cat of suggestCategories()) {
+	const gates = picking ? null : getSessionView(who.id)?.gates ?? null;
+	if (!gates && !picking) body.appendChild(el("div", "echs-pop-hint", `${who.name}'s ECHS doesn't say what they allow (an older version), so nothing is greyed.`));
+	quickLines(body, who, status, gates);
+	// Find (v1.67.0). Typing redraws only the lists under it, so the box keeps its focus.
+	const findRow = el("div", "echs-pop-buttons");
+	findRow.appendChild(el("span", "echs-pop-keys-label", "Find:"));
+	const box = el("input", "echs-pop-select echs-pop-find");
+	box.type = "text";
+	box.id = SUGGEST_FIND_ID;
+	box.placeholder = "kneel, see, moan...";
+	box.value = suggestFind;
+	findRow.appendChild(box);
+	const lists = el("div", "");
+	const fill = () => fillSuggestions(lists, who, status, gates);
+	const clear = el("button", "echs-pop-more", "×");
+	clear.type = "button";
+	clear.title = "Clear the search";
+	clear.addEventListener("click", () => {
+		suggestFind = "";
+		box.value = "";
+		findShut.clear();
+		fill();
+		box.focus?.();
+	});
+	findRow.appendChild(clear);
+	// Only with her report: without one nothing is greyed, so there is nothing to hide.
+	if (gates)
+		findRow.appendChild(
+			chip(onlyLands ? "only what lands now: on" : "only what lands now", onlyLands ? "Show every line again, greyed where it won't land" : `Hide the lines that won't land on ${who.name} right now`, () => {
+				onlyLands = !onlyLands;
+				renderBody();
+			}),
+		);
+	body.appendChild(findRow);
+	body.appendChild(lists);
+	box.addEventListener("input", () => {
+		const was = suggestFind.trim();
+		suggestFind = box.value;
+		if (suggestFind.trim() !== was) findShut.clear();
+		fill();
+	});
+	fill();
+	if (typing) {
+		box.focus?.();
+		box.setSelectionRange?.(box.value.length, box.value.length);
+	}
+}
+
+/** The Suggestions groups under the Find box: every group, or with a search only what matches. */
+function fillSuggestions(body: any, who: { id: number; name: string }, status: any, gates: GateReport | null): void {
+	body.textContent = "";
+	const fill = () => fillSuggestions(body, who, status, gates);
+	// "Only what lands now": a line her report says won't land (not allowed, not from you, or needs
+	// her deeper) is left out. Without her report, gateOf says "unknown" and nothing is left out.
+	const shown = (it: SuggestItem) => !onlyLands || ["ok", "unknown"].includes(gateOf(it, gates));
+	// A group none of whose own lines is allowed goes whole, its ↺ releases and picker too: nothing in
+	// it can be on her from you, so there is nothing to release.
+	const noneLand = (cat: SuggestCategory) => {
+		const gated = cat.items.filter((i) => !i.release && i.permission);
+		return gates !== null && gated.length > 0 && gated.every((i) => ["off", "who"].includes(gateOf(i, gates)));
+	};
+	const cats = suggestCategories()
+		.filter((c) => !onlyLands || !noneLand(c))
+		.map((c) => ({ ...c, items: c.items.filter(shown) }))
+		.filter((c) => !onlyLands || c.items.length);
+	if (findWords(suggestFind).length) {
+		const found = findSuggestions(cats, suggestFind);
+		const count = found.reduce((n, f) => n + f.items.length, 0);
+		body.appendChild(el("div", "echs-pop-hint", count ? `${plural(count, "line")} ${count === 1 ? "matches" : "match"}` : `Nothing matches "${suggestFind.trim()}".`));
+		for (const f of found) {
+			const open = new Set(findShut.has(f.cat.key) ? [] : [f.cat.key]);
+			const toggled = () => {
+				if (open.has(f.cat.key)) findShut.delete(f.cat.key);
+				else findShut.add(f.cat.key);
+				fill();
+			};
+			if (!foldHead(body, open, f.cat.key, `${f.cat.title} (${f.items.length})`, { redraw: toggled })) continue;
+			const list = el("div", "echs-pop-list");
+			if (f.whole && f.cat.key === "touch") list.appendChild(touchPicker(who, status, gates));
+			if (f.whole && f.cat.key === "clothes") list.appendChild(pickTarget() ? noItemsInSets() : itemPicker(who, status, gates));
+			for (const x of f.items) list.appendChild(suggestButton(x.item, who.name, status, gateOf(x.item, gates), x.alt));
+			body.appendChild(list);
+		}
+		return;
+	}
+	for (const cat of cats) {
 		// Judged on what needs a permission: releases and wake/deeper always land, so they say nothing
 		// about whether the group is allowed. A group of only those (Trance) is never "not allowed".
-		const gated = cat.items.filter((i) => !i.release && i.permission);
-		const noneLand = gates !== null && gated.length > 0 && gated.every((i) => ["off", "who"].includes(gateOf(i, gates)));
-		if (!foldHead(body, suggestOpen, cat.key, `${cat.title}${noneLand ? "  (not allowed)" : ""}`, { cls: noneLand ? " echs-pop-off" : "" })) continue;
+		const none = noneLand(cat);
+		if (!foldHead(body, suggestOpen, cat.key, `${cat.title}${none ? "  (not allowed)" : ""}`, { cls: none ? " echs-pop-off" : "", redraw: fill })) continue;
 		const list = el("div", "echs-pop-list");
 		if (cat.key === "touch") list.appendChild(touchPicker(who, status, gates));
-		if (cat.key === "clothes") list.appendChild(itemPicker(who, status, gates));
-		for (const it of cat.items) list.appendChild(suggestButton(it, who.name, status, gateOf(it, gates)));
+		if (cat.key === "clothes") list.appendChild(pickTarget() ? noItemsInSets() : itemPicker(who, status, gates));
+		if (TILE_GROUPS.has(cat.key)) list.appendChild(suggestTiles(cat.items, who.name, status, gates));
+		else for (const it of cat.items) list.appendChild(suggestButton(it, who.name, status, gateOf(it, gates)));
 		body.appendChild(list);
 	}
 }
@@ -989,45 +1093,16 @@ function notForYou(name: string): string {
 	return `${name}'s "Lasting effects are for" setting doesn't include you.`;
 }
 
-function suggestButton(it: SuggestItem, name: string, status: any, gate: Gate): any {
+/** `alt`: the other wording a search matched, shown under the line while its wordings are folded. */
+function suggestButton(it: SuggestItem, name: string, status: any, gate: Gate, alt?: string): any {
 	const wrap = el("div", `echs-pop-sug${gate === "off" || gate === "who" ? " echs-pop-off" : gate === "deeper" ? " echs-pop-deeper" : ""}`);
 	const row = el("div", "echs-pop-row");
 	// Greyed, not disabled: the subject's client decides (rule 1), and the hint may be a beat stale.
 	// What the status says on a click is the honest part (rule 5).
-	const done =
-		gate === "off"
-			? `Typed, but ${name} hasn't allowed this. It won't land.`
-			: gate === "who"
-				? `Typed, but ${notForYou(name)} It won't land.`
-			: gate === "deeper"
-				? `Typed, but ${name} isn't deep enough for this yet. Take them deeper first.`
-				: `Typed. Press Enter to say it to ${name}.`;
-	const why = gate === "off" ? `${name} hasn't allowed this. ` : gate === "who" ? `${notForYou(name)} ` : gate === "deeper" ? `Needs ${name} deeper. ` : "";
-	const start = finishingStart();
-	const say = (phrase: string, label: string, cls: string) => {
-		// Finishing a compulsion (v1.16.27): add to the line, or grey what a trigger can't hold.
-		const refused = start ? notInTrigger(it, phrase) : null;
-		const text = start ? `${start}${phrase}` : suggestionText(name, phrase);
-		const b = el("button", `${cls}${refused ? " echs-pop-off" : ""}`, label);
-		b.type = "button";
-		b.title = refused ? `${refused} ${phrase}` : `${why}${text}`;
-		b.addEventListener("click", () => {
-			if (refused) return setStatus(status, `Not added. ${refused}`);
-			if (!start) return typeIt(status, text, done);
-			// Checked again at the click: the line may have been sent since this was drawn.
-			if (finishingStart() !== start) return typeIt(status, suggestionText(name, phrase), done);
-			finishing = null;
-			typeIt(
-				status,
-				text,
-				`${gate === "off" ? `Added, but ${name} hasn't allowed this. It won't land. ` : gate === "who" ? `Added, but ${notForYou(name)} It won't land. ` : gate === "deeper" ? `Added, but ${name} isn't deep enough for this yet. ` : "Added. "}Press Enter, add any more lines or options, then "remember trigger" (Triggers tab) keeps it.`,
-			);
-			renderBody();
-		});
-		return b;
-	};
+	const say = makeSay(it, name, status, gate);
 	const main = say(it.phrase, `${it.release ? "↺ " : ""}${it.label}`, `echs-pop-item echs-pop-say${it.release ? " echs-pop-release" : ""}`);
 	row.appendChild(main);
+	row.appendChild(pinButton(it, it.phrase));
 	if (gate === "deeper") row.appendChild(el("span", "echs-pop-state echs-pop-tag", "deeper"));
 	// Over the moment it lands; in a trigger, no expiry timer (v1.16.11).
 	if (it.instant) {
@@ -1052,8 +1127,113 @@ function suggestButton(it: SuggestItem, name: string, status: any, gate: Gate): 
 		const alts = el("div", "echs-pop-alts");
 		for (const a of it.alternates) alts.appendChild(say(a, a, `echs-pop-item echs-pop-alt${it.release ? " echs-pop-release" : ""}`));
 		wrap.appendChild(alts);
+	} else if (alt) {
+		const alts = el("div", "echs-pop-alts");
+		alts.appendChild(say(alt, `also: "${alt}"`, `echs-pop-item echs-pop-alt${it.release ? " echs-pop-release" : ""}`));
+		wrap.appendChild(alts);
 	}
 	return wrap;
+}
+
+/** The ☆ beside a line: pins it to the top of the tab, or ★ unpins it (v1.90.0). */
+function pinButton(it: SuggestItem, phrase: string): any {
+	const pinned = getPopupPins().some((p) => p.id === it.id && p.phrase === phrase);
+	const b = el("button", "echs-pop-more echs-pop-pin", pinned ? "★" : "☆");
+	b.type = "button";
+	b.title = pinned ? "Unpin: take it off the top of this tab" : "Pin: keep this line at the top of this tab";
+	b.addEventListener("click", () => {
+		togglePopupPin({ id: it.id, phrase });
+		renderBody();
+	});
+	return b;
+}
+
+/** The short lines of a group as a grid of small buttons (v1.90.0, job17 item 17): Face and Body &
+ * pose, a few rows instead of one row each. The other wordings are in the tooltip; a search still
+ * lists them as rows. */
+function suggestTiles(items: SuggestItem[], name: string, status: any, gates: GateReport | null): any {
+	const grid = el("div", "echs-pop-tiles");
+	for (const it of items) {
+		const gate = gateOf(it, gates);
+		const cls = `echs-pop-item echs-pop-say echs-pop-tile${it.release ? " echs-pop-release" : ""}${gate === "off" || gate === "who" ? " echs-pop-off" : gate === "deeper" ? " echs-pop-tile-deeper" : ""}`;
+		const b = makeSay(it, name, status, gate)(it.phrase, `${it.release ? "↺ " : ""}${it.label}`, cls);
+		if (it.alternates.length) b.title += `\nAlso: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
+		if (gate === "deeper") b.title = `Needs ${name} deeper. ${b.title}`;
+		grid.appendChild(b);
+	}
+	return grid;
+}
+
+/** Pinned and recent lines at the top of the tab (v1.90.0, job17 item 17). Recent is what was clicked
+ * on this tab, not what was typed in chat (DW: popup lines only). Hidden while both are empty. */
+function quickLines(body: any, who: { id: number; name: string }, status: any, gates: GateReport | null): void {
+	const byId = new Map(suggestCategories().flatMap((c) => c.items).map((i) => [i.id, i] as [string, SuggestItem]));
+	const pins = getPopupPins().filter((p) => byId.has(p.id));
+	const recent = getPopupRecent().filter((r) => byId.has(r.id));
+	if (!pins.length && !recent.length) return;
+	const strip = (label: string, lines: { id: string; phrase: string }[], pinned: boolean) => {
+		if (!lines.length) return;
+		const row = el("div", "echs-pop-buttons echs-pop-quick");
+		row.appendChild(el("span", "echs-pop-keys-label", label));
+		for (const q of lines) {
+			const it = byId.get(q.id)!;
+			const gate = gateOf(it, gates);
+			const text = q.phrase === it.phrase ? it.label : q.phrase;
+			const cls = `echs-pop-item echs-pop-say echs-pop-tile${it.release ? " echs-pop-release" : ""}${gate === "off" || gate === "who" ? " echs-pop-off" : gate === "deeper" ? " echs-pop-tile-deeper" : ""}`;
+			row.appendChild(makeSay(it, who.name, status, gate)(q.phrase, `${it.release ? "↺ " : ""}${text}`, cls));
+			if (pinned || !getPopupPins().some((p) => p.id === q.id && p.phrase === q.phrase)) row.appendChild(pinButton(it, q.phrase));
+		}
+		body.appendChild(row);
+	};
+	strip("Pinned:", pins, true);
+	strip("Recent:", recent.filter((r) => !pins.some((p) => p.id === r.id && p.phrase === r.phrase)), false);
+}
+
+/** What a click on one line types, for a row, a small button or a quick line: the same checks and
+ * the same status everywhere. */
+function makeSay(it: SuggestItem, name: string, status: any, gate: Gate): (phrase: string, label: string, cls: string) => any {
+	const done =
+		gate === "off"
+			? `Typed, but ${name} hasn't allowed this. It won't land.`
+			: gate === "who"
+				? `Typed, but ${notForYou(name)} It won't land.`
+			: gate === "deeper"
+				? `Typed, but ${name} isn't deep enough for this yet. Take them deeper first.`
+				: `Typed. Press Enter to say it to ${name}.`;
+	const why = gate === "off" ? `${name} hasn't allowed this. ` : gate === "who" ? `${notForYou(name)} ` : gate === "deeper" ? `Needs ${name} deeper. ` : "";
+	const start = pickTarget() ? null : finishingStart();
+	const say = (phrase: string, label: string, cls: string) => {
+		// Finishing a compulsion (v1.16.27): add to the line, or grey what a trigger can't hold. Building a
+		// set (v1.71.0) greys the same: a set holds only what a trigger can.
+		const refused = start || pickTarget() ? notInTrigger(it, phrase) : null;
+		const text = start ? `${start}${phrase}` : suggestionText(name, phrase);
+		const b = el("button", `${cls}${refused ? " echs-pop-off" : ""}`, label);
+		b.type = "button";
+		b.title = refused ? `${refused} ${phrase}` : `${why}${text}`;
+		b.addEventListener("click", () => {
+			if (refused) return setStatus(status, `Not added. ${refused}`);
+			// Building a set collects the line instead, so it is not one of the recent lines.
+			const picking = !!pickTarget();
+			if (!picking) notePopupRecent({ id: it.id, phrase });
+			if (!start) {
+				typeIt(status, text, done);
+				// Redrawn so the recent lines show it; the click itself is done.
+				if (!picking) renderBody();
+				return;
+			}
+			// Checked again at the click: the line may have been sent since this was drawn.
+			if (finishingStart() !== start) return typeIt(status, suggestionText(name, phrase), done);
+			finishing = null;
+			typeIt(
+				status,
+				text,
+				`${gate === "off" ? `Added, but ${name} hasn't allowed this. It won't land. ` : gate === "who" ? `Added, but ${notForYou(name)} It won't land. ` : gate === "deeper" ? `Added, but ${name} isn't deep enough for this yet. ` : "Added. "}Press Enter, add any more lines or options, then "remember trigger" (Triggers tab) keeps it.`,
+			);
+			renderBody();
+		});
+		return b;
+	};
+	return say;
 }
 
 // --- Triggers (stage 5) ----------------------------------------------------------------------
@@ -1123,11 +1303,191 @@ function triggerLineButton(line: TriggerLine, name: string, status: any): any {
 // rename lives on the settings screen's Sets tab.
 
 let setNameDraft = "";
+/** What "record" and "write" make (v1.78.0): a set of triggers, or a routine. */
+let setKindRoutine = false;
 /** The set whose lines are shown, and the one a second "forget" click would forget. */
 let setShown = "";
 let setForgetArmed = "";
 /** The set whose "teach to" row is open. */
 let setTeachOpen = "";
+/** A set being written or edited by hand (v1.70.0): `was` is the name of the one edited, "" for a new one. */
+let setEdit: { was: string; name: string; text: string; routine: boolean } | null = null;
+/** Clicks on the Suggestions and Triggers tabs add to the set being written (v1.71.0; DW 2026-12-18, job17 8b
+ * part 2), with no one under you. */
+let setPicking = false;
+/** Who the lists speak to while building a set: no one, so the line is typed as "(set), …" and taken back off. */
+const SET_PICK_NAME = "(set)";
+
+function pickTarget(): { id: number; name: string } | null {
+	return setEdit && setPicking ? { id: 0, name: SET_PICK_NAME } : null;
+}
+
+function collectForSet(text: string): string | null {
+	if (!pickTarget() || !setEdit) return null;
+	const prefix = `${SET_PICK_NAME}, `;
+	const line = (text.startsWith(prefix) ? text.slice(prefix.length) : text).replace(/^\s+/, "");
+	setEdit.text = addToSetText(setEdit.text, line);
+	if (/,\s*$/.test(line)) return `Added "${line.trim()}". Now click what it does: it goes on the end of that line.`;
+	if (/\bis\s*$/.test(line)) return `Added "${line.trim()} …". Type the word at the end of that line in the set's box (Sets tab).`;
+	return `Added to the set: "${line.trim()}".`;
+}
+setLineCollector(collectForSet);
+
+/** Triggers you planted, in your words (v1.72.0): into the set box, or forgotten. Folded at first. */
+const rememberedOpen = new Set<string>();
+function renderRemembered(list: any, status: any): void {
+	const all = listRemembered();
+	if (!all.length) return;
+	if (!foldHead(list, rememberedOpen, "remembered", `Triggers you planted (${all.length} of the last ${MAX_REMEMBERED})`, { redraw: renderBody })) return;
+	list.appendChild(el("div", "echs-pop-hint", '"add to set" puts its lines in the set box. Only lines your ECHS saw you say are kept here; whether it is still in them is their ECHS\'s to say.'));
+	const notes = listPlantedNotes();
+	for (const r of [...all].reverse()) {
+		const row = el("div", "echs-pop-entry");
+		const still = stillPlanted(r, notes);
+		row.appendChild(el("div", "echs-pop-person", `${r.label} · ${r.subjectName} · ${new Date(r.at).toLocaleDateString()}${still ? " · still planted" : ""}`));
+		const chips = el("div", "echs-pop-buttons");
+		chips.appendChild(chip("add to set", setEdit ? "Add its lines to the set you are writing" : "Start a new set with its lines", () => {
+			if (!setEdit) setEdit = { was: "", name: "", text: "", routine: false };
+			setEdit.text = [setEdit.text.trimEnd(), r.lines.join("\n")].filter(Boolean).join("\n\n");
+			setStatus(status, `Added ${r.label} to the set's box.`);
+			renderBody();
+		}));
+		chips.appendChild(chip("lines", "Show what you said", () => {
+			const key = `lines-${r.at}`;
+			if (rememberedOpen.has(key)) rememberedOpen.delete(key);
+			else rememberedOpen.add(key);
+			renderBody();
+		}));
+		chips.appendChild(chip("forget", "Take it off this list (nothing changes in them)", () => {
+			forgetRemembered(r.at);
+			setStatus(status, `Forgot ${r.label} from your list.`);
+			renderBody();
+		}));
+		row.appendChild(chips);
+		if (rememberedOpen.has(`lines-${r.at}`)) for (const l of r.lines) row.appendChild(el("div", "echs-pop-hint", `   ${l}`));
+		list.appendChild(row);
+	}
+}
+
+/** Her last known list (planted.ts notes) has a trigger by this word. Only words: a compulsion's wording there is
+ * ECHS's own, not what was said. */
+function stillPlanted(r: RememberedTrigger, notes: ReturnType<typeof listPlantedNotes>): boolean {
+	const word = /^"(.+)"$/.exec(r.label)?.[1]?.toLowerCase();
+	return !!word && !!notes[r.subject]?.triggers.some((t) => t.word.toLowerCase() === word);
+}
+
+/** Over the Suggestions and Triggers tabs while building a set. */
+function pickBanner(body: any, status: any): void {
+	const name = setEdit?.name.trim() || "the new set";
+	body.appendChild(el("div", "echs-pop-finish", `Adding to "${name}": a click adds the line to the set, not to the chat. Greyed lines can't go in a set.`));
+	const row = el("div", "echs-pop-buttons");
+	row.appendChild(chip("back to the set", "See the lines and save it (Sets tab)", () => setPopupTab("sets")));
+	row.appendChild(chip("stop adding", "Clicks type into the chat again", () => {
+		setPicking = false;
+		setStatus(status, "Clicks type into the chat again. The set is still open on the Sets tab.");
+		renderBody();
+	}));
+	body.appendChild(row);
+}
+
+/** The bondage picker sends the item itself, ahead of the line, so it can't be kept in words. */
+function noItemsInSets(): any {
+	return el("div", "echs-pop-hint", "The bondage picker can't go in a set: it sends the item itself. Clothing lines below can.");
+}
+
+const SET_EDIT_HINT =
+	'One line each, as you would say it, with no name. Start a trigger with its word ("your trigger word is sleepy") or ' +
+	'a "when" ("when anyone kisses your neck, kneel"), then what it does, and end it with "remember trigger". ' +
+	"Your own name in a line means whoever plants the set. To import one, paste it here: an \"ECHS set:\" first line gives its name.";
+
+const ROUTINE_EDIT_HINT =
+	"A routine: one line each, as you would say it to her, with no name. Every line is said in order, 10 seconds apart; " +
+	'a line like "wait 30 seconds" holds the next one longer (up to 10 minutes). It runs only while she is under you. ' +
+	"Your own name in a line means whoever runs it.";
+
+/** The editor, in place of the list. Each line is checked as you type, the way recording marks them. */
+function renderSetEditor(list: any, status: any): void {
+	const edit = setEdit!;
+	list.appendChild(el("div", "echs-pop-hint", edit.routine ? ROUTINE_EDIT_HINT : SET_EDIT_HINT));
+	const name = el("input", "echs-pop-select");
+	name.type = "text";
+	name.placeholder = "set name";
+	name.maxLength = 40;
+	name.size = 20;
+	name.value = edit.name;
+	name.addEventListener("input", () => (edit.name = name.value));
+	list.appendChild(name);
+	const box = el("textarea", "echs-pop-select");
+	box.rows = 12;
+	box.style.width = "100%";
+	box.style.boxSizing = "border-box";
+	box.placeholder = edit.routine ? "sink deeper for me\nkneel\nwait 30 seconds\nyou feel warm and heavy" : "your trigger word is sleepy\nyou cannot move\nremember trigger";
+	box.value = edit.text;
+	list.appendChild(box);
+	const notes = el("div", "");
+	list.appendChild(notes);
+	const check = (): void => {
+		notes.textContent = "";
+		if (edit.routine) {
+			const r = readRoutineText(edit.text);
+			notes.appendChild(el("div", "echs-pop-desc", `${plural(spokenCount(r.lines), "line")} so far (up to ${MAX_ROUTINE_LINES}, waits included).`));
+			for (const n of r.notes) notes.appendChild(el("div", n.ok ? "echs-pop-hint" : "echs-pop-desc", `${n.ok ? "✓" : "✗"} ${n.text}`));
+			return;
+		}
+		const read = readSetText(edit.text);
+		notes.appendChild(el("div", "echs-pop-desc", `${plural(read.triggers.length, "trigger")} so far (up to ${MAX_SET_TRIGGERS}).`));
+		for (const n of read.notes) notes.appendChild(el("div", n.ok ? "echs-pop-hint" : "echs-pop-desc", `${n.ok ? "✓" : "✗"} ${n.text}`));
+	};
+	box.addEventListener("input", () => {
+		// A set pasted from "copy" (v1.70.0): its first line is its name.
+		const pasted = splitImported(box.value);
+		if (pasted.name) {
+			edit.name = name.value = pasted.name;
+			box.value = pasted.text;
+			if (!!pasted.routine !== edit.routine) {
+				edit.routine = !!pasted.routine;
+				edit.text = box.value;
+				renderBody();
+				return;
+			}
+		}
+		edit.text = box.value;
+		check();
+	});
+	check();
+	const add = el("div", "echs-pop-buttons");
+	add.appendChild(chip("add from Suggestions", "Click lines on the Suggestions tab to add them here", () => {
+		setPicking = true;
+		setPopupTab("suggest");
+	}));
+	add.appendChild(chip("add from Triggers", "The trigger word, options and remember trigger, from the Triggers tab", () => {
+		setPicking = true;
+		setPopupTab("triggers");
+	}));
+	if (!edit.was)
+		add.appendChild(chip(edit.routine ? "make it a set of triggers" : "make it a routine", "Switch what kind of set this is", () => {
+			edit.routine = !edit.routine;
+			renderBody();
+		}));
+	list.appendChild(add);
+	const chips = el("div", "echs-pop-buttons");
+	chips.appendChild(chip("save", "Keep it as a set", () => {
+		const r = saveWrittenSet(edit.name, edit.text, edit.was, edit.routine);
+		setStatus(status, r.text);
+		if (!r.saved) return;
+		setEdit = null;
+		setPicking = false;
+		renderBody();
+	}));
+	chips.appendChild(chip("cancel", "Close without saving", () => {
+		setEdit = null;
+		setPicking = false;
+		setStatus(status, "Nothing was changed.");
+		renderBody();
+	}));
+	list.appendChild(chips);
+	renderRemembered(list, status);
+}
 
 /** People here who can be taught a set, or asked for one. */
 function traders(): { id: number; name: string }[] {
@@ -1140,11 +1500,37 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 	const sets = listTriggerSets();
 	const rec = setRecording();
 	const play = setPlaying();
-	const title = rec ? `Recording "${rec.name}"` : play ? `Planting "${play.name}"` : `Your trigger sets (${sets.length})`;
+	const title = rec
+		? `Recording "${rec.name}"`
+		: play
+			? `${play.routine ? "Running" : "Planting"} "${play.name}"`
+			: setEdit
+				? setEdit.was
+					? `Editing "${setEdit.was}"`
+					: setEdit.routine
+						? "A new routine"
+						: "A new set"
+				: `Your sets and routines (${sets.length})`;
 	body.appendChild(el("div", "echs-pop-person", title));
 	const list = el("div", "echs-pop-list");
 	body.appendChild(list);
 	{
+		if (rec?.routine) {
+			list.appendChild(el("div", "echs-pop-hint", `Recording a routine from what you say to ${rec.subjectName}: every line to them, by name or whispered, in order. Up to ${MAX_ROUTINE_LINES} lines; ${rec.lines.length} so far. A wait button holds the next line longer when it is run.`));
+			for (const n of rec.notes) list.appendChild(el("div", "echs-pop-desc", `${n.ok ? "✓" : "✗"} ${n.text}`));
+			const waits = el("div", "echs-pop-buttons");
+			for (const [label, ms] of [["wait 30 s", 30_000], ["wait 1 min", 60_000], ["wait 2 min", 120_000]] as [string, number][])
+				waits.appendChild(chip(label, "Hold the next line this long when the routine is run", () => setStatus(status, addRoutineWait(ms))));
+			list.appendChild(waits);
+			const chips = el("div", "echs-pop-buttons");
+			chips.appendChild(chip("stop and save", "Keep what you said as the routine", () => setStatus(status, stopSetRecording())));
+			chips.appendChild(chip("cancel", "Throw this recording away", () => {
+				cancelSetRecording();
+				setStatus(status, "Recording thrown away. Nothing was saved.");
+			}));
+			list.appendChild(chips);
+			return;
+		}
 		if (rec) {
 			list.appendChild(el("div", "echs-pop-hint", `Recording from what you plant in ${rec.subjectName}. Plant triggers the usual way, each ending with "remember trigger". Up to ${MAX_SET_TRIGGERS}. ${rec.kept.length} kept so far${rec.open ? `, ${rec.open.label} open` : ""}.`));
 			for (const n of rec.notes) list.appendChild(el("div", "echs-pop-desc", `${n.ok ? "✓" : "✗"} ${n.text}`));
@@ -1157,24 +1543,42 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 			list.appendChild(chips);
 			return;
 		}
+		if (setEdit && !play) {
+			renderSetEditor(list, status);
+			return;
+		}
 		if (play) {
-			const what = play.phase === "asking" ? `Asking ${play.subjectName} first…` : play.phase === "checking" ? "All said. Checking what took…" : `Saying line ${play.sent} of ${play.total} to ${play.subjectName}, one every 4 seconds. Typing anything yourself stops it.`;
+			const what =
+				play.phase === "asking"
+					? `Asking ${play.subjectName} first…`
+					: play.phase === "checking"
+						? play.routine ? "All said." : "All said. Checking what took…"
+						: `Saying line ${play.sent} of ${play.total} to ${play.subjectName}, ${play.routine ? "10 seconds apart or as its waits say" : "one every 4 seconds"}. Typing anything yourself stops it.`;
 			list.appendChild(el("div", "echs-pop-hint", what));
-			list.appendChild(chip("stop", "Stop planting the set", () => stopSet()));
+			list.appendChild(chip("stop", play.routine ? "Stop the routine" : "Stop planting the set", () => stopSet()));
 			return;
 		}
 		const summary = lastSetSummary();
 		if (summary) list.appendChild(el("div", "echs-pop-desc", summary));
 		const peer = who ? peerFor(who.id) : undefined;
 		const tooOld = !!who && !versionAtLeast(peer?.version, SETS_VERSION);
-		if (!sets.length) list.appendChild(el("div", "echs-pop-empty", "No sets yet. Put someone under, name a set below and press record, then plant triggers the usual way."));
+		if (!sets.length) list.appendChild(el("div", "echs-pop-empty", 'No sets yet. Write one with "write a set" below, or put someone under, name a set and press record, then plant triggers the usual way.'));
 		for (const s of sets) {
 			const row = el("div", "echs-pop-entry");
-			row.appendChild(el("div", "echs-pop-person", `${s.name} · ${plural(s.triggers.length, "trigger")}${s.from ? ` · from ${s.from}` : ""}`));
+			row.appendChild(el("div", "echs-pop-person", `${s.name} · ${setSize(s)}${s.from ? ` · from ${s.from}` : ""}`));
 			const chips = el("div", "echs-pop-buttons");
-			const why = !who ? "Put someone under first." : tooOld ? `${who.name}'s ECHS is too old for sets (needs v${SETS_VERSION}).` : "";
+			const routineOld = !!who && !!s.routine && !versionAtLeast(peer?.version, ROUTINE_VERSION);
+			const why = !who
+				? "Put someone under first."
+				: tooOld
+					? `${who.name}'s ECHS is too old for sets (needs v${SETS_VERSION}).`
+					: routineOld
+						? `${who.name}'s ECHS is too old for routines (needs v${ROUTINE_VERSION}).`
+						: "";
+			const verb = s.routine ? "run on" : "plant in";
+			const tip = s.routine ? `Say its lines to ${who?.name}, 10 seconds apart or as its waits say. Their settings decide each line.` : `Say its lines to ${who?.name}, 4 seconds apart. Their settings decide each trigger.`;
 			chips.appendChild(
-				chip(who ? `plant in ${who.name}` : "plant", why || `Say its lines to ${who!.name}, 4 seconds apart. Their settings decide each trigger.`, () => {
+				chip(who ? `${verb} ${who.name}` : s.routine ? "run" : "plant", why || tip, () => {
 					if (why) return setStatus(status, why);
 					const refused = plantSet(s.name, who!.id);
 					setStatus(status, refused ?? `Asking ${who!.name} first. The lines start when they agree.`);
@@ -1182,6 +1586,19 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 			);
 			chips.appendChild(chip(setShown === s.name ? "hide lines" : "lines", "Show what it says", () => {
 				setShown = setShown === s.name ? "" : s.name;
+				renderBody();
+			}));
+			chips.appendChild(chip("copy", "Copy it as text, to share or keep. \"import\" reads it back.", () => {
+				const text = exportSetText(s);
+				const clip = (globalThis as any).navigator?.clipboard;
+				if (!clip?.writeText) return setStatus(status, 'Could not reach the clipboard. Press "edit" and copy the lines from the box.');
+				clip.writeText(text).then(
+					() => setStatus(status, `Copied "${s.name}". Paste it into "import" to bring it back.`),
+					() => setStatus(status, 'Could not reach the clipboard. Press "edit" and copy the lines from the box.'),
+				);
+			}));
+			chips.appendChild(chip("edit", "Change its lines or its name", () => {
+				setEdit = { was: s.name, name: s.name, text: setAsText(s), routine: !!s.routine };
 				renderBody();
 			}));
 			chips.appendChild(chip(setTeachOpen === s.name ? "teach: pick who" : "teach…", "Offer it to someone here. They choose whether to learn it.", () => {
@@ -1212,13 +1629,15 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 					}));
 				row.appendChild(to);
 			}
-			if (setShown === s.name)
+			if (setShown === s.name && s.routine) (s.lines ?? []).forEach((l, i) => row.appendChild(el("div", "echs-pop-hint", `${i + 1}. ${l}`)));
+			else if (setShown === s.name)
 				s.triggers.forEach((t, i) => {
 					row.appendChild(el("div", "echs-pop-desc", `${i + 1}. ${t.label}`));
 					for (const l of t.lines) row.appendChild(el("div", "echs-pop-hint", `   ${l}`));
 				});
 			list.appendChild(row);
 		}
+		renderRemembered(list, status);
 		// Learn one from someone here (v1.28.0): ask what they know, then ask for one.
 		const people = traders();
 		if (people.length) {
@@ -1240,7 +1659,7 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 				list.appendChild(el("div", "echs-pop-desc", `${p.name} knows:`));
 				const row = el("div", "echs-pop-buttons");
 				for (const t of theirs.sets)
-					row.appendChild(chip(`${t.name} (${t.count})`, `Ask ${p.name} to teach you "${t.name}"`, () => setStatus(status, requestSet(p.id, t.name) ?? `Asked ${p.name} to teach you "${t.name}". They choose.`)));
+					row.appendChild(chip(`${t.name} (${t.routine ? `routine, ${t.count}` : t.count})`, `Ask ${p.name} to teach you "${t.name}"`, () => setStatus(status, requestSet(p.id, t.name) ?? `Asked ${p.name} to teach you "${t.name}". They choose.`)));
 				list.appendChild(row);
 			}
 		}
@@ -1254,15 +1673,28 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 		name.value = setNameDraft;
 		name.addEventListener("input", () => (setNameDraft = name.value));
 		rowRec.appendChild(name);
+		rowRec.appendChild(chip(setKindRoutine ? "kind: routine" : "kind: triggers", "What record and write make: a set of triggers, or a routine (a stretch of a session, said in order)", () => {
+			setKindRoutine = !setKindRoutine;
+			renderBody();
+		}));
 		rowRec.appendChild(
-			chip(who ? `record from ${who.name}` : "record", who ? `Record the triggers you plant in ${who.name}` : "Put someone under first.", () => {
-				if (!who) return setStatus(status, "Put someone under first: a set is recorded from triggers you plant.");
-				const refused = startSetRecording(setNameDraft, who.id);
+			chip(who ? `record from ${who.name}` : "record", who ? (setKindRoutine ? `Record what you say to ${who.name} as a routine` : `Record the triggers you plant in ${who.name}`) : "Put someone under first.", () => {
+				if (!who) return setStatus(status, `Put someone under first: a ${setKindRoutine ? "routine" : "set"} is recorded from what you say to them.`);
+				const refused = startSetRecording(setNameDraft, who.id, setKindRoutine);
 				if (refused) return setStatus(status, refused);
 				setNameDraft = "";
-				setStatus(status, `Recording. Plant triggers in ${who.name} the usual way; press "stop and save" when done.`);
+				setStatus(status, setKindRoutine ? `Recording a routine. Talk to ${who.name} as you usually would; press "stop and save" when done.` : `Recording. Plant triggers in ${who.name} the usual way; press "stop and save" when done.`);
 			}, !who),
 		);
+		rowRec.appendChild(chip(setKindRoutine ? "write a routine" : "write a set", "Type its lines yourself; no one needs to be under you", () => {
+			setEdit = { was: "", name: setNameDraft, text: "", routine: setKindRoutine };
+			setNameDraft = "";
+			renderBody();
+		}));
+		rowRec.appendChild(chip("import", "Paste a set or routine someone copied; every line is checked before you save", () => {
+			setEdit = { was: "", name: "", text: "", routine: setKindRoutine };
+			renderBody();
+		}));
 		list.appendChild(rowRec);
 	}
 }
@@ -1343,10 +1775,12 @@ function renderTriggers(body: any, status: any): void {
 		});
 	};
 	if (mine.length) drawMine();
-	const who = currentSubject();
-	// 1. Planting, for whoever is under you.
+	const picking = pickTarget();
+	const who = picking ?? currentSubject();
+	// 1. Planting, for whoever is under you, or into the set being built (v1.71.0).
 	if (who) {
-		body.appendChild(el("div", "echs-pop-hint", `Planting in ${who.name}. Needs a Deep trance, and to be someone their "Lasting effects are for" setting lets in.`));
+		if (picking) pickBanner(body, status);
+		else body.appendChild(el("div", "echs-pop-hint", `Planting in ${who.name}. Needs a Deep trance, and to be someone their "Lasting effects are for" setting lets in.`));
 		for (const g of PLANT_GROUPS)
 			triggerGroup(body, g.key, g.title, (list) => {
 				if (g.hint) list.appendChild(el("div", "echs-pop-hint", g.hint));
@@ -1576,12 +2010,23 @@ function ensureStyle(): void {
 	document.head.appendChild(s);
 }
 
+// The button sits on the page itself, so an add-on's page-wide style for buttons or pictures reached it: DW's
+// spiral was half size at the button's bottom edge (v1.66.6). The id twice and !important outrank any
+// stylesheet, and the picture is placed by itself, so nothing about the button's own layout can move it.
+// No `display` on the button, and not its position: dragging sets that.
+const LAUNCHER_LOCK = `#${LAUNCHER_ID}#${LAUNCHER_ID}{box-sizing:border-box!important;width:${LAUNCHER_SIZE}px!important;height:${LAUNCHER_SIZE}px!important;
+ min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;padding:0!important;margin:0!important}
+#${LAUNCHER_ID}#${LAUNCHER_ID} img{position:absolute!important;inset:4px!important;display:block!important;box-sizing:border-box!important;
+ width:calc(100% - 8px)!important;height:calc(100% - 8px)!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+ margin:0!important;padding:0!important;border:0!important;transform:none!important;object-fit:contain!important}`;
+
 // Dark, like the other add-ons' windows players already know; everything under .echs-pop* so it
 // cannot restyle BC or another add-on.
 const POPUP_CSS = `
 .echs-pop-launcher{position:fixed;z-index:1000;width:${LAUNCHER_SIZE}px;height:${LAUNCHER_SIZE}px;border-radius:50%;
  padding:4px;border:2px solid #2c2352;background:#f4f0ff;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4);touch-action:none}
-.echs-pop-launcher img{width:100%;height:100%;pointer-events:none}
+.echs-pop-launcher img{pointer-events:none}
+${LAUNCHER_LOCK}
 .echs-pop-launcher:hover{background:#fff}
 .echs-pop{position:fixed;z-index:1000;width:${WINDOW_WIDTH}px;height:min(${WINDOW_HEIGHT}px,80vh);max-height:90vh;max-width:90vw;
  min-width:${MIN_WIDTH}px;min-height:${MIN_HEIGHT}px;resize:both;overflow:hidden;display:flex;flex-direction:column;
@@ -1607,6 +2052,11 @@ const POPUP_CSS = `
 .echs-pop-person{font-weight:600}
 .echs-pop-row{display:flex;align-items:stretch}
 .echs-pop-row .echs-pop-item{flex:1}
+.echs-pop-tiles{display:flex;flex-wrap:wrap;gap:4px;padding:3px 0 6px}
+.echs-pop-item.echs-pop-tile{display:inline-block;width:auto;border:1px solid #3b4f86;border-radius:10px;padding:2px 8px}
+.echs-pop-tile-deeper{border-style:dashed!important;color:#c9cfe0}
+.echs-pop-quick{align-items:center;gap:4px}
+.echs-pop-pin{min-width:22px;border-bottom:none}
 .echs-pop-say{color:#e4ecff}
 .echs-pop-say.echs-pop-release,.echs-pop-alt.echs-pop-release{color:#9fe0b8}
 .echs-pop-more{background:none;border:none;border-bottom:1px solid #1d2747;color:#9fd0ff;font-size:11px;min-width:34px;cursor:pointer}
@@ -1626,6 +2076,7 @@ const POPUP_CSS = `
 .echs-pop-picker{border:1px solid #2a3760;border-radius:8px;padding:6px 8px;margin:4px 0 8px}
 .echs-pop-pick-label{min-width:46px;color:#8a93b8;font-size:11px;align-self:center}
 .echs-pop-select{background:#18213b;color:inherit;border:1px solid #3b4f86;border-radius:12px;padding:2px 6px}
+.echs-pop-find{flex:1;min-width:0}
 .echs-pop-keys-label{align-self:center;font-size:12px;opacity:.85}
 .echs-pop-peer-ver{font-weight:400;font-size:10px;margin-left:8px;color:#8a93b8}
 .echs-pop-state{font-weight:400;font-size:11px;margin-left:8px;padding:0 6px;border-radius:8px;background:#26335c;color:#ffd58a}

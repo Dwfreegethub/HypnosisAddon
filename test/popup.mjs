@@ -230,7 +230,8 @@ popup.popupTick();
 check("someone under you: Suggestions, chosen by itself", popup.getPopupTab() === "suggest" && byText("Suggestions").length === 1, `the Suggestions tab chosen once Bea is under, got "${popup.getPopupTab()}"`);
 check("for the one under you", popup.currentSubject()?.id === B && status() !== undefined && findAll(win(), (n) => n.className === "echs-pop-hint" && n.textContent.startsWith("Speaking to Bea")).length === 1, "the hint naming Bea");
 check("no switcher for one subject", findAll(win(), (n) => n.className.startsWith("echs-pop-chip")).length === 0, "no name switcher with one subject");
-const sayBtn = (label) => findAll(win(), (n) => n.className.startsWith("echs-pop-item") && n.textContent.replace(/^↺ /, "") === label)[0];
+// Not the Recent / Pinned strip at the top (v1.90.0): the line in its group.
+const sayBtn = (label) => findAll(win(), (n) => n.className.startsWith("echs-pop-item") && !n.parent?.className?.includes?.("echs-pop-quick") && n.textContent.replace(/^↺ /, "") === label)[0];
 sayBtn("wake up").click();
 check("types name, phrase", chatBox.value === "Bea, wake up" && chatSent.length === 0, `"Bea, wake up" typed and nothing sent, got "${chatBox.value}"`);
 check("only Trance open at first", !sayBtn("kneel") && byText("+  Body & pose").length === 1, "Body & pose collapsed at first");
@@ -238,21 +239,77 @@ byText("+  Body & pose")[0].click();
 sayBtn("kneel").click();
 check("+ opens a group", chatBox.value === "Bea, kneel", `"Bea, kneel" from Body & pose, got "${chatBox.value}"`);
 check("release marked", sayBtn("stand")?.className.includes("echs-pop-release") && sayBtn("stand").textContent.startsWith("↺"), "stand marked ↺ as a release");
-// The other wordings, one level down.
+// The other wordings, one level down (on a row: Trance; Body & pose is small buttons since v1.90.0).
 const moreBtn = (label) => sayBtn(label).parent.children.find((n) => n.className === "echs-pop-more");
-check("+ shows how many", moreBtn("kneel")?.textContent === "+1" && !sayBtn("on your knees"), `a "+1" beside kneel and its other wording hidden, got "${moreBtn("kneel")?.textContent}"`);
-moreBtn("kneel").click();
-check("+ opens the wordings", !!sayBtn("on your knees") && moreBtn("kneel").textContent === "−", "on your knees shown under kneel, its button now −");
-sayBtn("on your knees").click();
-check("a wording types itself", chatBox.value === "Bea, on your knees", `"Bea, on your knees", got "${chatBox.value}"`);
-sayBtn("kneel").click();
-check("the line still types the first", chatBox.value === "Bea, kneel", `"Bea, kneel" from the line itself, got "${chatBox.value}"`);
-moreBtn("kneel").click();
-check("− closes them", !sayBtn("on your knees"), "on your knees hidden again");
-check("no + for a single wording", !moreBtn("elbows behind your back"), "no + beside a suggestion with one wording");
+check("+ shows how many", moreBtn("sink deeper")?.textContent === "+2" && !sayBtn("drift deeper"), `a "+2" beside sink deeper and its other wordings hidden, got "${moreBtn("sink deeper")?.textContent}"`);
+moreBtn("sink deeper").click();
+check("+ opens the wordings", !!sayBtn("drift deeper") && moreBtn("sink deeper").textContent === "−", "drift deeper shown under sink deeper, its button now −");
+sayBtn("drift deeper").click();
+check("a wording types itself", chatBox.value === "Bea, drift deeper", `"Bea, drift deeper", got "${chatBox.value}"`);
+sayBtn("sink deeper").click();
+check("the line still types the first", chatBox.value === "Bea, sink deeper", `"Bea, sink deeper" from the line itself, got "${chatBox.value}"`);
+moreBtn("sink deeper").click();
+check("− closes them", !sayBtn("drift deeper"), "drift deeper hidden again");
+check("no + for a single wording", !moreBtn("walk with me (stay under, on your feet)"), "no + beside a suggestion with one wording");
+// Small buttons (v1.90.0, job17 item 17): Body & pose and Face are a grid; the other wordings are in
+// the tooltip. Failure: kneel still a full row, or its other wording lost.
+check("kneel is a small button", sayBtn("kneel").className.includes("echs-pop-tile") && sayBtn("kneel").parent.className === "echs-pop-tiles", `kneel in the grid, got "${sayBtn("kneel").className}" in "${sayBtn("kneel").parent.className}"`);
+check("its other wording in the tooltip", /Also: "on your knees"/.test(sayBtn("kneel").title), `the tooltip names on your knees, got ${sayBtn("kneel").title}`);
+check("wake up stays a row", !sayBtn("wake up").className.includes("echs-pop-tile"), "Trance lines are rows");
+// Recent and pinned (v1.90.0): what was clicked here is at the top, newest first, at most 5; ☆ pins.
+const quickRow = (label) => findAll(win(), (n) => n.className?.includes?.("echs-pop-quick") && n.children[0]?.textContent === label)[0];
+const quickNames = (label) => (quickRow(label)?.children ?? []).filter((n) => n.className?.includes?.("echs-pop-tile")).map((n) => n.textContent.replace(/^↺ /, ""));
+check("recent: newest first, each once", quickNames("Recent:").slice(0, 4), ["sink deeper", "drift deeper", "kneel", "wake up"]);
+sayBtn("stand").click();
+check("a click from a small button is recent too", quickNames("Recent:")[0], "stand");
+const recentKneel = quickRow("Recent:").children.find((n) => n.className?.includes?.("echs-pop-tile") && n.textContent === "kneel");
+recentKneel.click();
+check("a recent line types itself", chatBox.value === "Bea, kneel", `"Bea, kneel" from Recent, got "${chatBox.value}"`);
+for (const l of ["smile", "pout", "grin"]) { if (!sayBtn(l)) byText("+  Face")[0].click(); sayBtn(l).click(); }
+check("at most 5 recent", quickNames("Recent:").length, 5);
+const pinOf = (label) => sayBtn(label).parent.children.find((n) => n.className?.includes?.("echs-pop-pin"));
+pinOf("walk with me (stay under, on your feet)").click();
+check("☆ pins a line to the top", quickNames("Pinned:"), ["walk with me (stay under, on your feet)"]);
+check("  and it shows ★ on its row", pinOf("walk with me (stay under, on your feet)").textContent, "★");
+check("  pins are kept", storage.getPopupPins().map((p) => p.id), ["x-walk"]);
+quickRow("Pinned:").children.find((n) => n.className?.includes?.("echs-pop-pin")).click();
+check("★ on the strip unpins it", !quickRow("Pinned:"), true);
+// Find (v1.67.0, job17 item 1): only the lines that match, their groups open; cleared, as before.
+{
+	const findBox = () => document.getElementById(popup.SUGGEST_FIND_ID);
+	const type = (text) => { findBox().value = text; findBox().dispatchEvent({ type: "input" }); };
+	const hintText = () => findAll(win(), (n) => n.className === "echs-pop-hint").map((n) => n.textContent).join(" | ");
+	const head = (title) => findAll(win(), (n) => n.className.startsWith("echs-pop-group") && n.textContent.includes(title))[0];
+	check("a Find box on Suggestions", !!findBox() && findBox().tagName === "INPUT", "an input with the Find id");
+	const theBox = findBox();
+	type("kneel");
+	check("find: the same box, so it keeps focus", findBox() === theBox, "the box not rebuilt by typing");
+	check("find kneel: kneel shown, wake up hidden", !!sayBtn("kneel") && !sayBtn("wake up") && /\d+ lines? match/.test(hintText()), `kneel only and a count, got ${hintText()}`);
+	check("  its group open, with how many", /^−  Body & pose \(\d+\)$/.test(head("Body & pose")?.textContent ?? ""), `"−  Body & pose (n)", got "${head("Body & pose")?.textContent}"`);
+	// Trance has "kneel until I snap my fingers" (v1.68.0), so it is shown too.
+	check("  only groups with a match", !head("Arousal") && !head("Clothes"), "no Arousal or Clothes heading");
+	sayBtn("kneel").click();
+	check("  a click still types it", chatBox.value === "Bea, kneel", `"Bea, kneel", got "${chatBox.value}"`);
+	head("Body & pose").click();
+	check("  a group can be closed while searching", !sayBtn("kneel") && head("Body & pose").textContent.startsWith("+"), "kneel hidden, the head +");
+	type("kneel ");
+	check("  a trailing space keeps it closed", !sayBtn("kneel"), "still closed");
+	type("drift");
+	const also = findAll(win(), (n) => n.className.startsWith("echs-pop-item") && n.textContent === 'also: "drift deeper"')[0];
+	check("find a wording: the line, and the wording under it", !!sayBtn("sink deeper") && !!also, `sink deeper with also: "drift deeper", got ${hintText()}`);
+	also?.click();
+	check("  the wording types itself", chatBox.value === "Bea, drift deeper", `"Bea, drift deeper", got "${chatBox.value}"`);
+	type("face");
+	check("find a group's name: the whole group", !!head("Face (") && sayBtn("smile") !== undefined, `the Face group whole, got ${head("Face")?.textContent}`);
+	type("cartwheel");
+	check("find nothing: says so", hintText().includes('Nothing matches "cartwheel".'), `the nothing line, got ${hintText()}`);
+	findAll(win(), (n) => n.className === "echs-pop-more" && n.textContent === "×")[0].click();
+	check("× clears: everything back, Body & pose open as before", findBox().value === "" && !!sayBtn("wake up") && !!sayBtn("kneel") && !/match/.test(hintText()), `cleared list, got "${findBox().value}" / ${hintText()}`);
+}
 // Every phrase it can type, with a name in front, is what the add-on listens for.
 const { voice } = await import("./harness-bundle.mjs");
 const sug = await import("./harness-bundle.mjs").then((m) => m.popupSuggest);
+globalThis.__endCue = (await import("./harness-bundle.mjs")).endCue;
 const cats = sug.suggestCategories();
 check("every permission has a group", !cats.some((c) => c.key === "other"), `no "Other" group, got ${JSON.stringify(cats.find((c) => c.key === "other")?.items.map((i) => i.permission))}`);
 const itemIds = cats.flatMap((c) => c.items.map((i) => i.id));
@@ -263,12 +320,19 @@ for (const c of cats) for (const it of c.items) for (const phrase of [it.phrase,
 	const ok = it.id === "x-wake" ? voice.isWakeLine(line)
 		: it.id === "x-wake-count" ? (await import("./harness-bundle.mjs")).countWake.countStart(line.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim()) > 0
 		: it.id === "x-deeper" ? voice.isDeepeningLine(line)
+		: it.id === "x-deeper-count" ? (await import("./harness-bundle.mjs")).countWake.countDownStart(line.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim()) > 0
+		: it.id === "x-depth-ask" ? (await import("./harness-bundle.mjs")).depthCheck.isDepthQuestion(line.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim())
 		: it.id === "x-walk" ? voice.walkingLineKind(line) === "enter"
 		: it.id === "x-still" ? voice.walkingLineKind(line) === "leave"
 		: it.id.startsWith("x-touch-block") || it.id.startsWith("x-touch-release") ? !!voice.matchBodyPartCommand(line)
 		: it.id === "x-carry" ? voice.carryLineKind(line) === "last"
 		: it.id === "x-carry-all" ? voice.carryLineKind(line) === "all"
 		: it.id === "x-carry-none" ? voice.carryLineKind(line) === "cancel"
+		: it.id === "x-release-all" ? voice.isReleaseAllLine(line)
+		: it.id === "x-mantra" ? !!(await import("./harness-bundle.mjs")).mantra.parseMantra(`Bea, ${line}`)
+		: it.id === "x-mantra-off" ? (await import("./harness-bundle.mjs")).mantra.isMantraRelease(line.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim())
+		: it.id === "x-rule-off" ? !!(await import("./harness-bundle.mjs")).rules.parseRuleRelease(line) || /speak freely/.test(line)
+		: it.id.startsWith("x-rule-") ? (await import("./harness-bundle.mjs")).rules.parseSpeechRule(`Bea, ${line}`)?.kind === (it.id === "x-rule-must" ? "must" : "ban")
 		: it.id === "x-phantom" ? !!(await import("./harness-bundle.mjs")).phantom.matchPhantomTouch(line)
 		: it.id === "x-see-real" ? (await import("./harness-bundle.mjs")).feelReal.matchFeelReal(line) === "real"
 		: it.id.startsWith("x-see-") ? !!(await import("./harness-bundle.mjs")).see.matchSeeIllusion(line)
@@ -279,6 +343,7 @@ for (const c of cats) for (const it of c.items) for (const phrase of [it.phrase,
 		: it.id === "x-fuck-me" ? /^Penetrate/.test(voice.matchTargetedActivityCommand(line, ["Bea"])?.activity ?? "")
 		: it.id === "x-suck-strapon" ? voice.matchTargetedActivityCommand(line, ["Bea"])?.activity === "SuckPenetrateItem"
 		: ["x-wiggle", "x-nod", "x-struggle", "x-cover-mouth", "x-gag-moan"].includes(it.id) ? !!voice.matchActivityCommand(line)
+		: it.id === "x-for" || it.id === "x-until" ? (() => { const e = (globalThis.__endCue).splitEnd(line); return (e.holdMs > 0 || (!!e.cue && e.cue.kind !== "unknown" && e.cue.kind !== "plain")) && !!voice.matchSuggestion(e.text); })()
 		: it.id.startsWith("undress:") ? voice.matchSuggestion(line)?.startsWith("undress:")
 		: voice.matchSuggestion(line) === it.id;
 	if (!ok) wrong.push(`${it.id}: "${line}" -> ${voice.matchSuggestion(line)}`);
@@ -314,7 +379,8 @@ check("no report: nothing greyed, and says why", !tagOf("kneel").includes("off")
 update(B, { phase: "Hypnotized", attempts: 1, gates: { ok: ["postureControl"], deeper: ["arousalControl"] } });
 popup.popupTick();
 check("report redraws the list", !findAll(win(), (n) => n.className === "echs-pop-hint" && n.textContent.includes("older version")).length, "the older-version line gone once Bea reports");
-check("allowed: normal", tagOf("kneel") === "echs-pop-sug", `kneel shown normally, got "${tagOf("kneel")}"`);
+// A small button (v1.90.0) carries its own state: no greying, no dashed "deeper" border.
+check("allowed: normal", sayBtn("kneel").className === "echs-pop-item echs-pop-say echs-pop-tile", `kneel shown normally, got "${sayBtn("kneel").className}"`);
 const groupHead = (title) => findAll(win(), (n) => n.className.startsWith("echs-pop-group") && n.textContent.includes(title))[0];
 check("group with nothing allowed is marked", groupHead("Speech, sight").textContent.endsWith("(not allowed)") && groupHead("Speech, sight").className.includes("echs-pop-off") && !groupHead("Body & pose").textContent.includes("not allowed") && !groupHead("Trance").textContent.includes("not allowed"), `Speech, sight & hearing marked (not allowed), Body and Trance not, got "${groupHead("Speech, sight").textContent}"`);
 groupHead("Speech, sight").click();
@@ -327,6 +393,19 @@ sayBtn("you cannot speak").click();
 check("greyed still types, and says it won't land", chatBox.value === "Bea, you cannot speak" && status().includes("hasn't allowed this"), `typed with a won't-land status, got "${chatBox.value}" / "${status()}"`);
 sayBtn("you are very aroused").click();
 check("deeper says so", status().includes("isn't deep enough"), `a not-deep-enough status, got "${status()}"`);
+// Her depth, and "only what lands now" (v1.74.0, job17 items 3 and 2).
+const depthLine = () => findAll(win(), (n) => n.className.includes("echs-pop-depth"))[0]?.textContent;
+check("no band sent: no depth line", depthLine() === undefined, `no depth line, got "${depthLine()}"`);
+update(B, { phase: "Hypnotized", attempts: 1, depthBand: "deeply under", gates: { ok: ["postureControl"], deeper: ["arousalControl"] } });
+popup.popupTick();
+check("her depth at the top", depthLine() === "Bea is deeply under.", `"Bea is deeply under.", got "${depthLine()}"`);
+const landsChip = () => findAll(win(), (n) => n.tagName === "BUTTON" && n.textContent.startsWith("only what lands now"))[0];
+check("the switch is there with her report", !!landsChip() && landsChip().textContent === "only what lands now", `the switch, got "${landsChip()?.textContent}"`);
+landsChip().click();
+check("on: what won't land is hidden", landsChip().textContent.endsWith(": on") && !sayBtn("you cannot speak") && !sayBtn("you are very aroused") && !!sayBtn("kneel") && !groupHead("Speech, sight"), "kneel kept; cannot speak, very aroused and the Speech group gone");
+check("  releases and wake stay", !!groupHead("Trance") && !!groupHead("Body & pose"), "Trance and Body groups still listed");
+landsChip().click();
+check("off: all back, greyed", !!sayBtn("you cannot speak") && tagOf("you cannot speak").includes("echs-pop-off"), "cannot speak back, greyed");
 update(B, { phase: "Hypnotized", attempts: 1, gates: { ok: "everything", deeper: [] } });
 popup.popupTick();
 check("malformed report: treated as none", !tagOf("you cannot speak").includes("off") && session.getSessionView(B).gates === null, "a malformed report ignored (nothing greyed)");
@@ -403,7 +482,7 @@ for (const g of T.PLANT_GROUPS) for (const l of g.lines) {
 		continue;
 	}
 	const ok =
-		(g.key === "shape" || l.id === "every" || l.id === "worn" || l.id === "bare" || l.id === "posehold" || l.id === "noremove") && !expectKind[l.id] ? ctl?.kind === "option"
+		(g.key === "shape" || l.id === "every" || l.id === "uses" || l.id === "rest" || l.id === "grows" || l.id === "worn" || l.id === "bare" || l.id === "posehold" || l.id === "noremove") && !expectKind[l.id] ? ctl?.kind === "option"
 		: g.key === "compel" ? ctl?.kind === "condition" && voice.parseCondition(line)?.rest === "you will kneel"
 		: g.key === "keep" ? voice.isReinforceLine(line)
 		: ctl?.kind === expectKind[l.id];
@@ -446,8 +525,25 @@ check("nobody under: the planting lines folded under one heading", JSON.stringif
 	check("a Sets tab, after Triggers", tabs.indexOf("sets") === tabs.indexOf("triggers") + 1, `sets after triggers, got ${tabs}`);
 	check("  the sets are not on Triggers any more", !findAll(win(), (n) => /Trigger sets|Your trigger sets/.test(n.textContent ?? "") && n.className?.startsWith?.("echs-pop-group")).length, "no sets group on Triggers");
 	popup.setPopupTab("sets");
-	check("  the Sets tab lists them, with nobody under", findAll(win(), (n) => n.className === "echs-pop-person" && n.textContent === "Your trigger sets (0)").length === 1, "Your trigger sets (0)");
+	check("  the Sets tab lists them, with nobody under", findAll(win(), (n) => n.className === "echs-pop-person" && n.textContent === "Your sets and routines (0)").length === 1, "Your trigger sets (0)");
 	check("  and can name one to record", findAll(win(), (n) => n.tagName === "INPUT" && n.placeholder === "new set name").length === 1, "the name box");
+	// Routines (v1.78.0). Failure: no kind switch; "write" still makes a set of triggers; the routine editor
+	// checks lines as trigger lines; a saved routine not listed as one.
+	const chipNamed = (t) => findAll(win(), (n) => n.tagName === "BUTTON" && n.textContent === t)[0];
+	chipNamed("kind: triggers")?.click();
+	check("  a kind switch: routine", !!chipNamed("kind: routine") && !!chipNamed("write a routine"), "kind: routine / write a routine");
+	chipNamed("write a routine")?.click();
+	const rbox = findAll(win(), (n) => n.tagName === "TEXTAREA")[0];
+	check("  the routine editor", !!rbox && findAll(win(), (n) => n.textContent === "A new routine").length === 1, "A new routine");
+	if (rbox) {
+		rbox.value = "ECHS routine: Opening\nlook into my eyes\nwait 30 seconds\nkneel";
+		for (const fn of rbox.listeners?.input ?? []) fn({ type: "input" });
+		check("  lines checked as a routine", findAll(win(), (n) => n.textContent === "2 lines so far (up to 40, waits included).").length === 1, "2 lines so far");
+		chipNamed("save")?.click();
+		check("  saved and listed as a routine", findAll(win(), (n) => n.className === "echs-pop-person" && n.textContent === "Opening · routine, 2 lines").length === 1, "Opening · routine, 2 lines");
+		storage.forgetTriggerSet("Opening");
+	}
+	chipNamed("kind: routine")?.click();
 	popup.setPopupTab("triggers");
 }
 check("  nothing planted in you: no Triggers in you group", !groupTitles().some((t) => /Triggers in you/.test(t)), "no empty Triggers in you");

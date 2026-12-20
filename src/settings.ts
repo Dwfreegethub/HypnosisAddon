@@ -349,6 +349,14 @@ export const OPEN_TO_OTHERS: { key: OpenToOthers; label: string }[] = [
 
 /** DW 2026-12-11 (job13.md): fractionation, on by default; Extreme holds it on (the lock), keyholders
  * can change it. */
+/** The boop wake-up (v1.80.0, boop.ts; DW 2026-12-18). */
+export type BoopWake = "off" | "ask" | "wake";
+export const BOOP_WAKES: { key: BoopWake; label: string }[] = [
+	{ key: "off", label: "Off" },
+	{ key: "ask", label: "Ask me" },
+	{ key: "wake", label: "Wake me and let go" },
+];
+
 export type OnOff = "on" | "off";
 export const ON_OFF: { key: OnOff; label: string }[] = [
 	{ key: "on", label: "On" },
@@ -623,6 +631,19 @@ export const SETTINGS = [
 		keyholder: { since: "1.26.0" }, setup: "standard",
 	}),
 	setting({
+		// Routines (v1.78.0, DW 2026-12-18): a saved stretch of a session, run while she is under. Its own
+		// setting, apart from trigger sets.
+		key: "routineMode", field: "routineMode", standard: "ask", options: TRIGGER_SET_MODES,
+		tab: "Triggers", id: "HypnosisAddonRoutines", label: "Routines",
+		caption: (v) =>
+			v === "ask"
+				? "A hypnotist running a saved routine on you asks you first. Each line still needs your settings."
+				: v === "accept"
+					? "A saved routine runs without asking. Each line still needs your settings."
+					: "Saved routines are refused. Lines said one at a time are not affected.",
+		keyholder: { since: "1.78.0" }, setup: "standard",
+	}),
+	setting({
 		// Removing her own triggers (v1.29.0, DW; removal.ts). Extreme sets Can't.
 		key: "triggerRemoval", field: "triggerRemoval", standard: "legacy", options: TRIGGER_REMOVALS,
 		tab: "Triggers", id: "HypnosisAddonTriggerRemoval", label: "When I try to remove a trigger",
@@ -656,6 +677,19 @@ export const SETTINGS = [
 	}),
 
 	// General
+	setting({
+		// The boop wake-up (v1.80.0, boop.ts; DW 2026-12-18): a way out beside the safeword. Ask to start; she, a full
+		// keyholder or her BC owner can change it, and Off goes through ways-out.ts's warning.
+		key: "boopWake", field: "boopWake", sparse: true, standard: "ask", options: BOOP_WAKES,
+		tab: "General", id: "HypnosisAddonBoopWake", label: "A boop on the nose wakes me",
+		caption: (v) =>
+			v === "off"
+				? "A boop on the nose does nothing. Your safeword and the ordinary ways are what is left."
+				: v === "ask"
+					? "Anyone you haven't blocked can boop your nose; you choose whether to wake and let go."
+					: "Anyone you haven't blocked can boop your nose to wake you and let go. Triggers stay planted.",
+		keyholder: { since: "1.80.0" }, setup: "standard",
+	}),
 	setting({
 		// Playing without ECHS (v1.20.0, DW): off by default. Held by the settings locks, unlike the two below.
 		key: "reportWithout", field: "reportWithout", sparse: true, standard: "off", options: REPORT_WITHOUT,

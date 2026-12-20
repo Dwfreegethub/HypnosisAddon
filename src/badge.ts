@@ -91,8 +91,20 @@ function announce(): void {
 	log(`ECHS icon: asked the room who runs ECHS (showing ours: ${announcedShow})`);
 }
 
+/** Run `fn` once BC's call has finished: at once for a plain result, after it for a promise. R135's
+ * ChatRoomSync is async and awaits the switch to the room screen before loading the room, so code
+ * run straight after `next()` still sees the search screen (v1.86.2, DW 2026-12-19: nobody showed as
+ * running ECHS until they spoke to her directly). */
+export function afterBc(result: unknown, fn: () => void): void {
+	if (result && typeof (result as any).then === "function") (result as Promise<unknown>).then(fn, () => {});
+	else fn();
+}
+
 /** A room sync. A new room clears who we knew; the same room re-asks at most once a minute. */
 export function onRoomSync(): void {
+	// Not in the room yet (or turned away): nothing to ask, and the room we knew is kept, so the
+	// next sync still sees a new room and asks.
+	if (typeof ServerPlayerIsInChatRoom === "function" && !ServerPlayerIsInChatRoom()) return;
 	const key = typeof ChatRoomData === "object" && ChatRoomData ? String(ChatRoomData.Name ?? "") : "";
 	if (key !== roomKey) {
 		roomKey = key;
@@ -209,11 +221,13 @@ export function describeIcons(): string[] {
 export function installBadge(modApi: any): void {
 	hook(modApi, "ChatRoomSync", 10, (args: any[], next: (a: any[]) => any) => {
 		const result = next(args);
-		try {
-			onRoomSync();
-		} catch (err) {
-			log("ECHS icon: room sync failed", err);
-		}
+		afterBc(result, () => {
+			try {
+				onRoomSync();
+			} catch (err) {
+				log("ECHS icon: room sync failed", err);
+			}
+		});
 		return result;
 	});
 	hook(modApi, "ChatRoomSyncMemberJoin", 10, (args: any[], next: (a: any[]) => any) => {

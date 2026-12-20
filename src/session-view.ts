@@ -144,7 +144,24 @@ function reportExpiryToHypnotist(sender: number, message: Record<string, any>): 
 	tellPlayer(`${hypnotistExpiryFlavor(name)} The trance has run its course and ended.`);
 }
 
+// Practice only for people we really reached for (v1.95.2, security, DW 2026-12-20): a subject's client reports its
+// attempt count, and it can say anything. One fake report gave +250001. Each reach (an attempt, a retry, a group
+// call) opens a window; inside it a report may credit one roll at a time, and one "went under" for the reach.
+const REACH_MS = 15 * 60_000;
+const reachedFor = new Map<number, { at: number; under: boolean }>();
+/** We sent them an attempt or a group call (fresh), or a retry after a miss (the same reach, whose "went under"
+ * stays spent). */
+export function noteReachedFor(memberNumber: number, fresh = true, now: number = Date.now()): void {
+	const was = reachedFor.get(memberNumber);
+	reachedFor.set(memberNumber, { at: now, under: !fresh && !!was && now - was.at < REACH_MS && was.under });
+}
+function reachOpen(memberNumber: number, now: number = Date.now()): { at: number; under: boolean } | null {
+	const r = reachedFor.get(memberNumber);
+	return r && now - r.at < REACH_MS ? r : null;
+}
+
 export function requestAttempt(memberNumber: number): void {
+	noteReachedFor(memberNumber);
 	// Name travels with the request so the subject's prompt can say who it is without
 	// depending on them having that character loaded and resolvable at that moment.
 	// The derived skill value rides along — how much the far side believes it is THEIR setting.
@@ -158,6 +175,7 @@ export function requestAttempt(memberNumber: number): void {
 }
 
 export function requestContinue(memberNumber: number): void {
+	noteReachedFor(memberNumber, false);
 	sendHiddenMessage({ type: "session-continue" }, memberNumber);
 	log(`sent session-continue to ${memberNumber}`);
 }
@@ -237,10 +255,15 @@ export function installSessionView(): void {
 		// follow-up (it also owes DW a name). This is the progression, not the limiter.
 		const prev = lastReported.get(sender);
 		const newAttempts = Number(message.attempts ?? 0);
-		const gained = newAttempts - (prev?.attempts ?? 0);
-		if (gained > 0) addSkill(SKILL_ATTEMPT_CREDIT * gained);
+		const gained = Number.isFinite(newAttempts) ? newAttempts - (prev?.attempts ?? 0) : 0;
+		// Only someone we reached for, one roll a report, one "went under" a reach (v1.95.2).
+		const reach = reachOpen(sender);
+		if (reach && gained > 0) addSkill(SKILL_ATTEMPT_CREDIT);
 		// Handed someone (v1.33.0) is not putting them under: no credit for it.
-		if (message.phase === "Hypnotized" && prev?.phase !== "Hypnotized" && !message.handedOver) addSkill(SKILL_SUCCESS_CREDIT);
+		if (reach && !reach.under && message.phase === "Hypnotized" && prev?.phase !== "Hypnotized" && !message.handedOver) {
+			reach.under = true;
+			addSkill(SKILL_SUCCESS_CREDIT);
+		}
 		reportMissToHypnotist(sender, message, prev);
 		reportExpiryToHypnotist(sender, message);
 		reportRefusalToHypnotist(sender, message);

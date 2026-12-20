@@ -27,13 +27,15 @@ Want to see a whole scene first? **[A Sample Session](Sample-Session)** follows 
 
 ## What's New
 
-* **Keyholders:** give someone your keys (`/echs keyholder add <name>`, or your BC owner) and they can change your settings for you, even under Extreme, and end the lock. Three levels: *minimal* only switches things off, *moderate* can also shape your trance, *full* can do everything. See **[Keyholders](Consent-and-Safety#keyholders-someone-who-can-change-your-settings-for-you)**.
-* **The ECHS popup:** a spiral button in chat rooms opens a window that types for you: who you can hypnotize, every suggestion for whoever is under you (faded when it won't land), your own answers and ways out while you are under, trigger planting, and every command. Nothing is sent until you press Enter. See **[The ECHS Popup](The-ECHS-Popup)**.
-* **Two levels of holding still:** *"you cannot move"* stops only you, so others can still adjust your pose; *"no one can move you"* stops everyone, and the room is told you didn't budge. See **[Holding Still](What-to-Say#holding-still)**.
-* **Her face on command:** with Posture Control, *"close your eyes"*, *"open your mouth"*, *"smile"*, *"blush"* and more, until *"relax your face"* or waking. See **[What to Say](What-to-Say#face--posture-control--yielding-20)**.
-* **Eyes while under:** Dazed, Spirals or Hearts, and an eye colour, both optional on the Trance Defaults tab. Everyone in the room sees them. See **[Settings Reference](Settings-Reference#3-trance-defaults-tab)**.
-* **A spiral screen effect:** *Screen effect* on the Trance Defaults tab picks a grey fade or a turning spiral (light, medium or heavy) while you are under.
-* **Friends:** *Owner, Lovers and friends* is a new choice for who can fire your triggers and who toy mode is for. If you had picked whitelist, check it again.
+The newest things to try, with lines to say, are on **[What's Hot](Whats-Hot)**. The biggest:
+
+* **One depth, and you choose who gets lasting effects:** check *Lasting effects are for* on the Triggers tab. See **[Lasting effects](Depth-and-Trust#lasting-effects-who-may-use-them)**.
+* **Compulsions for almost anything:** a gesture (*"whenever I snap my fingers"*), what she wears, her arousal or her toy, her owner coming in, someone leaving, logging in, or simply *"every 20 minutes"*. See **[Compulsions](Triggers-and-Lasting-Effects#5-compulsions-waiting-for-something-not-a-word)**.
+* **Orders that end on their own:** *"kneel for 10 minutes"*, *"kneel until I snap my fingers"*. See **[Making it last](What-to-Say#making-it-last)**.
+* **Mantras, speech rules, feelings and sensations:** *"every few minutes you will say: I obey"*, *"call me Mistress"*, *"you feel shy"*, *"you feel warm"*. See **[What to Say](What-to-Say)**.
+* **Triggers that do more:** a different choice each time, steps that wait with *"then"*, growing stronger each firing, limits (*"works 3 times"*, *"only at night"*), and sharing one with someone. See **[Triggers and Lasting Effects](Triggers-and-Lasting-Effects)**.
+* **More ways out:** a release word anyone can say, a boop on the nose, and *"clean slate"*. See **[Every way out](Consent-and-Safety#6-every-way-out)**.
+* **Sets and routines:** write, copy and import trigger sets, and record the same start to every session. See **[The popup's Sets tab](The-ECHS-Popup#sets)**.
 
 Every update, newest first, is in **[What's New](https://github.com/Dwfreegethub/HypnosisAddon/blob/main/CHANGELOG.md)**.
 

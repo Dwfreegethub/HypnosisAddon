@@ -61,7 +61,7 @@ Permissions are configured per feature:
 ### Adjusting Permissions & Mid-Trance Locks
 Outside of trance, unticking a permission immediately drops that active effect and disarms that part of any planted trigger you hold.
 
-> ℹ️️ **Trance Settings Lock:** If you enable **Lock settings while a session is on you**, the settings menu becomes read-only during an active session (displaying a yellow *Read-only* banner). Importing backups is locked. **Your safeword is never affected by setting locks**.
+> ℹ️️ **Trance Settings Lock:** If you enable **Lock settings while a session is on you**, the settings menu becomes read-only during an active session (displaying a yellow *Read-only* banner). Importing backups is refused during any session, with or without this setting. **Your safeword is never affected by setting locks**.
 
 ---
 
@@ -124,6 +124,8 @@ Off by default, and while it is off ECHS keeps nothing about it. Turn it on (Set
 
 ### Hard limits: acts you never do
 
+![The hard limits window](images/hard-limits.png)
+
 *(Since v1.50.0.)* Your permission tick boxes switch whole features off. **Hard limits** are finer: single acts you never want done, whatever else you allow. For example, Made to Act on, but never choking; undressing on, but your panties stay on. Open them with **Hard limits** at the top of the Permissions tab (at the bottom of General before v1.66.1), or `/echs limits`; the first-time setup offers them at the end.
 
 * **Yours alone.** Nobody else can change them: not your keyholders, not your BC owner, not the Extreme setup or its lock. No setup resets them. You can change them any time, even in a trance.
@@ -149,8 +151,10 @@ These exits cannot be disabled, locked, or overridden by any hypnotic command, t
 |---|---|---|
 | **Emergency Safeword** | **`/echs safeword`** | Universal hard stop. Bypasses all mutes and freezes. Purges trance, active triggers, and waking compulsions. |
 | **Hypnotist's Safeword** | The hypnotist's popup button **Safeword for *name*** (since v1.51.0) | For a hypnotist who has to leave suddenly: ends your trance and every effect, like your own safeword, and takes off the restraints they put on you during that trance and any you put on yourself while under. Your owner's or anyone else's items stay, and so does anything you wore before. Works even if your own safeword is off. |
+| **Boop Wake-Up** | Anyone you haven't blocked uses BC's **Boop Nose** on you (since v1.80.0) | By your setting on the General tab: *Off*, *Ask me* (default: you choose whether to wake), or *Wake me and let go*. Wakes you and lets go of whatever is holding you; your triggers stay planted. Works with your safeword off. Your own boop doesn't count. |
 | **Self-Waking** | **`/echs wake`** | Pulls yourself out of a *shallow* trance. Refuses if deep. |
 | **Hypnotist Wake** | Spoken (*"wake up"*, *"you are awake"*, *"come back to me"*) or the **Wake Up** button | Hypnotist commands wake immediately without gates. A trigger that was holding you before the trance keeps holding until its time is up; the safeword clears it. |
+| **Release Word** | Anyone says the word a hypnotist planted (*"Missy, your release word is pineapple"*, since v1.81.0) | Wakes you from that hypnotist's trance and lets go of what their triggers hold. Their triggers stay planted. One per hypnotist; your own saying it doesn't count. `/echs triggers` lists yours. |
 | **Targeted Release** | *"Missy, you are released from [trigger]"* · *"…from the compulsion"* | Hypnotist clears a specific trigger's hold, or the hold of their compulsions. |
 | **Hypnotist Removal** | *"Missy, forget the trigger [trigger]"*, *"Missy, forget your compulsions"*, *"Missy, forget the second compulsion"* or *"Missy, forget every trigger I gave you"* | The hypnotist who planted it deletes it for good. Only theirs; works outside trance. Refused during Extreme lock. |
 | **Master Toggle** | Untick **Hypnosis Enabled** | Completely disables the add-on from preferences (except during Extreme lock). |
@@ -161,6 +165,10 @@ These exits cannot be disabled, locked, or overridden by any hypnotic command, t
 | **Induction Window** | 60 seconds | An unanswered induction prompt closes on its own. |
 
 > ⚠️ **Forget refusal:** `/echs forgettrigger` and **Forget** on the Planted tab **refuse to delete a trigger while that specific trigger is actively holding you**. **Forget All** (and `/echs forgettrigger all`) will not run while any trigger is holding you or a session is running, and asks you to confirm before removing anything. Use `/echs safeword` instead for an immediate clean break.
+
+### Fewer ways out: a warning first
+
+Three of these are yours to take away: **your safeword**, **the boop wake-up**, and **fired triggers wearing off** ("Minutes a fired trigger lasts" set to 0, *until released*). Since v1.80.0, a change that takes one away and leaves you **only one, or none**, is confirmed first: your own change waits for your **I understand**, a full keyholder's needs your **Accept** with the same warning, and your BC owner's goes through but you are told what is left.
 
 ### The one lock you can choose: Extreme
 Choosing the **Extreme** setup template, and confirming its warning, makes your settings read-only for 7 days, then 30 days at a time if you choose to renew. It is never permanent, and it is the only thing that can stop you unticking Hypnosis Enabled or removing a planted trigger. While it is on, new triggers can still be planted, but neither you nor the person who planted one can remove it. `/echs safeword` still works exactly as above, `/echs reset confirm` ends the lock early (erasing all your trust, triggers and stats along with your settings), and you can always switch ECHS off in your userscript manager. See [Settings Reference](Settings-Reference#the-extreme-lock). Your [keyholders](#keyholders-someone-who-can-change-your-settings-for-you), if you have chosen any, can still change your settings and can end the lock.
@@ -184,7 +192,7 @@ Since v1.14.0 you can give someone your **keys**: they can then change your ECHS
   * You can't take back the keys of the one who locked them, or lower them below full. You can still give keys to others and take theirs back.
   * It **ends on its own** if the one who locked it hasn't been in a room with you for **7 days**.
   * `/echs safeword` always works, you can still untick **Hypnosis Enabled** to switch ECHS off, and `/echs reset confirm` still wipes everything, the lock included.
-* **The keys lock** (since v1.16.3). Locks **who holds your keys**: while it holds you can't give anyone your keys or take anyone's back, and nobody can ask you for them. Your keyholders keep what they have.
+* **The keys lock** (since v1.16.3). Locks **who holds your keys**: while it holds you can't give anyone your keys or take anyone's back, and nobody can ask you for them. You can't import a backup either, as that would replace them. Your keyholders keep what they have.
   * Your **BC owner**, if they hold your **full** keys, can set it **without asking you**. Anyone else with your full keys has to ask, and you get a popup like the keyholder lock's.
   * Any of your full keyholders can lift it. It ends on its own if whoever set it hasn't been in a room with you for **7 days**. `/echs safeword` and `/echs reset confirm` always work.
 * **Playing without ECHS** (since v1.20.0). Off unless you choose it: Settings → **General** → **Played without ECHS, tell:** your **BC owner**, your **full keyholders**, or both. See below.

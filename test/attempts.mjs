@@ -316,8 +316,65 @@ check("  they can try again straight away", phase(), "InductionInProgress");
 check("keys with no cooldown running change nothing", session.keysGivenTo(HYP, "GameBot"), false);
 check("  the attempt carries on", phase(), "InductionInProgress");
 
+// --- waking her when she is not under keeps the count and the cooldown (v1.66.8, review 8b) --------
+// "Missy, wake up" after a miss ended the session: fresh tries, and in the cooldown no wait at all.
+session.safeword();
+const { voice } = await import("./harness-bundle.mjs");
+attempt(); runRoll();
+voice.handleSpokenLine(HYP, "Missy, wake up");
+check("wake after a miss keeps it", [phase(), tally()], ["AttemptFailed", "1/2"]);
+retry(); runRoll();
+check("  the retry spends the last try", phase(), "CooldownRequired");
+voice.handleSpokenLine(HYP, "Missy, wake up");
+check("wake in the cooldown keeps it", phase(), "CooldownRequired");
+incoming(HYP, { type: "session-safeword" });
+check("so does their safeword", phase(), "CooldownRequired");
+attempt();
+check("  and a new attempt is still refused", phase(), "CooldownRequired");
+session.safeword();
+attempt(); runRoll(); retry();
+voice.handleSpokenLine(HYP, "Missy, wake up");
+check("wake mid-retry lapses it, count kept", [phase(), tally()], ["AttemptFailed", "1/2"]);
+session.safeword();
+attempt();
+voice.handleSpokenLine(HYP, "Missy, wake up");
+check("wake mid-first-try: nothing used", phase(), "Idle");
+
+// "I trust you" in their cooldown waits for their next try (v1.66.8).
+attempt(); runRoll(); retry(); runRoll();
+const told = session.giveTrust(HYP, "GameBot");
+check("trust in the cooldown says it waits", /When they can try again/.test(told), true);
+check("  and is not spent", session.trustGiftWaiting(HYP), true);
+check("  still cooling down", phase(), "CooldownRequired");
+
 session.safeword();
 storage.setMaxAttempts(2);
+
+// --- a modified client: repeats, and a fresh attempt instead of a retry (v1.95.3, security) ---------
+{
+	const local = [];
+	const was = globalThis.ChatRoomSendLocal;
+	globalThis.ChatRoomSendLocal = (t) => local.push(String(t));
+	session.safeword();
+	local.length = 0;
+	incoming(HYP, { type: "session-attempt", hypnotistName: "GameBot" });
+	const asked = local.filter((t) => /attempting to hypnotize you/.test(t)).length;
+	sent.length = 0;
+	for (let i = 0; i < 20; i++) incoming(HYP, { type: "session-attempt", hypnotistName: "GameBot" });
+	check("twenty repeats while she is asked: still one line on her screen", local.filter((t) => /attempting to hypnotize you/.test(t)).length, asked);
+	check("  each one turned down", sent.filter((m) => /already being asked/.test(m.refusedReason ?? "")).length, 20);
+	check("  still waiting for her answer", phase(), "AttemptMade");
+	session.answerPrompt("ignore");
+	incoming(HYP, { type: "session-attempt", hypnotistName: "GameBot" });
+	check("a repeat while it runs: still running", phase(), "InductionInProgress");
+	runRoll();
+	check("the miss: one of two", tally(), "1/2");
+	attempt(); // a fresh attempt, where ECHS would send a retry
+	runRoll();
+	check("a fresh attempt after a miss does not reset her count: cooldown", phase(), "CooldownRequired");
+	globalThis.ChatRoomSendLocal = was;
+	session.safeword();
+}
 
 console.log(`attempts: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

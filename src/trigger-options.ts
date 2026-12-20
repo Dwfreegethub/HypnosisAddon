@@ -10,6 +10,7 @@
 import { compulsionAct, type CompulsionAct } from "./compulsion-acts";
 import { TRIGGER_SCOPES, TRIGGER_SCOPE_KEYS } from "./settings";
 import { describeSpan } from "./words";
+import { describeMoment, isMoment, momentSays, type TriggerMoment } from "./trigger-moment";
 import type { Trigger, TriggerScope } from "./storage";
 
 /** What each option asks for. */
@@ -22,6 +23,17 @@ interface OptionValues {
 	whileWorn: true;
 	noRemove: true;
 	scope: TriggerScope;
+	/** v1.77.0 (DW job17 item 11): how many times it works (1..20). Only the hypnotist is shown what is left. */
+	uses: number;
+	/** v1.77.0: how long it rests after each firing, in ms; this trigger only (DW). */
+	rest: number;
+	/** v1.77.0: a word trigger that works only when whispered to her; with who may say it, not part of it (DW). */
+	whisperOnly: true;
+	/** v1.85.0 (DW job17 item 28 B): it grows each time, and/or when its count starts over. */
+	builds: { grow: boolean; reset?: "wake" | "forever" };
+	/** v1.87.0 (DW job17 item 9, trigger-moment.ts): a word trigger that works only while she kneels, at night,
+	 * while she wears her collar. */
+	moment: TriggerMoment;
 }
 type OptionKind = keyof OptionValues;
 /** One thing said about the trigger being set up. */
@@ -53,8 +65,9 @@ interface OptionDef<K extends OptionKind> {
 	/** Put it on the trigger being saved, within her limits. Returns what her settings changed about it,
 	 * for the hypnotist, who can't see them. Runs whether or not it was asked for. */
 	store: (t: Trigger, asked: Asked, her: HerLimits, isDrop: boolean) => string | void;
-	/** In a list, or "" when there is nothing to say. Read by both sides. */
-	told: (t: Trigger, her: HerLimits) => string;
+	/** In a list, or "" when there is nothing to say. `side`: who reads it, the hypnotist (the Saved line,
+	 * their planted list) or she herself (her lists); most say the same to both. */
+	told: (t: Trigger, her: HerLimits, side?: "hypnotist" | "her") => string;
 	/** Said in the one-line rows as well. */
 	inRow?: true;
 	/** The popup's lines for it, on a word trigger, a compulsion, or both. */
@@ -83,8 +96,27 @@ const OPT_FILL = String.raw`(?:(?:also|still|always|now|just|really|even|then|tr
 const OPT_HEAD = String.raw`(?:\b${OPT_SUBJ} ${OPT_FILL}(?:will )?${OPT_FILL}|(?<=^(?!(?:you|i|we|she|he|they) )(?:[a-z]+ )?)${OPT_FILL}will ${OPT_FILL})`;
 const OPT_YOU = String.raw`(?:you will|you ll|you)`;
 const OPT_OBEY = String.raw`(?:obey|respond to|answer|react to)`;
+/** "this trigger only works" (v1.87.0), before a moment: "… while you kneel", "… at night". "Only" is a must, so
+ * "this trigger works while you kneel" stays the compulsions' "holds while", and "you will kneel at night" a
+ * suggestion. Bare at the start of the line too, after the name: "Missy, only at night". No capture groups. */
+const OPT_ONLY = String.raw`(?:${OPT_HEAD}(?:only (?:works?|fires?|goes off)|(?:works?|fires?|goes off) only)|^(?:[a-z]+ )?only(?: works?)?)`;
 export const OPT_NUM = String.raw`(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty five|forty|fifty|sixty|ninety|half an?)`;
 export const OPT_UNIT = String.raw`(minutes?|mins?|hours?|hrs?|days?)`;
+/** How many times (v1.77.0): "3 times", "three times". */
+const OPT_COUNT = String.raw`(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)`;
+const COUNT_WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20 };
+export const MAX_USES = 20;
+/** "3 times" in a number, or null past MAX_USES or under one. */
+function countOf(word: string): number | null {
+	const n = /^\d+$/.test(word) ? Number(word) : COUNT_WORDS[word];
+	return n && n >= 1 && n <= MAX_USES ? n : null;
+}
+/** The shortest and longest rest. */
+const MIN_REST_MS = 60_000;
+const MAX_REST_MS = 7 * 86_400_000;
+/** "once an hour": the unit alone. */
+const PER_UNIT_MS: Record<string, number> = { minute: 60_000, hour: 3_600_000, day: 86_400_000, night: 86_400_000, week: 7 * 86_400_000 };
+const restWithin = (ms: number | null) => (ms && ms >= MIN_REST_MS ? Math.min(ms, MAX_REST_MS) : null);
 const NUMBER_WORDS: Record<string, number> = {
 	a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
 	ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, "forty five": 45, forty: 40,
@@ -136,7 +168,7 @@ export const TRIGGER_OPTIONS: OptionDef<any>[] = [
 		ok: (v) => typeof v === "boolean",
 		says: [
 			{ value: true, lines: [
-				String.raw`${OPT_HEAD}(?:only )?works? (?:only )?(?:once|one time)\b`,
+				String.raw`${OPT_HEAD}(?:only )?works? (?:only )?(?:once|one time)\b(?! (?:an?|per|every|each|in) )`,
 				String.raw`\b${OPT_YOU} (?:only )?${OPT_OBEY} (?:it|this|that|this trigger|that trigger) (?:only )?(?:once|one time)\b`,
 				String.raw`\b(?:it is|it s|this is) (?:a )?one (?:time|shot|use)(?: only| trigger| thing)?\b`,
 				String.raw`\bonce and then (?:it is |it s |it will be )?(?:gone|done|forgotten)\b`,
@@ -152,8 +184,9 @@ export const TRIGGER_OPTIONS: OptionDef<any>[] = [
 		},
 		// Not said: a word works every time. A compulsion is one-time ("5 minutes after you wake, kneel" means
 		// the next time), and so is a drop, where her setting is the ceiling whatever was said (decision 10).
-		store: (t, { once }, her, isDrop) => {
-			if (once ?? (!!t.fireOn || isDrop)) t.oneShot = true;
+		store: (t, { once, uses }, her, isDrop) => {
+			// "works 3 times" (v1.77.0) in place of once: counted down instead (the uses option).
+			if (once ?? (!uses && (!!t.fireOn || isDrop))) t.oneShot = true;
 			else if (isDrop && her.dropOnce) {
 				t.oneShot = true;
 				return "Their settings let a drop trigger work only once, so it will.";
@@ -240,6 +273,7 @@ export const TRIGGER_OPTIONS: OptionDef<any>[] = [
 		ask: (_value, asked, act) => {
 			// "you move" has no pose to stay in.
 			if (act?.pose && !act.pose.states.length) return "\"whenever you move\" has no pose to stay in, so holding while it lasts is ignored; name the pose (kneel, raise your arms…)";
+			if (!act) return "holding while worn is for compulsions (gags you, you kneel…), so it's ignored; for a word trigger that works only in a moment, say \"this trigger only works while you kneel\" (or \"… at night\", \"… while you wear a collar\")";
 			if (!canHold(act)) return "holding while worn only works on an item, clothing or pose compulsion (gags you, takes your top off, you kneel…), so it's ignored";
 			asked.whileWorn = true;
 			if (act!.pose) return `it holds while they stay that way (${act!.pose.self.replace(/^you /, "").replace(/\byour\b/g, "their")}) and lets go when they move out of it; ${REPEATS}`;
@@ -275,6 +309,144 @@ export const TRIGGER_OPTIONS: OptionDef<any>[] = [
 		},
 		told: (t) => (t.noRemove ? "can't take it off" : ""),
 		popup: [{ id: "noremove", label: "you cannot take it off (item compulsions: they can't remove it while it holds)", on: "compulsion" }],
+	}),
+	// v1.77.0 (DW job17 item 11): "this trigger works 3 times". Counted down as it fires (trigger-strength.ts
+	// markSpent); used up like a one-time one at nought. Her lists say nothing of it (DW: a surprise to her).
+	option({
+		kind: "uses", field: "usesLeft", firstStepOnly: true,
+		ok: (v) => Number.isInteger(v) && v >= 0 && v <= MAX_USES,
+		says: [{ value: (m) => countOf(m[1]), lines: [
+			String.raw`${OPT_HEAD}(?:only )?works? (?:only )?${OPT_COUNT} times?\b`,
+			String.raw`\b${OPT_YOU} (?:only )?${OPT_OBEY} (?:it|this|that|this trigger|that trigger) (?:only )?${OPT_COUNT} times?\b`,
+			String.raw`${OPT_HEAD}(?:fades?|is gone|goes away|wears? off|disappears?) after ${OPT_COUNT} (?:times|uses|firings)\b`,
+		] }, { value: 2, lines: [String.raw`${OPT_HEAD}(?:only )?works? (?:only )?twice\b`] }],
+		ask: (n, asked) => {
+			asked.uses = n;
+			if (n === 1) {
+				asked.once = true;
+				return "it will work once, then be gone";
+			}
+			delete asked.once;
+			return `it will work ${n} times, then be gone (they aren't shown how many are left)`;
+		},
+		store: (t, { uses }) => {
+			if (!uses || uses < 2 || t.oneShot) return;
+			t.usesLeft = uses;
+			t.maxUses = uses;
+		},
+		told: (t, _her, side = "hypnotist") =>
+			side === "her" || typeof t.usesLeft !== "number" ? "" : `works ${t.maxUses ?? t.usesLeft} times, ${t.usesLeft} left`,
+		popup: [{ id: "uses", label: "this trigger works 3 times (then it is gone; only you see how many are left)", on: "both" }],
+	}),
+	// v1.77.0: "it works at most once an hour", "it rests 10 minutes between". This trigger only (DW).
+	option({
+		kind: "rest", field: "restBetweenMs", firstStepOnly: true,
+		ok: (v) => typeof v === "number" && v >= MIN_REST_MS && v <= MAX_REST_MS,
+		says: [
+			{ value: (m) => restWithin(PER_UNIT_MS[m[1]] ?? null), lines: [
+				String.raw`${OPT_HEAD}(?:only )?works? (?:at most |no more than |only )?once (?:an?|per|each) (minute|hour|day|night|week)\b`,
+			] },
+			{ value: (m) => restWithin(spanMs(m)), lines: [
+				String.raw`${OPT_HEAD}(?:only )?works? (?:at most |no more than |only )?once (?:every|in) ${OPT_NUM} ${OPT_UNIT}\b`,
+				String.raw`${OPT_HEAD}(?:needs? to |has to |must )?(?:rests?|recharges?|waits?) (?:for )?(?:at least )?${OPT_NUM} ${OPT_UNIT}(?: (?:between|after each|after it fires|after it works|before it works again))?\b`,
+			] },
+		],
+		ask: (ms, asked) => {
+			asked.rest = ms;
+			return `it will rest ${describeSpan(ms)} after each time it fires`;
+		},
+		store: (t, { rest }) => {
+			if (rest) t.restBetweenMs = rest;
+		},
+		told: (t) => {
+			if (!t.restBetweenMs) return "";
+			const left = (t.lastFiredAt ?? 0) + t.restBetweenMs - Date.now();
+			return `rests ${describeSpan(t.restBetweenMs)} after it fires${left > 0 ? ` (resting, ${describeSpan(left)} left)` : ""}`;
+		},
+		popup: [{ id: "rest", label: "this trigger works at most once an hour (rests after each time)", on: "both" }],
+	}),
+	// v1.85.0 (trigger-builds.ts): "it grows each time", with "… until you wake" / "… forever" for when the
+	// count starts over (an hour with no firing if unsaid). The reset alone works too, for a trigger that only
+	// counts ("the third time you will also …").
+	option({
+		kind: "builds", field: "grows", firstStepOnly: true, inRow: true,
+		ok: (v) => v === true,
+		says: [
+			{ value: (m) => ({ grow: true, ...(m[1] ? { reset: /wake/.test(m[1]) ? ("wake" as const) : ("forever" as const) } : {}) }), lines: [
+				String.raw`${OPT_HEAD}(?:grows?|builds?(?: up)?|(?:gets?|grows?) (?:a (?:little|bit) )?(?:stronger|deeper|longer)(?: and (?:stronger|deeper|longer))?) (?:each|every) time(?: it fires| you hear it| it is said| i say it)?(?: (until you wake(?: up)?|forever|for good))?\b`,
+				String.raw`\b(?:each|every) time (?:it fires |you hear it |i say it )?(?:it|the trigger|this trigger) (?:grows?|builds?|gets? (?:stronger|deeper))(?: (until you wake(?: up)?|forever|for good))?\b`,
+			] },
+			{ value: { grow: false, reset: "wake" }, lines: [
+				String.raw`\b(?:the |its |your )?count (?:resets|starts over|starts again|goes back to (?:zero|nothing)) (?:when|each time|every time|whenever) you wake(?: up)?\b`,
+			] },
+			{ value: { grow: false, reset: "forever" }, lines: [
+				String.raw`\b(?:the |its |your )?count (?:never resets|never starts over|lasts forever|is kept forever)\b`,
+				String.raw`\b${OPT_SUBJ} keeps count forever\b`,
+			] },
+		],
+		ask: (v, asked) => {
+			const prev = asked.builds;
+			asked.builds = { grow: v.grow || !!prev?.grow, ...(v.reset ?? prev?.reset ? { reset: v.reset ?? prev?.reset } : {}) };
+			const reset = asked.builds.reset === "wake" ? "the count starts over each time they wake" : asked.builds.reset === "forever" ? "the count never starts over" : "the count starts over after an hour with no firing";
+			return v.grow ? `it grows each time it fires: longer and deeper, up to 3 times as long (${reset})` : `${reset}`;
+		},
+		store: (t, { builds }) => {
+			if (!builds) return;
+			if (builds.grow) t.grows = true;
+			if (!builds.reset) return;
+			if (t.grows || t.atCount?.length) t.buildReset = builds.reset;
+			else return "Nothing on it counts its firings, so when the count starts over doesn't matter.";
+		},
+		told: (t, _her, side) => {
+			if (!t.grows && !t.atCount?.length) return "";
+			const wake = side === "her" ? "you wake" : "they wake";
+			const reset = t.buildReset === "wake" ? `starts over when ${wake}` : t.buildReset === "forever" ? "never starts over" : "starts over after a quiet hour";
+			const at = t.buildCount ? `, ${t.buildCount} so far` : "";
+			return t.grows ? `grows each time (${reset}${at})` : `counts its firings (${reset}${at})`;
+		},
+		popup: [{ id: "grows", label: "it grows each time", on: "both" }],
+	}),
+	// v1.77.0: "this trigger only works when whispered". With who may say it (DW): "only I can use it" too is
+	// only my whisper. A word trigger's only.
+	option({
+		kind: "whisperOnly", field: "whisperOnly", firstStepOnly: true, inRow: true,
+		ok: (v) => v === true,
+		says: [{ value: true, lines: [
+			String.raw`${OPT_HEAD}(?:only )?works? (?:only )?(?:when|if) (?:it is |it s |they are |they re )?whispered\b`,
+			String.raw`${OPT_HEAD}(?:only )?works? (?:only )?(?:in|as) (?:a )?whispers?\b`,
+			String.raw`\bonly (?:when|if) (?:it is |it s )?whispered\b`,
+			String.raw`\bonly (?:when|if) (?:i|someone|anyone|it is|they) whispers? (?:it|this|that|the word|the words|those words)(?: to you)?\b`,
+			String.raw`\b(?:${OPT_SUBJ}|the word|the words|the phrase) (?:must|has to|needs to) be whispered\b`,
+		] }],
+		ask: (_v, asked) => {
+			asked.whisperOnly = true;
+			return "it works only when whispered to them; said aloud it does nothing (a compulsion has no word, so it ignores this)";
+		},
+		store: (t, { whisperOnly }) => {
+			if (whisperOnly && !t.fireOn) t.whisperOnly = true;
+		},
+		told: (t) => (t.whisperOnly ? "only when whispered" : ""),
+		popup: [{ id: "whisper", label: "this trigger only works when whispered", on: "word" }],
+	}),
+	// v1.87.0 (trigger-moment.ts): "this trigger only works while you kneel", "… at night", "… while you wear
+	// your collar". At any other time it does nothing to her and its planter is told (DW). A word trigger's only.
+	option({
+		kind: "moment", field: "moment", firstStepOnly: true, inRow: true,
+		ok: isMoment,
+		says: momentSays(OPT_ONLY),
+		ask: (m, asked) => {
+			asked.moment = m;
+			return `it works only ${describeMoment(m, "they")}; at any other time it does nothing and you are told so (a compulsion has no word, so it ignores this)`;
+		},
+		store: (t, { moment }) => {
+			if (moment && !t.fireOn) t.moment = moment;
+		},
+		told: (t, _her, side = "hypnotist") => (t.moment ? `only ${describeMoment(t.moment, side === "her" ? "you" : "they")}` : ""),
+		popup: [
+			{ id: "moment-pose", label: "this trigger only works while you kneel (or are on all fours, your arms are behind your back…)", on: "word" },
+			{ id: "moment-time", label: "this trigger only works at night (10pm to 6am on their clock; or in the morning, during the day…)", on: "word" },
+			{ id: "moment-worn", label: "this trigger only works while you wear a collar (or are gagged, cannot see, wear anything tagged pet…)", on: "word" },
+		],
 	}),
 	option({
 		kind: "scope", field: "scope",
@@ -380,8 +552,8 @@ export function storeOptions(t: Trigger, asked: Asked, her: HerLimits, isDrop: b
 }
 
 /** The trigger's options in words. `row`: only those a one-line row has room for. */
-export function optionWords(t: Trigger, her: HerLimits, row = false): string[] {
-	return TRIGGER_OPTIONS.filter((o) => !row || o.inRow).map((o) => o.told(t, her)).filter(Boolean);
+export function optionWords(t: Trigger, her: HerLimits, row = false, side: "hypnotist" | "her" = "hypnotist"): string[] {
+	return TRIGGER_OPTIONS.filter((o) => !row || o.inRow).map((o) => o.told(t, her, side)).filter(Boolean);
 }
 
 /** A saved trigger, its unusable options dropped. */

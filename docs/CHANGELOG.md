@@ -18,6 +18,583 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-20 (v1.95.5) — ready for stable
+
+The weekly dev-to-main release (stable v1.66.3 to v1.95.5). UPDATE_NOTE set for this version: one beep naming the biggest
+changes in plain words, pointing to What's Hot for lines to try and to /bot feedback. No code change besides the note.
+
+### Changed 2026-12-20 (v1.95.4) — help caught up before the weekly release
+
+A review of the help and wiki against every change since stable (v1.66.3). The wiki pages were current, since each
+feature PR updated its own page; the hand-written parts of the help were not. The word list (What to Say) is generated from
+voice.ts, but speech rules and mantras are not suggestions in that table, so they were missing; the Lasting tab's compulsion
+list stopped at v1.82.0. Added: speech rules and a mantra under "Not in the table"; every-so-often, owner/lover and leaving,
+and her-own-state compulsions under Compulsions. On the wiki, Home's "What's New" (still listing keyholders and the popup as
+new) now lists the biggest changes since then and points to What's Hot, and Commands notes the testing-room Allow box.
+
+### Fixed 2026-12-20 (v1.95.3) — repeat attempts (security)
+
+Found by playbot test 45 and reading takeAttempt (DW 2026-12-20). A "session-attempt" from the hypnotist who was already
+asking her (AttemptMade) or inducing her (InductionInProgress) started a new session: another line in her chat and a
+fresh minute on her box, so a modified client could flood her chat (20 lines from 20 messages) and keep the box up.
+Now it is turned down with "already being asked" / "still running" and nothing changes on her side; group calls keep
+their own rule. Also: after a miss (AttemptFailed), a fresh attempt instead of a retry reset her count of tries, so the
+cooldown never came; the count is now kept when the same hypnotist starts over. ECHS itself sends a retry there, so
+only a modified client noticed either. test/attempts.mjs (75; the five new checks fail on v1.95.2). playbot tests
+36-48 added (AI-BH, and four "try to break it" tests); all pass live except what these three fixes cover.
+
+### Fixed 2026-12-20 (v1.95.2) — practice only from real reaches (security)
+
+Found by playbot test 46 (DW 2026-12-20). The hypnotist's practice (skill) grew by whatever attempt count a subject's
+client reported in "session-update": one made-up report gave +250001, from anyone, asked or not. session-view.ts now
+keeps who this client reached for (requestAttempt, requestContinue, group.ts callGroup) for 15 minutes. A report
+credits only inside that window, at most one roll (0.25) per report, and the "went under" bonus (1) once per fresh
+reach: a retry after a miss shares its reach's bonus. Real play earns the same. test/skill.mjs: the reopening checks
+send their attempt first, and a new block of made-up reports (64).
+
+### Fixed 2026-12-20 (v1.95.1) — a test trance needs her yes (security)
+
+Found by the new playbot "try to break it" tests (DW 2026-12-20). The testing room is recognised by its name alone
+("hypno testing", log.ts), and anyone can give a public room that name. In it, the hidden "test-trance" message from
+any other player put her straight under at any depth: no box, no roll (forceTrance). Now session.ts asks her with
+askPlayer, once per sender; Allow is kept in memory until she leaves the room (main.ts ChatRoomLeave) or reloads. The
+depth is kept to 0-100 (a non-number is 80). "test-note", which printed any sender's text as an ECHS line in that room,
+now only comes from someone she allowed. Her own typed testing commands are unchanged. The test bot needs one click on
+Allow per visit. test/test-trance-consent.mjs (12); playbot test 46 checks the box.
+
+### Added 2026-12-20 (v1.95.0) — Her own state: arousal, toy speed, logging in, back from away
+
+DW job18 item 7 (job17 26), 2026-12-20. Arousal and toy speed are "worn" states (worn-states.ts), not a kind of their own: the
+5 s poll already fires a worn state on the change from not-so to so, rests it 15 s, ignores what was already so at planting, and
+"this trigger only works while" (trigger-moment.ts) reads the same table, so both came for nothing. Arousal reads BC's
+ArousalSettings.Progress (0 when the meter is Inactive): aroused 40, very-aroused 70, edge 90, and "arousal:N" for a number (a
+fourth key form beside tag: and item:). Toy speed reads BC's Property.Intensity on a Vibrating item: vibe-high (2+), vibe-max (3);
+both listed before "vibe", whose "your toy is on" would otherwise take "your toy is on max". "Speeds up" reads as reaching high: a
+change of speed is no state, and a one-poll true would break holds that ask wornNow. Login and back-from-away are a new own kind
+"back" (backHow login/away). Login: BC's LoginResponse, counted only if the time last online (localStorage per member, written by
+the compulsion poll at most once a minute) is 5 minutes or more ago, so a reload or reconnect is not one; it fires in the first
+room after it (ChatRoomSync + 2.5 s). Away: away.ts now tells listeners when input comes after 10 minutes away; fired only in a
+room. The orgasm reading's "you come" now leaves "you come online" alone. test/own-state.mjs (17); worn and compulsion-kinds get
+samples (arousal samples are meter values; a higher level is allowed to count as the lower ones).
+
+### Added 2026-12-20 (v1.94.0) — "Every 20 minutes, …" compulsions
+
+DW job18 item 6 (job17 18), 2026-12-20. DW: their number with a 2-minute floor (over 5 or 10); no number is a fresh pick, 3 to
+5 minutes for "every few", 15 to 30 for "every so often" / "now and then" / "from time to time" (the ranges from the question).
+A new time kind "often" in compulsion-kinds.ts, beside the clock: a stored due time (oftenNext) the 5 s poll asks, so it outlives
+the page and is not a running timer. Always every-time (clause's new `always`). As every compulsion, it does not go off while she
+is under, but stays due; once it is overdue by more than one wait (at least 10 minutes) it is "missed" and only the next one is
+set, so a night offline is not a burst. Read only at the start of a line (startsLine), so "I said kneel every 5 minutes" is chat.
+Not when the rest says/repeats/chants: parseCondition skips it, so "every 5 minutes, you will say …" stays v1.92.0's mantra and
+nothing has two meanings. test/often.mjs (29); compulsion-kinds' sample smiles instead of saying, for that reason, and expects it
+to repeat.
+
+### Added 2026-12-20 (v1.93.0) — "Your owner" / "your lover", and someone leaving
+
+DW job18 item 5 (job17 18, 26), 2026-12-20: "owner comes or leaves and someone comes or leaves". One shared who-pattern (WHO in
+compulsion-kinds.ts, and end-cue.ts's own) now also takes "your owner" / "your lover", so every person kind and every "until" cue
+gets it, not only arrivals. resolveWatch keeps it as "@owner" / "@lover", matched when it happens against BC's Player.Ownership and
+Player.Lovership (relationMatches in trigger-conditions.ts; end-watch.ts's isWho the same), never a member number fixed at
+planting: DW's "your owner" means whoever owns her. "your lover" is any of her lovers (a small extra beside the owner). A new
+person kind, "leave", fired from BC's ServerLeave and ServerDisconnect action messages (main.ts). Those are sent by the one leaving
+while they are still in ChatRoomCharacter (R134 ChatRoomSyncMemberLeave removes them afterwards), so their name still matches.
+ServerKick/ServerBan are sent by whoever kicked, so they are not read. Her own leaving is ignored. "Leaves" had a "(?! you)" guard
+that broke on the normalised line ("leaves, you will" has no comma there), so it is gone. end-cue reads "leave" too, with
+noteEndLeave. test/owner-leave.mjs (32); compulsion-kinds gets its leave sample.
+
+### Added 2026-12-20 (v1.92.0) — Mantras
+
+DW job18 item 2 (job17 23), 2026-12-20. DW's answers: it lasts while she is under and carries with "that will stay with you", like
+any suggestion (over only-while-under, or until released); the hypnotist's number with a 2-minute floor, "every few" a fresh 3 to 5
+minutes, one at a time (the flood limit DW asked for). src/mantra.ts holds the one running mantra and its clock (timers.ts key
+"mantra", rescheduled after each saying, so it dies with clearAllTimers and the held table's release); voice.ts hands it
+speakForSubject, so it goes the way every forced line goes: Made to Speak checked at each saying, a gag garbles it, the per-minute
+forced-line cap still applies. Said once at once, so the hypnotist sees it took. A "mantra:<minutes>:<words>" action (0 = every
+few): carried and planted like the speech rules, a hold in a trigger; held.ts saves it over a reload without saying it again. The
+live line is read before must-say ("every few minutes you must say…") and trigger control (whose "you will say" would say it
+once); a compulsion's start line and its rest are read for a mantra before the one-off say. "You can stop saying it", "no more
+mantra" and "you may speak freely" end it. Made to Speak got popup: "senses", so the hypnotist's popup is told whether it is allowed
+(the two new popup lines sit there); the release is greyed in a trigger. test/mantra.mjs (44).
+
+### Added 2026-12-20 (v1.91.0) — Sensations: warm, cold, heavy, tingly
+
+DW job18 item 1 (job17 22), 2026-12-20. DW chose a small face as well as the two lines (over lines only, which would have needed no
+permission); so they sit under Posture Control like faces and feelings. Built as four more rows of FEELINGS in voice-suggestions.ts,
+not a table of their own: one place (feelingNow) for whatever she is feeling, so a sensation replaces a feeling's face and the other
+way round, and feel-release, face-relax, FACE_IDS and the popup's Face group (FACE_ID now also takes "sense") cover them with no new
+code. Each row may carry `more` patterns for the wordings that are not "you feel X": "a warmth spreads", "a chill runs down",
+"you shiver", "your arms / eyelids are (getting) heavy", "your skin tingles". Faces from the R134 AllowExpression lists: warm Blush
+Low + Eyebrows Soft; cold Mouth Frown + Eyebrows Raised; heavy Eyes Dazed + Mouth HalfOpen; tingly Eyes Surprised + Blush Low.
+"You feel a little warm" is left to arousal-light, which is checked first and has said so since before this; "you feel warm again"
+is the warm sensation, not a release (after cold it is what was meant). test/sensations.mjs (45).
+
+### Added 2026-12-20 (v1.90.0) — Small buttons, recent and pinned lines on the Suggestions tab
+
+DW job17 item 17 (2026-12-20), with its third part (one group open at a time) dropped by DW. TILE_GROUPS in popup-suggest.ts names
+the groups drawn as a grid (Face and Body & pose); their other wordings move into the tooltip, and a search still lists them as rows
+with "also:". The click logic of suggestButton was lifted into makeSay, so a row, a small button and a quick line type, refuse and
+report the same way (finishing a compulsion and building a set included). Recent is what was clicked on the tab, not what was typed
+in chat (DW took the recommended answer); not while building a set, which collects instead. Recent (5) and pins (12) are saved in
+the hypnotist's own settings as {id, phrase}, so an other-wording pin keeps its wording; a line whose id is gone is skipped. The feelings' ids
+("feel-…") were missing from FACE_ID, so v1.89.0 listed them under Body & pose; added.
+
+### Added 2026-12-20 (v1.89.0) — Feelings, each with its face
+
+DW job17 item 16 (2026-12-20). DW chose a face, a line for her and a room line (not speech changes, and not the face alone). Five
+feelings as ordinary suggestions in voice-suggestions.ts (FEELING_SUGGESTIONS, before the faces), so the popup, help, triggers and
+the release table get them for free. Each sets several face parts through face.ts's setFace, so what was there before is saved and
+put back exactly as for a single face; it lands if any part takes (none: face-blocked, told). Faces from R135 Female3DCG's
+AllowExpression lists: happy Mouth Happy + Eyebrows Soft + Blush Low; giggly Laughing + Raised + Medium; shy Eyes Shy + Blush High +
+Soft brows; proud Smirk + Raised; obedient Eyes Daydream + Mouth HalfOpen + Soft brows. A new feeling first clears the parts of the
+last one that it does not set itself (only where they still show that feeling's expression), so shy eyes do not stay on a proud face.
+"The feeling fades" / "you feel like yourself again" / "you are no longer shy" is the release; "relax your face" and waking take it
+too, and like a face it is not carried. Same permission as faces (Posture Control). "you feel sad" stays the existing mouth-sad. The
+wordings need "you feel / you are / feel / be" in front, and NOT_HERS keeps "I feel happy" out; "I am so proud of you" does not match.
+
+### Added 2026-12-20 (v1.88.0) — Counting her down, deeper; "how deep are you?"
+
+DW job17 items 14 and 15 (2026-12-20). DW's framing of the countdown: it works slightly better, especially on someone fighting,
+and the cost is that it can't be used as often. DW's choices: one roll at the end (not a sure share per number, which is what the
+count UP does); +15, +30 while she fights (most of the -25 fighting stance back); one countdown every 10 minutes (DW picked the
++15/+30 option but with 10 minutes, not the 5 offered). The parsing sits in count-wake.ts beside the count up (`countDownStart`,
+"count (you) down / backwards from N", never with a wake word, 2–10); the state and roll in session.ts (`startCountDown`,
+`countDownStep`, `tryDeepen(sender, countdown)`), with the rest on the session (`lastCountDownAt`). Checked when it starts, so the
+hypnotist hears at once: her "deepest I go", the 10-minute rest, and the existing "a suggestion landed since the last deepening".
+The plain minute between deepenings does not apply to the countdown's roll. A miss while fighting still struggles, as a plain miss
+does. "Deeper and deeper" between the numbers is patter, not a second roll; a count up replaces a countdown; 2 minutes with no
+number drops it, as the count up.
+
+The depth check (depth-check.ts) answers aloud as an emote from her own client (DW: "She says it in the room"), from three line
+pools by band, so it never shows a number (the bands-only rule). tellRoom now returns whether the line went out, so with her room
+voice off she sees the answer privately instead. Only the hypnotist she is under with gets an answer; anyone else who names her is
+told why. One room answer per 30 seconds against spamming the room; the hypnotist is told the band every time.
+
+Also fixed in passing: the wiki's What-to-Say deepening row still said a deepening never unlocks earned-only features, which has
+been untrue since v1.60.0 (Part D).
+
+### Added 2026-12-19 (v1.87.0) — A trigger that works only in certain moments
+
+DW job17 item 9 (2026-12-19). A new entry in the trigger-options table, `moment`, read and checked in the new leaf trigger-moment.ts.
+Three kinds, each from something ECHS already reads: a pose (pose-states.ts), something she has on (worn-states.ts, so the words
+are exactly the "worn" compulsions'; readWorn was split into `wornPatterns(lead, rest)` so both use one list), and the time of day
+on her own clock (night 22–6 as DW chose, day 6–22, morning, afternoon, evening). "Only" is required ("this trigger only works
+while…", "it works only…", or a bare "Missy, only at night" at the start of a line): without it "this trigger works while you
+kneel" is the compulsions' holds-while, which comes first in the table, and "you will kneel at night" stays a suggestion.
+
+DW chose what happens at the wrong moment: nothing to her, as if unsaid (filtered with whisperOnly in handleTriggerFiring, so no
+use, rest or build counts), and the planter gets a `[trigger]` note saying why, at most once a minute a trigger, so a quiet
+trigger isn't taken for a broken one. Rejected: no note (looks broken), and waiting for the moment (surprises her later, and
+needs a deadline). Word triggers only: on a compulsion it would be two conditions in one line, which job17 item 33 put off as
+hard to read. firstStepOnly, so later chain steps run whatever the moment. One moment per trigger; the last said wins.
+Tests: trigger-moment (new, 45), option-table sample; worn-hold's word-trigger refusal now names the new wording.
+
+### Fixed 2026-12-19 (v1.86.2) — Who runs ECHS: asked after BC's async room join
+
+DW 2026-12-19: Helper not offered under Sets > teach…, and a regular ECHS player not shown as running it, until DW induced Helper
+from her profile. R135's ChatRoomSync is async: it awaits CommonSetScreen("Online", "ChatRoom") before loading the room. badge.ts
+ran onRoomSync straight after next(), on the search screen, so announce() returned early (ServerPlayerIsInChatRoom false) but the
+new room key had already wiped `peers`; after that a peer was learned only from their own ask or a direct query. Now `afterBc`
+waits for the promise (as outfit-watch, pose-watch and session-items already did), and onRoomSync does nothing, keeping the old
+key, while she is not in a room, so the next sync still asks. follow.ts's ChatRoomSync hook had the same fault (the leader looked
+for before the room's people were loaded) and uses afterBc too. main.ts's room-entry hook already waited 2 s. Tests: echs-icon (4
+new checks, which fail on the old code).
+
+### Added 2026-12-19 (v1.86.1) — A bare "Missy, then" opens a step
+
+DW 2026-12-19: "make a bare Missy then start a new step, easy for people to see how it works". A "then" with nothing after it is
+kept as a step with empty text when it follows a comma or the like ("Missy, then", "kneel, then"), never at the end of words ("kneel
+then") or after "okay/ok/alright/well/fine". handleChainLine leaves an empty-text step open (bare waits too: "Missy, 30 minutes
+later" used to say "not added") and tells the planter when it starts and what to say next. An empty step goes when the next one
+opens (openRecordingStep) or at save, each with a note. Tests: test/then-steps.mjs (61).
+
+### Added 2026-12-19 (v1.86.0) — "Then" steps: start when the step before ends
+
+DW 2026-12-19, from a set of theirs ("around the world": three poses each "until you orgasm") that fired every pose at once and
+let go on the first orgasm. Asked for one word that works with every chain/end cue we have; "then" chosen. `ChainStep.afterEnd`
+(chain.ts) with `waitMs` 0 for a plain "then", or the wait in "then 2 minutes later" counted from the end (a change for that phrase:
+it used to count from the start; saved steps have no flag, so planted chains keep their timing). `THEN_LEAD` splits at a clause edge,
+not in quotes, not "until/by/since/now and then", not with nothing after; `hasTimedSteps` keeps a plain "then" outside a recording
+from earning the "only waits inside a trigger" note or dropping a group line. Runner (voice.ts tickChains): `ChainRun.waiting` stops
+the countdown while `stepBusy` (the step's hold active or its paced actions still landing); the step's own end is the trigger, so
+every cue, hold, worn hold and instant step is covered without naming any. `undoHold` queues a tick at 0 ms so a cue moves the chain
+on at once, after the cue's own handling (one orgasm cannot end the next step: end-watch walks a copy of its list). Side effect,
+accepted: "kneel, then blush" while recording is now two steps (v1.83.1's trigger-choices check updated). Tests: `test/then-steps.mjs`.
+
+### Added 2026-12-18 (v1.85.0) — Triggers that build (job17 item 28 B; item 24's counting)
+
+DW 2026-12-18: grows = hold time and depth (capped at 3x the hold, her depth limit) AND actions that join in on a count ("the third
+time you will also go quiet"); the reset by the planter's words ("until you wake", "forever"), a quiet hour if unsaid. My numbers:
+half as long again per firing, 10 deeper per firing (tiers are 20 apart), the hour; counts 2..20, 5 count steps, inside the 8-action
+cap, step 1 only. `src/trigger-builds.ts`; the "builds" option in trigger-options.ts (field `grows`, reset in `buildReset`), read
+before conditions in parseTriggerControl so "the count resets when you wake" is not a "when you wake" compulsion. Count steps are
+recorded like choices (openCount/closeCount, handleCountLine re-reads the rest) into `atCount`; `liveActions` adds those due, so a
+hold's release matches what the firing applied. The count advances at firing and a reset is applied then (a wake only marks
+`buildWoke`), for the same reason. Depth growth is `grownStrength` against `ceilingDepth()`; hold growth in scheduleAutoRelease.
+Tests: `test/trigger-builds.mjs`.
+
+### Added 2026-12-18 (v1.84.0) — Sharing or giving a trigger (job17 item 28 C)
+
+DW 2026-12-18: share and give told apart by wording ("Rei can use dolly too" / "dolly belongs to Rei now"); her yes is a Yes/No box,
+no answer in 2 minutes a No; only while she is under the planter; the other person in the room. Defaults (job17.md): planter only;
+Blocked or blacklisted refused (`admissible` in others.ts, now exported with `memberNamed`); a share skips the scope check, her yes
+covering it; up to 3 sharers; take-back without her yes; share = word triggers, give = words and compulsions.
+`src/trigger-share.ts` reads the lines and asks; a line only counts when what it names is one of the speaker's own triggers, so
+"Rei can use the bathroom too" falls through untouched. `Trigger.sharedWith` ({id, name}[], cleaned on load, dropped on a
+compulsion). triggers.ts: firing and release-by-name let a sharer in (`sharedUser`), rechecking Blocked and blacklist each time.
+A give is `reassignTrigger`, which now also clears the shares. Everything is checked again when her answer comes back. Her box
+shows what the trigger does by her trigger-view setting, never its word. Tests: `test/trigger-share.mjs`.
+
+### Changed 2026-12-18 (v1.83.1) — Several actions on one planting line (DW)
+
+DW 2026-12-18, after v1.83.0 found it: "make ordinary lines keep every action". A line said while a trigger is being set up used
+to record only its first match ("Missy, kneel and blush" kept blush; matchSuggestion picks one), and an option on the line ate it
+("kneel and this trigger works once" kept only the option). `handleSeveralActions` (voice.ts), run on every line from the
+recorder, re-reads included (the start line's rest, a compulsion's rest, a chain step, a choice): cut at and/then outside double
+quotes (`splitChoiceActions`), used only when each piece classifies as an action or an option and at least one is an action, so
+"hands and knees" and condition lines are read whole. Each piece is re-read, so it lands in whatever step or choice is open; the
+v1.83.0 split inside handleChoiceLine is gone (this covers it). Live commands outside recording are unchanged. Tests in
+`test/trigger-choices.mjs`.
+
+### Added 2026-12-18 (v1.83.0) — Random choices on a trigger (job17 item 28 A)
+
+DW 2026-12-18 (job17.md item 28): a choice may hold several actions; one choice a line while recording, "or" starts the next,
+"that is the list" (alone or at a line's end) closes it and later lines happen every time; "either kneel and blush, or giggle"
+on one line works too; never the same choice twice in a row; equal chance (planning doc). Defaults chosen by me and recorded in
+job17.md: step 1 only, at most 5 choices, the 8-action cap covers every choice, the hypnotist is told which fired, a release
+undoes only the pick, sets/import/remembered triggers carry it (they carry the words). `src/trigger-choices.ts`: the reader, the
+picker, `liveActions` (every-time actions + the last pick). The trigger stores `choices` and `lastPick`; `lastPick` is saved on
+firing, so the hold, the named release, recovery after a reload, the worn repeats and the end cue all work on `liveActions`.
+Fired again while holding, what the old pick applied and the new one doesn't is undone first, so nothing is stranded.
+Recording (`trigger-record.ts`): `currentActions` goes to the open choice; "or" on a line of its own makes the previous line
+that recorded something choice 1 (`markRecordingLine`, called at the top of every planter line). A list of one folds back into
+every-time actions. Refused: choices after a chain step, a reaction while the list is open (both ways round), a 6th choice.
+Found while building: an ordinary line records only its FIRST action ("Missy, kneel and blush" keeps blush only); inside a choice
+the words are cut at "and"/"then" when every piece is an action on its own (so "hands and knees" stays whole), since DW's example
+needs "kneel and blush" to be both. (v1.83.1 does this for every line.) Tests: `test/trigger-choices.mjs`.
+
+### Added 2026-12-18 (v1.82.0) — Compulsions for what she has on (job17 item 13)
+
+DW 2026-12-18: BC's effects rather than item names where they can tell things apart ("anything that blinds you": blindfolds,
+hoods…), plus a slot, a crafted tag and an item name for what effects can't; "keep it easily added to". `src/worn-states.ts`:
+WORN_STATES, one entry a state (its on/off wording, nouns for "wear a …" / "your … comes off", and a test on her items).
+Effects are read per item (InventoryItemHasEffect with properties), never from Player.Effect, so ECHS's own sight and freeze
+effects don't count, and add-on markers are skipped. Blind is BlindNormal and up (a veil is BlindLight); gagged is any key of
+SpeechGagLevelLookup; hands = Block; legs = Freeze/Tethered/Mounted (BC CanWalk); leashed = IsLeashed or a Leash item in
+ItemNeckRestraints; caged = Enclose/OneWayEnclose; chaste = Chaste/BreastChaste; plugged = IsPlugged; vibe = Vibrating; collar =
+the ItemNeck slot. Tag: "[echs:x]" in Craft.Name or Description. Item name: whole words of Craft.Name, Asset.Description or
+Asset.Name; "when you are in …" is not read as an item. The compulsion kind `worn` (compulsion-kinds.ts) is a `state` kind: the 5 s
+poll goes off on the change to what it waits for, from anyone; what she has on when planted or at a reload is the start (in
+memory, not saved), and it rests 15 s. Trigger fields `worn`, `wornOff`. Checks: `test/worn.mjs` 72 (new), compulsion-kinds 173,
+popup, popup-finish, triggers, trigger-sets, routines, compulsion, act-compulsion, end-cue, clock, delay-chain, trigger-options,
+planted, settings-load, help-layout, voicetest. Offline game (R135 items): a Leather Blindfold set off "so dark", a Ball Gag
+taken off set off "thank you". Not done: the same for someone else ("when Zed is blindfolded").
+
+### Added 2026-12-18 (v1.81.0) — A planted release word (job17 item 12)
+
+DW 2026-12-18: wake and let go, that hypnotist's only; one per hypnotist, a new one replaces it. `src/release-word.ts` reads
+"your release word/phrase is …" (up to three words, wordKey) and "forget your release word"; `storage.releaseWords` keeps one
+per hypnotist (10 at most). voice.ts: planting needs her under the speaker (`isSessionActiveWith` + hypnotized), read before
+trigger control; saying it is read on the whole line before trigger firing (so a word that is also a trigger lets go instead),
+never from her, and not from someone blocked or unheard (readSpokenLine's gates). It wakes her if she is under that hypnotist
+(wakeByHypnotist, then their carried suggestions released), undoes what their triggers hold, and stops their chains; nothing
+else. Not gated by any permission, like every release. `/echs triggers` lists release words even when the list is hidden.
+Checks: `test/release-word.mjs` 24 (new), voicetest, triggers, trigger-release, trigger-remove, release-all, scope, ooc,
+discovery, carry, delay-chain, boop, popup, popup-finish, help-layout, menu-layout. Offline game: "pineapple" from Helper woke her
+out of "you cannot speak".
+
+### Added 2026-12-18 (v1.80.0) — Boop wake-up, and a warning before fewer ways out
+
+DW 2026-12-18: the safeword can be turned off, so a second way out: a boop on the nose, as LSCG has (snapping fingers is kept
+for the emote compulsions). BC's boop is the "Pet" activity on ItemNose ("Boop Nose" in its menu; checked in R135). DW's calls:
+her setting is Off / Ask / Wake and let go, starting at Ask; anyone not blocked; "not quite as strong as safeword": it ends the
+trance (or lapses an induction) and clears what release all clears (effects, denial, illusion, carried, timers, waiting
+compulsions), but triggers stay planted and trust, stats, cooldown and fractionation are not touched; works with the safeword
+off; her own boop never counts; a boop taken as the wake-up sets off nothing else. She, a full keyholder or her BC owner can
+change it. `src/boop.ts`, `session.ts boopRelease` (release all's clearing is now one function, `clearWhatWasSaid`).
+The warning (`src/ways-out.ts`): three ways out, safeword, boop, fired triggers ending (triggerDuration not 0). A change that
+takes one away and leaves one or none is confirmed: her dropdown and the minutes box wait for "I understand"; a full keyholder's
+choice goes through `handleAskedChange` with the same lines; her BC owner's applies and she is told; turning the safeword off
+(hers or a keyholder's) puts the same lines first in its warning. Not covered: an import or a setup. Checks: `test/boop.mjs` 23
+(new), keyholder 103 (+2), safeword-off, settings-load, menu-layout, wizard, keyholder-extreme, popup, release-all, act-compulsion,
+help-layout, voicetest. Offline game: a boop from Helper woke her out of "you cannot speak".
+
+### Added 2026-12-18 (v1.79.0) — Compulsions set off by an emote (job17 item 10)
+
+DW 2026-12-18: any gesture the hypnotist names, not a fixed list or snaps only. A person kind, `emote`, last in the table so
+arriving, speaking and touches keep their lines. Two readers: a verb plus one word after my/his/her/their/the/a ("snap my
+fingers", "ring the bell"; verbs like say/tell/enter/give/take are not gestures, so "when I say the word" stays nothing), and a
+list of single gestures ("whistles", "blows a kiss"). Kept as `emote` on the trigger, the verb's base with "~" for the doer's own
+("snap ~ fingers"), so it can be told as "when you snap your fingers" / "when Rei snaps their fingers". Matching compares stemmed
+words in order, pronouns and articles left out: "slowly snaps her fingers twice" has "snap finger". main.ts passes every heard,
+in-character Chat/Whisper/Emote line (not from someone she blocked) to `noteEmote`; a chat line counts by its *stars*. Her own
+emotes never count. Rests 15 s like a touch. The "until I snap my fingers" end cue is unchanged (still snaps only). Playbot:
+`other /me <action>` emotes as the helper. Checks: compulsion-kinds 160 (emote sample and wording), plus triggers, popup,
+compulsion, act-compulsion, end-cue, reactions, trigger-options, voicetest and the other chat-reading suites. Offline game: *waves*
+did nothing; *snaps his fingers* and "come here *snaps fingers*" each fired it.
+
+### Added 2026-12-18 (v1.78.0) — Routines: a set that keeps a stretch of a session
+
+DW 2026-12-18: "You do the same 5 things at the start of most of your sessions. Record something to do those." DW's calls: the kind
+is picked when recording or writing; a routine runs only once she is already under (no starting it awake with an induction); 10 s
+between lines so they don't stack; "wait N seconds/minutes" lines (up to 10 minutes) hold the next one; recording keeps everything
+said to her (by name or whisper), talk included; her own "Routines" setting (Ask / Accept / Refuse), apart from trigger sets.
+A routine is a `TriggerSet` with `routine: true` and `lines` (`triggers` empty); `src/routine.ts` holds the pure parts (wait lines,
+gaps, trimming). Playing reuses the set player: steps carry `after` (ms to the next line) and `last` (no trigger left open, worked
+out by running recording's grouping over the lines, so stopping inside a trigger planted by a routine still lets it go). The ask
+carries `routine: true`; her side checks only hypnosis on, under the asker, and her Routines setting, since every line is then
+read as typed. No planted-list check at the end: her client answers each line as it comes. Routines need v1.78.0 on both sides
+to run, teach or learn (an older client would read one as an empty set). An older ECHS loading settings with routines in them
+drops them, so going back to stable and saving loses them. Missys Helper doesn't take routines yet (a second step). Checks:
+`test/routines.mjs` 57 (new), popup 263 (kind switch, routine editor), trigger-sets, trigger-sets-her, trigger-sets-trade,
+set-editor, settings-load, menu-layout (captions shortened to keep one size), keyholder suites, wizard, help-layout, voicetest.
+
+### Added 2026-12-18 (v1.77.0) — Trigger limits: N times, a rest, whispered only (job17 item 11)
+
+DW 2026-12-18: the count is shown to the hypnotist, not to her; the rest belongs to that one trigger; whispered-only is its own
+option and goes with who may use it. Three entries in `trigger-options.ts`. `uses` (`usesLeft`, `maxUses`; 1..20, 1 = once) is
+counted down in `markSpent` and used up at nought like a one-time one; on a compulsion it replaces the default once. The `told`
+words now take a side, so her lists (triggerRow, her detail) leave the count out while the Saved line and the planter's list
+(`PlantedEntry.uses`, optional, ignored by older clients) carry it. `rest` (`restBetweenMs`, 1 min..7 days; `lastFiredAt` set in
+`noteTriggerFired`) is checked in `triggerCanFire`, so word triggers, compulsions and a wake arming all wait it out. The once
+pattern no longer takes "once an hour". `whisperOnly` (word triggers only): main.ts passes the message type to `handleSpokenLine`,
+and `handleTriggerFiring` drops a whisper-only trigger on a line said aloud; scope still applies on top. All three are first-step
+only, so a chain's later steps (fired as views) don't count down or rest. Checks: `test/trigger-limits.mjs` 44 (new), option-table
+58, popup 259 (two both-kinds options added to its option list), triggers, trigger-options, planted, delay-chain and the other
+trigger suites.
+
+### Added 2026-12-18 (v1.76.0) — Compulsions from her own doing (job17 item 6)
+
+DW 2026-12-18: a room by name as well as any room; her words in chat and whispers (not emotes, never OOC); her orgasm counts as
+the "until you orgasm" cue does, a real one only. A third sort of kind in `compulsion-kinds.ts`, `own`, beside person and time:
+`enter` (`roomName`, kept without a leading "the"), `orgasm`, `say` (`sayWord`, up to three words, whole-word match with a plural
+or possessive). They are tried before "arrive", whose "when you come in" names no one. voice.ts `fireOwnCompulsions` fires them
+as the planter, not while she is under, with the act rest map (say 15 s, orgasm 60 s, so "whenever you orgasm, cum for me" can't
+run on). Not reactions of a word. Her words: main.ts's own-line echo, minus lines ECHS said for her (FORCED_ECHOES, looked at but
+not taken). Orgasm: the existing ActivityOrgasmStart cue hook. Room: a ChatRoomSync hook; R135's ChatRoomSync is async and may
+still turn the room down, so it counts two seconds later if she is in that room; the last room is kept in sessionStorage, so a
+reload is not an entry, and R135's ServerDisconnect nulls ChatRoomData without calling ChatRoomLeave, so a reconnect is not one
+either, while ChatRoomLeave (the leave button, a leash pull) clears it. Found while testing: "whenever you say no, you will say
+'yes'" recorded the first "say", so the raw line is now cut after the word (`afterSaidWord`). Checks: compulsion-kinds 132 (new
+cases), and the compulsion, trigger, popup and speech suites; the offline game set off all three.
+
+### Added 2026-12-18 (v1.75.0) — Speech rules (job17 item 7)
+
+DW 2026-12-18: held back, not added for her (as pet speech and must-say); the room and whispers to whoever set the rule, while they
+are in the room (whispers to others free, so she can still talk privately); two kinds, a word she must use and a word she must not
+say (start/end-of-line left out); live for the trance, plantable and carriable under the lasting rules. `src/speech-rules.ts`
+on pet speech's pattern: hooks at priority 8 (after must-say 11, silence 10, pet 9), skipped under forced speech; action ids
+`rule:must:<word>` / `rule:ban:<word>`, so endings ("for 10 minutes", "until …"), carry and triggers come from the existing
+machinery (handler in landOrder before pet speech). Each rule keeps who set it (`from`): the trigger's planter, the carrier, or
+the sender. Up to five; a word required stops being banned. Releases: one rule by its word, or "you may speak freely" (with
+must-say). Held state (`speechRules`) for reloads and release-all; hard limit `speech-rules`. Found while testing: a recording
+read "you don't have to call me Mistress anymore" as a new rule; the release wording is now ruled out first. Checks:
+`test/speech-rules.mjs` 61 (new), held 166, popup 259, popup-finish 17, and the related suites.
+
+### Added 2026-12-18 (v1.74.0) — Her depth and "only what lands now" on Suggestions (job17 items 3 and 2)
+
+Item 3: the band her session-update already carried (`depthBand`, never the number) as a line at the top; it also goes into the tab's
+redraw key, or a change of depth alone would not show. Item 2: a switch beside Find, only when she sent a gate report (without
+one nothing is greyed, so nothing to hide). On, it leaves out lines gated off/who/deeper, and a group none of whose own lines is
+allowed goes whole, its ↺ releases and picker too (nothing from you can be on her there). Kept for the page, not saved. Tried in
+the real game (playbot offline). Checks: `test/popup.mjs` 259 (6 new).
+
+### Added 2026-12-18 (v1.73.0) — Sets through the room bot
+
+DW 2026-12-18: the greeter in the ECHS room learns every set offered and teaches only the ones its host has checked (whisper
+commands or the bot's own sets file, both), crediting the maker. The bot speaks ECHS's hidden messages itself (state-response,
+set-offer, set-list-ask, set-request), so players need nothing new: it shows in the Sets tab like any player, also on stable.
+Two small ECHS changes, both optional to old versions: a `set-give` may carry `madeBy`, kept as `from: "<bot>, made by <maker>"`
+(30 chars); a `set-offer-answer` of `learned` with `review: true` reads "kept … once it has been checked" (older ECHS shows
+"learned it", and the bot also whispers what happens). Checks: `test/trigger-sets-trade.mjs` 43 (2 new).
+
+### Added 2026-12-18 (v1.72.0) — Triggers you planted, kept for sets (job17 8b part 3)
+
+DW 2026-12-18 picked "your ECHS remembers" over rebuilding lines from her stored actions (exact, no change on her side), with a
+cap and a forget: the last 30, in settings (`rememberedTriggers`, cleaned on load; follows the account like the sets). `trigger-sets.ts`
+`rememberOutgoing`, beside `recordOutgoing` in the outgoing-chat hook: one `Builder` per person under you (`takeLine` again), a
+finished trigger saved with her name out and yours as {me}. Lines a playing set says are not (ownLines). Sets tab: folded "Triggers
+you planted", newest first, "still planted" only for a word her last known list has (a compulsion's wording there is ECHS's own).
+Tried in the real game (playbot offline: Helper under Missy, planted, listed, add to set, forget). Checks: `test/trigger-sets.mjs` 74 (11 new).
+
+### Added 2026-12-18 (v1.71.0) — Building a set by clicking (job17 8b part 2)
+
+`popup-parts.ts` `typeIt` asks a registered collector first (`setLineCollector`); `typeStart` too. popup.ts `pickTarget()`
+(set open and `setPicking`) gives the Suggestions and Triggers tabs a pretend subject "(set)", whose prefix the collector takes off;
+gates are null, finishing mode is off, and every line is greyed by `notInTrigger` as when finishing a compulsion. The bondage picker is
+left out (it sends the item ahead of the line). `trigger-sets.ts` `addToSetText`: a new line, a blank line after "remember
+trigger", and a line ending in a comma finished by the next click. Tried in the real game (playbot offline): clicks land in the box
+and not in chat, real key presses in the box stay out of BC's chat, save, edit, import and the clipboard fallback. Checks:
+`test/set-editor.mjs` 38.
+
+### Added 2026-12-18 (v1.70.0) — Writing, editing, copying and importing sets (job17 8b part 1)
+
+DW 2026-12-18: easier sets, in three parts (editor, then picking from the Suggestions list, then saving what is planted). Editor on the
+popup's Sets tab (DW). Import and export as copy/paste text (DW), with the line check as the syntax check. `trigger-sets.ts`:
+recording's grouping split out as `takeLine(Builder, …)`, so `readSetText` groups written lines exactly as recording does (same
+caps, same ✓/✗ notes, an unfinished trigger dropped). `saveWrittenSet` edits in place (a rename forgets the old name; a learned set
+keeps `from`). `exportSetText` / `splitImported`: an "ECHS set: <name>" first line. Also: `x-release-all` greyed in trigger mode
+(`notInTrigger`), which `test/popup-finish.mjs` caught after v1.69.0 shipped. Checks: `test/set-editor.mjs` 34.
+
+### Added 2026-12-18 (v1.69.0) — Release all (job17 item 8)
+
+DW 2026-12-18: carried ones go too; either voice she obeys may say it (ECHS does not record who gave what, so it clears everything,
+not only the speaker's); same list as the safeword minus the trance and planted triggers. `session.ts` `releaseAll()` runs the
+safeword's clear (`clearSessionEffects`, denial, illusion, `releaseCarried`, timers, teardown) and `runTotalStop(true)`, which skips
+listeners registered `aboutTrance` (only fractionation). Then it puts back what the trance itself puts on her from her trance
+settings, walking or still, and the trance's frozen clothes snapshot (not a fresh one, which would show the truth). `voice.ts`
+`handleReleaseAll` first in the addressed block, so "let go of" and "what I told you" are read as it, not as a release or a carry
+cancel. Popup: Trance group. Checks: `test/release-all.mjs` 33, `test/popup.mjs` (the four wordings match).
+
+### Changed 2026-12-18 (v1.68.2) — Touch compulsions check the body part (job17 17b)
+
+DW 2026-12-18, after the end cues did it: compulsions the same way. Already planted ones stay any part (DW: their line is gone,
+so the part can't be read back). `compulsion-kinds.ts` `partOf` reads "your <part>" after a touch's verb into `Trigger.actPart`
+(the word as said; its groups come from `BODY_PARTS`, moved to the leaf `body-parts.ts` so compulsion-kinds.ts can import it without
+a cycle through storage.ts). Not for an item, a garment, a pose, or an act whose own label names the part ("pulls your hair").
+BC's activity `FocusGroup` now travels noteActivity -> fireEventCompulsions -> compulsionsFor -> `matches`; with a part kept, a touch
+with no group known does not count. The end cues read the part the same way now. Checks: `test/act-compulsion.mjs` 79 (9 new),
+`test/compulsion-kinds.mjs` (a bad saved part is dropped).
+
+### Added 2026-12-18 (v1.68.1) — Cues in triggers; orders survive a reload
+
+DW: "For the limits, why can't it apply. It would just release at the time limit if the condition was not met prior. And can we do
+anything to protect someone from being stuck if browser reload?"
+
+Triggers: a line said into a trigger being set up keeps its cue on the step (`Trigger.until`, `ChainStep.until`: an `EndRule`, the
+cue with its "who" resolved against the room at planting and its words for her). On firing, `startTriggerEnd` waits for the cue;
+the trigger's own auto-release (its "for N minutes", else her setting) is the time limit, and `undoHold` takes the order away
+whichever way the hold ends. A cue ends the hold through a handler voice.ts registers (`undoHold` on that step's view), so a chain
+step's cue ends only that step. `cleanEndRule` (chain.ts, which storage.ts can import without the parser) checks saved cues.
+
+Reload: the orders are saved in their own key on this device (`HypnosisAddon_EndOrders_<member>`), like the reconnect save, and
+read back at the first poll. What they hold comes back by its own way (recovery.ts), sometimes later, so for 150 s an order whose time
+is up but finds nothing to undo waits instead of going; after that, an order holding nothing is dropped. A trigger's order goes when
+its hold is not back. Checks: `test/end-cue.mjs` 83 (22 new: trigger cue, the trigger's time as the backstop, time and cue
+together, a chain step's cue, save and reload, the wait for the hold to come back).
+
+### Added 2026-12-18 (v1.68.0) — Orders that end on their own (job17 items 4 and 5)
+
+DW asked for the cue to be flexible ("touching a body part, snapping fingers, OR ... kneel until strip ... can't speak until you
+orgasm") and added "until anyone comes into the room". Decisions (DW): the cue comes from the hypnotist, a named person or
+anyone; a touch that names a part counts only on that part; only a real orgasm counts; waking, the safeword and the release end
+it as any live line, "that will stay with you" carries it; the end is a quiet line on her screen only.
+
+`end-cue.ts` (pure) takes "for N minutes" (chain.ts `takeHold`) and "until …" (to the end of its sentence) off the line before
+anything reads it as an order, so "until you strip" never strips her. The cue reads as a compulsion's condition would:
+"until X" is tried as "when X" against the arrive, speak and act kinds of `compulsion-kinds.ts`, so every touch, item, garment and
+pose a compulsion can wait for is a cue too. Its own: a word said ("until I say free", whole words), a snap (an emote with
+"snap", or `*snap*` in chat), her orgasm. "Until I say so / release you" is the ordinary hold; an unknown cue is dropped and the
+hypnotist told. `end-watch.ts` keeps the orders: `landCommand` now wraps `landOrder` and hands over what landed
+(`appliedSince`), and an order said again without a cue, or released, is no longer ended by the old one. Ending calls the same
+`undoAction` a trigger letting go does, only for what still holds. Cues come from `noteActivity` (the activity's `FocusGroup` is
+now passed, for the part), `noteArrival`, main.ts's message hook (before the line is read as an order, so a line is never its own
+cue) and a new `ActivityOrgasmStart` hook (R135: `OrgasmCount` goes up only for a real orgasm). The time is checked by the
+5 s compulsion poll, not a timer, since every trance end clears the timers. A name only inside the "until" is no longer read as a
+second person spoken to ("Missy, kneel until Rei says go"). "Until you strip" waits for the last garment.
+
+Not done: an "until" inside a planted trigger (a trigger has its own time); after a reload a carried order holds until released.
+Also on the list (job17 17b, DW): touch compulsions to check the body part the same way. Checks: `test/end-cue.mjs` (61),
+`test/popup.mjs` (phrase check knows the new lines).
+
+### Added 2026-12-17 (v1.67.0) — Find on the Suggestions tab (job17 item 1)
+
+DW picked it from job17.md and approved a sketch first. `popup-suggest.ts` `findSuggestions()`: every word typed must be in a
+line's label, its wording or one of its other wordings; a group whose title matches shows whole (with its touch or item
+picker). Lines that don't match are hidden, not highlighted (the popup is small; the Permissions search highlights). A line
+found only by another wording shows that wording under it as `also: "..."`, clickable. Groups with a match start open and
+can be closed while searching (`findShut`); `suggestOpen` is not touched, so clearing puts the groups back as they were.
+Typing redraws only the lists under the box (`fillSuggestions`), so the box keeps focus; a full redraw while typing
+(a gate report arriving) puts the focus and caret back. Checks: `test/popup.mjs` (13 new), playbot test 10 types in the real
+box (passed offline on R135; picture `shots/helper-test10-find.png`).
+
+### Fixed 2026-12-17 (v1.66.10) — the menu review (batch 8c) and the small files (batch 7): the settings tab kept by name
+
+Read: `menu.ts` and every `menu-*.ts`; and ask, notify, messaging, safeword-off, command-gate, away, names, stay, badge, update,
+welcome, face, fractionation, lasting. Locks, two-click buttons and refusals all hold. One glitch: `menu.ts` kept the tab showing
+as an index into `visibleTabs()`, and the Planted tab comes and goes with "My triggers list" (`triggerView`), which a full
+keyholder (it has `keyholder: {}`) or an import can change while the screen is open. Every tab after Planted then showed its
+neighbour, and General (the last) fell back to Permissions. Now kept by name (`activeTabName`); on Planted when it is hidden,
+the first tab. Checks in `test/menu-layout.mjs`. This was the last batch of the file-by-file review (job16).
+
+### Fixed 2026-12-17 (v1.66.9) — the keyholder review (batch 5): a blocked person's request for keys
+
+Read: `keyholder.ts`, `remote.ts`, `popup-keys.ts`, `access.ts`, `ladder.ts`, `keylock.ts`, `extreme.ts`. Every request is
+decided on her side and re-checked after her Accept; nothing found there. The one gap: `handleKeyRequest()` never read her
+access list, so someone she had blocked could put the keys box on her screen every 3 minutes. DW 2026-12-17: decline it.
+It is answered `"<her name> declined."`, the same words as her Decline, so the block stays private, and she is told nothing.
+Checks in `test/key-request.mjs`.
+
+Left as they are (noted only): the Access tab finds who locked her settings by name for its button (her side checks by
+number), and a request accepted after she raised the same person's keys another way in those 30 seconds sets the lower level.
+
+### Fixed 2026-12-17 (v1.66.8) — the session review (batch 8b): three bugs
+
+Each shown first with a script against the harness; the checks are now in `test/attempts.mjs`.
+
+- **Wake and the hypnotist's safeword reset the count and the cooldown.** `wakeByHypnotist()` and `safewordByHypnotist()`
+  ran in every phase but Idle, and both end in `newSession()`: "Missy, wake up" after a miss gave fresh tries, and in
+  CooldownRequired it ended the 10 minutes. `lapseInduction()` already refused to do that for a hypnotist walking out.
+  Now, when she is not under, a running induction lapses (count and cooldown kept) and after a miss or in the cooldown
+  nothing changes (`letGoOfInduction()`). The popup's safeword button only offers subjects under, so that half needed a
+  modified client.
+- **"I trust you" in the cooldown.** `giveTrust()` spent the gift on the cooldown's session object, so it was gone by the
+  next attempt, and said "You stop holding anything back". It now waits, from the cooldown's end
+  (`offerTrustGift(…, from)`), and says so.
+- **Hand-over kept the old `promptName`**, which `hypnotistLabel()` falls back to once the hypnotist is off the roster.
+  `handOver()` sets it to the new hypnotist's name.
+
+Also read: `session-odds.ts`, `session-view.ts`, `session-state.ts`, `session-answers.ts`, `session-items.ts`. Nothing found.
+
+### Fixed 2026-12-17 (v1.66.7) — "They is not in the room", and the live run on R135
+
+`hypnotistLabel()` (session.ts) fell back to "They" when it had no name for the hypnotist (no `promptName`, as with the
+debug way under the playbot uses), and every line it starts takes "is": "They is not in the room". The fallback is "Your
+hypnotist" now; all its lines start a sentence. Seen when the helper bot's connection dropped in the live run.
+
+**All 35 playbot tests passed live on R135** (v1.66.6, 2026-12-17): 1-13 in one run, 14-35 after the helper reconnected
+(the drop came from the server, close code 1006; ECHS said the hypnotist was gone, held the trance, and said they were
+back). Test 25 failed its toy-mode step once: the subject bot had not pressed a key in over 10 minutes, so ECHS rightly
+counted her away. The test now presses one first (playbot/live.mjs), and passed live.
+
+### Fixed 2026-12-17 (v1.66.6) — the spiral on the popup's button, squashed by another add-on's styles
+
+DW's screenshot: the spiral at about half size on the button's bottom edge. With only ECHS loaded on R135 it
+is right, and no BC stylesheet reaches it, so the cause is taken to be another add-on's page-wide style; which
+one was not found. `LAUNCHER_LOCK` in `popup.ts` fixes the button's size and places the picture by itself, at
+a weight no stylesheet outranks. Checked on the real page (playbot, offline) with hostile button and picture
+styles added.
+
+### Fixed 2026-12-17 (v1.66.5) — an old tab no longer saves over another device (batch 8a, the last one)
+
+On a reconnect BC's `LoginResponse` hands over to `ServerHandleRelog` and returns before `LoginSetupPlayer`, so `Player.ExtensionSettings` stays as it was
+when the connection dropped (read in live R135). A page left open while she played elsewhere put its old settings over the newer ones with its next save.
+
+- **`src/relog.ts`** hooks `LoginResponse`, only when `RelogData` is set, and gives the account's save to `takeAccountSave()` (storage.ts).
+- **Newer, or our own older one?** A dropped connection can lose our last save, and then the account has an *older* copy of ours, which must not win. There
+  is no save number to compare, so the page remembers the last 50 copies it loaded or sent: a copy it knows is ours, so this page's stands and is sent
+  again; one it has never seen came from somewhere else and is taken over.
+- **Not merged.** What changed in the old page while it was cut off is dropped when the other device's save is taken. Hardly anything can change then.
+- Her real eyes and face stay as this page noted them, as with an import. What the other device switched off ends here: `releaseSwitchedOff()`, now shared
+  with the import.
+
+`test/reconnect-save.mjs` is new. Also tried in the real R135 game code, offline. Not tried live with two devices.
+
+### Fixed 2026-12-17 (v1.66.4) — the saving and loading review (batch 8a)
+
+Seven bugs, each shown failing first. `test/saved-copies.mjs` is new; `test/import-lock.mjs` has the import ones.
+
+- **The device backup was never reached.** The popup's tick reads settings on the login screen, so defaults were cached before there was a member number,
+  and only account data made them be read again. `cachedKey` now does the same for the backup.
+- **A damaged account copy became defaults**, and the next save put those over both copies. Now: account, then backup, then defaults, and `takeLoadProblem()` tells her.
+- **`localStorage.setItem` throwing** (full) skipped the account sync. The account is the copy that counts, so it goes regardless.
+- **Import went round the keys lock**, as it replaces `keyholders` and `keysLock`. `importRefusal()` is the one question now, for the button and the command.
+- **Import mid-trance**, with the session lock unticked, left her under with hypnosis off. Refused during any live session. Outside one, `importBackup()` runs
+  `onToggle` for what went off, and `eyesSaved` / `faceSaved` stay her current ones.
+- **Decay was skipped** when someone spoke before anything read their trust: `addInteractions` moved the clock without charging it.
+- **One malformed trust or trigger entry** threw out of the load. Dropped instead.
+
+Left for its own version: reconnecting in an old tab after playing elsewhere keeps the old copy, as BC's relog does not refresh `Player.ExtensionSettings`.
+
 ### Changed 2026-12-16 (v1.66.3) — ready for stable
 
 UPDATE_NOTE leads with "Lasting effects are for", the one thing a stable player should look at (v1.60.0). Classes 4, 13, 15, 17 to 21 and 24 to

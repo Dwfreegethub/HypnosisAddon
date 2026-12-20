@@ -1,3 +1,4 @@
+import { liveActions } from "./trigger-choices";
 import { getHardLimits, HARD_LIMITS } from "./hard-limits";
 import { callGroup, nameGroup, disbandGroup, addToGroup, removeFromGroup, groupMembers, currentGroupName } from "./group";
 import { openHardLimits } from "./hard-limits-window";
@@ -22,7 +23,6 @@ import {
 	forgetTrust,
 	listTrustRaw,
 	exportSettings,
-	importSettings,
 	resetSettings,
 	getFeatures,
 	getLastingFor,
@@ -75,7 +75,7 @@ import { describeIcons, peerFor } from "./badge";
 import { askPlanted, describePlanted, findPlantedSubject, forgetAsked, plantedSubjects, PLANTED_ASK_MS } from "./planted";
 import { openHelpScreen, EXTENSION_BUTTON_TEXT } from "./menu";
 import { settingsLockRefusal, ownLocked } from "./menu-parts";
-import { IMPORT_LOCKED_MESSAGE } from "./menu-general";
+import { importBackup, importRefusal } from "./menu-general";
 import { keyLockHolder, keysLocked, keysLockRefusal } from "./keylock";
 import {
 	DEPTH_GATES,
@@ -574,7 +574,7 @@ const COMMANDS: HypnoCommand[] = [
 			const held = listTriggers().filter(isTriggerInEffect);
 			reply(
 				held.length
-					? `triggers holding you: ${held.map((t) => `"${t.actions.join(", ")}" (by ${t.installedByName})`).join("; ")}`
+					? `triggers holding you: ${held.map((t) => `"${liveActions(t).join(", ")}" (by ${t.installedByName})`).join("; ")}`
 					: "no trigger is holding you",
 			);
 			reply(describeCarry());
@@ -773,12 +773,12 @@ const COMMANDS: HypnoCommand[] = [
 		Action: (args: string) => {
 			// The same lock as the Data tab's Import button. Without it this is the way round the
 			// lock, and the button's own clipboard-failure line points straight at it.
-			const refusal = settingsLockRefusal(IMPORT_LOCKED_MESSAGE);
+			const refusal = importRefusal();
 			if (refusal) {
 				reply(refusal);
 				return;
 			}
-			const result = importSettings(args);
+			const result = importBackup(args);
 			reply(result.ok ? `Imported: ${result.message}` : `Import failed: ${result.message}. Nothing was changed. Copy the whole export line, or copy it and use the Import button in the ECHS settings (a very long one doesn't fit in the chat box).`);
 		},
 	},

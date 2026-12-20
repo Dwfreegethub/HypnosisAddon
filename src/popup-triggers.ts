@@ -92,6 +92,16 @@ export const PLANT_GROUPS: TriggerGroup[] = [
 		hint: "While they are under with you, the one who planted it. Resets the fade.",
 		lines: [{ id: "holds", label: "that trigger holds", phrase: "that trigger holds" }],
 	},
+	// A release word (v1.81.0, release-word.ts; job17 item 12).
+	{
+		key: "release-word",
+		title: "Release word (a way out)",
+		hint: "While they are under with you. Anyone who says it later wakes them from your trance and lets go of what your triggers hold; your triggers stay. One each: a new one replaces it.",
+		lines: [
+			{ id: "release-word", label: "your release word is …", phrase: "your release word is ", finish: "the word (up to three words)", sample: "your release word is pineapple" },
+			{ id: "forget-release-word", label: "forget your release word", phrase: "forget your release word" },
+		],
+	},
 ];
 
 /** For one trigger you planted, by its word. No trance needed for any of these. */

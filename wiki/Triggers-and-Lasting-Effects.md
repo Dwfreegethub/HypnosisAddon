@@ -28,6 +28,7 @@ Triggers are installed while the subject is deep in trance:
 * **Capacity:** Up to **8 actions** can be stored in a single trigger phrase.
 * **Canceling:** Saying *"Missy, forget the trigger"* drops the recording buffer without saving.
 * **An action on the same line:** after a pause — a comma, a dash, *"and"* or *"then"* — the rest of the start line is recorded too: *"Missy, when you hear ember glow, touch your breasts three times"* plants *"ember glow"* with the touch. Without a pause, the whole phrase is the word, as before.
+* **Several actions on one line** *(since v1.83.1)*: *"Missy, kneel and blush"* or *"kneel, then blush"* records both. Before, a line kept only its first action. *"Missy, kneel and this trigger works once"* keeps the kneel and the option. Words in double quotes are never cut (*"you will say \"salt and pepper\" and kneel"*), and wording like *"on your hands and knees"* stays one action.
 * **Renaming on the fly:** Saying a new *"Missy, your trigger word is [new phrase]"* while still recording renames the buffer while preserving the actions already queued.
 * **Subject Privacy:** Feedback during setup is delivered to the hypnotist. The subject never sees their trigger word by default: not when it is planted, not when someone says it, and not in the trigger list (see [Your Trigger Words Stay Hidden](#4-your-trigger-words-stay-hidden)). If **Awareness → Trigger setup** is enabled, the subject's client also hides the entire planting dialogue from chat.
 * **Phrase Length:** A trigger phrase must be **at least 5 characters** long to avoid triggering accidentally during regular room conversation.
@@ -44,6 +45,14 @@ Between naming the trigger and saying *"remember trigger"*, the hypnotist can sh
 | *"Missy, it lasts forever"* | Removes a time limit given earlier. Fading still applies. |
 | *"Missy, anyone can use it"* · *"your owner can use it too"* · *"your lovers can use it"* · *"your friends can use it"* · *"only I can use it"* | Asks for who may fire it. The subject's own setting is the ceiling (see [Trigger Scope](#6-trigger-scope-who-can-fire-your-triggers)). |
 | *"Missy, only when you hear it exactly"* | The trigger fires only on the whole words, never inside a longer word. |
+| *"Missy, this trigger works 3 times"* · *"it will only work five times"* · *"it works twice"* | It works that many times (up to 20), then it is gone. The hypnotist's list shows how many are left; the subject's list doesn't. Works on compulsions too, in place of their usual once. |
+| *"Missy, it works at most once an hour"* · *"once a day"* · *"once every 30 minutes"* · *"it rests 10 minutes between"* | After it fires it rests that long (1 minute to 7 days) before it can fire again. Only this trigger rests; the others still work. The rest lasts through a reload. |
+| *"Missy, this trigger only works when whispered"* · *"only if I whisper it"* · *"the word has to be whispered"* | Said aloud it does nothing; whispered to the subject, it fires. It goes with who may use it: with *"only I can use it"*, only the hypnotist's whisper works. Word triggers only. |
+| *"Missy, this trigger only works while you kneel"* · *"only while you are on all fours"* · *"it only works while your arms are behind your back"* | It works only while the subject is in that pose (kneeling, on all fours, standing, hogtied, arms behind the back or up, legs spread or closed). Word triggers only, since v1.87.0. |
+| *"Missy, this trigger only works at night"* · *"only in the morning"* · *"it works only during the day"* | It works only at that time on the subject's own clock: night 10pm to 6am, day 6am to 10pm, morning 6am to noon, afternoon noon to 6pm, evening 6pm to 10pm. |
+| *"Missy, this trigger only works while you wear a collar"* · *"while you are gagged"* · *"when you cannot see"* · *"while you wear anything tagged pet"* · *"while you wear the leather collar"* | It works only while the subject has that on. These are the same words as the [compulsions for what she's wearing](#5-compulsions-waiting-for-something-not-a-word). |
+
+The word *"only"* is what makes these a moment: *"this trigger works while you kneel"* (no *"only"*) is the compulsions' *holds while* instead. Said at any other moment, the trigger does nothing to the subject, as if it wasn't said, and doesn't count as a use or start a rest. The hypnotist who planted it is told why, at most once a minute. A later step of a trigger (after *"then"* or *"… minutes later"*) runs whatever the moment.
 
 One line can ask for several: *"Missy, this trigger works once and lasts 2 hours"* (since v1.62.0; before, only the first counted).
 
@@ -106,7 +115,41 @@ Put the words in quotes. *"three times"* makes it a mantra (up to five times).
 > *"Missy, you will say 'I'm up'"* ← also step 2  
 > *"Missy, remember trigger"*
 
+*"Missy, 30 minutes later"* with nothing after it works too *(since v1.86.1)*: the lines after it go into that step.
+
 The wait can be said as *"30 minutes later"*, *"an hour later"*, *"half an hour later"*, *"after 20 minutes"* or *"45 seconds later"* (10 seconds at least). Compulsions take steps too: *"Missy, when Rei comes in, kneel, 10 minutes later you will stand"*.
+
+**"Then": when the step before ends** *(since v1.86.0)*. A step said with *"then"* has no set time: it starts when the step before it ends, however that ends.
+
+> *"Missy, your trigger word is around the world"*  
+> *"Missy, kneel spread until you orgasm"*  
+> *"Missy, then on all fours until you orgasm"*  
+> *"Missy, then lie down until you orgasm"*  
+> *"Missy, remember trigger"*
+
+Each orgasm moves the subject on to the next pose; the third lets them go.
+
+**Or with "then" on a line of its own** *(since v1.86.1)*: everything said after it goes into that step, until the next *"then"* or *"remember trigger"*. ECHS tells you when each step starts.
+
+> *"Missy, your trigger word is around the world"*  
+> *"Missy, kneel spread until you orgasm"*  
+> *"Missy, then"* ← step 2 starts when step 1 ends  
+> *"Missy, on all fours until you orgasm"*  
+> *"Missy, you will say 'yes'"* ← also step 2  
+> *"Missy, then"* ← step 3  
+> *"Missy, lie down"*  
+> *"Missy, remember trigger"*
+
+*"Missy, 30 minutes later"* on a line of its own works the same way, for a timed step. A step left empty is left out, and you are told. It works with every way a step can end:
+
+| The step before ends by… | The *"then"* step starts… |
+|---|---|
+| A cue: *"until you orgasm"*, *"until I snap my fingers"*, *"until I say free"*, *"until you strip"*… | the moment the cue happens |
+| A set hold: *"kneel for 10 minutes"* | when the 10 minutes are up |
+| Nothing said: *"kneel"* | when their usual *Minutes a fired trigger lasts* runs out |
+| Something over at once: *"say 'yes'"* | right after it |
+
+*"Then 2 minutes later, stand"* waits 2 minutes **after** the step before ends. Without *"then"*, *"2 minutes later"* still counts from when the step before **began**, as it always has. A cue that never comes still has the hold's time limit, so a chain never gets stuck. It also works on one line: *"Missy, kneel until you orgasm, then crawl, then lie down"*. Words in quotes are never split (*"say 'and then I fell'"*), and outside a trigger being set up, *"then"* is just ordinary speech.
 
 * **How long each step holds:** the subject's usual *Minutes a fired trigger lasts*, or what you say: *"kneel for 10 minutes"*. A step can let go before the next one comes.
 * **The clock stops while the subject is offline,** out of a room, or in another hypnotist's trance, and goes on when they are back. Every step still happens, spaced as planned; nothing piles up at login.
@@ -118,6 +161,49 @@ The wait can be said as *"30 minutes later"*, *"an hour later"*, *"half an hour 
 * **Ending it:** *"I release you from church bell"* lets go and stops the later steps. Forgetting the trigger ends it, and the safeword ends every chain.
 
 ---
+
+### Random Choices: Something Different Each Time
+
+*(Since v1.83.0.)* A trigger or compulsion can pick one of several things each time it fires, as well as anything it does every time. Each choice has an equal chance, and the same one never comes twice in a row.
+
+**In one line:**
+
+> *"Missy, your trigger word is dolly"*  
+> *"Missy, either kneel and blush, or giggle"*  
+> *"Missy, remember trigger"*
+
+**Or a choice a line**, each after the first starting with *"or"*:
+
+> *"Missy, your trigger word is dolly"*  
+> *"Missy, kneel and blush"* ← choice 1  
+> *"Missy, or giggle"* ← choice 2  
+> *"Missy, or you will say 'oops', that is the list"* ← choice 3, and the list ends  
+> *"Missy, you will blush"* ← every time  
+> *"Missy, remember trigger"*
+
+* **Closing the list:** *"that is the list"*, alone or at the end of a line. Everything said after it happens every time. A list still open at *"remember trigger"* simply ends there.
+* **A choice can do several things:** *"kneel and blush"* puts both in the same choice.
+* **Say the list on its own line,** not on the planting line itself.
+* **Limits:** up to 5 choices. The trigger's limit of 8 actions counts every choice. Choices are for the first step only, not for the later steps of a [delay chain](#later-steps-a-delay-chain).
+* **The planter is told** which choice it picked each time it fires (if they are in the room).
+* **Releasing it** lets go of what that firing picked. Fired again while it holds, the new choice replaces the old one.
+* **Trigger sets** keep the list, since they keep the words.
+
+### Building: Stronger Each Time
+
+*(Since v1.85.0.)* A trigger or compulsion can keep count of how often it fires in a row, and grow with it.
+
+> *"Missy, your trigger word is dolly"*  
+> *"Missy, you cannot move"*  
+> *"Missy, it grows each time"* ← longer and deeper each firing  
+> *"Missy, the third time you will also go quiet"* ← joins in from the third firing on  
+> *"Missy, remember trigger"*
+
+* **Growing:** each firing in a row holds half as long again as the one before, up to 3 times its usual hold, and lands 10 points deeper (which can let deeper actions through, and a drop take her further). Never deeper than her *Deepest I go* setting; at *Never deeper* it does not get deeper at all.
+* **A count:** *"the third time you will also …"* (or *"from the 5th time on …"*) adds actions that join in from that firing and stay. Counts from the second to the twentieth; up to 5 different counts on one trigger. They count toward its limit of 8 actions, and are for the first step only.
+* **Starting over:** the count starts over after **an hour with no firing**. *"… until you wake"* (*"it grows each time until you wake"*, or *"the count resets when you wake"*) starts it over each time she comes out of a trance instead; *"… forever"* (*"the count never resets"*) never does.
+* **The planter is told** when it grows and when an action joins in.
+* Releasing it, her safeword and her release word work as always: they let go of what it is doing now.
 
 ## 2. Uniqueness, Overrides, and Clashes
 
@@ -167,11 +253,25 @@ A compulsion is a trigger with no word. It waits for a condition instead. The hy
 |---|---|
 | *"Missy, five minutes after you wake, you will kneel"* | Five minutes after you next wake from a trance, whoever put you under. |
 | *"Missy, at 9pm, you will kneel"* · *"at 9:30pm, …"* · *"at 21:00, …"* · *"at noon, …"* · *"tonight at 9, …"* | At that time on **your own** computer's clock (since v1.49.0), once. *"Every day at 9pm, …"* (or *"this trigger works every time"*) repeats it daily. If you aren't in a room then, or are in a trance, it still comes if you are free within the hour after; later than that it is skipped that day (a one-time one is then gone). |
+| *"Missy, every 20 minutes, you will kneel"* · *"every hour, …"* · *"every few minutes, …"* · *"every so often, …"* | Again and again on that clock (since v1.94.0), every time without being told, until it is removed. Never faster than every 2 minutes. *"Every few minutes"* waits a fresh 3 to 5 minutes each time, *"every so often"* (or *"now and then"*, *"from time to time"*) 15 to 30. Not while you are in a trance: it waits until you wake. Time that went by while you were away is skipped, never made up in a burst. (*"Every 5 minutes, you will say …"* is a [mantra](What-to-Say#making-them-say-words--made-to-speak--entranced-40) instead.) |
 | *"Missy, when you wake, you cannot move"* · *"after you wake up, …"* · *"once you are awake, …"* · *"upon waking, …"* · *"when you open your eyes, …"* | The moment you wake. |
 | *"Missy, when Rei comes in, …"* | When Rei next enters the room. |
 | *"Missy, when I come back, …"* | When the hypnotist returns to the room. |
+| *"Missy, when your owner comes in, …"* · *"when your lover comes in, …"* | When **your owner** (or one of your lovers) enters the room (since v1.93.0). It goes by who that is when it happens, as the game knows it, so a new owner counts and an old one doesn't. *"Your owner"* and *"your lover"* work in place of a name in every line below too: *"when your owner speaks"*, *"whenever your lover kisses you"*, *"whenever your owner snaps her fingers"*, *"kneel until your owner comes in"*. |
+| *"Missy, when Rei leaves, …"* · *"when anyone leaves, …"* · *"when your owner leaves, …"* · *"when Rei walks out, …"* · *"when Rei logs off, …"* | When that person leaves the room (since v1.93.0). A dropped connection counts as leaving; being kicked or banned doesn't. Your own leaving never counts. *"Kneel until your owner leaves"* lets go then, too. |
 | *"Missy, when Rei speaks, …"* · *"when you hear Rei's voice, …"* | When Rei next says anything in chat. |
 | *"Missy, when anyone kisses you, …"* · *"when Rei spanks you, …"* · *"when I tickle you, …"* | When someone does that to you with one of the game's activities (since v1.16.9). The list is below. |
+| *"Missy, whenever you enter a room, …"* · *"when you walk into a room, …"* · *"when you join a room, …"* | When you come into any room. Coming back to the room you were in after a dropped connection or a page reload doesn't count; leaving and coming back does. |
+| *"Missy, whenever you enter the Dungeon, …"* · *"when you join a room called Dungeon, …"* | When you come into a room with that name (capitals and a leading *the* don't matter). |
+| *"Missy, whenever you orgasm, …"* · *"when you cum, …"* · *"when you climax, …"* | When you have a real orgasm. A resisted or ruined one doesn't count. After one goes off it rests a minute. |
+| *"Missy, whenever you say no, …"* · *"when you say thank you, …"* · *"when you say the word please, …"* | When you say that word (or up to three words) in chat or a whisper. It must be the whole word: *know* isn't *no*. Anything in (parentheses), emotes, and lines ECHS says for you never count. It rests 15 seconds after it goes off. |
+| *"Missy, whenever you can't see, …"* · *"when your gag comes off, …"* · *"when you wear a collar, …"* (since v1.82.0) | When she has it on, or when it comes off, whoever did it, her own hands too. Read from what the game says her items do, so a blindfold, a hood and a crafted mask all count as *can't see*, and a hood with its eyes open doesn't: *can't see* (or *blindfolded*, *wear a hood*), *gagged*, *can't hear*, *hands bound* (arms tied, mittens), *can't walk* (legs tied), *on a leash*, *in a cage or box*, *in chastity*, *plugged*, *toy running*, and *a collar* (anything in the collar slot). *"…comes off"*, *"…are free"*, *"can see again"* for the other way. Something she already has on when it's planted, or at login, waits for the next time. It rests 15 seconds after it goes off. |
+| *"Missy, when your toy is on high, …"* · *"whenever your vibrator speeds up, …"* · *"when your toy is turned up to max, …"* · *"when your toy slows down, …"* | Your toy's speed (since v1.95.0), from the game's own setting on a running toy: *high* counts high or max. Like the rest of this row's kin, it goes off when the toy gets there, not while it stays there. |
+| *"Missy, when you are aroused, …"* · *"when you are very aroused, …"* · *"when you are close to the edge, …"* · *"whenever you are about to cum, …"* · *"when your arousal reaches 50%, …"* · *"when your arousal drops below 20, …"* | Your arousal meter (since v1.95.0) rising past a level: *aroused* 40, *very aroused* 70, *close to the edge* 90, or the number you say. Nothing happens if your arousal meter is off in the game. |
+| *"Missy, whenever you log in, …"* · *"when you log back on, …"* · *"when you come online, …"* | When you log in after 5 minutes or more offline (since v1.95.0), in the first room you are in. A page reload or a dropped connection isn't a login. |
+| *"Missy, when you come back to the keyboard, …"* · *"when you return to your computer, …"* · *"when you are no longer afk, …"* | When you press a key, click or touch the screen after 10 minutes or more away (since v1.95.0), while you are in a room. |
+| *"Missy, whenever you wear anything tagged pet, …"* · *"when you wear the leather collar, …"* | A **tagged** item: a crafted item with **[echs:pet]** in its name or description, so you can make exactly the item you mean. Or an item **by name**, as the game or its crafted name calls it (*Leather Collar*, *Ballet Heels*), whole words. *"when something tagged pet comes off"*, *"when you take off the ballet heels"* for the other way. |
+| *"Missy, whenever I snap my fingers, …"* · *"when anyone rings the bell, …"* · *"when Rei whistles, …"* | When that person emotes that gesture: *\*snaps her fingers\** has *snap … fingers* in it, whatever the pronoun, with more words around it allowed. A gesture in \*stars\* inside a chat line counts too. Any gesture: a verb and what it's done to (*clap my hands*, *tap my foot*, *ring the bell*), or one of *snap, clap, whistle, wink, nod, giggle, laugh, smile, grin, sigh, purr, growl, hum, bow, curtsy, wave, point, shush, cough, click, chuckle, blow a kiss*. Your own emotes never count. It rests 15 seconds after it goes off. |
 
 **What "when anyone … you" can wait for** (since v1.16.9). *Anyone* can be a name or *I* instead:
 
@@ -253,7 +353,7 @@ Whoever moves you counts, you yourself included: your own kneel button or pose m
 
 **Holding while you stay that way** (since v1.19.8). Add *"Missy, this trigger holds while you kneel"* (or *"while you stay like that"*, *"until you stand up"*, *"as long as you stay on your knees"*) and a pose compulsion holds for as long as you stay in the pose that set it off, then lets go the moment you move out of it, whoever moves you, ECHS included. Kneeling spread still counts as kneeling; raised arms stay raised when you kneel. Arousal and orgasm repeat meanwhile as for holding while worn. *"Whenever you move"* has no pose to stay in, so the hypnotist is told it's ignored there.
 
-The body part isn't checked: *"when anyone kisses your hand"* waits for any kiss. Your own activities on yourself never count. After it goes off, one that works every time rests for 15 seconds, so a run of clicks sets it off once.
+A body part counts (since v1.68.2): *"when anyone kisses your hand"* waits for a kiss on the hand, and *"when anyone kisses you"* for a kiss anywhere. One planted before v1.68.2 still waits for any kiss. Your own activities on yourself never count. After it goes off, one that works every time rests for 15 seconds, so a run of clicks sets it off once.
 
 Whatever follows the condition on the same line is recorded, just as on its own line: a suggestion, words to say, or a drop. The hypnotist can also end the line at the condition and give the suggestions on the lines that follow.
 
@@ -318,6 +418,10 @@ A hypnotist can ask for a narrower or wider scope for one trigger while planting
 * **Trance-Only General Releases:** Broad release phrasing (*"you are awake"*, *"wake up"*) applies only to active trance sessions and does not release dormant or fired triggers outside of a session.
 
 ---
+
+### A release word
+
+Since v1.81.0, while she is under you: *"Missy, **your release word is pineapple**"* (or *release phrase*, up to three words). Later, **anyone** who says it, in any line, wakes her from your trance and lets go of whatever your triggers are holding. Your triggers stay planted. She can't use it on herself, and someone she blocked or can't hear can't either. One per hypnotist: a new one replaces it, and *"Missy, forget your release word"* takes it away. It doesn't touch another hypnotist's trance or triggers. The safeword stays separate. Her `/echs triggers` lists her release words, and the popup's Triggers tab has the lines.
 
 ## 8. Trigger Decay & Strength Loss
 
@@ -400,6 +504,24 @@ A compulsion has no word: at Blank what sets it off can slip out instead. A hint
 
 You are told that something slipped out, but not what, if your *My triggers list* is *Hidden* or *Show trigger words* is off. **Hypnotists can find my triggers** on your Triggers tab turns it off (default *Yes*; the Extreme template sets *Yes*; keyholders with full keys can change it).
 
+### Sharing or giving away your own trigger
+
+*(Since v1.84.0.)* You can let someone else use a trigger you planted, or give it to them outright. Either way she is asked first: a box on her screen says what it does (by her *My triggers list* setting, so never its word) and asks Yes or No. No answer within 2 minutes is a No.
+
+| Say | Effect |
+|---|---|
+| *"Missy, Rei can use dolly too"* · *"Missy, I let Rei use dolly"* | **Share:** Rei can set it off and release it by name, as you can. It stays yours. |
+| *"Missy, dolly belongs to Rei now"* · *"Missy, I give dolly to Rei"* · *"Missy, the second compulsion belongs to Rei now"* | **Give:** Rei becomes its planter. You can no longer use it or remove it. |
+| *"Missy, Rei can no longer use dolly"* | Takes Rei's share back. No yes needed, no trance needed. |
+| *"Missy, only I can use dolly"* | Takes every share of it back. |
+
+* Only whoever planted it can share or give it, and only while she is under them. Rei must be in the room.
+* Never to someone she has **Blocked** or put on her BC blacklist. A share needs nothing else from her settings: her yes covers it.
+* Up to **3 people** share one trigger. Only word triggers can be shared; words and compulsions can both be given.
+* A given trigger starts with no shares: whom the old planter shared it with was theirs to choose.
+* Her safeword and release word work as before. Her trigger list shows who shares one.
+* Said about something that is not one of your triggers (*"Missy, Rei can use the bathroom too"*), the line is read as it always was.
+
 ### Removing or taking someone else's trigger
 
 Since v1.31.0, a hypnotist who has you under can try to **remove** a trigger someone else planted, or **take it over** so it answers only to them. They need its word: from a search, a hint they worked out, or having seen it used. Compulsions have no word, so they can't be reached this way.
@@ -429,15 +551,35 @@ Shallower than it was planted, neither works. One planted at Blank can be taken 
 Since v1.26.0 a hypnotist can save the triggers they plant as a **set** with a name, and later plant the whole set in someone under them in one go. Both sides need ECHS v1.26.0 or newer. The buttons are on the [popup](The-ECHS-Popup#sets)'s **Sets** tab.
 
 * **Recording:** name the set, press record, and plant triggers in the person under you the usual way. Every line ECHS reads as planting is kept, whether or not it took on them (it may take on someone else). Their name is taken out, and your own name in a line (*"when Rei speaks"*) is kept as *you*, whoever later plants the set. Up to 10 triggers.
+* **Writing one yourself** (since v1.70.0): **write a set** on the Sets tab, with no one under you. Type the lines you would say, one a line, no name, each trigger ending with *remember trigger*. Every line is checked as you type. **edit** changes a set you have; **copy** and **import** pass one on as text. See [the popup's Sets tab](The-ECHS-Popup#sets).
+* **From what you already planted** (since v1.72.0): your ECHS keeps the lines of your last 30 finished triggers, listed on the Sets tab as **Triggers you planted**, each with **add to set** and **forget**.
 * **Planting:** their ECHS asks first, by their own **Trigger sets** setting (*Ask me each time · Accept them · Refuse them*, on their Triggers tab). Then the lines are said one every 4 seconds, exactly as if you typed them, so their trust, depth and permissions decide each trigger as always. A set can't do anything typing the lines couldn't. It stops if they wake or leave, or if you type something yourself.
 * **Afterwards** you are told how many triggers took, from their own list of what you planted.
 
 * **Passing sets on** (since v1.28.0), both ways, and both people always agree. Nothing is ever learned without choosing to:
   * **Teach:** press **teach…** on one of your sets and pick someone here. They get **Learn it**, **View lines** (read every line first) or **No thanks**.
   * **Learn:** press **Kay's sets** to see the names of the sets Kay knows, then click one to ask for it. Kay gets **Teach** or **No**.
+  * **The room's greeter** in the *Erotic Chat Hypnosis* room learns and teaches sets too, the same way. Teach her one and she keeps it; once it has been checked, anyone can learn it from her, with no box to answer. A set learned from her says who made it.
   * A set you learn keeps who taught it to you. If you already have a set by that name, the new one is kept beside it as *"Name (from Kay)"*. Learning a set plants nothing in you: it is only words, for you to plant in someone later.
   * Both ECHS must be v1.28.0 or newer.
 * **Your sets on the settings screen** (since v1.28.0): the **Sets** tab lists them with how many triggers each has and where it came from (*recorded by you* or *learned from …*). **Lines** shows what one says, with a box to **Rename** it; **Forget** takes two clicks.
+
+## 9c. Routines: the Same Start to Every Session
+
+Since v1.78.0 a set can be a **routine** instead: not triggers, but a stretch of a session said again in order. Useful for the
+things you do at the start of most sessions. Both sides need ECHS v1.78.0 or newer.
+
+* **Recording:** on the popup's Sets tab, press **kind: triggers** so it says **kind: routine**, name it and press **record from …**.
+  Every line you say to the one under you (by name, or whispered) is kept in order, talk included. OOC, emotes and lines to
+  others are not. Each line is marked *order* or *said*. The **wait 30 s / 1 min / 2 min** buttons put a pause in. Up to 40 lines.
+* **Writing one:** **write a routine** (with **kind: routine**), one line each, no name. A line like *wait 30 seconds* or
+  *pause for 2 minutes* holds the next line that long (up to 10 minutes). **copy** gives *ECHS routine: Name* on the first line, and
+  **import** reads it back as a routine.
+* **Running it:** only on someone already under you. Their ECHS asks first, by their own **Routines** setting (*Ask me each time ·
+  Accept them · Refuse them*, on their Triggers tab). Then the lines are said 10 seconds apart, or as the waits say, with their
+  name in front, exactly as if you typed them, so their own settings decide each line. It stops if they wake or leave, or if you
+  type something yourself.
+* **Teaching:** routines are taught and learned like sets.
 
 ## 10. Carrying Suggestions Past Waking
 

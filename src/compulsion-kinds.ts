@@ -1,5 +1,5 @@
 // What can set off a compulsion: waking, someone arriving or speaking, something done to her, a time of
-// day (one table since v1.64.0). Each entry is the whole of one kind: the lines that ask for it, what is
+// day, and her own doing: coming into a room, an orgasm, a word she says (v1.76.0) (one table since v1.64.0). Each entry is the whole of one kind: the lines that ask for it, what is
 // kept on the trigger and how a save is checked, its words, what sets it off, and its lines in the popup.
 // trigger-words.ts, trigger-conditions.ts, trigger-record.ts, voice.ts, storage.ts and popup-triggers.ts
 // read the table.
@@ -7,15 +7,20 @@
 // A new kind is an entry here, what it asks for in `Asks`, its fields on Trigger (storage.ts), and a
 // sample in test/compulsion-kinds.mjs. There are two sorts:
 //   - set off by a PERSON (`person`): call fireEventCompulsions in voice.ts when it happens;
-//   - set off by TIME (`state`): the 5 s poll in voice.ts asks, and nothing else is needed.
+//   - set off by TIME (`state`): the 5 s poll in voice.ts asks, and nothing else is needed;
+//   - set off by HER OWN DOING (`own`): call fireOwnCompulsions in voice.ts when she does it.
+// Something she has on ("whenever you can't see") is a `state` kind too: a new thing to have on is an entry in
+// worn-states.ts, not here.
 // For a new thing done TO her, see compulsion-acts.ts instead: that is an act, not a kind.
 //
 // A leaf but for other leaves: storage.ts imports it.
 
 import { compulsionAct, actMatches, compulsionActList, poseActList, COMPULSION_ACTS, COMPULSION_ACT_KEYS, DEFAULT_ACT_OBJECT } from "./compulsion-acts";
+import { BODY_PARTS } from "./body-parts";
 import { clockState, describeClock, nextSlot, parseClock, CLOCK_LATE_MS } from "./clock";
 import { OPT_NUM, OPT_UNIT, spanMs } from "./trigger-options";
 import { describeSpan } from "./words";
+import { describeWorn, isWornKey, readWorn, wornNow, WORN_LIST } from "./worn-states";
 import type { Trigger } from "./storage";
 import type { TriggerLine } from "./popup-triggers";
 
@@ -23,11 +28,32 @@ import type { TriggerLine } from "./popup-triggers";
 interface Asks {
 	wake: { delayMs: number };
 	clock: { minute: number };
+	/** v1.94.0 (DW job18 item 6): "every 20 minutes, …"; `ms` 0 with `few` for "every few minutes" / "every so often". */
+	often: { ms: number; few?: "few" | "often" };
 	arrive: { who: string };
+	/** v1.93.0 (DW job18 item 5): someone leaving the room (BC's ServerLeave or ServerDisconnect). */
+	leave: { who: string };
 	speak: { who: string };
-	act: { who: string; act: string };
+	/** `part` (v1.68.2, DW job17 17b): "when anyone kisses your neck" waits for a kiss on the neck. */
+	act: { who: string; act: string; part?: string };
+	/** v1.76.0 (DW job17 item 6): her coming into a room, any ("") or one by name. */
+	enter: { room: string };
+	/** v1.76.0: her own orgasm, a real one (not resisted or ruined), as the "until you orgasm" cue. */
+	orgasm: {};
+	/** v1.76.0: a word (up to three) she says in chat or a whisper; never OOC, never a line said for her. */
+	say: { word: string };
+	/** v1.95.0 (DW job18 item 7): she logs in, or comes back to the keyboard after being away. */
+	back: { how: "login" | "away" };
+	/** v1.79.0 (DW job17 item 10): a gesture someone emotes, as kept ("snap ~ fingers", "ring the bell",
+	 * "whistle"; "~" is the doer's own "my/their"). */
+	emote: { who: string; gesture: string };
+	/** v1.82.0 (DW job17 item 13): something she has on, worn-states.ts: a state ("blind"), "tag:pet" or
+	 * "item:leather collar"; `off`: when it comes off. */
+	worn: { worn: string; off: boolean };
 }
 export type CompulsionKind = keyof Asks;
+/** The kinds she sets off herself. */
+export type OwnKind = "enter" | "orgasm" | "say" | "back";
 /** The kinds a person sets off. */
 export type PersonKind = { [K in CompulsionKind]: Asks[K] extends { who: string } ? K : never }[CompulsionKind];
 
@@ -37,7 +63,7 @@ export type ParsedCondition = { [K in CompulsionKind]: { fireOn: K } & Asks[K] &
 
 /** What a compulsion waits for, as it is kept on the trigger (storage.ts says what each field is).
  * `gate`: a reaction, switched on by the word trigger with that key (v1.16.13). */
-export type TriggerCondition = { fireOn: CompulsionKind } & Pick<Trigger, "delayMs" | "clockMinute" | "watchName" | "watchMember" | "act" | "gate">;
+export type TriggerCondition = { fireOn: CompulsionKind } & Pick<Trigger, "delayMs" | "clockMinute" | "oftenMs" | "oftenFew" | "watchName" | "watchMember" | "act" | "actPart" | "roomName" | "sayWord" | "backHow" | "emote" | "worn" | "wornOff" | "gate">;
 
 /** Where a clause was found in a line, and what it asks for. Null: the words are this kind's but make no
  * sense ("0 minutes after you wake"), so the line is no condition at all. */
@@ -81,12 +107,17 @@ interface KindDef<K extends CompulsionKind> {
 	/** A person sets it off, named or anyone. So it can be a reaction of a word, and its line is read whole
 	 * (the name in it is not who is spoken to). */
 	person?: true;
-	/** Is this what it waits for? Absent: the kind says it all. */
-	matches?: (t: Trigger, activity: string) => boolean;
+	/** Is this what it waits for? Absent: the kind says it all. For her own doing, `activity` is the room's
+	 * name or the line she said. */
+	matches?: (t: Trigger, activity: string, group?: string) => boolean;
 	/** She can set it off herself. */
 	byHerself?: (t: Trigger) => boolean;
 	/** How long it rests after going off. */
 	restMs?: number;
+
+	// --- set off by her own doing ---
+	/** She sets it off herself, no one else: voice.ts fireOwnCompulsions. */
+	own?: true;
 
 	// --- set off by time ---
 	/** Asked every 5 seconds. "missed": its time went by while it could not go off. */
@@ -104,6 +135,13 @@ interface KindDef<K extends CompulsionKind> {
 }
 const kindOf = <K extends CompulsionKind>(def: KindDef<K>): KindDef<K> => def;
 
+/** What each "worn" compulsion last saw her have on, and when it last went off (v1.82.0). Not saved: a reload
+ * starts from what she has on then. */
+const wornWas = new Map<string, boolean>();
+const wornFiredAt = new Map<string, number>();
+/** So a blindfold flicked on and off can't set it off over and over. */
+const WORN_REST_MS = 15_000;
+
 /** The longest "after you wake" an installer may ask for. */
 const MAX_WAKE_DELAY_MS = 86_400_000;
 
@@ -117,26 +155,138 @@ const EVERY_LEAD = /^\s*(?:whenever|every time|each time|any time)\b/;
 const WAKE_VERB = String.raw`(?:you (?:wake(?: up)?|awaken|awake|are (?:wide )?awake(?: again)?|open your eyes|come out of (?:it|trance|the trance|this))|waking(?: up)?|awakening)`;
 const WAKE_LEAD = String.raw`(?:${COND_LEAD}|(?:right |just |soon |straight )?after|upon)`;
 const COND_WAKE_DELAY = new RegExp(String.raw`\b(?:in |exactly |about |some )?${OPT_NUM} ${OPT_UNIT} after ${WAKE_VERB}\b`);
+// "Every 20 minutes, …" (v1.94.0, DW job18 item 6). DW: their number, never under 2 minutes; with no number
+// a fresh pick each time. A stored due time, asked by the 5 s poll like the clock: not while she is under
+// (it waits), and a time long gone by (offline, a long trance) is skipped, never made up in a burst.
+export const OFTEN_MIN_MS = 2 * 60_000;
+const OFTEN_MAX_MS = 7 * 86_400_000;
+const OFTEN_RANGES = { few: [3, 5], often: [15, 30] } as const;
+const COND_OFTEN_NUM = new RegExp(String.raw`\bevery ${OPT_NUM} ${OPT_UNIT}\b`);
+const COND_OFTEN_ONE = /\bevery (minute|hour)\b/;
+const COND_OFTEN_FEW = /\bevery (?:few|couple of|several) minutes\b/;
+const COND_OFTEN_SO = /\b(?:every so often|(?:every )?now and (?:then|again)|from time to time|once in a while)\b/;
+/** The wait before the next one, in ms. */
+export function oftenWaitMs(t: { oftenMs?: number; oftenFew?: "few" | "often" }, rand: () => number = Math.random): number {
+	if (t.oftenMs) return t.oftenMs;
+	const [lo, hi] = OFTEN_RANGES[t.oftenFew ?? "few"];
+	return Math.round((lo + rand() * (hi - lo)) * 60_000);
+}
+function oftenWords(c: { oftenMs?: number; oftenFew?: "few" | "often" }): string {
+	if (c.oftenMs) return `every ${describeSpan(c.oftenMs)}`;
+	return c.oftenFew === "often" ? "every so often" : "every few minutes";
+}
 const COND_WAKE_NOW = new RegExp(String.raw`\b${WAKE_LEAD} ${WAKE_VERB}\b`);
+// She logs in, or comes back from being away (v1.95.0, DW job18 item 7).
+const COND_LOGIN = new RegExp(String.raw`\b${COND_LEAD} you (?:log (?:in|on|back in|back on)|sign (?:in|on)|come online|get online|are online)\b`);
+const COND_BACK = new RegExp(
+	String.raw`\b${COND_LEAD} you (?:(?:come|get) back (?:to (?:the|your) (?:keyboard|computer|screen|desk)|from (?:being )?(?:away|afk))|are (?:back (?:at|to) (?:the|your) (?:keyboard|computer|screen|desk)|no longer (?:away|afk))|return to (?:the|your) (?:keyboard|computer|screen|desk))\b`,
+);
+// Who a person kind waits for (v1.93.0, DW job18 item 5): a name, "I", "anyone", or her owner or a lover
+// ("your owner", "your lover"), which trigger-conditions.ts resolveWatch keeps as "@owner" / "@lover".
+export const WHO = String.raw`(your (?:owner|lover)|[a-z]+)`;
 const COND_ARRIVE = new RegExp(
-	String.raw`\b${COND_LEAD} ([a-z]+) (?:comes? (?:in|back|here)|arrives?|enters?|walks? in|joins? us|shows? up|gets? here)\b`,
+	String.raw`\b${COND_LEAD} ${WHO} (?:comes? (?:in|back|here)|arrives?|enters?|walks? in|joins? us|shows? up|gets? here)\b`,
+);
+const COND_LEAVE = new RegExp(
+	String.raw`\b${COND_LEAD} ${WHO} (?:leaves?(?: the room| us)?|walks? out|steps? out|goes away|is gone|has gone|logs? (?:off|out)|disconnects?)\b`,
 );
 const COND_SPEAK = new RegExp(
-	String.raw`\b${COND_LEAD} ([a-z]+) (?:speaks?|talks?|says (?:anything|something)|speaks? to you|talks? to you)\b|\b(?:when|as soon as) you hear ([a-z]+) s voice\b`,
+	String.raw`\b${COND_LEAD} ${WHO} (?:speaks?|talks?|says (?:anything|something)|speaks? to you|talks? to you)\b|\b(?:when|as soon as) you hear ${WHO} s voice\b`,
 );
 
 // "when anyone kisses you, ..." (v1.16.9): something done TO her with a BC activity. The verb list is
-// compulsion-acts.ts's; the body part after "your" is not checked. "you" as the doer is no one.
+// compulsion-acts.ts's; the body part after "your" is kept (v1.68.2, partOf). "you" as the doer is no one.
 // Clothing (v1.18.0) can also be said with no doer ("whenever you take your top off"): anyone.
 const COND_ACTS = COMPULSION_ACTS.map((a) => ({
 	key: a.key,
-	re: new RegExp(String.raw`\b${COND_LEAD} (?!you\b)([a-z]+) ${a.phrase ?? `${a.verb} ${a.object ?? DEFAULT_ACT_OBJECT}`}\b`),
+	re: new RegExp(String.raw`\b${COND_LEAD} (?!you\b)${WHO} ${a.phrase ?? `${a.verb} ${a.object ?? DEFAULT_ACT_OBJECT}`}\b`),
 	anyone: a.anyonePhrase ? new RegExp(String.raw`\b${COND_LEAD} ${a.anyonePhrase}\b`) : null,
 }));
 
-function* clause<K extends CompulsionKind>(re: RegExp, text: string, asks: (m: RegExpExecArray) => Asks[K] | null): Generator<Clause<K>> {
+// --- her own doing (v1.76.0) ---------------------------------------------------------------------
+// Read on the normalised line (no punctuation), so what a room or word is runs up to "you will …" or
+// the end of the line: "whenever you enter the dungeon, you will kneel".
+const UNTIL_REST = String.raw`(?= you (?:will|must|shall|are|feel|cannot|can|have|need|may|get|go|kneel|sink|drop)\b|$)`;
+const ENTER_VERB = String.raw`you (?:enter|come into|walk into|go into|step into|get into|arrive in|join)`;
+const COND_ENTER_ANY = new RegExp(String.raw`\b${COND_LEAD} ${ENTER_VERB} (?:(?:a|any|the|another|a new|every|each) (?:chat )?rooms?|rooms)\b(?! (?:called|named)\b)`);
+const COND_ENTER_NAMED = new RegExp(String.raw`\b${COND_LEAD} ${ENTER_VERB} (?:the room |a room )?(?:called |named )?([a-z0-9][a-z0-9 ]*?)${UNTIL_REST}`);
+const COND_ORGASM = new RegExp(
+	String.raw`\b${COND_LEAD} you (?:cum|climax|orgasm|have (?:an |your )?(?:orgasm|climax)|come(?! (?:back|in|into|here|to|out|over|down|up|with|across|along|closer|near|and|online|on ?line)\b))\b`,
+);
+const COND_SAY = new RegExp(String.raw`\b${COND_LEAD} you (?:say|utter|use the words?|speak the words?) (?:the words? |the phrase )?([a-z0-9][a-z0-9 ]*?)${UNTIL_REST}`);
+/** What a room or a word may not be: it names nothing ("when you join us", "whenever you say anything"). */
+const NOT_A_NAME = /^(?:us|me|them|him|her|it|this|that|here|there|someone|anyone|something|anything|a word|words?|so|my name|nothing|you)$/;
+
+/** Letters, digits and single spaces, lower case: "Missy's" is "missys". */
+export const wordKey = (s: string) => String(s ?? "").toLowerCase().replace(/[‘’ʼ']/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+/** A room's name as compared, with no "the" in front: "The Dungeon" is "dungeon". */
+export const roomKey = (s: string) => wordKey(s).replace(/^the /, "");
+/** Is `word` in what she said, whole ("no" is not in "know"), a plural or possessive allowed? */
+export function saidWord(line: string, word: string): boolean {
+	const key = wordKey(word).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	return !!key && new RegExp(`(?:^| )${key}(?:e?s)?(?= |$)`).test(wordKey(line));
+}
+/** "dungeon" reads "Dungeon". */
+const titled = (s: string) => s.replace(/(^|\s)([a-z])/g, (_m, sp: string, ch: string) => sp + ch.toUpperCase());
+const MAX_OWN_WORDS = 40;
+
+// --- a gesture someone emotes (v1.79.0; DW job17 item 10: "*snaps her fingers*") ------------------------
+// DW: any gesture the hypnotist names. "whenever I snap my fingers", "when anyone rings the bell", "when Rei
+// whistles". Read after every other kind (the table's last), so arriving, speaking and touches keep their
+// lines. The gesture is a verb and what follows "my/their/the/a" (one word), or one of the single gestures.
+// It fires on an emote (or *words in stars* in a chat line) with the same words in the same order:
+// "snaps her fingers loudly" has "snap … finger" in it.
+const NOT_GESTURE = String.raw`(?:says?|tells?|calls?|uses?|enters?|joins?|leaves?|is|are|was|were|has|have|had|gives?|puts?|takes?|gets?|wears?|wants?|needs?|sees?|hears?|does|do|did|makes?|lets?|loses?|changes?|comes?|goes?|speaks?|talks?|asks?|orders?|tries|try|says)`;
+const COND_EMOTE_OBJ = new RegExp(String.raw`\b${COND_LEAD} (?!you\b)${WHO} (?!${NOT_GESTURE}\b)([a-z]+) (my|his|her|their|the|a|an) ([a-z]+)\b`);
+const BARE_GESTURES = String.raw`(?:snaps?|claps?|whistles?|winks?|nods?|giggles?|laughs?|smiles?|grins?|smirks?|sighs?|purrs?|growls?|hums?|bows?|curtsies|curtsys?|curtseys?|waves?|points?|shush(?:es)?|coughs?|clicks?|chuckles?|blows? a kiss)`;
+const COND_EMOTE_BARE = new RegExp(String.raw`\b${COND_LEAD} (?!you\b)${WHO} (${BARE_GESTURES})\b`);
+const EMOTE_FILLER = /^(?:my|his|her|their|your|its|the|a|an|our)$/;
+
+/** A word as compared: "snaps" "snap", "touches" "touch", "fingers" "finger", "curtsies" "curtsy". */
+export function gestureStem(w: string): string {
+	if (/[^aeiou]ies$/.test(w)) return w.slice(0, -3) + "y";
+	if (/(?:sh|ch|x|z|ss)es$/.test(w)) return w.slice(0, -2);
+	if (w.length > 3 && /[^su]s$/.test(w)) return w.slice(0, -1);
+	return w;
+}
+/** The words compared, in order, with "my/their/the" left out. */
+export const gestureWords = (text: string) => wordKey(text).split(" ").filter((w) => w && w !== "~" && !EMOTE_FILLER.test(w)).map(gestureStem);
+/** A gesture as kept, from what was said: the verb's base, "~" for the doer's own. */
+function keptGesture(verb: string, det = "", obj = ""): string {
+	const base = gestureStem(verb);
+	if (!obj) return base;
+	return `${base} ${/^(?:my|his|her|their)$/.test(det) ? "~" : det} ${obj}`;
+}
+/** "snap" "snaps", "touch" "touches", "curtsy" "curtsies". */
+const third = (v: string) => (/[^aeiou]y$/.test(v) ? `${v.slice(0, -1)}ies` : /(?:sh|ch|x|z|s)$/.test(v) ? `${v}es` : `${v}s`);
+/** Does an emote's text have the gesture's words in it, in order? */
+export function emoteMatches(gesture: string, text: string): boolean {
+	const want = gestureWords(gesture);
+	if (!want.length) return false;
+	let i = 0;
+	for (const w of gestureWords(text)) if (w === want[i] && ++i === want.length) return true;
+	return false;
+}
+/** What in a line is emoted: an emote whole, or the *words in stars* of a chat line. "" for none. */
+export function emotedText(type: string, text: string): string {
+	if (type === "Emote") return String(text ?? "").replace(/^\*+|\*+$/g, "");
+	if (type !== "Chat" && type !== "Whisper") return "";
+	return [...String(text ?? "").matchAll(/\*([^*]+)\*?/g)].map((m) => m[1]).join(" ");
+}
+
+/** The body part a touch names ("kisses your neck" -> "neck"), for a touch with the plain object only:
+ * an item, a garment, a pose, or an act with its own object ("pulls your hair") says it already. */
+function partOf(key: string, said: string): { part?: string } {
+	const a = COMPULSION_ACTS.find((x) => x.key === key);
+	// "pulls your hair": the part is the act's own words, not one said on top.
+	if (!a || a.items || a.clothes || a.pose || a.object || /\byour\b/.test(a.label)) return {};
+	const part = /\byour ([a-z]+)$/.exec(said.trim())?.[1];
+	return part && BODY_PARTS[part] ? { part } : {};
+}
+
+function* clause<K extends CompulsionKind>(re: RegExp, text: string, asks: (m: RegExpExecArray) => Asks[K] | null, always = false): Generator<Clause<K>> {
 	const m = re.exec(text);
-	if (m) yield { index: m.index, length: m[0].length, asks: asks(m), every: EVERY_LEAD.test(m[0]) };
+	if (m) yield { index: m.index, length: m[0].length, asks: asks(m), every: always || EVERY_LEAD.test(m[0]) };
 }
 
 const isPositive = (v: unknown) => typeof v === "number" && v > 0;
@@ -213,12 +363,142 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 		},
 	}),
 	kindOf({
+		kind: "often",
+		fields: {
+			oftenMs: (v) => typeof v === "number" && v >= OFTEN_MIN_MS && v <= OFTEN_MAX_MS,
+			oftenFew: (v) => v === "few" || v === "often",
+			oftenNext: isPositive,
+		},
+		*read(text) {
+			yield* clause<"often">(COND_OFTEN_NUM, text, (m) => {
+				const ms = spanMs(m);
+				return ms ? { ms: Math.max(OFTEN_MIN_MS, Math.min(OFTEN_MAX_MS, ms)) } : null;
+			}, true);
+			yield* clause<"often">(COND_OFTEN_ONE, text, (m) => ({ ms: m[1] === "hour" ? 3_600_000 : OFTEN_MIN_MS }), true);
+			yield* clause<"often">(COND_OFTEN_FEW, text, () => ({ ms: 0, few: "few" }), true);
+			yield* clause<"often">(COND_OFTEN_SO, text, () => ({ ms: 0, few: "often" }), true);
+		},
+		startsLine: true,
+		keep: ({ ms, few }) => (ms ? { oftenMs: ms } : { oftenFew: few ?? "few" }),
+		says: (c) => oftenWords(c),
+		popup: [
+			{ id: "often", label: "every 20 minutes, … (repeats; never under 2 minutes)", phrase: "every 20 minutes, ", finish: "what they will do. \"Every few minutes\" or \"every so often\" picks a fresh wait each time", sample: "every 20 minutes, you will kneel" },
+		],
+		begin: (t, now) => {
+			t.oftenNext = now + oftenWaitMs(t);
+		},
+		// Due when its time comes; skipped, not made up, once it is later than one more wait.
+		state: (t, now) => {
+			if (!t.oftenNext) return "wait";
+			if (now < t.oftenNext) return "wait";
+			const longest = t.oftenMs ?? OFTEN_RANGES[t.oftenFew ?? "few"][1] * 60_000;
+			return now - t.oftenNext > Math.max(longest, 10 * 60_000) ? "missed" : "due";
+		},
+		next: (t, now) => {
+			t.oftenNext = now + oftenWaitMs(t);
+		},
+		left: (t, now) => (!t.oftenNext ? "" : t.oftenNext > now ? `next in ${describeSpan(t.oftenNext - now)}` : "due now"),
+	}),
+	// Her own doing (v1.76.0, DW job17 item 6): she sets these off herself, so no one's name is in them.
+	// Before "arrive", whose "when you come in" names no one.
+	kindOf({
+		kind: "enter",
+		fields: { roomName: (v) => typeof v === "string" && !!v && v.length <= MAX_OWN_WORDS },
+		*read(text) {
+			yield* clause<"enter">(COND_ENTER_ANY, text, () => ({ room: "" }));
+			yield* clause<"enter">(COND_ENTER_NAMED, text, (m) => {
+				const room = roomKey(m[1]);
+				return room && room.length <= MAX_OWN_WORDS && !NOT_A_NAME.test(room) ? { room } : null;
+			});
+		},
+		keep: ({ room }) => (room ? { roomName: room } : {}),
+		says: (c, { subject }) => `when ${subject} enter ${c.roomName ? `the room "${titled(c.roomName)}"` : "a room"}`,
+		popup: [
+			{
+				id: "enter",
+				label: "whenever you enter a room, … (or name one: \"whenever you enter the Dungeon, …\")",
+				phrase: "whenever you enter a room, ",
+				finish: "what they will do. Name a room in place of \"a room\" if you like. Not when they reconnect to the room they were in",
+				sample: "whenever you enter a room, you will kneel",
+			},
+		],
+		own: true,
+		matches: (t, room) => !t.roomName || roomKey(room) === t.roomName,
+	}),
+	kindOf({
+		kind: "orgasm",
+		fields: {},
+		read: (text) => clause<"orgasm">(COND_ORGASM, text, () => ({})),
+		keep: () => ({}),
+		says: (_c, { subject }) => `when ${subject} orgasm`,
+		popup: [
+			{
+				id: "orgasm",
+				label: "whenever you orgasm, … (a real one, not resisted or ruined)",
+				phrase: "whenever you orgasm, ",
+				finish: "what they will do",
+				sample: "whenever you orgasm, you will kneel",
+			},
+		],
+		own: true,
+		// So "whenever you orgasm, cum for me" can't run on and on.
+		restMs: 60_000,
+	}),
+	kindOf({
+		kind: "say",
+		fields: { sayWord: (v) => typeof v === "string" && !!wordKey(v) && v.length <= MAX_OWN_WORDS },
+		read: (text) =>
+			clause<"say">(COND_SAY, text, (m) => {
+				const word = wordKey(m[1].replace(/ (?:to (?:me|anyone|someone|them)|aloud|out loud|again)$/, ""));
+				return word && word.length <= MAX_OWN_WORDS && word.split(" ").length <= 3 && !NOT_A_NAME.test(word) ? { word } : null;
+			}),
+		keep: ({ word }) => ({ sayWord: word }),
+		says: (c, { subject }) => `when ${subject} say "${c.sayWord}"`,
+		popup: [
+			{
+				id: "say",
+				label: "whenever you say …, … (a word, or up to three; in chat or a whisper, never OOC)",
+				phrase: "whenever you say ",
+				finish: "the word, then what they will do",
+				sample: "whenever you say no, you will kneel",
+			},
+		],
+		own: true,
+		matches: (t, line) => !!t.sayWord && saidWord(line, t.sayWord),
+		restMs: 15_000,
+	}),
+	kindOf({
+		kind: "back",
+		fields: { backHow: (v) => v === "login" || v === "away" },
+		*read(text) {
+			yield* clause<"back">(COND_LOGIN, text, () => ({ how: "login" }));
+			yield* clause<"back">(COND_BACK, text, () => ({ how: "away" }));
+		},
+		keep: ({ how }) => ({ backHow: how }),
+		says: (c, { subject }) => (c.backHow === "login" ? `when ${subject} log in` : `when ${subject} come back to the keyboard`),
+		popup: [
+			{ id: "login", label: "whenever you log in, … (after 5 minutes or more offline)", phrase: "whenever you log in, ", finish: "what they will do, in the first room they are in", sample: "whenever you log in, you will kneel" },
+			{ id: "back-away", label: "when you come back to the keyboard, … (after 10 minutes away)", phrase: "when you come back to the keyboard, ", finish: "what they will do", sample: "when you come back to the keyboard, you will kneel" },
+		],
+		own: true,
+		matches: (t, how) => t.backHow === how,
+	}),
+	kindOf({
 		kind: "arrive",
 		fields: WATCHED,
 		read: (text) => clause<"arrive">(COND_ARRIVE, text, (m) => ({ who: m[1] })),
 		keep: () => ({}),
 		says: (_c, { who }) => `when ${who} comes in`,
-		popup: [{ id: "arrive", label: "when … comes in, …", phrase: "when ", finish: "who, then comes in, then what they will do", sample: "when Rei comes in, you will kneel" }],
+		popup: [{ id: "arrive", label: "when … comes in, …", phrase: "when ", finish: "who (a name, anyone, your owner), then comes in, then what they will do", sample: "when Rei comes in, you will kneel" }],
+		person: true,
+	}),
+	kindOf({
+		kind: "leave",
+		fields: WATCHED,
+		read: (text) => clause<"leave">(COND_LEAVE, text, (m) => ({ who: m[1] })),
+		keep: () => ({}),
+		says: (_c, { who, toDoer }) => `when ${who} ${toDoer ? "leave" : "leaves"}`,
+		popup: [{ id: "leave", label: "when … leaves, …", phrase: "when ", finish: "who (a name, anyone, your owner), then leaves, then what they will do", sample: "when your owner leaves, you will kneel" }],
 		person: true,
 	}),
 	kindOf({
@@ -232,21 +512,22 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 	}),
 	kindOf({
 		kind: "act",
-		fields: { ...WATCHED, act: (v) => COMPULSION_ACT_KEYS.includes(v) },
+		fields: { ...WATCHED, act: (v) => COMPULSION_ACT_KEYS.includes(v), actPart: (v) => typeof v === "string" && !!BODY_PARTS[v] },
 		*read(text) {
 			for (const a of COND_ACTS) {
-				yield* clause<"act">(a.re, text, (m) => ({ who: m[1], act: a.key }));
+				yield* clause<"act">(a.re, text, (m) => ({ who: m[1], act: a.key, ...partOf(a.key, m[0]) }));
 				if (a.anyone) yield* clause<"act">(a.anyone, text, () => ({ who: "anyone", act: a.key }));
 			}
 		},
-		keep: ({ act }) => ({ act }),
+		keep: ({ act, part }) => ({ act, ...(part ? { actPart: part } : {}) }),
 		says: (c, { who, subject, toDoer }) => {
 			const act = compulsionAct(c.act);
 			// A pose (v1.19.7) by anyone reads as hers: "when you kneel", "when they kneel".
 			if (act?.pose && c.watchName === "*") {
 				return `when ${subject === "they" ? act.pose.self.replace(/\byou\b/g, "they").replace(/\byour\b/g, "their") : act.pose.self}`;
 			}
-			const words = act ? (toDoer ? act.base : act.label) : "does something to you";
+			let words = act ? (toDoer ? act.base : act.label) : "does something to you";
+			if (c.actPart) words = words.replace(/\byou$/, `your ${c.actPart}`);
 			return `when ${who} ${subject === "they" ? words.replace(/\byou\b/, "them").replace(/\byour\b/, "their") : words}`;
 		},
 		popup: [
@@ -294,7 +575,8 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 			},
 		],
 		person: true,
-		matches: (t, activity) => actMatches(t.act, activity),
+		// A part named at planting (v1.68.2) must be where it landed. Planted before: any part, as then (DW).
+		matches: (t, activity, group) => actMatches(t.act, activity) && (!t.actPart || (!!group && (BODY_PARTS[t.actPart] ?? []).includes(group))),
 		// For anyone, her own clothing, items and poses count (v1.18.0 and v1.19.4, DW: who took it off
 		// doesn't matter unless the hypnotist names someone; "work if someone self binds themself").
 		byHerself: (t) => {
@@ -303,6 +585,81 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 		},
 		// v1.16.9: so one that answers a kiss with a kiss can't ping-pong between two clients, nor a run of
 		// clicks fire it ten times.
+		restMs: 15_000,
+	}),
+	// Something she has on, or that comes off (v1.82.0, worn-states.ts; DW job17 item 13). Asked every 5 s, as
+	// the clock is: it goes off when the thing changes to what it waits for, from anyone, her own hands too.
+	kindOf({
+		kind: "worn",
+		fields: { worn: isWornKey, wornOff: (v) => v === true },
+		*read(text) {
+			for (const c of readWorn(text, COND_LEAD, UNTIL_REST)) {
+				yield { index: c.index, length: c.length, asks: { worn: c.worn, off: c.off }, every: EVERY_LEAD.test(text.slice(c.index)) || undefined };
+			}
+		},
+		keep: ({ worn, off }) => ({ worn, ...(off ? { wornOff: true } : {}) }),
+		says: (c, { subject }) => `when ${describeWorn(c.worn ?? "", !!c.wornOff, subject)}`,
+		popup: [
+			{
+				id: "wear",
+				label: "whenever you can't see, … (or gagged, a collar, \"anything tagged pet\", \"the leather collar\"…)",
+				phrase: "whenever you cannot see, ",
+				finish: `what they will do. Or: ${WORN_LIST}; "anything tagged pet" (a crafted item with [echs:pet] in its name or description); "the leather collar" (an item by name)`,
+				sample: "whenever you cannot see, you will kneel",
+			},
+			{
+				id: "wear-off",
+				label: "when your gag comes off, … (or your collar, your blindfold…)",
+				phrase: "when your gag comes off, ",
+				finish: "what they will do",
+				sample: "when your gag comes off, you will kneel",
+			},
+		],
+		begin: (t) => {
+			wornWas.set(t.key, wornNow(t.worn ?? ""));
+		},
+		state: (t, now) => {
+			const is = wornNow(t.worn ?? "");
+			const was = wornWas.get(t.key);
+			// After a reload: what she has on now is where it starts, so nothing goes off at login.
+			if (was === undefined) wornWas.set(t.key, is);
+			if (was === undefined || is === was) return "wait";
+			if (is === !t.wornOff) return now - (wornFiredAt.get(t.key) ?? 0) < WORN_REST_MS ? "wait" : "due";
+			wornWas.set(t.key, is);
+			return "wait";
+		},
+		next: (t, now) => {
+			wornWas.set(t.key, wornNow(t.worn ?? ""));
+			wornFiredAt.set(t.key, now);
+		},
+	}),
+	kindOf({
+		kind: "emote",
+		fields: { ...WATCHED, emote: (v) => typeof v === "string" && gestureWords(v).length > 0 && v.length <= 60 },
+		*read(text) {
+			yield* clause<"emote">(COND_EMOTE_OBJ, text, (m) => ({ who: m[1], gesture: keptGesture(m[2], m[3], m[4]) }));
+			yield* clause<"emote">(COND_EMOTE_BARE, text, (m) => {
+				const words = m[2].split(" ");
+				return { who: m[1], gesture: keptGesture(words[0], words[1] ?? "", words[2] ?? "") };
+			});
+		},
+		keep: ({ gesture }) => ({ emote: gesture }),
+		says: (c, { who, toDoer }) => {
+			const [verb, ...rest] = String(c.emote ?? "").split(" ");
+			const obj = rest.join(" ").replace("~", toDoer ? "your" : "their");
+			return `when ${who} ${toDoer ? verb : third(verb)}${obj ? ` ${obj}` : ""}`;
+		},
+		popup: [
+			{
+				id: "emote",
+				label: "whenever I snap my fingers, … (an emote: any gesture)",
+				phrase: "whenever I snap my fingers, ",
+				finish: "what they will do. Any gesture: clap my hands, ring the bell, whistle, wink… Change \"I\" to a name or \"anyone\" if you like",
+				sample: "whenever I snap my fingers, you will kneel",
+			},
+		],
+		person: true,
+		matches: (t, text) => !!t.emote && emoteMatches(t.emote, text),
 		restMs: 15_000,
 	}),
 ];

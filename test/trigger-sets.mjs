@@ -218,5 +218,46 @@ check("  gone", storage.listTriggerSets(), []);
 // Sets come back cleaned (they will travel between players).
 check("a set is cleaned on the way in", storage.cleanTriggerSets([{ name: " A ", triggers: [{ label: "x", lines: ["  one  ", 5, ""] }, { lines: [] }] }, { name: "a", triggers: [{ lines: ["two"] }] }, "junk"]).map((s) => [s.name, s.triggers]), [["A", [{ label: "x", lines: ["one"] }]]]);
 
+// --- remembering what you plant (v1.72.0) -----------------------------------------------------------------
+// Earlier in this file plenty was typed to Missy while she was not under with us; none of it counts.
+for (const r of storage.listRemembered()) storage.forgetRemembered(r.at);
+T.resetRememberingForTest();
+incoming(MISSY, { type: "session-update", phase: "Idle", attempts: 1 });
+type("Missy, your trigger word is ghost");
+type("Missy, kneel");
+type("Missy, remember trigger");
+check("not under you: nothing remembered", storage.listRemembered().length, 0);
+incoming(MISSY, { type: "session-update", phase: "Hypnotized", attempts: 1 });
+type("Missy, your trigger word is sleepy");
+type("Missy, you cannot move");
+type("Missy, you look lovely tonight");
+clock += 1000;
+type("Missy, remember trigger");
+let rem = storage.listRemembered();
+check("under you: the trigger is remembered", rem.map((r) => [r.subject, r.label, r.lines]), [[MISSY, '"sleepy"', ["your trigger word is sleepy", "you cannot move", "remember trigger"]]]);
+type("Missy, your trigger word is half");
+type("Missy, kneel");
+check("  one not finished is not", storage.listRemembered().length, 1);
+type("Missy, forget the trigger");
+type("Missy, whenever Rei speaks, kneel");
+clock += 1000;
+type("Missy, remember trigger");
+check("  a compulsion, your name as {me}", storage.listRemembered()[1]?.lines[0], "whenever {me} speaks, kneel");
+check("  saved in her name", storage.listRemembered()[1]?.subjectName, "Missy");
+for (let i = 0; i < 35; i++) {
+	clock += 1000;
+	type(`Missy, your trigger word is w${i}`);
+	type("Missy, kneel");
+	type("Missy, remember trigger");
+}
+rem = storage.listRemembered();
+check("only the last 30 kept", rem.length, storage.MAX_REMEMBERED);
+check("  the oldest went first", rem[0].label, '"w5"');
+check("forget one", storage.forgetRemembered(rem[0].at) && storage.listRemembered().length, 29);
+check("  it is gone", storage.listRemembered().some((r) => r.label === '"w5"'), false);
+storage.rememberTrigger({ subject: MISSY, subjectName: "Missy", label: "", lines: ["  kneel  ", "", "remember trigger"], at: 5 });
+check("cleaned on the way in: blank lines out, a label from its first line", storage.listRemembered().at(-1), { subject: MISSY, subjectName: "Missy", label: "kneel", lines: ["kneel", "remember trigger"], at: 5 });
+check("  and the oldest past 30 dropped at once", storage.listRemembered().length, 30);
+
 console.log(`trigger-sets: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

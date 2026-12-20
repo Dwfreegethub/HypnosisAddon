@@ -27,7 +27,12 @@ import {
 	settingOf,
 } from "./settings";
 import { type FeatureToggles, PERMISSION_KEYS, standardToggles } from "./permissions";
-import type { ChainStep, ChainRun } from "./chain";
+import { cleanEndRule, type ChainStep, type ChainRun } from "./chain";
+import { cleanChoices } from "./trigger-choices";
+import { cleanBuilds } from "./trigger-builds";
+import type { TriggerMoment } from "./trigger-moment";
+import type { EndRule } from "./end-cue";
+import { MAX_ROUTINE_LINES, spokenCount, trimRoutine } from "./routine";
 // A deliberate cycle: session.ts imports this module, and this module imports it back. DW's
 // call, made 2026-09-12 with the cost stated — see the Known Bug #4 note in design.md. It is
 // safe because nothing here calls into session.ts at module-init time; stopForReset() is
@@ -170,6 +175,12 @@ export interface Trigger {
 	fireOn?: CompulsionKind;
 	/** `clock` (v1.49.0, clock.ts): the time of day on HER clock, minutes after midnight (0..1439). */
 	clockMinute?: number;
+	/** `often` (v1.94.0): how long between, in ms; absent with `oftenFew`. */
+	oftenMs?: number;
+	/** `often`: no number said: "few" (3 to 5 minutes) or "often" (15 to 30), a fresh pick each time. */
+	oftenFew?: "few" | "often";
+	/** `often`: when it is next due, wall-clock. */
+	oftenNext?: number;
 	/** `clock`: the moment after which its next slot counts (planting, then the last slot used). */
 	clockFrom?: number;
 	/** `wake` only: how long after waking. */
@@ -182,6 +193,34 @@ export interface Trigger {
 	watchMember?: number;
 	/** `act` (v1.16.9): what they do to her, a compulsion-acts.ts key ("kiss", "spank", "any"). */
 	act?: string;
+	/** A touch compulsion's body part (v1.68.2), the word as said: "neck". Absent = any part. */
+	actPart?: string;
+	/** v1.77.0 (DW job17 item 11, trigger-options.ts): times left to work; at nought it is used up. */
+	usesLeft?: number;
+	/** v1.77.0: the times asked for, to say "3 times, 2 left" to the hypnotist. */
+	maxUses?: number;
+	/** v1.77.0: how long it rests after each firing, in ms. */
+	restBetweenMs?: number;
+	/** v1.77.0: when it last fired, for the rest (trigger-strength.ts noteTriggerFired). */
+	lastFiredAt?: number;
+	/** v1.77.0: a word trigger that works only when whispered to her. */
+	whisperOnly?: true;
+	/** v1.87.0 (DW job17 item 9, trigger-moment.ts): a word trigger that works only in this moment: a pose, something
+	 * she has on, or a time of day. */
+	moment?: TriggerMoment;
+	/** `enter` (v1.76.0): the room she must come into, as compulsion-kinds.ts roomKey keeps it ("dungeon").
+	 * Absent = any room. */
+	roomName?: string;
+	/** `say` (v1.76.0): the word or words she must say, as wordKey keeps them ("thank you"). */
+	sayWord?: string;
+	/** `back` (v1.95.0): "login" (she logs in after time offline) or "away" (she comes back to the keyboard). */
+	backHow?: "login" | "away";
+	/** `emote` (v1.79.0): the gesture an emote must have, as compulsion-kinds.ts keeps it ("snap ~ fingers"). */
+	emote?: string;
+	/** `worn` (v1.82.0): what she must have on, as worn-states.ts keeps it ("blind", "tag:pet", "item:leather collar"). */
+	worn?: string;
+	/** With `worn`: when it comes off, not on. */
+	wornOff?: true;
 	/** A REACTION (v1.16.13; DW 2026-11-22, "sensitive"): this compulsion belongs to the word trigger
 	 * whose key this is (same installer), and is switched on only while that trigger holds her. */
 	gate?: string;
@@ -202,10 +241,31 @@ export interface Trigger {
 	then?: ChainStep[];
 	/** How long step 1 holds, when the hypnotist said ("kneel for 10 minutes"). Absent = her setting. */
 	holdMs?: number;
+	/** "until I snap my fingers" on step 1 (v1.68.1): its hold ends on the cue, or at its time. */
+	until?: EndRule;
 	/** "even after you wake": a chain started in its planter's trance keeps going after it. */
 	chainKeep?: true;
 	/** A chain on its way. Saved, so a reload carries on (at most a minute late, never early). */
 	chainRun?: ChainRun;
+	// --- random choices (v1.83.0; DW 2026-12-18, job17 item 28 A; trigger-choices.ts) -------------
+	/** Step 1's choices: each firing applies ONE of them (2..5), as well as `actions`. */
+	choices?: string[][];
+	/** Which choice the last firing picked: what its hold applied, and never picked twice in a row. */
+	lastPick?: number;
+	/** Others its planter lets use it, with her yes (v1.84.0, trigger-share.ts): they can set it off and
+	 * release it by name. Word triggers only; at most 3. */
+	sharedWith?: { id: number; name: string }[];
+	/** It builds each time (v1.85.0, trigger-builds.ts): "it grows each time". */
+	grows?: true;
+	/** When its count starts over: "wake" (each time she comes out of a trance) or "forever" (never). Absent:
+	 * after an hour with no firing. */
+	buildReset?: "wake" | "forever";
+	/** Actions that join in from a firing on: "the third time you will also go quiet". */
+	atCount?: { n: number; actions: string[] }[];
+	/** The count so far, when it last fired, and whether she has woken since (an "until you wake" reset due). */
+	buildCount?: number;
+	buildAt?: number;
+	buildWoke?: true;
 }
 
 
@@ -319,6 +379,10 @@ interface HypnoAddonSettings {
 	popupLauncherPos?: { x: number; y: number };
 	/** The popup window's size once the player has resized it (v1.13.2). Absent means the default. */
 	popupSize?: { w: number; h: number };
+	/** The Suggestions tab's quick lines (v1.90.0, job17 item 17): what the hypnotist pinned, and the
+	 * last lines they clicked there, newest first. A line is its popup id and the wording clicked. */
+	popupPins?: QuickLine[];
+	popupRecent?: QuickLine[];
 	/** Per-person hypnosis access (v1.17.0, DW 2026-11-26): Blocked or Toy. Absent = Normal for all. */
 	access?: AccessEntry[];
 	/** Who may change her settings remotely (v1.14.0, job5.md). Absent = nobody. */
@@ -339,8 +403,14 @@ interface HypnoAddonSettings {
 	plantedNotes?: Record<string, PlantedNote>;
 	/** A hypnotist's trigger sets (v1.26.0, trigger-sets.ts): named lists of planting lines. */
 	triggerSets?: TriggerSet[];
+	/** Hers: release words planted in her (v1.81.0, release-word.ts), one per hypnotist. */
+	releaseWords?: ReleaseWord[];
+	/** A hypnotist's triggers, in the words they were planted with (v1.72.0, trigger-sets.ts), newest last. */
+	rememberedTriggers?: RememberedTrigger[];
 	/** Hers: what happens when someone plants a set in her (v1.26.0). Absent = "ask". */
 	triggerSetMode?: TriggerSetMode;
+	/** Hers: what happens when someone runs a routine on her (v1.78.0). Absent = "ask". */
+	routineMode?: TriggerSetMode;
 	/** Her hard limits (v1.50.0, hard-limits.ts): acts she never does. Hers alone: no keyholder,
 	 * owner, setup or lock changes them. Absent = none. */
 	hardLimits?: string[];
@@ -436,9 +506,18 @@ let cached: HypnoAddonSettings | null = null;
 /** Did the cache come from the account's own server-synced data, or only from the
  * localStorage backup / defaults? See loadSettings. */
 let cachedFromAccount = false;
+/** Whose backup the cache was read with; null when it was read before login, so from nothing. */
+let cachedKey: string | null = null;
 /** Set when a load fell over, so /echs storage can report it rather than it being a
  * console line nobody saw. */
 let lastLoadError = "";
+/** What she should be told about it, once there is a chat to say it in (welcome.ts). */
+let loadProblem = "";
+export function takeLoadProblem(): string {
+	const said = loadProblem;
+	loadProblem = "";
+	return said;
+}
 
 // --- Settings picked from a list (settings.ts) ----------------------------------------------------------
 const toSaved = (x: Setting, value: string): unknown => (x.number ? Number(value) : value);
@@ -526,7 +605,8 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 	if (s.eyesSaved !== undefined && (typeof s.eyesSaved !== "object" || s.eyesSaved === null || typeof s.eyesSaved.eyes !== "object")) delete s.eyesSaved;
 	if (s.faceSaved !== undefined && (typeof s.faceSaved !== "object" || s.faceSaved === null || typeof s.faceSaved.groups !== "object" || s.faceSaved.groups === null)) delete s.faceSaved;
 	s.experience ??= 0;
-	s.triggers ??= [];
+	// One bad entry is dropped, rather than taking the whole save down with it (v1.66.4).
+	s.triggers = Array.isArray(s.triggers) ? s.triggers.filter((t) => t && typeof t === "object") : [];
 	if (typeof s.triggerDurationMinutes !== "number") s.triggerDurationMinutes = 5;
 	if (typeof s.skill !== "number" || !(s.skill >= 0)) s.skill = 0;
 	if (s.toyMode !== undefined && typeof s.toyMode !== "boolean") delete s.toyMode;
@@ -562,6 +642,16 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 		if (sets.length) s.triggerSets = sets;
 		else delete s.triggerSets;
 	}
+	if (s.rememberedTriggers !== undefined) {
+		const kept = cleanRemembered(s.rememberedTriggers);
+		if (kept.length) s.rememberedTriggers = kept;
+		else delete s.rememberedTriggers;
+	}
+	if (s.releaseWords !== undefined) {
+		const kept = cleanReleaseWords(s.releaseWords);
+		if (kept.length) s.releaseWords = kept;
+		else delete s.releaseWords;
+	}
 	if (s.hardLimits !== undefined && !(Array.isArray(s.hardLimits) && s.hardLimits.every((k: unknown) => typeof k === "string"))) delete s.hardLimits;
 	if (s.lastRemovalTry !== undefined && !(typeof s.lastRemovalTry === "number" && s.lastRemovalTry > 0)) delete s.lastRemovalTry;
 	if (s.foundNotes !== undefined && (typeof s.foundNotes !== "object" || s.foundNotes === null || Array.isArray(s.foundNotes))) delete s.foundNotes;
@@ -596,6 +686,8 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 			// skillHonour rule.
 			cleanOptions(t);
 			if (typeof t.spent !== "boolean") delete t.spent;
+			if (!(Number.isInteger(t.maxUses) && t.maxUses! >= 1 && t.maxUses! <= 20)) delete t.maxUses;
+			if (!(typeof t.lastFiredAt === "number" && t.lastFiredAt > 0)) delete t.lastFiredAt;
 			cleanCompulsion(t);
 			if (t.gate !== undefined && typeof t.gate !== "string") delete t.gate;
 			if (t.wornHold !== undefined && (typeof t.wornHold?.group !== "string" || typeof t.wornHold?.asset !== "string")) delete t.wornHold;
@@ -604,22 +696,37 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 			if (t.then !== undefined) {
 				t.then = Array.isArray(t.then)
 					? t.then
-							.filter((st: any) => st && typeof st.waitMs === "number" && st.waitMs > 0 && Array.isArray(st.actions))
+							.filter((st: any) => st && typeof st.waitMs === "number" && (st.waitMs > 0 || (st.afterEnd === true && st.waitMs === 0)) && Array.isArray(st.actions))
 							.map((st: any) => ({
 								waitMs: st.waitMs,
+								...(st.afterEnd === true ? { afterEnd: true as const } : {}),
 								actions: st.actions.filter((a: unknown) => typeof a === "string"),
 								...(typeof st.holdMs === "number" && st.holdMs > 0 ? { holdMs: st.holdMs } : {}),
+								...(cleanEndRule(st.until) ? { until: cleanEndRule(st.until) } : {}),
 							}))
 					: [];
 				if (!t.then.length) delete t.then;
 			}
 			if (t.holdMs !== undefined && !(typeof t.holdMs === "number" && t.holdMs > 0)) delete t.holdMs;
+			if (t.until !== undefined) {
+				const rule = cleanEndRule(t.until);
+				if (rule) t.until = rule;
+				else delete t.until;
+			}
 			if (t.chainKeep !== undefined && t.chainKeep !== true) delete t.chainKeep;
+			cleanChoices(t);
+			cleanBuilds(t);
+			if (t.sharedWith !== undefined) {
+				const ok = Array.isArray(t.sharedWith) ? t.sharedWith.filter((s: any) => s && Number.isInteger(s.id) && s.id > 0 && typeof s.name === "string").slice(0, 3) : [];
+				if (ok.length && !t.fireOn) t.sharedWith = ok.map((s) => ({ id: s.id, name: s.name.slice(0, 60) }));
+				else delete t.sharedWith;
+			}
 			if (t.chainRun !== undefined) {
 				const r: any = t.chainRun;
 				const ok = t.then && r && Number.isInteger(r.next) && r.next >= 1 && r.next <= t.then.length && typeof r.leftMs === "number";
 				if (!ok) delete t.chainRun;
 				else if (r.session !== undefined && typeof r.session !== "number") delete r.session;
+				if (ok && r.waiting !== undefined && r.waiting !== true) delete r.waiting;
 			}
 		}
 		// Reactions left behind by a take-over before v1.61.2: they follow their word to its new planter,
@@ -644,7 +751,7 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 	if (typeof s.chemicalScope !== "string") s.chemicalScope = "arousal";
 	if (s.chemicalLevels !== undefined && (!s.chemicalLevels || typeof s.chemicalLevels !== "object")) delete s.chemicalLevels;
 	if (!s.relationshipOverride || typeof s.relationshipOverride !== "object") s.relationshipOverride = {};
-	s.trust ??= [];
+	s.trust = Array.isArray(s.trust) ? s.trust.filter((t) => t && typeof t === "object" && typeof t.memberId === "number") : [];
 	// Purge any entry for ourselves. Nothing should ever have created one — see the guard in
 	// noteConversation — but entries written before that guard was tightened are still in
 	// people's saved data, and "how much do I trust me" is noise in every list it appears in.
@@ -673,6 +780,19 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 	return s;
 }
 
+/** A saved copy, brought up to date, or null if it can't be read. */
+function readSaved(raw: string): HypnoAddonSettings | null {
+	try {
+		const parsed = JSON.parse(decompressFromBase64(raw) || "null");
+		if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not a settings save");
+		return normaliseSettings(parsed);
+	} catch (err) {
+		lastLoadError = String(err);
+		warn("failed to read a settings save", err);
+		return null;
+	}
+}
+
 function loadSettings(): HypnoAddonSettings {
 	const accountRaw = Player?.ExtensionSettings?.[SETTINGS_KEY];
 	const haveAccount = typeof accountRaw === "string" && accountRaw.length > 0;
@@ -692,24 +812,25 @@ function loadSettings(): HypnoAddonSettings {
 		log("account settings became available after an early read — reloading");
 		cached = null;
 	}
+	const key = backupKey();
+	// The same trap for the backup (v1.66.4): the popup reads settings on the login screen, every time,
+	// so without this an account with nothing saved never got as far as its backup.
+	if (cached && !cachedFromAccount && cachedKey !== key) cached = null;
 	if (cached) return cached;
 
-	const key = backupKey();
-	const raw: string = accountRaw ?? (key ? (localStorage.getItem(key) ?? "") : "");
 	cachedFromAccount = haveAccount;
-	if (!raw) {
-		cached = defaultSettings();
-		return cached;
+	cachedKey = key;
+	if (haveAccount) noteOwnCopy(accountRaw);
+	const fromAccount = haveAccount ? readSaved(accountRaw) : null;
+	if (fromAccount) return (cached = fromAccount);
+	const backupRaw = key ? localStorage.getItem(key) : null;
+	const fromBackup = backupRaw ? readSaved(backupRaw) : null;
+	if (haveAccount || (backupRaw && !fromBackup)) {
+		loadProblem = fromBackup
+			? "Your saved ECHS settings were damaged, so the backup on this device was used. Please check your settings."
+			: "Your saved ECHS settings were damaged and there is no backup on this device, so ECHS started again from its defaults. If you kept an export, /echs import brings it back.";
 	}
-	try {
-		const json = decompressFromBase64(raw);
-		cached = json ? JSON.parse(json) : defaultSettings();
-	} catch (err) {
-		lastLoadError = String(err);
-		warn("failed to parse stored settings, resetting", err);
-		cached = defaultSettings();
-	}
-	cached = normaliseSettings(cached);
+	cached = fromBackup ?? defaultSettings();
 	return cached;
 }
 
@@ -726,7 +847,12 @@ function saveSettings(): void {
 	const encoded = compressToBase64(JSON.stringify(cached));
 	if (!Player.ExtensionSettings) Player.ExtensionSettings = {};
 	Player.ExtensionSettings[SETTINGS_KEY] = encoded;
-	localStorage.setItem(key, encoded);
+	// A full browser must not stop the account's copy, which is the one that counts (v1.66.4).
+	try {
+		localStorage.setItem(key, encoded);
+	} catch (err) {
+		warn("could not keep the backup on this device; the account still gets it", err);
+	}
 	syncToAccountSoon();
 }
 
@@ -752,10 +878,42 @@ export function flushAccountSync(): void {
 	if (!accountSyncPending) return;
 	accountSyncPending = false;
 	try {
+		noteOwnCopy(Player.ExtensionSettings[SETTINGS_KEY]);
 		ServerPlayerExtensionSettingsSync(SETTINGS_KEY);
 	} catch (err) {
 		warn("could not send ECHS settings to the server; they are kept on this device and go with the next save", err);
 	}
+}
+
+/** The account copies this page loaded or sent, newest last: how a reconnect tells another device's save from
+ * an older one of its own. Only what a dropped connection can lose matters, so a few dozen are plenty. */
+const ownCopies = new Set<string>();
+const OWN_COPIES_KEPT = 50;
+function noteOwnCopy(raw: string): void {
+	ownCopies.delete(raw);
+	ownCopies.add(raw);
+	if (ownCopies.size > OWN_COPIES_KEPT) ownCopies.delete(ownCopies.values().next().value!);
+}
+
+/** On a reconnect (relog.ts): what the account holds now, against what this page has. A save made somewhere else
+ * since is taken over, and true comes back. Otherwise this page's copy stands, and is sent again if the account
+ * does not have it: the connection can drop with a save on its way. */
+export function takeAccountSave(raw: unknown): boolean {
+	const mine = loadSettings();
+	const current = Player?.ExtensionSettings?.[SETTINGS_KEY];
+	if (raw === current) return false;
+	const theirs = typeof raw === "string" && raw && !ownCopies.has(raw) ? readSaved(raw) : null;
+	if (!theirs) {
+		if (current) syncToAccountSoon();
+		return false;
+	}
+	// What ECHS changed on her here is put back from here, so this page's note of it stays.
+	theirs.eyesSaved = mine.eyesSaved ?? theirs.eyesSaved;
+	theirs.faceSaved = mine.faceSaved ?? theirs.faceSaved;
+	cached = theirs;
+	cachedFromAccount = true;
+	saveSettings();
+	return true;
 }
 
 export type WithoutReport = { to: number; name: string; text: string; at: number; beeped?: number };
@@ -978,6 +1136,8 @@ export function addInteractions(
 	direct: boolean = false,
 ): TrustEntry {
 	const entry = trustEntryFor(memberId, memberName);
+	// The time away first: this moves the clock, and the days before it would never be charged (v1.66.4).
+	applyDecay(entry);
 	entry.interactions = Math.max(0, entry.interactions + delta);
 	if (isRealName(memberName)) entry.memberName = memberName;
 	if (accountName) entry.accountName = accountName;
@@ -1130,7 +1290,15 @@ export function importSettings(blob: string): { ok: boolean; message: string } {
 	if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.trust)) {
 		return { ok: false, message: "not a valid export (missing trust data)" };
 	}
-	cached = normaliseSettings(parsed as HypnoAddonSettings);
+	// What her eyes and face were before ECHS changed them is about her now, never about the backup.
+	const { eyesSaved, faceSaved } = loadSettings();
+	parsed.eyesSaved = eyesSaved;
+	parsed.faceSaved = faceSaved;
+	try {
+		cached = normaliseSettings(parsed as HypnoAddonSettings);
+	} catch (err) {
+		return { ok: false, message: `not a valid export (${err})` };
+	}
 	cachedFromAccount = true;
 	saveSettings();
 	return {
@@ -1229,6 +1397,8 @@ export function reassignTrigger(trigger: Trigger, member: number, name: string):
 		t.installedBy = member;
 		t.installedByName = name;
 	}
+	// Whom the old planter shared it with was theirs to choose (v1.84.0); the new planter starts clean.
+	delete trigger.sharedWith;
 	saveSettings();
 }
 
@@ -1491,6 +1661,38 @@ export function setPopupPos(which: PopupSpot, x: number, y: number): void {
 	else s.popupLauncherPos = p;
 	saveSettings();
 }
+/** A line kept at the top of the Suggestions tab (v1.90.0): its popup id and the wording clicked. */
+export type QuickLine = { id: string; phrase: string };
+const QUICK_MAX = 12;
+export const RECENT_MAX = 5;
+function quickList(v: unknown): QuickLine[] {
+	return Array.isArray(v) ? v.filter((q) => q && typeof q.id === "string" && typeof q.phrase === "string") : [];
+}
+export function getPopupPins(): QuickLine[] {
+	return quickList(loadSettings().popupPins);
+}
+/** Pin or unpin a line. Returns whether it is pinned now. At most 12; the oldest pin goes first. */
+export function togglePopupPin(line: QuickLine): boolean {
+	const s = loadSettings();
+	const pins = quickList(s.popupPins);
+	const at = pins.findIndex((p) => p.id === line.id && p.phrase === line.phrase);
+	if (at >= 0) pins.splice(at, 1);
+	else pins.push({ id: line.id, phrase: line.phrase });
+	s.popupPins = pins.slice(-QUICK_MAX);
+	saveSettings();
+	return at < 0;
+}
+export function getPopupRecent(): QuickLine[] {
+	return quickList(loadSettings().popupRecent);
+}
+/** A line was clicked on the Suggestions tab: it goes to the front of the recent lines. */
+export function notePopupRecent(line: QuickLine): void {
+	const s = loadSettings();
+	const recent = quickList(s.popupRecent).filter((r) => !(r.id === line.id && r.phrase === line.phrase));
+	s.popupRecent = [{ id: line.id, phrase: line.phrase }, ...recent].slice(0, RECENT_MAX);
+	saveSettings();
+}
+
 /** The popup window's size after the player resized it (v1.13.2), or null for the default. */
 export function getPopupSize(): { w: number; h: number } | null {
 	const z = loadSettings().popupSize;
@@ -1665,6 +1867,8 @@ export interface PlantedEntry {
 	strength: string;
 	once: boolean;
 	holding: boolean;
+	/** v1.77.0: "2 of 3 uses left", for a trigger that works N times. */
+	uses?: string;
 }
 export interface PlantedNote {
 	name: string;
@@ -1832,6 +2036,9 @@ export interface TriggerSet {
 	madeAt: number;
 	/** Who taught it (v1.28.0), by name; absent for one she recorded herself. */
 	from?: string;
+	/** A routine (v1.78.0, routine.ts): `lines` said in order, waits included; `triggers` is empty. */
+	routine?: true;
+	lines?: string[];
 }
 /** DW 2026-11-28: ten triggers a set, about 40 lines. */
 export const MAX_SET_TRIGGERS = 10;
@@ -1858,6 +2065,13 @@ export function cleanTriggerSet(s: any): TriggerSet | null {
 	if (!s || typeof s !== "object") return null;
 	const name = setText(s.name, MAX_SET_NAME_LENGTH);
 	if (!name) return null;
+	const from = setText(s.from, 60);
+	const madeAt = typeof s.madeAt === "number" && s.madeAt > 0 ? s.madeAt : Date.now();
+	if (s.routine === true) {
+		const lines = trimRoutine((Array.isArray(s.lines) ? s.lines : []).map((l: unknown) => setText(l, MAX_SET_LINE_LENGTH)).filter(Boolean).slice(0, MAX_ROUTINE_LINES));
+		if (!spokenCount(lines)) return null;
+		return { name, triggers: [], madeAt, routine: true, lines, ...(from ? { from } : {}) };
+	}
 	const triggers: SetTrigger[] = (Array.isArray(s.triggers) ? s.triggers : [])
 		.slice(0, MAX_SET_TRIGGERS)
 		.map((t: any) => ({
@@ -1866,8 +2080,58 @@ export function cleanTriggerSet(s: any): TriggerSet | null {
 		}))
 		.filter((t: SetTrigger) => t.lines.length > 0);
 	if (!triggers.length) return null;
-	const from = setText(s.from, 60);
-	return { name, triggers, madeAt: typeof s.madeAt === "number" && s.madeAt > 0 ? s.madeAt : Date.now(), ...(from ? { from } : {}) };
+	return { name, triggers, madeAt, ...(from ? { from } : {}) };
+}
+
+/** A trigger you finished planting, in the words you said (v1.72.0; DW 2026-12-18, job17 8b part 3): kept so it
+ * can go into a set later. Only ever words: nothing here says what is planted in her (rule 1). */
+export interface RememberedTrigger {
+	subject: number;
+	subjectName: string;
+	label: string;
+	lines: string[];
+	at: number;
+}
+/** DW 2026-12-18: the last 30, oldest dropped first. */
+export const MAX_REMEMBERED = 30;
+
+function cleanRemembered(raw: unknown): RememberedTrigger[] {
+	if (!Array.isArray(raw)) return [];
+	const out: RememberedTrigger[] = [];
+	for (const r of raw) {
+		if (!r || typeof r !== "object") continue;
+		const lines = (Array.isArray(r.lines) ? r.lines : []).map((l: unknown) => setText(l, MAX_SET_LINE_LENGTH)).filter(Boolean).slice(0, MAX_SET_TRIGGER_LINES);
+		const at = typeof r.at === "number" && r.at > 0 ? r.at : 0;
+		if (!lines.length || !at || out.some((o) => o.at === at)) continue;
+		out.push({ subject: typeof r.subject === "number" ? r.subject : 0, subjectName: setText(r.subjectName, 60), label: setText(r.label, 100) || lines[0].slice(0, 60), lines, at });
+	}
+	return out.slice(-MAX_REMEMBERED);
+}
+
+export function listRemembered(): RememberedTrigger[] {
+	return loadSettings().rememberedTriggers ?? [];
+}
+
+/** Keep one more; the oldest goes past the cap. `at` must be new (it is the key). */
+export function rememberTrigger(r: RememberedTrigger): void {
+	const settings = loadSettings();
+	const list = [...(settings.rememberedTriggers ?? [])];
+	while (list.some((o) => o.at === r.at)) r = { ...r, at: r.at + 1 };
+	list.push(r);
+	settings.rememberedTriggers = cleanRemembered(list);
+	saveSettings();
+}
+
+/** Forget one, by its time. */
+export function forgetRemembered(at: number): boolean {
+	const settings = loadSettings();
+	const list = settings.rememberedTriggers ?? [];
+	const left = list.filter((o) => o.at !== at);
+	if (left.length === list.length) return false;
+	if (left.length) settings.rememberedTriggers = left;
+	else delete settings.rememberedTriggers;
+	saveSettings();
+	return true;
 }
 
 export function listTriggerSets(): TriggerSet[] {
@@ -1935,12 +2199,68 @@ export function forgetTriggerSet(name: string): boolean {
 }
 
 
+/** A release word (v1.81.0, release-word.ts): anyone who says it wakes her from `by`'s trance and lets go of
+ * what `by`'s triggers hold. Kept as compulsion-kinds.ts wordKey keeps words ("pineapple"). */
+export interface ReleaseWord {
+	by: number;
+	byName: string;
+	word: string;
+	at: number;
+}
+/** One a hypnotist; at most this many hypnotists' words are kept, the oldest dropped. */
+export const MAX_RELEASE_WORDS = 10;
+
+function cleanReleaseWords(raw: unknown): ReleaseWord[] {
+	if (!Array.isArray(raw)) return [];
+	const out: ReleaseWord[] = [];
+	for (const r of raw) {
+		if (!r || typeof r !== "object" || typeof r.by !== "number" || typeof r.word !== "string") continue;
+		const word = r.word.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+		if (!word || out.some((o) => o.by === r.by)) continue;
+		out.push({ by: r.by, byName: typeof r.byName === "string" ? r.byName.slice(0, 60) : `#${r.by}`, word, at: typeof r.at === "number" && r.at > 0 ? r.at : Date.now() });
+	}
+	return out.slice(-MAX_RELEASE_WORDS);
+}
+
+export function listReleaseWords(): ReleaseWord[] {
+	return [...(loadSettings().releaseWords ?? [])];
+}
+
+/** Keep a hypnotist's release word, in place of their last one. */
+export function setReleaseWord(r: ReleaseWord): void {
+	const settings = loadSettings();
+	const list = (settings.releaseWords ?? []).filter((x) => x.by !== r.by);
+	list.push(r);
+	settings.releaseWords = cleanReleaseWords(list);
+	saveSettings();
+}
+
+/** Forget a hypnotist's release word. True when there was one. */
+export function forgetReleaseWord(by: number): boolean {
+	const settings = loadSettings();
+	const list = settings.releaseWords ?? [];
+	const left = list.filter((x) => x.by !== by);
+	if (left.length === list.length) return false;
+	if (left.length) settings.releaseWords = left;
+	else delete settings.releaseWords;
+	saveSettings();
+	return true;
+}
+
 export function getTriggerSetMode(): TriggerSetMode {
 	return getChoice("triggerSetMode") as TriggerSetMode;
 }
 
 export function setTriggerSetMode(key: TriggerSetMode): void {
 	setChoice("triggerSetMode", key);
+}
+
+export function getRoutineMode(): TriggerSetMode {
+	return getChoice("routineMode") as TriggerSetMode;
+}
+
+export function setRoutineMode(key: TriggerSetMode): void {
+	setChoice("routineMode", key);
 }
 
 // --- Her hard limits (v1.50.0, hard-limits.ts holds the list and the checks) ----------------------

@@ -207,14 +207,27 @@ export function isExpired(t: Trigger, now: number = Date.now()): boolean {
 /** Can this trigger still go off? A spent one-shot and an expired trigger both linger in storage
  * while they are still holding the subject (so they can still be released), but neither fires. */
 export function triggerCanFire(t: Trigger): boolean {
-	return !t.spent && !isExpired(t);
+	return !t.spent && !isExpired(t) && !isResting(t);
+}
+
+/** Resting after a firing (v1.77.0, "it works at most once an hour"): this trigger only. */
+export function isResting(t: Trigger, now: number = Date.now()): boolean {
+	return !!t.restBetweenMs && !!t.lastFiredAt && now - t.lastFiredAt < t.restBetweenMs;
 }
 
 /** A one-shot has fired: it will not fire again. Deleted at once if it is holding nothing;
  * otherwise it stays, spent, until it lets go — see `forgetIfSpent`. Deleting it while it holds
  * would strand its effects with nothing left to release them. */
 export function markSpent(t: Trigger, holding: boolean): void {
-	if (!t.oneShot) return;
+	// "works 3 times" (v1.77.0): one fewer; used up, as a one-time one, at nought.
+	if (typeof t.usesLeft === "number" && !t.oneShot) {
+		t.usesLeft = Math.max(0, t.usesLeft - 1);
+		if (t.usesLeft > 0) {
+			updateTriggers();
+			return;
+		}
+		log(`trigger "${t.phrase}" has worked its ${t.maxUses ?? ""} times`);
+	} else if (!t.oneShot) return;
 	t.spent = true;
 	if (holding) {
 		updateTriggers();
@@ -268,6 +281,7 @@ export function reinforceTriggersBy(hypnotistId: number): number {
 /** Passive reinforcement. Firing buys back a little of the clock and no more. */
 export function noteTriggerFired(t: Trigger): void {
 	t.firings = (t.firings ?? 0) + 1;
+	if (t.restBetweenMs) t.lastFiredAt = Date.now();
 	updateTriggers();
 }
 

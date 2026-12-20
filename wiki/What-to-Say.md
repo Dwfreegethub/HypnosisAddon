@@ -63,7 +63,9 @@ Once she is under with you, you can take her deeper:
 
 | Say | Effect | Limits |
 |---|---|---|
-| *"Missy, sink deeper"* · *"go deeper"* · *"drop deeper"* · *"fall deeper"* · *"sleep deeper"* · *"relax deeper"* · *"let go deeper"* · *"deeper and deeper"* · *"drift deeper into trance"* | Takes her deeper, if the roll succeeds. | • Name required (or whisper to her).<br>• At least 1 minute between tries.<br>• Needs another suggestion to land in between.<br>• Capped by her *"Sink deeper" stops at* setting.<br>• *Never unlocks earned-only features (triggers, carry-over, illusions).* |
+| *"Missy, sink deeper"* · *"go deeper"* · *"drop deeper"* · *"fall deeper"* · *"sleep deeper"* · *"relax deeper"* · *"let go deeper"* · *"deeper and deeper"* · *"drift deeper into trance"* | Takes her deeper, if the roll succeeds. | • Name required (or whisper to her).<br>• At least 1 minute between tries.<br>• Needs another suggestion to land in between.<br>• Capped by her *"Sink deeper" stops at* setting. |
+| *"Missy, as I count down from five you will sink deeper"* · *"I will count you down from ten"*, then *"five"*, *"four"*… *"one"* | **Counting her down** (since v1.88.0): one deepening roll on *"one"*, with a better chance: +15, or +30 while she is fighting. | • The numbers need no name; each is said lower than the last. Counts from 2 to 10.<br>• *"Deeper and deeper"* between the numbers is part of the count.<br>• **One countdown every 10 minutes**; plain *"sink deeper"* still works meanwhile.<br>• Same limits as above: a suggestion that landed first, and her setting.<br>• A count left without a number for 2 minutes lapses. |
+| *"Missy, how deep are you?"* · *"how far under are you?"* · *"tell me how deep you are"* | **She answers** (since v1.88.0): aloud in the room, in her own dreamy words for how deep she is. You are told her band: lightly under, deeply under or very deep. | • Only the one she is under with can ask.<br>• At most one answer in the room every 30 seconds; you are told every time. |
 
 * **Quick Rules:** Each success takes her a noticeable step down when shallow, but only nudges her once she is deep. A miss does nothing unless she is actively fighting, which can bring her back up.
 * *For the full math, formulas, and fighting chances, see **[How an Induction Works](How-Inductions-Work#5-going-deeper-once-under)**.*
@@ -98,6 +100,16 @@ Since v1.33.0. Only if her setting is *Suggestions and hand-over* (since v1.33.1
 | *"Missy, I give you to Ella"* · *"I'm handing you over to Ella"* · *"you belong to Ella now"* | You | Ella is offered her. Nothing changes until Ella takes her. |
 | *"I take Missy"* · *"I'll take Missy"* · *"Missy is mine now"* | Ella, within 2 minutes | Ella is her only hypnotist from now on. You have no control left at all. |
 | *"Missy, I keep you"* | You | The offer is taken back. |
+
+### Sharing or giving one of your triggers
+
+Since v1.84.0. She says Yes or No on her screen first; she must be under you. [More](Triggers-and-Lasting-Effects#sharing-or-giving-away-your-own-trigger).
+
+| Say | Who | Effect |
+|---|---|---|
+| *"Missy, Rei can use dolly too"* | You | Rei can set off and release *dolly*. It stays yours. Up to 3 people. |
+| *"Missy, dolly belongs to Rei now"* · *"Missy, the second compulsion belongs to Rei now"* | You | Rei becomes its planter. |
+| *"Missy, Rei can no longer use dolly"* · *"Missy, only I can use dolly"* | You | Takes a share back. No yes needed. |
 
 * Her depth and the trance carry over. Whom you had opened her to does not: that was yours to give.
 * If she hears only your voice, she hears only Ella's from then on. If she was following you, she stops.
@@ -134,6 +146,7 @@ These phrases require no permissions and no minimum depth. They always succeed.
 |---|---|---|
 | *"wake up"* · *"you are awake"* · *"come back to me"* | Ends the trance completely | Wakes the subject instantly; all session restrictions drop. |
 | *"on the count of five you will wake up"*, then *"one"*, *"two"*… | Wakes them on a count (since v1.48.0) | Each number (no name needed) lifts them an even share of the way up, and the last one wakes them. Counts of 2 to 10. Deepening does nothing until the count ends; *"wake up"* still wakes them at once. A count left unfinished leaves them where it got to, and lapses after 2 minutes without a number. |
+| *"everything I said is gone"* · *"let go of everything I told you"* · *"all my suggestions are gone"* · *"clean slate"* | **A clean slate** (since v1.69.0) | Takes off everything she was told, as the safeword would: what is on her, what was set to stay after she wakes, orders waiting for a time or a cue, and orders for after she wakes. She **stays under**, just as deep; her planted triggers stay. Her hypnotist or anyone she obeys can say it. |
 | *"walk with me"* | **Walking trance** | Subject can move; visual screen veil thins. |
 | *"be still"* | Returns to stillness | Restores hypnotic immobility. |
 
@@ -215,6 +228,9 @@ The subject's face changes the way they are told, and everyone in the room sees 
 | *"cry"* · *"cry for me"* · *"tears roll down your cheeks"* | Tears (since v1.16.5). Not *"cry out"*. |
 | *"dry your eyes"* · *"wipe your mouth"* | — *release* (drool and tears) |
 | *"relax your face"* · *"your face relaxes"* | — *release* (the whole face) |
+| *"you feel happy"* · *"you feel giggly"* · *"you feel shy"* · *"you feel proud"* · *"you feel obedient"* | **A feeling** (since v1.89.0): the subject feels it, their face shows it, and the room sees it. Happy: a smile, soft brows, a light blush. Giggly: laughing, brows up, pink cheeks. Shy: shy eyes, a deep blush. Proud: a smirk, brows up. Obedient: dreamy eyes, lips parted. Also *"you are so happy"*, *"you're bashful"*, *"you feel silly"*, *"you are docile"*. A new feeling replaces the last. |
+| *"you feel warm"* · *"you feel cold"* · *"you feel heavy"* · *"you feel tingly"* | **A sensation** (since v1.91.0): like a feeling, the subject is told how it feels, a small face shows it, and the room sees it. Warm: a light blush, soft brows. Cold: a frown, brows up. Heavy: heavy-lidded eyes, lips parted. Tingly: wide eyes, a light blush. Also *"a warmth spreads through you"*, *"a chill runs down your spine"*, *"you shiver"*, *"your arms are so heavy"*, *"your eyelids are getting heavier"*, *"your skin tingles"*. It takes the place of a feeling, and the other way round. *"The warmth fades"*, *"the chill passes"*, *"the heaviness lifts"*, *"the tingling stops"* or *"you feel light again"* let it go, as do *"relax your face"* and waking. *"You feel a little warm"* stays a light arousal. |
+| *"the feeling fades"* · *"you feel like yourself again"* · *"you are no longer shy"* | — *release* (the feeling) |
 
 **A face lasts until it is let go or the subject wakes.** Waking, the safeword, or turning hypnosis off puts the face back as it was before, and *"that will stay with you"* does not carry it past the wake. If the subject has spiral eyes on (Trance Defaults), *"close your eyes"* closes them and *"open your eyes"* brings the spirals back. A face the subject changes themselves in the meantime is theirs, and is left alone. A face can also be a trigger's action, like any other suggestion.
 
@@ -244,6 +260,19 @@ Three levels, picked by how you say it. Each works for a cat (meow, mew, purr), 
 
 It covers room speech and whispers. **Emotes, anything out of character in (parentheses) and `/echs` commands are never touched.** A line that is held back stays in her chat box, and she is told why. It ends when she wakes, with the release words, a trigger's time or the safeword; *"that will stay with you"* can carry it, and it can be planted in a trigger.
 
+#### Speech rules — Speech Restriction · Yielding (20)
+
+*(since v1.75.0)* A word she must use, or one she must not say. ECHS only checks whether the word is in the line, so *"call me Mistress"* means every line has *Mistress* in it somewhere.
+
+| Say | What changes for her |
+|---|---|
+| *"call me Mistress"* · *"you will always call me my lady"* · *"you will address me as Goddess"* · *"you must always say please"* · *"every sentence must include the word sir"* | **A word she must use:** a line without it won't go out. Plurals and possessives count (*Mistress's*). |
+| *"never say no"* · *"you will never say no to me"* · *"you cannot say the word stop"* · *"the word please is forbidden"* | **A word she must not say:** a line with it won't go out. Only the whole word counts: *know* is not *no*. |
+| *"you can say no again"* · *"you don't have to call me Mistress anymore"* · *"you can call me whatever you like"* | — *release*, one rule |
+| *"you may speak freely"* | — *release*, every rule (and *"repeat after me"* words) |
+
+It covers what she says aloud in the room, and whispers to whoever set the rule, **while that person is in the room**. Whispers to anyone else are free, so she can still talk privately. **Emotes, anything out of character in (parentheses) and `/echs` commands are never checked.** A line that is held back stays in her chat box, and she is told why. Up to five rules at once; a word can't be both required and banned. Like pet speech, it ends when she wakes, with the release words, after *"for 10 minutes"* or *"until I snap my fingers"*, or with the safeword. *"That will stay with you"* can carry it, and it can be planted in a trigger. It has its own hard limit.
+
 #### Making Them Say Words — Made to Speak · Entranced (40)
 
 There are two kinds, picked by how you say it. Both need the **Made to Speak** permission (off by default).
@@ -253,6 +282,10 @@ There are two kinds, picked by how you say it. Both need the **Made to Speak** p
 | *"you will say 'I obey'"* · *"you will say 'thank you' twice"* | **Said for her.** The words go out in her voice straight away, a few seconds apart if repeated. |
 | *"repeat after me: I obey"* · *"say it: 'I obey'"* · *"you must say 'I obey'"* · *"you need to say 'please'"* · *"tell me 'I belong to you'"* · *"you cannot speak until you say 'thank you'"* | **She says it herself.** Nothing else she tries to say aloud or whisper will go out until she says those words. Case and punctuation don't matter; the words do. *"three times"* means three separate lines. |
 | *"you may speak freely"* · *"you don't have to say it"* | — *release* for the second kind |
+| *"every few minutes you will say: I love to obey"* · *"you will say 'I am a good pet' every 5 minutes"* · *"every so often, repeat: obey and sink"* · *"your mantra is: obey and sink"* | **A mantra** (see below): said for her, again and again, on a clock. |
+| *"you can stop saying it"* · *"no more mantra"* · *"you may speak freely"* | — *release* for a mantra |
+
+**Mantras** (since v1.92.0) are said for her like the first kind: once straight away, then on their clock. With a number (*"every 5 minutes"*) that is the clock, but never faster than every 2 minutes or slower than every 60. Without one (*"every few minutes"*, *"every so often"*, *"your mantra is …"*) each wait is a fresh 3 to 5 minutes. She has one mantra at a time: a new one replaces the old. It ends when she wakes, with the release words, or with the safeword; *"that will stay with you"* keeps it going after the wake, and it can be planted in a trigger, where it lasts as long as the trigger holds.
 
 While she has to say something, the line she tries stays in her chat box and she is told what she must say. **Emotes, anything out of character in (parentheses) and `/echs` commands still work.** The words themselves get past a silence or pet speech. It holds until she says them, wakes, is released, or uses the safeword. (*"Tell me"* and *"say it"* need the words in quotes or after a colon, so *"tell me how you feel"* is just a question.)
 
@@ -454,11 +487,31 @@ To configure subconscious triggers that activate days later or suggestions that 
 | *"you will drop into trance"* | An instant drop (needs **Drop triggers**). |
 | *"you will say 'I obey' three times"* | Words said aloud (needs **Made to Speak**). |
 | *"…, 30 minutes later you will stand"* · *"kneel for 10 minutes"* | A later step (a delay chain), and how long a step holds. [Later steps](Triggers-and-Lasting-Effects#later-steps-a-delay-chain). |
+| *"…, kneel until you orgasm, then crawl"* · *"then 2 minutes later, stand"* | A step that starts when the one before ends (its cue, its time, or at once). [Later steps](Triggers-and-Lasting-Effects#later-steps-a-delay-chain). |
+| *"either kneel and blush, or giggle"* · *"or cry"* · *"that is the list"* | One of these picked each time the trigger fires, never the same twice in a row. [Random choices](Triggers-and-Lasting-Effects#random-choices-something-different-each-time). |
+| *"it grows each time"* · *"… until you wake"* · *"… forever"* · *"the third time you will also go quiet"* · *"the count never resets"* | It builds: longer and deeper each firing in a row (up to 3x), and actions that join in on a count. [Building](Triggers-and-Lasting-Effects#building-stronger-each-time). |
 | *"touch your breasts three times"* | A touch, repeated (up to five; one action slot). |
 | *"take a sip"* · *"drink up"* | She sips the drink in her hand ([Taking a Sip](Commanded-Activities#taking-a-sip)). |
-| *"five minutes after you wake, …"* · *"at 9pm, …"* · *"when Rei comes in, …"* · *"when Rei speaks, …"* · *"when anyone kisses you, …"* | A compulsion: no word, waits for that instead. [What *anyone* can do](Triggers-and-Lasting-Effects#5-compulsions-waiting-for-something-not-a-word). |
+| *"five minutes after you wake, …"* · *"at 9pm, …"* · *"every 20 minutes, …"* · *"when Rei comes in, …"* · *"when your owner comes in, …"* · *"when anyone leaves, …"* · *"when Rei speaks, …"* · *"when anyone kisses you, …"* · *"whenever you enter a room, …"* · *"whenever you orgasm, …"* · *"whenever you say no, …"* · *"whenever I snap my fingers, …"* · *"whenever you can't see, …"* · *"when your gag comes off, …"* · *"when your toy is on high, …"* · *"when you are very aroused, …"* · *"whenever you log in, …"* | A compulsion: no word, waits for that instead. [What *anyone* can do](Triggers-and-Lasting-Effects#5-compulsions-waiting-for-something-not-a-word). |
 
 Every trigger, including a compulsion or one named and filled on a single line (*"Missy, when you hear ember glow, kneel"*), is saved only by *"Missy, remember trigger"*. *"Missy, forget the trigger"* cancels it.
+
+**Orders that end on their own** (since v1.68.0). Add a time or a cue to any order, in a trance:
+
+| Say | What It Does |
+|---|---|
+| *"Missy, kneel for 10 minutes"* | Lets go when the time is up. |
+| *"Missy, kneel until I snap my fingers"* | Lets go when you snap your fingers (an emote, or *\*snap\** in chat). |
+| *"Missy, kneel until I say free"* | Lets go when you say that word. |
+| *"Missy, kneel until I speak"* · *"until anyone comes in"* · *"until your owner leaves"* | Lets go when you speak, when someone comes into the room, or when her owner leaves it. |
+| *"Missy, kneel until I kiss your neck"* | Lets go on that touch. With a body part named, only a touch on that part counts. Every touch a compulsion can wait for works. |
+| *"Missy, kneel until you strip"* · *"until your bra comes off"* | Lets go when the last garment comes off, or that one. Whoever takes it off counts, the subject too. |
+| *"Missy, you cannot speak until you orgasm"* | Lets go on a real orgasm; a resisted or ruined one does not count. |
+| *"Missy, kneel for 10 minutes or until I say free"* | Whichever comes first. |
+
+*"I"* can be a name (*"until Rei snaps their fingers"*) or *"anyone"*. Only the subject is told when it ends, on their own screen. Waking, the safeword and the usual release still end it. *"That will stay with you"* carries it past the wake, cue and all. A page reload keeps the cue and the time too (since v1.68.1), so it can always still end. *"Until I say so"* is the ordinary hold. Only the subject needs v1.68.0 or later.
+
+**In a trigger** (since v1.68.1): *"Missy, your trigger word is silver bell, kneel until I snap my fingers"*. Each time it fires, the hold ends on the cue, or when the trigger's time is up if the cue never comes. A later step of a chain can have its own: *"…, 10 minutes later kneel until I say free"*.
 
 **Carrying a suggestion past waking** (needs **Deep (60)**, and [someone you let use them](Depth-and-Trust#lasting-effects-who-may-use-them), like planting):
 

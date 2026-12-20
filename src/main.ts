@@ -17,10 +17,11 @@ import { installSessionItems } from "./session-items";
 import { installGroup, noteOwnGroupLine } from "./group";
 import { installPoseWatch } from "./pose-watch";
 import { installWithoutEchs, onSettingChanged } from "./without-echs";
-import { onChoiceChange, type ReportWithout } from "./storage";
+import { onChoiceChange, accessLevelOf, type ReportWithout } from "./storage";
+import { noteEndLine, noteEndOrgasm } from "./end-watch";
 import { installPrompt } from "./prompt";
 import { installRemote } from "./remote";
-import { installSession, noteInductionLine, noticeTrustLine } from "./session";
+import { installSession, noteInductionLine, noticeTrustLine, forgetTestAllows } from "./session";
 import { installAwayWatch } from "./away";
 import { installSuppression, installHearingFilter, hearsLine, markUnheard, veiledBy, markVeiled, installVeilFilter } from "./suppression";
 import { installConcealment } from "./conceal";
@@ -29,6 +30,7 @@ import { installStay } from "./stay";
 import { installAnonymous } from "./anonymous";
 import { installForget } from "./forget";
 import { installPetSpeech } from "./pet-speech";
+import { installSpeechRules } from "./speech-rules";
 import { installMustSay } from "./must-say";
 import { installBadge } from "./badge";
 import { installPopup } from "./popup";
@@ -45,6 +47,13 @@ import {
 	stripOOC,
 	unstutter,
 	noteArrival,
+	noteLeave,
+	noteLogin,
+	noteInRoomAfterLogin,
+	noteOwnEntry,
+	noteOwnOrgasm,
+	noteOwnWords,
+	noteEmote,
 	installCompulsions,
 	installNoRemove,
 	asAddressed,
@@ -53,6 +62,7 @@ import { noteConversation } from "./trust";
 import { getFeatures, getPulseRgb, getSpiralStrength } from "./storage";
 import { setRoomVoice, installRoomLineGuard, tellPlayer } from "./notify";
 import { startStartupBanner, showLoadedToast } from "./welcome";
+import { installRelog } from "./relog";
 
 function safely(label: string, fn: () => void): void {
 	try {
@@ -157,7 +167,7 @@ safely("ChatRoomMessage hook", () => {
 			if ((data?.Type === "Chat" || data?.Type === "Whisper") && inCharacter && heard) {
 				try {
 					if (isTriggerSetupLine(data.Sender, commandLine!)) {
-						handleSpokenLine(data.Sender, commandLine!);
+						handleSpokenLine(data.Sender, commandLine!, data.Type === "Whisper");
 						log("hid trigger setup line from the subject");
 						return undefined;
 					}
@@ -172,11 +182,34 @@ safely("ChatRoomMessage hook", () => {
 			// "GameBot: Missy Kneel"). Cause should read before effect.
 			const result = next(args);
 
+			// An order said to end on a word or a snap (v1.68.0, end-watch.ts). Before the line is read as an
+			// order below, so the line that sets a cue is never its own cue. Not from someone she blocked.
+			if (
+				(data?.Type === "Chat" || data?.Type === "Whisper" || data?.Type === "Emote") &&
+				inCharacter &&
+				heard &&
+				typeof data?.Sender === "number" &&
+				accessLevelOf(data.Sender) !== "blocked"
+			) {
+				try {
+					noteEndLine(data.Sender, data.Type, inCharacter);
+				} catch (err) {
+					warn("order end check failed:", err);
+				}
+				// An emote a compulsion waits for (v1.79.0): "whenever I snap my fingers".
+				noteEmote(data.Sender, data.Type, inCharacter);
+			}
+
 			// Someone came in. BC announces it as an Action message whose Content is exactly
 			// "ServerEnter", sent by the arriving member (R132 ChatRoom.js). After next(), so
 			// "Rei entered." reads before whatever her arrival sets off.
 			if (data?.Type === "Action" && data?.Content === "ServerEnter" && typeof data?.Sender === "number") {
 				noteArrival(data.Sender);
+			}
+			// Someone left (v1.93.0): "ServerLeave" or "ServerDisconnect", sent by the one leaving. Kicks and
+			// bans are sent by whoever did it, so they are not read as anyone leaving.
+			if (data?.Type === "Action" && (data?.Content === "ServerLeave" || data?.Content === "ServerDisconnect") && typeof data?.Sender === "number") {
+				noteLeave(data.Sender);
 			}
 
 			// Spoken suggestions: ordinary chat we can hear from someone running a session
@@ -196,6 +229,8 @@ safely("ChatRoomMessage hook", () => {
 				} catch (err) {
 					warn("trust line failed:", err);
 				}
+				// "Whenever you say no, …" (v1.76.0): what she says may set off one of hers.
+				noteOwnWords(data.Content, inCharacter);
 				// Her own words to her group (v1.53.0): naming it, adding or removing someone, dismissing
 				// it, or the spoken start. Out loud only, never a whisper.
 				if (data.Type === "Chat") {
@@ -209,7 +244,7 @@ safely("ChatRoomMessage hook", () => {
 
 			if ((data?.Type === "Chat" || data?.Type === "Whisper") && inCharacter && heard) {
 				try {
-					handleSpokenLine(data.Sender, commandLine!);
+					handleSpokenLine(data.Sender, commandLine!, data.Type === "Whisper");
 				} catch (err) {
 					warn("suggestion parsing failed:", err);
 				}
@@ -365,6 +400,80 @@ safely("self-touch hook", () => installSelfTouch(modApi));
 // Holds an orgasm BC tries to start while OUR spoken denial is on, rather than trusting BC's
 // DenialMode to — v0.83.1's live run showed it does not stop one. See denial.ts.
 safely("orgasm denial hooks", () => installDenial(modApi));
+// "Until you orgasm" (v1.68.0): BC counts only a real one (R135 Activity.js ActivityOrgasmStart adds to
+// OrgasmCount only when it is not ruined; a resisted one never gets there).
+safely("orgasm cue hook", () =>
+	modApi.hookFunction("ActivityOrgasmStart", 5, ((args: [any], next: (a: [any]) => any) => {
+		const C = args[0];
+		const mine = C === Player || C?.IsPlayer?.();
+		const before = mine ? Number(C?.ArousalSettings?.OrgasmCount ?? 0) : 0;
+		const result = next(args);
+		try {
+			if (mine && Number(C?.ArousalSettings?.OrgasmCount ?? 0) > before) {
+				noteEndOrgasm();
+				// "Whenever you orgasm, …" (v1.76.0): the same real one.
+				noteOwnOrgasm();
+			}
+		} catch (err) {
+			warn("orgasm cue failed:", err);
+		}
+		return result;
+	}) as any),
+);
+
+// "Whenever you enter a room, …" (v1.76.0, DW job17 item 6). BC sends ChatRoomSync when she joins a room,
+// and again when she reconnects to it; the last room is kept for the tab (sessionStorage), so neither a
+// reconnect nor a reload counts (R135 ServerDisconnect clears ChatRoomData without ChatRoomLeave), and
+// leaving (BC's ChatRoomLeave, also used when a leash pulls her out) forgets it, so coming back does. Fired a
+// moment later, so the room is drawn and whatever it sets off reads after "… entered".
+const LAST_ROOM_KEY = "echs-last-room";
+function lastRoom(set?: string | null): string | null {
+	try {
+		if (set === null) sessionStorage.removeItem(LAST_ROOM_KEY);
+		else if (set !== undefined) sessionStorage.setItem(LAST_ROOM_KEY, set);
+		return sessionStorage.getItem(LAST_ROOM_KEY);
+	} catch {
+		return null;
+	}
+}
+safely("room entry hook", () => {
+	modApi.hookFunction("ChatRoomSync", 10, ((args: [any], next: (a: [any]) => any) => {
+		const result = next(args);
+		// "Whenever you log in" (v1.95.0) goes off in the first room after a login.
+		setTimeout(() => {
+			if (ServerPlayerIsInChatRoom?.()) noteInRoomAfterLogin();
+		}, 2500);
+		try {
+			const name = typeof args[0]?.Name === "string" ? args[0].Name : "";
+			// BC's ChatRoomSync is async and may still turn the room down, so it counts only once she is in.
+			if (name && name !== lastRoom()) {
+				setTimeout(() => {
+					if (!ServerPlayerIsInChatRoom?.() || ChatRoomData?.Name !== name || lastRoom() === name) return;
+					lastRoom(name);
+					noteOwnEntry(name);
+				}, 2000);
+			}
+		} catch (err) {
+			warn("room entry check failed:", err);
+		}
+		return result;
+	}) as any);
+	// A login (v1.95.0): voice.ts decides whether it was one after time offline.
+	modApi.hookFunction("LoginResponse", 10, ((args: any[], next: (a: any[]) => any) => {
+		const result = next(args);
+		try {
+			if (typeof Player?.MemberNumber === "number") noteLogin();
+		} catch (err) {
+			warn("login check failed:", err);
+		}
+		return result;
+	}) as any);
+	modApi.hookFunction("ChatRoomLeave", 10, ((args: any[], next: (a: any[]) => any) => {
+		lastRoom(null);
+		forgetTestAllows();
+		return next(args);
+	}) as any);
+});
 
 // Follow / leash (v1.1.0): lets BC's own leash carry a compelled subject after the one who said
 // "follow me", with no leash item, and has a hypnotist's ECHS call their followers on a room
@@ -374,6 +483,7 @@ safely("stay-in-room hook", () => installStay(modApi));
 safely("anonymous hooks", () => installAnonymous(modApi));
 safely("forget hooks", () => installForget(modApi));
 safely("pet speech hooks", () => installPetSpeech(modApi));
+safely("speech rule hooks", () => installSpeechRules(modApi, (n) => !!roomCharacter(n)));
 safely("must-say hooks", () => installMustSay(modApi));
 safely("ECHS icon over players", () => installBadge(modApi));
 
@@ -413,6 +523,8 @@ safely("bondage picker send", () => {
 		return out;
 	}) as any);
 });
+// A reconnect in an old tab takes over what another device saved since (v1.66.5).
+safely("settings on reconnect", () => installRelog(modApi));
 safely("without-ECHS report", () => {
 	onChoiceChange("reportWithout", (v) => onSettingChanged(v as ReportWithout));
 	installWithoutEchs(modApi);

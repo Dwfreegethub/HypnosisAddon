@@ -47,6 +47,18 @@ export type FlavorKey =
 	| "arms-relax"
 	/** A pose matched and was permitted, and BC did not take it — bondage, most likely. */
 	| "pose-blocked"
+	// Feelings (v1.89.0): a feeling with its face. Suggestion ids too.
+	| "feel-happy"
+	| "feel-giggly"
+	| "feel-shy"
+	| "feel-proud"
+	| "feel-obedient"
+	| "feel-release"
+	// Sensations (v1.91.0): a sensation with a small face, in the feeling's place.
+	| "sense-warm"
+	| "sense-cold"
+	| "sense-heavy"
+	| "sense-tingly"
 	// Her face (v1.11.0). Each is a suggestion id as well.
 	| "tongue-hang"
 	| "tongue-out"
@@ -251,6 +263,18 @@ const PUBLIC_LINES: Partial<Record<FlavorKey, string[]>> = {
 	"mouth-parted": ["{name}'s lips part softly."],
 	"lip-bite": ["{name} catches {their} lower lip between {their} teeth."],
 	smile: ["A slow, dreamy smile spreads across {name}'s face."],
+	// Feelings (v1.89.0): what the room can see of each.
+	"feel-happy": ["{name} lights up, a warm, easy smile spreading across {their} face.", "{name} glows, quietly and plainly happy."],
+	"feel-giggly": ["{name} dissolves into helpless giggles, cheeks going pink.", "A giggle bubbles out of {name}, and then another."],
+	"feel-shy": ["{name} blushes and looks away, suddenly bashful.", "{name} goes pink and shy, peeking up through {their} lashes."],
+	"feel-proud": ["{name} straightens, a pleased little smirk on {their} lips.", "{name} looks very pleased with {themselves}."],
+	"feel-obedient": ["{name}'s face goes soft and dreamy, waiting to be told.", "{name} looks up, eager and docile."],
+	"feel-release": ["{name}'s face settles back to {their} own."],
+	// Sensations (v1.91.0): what the room can see of each.
+	"sense-warm": ["{name} relaxes into some private warmth, a soft flush rising in {their} cheeks.", "{name} sighs, warm and loose, a little pink."],
+	"sense-cold": ["{name} shivers and hugs {themselves}, though the room is not cold.", "{name} shivers, goosebumps rising on {their} skin."],
+	"sense-heavy": ["{name}'s eyelids droop and {their} limbs go slack, heavy and slow.", "{name} sags a little, as if {their} body weighs twice what it did."],
+	"sense-tingly": ["{name} gives a small start, eyes widening, a little pink.", "{name} squirms faintly, as if something is tingling under {their} skin."],
 	grin: ["{name} breaks into a wide, helpless grin."],
 	smirk: ["One corner of {name}'s mouth curls up into a smirk."],
 	pout: ["{name}'s lower lip pushes out into a pout."],
@@ -420,6 +444,45 @@ const LINES: Record<FlavorKey, string[]> = {
 	"mouth-parted": ["Your lips part on their own, just a little."],
 	"lip-bite": ["Your teeth find your lower lip and hold it."],
 	smile: ["A smile spreads across your face before you know why. It feels good to wear it."],
+	// Feelings (v1.89.0, job17 item 16): hers, in the second person.
+	"feel-happy": [
+		"Happiness wells up in you, warm and simple. You can't help smiling.",
+		"Everything feels good. You are happy, and it shows on your face.",
+	],
+	"feel-giggly": [
+		"A giggle rises in you and won't stay down. Everything is a little bit funny.",
+		"You feel bubbly and silly, and the giggles keep escaping.",
+	],
+	"feel-shy": [
+		"Shyness washes over you. Your cheeks go warm and you can't quite meet anyone's eyes.",
+		"You feel small and bashful, and very aware of being looked at.",
+	],
+	"feel-proud": [
+		"Pride swells in your chest. You did well, and you know it.",
+		"You feel proud of yourself, and you can't hide how pleased you are.",
+	],
+	"feel-obedient": [
+		"A soft, eager wish to obey settles over you. You want to be told what to do.",
+		"You feel docile and willing, waiting for the next word.",
+	],
+	"feel-release": ["The feeling ebbs away, and your face is your own again."],
+	// Sensations (v1.91.0): hers, in the second person.
+	"sense-warm": [
+		"Warmth spreads through you, slow and golden, from your chest out to your fingertips.",
+		"You feel warm all over, soft and safe, and your cheeks flush with it.",
+	],
+	"sense-cold": [
+		"A chill runs through you. Goosebumps rise on your arms and you can't stop shivering.",
+		"You feel cold, so cold, and you want to curl up small.",
+	],
+	"sense-heavy": [
+		"Your body grows heavy, so heavy. Your arms, your legs, your eyelids: all too heavy to lift.",
+		"A deep, sinking heaviness settles over you, and moving feels like far too much work.",
+	],
+	"sense-tingly": [
+		"A tingle starts somewhere and spreads, dancing over your skin.",
+		"Your skin tingles all over, bright and fizzing, and you can't ignore it.",
+	],
 	grin: ["You grin, wide and helpless, and can't stop."],
 	smirk: ["One side of your mouth curls up, all on its own."],
 	pout: ["Your lower lip pushes out into a pout."],
@@ -979,6 +1042,16 @@ export function gentleWakeStartLine(): string {
 		"You let go of the calm a little at a time, and begin to drift slowly upward.",
 		"Slowly, gently, you start to rise. There is no hurry.",
 		"You start the long, soft climb back up, one breath at a time.",
+	]);
+}
+
+/** One number of a countdown deeper (v1.88.0): hers only, the roll comes on "one". */
+export function countSinkLine(): string {
+	return pick([
+		"Down... a little further with the number.",
+		"Each number draws you lower, softer, quieter.",
+		"Sinking with the count. Nothing to do but listen.",
+		"Lower... and the next number will take you lower still.",
 	]);
 }
 

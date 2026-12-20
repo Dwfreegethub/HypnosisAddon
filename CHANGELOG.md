@@ -13,6 +13,304 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.95.5 · 20 December 2026
+
+- **The stable update.** Everything from v1.66.4 to v1.95.4 below is now on stable. The newest things to try, with lines to
+  say, are on [What's Hot](https://github.com/Dwfreegethub/HypnosisAddon/wiki/Whats-Hot).
+
+## v1.95.4 · 20 December 2026
+
+- **Help:** the help screen now covers speech rules, mantras, and the newest compulsions (every so often, your owner coming in,
+  someone leaving, arousal, your toy, logging in and coming back to the keyboard).
+
+## v1.95.3 · 20 December 2026
+
+- **Safer:** someone already trying to hypnotize you can't start over while you are still being asked, so your chat
+  can't be filled with the same request and the box can't be kept up. And starting over after a miss no longer gives
+  them fresh tries: the cooldown comes as it should.
+
+## v1.95.2 · 20 December 2026
+
+- **Fairer:** a hypnotist's practice only grows from people they really tried to put under, one try at a time, so
+  nobody's practice can be padded with made-up reports.
+
+## v1.95.1 · 20 December 2026
+
+- **Safer:** in ECHS's testing room, someone who wants to put you under for testing now asks first, in a box. **Allow**
+  lasts until you leave the room or reload.
+
+## v1.95.0 · 20 December 2026
+
+- **New:** compulsions for her own state.
+  - Her arousal: *"Missy, when you are aroused, …"* (the meter at 40), *"very aroused"* (70), *"close to the edge"* / *"about to
+    cum"* (90), or *"when your arousal reaches 50%"*; and *"when your arousal drops below 20"*.
+  - Her toy's speed: *"when your toy is on high"* (or *"speeds up"*), *"when your toy is turned up to max"*, *"when your toy slows
+    down"*.
+  - *"Whenever you log in, …"*: after 5 minutes or more offline, in the first room she is in (a reload is not a login), and *"when
+    you come back to the keyboard, …"*: after 10 minutes away.
+  - Arousal and toy speed also work in *"this trigger only works while …"*.
+
+## v1.94.0 · 20 December 2026
+
+- **New:** compulsions on a clock. *"Missy, every 20 minutes, you will kneel"* (then *"remember trigger"*) goes off again and
+  again until it is removed. *"Every hour"*, *"every 2 hours"*; *"every few minutes"* is a fresh 3 to 5 each time, *"every so
+  often"* 15 to 30. Never faster than every 2 minutes. It waits while she is in a trance, and time she was away is skipped,
+  not made up in a burst. *"Every 5 minutes, you will say …"* stays a mantra.
+
+## v1.93.0 · 20 December 2026
+
+- **New:** compulsions for her owner and lovers. *"Missy, when your owner comes in, kneel"* goes off for whoever owns her when it
+  happens, so a new owner counts. *"Your owner"* and *"your lover"* work in place of a name in every compulsion and "until":
+  *"when your owner speaks"*, *"whenever your lover kisses you"*, *"kneel until your owner comes in"*.
+- **New:** someone leaving. *"Missy, when anyone leaves, …"*, *"when Rei leaves, …"*, *"when your owner walks out, …"*, and *"kneel
+  until your owner leaves"*. A dropped connection counts as leaving; a kick or ban doesn't, and her own leaving never does.
+
+## v1.92.0 · 20 December 2026
+
+- **New:** mantras. *"Missy, every few minutes you will say: I love to obey"* (or *"every 5 minutes"*, *"every so often"*, *"your
+  mantra is: obey and sink"*). The words are said for her straight away, then again on that clock: never faster than every 2
+  minutes, and *"every few minutes"* is a fresh 3 to 5 each time. One mantra at a time; a new one replaces the old. It ends with
+  *"you can stop saying it"*, *"you may speak freely"*, waking or the safeword; *"that will stay with you"* keeps it after the wake,
+  and a trigger can hold one. Needs Made to Speak, and a gag still garbles it.
+
+## v1.91.0 · 20 December 2026
+
+- **New:** sensations. *"Missy, you feel warm"*, or *cold*, *heavy*, *tingly* (also *"a warmth spreads through you"*, *"a chill runs
+  down your spine"*, *"your arms are so heavy"*, *"your skin tingles"*…). Like the feelings, she is told how it feels, a small face
+  shows it (heavy: heavy-lidded eyes and parted lips), and the room sees it. It lasts until *"the warmth fades"* (*"the chill
+  passes"*, *"the heaviness lifts"*, *"the tingling stops"*), *"relax your face"*, another feeling or sensation, or waking. Needs
+  Posture Control, as faces do, and a trigger can hold one.
+
+## v1.90.0 · 20 December 2026
+
+- **New:** the popup's Suggestions tab is quicker to use. **Body & pose** and **Face** are now small buttons in a few rows instead of
+  a long list (hover one for what it types and its other wordings). At the top, **Recent** shows the last 5 lines you clicked there,
+  and **☆** beside any line **pins** it to the top for good (**★** unpins it). Only the hypnotist needs the update.
+- **Fixed:** the feelings (*"you feel happy"* and the rest) are listed under Face, not Body & pose.
+
+## v1.89.0 · 20 December 2026
+
+- **New:** feelings. *"Missy, you feel happy"*, or *giggly*, *shy*, *proud*, *obedient* (also *"you are so happy"*, *"you're
+  bashful"*, *"you are docile"*…). She is told how it feels, her face shows it (shy: shy eyes and a deep blush; proud: a smirk and
+  raised brows…), and the room sees it. It lasts like a face: until *"the feeling fades"*, *"relax your face"*, another feeling, or
+  waking. Needs Posture Control, as faces do, and a trigger can hold one.
+
+## v1.88.0 · 20 December 2026
+
+- **New:** counting her down. *"Missy, as I count down from five you will sink deeper"* (or *"I will count you down from ten"*),
+  then *"five"*, *"four"*… *"one"*, no name needed for the numbers. On *one* it is one try at taking her deeper, with a better
+  chance than a plain *"sink deeper"*, and a much better one if she is fighting it. It works once every 10 minutes.
+- **New:** *"Missy, how deep are you?"* (or *how far under are you*). She answers aloud in the room, in her own words for how deep
+  she is, and her hypnotist is told: lightly under, deeply under or very deep. Only the one she is under with can ask.
+
+## v1.87.0 · 19 December 2026
+
+- **New:** a trigger can work only in certain moments. *"Missy, this trigger only works while you kneel"* (or on all fours, arms
+  behind your back…), *"… only works at night"* (10pm to 6am on her own clock; or in the morning, during the day…), *"… only works
+  while you wear a collar"* (or while gagged, can't see, anything tagged pet, an item by name). At any other moment the word does
+  nothing to her and isn't counted as a use; the hypnotist who planted it is told why. Word triggers only.
+- **Changed:** *"this trigger holds while you wear it"* on a word trigger (it only means something on a compulsion) now tells the
+  hypnotist about *"only works while…"*.
+
+## v1.86.2 · 19 December 2026
+
+- **Fixed:** after joining a room, people running ECHS often didn't show as running it (no spiral icon, not on the popup's People
+  list, not offered under the Sets tab's *teach…*) until they spoke to you or you opened them directly. ECHS now asks the room once
+  the game has finished letting you in. Following your hypnotist into a room had the same problem and is fixed too.
+
+## v1.86.1 · 19 December 2026
+
+- **New:** *"Missy, then"* on a line of its own starts the next step of a trigger; everything said after it goes into that step,
+  until the next *"then"* or *"remember trigger"*. ECHS tells the planter when each step starts. *"Missy, 30 minutes later"* on its
+  own line works the same way. An empty step is left out, and the planter is told.
+
+## v1.86.0 · 19 December 2026
+
+- **New:** *"then"* in a trigger waits for the step before to end. *"Missy, kneel spread until you orgasm, then on all fours until
+  you orgasm, then lie down"*: each orgasm moves her to the next pose. Works with every way a step ends: a cue (*"until I snap my
+  fingers"*…), *"for 10 minutes"*, her usual trigger time, or at once for something like *"say 'yes'"*. *"Then 2 minutes later, …"*
+  waits 2 minutes after the step before ends.
+- **Changed:** while setting up a trigger, *"kneel, then blush"* used to do both at once; now the blush waits for the kneel to end.
+  To have both at once, say *"kneel and blush"*. Outside a trigger, *"then"* is read as before.
+
+## v1.85.0 · 18 December 2026
+
+- **New:** triggers that build. *"Missy, it grows each time"* makes each firing in a row hold longer (up to 3 times) and land deeper,
+  never past her *Deepest I go*. *"Missy, the third time you will also go quiet"* adds something from the third firing on. The count
+  starts over after a quiet hour, or when she wakes (*"… until you wake"*), or never (*"… forever"*). Works on compulsions too.
+  [More](https://github.com/Dwfreegethub/HypnosisAddon/wiki/Triggers-and-Lasting-Effects#building-stronger-each-time)
+
+## v1.84.0 · 18 December 2026
+
+- **New:** share or give away a trigger you planted. *"Missy, Rei can use dolly too"* lets Rei set it off and release it while it stays
+  yours; *"Missy, dolly belongs to Rei now"* makes it Rei's (compulsions too: *"the second compulsion belongs to Rei now"*). She is asked
+  Yes or No on her screen first, and must be under you. *"Missy, Rei can no longer use dolly"* takes a share back.
+  [More](https://github.com/Dwfreegethub/HypnosisAddon/wiki/Triggers-and-Lasting-Effects#sharing-or-giving-away-your-own-trigger)
+
+## v1.83.1 · 18 December 2026
+
+- **Better:** while planting a trigger, a line with several actions keeps them all. *"Missy, kneel and blush"* used to keep only
+  the blush, and *"Missy, kneel and this trigger works once"* lost the kneel. Words in double quotes are never cut.
+
+## v1.83.0 · 18 December 2026
+
+- **New:** a trigger can do something different each time. While planting, *"Missy, either kneel and blush, or giggle"*, or a
+  choice a line starting with *"or"*. *"That is the list"* ends it; what you say after happens every time. One choice is picked
+  each time it fires, never the same one twice in a row, and the planter is told which. Up to 5 choices.
+
+## v1.82.0 · 18 December 2026
+
+- **New:** compulsions for what she has on. *"Missy, whenever you can't see, …"*, *"when your gag comes off, …"*, and
+  gagged, can't hear, hands bound, can't walk, leashed, caged, in chastity, plugged, toy running, a collar. A blindfold, a hood
+  or a crafted mask all count as "can't see".
+- **New:** *"whenever you wear anything tagged pet, …"* for a crafted item with **[echs:pet]** in its name or description,
+  and *"when you wear the leather collar, …"* for an item by name.
+
+## v1.81.0 · 18 December 2026
+
+- **New:** a **release word**. *"Missy, your release word is pineapple"* while she's under you; later anyone who says it wakes her
+  from your trance and lets go of what your triggers hold (they stay planted). One per hypnotist; *"forget your release word"*
+  removes it. Also on the popup's Triggers tab.
+
+## v1.80.0 · 18 December 2026
+
+- **New:** a **boop on the nose** wakes you and lets go of whatever is holding you (your triggers stay planted). General tab:
+  *Off · Ask me · Wake me and let go*, starting at *Ask me*. Anyone you haven't blocked can boop you, and it works with your
+  safeword off.
+- **New:** if a change leaves you only one way out, or none (your safeword, the boop, fired triggers wearing off), you confirm it
+  first. A keyholder's change needs your Accept; your BC owner's goes through, and you're told.
+
+## v1.79.0 · 18 December 2026
+
+- **New:** compulsions set off by an **emote**: *"Missy, whenever I snap my fingers, you will kneel"* goes off when you emote
+  *\*snaps her fingers\** (or put it in \*stars\* in a chat line). Any gesture: *"when anyone rings the bell"*, *"when Rei whistles"*.
+  Also on the popup's Triggers tab.
+
+## v1.78.0 · 18 December 2026
+
+- **New:** **routines**. On the popup's Sets tab, switch **kind: triggers** to **kind: routine** and record: every line you say to
+  the one under you is kept, in order, talk included. Later, **run on …** says it all again to whoever is under you, 10 seconds
+  apart, and a *"wait 30 seconds"* line holds the next one longer. Write, edit, copy, import and teach routines like sets. Their ECHS
+  asks first, by their own new **Routines** setting (Triggers tab).
+
+## v1.77.0 · 18 December 2026
+
+- **New:** three more ways to shape a trigger: *"this trigger works 3 times"* (then it's gone; the hypnotist sees how many are left,
+  the subject doesn't), *"it works at most once an hour"* (it rests after each time), and *"this trigger only works when
+  whispered"*. Also on the popup's Triggers tab.
+
+## v1.76.0 · 18 December 2026
+
+- **New:** compulsions that go off from **her own doing**: *"Missy, whenever you enter a room, kneel"* (or name the room: *"whenever
+  you enter the Dungeon, …"*), *"whenever you orgasm, …"* (a real one), and *"whenever you say no, …"* (her own words in chat or a
+  whisper, never OOC). Coming back after a dropped connection or a reload is not entering a room. Also on the popup's Triggers tab.
+
+## v1.75.0 · 18 December 2026
+
+- **New:** **speech rules**. *"Missy, call me Mistress"*: a line without the word stays in her chat box. *"Missy, never say no"*: a line
+  with it does. They cover the room, and whispers to whoever set them while that person is there; anything in (parentheses) is free.
+  *"you can say no again"* lifts one, *"you may speak freely"* all. Under Speech Restriction, with its own hard limit. Also on the
+  popup's Suggestions tab.
+
+## v1.74.0 · 18 December 2026
+
+- **New:** the popup's **Suggestions** tab says how deep they are at the top (*"Bea is deeply under."*), and **only what lands now**
+  beside Find hides the lines that won't land on them right now instead of greying them.
+
+## v1.73.0 · 18 December 2026
+
+- **New:** the greeter in the *Erotic Chat Hypnosis* room now learns and teaches trigger sets, from the same **Sets** tab you use with
+  anyone. Teach her one, and once it has been checked anyone can learn it from her. A set you learn from her says who made it.
+
+## v1.72.0 · 18 December 2026
+
+- **New:** **Triggers you planted** on the popup's Sets tab. Your ECHS keeps the lines of your last 30 finished triggers, so you can
+  **add** one **to a set** later without planting it again, or **forget** it. Only triggers planted from now on are listed.
+
+## v1.71.0 · 18 December 2026
+
+- **New:** build a trigger set by clicking. In the set's box, **add from Suggestions** or **add from Triggers**, then click lines:
+  each one is added to the set instead of typed in chat. No one needs to be under you.
+
+## v1.70.0 · 18 December 2026
+
+- **New:** write a trigger set yourself, with no one under you. On the popup's **Sets** tab, **write a set** opens a box: type the
+  lines as you'd say them (*"your trigger word is sleepy"*, *"you cannot move"*, *"remember trigger"*), and each is checked as you
+  type. **edit** changes a set you already have.
+- **New:** **copy** a set as text and **import** it back: paste it, and every line is checked before you save.
+- **Fixed:** *"everything I said is gone"* is greyed on the popup while you plant a trigger, since a trigger can't hold it.
+
+## v1.69.0 · 18 December 2026
+
+- **New:** a clean slate. *"Missy, everything I said is gone"* (or *"let go of everything I told you"*, *"all my suggestions are
+  gone"*, *"clean slate"*) takes off everything she was told, as the safeword would: what is on her now, what was set to stay after
+  she wakes, orders waiting for a time or a cue, and orders for after she wakes. She stays under, just as deep, and her planted
+  triggers stay. Her hypnotist or anyone she obeys can say it.
+
+## v1.68.2 · 18 December 2026
+
+- **Changed:** a touch compulsion now checks the body part: *"when anyone kisses your neck, kneel"* goes off only on a kiss to the
+  neck. *"when anyone kisses you"* still means anywhere, and ones planted before this version still go off on any part.
+
+## v1.68.1 · 18 December 2026
+
+- **New:** "until …" works in a planted trigger too: *"your trigger word is silver bell, kneel until I snap my fingers"*. The hold
+  ends on the cue, or when the trigger's time runs out if the cue never comes.
+- **Safer:** an order waiting for its time or its cue now survives a page reload, so it can still end.
+
+## v1.68.0 · 18 December 2026
+
+- **New:** orders that end on their own. Add a time or a cue to any order: *"Missy, kneel for 10 minutes"*, *"kneel until I snap
+  my fingers"*, *"kneel until I say free"*, *"you can't speak until you orgasm"*, *"kneel until anyone comes in"*, *"kneel until
+  I kiss your neck"*, *"kneel until you strip"*, or *"kneel for 10 minutes or until I say free"* (whichever comes first). The cue
+  can come from you, someone named, or anyone. Only the subject needs this version. In the popup: Suggestions → Trance.
+
+## v1.67.0 · 17 December 2026
+
+- **New:** a Find box on the popup's Suggestions tab. Type a word ("kneel", "see", "moan") and only the lines with it show,
+  their groups opened, other wordings included. Empty the box, or click ×, to get the whole list back.
+
+## v1.66.10 · 17 December 2026
+
+- **Fixed:** with your ECHS settings open, a keyholder changing "My triggers list" could move you to a different tab. You now stay
+  on the tab you chose.
+
+## v1.66.9 · 17 December 2026
+
+- **Fixed:** someone you have blocked could still ask for your keys, and you got the box every few minutes. Their request is now declined
+  without asking you, and to them it looks like you said no.
+
+## v1.66.8 · 17 December 2026
+
+- **Fixed:** a hypnotist saying *"wake up"* after a missed induction gave them their tries back, and during the 10-minute wait it ended the wait.
+  Both now stand: waking you when you are not under only stops an induction that is running.
+- **Fixed:** *"I trust you"* while someone's wait was running was used up on nothing. It now waits for their next try.
+- **Fixed:** after a hand-over, if your new hypnotist left the room, ECHS named the old one.
+
+## v1.66.7 · 17 December 2026
+
+- **Fixed:** when ECHS had no name for your hypnotist, it said *"They is not in the room"*. It says *"Your hypnotist is not in the room"* now.
+
+## v1.66.6 · 17 December 2026
+
+- **Fixed:** with some other add-ons, the spiral on the round ECHS button was small and sat at the bottom edge. It fills the button again.
+
+## v1.66.5 · 17 December 2026
+
+- **Fixed: playing on two devices.** If you played on another device and then reconnected on a page you had left open, that page still had your old
+  settings and saved them over the newer ones. It now picks up what you did on the other device. Anything you switched off there ends here too.
+- **Fixed:** if your connection dropped just as ECHS was saving, that save is sent again when you reconnect.
+
+## v1.66.4 · 17 December 2026
+
+- **Fixed: your settings are safer.** If what your account has saved is damaged or missing, ECHS now uses the backup on your device. If the saved copy
+  was damaged, it tells you.
+- **Fixed:** when your browser's storage is full, your changes still reach your account.
+- **Fixed:** one bad entry in a save or a backup no longer stops the rest from loading.
+- **Import waits:** you can't import while a session is on you, or while a keyholder has locked who holds your keys. Importing a backup that switches
+  something off also ends it at once, as unticking it does.
+- **Fixed:** if trust fades when you don't see someone, the time away now always counts. It was forgotten if they spoke to you first.
+
 ## v1.66.3 · 16 December 2026
 
 - **The stable update.** Everything from v1.56.7 to v1.66.2 below is now on stable.

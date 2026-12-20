@@ -28,8 +28,8 @@ import { getLastSeenVersion, setLastSeenVersion } from "./storage";
 
 /** The note for the release this build belongs to. Plain words, shown as they are. */
 export const UPDATE_NOTE: { version: string; text: string } = {
-	version: "1.66.3",
-	text: "A big update. Please check one setting: Lasting effects are for, on the Triggers tab. It says who can give you illusions, triggers and suggestions that stay after you wake, and starts at your owner, lovers and friends. Keyholders and anyone you trust a lot (65 or more) always count. Earned depth is gone: there is one depth now, and sinking deeper counts. Triggers you already have stay. Also new: clearer setup questions, permissions in groups with a search, hard limits on the Permissions tab, and many fixes, with the security fix of v1.56.9 included. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis.",
+	version: "1.95.5",
+	text: "A big update. New: compulsions for almost anything (a snap of the fingers, what you wear, your arousal, your owner coming in, every 20 minutes), orders that end on their own (kneel for 10 minutes, or until I snap my fingers), mantras, speech rules, feelings and sensations, triggers that change or grow each time, a release word and a boop on the nose to wake you, and trigger sets you can write and share. Also safety fixes. The wiki page What's Hot has lines to try. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis.",
 };
 
 /** The note for dev builds, shown once to anyone who last saw a version before `version`. Leave it alone

@@ -5,6 +5,7 @@
 //
 // The options ("this trigger works once") are in trigger-options.ts, what a compulsion can wait for
 // in compulsion-kinds.ts. Imports nothing from voice.ts.
+import { endsChoiceList } from "./trigger-choices";
 import { findOption, parseTriggerOption, type TriggerOption } from "./trigger-options";
 import { escapeRegExp } from "./names";
 import { normalize, isSelfReferential, playerOwnNames, SAY_TIME_WORDS } from "./voice-common";
@@ -106,6 +107,8 @@ export function parseCondition(content: string): ParsedCondition | null {
 			if (afterSuggestion(before) || (kind.startsLine && !onlyNameBefore(before))) continue;
 			if (!c.asks) return null;
 			const rest = text.slice(c.index + c.length).replace(/^\s*(?:(?:and|then|so)\s+)*/, "").trim();
+			// "Every 5 minutes, you will say …" is a mantra (mantra.ts), not an "every" compulsion (v1.94.0).
+			if (kind.kind === "often" && /\b(?:say|repeat|recite|chant)\b/.test(rest)) continue;
 			return { fireOn: kind.kind, ...c.asks, rest, ...(c.every ? { every: true } : {}) };
 		}
 	}
@@ -177,9 +180,12 @@ export function parseTriggerControl(content: string): TriggerControl {
 	if (TRIGGER_COMMIT.some((p) => p.test(text))) return { kind: "commit" };
 	// A condition first (v1.16.12): a line that starts a compulsion and also says "this trigger works
 	// every time" is a compulsion with an option, not an option on nothing.
+	// Except when the count of a building trigger is meant (v1.85.0): "the count resets when you wake" is
+	// about the count, not a compulsion that waits for her to wake.
+	const option = parseTriggerOption(content);
+	if (option?.kind === "builds") return { kind: "option", option };
 	const condition = parseCondition(content);
 	if (condition) return { kind: "condition", condition };
-	const option = parseTriggerOption(content);
 	if (option) return { kind: "option", option };
 	for (const pattern of TRIGGER_START) {
 		const match = pattern.exec(text);
@@ -242,7 +248,9 @@ export function classifyPlantingLine(text: string): PlantingLine | null {
 		return { kind: parsed.kind };
 	}
 	// Raw, as isTriggerSetupLine hands the same matchers the line.
-	return normalize(text) && isRecordableAction(text) ? { kind: "action" } : null;
+	if (normalize(text) && isRecordableAction(text)) return { kind: "action" };
+	// "That is the list" (v1.83.0, trigger-choices.ts) closes a list of choices: kept, though it does nothing itself.
+	return endsChoiceList(text) ? { kind: "option" } : null;
 }
 
 /** Options said inside a condition line ("…, this trigger works every time"), taken out of the rest

@@ -75,7 +75,16 @@ export function chatValue(): string | null {
 	return input ? String(input.value ?? "") : null;
 }
 
+/** While a set is being built from the lists (v1.71.0), a line goes to it instead of the chat box.
+ * Returns what to tell you, or null to type it as usual. Registered by popup.ts. */
+let collector: ((text: string) => string | null) | null = null;
+export function setLineCollector(fn: ((text: string) => string | null) | null): void {
+	collector = fn;
+}
+
 export function typeIt(status: any, text: string, done: string): void {
+	const kept = collector?.(text);
+	if (kept != null) return setStatus(status, kept);
 	if (fillChat(text)) setStatus(status, done);
 	else setStatus(status, "No chat box to type into. This works in a chat room.");
 }

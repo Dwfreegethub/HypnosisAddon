@@ -199,12 +199,14 @@ session.safeword();
 // against that dropped view, so each reopening paid 1.25 again.
 {
 	const before = storage.skillCount();
+	session.requestAttempt(HYP); // each real success follows an attempt we sent (v1.95.2)
 	update("Idle", 0);
 	update("InductionInProgress", 0);
 	update("Hypnotized", 1);
 	near("one attempt that lands: 1.25", storage.skillCount() - before, 1.25);
 	for (let i = 0; i < 5; i++) { session.querySession(HYP); update("Hypnotized", 1); }
 	near("  five reopenings of the panel add nothing", storage.skillCount() - before, 1.25);
+	session.requestAttempt(HYP);
 	update("Idle", 0);
 	update("InductionInProgress", 0);
 	update("Hypnotized", 1);
@@ -221,6 +223,26 @@ session.safeword();
 	globalThis.ChatRoomSendLocal = was;
 	check("  a miss is said once", first, 1);
 	check("  and not again on reopening", said.length, 1);
+}
+
+// --- a subject's client can't make up practice (v1.95.2, security) ----------------------------
+{
+	const STRANGER = 99;
+	ChatRoomCharacter.push({ MemberNumber: STRANGER, Name: "Faker" });
+	const from = (who, phase, attempts) => messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: who, Dictionary: [{ message: { type: "session-update", phase, attempts } }] });
+	const before = storage.skillCount();
+	from(STRANGER, "Hypnotized", 1000000);
+	near("a report from someone never reached for: nothing", storage.skillCount() - before, 0);
+	session.requestAttempt(STRANGER);
+	from(STRANGER, "AttemptFailed", 3000000);
+	near("  reached for, a million attempts: one roll, 0.25", storage.skillCount() - before, 0.25);
+	from(STRANGER, "Hypnotized", 3000001);
+	near("  then under: +1.25", storage.skillCount() - before, 1.5);
+	from(STRANGER, "Idle", 0);
+	from(STRANGER, "Hypnotized", 1);
+	near("  under again with no new attempt: only the roll, 0.25", storage.skillCount() - before, 1.75);
+	from(STRANGER, "NotAPhase", "lots");
+	near("  nonsense: nothing", storage.skillCount() - before, 1.75);
 }
 
 // --- a refusal to her own hypnotist keeps their view (v1.55.2) --------------------------------

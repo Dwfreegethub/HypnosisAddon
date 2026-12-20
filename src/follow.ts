@@ -3,6 +3,7 @@ import { roomCharacter, roomName } from "./names";
 import { tellPlayer } from "./notify";
 import { removeEffect, hasOwnEffect } from "./effects";
 import { sendHiddenMessage, registerHiddenHandler } from "./messaging";
+import { afterBc } from "./badge";
 
 // Follow / leash — the design doc's Feature List, Tier 1, gated at Entranced.
 //
@@ -271,8 +272,11 @@ export function installFollow(modApi: ModApi): void {
 	// SUBJECT: arriving in a room with the leader, or the leader arriving in ours.
 	modApi.hookFunction("ChatRoomSync", 10, (args, next) => {
 		const result = next(args);
-		followingTo = null;
-		reannounceIfLeaderHere();
+		// After BC has loaded the room's people (v1.86.2: R135's ChatRoomSync is async).
+		afterBc(result, () => {
+			followingTo = null;
+			reannounceIfLeaderHere();
+		});
 		return result;
 	});
 	modApi.hookFunction("ChatRoomSyncMemberJoin", 10, (args, next) => {

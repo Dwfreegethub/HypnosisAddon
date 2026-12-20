@@ -50,6 +50,8 @@ Every feature needs both its permission ticked **and** your trance at least as d
 
 ## 1. Permissions Tab
 
+![The Permissions tab](images/settings-permissions.png)
+
 What others may do to you. Everything here is off until you turn it on.
 
 **At the top, always in view:**
@@ -82,7 +84,7 @@ What others may do to you. Everything here is off until you turn it on.
 
 | Setting | What It Allows |
 |---|---|
-| **Speech Restriction** | Allows verbal muting (*"you cannot speak"*) and pet speech (*"you can only meow"*, *"your words come out as meows"*, *"you can't speak without meowing"*). Muting affects standard room chat only; pet speech covers whispers too. Slash commands, emotes and OOC always get through. |
+| **Speech Restriction** | Allows verbal muting (*"you cannot speak"*) pet speech (*"you can only meow"*, *"your words come out as meows"*, *"you can't speak without meowing"*) and speech rules (*"call me Mistress"*, *"never say no"*). Muting affects standard room chat only; pet speech covers whispers too. Slash commands, emotes and OOC always get through. |
 | **Made to Speak (words said for you, or that you must say)** | Allows *"you will say 'I obey'"* (the words are said for you, now or from a trigger) and *"repeat after me: I obey"* (you have to say them yourself: nothing else you say aloud or whisper goes out until you do; emotes, OOC and commands still work). A gag still garbles them. Off by default; of the setup templates only Extreme turns it on, as does the strongest trigger answer in the setup questions. See [Triggers and Lasting Effects](Triggers-and-Lasting-Effects#words-to-say). |
 | **Hearing (hear only one voice, or only your name)** | Allows *"you hear only my voice"* (you hear only that person) and *"you only hear what is said to you"* (only lines with your name). Everything else said in the room is hidden from you; emotes, activities and out-of-character text in (parentheses) still get through, and what you cannot hear cannot command you. Off by default; of the setup templates only Extreme turns it on, as does the strongest senses answer in the setup questions. See [What to Say](What-to-Say#hearing--hearing--entranced-40). |
 | **Sight (dimmed, very dark, or blind)** | Allows *"your vision is dimming"*, *"you can barely see"* and *"you cannot see"*. This is Bondage Club's own blindness, so your own BC settings cap it: with *Sensory Deprivation* on Light it never goes past very dark. Nobody else sees a change. Off by default; of the setup templates only Extreme turns it on, as does the strongest senses answer in the setup questions. See [Sensory Modulation](Sensory-Modulation#sight). |
@@ -105,6 +107,8 @@ What others may do to you. Everything here is off until you turn it on.
 
 ## 2. Inductions Tab
 
+![The Inductions tab](images/settings-inductions.png)
+
 How someone gets you under: how many tries they get, whether you are asked, and how deep they can take you.
 
 * **Attempts before they must wait:** 2 or 3 attempts before a 10-minute cooldown (default: 2). Giving that hypnotist your keys, at any level, ends their cooldown at once.
@@ -125,6 +129,8 @@ How someone gets you under: how many tries they get, whether you are asked, and 
 ---
 
 ## 3. Trance Defaults Tab
+
+![The Trance Defaults tab](images/settings-trance.png)
 
 Defines baseline states that engage automatically when an induction succeeds, before verbal suggestions are spoken.
 
@@ -150,6 +156,8 @@ Under the list:
 
 ## 4. Awareness Tab
 
+![The Awareness tab](images/settings-awareness.png)
+
 Controls perceptual filtering — what your character can be hypnotically made not to notice. These hide **chat messages** only. Your own screen still shows your real body; making it show your old clothes is the separate **Clothing Illusion** permission.
 
 * **Clothing Changes:** Suppresses chat notices when items of clothing are removed or replaced.
@@ -161,6 +169,8 @@ Controls perceptual filtering — what your character can be hypnotically made n
 ---
 
 ## 5. Triggers Tab
+
+![The Triggers tab](images/settings-triggers.png)
 
 Manages long-term suggestions and conditioned words. One scrolling page: the tick boxes, then the choices under them.
 
@@ -182,10 +192,15 @@ Manages long-term suggestions and conditioned words. One scrolling page: the tic
 * **Other hypnotists can remove or take my triggers:** Whether a hypnotist who has you under can try to remove, or take over, a trigger someone else planted, by its word (since v1.31.0; *Yes · No*; default: *Yes*). It needs you deep enough and is never certain; a miss may set the trigger off. The Extreme template sets *Yes*; a keyholder with full keys can change it. See [Removing or taking someone else's trigger](Triggers-and-Lasting-Effects#removing-or-taking-someone-elses-trigger).
 * **Later steps in a chain** and **Longest wait between steps:** Your own limits on delay chains, a trigger that does more later (since v1.47.0; steps *No limit of my own · 10 · 5 · 3 · 1 · None (no later steps)*; wait *No limit of my own · 4 hours · 1 hour · 30 minutes · 10 minutes*; default: *No limit of my own*). ECHS already allows at most 10 later steps and 4 hours between them, or 25 steps and any wait from your BC owner or a full keyholder; yours can only be tighter, and they hold for everyone, your owner included. They apply when a chain is planted: chains already in you keep going. A keyholder with full keys can change them. See [Later steps](Triggers-and-Lasting-Effects#later-steps-a-delay-chain).
 * **Trigger sets:** What happens when a hypnotist plants a saved set of triggers in you (since v1.26.0; *Ask me each time · Accept them · Refuse them*; default: *Ask me each time*). *Ask* shows a box with **Let them** and **Not now** (no answer in 30 seconds is Not now). Each trigger in the set is still planted the usual way, so your other settings still decide each one; this only decides whether a set may be started. Triggers typed one at a time are not affected. The Extreme template sets *Accept them*; a keyholder with full keys can change it. With *Trigger setup* hidden, the box doesn't say the set's name.
+* **Routines:** What happens when a hypnotist runs a saved routine on you while you are under them (since v1.78.0; *Ask me each time · Accept them · Refuse them*; default: *Ask me each time*). A routine is lines said in order, 10 seconds or more apart; each line is still read as if typed, so your other settings decide each one. The Extreme template sets *Accept them*; a keyholder with full keys can change it.
+
+![The Sets tab](images/settings-sets.png)
 
 ---
 
 ## 6. Planted Tab
+
+![The Planted tab](images/settings-planted.png)
 
 Lists the triggers planted in you, six to a page (Prev and Next under them): who planted each one, what sets it off and what it does (or less, by your *My triggers list* setting on the Triggers tab; with *Hidden*, this tab is not shown).
 
@@ -199,6 +214,8 @@ Forget and Forget All are not affected by the session lock: removing something p
 
 ## 7. Depth Tab
 
+![The Depth tab](images/settings-depth.png)
+
 One scrolling page: a row for each feature, then *Reset to defaults*, then one choice.
 
 * **Per-Feature Depth:** Each feature needs a depth from **0 to 99**. Type the number into its box (it saves when you click away or press Enter), or use **-5** and **+5**. The tier that number falls in is shown beside it, for example *45 [Entranced]*. A feature is reachable once you are at least that deep. These are personal comfort settings, not rigid game limits.
@@ -209,6 +226,8 @@ One scrolling page: a row for each feature, then *Reset to defaults*, then one c
 ---
 
 ## 8. Stats Tab
+
+![The Stats tab](images/settings-stats.png)
 
 Always shown since v1.16.37 (it used to hide behind an **Advanced** button under the tabs). The trust list scrolls (since v1.16.38; it had pages), and the heading says how many people are on it.
 
@@ -223,6 +242,8 @@ Always shown since v1.16.37 (it used to hide behind an **Advanced** button under
 
 ## 9. General Tab
 
+![The General tab](images/settings-general.png)
+
 How ECHS behaves for you: a safety net, what you see, and what others see of you. Last in the column (new in v1.16.37; these were on Trance Defaults). **Only a full keyholder can change these**, switching off included.
 
 | Setting | Default | Effect |
@@ -233,6 +254,7 @@ How ECHS behaves for you: a safety net, what you see, and what others see of you
 
 Under the list:
 
+* **A boop on the nose wakes me** (since v1.80.0): *Off · Ask me · Wake me and let go* (default: *Ask me*). Anyone you haven't blocked can use BC's **Boop Nose** on you: you wake, and whatever is holding you lets go; your triggers stay planted. *Ask me* shows a box with **Wake up** and **Stay**. It works with your safeword off. You, a full keyholder or your BC owner can change it; turning it *Off* when that leaves you one way out or none asks first ([Fewer ways out](Consent-and-Safety#fewer-ways-out-a-warning-first)).
 * **ECHS icons over others:** where *you* see other players' spirals: *Top row* (in the gap between Bondage Club's own icons and other add-ons'), *Below, on the left*, or *Off*. If another add-on's icon covers it on your screen, move it there. Bondage Club's own hide-icons button hides it too, and so does BCT's setting to show icons only on hover: with that on, the spiral appears only while your mouse is over the top of a character. `/echs icons` says why it isn't showing.
 * **Your safeword** (since v1.28.1): says whether your safeword is on. While it is, **Turn my safeword off…** gives the same two warnings as `/echs safewordoff`. While it is off, it says since when and who turned it off; only your BC owner or a full keyholder can turn it back on. See [Turning your safeword off](Consent-and-Safety#turning-your-safeword-off).
 * **ECHS popup in rooms:** *On · Off* (default: *On*). On, a spiral button in chat rooms opens **[the ECHS popup](The-ECHS-Popup)**.
@@ -249,9 +271,13 @@ These two are your own display choices, so no lock stops you changing them.
 
 ## 10. Setup Wizard
 
+![The setup wizard's first page](images/wizard-start.png)
+
 On fresh installs or after running a reset, opening the settings menu launches the guided **Setup Wizard**. You can re-run it at any time from within the settings interface.
 
 Every page of the wizard has a **Cancel** button that closes it without changing anything. **Skip** on the first page does the same. It cannot be opened while your settings are locked.
+
+![A question in the setup wizard](images/wizard-question.png)
 
 **The four templates** apply with one click (Extreme asks first). Anything a template does not turn on is turned off. Your own preferences — showing trigger words, firing your own, whole-word matching, release on disconnect, silencing OOC, the room seeing your reactions — are left alone.
 
@@ -294,7 +320,7 @@ Choosing **Extreme** shows a warning first, with **Confirm 1-week lock** and **C
 ## 11. Data & Backup
 
 * `/echs export`: Generates an encoded text backup of all current settings, thresholds, and trust records.
-* `/echs import <blob>`: Restores configuration from a saved backup string. Refused while a session is on you if you have ticked the setting lock; export and reset still work.
+* `/echs import <blob>`: Restores configuration from a saved backup string. Refused while a session is on you, and while a keyholder has locked your settings or who holds your keys; export and reset still work. Anything the backup has switched off ends at once.
 * `/echs reset confirm`: Restores the add-on to factory defaults. If an active trance is running, it breaks the trance first before wiping storage.
 
 Settings are saved in Bondage Club's account extension storage with a local fallback keyed to your member number.

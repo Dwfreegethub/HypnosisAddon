@@ -67,6 +67,8 @@ await deliver(KAY, { type: "set-offer-answer", name: "Pet Kit", answer: "learned
 check("  the teacher is told", local.at(-1), '[Kay learned it: "Pet Kit".]');
 await deliver(KAY, { type: "set-offer-answer", name: "Pet Kit", answer: "declined" });
 check("  or that they said no", local.at(-1), '[Kay said no thanks: "Pet Kit".]');
+await deliver(KAY, { type: "set-offer-answer", name: "Pet Kit", answer: "learned", review: true });
+check("  a bot that keeps sets to be checked says so", local.at(-1), '[Kay kept "Pet Kit". Once it has been checked, anyone can learn it from them.]');
 
 // --- being taught ---
 const doll = { name: "Sleepy Doll", madeAt: 9, triggers: [{ label: '"doll"', lines: ["your trigger word is doll", "you cannot speak", "remember trigger"] }] };
@@ -113,6 +115,9 @@ check("  once: sent again, it is not kept twice", storage.listTriggerSets().filt
 T.requestSet(KAY, "Nope");
 await deliver(KAY, { type: "set-give", name: "Nope", refused: "they said no" });
 check("a no is said", local.at(-1), '[Kay did not teach you "Nope": they said no.]');
+T.requestSet(KAY, "Kitten");
+await deliver(KAY, { type: "set-give", name: "Kitten", set: { ...bimbo, name: "Kitten" }, from: "Kay", madeBy: "  Jo   Ann " });
+check("a set passed on by a bot credits who made it", [storage.findTriggerSet("Kitten")?.from, local.at(-1)], ["Kay, made by Jo Ann", '[You learned "Kitten" from Kay (made by Jo Ann).]']);
 check("an older ECHS is not asked", T.askSetList(OLD), "Oldie's ECHS is too old to teach sets (needs v1.28.0).");
 
 // --- being asked ---
@@ -134,7 +139,7 @@ check("a row says where it came from", [menu.setRowText(storage.findTriggerSet("
 check("its lines, {me} as the planter", menu.setDetailLines(mine), ['1. "sleepy time"', "      your trigger word is sleepy time", "      you cannot move", "      remember trigger", "2. whenever [planter] speaks, kneel", "      whenever [planter] speaks, kneel", "      remember trigger"]);
 check("rename onto a taken name is refused", menu.renameSetAt(1, "bimbo"), 'You already have a set called "Bimbo".');
 check("rename", [menu.renameSetAt(1, "  Good Pet "), storage.listTriggerSets()[0].name], ['Renamed to "Good Pet".', "Good Pet"]);
-check("forget asks for a second click", [menu.clickForgetSet(1, 1000), storage.listTriggerSets().length], ['Click Forget again within 5 seconds to forget "Good Pet".', 4]);
+check("forget asks for a second click", [menu.clickForgetSet(1, 1000), storage.listTriggerSets().length], ['Click Forget again within 5 seconds to forget "Good Pet".', 5]);
 check("  the second forgets it", [menu.clickForgetSet(1, 2000), storage.findTriggerSet("Good Pet")], ['Forgot the set "Good Pet".', undefined]);
 check("  a second click too late only asks again", [menu.clickForgetSet(1, 3000), menu.clickForgetSet(1, 9000).startsWith("Click Forget again")], ['Click Forget again within 5 seconds to forget "Sleepy Doll".', true]);
 
