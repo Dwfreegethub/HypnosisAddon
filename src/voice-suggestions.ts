@@ -513,14 +513,23 @@ function applyFace(group: FaceGroup, expression: string): FlavorKey | void {
 	if (!setFace(group, expression)) return "face-blocked";
 }
 
-function faceSuggestion(id: FlavorKey, group: FaceGroup, expression: string, examples: string[], patterns: RegExp[], unless?: RegExp[]): Suggestion {
+/** How long a face that is a moment, not a look, stays on (v1.95.6): a moan. */
+export const MOMENT_FACE_MS = 5_000;
+
+function faceSuggestion(id: FlavorKey, group: FaceGroup, expression: string, examples: string[], patterns: RegExp[], unless?: RegExp[], momentMs?: number): Suggestion {
 	return {
 		id,
 		examples,
 		permission: "postureControl",
 		patterns,
 		unless,
-		run: () => applyFace(group, expression),
+		run: () => {
+			const blocked = applyFace(group, expression);
+			// A moan is a moment (DW 2026-12-20: it left her mouth open in the moan). Her mouth goes back
+			// once it is over, only if it still shows the moan: a smile said since stays.
+			if (!blocked && momentMs) setTimeout(() => clearFace(group, expression), momentMs);
+			return blocked;
+		},
 		// Only while it is still this face: a trigger's smile must not undo a pout said since.
 		undo: () => {
 			clearFace(group, expression);
@@ -679,7 +688,7 @@ const FACE_SUGGESTIONS: Suggestion[] = [
 	faceSuggestion("pout", "Mouth", "Pout", ["pout", "pout for me"], [bare("pout")], [NEGATED]),
 	faceSuggestion("moan", "Mouth", "Moan", ["moan for me"], [
 		/\bmoan (?:for me|for us|softly|quietly|for them)\b/,
-	], [NEGATED]),
+	], [NEGATED], MOMENT_FACE_MS),
 	// v1.16.5 (DW 2026-11-22): the rest of BC's mouth, eyebrows and fluids worth asking for.
 	faceSuggestion("frown", "Mouth", "Frown", ["frown"], [bare("frown")], [NEGATED]),
 	faceSuggestion("mouth-sad", "Mouth", "Sad", ["look sad", "you feel sad"], [

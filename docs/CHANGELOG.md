@@ -18,6 +18,19 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-20 (v1.95.6) — the moan face is a moment; a popup line for each speech-rule release
+
+DW: "Moan command leaves the mouth in the open moan position." The moan was a faceSuggestion like smile, held until
+"relax your face" or waking; a moan is a sound, not a look. faceSuggestion takes an optional momentMs; the moan's run sets a
+5 s timer that clears the Mouth only if it still shows Moan (clearFace's `only`), so a smile said meanwhile stays.
+test/face.mjs: on, back after, and a smile said during it stays (the "back" check fails on v1.95.5). Checked in the offline
+playbot too.
+
+DW: "there is nothing in the window to clear the you must call me Mistress". The single release line x-rule-off was labelled
+"you can say no again", with the Mistress wording only as an alternate behind ↺. Now three: x-rule-off-must (under call me
+Mistress), x-rule-off (under never say no), x-rule-off-all ("you may speak freely"). notInTrigger and test/popup.mjs match
+the x-rule-off prefix.
+
 ### Changed 2026-12-20 (v1.95.5) — ready for stable
 
 The weekly dev-to-main release (stable v1.66.3 to v1.95.5). UPDATE_NOTE set for this version: one beep naming the biggest

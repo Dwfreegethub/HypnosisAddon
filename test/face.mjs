@@ -289,6 +289,25 @@ check("a trigger's smile letting go leaves the pout said since", face("Mouth"), 
 faceMod.clearFace("Mouth", "Pout");
 check("  and the pout's own undo puts back what was there before both", face("Mouth"), null);
 
+// --- a moan is a moment (v1.95.6) ---------------------------------------------------------------
+// DW: "moan" left her mouth open in the moan. Failure: the moan face held like a smile, or its end
+// took away a face said since.
+const step = () => { const i = pending.findIndex((t) => t.live && t.ms < 60_000); if (i < 0) return false; pending[i].live = false; pending[i].fn(); return true; };
+const until = (ok) => { for (let g = 0; g < 50 && !ok(); g++) if (!step()) break; return ok(); };
+reset();
+under();
+voice.handleSpokenLine(HYP, "Missy, moan for me");
+check("the moan face comes on", until(() => face("Mouth") === "Moan"), true);
+drain();
+check("  and her mouth goes back once the moan is over", face("Mouth"), null);
+reset();
+under();
+voice.handleSpokenLine(HYP, "Missy, moan for me");
+until(() => face("Mouth") === "Moan");
+voice.handleSpokenLine(HYP, "Missy, smile");
+drain();
+check("a smile said during the moan stays after it", face("Mouth"), "Happy");
+
 // --- a crash mid-trance ------------------------------------------------------------------------------------
 // The expression is saved with her character. Failure: the next load leaves her with the face.
 reset();

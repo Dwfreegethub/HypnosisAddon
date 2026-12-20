@@ -331,7 +331,7 @@ for (const c of cats) for (const it of c.items) for (const phrase of [it.phrase,
 		: it.id === "x-release-all" ? voice.isReleaseAllLine(line)
 		: it.id === "x-mantra" ? !!(await import("./harness-bundle.mjs")).mantra.parseMantra(`Bea, ${line}`)
 		: it.id === "x-mantra-off" ? (await import("./harness-bundle.mjs")).mantra.isMantraRelease(line.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim())
-		: it.id === "x-rule-off" ? !!(await import("./harness-bundle.mjs")).rules.parseRuleRelease(line) || /speak freely/.test(line)
+		: it.id.startsWith("x-rule-off") ? !!(await import("./harness-bundle.mjs")).rules.parseRuleRelease(line) || /speak freely/.test(line)
 		: it.id.startsWith("x-rule-") ? (await import("./harness-bundle.mjs")).rules.parseSpeechRule(`Bea, ${line}`)?.kind === (it.id === "x-rule-must" ? "must" : "ban")
 		: it.id === "x-phantom" ? !!(await import("./harness-bundle.mjs")).phantom.matchPhantomTouch(line)
 		: it.id === "x-see-real" ? (await import("./harness-bundle.mjs")).feelReal.matchFeelReal(line) === "real"
