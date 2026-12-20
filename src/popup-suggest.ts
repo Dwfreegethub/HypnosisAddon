@@ -56,6 +56,9 @@ const FACE_ID = /^(tongue|mouth|lip|smile|grin|smirk|pout|moan|eyes|blush|face|f
 /** Not in voice.ts's table. Each is checked against the real matcher in test/popup.mjs. */
 export const EXTRA_ITEMS: { cat: string; item: SuggestItem }[] = [
 	{ cat: "trance", item: { id: "x-deeper", label: "sink deeper", phrase: "sink deeper", release: false, permission: "", alternates: ["deeper and deeper", "drift deeper"] } },
+	// v1.88.0 (DW): counting down deeper, then "five", "four"... "one" typed, no name needed; and the depth check.
+	{ cat: "trance", item: { id: "x-deeper-count", label: "as I count down from five you will sink deeper (then say five, four... one; once every 10 minutes)", phrase: "as I count down from five you will sink deeper", release: false, permission: "", alternates: ["I will count you down from ten"] } },
+	{ cat: "trance", item: { id: "x-depth-ask", label: "how deep are you? (they answer aloud)", phrase: "how deep are you?", release: false, permission: "", alternates: ["how far under are you?"] } },
 	{ cat: "trance", item: { id: "x-walk", label: "walk with me (stay under, on your feet)", phrase: "walk with me", release: false, permission: "", alternates: [] } },
 	{ cat: "trance", item: { id: "x-still", label: "be still (back to the full trance)", phrase: "be still", release: false, permission: "", alternates: [] } },
 	// v1.19.2 (DW): carrying a suggestion past waking was typed-only until now.
@@ -133,7 +136,7 @@ export function suggestCategories(): SuggestCategory[] {
 
 /** Changes the trance itself, which a trigger cannot hold (voice.ts: "A trigger cannot hold a
  * deepening"; walk, still and wake are session moves, not actions). */
-const TRANCE_MOVES = new Set(["x-deeper", "x-walk", "x-still", "x-wake", "x-wake-count"]);
+const TRANCE_MOVES = new Set(["x-deeper", "x-deeper-count", "x-depth-ask", "x-walk", "x-still", "x-wake", "x-wake-count"]);
 /** Aimed at the hypnotist ("kiss me"): voice.ts "a trigger can't aim at a person yet". */
 const AIMED_AT_YOU = new Set(["x-kiss-me", "x-fuck-me", "x-suck-strapon", "x-hug-me"]);
 /** Single wordings a recording reads differently: a bare "moan" is not kept.

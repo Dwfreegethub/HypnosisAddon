@@ -258,7 +258,12 @@ function progressBand(chance: number): string {
 	return "almost under";
 }
 
-function depthBand(depth: number): string {
+/** Her band now, for "how deep are you?" (v1.88.0, depth-check.ts). */
+export function currentDepthBand(): string {
+	return depthBand(session.depth);
+}
+
+export function depthBand(depth: number): string {
 	if (depth < 25) return "lightly under";
 	if (depth < 60) return "deeply under";
 	return "very deep";
@@ -578,6 +583,7 @@ export function isCountingUp(sender?: number): boolean {
 /** Start a count of `total`. False when she isn't under with them. */
 export function startCountUp(sender: number, total: number): boolean {
 	if (session.phase !== "Hypnotized" || session.hypnotistId !== sender) return false;
+	countingDown = null;
 	counting = { by: sender, total, done: 0, start: session.depth, lastAt: Date.now() };
 	log(`session: count up to ${total} from depth ${session.depth}`);
 	return true;
@@ -620,6 +626,7 @@ function clearSessionEffects(): void {
 function endSession(reason: string, quiet = false, expiry?: Expiry, fraction = false): void {
 	clearTimers();
 	counting = null;
+	countingDown = null;
 	const had = session.phase === "Hypnotized";
 	const hypnotist = session.hypnotistId;
 	if (had) fractionTranceEnded(hypnotist, fraction);
@@ -1098,9 +1105,70 @@ function setTranceStance(choice: SessionChoice): void {
 	else struggleReporter?.(hypnotist, outcome);
 }
 
+// --- Counting her down, deeper (v1.88.0, DW 2026-12-20; count-wake.ts) ---------------------------
+// "As I count down from five you will sink deeper", then "five", "four"... "one". The numbers build it;
+// on "one" it is one deepening roll with a bonus: +15, or +30 while she is fighting (most of the
+// fighting penalty back). DW: better than a plain "deeper", above all on someone fighting, and rarer:
+// one countdown every 10 minutes. The other rules stand: her "deepest I go", a suggestion that
+// landed since the last deepening, and a miss while fighting still lets her struggle.
+export const COUNT_DOWN_BONUS = 15;
+export const COUNT_DOWN_FIGHT_BONUS = 30;
+export const COUNT_DOWN_REST_MS = 10 * 60_000;
+let countingDown: { by: number; from: number; last: number; lastAt: number } | null = null;
+
+function countDownBonus(): number {
+	return session.choice === "fight" ? COUNT_DOWN_FIGHT_BONUS : COUNT_DOWN_BONUS;
+}
+
+/** Is `sender` counting her down now? Dropped here after COUNT_STALE_MS with no number. */
+export function isCountingDown(sender?: number): boolean {
+	if (countingDown && (session.phase !== "Hypnotized" || session.hypnotistId !== countingDown.by || Date.now() - countingDown.lastAt > COUNT_STALE_MS)) {
+		log(`session: countdown dropped at ${countingDown.last}`);
+		countingDown = null;
+	}
+	return !!countingDown && (sender === undefined || countingDown.by === sender);
+}
+
+/** Why a countdown cannot start now, or null when it can. "rest" carries the minutes left. */
+export type CountDownRefusal = { kind: "never" | "ceiling" | "needs-command" } | { kind: "rest"; minutes: number };
+function countDownCheck(): CountDownRefusal | null {
+	if (ceilingDepth() == null) return { kind: "never" };
+	const pulling = isRisingGently();
+	const cap = ceilingDepth() ?? 0;
+	if (session.depth >= cap && !pulling) return { kind: "ceiling" };
+	const wait = session.lastCountDownAt + COUNT_DOWN_REST_MS - Date.now();
+	if (session.lastCountDownAt && wait > 0) return { kind: "rest", minutes: Math.ceil(wait / 60_000) };
+	if (!session.landedSinceDeepen && !pulling) return { kind: "needs-command" };
+	return null;
+}
+
+/** Start counting her down from `from`. Null when it started; otherwise why not. The caller has
+ * checked that she is under with `sender` and that the line named her. */
+export function startCountDown(sender: number, from: number): CountDownRefusal | null {
+	const no = countDownCheck();
+	if (no) return no;
+	counting = null;
+	countingDown = { by: sender, from, last: from + 1, lastAt: Date.now() };
+	log(`session: counting down from ${from}, depth ${session.depth}`);
+	return null;
+}
+
+/** Number `n` of the countdown. "step": a number on the way; the outcome of the roll on "one";
+ * "ignored": no countdown from them, or not a number below the last one said. */
+export function countDownStep(sender: number, n: number): "step" | "ignored" | DeepenOutcome {
+	if (!isCountingDown(sender) || !countingDown || n >= countingDown.last || n < 1) return "ignored";
+	if (n > 1) {
+		countingDown.last = n;
+		countingDown.lastAt = Date.now();
+		return "step";
+	}
+	countingDown = null;
+	return tryDeepen(sender, true);
+}
+
 /** One "sink deeper" from `sender`. The caller has checked that they are her hypnotist and that
  * the line named her. Returns what happened; voice.ts does the telling. */
-export function tryDeepen(sender: number): DeepenOutcome {
+export function tryDeepen(sender: number, countdown = false): DeepenOutcome {
 	const cap = ceilingDepth();
 	if (cap == null) return { kind: "never" };
 	// On her way up (v1.38.0) the hypnotist has minutes, not a whole trance: no suggestion needed
@@ -1108,14 +1176,20 @@ export function tryDeepen(sender: number): DeepenOutcome {
 	// the chance is lower.
 	const pulling = isRisingGently();
 	if (session.depth >= cap && !pulling) return { kind: "ceiling" };
-	const wait = session.lastDeepenAt + DEEPEN_COOLDOWN_MS - Date.now();
-	if (session.lastDeepenAt && wait > 0) return { kind: "cooldown", seconds: Math.ceil(wait / 1000) };
-	if (!session.landedSinceDeepen && !pulling) return { kind: "needs-command" };
-	const chance = pulling ? Math.max(PULLBACK_FLOOR, deepenChance(sender) - PULLBACK_PENALTY) : deepenChance(sender);
+	// A countdown's own rest and its "a suggestion first" were checked when it started (countDownCheck);
+	// the minute between plain deepenings does not apply to it.
+	if (!countdown) {
+		const wait = session.lastDeepenAt + DEEPEN_COOLDOWN_MS - Date.now();
+		if (session.lastDeepenAt && wait > 0) return { kind: "cooldown", seconds: Math.ceil(wait / 1000) };
+		if (!session.landedSinceDeepen && !pulling) return { kind: "needs-command" };
+	}
+	const base = pulling ? Math.max(PULLBACK_FLOOR, deepenChance(sender) - PULLBACK_PENALTY) : deepenChance(sender);
+	const chance = countdown ? Math.min(100, base + countDownBonus()) : base;
 	const roll = Math.random() * 100;
 	session.lastDeepenAt = Date.now();
+	if (countdown) session.lastCountDownAt = Date.now();
 	session.landedSinceDeepen = false;
-	log(`deepen from ${session.depth}: chance ${chance.toFixed(1)}, roll ${roll.toFixed(1)}`);
+	log(`deepen${countdown ? " (countdown)" : ""} from ${session.depth}: chance ${chance.toFixed(1)}, roll ${roll.toFixed(1)}`);
 	if (roll < chance) {
 		const [, lo, hi] = deepenStep(session.depth);
 		const bonus = deepenBonus(sender);

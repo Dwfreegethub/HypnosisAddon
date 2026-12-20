@@ -296,6 +296,8 @@ for (const c of cats) for (const it of c.items) for (const phrase of [it.phrase,
 	const ok = it.id === "x-wake" ? voice.isWakeLine(line)
 		: it.id === "x-wake-count" ? (await import("./harness-bundle.mjs")).countWake.countStart(line.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim()) > 0
 		: it.id === "x-deeper" ? voice.isDeepeningLine(line)
+		: it.id === "x-deeper-count" ? (await import("./harness-bundle.mjs")).countWake.countDownStart(line.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim()) > 0
+		: it.id === "x-depth-ask" ? (await import("./harness-bundle.mjs")).depthCheck.isDepthQuestion(line.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim())
 		: it.id === "x-walk" ? voice.walkingLineKind(line) === "enter"
 		: it.id === "x-still" ? voice.walkingLineKind(line) === "leave"
 		: it.id.startsWith("x-touch-block") || it.id.startsWith("x-touch-release") ? !!voice.matchBodyPartCommand(line)

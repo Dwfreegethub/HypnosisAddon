@@ -148,6 +148,9 @@ function vocabularyLines(): HelpLine[] {
 	lines.push(dim("   always allowed, gated by no permission."));
 	lines.push(body(`"on the count of five you will wake up", then "one", "two"... — each`));
 	lines.push(dim("   number lifts them a share; the last wakes them. No deepening meanwhile."));
+	lines.push(body(`"as I count down from five you will sink deeper", then "five"... "one"`));
+	lines.push(dim("   — one deepening roll on one, a better chance; once every 10 minutes."));
+	lines.push(body(`"how deep are you?" — she answers aloud; you are told her band.`));
 	lines.push(body(`"everything I said is gone" · "clean slate" — all she was told comes`));
 	lines.push(dim("   off, as the safeword would; she stays under, triggers stay."));
 	lines.push(body(`"walk with me" · "be still" — walking trance: still under, but on`));
@@ -287,6 +290,10 @@ function depthTrustLines(): HelpLine[] {
 		body("Your trust, their skill, arousal, how long you have been under and"),
 		body("your answer all count; the deeper you are, the harder."),
 		body("A minute apart, with a suggestion that landed in between."),
+		body('Counted down: "Missy, as I count down from five you will sink'),
+		body('deeper", then "five"... "one". One roll on "one", +15 (+30 if you'),
+		body("are fighting). Once every 10 minutes."),
+		body('"Missy, how deep are you?": you answer aloud, in your own words.'),
 		gap(),
 		head("Finding what others planted"),
 		body('"Missy, what has been planted in you?" while she is under with you:'),

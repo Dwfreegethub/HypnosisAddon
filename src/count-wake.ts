@@ -59,3 +59,21 @@ export function countNumber(text: string): number {
 export function countDepth(start: number, n: number, total: number): number {
 	return Math.max(0, Math.round(start * (1 - n / total)));
 }
+
+// --- Counting her down, deeper (v1.88.0, DW 2026-12-20, job17 item 14) ---------------------------
+// "Missy, as I count down from five you will sink deeper", then "five", "four"... "one". The numbers
+// only build it: on the last one ("one") it is ONE deepening roll, with a bonus (session.ts). DW: it
+// works a little better than a plain "deeper", more so on someone fighting, and is used less often.
+
+// "count (you) down from five", "counting backwards from 10", "count down from five to one".
+const DOWN_START = new RegExp(String.raw`\bcount(?:ing)? (?:you |her |him |them )?(?:down|backwards?|back down) from ${NUM}\b`);
+
+/** "as I count down from five you will sink deeper" (already normalized) -> 5, or 0. Not when it
+ * says to wake: counting down to waking is not a deepening. */
+export function countDownStart(text: string): number {
+	if (WAKES.test(text)) return 0;
+	const m = DOWN_START.exec(text);
+	if (!m) return 0;
+	const n = value(m[1]);
+	return n >= COUNT_MIN && n <= COUNT_MAX ? n : 0;
+}

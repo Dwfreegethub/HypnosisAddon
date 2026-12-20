@@ -18,6 +18,27 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-20 (v1.88.0) — Counting her down, deeper; "how deep are you?"
+
+DW job17 items 14 and 15 (2026-12-20). DW's framing of the countdown: it works slightly better, especially on someone fighting,
+and the cost is that it can't be used as often. DW's choices: one roll at the end (not a sure share per number, which is what the
+count UP does); +15, +30 while she fights (most of the -25 fighting stance back); one countdown every 10 minutes (DW picked the
++15/+30 option but with 10 minutes, not the 5 offered). The parsing sits in count-wake.ts beside the count up (`countDownStart`,
+"count (you) down / backwards from N", never with a wake word, 2–10); the state and roll in session.ts (`startCountDown`,
+`countDownStep`, `tryDeepen(sender, countdown)`), with the rest on the session (`lastCountDownAt`). Checked when it starts, so the
+hypnotist hears at once: her "deepest I go", the 10-minute rest, and the existing "a suggestion landed since the last deepening".
+The plain minute between deepenings does not apply to the countdown's roll. A miss while fighting still struggles, as a plain miss
+does. "Deeper and deeper" between the numbers is patter, not a second roll; a count up replaces a countdown; 2 minutes with no
+number drops it, as the count up.
+
+The depth check (depth-check.ts) answers aloud as an emote from her own client (DW: "She says it in the room"), from three line
+pools by band, so it never shows a number (the bands-only rule). tellRoom now returns whether the line went out, so with her room
+voice off she sees the answer privately instead. Only the hypnotist she is under with gets an answer; anyone else who names her is
+told why. One room answer per 30 seconds against spamming the room; the hypnotist is told the band every time.
+
+Also fixed in passing: the wiki's What-to-Say deepening row still said a deepening never unlocks earned-only features, which has
+been untrue since v1.60.0 (Part D).
+
 ### Added 2026-12-19 (v1.87.0) — A trigger that works only in certain moments
 
 DW job17 item 9 (2026-12-19). A new entry in the trigger-options table, `moment`, read and checked in the new leaf trigger-moment.ts.

@@ -109,6 +109,11 @@ import {
 	isHypnotized,
 	dropIntoTrance,
 	tryDeepen,
+	type DeepenOutcome,
+	isCountingDown,
+	startCountDown,
+	countDownStep,
+	currentDepthBand,
 	isCountingUp,
 	startCountUp,
 	countUpStep,
@@ -126,10 +131,11 @@ import { parseSpeechRule, parseRuleRelease, ruleActionId, applyRule, removeRule,
 import { parseMustSay, isSpeakFreely, mustSayActionId, requireSay, clearMustSay, currentMustSay } from "./must-say";
 import { matchPet, isPetRelease, petActionId, describePet, petLine, applyPet, releasePet, currentPet, PET_PREFIX } from "./pet-speech";
 import { depthAllows, depthRefusal, tierOf, tierLabel, gateFor } from "./depth";
-import { flavor, announce, announceBodyPartApplied, gentleRiseLine } from "./flavor";
-import { countStart, countNumber } from "./count-wake";
+import { flavor, announce, announceBodyPartApplied, gentleRiseLine, countSinkLine } from "./flavor";
+import { countStart, countNumber, countDownStart } from "./count-wake";
+import { isDepthQuestion, depthAnswer } from "./depth-check";
 import { isHardLimited, HARD_LIMIT_WORDS } from "./hard-limits";
-import { tellPlayer } from "./notify";
+import { tellPlayer, tellRoom, fillTokens } from "./notify";
 import { splitEnd, untilText } from "./end-cue";
 import { startEnd, forgetEndOf, noteEndAct, noteEndArrival, checkEndTimes, makeEndRule, startTriggerEnd, forgetTriggerEnd, registerTriggerHoldRelease } from "./end-watch";
 import { matchSeeIllusion, SEE_PREFIX } from "./see";
@@ -2722,7 +2728,18 @@ function handleDeepening(sender: number, line: string): boolean {
 		tellHypnotist(sender, "[deepen] You are counting them up. Finish the count first, or let it lapse (2 minutes without a number).");
 		return true;
 	}
-	const r = tryDeepen(sender);
+	// Counting her down (v1.88.0): "deeper and deeper" between the numbers is part of the count.
+	if (isCountingDown(sender)) {
+		log(`deepening line from ${sender} during their countdown: part of the count`);
+		return true;
+	}
+	reportDeepen(sender, tryDeepen(sender));
+	return true;
+}
+
+/** What a deepening try did, told to her, the room and the hypnotist. A plain "deeper" and the end of
+ * a countdown (v1.88.0) share it. */
+function reportDeepen(sender: number, r: DeepenOutcome): void {
 	switch (r.kind) {
 		case "deeper":
 			pulse();
@@ -2754,6 +2771,70 @@ function handleDeepening(sender: number, line: string): boolean {
 			tellHypnotist(sender, "[deepen] Give them a suggestion to follow first; the last deepening needs something to settle on.");
 			break;
 	}
+}
+
+/** Counting her down, deeper (v1.88.0, count-wake.ts): "Missy, as I count down from five you will sink
+ * deeper" starts it; then a line from them opening with a lower number is a step, no name needed, and
+ * "one" is the roll. Before the wake words and the pacing, like the count up. */
+function handleCountDeeper(sender: number, content: string): boolean {
+	const text = normalize(content);
+	if (!text) return false;
+	const from = countDownStart(text);
+	if (from) {
+		if (!mentionsAnyName(content, playerOwnNames())) return false;
+		if (!isSessionActiveWith(sender) || !isHypnotized()) {
+			log(`heard a countdown from ${sender} but she is not under with them`);
+			return true;
+		}
+		if (isRecording() || rereadingRest) {
+			tellHypnotist(sender, "[deepen] A trigger cannot hold a countdown. Count them down while they are under, with no trigger being set.");
+			return true;
+		}
+		const no = startCountDown(sender, from);
+		if (!no) {
+			tellHypnotist(
+				sender,
+				`[deepen] Counting them down from ${from}: say each number, and at one they sink, with a better chance than a plain "deeper". "Deeper and deeper" between the numbers is part of the count. One countdown every 10 minutes.`,
+			);
+			tellPlayer(countSinkLine());
+		} else if (no.kind === "rest")
+			tellHypnotist(sender, `[deepen] Their last countdown is still settling: one every 10 minutes. Try again in ${no.minutes} min, or use a plain "deeper".`);
+		else if (no.kind === "needs-command") reportDeepen(sender, { kind: "needs-command" });
+		else reportDeepen(sender, { kind: no.kind });
+		return true;
+	}
+	if (!isCountingDown(sender)) return false;
+	const n = countNumber(text);
+	if (!n) return false;
+	const r = countDownStep(sender, n);
+	if (r === "ignored") return false;
+	if (r === "step") tellPlayer(countSinkLine());
+	else reportDeepen(sender, r);
+	return true;
+}
+
+/** "Missy, how deep are you?" (v1.88.0, depth-check.ts): she answers aloud, in character, from her
+ * band; the hypnotist is told the band. Only the one she is under with may ask. At most one room
+ * answer every 30 seconds, so it cannot be used to spam the room; the hypnotist is told every time. */
+let lastDepthAnswerAt = 0;
+const DEPTH_ANSWER_REST_MS = 30_000;
+function handleDepthQuestion(sender: number, content: string): boolean {
+	if (!isDepthQuestion(normalize(content)) || !mentionsAnyName(content, playerOwnNames())) return false;
+	if (!isHypnotized()) {
+		tellHypnotist(sender, "[depth] They are not in trance.");
+		return true;
+	}
+	if (!isSessionActiveWith(sender)) {
+		tellHypnotist(sender, "[depth] Only the one who has them under can ask that.");
+		return true;
+	}
+	const band = currentDepthBand();
+	if (Date.now() - lastDepthAnswerAt >= DEPTH_ANSWER_REST_MS) {
+		lastDepthAnswerAt = Date.now();
+		const said = fillTokens(depthAnswer(band));
+		if (!tellRoom(said)) tellPlayer(`You answer without meaning to: ${said}`);
+	}
+	tellHypnotist(sender, `[depth] They are ${band}.`);
 	return true;
 }
 
@@ -3442,6 +3523,8 @@ function readSpokenLine(sender: number, content: string): void {
 
 	if (isGroupLineForMe(sender, line)) return;
 	if (handleCountWake(sender, line)) return;
+	if (handleCountDeeper(sender, line)) return;
+	if (handleDepthQuestion(sender, line)) return;
 	if (handleWakeLine(sender, line)) return;
 	if (shouldPace(sender, line)) {
 		enqueueCommand(sender, line);

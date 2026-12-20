@@ -110,6 +110,8 @@ Once you are under, the hypnotist can take you deeper by saying *"Missy, sink de
 
 **It counts for everything** (since v1.60.0), triggers and illusions included, for [someone you let use them](Depth-and-Trust#lasting-effects-who-may-use-them). A trigger cannot hold a deepening; the instant drop (*"...you will drop into trance"*) is a trigger's way under.
 
+**Counting you down** (since v1.88.0): *"Missy, as I count down from five you will sink deeper"*, then *"five"*, *"four"*… *"one"*. The numbers build it, and *"one"* is a single deepening roll as above, **+15**, or **+30 while you are fighting**. It can be used **once every 10 minutes**. A miss while you fight still lets you push up.
+
 See [What to Say](What-to-Say#going-deeper-mid-trance) for the phrases.
 
 ---

@@ -8,6 +8,13 @@ The newest things you can do with ECHS, with lines to try. The **bold** part of 
 
 ## December 2026
 
+### 🔥 Count her down, and ask how deep she is
+* *"Missy, **as I count down from five you will sink deeper**"*, then *"five… four… three… two… one"*
+* On *one* she sinks, with a better chance than a plain *"sink deeper"*, and much better if she's fighting it. Once every 10 minutes
+* *"Missy, **how deep are you?**"*: she answers aloud in her own dreamy words, and you're told how deep she is
+
+**Full details:** [Going deeper mid-trance](What-to-Say#going-deeper-mid-trance)
+
 ### ✨ Triggers for certain moments
 * *"Missy, this trigger **only works while you kneel**"*, or on all fours, or with your arms behind your back
 * *"Missy, this trigger **only works at night**"*: 10pm to 6am on her own clock. Or in the morning, during the day…

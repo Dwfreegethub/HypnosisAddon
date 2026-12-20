@@ -96,10 +96,11 @@ function waitForChatLog(): void {
  * Deliberately routed through BC's own ChatRoomSendEmote rather than building the packet
  * ourselves: it honours the owner rule that can block emotes, which is somebody's consent
  * setting and not ours to step around. */
-export function tellRoom(message: string): void {
-	if (!roomVoice()) return;
-	if (typeof ChatRoomSendEmote !== "function" || typeof ServerPlayerIsInChatRoom !== "function") return;
-	if (!ServerPlayerIsInChatRoom()) return;
+/** True when the line went out; false when the room voice is off or she is not in a room. */
+export function tellRoom(message: string): boolean {
+	if (!roomVoice()) return false;
+	if (typeof ChatRoomSendEmote !== "function" || typeof ServerPlayerIsInChatRoom !== "function") return false;
+	if (!ServerPlayerIsInChatRoom()) return false;
 	noteRoomLine(message);
 	try {
 		// The leading "**" is load-bearing, not decoration. BC prepends the sender's name to
@@ -109,8 +110,10 @@ export function tellRoom(message: string): void {
 		// verbatim and add no name of its own, so the one we placed stands alone. This was
 		// Known Bug #5; verified against R131's ChatRoomSendEmote + emote display processor.
 		ChatRoomSendEmote(`**${message}`);
+		return true;
 	} catch (err) {
 		warn("could not emote to the room:", err);
+		return false;
 	}
 }
 

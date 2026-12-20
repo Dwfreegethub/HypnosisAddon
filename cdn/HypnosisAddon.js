@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.87.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.88.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -4692,14 +4692,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }, CHAT_LOG_POLL_MS);
   }
   function tellRoom(message) {
-    if (!roomVoice()) return;
-    if (typeof ChatRoomSendEmote !== "function" || typeof ServerPlayerIsInChatRoom !== "function") return;
-    if (!ServerPlayerIsInChatRoom()) return;
+    if (!roomVoice()) return false;
+    if (typeof ChatRoomSendEmote !== "function" || typeof ServerPlayerIsInChatRoom !== "function") return false;
+    if (!ServerPlayerIsInChatRoom()) return false;
     noteRoomLine(message);
     try {
       ChatRoomSendEmote(`**${message}`);
+      return true;
     } catch (err) {
       warn("could not emote to the room:", err);
+      return false;
     }
   }
   function noteRoomLine(message) {
@@ -5102,6 +5104,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       "You let go of the calm a little at a time, and begin to drift slowly upward.",
       "Slowly, gently, you start to rise. There is no hurry.",
       "You start the long, soft climb back up, one breath at a time."
+    ]);
+  }
+  function countSinkLine() {
+    return pick2([
+      "Down... a little further with the number.",
+      "Each number draws you lower, softer, quieter.",
+      "Sinking with the count. Nothing to do but listen.",
+      "Lower... and the next number will take you lower still."
     ]);
   }
   function gentleRiseLine() {
@@ -8516,7 +8526,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.87.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.88.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -8571,7 +8581,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.87.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.88.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -10923,7 +10933,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function countDepth(start, n, total) {
     return Math.max(0, Math.round(start * (1 - n / total)));
   }
-  var COUNT_STALE_MS, COUNT_MIN, COUNT_MAX, WORDS3, NUM2, START, WAKES;
+  function countDownStart(text2) {
+    if (WAKES.test(text2)) return 0;
+    const m = DOWN_START.exec(text2);
+    if (!m) return 0;
+    const n = value(m[1]);
+    return n >= COUNT_MIN && n <= COUNT_MAX ? n : 0;
+  }
+  var COUNT_STALE_MS, COUNT_MIN, COUNT_MAX, WORDS3, NUM2, START, WAKES, DOWN_START;
   var init_count_wake = __esm({
     "src/count-wake.ts"() {
       "use strict";
@@ -10948,6 +10965,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         new RegExp(String.raw`\b(?:i ll|i will|i am going to|i m going to|im going to|let me|as i|when i|while i|i) count (?:you )?(?:up )?(?:from (?:one|1|zero|0) )?(?:up )?to ${NUM2}\b`)
       ];
       WAKES = /\b(?:wake|wakes|waking|awake|awaken|come up|come back|surface|open your eyes|eyes open)\b/;
+      DOWN_START = new RegExp(String.raw`\bcount(?:ing)? (?:you |her |him |them )?(?:down|backwards?|back down) from ${NUM2}\b`);
     }
   });
 
@@ -10964,6 +10982,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       hypnotizedAt: 0,
       lastDeepenAt: 0,
       landedSinceDeepen: true,
+      lastCountDownAt: 0,
       lastStruggleAt: 0,
       promptName: "",
       promptExpiresAt: 0,
@@ -11578,6 +11597,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (chance < 50) return "more relaxed";
     return "almost under";
   }
+  function currentDepthBand() {
+    return depthBand(session.depth);
+  }
   function depthBand(depth) {
     if (depth < 25) return "lightly under";
     if (depth < 60) return "deeply under";
@@ -11776,6 +11798,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function startCountUp(sender, total) {
     if (session.phase !== "Hypnotized" || session.hypnotistId !== sender) return false;
+    countingDown = null;
     counting = { by: sender, total, done: 0, start: session.depth, lastAt: Date.now() };
     log(`session: count up to ${total} from depth ${session.depth}`);
     return true;
@@ -11807,6 +11830,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function endSession(reason, quiet = false, expiry, fraction = false) {
     clearTimers();
     counting = null;
+    countingDown = null;
     const had = session.phase === "Hypnotized";
     const hypnotist = session.hypnotistId;
     if (had) fractionTranceEnded(hypnotist, fraction);
@@ -12069,19 +12093,61 @@ One of mods you are using is using an old version of SDK. It will work for now b
     else if (outcome.kind === "held") notify("You push against it, and it holds you where you are.");
     else struggleReporter?.(hypnotist, outcome);
   }
-  function tryDeepen(sender) {
+  function countDownBonus() {
+    return session.choice === "fight" ? COUNT_DOWN_FIGHT_BONUS : COUNT_DOWN_BONUS;
+  }
+  function isCountingDown(sender) {
+    if (countingDown && (session.phase !== "Hypnotized" || session.hypnotistId !== countingDown.by || Date.now() - countingDown.lastAt > COUNT_STALE_MS)) {
+      log(`session: countdown dropped at ${countingDown.last}`);
+      countingDown = null;
+    }
+    return !!countingDown && (sender === void 0 || countingDown.by === sender);
+  }
+  function countDownCheck() {
+    if (ceilingDepth() == null) return { kind: "never" };
+    const pulling = isRisingGently();
+    const cap = ceilingDepth() ?? 0;
+    if (session.depth >= cap && !pulling) return { kind: "ceiling" };
+    const wait = session.lastCountDownAt + COUNT_DOWN_REST_MS - Date.now();
+    if (session.lastCountDownAt && wait > 0) return { kind: "rest", minutes: Math.ceil(wait / 6e4) };
+    if (!session.landedSinceDeepen && !pulling) return { kind: "needs-command" };
+    return null;
+  }
+  function startCountDown(sender, from) {
+    const no = countDownCheck();
+    if (no) return no;
+    counting = null;
+    countingDown = { by: sender, from, last: from + 1, lastAt: Date.now() };
+    log(`session: counting down from ${from}, depth ${session.depth}`);
+    return null;
+  }
+  function countDownStep(sender, n) {
+    if (!isCountingDown(sender) || !countingDown || n >= countingDown.last || n < 1) return "ignored";
+    if (n > 1) {
+      countingDown.last = n;
+      countingDown.lastAt = Date.now();
+      return "step";
+    }
+    countingDown = null;
+    return tryDeepen(sender, true);
+  }
+  function tryDeepen(sender, countdown = false) {
     const cap = ceilingDepth();
     if (cap == null) return { kind: "never" };
     const pulling = isRisingGently();
     if (session.depth >= cap && !pulling) return { kind: "ceiling" };
-    const wait = session.lastDeepenAt + DEEPEN_COOLDOWN_MS - Date.now();
-    if (session.lastDeepenAt && wait > 0) return { kind: "cooldown", seconds: Math.ceil(wait / 1e3) };
-    if (!session.landedSinceDeepen && !pulling) return { kind: "needs-command" };
-    const chance = pulling ? Math.max(PULLBACK_FLOOR, deepenChance(sender) - PULLBACK_PENALTY) : deepenChance(sender);
+    if (!countdown) {
+      const wait = session.lastDeepenAt + DEEPEN_COOLDOWN_MS - Date.now();
+      if (session.lastDeepenAt && wait > 0) return { kind: "cooldown", seconds: Math.ceil(wait / 1e3) };
+      if (!session.landedSinceDeepen && !pulling) return { kind: "needs-command" };
+    }
+    const base = pulling ? Math.max(PULLBACK_FLOOR, deepenChance(sender) - PULLBACK_PENALTY) : deepenChance(sender);
+    const chance = countdown ? Math.min(100, base + countDownBonus()) : base;
     const roll = Math.random() * 100;
     session.lastDeepenAt = Date.now();
+    if (countdown) session.lastCountDownAt = Date.now();
     session.landedSinceDeepen = false;
-    log(`deepen from ${session.depth}: chance ${chance.toFixed(1)}, roll ${roll.toFixed(1)}`);
+    log(`deepen${countdown ? " (countdown)" : ""} from ${session.depth}: chance ${chance.toFixed(1)}, roll ${roll.toFixed(1)}`);
     if (roll < chance) {
       const [, lo, hi] = deepenStep(session.depth);
       const bonus = deepenBonus(sender);
@@ -12745,7 +12811,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       safewordByHypnotist(sender);
     });
   }
-  var PROMPT_TIMEOUT_MS, maxAttempts, COOLDOWN_MS, timeoutMinutes, sessionTimeoutMs, GENTLE_WAKE_MS, PULLBACK_PENALTY, PULLBACK_FLOOR, EXTEND_ASK_MS, SELF_WAKE_MAX_DEPTH, TRANCE_ABSENCE_GRACE_MS, INDUCTION_ABSENCE_GRACE_MS, PRESENCE_POLL_MS, RP_MIN_LENGTH, promptTimer, windowTimer, sessionTimer, cooldownTimer, extendAskUntil, extendTimer, risingTimer, rising, hypnotistGoneSince, handingOver, presenceTimer, sessionEndsAt, PERSIST_HEARTBEAT_MS, persistTimer, sentGates, counting, TRUST_LINE, DEEPEN_COOLDOWN_MS, struggleReporter, STRUGGLE_COOLDOWN_MS;
+  var PROMPT_TIMEOUT_MS, maxAttempts, COOLDOWN_MS, timeoutMinutes, sessionTimeoutMs, GENTLE_WAKE_MS, PULLBACK_PENALTY, PULLBACK_FLOOR, EXTEND_ASK_MS, SELF_WAKE_MAX_DEPTH, TRANCE_ABSENCE_GRACE_MS, INDUCTION_ABSENCE_GRACE_MS, PRESENCE_POLL_MS, RP_MIN_LENGTH, promptTimer, windowTimer, sessionTimer, cooldownTimer, extendAskUntil, extendTimer, risingTimer, rising, hypnotistGoneSince, handingOver, presenceTimer, sessionEndsAt, PERSIST_HEARTBEAT_MS, persistTimer, sentGates, counting, TRUST_LINE, DEEPEN_COOLDOWN_MS, struggleReporter, STRUGGLE_COOLDOWN_MS, COUNT_DOWN_BONUS, COUNT_DOWN_FIGHT_BONUS, COUNT_DOWN_REST_MS, countingDown;
   var init_session = __esm({
     "src/session.ts"() {
       "use strict";
@@ -12817,6 +12883,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       DEEPEN_COOLDOWN_MS = 6e4;
       struggleReporter = null;
       STRUGGLE_COOLDOWN_MS = 6e4;
+      COUNT_DOWN_BONUS = 15;
+      COUNT_DOWN_FIGHT_BONUS = 30;
+      COUNT_DOWN_REST_MS = 10 * 6e4;
+      countingDown = null;
     }
   });
 
@@ -14421,7 +14491,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.87.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.88.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -19007,6 +19077,43 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/depth-check.ts
+  function isDepthQuestion(text2) {
+    return ASK.some((p) => p.test(text2));
+  }
+  function depthAnswer(band) {
+    const lines2 = ANSWERS[band] ?? ANSWERS["deeply under"];
+    return lines2[Math.floor(Math.random() * lines2.length)];
+  }
+  var ASK, ANSWERS;
+  var init_depth_check = __esm({
+    "src/depth-check.ts"() {
+      "use strict";
+      ASK = [
+        /\bhow (?:deep|far down|far under|deeply under|far gone) (?:are you|do you feel|have you gone|did you go|did you sink|have you sunk|is your trance)\b/,
+        /\bhow deep (?:is your trance|are you now|are you right now|in trance are you)\b/,
+        /\btell me how deep you are\b/
+      ];
+      ANSWERS = {
+        "lightly under": [
+          '{name} murmurs, "Under... just a little... still drifting..."',
+          '{name} answers softly, "Not so deep yet... floating..."',
+          `{name} says slowly, "A little way down... it's nice..."`
+        ],
+        "deeply under": [
+          '{name} answers, slow and far away, "Deep... so deep..."',
+          '{name} murmurs, "Deep... everything is quiet..."',
+          `{name}'s answer comes slowly, "Deep down... sinking..."`
+        ],
+        "very deep": [
+          '{name} barely stirs, and breathes, "So... very... deep..."',
+          `{name}'s voice is almost nothing, "Deeper than... anything..."`,
+          '{name} answers from very far away, "All the way... down..."'
+        ]
+      };
+    }
+  });
+
   // src/end-cue.ts
   function untilText(raw) {
     return UNTIL.exec(raw)?.[0] ?? "";
@@ -21435,7 +21542,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       tellHypnotist2(sender, "[deepen] You are counting them up. Finish the count first, or let it lapse (2 minutes without a number).");
       return true;
     }
-    const r = tryDeepen(sender);
+    if (isCountingDown(sender)) {
+      log(`deepening line from ${sender} during their countdown: part of the count`);
+      return true;
+    }
+    reportDeepen(sender, tryDeepen(sender));
+    return true;
+  }
+  function reportDeepen(sender, r) {
     switch (r.kind) {
       case "deeper":
         pulse();
@@ -21466,6 +21580,60 @@ One of mods you are using is using an old version of SDK. It will work for now b
         tellHypnotist2(sender, "[deepen] Give them a suggestion to follow first; the last deepening needs something to settle on.");
         break;
     }
+  }
+  function handleCountDeeper(sender, content) {
+    const text2 = normalize(content);
+    if (!text2) return false;
+    const from = countDownStart(text2);
+    if (from) {
+      if (!mentionsAnyName(content, playerOwnNames())) return false;
+      if (!isSessionActiveWith(sender) || !isHypnotized()) {
+        log(`heard a countdown from ${sender} but she is not under with them`);
+        return true;
+      }
+      if (isRecording() || rereadingRest) {
+        tellHypnotist2(sender, "[deepen] A trigger cannot hold a countdown. Count them down while they are under, with no trigger being set.");
+        return true;
+      }
+      const no = startCountDown(sender, from);
+      if (!no) {
+        tellHypnotist2(
+          sender,
+          `[deepen] Counting them down from ${from}: say each number, and at one they sink, with a better chance than a plain "deeper". "Deeper and deeper" between the numbers is part of the count. One countdown every 10 minutes.`
+        );
+        tellPlayer(countSinkLine());
+      } else if (no.kind === "rest")
+        tellHypnotist2(sender, `[deepen] Their last countdown is still settling: one every 10 minutes. Try again in ${no.minutes} min, or use a plain "deeper".`);
+      else if (no.kind === "needs-command") reportDeepen(sender, { kind: "needs-command" });
+      else reportDeepen(sender, { kind: no.kind });
+      return true;
+    }
+    if (!isCountingDown(sender)) return false;
+    const n = countNumber(text2);
+    if (!n) return false;
+    const r = countDownStep(sender, n);
+    if (r === "ignored") return false;
+    if (r === "step") tellPlayer(countSinkLine());
+    else reportDeepen(sender, r);
+    return true;
+  }
+  function handleDepthQuestion(sender, content) {
+    if (!isDepthQuestion(normalize(content)) || !mentionsAnyName(content, playerOwnNames())) return false;
+    if (!isHypnotized()) {
+      tellHypnotist2(sender, "[depth] They are not in trance.");
+      return true;
+    }
+    if (!isSessionActiveWith(sender)) {
+      tellHypnotist2(sender, "[depth] Only the one who has them under can ask that.");
+      return true;
+    }
+    const band = currentDepthBand();
+    if (Date.now() - lastDepthAnswerAt >= DEPTH_ANSWER_REST_MS) {
+      lastDepthAnswerAt = Date.now();
+      const said = fillTokens(depthAnswer(band));
+      if (!tellRoom(said)) tellPlayer(`You answer without meaning to: ${said}`);
+    }
+    tellHypnotist2(sender, `[depth] They are ${band}.`);
     return true;
   }
   function reportSurfacing(sender, r, lead) {
@@ -21821,6 +21989,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     if (isGroupLineForMe(sender, line)) return;
     if (handleCountWake(sender, line)) return;
+    if (handleCountDeeper(sender, line)) return;
+    if (handleDepthQuestion(sender, line)) return;
     if (handleWakeLine(sender, line)) return;
     if (shouldPace(sender, line)) {
       enqueueCommand(sender, line);
@@ -22005,7 +22175,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       noteApplied(id);
     }
   }
-  var REMEMBER_PATTERNS, SAY_GAP_MS, RELEASE_ALL_PATTERNS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, stepParents, CHAIN_GAP_MAX_MS, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, wrongMomentToldAt, WRONG_MOMENT_NOTE_MS, chainStarts, keptByCarry, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, holdingNow, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, heardWhisper, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther;
+  var REMEMBER_PATTERNS, SAY_GAP_MS, RELEASE_ALL_PATTERNS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, stepParents, CHAIN_GAP_MAX_MS, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, lastDepthAnswerAt, DEPTH_ANSWER_REST_MS, wrongMomentToldAt, WRONG_MOMENT_NOTE_MS, chainStarts, keptByCarry, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, holdingNow, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, heardWhisper, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther;
   var init_voice = __esm({
     "src/voice.ts"() {
       "use strict";
@@ -22043,6 +22213,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_depth();
       init_flavor();
       init_count_wake();
+      init_depth_check();
       init_hard_limits();
       init_notify();
       init_end_cue();
@@ -22227,6 +22398,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       poseRefusalTold = /* @__PURE__ */ new Set();
       EXTREME_REMOVAL_REFUSED = '[trigger] Their Extreme lock holds: triggers can be added, but not forgotten, until it ends. "You are released from <word>" (or "from the compulsion") still lets go of one holding them.';
       ROW_ACTIONS = 2;
+      lastDepthAnswerAt = 0;
+      DEPTH_ANSWER_REST_MS = 3e4;
       registerStruggleReporter((hypnotistId, r) => {
         if (r.kind === "surfaced" || r.kind === "woke") reportSurfacing(hypnotistId, r, "They");
       });
@@ -22788,6 +22961,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     lines2.push(dim("   always allowed, gated by no permission."));
     lines2.push(body2(`"on the count of five you will wake up", then "one", "two"... \u2014 each`));
     lines2.push(dim("   number lifts them a share; the last wakes them. No deepening meanwhile."));
+    lines2.push(body2(`"as I count down from five you will sink deeper", then "five"... "one"`));
+    lines2.push(dim("   \u2014 one deepening roll on one, a better chance; once every 10 minutes."));
+    lines2.push(body2(`"how deep are you?" \u2014 she answers aloud; you are told her band.`));
     lines2.push(body2(`"everything I said is gone" \xB7 "clean slate" \u2014 all she was told comes`));
     lines2.push(dim("   off, as the safeword would; she stays under, triggers stay."));
     lines2.push(body2(`"walk with me" \xB7 "be still" \u2014 walking trance: still under, but on`));
@@ -22923,6 +23099,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body2("Your trust, their skill, arousal, how long you have been under and"),
       body2("your answer all count; the deeper you are, the harder."),
       body2("A minute apart, with a suggestion that landed in between."),
+      body2('Counted down: "Missy, as I count down from five you will sink'),
+      body2('deeper", then "five"... "one". One roll on "one", +15 (+30 if you'),
+      body2("are fighting). Once every 10 minutes."),
+      body2('"Missy, how deep are you?": you answer aloud, in your own words.'),
       gap(),
       head("Finding what others planted"),
       body2('"Missy, what has been planted in you?" while she is under with you:'),
@@ -25625,7 +25805,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.87.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.88.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -25698,7 +25878,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.87.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.88.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -30907,6 +31087,9 @@ ${setAsText(set)}`;
       FACE_ID = /^(tongue|mouth|lip|smile|grin|smirk|pout|moan|eyes|blush|face|frown|wince|brows?|drool|tears)\b/;
       EXTRA_ITEMS = [
         { cat: "trance", item: { id: "x-deeper", label: "sink deeper", phrase: "sink deeper", release: false, permission: "", alternates: ["deeper and deeper", "drift deeper"] } },
+        // v1.88.0 (DW): counting down deeper, then "five", "four"... "one" typed, no name needed; and the depth check.
+        { cat: "trance", item: { id: "x-deeper-count", label: "as I count down from five you will sink deeper (then say five, four... one; once every 10 minutes)", phrase: "as I count down from five you will sink deeper", release: false, permission: "", alternates: ["I will count you down from ten"] } },
+        { cat: "trance", item: { id: "x-depth-ask", label: "how deep are you? (they answer aloud)", phrase: "how deep are you?", release: false, permission: "", alternates: ["how far under are you?"] } },
         { cat: "trance", item: { id: "x-walk", label: "walk with me (stay under, on your feet)", phrase: "walk with me", release: false, permission: "", alternates: [] } },
         { cat: "trance", item: { id: "x-still", label: "be still (back to the full trance)", phrase: "be still", release: false, permission: "", alternates: [] } },
         // v1.19.2 (DW): carrying a suggestion past waking was typed-only until now.
@@ -30948,7 +31131,7 @@ ${setAsText(set)}`;
         { cat: "senses", item: { id: "x-rule-off", label: "you can say no again (one rule off)", phrase: "you can say no again", release: true, permission: "speechRestriction", alternates: ["you don't have to call me Mistress anymore", "you may speak freely"], releaseOf: ["x-rule-must", "x-rule-ban"] } },
         { cat: "senses", item: { id: "x-gag-moan", instant: true, label: "moan into your gag (while gagged)", phrase: "moan", release: false, permission: "compelActivity", alternates: ["whimper", "groan", "giggle", "growl", "mumble"] } }
       ];
-      TRANCE_MOVES = /* @__PURE__ */ new Set(["x-deeper", "x-walk", "x-still", "x-wake", "x-wake-count"]);
+      TRANCE_MOVES = /* @__PURE__ */ new Set(["x-deeper", "x-deeper-count", "x-depth-ask", "x-walk", "x-still", "x-wake", "x-wake-count"]);
       AIMED_AT_YOU = /* @__PURE__ */ new Set(["x-kiss-me", "x-fuck-me", "x-suck-strapon", "x-hug-me"]);
       WORDINGS_NOT_KEPT = /* @__PURE__ */ new Set(["moan"]);
       LEADS2 = { body: ["kneel"] };
@@ -31430,7 +31613,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.87.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.88.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -32845,7 +33028,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.87.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.88.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -32874,7 +33057,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.87.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.88.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -33009,14 +33192,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.87.0"})`);
+      info(`script loaded (v${"1.88.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.87.0",
+          version: "1.88.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -33259,10 +33442,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.87.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.88.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.87.0";
+    page2.__ECHS_LOADED__ = "1.88.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();
