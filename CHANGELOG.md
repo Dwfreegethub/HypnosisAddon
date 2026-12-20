@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.95.2 · 20 December 2026
+
+- **Fairer:** a hypnotist's practice only grows from people they really tried to put under, one try at a time, so
+  nobody's practice can be padded with made-up reports.
+
 ## v1.95.1 · 20 December 2026
 
 - **Safer:** in ECHS's testing room, someone who wants to put you under for testing now asks first, in a box. **Allow**

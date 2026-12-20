@@ -20,7 +20,7 @@ import { registerHiddenHandler, sendHiddenMessage } from "./messaging";
 import { tellPlayer } from "./notify";
 import { peerFor } from "./badge";
 import { displayNameOf, nameOrNumber } from "./names";
-import { getSessionView } from "./session-view";
+import { getSessionView, noteReachedFor } from "./session-view";
 import { memberInRoom } from "./names";
 import { skillValue } from "./storage";
 import { groupAddress, parseGroupNaming, isGroupJoin, isGroupLeave, isGroupDismiss, isGroupInductionLine, isGroupMetaLine } from "./group-words";
@@ -108,6 +108,7 @@ export function callGroup(): string {
 		else if (!versionAtLeast(peer.version, GROUP_MIN_VERSION)) next.skipped.push({ id, why: "their ECHS is too old" });
 		else next.pending.add(id);
 	}
+	for (const id of next.pending) noteReachedFor(id);
 	if (!next.pending.size) {
 		const bits = [next.skipped.length ? `skipped: ${describeSkipped(next.skipped)}` : "", next.noEchs ? withoutEchs(next.noEchs) : ""].filter(Boolean);
 		return `Nobody here can be reached${bits.length ? ` (${bits.join("; ")})` : ""}.`;

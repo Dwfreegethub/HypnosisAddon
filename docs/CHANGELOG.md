@@ -18,6 +18,15 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-20 (v1.95.2) — practice only from real reaches (security)
+
+Found by playbot test 46 (DW 2026-12-20). The hypnotist's practice (skill) grew by whatever attempt count a subject's
+client reported in "session-update": one made-up report gave +250001, from anyone, asked or not. session-view.ts now
+keeps who this client reached for (requestAttempt, requestContinue, group.ts callGroup) for 15 minutes. A report
+credits only inside that window, at most one roll (0.25) per report, and the "went under" bonus (1) once per fresh
+reach: a retry after a miss shares its reach's bonus. Real play earns the same. test/skill.mjs: the reopening checks
+send their attempt first, and a new block of made-up reports (64).
+
 ### Fixed 2026-12-20 (v1.95.1) — a test trance needs her yes (security)
 
 Found by the new playbot "try to break it" tests (DW 2026-12-20). The testing room is recognised by its name alone
