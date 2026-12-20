@@ -38,6 +38,7 @@ const SAMPLES = {
 	wake: ["five minutes after you wake", () => { now += 6 * MIN; voice.checkDueCompulsions(now); }, { delayMs: -1, dueAt: "soon" }],
 	clock: ["at 9pm", () => { now = new Date(2026, 11, 16, 21, 1).getTime(); voice.checkDueCompulsions(now); }, { clockMinute: 1440, clockFrom: -5 }],
 	arrive: ["when Zed comes in", () => voice.noteArrival(ZED), { watchName: 3, watchMember: "Zed" }],
+	leave: ["when Zed leaves", () => { now += 61_000; voice.noteLeave(ZED); }, { watchName: 3, watchMember: "Zed" }],
 	speak: ["when Zed speaks", () => voice.handleSpokenLine(ZED, "hello"), { watchName: 3, watchMember: "Zed" }],
 	act: ["when anyone kisses you", () => voice.noteActivity(ZED, "Kiss"), { watchName: 3, watchMember: "Zed", act: "nope", actPart: "elbowpit" }],
 	enter: ["when you enter the dungeon", () => voice.noteOwnEntry("The Dungeon"), { roomName: 5 }],

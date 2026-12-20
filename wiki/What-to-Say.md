@@ -492,7 +492,7 @@ To configure subconscious triggers that activate days later or suggestions that 
 | *"it grows each time"* · *"… until you wake"* · *"… forever"* · *"the third time you will also go quiet"* · *"the count never resets"* | It builds: longer and deeper each firing in a row (up to 3x), and actions that join in on a count. [Building](Triggers-and-Lasting-Effects#building-stronger-each-time). |
 | *"touch your breasts three times"* | A touch, repeated (up to five; one action slot). |
 | *"take a sip"* · *"drink up"* | She sips the drink in her hand ([Taking a Sip](Commanded-Activities#taking-a-sip)). |
-| *"five minutes after you wake, …"* · *"at 9pm, …"* · *"when Rei comes in, …"* · *"when Rei speaks, …"* · *"when anyone kisses you, …"* · *"whenever you enter a room, …"* · *"whenever you orgasm, …"* · *"whenever you say no, …"* · *"whenever I snap my fingers, …"* · *"whenever you can't see, …"* · *"when your gag comes off, …"* | A compulsion: no word, waits for that instead. [What *anyone* can do](Triggers-and-Lasting-Effects#5-compulsions-waiting-for-something-not-a-word). |
+| *"five minutes after you wake, …"* · *"at 9pm, …"* · *"when Rei comes in, …"* · *"when your owner comes in, …"* · *"when anyone leaves, …"* · *"when Rei speaks, …"* · *"when anyone kisses you, …"* · *"whenever you enter a room, …"* · *"whenever you orgasm, …"* · *"whenever you say no, …"* · *"whenever I snap my fingers, …"* · *"whenever you can't see, …"* · *"when your gag comes off, …"* | A compulsion: no word, waits for that instead. [What *anyone* can do](Triggers-and-Lasting-Effects#5-compulsions-waiting-for-something-not-a-word). |
 
 Every trigger, including a compulsion or one named and filled on a single line (*"Missy, when you hear ember glow, kneel"*), is saved only by *"Missy, remember trigger"*. *"Missy, forget the trigger"* cancels it.
 
@@ -503,7 +503,7 @@ Every trigger, including a compulsion or one named and filled on a single line (
 | *"Missy, kneel for 10 minutes"* | Lets go when the time is up. |
 | *"Missy, kneel until I snap my fingers"* | Lets go when you snap your fingers (an emote, or *\*snap\** in chat). |
 | *"Missy, kneel until I say free"* | Lets go when you say that word. |
-| *"Missy, kneel until I speak"* · *"until anyone comes in"* | Lets go when you speak, or when someone comes into the room. |
+| *"Missy, kneel until I speak"* · *"until anyone comes in"* · *"until your owner leaves"* | Lets go when you speak, when someone comes into the room, or when her owner leaves it. |
 | *"Missy, kneel until I kiss your neck"* | Lets go on that touch. With a body part named, only a touch on that part counts. Every touch a compulsion can wait for works. |
 | *"Missy, kneel until you strip"* · *"until your bra comes off"* | Lets go when the last garment comes off, or that one. Whoever takes it off counts, the subject too. |
 | *"Missy, you cannot speak until you orgasm"* | Lets go on a real orgasm; a resisted or ruined one does not count. |

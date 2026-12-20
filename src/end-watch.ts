@@ -27,7 +27,7 @@ import { normalize } from "./voice-common";
 import { displayNameOf, roomCharacter } from "./names";
 import { appliedSuggestions, isCarried, dropCarried, noteReleased } from "./carry";
 import { undoAction } from "./trigger-actions";
-import { resolveWatch } from "./trigger-conditions";
+import { resolveWatch, relationWords, relationMatches } from "./trigger-conditions";
 import { compulsionAct, actMatches } from "./compulsion-acts";
 import { onTeardown, onTotalStop } from "./teardown";
 import { describeWait } from "./chain";
@@ -168,6 +168,8 @@ function whoWords(w: Watch | null, sender: number, reader: "her" | "hypnotist"):
 	if (!w) return "";
 	if (w.watchName === "*") return "anyone";
 	if (w.watchName === "you") return reader === "her" ? "you" : "they";
+	const rel = relationWords(w.watchName, reader === "her" ? "your" : "their");
+	if (rel) return rel;
 	if (w.watchMember === sender) return reader === "her" ? displayNameOf(roomCharacter(sender)) || "your hypnotist" : "you";
 	const C = w.watchMember != null ? roomCharacter(w.watchMember) : null;
 	return C ? displayNameOf(C) : w.watchName.replace(/(^|\s)([a-z])/g, (_m, sp: string, ch: string) => sp + ch.toUpperCase());
@@ -240,6 +242,8 @@ function isWho(o: EndOrder, member: number, herself = false): boolean {
 	if (w.watchName === "you") return self;
 	if (self) return herself && w.watchName === "*";
 	if (w.watchName === "*" || w.watchMember === member) return true;
+	const rel = relationMatches(w.watchName, member);
+	if (rel !== null) return rel;
 	const C = roomCharacter(member);
 	return [C?.Name, C?.Nickname].some((n) => !!n && normalize(String(n)) === w.watchName);
 }
@@ -278,6 +282,11 @@ export function noteEndAct(member: number, activity: string, group?: string): vo
 /** Someone came into the room. */
 export function noteEndArrival(member: number): void {
 	for (const o of [...orders]) if (o.cue?.kind === "arrive" && isWho(o, member)) finish(o, "Someone comes in, and it lets go of you.", "an arrival");
+}
+
+/** Someone left the room (v1.93.0, main.ts, from BC's ServerLeave / ServerDisconnect). */
+export function noteEndLeave(member: number): void {
+	for (const o of [...orders]) if (o.cue?.kind === "leave" && isWho(o, member)) finish(o, "Someone leaves, and it lets go of you.", "a departure");
 }
 
 /** She had a real orgasm (main.ts, from BC's ActivityOrgasmStart). */

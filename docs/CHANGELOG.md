@@ -18,6 +18,19 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-20 (v1.93.0) — "Your owner" / "your lover", and someone leaving
+
+DW job18 item 5 (job17 18, 26), 2026-12-20: "owner comes or leaves and someone comes or leaves". One shared who-pattern (WHO in
+compulsion-kinds.ts, and end-cue.ts's own) now also takes "your owner" / "your lover", so every person kind and every "until" cue
+gets it, not only arrivals. resolveWatch keeps it as "@owner" / "@lover", matched when it happens against BC's Player.Ownership and
+Player.Lovership (relationMatches in trigger-conditions.ts; end-watch.ts's isWho the same), never a member number fixed at
+planting: DW's "your owner" means whoever owns her. "your lover" is any of her lovers (a small extra beside the owner). A new
+person kind, "leave", fired from BC's ServerLeave and ServerDisconnect action messages (main.ts). Those are sent by the one leaving
+while they are still in ChatRoomCharacter (R134 ChatRoomSyncMemberLeave removes them afterwards), so their name still matches.
+ServerKick/ServerBan are sent by whoever kicked, so they are not read. Her own leaving is ignored. "Leaves" had a "(?! you)" guard
+that broke on the normalised line ("leaves, you will" has no comma there), so it is gone. end-cue reads "leave" too, with
+noteEndLeave. test/owner-leave.mjs (32); compulsion-kinds gets its leave sample.
+
 ### Added 2026-12-20 (v1.92.0) — Mantras
 
 DW job18 item 2 (job17 23), 2026-12-20. DW's answers: it lasts while she is under and carries with "that will stay with you", like

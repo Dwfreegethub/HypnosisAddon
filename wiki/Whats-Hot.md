@@ -8,6 +8,13 @@ The newest things you can do with ECHS, with lines to try. The **bold** part of 
 
 ## December 2026
 
+### 🔥 Her owner, and someone leaving
+* *"Missy, **when your owner comes in**, kneel"*: it goes off for whoever owns her, even a new owner. *"Your lover"* works too
+* *"Missy, **when anyone leaves**, …"*, *"**when your owner leaves**, …"*, *"when Rei walks out, …"*
+* *"Your owner"* works in any compulsion: *"whenever **your owner** snaps her fingers"*, and *"kneel **until your owner leaves**"*
+
+**Full details:** [Compulsions](Triggers-and-Lasting-Effects#5-compulsions-waiting-for-something-not-a-word)
+
 ### 🔥 Mantras
 * *"Missy, **every few minutes you will say: I love to obey**"*, or *"every 5 minutes"*, or *"**your mantra is:** obey and sink"*
 * It comes out in her voice straight away, then again and again on its clock (never faster than every 2 minutes)

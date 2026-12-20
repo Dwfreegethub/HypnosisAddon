@@ -138,7 +138,7 @@ import { isDepthQuestion, depthAnswer } from "./depth-check";
 import { isHardLimited, HARD_LIMIT_WORDS } from "./hard-limits";
 import { tellPlayer, tellRoom, fillTokens } from "./notify";
 import { splitEnd, untilText } from "./end-cue";
-import { startEnd, forgetEndOf, noteEndAct, noteEndArrival, checkEndTimes, makeEndRule, startTriggerEnd, forgetTriggerEnd, registerTriggerHoldRelease } from "./end-watch";
+import { startEnd, forgetEndOf, noteEndAct, noteEndArrival, noteEndLeave, checkEndTimes, makeEndRule, startTriggerEnd, forgetTriggerEnd, registerTriggerHoldRelease } from "./end-watch";
 import { matchSeeIllusion, SEE_PREFIX } from "./see";
 import { registerHiddenHandler } from "./messaging";
 import { matchFeelReal, setSharedHeldElsewhere } from "./feel-real";
@@ -1377,6 +1377,23 @@ export function noteArrival(member: number): void {
 		fireEventCompulsions("arrive", member);
 	} catch (err) {
 		warn("arrival compulsion failed:", err);
+	}
+}
+
+/** Someone left the room (v1.93.0, DW job18 item 5) — main.ts, from BC's "ServerLeave" or
+ * "ServerDisconnect" action message, sent by the one leaving while they are still in the room list
+ * (ChatRoomSyncMemberLeave takes them out afterwards, R134), so their name is still there to match. */
+export function noteLeave(member: number): void {
+	if (member === Player?.MemberNumber || accessLevelOf(member) === "blocked") return;
+	try {
+		noteEndLeave(member);
+	} catch (err) {
+		warn("order end check failed:", err);
+	}
+	try {
+		fireEventCompulsions("leave", member);
+	} catch (err) {
+		warn("departure compulsion failed:", err);
 	}
 }
 

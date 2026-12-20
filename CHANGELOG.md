@@ -13,6 +13,14 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.93.0 · 20 December 2026
+
+- **New:** compulsions for her owner and lovers. *"Missy, when your owner comes in, kneel"* goes off for whoever owns her when it
+  happens, so a new owner counts. *"Your owner"* and *"your lover"* work in place of a name in every compulsion and "until":
+  *"when your owner speaks"*, *"whenever your lover kisses you"*, *"kneel until your owner comes in"*.
+- **New:** someone leaving. *"Missy, when anyone leaves, …"*, *"when Rei leaves, …"*, *"when your owner walks out, …"*, and *"kneel
+  until your owner leaves"*. A dropped connection counts as leaving; a kick or ban doesn't, and her own leaving never does.
+
 ## v1.92.0 · 20 December 2026
 
 - **New:** mantras. *"Missy, every few minutes you will say: I love to obey"* (or *"every 5 minutes"*, *"every so often"*, *"your

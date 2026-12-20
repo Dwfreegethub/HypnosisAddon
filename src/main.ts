@@ -47,6 +47,7 @@ import {
 	stripOOC,
 	unstutter,
 	noteArrival,
+	noteLeave,
 	noteOwnEntry,
 	noteOwnOrgasm,
 	noteOwnWords,
@@ -202,6 +203,11 @@ safely("ChatRoomMessage hook", () => {
 			// "Rei entered." reads before whatever her arrival sets off.
 			if (data?.Type === "Action" && data?.Content === "ServerEnter" && typeof data?.Sender === "number") {
 				noteArrival(data.Sender);
+			}
+			// Someone left (v1.93.0): "ServerLeave" or "ServerDisconnect", sent by the one leaving. Kicks and
+			// bans are sent by whoever did it, so they are not read as anyone leaving.
+			if (data?.Type === "Action" && (data?.Content === "ServerLeave" || data?.Content === "ServerDisconnect") && typeof data?.Sender === "number") {
+				noteLeave(data.Sender);
 			}
 
 			// Spoken suggestions: ordinary chat we can hear from someone running a session

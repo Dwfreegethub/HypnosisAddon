@@ -74,7 +74,7 @@ export function splitEnd(raw: string): EndAsk {
 	return { text: hold.text.replace(/\s{2,}/g, " ").replace(/\s+([,.!?])/g, "$1").trim(), holdMs: hold.holdMs, cue };
 }
 
-const WHO = String.raw`([a-z]+)`;
+const WHO = String.raw`(your (?:owner|lover)|[a-z]+)`;
 const PLAIN = /^(?:i|we) (?:say so|say otherwise|tell you(?: (?:so|otherwise|to stop|that you can|you can|to))?|let you|release you|allow (?:it|you)|am (?:done|finished)|decide|wake you|bring you back)\b|^(?:you are|you re) (?:released|told|allowed|let go)\b|^further notice\b|^told otherwise\b/;
 const ORGASM = /^you (?:cum|climax|orgasm|have (?:an |your )?(?:orgasm|climax)|come(?! (?:back|in|here|to|out|over|down|up|with)\b))\b/;
 const SNAP = new RegExp(String.raw`^${WHO} snaps? (?:(?:my|his|her|their|your) )?fingers?\b|^${WHO} snaps?$`);
@@ -93,7 +93,7 @@ export function readCue(said: string): EndCue {
 	if (says && !NOT_A_WORD.test(says[2])) return { kind: "word", who: says[1], word: says[2] };
 	// The rest read as a compulsion's condition would: "when anyone comes in", "when I speak", "when Rei
 	// kisses your neck", "when you strip".
-	for (const kind of ["arrive", "speak", "act"] as const) {
+	for (const kind of ["arrive", "leave", "speak", "act"] as const) {
 		for (const c of compulsionKind(kind)!.read(`when ${n}`)) {
 			if (c.index !== 0 || !c.asks) continue;
 			const asks = c.asks as { who: string; act?: string; part?: string };
