@@ -18,6 +18,17 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-20 (v1.95.3) — repeat attempts (security)
+
+Found by playbot test 45 and reading takeAttempt (DW 2026-12-20). A "session-attempt" from the hypnotist who was already
+asking her (AttemptMade) or inducing her (InductionInProgress) started a new session: another line in her chat and a
+fresh minute on her box, so a modified client could flood her chat (20 lines from 20 messages) and keep the box up.
+Now it is turned down with "already being asked" / "still running" and nothing changes on her side; group calls keep
+their own rule. Also: after a miss (AttemptFailed), a fresh attempt instead of a retry reset her count of tries, so the
+cooldown never came; the count is now kept when the same hypnotist starts over. ECHS itself sends a retry there, so
+only a modified client noticed either. test/attempts.mjs (75; the five new checks fail on v1.95.2). playbot tests
+36-48 added (AI-BH, and four "try to break it" tests); all pass live except what these three fixes cover.
+
 ### Fixed 2026-12-20 (v1.95.2) — practice only from real reaches (security)
 
 Found by playbot test 46 (DW 2026-12-20). The hypnotist's practice (skill) grew by whatever attempt count a subject's
