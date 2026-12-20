@@ -25,7 +25,7 @@ globalThis.clearTimeout = () => {};
 let now = new Date(2026, 11, 16, 12, 0).getTime();
 Date.now = () => now;
 
-const { compulsionKinds, storage, session, voice, triggers } = await import("./harness-bundle.mjs");
+const { compulsionKinds, storage, session, voice, triggers, away } = await import("./harness-bundle.mjs");
 const { COMPULSION_KINDS } = compulsionKinds;
 let pass = 0, fail = 0;
 const check = (label, got, want) => {
@@ -45,6 +45,7 @@ const SAMPLES = {
 	act: ["when anyone kisses you", () => voice.noteActivity(ZED, "Kiss"), { watchName: 3, watchMember: "Zed", act: "nope", actPart: "elbowpit" }],
 	enter: ["when you enter the dungeon", () => voice.noteOwnEntry("The Dungeon"), { roomName: 5 }],
 	orgasm: ["when you orgasm", () => { now += 61_000; voice.noteOwnOrgasm(); }, {}],
+	back: ["when you come back to the keyboard", () => { const was = now; now -= 60 * MIN; away.noteActivity(); now = was + 11 * MIN; away.noteActivity(); }, { backHow: "soon" }],
 	say: ["when you say sorry", () => { now += 16_000; voice.noteOwnWords("I'm so sorry (brb)", "I'm so sorry"); }, { sayWord: "" }],
 	worn: ["when you cannot see", () => { Player.Appearance = []; voice.checkDueCompulsions(now); Player.Appearance = [BLINDFOLD]; now += 61_000; voice.checkDueCompulsions(now); }, { worn: "nope", wornOff: 1 }],
 	// "Every 20 minutes, you will say …" is a mantra (v1.92.0), so this one smiles instead: counted by its room line.

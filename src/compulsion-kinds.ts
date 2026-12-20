@@ -42,6 +42,8 @@ interface Asks {
 	orgasm: {};
 	/** v1.76.0: a word (up to three) she says in chat or a whisper; never OOC, never a line said for her. */
 	say: { word: string };
+	/** v1.95.0 (DW job18 item 7): she logs in, or comes back to the keyboard after being away. */
+	back: { how: "login" | "away" };
 	/** v1.79.0 (DW job17 item 10): a gesture someone emotes, as kept ("snap ~ fingers", "ring the bell",
 	 * "whistle"; "~" is the doer's own "my/their"). */
 	emote: { who: string; gesture: string };
@@ -51,7 +53,7 @@ interface Asks {
 }
 export type CompulsionKind = keyof Asks;
 /** The kinds she sets off herself. */
-export type OwnKind = "enter" | "orgasm" | "say";
+export type OwnKind = "enter" | "orgasm" | "say" | "back";
 /** The kinds a person sets off. */
 export type PersonKind = { [K in CompulsionKind]: Asks[K] extends { who: string } ? K : never }[CompulsionKind];
 
@@ -61,7 +63,7 @@ export type ParsedCondition = { [K in CompulsionKind]: { fireOn: K } & Asks[K] &
 
 /** What a compulsion waits for, as it is kept on the trigger (storage.ts says what each field is).
  * `gate`: a reaction, switched on by the word trigger with that key (v1.16.13). */
-export type TriggerCondition = { fireOn: CompulsionKind } & Pick<Trigger, "delayMs" | "clockMinute" | "oftenMs" | "oftenFew" | "watchName" | "watchMember" | "act" | "actPart" | "roomName" | "sayWord" | "emote" | "worn" | "wornOff" | "gate">;
+export type TriggerCondition = { fireOn: CompulsionKind } & Pick<Trigger, "delayMs" | "clockMinute" | "oftenMs" | "oftenFew" | "watchName" | "watchMember" | "act" | "actPart" | "roomName" | "sayWord" | "backHow" | "emote" | "worn" | "wornOff" | "gate">;
 
 /** Where a clause was found in a line, and what it asks for. Null: the words are this kind's but make no
  * sense ("0 minutes after you wake"), so the line is no condition at all. */
@@ -174,6 +176,11 @@ function oftenWords(c: { oftenMs?: number; oftenFew?: "few" | "often" }): string
 	return c.oftenFew === "often" ? "every so often" : "every few minutes";
 }
 const COND_WAKE_NOW = new RegExp(String.raw`\b${WAKE_LEAD} ${WAKE_VERB}\b`);
+// She logs in, or comes back from being away (v1.95.0, DW job18 item 7).
+const COND_LOGIN = new RegExp(String.raw`\b${COND_LEAD} you (?:log (?:in|on|back in|back on)|sign (?:in|on)|come online|get online|are online)\b`);
+const COND_BACK = new RegExp(
+	String.raw`\b${COND_LEAD} you (?:(?:come|get) back (?:to (?:the|your) (?:keyboard|computer|screen|desk)|from (?:being )?(?:away|afk))|are (?:back (?:at|to) (?:the|your) (?:keyboard|computer|screen|desk)|no longer (?:away|afk))|return to (?:the|your) (?:keyboard|computer|screen|desk))\b`,
+);
 // Who a person kind waits for (v1.93.0, DW job18 item 5): a name, "I", "anyone", or her owner or a lover
 // ("your owner", "your lover"), which trigger-conditions.ts resolveWatch keeps as "@owner" / "@lover".
 export const WHO = String.raw`(your (?:owner|lover)|[a-z]+)`;
@@ -204,7 +211,7 @@ const ENTER_VERB = String.raw`you (?:enter|come into|walk into|go into|step into
 const COND_ENTER_ANY = new RegExp(String.raw`\b${COND_LEAD} ${ENTER_VERB} (?:(?:a|any|the|another|a new|every|each) (?:chat )?rooms?|rooms)\b(?! (?:called|named)\b)`);
 const COND_ENTER_NAMED = new RegExp(String.raw`\b${COND_LEAD} ${ENTER_VERB} (?:the room |a room )?(?:called |named )?([a-z0-9][a-z0-9 ]*?)${UNTIL_REST}`);
 const COND_ORGASM = new RegExp(
-	String.raw`\b${COND_LEAD} you (?:cum|climax|orgasm|have (?:an |your )?(?:orgasm|climax)|come(?! (?:back|in|into|here|to|out|over|down|up|with|across|along|closer|near|and)\b))\b`,
+	String.raw`\b${COND_LEAD} you (?:cum|climax|orgasm|have (?:an |your )?(?:orgasm|climax)|come(?! (?:back|in|into|here|to|out|over|down|up|with|across|along|closer|near|and|online|on ?line)\b))\b`,
 );
 const COND_SAY = new RegExp(String.raw`\b${COND_LEAD} you (?:say|utter|use the words?|speak the words?) (?:the words? |the phrase )?([a-z0-9][a-z0-9 ]*?)${UNTIL_REST}`);
 /** What a room or a word may not be: it names nothing ("when you join us", "whenever you say anything"). */
@@ -459,6 +466,22 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 		own: true,
 		matches: (t, line) => !!t.sayWord && saidWord(line, t.sayWord),
 		restMs: 15_000,
+	}),
+	kindOf({
+		kind: "back",
+		fields: { backHow: (v) => v === "login" || v === "away" },
+		*read(text) {
+			yield* clause<"back">(COND_LOGIN, text, () => ({ how: "login" }));
+			yield* clause<"back">(COND_BACK, text, () => ({ how: "away" }));
+		},
+		keep: ({ how }) => ({ backHow: how }),
+		says: (c, { subject }) => (c.backHow === "login" ? `when ${subject} log in` : `when ${subject} come back to the keyboard`),
+		popup: [
+			{ id: "login", label: "whenever you log in, … (after 5 minutes or more offline)", phrase: "whenever you log in, ", finish: "what they will do, in the first room they are in", sample: "whenever you log in, you will kneel" },
+			{ id: "back-away", label: "when you come back to the keyboard, … (after 10 minutes away)", phrase: "when you come back to the keyboard, ", finish: "what they will do", sample: "when you come back to the keyboard, you will kneel" },
+		],
+		own: true,
+		matches: (t, how) => t.backHow === how,
 	}),
 	kindOf({
 		kind: "arrive",

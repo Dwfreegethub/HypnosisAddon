@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.94.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.95.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -1820,11 +1820,26 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const table = globalThis.SpeechGagLevelLookup;
     return table && typeof table === "object" ? Object.keys(table) : ["GagVeryLight", "GagEasy", "GagLight", "GagNormal", "GagMedium", "GagHeavy", "GagVeryHeavy", "GagTotal", "GagTotal2", "GagTotal3", "GagTotal4"];
   }
+  function toySpeed(items) {
+    let top = -1;
+    for (const i of items) {
+      const n = i?.Property?.Intensity;
+      if (typeof n === "number" && hasEffect(i, ["Vibrating"]) && n > top) top = n;
+    }
+    return top;
+  }
+  function arousalNow() {
+    const a = globalThis.Player?.ArousalSettings;
+    if (!a || a.Active === "Inactive") return 0;
+    return typeof a.Progress === "number" ? a.Progress : 0;
+  }
   function wornKey(kind, what) {
     return kind === "state" ? what : `${kind}:${what}`;
   }
   function isWornKey(v) {
     if (typeof v !== "string" || !v || v.length > 60) return false;
+    const level2 = /^arousal:(\d{1,3})$/.exec(v);
+    if (level2) return Number(level2[1]) >= 1 && Number(level2[1]) <= 100;
     const m = /^(tag|item):([a-z0-9 ]+)$/.exec(v);
     return m ? !!m[2].trim() : WORN_STATES.some((w) => w.key === v);
   }
@@ -1840,6 +1855,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
         add(String.raw`\b${lead} ${OFF_WEAR} ${ARTICLE} ${s.nouns}\b`, () => s.key, true);
       }
     }
+    const level2 = (m) => {
+      const n = Number(m[1]);
+      return n >= 1 && n <= 100 ? `arousal:${n}` : null;
+    };
+    add(String.raw`\b${lead} your arousal (?:reaches|hits|passes|gets to|goes (?:over|above|past)|is (?:at|over|above)|climbs (?:to|past|over)) (\d{1,3})(?: ?%| percent)?`, level2, false);
+    add(String.raw`\b${lead} your arousal (?:drops|falls|goes) (?:below|under) (\d{1,3})(?: ?%| percent)?`, level2, true);
     add(String.raw`\b${lead} ${WEAR} ${TAGGED}\b`, (m) => wornKey("tag", m[1]), false);
     add(String.raw`\b${lead} ${TAGGED} ${COMES_OFF}`, (m) => wornKey("tag", m[1]), true);
     const named = (m) => {
@@ -1864,6 +1885,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const state = WORN_STATES.find((w) => w.key === worn);
     if (state) return (off2 ? state.says.off : state.says.on).replace("{s}", subject).replace("{p}", p);
     const [kind, what] = [worn.slice(0, worn.indexOf(":")), worn.slice(worn.indexOf(":") + 1)];
+    if (kind === "arousal") return off2 ? `${p} arousal drops below ${what}%` : `${p} arousal reaches ${what}%`;
     if (kind === "tag") return off2 ? `something tagged "${what}" comes off` : `${subject} wear something tagged "${what}"`;
     return off2 ? `"${what}" comes off ${subject === "you" ? "you" : "them"}` : `${subject} wear "${what}"`;
   }
@@ -1876,6 +1898,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (state) return state.test(items);
     const at2 = worn.indexOf(":");
     const kind = worn.slice(0, at2), what = worn.slice(at2 + 1);
+    if (kind === "arousal") return arousalNow() >= Number(what);
     if (kind === "tag") {
       const tag = `[echs:${what}]`;
       return items.some((i) => [i?.Craft?.Name, i?.Craft?.Description].some((t) => String(t ?? "").toLowerCase().replace(/\s+/g, "").includes(tag.replace(/\s+/g, ""))));
@@ -1883,7 +1906,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (kind === "item") return items.some((i) => [i?.Craft?.Name, i?.Asset?.Description, i?.Asset?.Name].some((t) => holds(t, what)));
     return false;
   }
-  var hasEffect, anyEffect, inSlot, BOUND, FREED, WORN_STATES, WEAR, WEAR_NAMED, ARTICLE, COMES_OFF, OFF_WEAR, TAGGED, NOT_AN_ITEM, words, holds, WORN_LIST;
+  var hasEffect, anyEffect, inSlot, TOY, BOUND, FREED, WORN_STATES, WEAR, WEAR_NAMED, ARTICLE, COMES_OFF, OFF_WEAR, TAGGED, NOT_AN_ITEM, words, holds, WORN_LIST;
   var init_worn_states = __esm({
     "src/worn-states.ts"() {
       "use strict";
@@ -1898,6 +1921,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       };
       anyEffect = (effects) => (items) => items.some((i) => hasEffect(i, effects));
       inSlot = (slots) => (items) => items.some((i) => slots.includes(i?.Asset?.Group?.Name));
+      TOY = String.raw`your (?:vibrator|vibe|toy|egg|plug)`;
       BOUND = String.raw`(?:tied|bound|cuffed|restrained|locked|chained|tied up|bound up)`;
       FREED = String.raw`(?:free|freed|untied|unbound|released|uncuffed|unlocked)`;
       WORN_STATES = [
@@ -1974,12 +1998,55 @@ One of mods you are using is using an old version of SDK. It will work for now b
           says: { on: "{s} are plugged", off: "{s} are unplugged" },
           test: anyEffect(["IsPlugged"])
         },
+        // Toy speed (v1.95.0, DW job18 item 7): from BC's own Intensity on a running toy. "High" counts high or max.
+        {
+          key: "vibe-max",
+          on: [String.raw`${TOY} (?:is|goes|turns|gets turned|is turned|is set) (?:up )?(?:on |to )?(?:max|maximum|full|full power|the highest)`],
+          off: [String.raw`${TOY} (?:is turned |turns |goes |comes )?down from (?:max|maximum|full)`],
+          says: { on: "{p} toy is on max", off: "{p} toy comes down from max" },
+          test: (items) => toySpeed(items) >= 3
+        },
+        {
+          key: "vibe-high",
+          on: [String.raw`${TOY} (?:is|goes|turns|gets turned|is turned|is set) (?:up )?(?:on |to )?high`, String.raw`${TOY} (?:speeds|is turned) up`],
+          off: [String.raw`${TOY} (?:slows down|is turned down|turns down|goes down)`],
+          says: { on: "{p} toy is on high or more", off: "{p} toy slows down" },
+          test: (items) => toySpeed(items) >= 2
+        },
         {
           key: "vibe",
           on: [String.raw`your (?:vibrator|vibe|toy|egg|plug) (?:is|turns|starts|comes|gets turned) (?:on|running|buzzing|vibrating)`, "you are vibrating"],
           off: [String.raw`your (?:vibrator|vibe|toy|egg|plug) (?:stops|turns off|is (?:off|turned off|switched off))`],
           says: { on: "{p} toy is running", off: "{p} toy stops" },
           test: anyEffect(["Vibrating"])
+        },
+        // Her arousal (v1.95.0, DW job18 item 7): BC's arousal meter, when it rises past the level. "your arousal
+        // reaches 50" is read below as "arousal:50".
+        {
+          key: "edge",
+          on: [
+            String.raw`you are (?:close to|near|at|on|right at) the edge`,
+            String.raw`you are (?:about to|close to|near to|ready to) (?:cum|come|orgasm|climax)`,
+            String.raw`you are close to (?:cumming|coming|orgasm|climax)`,
+            "you are edging"
+          ],
+          off: [String.raw`you are (?:no longer|not) (?:close to|near|at) the edge`],
+          says: { on: "{s} are close to the edge", off: "{s} are no longer close to the edge" },
+          test: () => arousalNow() >= 90
+        },
+        {
+          key: "very-aroused",
+          on: [String.raw`you are (?:very|really|so|highly|extremely) (?:aroused|turned on|horny)`, String.raw`you get (?:very|really|so) (?:aroused|turned on|horny)`],
+          off: [String.raw`you are no longer (?:very|so) (?:aroused|turned on|horny)`],
+          says: { on: "{s} are very aroused", off: "{s} are no longer very aroused" },
+          test: () => arousalNow() >= 70
+        },
+        {
+          key: "aroused",
+          on: [String.raw`you (?:are|get|become) (?:aroused|turned on|horny)`],
+          off: [String.raw`you are no longer (?:aroused|turned on|horny)`, String.raw`your arousal (?:fades|is gone|drains away)`],
+          says: { on: "{s} are aroused", off: "{s} are no longer aroused" },
+          test: () => arousalNow() >= 40
         },
         {
           key: "collar",
@@ -3203,7 +3270,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
     }
   }
-  var kindOf, wornWas, wornFiredAt, WORN_REST_MS, MAX_WAKE_DELAY_MS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, OFTEN_MIN_MS, OFTEN_MAX_MS, OFTEN_RANGES, COND_OFTEN_NUM, COND_OFTEN_ONE, COND_OFTEN_FEW, COND_OFTEN_SO, COND_WAKE_NOW, WHO, COND_ARRIVE, COND_LEAVE, COND_SPEAK, COND_ACTS, UNTIL_REST, ENTER_VERB, COND_ENTER_ANY, COND_ENTER_NAMED, COND_ORGASM, COND_SAY, NOT_A_NAME, wordKey, roomKey, titled, MAX_OWN_WORDS, NOT_GESTURE, COND_EMOTE_OBJ, BARE_GESTURES, COND_EMOTE_BARE, EMOTE_FILLER, gestureWords, third, isPositive, WATCHED, pick, COMPULSION_KINDS, COMPULSION_STARTS;
+  var kindOf, wornWas, wornFiredAt, WORN_REST_MS, MAX_WAKE_DELAY_MS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, OFTEN_MIN_MS, OFTEN_MAX_MS, OFTEN_RANGES, COND_OFTEN_NUM, COND_OFTEN_ONE, COND_OFTEN_FEW, COND_OFTEN_SO, COND_WAKE_NOW, COND_LOGIN, COND_BACK, WHO, COND_ARRIVE, COND_LEAVE, COND_SPEAK, COND_ACTS, UNTIL_REST, ENTER_VERB, COND_ENTER_ANY, COND_ENTER_NAMED, COND_ORGASM, COND_SAY, NOT_A_NAME, wordKey, roomKey, titled, MAX_OWN_WORDS, NOT_GESTURE, COND_EMOTE_OBJ, BARE_GESTURES, COND_EMOTE_BARE, EMOTE_FILLER, gestureWords, third, isPositive, WATCHED, pick, COMPULSION_KINDS, COMPULSION_STARTS;
   var init_compulsion_kinds = __esm({
     "src/compulsion-kinds.ts"() {
       "use strict";
@@ -3231,6 +3298,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       COND_OFTEN_FEW = /\bevery (?:few|couple of|several) minutes\b/;
       COND_OFTEN_SO = /\b(?:every so often|(?:every )?now and (?:then|again)|from time to time|once in a while)\b/;
       COND_WAKE_NOW = new RegExp(String.raw`\b${WAKE_LEAD} ${WAKE_VERB}\b`);
+      COND_LOGIN = new RegExp(String.raw`\b${COND_LEAD} you (?:log (?:in|on|back in|back on)|sign (?:in|on)|come online|get online|are online)\b`);
+      COND_BACK = new RegExp(
+        String.raw`\b${COND_LEAD} you (?:(?:come|get) back (?:to (?:the|your) (?:keyboard|computer|screen|desk)|from (?:being )?(?:away|afk))|are (?:back (?:at|to) (?:the|your) (?:keyboard|computer|screen|desk)|no longer (?:away|afk))|return to (?:the|your) (?:keyboard|computer|screen|desk))\b`
+      );
       WHO = String.raw`(your (?:owner|lover)|[a-z]+)`;
       COND_ARRIVE = new RegExp(
         String.raw`\b${COND_LEAD} ${WHO} (?:comes? (?:in|back|here)|arrives?|enters?|walks? in|joins? us|shows? up|gets? here)\b`
@@ -3251,7 +3322,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       COND_ENTER_ANY = new RegExp(String.raw`\b${COND_LEAD} ${ENTER_VERB} (?:(?:a|any|the|another|a new|every|each) (?:chat )?rooms?|rooms)\b(?! (?:called|named)\b)`);
       COND_ENTER_NAMED = new RegExp(String.raw`\b${COND_LEAD} ${ENTER_VERB} (?:the room |a room )?(?:called |named )?([a-z0-9][a-z0-9 ]*?)${UNTIL_REST}`);
       COND_ORGASM = new RegExp(
-        String.raw`\b${COND_LEAD} you (?:cum|climax|orgasm|have (?:an |your )?(?:orgasm|climax)|come(?! (?:back|in|into|here|to|out|over|down|up|with|across|along|closer|near|and)\b))\b`
+        String.raw`\b${COND_LEAD} you (?:cum|climax|orgasm|have (?:an |your )?(?:orgasm|climax)|come(?! (?:back|in|into|here|to|out|over|down|up|with|across|along|closer|near|and|online|on ?line)\b))\b`
       );
       COND_SAY = new RegExp(String.raw`\b${COND_LEAD} you (?:say|utter|use the words?|speak the words?) (?:the words? |the phrase )?([a-z0-9][a-z0-9 ]*?)${UNTIL_REST}`);
       NOT_A_NAME = /^(?:us|me|them|him|her|it|this|that|here|there|someone|anyone|something|anything|a word|words?|so|my name|nothing|you)$/;
@@ -3438,6 +3509,22 @@ One of mods you are using is using an old version of SDK. It will work for now b
           own: true,
           matches: (t, line) => !!t.sayWord && saidWord(line, t.sayWord),
           restMs: 15e3
+        }),
+        kindOf({
+          kind: "back",
+          fields: { backHow: (v) => v === "login" || v === "away" },
+          *read(text2) {
+            yield* clause(COND_LOGIN, text2, () => ({ how: "login" }));
+            yield* clause(COND_BACK, text2, () => ({ how: "away" }));
+          },
+          keep: ({ how }) => ({ backHow: how }),
+          says: (c, { subject }) => c.backHow === "login" ? `when ${subject} log in` : `when ${subject} come back to the keyboard`,
+          popup: [
+            { id: "login", label: "whenever you log in, \u2026 (after 5 minutes or more offline)", phrase: "whenever you log in, ", finish: "what they will do, in the first room they are in", sample: "whenever you log in, you will kneel" },
+            { id: "back-away", label: "when you come back to the keyboard, \u2026 (after 10 minutes away)", phrase: "when you come back to the keyboard, ", finish: "what they will do", sample: "when you come back to the keyboard, you will kneel" }
+          ],
+          own: true,
+          matches: (t, how) => t.backHow === how
         }),
         kindOf({
           kind: "arrive",
@@ -4544,8 +4631,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
   });
 
   // src/away.ts
+  function onBackFromAway(fn) {
+    backListeners.push(fn);
+  }
   function noteActivity() {
+    const wasAway = isAway();
     lastActivity = Date.now();
+    if (!wasAway) return;
+    for (const fn of backListeners) {
+      try {
+        fn();
+      } catch {
+      }
+    }
   }
   function isAway() {
     return Date.now() - lastActivity >= AWAY_AFTER_MS;
@@ -4560,13 +4658,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     log("away watch installed: 10 minutes without a key, click or touch counts as away");
   }
-  var AWAY_AFTER_MS, lastActivity;
+  var AWAY_AFTER_MS, lastActivity, backListeners;
   var init_away = __esm({
     "src/away.ts"() {
       "use strict";
       init_log();
       AWAY_AFTER_MS = 10 * 6e4;
       lastActivity = Date.now();
+      backListeners = [];
     }
   });
 
@@ -8644,7 +8743,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.94.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.95.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -8699,7 +8798,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.94.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.95.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -14784,7 +14883,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current4, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current4 = "1.94.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current4 = "1.95.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current4)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current4, lastSeen, freshInstall, dev);
@@ -21088,6 +21187,33 @@ One of mods you are using is using an old version of SDK. It will work for now b
       fireTrigger(t, t.installedBy);
     }
   }
+  function noteOnline(now) {
+    if (now - onlineWrittenAt < 6e4 || typeof Player?.MemberNumber !== "number") return;
+    onlineWrittenAt = now;
+    try {
+      localStorage.setItem(onlineKey(), String(now));
+    } catch {
+    }
+  }
+  function noteLogin(now = Date.now()) {
+    let last = 0;
+    try {
+      last = Number(localStorage.getItem(onlineKey()) ?? 0) || 0;
+    } catch {
+    }
+    loginPending = !last || now - last >= LOGIN_GAP_MS;
+    onlineWrittenAt = 0;
+    noteOnline(now);
+  }
+  function noteInRoomAfterLogin() {
+    if (!loginPending) return;
+    loginPending = false;
+    try {
+      fireOwnCompulsions("back", "login");
+    } catch (err) {
+      warn("login compulsion failed:", err);
+    }
+  }
   function noteOwnEntry(room) {
     try {
       fireOwnCompulsions("enter", room);
@@ -21514,6 +21640,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       });
     }
     compulsionPoll = setInterval(() => {
+      noteOnline(Date.now());
       try {
         checkEndTimes();
       } catch (err) {
@@ -22708,7 +22835,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       noteApplied(id);
     }
   }
-  var REMEMBER_PATTERNS, SAY_GAP_MS, RELEASE_ALL_PATTERNS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, stepParents, CHAIN_GAP_MAX_MS, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, lastDepthAnswerAt, DEPTH_ANSWER_REST_MS, wrongMomentToldAt, WRONG_MOMENT_NOTE_MS, chainStarts, keptByCarry, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, holdingNow, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, heardWhisper, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther;
+  var REMEMBER_PATTERNS, SAY_GAP_MS, RELEASE_ALL_PATTERNS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, actFiredAt, compulsionSetOffBy, LOGIN_GAP_MS, loginPending, onlineWrittenAt, onlineKey, COMPULSION_POLL_MS, compulsionPoll, stepParents, CHAIN_GAP_MAX_MS, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, lastDepthAnswerAt, DEPTH_ANSWER_REST_MS, wrongMomentToldAt, WRONG_MOMENT_NOTE_MS, chainStarts, keptByCarry, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, holdingNow, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, heardWhisper, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther;
   var init_voice = __esm({
     "src/voice.ts"() {
       "use strict";
@@ -22740,6 +22867,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_group_words();
       init_forget();
       init_trigger_actions();
+      init_away();
       init_mantra();
       init_speech_rules();
       init_must_say();
@@ -22900,6 +23028,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
       setMantraSpeaker(speakForSubject);
       actFiredAt = /* @__PURE__ */ new Map();
       compulsionSetOffBy = /* @__PURE__ */ new Map();
+      LOGIN_GAP_MS = 5 * 6e4;
+      loginPending = false;
+      onlineWrittenAt = 0;
+      onlineKey = () => `echs-online-${Player?.MemberNumber ?? 0}`;
+      onBackFromAway(() => {
+        if (typeof ServerPlayerIsInChatRoom === "function" && !ServerPlayerIsInChatRoom()) return;
+        try {
+          fireOwnCompulsions("back", "away");
+        } catch (err) {
+          warn("back-from-away compulsion failed:", err);
+        }
+      });
       COMPULSION_POLL_MS = 5e3;
       compulsionPoll = null;
       stepParents = /* @__PURE__ */ new WeakMap();
@@ -26343,7 +26483,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.94.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -26416,7 +26556,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.94.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -32155,7 +32295,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.94.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.95.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -33634,7 +33774,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.94.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.95.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -33663,7 +33803,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.94.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.95.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -33798,14 +33938,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.94.0"})`);
+      info(`script loaded (v${"1.95.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.94.0",
+          version: "1.95.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -33989,6 +34129,9 @@ ${LAUNCHER_LOCK}
       safely("room entry hook", () => {
         modApi.hookFunction("ChatRoomSync", 10, ((args, next) => {
           const result = next(args);
+          setTimeout(() => {
+            if (ServerPlayerIsInChatRoom?.()) noteInRoomAfterLogin();
+          }, 2500);
           try {
             const name = typeof args[0]?.Name === "string" ? args[0].Name : "";
             if (name && name !== lastRoom()) {
@@ -34000,6 +34143,15 @@ ${LAUNCHER_LOCK}
             }
           } catch (err) {
             warn("room entry check failed:", err);
+          }
+          return result;
+        }));
+        modApi.hookFunction("LoginResponse", 10, ((args, next) => {
+          const result = next(args);
+          try {
+            if (typeof Player?.MemberNumber === "number") noteLogin();
+          } catch (err) {
+            warn("login check failed:", err);
           }
           return result;
         }));
@@ -34051,10 +34203,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.94.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.95.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.94.0";
+    page2.__ECHS_LOADED__ = "1.95.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

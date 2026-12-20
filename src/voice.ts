@@ -127,6 +127,7 @@ import { rememberFrom, hasForgottenFor } from "./forget";
 import { describeAction, reapplyAction, undoAction, registerSuggestionActions, kindOf, type FireContext } from "./trigger-actions";
 // Kept on voice.ts's surface: the tests and older callers read it from here.
 export { describeAction };
+import { onBackFromAway } from "./away";
 import { parseMantra, mantraActionId, startMantra, stopMantra, currentMantra, isMantraRelease, clockWords, parseMantraId, setMantraSpeaker } from "./mantra";
 import { parseSpeechRule, parseRuleRelease, ruleActionId, applyRule, removeRule, currentRules, describeRule, ruleLine, parseRuleId, ruleKey } from "./speech-rules";
 import { parseMustSay, isSpeakFreely, mustSayActionId, requireSay, clearMustSay, currentMustSay } from "./must-say";
@@ -1411,6 +1412,54 @@ function fireOwnCompulsions(event: OwnKind, detail = ""): void {
 	}
 }
 
+// She logs in, or comes back to the keyboard (v1.95.0, DW job18 item 7). A login counts only after 5 minutes
+// or more offline, so a reload or a dropped connection is not one: the time she was last online is kept in
+// this browser, per member, written at most once a minute by the compulsion poll. It goes off in the first
+// room she is in after it (main.ts, a moment after ChatRoomSync), where there is someone to see it.
+const LOGIN_GAP_MS = 5 * 60_000;
+let loginPending = false;
+let onlineWrittenAt = 0;
+const onlineKey = () => `echs-online-${Player?.MemberNumber ?? 0}`;
+function noteOnline(now: number): void {
+	if (now - onlineWrittenAt < 60_000 || typeof Player?.MemberNumber !== "number") return;
+	onlineWrittenAt = now;
+	try {
+		localStorage.setItem(onlineKey(), String(now));
+	} catch {
+		/* storage refused: a login then always counts */
+	}
+}
+/** main.ts, after BC's LoginResponse. */
+export function noteLogin(now: number = Date.now()): void {
+	let last = 0;
+	try {
+		last = Number(localStorage.getItem(onlineKey()) ?? 0) || 0;
+	} catch {
+		/* none */
+	}
+	loginPending = !last || now - last >= LOGIN_GAP_MS;
+	onlineWrittenAt = 0;
+	noteOnline(now);
+}
+/** main.ts, a moment after she is in a room. */
+export function noteInRoomAfterLogin(): void {
+	if (!loginPending) return;
+	loginPending = false;
+	try {
+		fireOwnCompulsions("back", "login");
+	} catch (err) {
+		warn("login compulsion failed:", err);
+	}
+}
+onBackFromAway(() => {
+	if (typeof ServerPlayerIsInChatRoom === "function" && !ServerPlayerIsInChatRoom()) return;
+	try {
+		fireOwnCompulsions("back", "away");
+	} catch (err) {
+		warn("back-from-away compulsion failed:", err);
+	}
+});
+
 /** She has come into a room (main.ts, once per room: not when she reconnects to the one she was in). */
 export function noteOwnEntry(room: string): void {
 	try {
@@ -2032,6 +2081,7 @@ export function installCompulsions(): void {
 		});
 	}
 	compulsionPoll = setInterval(() => {
+		noteOnline(Date.now());
 		try {
 			checkEndTimes();
 		} catch (err) {

@@ -13,6 +13,17 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.95.0 · 20 December 2026
+
+- **New:** compulsions for her own state.
+  - Her arousal: *"Missy, when you are aroused, …"* (the meter at 40), *"very aroused"* (70), *"close to the edge"* / *"about to
+    cum"* (90), or *"when your arousal reaches 50%"*; and *"when your arousal drops below 20"*.
+  - Her toy's speed: *"when your toy is on high"* (or *"speeds up"*), *"when your toy is turned up to max"*, *"when your toy slows
+    down"*.
+  - *"Whenever you log in, …"*: after 5 minutes or more offline, in the first room she is in (a reload is not a login), and *"when
+    you come back to the keyboard, …"*: after 10 minutes away.
+  - Arousal and toy speed also work in *"this trigger only works while …"*.
+
 ## v1.94.0 · 20 December 2026
 
 - **New:** compulsions on a clock. *"Missy, every 20 minutes, you will kneel"* (then *"remember trigger"*) goes off again and

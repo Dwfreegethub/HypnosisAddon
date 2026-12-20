@@ -8,6 +8,14 @@ The newest things you can do with ECHS, with lines to try. The **bold** part of 
 
 ## December 2026
 
+### 🔥 Her own state: arousal, her toy, logging in
+* *"Missy, **when you are very aroused**, …"*, *"**when you are close to the edge**, …"*, *"**when your arousal reaches 50%**, …"*
+* *"Missy, **when your toy is on high**, …"*, *"**when your toy is turned up to max**, …"*
+* *"Missy, **whenever you log in**, …"* and *"**when you come back to the keyboard**, …"*
+* They work in *"this trigger only works while …"* too: *"…while you are very aroused"*
+
+**Full details:** [Compulsions](Triggers-and-Lasting-Effects#5-compulsions-waiting-for-something-not-a-word)
+
 ### 🔥 Every so often
 * *"Missy, **every 20 minutes, you will kneel**"*, then *"remember trigger"*: again and again, until it's removed
 * *"**every few minutes**, …"* (3 to 5) or *"**every so often**, …"* (15 to 30), a fresh wait each time. Never faster than every 2 minutes
