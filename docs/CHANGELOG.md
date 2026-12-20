@@ -18,6 +18,16 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-20 (v1.95.1) — a test trance needs her yes (security)
+
+Found by the new playbot "try to break it" tests (DW 2026-12-20). The testing room is recognised by its name alone
+("hypno testing", log.ts), and anyone can give a public room that name. In it, the hidden "test-trance" message from
+any other player put her straight under at any depth: no box, no roll (forceTrance). Now session.ts asks her with
+askPlayer, once per sender; Allow is kept in memory until she leaves the room (main.ts ChatRoomLeave) or reloads. The
+depth is kept to 0-100 (a non-number is 80). "test-note", which printed any sender's text as an ECHS line in that room,
+now only comes from someone she allowed. Her own typed testing commands are unchanged. The test bot needs one click on
+Allow per visit. test/test-trance-consent.mjs (12); playbot test 46 checks the box.
+
 ### Added 2026-12-20 (v1.95.0) — Her own state: arousal, toy speed, logging in, back from away
 
 DW job18 item 7 (job17 26), 2026-12-20. Arousal and toy speed are "worn" states (worn-states.ts), not a kind of their own: the

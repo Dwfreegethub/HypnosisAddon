@@ -93,3 +93,4 @@ export * as triggerWords from "../src/trigger-words";
 export * as triggerShare from "../src/trigger-share";
 export * as builds from "../src/trigger-builds";
 export * as depthCheck from "../src/depth-check";
+export * as sessionState from "../src/session-state";

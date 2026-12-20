@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.95.1 · 20 December 2026
+
+- **Safer:** in ECHS's testing room, someone who wants to put you under for testing now asks first, in a box. **Allow**
+  lasts until you leave the room or reload.
+
 ## v1.95.0 · 20 December 2026
 
 - **New:** compulsions for her own state.

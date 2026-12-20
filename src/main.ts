@@ -21,7 +21,7 @@ import { onChoiceChange, accessLevelOf, type ReportWithout } from "./storage";
 import { noteEndLine, noteEndOrgasm } from "./end-watch";
 import { installPrompt } from "./prompt";
 import { installRemote } from "./remote";
-import { installSession, noteInductionLine, noticeTrustLine } from "./session";
+import { installSession, noteInductionLine, noticeTrustLine, forgetTestAllows } from "./session";
 import { installAwayWatch } from "./away";
 import { installSuppression, installHearingFilter, hearsLine, markUnheard, veiledBy, markVeiled, installVeilFilter } from "./suppression";
 import { installConcealment } from "./conceal";
@@ -470,6 +470,7 @@ safely("room entry hook", () => {
 	}) as any);
 	modApi.hookFunction("ChatRoomLeave", 10, ((args: any[], next: (a: any[]) => any) => {
 		lastRoom(null);
+		forgetTestAllows();
 		return next(args);
 	}) as any);
 });
