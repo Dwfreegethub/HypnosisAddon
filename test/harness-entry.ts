@@ -45,6 +45,7 @@ export * as forget from "../src/forget";
 export * as pet from "../src/pet-speech";
 export * as rules from "../src/speech-rules";
 export * as mustSay from "../src/must-say";
+export * as mantra from "../src/mantra";
 export * as planted from "../src/planted";
 export * as badge from "../src/badge";
 export * as popup from "./harness-popup";

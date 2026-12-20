@@ -18,6 +18,20 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-20 (v1.92.0) — Mantras
+
+DW job18 item 2 (job17 23), 2026-12-20. DW's answers: it lasts while she is under and carries with "that will stay with you", like
+any suggestion (over only-while-under, or until released); the hypnotist's number with a 2-minute floor, "every few" a fresh 3 to 5
+minutes, one at a time (the flood limit DW asked for). src/mantra.ts holds the one running mantra and its clock (timers.ts key
+"mantra", rescheduled after each saying, so it dies with clearAllTimers and the held table's release); voice.ts hands it
+speakForSubject, so it goes the way every forced line goes: Made to Speak checked at each saying, a gag garbles it, the per-minute
+forced-line cap still applies. Said once at once, so the hypnotist sees it took. A "mantra:<minutes>:<words>" action (0 = every
+few): carried and planted like the speech rules, a hold in a trigger; held.ts saves it over a reload without saying it again. The
+live line is read before must-say ("every few minutes you must say…") and trigger control (whose "you will say" would say it
+once); a compulsion's start line and its rest are read for a mantra before the one-off say. "You can stop saying it", "no more
+mantra" and "you may speak freely" end it. Made to Speak got popup: "senses", so the hypnotist's popup is told whether it is allowed
+(the two new popup lines sit there); the release is greyed in a trigger. test/mantra.mjs (44).
+
 ### Added 2026-12-20 (v1.91.0) — Sensations: warm, cold, heavy, tingly
 
 DW job18 item 1 (job17 22), 2026-12-20. DW chose a small face as well as the two lines (over lines only, which would have needed no

@@ -13,6 +13,14 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.92.0 · 20 December 2026
+
+- **New:** mantras. *"Missy, every few minutes you will say: I love to obey"* (or *"every 5 minutes"*, *"every so often"*, *"your
+  mantra is: obey and sink"*). The words are said for her straight away, then again on that clock: never faster than every 2
+  minutes, and *"every few minutes"* is a fresh 3 to 5 each time. One mantra at a time; a new one replaces the old. It ends with
+  *"you can stop saying it"*, *"you may speak freely"*, waking or the safeword; *"that will stay with you"* keeps it after the wake,
+  and a trigger can hold one. Needs Made to Speak, and a gag still garbles it.
+
 ## v1.91.0 · 20 December 2026
 
 - **New:** sensations. *"Missy, you feel warm"*, or *cold*, *heavy*, *tingly* (also *"a warmth spreads through you"*, *"a chill runs

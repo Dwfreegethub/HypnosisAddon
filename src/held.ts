@@ -33,6 +33,7 @@ import { applyAnonymous, releaseAnonymous, isAnonymousActive, anonymousLabels } 
 import { isForgetPending, pendingForget, startForget, foldPending, rememberAll } from "./forget";
 import { currentMustSay, restoreMustSay, clearMustSay } from "./must-say";
 import { currentRules, restoreRules, clearRules, describeRule } from "./speech-rules";
+import { currentMantra, restoreMantra, stopMantra, describeMantra } from "./mantra";
 import { currentPet, applyPet, releasePet, describePet, petActionId, parsePetId } from "./pet-speech";
 import { restoreTranceEyes } from "./eyes";
 import { clearFace } from "./face";
@@ -63,6 +64,8 @@ export interface SavedHeld {
 	mustSay?: { text: string; left: number; from: number };
 	/** Speech rules (v1.75.0), with who set each. */
 	speechRules?: { kind: "must" | "ban"; text: string; from: number | null }[];
+	/** A mantra (v1.92.0): said for her on a clock. 0 minutes is "every few". */
+	mantra?: { text: string; minutes: number; from: number | null };
 	/** Poses a suggestion put them in, so waking still knows to undo them. A single string in
 	 * saves written before v0.85.0. */
 	pose: string[] | string | null;
@@ -237,6 +240,14 @@ export const HELD_STATES: readonly HeldState[] = [
 		release: () => { clearMustSay(); },
 		permissions: ["forcedSpeech"],
 		says: [body("words you must say", () => !!currentMustSay(), () => `"${currentMustSay()!.text}"`)],
+	},
+	{
+		name: "mantra",
+		save: () => (currentMantra() ? { mantra: { ...currentMantra()! } } : {}),
+		restore: (s) => { if (s.mantra && getFeatures().forcedSpeech) restoreMantra(s.mantra); },
+		release: () => { stopMantra(); },
+		permissions: ["forcedSpeech"],
+		says: [body("a mantra", () => !!currentMantra(), () => describeMantra(currentMantra()!))],
 	},
 	{
 		name: "pose",
