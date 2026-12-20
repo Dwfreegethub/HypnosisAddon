@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.86.2. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.87.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -1726,6 +1726,353 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/pose-states.ts
+  function poseMappingOf(C) {
+    const m = C?.PoseMapping;
+    if (m && typeof m === "object" && Object.keys(m).length) return { ...m };
+    const out = {};
+    for (const p of Array.isArray(C?.ActivePose) ? C.ActivePose : []) if (CATEGORY[p]) out[CATEGORY[p]] = p;
+    return out;
+  }
+  function poseStatesOf(m) {
+    const s = /* @__PURE__ */ new Set();
+    const lower = m.BodyLower ?? "BaseLower";
+    const upper = m.BodyUpper ?? "BaseUpper";
+    const full = m.BodyFull;
+    if (full === "AllFours") s.add("allfours");
+    else if (full === "Hogtied") s.add("hogtied");
+    else {
+      s.add(lower === "Kneel" || lower === "KneelingSpread" ? "kneel" : "stand");
+      if (lower === "Spread" || lower === "KneelingSpread") s.add("legs-spread");
+      if (lower === "LegsClosed") s.add("legs-closed");
+      if (upper === "OverTheHead") s.add("arms-up");
+      else if (upper === "Yoked") s.add("arms-out");
+      else if (upper === "BackBoxTie" || upper === "BackElbowTouch" || upper === "BackCuffs") s.add("arms-back");
+      else s.add("arms-down");
+    }
+    return s;
+  }
+  function currentPoseStates() {
+    return poseStatesOf(poseMappingOf(typeof Player === "undefined" ? null : Player));
+  }
+  var CATEGORY;
+  var init_pose_states = __esm({
+    "src/pose-states.ts"() {
+      "use strict";
+      CATEGORY = {
+        BaseUpper: "BodyUpper",
+        Yoked: "BodyUpper",
+        OverTheHead: "BodyUpper",
+        BackBoxTie: "BodyUpper",
+        BackElbowTouch: "BodyUpper",
+        BackCuffs: "BodyUpper",
+        BaseLower: "BodyLower",
+        Kneel: "BodyLower",
+        KneelingSpread: "BodyLower",
+        LegsClosed: "BodyLower",
+        Spread: "BodyLower",
+        AllFours: "BodyFull",
+        Hogtied: "BodyFull",
+        Suspension: "BodyAddon",
+        TapedHands: "BodyHands"
+      };
+    }
+  });
+
+  // src/ignored-items.ts
+  function isIgnoredItemName(group, name) {
+    return MARKER_SLOTS.has(group) && IGNORED_NAMES.has(name);
+  }
+  function isIgnoredItem(group, asset) {
+    return MARKER_SLOTS.has(group) && (asset?.Visible === false || IGNORED_NAMES.has(String(asset?.Name ?? "")));
+  }
+  var IGNORED_NAMES, MARKER_SLOTS;
+  var init_ignored_items = __esm({
+    "src/ignored-items.ts"() {
+      "use strict";
+      IGNORED_NAMES = /* @__PURE__ */ new Set([
+        "\u8D34\u8D34",
+        // Echo: Cuddle
+        "\u625B\u8D77\u6765\u7684\u9EBB\u888B",
+        // Echo: Carried sack
+        "\u62C9\u7D27\u7684\u7275\u7EF3",
+        // Echo: Pulled Leash
+        "\u62C9\u7D27\u7684\u94FE\u5B50",
+        // Echo: Pulled Chain
+        "\u6293\u4F4F\u63A8\u8F66",
+        // Echo: Grabbed Trolley
+        "\u6293\u4F4F\u884C\u674E\u7BB1",
+        // Echo: Grabbed Luggage
+        "\u6293\u4F4F\u786C\u58F3\u884C\u674E\u7BB1",
+        // Echo: Grabbed Hard-Shell Luggage
+        "\u6293\u4F4F\u5BA0\u7269\u7BB1",
+        // Echo: Grabbed Pet Carrier
+        "BountySuitcase",
+        // BC's bounty mini-game
+        "BountySuitcaseEmpty"
+      ]);
+      MARKER_SLOTS = /* @__PURE__ */ new Set(["ItemMisc", "ItemHandheld"]);
+    }
+  });
+
+  // src/worn-states.ts
+  function gagEffects() {
+    const table = globalThis.SpeechGagLevelLookup;
+    return table && typeof table === "object" ? Object.keys(table) : ["GagVeryLight", "GagEasy", "GagLight", "GagNormal", "GagMedium", "GagHeavy", "GagVeryHeavy", "GagTotal", "GagTotal2", "GagTotal3", "GagTotal4"];
+  }
+  function wornKey(kind, what) {
+    return kind === "state" ? what : `${kind}:${what}`;
+  }
+  function isWornKey(v) {
+    if (typeof v !== "string" || !v || v.length > 60) return false;
+    const m = /^(tag|item):([a-z0-9 ]+)$/.exec(v);
+    return m ? !!m[2].trim() : WORN_STATES.some((w) => w.key === v);
+  }
+  function wornPatterns(lead, rest) {
+    const out = [];
+    const add = (src, worn, off2) => out.push({ src, worn, off: off2 });
+    for (const s of WORN_STATES) {
+      add(String.raw`\b${lead} (?:${s.on.join("|")})\b`, () => s.key, false);
+      add(String.raw`\b${lead} (?:${s.off.join("|")})\b`, () => s.key, true);
+      if (s.nouns) {
+        add(String.raw`\b${lead} ${WEAR} ${ARTICLE} ${s.nouns}\b`, () => s.key, false);
+        add(String.raw`\b${lead} (?:your|the|her) ${s.nouns}s? ${COMES_OFF}`, () => s.key, true);
+        add(String.raw`\b${lead} ${OFF_WEAR} ${ARTICLE} ${s.nouns}\b`, () => s.key, true);
+      }
+    }
+    add(String.raw`\b${lead} ${WEAR} ${TAGGED}\b`, (m) => wornKey("tag", m[1]), false);
+    add(String.raw`\b${lead} ${TAGGED} ${COMES_OFF}`, (m) => wornKey("tag", m[1]), true);
+    const named = (m) => {
+      const name = m[1].trim();
+      return name && name.length <= 40 && name.split(" ").length <= 4 && !NOT_AN_ITEM.test(name) ? wornKey("item", name) : null;
+    };
+    add(String.raw`\b${lead} ${WEAR_NAMED} (?:the|your|a|an) ([a-z0-9][a-z0-9 ]*?)${rest}`, named, false);
+    add(String.raw`\b${lead} (?:your|the) ([a-z0-9][a-z0-9 ]*?) ${COMES_OFF}`, named, true);
+    add(String.raw`\b${lead} ${OFF_WEAR} (?:the|your) ([a-z0-9][a-z0-9 ]*?)${rest}`, named, true);
+    return out;
+  }
+  function* readWorn(text2, lead, rest) {
+    for (const p of wornPatterns(lead, rest)) {
+      const m = new RegExp(p.src).exec(text2);
+      if (!m) continue;
+      const w = p.worn(m);
+      if (w) yield { index: m.index, length: m[0].length, worn: w, off: p.off };
+    }
+  }
+  function describeWorn(worn, off2, subject) {
+    const p = subject === "you" ? "your" : "their";
+    const state = WORN_STATES.find((w) => w.key === worn);
+    if (state) return (off2 ? state.says.off : state.says.on).replace("{s}", subject).replace("{p}", p);
+    const [kind, what] = [worn.slice(0, worn.indexOf(":")), worn.slice(worn.indexOf(":") + 1)];
+    if (kind === "tag") return off2 ? `something tagged "${what}" comes off` : `${subject} wear something tagged "${what}"`;
+    return off2 ? `"${what}" comes off ${subject === "you" ? "you" : "them"}` : `${subject} wear "${what}"`;
+  }
+  function wornItems() {
+    const all = Array.isArray(Player?.Appearance) ? Player.Appearance : [];
+    return all.filter((i) => i?.Asset && !isIgnoredItem(String(i.Asset.Group?.Name ?? ""), i.Asset));
+  }
+  function wornNow(worn, items = wornItems()) {
+    const state = WORN_STATES.find((w) => w.key === worn);
+    if (state) return state.test(items);
+    const at2 = worn.indexOf(":");
+    const kind = worn.slice(0, at2), what = worn.slice(at2 + 1);
+    if (kind === "tag") {
+      const tag = `[echs:${what}]`;
+      return items.some((i) => [i?.Craft?.Name, i?.Craft?.Description].some((t) => String(t ?? "").toLowerCase().replace(/\s+/g, "").includes(tag.replace(/\s+/g, ""))));
+    }
+    if (kind === "item") return items.some((i) => [i?.Craft?.Name, i?.Asset?.Description, i?.Asset?.Name].some((t) => holds(t, what)));
+    return false;
+  }
+  var hasEffect, anyEffect, inSlot, BOUND, FREED, WORN_STATES, WEAR, WEAR_NAMED, ARTICLE, COMES_OFF, OFF_WEAR, TAGGED, NOT_AN_ITEM, words, holds, WORN_LIST;
+  var init_worn_states = __esm({
+    "src/worn-states.ts"() {
+      "use strict";
+      init_ignored_items();
+      hasEffect = (item2, effects) => {
+        try {
+          if (typeof InventoryItemHasEffect === "function") return effects.some((e) => InventoryItemHasEffect(item2, e, true));
+        } catch {
+        }
+        const all = [...item2?.Property?.Effect ?? [], ...item2?.Asset?.Effect ?? []];
+        return effects.some((e) => all.includes(e));
+      };
+      anyEffect = (effects) => (items) => items.some((i) => hasEffect(i, effects));
+      inSlot = (slots) => (items) => items.some((i) => slots.includes(i?.Asset?.Group?.Name));
+      BOUND = String.raw`(?:tied|bound|cuffed|restrained|locked|chained|tied up|bound up)`;
+      FREED = String.raw`(?:free|freed|untied|unbound|released|uncuffed|unlocked)`;
+      WORN_STATES = [
+        {
+          key: "blind",
+          on: [String.raw`you (?:are|get|have been) (?:blindfolded|hooded|blinded|blind)`, "you cannot see", "your eyes are covered"],
+          off: ["you can see again", "you are no longer blind(?:folded)?", "your eyes are uncovered"],
+          nouns: "(?:blindfold|hood)",
+          says: { on: "{s} cannot see", off: "{s} can see again" },
+          // Medium and up, so a see-through veil (BlindLight) does not count.
+          test: anyEffect(["BlindNormal", "BlindHeavy", "BlindTotal"])
+        },
+        {
+          key: "deaf",
+          on: [String.raw`you (?:are|get) (?:deafened|deaf)`, "you cannot hear", String.raw`your ears are (?:covered|plugged|blocked)`],
+          off: ["you can hear again", "you are no longer deaf(?:ened)?"],
+          nouns: String.raw`(?:earplugs?|ear plugs?|headphones|earmuffs)`,
+          says: { on: "{s} cannot hear", off: "{s} can hear again" },
+          test: anyEffect(["DeafNormal", "DeafHeavy", "DeafTotal"])
+        },
+        {
+          key: "gagged",
+          on: [String.raw`you (?:are|get) gagged`, String.raw`your mouth is (?:gagged|filled|stuffed|taped|taped shut)`],
+          off: [String.raw`you (?:are|get) ungagged`, "you are no longer gagged"],
+          nouns: "gag",
+          says: { on: "{s} are gagged", off: "{s} are ungagged" },
+          test: (items) => anyEffect(gagEffects())(items)
+        },
+        {
+          key: "hands",
+          on: [String.raw`your (?:hands|arms|wrists) are ${BOUND}`, String.raw`you (?:are|get) (?:tied|bound) up`],
+          off: [String.raw`your (?:hands|arms|wrists) are ${FREED}`, String.raw`you (?:are|get) (?:untied|unbound)`],
+          nouns: String.raw`(?:mittens|armbinder|straitjacket|handcuffs|cuffs)`,
+          says: { on: "{p} hands are bound", off: "{p} hands are free" },
+          // BC's "can't use your hands" (Block): arms bound, mittens, a straitjacket.
+          test: anyEffect(["Block"])
+        },
+        {
+          key: "legs",
+          on: [String.raw`your (?:legs|ankles|feet) are ${BOUND}`, "you cannot walk"],
+          off: [String.raw`your (?:legs|ankles|feet) are ${FREED}`, "you can walk again"],
+          says: { on: "{s} cannot walk", off: "{s} can walk again" },
+          // BC's CanWalk: Freeze, Tethered or Mounted.
+          test: anyEffect(["Freeze", "Tethered", "Mounted"])
+        },
+        {
+          key: "leashed",
+          on: [String.raw`you (?:are|get) (?:leashed|on a leash|put on a leash)`],
+          off: [String.raw`you (?:are|get) (?:unleashed|off (?:the|your) leash|taken off (?:the|your) leash)`],
+          nouns: "leash",
+          says: { on: "{s} are on a leash", off: "{s} are off the leash" },
+          test: (items) => anyEffect(["IsLeashed"])(items) || items.some((i) => i?.Asset?.Group?.Name === "ItemNeckRestraints" && hasEffect(i, ["Leash"]))
+        },
+        {
+          key: "caged",
+          on: [String.raw`you (?:are|get) (?:caged|boxed|enclosed|locked (?:in|inside) (?:a|the) (?:cage|box|crate))`, String.raw`you are in (?:a|the) (?:cage|box|crate)`],
+          off: [String.raw`you (?:are|get) (?:let out|released) (?:of|from) (?:the|your|a) (?:cage|box|crate)`, String.raw`you (?:are|get) let out`],
+          says: { on: "{s} are shut in a cage or box", off: "{s} are let out" },
+          test: anyEffect(["Enclose", "OneWayEnclose"])
+        },
+        {
+          key: "chaste",
+          on: [String.raw`you (?:are|get) (?:locked )?in chastity`],
+          off: [String.raw`you (?:are|get) (?:out of|let out of|released from) chastity`],
+          nouns: String.raw`chastity(?: belt| cage| bra)?`,
+          says: { on: "{s} are in chastity", off: "{s} are out of chastity" },
+          test: anyEffect(["Chaste", "BreastChaste"])
+        },
+        {
+          key: "plugged",
+          on: [String.raw`you (?:are|get) plugged`],
+          off: [String.raw`you (?:are|get) unplugged`],
+          nouns: String.raw`(?:butt ?)?plug`,
+          says: { on: "{s} are plugged", off: "{s} are unplugged" },
+          test: anyEffect(["IsPlugged"])
+        },
+        {
+          key: "vibe",
+          on: [String.raw`your (?:vibrator|vibe|toy|egg|plug) (?:is|turns|starts|comes|gets turned) (?:on|running|buzzing|vibrating)`, "you are vibrating"],
+          off: [String.raw`your (?:vibrator|vibe|toy|egg|plug) (?:stops|turns off|is (?:off|turned off|switched off))`],
+          says: { on: "{p} toy is running", off: "{p} toy stops" },
+          test: anyEffect(["Vibrating"])
+        },
+        {
+          key: "collar",
+          on: [String.raw`you (?:are|get) collared`],
+          off: [String.raw`you (?:are|get) uncollared`],
+          nouns: "collar",
+          says: { on: "{s} wear a collar", off: "{p} collar comes off" },
+          // A slot, not an effect: nothing in BC marks a collar.
+          test: inSlot(["ItemNeck"])
+        }
+      ];
+      WEAR = String.raw`you (?:wear|are wearing|have on|put on|are put in|get put in|are in)`;
+      WEAR_NAMED = String.raw`you (?:wear|are wearing|have on|put on)`;
+      ARTICLE = String.raw`(?:a|an|your|the|any|some)`;
+      COMES_OFF = String.raw`(?:comes? off|is (?:taken off|removed)|are (?:taken off|removed)|gets? (?:taken off|removed))`;
+      OFF_WEAR = String.raw`you (?:take off|remove|are no longer wearing|no longer wear|stop wearing)`;
+      TAGGED = String.raw`(?:anything|something|an item|any item|the item|your item|items?) tagged ([a-z0-9]+)`;
+      NOT_AN_ITEM = /^(?:nothing|anything|something|it|this|that|them|clothes|clothing|everything|what i|whatever|more|less)$|^(?:same|right|wrong)\b/;
+      words = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      holds = (haystack, needle) => ` ${words(haystack)} `.includes(` ${needle} `);
+      WORN_LIST = WORN_STATES.map((w) => w.says.on.replace("{s} ", "").replace("{p} ", "")).join(", ");
+    }
+  });
+
+  // src/trigger-moment.ts
+  function momentSays(lead) {
+    const poses = POSES.map((p) => ({ value: () => ({ pose: p.state }), lines: [String.raw`${lead} ${WHILE} ${p.lines}\b`] }));
+    const times = TIMES.map((t) => ({ value: () => ({ time: t.time }), lines: [String.raw`${lead} ${t.lines}\b`] }));
+    const worn = wornPatterns(`${lead} ${WHILE}`, ITEM_REST).map((p) => ({
+      value: (m) => {
+        const w = p.worn(m);
+        return w ? { worn: w, ...p.off ? { off: true } : {} } : null;
+      },
+      lines: [p.src]
+    }));
+    return [...poses, ...times, ...worn];
+  }
+  function isMoment(v) {
+    if (!v || typeof v !== "object") return false;
+    const m = v;
+    if (typeof m.pose === "string") return POSES.some((p) => p.state === m.pose);
+    if (typeof m.time === "string") return m.time in HOURS;
+    return isWornKey(m.worn) && (m.off === void 0 || m.off === true);
+  }
+  function momentNow(m, now = Date.now()) {
+    if ("pose" in m) return currentPoseStates().has(m.pose);
+    if ("time" in m) {
+      const h = new Date(now).getHours();
+      const [from, to] = HOURS[m.time];
+      return from < to ? h >= from && h < to : h >= from || h < to;
+    }
+    return wornNow(m.worn) !== !!m.off;
+  }
+  function describeMoment(m, subject) {
+    const p = subject === "you" ? "your" : "their";
+    if ("pose" in m) return `while ${(POSES.find((x) => x.state === m.pose)?.says ?? m.pose).replace(/\{s\}/g, subject).replace(/\{p\}/g, p)}`;
+    if ("time" in m) {
+      const [from, to] = HOURS[m.time];
+      const clock = (h) => h === 0 ? "midnight" : h === 12 ? "noon" : h < 12 ? `${h}am` : `${h - 12}pm`;
+      return `${TIME_WORDS[m.time]} (${clock(from)} to ${clock(to)}, on ${p} clock)`;
+    }
+    return `while ${describeWorn(m.worn, !!m.off, subject).replace(/^(.*) comes off(?: (?:you|them))?$/, (_all, what) => `${what} is off`)}`;
+  }
+  var HOURS, TIME_WORDS, POSES, TIMES, WHILE, ITEM_REST;
+  var init_trigger_moment = __esm({
+    "src/trigger-moment.ts"() {
+      "use strict";
+      init_pose_states();
+      init_worn_states();
+      HOURS = { night: [22, 6], day: [6, 22], morning: [6, 12], afternoon: [12, 18], evening: [18, 22] };
+      TIME_WORDS = { night: "at night", day: "during the day", morning: "in the morning", afternoon: "in the afternoon", evening: "in the evening" };
+      POSES = [
+        { state: "kneel", lines: String.raw`you (?:are |stay |remain |keep )?(?:kneel(?:ing)?|knelt|knelt down|kneeling down|on your knees)`, says: "{s} kneel" },
+        { state: "allfours", lines: String.raw`you (?:are |stay |remain )?(?:on all fours|on your hands and knees|crawl(?:ing)?)`, says: "{s} are on all fours" },
+        { state: "stand", lines: String.raw`you (?:are |stay |remain )?(?:stand(?:ing)?(?: up)?|on your feet)`, says: "{s} stand" },
+        { state: "hogtied", lines: String.raw`you (?:are |stay |remain )?hogtied`, says: "{s} are hogtied" },
+        { state: "arms-back", lines: String.raw`(?:your (?:arms|hands) are|you (?:keep|hold|have) your (?:arms|hands)) behind your back`, says: "{p} arms are behind {p} back" },
+        { state: "arms-up", lines: String.raw`(?:your (?:arms|hands) are|you (?:keep|hold|have) your (?:arms|hands)) (?:up|raised|over your head|above your head)`, says: "{p} arms are up" },
+        { state: "legs-spread", lines: String.raw`(?:your legs are|you (?:keep|hold|have) your legs) (?:spread|open|apart)`, says: "{p} legs are spread" },
+        { state: "legs-closed", lines: String.raw`(?:your legs are|you (?:keep|hold|have) your legs) (?:closed|together|crossed)`, says: "{p} legs are closed" }
+      ];
+      TIMES = [
+        { time: "night", lines: String.raw`(?:at night(?:time)?|during the night|in the night|after dark|by night)` },
+        { time: "day", lines: String.raw`(?:during the day(?:time)?|in the daytime|by day|in daylight)` },
+        { time: "morning", lines: String.raw`(?:in the mornings?|during the morning)` },
+        { time: "afternoon", lines: String.raw`(?:in the afternoons?|during the afternoon)` },
+        { time: "evening", lines: String.raw`(?:in the evenings?|during the evening)` }
+      ];
+      WHILE = String.raw`(?:while|when|whenever|if|as long as)`;
+      ITEM_REST = String.raw`(?= and | but | so |$)`;
+    }
+  });
+
   // src/trigger-options.ts
   function countOf(word) {
     const n = /^\d+$/.test(word) ? Number(word) : COUNT_WORDS[word];
@@ -1793,18 +2140,20 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function optionLines(on2) {
     return TRIGGER_OPTIONS.flatMap((o) => o.popup).filter((l) => l.on === on2 || l.on === "both").map(({ id, label }) => ({ id, label, phrase: label.replace(/ \(.*\)$/, "") }));
   }
-  var OPT_SUBJ, OPT_FILL, OPT_HEAD, OPT_YOU, OPT_OBEY, OPT_NUM, OPT_UNIT, OPT_COUNT, COUNT_WORDS, MAX_USES, MIN_REST_MS, MAX_REST_MS, PER_UNIT_MS, restWithin, NUMBER_WORDS, UNIT_MS, MAX_REQUESTED_LIFESPAN_MS, REPEATS, TRIGGER_OPTIONS, PATTERNS, FIRST_STEP_FIELDS;
+  var OPT_SUBJ, OPT_FILL, OPT_HEAD, OPT_YOU, OPT_OBEY, OPT_ONLY, OPT_NUM, OPT_UNIT, OPT_COUNT, COUNT_WORDS, MAX_USES, MIN_REST_MS, MAX_REST_MS, PER_UNIT_MS, restWithin, NUMBER_WORDS, UNIT_MS, MAX_REQUESTED_LIFESPAN_MS, REPEATS, TRIGGER_OPTIONS, PATTERNS, FIRST_STEP_FIELDS;
   var init_trigger_options = __esm({
     "src/trigger-options.ts"() {
       "use strict";
       init_compulsion_acts();
       init_settings();
       init_words();
+      init_trigger_moment();
       OPT_SUBJ = String.raw`(?:this trigger|that trigger|the trigger|this word|that word|this phrase|that phrase|it)`;
       OPT_FILL = String.raw`(?:(?:also|still|always|now|just|really|even|then|truly|definitely|surely) )*`;
       OPT_HEAD = String.raw`(?:\b${OPT_SUBJ} ${OPT_FILL}(?:will )?${OPT_FILL}|(?<=^(?!(?:you|i|we|she|he|they) )(?:[a-z]+ )?)${OPT_FILL}will ${OPT_FILL})`;
       OPT_YOU = String.raw`(?:you will|you ll|you)`;
       OPT_OBEY = String.raw`(?:obey|respond to|answer|react to)`;
+      OPT_ONLY = String.raw`(?:${OPT_HEAD}(?:only (?:works?|fires?|goes off)|(?:works?|fires?|goes off) only)|^(?:[a-z]+ )?only(?: works?)?)`;
       OPT_NUM = String.raw`(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty five|forty|fifty|sixty|ninety|half an?)`;
       OPT_UNIT = String.raw`(minutes?|mins?|hours?|hrs?|days?)`;
       OPT_COUNT = String.raw`(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)`;
@@ -1960,6 +2309,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           ] }],
           ask: (_value, asked, act) => {
             if (act?.pose && !act.pose.states.length) return '"whenever you move" has no pose to stay in, so holding while it lasts is ignored; name the pose (kneel, raise your arms\u2026)';
+            if (!act) return `holding while worn is for compulsions (gags you, you kneel\u2026), so it's ignored; for a word trigger that works only in a moment, say "this trigger only works while you kneel" (or "\u2026 at night", "\u2026 while you wear a collar")`;
             if (!canHold(act)) return "holding while worn only works on an item, clothing or pose compulsion (gags you, takes your top off, you kneel\u2026), so it's ignored";
             asked.whileWorn = true;
             if (act.pose) return `it holds while they stay that way (${act.pose.self.replace(/^you /, "").replace(/\byour\b/g, "their")}) and lets go when they move out of it; ${REPEATS}`;
@@ -2124,6 +2474,29 @@ One of mods you are using is using an old version of SDK. It will work for now b
           },
           told: (t) => t.whisperOnly ? "only when whispered" : "",
           popup: [{ id: "whisper", label: "this trigger only works when whispered", on: "word" }]
+        }),
+        // v1.87.0 (trigger-moment.ts): "this trigger only works while you kneel", "… at night", "… while you wear
+        // your collar". At any other time it does nothing to her and its planter is told (DW). A word trigger's only.
+        option({
+          kind: "moment",
+          field: "moment",
+          firstStepOnly: true,
+          inRow: true,
+          ok: isMoment,
+          says: momentSays(OPT_ONLY),
+          ask: (m, asked) => {
+            asked.moment = m;
+            return `it works only ${describeMoment(m, "they")}; at any other time it does nothing and you are told so (a compulsion has no word, so it ignores this)`;
+          },
+          store: (t, { moment }) => {
+            if (moment && !t.fireOn) t.moment = moment;
+          },
+          told: (t, _her, side = "hypnotist") => t.moment ? `only ${describeMoment(t.moment, side === "her" ? "you" : "they")}` : "",
+          popup: [
+            { id: "moment-pose", label: "this trigger only works while you kneel (or are on all fours, your arms are behind your back\u2026)", on: "word" },
+            { id: "moment-time", label: "this trigger only works at night (10pm to 6am on their clock; or in the morning, during the day\u2026)", on: "word" },
+            { id: "moment-worn", label: "this trigger only works while you wear a collar (or are gagged, cannot see, wear anything tagged pet\u2026)", on: "word" }
+          ]
         }),
         option({
           kind: "scope",
@@ -2769,228 +3142,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       CLOCK = new RegExp(
         String.raw`\b(?:(${EVERY}) )?(?:(?:tonight|today|tomorrow|this (?:evening|morning|afternoon)) )?at (?:` + String.raw`(noon|midday|midnight)` + String.raw`|${HOUR}(?: ?(\d{2}|thirty|fifteen|forty five|o clock))? ?(am|pm|a m|p m)?` + String.raw`)(?= |$)(?: (${EVERY})(?= |$))?`
       );
-    }
-  });
-
-  // src/ignored-items.ts
-  function isIgnoredItemName(group, name) {
-    return MARKER_SLOTS.has(group) && IGNORED_NAMES.has(name);
-  }
-  function isIgnoredItem(group, asset) {
-    return MARKER_SLOTS.has(group) && (asset?.Visible === false || IGNORED_NAMES.has(String(asset?.Name ?? "")));
-  }
-  var IGNORED_NAMES, MARKER_SLOTS;
-  var init_ignored_items = __esm({
-    "src/ignored-items.ts"() {
-      "use strict";
-      IGNORED_NAMES = /* @__PURE__ */ new Set([
-        "\u8D34\u8D34",
-        // Echo: Cuddle
-        "\u625B\u8D77\u6765\u7684\u9EBB\u888B",
-        // Echo: Carried sack
-        "\u62C9\u7D27\u7684\u7275\u7EF3",
-        // Echo: Pulled Leash
-        "\u62C9\u7D27\u7684\u94FE\u5B50",
-        // Echo: Pulled Chain
-        "\u6293\u4F4F\u63A8\u8F66",
-        // Echo: Grabbed Trolley
-        "\u6293\u4F4F\u884C\u674E\u7BB1",
-        // Echo: Grabbed Luggage
-        "\u6293\u4F4F\u786C\u58F3\u884C\u674E\u7BB1",
-        // Echo: Grabbed Hard-Shell Luggage
-        "\u6293\u4F4F\u5BA0\u7269\u7BB1",
-        // Echo: Grabbed Pet Carrier
-        "BountySuitcase",
-        // BC's bounty mini-game
-        "BountySuitcaseEmpty"
-      ]);
-      MARKER_SLOTS = /* @__PURE__ */ new Set(["ItemMisc", "ItemHandheld"]);
-    }
-  });
-
-  // src/worn-states.ts
-  function gagEffects() {
-    const table = globalThis.SpeechGagLevelLookup;
-    return table && typeof table === "object" ? Object.keys(table) : ["GagVeryLight", "GagEasy", "GagLight", "GagNormal", "GagMedium", "GagHeavy", "GagVeryHeavy", "GagTotal", "GagTotal2", "GagTotal3", "GagTotal4"];
-  }
-  function wornKey(kind, what) {
-    return kind === "state" ? what : `${kind}:${what}`;
-  }
-  function isWornKey(v) {
-    if (typeof v !== "string" || !v || v.length > 60) return false;
-    const m = /^(tag|item):([a-z0-9 ]+)$/.exec(v);
-    return m ? !!m[2].trim() : WORN_STATES.some((w) => w.key === v);
-  }
-  function* readWorn(text2, lead, rest) {
-    const found = (re, worn, off2) => {
-      const m = re.exec(text2);
-      if (!m) return null;
-      const w = worn(m);
-      return w ? { index: m.index, length: m[0].length, worn: w, off: off2 } : null;
-    };
-    const tries = [];
-    for (const s of WORN_STATES) {
-      tries.push(found(new RegExp(String.raw`\b${lead} (?:${s.on.join("|")})\b`), () => s.key, false));
-      tries.push(found(new RegExp(String.raw`\b${lead} (?:${s.off.join("|")})\b`), () => s.key, true));
-      if (s.nouns) {
-        tries.push(found(new RegExp(String.raw`\b${lead} ${WEAR} ${ARTICLE} ${s.nouns}\b`), () => s.key, false));
-        tries.push(found(new RegExp(String.raw`\b${lead} (?:your|the|her) ${s.nouns}s? ${COMES_OFF}`), () => s.key, true));
-        tries.push(found(new RegExp(String.raw`\b${lead} ${OFF_WEAR} ${ARTICLE} ${s.nouns}\b`), () => s.key, true));
-      }
-    }
-    tries.push(found(new RegExp(String.raw`\b${lead} ${WEAR} ${TAGGED}\b`), (m) => wornKey("tag", m[1]), false));
-    tries.push(found(new RegExp(String.raw`\b${lead} ${TAGGED} ${COMES_OFF}`), (m) => wornKey("tag", m[1]), true));
-    const named = (m) => {
-      const name = m[1].trim();
-      return name && name.length <= 40 && name.split(" ").length <= 4 && !NOT_AN_ITEM.test(name) ? wornKey("item", name) : null;
-    };
-    tries.push(found(new RegExp(String.raw`\b${lead} ${WEAR_NAMED} (?:the|your|a|an) ([a-z0-9][a-z0-9 ]*?)${rest}`), named, false));
-    tries.push(found(new RegExp(String.raw`\b${lead} (?:your|the) ([a-z0-9][a-z0-9 ]*?) ${COMES_OFF}`), named, true));
-    tries.push(found(new RegExp(String.raw`\b${lead} ${OFF_WEAR} (?:the|your) ([a-z0-9][a-z0-9 ]*?)${rest}`), named, true));
-    for (const t of tries) if (t) yield t;
-  }
-  function describeWorn(worn, off2, subject) {
-    const p = subject === "you" ? "your" : "their";
-    const state = WORN_STATES.find((w) => w.key === worn);
-    if (state) return (off2 ? state.says.off : state.says.on).replace("{s}", subject).replace("{p}", p);
-    const [kind, what] = [worn.slice(0, worn.indexOf(":")), worn.slice(worn.indexOf(":") + 1)];
-    if (kind === "tag") return off2 ? `something tagged "${what}" comes off` : `${subject} wear something tagged "${what}"`;
-    return off2 ? `"${what}" comes off ${subject === "you" ? "you" : "them"}` : `${subject} wear "${what}"`;
-  }
-  function wornItems() {
-    const all = Array.isArray(Player?.Appearance) ? Player.Appearance : [];
-    return all.filter((i) => i?.Asset && !isIgnoredItem(String(i.Asset.Group?.Name ?? ""), i.Asset));
-  }
-  function wornNow(worn, items = wornItems()) {
-    const state = WORN_STATES.find((w) => w.key === worn);
-    if (state) return state.test(items);
-    const at2 = worn.indexOf(":");
-    const kind = worn.slice(0, at2), what = worn.slice(at2 + 1);
-    if (kind === "tag") {
-      const tag = `[echs:${what}]`;
-      return items.some((i) => [i?.Craft?.Name, i?.Craft?.Description].some((t) => String(t ?? "").toLowerCase().replace(/\s+/g, "").includes(tag.replace(/\s+/g, ""))));
-    }
-    if (kind === "item") return items.some((i) => [i?.Craft?.Name, i?.Asset?.Description, i?.Asset?.Name].some((t) => holds(t, what)));
-    return false;
-  }
-  var hasEffect, anyEffect, inSlot, BOUND, FREED, WORN_STATES, WEAR, WEAR_NAMED, ARTICLE, COMES_OFF, OFF_WEAR, TAGGED, NOT_AN_ITEM, words, holds, WORN_LIST;
-  var init_worn_states = __esm({
-    "src/worn-states.ts"() {
-      "use strict";
-      init_ignored_items();
-      hasEffect = (item2, effects) => {
-        try {
-          if (typeof InventoryItemHasEffect === "function") return effects.some((e) => InventoryItemHasEffect(item2, e, true));
-        } catch {
-        }
-        const all = [...item2?.Property?.Effect ?? [], ...item2?.Asset?.Effect ?? []];
-        return effects.some((e) => all.includes(e));
-      };
-      anyEffect = (effects) => (items) => items.some((i) => hasEffect(i, effects));
-      inSlot = (slots) => (items) => items.some((i) => slots.includes(i?.Asset?.Group?.Name));
-      BOUND = String.raw`(?:tied|bound|cuffed|restrained|locked|chained|tied up|bound up)`;
-      FREED = String.raw`(?:free|freed|untied|unbound|released|uncuffed|unlocked)`;
-      WORN_STATES = [
-        {
-          key: "blind",
-          on: [String.raw`you (?:are|get|have been) (?:blindfolded|hooded|blinded|blind)`, "you cannot see", "your eyes are covered"],
-          off: ["you can see again", "you are no longer blind(?:folded)?", "your eyes are uncovered"],
-          nouns: "(?:blindfold|hood)",
-          says: { on: "{s} cannot see", off: "{s} can see again" },
-          // Medium and up, so a see-through veil (BlindLight) does not count.
-          test: anyEffect(["BlindNormal", "BlindHeavy", "BlindTotal"])
-        },
-        {
-          key: "deaf",
-          on: [String.raw`you (?:are|get) (?:deafened|deaf)`, "you cannot hear", String.raw`your ears are (?:covered|plugged|blocked)`],
-          off: ["you can hear again", "you are no longer deaf(?:ened)?"],
-          nouns: String.raw`(?:earplugs?|ear plugs?|headphones|earmuffs)`,
-          says: { on: "{s} cannot hear", off: "{s} can hear again" },
-          test: anyEffect(["DeafNormal", "DeafHeavy", "DeafTotal"])
-        },
-        {
-          key: "gagged",
-          on: [String.raw`you (?:are|get) gagged`, String.raw`your mouth is (?:gagged|filled|stuffed|taped|taped shut)`],
-          off: [String.raw`you (?:are|get) ungagged`, "you are no longer gagged"],
-          nouns: "gag",
-          says: { on: "{s} are gagged", off: "{s} are ungagged" },
-          test: (items) => anyEffect(gagEffects())(items)
-        },
-        {
-          key: "hands",
-          on: [String.raw`your (?:hands|arms|wrists) are ${BOUND}`, String.raw`you (?:are|get) (?:tied|bound) up`],
-          off: [String.raw`your (?:hands|arms|wrists) are ${FREED}`, String.raw`you (?:are|get) (?:untied|unbound)`],
-          nouns: String.raw`(?:mittens|armbinder|straitjacket|handcuffs|cuffs)`,
-          says: { on: "{p} hands are bound", off: "{p} hands are free" },
-          // BC's "can't use your hands" (Block): arms bound, mittens, a straitjacket.
-          test: anyEffect(["Block"])
-        },
-        {
-          key: "legs",
-          on: [String.raw`your (?:legs|ankles|feet) are ${BOUND}`, "you cannot walk"],
-          off: [String.raw`your (?:legs|ankles|feet) are ${FREED}`, "you can walk again"],
-          says: { on: "{s} cannot walk", off: "{s} can walk again" },
-          // BC's CanWalk: Freeze, Tethered or Mounted.
-          test: anyEffect(["Freeze", "Tethered", "Mounted"])
-        },
-        {
-          key: "leashed",
-          on: [String.raw`you (?:are|get) (?:leashed|on a leash|put on a leash)`],
-          off: [String.raw`you (?:are|get) (?:unleashed|off (?:the|your) leash|taken off (?:the|your) leash)`],
-          nouns: "leash",
-          says: { on: "{s} are on a leash", off: "{s} are off the leash" },
-          test: (items) => anyEffect(["IsLeashed"])(items) || items.some((i) => i?.Asset?.Group?.Name === "ItemNeckRestraints" && hasEffect(i, ["Leash"]))
-        },
-        {
-          key: "caged",
-          on: [String.raw`you (?:are|get) (?:caged|boxed|enclosed|locked (?:in|inside) (?:a|the) (?:cage|box|crate))`, String.raw`you are in (?:a|the) (?:cage|box|crate)`],
-          off: [String.raw`you (?:are|get) (?:let out|released) (?:of|from) (?:the|your|a) (?:cage|box|crate)`, String.raw`you (?:are|get) let out`],
-          says: { on: "{s} are shut in a cage or box", off: "{s} are let out" },
-          test: anyEffect(["Enclose", "OneWayEnclose"])
-        },
-        {
-          key: "chaste",
-          on: [String.raw`you (?:are|get) (?:locked )?in chastity`],
-          off: [String.raw`you (?:are|get) (?:out of|let out of|released from) chastity`],
-          nouns: String.raw`chastity(?: belt| cage| bra)?`,
-          says: { on: "{s} are in chastity", off: "{s} are out of chastity" },
-          test: anyEffect(["Chaste", "BreastChaste"])
-        },
-        {
-          key: "plugged",
-          on: [String.raw`you (?:are|get) plugged`],
-          off: [String.raw`you (?:are|get) unplugged`],
-          nouns: String.raw`(?:butt ?)?plug`,
-          says: { on: "{s} are plugged", off: "{s} are unplugged" },
-          test: anyEffect(["IsPlugged"])
-        },
-        {
-          key: "vibe",
-          on: [String.raw`your (?:vibrator|vibe|toy|egg|plug) (?:is|turns|starts|comes|gets turned) (?:on|running|buzzing|vibrating)`, "you are vibrating"],
-          off: [String.raw`your (?:vibrator|vibe|toy|egg|plug) (?:stops|turns off|is (?:off|turned off|switched off))`],
-          says: { on: "{p} toy is running", off: "{p} toy stops" },
-          test: anyEffect(["Vibrating"])
-        },
-        {
-          key: "collar",
-          on: [String.raw`you (?:are|get) collared`],
-          off: [String.raw`you (?:are|get) uncollared`],
-          nouns: "collar",
-          says: { on: "{s} wear a collar", off: "{p} collar comes off" },
-          // A slot, not an effect: nothing in BC marks a collar.
-          test: inSlot(["ItemNeck"])
-        }
-      ];
-      WEAR = String.raw`you (?:wear|are wearing|have on|put on|are put in|get put in|are in)`;
-      WEAR_NAMED = String.raw`you (?:wear|are wearing|have on|put on)`;
-      ARTICLE = String.raw`(?:a|an|your|the|any|some)`;
-      COMES_OFF = String.raw`(?:comes? off|is (?:taken off|removed)|are (?:taken off|removed)|gets? (?:taken off|removed))`;
-      OFF_WEAR = String.raw`you (?:take off|remove|are no longer wearing|no longer wear|stop wearing)`;
-      TAGGED = String.raw`(?:anything|something|an item|any item|the item|your item|items?) tagged ([a-z0-9]+)`;
-      NOT_AN_ITEM = /^(?:nothing|anything|something|it|this|that|them|clothes|clothing|everything|what i|whatever|more|less)$|^(?:same|right|wrong)\b/;
-      words = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-      holds = (haystack, needle) => ` ${words(haystack)} `.includes(` ${needle} `);
-      WORN_LIST = WORN_STATES.map((w) => w.says.on.replace("{s} ", "").replace("{p} ", "")).join(", ");
     }
   });
 
@@ -8365,7 +8516,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.86.2", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.87.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -8420,7 +8571,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.86.2", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.87.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -9272,10 +9423,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (!m) continue;
       let text2 = (m[1] ?? m[2] ?? "").trim();
       let times = 1;
-      const t = TIMES.exec(text2);
+      const t = TIMES2.exec(text2);
       if (t) {
         const w = (t[1] ?? t[2]).toLowerCase();
-        times = /^\d+$/.test(w) ? Number(w) : TIME_WORDS[w] ?? 1;
+        times = /^\d+$/.test(w) ? Number(w) : TIME_WORDS2[w] ?? 1;
         text2 = text2.slice(0, t.index);
       }
       text2 = unwrapSaid(text2);
@@ -9359,7 +9510,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return gate(args, 1, next);
     });
   }
-  var required, TIMES, TIME_WORDS, QUOTED, LEADS, RELEASE, MUST_SAY_PREFIX, lastHeld;
+  var required, TIMES2, TIME_WORDS2, QUOTED, LEADS, RELEASE, MUST_SAY_PREFIX, lastHeld;
   var init_must_say = __esm({
     "src/must-say.ts"() {
       "use strict";
@@ -9370,8 +9521,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_voice_common();
       init_names();
       required = null;
-      TIMES = /[\s,.;:]*\b(one|two|three|four|five|\d+)\s+times?[.!]*$|[\s,.;:]*\b(once|twice|thrice)[.!]*$/i;
-      TIME_WORDS = { one: 1, once: 1, two: 2, twice: 2, three: 3, thrice: 3, four: 4, five: 5 };
+      TIMES2 = /[\s,.;:]*\b(one|two|three|four|five|\d+)\s+times?[.!]*$|[\s,.;:]*\b(once|twice|thrice)[.!]*$/i;
+      TIME_WORDS2 = { one: 1, once: 1, two: 2, twice: 2, three: 3, thrice: 3, four: 4, five: 5 };
       QUOTED = String.raw`["“'‘].+["”'’]`;
       LEADS = [
         /\b(?:repeat|say) after me\s*[,:]?\s+(.+?)\s*$/i,
@@ -14270,7 +14421,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current3, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.86.2", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current3 = "1.87.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current3)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
@@ -18856,59 +19007,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
-  // src/pose-states.ts
-  function poseMappingOf(C) {
-    const m = C?.PoseMapping;
-    if (m && typeof m === "object" && Object.keys(m).length) return { ...m };
-    const out = {};
-    for (const p of Array.isArray(C?.ActivePose) ? C.ActivePose : []) if (CATEGORY[p]) out[CATEGORY[p]] = p;
-    return out;
-  }
-  function poseStatesOf(m) {
-    const s = /* @__PURE__ */ new Set();
-    const lower = m.BodyLower ?? "BaseLower";
-    const upper = m.BodyUpper ?? "BaseUpper";
-    const full = m.BodyFull;
-    if (full === "AllFours") s.add("allfours");
-    else if (full === "Hogtied") s.add("hogtied");
-    else {
-      s.add(lower === "Kneel" || lower === "KneelingSpread" ? "kneel" : "stand");
-      if (lower === "Spread" || lower === "KneelingSpread") s.add("legs-spread");
-      if (lower === "LegsClosed") s.add("legs-closed");
-      if (upper === "OverTheHead") s.add("arms-up");
-      else if (upper === "Yoked") s.add("arms-out");
-      else if (upper === "BackBoxTie" || upper === "BackElbowTouch" || upper === "BackCuffs") s.add("arms-back");
-      else s.add("arms-down");
-    }
-    return s;
-  }
-  function currentPoseStates() {
-    return poseStatesOf(poseMappingOf(typeof Player === "undefined" ? null : Player));
-  }
-  var CATEGORY;
-  var init_pose_states = __esm({
-    "src/pose-states.ts"() {
-      "use strict";
-      CATEGORY = {
-        BaseUpper: "BodyUpper",
-        Yoked: "BodyUpper",
-        OverTheHead: "BodyUpper",
-        BackBoxTie: "BodyUpper",
-        BackElbowTouch: "BodyUpper",
-        BackCuffs: "BodyUpper",
-        BaseLower: "BodyLower",
-        Kneel: "BodyLower",
-        KneelingSpread: "BodyLower",
-        LegsClosed: "BodyLower",
-        Spread: "BodyLower",
-        AllFours: "BodyFull",
-        Hogtied: "BodyFull",
-        Suspension: "BodyAddon",
-        TapedHands: "BodyHands"
-      };
-    }
-  });
-
   // src/end-cue.ts
   function untilText(raw) {
     return UNTIL.exec(raw)?.[0] ?? "";
@@ -21384,13 +21482,22 @@ One of mods you are using is using an old version of SDK. It will work for now b
       tellHypnotist2(sender, `[deepen] ${lead} push back up a little.`);
     }
   }
+  function rightMoment(t, now = Date.now()) {
+    if (!t.moment || momentNow(t.moment, now)) return true;
+    log(`trigger "${t.phrase}" heard at the wrong moment; it only works ${describeMoment(t.moment, "they")}`);
+    if (t.installedBy !== Player?.MemberNumber && now - (wrongMomentToldAt.get(t.key) ?? -Infinity) >= WRONG_MOMENT_NOTE_MS) {
+      wrongMomentToldAt.set(t.key, now);
+      tellHypnotist2(t.installedBy, `[trigger] "${t.phrase}" was heard, but it only works ${describeMoment(t.moment, "they")}, and that isn't now, so nothing happened.`);
+    }
+    return false;
+  }
   function handleTriggerFiring(sender, content) {
     const text2 = normalize(content);
     if (!text2) return false;
     if (isForcedEcho(sender, content)) return false;
     if (rereadingRest) return false;
     fireEventCompulsions("speak", sender);
-    const matched = triggersFiredBy(sender, text2).filter((t) => !t.whisperOnly || heardWhisper);
+    const matched = triggersFiredBy(sender, text2).filter((t) => (!t.whisperOnly || heardWhisper) && rightMoment(t));
     if (!matched.length) return false;
     for (const trigger of matched) {
       if (installerHasSession(trigger) && !trigger.then?.length) {
@@ -21898,7 +22005,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       noteApplied(id);
     }
   }
-  var REMEMBER_PATTERNS, SAY_GAP_MS, RELEASE_ALL_PATTERNS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, stepParents, CHAIN_GAP_MAX_MS, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, chainStarts, keptByCarry, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, holdingNow, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, heardWhisper, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther;
+  var REMEMBER_PATTERNS, SAY_GAP_MS, RELEASE_ALL_PATTERNS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, actFiredAt, compulsionSetOffBy, COMPULSION_POLL_MS, compulsionPoll, stepParents, CHAIN_GAP_MAX_MS, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, wrongMomentToldAt, WRONG_MOMENT_NOTE_MS, chainStarts, keptByCarry, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, holdingNow, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, heardWhisper, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther;
   var init_voice = __esm({
     "src/voice.ts"() {
       "use strict";
@@ -21919,6 +22026,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_discovery();
       init_others();
       init_pose_states();
+      init_trigger_moment();
       init_teardown();
       init_chain();
       init_effects();
@@ -22122,6 +22230,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       registerStruggleReporter((hypnotistId, r) => {
         if (r.kind === "surfaced" || r.kind === "woke") reportSurfacing(hypnotistId, r, "They");
       });
+      wrongMomentToldAt = /* @__PURE__ */ new Map();
+      WRONG_MOMENT_NOTE_MS = 6e4;
       chainStarts = /* @__PURE__ */ new Map();
       keptByCarry = /* @__PURE__ */ new Map();
       CARRY_LAST = [
@@ -22877,6 +22987,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body2(`"Missy, only when you hear it exactly"   \u2190 whole words only`),
       body2(`"Missy, this trigger works 3 times"   \u2190 only you see how many are left`),
       body2(`"Missy, it works at most once an hour"   "only when whispered"`),
+      body2(`"Missy, this trigger only works while you kneel"   "\u2026 at night"`),
+      dim("Or while they wear a collar, are gagged, cannot see. At other times it"),
+      dim("does nothing, and you are told why."),
       dim("Their own settings still cap how long it lasts and who may fire it."),
       dim("Lines marked instant (cum, undress, arousal, made to act, say) are over"),
       dim("when they land: no timer. A trigger of only those is done once it fires."),
@@ -25512,7 +25625,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.86.2"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.87.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -25585,7 +25698,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.86.2"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.87.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -31317,7 +31430,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.86.2"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.87.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -32732,7 +32845,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.86.2"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.87.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -32761,7 +32874,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.86.2"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.87.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -32896,14 +33009,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.86.2"})`);
+      info(`script loaded (v${"1.87.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.86.2",
+          version: "1.87.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -33146,10 +33259,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.86.2"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.87.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.86.2";
+    page2.__ECHS_LOADED__ = "1.87.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

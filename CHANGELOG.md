@@ -13,6 +13,15 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.87.0 · 19 December 2026
+
+- **New:** a trigger can work only in certain moments. *"Missy, this trigger only works while you kneel"* (or on all fours, arms
+  behind your back…), *"… only works at night"* (10pm to 6am on her own clock; or in the morning, during the day…), *"… only works
+  while you wear a collar"* (or while gagged, can't see, anything tagged pet, an item by name). At any other moment the word does
+  nothing to her and isn't counted as a use; the hypnotist who planted it is told why. Word triggers only.
+- **Changed:** *"this trigger holds while you wear it"* on a word trigger (it only means something on a compulsion) now tells the
+  hypnotist about *"only works while…"*.
+
 ## v1.86.2 · 19 December 2026
 
 - **Fixed:** after joining a room, people running ECHS often didn't show as running it (no spiral icon, not on the popup's People

@@ -18,6 +18,22 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-19 (v1.87.0) — A trigger that works only in certain moments
+
+DW job17 item 9 (2026-12-19). A new entry in the trigger-options table, `moment`, read and checked in the new leaf trigger-moment.ts.
+Three kinds, each from something ECHS already reads: a pose (pose-states.ts), something she has on (worn-states.ts, so the words
+are exactly the "worn" compulsions'; readWorn was split into `wornPatterns(lead, rest)` so both use one list), and the time of day
+on her own clock (night 22–6 as DW chose, day 6–22, morning, afternoon, evening). "Only" is required ("this trigger only works
+while…", "it works only…", or a bare "Missy, only at night" at the start of a line): without it "this trigger works while you
+kneel" is the compulsions' holds-while, which comes first in the table, and "you will kneel at night" stays a suggestion.
+
+DW chose what happens at the wrong moment: nothing to her, as if unsaid (filtered with whisperOnly in handleTriggerFiring, so no
+use, rest or build counts), and the planter gets a `[trigger]` note saying why, at most once a minute a trigger, so a quiet
+trigger isn't taken for a broken one. Rejected: no note (looks broken), and waiting for the moment (surprises her later, and
+needs a deadline). Word triggers only: on a compulsion it would be two conditions in one line, which job17 item 33 put off as
+hard to read. firstStepOnly, so later chain steps run whatever the moment. One moment per trigger; the last said wins.
+Tests: trigger-moment (new, 45), option-table sample; worn-hold's word-trigger refusal now names the new wording.
+
 ### Fixed 2026-12-19 (v1.86.2) — Who runs ECHS: asked after BC's async room join
 
 DW 2026-12-19: Helper not offered under Sets > teach…, and a regular ECHS player not shown as running it, until DW induced Helper

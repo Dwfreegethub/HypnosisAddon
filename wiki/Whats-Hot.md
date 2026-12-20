@@ -8,6 +8,14 @@ The newest things you can do with ECHS, with lines to try. The **bold** part of 
 
 ## December 2026
 
+### ✨ Triggers for certain moments
+* *"Missy, this trigger **only works while you kneel**"*, or on all fours, or with your arms behind your back
+* *"Missy, this trigger **only works at night**"*: 10pm to 6am on her own clock. Or in the morning, during the day…
+* *"Missy, this trigger **only works while you wear a collar**"*, or while gagged, can't see, anything tagged pet
+* Said at another time it does nothing, and you're told why
+
+**Full details:** [Shaping the trigger](Triggers-and-Lasting-Effects#shaping-the-trigger-while-planting)
+
 ### 🔥 Compulsions for what she's wearing
 * *"Missy, **whenever you can't see**, …"*: a blindfold, a hood, a crafted mask, anything the game says blinds her
 * Also gagged, can't hear, hands bound, can't walk, leashed, caged, in chastity, plugged, toy running, a collar

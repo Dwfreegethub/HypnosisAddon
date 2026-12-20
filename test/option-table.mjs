@@ -49,7 +49,7 @@ const plant = (...lines) => {
 	session.safeword();
 	return storage.listTriggers()[0];
 };
-const SAMPLE = { once: "this trigger works only once", lifespan: "it lasts 2 hours", strict: "only the exact words", whileWorn: "this trigger holds while you wear it", noRemove: "you cannot take it off", scope: "your owner can use it", uses: "this trigger works 3 times", rest: "it works at most once an hour", whisperOnly: "this trigger only works when whispered", builds: "it grows each time" };
+const SAMPLE = { once: "this trigger works only once", lifespan: "it lasts 2 hours", strict: "only the exact words", whileWorn: "this trigger holds while you wear it", noRemove: "you cannot take it off", scope: "your owner can use it", uses: "this trigger works 3 times", rest: "it works at most once an hour", whisperOnly: "this trigger only works when whispered", builds: "it grows each time", moment: "this trigger only works while you kneel" };
 const blank = { scope: "everyone", lifespanMs: 0, dropOnce: false, strictAll: false };
 for (const o of TRIGGER_OPTIONS) {
 	check(`${o.kind}: has a sample here`, !!SAMPLE[o.kind], true);
