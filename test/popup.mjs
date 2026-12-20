@@ -230,7 +230,8 @@ popup.popupTick();
 check("someone under you: Suggestions, chosen by itself", popup.getPopupTab() === "suggest" && byText("Suggestions").length === 1, `the Suggestions tab chosen once Bea is under, got "${popup.getPopupTab()}"`);
 check("for the one under you", popup.currentSubject()?.id === B && status() !== undefined && findAll(win(), (n) => n.className === "echs-pop-hint" && n.textContent.startsWith("Speaking to Bea")).length === 1, "the hint naming Bea");
 check("no switcher for one subject", findAll(win(), (n) => n.className.startsWith("echs-pop-chip")).length === 0, "no name switcher with one subject");
-const sayBtn = (label) => findAll(win(), (n) => n.className.startsWith("echs-pop-item") && n.textContent.replace(/^↺ /, "") === label)[0];
+// Not the Recent / Pinned strip at the top (v1.90.0): the line in its group.
+const sayBtn = (label) => findAll(win(), (n) => n.className.startsWith("echs-pop-item") && !n.parent?.className?.includes?.("echs-pop-quick") && n.textContent.replace(/^↺ /, "") === label)[0];
 sayBtn("wake up").click();
 check("types name, phrase", chatBox.value === "Bea, wake up" && chatSent.length === 0, `"Bea, wake up" typed and nothing sent, got "${chatBox.value}"`);
 check("only Trance open at first", !sayBtn("kneel") && byText("+  Body & pose").length === 1, "Body & pose collapsed at first");
@@ -238,18 +239,41 @@ byText("+  Body & pose")[0].click();
 sayBtn("kneel").click();
 check("+ opens a group", chatBox.value === "Bea, kneel", `"Bea, kneel" from Body & pose, got "${chatBox.value}"`);
 check("release marked", sayBtn("stand")?.className.includes("echs-pop-release") && sayBtn("stand").textContent.startsWith("↺"), "stand marked ↺ as a release");
-// The other wordings, one level down.
+// The other wordings, one level down (on a row: Trance; Body & pose is small buttons since v1.90.0).
 const moreBtn = (label) => sayBtn(label).parent.children.find((n) => n.className === "echs-pop-more");
-check("+ shows how many", moreBtn("kneel")?.textContent === "+1" && !sayBtn("on your knees"), `a "+1" beside kneel and its other wording hidden, got "${moreBtn("kneel")?.textContent}"`);
-moreBtn("kneel").click();
-check("+ opens the wordings", !!sayBtn("on your knees") && moreBtn("kneel").textContent === "−", "on your knees shown under kneel, its button now −");
-sayBtn("on your knees").click();
-check("a wording types itself", chatBox.value === "Bea, on your knees", `"Bea, on your knees", got "${chatBox.value}"`);
-sayBtn("kneel").click();
-check("the line still types the first", chatBox.value === "Bea, kneel", `"Bea, kneel" from the line itself, got "${chatBox.value}"`);
-moreBtn("kneel").click();
-check("− closes them", !sayBtn("on your knees"), "on your knees hidden again");
-check("no + for a single wording", !moreBtn("elbows behind your back"), "no + beside a suggestion with one wording");
+check("+ shows how many", moreBtn("sink deeper")?.textContent === "+2" && !sayBtn("drift deeper"), `a "+2" beside sink deeper and its other wordings hidden, got "${moreBtn("sink deeper")?.textContent}"`);
+moreBtn("sink deeper").click();
+check("+ opens the wordings", !!sayBtn("drift deeper") && moreBtn("sink deeper").textContent === "−", "drift deeper shown under sink deeper, its button now −");
+sayBtn("drift deeper").click();
+check("a wording types itself", chatBox.value === "Bea, drift deeper", `"Bea, drift deeper", got "${chatBox.value}"`);
+sayBtn("sink deeper").click();
+check("the line still types the first", chatBox.value === "Bea, sink deeper", `"Bea, sink deeper" from the line itself, got "${chatBox.value}"`);
+moreBtn("sink deeper").click();
+check("− closes them", !sayBtn("drift deeper"), "drift deeper hidden again");
+check("no + for a single wording", !moreBtn("walk with me (stay under, on your feet)"), "no + beside a suggestion with one wording");
+// Small buttons (v1.90.0, job17 item 17): Body & pose and Face are a grid; the other wordings are in
+// the tooltip. Failure: kneel still a full row, or its other wording lost.
+check("kneel is a small button", sayBtn("kneel").className.includes("echs-pop-tile") && sayBtn("kneel").parent.className === "echs-pop-tiles", `kneel in the grid, got "${sayBtn("kneel").className}" in "${sayBtn("kneel").parent.className}"`);
+check("its other wording in the tooltip", /Also: "on your knees"/.test(sayBtn("kneel").title), `the tooltip names on your knees, got ${sayBtn("kneel").title}`);
+check("wake up stays a row", !sayBtn("wake up").className.includes("echs-pop-tile"), "Trance lines are rows");
+// Recent and pinned (v1.90.0): what was clicked here is at the top, newest first, at most 5; ☆ pins.
+const quickRow = (label) => findAll(win(), (n) => n.className?.includes?.("echs-pop-quick") && n.children[0]?.textContent === label)[0];
+const quickNames = (label) => (quickRow(label)?.children ?? []).filter((n) => n.className?.includes?.("echs-pop-tile")).map((n) => n.textContent.replace(/^↺ /, ""));
+check("recent: newest first, each once", quickNames("Recent:").slice(0, 4), ["sink deeper", "drift deeper", "kneel", "wake up"]);
+sayBtn("stand").click();
+check("a click from a small button is recent too", quickNames("Recent:")[0], "stand");
+const recentKneel = quickRow("Recent:").children.find((n) => n.className?.includes?.("echs-pop-tile") && n.textContent === "kneel");
+recentKneel.click();
+check("a recent line types itself", chatBox.value === "Bea, kneel", `"Bea, kneel" from Recent, got "${chatBox.value}"`);
+for (const l of ["smile", "pout", "grin"]) { if (!sayBtn(l)) byText("+  Face")[0].click(); sayBtn(l).click(); }
+check("at most 5 recent", quickNames("Recent:").length, 5);
+const pinOf = (label) => sayBtn(label).parent.children.find((n) => n.className?.includes?.("echs-pop-pin"));
+pinOf("walk with me (stay under, on your feet)").click();
+check("☆ pins a line to the top", quickNames("Pinned:"), ["walk with me (stay under, on your feet)"]);
+check("  and it shows ★ on its row", pinOf("walk with me (stay under, on your feet)").textContent, "★");
+check("  pins are kept", storage.getPopupPins().map((p) => p.id), ["x-walk"]);
+quickRow("Pinned:").children.find((n) => n.className?.includes?.("echs-pop-pin")).click();
+check("★ on the strip unpins it", !quickRow("Pinned:"), true);
 // Find (v1.67.0, job17 item 1): only the lines that match, their groups open; cleared, as before.
 {
 	const findBox = () => document.getElementById(popup.SUGGEST_FIND_ID);
@@ -353,7 +377,8 @@ check("no report: nothing greyed, and says why", !tagOf("kneel").includes("off")
 update(B, { phase: "Hypnotized", attempts: 1, gates: { ok: ["postureControl"], deeper: ["arousalControl"] } });
 popup.popupTick();
 check("report redraws the list", !findAll(win(), (n) => n.className === "echs-pop-hint" && n.textContent.includes("older version")).length, "the older-version line gone once Bea reports");
-check("allowed: normal", tagOf("kneel") === "echs-pop-sug", `kneel shown normally, got "${tagOf("kneel")}"`);
+// A small button (v1.90.0) carries its own state: no greying, no dashed "deeper" border.
+check("allowed: normal", sayBtn("kneel").className === "echs-pop-item echs-pop-say echs-pop-tile", `kneel shown normally, got "${sayBtn("kneel").className}"`);
 const groupHead = (title) => findAll(win(), (n) => n.className.startsWith("echs-pop-group") && n.textContent.includes(title))[0];
 check("group with nothing allowed is marked", groupHead("Speech, sight").textContent.endsWith("(not allowed)") && groupHead("Speech, sight").className.includes("echs-pop-off") && !groupHead("Body & pose").textContent.includes("not allowed") && !groupHead("Trance").textContent.includes("not allowed"), `Speech, sight & hearing marked (not allowed), Body and Trance not, got "${groupHead("Speech, sight").textContent}"`);
 groupHead("Speech, sight").click();

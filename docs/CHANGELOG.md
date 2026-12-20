@@ -18,6 +18,16 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-20 (v1.90.0) — Small buttons, recent and pinned lines on the Suggestions tab
+
+DW job17 item 17 (2026-12-20), with its third part (one group open at a time) dropped by DW. TILE_GROUPS in popup-suggest.ts names
+the groups drawn as a grid (Face and Body & pose); their other wordings move into the tooltip, and a search still lists them as rows
+with "also:". The click logic of suggestButton was lifted into makeSay, so a row, a small button and a quick line type, refuse and
+report the same way (finishing a compulsion and building a set included). Recent is what was clicked on the tab, not what was typed
+in chat (DW took the recommended answer); not while building a set, which collects instead. Recent (5) and pins (12) are saved in
+the hypnotist's own settings as {id, phrase}, so an other-wording pin keeps its wording; a line whose id is gone is skipped. The feelings' ids
+("feel-…") were missing from FACE_ID, so v1.89.0 listed them under Body & pose; added.
+
 ### Added 2026-12-20 (v1.89.0) — Feelings, each with its face
 
 DW job17 item 16 (2026-12-20). DW chose a face, a line for her and a room line (not speech changes, and not the face alone). Five

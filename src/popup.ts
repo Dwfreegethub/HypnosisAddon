@@ -41,7 +41,7 @@ import { keysKey, askHeldSettings, renderKeys } from "./popup-keys";
 import { tierLabel, type GateReport } from "./depth";
 import { groupMembers, currentGroupName, groupCalling } from "./group";
 import { extremeLocked } from "./extreme";
-import { suggestCategories, suggestionText, SuggestItem, SuggestCategory, notInTrigger, findSuggestions, findWords } from "./popup-suggest";
+import { suggestCategories, suggestionText, SuggestItem, SuggestCategory, notInTrigger, findSuggestions, findWords, TILE_GROUPS } from "./popup-suggest";
 import { pickSlots, pickItems, pickChoices, pickActionId, pickLine, setPendingPick, PICK_IN_COMPULSION_VERSION } from "./popup-items";
 import { TOUCH_VERBS, TOUCH_AREAS, PICKER_CHIPS, touchLine, areaAllowed, verbActivity, TouchWho } from "./popup-touch";
 import { PLANT_GROUPS, plantedLines, FORGET_ALL, COMPULSION_LINES, compulsionLines, TriggerLine } from "./popup-triggers";
@@ -49,7 +49,7 @@ import { askPlanted, plantedNote, plantedStatus, plantedHeading, plantedTitle, p
 import { foundLine, PROBE_LINE } from "./discovery";
 import { sweptTriggers, triggerRow, triggersHiddenLine, triggerPhrasesVisible, isTriggerInEffect } from "./voice";
 import { listTriggers, getTriggerView, getTriggerDecayRate, DECAY_RATES } from "./storage";
-import { getPopupEnabled, getPopupPos, setPopupPos, PopupSpot, getPopupSize, setPopupSize } from "./storage";
+import { getPopupEnabled, getPopupPos, setPopupPos, PopupSpot, getPopupSize, setPopupSize, getPopupPins, togglePopupPin, getPopupRecent, notePopupRecent } from "./storage";
 import { SPIRAL_ICON } from "./icon";
 import { peerFor } from "./badge";
 import { setsKey, setRecording, setPlaying, lastSetSummary, startSetRecording, stopSetRecording, cancelSetRecording, plantSet, stopSet, SETS_VERSION, ROUTINE_VERSION, TEACH_VERSION, canTrade, teachSet, askSetList, requestSet, theirSetList, setAsText, readSetText, saveWrittenSet, exportSetText, splitImported, addToSetText, readRoutineText, addRoutineWait, setSize } from "./trigger-sets";
@@ -775,6 +775,7 @@ function renderSuggest(body: any, status: any): void {
 	} else body.appendChild(el("div", "echs-pop-hint", `Speaking to ${who.name}. Click a line to type it with their name. ↺ gives something back.`));
 	const gates = picking ? null : getSessionView(who.id)?.gates ?? null;
 	if (!gates && !picking) body.appendChild(el("div", "echs-pop-hint", `${who.name}'s ECHS doesn't say what they allow (an older version), so nothing is greyed.`));
+	quickLines(body, who, status, gates);
 	// Find (v1.67.0). Typing redraws only the lists under it, so the box keeps its focus.
 	const findRow = el("div", "echs-pop-buttons");
 	findRow.appendChild(el("span", "echs-pop-keys-label", "Find:"));
@@ -865,7 +866,8 @@ function fillSuggestions(body: any, who: { id: number; name: string }, status: a
 		const list = el("div", "echs-pop-list");
 		if (cat.key === "touch") list.appendChild(touchPicker(who, status, gates));
 		if (cat.key === "clothes") list.appendChild(pickTarget() ? noItemsInSets() : itemPicker(who, status, gates));
-		for (const it of cat.items) list.appendChild(suggestButton(it, who.name, status, gateOf(it, gates)));
+		if (TILE_GROUPS.has(cat.key)) list.appendChild(suggestTiles(cat.items, who.name, status, gates));
+		else for (const it of cat.items) list.appendChild(suggestButton(it, who.name, status, gateOf(it, gates)));
 		body.appendChild(list);
 	}
 }
@@ -1097,41 +1099,10 @@ function suggestButton(it: SuggestItem, name: string, status: any, gate: Gate, a
 	const row = el("div", "echs-pop-row");
 	// Greyed, not disabled: the subject's client decides (rule 1), and the hint may be a beat stale.
 	// What the status says on a click is the honest part (rule 5).
-	const done =
-		gate === "off"
-			? `Typed, but ${name} hasn't allowed this. It won't land.`
-			: gate === "who"
-				? `Typed, but ${notForYou(name)} It won't land.`
-			: gate === "deeper"
-				? `Typed, but ${name} isn't deep enough for this yet. Take them deeper first.`
-				: `Typed. Press Enter to say it to ${name}.`;
-	const why = gate === "off" ? `${name} hasn't allowed this. ` : gate === "who" ? `${notForYou(name)} ` : gate === "deeper" ? `Needs ${name} deeper. ` : "";
-	const start = pickTarget() ? null : finishingStart();
-	const say = (phrase: string, label: string, cls: string) => {
-		// Finishing a compulsion (v1.16.27): add to the line, or grey what a trigger can't hold. Building a
-		// set (v1.71.0) greys the same: a set holds only what a trigger can.
-		const refused = start || pickTarget() ? notInTrigger(it, phrase) : null;
-		const text = start ? `${start}${phrase}` : suggestionText(name, phrase);
-		const b = el("button", `${cls}${refused ? " echs-pop-off" : ""}`, label);
-		b.type = "button";
-		b.title = refused ? `${refused} ${phrase}` : `${why}${text}`;
-		b.addEventListener("click", () => {
-			if (refused) return setStatus(status, `Not added. ${refused}`);
-			if (!start) return typeIt(status, text, done);
-			// Checked again at the click: the line may have been sent since this was drawn.
-			if (finishingStart() !== start) return typeIt(status, suggestionText(name, phrase), done);
-			finishing = null;
-			typeIt(
-				status,
-				text,
-				`${gate === "off" ? `Added, but ${name} hasn't allowed this. It won't land. ` : gate === "who" ? `Added, but ${notForYou(name)} It won't land. ` : gate === "deeper" ? `Added, but ${name} isn't deep enough for this yet. ` : "Added. "}Press Enter, add any more lines or options, then "remember trigger" (Triggers tab) keeps it.`,
-			);
-			renderBody();
-		});
-		return b;
-	};
+	const say = makeSay(it, name, status, gate);
 	const main = say(it.phrase, `${it.release ? "↺ " : ""}${it.label}`, `echs-pop-item echs-pop-say${it.release ? " echs-pop-release" : ""}`);
 	row.appendChild(main);
+	row.appendChild(pinButton(it, it.phrase));
 	if (gate === "deeper") row.appendChild(el("span", "echs-pop-state echs-pop-tag", "deeper"));
 	// Over the moment it lands; in a trigger, no expiry timer (v1.16.11).
 	if (it.instant) {
@@ -1162,6 +1133,107 @@ function suggestButton(it: SuggestItem, name: string, status: any, gate: Gate, a
 		wrap.appendChild(alts);
 	}
 	return wrap;
+}
+
+/** The ☆ beside a line: pins it to the top of the tab, or ★ unpins it (v1.90.0). */
+function pinButton(it: SuggestItem, phrase: string): any {
+	const pinned = getPopupPins().some((p) => p.id === it.id && p.phrase === phrase);
+	const b = el("button", "echs-pop-more echs-pop-pin", pinned ? "★" : "☆");
+	b.type = "button";
+	b.title = pinned ? "Unpin: take it off the top of this tab" : "Pin: keep this line at the top of this tab";
+	b.addEventListener("click", () => {
+		togglePopupPin({ id: it.id, phrase });
+		renderBody();
+	});
+	return b;
+}
+
+/** The short lines of a group as a grid of small buttons (v1.90.0, job17 item 17): Face and Body &
+ * pose, a few rows instead of one row each. The other wordings are in the tooltip; a search still
+ * lists them as rows. */
+function suggestTiles(items: SuggestItem[], name: string, status: any, gates: GateReport | null): any {
+	const grid = el("div", "echs-pop-tiles");
+	for (const it of items) {
+		const gate = gateOf(it, gates);
+		const cls = `echs-pop-item echs-pop-say echs-pop-tile${it.release ? " echs-pop-release" : ""}${gate === "off" || gate === "who" ? " echs-pop-off" : gate === "deeper" ? " echs-pop-tile-deeper" : ""}`;
+		const b = makeSay(it, name, status, gate)(it.phrase, `${it.release ? "↺ " : ""}${it.label}`, cls);
+		if (it.alternates.length) b.title += `\nAlso: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
+		if (gate === "deeper") b.title = `Needs ${name} deeper. ${b.title}`;
+		grid.appendChild(b);
+	}
+	return grid;
+}
+
+/** Pinned and recent lines at the top of the tab (v1.90.0, job17 item 17). Recent is what was clicked
+ * on this tab, not what was typed in chat (DW: popup lines only). Hidden while both are empty. */
+function quickLines(body: any, who: { id: number; name: string }, status: any, gates: GateReport | null): void {
+	const byId = new Map(suggestCategories().flatMap((c) => c.items).map((i) => [i.id, i] as [string, SuggestItem]));
+	const pins = getPopupPins().filter((p) => byId.has(p.id));
+	const recent = getPopupRecent().filter((r) => byId.has(r.id));
+	if (!pins.length && !recent.length) return;
+	const strip = (label: string, lines: { id: string; phrase: string }[], pinned: boolean) => {
+		if (!lines.length) return;
+		const row = el("div", "echs-pop-buttons echs-pop-quick");
+		row.appendChild(el("span", "echs-pop-keys-label", label));
+		for (const q of lines) {
+			const it = byId.get(q.id)!;
+			const gate = gateOf(it, gates);
+			const text = q.phrase === it.phrase ? it.label : q.phrase;
+			const cls = `echs-pop-item echs-pop-say echs-pop-tile${it.release ? " echs-pop-release" : ""}${gate === "off" || gate === "who" ? " echs-pop-off" : gate === "deeper" ? " echs-pop-tile-deeper" : ""}`;
+			row.appendChild(makeSay(it, who.name, status, gate)(q.phrase, `${it.release ? "↺ " : ""}${text}`, cls));
+			if (pinned || !getPopupPins().some((p) => p.id === q.id && p.phrase === q.phrase)) row.appendChild(pinButton(it, q.phrase));
+		}
+		body.appendChild(row);
+	};
+	strip("Pinned:", pins, true);
+	strip("Recent:", recent.filter((r) => !pins.some((p) => p.id === r.id && p.phrase === r.phrase)), false);
+}
+
+/** What a click on one line types, for a row, a small button or a quick line: the same checks and
+ * the same status everywhere. */
+function makeSay(it: SuggestItem, name: string, status: any, gate: Gate): (phrase: string, label: string, cls: string) => any {
+	const done =
+		gate === "off"
+			? `Typed, but ${name} hasn't allowed this. It won't land.`
+			: gate === "who"
+				? `Typed, but ${notForYou(name)} It won't land.`
+			: gate === "deeper"
+				? `Typed, but ${name} isn't deep enough for this yet. Take them deeper first.`
+				: `Typed. Press Enter to say it to ${name}.`;
+	const why = gate === "off" ? `${name} hasn't allowed this. ` : gate === "who" ? `${notForYou(name)} ` : gate === "deeper" ? `Needs ${name} deeper. ` : "";
+	const start = pickTarget() ? null : finishingStart();
+	const say = (phrase: string, label: string, cls: string) => {
+		// Finishing a compulsion (v1.16.27): add to the line, or grey what a trigger can't hold. Building a
+		// set (v1.71.0) greys the same: a set holds only what a trigger can.
+		const refused = start || pickTarget() ? notInTrigger(it, phrase) : null;
+		const text = start ? `${start}${phrase}` : suggestionText(name, phrase);
+		const b = el("button", `${cls}${refused ? " echs-pop-off" : ""}`, label);
+		b.type = "button";
+		b.title = refused ? `${refused} ${phrase}` : `${why}${text}`;
+		b.addEventListener("click", () => {
+			if (refused) return setStatus(status, `Not added. ${refused}`);
+			// Building a set collects the line instead, so it is not one of the recent lines.
+			const picking = !!pickTarget();
+			if (!picking) notePopupRecent({ id: it.id, phrase });
+			if (!start) {
+				typeIt(status, text, done);
+				// Redrawn so the recent lines show it; the click itself is done.
+				if (!picking) renderBody();
+				return;
+			}
+			// Checked again at the click: the line may have been sent since this was drawn.
+			if (finishingStart() !== start) return typeIt(status, suggestionText(name, phrase), done);
+			finishing = null;
+			typeIt(
+				status,
+				text,
+				`${gate === "off" ? `Added, but ${name} hasn't allowed this. It won't land. ` : gate === "who" ? `Added, but ${notForYou(name)} It won't land. ` : gate === "deeper" ? `Added, but ${name} isn't deep enough for this yet. ` : "Added. "}Press Enter, add any more lines or options, then "remember trigger" (Triggers tab) keeps it.`,
+			);
+			renderBody();
+		});
+		return b;
+	};
+	return say;
 }
 
 // --- Triggers (stage 5) ----------------------------------------------------------------------
@@ -1980,6 +2052,11 @@ ${LAUNCHER_LOCK}
 .echs-pop-person{font-weight:600}
 .echs-pop-row{display:flex;align-items:stretch}
 .echs-pop-row .echs-pop-item{flex:1}
+.echs-pop-tiles{display:flex;flex-wrap:wrap;gap:4px;padding:3px 0 6px}
+.echs-pop-item.echs-pop-tile{display:inline-block;width:auto;border:1px solid #3b4f86;border-radius:10px;padding:2px 8px}
+.echs-pop-tile-deeper{border-style:dashed!important;color:#c9cfe0}
+.echs-pop-quick{align-items:center;gap:4px}
+.echs-pop-pin{min-width:22px;border-bottom:none}
 .echs-pop-say{color:#e4ecff}
 .echs-pop-say.echs-pop-release,.echs-pop-alt.echs-pop-release{color:#9fe0b8}
 .echs-pop-more{background:none;border:none;border-bottom:1px solid #1d2747;color:#9fd0ff;font-size:11px;min-width:34px;cursor:pointer}

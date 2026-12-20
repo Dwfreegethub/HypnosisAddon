@@ -8,6 +8,13 @@ The newest things you can do with ECHS, with lines to try. The **bold** part of 
 
 ## December 2026
 
+### ✨ A quicker Suggestions list
+* **Body & pose** and **Face** are now small buttons, a few rows instead of a long list
+* **Recent:** your last 5 lines from the popup sit at the top, ready to send again
+* **☆ pin** any line and it stays at the top for good; **★** unpins it
+
+**Full details:** [Suggestions](The-ECHS-Popup#suggestions-while-someone-is-under-you)
+
 ### 🔥 Feelings, with faces to match
 * *"Missy, **you feel happy**"*, or **giggly**, **shy**, **proud**, **obedient**
 * She feels it, her face shows it (shy: shy eyes and a deep blush; proud: a smirk), and the room sees it

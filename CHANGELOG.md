@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.90.0 · 20 December 2026
+
+- **New:** the popup's Suggestions tab is quicker to use. **Body & pose** and **Face** are now small buttons in a few rows instead of
+  a long list (hover one for what it types and its other wordings). At the top, **Recent** shows the last 5 lines you clicked there,
+  and **☆** beside any line **pins** it to the top for good (**★** unpins it). Only the hypnotist needs the update.
+- **Fixed:** the feelings (*"you feel happy"* and the rest) are listed under Face, not Body & pose.
+
 ## v1.89.0 · 20 December 2026
 
 - **New:** feelings. *"Missy, you feel happy"*, or *giggly*, *shy*, *proud*, *obedient* (also *"you are so happy"*, *"you're
