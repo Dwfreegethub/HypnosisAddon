@@ -153,6 +153,12 @@ function vocabularyLines(): HelpLine[] {
 	lines.push(body(`"how deep are you?" — she answers aloud; you are told her band.`));
 	lines.push(body(`"everything I said is gone" · "clean slate" — all she was told comes`));
 	lines.push(dim("   off, as the safeword would; she stays under, triggers stay."));
+	lines.push(body(`"call me Mistress" · "never say no" — speech rules (Speech Restriction):`));
+	lines.push(dim("   a line breaking one stays in her chat box. (Parentheses) are free."));
+	lines.push(dim(`   "you can say no again" lifts one; "you may speak freely" lifts them all.`));
+	lines.push(body(`"every few minutes you will say: I obey" · "your mantra is: obey" — a mantra`));
+	lines.push(dim(`   (Made to Speak): said now, then again on that clock, never under 2 minutes,`));
+	lines.push(dim(`   until "you can stop saying it" or she wakes.`));
 	lines.push(body(`"walk with me" · "be still" — walking trance: still under, but on`));
 	lines.push(dim(`   your feet with the veil thinned; "be still" puts the stillness back.`));
 	lines.push(body(`"you cannot touch your breasts" · "...touch yourself"`));
@@ -360,7 +366,7 @@ function lastingLines(): HelpLine[] {
 		body(`"Missy, this trigger works 3 times"   ← only you see how many are left`),
 		body(`"Missy, it works at most once an hour"   "only when whispered"`),
 		body(`"Missy, this trigger only works while you kneel"   "… at night"`),
-		dim("Or while they wear a collar, are gagged, cannot see. At other times it"),
+		dim("Or while they wear a collar, are gagged, cannot see, are very aroused. At other times it"),
 		dim("does nothing, and you are told why."),
 		dim("Their own settings still cap how long it lasts and who may fire it."),
 		dim("Lines marked instant (cum, undress, arousal, made to act, say) are over"),
@@ -398,7 +404,17 @@ function lastingLines(): HelpLine[] {
 		body(`"Missy, at 9pm, you will kneel"   "Missy, every day at 9pm, ..."`),
 		dim("Their own clock. Up to an hour late if they weren't in a room, else skipped."),
 		body(`"Missy, after you wake up, ..."   "Missy, when you open your eyes, ..."`),
+		body(`"Missy, every 20 minutes, you will kneel"   "every few minutes" · "every so often"`),
+		dim("Again and again until removed; never under 2 minutes. It waits while she is"),
+		dim("under, and time she was away is skipped, not made up."),
 		body(`"Missy, when Rei comes in, ..."   "Missy, when I speak, ..."`),
+		body(`"Missy, when your owner comes in, ..."   "when anyone leaves, ..."`),
+		dim(`"Your owner" / "your lover" work in place of a name anywhere, "until" too.`),
+		dim("A dropped connection counts as leaving; a kick or ban doesn't."),
+		body(`"Missy, when you are very aroused, ..."   "when your toy is on high, ..."`),
+		dim(`Or aroused, close to the edge, "when your arousal reaches 50%", "drops below`),
+		dim(`20"; the toy on max or slowing down. "Whenever you log in, ..." (after 5`),
+		dim(`minutes offline) and "when you come back to the keyboard, ..." (10 away).`),
 		body(`"Missy, whenever you enter a room, ..."   "when you enter the Dungeon, ..."`),
 		body(`"Missy, whenever you orgasm, ..."   "Missy, whenever you say no, ..."`),
 		dim("A real orgasm only. Their own words in chat or a whisper, never OOC."),

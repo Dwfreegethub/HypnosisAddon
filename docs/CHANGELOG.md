@@ -18,6 +18,15 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-20 (v1.95.4) — help caught up before the weekly release
+
+A review of the help and wiki against every change since stable (v1.66.3). The wiki pages were current, since each
+feature PR updated its own page; the hand-written parts of the help were not. The word list (What to Say) is generated from
+voice.ts, but speech rules and mantras are not suggestions in that table, so they were missing; the Lasting tab's compulsion
+list stopped at v1.82.0. Added: speech rules and a mantra under "Not in the table"; every-so-often, owner/lover and leaving,
+and her-own-state compulsions under Compulsions. On the wiki, Home's "What's New" (still listing keyholders and the popup as
+new) now lists the biggest changes since then and points to What's Hot, and Commands notes the testing-room Allow box.
+
 ### Fixed 2026-12-20 (v1.95.3) — repeat attempts (security)
 
 Found by playbot test 45 and reading takeAttempt (DW 2026-12-20). A "session-attempt" from the hypnotist who was already
