@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.95.7 · 20 December 2026
+
+- **Fixed:** with some other add-ons, ECHS could miss your orgasm, so *"kneel until you orgasm"* and *"whenever you orgasm, …"*
+  didn't let go or go off, and a trigger's next step (*"then lie down until you orgasm"*) never came. ECHS now also sees it by
+  the game's own orgasm line in the room.
+
 ## v1.95.6 · 20 December 2026
 
 - **Fixed:** *"moan for me"* left her mouth open in the moan. A moan is a moment now: her mouth goes back after a few seconds,

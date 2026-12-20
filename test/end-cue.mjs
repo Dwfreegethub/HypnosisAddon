@@ -174,6 +174,27 @@ check("  the cue words", /This holds until you orgasm\./.test(her()), true);
 endWatch.noteEndOrgasm();
 check("  an orgasm lets go", on(), []);
 
+// Her orgasm seen by her own room line (v1.95.7): DW's live run, where another add-on kept the
+// ActivityOrgasmStart hook from reporting it. Failure: the line ignored, one orgasm counted twice, or
+// someone else's line or a failed one counted.
+const { orgasmSeen } = await import("./harness-bundle.mjs");
+const me = Player.MemberNumber;
+check("her own Orgasm line is an orgasm", orgasmSeen.isOwnOrgasmLine({ Type: "Activity", Sender: me, Content: "Orgasm7" }, me), true);
+check("  someone else's is not", orgasmSeen.isOwnOrgasmLine({ Type: "Activity", Sender: REI, Content: "Orgasm7" }, me), false);
+check("  a failed one is not", orgasmSeen.isOwnOrgasmLine({ Type: "Activity", Sender: me, Content: "OrgasmFailSurrender1" }, me), false);
+check("  chat saying Orgasm7 is not", orgasmSeen.isOwnOrgasmLine({ Type: "Chat", Sender: me, Content: "Orgasm7" }, me), false);
+reset();
+orgasmSeen.resetOrgasmSeen();
+say("Missy, you can't speak until you orgasm");
+check("silenced again", on(), ["speech-block"]);
+check("  her room line lets go", orgasmSeen.noteRealOrgasm("chat", 100_000), true);
+check("  gone", on(), []);
+say("Missy, you can't speak until you orgasm");
+check("  the same orgasm's hook a moment later is not a second one", orgasmSeen.noteRealOrgasm("hook", 101_000), false);
+check("  so the new hold stays", on(), ["speech-block"]);
+check("  the next real one, later, counts", orgasmSeen.noteRealOrgasm("hook", 120_000), true);
+check("  and lets go", on(), []);
+
 // --- whichever comes first --------------------------------------------------------------------------
 reset();
 say("Missy, kneel for 10 minutes or until I say free");
