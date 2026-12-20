@@ -13,6 +13,14 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.91.0 · 20 December 2026
+
+- **New:** sensations. *"Missy, you feel warm"*, or *cold*, *heavy*, *tingly* (also *"a warmth spreads through you"*, *"a chill runs
+  down your spine"*, *"your arms are so heavy"*, *"your skin tingles"*…). Like the feelings, she is told how it feels, a small face
+  shows it (heavy: heavy-lidded eyes and parted lips), and the room sees it. It lasts until *"the warmth fades"* (*"the chill
+  passes"*, *"the heaviness lifts"*, *"the tingling stops"*), *"relax your face"*, another feeling or sensation, or waking. Needs
+  Posture Control, as faces do, and a trigger can hold one.
+
 ## v1.90.0 · 20 December 2026
 
 - **New:** the popup's Suggestions tab is quicker to use. **Body & pose** and **Face** are now small buttons in a few rows instead of

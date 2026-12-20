@@ -8,6 +8,13 @@ The newest things you can do with ECHS, with lines to try. The **bold** part of 
 
 ## December 2026
 
+### 🔥 Sensations: warm, cold, heavy, tingly
+* *"Missy, **you feel warm**"*, or **cold**, **heavy**, **tingly**; also *"a chill runs down your spine"*, *"your arms are so heavy"*, *"your skin tingles"*
+* She is told how it feels, a small face shows it (heavy: heavy-lidded eyes, lips parted), and the room sees it
+* *"Missy, **the warmth fades**"*, *"the heaviness lifts"* or *"relax your face"* lets it go; waking does too
+
+**Full details:** [Face](What-to-Say#face--posture-control--yielding-20)
+
 ### ✨ A quicker Suggestions list
 * **Body & pose** and **Face** are now small buttons, a few rows instead of a long list
 * **Recent:** your last 5 lines from the popup sit at the top, ready to send again

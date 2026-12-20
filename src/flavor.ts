@@ -54,6 +54,11 @@ export type FlavorKey =
 	| "feel-proud"
 	| "feel-obedient"
 	| "feel-release"
+	// Sensations (v1.91.0): a sensation with a small face, in the feeling's place.
+	| "sense-warm"
+	| "sense-cold"
+	| "sense-heavy"
+	| "sense-tingly"
 	// Her face (v1.11.0). Each is a suggestion id as well.
 	| "tongue-hang"
 	| "tongue-out"
@@ -265,6 +270,11 @@ const PUBLIC_LINES: Partial<Record<FlavorKey, string[]>> = {
 	"feel-proud": ["{name} straightens, a pleased little smirk on {their} lips.", "{name} looks very pleased with {themselves}."],
 	"feel-obedient": ["{name}'s face goes soft and dreamy, waiting to be told.", "{name} looks up, eager and docile."],
 	"feel-release": ["{name}'s face settles back to {their} own."],
+	// Sensations (v1.91.0): what the room can see of each.
+	"sense-warm": ["{name} relaxes into some private warmth, a soft flush rising in {their} cheeks.", "{name} sighs, warm and loose, a little pink."],
+	"sense-cold": ["{name} shivers and hugs {themselves}, though the room is not cold.", "{name} shivers, goosebumps rising on {their} skin."],
+	"sense-heavy": ["{name}'s eyelids droop and {their} limbs go slack, heavy and slow.", "{name} sags a little, as if {their} body weighs twice what it did."],
+	"sense-tingly": ["{name} gives a small start, eyes widening, a little pink.", "{name} squirms faintly, as if something is tingling under {their} skin."],
 	grin: ["{name} breaks into a wide, helpless grin."],
 	smirk: ["One corner of {name}'s mouth curls up into a smirk."],
 	pout: ["{name}'s lower lip pushes out into a pout."],
@@ -456,6 +466,23 @@ const LINES: Record<FlavorKey, string[]> = {
 		"You feel docile and willing, waiting for the next word.",
 	],
 	"feel-release": ["The feeling ebbs away, and your face is your own again."],
+	// Sensations (v1.91.0): hers, in the second person.
+	"sense-warm": [
+		"Warmth spreads through you, slow and golden, from your chest out to your fingertips.",
+		"You feel warm all over, soft and safe, and your cheeks flush with it.",
+	],
+	"sense-cold": [
+		"A chill runs through you. Goosebumps rise on your arms and you can't stop shivering.",
+		"You feel cold, so cold, and you want to curl up small.",
+	],
+	"sense-heavy": [
+		"Your body grows heavy, so heavy. Your arms, your legs, your eyelids: all too heavy to lift.",
+		"A deep, sinking heaviness settles over you, and moving feels like far too much work.",
+	],
+	"sense-tingly": [
+		"A tingle starts somewhere and spreads, dancing over your skin.",
+		"Your skin tingles all over, bright and fizzing, and you can't ignore it.",
+	],
 	grin: ["You grin, wide and helpless, and can't stop."],
 	smirk: ["One side of your mouth curls up, all on its own."],
 	pout: ["Your lower lip pushes out into a pout."],

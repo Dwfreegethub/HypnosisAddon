@@ -51,7 +51,7 @@ export const CATEGORY_TITLES: [string, string][] = [
 const BY_PERMISSION: Record<string, string | undefined> = Object.fromEntries(TOGGLES.map((t: Toggle) => [t.key, t.popup]));
 
 /** Face expressions share postureControl with the poses; told apart by their ids. */
-const FACE_ID = /^(tongue|mouth|lip|smile|grin|smirk|pout|moan|eyes|blush|face|frown|wince|brows?|drool|tears|feel)\b/;
+const FACE_ID = /^(tongue|mouth|lip|smile|grin|smirk|pout|moan|eyes|blush|face|frown|wince|brows?|drool|tears|feel|sense)\b/;
 
 /** Groups whose lines are short enough to show as a grid of small buttons (v1.90.0, job17 item 17). */
 export const TILE_GROUPS = new Set(["face", "body"]);
