@@ -18,6 +18,11 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-20 (v1.95.5) — ready for stable
+
+The weekly dev-to-main release (stable v1.66.3 to v1.95.5). UPDATE_NOTE set for this version: one beep naming the biggest
+changes in plain words, pointing to What's Hot for lines to try and to /bot feedback. No code change besides the note.
+
 ### Changed 2026-12-20 (v1.95.4) — help caught up before the weekly release
 
 A review of the help and wiki against every change since stable (v1.66.3). The wiki pages were current, since each
