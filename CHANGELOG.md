@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.95.4 · 20 December 2026
+
+- **Help:** the help screen now covers speech rules, mantras, and the newest compulsions (every so often, your owner coming in,
+  someone leaving, arousal, your toy, logging in and coming back to the keyboard).
+
 ## v1.95.3 · 20 December 2026
 
 - **Safer:** someone already trying to hypnotize you can't start over while you are still being asked, so your chat

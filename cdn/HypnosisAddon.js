@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.95.3. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.95.4. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -8743,7 +8743,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.95.3", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.95.4", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -8798,7 +8798,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.95.3", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.95.4", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -14947,7 +14947,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current4, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current4 = "1.95.3", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current4 = "1.95.4", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current4)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current4, lastSeen, freshInstall, dev);
@@ -23706,6 +23706,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
     lines2.push(body2(`"how deep are you?" \u2014 she answers aloud; you are told her band.`));
     lines2.push(body2(`"everything I said is gone" \xB7 "clean slate" \u2014 all she was told comes`));
     lines2.push(dim("   off, as the safeword would; she stays under, triggers stay."));
+    lines2.push(body2(`"call me Mistress" \xB7 "never say no" \u2014 speech rules (Speech Restriction):`));
+    lines2.push(dim("   a line breaking one stays in her chat box. (Parentheses) are free."));
+    lines2.push(dim(`   "you can say no again" lifts one; "you may speak freely" lifts them all.`));
+    lines2.push(body2(`"every few minutes you will say: I obey" \xB7 "your mantra is: obey" \u2014 a mantra`));
+    lines2.push(dim(`   (Made to Speak): said now, then again on that clock, never under 2 minutes,`));
+    lines2.push(dim(`   until "you can stop saying it" or she wakes.`));
     lines2.push(body2(`"walk with me" \xB7 "be still" \u2014 walking trance: still under, but on`));
     lines2.push(dim(`   your feet with the veil thinned; "be still" puts the stillness back.`));
     lines2.push(body2(`"you cannot touch your breasts" \xB7 "...touch yourself"`));
@@ -23908,7 +23914,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body2(`"Missy, this trigger works 3 times"   \u2190 only you see how many are left`),
       body2(`"Missy, it works at most once an hour"   "only when whispered"`),
       body2(`"Missy, this trigger only works while you kneel"   "\u2026 at night"`),
-      dim("Or while they wear a collar, are gagged, cannot see. At other times it"),
+      dim("Or while they wear a collar, are gagged, cannot see, are very aroused. At other times it"),
       dim("does nothing, and you are told why."),
       dim("Their own settings still cap how long it lasts and who may fire it."),
       dim("Lines marked instant (cum, undress, arousal, made to act, say) are over"),
@@ -23946,7 +23952,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body2(`"Missy, at 9pm, you will kneel"   "Missy, every day at 9pm, ..."`),
       dim("Their own clock. Up to an hour late if they weren't in a room, else skipped."),
       body2(`"Missy, after you wake up, ..."   "Missy, when you open your eyes, ..."`),
+      body2(`"Missy, every 20 minutes, you will kneel"   "every few minutes" \xB7 "every so often"`),
+      dim("Again and again until removed; never under 2 minutes. It waits while she is"),
+      dim("under, and time she was away is skipped, not made up."),
       body2(`"Missy, when Rei comes in, ..."   "Missy, when I speak, ..."`),
+      body2(`"Missy, when your owner comes in, ..."   "when anyone leaves, ..."`),
+      dim(`"Your owner" / "your lover" work in place of a name anywhere, "until" too.`),
+      dim("A dropped connection counts as leaving; a kick or ban doesn't."),
+      body2(`"Missy, when you are very aroused, ..."   "when your toy is on high, ..."`),
+      dim(`Or aroused, close to the edge, "when your arousal reaches 50%", "drops below`),
+      dim(`20"; the toy on max or slowing down. "Whenever you log in, ..." (after 5`),
+      dim(`minutes offline) and "when you come back to the keyboard, ..." (10 away).`),
       body2(`"Missy, whenever you enter a room, ..."   "when you enter the Dungeon, ..."`),
       body2(`"Missy, whenever you orgasm, ..."   "Missy, whenever you say no, ..."`),
       dim("A real orgasm only. Their own words in chat or a whisper, never OOC."),
@@ -26548,7 +26564,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.3"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.4"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -26621,7 +26637,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.3"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.4"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -32360,7 +32376,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.95.3"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.95.4"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -33839,7 +33855,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.95.3"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.95.4"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -33868,7 +33884,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.95.3"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.95.4"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -34003,14 +34019,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.95.3"})`);
+      info(`script loaded (v${"1.95.4"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.95.3",
+          version: "1.95.4",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -34269,10 +34285,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.95.3"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.95.4"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.95.3";
+    page2.__ECHS_LOADED__ = "1.95.4";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();
