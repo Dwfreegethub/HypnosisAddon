@@ -22,6 +22,7 @@ import {
 	getSkillHonour, accessLevelOf, getInductionSeconds,
 } from "./storage";
 import { idleMinutes } from "./away";
+import { askPlayer } from "./ask";
 import {
 	noteInductionSuccess,
 	noteInductionAttempt,
@@ -430,6 +431,12 @@ function sendBareUpdate(to: number, view: { phase: SessionPhase; attempts: numbe
 
 /** Send a one-off refusal to someone who isn't (and isn't becoming) our hypnotist,
  * without disturbing whatever session state we're actually in. */
+/** Who she let put her under for testing (v1.95.1): until she leaves the room (main.ts) or reloads. */
+const testAllowed = new Set<number>();
+export function forgetTestAllows(): void {
+	testAllowed.clear();
+}
+
 function refuse(to: number, reason: string): void {
 	// Our own hypnotist gets the real view with the reason on it (v1.55.2). A bare refusal replaced
 	// theirs with no attempts, no time left, no band and no gates until the next update. An empty
@@ -2166,8 +2173,9 @@ export function installSession(): void {
 	// Registered unconditionally so it exists the moment you enter the testing room; the gate
 	// is the isTestingMode() check inside, since this one relays raw text rather than calling a
 	// core function that would refuse on its own.
-	registerHiddenHandler("test-note", (_sender, message) => {
-		if (!isTestingMode()) return;
+	registerHiddenHandler("test-note", (sender, message) => {
+		// Only from someone she let test with her (v1.95.1): otherwise anyone could print lines that look like ECHS's.
+		if (!isTestingMode() || !testAllowed.has(sender)) return;
 		const text = typeof message.text === "string" ? message.text : "";
 		if (text) tellPlayer(text);
 	});
@@ -2177,14 +2185,54 @@ export function installSession(): void {
 	// message just gets refused back. Lets the test bot set up the precondition every depth
 	// scenario needs — a live session at a known depth — in one message instead of a handshake,
 	// a 60-second window, a dice roll and a plea to the RNG for the tier you wanted.
+	//
+	// v1.95.1 (security, DW 2026-12-20): the testing room is only a room name, and anyone can call a room that. So
+	// she is asked first, once per person: a box, and "Allow" lets them until she leaves the room or reloads.
 	registerHiddenHandler("test-trance", (sender, message) => {
-		const depth = Number(message.depth ?? 80);
-		const refused = forceTrance(sender, depth);
-		if (refused) {
-			refuse(sender, refused);
+		if (!isTestingMode()) {
+			refuse(sender, "not available outside the testing room");
 			return;
 		}
-		notify(`TESTING: forced under by ${roomName(sender)} at depth ${depth}.`);
+		const asked = Number(message.depth ?? 80);
+		const depth = Number.isFinite(asked) ? Math.max(0, Math.min(100, asked)) : 80;
+		const go = () => {
+			const refused = forceTrance(sender, depth);
+			if (refused) {
+				refuse(sender, refused);
+				return;
+			}
+			notify(`TESTING: forced under by ${roomName(sender)} at depth ${depth}.`);
+		};
+		if (testAllowed.has(sender)) return go();
+		if (memberInRoom(sender) === false) {
+			refuse(sender, "You aren't in the room with them.");
+			return;
+		}
+		const who = roomName(sender);
+		const answer = askPlayer({
+			title: "Put under for testing?",
+			lines: [
+				`${who} wants to put you under for testing, at depth ${depth}, with no roll and no box each time.`,
+				"Allow lets them do it again until you leave this room or reload. Your safeword still works.",
+			],
+			accept: "Allow",
+			decline: "No",
+			timeoutMs: 60_000,
+		});
+		if (!answer) {
+			refuse(sender, "They have another question open. Try again in a moment.");
+			return;
+		}
+		answer.then((a) => {
+			if (a !== "accept") {
+				refuse(sender, a === "timeout" ? "No answer: not put under." : "They said no.");
+				return;
+			}
+			if (!isTestingMode()) return;
+			testAllowed.add(sender);
+			log(`testing: ${sender} may put her under until she leaves the room`);
+			go();
+		});
 	});
 
 	registerHiddenHandler("session-continue", (sender) => {

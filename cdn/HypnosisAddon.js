@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.95.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.95.1. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -8743,7 +8743,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.95.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.95.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -8798,7 +8798,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.95.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.95.1", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -12060,6 +12060,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function sendBareUpdate(to, view) {
     sendHiddenMessage({ type: "session-update", maxAttempts: maxAttempts(), progressBand: null, depthBand: null, windowRemaining: 0, ...view }, to);
   }
+  function forgetTestAllows() {
+    testAllowed.clear();
+  }
   function refuse(to, reason) {
     if (reason && session.hypnotistId === to) {
       pushUpdate(reason);
@@ -13133,19 +13136,56 @@ One of mods you are using is using an old version of SDK. It will work for now b
     registerHiddenHandler("group-name", (sender, message) => {
       nameGroupOf(sender, groupNameIn(message));
     });
-    registerHiddenHandler("test-note", (_sender, message) => {
-      if (!isTestingMode()) return;
+    registerHiddenHandler("test-note", (sender, message) => {
+      if (!isTestingMode() || !testAllowed.has(sender)) return;
       const text2 = typeof message.text === "string" ? message.text : "";
       if (text2) tellPlayer(text2);
     });
     registerHiddenHandler("test-trance", (sender, message) => {
-      const depth = Number(message.depth ?? 80);
-      const refused = forceTrance(sender, depth);
-      if (refused) {
-        refuse(sender, refused);
+      if (!isTestingMode()) {
+        refuse(sender, "not available outside the testing room");
         return;
       }
-      notify(`TESTING: forced under by ${roomName(sender)} at depth ${depth}.`);
+      const asked = Number(message.depth ?? 80);
+      const depth = Number.isFinite(asked) ? Math.max(0, Math.min(100, asked)) : 80;
+      const go = () => {
+        const refused = forceTrance(sender, depth);
+        if (refused) {
+          refuse(sender, refused);
+          return;
+        }
+        notify(`TESTING: forced under by ${roomName(sender)} at depth ${depth}.`);
+      };
+      if (testAllowed.has(sender)) return go();
+      if (memberInRoom(sender) === false) {
+        refuse(sender, "You aren't in the room with them.");
+        return;
+      }
+      const who = roomName(sender);
+      const answer = askPlayer({
+        title: "Put under for testing?",
+        lines: [
+          `${who} wants to put you under for testing, at depth ${depth}, with no roll and no box each time.`,
+          "Allow lets them do it again until you leave this room or reload. Your safeword still works."
+        ],
+        accept: "Allow",
+        decline: "No",
+        timeoutMs: 6e4
+      });
+      if (!answer) {
+        refuse(sender, "They have another question open. Try again in a moment.");
+        return;
+      }
+      answer.then((a) => {
+        if (a !== "accept") {
+          refuse(sender, a === "timeout" ? "No answer: not put under." : "They said no.");
+          return;
+        }
+        if (!isTestingMode()) return;
+        testAllowed.add(sender);
+        log(`testing: ${sender} may put her under until she leaves the room`);
+        go();
+      });
     });
     registerHiddenHandler("session-continue", (sender) => {
       if (session.hypnotistId !== sender) return;
@@ -13176,7 +13216,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       safewordByHypnotist(sender);
     });
   }
-  var PROMPT_TIMEOUT_MS, maxAttempts, COOLDOWN_MS, timeoutMinutes, sessionTimeoutMs, GENTLE_WAKE_MS, PULLBACK_PENALTY, PULLBACK_FLOOR, EXTEND_ASK_MS, SELF_WAKE_MAX_DEPTH, TRANCE_ABSENCE_GRACE_MS, INDUCTION_ABSENCE_GRACE_MS, PRESENCE_POLL_MS, RP_MIN_LENGTH, promptTimer, windowTimer, sessionTimer, cooldownTimer, extendAskUntil, extendTimer, risingTimer, rising, hypnotistGoneSince, handingOver, presenceTimer, sessionEndsAt, PERSIST_HEARTBEAT_MS, persistTimer, sentGates, counting, TRUST_LINE, DEEPEN_COOLDOWN_MS, struggleReporter, STRUGGLE_COOLDOWN_MS, COUNT_DOWN_BONUS, COUNT_DOWN_FIGHT_BONUS, COUNT_DOWN_REST_MS, countingDown;
+  var PROMPT_TIMEOUT_MS, maxAttempts, COOLDOWN_MS, timeoutMinutes, sessionTimeoutMs, GENTLE_WAKE_MS, PULLBACK_PENALTY, PULLBACK_FLOOR, EXTEND_ASK_MS, SELF_WAKE_MAX_DEPTH, TRANCE_ABSENCE_GRACE_MS, INDUCTION_ABSENCE_GRACE_MS, PRESENCE_POLL_MS, RP_MIN_LENGTH, promptTimer, windowTimer, sessionTimer, cooldownTimer, extendAskUntil, extendTimer, risingTimer, rising, hypnotistGoneSince, handingOver, presenceTimer, sessionEndsAt, PERSIST_HEARTBEAT_MS, persistTimer, sentGates, testAllowed, counting, TRUST_LINE, DEEPEN_COOLDOWN_MS, struggleReporter, STRUGGLE_COOLDOWN_MS, COUNT_DOWN_BONUS, COUNT_DOWN_FIGHT_BONUS, COUNT_DOWN_REST_MS, countingDown;
   var init_session = __esm({
     "src/session.ts"() {
       "use strict";
@@ -13191,6 +13231,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_session_items();
       init_storage();
       init_away();
+      init_ask();
       init_trust();
       init_timers();
       init_teardown();
@@ -13243,6 +13284,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       PERSIST_HEARTBEAT_MS = 5e3;
       persistTimer = null;
       sentGates = "";
+      testAllowed = /* @__PURE__ */ new Set();
       counting = null;
       TRUST_LINE = /\bi (?:really |truly |completely |fully |totally |do |still )?trust you\b/;
       DEEPEN_COOLDOWN_MS = 6e4;
@@ -14883,7 +14925,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current4, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current4 = "1.95.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current4 = "1.95.1", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current4)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current4, lastSeen, freshInstall, dev);
@@ -26483,7 +26525,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -26556,7 +26598,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -32295,7 +32337,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.95.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.95.1"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -33774,7 +33816,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.95.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.95.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -33803,7 +33845,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.95.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.95.1"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -33938,14 +33980,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.95.0"})`);
+      info(`script loaded (v${"1.95.1"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.95.0",
+          version: "1.95.1",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -34157,6 +34199,7 @@ ${LAUNCHER_LOCK}
         }));
         modApi.hookFunction("ChatRoomLeave", 10, ((args, next) => {
           lastRoom(null);
+          forgetTestAllows();
           return next(args);
         }));
       });
@@ -34203,10 +34246,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.95.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.95.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.95.0";
+    page2.__ECHS_LOADED__ = "1.95.1";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();
