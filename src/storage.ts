@@ -371,6 +371,10 @@ interface HypnoAddonSettings {
 	popupLauncherPos?: { x: number; y: number };
 	/** The popup window's size once the player has resized it (v1.13.2). Absent means the default. */
 	popupSize?: { w: number; h: number };
+	/** The Suggestions tab's quick lines (v1.90.0, job17 item 17): what the hypnotist pinned, and the
+	 * last lines they clicked there, newest first. A line is its popup id and the wording clicked. */
+	popupPins?: QuickLine[];
+	popupRecent?: QuickLine[];
 	/** Per-person hypnosis access (v1.17.0, DW 2026-11-26): Blocked or Toy. Absent = Normal for all. */
 	access?: AccessEntry[];
 	/** Who may change her settings remotely (v1.14.0, job5.md). Absent = nobody. */
@@ -1649,6 +1653,38 @@ export function setPopupPos(which: PopupSpot, x: number, y: number): void {
 	else s.popupLauncherPos = p;
 	saveSettings();
 }
+/** A line kept at the top of the Suggestions tab (v1.90.0): its popup id and the wording clicked. */
+export type QuickLine = { id: string; phrase: string };
+const QUICK_MAX = 12;
+export const RECENT_MAX = 5;
+function quickList(v: unknown): QuickLine[] {
+	return Array.isArray(v) ? v.filter((q) => q && typeof q.id === "string" && typeof q.phrase === "string") : [];
+}
+export function getPopupPins(): QuickLine[] {
+	return quickList(loadSettings().popupPins);
+}
+/** Pin or unpin a line. Returns whether it is pinned now. At most 12; the oldest pin goes first. */
+export function togglePopupPin(line: QuickLine): boolean {
+	const s = loadSettings();
+	const pins = quickList(s.popupPins);
+	const at = pins.findIndex((p) => p.id === line.id && p.phrase === line.phrase);
+	if (at >= 0) pins.splice(at, 1);
+	else pins.push({ id: line.id, phrase: line.phrase });
+	s.popupPins = pins.slice(-QUICK_MAX);
+	saveSettings();
+	return at < 0;
+}
+export function getPopupRecent(): QuickLine[] {
+	return quickList(loadSettings().popupRecent);
+}
+/** A line was clicked on the Suggestions tab: it goes to the front of the recent lines. */
+export function notePopupRecent(line: QuickLine): void {
+	const s = loadSettings();
+	const recent = quickList(s.popupRecent).filter((r) => !(r.id === line.id && r.phrase === line.phrase));
+	s.popupRecent = [{ id: line.id, phrase: line.phrase }, ...recent].slice(0, RECENT_MAX);
+	saveSettings();
+}
+
 /** The popup window's size after the player resized it (v1.13.2), or null for the default. */
 export function getPopupSize(): { w: number; h: number } | null {
 	const z = loadSettings().popupSize;
