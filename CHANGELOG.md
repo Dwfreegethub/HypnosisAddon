@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.95.5 · 20 December 2026
+
+- **The stable update.** Everything from v1.66.4 to v1.95.4 below is now on stable. The newest things to try, with lines to
+  say, are on [What's Hot](https://github.com/Dwfreegethub/HypnosisAddon/wiki/Whats-Hot).
+
 ## v1.95.4 · 20 December 2026
 
 - **Help:** the help screen now covers speech rules, mantras, and the newest compulsions (every so often, your owner coming in,
