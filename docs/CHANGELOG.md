@@ -18,6 +18,20 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-20 (v1.95.7) — her orgasm also seen by BC's own room line
+
+DW, live on stable: the greeter's set "around the world" ("then on all fours until you orgasm, then lie down until you
+orgasm") stayed on all fours through two real orgasms. BC's "Orgasm7"/"Orgasm4" room lines went out, so ActivityOrgasmStart
+ran on her client, yet "As the orgasm fades…" never came: the main.ts hook (priority 5) did not report it. Offline, with
+ECHS alone, the same set works step by step. The likeliest cause is another add-on hooking ActivityOrgasmStart above ours
+without calling next; which one is not known (her add-ons were not checked).
+
+New orgasm-seen.ts: noteRealOrgasm(source) ends "until you orgasm" holds and fires "whenever you orgasm"; called from the
+hook as before and from the ChatRoomMessage hook for her own Type Activity "Orgasm<digit>" line, which BC sends only for a
+real orgasm (OrgasmFail… otherwise). One orgasm reaches it twice; a second call within 4 s is ignored (BC's orgasm lasts
+5-15 s, so two real ones are never that close). Tests in end-cue.mjs; offline playbot: with only the room line sent, the
+set goes all fours, lie down, free; with a real orgasm, one "orgasm seen (hook)" and the line ignored.
+
 ### Fixed 2026-12-20 (v1.95.6) — the moan face is a moment; a popup line for each speech-rule release
 
 DW: "Moan command leaves the mouth in the open moan position." The moan was a faceSuggestion like smile, held until

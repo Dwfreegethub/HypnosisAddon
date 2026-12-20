@@ -18,7 +18,8 @@ import { installGroup, noteOwnGroupLine } from "./group";
 import { installPoseWatch } from "./pose-watch";
 import { installWithoutEchs, onSettingChanged } from "./without-echs";
 import { onChoiceChange, accessLevelOf, type ReportWithout } from "./storage";
-import { noteEndLine, noteEndOrgasm } from "./end-watch";
+import { noteEndLine } from "./end-watch";
+import { noteRealOrgasm, isOwnOrgasmLine } from "./orgasm-seen";
 import { installPrompt } from "./prompt";
 import { installRemote } from "./remote";
 import { installSession, noteInductionLine, noticeTrustLine, forgetTestAllows } from "./session";
@@ -51,7 +52,6 @@ import {
 	noteLogin,
 	noteInRoomAfterLogin,
 	noteOwnEntry,
-	noteOwnOrgasm,
 	noteOwnWords,
 	noteEmote,
 	installCompulsions,
@@ -119,6 +119,12 @@ safely("ChatRoomMessage hook", () => {
 				return undefined;
 			}
 			log("ChatRoomMessage", data);
+			// Her real orgasm, by BC's own room line (v1.95.7): another add-on can keep our ActivityOrgasmStart hook from running.
+			try {
+				if (isOwnOrgasmLine(data, Player?.MemberNumber)) noteRealOrgasm("chat");
+			} catch (err) {
+				warn("orgasm line check failed:", err);
+			}
 
 			// OOC asides are discarded before ANY of the add-on reads the line. Parentheses
 			// are BC's own convention for stepping out of a scene, and a player saying
@@ -410,9 +416,8 @@ safely("orgasm cue hook", () =>
 		const result = next(args);
 		try {
 			if (mine && Number(C?.ArousalSettings?.OrgasmCount ?? 0) > before) {
-				noteEndOrgasm();
-				// "Whenever you orgasm, …" (v1.76.0): the same real one.
-				noteOwnOrgasm();
+				// "Until you orgasm" and "whenever you orgasm, …" (v1.76.0); also seen by her room line (orgasm-seen.ts).
+				noteRealOrgasm("hook");
 			}
 		} catch (err) {
 			warn("orgasm cue failed:", err);
