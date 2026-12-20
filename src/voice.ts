@@ -127,6 +127,7 @@ import { rememberFrom, hasForgottenFor } from "./forget";
 import { describeAction, reapplyAction, undoAction, registerSuggestionActions, kindOf, type FireContext } from "./trigger-actions";
 // Kept on voice.ts's surface: the tests and older callers read it from here.
 export { describeAction };
+import { parseMantra, mantraActionId, startMantra, stopMantra, currentMantra, isMantraRelease, clockWords, parseMantraId, setMantraSpeaker } from "./mantra";
 import { parseSpeechRule, parseRuleRelease, ruleActionId, applyRule, removeRule, currentRules, describeRule, ruleLine, parseRuleId, ruleKey } from "./speech-rules";
 import { parseMustSay, isSpeakFreely, mustSayActionId, requireSay, clearMustSay, currentMustSay } from "./must-say";
 import { matchPet, isPetRelease, petActionId, describePet, petLine, applyPet, releasePet, currentPet, PET_PREFIX } from "./pet-speech";
@@ -321,19 +322,83 @@ function handleMustSay(sender: number, line: string): boolean {
 	return true;
 }
 
+/** Mantras (v1.92.0, mantra.ts): "every few minutes you will say: I love to obey", "your mantra is
+ * 'I obey'". Said for her on a clock, under Made to Speak, at its depth; one at a time. Planted and
+ * carried as a "mantra:<minutes>:<words>" action. Before must-say and trigger control, whose "you
+ * will say" would otherwise say it once. */
+function handleMantra(sender: number, line: string): boolean {
+	const m = parseMantra(line);
+	if (!m) return false;
+	const control = parseTriggerControl(line);
+	if (control && (control.kind === "start" || control.kind === "condition")) return false;
+	const id = mantraActionId(m.text, m.minutes);
+	if (isRecording()) {
+		if (!getFeatures().forcedSpeech) {
+			tellHypnotist(sender, '[trigger] Refused — they have not enabled "Made to Speak" in their settings.');
+			return true;
+		}
+		const r = recordAction(id);
+		if (r) tellPlayer(r);
+		return true;
+	}
+	if (!canCommand(sender, "suggestion")) {
+		log(`heard a mantra from ${sender} but no active session with them`);
+		return true;
+	}
+	if (!mentionsAnyName(line, playerOwnNames())) return true;
+	if (refuseLive(sender, "forcedSpeech", "making them speak", id)) return true;
+	// One at a time: the old one is no longer what was said, or carried.
+	dropMantraIds();
+	startMantra(m.text, m.minutes, sender);
+	noteApplied(id);
+	noteLanded(sender);
+	tellPlayer(`The words settle into you, to rise again ${clockWords(m.minutes)} whether you mean them to or not.`);
+	tellHypnotist(sender, `[mantra] They will say "${m.text}" ${clockWords(m.minutes)}${m.minutes ? "" : " (3 to 5)"}, until you say "you can stop saying it" or they wake. "That will stay with you" keeps it after.`);
+	return true;
+}
+
+/** Let the mantra's ids go: not re-applied, not carried. */
+function dropMantraIds(): void {
+	for (const a of [...appliedSuggestions(), ...carriedIds()]) {
+		if (!parseMantraId(a)) continue;
+		noteReleased(a);
+		dropCarried(a);
+	}
+}
+
+/** "You can stop saying it", "no more mantra": from whoever set it, her hypnotist now, or its carrier. */
+function handleMantraRelease(sender: number, line: string): boolean {
+	const cur = currentMantra();
+	if (!cur || !isMantraRelease(normalize(line))) return false;
+	if (!(cur.from === sender || canCommand(sender, "suggestion") || isCarrierOf(sender))) return false;
+	if (!mentionsAnyName(line, playerOwnNames())) return false;
+	stopMantra();
+	dropMantraIds();
+	tellPlayer("The words sink back down and stay there. You don't have to say them any more.");
+	tellHypnotist(sender, `[mantra] They no longer say "${cur.text}".`);
+	return true;
+}
+
 /** "You may speak freely": lets her off the words, from whoever set them or her hypnotist now. */
 function handleSpeakFreely(sender: number, line: string): boolean {
 	const cur = currentMustSay();
 	// Speech rules (v1.75.0) end on the same words.
 	const ruled = currentRules().filter((r) => r.from === sender || canCommand(sender, "suggestion") || isCarrierOf(sender));
-	if ((!cur && !ruled.length) || !isSpeakFreely(normalize(line))) return false;
+	// A mantra (v1.92.0) ends on the same words.
+	const mantra = currentMantra();
+	const mantraToo = !!mantra && (mantra.from === sender || canCommand(sender, "suggestion") || isCarrierOf(sender));
+	if ((!cur && !ruled.length && !mantraToo) || !isSpeakFreely(normalize(line))) return false;
 	const mustToo = !!cur && (cur.from === sender || canCommand(sender, "suggestion"));
-	if (!mustToo && !ruled.length) return false;
+	if (!mustToo && !ruled.length && !mantraToo) return false;
 	if (!mentionsAnyName(line, playerOwnNames())) return false;
 	if (mustToo) clearMustSay();
 	if (ruled.length) dropRules(ruled);
+	if (mantraToo) {
+		stopMantra();
+		dropMantraIds();
+	}
 	tellPlayer("The words stop waiting on your tongue. You can say what you like.");
-	tellHypnotist(sender, mustToo ? "[say] They no longer have to say it." : "[suggestion] Their speech rules are gone.");
+	tellHypnotist(sender, mustToo ? "[say] They no longer have to say it." : ruled.length ? "[suggestion] Their speech rules are gone." : "[mantra] Their mantra is gone.");
 	return true;
 }
 
@@ -787,6 +852,13 @@ let rereadingRest = false;
 /** Record what a condition line asks for (its rest) into the open recording: words to say from the
  * raw line, a drop, or anything else re-read through the ordinary paths. */
 function recordRest(sender: number, rest: string, raw: string): void {
+	// A mantra (v1.92.0) before a one-off "you will say", whose words it also has.
+	const chant = parseMantra(raw);
+	if (chant) {
+		const chantLine = recordAction(mantraActionId(chant.text, chant.minutes));
+		if (chantLine) tellPlayer(chantLine);
+		return;
+	}
 	const say = SAY_NORM.test(rest) ? parseSayClause(raw) : null;
 	if (say) {
 		const sayLine = recordAction(sayActionId(say.text, say.times));
@@ -920,7 +992,16 @@ function conditionStartHeld(
 	const before = describeRecording();
 	// Words to say come from the RAW line — they are spoken back verbatim. "Whenever you say no, you will
 	// say yes" (v1.76.0): from after the word she must say, or its "say" is read as the one to say.
-	const say = SAY_NORM.test(parsed.rest) ? parseSayClause(parsed.fireOn === "say" ? afterSaidWord(raw, parsed.word) : raw) : null;
+	const sayFrom = parsed.fireOn === "say" ? afterSaidWord(raw, parsed.word) : raw;
+	// A mantra (v1.92.0) before a one-off "you will say", whose words it also has.
+	const chant = parseMantra(sayFrom);
+	if (chant) {
+		const chantLine = recordAction(mantraActionId(chant.text, chant.minutes));
+		tellLine();
+		if (chantLine) tellPlayer(chantLine);
+		return true;
+	}
+	const say = SAY_NORM.test(parsed.rest) ? parseSayClause(sayFrom) : null;
 	if (say) {
 		const sayLine = recordAction(sayActionId(say.text, say.times));
 		tellLine();
@@ -1162,6 +1243,8 @@ export function isForcedEcho(sender: number, content: string): boolean {
  * SpeechTransformProcess, applied in ChatRoomGenerateChatRoomChatMessage, verified R132) and an
  * owner's BlockTalk rule or forbidden word stops it. Our own trance silence does not: that stops
  * the subject speaking of their own accord, and this is the hypnotist speaking through them. */
+// Mantras go the same way as every forced line (v1.92.0).
+setMantraSpeaker(speakForSubject);
 function speakForSubject(text: string): void {
 	if (!getFeatures().forcedSpeech || !getFeatures().hypnoEnabled) {
 		log("forced speech dropped mid-pace — permission revoked");
@@ -3462,6 +3545,8 @@ function readSpokenLine(sender: number, content: string): void {
 		if (handleTriggerTakeover(sender, line)) return;
 		// Words she must say herself (v1.41.0), before trigger control, whose "you will repeat"
 		// would otherwise say them for her.
+		// A mantra (v1.92.0) before must-say: "every few minutes you must say…" is a mantra.
+		if (handleMantra(sender, line)) return;
 		if (handleMustSay(sender, line)) return;
 		// A release word (v1.81.0), before trigger control.
 		if (handleReleaseWordLine(sender, line)) return;
@@ -3481,6 +3566,7 @@ function readSpokenLine(sender: number, content: string): void {
 		if (handleRemember(sender, line)) return;
 		if (handlePetRelease(sender, line)) return;
 		if (handleRuleRelease(sender, line)) return;
+		if (handleMantraRelease(sender, line)) return;
 		if (handleSpeakFreely(sender, line)) return;
 	} else if (isTriggerRemovalLine(content) || parseTakeover(content)) {
 		// v1.3.0: the same rule for removal. Not addressed to her, so it removes nothing of hers,

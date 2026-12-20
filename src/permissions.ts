@@ -154,7 +154,7 @@ export const TOGGLES = [
 		key: "forcedSpeech", tab: "Permissions", heading: "Voice & senses",
 		label: "Made to Speak (words said for you, or that you must say)",
 		tip: "\"You will say 'I obey'\" says the words for you, now or from a trigger. \"Repeat after me: I obey\" makes you say them yourself: nothing else comes out until you do (emotes, OOC and commands still work). A gag still garbles them.",
-		depth: 40, depthLabel: "Made to Speak", setup: "standard",
+		depth: 40, depthLabel: "Made to Speak", popup: "senses", setup: "standard",
 	}),
 	toggle({
 		// May a hypnotist narrow what the subject HEARS to one voice, or to lines that use her name

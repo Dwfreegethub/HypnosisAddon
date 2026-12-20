@@ -282,6 +282,10 @@ There are two kinds, picked by how you say it. Both need the **Made to Speak** p
 | *"you will say 'I obey'"* · *"you will say 'thank you' twice"* | **Said for her.** The words go out in her voice straight away, a few seconds apart if repeated. |
 | *"repeat after me: I obey"* · *"say it: 'I obey'"* · *"you must say 'I obey'"* · *"you need to say 'please'"* · *"tell me 'I belong to you'"* · *"you cannot speak until you say 'thank you'"* | **She says it herself.** Nothing else she tries to say aloud or whisper will go out until she says those words. Case and punctuation don't matter; the words do. *"three times"* means three separate lines. |
 | *"you may speak freely"* · *"you don't have to say it"* | — *release* for the second kind |
+| *"every few minutes you will say: I love to obey"* · *"you will say 'I am a good pet' every 5 minutes"* · *"every so often, repeat: obey and sink"* · *"your mantra is: obey and sink"* | **A mantra** (see below): said for her, again and again, on a clock. |
+| *"you can stop saying it"* · *"no more mantra"* · *"you may speak freely"* | — *release* for a mantra |
+
+**Mantras** (since v1.92.0) are said for her like the first kind: once straight away, then on their clock. With a number (*"every 5 minutes"*) that is the clock, but never faster than every 2 minutes or slower than every 60. Without one (*"every few minutes"*, *"every so often"*, *"your mantra is …"*) each wait is a fresh 3 to 5 minutes. She has one mantra at a time: a new one replaces the old. It ends when she wakes, with the release words, or with the safeword; *"that will stay with you"* keeps it going after the wake, and it can be planted in a trigger, where it lasts as long as the trigger holds.
 
 While she has to say something, the line she tries stays in her chat box and she is told what she must say. **Emotes, anything out of character in (parentheses) and `/echs` commands still work.** The words themselves get past a silence or pet speech. It holds until she says them, wakes, is released, or uses the safeword. (*"Tell me"* and *"say it"* need the words in quotes or after a colon, so *"tell me how you feel"* is just a question.)
 

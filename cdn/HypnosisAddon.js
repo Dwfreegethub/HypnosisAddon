@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.91.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.92.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -3731,6 +3731,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           tip: `"You will say 'I obey'" says the words for you, now or from a trigger. "Repeat after me: I obey" makes you say them yourself: nothing else comes out until you do (emotes, OOC and commands still work). A gag still garbles them.`,
           depth: 40,
           depthLabel: "Made to Speak",
+          popup: "senses",
           setup: "standard"
         }),
         toggle({
@@ -7833,21 +7834,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function oocOnly(text2) {
     const spans = [];
     let depth = 0;
-    let current3 = "";
+    let current4 = "";
     for (const ch of String(text2 ?? "")) {
       if (ch === "(") {
-        if (depth === 0) current3 = "";
+        if (depth === 0) current4 = "";
         depth++;
-        current3 += ch;
+        current4 += ch;
       } else if (ch === ")" && depth > 0) {
-        current3 += ch;
+        current4 += ch;
         depth--;
-        if (depth === 0) spans.push(current3);
+        if (depth === 0) spans.push(current4);
       } else if (depth > 0) {
-        current3 += ch;
+        current4 += ch;
       }
     }
-    if (depth > 0 && current3.length > 1) spans.push(current3);
+    if (depth > 0 && current4.length > 1) spans.push(current4);
     return spans.join(" ").trim();
   }
   function installHearingFilter(onHidden) {
@@ -8577,7 +8578,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.91.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.92.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -8632,7 +8633,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.91.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.92.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -9759,6 +9760,141 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/mantra.ts
+  function parseMantra(raw) {
+    let text2 = null;
+    let minutes = 0;
+    const every = EVERY2.exec(raw);
+    if (every) {
+      const n = every[1]?.toLowerCase();
+      if (n) minutes = /^\d+$/.test(n) ? Number(n) : NUMBER_WORDS3[n] ?? 0;
+      else if (/\bevery\s+minute\b/i.test(every[0])) minutes = 1;
+      const rest = raw.slice(0, every.index) + " " + raw.slice(every.index + every[0].length);
+      text2 = SAY.exec(rest.trim())?.[1] ?? IS_MANTRA.exec(rest.trim())?.[1] ?? null;
+    } else {
+      text2 = IS_MANTRA.exec(raw)?.[1] ?? null;
+    }
+    if (!text2) return null;
+    text2 = unwrapSaid(text2);
+    if (!wordsKey(text2) || NOT_WORDS.test(text2)) return null;
+    return { text: text2.slice(0, 200), minutes: clampMinutes(minutes) };
+  }
+  function clampMinutes(m) {
+    if (!m) return 0;
+    return Math.max(MANTRA_MIN_MINUTES, Math.min(MANTRA_MAX_MINUTES, Math.round(m)));
+  }
+  function isMantraRelease(normalised) {
+    return RELEASE2.some((p) => p.test(normalised));
+  }
+  function mantraActionId(text2, minutes) {
+    return `${MANTRA_PREFIX}${clampMinutes(minutes)}:${text2.slice(0, 200)}`;
+  }
+  function parseMantraId(id) {
+    if (!id.startsWith(MANTRA_PREFIX)) return null;
+    const rest = id.slice(MANTRA_PREFIX.length);
+    const colon = rest.indexOf(":");
+    if (colon < 0) return null;
+    const minutes = Number(rest.slice(0, colon));
+    const text2 = rest.slice(colon + 1);
+    if (!text2 || !Number.isInteger(minutes) || minutes < 0) return null;
+    return { text: text2, minutes: clampMinutes(minutes) };
+  }
+  function describeMantra(m) {
+    return `says "${m.text}" ${clockWords(m.minutes)}`;
+  }
+  function clockWords(minutes) {
+    return minutes ? `every ${minutes} minutes` : "every few minutes";
+  }
+  function sameMantra(a, b) {
+    return wordsKey(a.text) === wordsKey(b.text);
+  }
+  function setMantraSpeaker(fn) {
+    speaker = fn;
+  }
+  function nextDelayMs(m) {
+    const minutes = m.minutes || FEW_MIN + Math.random() * (FEW_MAX - FEW_MIN);
+    return Math.round(minutes * 6e4);
+  }
+  function schedule() {
+    if (!current) return;
+    scheduleTimer(TIMER_KEY, nextDelayMs(current), () => {
+      if (!current) return;
+      say();
+      schedule();
+    });
+  }
+  function say() {
+    if (current && speaker) speaker(current.text);
+  }
+  function startMantra(text2, minutes, from, now = true) {
+    current = { text: text2, minutes: clampMinutes(minutes), from };
+    log(`mantra: "${text2}" ${clockWords(current.minutes)} (from ${from})`);
+    if (now) say();
+    schedule();
+  }
+  function restoreMantra(saved) {
+    const m = saved;
+    if (!m || typeof m.text !== "string" || !m.text) return;
+    startMantra(m.text, typeof m.minutes === "number" ? m.minutes : 0, typeof m.from === "number" ? m.from : null, false);
+  }
+  function stopMantra() {
+    cancelTimer(TIMER_KEY);
+    const had = !!current;
+    current = null;
+    return had;
+  }
+  function currentMantra() {
+    return current;
+  }
+  var MANTRA_MIN_MINUTES, MANTRA_MAX_MINUTES, FEW_MIN, FEW_MAX, TIMER_KEY, NUMBER_WORDS3, EVERY2, SAY, IS_MANTRA, NOT_WORDS, RELEASE2, MANTRA_PREFIX, current, speaker;
+  var init_mantra = __esm({
+    "src/mantra.ts"() {
+      "use strict";
+      init_log();
+      init_timers();
+      init_must_say();
+      MANTRA_MIN_MINUTES = 2;
+      MANTRA_MAX_MINUTES = 60;
+      FEW_MIN = 3;
+      FEW_MAX = 5;
+      TIMER_KEY = "mantra";
+      NUMBER_WORDS3 = {
+        one: 1,
+        two: 2,
+        three: 3,
+        four: 4,
+        five: 5,
+        six: 6,
+        seven: 7,
+        eight: 8,
+        nine: 9,
+        ten: 10,
+        fifteen: 15,
+        twenty: 20,
+        thirty: 30,
+        "forty five": 45,
+        sixty: 60
+      };
+      EVERY2 = new RegExp(
+        String.raw`[\s,;]*\b(?:every\s+(?:(\d+|${Object.keys(NUMBER_WORDS3).join("|")})\s+minutes?|minute|(?:few|couple(?:\s+of)?|several)\s+minutes|so\s+often|now\s+and\s+then)|from\s+time\s+to\s+time|now\s+and\s+then)\b[\s,;:]*`,
+        "i"
+      );
+      SAY = /\b(?:(?:you|you\s+will|you['‘’ʼ]ll|i\s+want\s+you\s+to)\s+)?(?:say|repeat|recite|chant)(?:\s+(?:the\s+words|these\s+words|this|aloud|out\s+loud))?\s*[,:]?\s+(.+?)\s*$/i;
+      IS_MANTRA = /\byour\s+(?:new\s+)?mantra\s+(?:is|will\s+be)\s*[,:]?\s+(.+?)\s*$/i;
+      NOT_WORDS = /^(?:nothing|anything|a word|not a word|no more|it|that|this)[.!]*$/i;
+      RELEASE2 = [
+        /\byou (?:can|may) stop (?:saying|repeating|chanting) (?:it|that|this|your mantra|those words|the words|the mantra)\b/,
+        /\bstop (?:saying|repeating|chanting) (?:it|that|this|your mantra|those words|the words|the mantra)\b/,
+        /\byou (?:do not|don t|no longer) (?:have|need) to (?:say|repeat|chant) (?:it|that|your mantra|the mantra|those words)(?: any ?more)?\b/,
+        /\b(?:no more|forget your|drop your|let go of your) mantra\b/,
+        /\byour mantra (?:is gone|ends|is over|fades|stops)\b/
+      ];
+      MANTRA_PREFIX = "mantra:";
+      current = null;
+      speaker = null;
+    }
+  });
+
   // src/pet-speech.ts
   function animalOf(key2) {
     return key2 === ANY.key ? ANY : ANIMALS.find((a) => a.key === key2) ?? null;
@@ -9800,18 +9936,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function applyPet(animal, level2) {
     if (!animalOf(animal)) return false;
-    current = { animal, level: level2 };
+    current2 = { animal, level: level2 };
     log(`pet speech: ${animal}, ${level2}`);
     return true;
   }
   function releasePet() {
-    const had = current != null;
-    current = null;
+    const had = current2 != null;
+    current2 = null;
     if (had) log("pet speech released");
     return had;
   }
   function currentPet() {
-    return current ? { ...current } : null;
+    return current2 ? { ...current2 } : null;
   }
   function isSound(word, a) {
     const w = letters(word);
@@ -9847,7 +9983,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function translate(msg, a) {
     return segments(msg).map((s) => s.ooc ? s.text : s.text.replace(/[A-Za-z][A-Za-z']*/g, (w) => isSound(w, a) ? w : shaped(nextSound(a), w))).join("");
   }
-  function petOutcome(msg, pet = current) {
+  function petOutcome(msg, pet = current2) {
     if (!pet) return { send: msg };
     const a = animalOf(pet.animal);
     if (!a) return { send: msg };
@@ -9860,7 +9996,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return words2.every((w) => isSound(w, a)) ? { send: msg } : { hold: `Only ${a.plural} will come out.` };
   }
   function gate3(args, index, next) {
-    if (!current || isForcedSpeech() || typeof args[index] !== "string") return next(args);
+    if (!current2 || isForcedSpeech() || typeof args[index] !== "string") return next(args);
     const r = petOutcome(args[index]);
     if ("hold" in r) {
       const repeat = lastHeld3.text === args[index] && Date.now() - lastHeld3.at < 1e3;
@@ -9880,7 +10016,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return gate3(args, 1, next);
     });
   }
-  var PET_LEVELS, ANIMALS, ANY, alt, verbForms, VERB_OF, NOUN_OF, VERB, NOUN_NOISE, SOUND, LEVEL_PATTERNS, RELEASE_PATTERNS, PET_PREFIX, LEVEL_WORDS, current, letters, pickIndex, lastHeld3;
+  var PET_LEVELS, ANIMALS, ANY, alt, verbForms, VERB_OF, NOUN_OF, VERB, NOUN_NOISE, SOUND, LEVEL_PATTERNS, RELEASE_PATTERNS, PET_PREFIX, LEVEL_WORDS, current2, letters, pickIndex, lastHeld3;
   var init_pet_speech = __esm({
     "src/pet-speech.ts"() {
       "use strict";
@@ -9952,7 +10088,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         mixed: "you can't speak without",
         only: "you can only make"
       };
-      current = null;
+      current2 = null;
       letters = (w) => w.toLowerCase().replace(/[^a-z]/g, "");
       pickIndex = 0;
       lastHeld3 = { text: "", at: 0 };
@@ -10102,14 +10238,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function faceItem(group) {
     return typeof InventoryGet === "function" && typeof Player === "object" ? InventoryGet(Player, group) : null;
   }
-  function current2(group) {
+  function current3(group) {
     return faceItem(group)?.Property?.Expression ?? null;
   }
   function setFace(group, expression) {
     if (typeof CharacterSetFacialExpression !== "function" || !faceItem(group)) return false;
     const saved = getFaceSaved() ?? { at: Date.now(), groups: {} };
     const before = saved.groups[group];
-    const now = current2(group);
+    const now = current3(group);
     const was = before && now === before.set ? before.was : now;
     saved.groups[group] = { was, set: expression };
     setFaceSaved(saved);
@@ -10118,7 +10254,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     } catch (err) {
       warn(`face: could not set ${group} to ${expression}`, err);
     }
-    if (current2(group) !== expression) {
+    if (current3(group) !== expression) {
       if (before) saved.groups[group] = before;
       else delete saved.groups[group];
       setFaceSaved(saved);
@@ -10136,7 +10272,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     for (const g of groups) {
       const entry = saved.groups[g];
       if (!entry || only && entry.set !== only) continue;
-      if (current2(g) === entry.set) {
+      if (current3(g) === entry.set) {
         try {
           CharacterSetFacialExpression(Player, g, entry.was);
           changed = true;
@@ -10247,6 +10383,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_forget();
       init_must_say();
       init_speech_rules();
+      init_mantra();
       init_pet_speech();
       init_eyes();
       init_face();
@@ -10383,6 +10520,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
           },
           permissions: ["forcedSpeech"],
           says: [body("words you must say", () => !!currentMustSay(), () => `"${currentMustSay().text}"`)]
+        },
+        {
+          name: "mantra",
+          save: () => currentMantra() ? { mantra: { ...currentMantra() } } : {},
+          restore: (s) => {
+            if (s.mantra && getFeatures().forcedSpeech) restoreMantra(s.mantra);
+          },
+          release: () => {
+            stopMantra();
+          },
+          permissions: ["forcedSpeech"],
+          says: [body("a mantra", () => !!currentMantra(), () => describeMantra(currentMantra()))]
         },
         {
           name: "pose",
@@ -10861,9 +11010,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
     }
     const minutes = getTriggerDuration();
-    cancelTimer(TIMER_KEY);
+    cancelTimer(TIMER_KEY2);
     if (minutes > 0) {
-      scheduleTimer(TIMER_KEY, minutes * 6e4, () => {
+      scheduleTimer(TIMER_KEY2, minutes * 6e4, () => {
         releaseCarried("it wore off");
         tellPlayer("Whatever stayed with you out of the trance quietly stops.");
       });
@@ -10894,10 +11043,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
         warn(`carry-forward could not restore "${id}":`, err);
       }
     }
-    cancelTimer(TIMER_KEY);
+    cancelTimer(TIMER_KEY2);
     const remaining = until ? until - Date.now() : 0;
     if (remaining > 0) {
-      scheduleTimer(TIMER_KEY, remaining, () => {
+      scheduleTimer(TIMER_KEY2, remaining, () => {
         releaseCarried("it wore off");
         tellPlayer("Whatever stayed with you out of the trance quietly stops.");
       });
@@ -10916,13 +11065,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     ids.splice(i, 1);
     log(`carry-forward let go of "${id}" (${ids.length} left)`);
     if (!ids.length) {
-      cancelTimer(TIMER_KEY);
+      cancelTimer(TIMER_KEY2);
       carrier = null;
       carrierName = "";
     }
   }
   function releaseCarried(reason) {
-    cancelTimer(TIMER_KEY);
+    cancelTimer(TIMER_KEY2);
     if (!ids.length) {
       carrier = null;
       return false;
@@ -10940,7 +11089,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     carrierName = "";
     return true;
   }
-  var MAX_CARRIED, TIMER_KEY, carrier, carrierName, ids, reapplyOne, undoOne, applied, appliedSeq, appliedLog;
+  var MAX_CARRIED, TIMER_KEY2, carrier, carrierName, ids, reapplyOne, undoOne, applied, appliedSeq, appliedLog;
   var init_carry = __esm({
     "src/carry.ts"() {
       "use strict";
@@ -10951,7 +11100,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_lasting();
       init_timers();
       MAX_CARRIED = 12;
-      TIMER_KEY = "carry-forward";
+      TIMER_KEY2 = "carry-forward";
       carrier = null;
       carrierName = "";
       ids = [];
@@ -11906,19 +12055,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function giveTrust(memberId, name) {
     if (!getFeatures().hypnoEnabled) return "Hypnosis is switched off, so there is nothing to trust anyone with.";
     if (memberId === Player?.MemberNumber) return "You cannot give your trust to yourself.";
-    const current3 = session.hypnotistId === memberId && session.phase !== "Idle";
-    if (current3 && session.phase === "Hypnotized") {
+    const current4 = session.hypnotistId === memberId && session.phase !== "Idle";
+    if (current4 && session.phase === "Hypnotized") {
       return `You are already under with ${name}. Your trust has nothing more to do this time.`;
     }
-    if (current3 && trustGiftSpent(memberId)) {
+    if (current4 && trustGiftSpent(memberId)) {
       return `${name} already has your trust for this one.`;
     }
-    if (current3 && session.phase === "CooldownRequired") {
+    if (current4 && session.phase === "CooldownRequired") {
       const wait = offerTrustGift(memberId, name, session.cooldownUntil);
       return `You trust ${name}. When they can try again, if they reach for you within ${wait} minutes, you will go along with it without being asked.`;
     }
     const minutes = offerTrustGift(memberId, name);
-    if (current3 && session.phase === "AttemptMade") {
+    if (current4 && session.phase === "AttemptMade") {
       spendTrustGift();
       if (promptTimer) {
         clearTimeout(promptTimer);
@@ -11928,7 +12077,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       beginInductionWindow();
       return `You trust ${name}. You let yourself go along with it.`;
     }
-    if (current3) {
+    if (current4) {
       spendTrustGift();
       session.choice = "agree";
       return `You trust ${name}. You stop holding anything back.`;
@@ -13230,11 +13379,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function takeAccountSave(raw) {
     const mine = loadSettings();
-    const current3 = Player?.ExtensionSettings?.[SETTINGS_KEY];
-    if (raw === current3) return false;
+    const current4 = Player?.ExtensionSettings?.[SETTINGS_KEY];
+    if (raw === current4) return false;
     const theirs = typeof raw === "string" && raw && !ownCopies.has(raw) ? readSaved(raw) : null;
     if (!theirs) {
-      if (current3) syncToAccountSoon();
+      if (current4) syncToAccountSoon();
       return false;
     }
     theirs.eyesSaved = mine.eyesSaved ?? theirs.eyesSaved;
@@ -14562,24 +14711,24 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function updateNoteText(version2) {
     return UPDATE_NOTE.version === version2 ? UPDATE_NOTE.text : `ECHS was updated to v${version2}.`;
   }
-  function updateNoticeDue(current3, lastSeen, freshInstall, dev) {
+  function updateNoticeDue(current4, lastSeen, freshInstall, dev) {
     if (freshInstall) return false;
-    if (dev && compareVersions(current3, DEV_NOTE.version) < 0) return false;
+    if (dev && compareVersions(current4, DEV_NOTE.version) < 0) return false;
     if (!lastSeen) return true;
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
-    return compareVersions(current3, lastSeen) > 0;
+    return compareVersions(current4, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current3 = "1.91.0", dev = RELEASE_SUFFIX !== "") {
-    if (!/^\d+(\.\d+)*$/.test(current3)) return false;
+  function maybeShowUpdateNotice(freshInstall, current4 = "1.92.0", dev = RELEASE_SUFFIX !== "") {
+    if (!/^\d+(\.\d+)*$/.test(current4)) return false;
     const lastSeen = getLastSeenVersion();
-    const due = updateNoticeDue(current3, lastSeen, freshInstall, dev);
-    if (lastSeen !== current3) setLastSeenVersion(current3);
+    const due = updateNoticeDue(current4, lastSeen, freshInstall, dev);
+    if (lastSeen !== current4) setLastSeenVersion(current4);
     if (!due) return false;
-    const text2 = dev ? DEV_NOTE.text : updateNoteText(current3);
+    const text2 = dev ? DEV_NOTE.text : updateNoteText(current4);
     const beep2 = dev ? DEV_NOTE.beep : text2;
     const url = dev ? DEV_CHANGELOG_URL : CHANGELOG_URL;
-    const name = dev ? `ECHS dev build updated to v${current3}` : `ECHS updated to v${current3}`;
-    log(`update notice for v${current3} (last seen ${lastSeen ? `v${lastSeen}` : "none"})`);
+    const name = dev ? `ECHS dev build updated to v${current4}` : `ECHS updated to v${current4}`;
+    log(`update notice for v${current4} (last seen ${lastSeen ? `v${lastSeen}` : "none"})`);
     try {
       if (typeof ServerShowBeep === "function")
         ServerShowBeep(`${beep2} Click here for everything that changed.`, UPDATE_BEEP_MS, { onClick: () => window.open(url, "_blank", "noopener") }, name);
@@ -15311,23 +15460,23 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function effectiveScope(t) {
     return scopeWithin(t.scope, getTriggerScope());
   }
-  function speakerAllowedByScope(speaker, scope) {
-    return allowedByLadder(speaker, scope);
+  function speakerAllowedByScope(speaker2, scope) {
+    return allowedByLadder(speaker2, scope);
   }
-  function triggersFiredBy(speaker, normalisedText) {
+  function triggersFiredBy(speaker2, normalisedText) {
     if (!normalisedText) return [];
     const matching = listTriggers().filter((t) => triggerCanFire(t) && phraseMatches(t, normalisedText));
-    if (speaker === Player?.MemberNumber) return getFeatures().selfTrigger ? matching : [];
-    return matching.filter((t) => t.installedBy === speaker || sharedUser(t, speaker) || speakerAllowedByScope(speaker, effectiveScope(t)));
+    if (speaker2 === Player?.MemberNumber) return getFeatures().selfTrigger ? matching : [];
+    return matching.filter((t) => t.installedBy === speaker2 || sharedUser(t, speaker2) || speakerAllowedByScope(speaker2, effectiveScope(t)));
   }
-  function sharedUser(t, speaker) {
-    return !!t.sharedWith?.some((s) => s.id === speaker) && accessLevelOf(speaker) !== "blocked" && allowedByLadder(speaker, "notblack");
+  function sharedUser(t, speaker2) {
+    return !!t.sharedWith?.some((s) => s.id === speaker2) && accessLevelOf(speaker2) !== "blocked" && allowedByLadder(speaker2, "notblack");
   }
-  function triggersReleasableBy(speaker, normalisedText) {
+  function triggersReleasableBy(speaker2, normalisedText) {
     if (!normalisedText) return [];
     const matching = listTriggers().filter((t) => !t.fireOn && !!t.phrase && normalisedText.includes(t.phrase)).sort((a, b) => b.phrase.length - a.phrase.length);
-    if (speaker === Player?.MemberNumber) return [];
-    return matching.filter((t) => t.installedBy === speaker || sharedUser(t, speaker) || speakerAllowedByScope(speaker, effectiveScope(t)));
+    if (speaker2 === Player?.MemberNumber) return [];
+    return matching.filter((t) => t.installedBy === speaker2 || sharedUser(t, speaker2) || speakerAllowedByScope(speaker2, effectiveScope(t)));
   }
   function triggersArmed() {
     const features = getFeatures();
@@ -17010,6 +17159,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_phantom();
       init_pet_speech();
       init_must_say();
+      init_mantra();
       init_speech_rules();
       init_carry();
       init_feel_real();
@@ -17073,8 +17223,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
           name: "say",
           match: (id) => parseSayAction(id) !== null,
           describe: (id) => {
-            const say2 = parseSayAction(id);
-            return `you say "${say2.text}"${say2.times > 1 ? ` ${say2.times} times` : ""}`;
+            const say3 = parseSayAction(id);
+            return `you say "${say3.text}"${say3.times > 1 ? ` ${say3.times} times` : ""}`;
           },
           // A one-off. Each repetition is its own paced step, so a mantra is said, not pasted.
           fire: {
@@ -17082,8 +17232,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
             holds: false,
             logAs: "say",
             steps: (id, ctx) => {
-              const say2 = parseSayAction(id);
-              return Array.from({ length: say2.times }, () => () => ctx.speak(say2.text));
+              const say3 = parseSayAction(id);
+              return Array.from({ length: say3.times }, () => () => ctx.speak(say3.text));
             }
           }
         },
@@ -17170,6 +17320,36 @@ One of mods you are using is using an old version of SDK. It will work for now b
               return [
                 () => {
                   if (getFeatures().forcedSpeech) requireSay(ctx.trigger.installedBy, must.text, must.times);
+                }
+              ];
+            }
+          }
+        },
+        {
+          // A mantra (v1.92.0, mantra.ts): said for her on a clock, under Made to Speak. A hold: it lasts as
+          // long as the trigger holds, and carries past the wake. One at a time, so a new one replaces it.
+          name: "mantra",
+          match: (id) => parseMantraId(id) !== null,
+          describe: (id) => describeMantra(parseMantraId(id)),
+          reapply: (id) => {
+            const m = parseMantraId(id);
+            const had = currentMantra();
+            if (had && sameMantra(had, m)) return;
+            if (getFeatures().forcedSpeech) startMantra(m.text, m.minutes, isCarried(id) ? carrierId() : null, false);
+          },
+          undo: (id) => {
+            const had = currentMantra();
+            if (had && sameMantra(had, parseMantraId(id))) stopMantra();
+          },
+          fire: {
+            gate: "forcedSpeech",
+            holds: true,
+            logAs: "mantra",
+            steps: (id, ctx) => {
+              const m = parseMantraId(id);
+              return [
+                () => {
+                  if (getFeatures().forcedSpeech) startMantra(m.text, m.minutes, ctx.trigger.installedBy);
                 }
               ];
             }
@@ -17367,11 +17547,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       undo: () => clearSuggestedPose(poseGroupOf(pose) ?? "stance", pose)
     };
   }
-  function forgetFrom(speaker, all) {
-    if (speaker == null || !isHypnotized()) return "effect-failed";
-    startForget(speaker, all ? tranceStartedAt() : lineHeardAt());
+  function forgetFrom(speaker2, all) {
+    if (speaker2 == null || !isHypnotized()) return "effect-failed";
+    startForget(speaker2, all ? tranceStartedAt() : lineHeardAt());
     tellHypnotist2(
-      speaker,
+      speaker2,
       all ? '[forget] When they wake, this whole trance so far, and what follows, will be a gap for them. "You remember everything now" gives it back.' : '[forget] From here on, until they wake, will be a gap for them. "You remember everything now" gives it back.'
     );
   }
@@ -18242,7 +18422,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
             /\byou (?:will|ll) remember nothing\b/,
             /\byou (?:will not|won t|are not going to) remember (?:any of (?:this|it)|anything)\b/
           ],
-          run: (speaker) => forgetFrom(speaker, true)
+          run: (speaker2) => forgetFrom(speaker2, true)
         },
         {
           id: "forget-this",
@@ -18252,7 +18432,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
             /\byou (?:will|ll|are going to) forget (?:this|what happens (?:next|now|from now on)|what comes next|what i do next|what happens here)\b/,
             /\byou (?:will not|won t|are not going to) remember (?:this|what happens (?:next|now))\b/
           ],
-          run: (speaker) => forgetFrom(speaker, false)
+          run: (speaker2) => forgetFrom(speaker2, false)
         },
         // Follow / leash. Release listed first, as everywhere: "you may leave" must win over the
         // block's verbs before the block gets a look. Deliberately no "come with me" — that would
@@ -18299,8 +18479,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
           ],
           // Follows whoever said it: the hypnotist in a session, or a trigger's speaker. A follow that
           // could never lead anyone (leashing off in her settings, or in this room) does not land.
-          run: (speaker) => {
-            const leader = typeof speaker === "number" ? speaker : currentHypnotistId();
+          run: (speaker2) => {
+            const leader = typeof speaker2 === "number" ? speaker2 : currentHypnotistId();
             const why2 = applyFollow(leader);
             if (!why2) return void 0;
             if (leader != null) tellHypnotist2(leader, `[follow] They can't be led between rooms: ${why2}.`);
@@ -18679,9 +18859,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
             /\byou (?:will )?(?:not|never) (?:catch|understand) (?:my words|what i (?:say|tell you))\b/
           ],
           // Locked to whoever said it, or fired the trigger carrying it, as "only my voice" is.
-          run: (speaker) => {
-            if (typeof speaker !== "number") return "effect-failed";
-            setVeiled(speaker);
+          run: (speaker2) => {
+            if (typeof speaker2 !== "number") return "effect-failed";
+            setVeiled(speaker2);
           },
           undo: () => setVeiled(null)
         },
@@ -18716,9 +18896,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
           ],
           // Locked to whoever said it, or to whoever FIRED the trigger carrying it (DW). With nobody
           // behind it (a carried re-apply) there is no voice to keep, so it does not land (rule 5).
-          run: (speaker) => {
-            if (typeof speaker !== "number") return "effect-failed";
-            setHearing({ kind: "voice", member: speaker });
+          run: (speaker2) => {
+            if (typeof speaker2 !== "number") return "effect-failed";
+            setHearing({ kind: "voice", member: speaker2 });
             resetOthersFade();
           },
           undo: () => {
@@ -19035,7 +19215,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const words2 = normalize(phrase).split(" ").filter(Boolean);
     if (!words2.length) return "a word they can't shape";
     const letter = words2[0][0].toUpperCase();
-    if (words2.length > 1) return `a phrase of ${NUMBER_WORDS3[words2.length] ?? words2.length} words, starting with ${letter}`;
+    if (words2.length > 1) return `a phrase of ${NUMBER_WORDS4[words2.length] ?? words2.length} words, starting with ${letter}`;
     const n = words2[0].length;
     return `${n <= 4 ? "a short word" : n <= 7 ? "a word" : "a long word"} starting with ${letter}`;
   }
@@ -19162,7 +19342,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function tryClaim(sender, phrase, kind, candidates, ops, now = Date.now(), roll = Math.random) {
     if (!isSessionActiveWith(sender) || !isHypnotized()) return false;
     const her = displayNameOf(Player) || "They";
-    const say2 = normalize(phrase);
+    const say3 = normalize(phrase);
     if (getTriggerClaim() === "no") {
       tell(sender, `${her} does not let anyone else remove or take what was planted in them.`);
       return true;
@@ -19178,9 +19358,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return true;
     }
     noteClaim(now);
-    const t = candidates.filter((c) => !!c.phrase && (say2 === c.phrase || say2.includes(c.phrase))).sort((a, b) => b.phrase.length - a.phrase.length)[0];
+    const t = candidates.filter((c) => !!c.phrase && (say3 === c.phrase || say3.includes(c.phrase))).sort((a, b) => b.phrase.length - a.phrase.length)[0];
     const names = new Set(playerOwnNames().map((n) => normalize(String(n))).filter(Boolean));
-    const shown = say2.split(" ").filter((w, i) => !(i === 0 && names.has(w))).join(" ");
+    const shown = say3.split(" ").filter((w, i) => !(i === 0 && names.has(w))).join(" ");
     const nothing = () => tell(sender, `Nothing called "${shown}" gives way.`);
     if (!t) {
       log(`claim (${kind}) from ${sender}: no such trigger`);
@@ -19211,7 +19391,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     tellPlayer("Something set in you shifts, and settles around a different voice.");
     return true;
   }
-  var PROBE_GAP_MS, AFTER_FIND_FACTOR, MAX_FOUND, ODDS, NUMBER_WORDS3, COMPULSION_HINT, PROBE_LINE, PROBE, CLAIM_GAP_MS, UNREVEALED_PENALTY, MISS_FIRES_ONE_IN, TIER_KEYS, TAKE;
+  var PROBE_GAP_MS, AFTER_FIND_FACTOR, MAX_FOUND, ODDS, NUMBER_WORDS4, COMPULSION_HINT, PROBE_LINE, PROBE, CLAIM_GAP_MS, UNREVEALED_PENALTY, MISS_FIRES_ONE_IN, TIER_KEYS, TAKE;
   var init_discovery = __esm({
     "src/discovery.ts"() {
       "use strict";
@@ -19236,7 +19416,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         deep: { sense: 0, count: true, effect: 80, hint: 65, word: 0 },
         blank: { sense: 0, count: true, effect: 100, hint: 100, word: 85 }
       };
-      NUMBER_WORDS3 = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+      NUMBER_WORDS4 = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
       COMPULSION_HINT = "set off by something that happens, not a word";
       PROBE_LINE = "what has been planted in you?";
       PROBE = [
@@ -19864,7 +20044,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       text2 = text2.slice(0, t.index);
     }
     text2 = unwrapSaid(text2);
-    if (!text2 || NOT_WORDS.test(text2)) return null;
+    if (!text2 || NOT_WORDS2.test(text2)) return null;
     return { text: text2, times: Math.max(1, Math.min(5, times)) };
   }
   function personCondition(content) {
@@ -19925,10 +20105,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const captured = match[1];
       const sayAt = SAY_NORM.exec(captured);
       if (sayAt && sayAt.index > 0) {
-        const say2 = parseSayClause(content);
-        if (say2) {
+        const say3 = parseSayClause(content);
+        if (say3) {
           const head2 = captured.slice(0, sayAt.index).replace(/(?:\s+(?:and|then|so))+\s*$/, "");
-          return { kind: "start", phrase: cleanPhrase(head2), say: say2 };
+          return { kind: "start", phrase: cleanPhrase(head2), say: say3 };
         }
       }
       for (const drop of TRIGGER_DROP) {
@@ -19944,8 +20124,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     if (TRIGGER_DROP.some((p) => p.test(text2))) return { kind: "drop" };
     if (SAY_NORM.test(text2)) {
-      const say2 = parseSayClause(content);
-      if (say2) return { kind: "say", ...say2 };
+      const say3 = parseSayClause(content);
+      if (say3) return { kind: "say", ...say3 };
     }
     return null;
   }
@@ -20017,7 +20197,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const text2 = normalize(content);
     return DEEPEN.some((p) => p.test(text2)) && !DEEPEN_NEGATED.test(text2);
   }
-  var TRIGGER_START, TRIGGER_COMMIT, TRIGGER_CANCEL, DROP_INTO, TRIGGER_DROP, SAY_RAW, SAY_NORM, SAY_TIMES, NOT_WORDS, PAUSE, TRIGGER_RELEASE, COMPULSION_WORDS, COMPULSION_RELEASE, ORDINAL_RE, COMPULSION_NO_SPOKEN, COMPULSION_NO_DIGIT, TRIGGER_REMOVE_ALL, TRIGGER_REMOVE_COMPULSIONS, TRIGGER_REMOVE, TRIGGER_TAKE_BACK, REINFORCE, DEEPEN, DEEPEN_NEGATED;
+  var TRIGGER_START, TRIGGER_COMMIT, TRIGGER_CANCEL, DROP_INTO, TRIGGER_DROP, SAY_RAW, SAY_NORM, SAY_TIMES, NOT_WORDS2, PAUSE, TRIGGER_RELEASE, COMPULSION_WORDS, COMPULSION_RELEASE, ORDINAL_RE, COMPULSION_NO_SPOKEN, COMPULSION_NO_DIGIT, TRIGGER_REMOVE_ALL, TRIGGER_REMOVE_COMPULSIONS, TRIGGER_REMOVE, TRIGGER_TAKE_BACK, REINFORCE, DEEPEN, DEEPEN_NEGATED;
   var init_trigger_words = __esm({
     "src/trigger-words.ts"() {
       "use strict";
@@ -20049,7 +20229,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       SAY_RAW = /\byou(?:\s+will|\s*['‘’ʼ]ll)?\s+(?:say|repeat|recite|(?:answer|reply|respond)\s+with)(?:\s+(?:the\s+words|these\s+words|this))?\s*[,:]?\s+(.+?)\s*$/i;
       SAY_NORM = /\byou (?:will |ll )?(?:say|repeat|recite|(?:answer|reply|respond) with)\b/;
       SAY_TIMES = /[\s,.;:]*\b(one|two|three|four|five|\d+)\s+times?[.!]*$|[\s,.;:]*\b(once|twice|thrice)[.!]*$/i;
-      NOT_WORDS = /^(?:nothing|anything|a word|not a word|no more|another word|a thing|out loud|aloud)[.!]*$/i;
+      NOT_WORDS2 = /^(?:nothing|anything|a word|not a word|no more|another word|a thing|out loud|aloud)[.!]*$/i;
       PAUSE = /[,;:.!?]+\s*|\s[-–—]+\s|\s(?:and|then)\s/g;
       TRIGGER_RELEASE = [
         /\byou are released from (.+)$/,
@@ -20136,17 +20316,70 @@ One of mods you are using is using an old version of SDK. It will work for now b
     tellHypnotist2(sender, `[say] Nothing else will come out of them until they say "${m.text}"${m.times > 1 ? ` ${m.times} times` : ""}.`);
     return true;
   }
+  function handleMantra(sender, line) {
+    const m = parseMantra(line);
+    if (!m) return false;
+    const control = parseTriggerControl(line);
+    if (control && (control.kind === "start" || control.kind === "condition")) return false;
+    const id = mantraActionId(m.text, m.minutes);
+    if (isRecording()) {
+      if (!getFeatures().forcedSpeech) {
+        tellHypnotist2(sender, '[trigger] Refused \u2014 they have not enabled "Made to Speak" in their settings.');
+        return true;
+      }
+      const r = recordAction(id);
+      if (r) tellPlayer(r);
+      return true;
+    }
+    if (!canCommand(sender, "suggestion")) {
+      log(`heard a mantra from ${sender} but no active session with them`);
+      return true;
+    }
+    if (!mentionsAnyName(line, playerOwnNames())) return true;
+    if (refuseLive(sender, "forcedSpeech", "making them speak", id)) return true;
+    dropMantraIds();
+    startMantra(m.text, m.minutes, sender);
+    noteApplied(id);
+    noteLanded(sender);
+    tellPlayer(`The words settle into you, to rise again ${clockWords(m.minutes)} whether you mean them to or not.`);
+    tellHypnotist2(sender, `[mantra] They will say "${m.text}" ${clockWords(m.minutes)}${m.minutes ? "" : " (3 to 5)"}, until you say "you can stop saying it" or they wake. "That will stay with you" keeps it after.`);
+    return true;
+  }
+  function dropMantraIds() {
+    for (const a of [...appliedSuggestions(), ...carriedIds()]) {
+      if (!parseMantraId(a)) continue;
+      noteReleased(a);
+      dropCarried(a);
+    }
+  }
+  function handleMantraRelease(sender, line) {
+    const cur = currentMantra();
+    if (!cur || !isMantraRelease(normalize(line))) return false;
+    if (!(cur.from === sender || canCommand(sender, "suggestion") || isCarrierOf(sender))) return false;
+    if (!mentionsAnyName(line, playerOwnNames())) return false;
+    stopMantra();
+    dropMantraIds();
+    tellPlayer("The words sink back down and stay there. You don't have to say them any more.");
+    tellHypnotist2(sender, `[mantra] They no longer say "${cur.text}".`);
+    return true;
+  }
   function handleSpeakFreely(sender, line) {
     const cur = currentMustSay();
     const ruled = currentRules().filter((r) => r.from === sender || canCommand(sender, "suggestion") || isCarrierOf(sender));
-    if (!cur && !ruled.length || !isSpeakFreely(normalize(line))) return false;
+    const mantra = currentMantra();
+    const mantraToo = !!mantra && (mantra.from === sender || canCommand(sender, "suggestion") || isCarrierOf(sender));
+    if (!cur && !ruled.length && !mantraToo || !isSpeakFreely(normalize(line))) return false;
     const mustToo = !!cur && (cur.from === sender || canCommand(sender, "suggestion"));
-    if (!mustToo && !ruled.length) return false;
+    if (!mustToo && !ruled.length && !mantraToo) return false;
     if (!mentionsAnyName(line, playerOwnNames())) return false;
     if (mustToo) clearMustSay();
     if (ruled.length) dropRules(ruled);
+    if (mantraToo) {
+      stopMantra();
+      dropMantraIds();
+    }
     tellPlayer("The words stop waiting on your tongue. You can say what you like.");
-    tellHypnotist2(sender, mustToo ? "[say] They no longer have to say it." : "[suggestion] Their speech rules are gone.");
+    tellHypnotist2(sender, mustToo ? "[say] They no longer have to say it." : ruled.length ? "[suggestion] Their speech rules are gone." : "[mantra] Their mantra is gone.");
     return true;
   }
   function dropRules(list) {
@@ -20326,7 +20559,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const segments2 = splitSegments(content, known);
     const namedOther = segments2.some((s) => s.lead.some((n) => otherSet.has(n)));
     if (!namedOther) return { text: content, scoped: false, ambiguous: false };
-    let current3 = [];
+    let current4 = [];
     let prevWasVocative = false;
     let namedMe = false;
     const owned = [];
@@ -20339,11 +20572,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
           for (const p of pending5) p.owner = [...seg.lead];
           justClaimed = pending5;
           pending5 = [];
-          current3 = [];
+          current4 = [];
         } else if (prevWasVocative && justClaimed.length) {
           for (const p of justClaimed) p.owner = [...p.owner, ...seg.lead];
         } else {
-          current3 = prevWasVocative ? [...current3, ...seg.lead] : seg.lead;
+          current4 = prevWasVocative ? [...current4, ...seg.lead] : seg.lead;
           justClaimed = [];
         }
         prevWasVocative = true;
@@ -20351,10 +20584,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
       prevWasVocative = false;
       justClaimed = [];
-      if (seg.lead.length) current3 = seg.lead;
-      const entry = { owner: [...current3], body: seg.body };
+      if (seg.lead.length) current4 = seg.lead;
+      const entry = { owner: [...current4], body: seg.body };
       owned.push(entry);
-      if (!current3.length) pending5.push(entry);
+      if (!current4.length) pending5.push(entry);
     }
     const floating = owned.some((o) => o.owner.length === 0);
     const forMe = owned.filter((o) => o.owner.some((n) => mineSet.has(n)));
@@ -20367,12 +20600,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (namedMe) return { text: null, scoped: true, ambiguous: true };
     return { text: null, scoped: true, ambiguous: false };
   }
-  function otherRoomNames(speaker) {
+  function otherRoomNames(speaker2) {
     const mine = new Set(playerOwnNames().map((n) => bareWord(n)));
     const roster = Array.isArray(ChatRoomCharacter) ? ChatRoomCharacter : [];
     const names = [];
     for (const c of roster) {
-      if (!c || c.MemberNumber === Player?.MemberNumber || c.MemberNumber === speaker) continue;
+      if (!c || c.MemberNumber === Player?.MemberNumber || c.MemberNumber === speaker2) continue;
       for (const n of [c.Name, c.Nickname]) {
         if (typeof n === "string" && n.trim() && !mine.has(bareWord(n))) names.push(n);
       }
@@ -20390,9 +20623,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return !!matchFeelReal(line) || !!matchSeeIllusion(line) || !!matchPhantomTouch(line) || !!matchSuggestion(line) || !!matchBodyPartCommand(line) || !!matchActivityCommand(line);
   }
   function recordRest(sender, rest, raw) {
-    const say2 = SAY_NORM.test(rest) ? parseSayClause(raw) : null;
-    if (say2) {
-      const sayLine = recordAction(sayActionId(say2.text, say2.times));
+    const chant = parseMantra(raw);
+    if (chant) {
+      const chantLine = recordAction(mantraActionId(chant.text, chant.minutes));
+      if (chantLine) tellPlayer(chantLine);
+      return;
+    }
+    const say3 = SAY_NORM.test(rest) ? parseSayClause(raw) : null;
+    if (say3) {
+      const sayLine = recordAction(sayActionId(say3.text, say3.times));
       if (sayLine) tellPlayer(sayLine);
       return;
     }
@@ -20482,9 +20721,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return true;
     }
     const before = describeRecording();
-    const say2 = SAY_NORM.test(parsed.rest) ? parseSayClause(parsed.fireOn === "say" ? afterSaidWord(raw, parsed.word) : raw) : null;
-    if (say2) {
-      const sayLine = recordAction(sayActionId(say2.text, say2.times));
+    const sayFrom = parsed.fireOn === "say" ? afterSaidWord(raw, parsed.word) : raw;
+    const chant = parseMantra(sayFrom);
+    if (chant) {
+      const chantLine = recordAction(mantraActionId(chant.text, chant.minutes));
+      tellLine();
+      if (chantLine) tellPlayer(chantLine);
+      return true;
+    }
+    const say3 = SAY_NORM.test(parsed.rest) ? parseSayClause(sayFrom) : null;
+    if (say3) {
+      const sayLine = recordAction(sayActionId(say3.text, say3.times));
       tellLine();
       if (sayLine) tellPlayer(sayLine);
       return true;
@@ -20610,22 +20857,22 @@ One of mods you are using is using an old version of SDK. It will work for now b
     };
     scheduleTimer(key2, TRIGGER_STEP_BASE_MS + Math.random() * TRIGGER_STEP_JITTER_MS, tick2);
   }
-  function fireDrop(trigger, speaker, strength) {
+  function fireDrop(trigger, speaker2, strength) {
     const mode = getDropMode();
     if (mode === "off") {
       log(`trigger "${trigger.phrase}": drop refused, drop triggers are off`);
-      tellHypnotist2(speaker, "[trigger] The drop did not take \u2014 they have not allowed drop triggers.");
+      tellHypnotist2(speaker2, "[trigger] The drop did not take \u2014 they have not allowed drop triggers.");
       tellPlayer("Something pulls at you, toward trance, and lets go.");
       return;
     }
-    const refusal = dropIntoTrance(speaker, strength);
+    const refusal = dropIntoTrance(speaker2, strength);
     if (refusal) {
       log(`trigger "${trigger.phrase}": drop refused \u2014 ${refusal}`);
-      tellHypnotist2(speaker, `[trigger] The drop did not take \u2014 ${refusal}.`);
+      tellHypnotist2(speaker2, `[trigger] The drop did not take \u2014 ${refusal}.`);
       return;
     }
     if (mode === "once") trigger.oneShot = true;
-    tellHypnotist2(speaker, `[trigger] They drop straight into trance (${tierLabel(tierOf(strength))}).`);
+    tellHypnotist2(speaker2, `[trigger] They drop straight into trance (${tierLabel(tierOf(strength))}).`);
   }
   function isForcedEcho(sender, content) {
     if (sender !== Player?.MemberNumber) return false;
@@ -21197,7 +21444,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function fireTriggerAsPlanter(trigger) {
     fireTrigger(trigger, trigger.installedBy);
   }
-  function fireTrigger(trigger, speaker) {
+  function fireTrigger(trigger, speaker2) {
     if (!triggersArmed()) {
       log(`trigger "${trigger.phrase}" matched but triggers aren't armed`);
       return;
@@ -21233,7 +21480,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     const actions = liveActions(trigger);
     const strength = grownStrength(trigger, planted, ceilingDepth());
-    if (actions.includes(DROP_ACTION)) fireDrop(trigger, speaker, strength);
+    if (actions.includes(DROP_ACTION)) fireDrop(trigger, speaker2, strength);
     const steps = [];
     let holding = 0;
     let compels = 0;
@@ -21293,7 +21540,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (suggestion.instant || suggestion.release) compels++;
       else holding++;
       steps.push(() => {
-        const outcome = suggestion.run(speaker) || suggestion.id;
+        const outcome = suggestion.run(speaker2) || suggestion.id;
         if (outcome === "pose-blocked" && trigger.fireOn) tellPoseRefused(trigger);
         else announce(outcome);
       });
@@ -21436,8 +21683,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!phrase) return false;
     if (sender === Player?.MemberNumber) return false;
     if (!mentionsAnyName(line, playerOwnNames())) return true;
-    const say2 = normalize(phrase);
-    if (listTriggers().some((t) => t.installedBy === sender && !!t.phrase && say2.includes(t.phrase))) {
+    const say3 = normalize(phrase);
+    if (listTriggers().some((t) => t.installedBy === sender && !!t.phrase && say3.includes(t.phrase))) {
       tellHypnotist2(sender, "[trigger] That one is yours already.");
       return true;
     }
@@ -22139,6 +22386,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (handleReleaseAll(sender, line)) return;
       if (handleTriggerRemoval(sender, line)) return;
       if (handleTriggerTakeover(sender, line)) return;
+      if (handleMantra(sender, line)) return;
       if (handleMustSay(sender, line)) return;
       if (handleReleaseWordLine(sender, line)) return;
       if (handleTriggerControl(sender, line)) return;
@@ -22148,6 +22396,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (handleRemember(sender, line)) return;
       if (handlePetRelease(sender, line)) return;
       if (handleRuleRelease(sender, line)) return;
+      if (handleMantraRelease(sender, line)) return;
       if (handleSpeakFreely(sender, line)) return;
     } else if (isTriggerRemovalLine(content) || parseTakeover(content)) {
       return;
@@ -22388,6 +22637,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_group_words();
       init_forget();
       init_trigger_actions();
+      init_mantra();
       init_speech_rules();
       init_must_say();
       init_pet_speech();
@@ -22544,6 +22794,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       forcedLineTimes = [];
       forcedCapNoticeAt = 0;
       FORCED_ECHOES = [];
+      setMantraSpeaker(speakForSubject);
       actFiredAt = /* @__PURE__ */ new Map();
       compulsionSetOffBy = /* @__PURE__ */ new Map();
       COMPULSION_POLL_MS = 5e3;
@@ -23358,6 +23609,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("Drops need Drop triggers on (Triggers tab); each works once unless they allow more."),
       body2(`"Missy, you will say 'I obey' three times"   \u2190 words, aloud`),
       dim("Words need Made to Speak on; a gag still garbles them."),
+      body2(`"Missy, every 5 minutes you will say: I obey"   \u2190 a mantra`),
+      dim(`Said for them on that clock, never under 2 minutes ("every few": 3 to 5),`),
+      dim(`one at a time, until "you can stop saying it" or the wake.`),
       body2(`"Missy, kneel, 30 minutes later you will stand"   \u2190 a later step`),
       dim(`Or a line of its own: "Missy, 30 minutes later, stand". Up to 10 steps,`),
       dim("4 hours apart (25, any wait: their owner or a full keyholder). Offline"),
@@ -24471,12 +24725,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
     ElementPosition(GROUP_SEARCH_ID, SEARCH_LEFT + SEARCH_WIDTH / 2, middle, SEARCH_WIDTH, SEARCH_HEIGHT);
     if (!query) return;
     const found = matches(items).length;
-    const say2 = (text2, left) => drawLeftTextFit(text2, left, middle, LIMITS_LEFT - 20 - left, "#555", 24);
+    const say3 = (text2, left) => drawLeftTextFit(text2, left, middle, LIMITS_LEFT - 20 - left, "#555", 24);
     if (found > 1) {
       tipButton(NEXT_LEFT, top, NEXT_WIDTH, SEARCH_HEIGHT, "Next", "White", "", "");
-      say2(`${matchAt + 1} of ${found} matches`, NEXT_LEFT + NEXT_WIDTH + 20);
-    } else if (found) say2("1 match", NEXT_LEFT);
-    else if (!open3.size) say2(`Nothing here matches "${query}".`, NEXT_LEFT);
+      say3(`${matchAt + 1} of ${found} matches`, NEXT_LEFT + NEXT_WIDTH + 20);
+    } else if (found) say3("1 match", NEXT_LEFT);
+    else if (!open3.size) say3(`Nothing here matches "${query}".`, NEXT_LEFT);
   }
   function drawRowMatch(items, row, top, height, width) {
     if (rowMatches(row)) DrawRect(BOX_LEFT, top - 3, width, height + 6, matches(items)[matchAt]?.row === row ? "#ffdf70" : "#fff3bf");
@@ -25986,7 +26240,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.91.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.92.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -26059,7 +26313,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.91.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.92.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -26541,7 +26795,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function handleKeyRequest(sender, message) {
     const who = roomName(sender);
-    const current3 = keyModeFor(sender);
+    const current4 = keyModeFor(sender);
     const result = (ok, text2) => sendHiddenMessage({ type: "state-response", ...presenceFields(), keyRequestResult: { ok, text: text2 } }, sender);
     const level2 = KEY_LEVELS.find((l) => l === message?.level) ?? null;
     if (!level2 || !roomCharacter(sender)) {
@@ -26563,8 +26817,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       tellPlayer(`${who} asked for your keys (${level2}), but your settings are locked, so you can't give them now.`);
       return "locked";
     }
-    if (current3 && keyRank(current3) >= keyRank(level2)) {
-      result(false, `You already hold their keys (${current3}).`);
+    if (current4 && keyRank(current4) >= keyRank(level2)) {
+      result(false, `You already hold their keys (${current4}).`);
       return "has";
     }
     const now = Date.now();
@@ -26616,15 +26870,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return "asked";
   }
   function handleAskedChange(sender, mode, who, c, skipAsk = false) {
-    const say2 = (ok, text2) => reply(sender, mode, { ok, text: text2 });
+    const say3 = (ok, text2) => reply(sender, mode, { ok, text: text2 });
     if (mode !== "full") {
       const text2 = `Your keys are ${mode}: that needs full keys.`;
-      say2(false, text2);
+      say3(false, text2);
       return text2;
     }
     const refused = c.refusal();
     if (refused) {
-      say2(false, refused);
+      say3(false, refused);
       return refused;
     }
     const done = () => {
@@ -26632,7 +26886,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       noteRemoteChange({ at: Date.now(), by: sender, byName: who, what: r.what });
       tellPlayer(r.her);
       log(`keyholder ${sender}: ${c.kind} applied`);
-      say2(true, r.them);
+      say3(true, r.them);
     };
     if (skipAsk) {
       done();
@@ -26642,36 +26896,36 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const rateKey = `${c.kind}:${sender}`;
     if (now - (lockAskedBy.get(rateKey) ?? -Infinity) < KEY_REQUEST_GAP_MS) {
       const text2 = "You asked them recently. Wait a few minutes before asking again.";
-      say2(false, text2);
+      say3(false, text2);
       return text2;
     }
     if (askOpen()) {
       const text2 = "They are answering another question. Try again in a moment.";
-      say2(false, text2);
+      say3(false, text2);
       return text2;
     }
     const asked = askPlayer({ title: c.title, lines: c.lines, accept: c.accept, decline: "Decline" });
     if (!asked) {
       const text2 = "Their ECHS could not show them the request.";
-      say2(false, text2);
+      say3(false, text2);
       return text2;
     }
     lockAskedBy.set(rateKey, now);
     log(`${who} (#${sender}) asked: ${c.kind}`);
     asked.then((answer) => {
       if (answer !== "accept") {
-        say2(false, answer === "timeout" ? `${herName2()} didn't answer in time.` : `${herName2()} declined.`);
+        say3(false, answer === "timeout" ? `${herName2()} didn't answer in time.` : `${herName2()} declined.`);
         if (answer === "timeout") tellPlayer(`${who}'s request ("${c.title}") timed out, so nothing changed.`);
         return;
       }
       if (keyModeFor(sender) !== "full") {
-        say2(false, "You no longer hold their full keys, so nothing changed.");
+        say3(false, "You no longer hold their full keys, so nothing changed.");
         tellPlayer(`${who} no longer holds your full keys, so nothing changed.`);
         return;
       }
       const late = c.refusal();
       if (late) {
-        say2(false, late);
+        say3(false, late);
         return;
       }
       done();
@@ -26887,8 +27141,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         return text2;
       }
       const value2 = message?.value === true;
-      const current3 = !!getFeatures()[row.key];
-      if (value2 === current3) {
+      const current4 = !!getFeatures()[row.key];
+      if (value2 === current4) {
         reply(sender, mode, { ok: true, text: `${row.label} is already ${value2 ? "on" : "off"}.` });
         return "unchanged";
       }
@@ -29584,7 +29838,7 @@ ${setAsText(set)}`;
     }
     return out;
   }
-  function say(line) {
+  function say2(line) {
     toTell.push(line);
     flushTell();
   }
@@ -29641,7 +29895,7 @@ ${setAsText(set)}`;
     const head2 = `ECHS noticed you were on Bondage Club without it (between ${when(from)} and ${when(to)}: ${what.join("; ")}).`;
     if (!who.length) {
       const line2 = `${head2} Your setting says to tell ${choice === "owner" ? "your BC owner" : choice === "full" ? "your full keyholders" : "your BC owner and full keyholders"}, but you have none, so nobody was told.`;
-      say(line2);
+      say2(line2);
       showBeep(line2);
       return;
     }
@@ -29649,7 +29903,7 @@ ${setAsText(set)}`;
     for (const w of who) list.push({ to: w.id, name: w.name, text: text2, at: to });
     setWithoutReports(list.slice(-MAX_REPORTS));
     const line = `${head2} ECHS will beep ${who.map((w) => w.name).join(", ")} about it when they are online, and again when they are in a room with you.`;
-    say(line);
+    say2(line);
     showBeep(line);
     askOnline(to);
   }
@@ -29687,10 +29941,10 @@ ${setAsText(set)}`;
         r.beeped = now;
         changed = true;
         if (inRoomWithHer(r.to)) {
-          say(`ECHS beeped ${r.name} that you were on Bondage Club without it.`);
+          say2(`ECHS beeped ${r.name} that you were on Bondage Club without it.`);
           continue;
         }
-        say(`ECHS beeped ${r.name} that you were on Bondage Club without it. It will again when they are in a room with you.`);
+        say2(`ECHS beeped ${r.name} that you were on Bondage Club without it. It will again when they are in a room with you.`);
       }
       keep2.push(r);
     }
@@ -29707,12 +29961,12 @@ ${setAsText(set)}`;
       for (const r of list) {
         if (inRoomWithHer(r.to)) {
           if (!r.beeped || now - r.beeped > SAME_BEEP_MS) beep(r.to, r.text);
-          say(`ECHS beeped ${r.name} that you were on Bondage Club without it, now they are in a room with you.`);
+          say2(`ECHS beeped ${r.name} that you were on Bondage Club without it, now they are in a room with you.`);
           changed = true;
           continue;
         }
         if (now - r.at > REPORT_KEEP_MS) {
-          say(r.beeped ? `ECHS beeped ${r.name} once about playing without it, but they were not in a room with you within 7 days, so that report is done.` : `ECHS could not reach ${r.name} within 7 days about playing without it, so that report was dropped.`);
+          say2(r.beeped ? `ECHS beeped ${r.name} once about playing without it, but they were not in a room with you within 7 days, so that report is done.` : `ECHS could not reach ${r.name} within 7 days about playing without it, so that report was dropped.`);
           changed = true;
           continue;
         }
@@ -31195,6 +31449,7 @@ ${setAsText(set)}`;
     if (it.id.startsWith("x-carry") || it.id === "x-release-all") return "That's about this trance, so a trigger can't hold it. A trigger already lasts.";
     if (AIMED_AT_YOU.has(it.id)) return "A trigger can't aim at a person yet, only at them.";
     if (it.id === "x-rule-off" && !/speak freely/i.test(phrase)) return "That lets a speech rule go now, so a trigger can't hold it.";
+    if (it.id === "x-mantra-off") return "That lets a mantra go now, so a trigger can't hold it.";
     if (WORDINGS_NOT_KEPT.has(phrase.toLowerCase())) return "This wording isn't kept in a trigger. Use another wording of it.";
     return null;
   }
@@ -31311,6 +31566,8 @@ ${setAsText(set)}`;
         { cat: "senses", item: { id: "x-rule-must", label: "call me Mistress (every line must have the word)", phrase: "call me Mistress", release: false, permission: "speechRestriction", alternates: ["you will always call me my lady", "you must always say please", "every sentence must include the word sir"] } },
         { cat: "senses", item: { id: "x-rule-ban", label: "never say no (that word won't come out)", phrase: "never say no", release: false, permission: "speechRestriction", alternates: ["you cannot say the word stop", "the word please is forbidden"] } },
         { cat: "senses", item: { id: "x-rule-off", label: "you can say no again (one rule off)", phrase: "you can say no again", release: true, permission: "speechRestriction", alternates: ["you don't have to call me Mistress anymore", "you may speak freely"], releaseOf: ["x-rule-must", "x-rule-ban"] } },
+        { cat: "senses", item: { id: "x-mantra", label: "every few minutes you will say: I love to obey (a mantra, said for them; one at a time)", phrase: "every few minutes you will say: I love to obey", release: false, permission: "forcedSpeech", alternates: ["every 5 minutes you will say: I am a good pet", "your mantra is: obey and sink"] } },
+        { cat: "senses", item: { id: "x-mantra-off", label: "you can stop saying it (the mantra ends)", phrase: "you can stop saying it", release: true, permission: "forcedSpeech", alternates: ["no more mantra"], releaseOf: ["x-mantra"] } },
         { cat: "senses", item: { id: "x-gag-moan", instant: true, label: "moan into your gag (while gagged)", phrase: "moan", release: false, permission: "compelActivity", alternates: ["whimper", "groan", "giggle", "growl", "mumble"] } }
       ];
       TRANCE_MOVES = /* @__PURE__ */ new Set(["x-deeper", "x-deeper-count", "x-depth-ask", "x-walk", "x-still", "x-wake", "x-wake-count"]);
@@ -31795,7 +32052,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.91.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.92.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -32225,8 +32482,8 @@ ${setAsText(set)}`;
   function suggestButton(it, name, status, gate4, alt2) {
     const wrap = el3("div", `echs-pop-sug${gate4 === "off" || gate4 === "who" ? " echs-pop-off" : gate4 === "deeper" ? " echs-pop-deeper" : ""}`);
     const row = el3("div", "echs-pop-row");
-    const say2 = makeSay(it, name, status, gate4);
-    const main = say2(it.phrase, `${it.release ? "\u21BA " : ""}${it.label}`, `echs-pop-item echs-pop-say${it.release ? " echs-pop-release" : ""}`);
+    const say3 = makeSay(it, name, status, gate4);
+    const main = say3(it.phrase, `${it.release ? "\u21BA " : ""}${it.label}`, `echs-pop-item echs-pop-say${it.release ? " echs-pop-release" : ""}`);
     row.appendChild(main);
     row.appendChild(pinButton(it, it.phrase));
     if (gate4 === "deeper") row.appendChild(el3("span", "echs-pop-state echs-pop-tag", "deeper"));
@@ -32250,11 +32507,11 @@ ${setAsText(set)}`;
     wrap.appendChild(row);
     if (isOpen) {
       const alts = el3("div", "echs-pop-alts");
-      for (const a of it.alternates) alts.appendChild(say2(a, a, `echs-pop-item echs-pop-alt${it.release ? " echs-pop-release" : ""}`));
+      for (const a of it.alternates) alts.appendChild(say3(a, a, `echs-pop-item echs-pop-alt${it.release ? " echs-pop-release" : ""}`));
       wrap.appendChild(alts);
     } else if (alt2) {
       const alts = el3("div", "echs-pop-alts");
-      alts.appendChild(say2(alt2, `also: "${alt2}"`, `echs-pop-item echs-pop-alt${it.release ? " echs-pop-release" : ""}`));
+      alts.appendChild(say3(alt2, `also: "${alt2}"`, `echs-pop-item echs-pop-alt${it.release ? " echs-pop-release" : ""}`));
       wrap.appendChild(alts);
     }
     return wrap;
@@ -32309,7 +32566,7 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
     const done = gate4 === "off" ? `Typed, but ${name} hasn't allowed this. It won't land.` : gate4 === "who" ? `Typed, but ${notForYou(name)} It won't land.` : gate4 === "deeper" ? `Typed, but ${name} isn't deep enough for this yet. Take them deeper first.` : `Typed. Press Enter to say it to ${name}.`;
     const why2 = gate4 === "off" ? `${name} hasn't allowed this. ` : gate4 === "who" ? `${notForYou(name)} ` : gate4 === "deeper" ? `Needs ${name} deeper. ` : "";
     const start = pickTarget() ? null : finishingStart();
-    const say2 = (phrase, label, cls) => {
+    const say3 = (phrase, label, cls) => {
       const refused = start || pickTarget() ? notInTrigger(it, phrase) : null;
       const text2 = start ? `${start}${phrase}` : suggestionText(name, phrase);
       const b = el3("button", `${cls}${refused ? " echs-pop-off" : ""}`, label);
@@ -32335,7 +32592,7 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
       });
       return b;
     };
-    return say2;
+    return say3;
   }
   function plantedPeople() {
     const under = new Set(popupSubjects().map((s) => s.id));
@@ -33216,9 +33473,9 @@ ${LAUNCHER_LOCK}
         log("a queued orgasm was cancelled by denial");
       }
     }
-    const say2 = heldAnnouncement();
-    if (say2 === "first") announce("orgasm-held");
-    else if (say2 === "repeat") tellPlayer(flavor("orgasm-held"));
+    const say3 = heldAnnouncement();
+    if (say3 === "first") announce("orgasm-held");
+    else if (say3 === "repeat") tellPlayer(flavor("orgasm-held"));
     log(`orgasm held by denial, arousal kept at ${DENIAL_HOLD}`);
   }
   function installDenial(modApi2) {
@@ -33274,7 +33531,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.91.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.92.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -33303,7 +33560,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.91.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.92.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -33438,14 +33695,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.91.0"})`);
+      info(`script loaded (v${"1.92.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.91.0",
+          version: "1.92.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -33688,10 +33945,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.91.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.92.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.91.0";
+    page2.__ECHS_LOADED__ = "1.92.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

@@ -8,6 +8,13 @@ The newest things you can do with ECHS, with lines to try. The **bold** part of 
 
 ## December 2026
 
+### 🔥 Mantras
+* *"Missy, **every few minutes you will say: I love to obey**"*, or *"every 5 minutes"*, or *"**your mantra is:** obey and sink"*
+* It comes out in her voice straight away, then again and again on its clock (never faster than every 2 minutes)
+* *"Missy, **you can stop saying it**"* ends it; so does waking, unless you say *"that will stay with you"*. Needs Made to Speak
+
+**Full details:** [Making them say words](What-to-Say#making-them-say-words--made-to-speak--entranced-40)
+
 ### 🔥 Sensations: warm, cold, heavy, tingly
 * *"Missy, **you feel warm**"*, or **cold**, **heavy**, **tingly**; also *"a chill runs down your spine"*, *"your arms are so heavy"*, *"your skin tingles"*
 * She is told how it feels, a small face shows it (heavy: heavy-lidded eyes, lips parted), and the room sees it
