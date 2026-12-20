@@ -18,6 +18,13 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-20 (v1.95.8) — the fixes to stable, with a short note for who saw the last one
+
+DW confirmed the orgasm fix on dev and asked for it on stable the same day as the v1.95.5 release. Moving UPDATE_NOTE to
+the new version alone would show the whole release note again to everyone who saw it an hour earlier; leaving it would give
+anyone who hasn't logged in since only "ECHS was updated". UPDATE_NOTE gains an optional `short` {after, text}: from
+`after` (1.95.5) on, updateNoteText gives the short text. Tests in update-notice.mjs.
+
 ### Fixed 2026-12-20 (v1.95.7) — her orgasm also seen by BC's own room line
 
 DW, live on stable: the greeter's set "around the world" ("then on all fours until you orgasm, then lie down until you

@@ -26,10 +26,16 @@ import { getLastSeenVersion, setLastSeenVersion } from "./storage";
 // short sentences from the CHANGELOG headlines. If it names a different version from the build, the
 // notice still fires but says only "ECHS was updated", which is right if nobody wrote the note.
 
-/** The note for the release this build belongs to. Plain words, shown as they are. */
-export const UPDATE_NOTE: { version: string; text: string } = {
-	version: "1.95.5",
-	text: "A big update. New: compulsions for almost anything (a snap of the fingers, what you wear, your arousal, your owner coming in, every 20 minutes), orders that end on their own (kneel for 10 minutes, or until I snap my fingers), mantras, speech rules, feelings and sensations, triggers that change or grow each time, a release word and a boop on the nose to wake you, and trigger sets you can write and share. Also safety fixes. The wiki page What's Hot has lines to try. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis.",
+/** The note for the release this build belongs to. Plain words, shown as they are. `short` is for anyone who
+ * already saw an earlier note of the same release (a fix sent right after it, v1.95.8): from `short.after` on,
+ * they get its text instead of the whole note again. */
+export const UPDATE_NOTE: { version: string; text: string; short?: { after: string; text: string } } = {
+	version: "1.95.8",
+	text: "A big update. New: compulsions for almost anything (a snap of the fingers, what you wear, your arousal, your owner coming in, every 20 minutes), orders that end on their own (kneel for 10 minutes, or until I snap my fingers), mantras, speech rules, feelings and sensations, triggers that change or grow each time, a release word and a boop on the nose to wake you, and trigger sets you can write and share. Also safety and other fixes. The wiki page What's Hot has lines to try. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis.",
+	short: {
+		after: "1.95.5",
+		text: "Fixes: an orgasm is noticed again with some other add-ons, so until you orgasm and its trigger steps let go; a moan no longer leaves the mouth open; and the popup has a line to lift call me Mistress.",
+	},
 };
 
 /** The note for dev builds, shown once to anyone who last saw a version before `version`. Leave it alone
@@ -70,8 +76,10 @@ export function versionAtLeast(version: string | undefined, min: string): boolea
 }
 
 /** The words for this version: the note if it was written for it, otherwise just that it updated. */
-export function updateNoteText(version: string): string {
-	return UPDATE_NOTE.version === version ? UPDATE_NOTE.text : `ECHS was updated to v${version}.`;
+export function updateNoteText(version: string, lastSeen?: string): string {
+	if (UPDATE_NOTE.version !== version) return `ECHS was updated to v${version}.`;
+	const short = UPDATE_NOTE.short;
+	return short && lastSeen && compareVersions(lastSeen, short.after) >= 0 ? short.text : UPDATE_NOTE.text;
 }
 
 /** Is a notice due, and what should be recorded? Pure, for the suite. */
@@ -95,7 +103,7 @@ export function maybeShowUpdateNotice(freshInstall: boolean, current: string = _
 	const due = updateNoticeDue(current, lastSeen, freshInstall, dev);
 	if (lastSeen !== current) setLastSeenVersion(current);
 	if (!due) return false;
-	const text = dev ? DEV_NOTE.text : updateNoteText(current);
+	const text = dev ? DEV_NOTE.text : updateNoteText(current, lastSeen);
 	const beep = dev ? DEV_NOTE.beep : text;
 	const url = dev ? DEV_CHANGELOG_URL : CHANGELOG_URL;
 	const name = dev ? `ECHS dev build updated to v${current}` : `ECHS updated to v${current}`;
