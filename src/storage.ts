@@ -175,6 +175,12 @@ export interface Trigger {
 	fireOn?: CompulsionKind;
 	/** `clock` (v1.49.0, clock.ts): the time of day on HER clock, minutes after midnight (0..1439). */
 	clockMinute?: number;
+	/** `often` (v1.94.0): how long between, in ms; absent with `oftenFew`. */
+	oftenMs?: number;
+	/** `often`: no number said: "few" (3 to 5 minutes) or "often" (15 to 30), a fresh pick each time. */
+	oftenFew?: "few" | "often";
+	/** `often`: when it is next due, wall-clock. */
+	oftenNext?: number;
 	/** `clock`: the moment after which its next slot counts (planting, then the last slot used). */
 	clockFrom?: number;
 	/** `wake` only: how long after waking. */

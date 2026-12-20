@@ -17,7 +17,9 @@ let told = [];
 globalThis.ServerSend = (_t, d) => { const m = d?.Dictionary?.[0]?.message; if (m?.type === "trigger-status") told.push(m.text); };
 let said = 0;
 globalThis.ChatRoomSendChatMessage = () => { said++; return true; };
-for (const f of ["ChatRoomSendLocal", "ChatRoomSendEmote", "ChatRoomCharacterUpdate", "CharacterRefresh", "CharacterSetActivePose"]) globalThis[f] = () => {};
+let emoted = 0;
+globalThis.ChatRoomSendEmote = () => { emoted++; };
+for (const f of ["ChatRoomSendLocal", "ChatRoomCharacterUpdate", "CharacterRefresh", "CharacterSetActivePose"]) globalThis[f] = () => {};
 globalThis.setTimeout = () => 0;
 globalThis.clearTimeout = () => {};
 let now = new Date(2026, 11, 16, 12, 0).getTime();
@@ -45,6 +47,8 @@ const SAMPLES = {
 	orgasm: ["when you orgasm", () => { now += 61_000; voice.noteOwnOrgasm(); }, {}],
 	say: ["when you say sorry", () => { now += 16_000; voice.noteOwnWords("I'm so sorry (brb)", "I'm so sorry"); }, { sayWord: "" }],
 	worn: ["when you cannot see", () => { Player.Appearance = []; voice.checkDueCompulsions(now); Player.Appearance = [BLINDFOLD]; now += 61_000; voice.checkDueCompulsions(now); }, { worn: "nope", wornOff: 1 }],
+	// "Every 20 minutes, you will say …" is a mantra (v1.92.0), so this one smiles instead: counted by its room line.
+	often: ["every 20 minutes", () => { now += 21 * MIN; voice.checkDueCompulsions(now); }, { oftenMs: 1000, oftenFew: "rarely", oftenNext: -1 }, "you will smile"],
 	emote: ["when Zed snaps his fingers", () => { now += 61_000; voice.noteEmote(ZED, "Emote", "*snaps his fingers loudly*"); }, { watchName: 3, watchMember: "Zed", emote: "" }],
 };
 
@@ -52,22 +56,27 @@ const names = COMPULSION_KINDS.map((k) => k.kind);
 check("no two share a name, and each has a sample here", [names.filter((x, i) => names.indexOf(x) !== i), names.filter((x) => !SAMPLES[x])], [[], []]);
 
 storage.setLastingFor("everyone");
-for (const k of ["hypnoEnabled", "triggerControl", "forcedSpeech"]) storage.setFeature(k, true);
+for (const k of ["hypnoEnabled", "triggerControl", "forcedSpeech", "postureControl"]) storage.setFeature(k, true);
 const hear = (line) => voice.handleSpokenLine(HYP, `Missy, ${line}`);
+let action = "you will say 'yes'";
 const plant = (when) => {
 	storage.forgetAllTriggers();
 	now = new Date(2026, 11, 16, 12, 0).getTime();
 	session.forceTrance(HYP, 85);
 	told = [];
 	said = 0;
-	hear(`${when}, you will say 'yes'`);
+	emoted = 0;
+	hear(`${when}, ${action}`);
 	hear("remember trigger");
 	return storage.listTriggers()[0];
 };
 const fieldsOf = (kind, t) => Object.keys(kind.fields).filter((f) => t?.[f] !== undefined);
 
 for (const kind of COMPULSION_KINDS) {
-	const [when, setOff, bad] = SAMPLES[kind.kind] ?? [];
+	const [when, setOff, bad, own] = SAMPLES[kind.kind] ?? [];
+	action = own ?? "you will say 'yes'";
+	const fired = () => (own ? emoted : said);
+	const repeats = kind.kind === "often";
 	check(`${kind.kind}: its popup lines are read as it`, kind.popup.filter((l) => voice.parseCondition(`Missy, ${l.sample}`)?.fireOn !== kind.kind).map((l) => l.id), []);
 	check("  and it has one", kind.popup.length > 0, true);
 	check("  set off by a person, by time or by her, one only", [kind.person, kind.state, kind.own].filter(Boolean).length, 1);
@@ -85,13 +94,14 @@ for (const kind of COMPULSION_KINDS) {
 	check("  and drops what is no good", [fields.length > 0 || !Object.keys(kind.fields).length, Object.keys(kind.fields).filter((f) => !(f in bad)), fieldsOf(kind, broken)], [true, [], []]);
 
 	setOff();
-	check("  not while she is under", said, 0);
+	check("  not while she is under", fired(), 0);
 	plant(when);
 	session.wakeByHypnotist(HYP);
+	emoted = 0;
 	setOff();
-	check("  awake, it goes off", said, 1);
+	check("  awake, it goes off", fired(), 1);
 	setOff();
-	check("  and is used up", [said, storage.listTriggers().length], [1, 0]);
+	check(repeats ? "  and goes off again (it repeats)" : "  and is used up", [fired(), storage.listTriggers().length], repeats ? [2, 1] : [1, 0]);
 
 	plant(when);
 	session.safeword();

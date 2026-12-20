@@ -18,6 +18,18 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-20 (v1.94.0) — "Every 20 minutes, …" compulsions
+
+DW job18 item 6 (job17 18), 2026-12-20. DW: their number with a 2-minute floor (over 5 or 10); no number is a fresh pick, 3 to
+5 minutes for "every few", 15 to 30 for "every so often" / "now and then" / "from time to time" (the ranges from the question).
+A new time kind "often" in compulsion-kinds.ts, beside the clock: a stored due time (oftenNext) the 5 s poll asks, so it outlives
+the page and is not a running timer. Always every-time (clause's new `always`). As every compulsion, it does not go off while she
+is under, but stays due; once it is overdue by more than one wait (at least 10 minutes) it is "missed" and only the next one is
+set, so a night offline is not a burst. Read only at the start of a line (startsLine), so "I said kneel every 5 minutes" is chat.
+Not when the rest says/repeats/chants: parseCondition skips it, so "every 5 minutes, you will say …" stays v1.92.0's mantra and
+nothing has two meanings. test/often.mjs (29); compulsion-kinds' sample smiles instead of saying, for that reason, and expects it
+to repeat.
+
 ### Added 2026-12-20 (v1.93.0) — "Your owner" / "your lover", and someone leaving
 
 DW job18 item 5 (job17 18, 26), 2026-12-20: "owner comes or leaves and someone comes or leaves". One shared who-pattern (WHO in

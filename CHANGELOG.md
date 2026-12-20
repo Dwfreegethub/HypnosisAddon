@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.94.0 · 20 December 2026
+
+- **New:** compulsions on a clock. *"Missy, every 20 minutes, you will kneel"* (then *"remember trigger"*) goes off again and
+  again until it is removed. *"Every hour"*, *"every 2 hours"*; *"every few minutes"* is a fresh 3 to 5 each time, *"every so
+  often"* 15 to 30. Never faster than every 2 minutes. It waits while she is in a trance, and time she was away is skipped,
+  not made up in a burst. *"Every 5 minutes, you will say …"* stays a mantra.
+
 ## v1.93.0 · 20 December 2026
 
 - **New:** compulsions for her owner and lovers. *"Missy, when your owner comes in, kneel"* goes off for whoever owns her when it
