@@ -13,11 +13,12 @@ export function describeConditionFor(c: TriggerCondition, installerId: number, s
 	const who =
 		c.watchName === "*"
 			? "anyone"
-			: c.watchMember === installerId
+			: relationWords(c.watchName, subject === "they" ? "their" : "your") ??
+			(c.watchMember === installerId
 				? subject === "they" ? "you" : "the one who set it"
 				: c.watchName
 					? c.watchName.replace(/(^|\s)([a-z])/g, (_m: string, sp: string, ch: string) => sp + ch.toUpperCase()) // "rei" reads "Rei" (v1.16.9)
-					: "someone";
+					: "someone");
 	const toDoer = c.watchName !== "*" && c.watchMember === installerId && subject === "they";
 	const gated = c.gate ? (subject === "they" ? `, while "${c.gate}" is on` : ", while one of your triggers is on") : "";
 	return (compulsionKind(c.fireOn)?.says(c, { subject, who, toDoer }) ?? "") + gated;
@@ -66,6 +67,24 @@ onTotalStop(() => {
 	if (wake.length) log(`total stop discarded ${wake.length} wake compulsion(s)`);
 });
 
+// --- her owner and lovers (v1.93.0, DW job18 item 5) -------------------------------------------------
+// "When your owner comes in": kept as "@owner" (or "@lover", any of her lovers), and matched against BC's
+// own Ownership and Lovership when it happens, so it follows whoever that is then.
+export const RELATIONS: Record<string, string> = { "your owner": "@owner", "your lover": "@lover" };
+/** "your owner" / "their owner" for a kept relation, or null for anyone else. */
+export function relationWords(watchName: string | undefined, their: string): string | null {
+	if (watchName === "@owner") return `${their} owner`;
+	if (watchName === "@lover") return `${their} lover`;
+	return null;
+}
+/** Is this member who a kept relation names? Null when the watch is not a relation. */
+export function relationMatches(watchName: string | undefined, member: number): boolean | null {
+	const P: any = typeof Player !== "undefined" ? Player : null;
+	if (watchName === "@owner") return typeof P?.Ownership?.MemberNumber === "number" && P.Ownership.MemberNumber === member;
+	if (watchName === "@lover") return Array.isArray(P?.Lovership) && P.Lovership.some((l: any) => l?.MemberNumber === member);
+	return null;
+}
+
 function nameKey(s: unknown): string {
 	return String(s ?? "")
 		.toLowerCase()
@@ -97,6 +116,8 @@ export function compulsionsFor(
 		}
 		if (kind?.matches && !kind.matches(t, activity, group)) return false;
 		if (t.watchName === "*") return true;
+		const rel = relationMatches(t.watchName, member);
+		if (rel !== null) return rel;
 		if (t.watchMember === member) return true;
 		return !!t.watchName && names.includes(t.watchName);
 	});
@@ -114,6 +135,7 @@ export function resolveWatch(said: string, installerId: number): { watchName: st
 	const word = nameKey(said);
 	if (!word) return null;
 	if (["anyone", "anybody", "someone", "somebody", "everyone", "everybody"].includes(word)) return { watchName: "*" };
+	if (RELATIONS[word]) return { watchName: RELATIONS[word] };
 	if (word === "i" || word === "me") {
 		return { watchName: nameKey(displayNameOf(roomCharacter(installerId))) || "the hypnotist", watchMember: installerId };
 	}

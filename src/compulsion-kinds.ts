@@ -29,6 +29,8 @@ interface Asks {
 	wake: { delayMs: number };
 	clock: { minute: number };
 	arrive: { who: string };
+	/** v1.93.0 (DW job18 item 5): someone leaving the room (BC's ServerLeave or ServerDisconnect). */
+	leave: { who: string };
 	speak: { who: string };
 	/** `part` (v1.68.2, DW job17 17b): "when anyone kisses your neck" waits for a kiss on the neck. */
 	act: { who: string; act: string; part?: string };
@@ -150,11 +152,17 @@ const WAKE_VERB = String.raw`(?:you (?:wake(?: up)?|awaken|awake|are (?:wide )?a
 const WAKE_LEAD = String.raw`(?:${COND_LEAD}|(?:right |just |soon |straight )?after|upon)`;
 const COND_WAKE_DELAY = new RegExp(String.raw`\b(?:in |exactly |about |some )?${OPT_NUM} ${OPT_UNIT} after ${WAKE_VERB}\b`);
 const COND_WAKE_NOW = new RegExp(String.raw`\b${WAKE_LEAD} ${WAKE_VERB}\b`);
+// Who a person kind waits for (v1.93.0, DW job18 item 5): a name, "I", "anyone", or her owner or a lover
+// ("your owner", "your lover"), which trigger-conditions.ts resolveWatch keeps as "@owner" / "@lover".
+export const WHO = String.raw`(your (?:owner|lover)|[a-z]+)`;
 const COND_ARRIVE = new RegExp(
-	String.raw`\b${COND_LEAD} ([a-z]+) (?:comes? (?:in|back|here)|arrives?|enters?|walks? in|joins? us|shows? up|gets? here)\b`,
+	String.raw`\b${COND_LEAD} ${WHO} (?:comes? (?:in|back|here)|arrives?|enters?|walks? in|joins? us|shows? up|gets? here)\b`,
+);
+const COND_LEAVE = new RegExp(
+	String.raw`\b${COND_LEAD} ${WHO} (?:leaves?(?: the room| us)?|walks? out|steps? out|goes away|is gone|has gone|logs? (?:off|out)|disconnects?)\b`,
 );
 const COND_SPEAK = new RegExp(
-	String.raw`\b${COND_LEAD} ([a-z]+) (?:speaks?|talks?|says (?:anything|something)|speaks? to you|talks? to you)\b|\b(?:when|as soon as) you hear ([a-z]+) s voice\b`,
+	String.raw`\b${COND_LEAD} ${WHO} (?:speaks?|talks?|says (?:anything|something)|speaks? to you|talks? to you)\b|\b(?:when|as soon as) you hear ${WHO} s voice\b`,
 );
 
 // "when anyone kisses you, ..." (v1.16.9): something done TO her with a BC activity. The verb list is
@@ -162,7 +170,7 @@ const COND_SPEAK = new RegExp(
 // Clothing (v1.18.0) can also be said with no doer ("whenever you take your top off"): anyone.
 const COND_ACTS = COMPULSION_ACTS.map((a) => ({
 	key: a.key,
-	re: new RegExp(String.raw`\b${COND_LEAD} (?!you\b)([a-z]+) ${a.phrase ?? `${a.verb} ${a.object ?? DEFAULT_ACT_OBJECT}`}\b`),
+	re: new RegExp(String.raw`\b${COND_LEAD} (?!you\b)${WHO} ${a.phrase ?? `${a.verb} ${a.object ?? DEFAULT_ACT_OBJECT}`}\b`),
 	anyone: a.anyonePhrase ? new RegExp(String.raw`\b${COND_LEAD} ${a.anyonePhrase}\b`) : null,
 }));
 
@@ -200,9 +208,9 @@ const MAX_OWN_WORDS = 40;
 // It fires on an emote (or *words in stars* in a chat line) with the same words in the same order:
 // "snaps her fingers loudly" has "snap … finger" in it.
 const NOT_GESTURE = String.raw`(?:says?|tells?|calls?|uses?|enters?|joins?|leaves?|is|are|was|were|has|have|had|gives?|puts?|takes?|gets?|wears?|wants?|needs?|sees?|hears?|does|do|did|makes?|lets?|loses?|changes?|comes?|goes?|speaks?|talks?|asks?|orders?|tries|try|says)`;
-const COND_EMOTE_OBJ = new RegExp(String.raw`\b${COND_LEAD} (?!you\b)([a-z]+) (?!${NOT_GESTURE}\b)([a-z]+) (my|his|her|their|the|a|an) ([a-z]+)\b`);
+const COND_EMOTE_OBJ = new RegExp(String.raw`\b${COND_LEAD} (?!you\b)${WHO} (?!${NOT_GESTURE}\b)([a-z]+) (my|his|her|their|the|a|an) ([a-z]+)\b`);
 const BARE_GESTURES = String.raw`(?:snaps?|claps?|whistles?|winks?|nods?|giggles?|laughs?|smiles?|grins?|smirks?|sighs?|purrs?|growls?|hums?|bows?|curtsies|curtsys?|curtseys?|waves?|points?|shush(?:es)?|coughs?|clicks?|chuckles?|blows? a kiss)`;
-const COND_EMOTE_BARE = new RegExp(String.raw`\b${COND_LEAD} (?!you\b)([a-z]+) (${BARE_GESTURES})\b`);
+const COND_EMOTE_BARE = new RegExp(String.raw`\b${COND_LEAD} (?!you\b)${WHO} (${BARE_GESTURES})\b`);
 const EMOTE_FILLER = /^(?:my|his|her|their|your|its|the|a|an|our)$/;
 
 /** A word as compared: "snaps" "snap", "touches" "touch", "fingers" "finger", "curtsies" "curtsy". */
@@ -399,7 +407,16 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 		read: (text) => clause<"arrive">(COND_ARRIVE, text, (m) => ({ who: m[1] })),
 		keep: () => ({}),
 		says: (_c, { who }) => `when ${who} comes in`,
-		popup: [{ id: "arrive", label: "when … comes in, …", phrase: "when ", finish: "who, then comes in, then what they will do", sample: "when Rei comes in, you will kneel" }],
+		popup: [{ id: "arrive", label: "when … comes in, …", phrase: "when ", finish: "who (a name, anyone, your owner), then comes in, then what they will do", sample: "when Rei comes in, you will kneel" }],
+		person: true,
+	}),
+	kindOf({
+		kind: "leave",
+		fields: WATCHED,
+		read: (text) => clause<"leave">(COND_LEAVE, text, (m) => ({ who: m[1] })),
+		keep: () => ({}),
+		says: (_c, { who, toDoer }) => `when ${who} ${toDoer ? "leave" : "leaves"}`,
+		popup: [{ id: "leave", label: "when … leaves, …", phrase: "when ", finish: "who (a name, anyone, your owner), then leaves, then what they will do", sample: "when your owner leaves, you will kneel" }],
 		person: true,
 	}),
 	kindOf({

@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.92.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.93.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -3194,7 +3194,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
     }
   }
-  var kindOf, wornWas, wornFiredAt, WORN_REST_MS, MAX_WAKE_DELAY_MS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, COND_ARRIVE, COND_SPEAK, COND_ACTS, UNTIL_REST, ENTER_VERB, COND_ENTER_ANY, COND_ENTER_NAMED, COND_ORGASM, COND_SAY, NOT_A_NAME, wordKey, roomKey, titled, MAX_OWN_WORDS, NOT_GESTURE, COND_EMOTE_OBJ, BARE_GESTURES, COND_EMOTE_BARE, EMOTE_FILLER, gestureWords, third, isPositive, WATCHED, pick, COMPULSION_KINDS, COMPULSION_STARTS;
+  var kindOf, wornWas, wornFiredAt, WORN_REST_MS, MAX_WAKE_DELAY_MS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, COND_WAKE_NOW, WHO, COND_ARRIVE, COND_LEAVE, COND_SPEAK, COND_ACTS, UNTIL_REST, ENTER_VERB, COND_ENTER_ANY, COND_ENTER_NAMED, COND_ORGASM, COND_SAY, NOT_A_NAME, wordKey, roomKey, titled, MAX_OWN_WORDS, NOT_GESTURE, COND_EMOTE_OBJ, BARE_GESTURES, COND_EMOTE_BARE, EMOTE_FILLER, gestureWords, third, isPositive, WATCHED, pick, COMPULSION_KINDS, COMPULSION_STARTS;
   var init_compulsion_kinds = __esm({
     "src/compulsion-kinds.ts"() {
       "use strict";
@@ -3215,15 +3215,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
       WAKE_LEAD = String.raw`(?:${COND_LEAD}|(?:right |just |soon |straight )?after|upon)`;
       COND_WAKE_DELAY = new RegExp(String.raw`\b(?:in |exactly |about |some )?${OPT_NUM} ${OPT_UNIT} after ${WAKE_VERB}\b`);
       COND_WAKE_NOW = new RegExp(String.raw`\b${WAKE_LEAD} ${WAKE_VERB}\b`);
+      WHO = String.raw`(your (?:owner|lover)|[a-z]+)`;
       COND_ARRIVE = new RegExp(
-        String.raw`\b${COND_LEAD} ([a-z]+) (?:comes? (?:in|back|here)|arrives?|enters?|walks? in|joins? us|shows? up|gets? here)\b`
+        String.raw`\b${COND_LEAD} ${WHO} (?:comes? (?:in|back|here)|arrives?|enters?|walks? in|joins? us|shows? up|gets? here)\b`
+      );
+      COND_LEAVE = new RegExp(
+        String.raw`\b${COND_LEAD} ${WHO} (?:leaves?(?: the room| us)?|walks? out|steps? out|goes away|is gone|has gone|logs? (?:off|out)|disconnects?)\b`
       );
       COND_SPEAK = new RegExp(
-        String.raw`\b${COND_LEAD} ([a-z]+) (?:speaks?|talks?|says (?:anything|something)|speaks? to you|talks? to you)\b|\b(?:when|as soon as) you hear ([a-z]+) s voice\b`
+        String.raw`\b${COND_LEAD} ${WHO} (?:speaks?|talks?|says (?:anything|something)|speaks? to you|talks? to you)\b|\b(?:when|as soon as) you hear ${WHO} s voice\b`
       );
       COND_ACTS = COMPULSION_ACTS.map((a) => ({
         key: a.key,
-        re: new RegExp(String.raw`\b${COND_LEAD} (?!you\b)([a-z]+) ${a.phrase ?? `${a.verb} ${a.object ?? DEFAULT_ACT_OBJECT}`}\b`),
+        re: new RegExp(String.raw`\b${COND_LEAD} (?!you\b)${WHO} ${a.phrase ?? `${a.verb} ${a.object ?? DEFAULT_ACT_OBJECT}`}\b`),
         anyone: a.anyonePhrase ? new RegExp(String.raw`\b${COND_LEAD} ${a.anyonePhrase}\b`) : null
       }));
       UNTIL_REST = String.raw`(?= you (?:will|must|shall|are|feel|cannot|can|have|need|may|get|go|kneel|sink|drop)\b|$)`;
@@ -3240,9 +3244,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       titled = (s) => s.replace(/(^|\s)([a-z])/g, (_m, sp, ch) => sp + ch.toUpperCase());
       MAX_OWN_WORDS = 40;
       NOT_GESTURE = String.raw`(?:says?|tells?|calls?|uses?|enters?|joins?|leaves?|is|are|was|were|has|have|had|gives?|puts?|takes?|gets?|wears?|wants?|needs?|sees?|hears?|does|do|did|makes?|lets?|loses?|changes?|comes?|goes?|speaks?|talks?|asks?|orders?|tries|try|says)`;
-      COND_EMOTE_OBJ = new RegExp(String.raw`\b${COND_LEAD} (?!you\b)([a-z]+) (?!${NOT_GESTURE}\b)([a-z]+) (my|his|her|their|the|a|an) ([a-z]+)\b`);
+      COND_EMOTE_OBJ = new RegExp(String.raw`\b${COND_LEAD} (?!you\b)${WHO} (?!${NOT_GESTURE}\b)([a-z]+) (my|his|her|their|the|a|an) ([a-z]+)\b`);
       BARE_GESTURES = String.raw`(?:snaps?|claps?|whistles?|winks?|nods?|giggles?|laughs?|smiles?|grins?|smirks?|sighs?|purrs?|growls?|hums?|bows?|curtsies|curtsys?|curtseys?|waves?|points?|shush(?:es)?|coughs?|clicks?|chuckles?|blows? a kiss)`;
-      COND_EMOTE_BARE = new RegExp(String.raw`\b${COND_LEAD} (?!you\b)([a-z]+) (${BARE_GESTURES})\b`);
+      COND_EMOTE_BARE = new RegExp(String.raw`\b${COND_LEAD} (?!you\b)${WHO} (${BARE_GESTURES})\b`);
       EMOTE_FILLER = /^(?:my|his|her|their|your|its|the|a|an|our)$/;
       gestureWords = (text2) => wordKey(text2).split(" ").filter((w) => w && w !== "~" && !EMOTE_FILLER.test(w)).map(gestureStem);
       third = (v) => /[^aeiou]y$/.test(v) ? `${v.slice(0, -1)}ies` : /(?:sh|ch|x|z|s)$/.test(v) ? `${v}es` : `${v}s`;
@@ -3388,7 +3392,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
           read: (text2) => clause(COND_ARRIVE, text2, (m) => ({ who: m[1] })),
           keep: () => ({}),
           says: (_c, { who }) => `when ${who} comes in`,
-          popup: [{ id: "arrive", label: "when \u2026 comes in, \u2026", phrase: "when ", finish: "who, then comes in, then what they will do", sample: "when Rei comes in, you will kneel" }],
+          popup: [{ id: "arrive", label: "when \u2026 comes in, \u2026", phrase: "when ", finish: "who (a name, anyone, your owner), then comes in, then what they will do", sample: "when Rei comes in, you will kneel" }],
+          person: true
+        }),
+        kindOf({
+          kind: "leave",
+          fields: WATCHED,
+          read: (text2) => clause(COND_LEAVE, text2, (m) => ({ who: m[1] })),
+          keep: () => ({}),
+          says: (_c, { who, toDoer }) => `when ${who} ${toDoer ? "leave" : "leaves"}`,
+          popup: [{ id: "leave", label: "when \u2026 leaves, \u2026", phrase: "when ", finish: "who (a name, anyone, your owner), then leaves, then what they will do", sample: "when your owner leaves, you will kneel" }],
           person: true
         }),
         kindOf({
@@ -8578,7 +8591,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.92.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.93.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -8633,7 +8646,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.92.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.93.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -14718,7 +14731,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current4, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current4 = "1.92.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current4 = "1.93.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current4)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current4, lastSeen, freshInstall, dev);
@@ -15360,7 +15373,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/trigger-conditions.ts
   function describeConditionFor(c, installerId, subject) {
-    const who = c.watchName === "*" ? "anyone" : c.watchMember === installerId ? subject === "they" ? "you" : "the one who set it" : c.watchName ? c.watchName.replace(/(^|\s)([a-z])/g, (_m, sp, ch) => sp + ch.toUpperCase()) : "someone";
+    const who = c.watchName === "*" ? "anyone" : relationWords(c.watchName, subject === "they" ? "their" : "your") ?? (c.watchMember === installerId ? subject === "they" ? "you" : "the one who set it" : c.watchName ? c.watchName.replace(/(^|\s)([a-z])/g, (_m, sp, ch) => sp + ch.toUpperCase()) : "someone");
     const toDoer = c.watchName !== "*" && c.watchMember === installerId && subject === "they";
     const gated = c.gate ? subject === "they" ? `, while "${c.gate}" is on` : ", while one of your triggers is on" : "";
     return (compulsionKind(c.fireOn)?.says(c, { subject, who, toDoer }) ?? "") + gated;
@@ -15371,6 +15384,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const left = compulsionKind(t.fireOn)?.left?.(t, Date.now());
     if (left) return `${base} \u2014 ${left}`;
     return base;
+  }
+  function relationWords(watchName, their) {
+    if (watchName === "@owner") return `${their} owner`;
+    if (watchName === "@lover") return `${their} lover`;
+    return null;
+  }
+  function relationMatches(watchName, member) {
+    const P = typeof Player !== "undefined" ? Player : null;
+    if (watchName === "@owner") return typeof P?.Ownership?.MemberNumber === "number" && P.Ownership.MemberNumber === member;
+    if (watchName === "@lover") return Array.isArray(P?.Lovership) && P.Lovership.some((l) => l?.MemberNumber === member);
+    return null;
   }
   function nameKey(s) {
     return String(s ?? "").toLowerCase().replace(/[^a-z]+/g, " ").trim();
@@ -15390,6 +15414,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
       if (kind?.matches && !kind.matches(t, activity, group)) return false;
       if (t.watchName === "*") return true;
+      const rel = relationMatches(t.watchName, member);
+      if (rel !== null) return rel;
       if (t.watchMember === member) return true;
       return !!t.watchName && names.includes(t.watchName);
     });
@@ -15402,6 +15428,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const word = nameKey(said);
     if (!word) return null;
     if (["anyone", "anybody", "someone", "somebody", "everyone", "everybody"].includes(word)) return { watchName: "*" };
+    if (RELATIONS2[word]) return { watchName: RELATIONS2[word] };
     if (word === "i" || word === "me") {
       return { watchName: nameKey(displayNameOf(roomCharacter(installerId))) || "the hypnotist", watchMember: installerId };
     }
@@ -15411,6 +15438,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     );
     return inRoom3 ? { watchName: word, watchMember: inRoom3.MemberNumber } : { watchName: word };
   }
+  var RELATIONS2;
   var init_trigger_conditions = __esm({
     "src/trigger-conditions.ts"() {
       "use strict";
@@ -15437,6 +15465,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         for (const t of wake) forgetTrigger(t.key);
         if (wake.length) log(`total stop discarded ${wake.length} wake compulsion(s)`);
       });
+      RELATIONS2 = { "your owner": "@owner", "your lover": "@lover" };
     }
   });
 
@@ -16476,7 +16505,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     log(`hand-over offered to ${member}`);
     return true;
   }
-  var WHO, OBEY, OPEN_ALL, OPEN_ONE, CLOSE_ALL, CLOSE_ONE, NOT_A_NAME2, HAND_OFFER_MS, HAND_GIVE, HAND_KEEP, HAND_TAKE;
+  var WHO2, OBEY, OPEN_ALL, OPEN_ONE, CLOSE_ALL, CLOSE_ONE, NOT_A_NAME2, HAND_OFFER_MS, HAND_GIVE, HAND_KEEP, HAND_TAKE;
   var init_others = __esm({
     "src/others.ts"() {
       "use strict";
@@ -16490,9 +16519,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_follow();
       init_storage();
       init_ladder();
-      WHO = "(?:everyone|everybody|anyone|anybody)(?: else)?(?: (?:here|in (?:this|the) room))?";
+      WHO2 = "(?:everyone|everybody|anyone|anybody)(?: else)?(?: (?:here|in (?:this|the) room))?";
       OBEY = "(?:obey|listen to|answer to|take (?:orders|commands) from)";
-      OPEN_ALL = [new RegExp(`\\byou (?:will )?(?:now )?${OBEY} ${WHO}(?: too| as well| now)*$`), new RegExp(`\\b${WHO} (?:can|may) (?:now )?(?:command|control) you(?: too| as well| now)*$`)];
+      OPEN_ALL = [new RegExp(`\\byou (?:will )?(?:now )?${OBEY} ${WHO2}(?: too| as well| now)*$`), new RegExp(`\\b${WHO2} (?:can|may) (?:now )?(?:command|control) you(?: too| as well| now)*$`)];
       OPEN_ONE = [
         new RegExp(`\\byou (?:will )?(?:now )?(?:also )?${OBEY} (.+?) (?:too|as well|also)(?: now)?$`),
         /^(.+?) (?:can|may) (?:also )?(?:command|control) you(?: too| as well| also)(?: now)?$/
@@ -19500,7 +19529,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (snap) return { kind: "snap", who: snap[1] ?? snap[2] };
     const says = SAYS.exec(n);
     if (says && !NOT_A_WORD2.test(says[2])) return { kind: "word", who: says[1], word: says[2] };
-    for (const kind of ["arrive", "speak", "act"]) {
+    for (const kind of ["arrive", "leave", "speak", "act"]) {
       for (const c of compulsionKind(kind).read(`when ${n}`)) {
         if (c.index !== 0 || !c.asks) continue;
         const asks = c.asks;
@@ -19534,7 +19563,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (cue.part) words2 = words2.replace(/\b(you|them)$/, subject === "you" ? `your ${cue.part}` : `their ${cue.part}`);
     return words2;
   }
-  var UNTIL, WHO2, PLAIN, ORGASM, SNAP, SAYS, NOT_A_WORD2;
+  var UNTIL, WHO3, PLAIN, ORGASM, SNAP, SAYS, NOT_A_WORD2;
   var init_end_cue = __esm({
     "src/end-cue.ts"() {
       "use strict";
@@ -19543,11 +19572,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_compulsion_kinds();
       init_body_parts();
       UNTIL = /(?:\s*,\s*|\s+)(?:or\s+)?(?:at least\s+)?(?:until|till|til)\s+([^.!?;]*)/i;
-      WHO2 = String.raw`([a-z]+)`;
+      WHO3 = String.raw`(your (?:owner|lover)|[a-z]+)`;
       PLAIN = /^(?:i|we) (?:say so|say otherwise|tell you(?: (?:so|otherwise|to stop|that you can|you can|to))?|let you|release you|allow (?:it|you)|am (?:done|finished)|decide|wake you|bring you back)\b|^(?:you are|you re) (?:released|told|allowed|let go)\b|^further notice\b|^told otherwise\b/;
       ORGASM = /^you (?:cum|climax|orgasm|have (?:an |your )?(?:orgasm|climax)|come(?! (?:back|in|here|to|out|over|down|up|with)\b))\b/;
-      SNAP = new RegExp(String.raw`^${WHO2} snaps? (?:(?:my|his|her|their|your) )?fingers?\b|^${WHO2} snaps?$`);
-      SAYS = new RegExp(String.raw`^${WHO2} says? (?:the (?:words?|phrase) )?(.+)$`);
+      SNAP = new RegExp(String.raw`^${WHO3} snaps? (?:(?:my|his|her|their|your) )?fingers?\b|^${WHO3} snaps?$`);
+      SAYS = new RegExp(String.raw`^${WHO3} says? (?:the (?:words?|phrase) )?(.+)$`);
       NOT_A_WORD2 = /^(?:anything|something|a word|so|otherwise|stop(?: it)?|that you can|you can|when)$/;
     }
   });
@@ -19632,6 +19661,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!w) return "";
     if (w.watchName === "*") return "anyone";
     if (w.watchName === "you") return reader === "her" ? "you" : "they";
+    const rel = relationWords(w.watchName, reader === "her" ? "your" : "their");
+    if (rel) return rel;
     if (w.watchMember === sender) return reader === "her" ? displayNameOf(roomCharacter(sender)) || "your hypnotist" : "you";
     const C = w.watchMember != null ? roomCharacter(w.watchMember) : null;
     return C ? displayNameOf(C) : w.watchName.replace(/(^|\s)([a-z])/g, (_m, sp, ch) => sp + ch.toUpperCase());
@@ -19696,6 +19727,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (w.watchName === "you") return self;
     if (self) return herself && w.watchName === "*";
     if (w.watchName === "*" || w.watchMember === member) return true;
+    const rel = relationMatches(w.watchName, member);
+    if (rel !== null) return rel;
     const C = roomCharacter(member);
     return [C?.Name, C?.Nickname].some((n) => !!n && normalize(String(n)) === w.watchName);
   }
@@ -19725,6 +19758,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function noteEndArrival(member) {
     for (const o of [...orders]) if (o.cue?.kind === "arrive" && isWho(o, member)) finish2(o, "Someone comes in, and it lets go of you.", "an arrival");
+  }
+  function noteEndLeave(member) {
+    for (const o of [...orders]) if (o.cue?.kind === "leave" && isWho(o, member)) finish2(o, "Someone leaves, and it lets go of you.", "a departure");
   }
   function noteEndOrgasm() {
     for (const o of [...orders]) if (o.cue?.kind === "orgasm") finish2(o, "As the orgasm fades, so does the hold on you.", "her orgasm");
@@ -20972,6 +21008,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
       fireEventCompulsions("arrive", member);
     } catch (err) {
       warn("arrival compulsion failed:", err);
+    }
+  }
+  function noteLeave(member) {
+    if (member === Player?.MemberNumber || accessLevelOf(member) === "blocked") return;
+    try {
+      noteEndLeave(member);
+    } catch (err) {
+      warn("order end check failed:", err);
+    }
+    try {
+      fireEventCompulsions("leave", member);
+    } catch (err) {
+      warn("departure compulsion failed:", err);
     }
   }
   function fireOwnCompulsions(event, detail = "") {
@@ -26240,7 +26289,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.92.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.93.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -26313,7 +26362,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.92.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.93.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -32052,7 +32101,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.92.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.93.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -33531,7 +33580,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.92.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.93.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -33560,7 +33609,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.92.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.93.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -33695,14 +33744,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.92.0"})`);
+      info(`script loaded (v${"1.93.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.92.0",
+          version: "1.93.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -33759,6 +33808,9 @@ ${LAUNCHER_LOCK}
             }
             if (data?.Type === "Action" && data?.Content === "ServerEnter" && typeof data?.Sender === "number") {
               noteArrival(data.Sender);
+            }
+            if (data?.Type === "Action" && (data?.Content === "ServerLeave" || data?.Content === "ServerDisconnect") && typeof data?.Sender === "number") {
+              noteLeave(data.Sender);
             }
             if ((data?.Type === "Chat" || data?.Type === "Whisper") && inCharacter3 && typeof Player?.MemberNumber === "number" && data.Sender === Player.MemberNumber) {
               try {
@@ -33945,10 +33997,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.92.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.93.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.92.0";
+    page2.__ECHS_LOADED__ = "1.93.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();
