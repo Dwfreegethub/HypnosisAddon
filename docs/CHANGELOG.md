@@ -18,6 +18,18 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-20 (v1.96.3) — a timed pose holds her in it
+
+DW: "The kneel for 10 min is not working. You kneel or whatever but nothing holds you in that position." Nothing ever did: a
+pose was guarded only by our Freeze ("can't move"); the timed order (end-watch) only stood her up at the end. DW chose: only
+timed ones. poses.ts: holdPoseUntil(key, until) records the groups a suggestion has her posed in; the PoseSetActive hook refuses
+HER OWN change out of a guarded group (others may still move her, as with the ordinary hold), and ChatRoomToggleKneel is refused
+before it runs, since BC posts "stands up" to the room before calling PoseSetActive (seen in the offline bot). A hold ends with
+its time, its order (end-watch finish), its trigger (undoHold), the group being released ("stand": clearSuggestedPose ends the
+holds on that group, so a later plain kneel is free), or waking. Set in voice.ts beside startEnd when the order has a time and
+poses her, and in scheduleAutoRelease for a trigger step with its own holdMs that poses her. Not saved over a reload. test/poses.mjs
++7. Offline playbot: kneel for 1 minute, her kneel button refused with no room line, let go at the minute; "stand" freed her.
+
 ### Changed 2026-12-20 (v1.96.2) — On them now reads every hold live, Trance Defaults included
 
 DW: "Missy by default has cannot move and cannot speak turned on. And there is an option for no one to be able to move you and

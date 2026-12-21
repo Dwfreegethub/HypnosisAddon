@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.96.3 · 20 December 2026
+
+- **Fixed: "kneel for 10 minutes" now holds her there.** A pose given a time (said, or in a trigger step) keeps her in it until
+  the time is up: her own tries to change it, the kneel button included, are refused with a line, and the room sees nothing.
+  Others can still move her; *"stand"* lets her up sooner. A plain *"kneel"* still doesn't hold her.
+
 ## v1.96.2 · 20 December 2026
 
 - **On them now** reads what is really holding them, whatever put it on, their own Trance Defaults included: *↺ can't move,

@@ -223,6 +223,7 @@ import { compulsionKind, emotedText, type OwnKind, type ParsedCondition, type Pe
 
 import { registerOnNow } from "./on-now";
 import { heldNow } from "./held";
+import { holdPoseUntil, endPoseHold } from "./poses";
 import {
 	COMPULSION_RELEASE,
 	REINFORCE,
@@ -2508,6 +2509,7 @@ function undoHold(trigger: Trigger): void {
 		undoAction(id);
 	}
 	cancelTimer(timerKey(trigger));
+	endPoseHold(timerKey(trigger));
 	forgetTriggerEnd(trigger.key);
 	// v1.2.2: and the steps not yet applied. A trigger's actions land one paced step at a time (a
 	// mantra is a step per repetition), and a release in the first seconds left the rest queued, so
@@ -2674,6 +2676,12 @@ function timerKey(trigger: Trigger): string {
 	return `trigger:${trigger.installedBy}:${trigger.key}`;
 }
 
+/** The suggestions that pose her: what "stand" and "relax your arms" undo (v1.96.3). */
+function poseIds(): Set<string> {
+	const of = (id: string) => { const r = SUGGESTIONS.find((x) => x.id === id)?.releaseOf; return Array.isArray(r) ? r : r ? [r] : []; };
+	return new Set([...of("stand"), ...of("arms-relax")]);
+}
+
 /** Let a fired trigger wear off on its own. Re-firing restarts the clock rather than
  * stacking a second timer — scheduleTimer replaces by key. */
 function scheduleAutoRelease(trigger: Trigger): void {
@@ -2686,6 +2694,8 @@ function scheduleAutoRelease(trigger: Trigger): void {
 		undoHold(trigger);
 		tellPlayer("Whatever was holding you loosens on its own.");
 	});
+	// A step with its own length that poses her (v1.96.3): she is held in the pose until it ends.
+	if (trigger.holdMs && liveActions(trigger).some((id) => poseIds().has(id))) holdPoseUntil(timerKey(trigger), Date.now() + ms);
 	log(`trigger "${trigger.phrase || trigger.key}" will release itself in ${describeWait(ms)}`);
 }
 
@@ -3892,6 +3902,9 @@ function landCommand(sender: number, line: string): void {
 	const ids = [...new Set(appliedSince(stamp))].filter((id) => appliedSuggestions().includes(id));
 	forgetEndOf(ids);
 	if (end.cue || end.holdMs) startEnd(sender, ids, end);
+	// "kneel for 10 minutes" (v1.96.3, DW: "nothing holds you in that position"): a pose given with a
+	// length holds her in it until the time is up (poses.ts); end-watch lets it go, and so does "stand".
+	if (end.holdMs && ids.some((id) => poseIds().has(id))) holdPoseUntil(`order:${ids.join(",")}`, Date.now() + end.holdMs);
 }
 
 function landOrder(sender: number, line: string): void {
