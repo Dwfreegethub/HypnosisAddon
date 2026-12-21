@@ -273,8 +273,8 @@ export const TRIGGER_OPTIONS: OptionDef<any>[] = [
 		ask: (_value, asked, act) => {
 			// "you move" has no pose to stay in.
 			if (act?.pose && !act.pose.states.length) return "\"whenever you move\" has no pose to stay in, so holding while it lasts is ignored; name the pose (kneel, raise your arms…)";
-			if (!act) return "holding while worn is for compulsions (gags you, you kneel…), so it's ignored; for a word trigger that works only in a moment, say \"this trigger only works while you kneel\" (or \"… at night\", \"… while you wear a collar\")";
-			if (!canHold(act)) return "holding while worn only works on an item, clothing or pose compulsion (gags you, takes your top off, you kneel…), so it's ignored";
+			if (!act) return "\"this trigger holds while…\" (worn, undressed or posed) is for compulsions (gags you, you kneel…), so it's ignored; for a word trigger that works only in a moment, say \"this trigger only works while you kneel\" (or \"… at night\", \"… while you wear a collar\")";
+			if (!canHold(act)) return "\"this trigger holds while…\" (worn, undressed or posed) only works on an item, clothing or pose compulsion (gags you, takes your top off, you kneel…), so it's ignored";
 			asked.whileWorn = true;
 			if (act!.pose) return `it holds while they stay that way (${act!.pose.self.replace(/^you /, "").replace(/\byour\b/g, "their")}) and lets go when they move out of it; ${REPEATS}`;
 			const until = act!.clothes?.dir === "off" ? "until that garment goes back on" : act!.clothes ? "for as long as they wear that garment and lets go when it comes off" : "for as long as they wear the item and lets go when it comes off";

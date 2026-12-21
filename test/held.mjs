@@ -49,6 +49,7 @@ const SAMPLES = {
 	"speech-rules": [(m) => m.rules.applyRule("must", "Mistress", HYP), (m) => m.rules.currentRules()[0]?.text === "Mistress" && m.rules.currentRules()[0]?.from === HYP],
 	pose: [(m) => m.effects.setSuggestedPose("Kneel"), (m) => !!m.effects.suggestedPose()?.includes("Kneel")],
 	"self-touch": [(m) => m.selftouch.setAllSelfTouchBlocked(true), (m) => m.selftouch.selfTouchSnapshot().all],
+	"touch-others": [(m) => m.selftouch.setOthersTouchBlocked(true), (m) => m.selftouch.othersTouchBlocked()],
 	silence: [(m) => m.effects.setSpeechBlocked(true), (m) => m.effects.isSpeechBlocked()],
 	sight: [(m) => m.effects.setSight(3), (m) => m.effects.getSight() === 3],
 	fade: [(m) => m.effects.setScreenFade(0.3), (m) => m.effects.getScreenFade() === 0.3],

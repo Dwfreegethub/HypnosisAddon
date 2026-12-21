@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.96.4. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.96.5. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -2376,8 +2376,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
           ] }],
           ask: (_value, asked, act) => {
             if (act?.pose && !act.pose.states.length) return '"whenever you move" has no pose to stay in, so holding while it lasts is ignored; name the pose (kneel, raise your arms\u2026)';
-            if (!act) return `holding while worn is for compulsions (gags you, you kneel\u2026), so it's ignored; for a word trigger that works only in a moment, say "this trigger only works while you kneel" (or "\u2026 at night", "\u2026 while you wear a collar")`;
-            if (!canHold(act)) return "holding while worn only works on an item, clothing or pose compulsion (gags you, takes your top off, you kneel\u2026), so it's ignored";
+            if (!act) return `"this trigger holds while\u2026" (worn, undressed or posed) is for compulsions (gags you, you kneel\u2026), so it's ignored; for a word trigger that works only in a moment, say "this trigger only works while you kneel" (or "\u2026 at night", "\u2026 while you wear a collar")`;
+            if (!canHold(act)) return `"this trigger holds while\u2026" (worn, undressed or posed) only works on an item, clothing or pose compulsion (gags you, takes your top off, you kneel\u2026), so it's ignored`;
             asked.whileWorn = true;
             if (act.pose) return `it holds while they stay that way (${act.pose.self.replace(/^you /, "").replace(/\byour\b/g, "their")}) and lets go when they move out of it; ${REPEATS}`;
             const until = act.clothes?.dir === "off" ? "until that garment goes back on" : act.clothes ? "for as long as they wear that garment and lets go when it comes off" : "for as long as they wear the item and lets go when it comes off";
@@ -8233,6 +8233,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function setOthersTouchBlocked(on2) {
     blockOthers = on2;
   }
+  function othersTouchBlocked() {
+    return blockOthers;
+  }
   function clearSelfTouchBlocks() {
     blockedGroups.clear();
     blockAllSelfTouch = false;
@@ -8796,7 +8799,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.96.4", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.96.5", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -8851,7 +8854,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.96.4", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.96.5", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -10780,6 +10783,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
           permissions: ["selfTouchControl"],
           says: [body("self-touch blocked", () => selfTouchSnapshot().all || selfTouchSnapshot().groups.length > 0, describeSelfTouchBlocks)]
         },
+        // "You cannot touch others" on its own (job19 bug 2, v1.96.5): saved with self-touch above, but never read
+        // out, so /echs effects said nothing held her and heldNow() missed it. Its own line, so its own release.
+        {
+          name: "touch-others",
+          release: () => setOthersTouchBlocked(false),
+          permissions: ["selfTouchControl"],
+          says: [body("cannot touch others", othersTouchBlocked)]
+        },
         {
           name: "silence",
           save: () => ({ speechBlocked: isSpeechBlocked() }),
@@ -11975,6 +11986,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "must-say": ["words to say", "x-rule-off-all"],
         pose: ["posed", "stand"],
         "self-touch": ["self-touch blocked", "x-touch-release"],
+        "touch-others": ["can't touch others", "touch-others-release"],
         silence: ["can't speak", "speech-release"],
         sight: ["can't see", "sight-release"],
         fade: ["screen faded", null],
@@ -15160,7 +15172,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current4, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current4 = "1.96.4", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current4 = "1.96.5", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current4)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current4, lastSeen, freshInstall, dev);
@@ -26822,7 +26834,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.96.4"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.96.5"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -26895,7 +26907,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.96.4"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.96.5"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -32664,7 +32676,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.96.4"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.96.5"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -34165,7 +34177,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.96.4"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.96.5"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -34194,7 +34206,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.96.4"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.96.5"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -34330,14 +34342,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.96.4"})`);
+      info(`script loaded (v${"1.96.5"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.96.4",
+          version: "1.96.5",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -34600,10 +34612,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.96.4"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.96.5"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.96.4";
+    page2.__ECHS_LOADED__ = "1.96.5";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

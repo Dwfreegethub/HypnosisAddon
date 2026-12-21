@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.96.5 · 21 December 2026
+
+- **"You cannot touch others" now shows in `/echs effects`.** It always worked, but the list said nothing was holding you.
+- **A clearer refusal:** adding "this trigger holds while you are undressed" to a word trigger no longer calls it "worn".
+
 ## v1.96.4 · 20 December 2026
 
 - **The stable update:** v1.95.9 to v1.96.3 below are now on stable. If you saw an earlier note today, you get a short one about them.

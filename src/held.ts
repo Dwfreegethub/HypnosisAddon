@@ -19,7 +19,7 @@ import * as fx from "./effects";
 import * as poses from "./poses";
 import * as screen from "./screen-effects";
 import * as senses from "./suppression";
-import { selfTouchSnapshot, restoreSelfTouch, clearSelfTouchBlocks, describeSelfTouchBlocks } from "./selftouch";
+import { selfTouchSnapshot, restoreSelfTouch, clearSelfTouchBlocks, describeSelfTouchBlocks, othersTouchBlocked, setOthersTouchBlocked } from "./selftouch";
 import {
 	clearIllusion, isIllusionActive, illusionSnapshot, illusionHeldBy, currentSees, showSee, restoreIllusion, describeIllusion, type FrozenItem,
 } from "./illusion";
@@ -263,7 +263,15 @@ export const HELD_STATES: readonly HeldState[] = [
 		restore: (s) => restoreSelfTouch(s.selfTouch ?? { all: false, groups: [] }),
 		release: clearSelfTouchBlocks,
 		permissions: ["selfTouchControl"],
-		says: [body("self-touch blocked", () => selfTouchSnapshot().all || selfTouchSnapshot().groups.length > 0, describeSelfTouchBlocks)],
+				says: [body("self-touch blocked", () => selfTouchSnapshot().all || selfTouchSnapshot().groups.length > 0, describeSelfTouchBlocks)],
+	},
+	// "You cannot touch others" on its own (job19 bug 2, v1.96.5): saved with self-touch above, but never read
+	// out, so /echs effects said nothing held her and heldNow() missed it. Its own line, so its own release.
+	{
+		name: "touch-others",
+		release: () => setOthersTouchBlocked(false),
+		permissions: ["selfTouchControl"],
+		says: [body("cannot touch others", othersTouchBlocked)],
 	},
 	{
 		name: "silence",

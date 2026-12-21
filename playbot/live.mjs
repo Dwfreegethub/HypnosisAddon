@@ -2384,7 +2384,7 @@ const TESTS = {
 				return !!(await missy("waitfrom", String(from), "2", `ON +${label}`));
 			};
 			const HOLDS = [
-				{ perm: "selfTouchControl", line: "you cannot touch others", release: "you can touch others again", label: "self-touch blocked" },
+				{ perm: "selfTouchControl", line: "you cannot touch others", release: "you can touch others again", label: "cannot touch others" },
 				{ perm: "anonymousControl", line: "you do not know who anyone is", release: "you know who everyone is again", label: "nobody has a name" },
 				{ perm: "illusionControl", line: "you cannot tell what you are wearing", release: "you can see yourself again", label: "clothing illusion" },
 				{ perm: "hearingControl", line: "my words slip past you", release: "my words are clear to you again", label: "someone's words slip past you" },
