@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.95.9 · 20 December 2026
+
+- **Changed:** a gagged hypnotist can't start an induction or a group call. Nothing reaches the other person, and the room sees
+  the try: *"Rei tries to talk Missy under, but only muffled sounds make it past the gag."* Someone already under them stays under.
+
 ## v1.95.8 · 20 December 2026
 
 - **The stable update, again:** v1.95.6 and v1.95.7 below (the orgasm, moan and *call me Mistress* fixes) are now on stable too.

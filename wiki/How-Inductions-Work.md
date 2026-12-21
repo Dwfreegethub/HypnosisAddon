@@ -20,6 +20,8 @@ Every induction asks two things, one after the other:
 
 A hypnotist you trust will land you at roughly the same depth every time. A stranger can put you under too, especially if you go along with it, but only lightly.
 
+**A gagged hypnotist can't start one** (since v1.95.9). Any gag will do it, for one person or a group call. Nothing reaches the subject, and the room sees the try: *"Rei tries to talk Missy under, but only muffled sounds make it past the gag."* Someone already under them stays under.
+
 ---
 
 ## 2. Does It Take? (The Roll)
