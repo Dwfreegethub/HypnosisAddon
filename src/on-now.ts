@@ -3,7 +3,7 @@
 //
 // Her side sends `onNow` with the session update it already sends: the ids of what holds her from the
 // spoken path (carry.ts appliedSuggestions), a speech rule as "rule:<kind>:<word>", the mantra as
-// "mantra". Ids only, never depth (rule 1). It is sent again when the list changes (session.ts heartbeat).
+// "mantra", and the trance's own holds as "trance" and "trance-still" (v1.96.1). Ids only, never depth (rule 1). It is sent again when the list changes (session.ts heartbeat).
 // The hypnotist's Suggestions tab shows each as a chip named for the effect; a click types its release.
 // Something with no release in the popup (a moment, already over) gets no chip.
 
@@ -66,6 +66,10 @@ export function onNowChips(ids: string[], items: SuggestItem[]): OnNowChip[] {
 				chip = kind === "must"
 					? { label: `must say "${word}"`, phrase: `you don't have to say ${word} anymore`, release }
 					: { label: `can't say "${word}"`, phrase: `you can say ${word} again`, release };
+		} else if (id === "trance" || id === "trance-still") {
+			// The trance's own holds (v1.96.1): wake her, or let her walk.
+			const release = byId.get(id === "trance" ? "x-wake" : "x-walk");
+			if (release) chip = { label: id === "trance" ? "in trance" : "held still", phrase: release.phrase, release };
 		} else if (id === "mantra" || id.startsWith("mantra:")) {
 			const release = bestRelease("x-mantra");
 			if (release) chip = { label: "the mantra", phrase: release.phrase, release };

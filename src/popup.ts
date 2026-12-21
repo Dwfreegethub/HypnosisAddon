@@ -306,6 +306,8 @@ function suggestKey(): string {
 		popupSubjects().map((s) => `${s.id}:${s.name}`).join("|"),
 		String(chosenSubject),
 		JSON.stringify(who ? (getSessionView(who.id)?.gates ?? null) : null),
+		// What is on them (v1.96.1): left out of the key in v1.96.0, so a change showed only with the next one.
+		JSON.stringify(who ? (getSessionView(who.id)?.onNow ?? null) : null),
 		who ? (getSessionView(who.id)?.depthBand ?? "") : "",
 		finishingStart() ?? "",
 		`${String(pickWho)}:${pickPhantom}:${pickVerb}`,

@@ -56,6 +56,10 @@ if (shared) {
 	check("two things one release lifts: one chip", onNow.onNowChips(ids, items).length, 1);
 }
 
+// The trance's own holds (v1.96.1).
+const tr = onNow.onNowChips(["trance", "trance-still"], items).map((c) => [c.label, c.phrase]);
+check("the trance: in trance types wake up, held still types walk with me", tr, [["in trance", "wake up"], ["held still", "walk with me"]]);
+
 // The wire.
 check("no onNow (older ECHS): null", onNow.readOnNow(undefined), null);
 check("a bad list: null", onNow.readOnNow([1, 2]), null);

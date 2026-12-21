@@ -1664,7 +1664,8 @@ export function setPopupPos(which: PopupSpot, x: number, y: number): void {
 /** A line kept at the top of the Suggestions tab (v1.90.0): its popup id and the wording clicked. */
 export type QuickLine = { id: string; phrase: string };
 const QUICK_MAX = 12;
-export const RECENT_MAX = 5;
+/** The last 9 (v1.96.1, DW: "keep the last 9 recent"; was 5). */
+export const RECENT_MAX = 9;
 function quickList(v: unknown): QuickLine[] {
 	return Array.isArray(v) ? v.filter((q) => q && typeof q.id === "string" && typeof q.phrase === "string") : [];
 }

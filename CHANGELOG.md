@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.96.1 · 20 December 2026
+
+- **On them now** also lists the trance's own holds first: *↺ in trance* (types *wake up*) and *↺ held still* (types *walk with me*).
+- **Fixed:** On them now showed a change only after your next line. It now updates as their ECHS reports it (within about 5 seconds).
+- **Recent** keeps your last 9 lines, not 5.
+
 ## v1.96.0 · 20 December 2026
 
 - **New: what's on them, at the top of Suggestions.** Under *"Bea is deeply under."* the popup lists what holds them now, one
