@@ -441,6 +441,14 @@ export function hasOrphanedEffects(): boolean {
 /** Everything in force, in the order a subject would think of it: what my body is doing, then what I
  * can perceive. Reports the OFF states too: "Nothing is holding you" is the answer most worth being
  * able to trust, and a readout that only ever lists problems cannot give it. */
+/** What holds her now, by state name, read live (v1.96.2, on-now.ts): whatever put it on, her trance
+ * defaults included. The freeze says "+full" when no one else can move her either. */
+export function heldNow(): string[] {
+	return HELD_STATES.filter((h) => h.says?.some((r) => { try { return r.on(); } catch { return false; } })).map((h) =>
+		h.name === "freeze" && poses.isHeldFully() ? "freeze+full" : h.name,
+	);
+}
+
 export function describeHeld(): string[] {
 	const said = HELD_STATES.flatMap((h) => h.says ?? []).map((r) => ({ ...r, isOn: r.on() }));
 	if (!said.some((r) => r.isOn)) return ["Nothing is holding you right now."];

@@ -18,6 +18,18 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-20 (v1.96.2) — On them now reads every hold live, Trance Defaults included
+
+DW: "Missy by default has cannot move and cannot speak turned on. And there is an option for no one to be able to move you and
+the clothing looks unchanged ... Can you actively look and find out what options they have turned on by default". v1.96.1 sent
+only what was said, and "held still" from the setting alone. New held.ts heldNow(): the HELD_STATES whose /echs effects readout
+is on now, read live (the freeze as "freeze+full" when no one else can move her). Her side sends each as "held:<name>"; the
+freeze as "trance-still" when the trance holds her (release "walk with me"), else "held:freeze" ("you can move again").
+on-now.ts maps each name to a label and its popup release (releases are never permission-gated, so "you can speak again" lifts
+a Trance Defaults silence); forget, pet speech and screen fade have none and show as plain grey chips. Same phrase from a said
+line and a held state: one chip. test/on-now.mjs 20. Offline playbot with Missy's defaults and nothing said: [trance,
+trance-still+full, held:silence, held:fade, held:illusion].
+
 ### Changed 2026-12-20 (v1.96.1) — On them now: the trance's holds, no lag; Recent 9
 
 DW, trying v1.96.0: "include what is holding them from the inductions" (chose the trance's holds), "they seem to be one

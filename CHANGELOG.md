@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.96.2 · 20 December 2026
+
+- **On them now** reads what is really holding them, whatever put it on, their own Trance Defaults included: *↺ can't move,
+  no one else can move them*, *↺ can't speak*, *↺ clothes look unchanged*, *↺ can't change clothes*, and every other hold.
+  Each types its release (*"you can speak again"*, *"look at yourself"*). One nothing said lifts (*screen faded*) is shown grey.
+
 ## v1.96.1 · 20 December 2026
 
 - **On them now** also lists the trance's own holds first: *↺ in trance* (types *wake up*) and *↺ held still* (types *walk with me*).

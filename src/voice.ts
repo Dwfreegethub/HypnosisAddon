@@ -222,6 +222,7 @@ import { forgetReleaseWord, listReleaseWords, setReleaseWord } from "./storage";
 import { compulsionKind, emotedText, type OwnKind, type ParsedCondition, type PersonKind, type TriggerCondition } from "./compulsion-kinds";
 
 import { registerOnNow } from "./on-now";
+import { heldNow } from "./held";
 import {
 	COMPULSION_RELEASE,
 	REINFORCE,
@@ -3152,12 +3153,24 @@ registerTriggerHoldRelease(
 );
 // What is on her now, for her hypnotist's popup (v1.96.0, on-now.ts).
 // A rule is also in appliedSuggestions by its action id: one of each.
-// The trance's own holds first (v1.96.1, DW: "include what is holding them from the inductions"): the
-// trance itself, and held still while Cannot Move is on and she isn't walking.
-registerOnNow(() => [
-	...(isHypnotized() ? ["trance", ...(getFeatures().tranceCannotMove && !isWalkingTrance() ? ["trance-still"] : [])] : []),
-	...new Set([...appliedSuggestions(), ...currentRules().map((r) => ruleActionId(r.kind, r.text)), ...(currentMantra() ? ["mantra"] : [])]),
-]);
+// What is on her (v1.96.2, DW: "actively look and find out what options they have turned on"): the trance,
+// then what was said, then every hold read live (held.ts heldNow), whatever put it on, her trance defaults
+// included. The freeze is "trance-still" when the trance holds her (its release is "walk with me").
+registerOnNow(() => {
+	const held = heldNow();
+	const freeze = held.find((h) => h.startsWith("freeze"));
+	const byTrance = !!freeze && isHypnotized() && getFeatures().tranceCannotMove && !isWalkingTrance();
+	return [
+		...new Set([
+			...(isHypnotized() ? ["trance"] : []),
+			...(freeze ? [`${byTrance ? "trance-still" : "held:freeze"}${freeze.endsWith("+full") ? "+full" : ""}`] : []),
+			...appliedSuggestions(),
+			...currentRules().map((r) => ruleActionId(r.kind, r.text)),
+			...(currentMantra() ? ["mantra"] : []),
+			...held.filter((h) => !h.startsWith("freeze") && h !== "speech-rules" && h !== "mantra" && h !== "walking").map((h) => `held:${h}`),
+		]),
+	];
+});
 registerSuggestionActions({
 	describe: (id) => SUGGESTIONS.find((s) => s.id === id)?.examples[0],
 	reapply: (id) => void SUGGESTIONS.find((s) => s.id === id)?.run(),

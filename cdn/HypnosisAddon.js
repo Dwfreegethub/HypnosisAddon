@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.96.1. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.96.2. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -8743,7 +8743,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.96.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.96.2", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -8798,7 +8798,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.96.1", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.96.2", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -10516,6 +10516,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function hasOrphanedEffects() {
     return HELD_STATES.some((h) => [...h.effect ? [h.effect] : [], ...h.onItem ?? []].some(hasOwnEffect));
   }
+  function heldNow() {
+    return HELD_STATES.filter((h) => h.says?.some((r) => {
+      try {
+        return r.on();
+      } catch {
+        return false;
+      }
+    })).map(
+      (h) => h.name === "freeze" && isHeldFully() ? "freeze+full" : h.name
+    );
+  }
   function describeHeld() {
     const said = HELD_STATES.flatMap((h) => h.says ?? []).map((r) => ({ ...r, isOn: r.on() }));
     if (!said.some((r) => r.isOn)) return ["Nothing is holding you right now."];
@@ -11865,9 +11876,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
         const release = bestRelease(kind === "must" ? "x-rule-must" : "x-rule-ban");
         if (release)
           chip2 = kind === "must" ? { label: `must say "${word}"`, phrase: `you don't have to say ${word} anymore`, release } : { label: `can't say "${word}"`, phrase: `you can say ${word} again`, release };
-      } else if (id === "trance" || id === "trance-still") {
-        const release = byId.get(id === "trance" ? "x-wake" : "x-walk");
-        if (release) chip2 = { label: id === "trance" ? "in trance" : "held still", phrase: release.phrase, release };
+      } else if (id === "trance") {
+        const release = byId.get("x-wake");
+        if (release) chip2 = { label: "in trance", phrase: release.phrase, release };
+      } else if (/^(?:trance-still|held:freeze)(?:\+full)?$/.test(id)) {
+        const release = byId.get(id.startsWith("trance") ? "x-walk" : "movement-release");
+        const full = id.endsWith("+full") ? ", no one else can move them" : "";
+        if (release) chip2 = { label: `can't move${full}`, phrase: release.phrase, release };
+      } else if (id.startsWith("held:")) {
+        const known = HELD[id.slice(5)];
+        if (known) {
+          const release = known[1] ? byId.get(known[1]) : void 0;
+          chip2 = release ? { label: known[0], phrase: release.phrase, release } : { label: known[0], phrase: "" };
+        }
       } else if (id === "mantra" || id.startsWith("mantra:")) {
         const release = bestRelease("x-mantra");
         if (release) chip2 = { label: "the mantra", phrase: release.phrase, release };
@@ -11876,19 +11897,42 @@ One of mods you are using is using an old version of SDK. It will work for now b
         const release = bestRelease(id);
         if (what && release) chip2 = { label: shortLabel(what.label), phrase: release.phrase, release };
       }
-      if (!chip2 || seen4.has(chip2.phrase)) continue;
-      seen4.add(chip2.phrase);
+      if (!chip2 || seen4.has(chip2.phrase || chip2.label)) continue;
+      seen4.add(chip2.phrase || chip2.label);
       chips.push(chip2);
     }
     return chips;
   }
-  var MAX_ON_NOW, MAX_ID, source;
+  var MAX_ON_NOW, MAX_ID, source, HELD;
   var init_on_now = __esm({
     "src/on-now.ts"() {
       "use strict";
       MAX_ON_NOW = 40;
       MAX_ID = 60;
       source = () => [];
+      HELD = {
+        freeze: ["can't move", "movement-release"],
+        wardrobe: ["can't change clothes", "clothing-release"],
+        denial: ["orgasm denied", "orgasm-allow"],
+        follow: ["must follow", "follow-release"],
+        stay: ["can't leave the room", "stay-release"],
+        anonymous: ["nobody has a name", "anonymous-release"],
+        forget: ["will forget this trance", null],
+        pet: ["pet speech", null],
+        "must-say": ["words to say", "x-rule-off-all"],
+        pose: ["posed", "stand"],
+        "self-touch": ["self-touch blocked", "x-touch-release"],
+        silence: ["can't speak", "speech-release"],
+        sight: ["can't see", "sight-release"],
+        fade: ["screen faded", null],
+        numb: ["numb to touch", "numb-release"],
+        hearing: ["hears only one voice", "hear-release"],
+        veiled: ["someone's words slip past", "words-veil-release"],
+        illusion: ["clothes look unchanged", "illusion-release"],
+        "untold-clothing": ["not told of clothing changes", "clothing-awareness-release"],
+        "untold-bondage": ["not told of bondage", "bondage-awareness-release"],
+        "untold-activity": ["not told of touches", "touch-release"]
+      };
     }
   });
 
@@ -15063,7 +15107,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current4, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current4 = "1.96.1", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current4 = "1.96.2", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current4)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current4, lastSeen, freshInstall, dev);
@@ -23097,6 +23141,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_compulsion_kinds();
       init_on_now();
+      init_held();
       init_trigger_words();
       init_trigger_words();
       REMEMBER_PATTERNS = [
@@ -23306,10 +23351,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
         },
         (key2) => holdables().some((h) => h.key === key2 && holdingNow(h))
       );
-      registerOnNow(() => [
-        ...isHypnotized() ? ["trance", ...getFeatures().tranceCannotMove && !isWalkingTrance() ? ["trance-still"] : []] : [],
-        .../* @__PURE__ */ new Set([...appliedSuggestions(), ...currentRules().map((r) => ruleActionId(r.kind, r.text)), ...currentMantra() ? ["mantra"] : []])
-      ]);
+      registerOnNow(() => {
+        const held = heldNow();
+        const freeze = held.find((h) => h.startsWith("freeze"));
+        const byTrance = !!freeze && isHypnotized() && getFeatures().tranceCannotMove && !isWalkingTrance();
+        return [
+          .../* @__PURE__ */ new Set([
+            ...isHypnotized() ? ["trance"] : [],
+            ...freeze ? [`${byTrance ? "trance-still" : "held:freeze"}${freeze.endsWith("+full") ? "+full" : ""}`] : [],
+            ...appliedSuggestions(),
+            ...currentRules().map((r) => ruleActionId(r.kind, r.text)),
+            ...currentMantra() ? ["mantra"] : [],
+            ...held.filter((h) => !h.startsWith("freeze") && h !== "speech-rules" && h !== "mantra" && h !== "walking").map((h) => `held:${h}`)
+          ])
+        ];
+      });
       registerSuggestionActions({
         describe: (id) => SUGGESTIONS.find((s) => s.id === id)?.examples[0],
         reapply: (id) => void SUGGESTIONS.find((s) => s.id === id)?.run(),
@@ -26700,7 +26756,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.96.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.96.2"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -26773,7 +26829,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.96.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.96.2"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -31481,10 +31537,10 @@ ${setAsText(set)}`;
     if (canAsk.length) {
       keysGroup(body3, "ask", "Ask for keys", (list) => {
         list.appendChild(el3("div", "echs-pop-hint", "Ask someone here for their keys. They get a popup to accept or decline; no answer in 30 seconds is a no."));
-        const heldNow = new Map(heldKeys().map((h) => [h.id, h.mode]));
+        const heldNow2 = new Map(heldKeys().map((h) => [h.id, h.mode]));
         for (const p of canAsk) {
           const row = el3("div", "echs-pop-entry");
-          const has = heldNow.get(p.id) ?? null;
+          const has = heldNow2.get(p.id) ?? null;
           row.appendChild(el3("div", "echs-pop-person", has ? `${p.name} \xB7 you hold ${has}` : p.name));
           const chips = el3("div", "echs-pop-buttons");
           const target = induceTarget(roomOthers3().find((c) => c.MemberNumber === p.id), roomOthers3());
@@ -32542,7 +32598,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.96.1"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.96.2"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -33039,6 +33095,12 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
     const row = el3("div", "echs-pop-buttons echs-pop-quick echs-pop-onnow");
     row.appendChild(el3("span", "echs-pop-keys-label", "On them now:"));
     for (const c of chips) {
+      if (!c.release) {
+        const plain = el3("span", "echs-pop-item echs-pop-tile echs-pop-off", c.label);
+        plain.title = "Nothing said lifts this; it ends with the trance.";
+        row.appendChild(plain);
+        continue;
+      }
       const b = makeSay(c.release, who.name, status, "ok")(c.phrase, `\u21BA ${c.label}`, "echs-pop-item echs-pop-say echs-pop-tile echs-pop-release");
       b.title = `Click to type the release: "${c.phrase}"`;
       row.appendChild(b);
@@ -34037,7 +34099,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.96.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.96.2"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -34066,7 +34128,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.96.1"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.96.2"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -34202,14 +34264,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.96.1"})`);
+      info(`script loaded (v${"1.96.2"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.96.1",
+          version: "1.96.2",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -34472,10 +34534,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.96.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.96.2"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.96.1";
+    page2.__ECHS_LOADED__ = "1.96.2";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();
