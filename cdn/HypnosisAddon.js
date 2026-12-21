@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.96.2. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.96.3. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -6652,13 +6652,51 @@ One of mods you are using is using an old version of SDK. It will work for now b
     for (const p of list) if (typeof p === "string" && p) setSuggestedPose(p);
   }
   function clearSuggestedPose(group, only) {
+    if (!group && !only) endAllPoseHolds();
     const now = currentPoses();
     for (const g of group ? [group] : ["stance", "arms"]) {
       const p = ours[g];
       if (only && p !== only) continue;
       ours[g] = null;
+      endPoseHoldsOn(g);
       if (p && now.includes(p)) setSuggestedPose(null, g);
     }
+  }
+  function posedGroups() {
+    return ["stance", "arms"].filter((g) => !!ours[g] && currentPoses().includes(ours[g]));
+  }
+  function holdPoseUntil(key2, until) {
+    const groups = posedGroups();
+    if (!groups.length) return;
+    timedHolds.set(key2, { until, groups });
+    log(`pose: timed hold "${key2}" on ${groups.join("+")} until ${new Date(until).toISOString()}`);
+  }
+  function endPoseHold(key2) {
+    if (timedHolds.delete(key2)) log(`pose: timed hold "${key2}" over`);
+  }
+  function endAllPoseHolds() {
+    timedHolds.clear();
+  }
+  function endPoseHoldsOn(group) {
+    for (const [k, h] of timedHolds) if (h.groups.includes(group)) timedHolds.delete(k);
+  }
+  function timedHeldGroups(now = Date.now()) {
+    const held = /* @__PURE__ */ new Set();
+    for (const [k, h] of timedHolds) {
+      if (h.until <= now) timedHolds.delete(k);
+      else for (const g of h.groups) held.add(g);
+    }
+    return posedGroups().filter((g) => held.has(g));
+  }
+  function breaksTimedHold(pose) {
+    const held = timedHeldGroups();
+    if (!held.length) return false;
+    const asked = (Array.isArray(pose) ? pose : [pose]).filter((p) => typeof p === "string" && !!p);
+    if (!asked.length) return true;
+    return asked.some((p) => {
+      const g = poseGroupOf(p);
+      return !g || held.includes(g);
+    });
   }
   function isEchsPosing() {
     return echsPoseDepth > 0;
@@ -6753,6 +6791,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function installPoseHold(modApi2) {
     const holdPose = (args, next) => {
       const [C, pose, force] = args;
+      if ((C === Player || C?.IsPlayer?.()) && !isFreezeLifted() && !isEchsPosing() && poseWouldChange(pose, force) && changeSource() === "hers" && breaksTimedHold(pose)) {
+        heldNotice(TIMED_TRY_LINE);
+        log(`timed pose: refused her change to ${JSON.stringify(pose)}${caller()}`);
+        return void 0;
+      }
       if ((C === Player || C?.IsPlayer?.()) && isHeldStill() && !isFreezeLifted() && poseWouldChange(pose, force)) {
         const source3 = changeSource();
         if (source3 === "hers" || isHeldFully()) {
@@ -6768,6 +6811,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
       return next(args);
     };
+    modApi2.hookFunction("ChatRoomToggleKneel", HOLD_PRIORITY, (args, next) => {
+      if (timedHeldGroups().includes("stance")) {
+        heldNotice(TIMED_TRY_LINE);
+        log("timed pose: refused the kneel/stand button");
+        return void 0;
+      }
+      return next(args);
+    });
     modApi2.hookFunction("PoseSetActive", HOLD_PRIORITY, holdPose);
     modApi2.hookFunction("CharacterSetActivePose", HOLD_PRIORITY, holdPose);
     const holdOnSync = (label) => (args, next) => {
@@ -6833,7 +6884,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return next([args[0], poseSend ? { ...args[1] ?? {}, Pose: Player.ActivePose } : { ...args[1], ActivePose: Player.ActivePose }]);
     });
   }
-  var POSE_GROUPS, FULL_BODY_POSES, ours, echsPoseDepth, lastHeldNotice, heldPose, HOLD_PRIORITY, HELD_NOTICE_GAP_MS, holdFully, OWN_INPUT_EVENTS, REMOTE_EVENTS, ownActionEvent, OWN_TRY_LINE, OTHERS_TRY_LINE, ROOM_REFUSAL_LINE, ROOM_REFUSAL_GAP_MS, lastRoomRefusal, resyncPending, RESYNC_GAP_MS, lastResync, REPEAT_QUIET_MS, toldPoses;
+  var POSE_GROUPS, FULL_BODY_POSES, ours, timedHolds, TIMED_TRY_LINE, echsPoseDepth, lastHeldNotice, heldPose, HOLD_PRIORITY, HELD_NOTICE_GAP_MS, holdFully, OWN_INPUT_EVENTS, REMOTE_EVENTS, ownActionEvent, OWN_TRY_LINE, OTHERS_TRY_LINE, ROOM_REFUSAL_LINE, ROOM_REFUSAL_GAP_MS, lastRoomRefusal, resyncPending, RESYNC_GAP_MS, lastResync, REPEAT_QUIET_MS, toldPoses;
   var init_poses = __esm({
     "src/poses.ts"() {
       "use strict";
@@ -6846,6 +6897,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       };
       FULL_BODY_POSES = ["AllFours", "Hogtied"];
       ours = { stance: null, arms: null };
+      timedHolds = /* @__PURE__ */ new Map();
+      TIMED_TRY_LINE = "You try to move out of the pose, and your body won't let you. Not yet.";
       echsPoseDepth = 0;
       lastHeldNotice = 0;
       heldPose = null;
@@ -8743,7 +8796,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.96.2", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.96.3", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -8798,7 +8851,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.96.2", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.96.3", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -15107,7 +15160,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current4, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current4 = "1.96.2", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current4 = "1.96.3", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current4)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current4, lastSeen, freshInstall, dev);
@@ -20091,6 +20144,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     log(`order ${ids2.join(",")} ends ${join(time, herCue)}`);
   }
   function finish2(o, line, why2, now = Date.now()) {
+    endPoseHold(`order:${o.ids.join(",")}`);
     let undone = 0;
     if (o.trigger) {
       orders = orders.filter((x) => x !== o);
@@ -20182,6 +20236,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_chain();
       init_undress();
       init_end_cue();
+      init_poses();
       orders = [];
       releaseTriggerHold = () => false;
       triggerHolding = () => false;
@@ -22183,6 +22238,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       undoAction(id);
     }
     cancelTimer(timerKey(trigger));
+    endPoseHold(timerKey(trigger));
     forgetTriggerEnd(trigger.key);
     cancelTimer(drainKey(trigger));
     clearActive(timerKey(trigger));
@@ -22275,6 +22331,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function timerKey(trigger) {
     return `trigger:${trigger.installedBy}:${trigger.key}`;
   }
+  function poseIds() {
+    const of = (id) => {
+      const r = SUGGESTIONS.find((x) => x.id === id)?.releaseOf;
+      return Array.isArray(r) ? r : r ? [r] : [];
+    };
+    return /* @__PURE__ */ new Set([...of("stand"), ...of("arms-relax")]);
+  }
   function scheduleAutoRelease(trigger) {
     const ms = Math.round((trigger.holdMs ?? getTriggerDuration() * 6e4) * growFactor(trigger));
     cancelTimer(timerKey(trigger));
@@ -22283,6 +22346,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       undoHold(trigger);
       tellPlayer("Whatever was holding you loosens on its own.");
     });
+    if (trigger.holdMs && liveActions(trigger).some((id) => poseIds().has(id))) holdPoseUntil(timerKey(trigger), Date.now() + ms);
     log(`trigger "${trigger.phrase || trigger.key}" will release itself in ${describeWait(ms)}`);
   }
   function handleTriggerRelease(sender, content) {
@@ -22990,6 +23054,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const ids2 = [...new Set(appliedSince(stamp))].filter((id) => appliedSuggestions().includes(id));
     forgetEndOf(ids2);
     if (end.cue || end.holdMs) startEnd(sender, ids2, end);
+    if (end.holdMs && ids2.some((id) => poseIds().has(id))) holdPoseUntil(`order:${ids2.join(",")}`, Date.now() + end.holdMs);
   }
   function landOrder(sender, line) {
     if (handleWalkingTrance(sender, line)) return;
@@ -23142,6 +23207,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_compulsion_kinds();
       init_on_now();
       init_held();
+      init_poses();
       init_trigger_words();
       init_trigger_words();
       REMEMBER_PATTERNS = [
@@ -26756,7 +26822,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.96.2"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.96.3"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -26829,7 +26895,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.96.2"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.96.3"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -32598,7 +32664,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.96.2"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.96.3"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -34099,7 +34165,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.96.2"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.96.3"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -34128,7 +34194,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.96.2"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.96.3"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -34264,14 +34330,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.96.2"})`);
+      info(`script loaded (v${"1.96.3"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.96.2",
+          version: "1.96.3",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -34534,10 +34600,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.96.2"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.96.3"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.96.2";
+    page2.__ECHS_LOADED__ = "1.96.3";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

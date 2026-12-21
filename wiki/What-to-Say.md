@@ -500,7 +500,7 @@ Every trigger, including a compulsion or one named and filled on a single line (
 
 | Say | What It Does |
 |---|---|
-| *"Missy, kneel for 10 minutes"* | Lets go when the time is up. |
+| *"Missy, kneel for 10 minutes"* | Lets go when the time is up. A pose given a time holds her in it (since v1.96.3): she can't change it herself until then, though others can still move her, and *"stand"* lets her up sooner. A plain *"kneel"* doesn't hold her. |
 | *"Missy, kneel until I snap my fingers"* | Lets go when you snap your fingers (an emote, or *\*snap\** in chat). |
 | *"Missy, kneel until I say free"* | Lets go when you say that word. |
 | *"Missy, kneel until I speak"* · *"until anyone comes in"* · *"until your owner leaves"* | Lets go when you speak, when someone comes into the room, or when her owner leaves it. |

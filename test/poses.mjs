@@ -227,6 +227,24 @@ effects.restoreSuggestedPose("Kneel");
 check("an old single-string save still restores", poses(), ["Kneel"]);
 effects.clearSuggestedPose();
 
+// A timed pose holds (v1.96.3, DW: "kneel for 10 min ... nothing holds you in that position"; only timed ones).
+effects.setSuggestedPose("Kneel");
+check("a plain kneel: nothing guards it", effects.timedHeldGroups(), []);
+effects.holdPoseUntil("order:kneel", Date.now() + 60_000);
+check("kneel for a minute: her stance is guarded", effects.timedHeldGroups(), ["stance"]);
+check("  once the minute is up, it isn't", effects.timedHeldGroups(Date.now() + 61_000), []);
+effects.holdPoseUntil("order:kneel", Date.now() + 60_000);
+effects.endPoseHold("order:kneel");
+check("its order ending ends the guard", effects.timedHeldGroups(), []);
+effects.holdPoseUntil("order:kneel", Date.now() + 60_000);
+effects.clearSuggestedPose("stance");
+check("stand (the pose released): nothing left to guard", effects.timedHeldGroups(), []);
+effects.setSuggestedPose("Kneel");
+check("  and a new plain kneel within the minute isn't guarded by the old hold", effects.timedHeldGroups(), []);
+effects.clearSuggestedPose();
+check("waking (every pose cleared) drops every hold", (effects.setSuggestedPose("Kneel"), effects.timedHeldGroups()), []);
+effects.clearSuggestedPose();
+
 session.safeword();
 console.log(`poses: ${pass}/${pass + fail} passed`);
 if (fail) process.exit(1);
