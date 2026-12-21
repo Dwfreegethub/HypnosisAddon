@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.95.8. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.95.9. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -8743,7 +8743,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.95.8", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.95.9", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -8798,7 +8798,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.95.8", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.95.9", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -11796,6 +11796,43 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/gagged.ts
+  function hypnotistGagged() {
+    try {
+      return typeof Player?.CanTalk === "function" && !Player.CanTalk();
+    } catch {
+      return false;
+    }
+  }
+  function gaggedTryLine(me4, whom) {
+    return whom ? `${me4} tries to talk ${whom} under, but only muffled sounds make it past the gag.` : `${me4} tries to talk the whole room under, but only muffled sounds make it past the gag.`;
+  }
+  function announceGaggedTry(whom, now = Date.now()) {
+    if (now - lastLineAt < ROOM_LINE_GAP_MS) return false;
+    if (typeof ChatRoomSendEmote !== "function" || typeof ServerPlayerIsInChatRoom !== "function" || !ServerPlayerIsInChatRoom()) return false;
+    lastLineAt = now;
+    const line = gaggedTryLine(displayNameOf(Player) || "Someone", whom);
+    try {
+      ChatRoomSendEmote(`**${line}`);
+      log(`gagged: tried to induce ${whom ?? "the room"}`);
+      return true;
+    } catch (err) {
+      warn("could not emote the gagged try:", err);
+      return false;
+    }
+  }
+  var ROOM_LINE_GAP_MS, lastLineAt, GAGGED_REPLY;
+  var init_gagged = __esm({
+    "src/gagged.ts"() {
+      "use strict";
+      init_log();
+      init_names();
+      ROOM_LINE_GAP_MS = 1e4;
+      lastLineAt = 0;
+      GAGGED_REPLY = "You can't talk anyone under with a gag in. Everyone saw you try.";
+    }
+  });
+
   // src/session-view.ts
   function readGates(raw) {
     const list = (v) => Array.isArray(v) && v.length <= 64 && v.every((x) => typeof x === "string" && x.length <= 40) ? v : null;
@@ -11866,9 +11903,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return lastInduced;
   }
   function requestInduction(memberNumber) {
+    if (hypnotistGagged()) {
+      announceGaggedTry(roomName(memberNumber) || null);
+      tellPlayer(GAGGED_REPLY);
+      return false;
+    }
     lastInduced = { id: memberNumber, name: roomName(memberNumber) };
     if (views.get(memberNumber)?.phase === "AttemptFailed") requestContinue(memberNumber);
     else requestAttempt(memberNumber);
+    return true;
   }
   function dropOwnInductions(byName) {
     for (const [member, view] of views) {
@@ -11934,6 +11977,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     "src/session-view.ts"() {
       "use strict";
       init_log();
+      init_gagged();
       init_names();
       init_notify();
       init_flavor();
@@ -14949,7 +14993,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current4, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current4 = "1.95.8", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current4 = "1.95.9", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current4)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current4, lastSeen, freshInstall, dev);
@@ -15309,6 +15353,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function callGroup() {
     if (call) return "You are already reaching for everyone. Wait for them to answer.";
+    if (hypnotistGagged()) {
+      announceGaggedTry(null);
+      return GAGGED_REPLY;
+    }
     const already = groupMembers();
     if (already.length) return `Your group is still under: ${already.map(nameOf2).join(", ")}. Only one group at a time.`;
     const next = { pending: /* @__PURE__ */ new Set(), under: [], notUnder: [], skipped: [], noEchs: 0, timer: null };
@@ -15485,6 +15533,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     "src/group.ts"() {
       "use strict";
       init_update();
+      init_gagged();
       init_log();
       init_messaging();
       init_notify();
@@ -23651,6 +23700,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       head("As the hypnotist"),
       body2("1. Open their profile, click the spiral icon, Attempt Hypnosis"),
       body2("   (or type /echs induce <name>)."),
+      dim("   Not while gagged: nothing is sent, and the room sees you try."),
       dim("   /echs group reaches for everyone in the room at once; then"),
       dim('   "everyone, kneel" reaches the whole group (/echs group for more).'),
       dim("   The icon shows on everyone \u2014 it cannot know who has the add-on"),
@@ -26575,7 +26625,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.8"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.9"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -26648,7 +26698,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.8"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.9"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -27847,7 +27897,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return;
     }
     const view = getSessionView(target.id);
-    requestInduction(target.id);
+    if (!requestInduction(target.id)) return;
     const opening = view?.phase === "AttemptFailed" ? `Trying ${target.name} again.` : `Attempting an induction on ${target.name}.`;
     reply2(peerFor(target.id)?.open === false ? `${opening} They have hypnosis switched off in ECHS, so it will most likely be refused.` : opening);
   }
@@ -32415,7 +32465,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.95.8"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.95.9"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -33894,7 +33944,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.95.8"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.95.9"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -33923,7 +33973,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.95.8"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.95.9"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -34059,14 +34109,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.95.8"})`);
+      info(`script loaded (v${"1.95.9"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.95.8",
+          version: "1.95.9",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -34329,10 +34379,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.95.8"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.95.9"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.95.8";
+    page2.__ECHS_LOADED__ = "1.95.9";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

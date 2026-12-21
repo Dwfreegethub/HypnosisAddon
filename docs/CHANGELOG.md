@@ -18,6 +18,16 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-20 (v1.95.9) — a gagged hypnotist can't start an induction
+
+DW: "I don't think someone gagged should be able to hypnotize someone", choosing "can't start one" (not muting suggestions to
+someone already under), and "give them a unique message about trying to hypno someone without being able to talk. Put it
+in open chat so everyone sees that you tried." New gagged.ts: gagged = BC's Player.CanTalk() false (any gag level). Checked
+in requestInduction (the panel's button, /echs induce, /echs retry and the popup all go through it; now returns whether it
+sent) and callGroup (the command and "everyone, …"). The room line is a "**" emote through ChatRoomSendEmote, sent whatever
+her room-voice setting (DW: everyone sees), at most one per 10 s; she is also told privately. test/gagged.mjs. Wiki
+How-Inductions-Work and the help's hypnotist steps.
+
 ### Changed 2026-12-20 (v1.95.8) — the fixes to stable, with a short note for who saw the last one
 
 DW confirmed the orgasm fix on dev and asked for it on stable the same day as the v1.95.5 release. Moving UPDATE_NOTE to

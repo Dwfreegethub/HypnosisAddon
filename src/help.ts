@@ -86,6 +86,7 @@ function startedLines(): HelpLine[] {
 		head("As the hypnotist"),
 		body("1. Open their profile, click the spiral icon, Attempt Hypnosis"),
 		body("   (or type /echs induce <name>)."),
+		dim("   Not while gagged: nothing is sent, and the room sees you try."),
 		dim("   /echs group reaches for everyone in the room at once; then"),
 		dim("   \"everyone, kneel\" reaches the whole group (/echs group for more)."),
 		dim("   The icon shows on everyone — it cannot know who has the add-on"),
