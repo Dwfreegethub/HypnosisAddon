@@ -13,6 +13,10 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.96.4 · 20 December 2026
+
+- **The stable update:** v1.95.9 to v1.96.3 below are now on stable. If you saw an earlier note today, you get a short one about them.
+
 ## v1.96.3 · 20 December 2026
 
 - **Fixed: "kneel for 10 minutes" now holds her there.** A pose given a time (said, or in a trigger step) keeps her in it until
