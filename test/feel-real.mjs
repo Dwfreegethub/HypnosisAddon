@@ -172,11 +172,19 @@ feelReal.makeReal(all);
 feelReal.unmakeReal();
 check("a Freeze that was already on (\"you cannot move\") stays", effects.heldByUs("Freeze"), true);
 effects.removeEffect("Freeze");
-// One the shackles put on, wanted by the trance by the time they let go, stays too.
+// One the shackles put on, wanted by the trance by the time they let go, stays too. Her Trance Default Cannot
+// Move decides whether the trance wants it (job19 rule 2: both ways, not assumed).
+storage.setFeature("tranceCannotMove", true);
 feelReal.makeReal(all);
 session.forceTrance(HYP, 80);
 feelReal.unmakeReal();
-check("a Freeze the trance needs by then stays", effects.heldByUs("Freeze"), true);
+check("a Freeze the trance needs by then stays (Cannot Move on)", effects.heldByUs("Freeze"), true);
+session.safeword();
+storage.setFeature("tranceCannotMove", false);
+feelReal.makeReal(all);
+session.forceTrance(HYP, 80);
+feelReal.unmakeReal();
+check("with Cannot Move off the trance doesn't want it: the shackles' Freeze goes", effects.heldByUs("Freeze"), false);
 session.hardFloorStop();
 check("the safeword clears everything", ["Freeze", "BlockWardrobe", "MapImmobile"].map((e) => effects.heldByUs(e)), [false, false, false]);
 

@@ -12,7 +12,10 @@ globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, s
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ChatRoomSendLocal = () => {};
 
-const { wizard, storage, extreme, depth, stay } = await import("./harness-bundle.mjs");
+const { wizard, storage, extreme, depth, stay, restoreShippedDefaults } = await import("./harness-bundle.mjs");
+// This suite checks the templates, which reset Trance Defaults to what ECHS SHIPS with: so it runs with the shipped
+// values, not the harness's all-off start (job19, rule 2 is about suites that would only be leaning on them).
+restoreShippedDefaults();
 
 let pass = 0, fail = 0;
 const check = (label, got, want) => {

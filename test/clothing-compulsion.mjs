@@ -222,7 +222,9 @@ under();
 say("Missy, your trigger word is sleepy");
 say("Missy, you are very aroused");
 say("Missy, this trigger holds while you are undressed");
-check("on a word trigger: ignored, and says why", /item, clothing or pose compulsion/.test(toHyp.join(" ")), true);
+// The wording changed after this was written (it named "item, clothing or pose compulsion"); what matters is that
+// it is refused and says it is for compulsions. job19 bug 1: it says "holding while worn" for an undressed hold.
+check("on a word trigger: ignored, and says why", /\bignored\b/.test(toHyp.join(" ")) && /\bfor compulsions\b/.test(toHyp.join(" ")), true);
 
 console.log(`clothing-compulsion: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

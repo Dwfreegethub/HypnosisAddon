@@ -24,7 +24,9 @@ globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.setTimeout = () => 0;
 globalThis.document = { getElementById: () => null };
 
-const { storage, menu } = await import("./harness-bundle.mjs");
+const { storage, menu, restoreShippedDefaults } = await import("./harness-bundle.mjs");
+// This suite checks an empty save loads as what ECHS SHIPS with, so it runs with the shipped Trance Defaults (job19).
+restoreShippedDefaults();
 const { default: LZ } = await import("lz-string");
 const saved = () => JSON.parse(LZ.decompressFromBase64(storage.exportSettings()));
 const load = (change) => storage.importSettings(LZ.compressToBase64(JSON.stringify({ ...saved(), ...change })));
