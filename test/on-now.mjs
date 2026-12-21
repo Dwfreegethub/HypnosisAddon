@@ -57,8 +57,18 @@ if (shared) {
 }
 
 // The trance's own holds (v1.96.1).
-const tr = onNow.onNowChips(["trance", "trance-still"], items).map((c) => [c.label, c.phrase]);
-check("the trance: in trance types wake up, held still types walk with me", tr, [["in trance", "wake up"], ["held still", "walk with me"]]);
+const tr = onNow.onNowChips(["trance", "trance-still+full"], items).map((c) => [c.label, c.phrase]);
+check("the trance: in trance types wake up; its freeze types walk with me", tr, [["in trance", "wake up"], ["can't move, no one else can move them", "walk with me"]]);
+check("a freeze from a suggestion types you can move again", onNow.onNowChips(["held:freeze"], items).map((c) => c.phrase), ["you can move again"]);
+
+// Every hold read live (v1.96.2): each named, each release line real, the ones nothing lifts shown plain.
+const held = ["wardrobe", "denial", "follow", "stay", "anonymous", "forget", "pet", "must-say", "pose", "self-touch", "silence", "sight", "fade", "numb", "hearing", "veiled", "illusion", "untold-clothing", "untold-bondage", "untold-activity"];
+const plain = new Set(["forget", "pet", "fade"]);
+const bad = held.filter((h) => { const [c] = onNow.onNowChips([`held:${h}`], items); return !c || (plain.has(h) ? !!c.release : !c.release || !c.release.release); });
+check("every live hold gets a chip: a release where one exists, plain where none", bad, []);
+const four = onNow.onNowChips(["trance-still", "held:silence", "held:illusion", "held:wardrobe"], items).map((c) => [c.label, c.phrase]);
+check("DW's four: can't move, can't speak, clothes look unchanged, can't change clothes", four, [["can't move", "walk with me"], ["can't speak", "you can speak again"], ["clothes look unchanged", "look at yourself"], ["can't change clothes", "you can change your clothes"]]);
+check("said and held the same thing: one chip", onNow.onNowChips(["speech-block", "held:silence"], items).length, 1);
 
 // The wire.
 check("no onNow (older ECHS): null", onNow.readOnNow(undefined), null);

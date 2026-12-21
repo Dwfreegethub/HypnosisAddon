@@ -1180,6 +1180,12 @@ function onNowRow(body: any, who: { id: number; name: string }, status: any): vo
 	const row = el("div", "echs-pop-buttons echs-pop-quick echs-pop-onnow");
 	row.appendChild(el("span", "echs-pop-keys-label", "On them now:"));
 	for (const c of chips) {
+		if (!c.release) {
+			const plain = el("span", "echs-pop-item echs-pop-tile echs-pop-off", c.label);
+			plain.title = "Nothing said lifts this; it ends with the trance.";
+			row.appendChild(plain);
+			continue;
+		}
 		const b = makeSay(c.release, who.name, status, "ok")(c.phrase, `↺ ${c.label}`, "echs-pop-item echs-pop-say echs-pop-tile echs-pop-release");
 		b.title = `Click to type the release: "${c.phrase}"`;
 		row.appendChild(b);
