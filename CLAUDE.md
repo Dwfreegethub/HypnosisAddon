@@ -150,5 +150,18 @@ Run `npm test` after any change to `src/voice.ts`, `src/trigger-words.ts`, `src/
 mistake in this codebase to make and the hardest to see by hand. Read the check count off the test
 output, not off any document.
 
+### Two rules for every test (DW 2026-12-21)
+
+After v1.95.6 to v1.96.3 shipped bugs the suites passed (a timed kneel that never held, a moan face that never
+cleared, a hold read from a setting instead of her live state), DW set two rules for unit tests and the playbot alike:
+
+1. **Try to escape, do the unexpected.** Anything that holds or changes her is tested from her side too: she tries the
+   normal way out (the kneel button, the pose menu, speaking, leaving, changing clothes) and is refused while it holds,
+   then is fully free once it ends, with nothing left over. Change data while a window is open; release early; repeat
+   a line. Write the list of what a player would try before writing the tests.
+2. **Never assume her Trance Defaults.** Assume every one is off (cannot move, cannot speak, nobody moves you, clothing
+   freeze, screen fade). A test about one runs with it on and off. Permissions too: start from defaults and turn on only
+   what the test needs. The playbot keeps settings between runs, so reset them at the start.
+
 In the browser: install from a `file://` URL pointing at `dist/HypnosisAddon.user.js` (Tampermonkey
 needs "Allow access to file URLs"), then refresh the BC tab after each rebuild.
