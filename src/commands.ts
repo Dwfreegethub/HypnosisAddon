@@ -167,7 +167,7 @@ function startInduction(target: Target): void {
 		return;
 	}
 	const view = getSessionView(target.id);
-	requestInduction(target.id);
+	if (!requestInduction(target.id)) return;
 	// One line (v1.19.1, DW: "only give a second message if something goes wrong. To me the message
 	// showing that the subject is listening is enough"). The old "Sent. Watch for what happens next."
 	// is gone; when we already know their hypnosis is off, that goes on the same line. Still sent

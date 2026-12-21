@@ -33,6 +33,7 @@ import { onTeardown, onTotalStop } from "./teardown";
 import { describeWait } from "./chain";
 import { wornGarments } from "./undress";
 import { cueWho, describeCue, type EndAsk, type EndCue, type EndRule, type EndWatch as Watch } from "./end-cue";
+import { endPoseHold } from "./poses";
 
 export interface EndOrder {
 	/** What the line put on her (carry.ts ids). */
@@ -211,6 +212,8 @@ export function startEnd(sender: number, ids: string[], ask: EndAsk, now: number
 
 /** Let an order go: what it put on her and still holds comes off. */
 function finish(o: EndOrder, line: string, why: string, now: number = Date.now()): void {
+	// A timed pose's hold (v1.96.3, set beside startEnd in voice.ts) ends with the order.
+	endPoseHold(`order:${o.ids.join(",")}`);
 	let undone = 0;
 	if (o.trigger) {
 		// Out of the list first: letting the hold go comes back here through forgetTriggerEnd.

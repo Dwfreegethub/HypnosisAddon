@@ -18,6 +18,69 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-20 (v1.96.4) — the update note for the second fix release
+
+DW: "Push them to stable now." UPDATE_NOTE moves to 1.96.4; short.after stays 1.95.5, its text now names what is new since
+(On them now, timed poses hold, gagged hypnotist) and the fixes. The full note gains the two features for anyone further back.
+
+### Fixed 2026-12-20 (v1.96.3) — a timed pose holds her in it
+
+DW: "The kneel for 10 min is not working. You kneel or whatever but nothing holds you in that position." Nothing ever did: a
+pose was guarded only by our Freeze ("can't move"); the timed order (end-watch) only stood her up at the end. DW chose: only
+timed ones. poses.ts: holdPoseUntil(key, until) records the groups a suggestion has her posed in; the PoseSetActive hook refuses
+HER OWN change out of a guarded group (others may still move her, as with the ordinary hold), and ChatRoomToggleKneel is refused
+before it runs, since BC posts "stands up" to the room before calling PoseSetActive (seen in the offline bot). A hold ends with
+its time, its order (end-watch finish), its trigger (undoHold), the group being released ("stand": clearSuggestedPose ends the
+holds on that group, so a later plain kneel is free), or waking. Set in voice.ts beside startEnd when the order has a time and
+poses her, and in scheduleAutoRelease for a trigger step with its own holdMs that poses her. Not saved over a reload. test/poses.mjs
++7. Offline playbot: kneel for 1 minute, her kneel button refused with no room line, let go at the minute; "stand" freed her.
+
+### Changed 2026-12-20 (v1.96.2) — On them now reads every hold live, Trance Defaults included
+
+DW: "Missy by default has cannot move and cannot speak turned on. And there is an option for no one to be able to move you and
+the clothing looks unchanged ... Can you actively look and find out what options they have turned on by default". v1.96.1 sent
+only what was said, and "held still" from the setting alone. New held.ts heldNow(): the HELD_STATES whose /echs effects readout
+is on now, read live (the freeze as "freeze+full" when no one else can move her). Her side sends each as "held:<name>"; the
+freeze as "trance-still" when the trance holds her (release "walk with me"), else "held:freeze" ("you can move again").
+on-now.ts maps each name to a label and its popup release (releases are never permission-gated, so "you can speak again" lifts
+a Trance Defaults silence); forget, pet speech and screen fade have none and show as plain grey chips. Same phrase from a said
+line and a held state: one chip. test/on-now.mjs 20. Offline playbot with Missy's defaults and nothing said: [trance,
+trance-still+full, held:silence, held:fade, held:illusion].
+
+### Changed 2026-12-20 (v1.96.1) — On them now: the trance's holds, no lag; Recent 9
+
+DW, trying v1.96.0: "include what is holding them from the inductions" (chose the trance's holds), "they seem to be one
+message behind", and "keep the last 9 recent ... keep it as it is now for on them now". The lag: popup.ts suggestKey left out
+onNow, so the tab redrew with the list only when something else in the key changed (the next line's gates); it is in the key
+now. Her side sends "trance" while under and "trance-still" while Cannot Move holds her and she isn't walking; on-now.ts
+gives them "in trance" (x-wake, "wake up") and "held still" (x-walk, "walk with me"), first in the row. storage.ts RECENT_MAX
+5 to 9. Offline playbot: a second update redrew the row with no other action; her onNow went [trance, trance-still] to
+[trance, kneel] after "walk with me".
+
+### Added 2026-12-20 (v1.96.0) — "On them now": what holds her, a click types its release
+
+DW: "can we make it if you click on the effects on someone at the top type the default release"; there was no such list, and
+DW chose building one on the Suggestions tab. New on-now.ts. Her side: voice.ts registers what is on her (carry.ts
+appliedSuggestions, each speech rule as its action id rule:<kind>:<word>, the mantra as "mantra"; de-duplicated, since a rule
+is in both). session.ts adds `onNow` to the session update (ids only, additive) and the heartbeat re-sends when it changes,
+as it does for gates. The hypnotist's side: session-view.ts keeps it (readOnNow: a list of at most 40 strings of at most 60
+characters, else null); popup.ts draws "On them now:" under the depth line. onNowChips picks each one's release from the popup
+items (the one that lifts it alone first, so "you can say no again" before "you may speak freely"); a rule's chip types its own
+word in the wording parseRuleRelease reads. Nothing with no release (a moment) gets a chip; two things one release lifts share
+one. Not shown while finishing a compulsion or picking for a set. test/on-now.mjs (every effect a popup release lifts gets a
+chip that types that release; rule chips parse back as their rule's release). Offline playbot: her updates carried
+["kneel","rule:must:Mistress"] and [] after the releases; the row's four chips typed the four releases.
+
+### Changed 2026-12-20 (v1.95.9) — a gagged hypnotist can't start an induction
+
+DW: "I don't think someone gagged should be able to hypnotize someone", choosing "can't start one" (not muting suggestions to
+someone already under), and "give them a unique message about trying to hypno someone without being able to talk. Put it
+in open chat so everyone sees that you tried." New gagged.ts: gagged = BC's Player.CanTalk() false (any gag level). Checked
+in requestInduction (the panel's button, /echs induce, /echs retry and the popup all go through it; now returns whether it
+sent) and callGroup (the command and "everyone, …"). The room line is a "**" emote through ChatRoomSendEmote, sent whatever
+her room-voice setting (DW: everyone sees), at most one per 10 s; she is also told privately. test/gagged.mjs. Wiki
+How-Inductions-Work and the help's hypnotist steps.
+
 ### Changed 2026-12-20 (v1.95.8) — the fixes to stable, with a short note for who saw the last one
 
 DW confirmed the orgasm fix on dev and asked for it on stable the same day as the v1.95.5 release. Moving UPDATE_NOTE to

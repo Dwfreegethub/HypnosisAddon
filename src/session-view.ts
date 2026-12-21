@@ -4,6 +4,7 @@
 // A view, never the truth (rule 1): the subject's client decides everything, in session.ts. Nothing
 // here may read session-state.ts, which is about US as the subject.
 import { log } from "./log";
+import { hypnotistGagged, announceGaggedTry, GAGGED_REPLY } from "./gagged";
 import { displayNameOf, memberInRoom, roomName } from "./names";
 import { tellPlayer } from "./notify";
 import { hypnotistMissFlavor, hypnotistExpiryFlavor } from "./flavor";
@@ -11,6 +12,7 @@ import { sendHiddenMessage, registerHiddenHandler } from "./messaging";
 import { DEFAULT_MAX_ATTEMPTS, skillValue, addSkill } from "./storage";
 import type { GateReport } from "./depth";
 import type { SessionPhase } from "./session-state";
+import { readOnNow } from "./on-now";
 
 /** Skill the local player earns as a hypnotist, per roll and per success. Deliberately the same
  * numbers as the subject's own experience pool (ATTEMPT_EXPERIENCE / INDUCTION_EXPERIENCE in
@@ -32,6 +34,8 @@ export interface SessionView {
 	/** What the subject says would land right now (depth.ts gateReport), for greying the popup.
 	 * Null from an older subject, or when not under: then nothing is greyed. A hint only (rule 1). */
 	gates: GateReport | null;
+	/** What is on them now (v1.96.0, on-now.ts): ids, or null from an older ECHS. */
+	onNow?: string[] | null;
 	/** Local receipt time, so countdowns tick without trusting the other client's clock. */
 	receivedAt: number;
 }
@@ -198,10 +202,17 @@ export function lastInducedPerson(): { id: number; name: string } | null {
  * Reads our LOCAL view of them, which may be stale or absent — an attempt is the safe
  * default, since the subject's client re-checks its own phase and refuses anything that does
  * not fit. Being wrong here costs a refusal, never a bypass. */
-export function requestInduction(memberNumber: number): void {
+export function requestInduction(memberNumber: number): boolean {
+	// Gagged (v1.95.9): nothing is sent, and the room sees the try (gagged.ts).
+	if (hypnotistGagged()) {
+		announceGaggedTry(roomName(memberNumber) || null);
+		tellPlayer(GAGGED_REPLY);
+		return false;
+	}
 	lastInduced = { id: memberNumber, name: roomName(memberNumber) };
 	if (views.get(memberNumber)?.phase === "AttemptFailed") requestContinue(memberNumber);
 	else requestAttempt(memberNumber);
+	return true;
 }
 
 /** Someone is hypnotizing us while we are still inducing someone else (v1.16.6, DW 2026-11-22: "If
@@ -281,6 +292,7 @@ export function installSessionView(): void {
 			windowRemaining: Number(message.windowRemaining ?? 0),
 			refusedReason: (message.refusedReason as string) || null,
 			gates: readGates(message.gates),
+			onNow: readOnNow(message.onNow),
 			receivedAt: Date.now(),
 		};
 		views.set(sender, view);

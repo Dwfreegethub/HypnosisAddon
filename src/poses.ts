@@ -176,15 +176,79 @@ export function restoreSuggestedPose(saved: string | string[] | null | undefined
  * kneel, and one they have since changed out of is theirs now. With `only`, clears the group
  * only while that exact pose is the one a suggestion set. */
 export function clearSuggestedPose(group?: PoseGroup, only?: string): void {
+	// Everything a suggestion posed her in goes (waking, the safeword): so does every timed hold (v1.96.3).
+	if (!group && !only) endAllPoseHolds();
 	const now = currentPoses();
 	for (const g of group ? [group] : (["stance", "arms"] as PoseGroup[])) {
 		const p = ours[g];
 		// `only`: a trigger undoing its own kneel must not also undo a spread said since.
 		if (only && p !== only) continue;
 		ours[g] = null;
+		endPoseHoldsOn(g);
 		if (p && now.includes(p)) setSuggestedPose(null, g);
 	}
 }
+
+// --- A timed pose holds (v1.96.3, DW 2026-12-20: "The kneel for 10 min is not working. You kneel or whatever
+// but nothing holds you in that position"; DW chose: only timed ones) ------------------------------------
+//
+// A pose given with a length ("kneel for 10 minutes", said or a trigger step's) holds her in it until the
+// time is up or it is released: HER OWN tries to change a held group (stance or arms) are refused with a
+// line. Others may still move her, as with the ordinary "can't move". A plain "kneel" stays as it was.
+// Keyed by who set it, so one ending (a trigger letting go) leaves another's alone. Not saved: a reload
+// drops the guard, never the pose.
+
+/** Each hold: when it ends, and the groups a suggestion had posed her in when it began. */
+const timedHolds = new Map<string, { until: number; groups: PoseGroup[] }>();
+
+function posedGroups(): PoseGroup[] {
+	return (["stance", "arms"] as PoseGroup[]).filter((g) => !!ours[g] && currentPoses().includes(ours[g]!));
+}
+
+/** Hold her in the pose a suggestion set, until `until`. */
+export function holdPoseUntil(key: string, until: number): void {
+	const groups = posedGroups();
+	if (!groups.length) return;
+	timedHolds.set(key, { until, groups });
+	log(`pose: timed hold "${key}" on ${groups.join("+")} until ${new Date(until).toISOString()}`);
+}
+
+/** That hold is over. */
+export function endPoseHold(key: string): void {
+	if (timedHolds.delete(key)) log(`pose: timed hold "${key}" over`);
+}
+
+/** Every timed hold over (waking, the safeword). */
+export function endAllPoseHolds(): void {
+	timedHolds.clear();
+}
+
+/** A group let go ("stand"): the holds on it go with it, so a later plain "kneel" is free. */
+function endPoseHoldsOn(group: PoseGroup): void {
+	for (const [k, h] of timedHolds) if (h.groups.includes(group)) timedHolds.delete(k);
+}
+
+/** The groups a timed hold guards now. */
+export function timedHeldGroups(now: number = Date.now()): PoseGroup[] {
+	const held = new Set<PoseGroup>();
+	for (const [k, h] of timedHolds) {
+		if (h.until <= now) timedHolds.delete(k);
+		else for (const g of h.groups) held.add(g);
+	}
+	return posedGroups().filter((g) => held.has(g));
+}
+
+/** Would this change of hers move a group a timed hold guards? */
+function breaksTimedHold(pose: unknown): boolean {
+	const held = timedHeldGroups();
+	if (!held.length) return false;
+	const asked = (Array.isArray(pose) ? pose : [pose]).filter((p): p is string => typeof p === "string" && !!p);
+	// A reset (null, or "BaseUpper"/"BaseLower") moves her out of whatever she is held in.
+	if (!asked.length) return true;
+	return asked.some((p) => { const g = poseGroupOf(p); return !g || held.includes(g); });
+}
+
+const TIMED_TRY_LINE = "You try to move out of the pose, and your body won't let you. Not yet.";
 
 // --- Held still (v0.91.0, DW 2026-09-26) ------------------------------------------------------
 //
@@ -422,6 +486,12 @@ export function installPoseHold(modApi: any): void {
 	// by the old name never reached the PoseSetActive hold: WCE queued it and applied it itself.
 	const holdPose = (args: any[], next: (a: any[]) => any) => {
 		const [C, pose, force] = args;
+		// A timed pose (v1.96.3): only her own change, only out of a held group.
+		if ((C === Player || C?.IsPlayer?.()) && !isFreezeLifted() && !isEchsPosing() && poseWouldChange(pose, force) && changeSource() === "hers" && breaksTimedHold(pose)) {
+			heldNotice(TIMED_TRY_LINE);
+			log(`timed pose: refused her change to ${JSON.stringify(pose)}${caller()}`);
+			return undefined;
+		}
 		if ((C === Player || C?.IsPlayer?.()) && isHeldStill() && !isFreezeLifted() && poseWouldChange(pose, force)) {
 			const source = changeSource();
 			if (source === "hers" || isHeldFully()) {
@@ -442,6 +512,17 @@ export function installPoseHold(modApi: any): void {
 		}
 		return next(args);
 	};
+	// BC's kneel/stand button (R134 ChatRoomToggleKneel) tells the room "stands up" BEFORE it calls
+	// PoseSetActive, so refusing there left the room a line that wasn't so (v1.96.3). A timed pose
+	// holding her stance refuses the button itself.
+	modApi.hookFunction("ChatRoomToggleKneel", HOLD_PRIORITY, (args: any[], next: (a: any[]) => any) => {
+		if (timedHeldGroups().includes("stance")) {
+			heldNotice(TIMED_TRY_LINE);
+			log("timed pose: refused the kneel/stand button");
+			return undefined;
+		}
+		return next(args);
+	});
 	modApi.hookFunction("PoseSetActive", HOLD_PRIORITY, holdPose);
 	modApi.hookFunction("CharacterSetActivePose", HOLD_PRIORITY, holdPose);
 	// Someone else changing her pose: their client sets it and syncs her whole character (R132

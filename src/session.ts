@@ -84,6 +84,7 @@ import {
 	honourSkill, skillDescriptor, deepenChance, deepenStep, deepenBonus, surfaceChance, surfaceDrop,
 } from "./session-odds";
 import { installSessionView, dropOwnInductions } from "./session-view";
+import { onNowList } from "./on-now";
 
 // The hypnosis session state machine, per the design doc's "Session Flow" section.
 //
@@ -366,6 +367,12 @@ type EndedHow = "timeout";
 
 /** What we last told our hypnotist would land (depth.ts gateReport), so a change is sent once. */
 let sentGates = "";
+/** And what we last told them is on her (v1.96.0, on-now.ts). */
+let sentOnNow = "";
+
+function currentOnNow(): string[] | null {
+	return session.phase === "Hypnotized" ? onNowList() : null;
+}
 
 function currentGates(): GateReport | null {
 	return session.phase === "Hypnotized" ? gateReport(getFeatures(), (key) => session.hypnotistId != null && lastingRefusal(key, session.hypnotistId) !== null) : null;
@@ -375,7 +382,7 @@ function currentGates(): GateReport | null {
  * permission ticked mid-trance, or depth moving without a session transition — then save as before.
  * Never more than once per beat, and nothing at all while it stays the same. */
 function heartbeat(): void {
-	if (session.phase === "Hypnotized" && session.hypnotistId != null && JSON.stringify(currentGates()) !== sentGates) pushUpdate();
+	if (session.phase === "Hypnotized" && session.hypnotistId != null && (JSON.stringify(currentGates()) !== sentGates || JSON.stringify(currentOnNow()) !== sentOnNow)) pushUpdate();
 	else persistState();
 }
 
@@ -384,6 +391,8 @@ function pushUpdate(refusedReason?: string, ended?: EndedHow): void {
 	const now = Date.now();
 	const gates = currentGates();
 	sentGates = JSON.stringify(gates);
+	const onNow = currentOnNow();
+	sentOnNow = JSON.stringify(onNow);
 	sendHiddenMessage(
 		{
 			type: "session-update",
@@ -400,6 +409,8 @@ function pushUpdate(refusedReason?: string, ended?: EndedHow): void {
 			// Which suggestions would land, for the hypnotist's popup only (job4.md stage 4). Additive:
 			// an older client ignores it. Permission names and "deeper" — never the depth itself.
 			gates,
+			// What is on her (v1.96.0): ids only, for the chips that type a release. Additive.
+			...(onNow ? { onNow } : {}),
 			...(handingOver ? { handedOver: true } : {}),
 		},
 		session.hypnotistId,

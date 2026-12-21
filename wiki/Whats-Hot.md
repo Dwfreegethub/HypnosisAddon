@@ -92,7 +92,8 @@ On the popup's **Sets** tab, switch **kind: triggers** to **kind: routine**, pre
 ### ✨ A quicker popup
 * **Find** on the Suggestions tab: type *kneel* or *blind* and only those lines stay
 * How deep they are, at the top (*"Bea is deeply under."*), and **only what lands now** hides what won't work on them
-* **Body & pose** and **Face** as small buttons; **Recent** (your last 5) and **☆ pinned** lines at the top
+* **On them now:** what holds them, one button each. A click types its release.
+* **Body & pose** and **Face** as small buttons; **Recent** (your last 9) and **☆ pinned** lines at the top
 
 **Full details:** [Suggestions](The-ECHS-Popup#suggestions-while-someone-is-under-you)
 

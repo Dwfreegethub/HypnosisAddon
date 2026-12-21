@@ -15,6 +15,7 @@
 // still under you in it.
 
 import { versionAtLeast } from "./update";
+import { hypnotistGagged, announceGaggedTry, GAGGED_REPLY } from "./gagged";
 import { log } from "./log";
 import { registerHiddenHandler, sendHiddenMessage } from "./messaging";
 import { tellPlayer } from "./notify";
@@ -96,6 +97,10 @@ export function groupCalling(): boolean {
 /** Reach for everyone in the room. Returns what to tell the hypnotist. */
 export function callGroup(): string {
 	if (call) return "You are already reaching for everyone. Wait for them to answer.";
+	if (hypnotistGagged()) {
+		announceGaggedTry(null);
+		return GAGGED_REPLY;
+	}
 	const already = groupMembers();
 	if (already.length) return `Your group is still under: ${already.map(nameOf).join(", ")}. Only one group at a time.`;
 	const next: Call = { pending: new Set(), under: [], notUnder: [], skipped: [], noEchs: 0, timer: null };

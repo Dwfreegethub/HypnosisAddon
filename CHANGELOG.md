@@ -13,6 +13,39 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.96.4 · 20 December 2026
+
+- **The stable update:** v1.95.9 to v1.96.3 below are now on stable. If you saw an earlier note today, you get a short one about them.
+
+## v1.96.3 · 20 December 2026
+
+- **Fixed: "kneel for 10 minutes" now holds her there.** A pose given a time (said, or in a trigger step) keeps her in it until
+  the time is up: her own tries to change it, the kneel button included, are refused with a line, and the room sees nothing.
+  Others can still move her; *"stand"* lets her up sooner. A plain *"kneel"* still doesn't hold her.
+
+## v1.96.2 · 20 December 2026
+
+- **On them now** reads what is really holding them, whatever put it on, their own Trance Defaults included: *↺ can't move,
+  no one else can move them*, *↺ can't speak*, *↺ clothes look unchanged*, *↺ can't change clothes*, and every other hold.
+  Each types its release (*"you can speak again"*, *"look at yourself"*). One nothing said lifts (*screen faded*) is shown grey.
+
+## v1.96.1 · 20 December 2026
+
+- **On them now** also lists the trance's own holds first: *↺ in trance* (types *wake up*) and *↺ held still* (types *walk with me*).
+- **Fixed:** On them now showed a change only after your next line. It now updates as their ECHS reports it (within about 5 seconds).
+- **Recent** keeps your last 9 lines, not 5.
+
+## v1.96.0 · 20 December 2026
+
+- **New: what's on them, at the top of Suggestions.** Under *"Bea is deeply under."* the popup lists what holds them now, one
+  button each: *↺ kneel*, *↺ must say "Mistress"*, *↺ can't say "no"*, *↺ the mantra*. Click one and its release is typed
+  (*"Bea, stand"*, *"Bea, you can say no again"*), ready for Enter. Both of you need v1.96.0 or later.
+
+## v1.95.9 · 20 December 2026
+
+- **Changed:** a gagged hypnotist can't start an induction or a group call. Nothing reaches the other person, and the room sees
+  the try: *"Rei tries to talk Missy under, but only muffled sounds make it past the gag."* Someone already under them stays under.
+
 ## v1.95.8 · 20 December 2026
 
 - **The stable update, again:** v1.95.6 and v1.95.7 below (the orgasm, moan and *call me Mistress* fixes) are now on stable too.
