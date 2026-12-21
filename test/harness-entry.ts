@@ -84,6 +84,7 @@ export * as hardLimits from "../src/hard-limits";
 export * as sessionItems from "../src/session-items";
 export * as group from "../src/group";
 export * as gagged from "../src/gagged";
+export * as onNow from "../src/on-now";
 export * as groupWords from "../src/group-words";
 export * as triggerOptions from "../src/trigger-options";
 export * as relogin from "../src/relog";

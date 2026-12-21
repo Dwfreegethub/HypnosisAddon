@@ -12,6 +12,7 @@ import { sendHiddenMessage, registerHiddenHandler } from "./messaging";
 import { DEFAULT_MAX_ATTEMPTS, skillValue, addSkill } from "./storage";
 import type { GateReport } from "./depth";
 import type { SessionPhase } from "./session-state";
+import { readOnNow } from "./on-now";
 
 /** Skill the local player earns as a hypnotist, per roll and per success. Deliberately the same
  * numbers as the subject's own experience pool (ATTEMPT_EXPERIENCE / INDUCTION_EXPERIENCE in
@@ -33,6 +34,8 @@ export interface SessionView {
 	/** What the subject says would land right now (depth.ts gateReport), for greying the popup.
 	 * Null from an older subject, or when not under: then nothing is greyed. A hint only (rule 1). */
 	gates: GateReport | null;
+	/** What is on them now (v1.96.0, on-now.ts): ids, or null from an older ECHS. */
+	onNow?: string[] | null;
 	/** Local receipt time, so countdowns tick without trusting the other client's clock. */
 	receivedAt: number;
 }
@@ -289,6 +292,7 @@ export function installSessionView(): void {
 			windowRemaining: Number(message.windowRemaining ?? 0),
 			refusedReason: (message.refusedReason as string) || null,
 			gates: readGates(message.gates),
+			onNow: readOnNow(message.onNow),
 			receivedAt: Date.now(),
 		};
 		views.set(sender, view);

@@ -18,6 +18,20 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-20 (v1.96.0) — "On them now": what holds her, a click types its release
+
+DW: "can we make it if you click on the effects on someone at the top type the default release"; there was no such list, and
+DW chose building one on the Suggestions tab. New on-now.ts. Her side: voice.ts registers what is on her (carry.ts
+appliedSuggestions, each speech rule as its action id rule:<kind>:<word>, the mantra as "mantra"; de-duplicated, since a rule
+is in both). session.ts adds `onNow` to the session update (ids only, additive) and the heartbeat re-sends when it changes,
+as it does for gates. The hypnotist's side: session-view.ts keeps it (readOnNow: a list of at most 40 strings of at most 60
+characters, else null); popup.ts draws "On them now:" under the depth line. onNowChips picks each one's release from the popup
+items (the one that lifts it alone first, so "you can say no again" before "you may speak freely"); a rule's chip types its own
+word in the wording parseRuleRelease reads. Nothing with no release (a moment) gets a chip; two things one release lifts share
+one. Not shown while finishing a compulsion or picking for a set. test/on-now.mjs (every effect a popup release lifts gets a
+chip that types that release; rule chips parse back as their rule's release). Offline playbot: her updates carried
+["kneel","rule:must:Mistress"] and [] after the releases; the row's four chips typed the four releases.
+
 ### Changed 2026-12-20 (v1.95.9) — a gagged hypnotist can't start an induction
 
 DW: "I don't think someone gagged should be able to hypnotize someone", choosing "can't start one" (not muting suggestions to
