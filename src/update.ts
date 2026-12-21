@@ -27,14 +27,14 @@ import { getLastSeenVersion, setLastSeenVersion } from "./storage";
 // notice still fires but says only "ECHS was updated", which is right if nobody wrote the note.
 
 /** The note for the release this build belongs to. Plain words, shown as they are. `short` is for anyone who
- * already saw an earlier note of the same release (a fix sent right after it, v1.95.8): from `short.after` on,
+ * already saw an earlier note of the same release (fixes sent right after it, v1.95.8 and v1.96.3): from `short.after` on,
  * they get its text instead of the whole note again. */
 export const UPDATE_NOTE: { version: string; text: string; short?: { after: string; text: string } } = {
-	version: "1.95.8",
-	text: "A big update. New: compulsions for almost anything (a snap of the fingers, what you wear, your arousal, your owner coming in, every 20 minutes), orders that end on their own (kneel for 10 minutes, or until I snap my fingers), mantras, speech rules, feelings and sensations, triggers that change or grow each time, a release word and a boop on the nose to wake you, and trigger sets you can write and share. Also safety and other fixes. The wiki page What's Hot has lines to try. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis.",
+	version: "1.96.4",
+	text: "A big update. New: compulsions for almost anything (a snap of the fingers, what you wear, your arousal, your owner coming in, every 20 minutes), orders that end on their own (kneel for 10 minutes, or until I snap my fingers), mantras, speech rules, feelings and sensations, triggers that change or grow each time, a release word and a boop on the nose to wake you, and trigger sets you can write and share. The window's Suggestions tab lists what is on them now, and a click types its release. A pose given a time now holds them in it. Also safety and other fixes. The wiki page What's Hot has lines to try. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis.",
 	short: {
 		after: "1.95.5",
-		text: "Fixes: an orgasm is noticed again with some other add-ons, so until you orgasm and its trigger steps let go; a moan no longer leaves the mouth open; and the popup has a line to lift call me Mistress.",
+		text: "New: the window's Suggestions tab lists what is on them now (click one to type its release). A pose given a time (kneel for 10 minutes) now holds them in it. A gagged hypnotist can't start an induction. Also fixes: an orgasm is noticed again with some other add-ons, and a moan no longer leaves the mouth open.",
 	},
 };
 

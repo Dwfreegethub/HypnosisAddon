@@ -18,6 +18,11 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-20 (v1.96.4) — the update note for the second fix release
+
+DW: "Push them to stable now." UPDATE_NOTE moves to 1.96.4; short.after stays 1.95.5, its text now names what is new since
+(On them now, timed poses hold, gagged hypnotist) and the fixes. The full note gains the two features for anyone further back.
+
 ### Fixed 2026-12-20 (v1.96.3) — a timed pose holds her in it
 
 DW: "The kneel for 10 min is not working. You kneel or whatever but nothing holds you in that position." Nothing ever did: a
