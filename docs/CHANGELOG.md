@@ -18,6 +18,16 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-21 (v1.96.5) — two bugs the test review found (job19)
+
+DW asked for every test to try to escape and to assume no Trance Defaults, then "Fix the bugs". Bug 2: held.ts read
+self-touch as on only for `all` or `groups`, so "you cannot touch others" (selftouch.ts `blockOthers`) was saved but
+never read out: /echs effects said nothing held her, and heldNow() missed it. It is now its own held state,
+"touch-others", with its own release (touch-others-release), not a wider self-touch line: as one line, the popup's
+catch-all would have shown a second chip whose release ("x-touch-release") lifts something else. The popup's chips are
+merged by release phrase, so said and read-live give one chip. Bug 1: the refusal for "holds while…" on a word
+trigger said "holding while worn" whatever the hold was; it now quotes the option and names worn, undressed or posed.
+
 ### Changed 2026-12-20 (v1.96.4) — the update note for the second fix release
 
 DW: "Push them to stable now." UPDATE_NOTE moves to 1.96.4; short.after stays 1.95.5, its text now names what is new since

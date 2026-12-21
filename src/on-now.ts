@@ -58,6 +58,7 @@ const HELD: Record<string, [string, string | null]> = {
 	"must-say": ["words to say", "x-rule-off-all"],
 	pose: ["posed", "stand"],
 	"self-touch": ["self-touch blocked", "x-touch-release"],
+	"touch-others": ["can't touch others", "touch-others-release"],
 	silence: ["can't speak", "speech-release"],
 	sight: ["can't see", "sight-release"],
 	fade: ["screen faded", null],

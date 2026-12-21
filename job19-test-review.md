@@ -16,6 +16,8 @@ it matters, a run with it off), or it found a real bug, logged below.
 
 ## Bugs found
 
+Both fixed in v1.96.5 (DW 2026-12-21: "Fix the bugs and merge the PR").
+
 1. **Wrong word in a refusal (minor).** A word trigger given "this trigger holds while you are undressed" is refused, but
    the hypnotist is told "holding while worn is for compulsions", which says worn for an undressed hold. Also the
    clothing-compulsion suite had been failing on this message since its wording changed (it expected "item, clothing or
