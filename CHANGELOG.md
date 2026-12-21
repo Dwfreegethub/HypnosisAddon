@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.96.0 · 20 December 2026
+
+- **New: what's on them, at the top of Suggestions.** Under *"Bea is deeply under."* the popup lists what holds them now, one
+  button each: *↺ kneel*, *↺ must say "Mistress"*, *↺ can't say "no"*, *↺ the mantra*. Click one and its release is typed
+  (*"Bea, stand"*, *"Bea, you can say no again"*), ready for Enter. Both of you need v1.96.0 or later.
+
 ## v1.95.9 · 20 December 2026
 
 - **Changed:** a gagged hypnotist can't start an induction or a group call. Nothing reaches the other person, and the room sees

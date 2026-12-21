@@ -221,6 +221,7 @@ import { isForgetReleaseWord, parseReleaseWord, saysReleaseWord } from "./releas
 import { forgetReleaseWord, listReleaseWords, setReleaseWord } from "./storage";
 import { compulsionKind, emotedText, type OwnKind, type ParsedCondition, type PersonKind, type TriggerCondition } from "./compulsion-kinds";
 
+import { registerOnNow } from "./on-now";
 import {
 	COMPULSION_RELEASE,
 	REINFORCE,
@@ -3149,6 +3150,11 @@ registerTriggerHoldRelease(
 	},
 	(key) => holdables().some((h) => h.key === key && holdingNow(h)),
 );
+// What is on her now, for her hypnotist's popup (v1.96.0, on-now.ts).
+// A rule is also in appliedSuggestions by its action id: one of each.
+registerOnNow(() => [
+	...new Set([...appliedSuggestions(), ...currentRules().map((r) => ruleActionId(r.kind, r.text)), ...(currentMantra() ? ["mantra"] : [])]),
+]);
 registerSuggestionActions({
 	describe: (id) => SUGGESTIONS.find((s) => s.id === id)?.examples[0],
 	reapply: (id) => void SUGGESTIONS.find((s) => s.id === id)?.run(),

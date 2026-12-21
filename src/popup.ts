@@ -56,6 +56,7 @@ import { setsKey, setRecording, setPlaying, lastSetSummary, startSetRecording, s
 import { spokenCount, MAX_ROUTINE_LINES } from "./routine";
 import { listTriggerSets, forgetTriggerSet, MAX_SET_TRIGGERS, getTriggerRemoval, listRemembered, forgetRemembered, listPlantedNotes, MAX_REMEMBERED, type RememberedTrigger } from "./storage";
 import { safewordIsOff, safewordOffShort } from "./safeword-off";
+import { onNowChips } from "./on-now";
 
 export const POPUP_ID = "echs-popup";
 export const LAUNCHER_ID = "echs-popup-launcher";
@@ -758,6 +759,7 @@ function renderSuggest(body: any, status: any): void {
 	// Her depth (v1.74.0, job17 item 3): the band her ECHS sends ("deeply under"), never the number.
 	const band = picking ? null : getSessionView(who.id)?.depthBand ?? null;
 	if (band) body.appendChild(el("div", "echs-pop-desc echs-pop-depth", `${who.name} is ${band}.`));
+	if (!picking && !start) onNowRow(body, who, status);
 	if (picking) {
 		// the banner above says it all
 	} else if (start) {
@@ -1166,6 +1168,23 @@ function suggestTiles(items: SuggestItem[], name: string, status: any, gates: Ga
 
 /** Pinned and recent lines at the top of the tab (v1.90.0, job17 item 17). Recent is what was clicked
  * on this tab, not what was typed in chat (DW: popup lines only). Hidden while both are empty. */
+/** What is on them now (v1.96.0, on-now.ts): one chip each, named for the effect; a click types its
+ * release. Nothing from an older ECHS, or when nothing holds them. */
+function onNowRow(body: any, who: { id: number; name: string }, status: any): void {
+	const ids = getSessionView(who.id)?.onNow;
+	if (!ids?.length) return;
+	const chips = onNowChips(ids, suggestCategories().flatMap((c) => c.items));
+	if (!chips.length) return;
+	const row = el("div", "echs-pop-buttons echs-pop-quick echs-pop-onnow");
+	row.appendChild(el("span", "echs-pop-keys-label", "On them now:"));
+	for (const c of chips) {
+		const b = makeSay(c.release, who.name, status, "ok")(c.phrase, `↺ ${c.label}`, "echs-pop-item echs-pop-say echs-pop-tile echs-pop-release");
+		b.title = `Click to type the release: "${c.phrase}"`;
+		row.appendChild(b);
+	}
+	body.appendChild(row);
+}
+
 function quickLines(body: any, who: { id: number; name: string }, status: any, gates: GateReport | null): void {
 	const byId = new Map(suggestCategories().flatMap((c) => c.items).map((i) => [i.id, i] as [string, SuggestItem]));
 	const pins = getPopupPins().filter((p) => byId.has(p.id));

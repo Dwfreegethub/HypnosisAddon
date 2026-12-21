@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.95.9. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.96.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -490,7 +490,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       ANY_BINDING = "bonds|bindings|restraints|knots";
       wordsOf = (m) => [m.things, m.also].filter(Boolean).join("|");
       THINGS = [...MATERIALS.map((m) => m.things), ANY_BINDING].join("|");
-      whole = (source2) => new RegExp(`^(?:${source2})$`);
+      whole = (source3) => new RegExp(`^(?:${source3})$`);
       MATERIAL_WORDS = `(?:a )?(?:${MATERIALS.map(wordsOf).join("|")})`;
       BOUND_VERBS = `(?:${MATERIALS.flatMap((m) => m.verbs ?? []).join("|")})(?: up)?`;
       TIED_VERBS = `(?:${ROPE.verbs})(?: up)?`;
@@ -6006,7 +6006,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     log(`session items: released ${n} (${list.join(", ")})`);
     return n;
   }
-  function around(source2, apply) {
+  function around(source3, apply) {
     try {
       settleRestraints(Player?.MemberNumber ?? null);
     } catch (err) {
@@ -6014,7 +6014,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     const result = apply();
     try {
-      settleRestraints(typeof source2 === "number" ? source2 : null);
+      settleRestraints(typeof source3 === "number" ? source3 : null);
     } catch (err) {
       warn("session items watch failed:", err);
     }
@@ -6754,16 +6754,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const holdPose = (args, next) => {
       const [C, pose, force] = args;
       if ((C === Player || C?.IsPlayer?.()) && isHeldStill() && !isFreezeLifted() && poseWouldChange(pose, force)) {
-        const source2 = changeSource();
-        if (source2 === "hers" || isHeldFully()) {
-          if (source2 === "hers") heldNotice(OWN_TRY_LINE);
+        const source3 = changeSource();
+        if (source3 === "hers" || isHeldFully()) {
+          if (source3 === "hers") heldNotice(OWN_TRY_LINE);
           else othersRefused(true, pose);
-          log(`held still: refused a pose change to ${JSON.stringify(pose)} (${source2}${isHeldFully() ? ", held fully" : ""})${caller()}`);
+          log(`held still: refused a pose change to ${JSON.stringify(pose)} (${source3}${isHeldFully() ? ", held fully" : ""})${caller()}`);
           return void 0;
         }
         const result = withFreezeLifted(() => next(args));
         noteHeldPose();
-        log(`held still: let a pose change to ${JSON.stringify(pose)} through (${source2}; others may move her)${caller()}`);
+        log(`held still: let a pose change to ${JSON.stringify(pose)} through (${source3}; others may move her)${caller()}`);
         return result;
       }
       return next(args);
@@ -6818,18 +6818,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (!poseSend && !herSync || isFreezeLifted() || !heldPose || !isHeldStill() || samePoses(Player?.ActivePose, heldPose)) {
         return next(args);
       }
-      const source2 = changeSource();
-      if (source2 !== "hers" && !isHeldFully()) {
+      const source3 = changeSource();
+      if (source3 !== "hers" && !isHeldFully()) {
         noteHeldPose();
-        log(`held still: a pose change that is not hers got past the hook; kept (${source2}; others may move her)${caller()}`);
+        log(`held still: a pose change that is not hers got past the hook; kept (${source3}; others may move her)${caller()}`);
         return next(args);
       }
       const asked = Player?.ActivePose;
       Player.ActivePose = heldPose.slice();
       if (typeof CharacterRefresh === "function") CharacterRefresh(Player, false);
-      if (source2 === "hers") heldNotice(OWN_TRY_LINE);
+      if (source3 === "hers") heldNotice(OWN_TRY_LINE);
       else othersRefused(false, asked);
-      log(`held still: a pose change got past the hook; put the held pose back before it was sent (${args[0]}, ${source2})${caller()}`);
+      log(`held still: a pose change got past the hook; put the held pose back before it was sent (${args[0]}, ${source3})${caller()}`);
       return next([args[0], poseSend ? { ...args[1] ?? {}, Pose: Player.ActivePose } : { ...args[1], ActivePose: Player.ActivePose }]);
     });
   }
@@ -8575,7 +8575,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const l = line.toLowerCase();
     if (!/\b(?:real|feel|picture|your head|illusion)\b/.test(l) || ASKED.test(l)) return null;
     const things = bindingNouns(shownNow());
-    const said = (source2) => new RegExp(source2).test(l);
+    const said = (source3) => new RegExp(source3).test(l);
     if (said(String.raw`\b(?:${things}|they|it) (?:are|is|feels?) (?:not|no longer) real\b`) || said(String.raw`\b(?:${things}|they|it) (?:do|does)(?: not|n['’]?t) feel real\b`) || said(String.raw`\b${things} (?:are|is) (?:only|just) (?:a picture|in your head|an illusion)\b`))
       return "unreal";
     if (said(String.raw`\b${things}(?: on you)? (?:feels?|are|is|become|becomes) ${REALLY}\b`) || said(String.raw`\b(?:they|it|this|that|all of it) (?:feels?|are|is|becomes?) ${REALLY}\b`) || said(String.raw`\byou (?:can )?feel (?:the |your )${things}\b(?! (?:loosen|go|fall|slip))`))
@@ -8743,7 +8743,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.95.9", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.96.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -8798,7 +8798,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.95.9", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.96.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -9038,8 +9038,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return result;
     });
     modApi2.hookFunction("ChatRoomCanBeLeashedBy", 10, (args, next) => {
-      const [source2, C] = args;
-      if (followActive && followTarget != null && source2 === followTarget && (C === Player || C?.IsPlayer?.()) && roomAllowsLeashing() && !isTrapped(C)) {
+      const [source3, C] = args;
+      if (followActive && followTarget != null && source3 === followTarget && (C === Player || C?.IsPlayer?.()) && roomAllowsLeashing() && !isTrapped(C)) {
         return true;
       }
       return next(args);
@@ -11833,6 +11833,62 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/on-now.ts
+  function registerOnNow(fn) {
+    source = fn;
+  }
+  function onNowList() {
+    try {
+      return source().filter((id) => typeof id === "string" && id.length <= MAX_ID).slice(0, MAX_ON_NOW);
+    } catch {
+      return [];
+    }
+  }
+  function readOnNow(raw) {
+    if (!Array.isArray(raw) || raw.length > MAX_ON_NOW) return null;
+    return raw.every((x) => typeof x === "string" && x.length <= MAX_ID) ? raw : null;
+  }
+  function shortLabel(label) {
+    return label.replace(/\s*\(.*$/, "").trim() || label;
+  }
+  function onNowChips(ids2, items) {
+    const byId = new Map(items.map((i) => [i.id, i]));
+    const releasesOf2 = (id) => items.filter((i) => i.release && i.releaseOf?.includes(id));
+    const bestRelease = (id) => releasesOf2(id).sort((a, b) => (a.releaseOf.length || 0) - (b.releaseOf.length || 0))[0];
+    const chips = [];
+    const seen4 = /* @__PURE__ */ new Set();
+    for (const id of ids2) {
+      let chip2 = null;
+      const rule = /^rule:(must|ban):(.+)$/.exec(id);
+      if (rule) {
+        const [, kind, word] = rule;
+        const release = bestRelease(kind === "must" ? "x-rule-must" : "x-rule-ban");
+        if (release)
+          chip2 = kind === "must" ? { label: `must say "${word}"`, phrase: `you don't have to say ${word} anymore`, release } : { label: `can't say "${word}"`, phrase: `you can say ${word} again`, release };
+      } else if (id === "mantra" || id.startsWith("mantra:")) {
+        const release = bestRelease("x-mantra");
+        if (release) chip2 = { label: "the mantra", phrase: release.phrase, release };
+      } else {
+        const what = byId.get(id);
+        const release = bestRelease(id);
+        if (what && release) chip2 = { label: shortLabel(what.label), phrase: release.phrase, release };
+      }
+      if (!chip2 || seen4.has(chip2.phrase)) continue;
+      seen4.add(chip2.phrase);
+      chips.push(chip2);
+    }
+    return chips;
+  }
+  var MAX_ON_NOW, MAX_ID, source;
+  var init_on_now = __esm({
+    "src/on-now.ts"() {
+      "use strict";
+      MAX_ON_NOW = 40;
+      MAX_ID = 60;
+      source = () => [];
+    }
+  });
+
   // src/session-view.ts
   function readGates(raw) {
     const list = (v) => Array.isArray(v) && v.length <= 64 && v.every((x) => typeof x === "string" && x.length <= 40) ? v : null;
@@ -11966,6 +12022,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         windowRemaining: Number(message.windowRemaining ?? 0),
         refusedReason: message.refusedReason || null,
         gates: readGates(message.gates),
+        onNow: readOnNow(message.onNow),
         receivedAt: Date.now()
       };
       views.set(sender, view);
@@ -11983,6 +12040,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_flavor();
       init_messaging();
       init_storage();
+      init_on_now();
       SKILL_ATTEMPT_CREDIT = 0.25;
       SKILL_SUCCESS_CREDIT = 1;
       views = /* @__PURE__ */ new Map();
@@ -12072,11 +12130,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function saveForReconnect() {
     persistState();
   }
+  function currentOnNow() {
+    return session.phase === "Hypnotized" ? onNowList() : null;
+  }
   function currentGates() {
     return session.phase === "Hypnotized" ? gateReport(getFeatures(), (key2) => session.hypnotistId != null && lastingRefusal(key2, session.hypnotistId) !== null) : null;
   }
   function heartbeat() {
-    if (session.phase === "Hypnotized" && session.hypnotistId != null && JSON.stringify(currentGates()) !== sentGates) pushUpdate();
+    if (session.phase === "Hypnotized" && session.hypnotistId != null && (JSON.stringify(currentGates()) !== sentGates || JSON.stringify(currentOnNow()) !== sentOnNow)) pushUpdate();
     else persistState();
   }
   function pushUpdate(refusedReason, ended) {
@@ -12084,6 +12145,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const now = Date.now();
     const gates = currentGates();
     sentGates = JSON.stringify(gates);
+    const onNow = currentOnNow();
+    sentOnNow = JSON.stringify(onNow);
     sendHiddenMessage(
       {
         type: "session-update",
@@ -12100,6 +12163,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         // Which suggestions would land, for the hypnotist's popup only (job4.md stage 4). Additive:
         // an older client ignores it. Permission names and "deeper" — never the depth itself.
         gates,
+        // What is on her (v1.96.0): ids only, for the chips that type a release. Additive.
+        ...onNow ? { onNow } : {},
         ...handingOver ? { handedOver: true } : {}
       },
       session.hypnotistId
@@ -13282,7 +13347,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       safewordByHypnotist(sender);
     });
   }
-  var PROMPT_TIMEOUT_MS, maxAttempts, COOLDOWN_MS, timeoutMinutes, sessionTimeoutMs, GENTLE_WAKE_MS, PULLBACK_PENALTY, PULLBACK_FLOOR, EXTEND_ASK_MS, SELF_WAKE_MAX_DEPTH, TRANCE_ABSENCE_GRACE_MS, INDUCTION_ABSENCE_GRACE_MS, PRESENCE_POLL_MS, RP_MIN_LENGTH, promptTimer, windowTimer, sessionTimer, cooldownTimer, extendAskUntil, extendTimer, risingTimer, rising, hypnotistGoneSince, handingOver, presenceTimer, sessionEndsAt, PERSIST_HEARTBEAT_MS, persistTimer, sentGates, testAllowed, counting, TRUST_LINE, DEEPEN_COOLDOWN_MS, struggleReporter, STRUGGLE_COOLDOWN_MS, COUNT_DOWN_BONUS, COUNT_DOWN_FIGHT_BONUS, COUNT_DOWN_REST_MS, countingDown;
+  var PROMPT_TIMEOUT_MS, maxAttempts, COOLDOWN_MS, timeoutMinutes, sessionTimeoutMs, GENTLE_WAKE_MS, PULLBACK_PENALTY, PULLBACK_FLOOR, EXTEND_ASK_MS, SELF_WAKE_MAX_DEPTH, TRANCE_ABSENCE_GRACE_MS, INDUCTION_ABSENCE_GRACE_MS, PRESENCE_POLL_MS, RP_MIN_LENGTH, promptTimer, windowTimer, sessionTimer, cooldownTimer, extendAskUntil, extendTimer, risingTimer, rising, hypnotistGoneSince, handingOver, presenceTimer, sessionEndsAt, PERSIST_HEARTBEAT_MS, persistTimer, sentGates, sentOnNow, testAllowed, counting, TRUST_LINE, DEEPEN_COOLDOWN_MS, struggleReporter, STRUGGLE_COOLDOWN_MS, COUNT_DOWN_BONUS, COUNT_DOWN_FIGHT_BONUS, COUNT_DOWN_REST_MS, countingDown;
   var init_session = __esm({
     "src/session.ts"() {
       "use strict";
@@ -13318,6 +13383,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_session_answers();
       init_session_odds();
       init_session_view();
+      init_on_now();
       PROMPT_TIMEOUT_MS = 6e4;
       maxAttempts = () => getMaxAttempts();
       COOLDOWN_MS = 10 * 6e4;
@@ -13350,6 +13416,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       PERSIST_HEARTBEAT_MS = 5e3;
       persistTimer = null;
       sentGates = "";
+      sentOnNow = "";
       testAllowed = /* @__PURE__ */ new Set();
       counting = null;
       TRUST_LINE = /\bi (?:really |truly |completely |fully |totally |do |still )?trust you\b/;
@@ -14649,7 +14716,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/planted.ts
   function registerPlantedSource(fn) {
-    source = fn;
+    source2 = fn;
   }
   function registerPlantedDescriber(fn) {
     describer = fn;
@@ -14658,7 +14725,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return describer(t);
   }
   function plantedEntriesFor(hypnotist) {
-    return source(hypnotist).slice(0, MAX_PLANTED_ENTRIES);
+    return source2(hypnotist).slice(0, MAX_PLANTED_ENTRIES);
   }
   function askPlanted(subject, now = Date.now()) {
     askedAt.set(subject, now);
@@ -14769,7 +14836,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     });
     return lines2;
   }
-  var PLANTED_ASK_MS, MAX_PLANTED_ENTRIES, source, describer, askedAt, answered, text, ORDINAL_UNITS, ORDINAL_TEENS, ORDINALS;
+  var PLANTED_ASK_MS, MAX_PLANTED_ENTRIES, source2, describer, askedAt, answered, text, ORDINAL_UNITS, ORDINAL_TEENS, ORDINALS;
   var init_planted = __esm({
     "src/planted.ts"() {
       "use strict";
@@ -14778,7 +14845,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       PLANTED_ASK_MS = 3e3;
       MAX_PLANTED_ENTRIES = 30;
-      source = () => [];
+      source2 = () => [];
       describer = (t) => ({ word: t.phrase, when: "", does: [], strength: "", once: !!t.oneShot, holding: false });
       askedAt = /* @__PURE__ */ new Map();
       answered = /* @__PURE__ */ new Set();
@@ -14993,7 +15060,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current4, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current4 = "1.95.9", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current4 = "1.96.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current4)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current4, lastSeen, freshInstall, dev);
@@ -23026,6 +23093,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_release_word();
       init_storage();
       init_compulsion_kinds();
+      init_on_now();
       init_trigger_words();
       init_trigger_words();
       REMEMBER_PATTERNS = [
@@ -23235,6 +23303,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
         },
         (key2) => holdables().some((h) => h.key === key2 && holdingNow(h))
       );
+      registerOnNow(() => [
+        .../* @__PURE__ */ new Set([...appliedSuggestions(), ...currentRules().map((r) => ruleActionId(r.kind, r.text)), ...currentMantra() ? ["mantra"] : []])
+      ]);
       registerSuggestionActions({
         describe: (id) => SUGGESTIONS.find((s) => s.id === id)?.examples[0],
         reapply: (id) => void SUGGESTIONS.find((s) => s.id === id)?.run(),
@@ -26625,7 +26696,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.9"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.96.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -26698,7 +26769,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.95.9"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.96.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -29945,7 +30016,7 @@ ${setAsText(set)}`;
     for (const e of events) noteActivity2(by, e);
     return events;
   }
-  function around2(source2, apply) {
+  function around2(source3, apply) {
     try {
       settleOutfit(Player?.MemberNumber ?? null);
     } catch (err) {
@@ -29953,7 +30024,7 @@ ${setAsText(set)}`;
     }
     const result = apply();
     try {
-      settleOutfit(typeof source2 === "number" && !isMe2(source2) ? source2 : null);
+      settleOutfit(typeof source3 === "number" && !isMe2(source3) ? source3 : null);
     } catch (err) {
       warn("outfit watch failed:", err);
     }
@@ -30434,10 +30505,10 @@ ${setAsText(set)}`;
   });
 
   // src/orgasm-seen.ts
-  function noteRealOrgasm(source2, now = Date.now()) {
+  function noteRealOrgasm(source3, now = Date.now()) {
     if (now - lastAt < SAME_ORGASM_MS) return false;
     lastAt = now;
-    log(`orgasm seen (${source2})`);
+    log(`orgasm seen (${source3})`);
     noteEndOrgasm();
     noteOwnOrgasm();
     return true;
@@ -31019,9 +31090,9 @@ ${setAsText(set)}`;
     const sorted = phrases.slice().sort((a, b) => b.phrase.length - a.phrase.length);
     let out = text2;
     for (const { phrase, strict } of sorted) {
-      const source2 = phrasePattern(phrase, strict);
-      if (!source2) continue;
-      out = out.replace(new RegExp(source2, "gi"), "...");
+      const source3 = phrasePattern(phrase, strict);
+      if (!source3) continue;
+      out = out.replace(new RegExp(source3, "gi"), "...");
     }
     return out;
   }
@@ -32465,7 +32536,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.95.9"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.96.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -32595,6 +32666,7 @@ ${setAsText(set)}`;
     const start = picking ? null : finishingStart();
     const band = picking ? null : getSessionView(who.id)?.depthBand ?? null;
     if (band) body3.appendChild(el3("div", "echs-pop-desc echs-pop-depth", `${who.name} is ${band}.`));
+    if (!picking && !start) onNowRow(body3, who, status);
     if (picking) {
     } else if (start) {
       const banner = el3("div", "echs-pop-finish", `Finishing: "${start.trimEnd()} \u2026". Click what they will do and it is added to the line. Greyed lines can't go in a trigger.`);
@@ -32952,6 +33024,20 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
       grid.appendChild(b);
     }
     return grid;
+  }
+  function onNowRow(body3, who, status) {
+    const ids2 = getSessionView(who.id)?.onNow;
+    if (!ids2?.length) return;
+    const chips = onNowChips(ids2, suggestCategories().flatMap((c) => c.items));
+    if (!chips.length) return;
+    const row = el3("div", "echs-pop-buttons echs-pop-quick echs-pop-onnow");
+    row.appendChild(el3("span", "echs-pop-keys-label", "On them now:"));
+    for (const c of chips) {
+      const b = makeSay(c.release, who.name, status, "ok")(c.phrase, `\u21BA ${c.label}`, "echs-pop-item echs-pop-say echs-pop-tile echs-pop-release");
+      b.title = `Click to type the release: "${c.phrase}"`;
+      row.appendChild(b);
+    }
+    body3.appendChild(row);
   }
   function quickLines(body3, who, status, gates) {
     const byId = new Map(suggestCategories().flatMap((c) => c.items).map((i) => [i.id, i]));
@@ -33686,6 +33772,7 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
       init_routine();
       init_storage();
       init_safeword_off();
+      init_on_now();
       POPUP_ID = "echs-popup";
       LAUNCHER_ID = "echs-popup-launcher";
       STYLE_ID2 = "echs-popup-style";
@@ -33944,7 +34031,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.95.9"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.96.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -33973,7 +34060,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.95.9"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.96.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -34109,14 +34196,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.95.9"})`);
+      info(`script loaded (v${"1.96.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.95.9",
+          version: "1.96.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -34379,10 +34466,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.95.9"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.96.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.95.9";
+    page2.__ECHS_LOADED__ = "1.96.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();
