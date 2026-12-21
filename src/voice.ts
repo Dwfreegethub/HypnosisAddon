@@ -3152,7 +3152,10 @@ registerTriggerHoldRelease(
 );
 // What is on her now, for her hypnotist's popup (v1.96.0, on-now.ts).
 // A rule is also in appliedSuggestions by its action id: one of each.
+// The trance's own holds first (v1.96.1, DW: "include what is holding them from the inductions"): the
+// trance itself, and held still while Cannot Move is on and she isn't walking.
 registerOnNow(() => [
+	...(isHypnotized() ? ["trance", ...(getFeatures().tranceCannotMove && !isWalkingTrance() ? ["trance-still"] : [])] : []),
 	...new Set([...appliedSuggestions(), ...currentRules().map((r) => ruleActionId(r.kind, r.text)), ...(currentMantra() ? ["mantra"] : [])]),
 ]);
 registerSuggestionActions({

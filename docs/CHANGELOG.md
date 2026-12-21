@@ -18,6 +18,16 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-20 (v1.96.1) — On them now: the trance's holds, no lag; Recent 9
+
+DW, trying v1.96.0: "include what is holding them from the inductions" (chose the trance's holds), "they seem to be one
+message behind", and "keep the last 9 recent ... keep it as it is now for on them now". The lag: popup.ts suggestKey left out
+onNow, so the tab redrew with the list only when something else in the key changed (the next line's gates); it is in the key
+now. Her side sends "trance" while under and "trance-still" while Cannot Move holds her and she isn't walking; on-now.ts
+gives them "in trance" (x-wake, "wake up") and "held still" (x-walk, "walk with me"), first in the row. storage.ts RECENT_MAX
+5 to 9. Offline playbot: a second update redrew the row with no other action; her onNow went [trance, trance-still] to
+[trance, kneel] after "walk with me".
+
 ### Added 2026-12-20 (v1.96.0) — "On them now": what holds her, a click types its release
 
 DW: "can we make it if you click on the effects on someone at the top type the default release"; there was no such list, and
