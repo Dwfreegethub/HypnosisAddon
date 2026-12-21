@@ -147,10 +147,24 @@ check("a command overrides the self-touch block (involuntary)", lastRun(), { act
 // "You cannot move" is a freeze WE applied; a command is involuntary, so it pierces our freeze
 // exactly as it pierces the self-touch block (DW: command always wins). A heavy item that
 // freezes her is physical and still refuses — hasOwnEffect tells the two apart.
+// Rule 2 (job19): her Trance Defaults are all off here, so each freeze is put on the way a player would.
+// 1. Said: "you cannot move" (movementRestriction on for this, off again after).
+storage.setFeature("movementRestriction", true);
+say("Missy, you cannot move.");
+check("(setup) the spoken freeze landed", effects.hasOwnEffect("Freeze"), true);
 reset();
-emoticon.Property.Effect = ["Freeze"]; realItemEffects = []; CharacterLoadEffect(Player); // OUR freeze
 say("Missy, touch your breasts.");
-check("our own freeze does NOT stop a command", lastRun(), { activity: "Caress", group: "ItemBreast" });
+check("our own freeze (said) does NOT stop a command", lastRun(), { activity: "Caress", group: "ItemBreast" });
+say("Missy, you can move again.");
+storage.setFeature("movementRestriction", false);
+// 2. Her trance default Cannot Move, on for this only.
+storage.setFeature("tranceCannotMove", true);
+session.forceTrance(HYP, 80);
+check("(setup) the trance default froze her", effects.hasOwnEffect("Freeze"), true);
+reset();
+say("Missy, touch your breasts.");
+check("our own freeze (trance default) does NOT stop a command", lastRun(), { activity: "Caress", group: "ItemBreast" });
+storage.setFeature("tranceCannotMove", false);
 
 reset();
 effects.removeEffect("Freeze"); // our own freeze off first: since v0.90.2 we hold a record of it, not only the item
