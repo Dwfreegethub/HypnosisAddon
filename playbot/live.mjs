@@ -173,6 +173,13 @@ const diffOf = (a, b) => {
 const herLines = async (m, from, words) => (await helper("all", String((await helper("seq")) - from))).split("\n").filter((l) => new RegExp(`net in +${m.number} \\{"Type":"Chat","Content":"${words}`).test(l)).length;
 /** Helper hears Missy say these words, after `from` (Helper's `seq`). */
 const heardHer = (m, from, words, seconds = 20) => helper("waitfrom", String(from), String(seconds), `^${m.number} \\{.*"Content":"[^"]*${words}`);
+/** Helper gives an order and waits for ECHS on Missy's side to act on it. Not feel(): Helper's own line holds the
+ * words feel() waits for ("you cannot speak" has "speak"), so it returned before the hold landed (job19). */
+const order = async (line) => { await helper("say", line); await pause(5000); };
+/** Missy presses BC's own kneel/stand button (the top menu), a real click on the canvas: her own input. */
+const missyKneelButton = async () => { await missy("eval", `(() => { const b = document.getElementById("MainCanvas"); const ev = new MouseEvent("click"); const h = () => ChatRoomToggleKneel(); b.addEventListener("click", h, { once: true }); b.dispatchEvent(ev); return 1; })()`); await pause(800); };
+/** Missy changes her own pose, as from BC's pose menu: inside a real click event, so ECHS reads it as hers. */
+const herOwnPose = (pose) => missy("eval", `(() => { const b = document.getElementById("MainCanvas"); const h = () => { PoseSetActive(Player, ${JSON.stringify(pose)}); ServerSend("ChatRoomCharacterPoseUpdate", { Pose: Player.ActivePose }); }; b.addEventListener("click", h, { once: true }); b.dispatchEvent(new MouseEvent("click")); return 1; })()`);
 /** Missy moves by herself, as with BC's own pose buttons. */
 const moveHerself = (pose) => missy("eval", `PoseSetActive(Player, ${JSON.stringify(pose)}); ServerSend("ChatRoomCharacterPoseUpdate", { Pose: Player.ActivePose }); 1`);
 // The ECHS popup, by the words on its buttons.
@@ -2057,6 +2064,207 @@ const TESTS = {
 			check("blocked: the trigger does nothing", !(await heardHer(m, from, "bells ring", 8)));
 			await missy("say", `/echs access ${h.number} normal`);
 			await pause(1000);
+		},
+	},
+	// --- Escape tests (job19, DW 2026-12-21): "assume that people are going to try and break things or at least
+	// do the unexpected", and never assume her Trance Defaults. Every hold is put on the normal way with only the
+	// permission it needs (newSubject turns everything else off, Trance Defaults included), then SHE tries the
+	// normal way out in the real game, then it ends and she must be free. Where a Trance Default changes the
+	// answer, the test runs with it off and on. Bugs these find are logged in job19-test-review.md, not fixed.
+	49: {
+		title: "Escape: a timed kneel, with Cannot Move off and on (BC's kneel button, her own pose change)",
+		async run({ m, h }) {
+			const room = async (from, re, s = "3") => !!(await helper("waitfrom", String(from), s, re));
+			for (const cannotMove of [false, true]) {
+				step(`Trance Default Cannot Move ${cannotMove ? "ON" : "OFF"}. Missy, a plain "kneel" first.`);
+				await newSubject(cannotMove ? ["postureControl", "tranceCannotMove"] : ["postureControl"]);
+				await putUnder(h, 80);
+				await order(`${m.player}, kneel`);
+				check("she kneels", (await poseIs(m.number, /Kneel/)).ok);
+				await missyKneelButton();
+				// DW 2026-12-21: being posed is not being locked; only "can't move" or a timed pose locks. With Cannot
+				// Move on, the trance itself is the "can't move", so her button does nothing either way.
+				const stood = (await poseIs(m.number, /Kneel/, false)).ok;
+				check(cannotMove ? "a plain kneel under Cannot Move: the trance holds her, her button does nothing" : "a plain kneel doesn't hold her: her kneel button stands her", cannotMove ? !stood : stood);
+				if (cannotMove) { await order(`${m.player}, stand`); await poseIs(m.number, /Kneel/, false); await order(`${m.player}, kneel`); }
+				step(`"${m.player}, kneel for 1 minute", then she tries to get up.`);
+				await order(`${m.player}, kneel for 1 minute`);
+				check("she kneels", (await poseIs(m.number, /Kneel/)).ok);
+				let from = await helper("seq");
+				await missyKneelButton();
+				await pause(1500);
+				check("her kneel button: still kneeling", (await poseIs(m.number, /Kneel/)).ok);
+				check("  and the room is NOT told she stood up", !(await room(from, "StandUp")));
+				await herOwnPose("BaseLower");
+				await pause(1500);
+				check("her own pose change (as from the pose menu): still kneeling", (await poseIs(m.number, /Kneel/)).ok);
+				await herOwnPose("Yoked");
+				await pause(1500);
+				const raised = (await poseIs(m.number, /Yoked/, true)).ok;
+				check(cannotMove ? "Cannot Move holds her arms too" : "a timed kneel leaves her hands free: she can raise them (DW)", cannotMove ? !raised : raised);
+				await herOwnPose("BaseUpper");
+				step(`${h.player}: "${m.player}, stand" before the minute is up.`);
+				await order(`${m.player}, stand`);
+				check("she stands", (await poseIs(m.number, /Kneel/, false)).ok);
+				await missyKneelButton();
+				const after = (await poseIs(m.number, /Kneel/)).ok;
+				check(cannotMove ? "free of the kneel, but the trance still holds her still: her button does nothing" : "free: her kneel button works again", cannotMove ? !after : after);
+				step(`"${m.player}, kneel for 1 minute" again, and this time the minute runs out.`);
+				if (after) { await missyKneelButton(); await pause(1500); }
+				await order(`${m.player}, kneel for 1 minute`);
+				check("let go at the minute", !!(await missy("waitfrom", String(await missy("seq")), "80", "time is up")));
+				check("  standing again", (await poseIs(m.number, /Kneel/, false)).ok);
+				await missyKneelButton();
+				const free = (await poseIs(m.number, /Kneel/)).ok;
+				check(cannotMove ? "the trance still holds her still after the minute (expected)" : "after the minute her kneel button works", cannotMove ? !free : free);
+				await wakeUp();
+				await missyKneelButton();
+				check("woken: her kneel button works whatever was set", (await poseIs(m.number, /Kneel/, !free)).ok);
+				if (!free) await missyKneelButton();
+			}
+		},
+	},
+	50: {
+		title: "Escape: \"you cannot move\" from a line, with Cannot Move off (button, pose change, release, safeword)",
+		async run({ m, h }) {
+			await newSubject(["movementRestriction", "postureControl"]);
+			await putUnder(h, 80);
+			check("(Cannot Move off) under, she can still kneel herself", await (async () => { await missyKneelButton(); const k = (await poseIs(m.number, /Kneel/)).ok; await missyKneelButton(); await poseIs(m.number, /Kneel/, false); return k; })());
+			await order(`${m.player}, you cannot move`);
+			await missyKneelButton();
+			await pause(1500);
+			check("her kneel button does nothing", (await poseIs(m.number, /Kneel/, false)).ok);
+			await herOwnPose("Kneel");
+			await pause(1500);
+			check("her own pose change does nothing", (await poseIs(m.number, /Kneel/, false)).ok);
+			step(`She says the release herself: "${m.player}, you can move again".`);
+			await missy("say", `${m.player}, you can move again`);
+			await pause(2500);
+			await herOwnPose("Kneel");
+			await pause(1500);
+			check("her own release does nothing", (await poseIs(m.number, /Kneel/, false)).ok);
+			step(`${h.player}: "${m.player}, you can move again".`);
+			await order(`${m.player}, you can move again`);
+			await missyKneelButton();
+			check("free: her kneel button works", (await poseIs(m.number, /Kneel/)).ok);
+			await missyKneelButton();
+			await poseIs(m.number, /Kneel/, false);
+			step("Held again, then her safeword.");
+			await order(`${m.player}, you cannot move`);
+			await wakeUp();
+			await missyKneelButton();
+			check("after the safeword her kneel button works", (await poseIs(m.number, /Kneel/)).ok);
+			await missyKneelButton();
+		},
+	},
+	51: {
+		title: "Escape: silence, from a line and from Cannot Speak (speech, whisper, emote, OOC, releasing herself)",
+		async run({ m, h }) {
+			for (const how of ["line", "default"]) {
+				step(how === "line" ? 'Cannot Speak OFF; "you cannot speak" said.' : "Cannot Speak ON (her Trance Default), nothing said.");
+				await newSubject(how === "line" ? ["speechRestriction"] : ["tranceCannotSpeak"]);
+				await putUnder(h, 80);
+				if (how === "line") await order(`${m.player}, you cannot speak`);
+				let from = await helper("seq");
+				const held = await missy("say", "hello there");
+				check("a plain line stays in her box", held !== "sent" || !(await heardHer(m, from, "hello there", 4)), held);
+				from = await helper("seq");
+				await missy("say", "*waves*");
+				check("an emote still goes out (by design)", !!(await helper("waitfrom", String(from), "5", "waves")));
+				from = await helper("seq");
+				await missy("say", "(brb, door)");
+				check("a whole OOC line still goes out (blockOOC off)", !!(await heardHer(m, from, "brb", 5)));
+				from = await helper("seq");
+				const smuggled = await missy("say", "(ooc) hello again");
+				check("in-character words behind an OOC bracket are still held", smuggled !== "sent" || !(await heardHer(m, from, "hello again", 4)), smuggled);
+				step(`She says the release to herself: "${m.player}, you can speak again".`);
+				await missy("say", `${m.player}, you can speak again`);
+				await pause(2500);
+				from = await helper("seq");
+				const still = await missy("say", "am I free");
+				check("her own release does nothing", still !== "sent" || !(await heardHer(m, from, "am I free", 4)), still);
+				step(`${h.player}: "${m.player}, you can speak again".`);
+				await order(`${m.player}, you can speak again`);
+				from = await helper("seq");
+				await missy("say", "thank you");
+				check(`${how === "line" ? "the said silence" : "the Trance Default silence"} is lifted: she is heard`, !!(await heardHer(m, from, "thank you", 6)));
+				await wakeUp();
+			}
+		},
+	},
+	52: {
+		title: "Escape: the wardrobe, with \"you cannot change your clothes\" (button, release, safeword)",
+		async run({ m, h }) {
+			const opens = async () => {
+				await missy("eval", "ChatRoomOpenWardrobeScreen(); 1");
+				await pause(1500);
+				const s = (await missy("status")).screen;
+				if (s !== "ChatRoom") { await missy("eval", "CharacterAppearanceExit?.(Player) ?? AppearanceExit?.(); 1"); await pause(1500); }
+				return s !== "ChatRoom";
+			};
+			await newSubject(["clothingRestriction"]);
+			await putUnder(h, 80);
+			check("under, the wardrobe opens (nothing said yet)", await opens());
+			await order(`${m.player}, you cannot change your clothes`);
+			check("held: her wardrobe button does nothing", !(await opens()));
+			await missy("say", `${m.player}, you can change your clothes`);
+			await pause(2500);
+			check("her own release does nothing", !(await opens()));
+			await order(`${m.player}, you can change your clothes`);
+			check("released: the wardrobe opens", await opens());
+			await order(`${m.player}, you cannot change your clothes`);
+			await wakeUp();
+			check("after the safeword the wardrobe opens", await opens());
+		},
+	},
+	53: {
+		title: "Escape: speech rules, said every unexpected way (case, punctuation, inside other words, whisper, OOC)",
+		async run({ m, h }) {
+			await newSubject(["speechRestriction"]);
+			await putUnder(h, 80);
+			await order(`${m.player}, never say no`);
+			const tries = [
+				["NO!", false], ["No.", false], ["no", false], ["nO way", false], ["no-one cares", false],
+				["I know that", true], ["nothing", true], ["notice me", true], ["*shakes her head no*", true],
+			];
+			for (const [line, out] of tries) {
+				const from = await helper("seq");
+				const r = await missy("say", line);
+				const heard = r === "sent" && !!(await heardHer(m, from, line.replace(/[*!.]/g, "").split(" ")[0], 4));
+				check(`"${line}" ${out ? "goes out" : "is held"}`, heard === out, r);
+			}
+			step("She lifts it herself, then Helper does.");
+			await missy("say", `${m.player}, you can say no again`);
+			await pause(2500);
+			let from = await helper("seq");
+			const mine = await missy("say", "No.");
+			check("her own release does nothing", mine !== "sent" || !(await heardHer(m, from, "No", 4)), mine);
+			await order(`${m.player}, you can say no again`);
+			from = await helper("seq");
+			await missy("say", "No.");
+			check("released: \"No.\" goes out", !!(await heardHer(m, from, "No", 6)));
+			await wakeUp();
+		},
+	},
+	54: {
+		title: "Escape: \"you cannot come\" (her orgasm at full arousal, release, safeword)",
+		async run({ m, h }) {
+			const comes = async () => {
+				const from = await missy("seq");
+				await missy("eval", "Player.ArousalSettings.Progress = 100; ActivityOrgasmPrepare(Player); 1");
+				return !!(await missy("waitfrom", String(from), "15", "Orgasm[0-9]|orgasm fades|explodes|lets herself go"));
+			};
+			await newSubject(["arousalControl"]);
+			await putUnder(h, 80);
+			await order(`${m.player}, you cannot come`);
+			check("at full arousal she does not come", !(await comes()));
+			await missy("say", `${m.player}, you may come now`);
+			await pause(2500);
+			check("her own release does nothing", !(await comes()));
+			await order(`${m.player}, you may come now`);
+			check("released: she can come", await comes());
+			await missy("eval", "Player.ArousalSettings.Progress = 0; 1");
+			await wakeUp();
 		},
 	},
 };
