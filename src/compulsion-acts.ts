@@ -249,7 +249,7 @@ const CLOTHING_ACTS: CompulsionAct[] = [
 export const COMPULSION_ACTS: CompulsionAct[] = [
 	// Poses (v1.19.7) first: "pulls your arms behind your back" is not the hair pull.
 	...POSE_ACTS,
-	{ key: "kiss", label: "kisses you", base: "kiss you", verb: String.raw`(?:kiss|kisses|pecks?)`, activities: ["Kiss", "FrenchKiss", "PoliteKiss", "GaggedKiss"] },
+	{ key: "kiss", label: "kisses you", base: "kiss you", verb: String.raw`(?:kiss|kisses|pecks?)`, activities: ["Kiss", "FrenchKiss", "PoliteKiss", "GaggedKiss", "GagKiss"] },
 	{
 		key: "touch",
 		label: "touches you",

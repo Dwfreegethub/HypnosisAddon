@@ -126,6 +126,11 @@ declare function ActivityGetGroupOrMirror(family: string, groupName: string): an
 // Activity.js — the list of activities currently ALLOWED on a group, already filtered by
 // distance, chastity, access, gag/bondage prerequisites and BC's own permissions. We ask this
 // so "impossible while bound" costs us nothing. Returns ItemActivity[] ({ Activity, Group }).
+declare function ActivityPossibleOnGroup(C: any, groupName: string): boolean;
+declare function ActivityCheckPermissions(activity: any, C: any, onOther: boolean): boolean;
+declare function ActivityCheckPrerequisite(prereq: string, acting: any, acted: any, group: any): boolean;
+declare function AssetGetActivity(family: string, name: string): any;
+declare function InventoryIsBlockedByDistance(C: any): boolean;
 declare function ActivityAllowedForGroup(character: any, groupName: string): any[];
 declare function ActivityEffect(source: any, target: any, activity: any, group: string, count?: number, asset?: any): void;
 // Activity.js — PERFORM an activity: runs arousal + progress and sends the room's Type:"Activity"

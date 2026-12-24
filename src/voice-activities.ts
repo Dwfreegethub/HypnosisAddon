@@ -2,6 +2,7 @@
 // else, through BC's own ActivityRun.
 // Split out of voice.ts (v1.29.7); it imports nothing from voice.ts directly, so voice.ts can never be half-loaded when it runs.
 
+import { failedTry, failedActivity, OBSTACLE_WORDS, type Obstacle } from "./failed-try";
 import { log } from "./log";
 import { displayNameOf } from "./names";
 import { heldByUs } from "./effects";
@@ -283,6 +284,48 @@ function runCommandedActivity(activityName: string, groupNames: string[], target
 	return null;
 }
 
+/** A kiss that a gag is in the way of (v1.101.0, DW): BC's own kisses for that, hers through her gag, or on the
+ * other's. Real activities, so they count as a kiss for whoever gets one. */
+const GAG_KISSES = ["GaggedKiss", "GagKiss"];
+const KISSES = /^(?:Kiss|FrenchKiss|PoliteKiss)$/;
+function runOnOther(activity: string, groups: string[], target: any, tool?: PenetrateTool): string | null {
+	const landed = runCommandedActivity(activity, groups, target, tool);
+	if (landed || !KISSES.test(activity)) return landed;
+	for (const kiss of GAG_KISSES) {
+		const at = runCommandedActivity(kiss, groups, target);
+		if (at) return at;
+	}
+	return null;
+}
+
+/** What a trigger's move is called when she can't do it, and where. Null: nothing to try. */
+function failedAct(cmd: { activity: string; groups: string[]; word?: string }): Obstacle | null {
+	return failedActivity(cmd.activity, Player, cmd.groups, { verb: activityWord(cmd.activity), part: cmd.word });
+}
+function failedBare(key: string): Obstacle | null {
+	const act = BARE_ACTS.find((a) => a.key === key);
+	// A sound that needs a gag, or a struggle with nothing to struggle against, is no obstacle of hers.
+	if (!act || act.gagged || key === "struggle") return null;
+	for (const [activity, group] of act.tries) {
+		const what = failedAct({ activity, groups: [group] });
+		if (what) return what;
+	}
+	return null;
+}
+/** The same for a trigger's stored move (trigger-actions.ts), after performActivityAction said no. */
+export function failActivityAction(fullId: string): void {
+	const id = parseActId(fullId).base;
+	if (id === "act:vague") return;
+	if (id === "act:genital") failedAct({ activity: "MasturbateHand", groups: ["ItemVulva"], word: "sex" });
+	else if (id === "act:sip") failedActivity("SipItem", Player, ["ItemMouth"], { verb: "take a sip" });
+	else if (id.startsWith("act:bare:")) failedBare(id.slice("act:bare:".length));
+	else {
+		const [, activity, word] = id.split(":");
+		if (activity) failedAct({ activity, groups: partGroups(word), word });
+	}
+}
+const triedAnd = (what: Obstacle | null): string => (what ? ` They tried: ${OBSTACLE_WORDS[what]}.` : "");
+
 /** Replay a compelled-activity trigger action (an `act:` id from activityActionId). Returns
  * whether it landed. Used only by a FIRING trigger — the live command path builds its own cmd
  * and reports to the hypnotist; here there is no hypnotist to nudge, so a vague one just wanders
@@ -378,6 +421,7 @@ export function handleActivityCommand(sender: number, content: string): boolean 
 	// real bondage/chastity regardless of this check.
 	if (Player?.HasEffect?.("Freeze") && !heldByUs("Freeze")) {
 		tellHypnotist(sender, "[command] Refused — a restraint has them frozen; they cannot move to.");
+		failedTry("frozen", "frozen");
 		return true;
 	}
 
@@ -395,7 +439,7 @@ export function handleActivityCommand(sender: number, content: string): boolean 
 				act.gagged ? "BC only makes that sound through a gag, and they aren't wearing one that does"
 				: cmd.key === "struggle" ? "there is nothing tying their arms or legs to struggle against"
 				: "something holding them won't let them";
-			tellHypnotist(sender, `[command] It won't land right now: ${why}.`);
+			tellHypnotist(sender, `[command] It won't land right now: ${why}.${triedAnd(failedBare(cmd.key))}`);
 			return true;
 		}
 		tellPlayer("Your body does it without waiting for you to decide.");
@@ -405,7 +449,7 @@ export function handleActivityCommand(sender: number, content: string): boolean 
 	}
 	if (cmd.kind === "sip") {
 		if (!runCommandedActivity("SipItem", ["ItemMouth"])) {
-			tellHypnotist(sender, "[command] They can't take a sip right now: nothing to drink in their hand, their hands bound, or their mouth blocked.");
+			tellHypnotist(sender, "[command] They can't take a sip right now: nothing to drink in their hand, their hands bound, or their mouth blocked." + triedAnd(failedActivity("SipItem", Player, ["ItemMouth"], { verb: "take a sip" })));
 			return true;
 		}
 		tellPlayer("You lift your drink and sip before you've thought about it.");
@@ -417,7 +461,7 @@ export function handleActivityCommand(sender: number, content: string): boolean 
 	const groups = cmd.kind === "genital" ? ["ItemVulva"] : partGroups(cmd.word);
 	const landed = runCommandedActivity(activity, groups);
 	if (!landed) {
-		tellHypnotist(sender, `[command] "${activityWord(activity)}" won't land there right now — bound, out of reach, or not somewhere it works.`);
+		tellHypnotist(sender, `[command] "${activityWord(activity)}" won't land there right now — bound, out of reach, or not somewhere it works.${triedAnd(failedAct({ activity, groups, word: cmd.kind === "genital" ? "sex" : cmd.word }))}`);
 		return true;
 	}
 	tellPlayer("Your body does it without waiting for you to decide.");
@@ -710,6 +754,7 @@ export function handleTargetedActivityCommand(sender: number, content: string): 
 	// Same rule as the self grammar: OUR freeze yields to a command, a real restraint does not.
 	if (Player?.HasEffect?.("Freeze") && !heldByUs("Freeze")) {
 		tellHypnotist(sender, "[command] Refused — a restraint has them frozen; they cannot move to.");
+		failedTry("frozen", "frozen");
 		return true;
 	}
 	if (cmd.unknownPart) {
@@ -723,8 +768,14 @@ export function handleTargetedActivityCommand(sender: number, content: string): 
 		return true;
 	}
 	const groups = partGroups(word);
-	const landed = itemPermissionBlocks(target) ? null : runCommandedActivity(cmd.activity, groups, target, cmd.tool);
+	const landed = itemPermissionBlocks(target) ? null : runOnOther(cmd.activity, groups, target, cmd.tool);
 	if (!landed) {
+		// Something of hers in the way: she tries (v1.101.0). Not on someone who doesn't allow items or touches.
+		const what = itemPermissionBlocks(target) ? null : failedActivity(cmd.activity, target, groups, { verb, who: displayNameOf(target) });
+		if (what) {
+			tellHypnotist(sender, `[command] "${verb}" didn't land.${triedAnd(what)}`);
+			return true;
+		}
 		// Her own state, so said whoever it was aimed at (v1.16.17, DW: no strap-on, declined).
 		if (cmd.activity.startsWith("Penetrate") && !wearsPenetrateItem(cmd.tool)) {
 			tellHypnotist(
@@ -765,7 +816,7 @@ export function handleTargetedActivityCommand(sender: number, content: string): 
 		cmd.times,
 		() => {
 			const there = roomOthers().find((c) => c.MemberNumber === member);
-			return !!there && !itemPermissionBlocks(there) && runCommandedActivity(cmd.activity, groups, there, cmd.tool) != null;
+			return !!there && !itemPermissionBlocks(there) && runOnOther(cmd.activity, groups, there, cmd.tool) != null;
 		},
 		() => (member === sender && isSessionActiveWith(sender)) || !!getFeatures().compelTouchOthers,
 	);

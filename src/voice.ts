@@ -224,6 +224,7 @@ import { forgetReleaseWord, listReleaseWords, setReleaseWord } from "./storage";
 import { compulsionKind, comesUp, emotedText, type OwnKind, type ParsedCondition, type PersonKind, type TriggerCondition } from "./compulsion-kinds";
 
 import { veiledBy } from "./suppression";
+import { failedSuggestion, couldNot, triedWhy } from "./failed-try";
 import { registerOnNow, landing, lineMissed } from "./on-now";
 import { heldNow } from "./held";
 import { holdPoseUntil, endPoseHold } from "./poses";
@@ -2342,7 +2343,7 @@ function fireTrigger(trigger: Trigger, speaker: number): void {
 			// A word someone said aloud was aimed at her, so the room may watch her try. A compulsion
 			// goes off with nobody asking, as often as people come and go (easy, 2026-11-01).
 			if (outcome === "pose-blocked" && trigger.fireOn) tellPoseRefused(trigger);
-			else announce(outcome);
+			else if (trigger.fireOn || !failedSuggestion(id, outcome)) announce(outcome);
 		});
 	}
 	log(
@@ -4105,7 +4106,7 @@ function landOrder(sender: number, line: string): void {
 	}
 	clearOutfitResult(sender);
 	const outcome = suggestion.run(sender) || id;
-	if (outcome !== id) tellHypnotist(sender, `[suggestion] "${id}" matched but did not land: ${outcome}.`);
+	if (outcome !== id) tellHypnotist(sender, `[suggestion] "${id}" matched but did not land: ${outcome}.${triedWhy(outcome)}`);
 	else noteLanded(sender);
 	// A PARTIAL SUCCESS IS ITS OWN OUTCOME TOO. The broad awareness line applies whichever of
 	// its three categories are permitted and deep enough, and used to say nothing about the
@@ -4124,7 +4125,8 @@ function landOrder(sender: number, line: string): void {
 		}
 	}
 	reportOutfit(sender);
-	announce(outcome);
+	// Something she wears stops her: she tries (v1.101.0, failed-try.ts).
+	if (!failedSuggestion(id, outcome)) announce(outcome);
 	// Tracked AFTER it runs, so "that will stay with you" has something to point at. A
 	// release both un-tracks the restriction and lets go of it if it was being carried.
 	if (suggestion.release) {
@@ -4141,6 +4143,9 @@ function landOrder(sender: number, line: string): void {
 				dropCarried(c);
 			}
 		}
+	} else if (couldNot(outcome)) {
+		// She only tried: nothing is on her to show or to make stay (v1.101.0).
+		log(`"${id}" not kept: ${outcome}`);
 	} else if (!HEARING_IDS.includes(id) && !FACE_IDS.includes(id) && !FORGET_IDS.includes(id)) {
 		noteApplied(id);
 	}

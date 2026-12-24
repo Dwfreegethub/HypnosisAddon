@@ -13,6 +13,14 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.101.0 · 24 December 2026
+
+- **She tries, and can't:** told to do something that what she is wearing makes impossible, she now makes a failed attempt that the room can see, different for each kind of order: standing up, a pose, touching herself, reaching for someone, undressing. Before, touch orders did nothing visible.
+- **It builds:** give the same order again within a few minutes and she tries harder, then desperately, and by the fourth time she only whimpers. She blushes and looks frustrated for a few seconds each time. At most one attempt every 10 seconds.
+- **A gagged kiss is a kiss:** told to kiss someone while gagged, she gives them the game's own gagged kiss, and it counts as a kiss for *"when anyone kisses you"*.
+- The hypnotist is told in plain words what stopped it, and a pose she couldn't get into is no longer listed under *On them now*.
+- A failed attempt counts for nothing else. If she hasn't allowed something, or the other person hasn't, no attempt is shown. With your reactions hidden from the room, only you see it.
+
 ## v1.100.0 · 24 December 2026
 
 - **Whenever you struggle:** a new compulsion. *"Missy, whenever you struggle, you will moan"* (or *thrash*, *fight your bonds*, *try to escape*). It goes off however she struggles: the Struggle and Thrash activities, the struggle mini-game, picking a lock, or *Struggle in chat room*. Once when she really starts, then about every 30 seconds while she keeps at it.

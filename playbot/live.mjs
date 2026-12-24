@@ -2700,6 +2700,42 @@ const TESTS = {
 			await wakeUp();
 		},
 	},
+	67: {
+		title: "What she can't do, she tries: a failed attempt, the building, and a gagged kiss that is a real one (v1.101.0)",
+		async run({ m, h }) {
+			/** What the room (Helper) sees of one order, or "". */
+			const seen = async (line, re, seconds = 6) => { const from = await helper("seq"); await helper("say", line); return (await helper("waitfrom", String(from), String(seconds), re)) || ""; };
+			await newSubject(["postureControl", "compelActivity", "compelTouchOthers", "undressControl"]);
+			await putUnder(h, 80);
+			await tie(helper, m.number, "ItemArms", "LeatherArmbinder");
+			await pause(2500);
+			let got = await seen(`${m.player}, touch your breasts`, "(fingers twitch|tries to reach)[^\"]*breasts");
+			check("bound: the room sees her try to touch herself", !!got, got);
+			const blush = await missy("eval", `String(InventoryGet(Player, "Blush")?.Property?.Expression)`);
+			check("  she blushes with it", /Low|Medium|High/.test(blush), blush);
+			got = await seen(`${m.player}, touch your breasts`, "fingers|squirms|pulls hard", 4);
+			check("  said again at once: no second try", !got, got);
+			await pause(9000);
+			got = await seen(`${m.player}, touch your breasts`, "(squirms, trying|pulls hard, fingers)[^\"]*breasts");
+			check("  again after 10 seconds: harder", !!got, got);
+			await pause(10500);
+			check("  her face went back by itself", /undefined|null/.test(await missy("eval", `String(InventoryGet(Player, "Eyebrows")?.Property?.Expression)`)));
+			got = await tell(`${m.player}, spank me`, "They tried: their arms or hands are bound");
+			check("a spank, bound: the hypnotist is told why", !!got, got);
+			await pause(10500);
+			got = await seen(`${m.player}, strip`, "fumbles at|starts to undo something");
+			check("strip, bound: she fumbles", !!got, got);
+			await tie(helper, m.number, "ItemMouth", "BallGag");
+			await pause(2500);
+			got = await seen(`${m.player}, kiss me`, "GaggedKiss");
+			check("gagged: a real gagged kiss", !!got, got);
+			await pause(8500);
+			got = await seen(`${m.player}, lick my neck`, "only the gag gets there|no use to");
+			check("a lick, gagged: only a try", !!got, got);
+			await missy("eval", `for (const g of ["ItemArms", "ItemMouth"]) InventoryRemove(Player, g); ChatRoomCharacterUpdate(Player); 1`);
+			await wakeUp();
+		},
+	},
 };
 
 // --- running them ------------------------------------------------------------------------------------

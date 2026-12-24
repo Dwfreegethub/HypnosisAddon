@@ -21,6 +21,7 @@ Everything else in the add-on **stops** the subject from doing something. This m
 * **[Taking a Sip](#taking-a-sip)**
 * **[Moving and Sounds](#moving-and-sounds)**
 * **[What Can Refuse an Action](#what-can-refuse-an-action)**
+* **[She Tries, and Can't](#she-tries-and-cant)**
 * **[Touching Someone Else](#touching-someone-else)**
 * **[Storing in a Trigger](#storing-in-a-trigger)**
 * **[What the Players See](#what-the-players-see)**
@@ -150,6 +151,17 @@ Since v1.16.5. Each is the game's own action, done by her, under **Made to Act**
 A **real** physical restraint that immobilizes her or a **real** chastity lock will still stop the action. The rule is simple: if the barrier belongs to ECHS, the hypnotist can command through it; if the barrier belongs to native BC items, it stands.
 
 This allows classic hypnotic tropes to work seamlessly: *"you cannot touch yourself"* and *"touch your breasts"* can coexist. The block binds her conscious will, while the direct suggestion bypasses volition entirely.
+
+### She Tries, and Can't
+
+Since v1.101.0. When something she is wearing, or a pose she is locked in, makes an order impossible, she makes a failed attempt, and the room sees it: *"Missy's fingers twitch toward her breasts and stop short."* Poses and undressing do it too.
+
+* **It builds.** The same order again within 3 minutes: she tries harder, then desperately, and from the fourth time she only whimpers. She blushes and looks frustrated for a few seconds.
+* **At most one every 10 seconds**, however often she is told. The hypnotist is still told privately what is in the way.
+* **A gagged kiss is a kiss.** Told to kiss someone while gagged, she gives them the game's own gagged kiss. A lick or a bite she can only try. A cuddle needs no free hands in Bondage Club, so that she can still do.
+* **It counts for nothing else:** no arousal, and it sets off no compulsion.
+* **Not allowed is not a try.** If she or the other person hasn't allowed it, nothing is shown.
+* With her reactions hidden from the room, only she sees the attempt. A compulsion that can't happen shows the room nothing either.
 
 ---
 
