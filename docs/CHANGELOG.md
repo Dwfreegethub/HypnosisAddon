@@ -18,6 +18,21 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-24 (v1.100.0) — "Whenever you struggle" (job18 item 14)
+
+DW: "the same compulsion should act on all of them". One kind, `struggle`, set off by (R134):
+
+- the activities StruggleArms and StruggleLegs, by her own hand (selftouch.ts, so never one ECHS had her do: "whenever
+  you struggle, struggle" can't loop);
+- the mini-game on her own item, lock picking and loosening too (struggle-watch.ts). It counts as BC's shock items count
+  it: struggled at least once and past 3%, or a pick tried. Opening and closing the window is nothing;
+- "Struggle in chat room", as it starts. The shock items and LSCG's tamper-proof don't watch that one.
+
+DW's pacing: once when she really starts (at most every 15 seconds), then again every 30 while she keeps at it. In the
+mini-game that means pressing; the chat room bar runs by itself, so there it stops once she is away from the keyboard.
+Not counted (DW): what comes off freely (BC's own `autoStruggle` test in DialogStruggleStart), putting something on,
+someone else's item. It only watches; no struggle is stopped or made harder.
+
 ### Added 2026-12-24 (v1.99.0) — The popup's whisper switch (job18 item 3)
 
 DW: "only the whisper switch. I want all commands to go through some form of chat". So send on click is dropped: a

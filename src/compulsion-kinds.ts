@@ -50,13 +50,15 @@ interface Asks {
 	 * "… kiss Rei's neck", "… touch yourself". `whom` as said; "yourself" is herself. */
 	does: { whom: string; act: string; part?: string; sometimes?: true };
 	emote: { who: string; gesture: string };
+	/** v1.100.0 (DW job18 item 14): she struggles, any way there is (struggle-watch.ts). */
+	struggle: {};
 	/** v1.82.0 (DW job17 item 13): something she has on, worn-states.ts: a state ("blind"), "tag:pet" or
 	 * "item:leather collar"; `off`: when it comes off. */
 	worn: { worn: string; off: boolean };
 }
 export type CompulsionKind = keyof Asks;
 /** The kinds she sets off herself, but for "does" (voice.ts noteOwnAct, which has its own limits). */
-export type OwnKind = "enter" | "orgasm" | "say" | "back";
+export type OwnKind = "enter" | "orgasm" | "struggle" | "say" | "back";
 /** The kinds a person sets off. */
 export type PersonKind = { [K in CompulsionKind]: Asks[K] extends { who: string } ? K : never }[CompulsionKind];
 
@@ -261,6 +263,20 @@ const COND_ENTER_ANY = new RegExp(String.raw`\b${COND_LEAD} ${ENTER_VERB} (?:(?:
 const COND_ENTER_NAMED = new RegExp(String.raw`\b${COND_LEAD} ${ENTER_VERB} (?:the room |a room )?(?:called |named )?([a-z0-9][a-z0-9 ]*?)${UNTIL_REST}`);
 const COND_ORGASM = new RegExp(
 	String.raw`\b${COND_LEAD} you (?:cum|climax|orgasm|have (?:an |your )?(?:orgasm|climax)|come(?! (?:back|in|into|here|to|out|over|down|up|with|across|along|closer|near|and|online|on ?line)\b))\b`,
+);
+// Struggling (v1.100.0): the activities, the mini-game and the chat room one are all the same cue. "Struggle to
+// speak" is not one of them, nor is getting out of bed.
+const HER_BONDS = String.raw`(?:it|them|these|those|(?:your|the|my|these|those) (?:own )?(?:[a-z]+ )?(?:bonds?|bindings?|bondage|restraints?|ropes?|cuffs?|chains?|straps?|shackles?|manacles?|ties|knots|gag|collar|harness|corset|armbinder|straitjacket|belt|locks?|hood|blindfold|mask|mittens?|cage|stocks|cross|bed|frame|suit|box))`;
+const COND_STRUGGLE = new RegExp(
+	String.raw`\b${COND_LEAD} you (?:(?:start|begin|are|try) (?:to )?)?(?:` +
+		[
+			String.raw`struggl(?:e|ing) to (?:get|break|be) (?:free|loose|out(?: of ${HER_BONDS})?)`,
+			String.raw`struggl(?:e|ing) to escape(?: ${HER_BONDS})?`,
+			String.raw`(?:struggl(?:e|ing)(?! to\b)|thrash(?:ing)?(?: (?:around|about))?)(?: (?:against|in|with|out of|from|at) (?:me|${HER_BONDS}))?`,
+			String.raw`(?:fight(?:ing)?(?: against)?|pull(?:ing)? (?:at|against)|test(?:ing)?|escap(?:e|ing)(?: from)?) ${HER_BONDS}`,
+			String.raw`(?<=try to )(?:escape|(?:get|break|wriggle|slip) (?:free|loose|out(?: of ${HER_BONDS}|(?! of\b)))|remove ${HER_BONDS}|(?:take|get) ${HER_BONDS} off)`,
+		].join("|") +
+		String.raw`)\b`,
 );
 const COND_SAY = new RegExp(String.raw`\b${COND_LEAD} you (?:say|utter|use the words?|speak the words?) (?:the words? |the phrase )?([a-z0-9][a-z0-9 ]*?)${UNTIL_REST}`);
 /** What a room or a word may not be: it names nothing ("when you join us", "whenever you say anything"). */
@@ -492,6 +508,24 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 		own: true,
 		// So "whenever you orgasm, cum for me" can't run on and on.
 		restMs: 60_000,
+	}),
+	kindOf({
+		kind: "struggle",
+		fields: {},
+		read: (text) => clause<"struggle">(COND_STRUGGLE, text, () => ({})),
+		keep: () => ({}),
+		says: (_c, { subject }) => `when ${subject} struggle`,
+		popup: [
+			{
+				id: "struggle",
+				label: "whenever you struggle, … (or thrash, or try to get something off)",
+				phrase: "whenever you struggle, ",
+				finish: "what they will do. Any way of struggling counts, lock picking too; not taking off what they simply can. About every 30 seconds while they keep at it",
+				sample: "whenever you struggle, you will kneel",
+			},
+		],
+		own: true,
+		restMs: 15_000,
 	}),
 	kindOf({
 		kind: "say",

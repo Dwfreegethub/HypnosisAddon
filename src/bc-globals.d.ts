@@ -197,6 +197,15 @@ declare const CurrentTime: number;
 declare function CharacterLoadSimple(characterId: string): any;
 declare function CharacterRefresh(character: any, push?: boolean, refreshDialog?: boolean): void;
 /** BC R132 Pose.js: how a pose change may happen. NEVER = 0 draws the kneel button "Blocked". */
+// Struggling (R134 Struggle.js, ChatRoom.js), for struggle-watch.ts.
+declare const StruggleProgress: number;
+declare const StruggleProgressAuto: number;
+declare const StruggleProgressStruggleCount: number;
+declare const StruggleProgressCurrentMinigame: string;
+declare const StruggleLockPickProgressCurrentTries: number;
+declare const StruggleLockPickSet: boolean[] | null | undefined;
+declare const ChatRoomStruggleData: any;
+declare function StruggleStrengthGetDifficulty(C: any, PrevItem: any, NextItem: any): { auto: number; timer: number; difficulty: number };
 declare const PoseChangeStatus: { NEVER: 0; NEVER_WITHOUT_AID: 1; ALWAYS_WITH_STRUGGLE: 2; ALWAYS: 3 };
 // Character.js — rebuilds the cached C.Effect array from the character's appearance (via
 // CharacterGetEffects). HasEffect and ActivityOrgasmPrepare read that CACHE, so after we splice
@@ -229,6 +238,7 @@ declare function ChatRoomSendEmote(message: string): void;
 declare function InventoryRemove(character: any, assetGroup: string, refresh?: boolean): void;
 declare function InventoryGet(character: any, assetGroup: string): any;
 // R134 Inventory.js: does the item (with its current option) carry this effect.
+declare function DialogCanUnlock(C: any, item: any): boolean;
 declare function InventoryItemHasEffect(item: any, effect?: string, checkProperties?: boolean): boolean;
 // R133 Character.js: "Eyes" sets both eyes (it recurses into Eyes2); refuses an expression the group
 // does not allow. See eyes.ts.

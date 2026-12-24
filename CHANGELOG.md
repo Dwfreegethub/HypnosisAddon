@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.100.0 · 24 December 2026
+
+- **Whenever you struggle:** a new compulsion. *"Missy, whenever you struggle, you will moan"* (or *thrash*, *fight your bonds*, *try to escape*). It goes off however she struggles: the Struggle and Thrash activities, the struggle mini-game, picking a lock, or *Struggle in chat room*. Once when she really starts, then about every 30 seconds while she keeps at it.
+- Taking off something she simply can, putting something on, and freeing someone else don't count.
+
 ## v1.99.0 · 24 December 2026
 
 - **Whisper switch:** on the popup's Suggestions and Triggers tabs. Turn it on and the lines you click are typed as whispers, so only the person you are hypnotizing sees them. As always, nothing is sent until you press Enter.

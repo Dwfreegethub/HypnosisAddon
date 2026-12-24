@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.99.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.100.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -575,9 +575,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const s = matchStrip(rest);
       if (s) return s;
     }
-    const look = LOOK_LEAD.exec(line);
-    if (look) {
-      const s = matchStrip(look[1].trim());
+    const look2 = LOOK_LEAD.exec(line);
+    if (look2) {
+      const s = matchStrip(look2[1].trim());
       if (s) return s;
     }
     return matchBind(line, rest);
@@ -3295,7 +3295,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
     }
   }
-  var kindOf, wornWas, wornFiredAt, WORN_REST_MS, MAX_WAKE_DELAY_MS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, OFTEN_MIN_MS, OFTEN_MAX_MS, OFTEN_RANGES, COND_OFTEN_NUM, COND_OFTEN_ONE, COND_OFTEN_FEW, COND_OFTEN_SO, COND_WAKE_NOW, COND_LOGIN, COND_BACK, WHO, COND_ARRIVE, COND_LEAVE, COND_SPEAK, COND_ACTS, SELF_WATCH, DOES_ACTS, NO_TOUCH, PART_WORD, DOES_LEAD, WHOM, STRAP_WORDS, COND_DOES, doing, doingTo, possessive, isPart, UNTIL_REST, ENTER_VERB, COND_ENTER_ANY, COND_ENTER_NAMED, COND_ORGASM, COND_SAY, NOT_A_NAME, wordKey, roomKey, titled, MAX_OWN_WORDS, NOT_GESTURE, COND_EMOTE_OBJ, BARE_GESTURES, COND_EMOTE_BARE, EMOTE_FILLER, gestureWords, third, isPositive, WATCHED, pick, COMPULSION_KINDS, MAX_NTH, SOMETIMES_CHANCE, COMPULSION_STARTS;
+  var kindOf, wornWas, wornFiredAt, WORN_REST_MS, MAX_WAKE_DELAY_MS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, OFTEN_MIN_MS, OFTEN_MAX_MS, OFTEN_RANGES, COND_OFTEN_NUM, COND_OFTEN_ONE, COND_OFTEN_FEW, COND_OFTEN_SO, COND_WAKE_NOW, COND_LOGIN, COND_BACK, WHO, COND_ARRIVE, COND_LEAVE, COND_SPEAK, COND_ACTS, SELF_WATCH, DOES_ACTS, NO_TOUCH, PART_WORD, DOES_LEAD, WHOM, STRAP_WORDS, COND_DOES, doing, doingTo, possessive, isPart, UNTIL_REST, ENTER_VERB, COND_ENTER_ANY, COND_ENTER_NAMED, COND_ORGASM, HER_BONDS, COND_STRUGGLE, COND_SAY, NOT_A_NAME, wordKey, roomKey, titled, MAX_OWN_WORDS, NOT_GESTURE, COND_EMOTE_OBJ, BARE_GESTURES, COND_EMOTE_BARE, EMOTE_FILLER, gestureWords, third, isPositive, WATCHED, pick, COMPULSION_KINDS, MAX_NTH, SOMETIMES_CHANCE, COMPULSION_STARTS;
   var init_compulsion_kinds = __esm({
     "src/compulsion-kinds.ts"() {
       "use strict";
@@ -3370,6 +3370,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
       COND_ENTER_NAMED = new RegExp(String.raw`\b${COND_LEAD} ${ENTER_VERB} (?:the room |a room )?(?:called |named )?([a-z0-9][a-z0-9 ]*?)${UNTIL_REST}`);
       COND_ORGASM = new RegExp(
         String.raw`\b${COND_LEAD} you (?:cum|climax|orgasm|have (?:an |your )?(?:orgasm|climax)|come(?! (?:back|in|into|here|to|out|over|down|up|with|across|along|closer|near|and|online|on ?line)\b))\b`
+      );
+      HER_BONDS = String.raw`(?:it|them|these|those|(?:your|the|my|these|those) (?:own )?(?:[a-z]+ )?(?:bonds?|bindings?|bondage|restraints?|ropes?|cuffs?|chains?|straps?|shackles?|manacles?|ties|knots|gag|collar|harness|corset|armbinder|straitjacket|belt|locks?|hood|blindfold|mask|mittens?|cage|stocks|cross|bed|frame|suit|box))`;
+      COND_STRUGGLE = new RegExp(
+        String.raw`\b${COND_LEAD} you (?:(?:start|begin|are|try) (?:to )?)?(?:` + [
+          String.raw`struggl(?:e|ing) to (?:get|break|be) (?:free|loose|out(?: of ${HER_BONDS})?)`,
+          String.raw`struggl(?:e|ing) to escape(?: ${HER_BONDS})?`,
+          String.raw`(?:struggl(?:e|ing)(?! to\b)|thrash(?:ing)?(?: (?:around|about))?)(?: (?:against|in|with|out of|from|at) (?:me|${HER_BONDS}))?`,
+          String.raw`(?:fight(?:ing)?(?: against)?|pull(?:ing)? (?:at|against)|test(?:ing)?|escap(?:e|ing)(?: from)?) ${HER_BONDS}`,
+          String.raw`(?<=try to )(?:escape|(?:get|break|wriggle|slip) (?:free|loose|out(?: of ${HER_BONDS}|(?! of\b)))|remove ${HER_BONDS}|(?:take|get) ${HER_BONDS} off)`
+        ].join("|") + String.raw`)\b`
       );
       COND_SAY = new RegExp(String.raw`\b${COND_LEAD} you (?:say|utter|use the words?|speak the words?) (?:the words? |the phrase )?([a-z0-9][a-z0-9 ]*?)${UNTIL_REST}`);
       NOT_A_NAME = /^(?:us|me|them|him|her|it|this|that|here|there|someone|anyone|something|anything|a word|words?|so|my name|nothing|you)$/;
@@ -3534,6 +3544,24 @@ One of mods you are using is using an old version of SDK. It will work for now b
           own: true,
           // So "whenever you orgasm, cum for me" can't run on and on.
           restMs: 6e4
+        }),
+        kindOf({
+          kind: "struggle",
+          fields: {},
+          read: (text2) => clause(COND_STRUGGLE, text2, () => ({})),
+          keep: () => ({}),
+          says: (_c, { subject }) => `when ${subject} struggle`,
+          popup: [
+            {
+              id: "struggle",
+              label: "whenever you struggle, \u2026 (or thrash, or try to get something off)",
+              phrase: "whenever you struggle, ",
+              finish: "what they will do. Any way of struggling counts, lock picking too; not taking off what they simply can. About every 30 seconds while they keep at it",
+              sample: "whenever you struggle, you will kneel"
+            }
+          ],
+          own: true,
+          restMs: 15e3
         }),
         kindOf({
           kind: "say",
@@ -8937,7 +8965,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.99.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.100.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -8992,7 +9020,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.99.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.100.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -11147,8 +11175,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const since = () => Date.now() - startedAt;
     const tick2 = () => {
       const known = typeof Player?.MemberNumber === "number" && Player.MemberNumber > 0;
-      const inRoom3 = typeof ChatRoomCharacter !== "undefined" && ChatRoomCharacter?.length > 0;
-      if (known && inRoom3) {
+      const inRoom4 = typeof ChatRoomCharacter !== "undefined" && ChatRoomCharacter?.length > 0;
+      if (known && inRoom4) {
         clearInterval(poll);
         log(`recovery: ${attemptRecovery()}`);
         return;
@@ -15403,7 +15431,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current4, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current4 = "1.99.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current4 = "1.100.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current4)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current4, lastSeen, freshInstall, dev);
@@ -16150,10 +16178,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return { watchName: nameKey(displayNameOf(roomCharacter(installerId))) || "the hypnotist", watchMember: installerId };
     }
     if (["you", "he", "she", "they", "it", "that", "this", "we", "him", "her", "them", "the", "a"].includes(word)) return null;
-    const inRoom3 = (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find(
+    const inRoom4 = (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find(
       (c) => c?.MemberNumber !== Player?.MemberNumber && (nameKey(c?.Name) === word || nameKey(c?.Nickname) === word)
     );
-    return inRoom3 ? { watchName: word, watchMember: inRoom3.MemberNumber } : { watchName: word };
+    return inRoom4 ? { watchName: word, watchMember: inRoom4.MemberNumber } : { watchName: word };
   }
   var RELATIONS2;
   var init_trigger_conditions = __esm({
@@ -21806,10 +21834,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       warn("departure compulsion failed:", err);
     }
   }
-  function fireOwnCompulsions(event, detail = "") {
+  function fireOwnCompulsions(event, detail = "", restMs = compulsionKind(event)?.restMs ?? 0) {
     if (isHypnotized()) return;
     const now = Date.now();
-    const restMs = compulsionKind(event)?.restMs ?? 0;
     for (const t of ownCompulsionsFor(event, detail)) {
       if (now - (actFiredAt.get(t.key) ?? -Infinity) < restMs) continue;
       if (restMs) actFiredAt.set(t.key, now);
@@ -21819,6 +21846,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   }
   function noteOwnAct(target, activity, groups) {
+    if (/^Struggle/.test(activity) && target?.MemberNumber === Player?.MemberNumber) noteOwnStruggle("start");
     if (isHypnotized()) return;
     const now = Date.now();
     const restMs = compulsionKind("does").restMs;
@@ -21866,6 +21894,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
       fireOwnCompulsions("enter", room);
     } catch (err) {
       warn("room entry compulsion failed:", err);
+    }
+  }
+  function noteOwnStruggle(how) {
+    try {
+      fireOwnCompulsions("struggle", "", how === "still" ? STILL_STRUGGLING_MS : void 0);
+    } catch (err) {
+      warn("struggle compulsion failed:", err);
     }
   }
   function noteOwnOrgasm() {
@@ -22096,7 +22131,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return true;
   }
   function checkDueCompulsions(now = Date.now()) {
-    const inRoom3 = typeof ServerPlayerIsInChatRoom !== "function" || ServerPlayerIsInChatRoom();
+    const inRoom4 = typeof ServerPlayerIsInChatRoom !== "function" || ServerPlayerIsInChatRoom();
     let fired = 0;
     for (const t of listTriggers().slice()) {
       const kind = compulsionKind(t.fireOn);
@@ -22111,7 +22146,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         }
         continue;
       }
-      if (!inRoom3 || isHypnotized() || !triggerCanFire(t)) continue;
+      if (!inRoom4 || isHypnotized() || !triggerCanFire(t)) continue;
       log(`compulsion due: ${describeCondition(t)}`);
       kind.next?.(t, now);
       updateTriggers();
@@ -23508,7 +23543,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       noteApplied(id);
     }
   }
-  var REMEMBER_PATTERNS, SAY_GAP_MS, RELEASE_ALL_PATTERNS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, actFiredAt, compulsionSetOffBy, LOGIN_GAP_MS, loginPending, onlineWrittenAt, onlineKey, COMPULSION_POLL_MS, compulsionPoll, stepParents, CHAIN_GAP_MAX_MS, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, lastDepthAnswerAt, DEPTH_ANSWER_REST_MS, wrongMomentToldAt, WRONG_MOMENT_NOTE_MS, chainStarts, keptByCarry, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, holdingNow, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, heardWhisper, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther;
+  var REMEMBER_PATTERNS, SAY_GAP_MS, RELEASE_ALL_PATTERNS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, actFiredAt, compulsionSetOffBy, LOGIN_GAP_MS, loginPending, onlineWrittenAt, onlineKey, STILL_STRUGGLING_MS, COMPULSION_POLL_MS, compulsionPoll, stepParents, CHAIN_GAP_MAX_MS, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, lastDepthAnswerAt, DEPTH_ANSWER_REST_MS, wrongMomentToldAt, WRONG_MOMENT_NOTE_MS, chainStarts, keptByCarry, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, holdingNow, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, heardWhisper, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther;
   var init_voice = __esm({
     "src/voice.ts"() {
       "use strict";
@@ -23718,6 +23753,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           warn("back-from-away compulsion failed:", err);
         }
       });
+      STILL_STRUGGLING_MS = 3e4;
       COMPULSION_POLL_MS = 5e3;
       compulsionPoll = null;
       stepParents = /* @__PURE__ */ new WeakMap();
@@ -24595,6 +24631,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body2(`"Missy, whenever you enter a room, ..."   "when you enter the Dungeon, ..."`),
       body2(`"Missy, whenever you orgasm, ..."   "Missy, whenever you say no, ..."`),
       dim("A real orgasm only. Their own words in chat or a whisper, never OOC."),
+      body2(`"Missy, whenever you struggle, ..."   "... thrash, ..."   "... try to escape, ..."`),
+      dim("Any way they struggle: the activities, the mini-game, lock picking, in the chat"),
+      dim("room. About every 30 seconds while they keep at it."),
       body2(`"Missy, whenever you kiss anyone, ..."   "... kiss Rei's neck, ..."   "... hug me, ..."`),
       body2(`"Missy, whenever you touch yourself, ..."   "... spank yourself, ..."`),
       dim('Something they do with an activity, to someone or to themselves; "anyone" is'),
@@ -27204,7 +27243,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.99.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.100.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -27277,7 +27316,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.99.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.100.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -30692,6 +30731,90 @@ ${setAsText(set)}`;
     }
   });
 
+  // src/struggle-watch.ts
+  function comesOffFreely(item2) {
+    if (InventoryItemHasEffect(item2, "Lock", true) && !DialogCanUnlock(Player, item2)) return false;
+    if (Player.CanInteract() && !InventoryItemHasEffect(item2, "Mounted", true)) return true;
+    return StruggleStrengthGetDifficulty(Player, item2, null).auto >= 0;
+  }
+  function effort() {
+    const pins = StruggleLockPickSet?.filter?.(Boolean).length ?? 0;
+    const picks = StruggleProgressCurrentMinigame === "LockPick" ? StruggleLockPickProgressCurrentTries + pins : 0;
+    const skipped = StruggleProgressAuto > 0;
+    return {
+      real: picks > 0 || StruggleProgress > 3 && (StruggleProgressStruggleCount > 0 || skipped),
+      mark: `${StruggleProgressStruggleCount}/${picks}/${skipped ? Math.round(StruggleProgress) : ""}`
+    };
+  }
+  function look(tell2) {
+    if (game) {
+      const now = effort();
+      if (now.real && !game.begun) {
+        game.begun = true;
+        game.seen = now.mark;
+        tell2("start");
+      } else if (now.real && now.mark !== game.seen) {
+        game.seen = now.mark;
+        tell2("still");
+      }
+    }
+    if (inRoom3) {
+      if (ChatRoomStruggleData == null) inRoom3 = false;
+      else if (!isAway()) tell2("still");
+    }
+  }
+  function installStruggleWatch(modApi2, tell2) {
+    const safely2 = (what, fn) => {
+      try {
+        fn();
+      } catch (err) {
+        warn(`struggle watch (${what}) failed:`, err);
+      }
+    };
+    modApi2.hookFunction("StruggleMinigameStart", 1, (args, next) => {
+      const [C, kind, item2] = args;
+      let hers = false;
+      safely2("start", () => {
+        hers = !!C?.IsPlayer?.() && !!item2 && (kind === "LockPick" || !comesOffFreely(item2));
+      });
+      const out = next(args);
+      game = hers ? { begun: false, seen: "" } : null;
+      return out;
+    });
+    modApi2.hookFunction("StruggleMinigameStop", 1, (args, next) => {
+      let late = false;
+      safely2("stop", () => {
+        late = !!game && !game.begun && effort().real;
+      });
+      game = null;
+      const out = next(args);
+      if (late) safely2("stop", () => tell2("start"));
+      return out;
+    });
+    modApi2.hookFunction("StruggleChatRoomStart", 1, (args, next) => {
+      let hers = false;
+      safely2("chat room", () => {
+        hers = !!args[0] && !comesOffFreely(args[0]);
+      });
+      const out = next(args);
+      inRoom3 = hers;
+      if (hers) safely2("chat room", () => tell2("start"));
+      return out;
+    });
+    setInterval(() => safely2("look", () => look(tell2)), POLL_MS);
+  }
+  var POLL_MS, game, inRoom3;
+  var init_struggle_watch = __esm({
+    "src/struggle-watch.ts"() {
+      "use strict";
+      init_away();
+      init_log();
+      POLL_MS = 1e3;
+      game = null;
+      inRoom3 = false;
+    }
+  });
+
   // src/without-echs.ts
   function hash(s) {
     let h = 5381;
@@ -30815,12 +30938,12 @@ ${setAsText(set)}`;
   }
   function writeSeen(now = Date.now()) {
     if (!loggedIn()) return;
-    const look = lookOf(Player);
-    const seen4 = { at: now, ...look };
+    const look2 = lookOf(Player);
+    const seen4 = { at: now, ...look2 };
     try {
       Player.ExtensionSettings[SEEN_KEY] = JSON.stringify(seen4);
       ServerPlayerExtensionSettingsSync(SEEN_KEY);
-      lastWritten = look;
+      lastWritten = look2;
       lastWrittenAt = now;
     } catch (err) {
       warn("could not save the without-ECHS record:", err);
@@ -30940,8 +31063,8 @@ ${setAsText(set)}`;
       if (now - lastAsked >= ONLINE_ASK_MS) askOnline(now);
     }
     if (getReportWithout() === "off") return;
-    const look = lookOf(Player);
-    if (!lastWritten || !sameLook(look, lastWritten) || now - lastWrittenAt >= SEEN_REFRESH_MS) writeSeen(now);
+    const look2 = lookOf(Player);
+    if (!lastWritten || !sameLook(look2, lastWritten) || now - lastWrittenAt >= SEEN_REFRESH_MS) writeSeen(now);
   }
   function onSettingChanged(choice) {
     if (choice === "off") clearSeen();
@@ -33059,7 +33182,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.99.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.100.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -34607,7 +34730,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.99.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.100.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -34636,7 +34759,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.99.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.100.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -34743,6 +34866,7 @@ ${LAUNCHER_LOCK}
       init_session_items();
       init_group();
       init_pose_watch();
+      init_struggle_watch();
       init_without_echs();
       init_storage();
       init_end_watch();
@@ -34772,14 +34896,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.99.0"})`);
+      info(`script loaded (v${"1.100.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.99.0",
+          version: "1.100.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -35018,6 +35142,7 @@ ${LAUNCHER_LOCK}
       safely("clothing compulsions", () => installOutfitWatch(modApi));
       safely("restraints from a trance", () => installSessionItems(modApi));
       safely("pose compulsions", () => installPoseWatch(modApi));
+      safely("struggle compulsions", () => installStruggleWatch(modApi, noteOwnStruggle));
       safely("bondage picker send", () => {
         modApi.hookFunction("ServerSend", 0, ((args, next) => {
           const [type, data] = args;
@@ -35042,10 +35167,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.99.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.100.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.99.0";
+    page2.__ECHS_LOADED__ = "1.100.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

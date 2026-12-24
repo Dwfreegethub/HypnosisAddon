@@ -1424,10 +1424,9 @@ export function noteLeave(member: number): void {
 
 /** Something she did herself (v1.76.0, DW job17 item 6): came into a room, had an orgasm, said a word.
  * Post-hypnotic like the rest: not while she is under. Fired as its planter, through every gate. */
-function fireOwnCompulsions(event: OwnKind, detail = ""): void {
+function fireOwnCompulsions(event: OwnKind, detail = "", restMs = compulsionKind(event)?.restMs ?? 0): void {
 	if (isHypnotized()) return;
 	const now = Date.now();
-	const restMs = compulsionKind(event)?.restMs ?? 0;
 	for (const t of ownCompulsionsFor(event, detail)) {
 		if (now - (actFiredAt.get(t.key) ?? -Infinity) < restMs) continue;
 		if (restMs) actFiredAt.set(t.key, now);
@@ -1442,6 +1441,9 @@ function fireOwnCompulsions(event: OwnKind, detail = ""): void {
  * to that; this holds it too, for two that came to overlap later (a new owner, a name). Everything the act
  * matched rests, so a run of clicks is one go and one roll. */
 export function noteOwnAct(target: any, activity: string, groups: string[]): void {
+	// Struggle and Thrash in Bondage (v1.100.0): never one ECHS had her do, so "whenever you struggle, struggle"
+	// can't feed itself.
+	if (/^Struggle/.test(activity) && target?.MemberNumber === Player?.MemberNumber) noteOwnStruggle("start");
 	if (isHypnotized()) return;
 	const now = Date.now();
 	const restMs = compulsionKind("does")!.restMs!;
@@ -1513,6 +1515,18 @@ export function noteOwnEntry(room: string): void {
 		fireOwnCompulsions("enter", room);
 	} catch (err) {
 		warn("room entry compulsion failed:", err);
+	}
+}
+
+/** How long between goes while she keeps at the same struggle (DW: about every 30 seconds). */
+const STILL_STRUGGLING_MS = 30_000;
+/** She struggled (v1.100.0, DW job18 item 14): an activity, or struggle-watch.ts. "start" rests 15 seconds, so
+ * opening one try after another, or clicking away, is not a flood. */
+export function noteOwnStruggle(how: "start" | "still"): void {
+	try {
+		fireOwnCompulsions("struggle", "", how === "still" ? STILL_STRUGGLING_MS : undefined);
+	} catch (err) {
+		warn("struggle compulsion failed:", err);
 	}
 }
 
