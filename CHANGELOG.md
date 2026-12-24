@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.102.1 · 24 December 2026
+
+- **A question is no longer an order.** *"Would you like to strip?"*, *"do you want to kneel?"*, *"did you touch yourself?"* and *"what if you strip?"* do nothing now. Polite orders still work: *"can you kneel for me?"*, *"will you strip for me?"*.
+- **Someone else's hands** are not yours: *"Rei's hands stroke your hair"* no longer makes you stroke your own.
+- **Names of two words:** *"Rose Marie, kneel"* no longer makes Rose kneel, and Rose Marie gets her order when Rose is in the room too.
+
 ## v1.102.0 · 24 December 2026
 
 - **What someone else does can set off a compulsion:** *"Missy, whenever Rei kneels, you will kneel"*. Poses, undressing, an orgasm, being gagged, tied up, blindfolded or collared, and touches: *"whenever Rei kisses anyone"*, *"whenever anyone spanks Rei"*, *"whenever Rei touches herself"*. *"I"* and *"your owner"* work too.

@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.102.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.102.1. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -9136,7 +9136,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.102.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.102.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -9191,7 +9191,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.102.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.102.1", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -9989,8 +9989,29 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function isSelfReferential(text2) {
     return /^(i|we)\b/.test(text2) && !/\byou\b/.test(text2);
   }
+  function wordsOfName(name2) {
+    const words3 = String(name2 ?? "").match(/[\p{L}\p{N}]+/gu) ?? [];
+    return words3.length > 1 ? new RegExp(String.raw`(?<![\p{L}\p{N}])${words3.join(String.raw`[ '’._-]+`)}(?![\p{L}\p{N}])`, "giu") : null;
+  }
+  function withoutLongerNames(content, names) {
+    if (typeof ChatRoomCharacter === "undefined" || !Array.isArray(ChatRoomCharacter)) return content;
+    const short = names.map((n) => normalize(String(n ?? ""))).filter(Boolean);
+    let out = content;
+    for (const c of ChatRoomCharacter) {
+      for (const name2 of [c?.Name, c?.Nickname]) {
+        const long = normalize(String(name2 ?? ""));
+        if (!long.includes(" ") || short.includes(long) || !short.some((n) => ` ${long} `.includes(` ${n} `))) continue;
+        const re = wordsOfName(name2);
+        if (re) out = out.replace(re, " ");
+      }
+    }
+    return out;
+  }
+  function withoutQuestions(content) {
+    return content.replace(/[‘’ʼ]/g, "'").replace(ASKED2, " ").replace(IF_CLAUSE, " ");
+  }
   function mentionsAnyName(content, names) {
-    const text2 = normalize(content);
+    const text2 = normalize(withoutLongerNames(content, names));
     const cleaned = names.map((n) => normalize(String(n ?? ""))).filter((n) => n.length > 0);
     if (cleaned.length === 0) return false;
     return cleaned.some((n) => new RegExp(`\\b${escapeRegExp(n)}\\b`).test(text2));
@@ -10004,7 +10025,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!names.length || mentionsAnyName(inCharacter3, names)) return inCharacter3;
     return `${names[0]}, ${inCharacter3}`;
   }
-  var landingHeardAt, lastRaw, lastNormal, NOT_HERS, bare, SAY_TIME_WORDS, TRIGGER_STEP_BASE_MS, TRIGGER_STEP_JITTER_MS;
+  var landingHeardAt, lastRaw, lastNormal, NOT_HERS, bare, ASKED2, IF_CLAUSE, SAY_TIME_WORDS, TRIGGER_STEP_BASE_MS, TRIGGER_STEP_JITTER_MS;
   var init_voice_common = __esm({
     "src/voice-common.ts"() {
       "use strict";
@@ -10017,6 +10038,20 @@ One of mods you are using is using an old version of SDK. It will work for now b
       lastNormal = "";
       NOT_HERS = String.raw`(?<!\b(?:i|we|a|an|your|my|her|his|their|me|us|them|him|that|the) )`;
       bare = (word) => new RegExp(String.raw`${NOT_HERS}\b${word}\b`);
+      ASKED2 = new RegExp(
+        String.raw`\b(?:` + [
+          String.raw`(?:would|wouldn'?t) you (?:(?:really|also|still|ever) )?(?:like|love|want|prefer|enjoy|rather|mind)`,
+          String.raw`(?:do|don'?t) you (?:(?:really|also|still) )?(?:like|love|want|wish|enjoy|need|prefer|ever|often|usually)`,
+          String.raw`did(?:n'?t)? you`,
+          String.raw`have you ever`,
+          String.raw`are(?:n'?t)? you (?:going|about|planning|trying|allowed|ready|willing) to`,
+          String.raw`should(?:n'?t)? (?:you|i|we)`,
+          String.raw`shall (?:i|we)`,
+          String.raw`what if`
+        ].join("|") + String.raw`)\b[^,.;!?\n\r]*`,
+        "gi"
+      );
+      IF_CLAUSE = /\bif you\b(?:[^,.;!?\n\r]*,|(?: [a-z]+ly)? [a-z]+)/gi;
       SAY_TIME_WORDS = { one: 1, once: 1, two: 2, twice: 2, three: 3, thrice: 3, four: 4, five: 5 };
       TRIGGER_STEP_BASE_MS = 1200;
       TRIGGER_STEP_JITTER_MS = 800;
@@ -15602,7 +15637,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current5, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current5 = "1.102.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current5 = "1.102.1", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current5)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current5, lastSeen, freshInstall, dev);
@@ -16990,7 +17025,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return text2.replace(ADJECTIVES, "$1 ");
   }
   function orderText(content) {
-    let text2 = normalize(content);
+    let text2 = normalize(withoutQuestions(content));
     for (const re of CHEERING) text2 = text2.replace(re, " ");
     return plainParts(text2.replace(/\s+/g, " ").trim());
   }
@@ -17007,6 +17042,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (tail(`i|we|he|she|they|it|${MY}`)) return true;
     if (tail(`(?:let|watch|see|feel|hear|have|help|make) (?:me|us|him|her|them${name2})`)) return true;
     if (others2.length && new RegExp(String.raw`(?:^|\s)(?:${others2.join("|")}) (?:will|is going to|gets to|can|may|is about to)${AUX}$`).test(before)) return true;
+    if (tail(String.raw`(?:her|his|their|(?:someone|somebody|stranger|another${name2})(?: else)? s) (?:[a-z]+ )?${PART_THAT_TOUCHES}`)) return true;
+    let bare2 = ` ${before} `;
+    for (const n of ownNames()) bare2 = bare2.split(` ${n} `).join(" ");
+    if (NOBODYS.test(bare2.trim())) return true;
     const and = new RegExp(String.raw`^(.*) (?:and|then)${AUX}$`).exec(before);
     if (!and) return false;
     let first = ` ${and[1]} `;
@@ -17029,7 +17068,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return -1;
   }
-  var CHEERING, PART_WORD2, ADJECTIVE, ADJECTIVES, AUX, MY, ownNames, NEGATION, FELT, AFTER_FEEL, NOUN_BEFORE, PET_BEFORE;
+  var CHEERING, PART_WORD2, ADJECTIVE, ADJECTIVES, AUX, MY, PART_THAT_TOUCHES, NOBODYS, ownNames, NEGATION, FELT, AFTER_FEEL, NOUN_BEFORE, PET_BEFORE;
   var init_order_line = __esm({
     "src/order-line.ts"() {
       "use strict";
@@ -17045,6 +17084,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       ADJECTIVES = new RegExp(String.raw`\b(your|my|s|her|his|their) (?:(?:${ADJECTIVE}) )+(?=(?:${PART_WORD2})\b)`, "g");
       AUX = String.raw`(?: (?:m|ll|d|ve|am|is|are|will|would|can|could|may|might|shall|must|going to|gonna|about to|want to|wanna|like to|love to|need to|get to|gets to|have to|begin to|start to|just|now|then|also|always|soon|reach out and|reach down and|lean in and|lean over and|[a-z]+ly))*`;
       MY = "my (?:own )?(?:hands?|fingers?|fingertips?|palms?|lips|mouth|tongue|teeth|nails|voice|words|breath|cock|dick|strap ?on|foot|feet)";
+      PART_THAT_TOUCHES = "(?:hands?|fingers?|fingertips?|palms?|lips|mouth|tongue|teeth|nails|cock|dick|foot|feet)";
+      NOBODYS = new RegExp(String.raw`^(?:(?:soft|warm|cold|gentle|strong|unseen|invisible|strange|unknown|many) )*${PART_THAT_TOUCHES}${AUX}$`);
       ownNames = () => typeof Player === "undefined" ? [] : playerOwnNames().map(normalize).filter(Boolean);
       NEGATION = /\b(?:not|never|cannot|no longer)(?: (?:you|to|be|ever|even|dare|want|need|have|going|allowed|able|start|begin|get|yet|just|[a-z]+ly))*$/;
       FELT = /\bfeel(?:s|ing)?\b(?!.*\b(?:and|then|but|to|so)\b)/;
@@ -18846,7 +18887,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return new RegExp(String.raw`(?:\byou (?:feel|are|re|will feel|will be|become|get|grow|start to feel)(?: feeling)?|${NOT_HERS}\b(?:feel|be|feeling)) ${how}(?:${words3})\b`);
   }
   function matchSuggestion(content) {
-    const text2 = normalize(content);
+    const text2 = normalize(withoutQuestions(content));
     if (!text2 || isSelfReferential(text2)) return null;
     for (const suggestion of SUGGESTIONS) {
       if (suggestion.unless?.some((p) => p.test(text2))) continue;
@@ -21893,6 +21934,35 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return out;
   }
   function scopeToAddressee(content, mine, others2) {
+    const swapped = [];
+    const swap = (names, text3, to) => {
+      for (const name2 of names) {
+        const re = wordsOfName(name2);
+        if (!re) continue;
+        text3 = text3.replace(re, (said) => {
+          const standIn = `zq${"abcdefghijklmnopqrstuvwxyz"[swapped.length % 26].repeat(3 + Math.floor(swapped.length / 26))}qz`;
+          swapped.push({ standIn, said });
+          to.push(standIn);
+          return standIn;
+        });
+      }
+      return text3;
+    };
+    const mineToo = [];
+    const othersToo = [];
+    const ours2 = new Set(mine.map((n) => normalize(String(n ?? ""))));
+    const theirs = others2.filter((n) => !ours2.has(normalize(String(n ?? ""))));
+    let text2 = content;
+    const longest = [...new Set([...mine, ...theirs].map((n) => String(n ?? "")))].sort((a, b) => b.length - a.length);
+    for (const name2 of longest) text2 = swap([name2], text2, mine.includes(name2) ? mineToo : othersToo);
+    if (!swapped.length) return scopeWords(content, mine, others2);
+    const scope = scopeWords(text2, [...mineToo, ...mine], [...othersToo, ...others2]);
+    if (scope.text === null) return scope;
+    let back = scope.text;
+    for (const s of swapped) back = back.split(s.standIn).join(s.said);
+    return { ...scope, text: back };
+  }
+  function scopeWords(content, mine, others2) {
     const clean = (list) => list.map((n) => bareWord(String(n ?? ""))).filter((n) => n.length > 0);
     const mineSet = new Set(clean(mine));
     const otherSet = new Set(clean(others2));
@@ -27820,7 +27890,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.102.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.102.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -27893,7 +27963,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.102.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.102.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -33842,7 +33912,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.102.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.102.1"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -35390,7 +35460,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.102.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.102.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -35419,7 +35489,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.102.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.102.1"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -35557,14 +35627,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.102.0"})`);
+      info(`script loaded (v${"1.102.1"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.102.0",
+          version: "1.102.1",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -35829,10 +35899,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.102.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.102.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.102.0";
+    page2.__ECHS_LOADED__ = "1.102.1";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

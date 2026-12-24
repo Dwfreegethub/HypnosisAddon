@@ -18,6 +18,16 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-24 (v1.102.1) — Orders that were not hers
+
+From the code review, both reproduced on v1.102.0 first.
+
+- **Questions** (`withoutQuestions`, voice-common.ts): cut to the end of their clause before touches, undressing and the
+  suggestion table read the line. "Can / could / will / would you …" stay orders, as people order politely.
+- **Another's hands** (order-line.ts): "Rei's hands", "her fingers", and hands nobody is named for.
+- **Names of several words**: scopeToAddressee reads each as one word, longest first; mentionsAnyName ignores her name
+  inside a longer name in the room.
+
 ### Added 2026-12-24 (v1.102.0) — Someone else's doings as the cue, and the loop guard (job18 item 15)
 
 New kind `theirs` (their-doings.ts the words, their-watch.ts the seeing). Activities and orgasms come from the room's own
