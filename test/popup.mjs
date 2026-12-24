@@ -229,7 +229,7 @@ popup.popupTick();
 // 7. Suggestions (stage 3). Bea going under switches the window to them by itself.
 check("someone under you: Suggestions, chosen by itself", popup.getPopupTab() === "suggest" && byText("Suggestions").length === 1, `the Suggestions tab chosen once Bea is under, got "${popup.getPopupTab()}"`);
 check("for the one under you", popup.currentSubject()?.id === B && status() !== undefined && findAll(win(), (n) => n.className === "echs-pop-hint" && n.textContent.startsWith("Speaking to Bea")).length === 1, "the hint naming Bea");
-check("no switcher for one subject", findAll(win(), (n) => n.className.startsWith("echs-pop-chip")).length === 0, "no name switcher with one subject");
+check("no switcher for one subject", findAll(win(), (n) => n.className.startsWith("echs-pop-chip") && !n.textContent.startsWith("Whisper")).length === 0, "no name switcher with one subject");
 // Not the Recent / Pinned strip at the top (v1.90.0): the line in its group.
 const sayBtn = (label) => findAll(win(), (n) => n.className.startsWith("echs-pop-item") && !n.parent?.className?.includes?.("echs-pop-quick") && n.textContent.replace(/^↺ /, "") === label)[0];
 sayBtn("wake up").click();
@@ -362,7 +362,7 @@ check("wake last in Trance", order("trance").at(-1) === "x-wake", `↺ wake up l
 // Two under you: a switcher, and the name follows the choice.
 update(A, { phase: "Hypnotized", attempts: 1 });
 popup.popupTick();
-const chips = () => findAll(win(), (n) => n.className.startsWith("echs-pop-chip"));
+const chips = () => findAll(win(), (n) => n.className.startsWith("echs-pop-chip") && !n.textContent.startsWith("Whisper"));
 check("switcher for two", chips().map((c) => c.textContent).join(",") === "Ali,Bea", `chips Ali, Bea, got ${chips().map((c) => c.textContent).join(",")}`);
 chips()[0].click();
 sayBtn("wake up").click();
@@ -607,6 +607,35 @@ check("  a click adds it to the line", chatBox.value === "Bea, when anyone spank
 check("  and the finishing ends", !finishBanner() && hint("Speaking to Bea"), "no banner once added");
 sayBtn("kneel").click();
 check("  the next click types its own line again", chatBox.value === "Bea, kneel", `"Bea, kneel", got "${chatBox.value}"`);
+// The whisper switch (v1.99.0, job18 item 3). What a player would try: turn it on with a line already typed,
+// turn it on halfway through a compulsion, type over the line, use a command while it is on. Nothing is ever sent.
+const wBtn = () => findAll(win(), (n) => n.className?.startsWith?.("echs-pop-chip") && n.textContent.startsWith("Whisper"))[0];
+const sentBefore = chatSent.length;
+check("whisper: off until asked for", wBtn()?.textContent === "Whisper: off" && !storage.getPopupWhisper(), `"Whisper: off", got ${wBtn()?.textContent}`);
+wBtn().click();
+check("  on: the typed line changes with it", chatBox.value === `/whisper ${B} Bea, kneel` && wBtn().textContent === "Whisper: on", `a whisper to Bea, got "${chatBox.value}"`);
+sayBtn("wake up").click();
+check("  a click types a whisper, and says so", chatBox.value === `/whisper ${B} Bea, wake up` && status().includes("whisper it to Bea"), `got "${chatBox.value}" / "${status()}"`);
+chatBox.value = "hello there";
+wBtn().click(); wBtn().click();
+check("  your own words are left alone", chatBox.value === "hello there" && storage.getPopupWhisper(), `untouched, got "${chatBox.value}"`);
+popup.setPopupTab("triggers");
+check("  the switch is on Triggers too", wBtn()?.textContent === "Whisper: on", "Whisper: on there");
+findAll(win(), (n) => n.className === "echs-pop-chip" && n.textContent === "spanks you")[0].click();
+check("  a compulsion's start is whispered, and still being finished", chatBox.value === `/whisper ${B} Bea, when anyone spanks you, ` && !!finishBanner(), `got "${chatBox.value}"`);
+wBtn().click();
+check("  turned off halfway: the start kept, still being finished", chatBox.value === "Bea, when anyone spanks you, " && !!finishBanner(), `got "${chatBox.value}"`);
+wBtn().click();
+sugBy("spanks you, kneel").click();
+check("  what they do is added, one whisper in all", chatBox.value === `/whisper ${B} Bea, when anyone spanks you, kneel`, `got "${chatBox.value}"`);
+popup.setPopupTab("commands");
+byText("/echs").concat(byText("Status")).slice(0, 1).forEach((b) => b.click());
+check("  our own commands are never whispered", !/whisper.*\/echs/.test(chatBox.value), `got "${chatBox.value}"`);
+popup.setPopupTab("suggest");
+wBtn().click();
+sayBtn("kneel").click();
+check("  off again: said out loud", chatBox.value === "Bea, kneel" && !storage.getPopupWhisper(), `got "${chatBox.value}"`);
+check("  nothing was sent by any of it", chatSent.length === sentBefore, "no line sent");
 // Typing over the start ends it: a click then types its own line, as before.
 popup.setPopupTab("triggers");
 spankChip?.click();

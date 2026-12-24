@@ -379,6 +379,8 @@ interface HypnoAddonSettings {
 	echsIconSpot?: string;
 	/** The ECHS popup (job4.md, DW 2026-11-21): on by default, so only switching it OFF is stored. */
 	popupOff?: boolean;
+	/** Lines the popup types to someone are typed as whispers (v1.99.0). Only ON is stored. */
+	popupWhisper?: boolean;
 	/** Where the popup window and its launcher were last dragged to, in page pixels. Absent means
 	 * the default spot. Clamped back on screen when drawn, so a smaller window never loses them. */
 	popupPos?: { x: number; y: number };
@@ -1653,6 +1655,16 @@ export function setPopupEnabled(on: boolean): void {
 	const s = loadSettings();
 	if (on) delete s.popupOff;
 	else s.popupOff = true;
+	saveSettings();
+}
+/** The popup's whisper switch (v1.99.0): how a line to someone is typed. */
+export function getPopupWhisper(): boolean {
+	return loadSettings().popupWhisper === true;
+}
+export function setPopupWhisper(on: boolean): void {
+	const s = loadSettings();
+	if (on) s.popupWhisper = true;
+	else delete s.popupWhisper;
 	saveSettings();
 }
 export type PopupSpot = "window" | "launcher";

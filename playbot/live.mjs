@@ -2629,6 +2629,44 @@ const TESTS = {
 			await wakeUp();
 		},
 	},
+	65: {
+		title: "The whisper switch: typed only, sent as a whisper, lands, and the next line is out loud (v1.99.0)",
+		async run({ m, h }) {
+			await newSubject(["postureControl", "speechRestriction"]);
+			await putUnder(h, 80);
+			await openPopup(helper);
+			await popTab(helper, "Suggestions");
+			const box = () => helper("eval", "document.getElementById('InputChat').value");
+			const enter = () => helper("eval", "ChatRoomSendChat(); 'sent'");
+			const kneels = () => missy("eval", "JSON.stringify(Player.ActivePose ?? [])");
+			try {
+				check("the switch is there, off", !!(await popClick(helper, /^Whisper: off$/)));
+				await popClick(helper, /^\+ +Body & pose/);
+				await popClick(helper, /^kneel$/);
+				check("a click types the whisper", (await box()) === `/whisper ${m.number} ${m.player}, kneel`, await box());
+				console.log(`    picture: ${await helper("shot", "test65-whisper")}`);
+				await pause(3000);
+				check("  and sends nothing", !/Kneel/.test(await kneels()), await kneels());
+				const mfrom = await missy("seq");
+				await enter();
+				const got = await missy("waitfrom", String(mfrom), "10", `"Type":"Whisper".*kneel|kneel.*"Type":"Whisper"`);
+				check("Enter: she gets it as a whisper, not chat", !!got, got);
+				await pause(6000);
+				check("  and kneels", /Kneel/.test(await kneels()), await kneels());
+				check("the next thing typed is not whispered", (await helper("eval", "ChatRoomTargetMemberNumber")) == -1);
+				await popClick(helper, /^Whisper: on$/);
+				await popClick(helper, /^↺ stand/);
+				check("off: typed out loud", (await box()).startsWith(`${m.player}, `), await box());
+				await enter();
+				await pause(6000);
+				check("  and it lands", !/Kneel/.test(await kneels()), await kneels());
+			} finally {
+				await helper("eval", "document.getElementById('InputChat').value = ''; 1");
+				await closePopup(helper);
+			}
+			await wakeUp();
+		},
+	},
 };
 
 // --- running them ------------------------------------------------------------------------------------

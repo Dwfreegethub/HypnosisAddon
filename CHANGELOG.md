@@ -13,6 +13,10 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.99.0 · 24 December 2026
+
+- **Whisper switch:** on the popup's Suggestions and Triggers tabs. Turn it on and the lines you click are typed as whispers, so only the person you are hypnotizing sees them. As always, nothing is sent until you press Enter.
+
 ## v1.98.2 · 24 December 2026
 
 - **On you now:** while you are under, the popup's Me tab lists what is on you, kept up to date.
