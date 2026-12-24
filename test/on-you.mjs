@@ -21,7 +21,8 @@ globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, s
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ServerSend = () => {};
 globalThis.ServerPlayerIsInChatRoom = () => true;
-globalThis.CharacterSetActivePose = () => {};
+// She really kneels: a pose that didn't take is not listed (v1.101.0).
+globalThis.CharacterSetActivePose = (C, pose) => { C.ActivePose = pose ? [pose] : []; };
 globalThis.ChatRoomSendEmote = () => {};
 globalThis.ChatRoomSendLocal = () => {};
 globalThis.ChatRoomSendChatMessage = () => true;

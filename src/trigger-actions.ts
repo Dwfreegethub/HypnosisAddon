@@ -35,7 +35,7 @@ import { carrierId, isCarried } from "./carry";
 import { REAL_ACTION, makeReal, unmakeReal, bindingsShown, realTook } from "./feel-real";
 import { parseSeeId, describeSee, seeLine, SEE_PREFIX } from "./see";
 import { showSee, clearIllusion, undoSee, alreadyWorn } from "./illusion";
-import { parseActId, BARE_ACTS, activityWord, performActivityAction } from "./voice-activities";
+import { parseActId, BARE_ACTS, activityWord, performActivityAction, failActivityAction } from "./voice-activities";
 import { BODY_PARTS, setBodyPartBlocked, setAllSelfTouchBlocked } from "./selftouch";
 import { registerCarryHandlers } from "./carry";
 import { getFeatures } from "./storage";
@@ -371,7 +371,8 @@ export const ACTION_KINDS: ActionKind[] = [
 						log(`trigger "${ctx.trigger.phrase}": ${id} dropped mid-pace — a real restraint has them frozen`);
 						return;
 					}
-					performActivityAction(id);
+					// As with a pose: a compulsion goes off with nobody asking, so the room sees no try then.
+					if (!performActivityAction(id) && !ctx.trigger.fireOn) failActivityAction(id);
 				}),
 		},
 	},

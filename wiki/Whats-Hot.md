@@ -26,6 +26,11 @@ Plant it while she's under, then *"remember trigger"*:
 
 **Full details:** [Compulsions](Triggers-and-Lasting-Effects#5-compulsions-waiting-for-something-not-a-word)
 
+### 🔥 She tries, and can't
+Tie her up, then tell her to do it anyway: *"Missy, **touch your breasts**"*, *"**stand**"*, *"**spank me**"*, *"**strip**"*. She tries and fails in front of the room, and saying it again makes her more and more desperate. Gagged and told to **kiss**, she gives a real gagged kiss.
+
+**Full details:** [She tries, and can't](Commanded-Activities#she-tries-and-cant)
+
 ### 🔥 Orders that end on their own
 * *"Missy, kneel **for 10 minutes**"*, *"kneel **until I snap my fingers**"*, *"you can't speak **until you orgasm**"*, *"kneel **until you strip**"*
 * *"Missy, kneel **for 10 minutes or until I say free**"*: whichever comes first. The cue can be yours, someone you name, or *"anyone"*

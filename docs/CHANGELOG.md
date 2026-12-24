@@ -18,6 +18,24 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-24 (v1.101.0) — Failed attempts (job18 item 13)
+
+DW: a different try per order, frustrated and building, and failed ones don't count; "that would substitute for a kiss"
+about the gagged kiss. src/failed-try.ts holds the lines, the pacing (10 s between tries, the same order builds within
+3 minutes, 4 levels) and what is in the way.
+
+- **Only her own obstacle plays one.** `obstacleTo` asks BC's own ActivityCheckPrerequisite which rule fails (UseHands,
+  UseArms, UseMouth, UseTongue, UseFeet, MoveHead; ZoneAccessible and ZoneNaked only on herself), after the zone and
+  both players' activity permissions pass. A target who doesn't allow it gets the old private "didn't land", so nothing
+  about their settings shows.
+- **Kisses fall back** to GaggedKiss (her gag), then GagKiss (a kiss on theirs). Real activities, so BC does the arousal;
+  GagKiss joined the "kisses you" compulsion's list.
+- Poses and undressing keep their outcomes (`pose-blocked`, `undress-blocked`); their one line became the building ones.
+- The face uses BC's own expression timer and only touches a part with no expression, so nothing of ours is saved.
+- Fixed on the way: a refused pose was still noted as applied, so "On them now" listed it and "that will stay with you"
+  kept it. BC's Cuddle has no prerequisite, so a bound hug lands.
+- A trigger word said aloud plays the try. A compulsion doesn't (nobody asked; it could go off all evening).
+
 ### Added 2026-12-24 (v1.100.0) — "Whenever you struggle" (job18 item 14)
 
 DW: "the same compulsion should act on all of them". One kind, `struggle`, set off by (R134):

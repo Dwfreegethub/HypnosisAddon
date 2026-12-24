@@ -170,6 +170,7 @@ function vocabularyLines(): HelpLine[] {
 	lines.push(dim("   pinch · spank · slap · scratch · tickle · pull · lick · kiss · bite ·"));
 	lines.push(dim("   massage · pet. Bare \"touch yourself\" wanders; name a part to steer it."));
 	lines.push(dim(`   Add "three times" to repeat a touch, up to five.`));
+	lines.push(dim("   Tied or gagged so they can't? They try and fail, more desperately each time you say it."));
 	lines.push(body(`"take a sip" · "drink up"   (Made to Act) — she sips the drink in her hand.`));
 	lines.push(body(`"wiggle your hips" · "shake your breasts" · "nod" · "struggle"   (Made to Act)`));
 	lines.push(dim(`   wiggle, shake, sway, jiggle, bounce + your <part>. "struggle" only while tied.`));
