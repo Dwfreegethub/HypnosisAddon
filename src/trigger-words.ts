@@ -109,6 +109,9 @@ export function parseCondition(content: string): ParsedCondition | null {
 			const rest = text.slice(c.index + c.length).replace(/^\s*(?:(?:and|then|so)\s+)*/, "").trim();
 			// "Every 5 minutes, you will say …" is a mantra (mantra.ts), not an "every" compulsion (v1.94.0).
 			if (kind.kind === "often" && /\b(?:say|repeat|recite|chant)\b/.test(rest)) continue;
+			// "Whenever you kiss anyone, you will sometimes kneel" (v1.97.0) is "sometimes when …".
+			const st = kind.kind === "does" ? /^(?:(you(?: will| ll)?) )?(?:sometimes|occasionally)\b ?/.exec(rest) : null;
+			if (st) return { fireOn: kind.kind, ...c.asks, sometimes: true, rest: `${st[1] ? `${st[1]} ` : ""}${rest.slice(st[0].length)}`.trim(), every: true } as ParsedCondition;
 			return { fireOn: kind.kind, ...c.asks, rest, ...(c.every ? { every: true } : {}) };
 		}
 	}

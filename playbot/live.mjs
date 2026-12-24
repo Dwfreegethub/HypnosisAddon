@@ -2455,6 +2455,60 @@ const TESTS = {
 			await closePopup(helper);
 		},
 	},
+	61: {
+		title: "She does it: \"whenever you touch anyone\", herself apart, sometimes, how many at once, and trying to loop it (v1.97.0)",
+		async run({ m, h }) {
+			/** Missy caresses someone's arm by her own hand, as if clicked. */
+			const strokes = async (number) => {
+				const ran = await missy("eval", `(() => { const C = ChatRoomCharacter.find((c) => c.MemberNumber === ${number});
+					const a = ActivityAllowedForGroup(C, "ItemArms").find((a) => a.Activity.Name === "Caress"); if (!a) return "BC does not allow it";
+					ActivityRun(Player, C, AssetGroupGet("Female3DCG", "ItemArms"), a); return "ran"; })()`);
+				if (ran !== "ran") throw new Error(`stroking ${number}: ${ran}`);
+			};
+			/** Does she say these words within a few seconds of it? */
+			const says = async (words, what) => { const from = await helper("seq"); await what(); return !!(await heardHer(m, from, words, 5)); };
+			const dice = (code) => missy("eval", `window.__random ??= Math.random; Math.random = ${code}; 1`);
+			const REST = 16_000;
+			await newSubject(["triggerControl", "forcedSpeech", "selfTouchControl", "compelActivity", "carryForward"]);
+			await putUnder(h, 80);
+			const saved = await plant(m, "whenever you touch anyone, you will say 'so soft'");
+			check("planted, and told when", /when they touch anyone/.test(saved), saved);
+			check("under: touching Helper does nothing", !(await says("so soft", () => strokes(h.number))));
+			const no = await tell(`${m.player}, whenever you touch ${h.player}, you will say 'mine'`, "\\[trigger\\] ");
+			check("a second one on the same touch is refused", /Not set up: only one/.test(no), no);
+			await plant(m, "sometimes when you touch anyone, you will say 'my hands wander'");
+			await plant(m, "whenever you touch yourself, you will touch yourself");
+			await feel(`${m.player}, wake up`, "You come out of trance");
+			await pause(REST);
+			await dice("() => 0.99");
+			check("awake, she touches Helper: it goes off", await says("so soft", () => strokes(h.number)));
+			check("again at once: it rests", !(await says("so soft", () => strokes(h.number))));
+			await pause(REST);
+			let from = await helper("seq");
+			await strokes(m.number);
+			await pause(6000);
+			const chat = await helper("chat", "30");
+			check("herself: not the one for anyone", !(await helper("waitfrom", String(from), "1", `^${m.number} \\{.*so soft`)));
+			from = await helper("seq");
+			await pause(REST + 4000);
+			check("  and touching herself does not feed itself: quiet after", !(await helper("waitfrom", String(from), "1", `^${m.number} \\{"Type":"Activity"`)), chat);
+			await dice("() => 0");
+			from = await helper("seq");
+			await strokes(h.number);
+			check("the dice land: the always, and the sometimes joins it", !!(await heardHer(m, from, "so soft", 8)) && !!(await heardHer(m, from, "wander", 8))); // the game may stutter the words
+			await missy("eval", "Math.random = window.__random; 1");
+			step("Held off others: no touch, so nothing.");
+			await putUnder(h, 80);
+			await order(`${m.player}, you cannot touch others`);
+			await order(`${m.player}, that will stay with you`);
+			await feel(`${m.player}, wake up`, "You come out of trance");
+			await pause(REST);
+			from = await helper("seq");
+			check("awake and held: nothing goes off", !(await says("so soft", () => strokes(h.number))));
+			check("  since her hand never landed", !(await helper("waitfrom", String(from), "1", `^${m.number} \\{.*ItemArms-Caress`)));
+			await wakeUp();
+		},
+	},
 };
 
 // --- running them ------------------------------------------------------------------------------------

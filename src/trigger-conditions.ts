@@ -4,7 +4,7 @@
 // watches for what happens and fires it. Split from triggers.ts (v1.63.1).
 import { log } from "./log";
 import { displayNameOf, roomCharacter } from "./names";
-import { compulsionKind, type OwnKind, type PersonKind, type TriggerCondition } from "./compulsion-kinds";
+import { compulsionKind, doesMatches, doesOverlap, SELF_WATCH, type OwnKind, type PersonKind, type TriggerCondition } from "./compulsion-kinds";
 import { listTriggers, forgetTrigger, updateTriggers, isReactionOf, type Trigger } from "./storage";
 import { onWake, onTotalStop } from "./teardown";
 import { triggerCanFire } from "./trigger-strength";
@@ -130,12 +130,61 @@ export function ownCompulsionsFor(event: OwnKind, detail = ""): Trigger[] {
 	return listTriggers().filter((t) => t.fireOn === event && !t.gate && triggerCanFire(t) && (!kind?.matches || kind.matches(t, detail)));
 }
 
+// --- what she does to someone, or herself (v1.97.0, DW job18 item 8) -----------------------------------
+/** Is this member the one it waits for? `C` is who she did it to. */
+function watchesMember(t: Pick<Trigger, "watchName" | "watchMember">, C: any): boolean {
+	const self = C?.MemberNumber === Player?.MemberNumber;
+	if (t.watchName === SELF_WATCH || self) return t.watchName === SELF_WATCH && self;
+	if (t.watchName === "*") return true;
+	const rel = relationMatches(t.watchName, C?.MemberNumber);
+	if (rel !== null) return rel;
+	if (t.watchMember !== undefined) return t.watchMember === C?.MemberNumber;
+	return !!t.watchName && [nameKey(C?.Name), nameKey(C?.Nickname)].includes(t.watchName);
+}
+
+/** The compulsions this act of hers sets off. */
+export function doesCompulsionsFor(target: any, activity: string, groups: string[]): Trigger[] {
+	return listTriggers().filter((t) => t.fireOn === "does" && triggerCanFire(t) && doesMatches(t, activity, groups) && watchesMember(t, target));
+}
+
+/** Could one person be who both of these wait for? */
+function sameWatch(a: Pick<Trigger, "watchName" | "watchMember">, b: Pick<Trigger, "watchName" | "watchMember">): boolean {
+	if (a.watchName === SELF_WATCH || b.watchName === SELF_WATCH) return a.watchName === b.watchName;
+	if (a.watchName === "*" || b.watchName === "*" || a.watchName === b.watchName) return true;
+	if (a.watchMember !== undefined && a.watchMember === b.watchMember) return true;
+	// Her owner and lovers as they are now, and a name that was not in the room at planting.
+	const P: any = Player;
+	const members = [a.watchMember, b.watchMember, P?.Ownership?.MemberNumber, ...(Array.isArray(P?.Lovership) ? P.Lovership.map((l: any) => l?.MemberNumber) : [])];
+	return members.some((n) => typeof n === "number" && [a, b].every((w) => watchesMember(w, roomCharacter(n) ?? { MemberNumber: n })));
+}
+
+/** DW 2026-12-24: one act of hers may have one that always goes off and two that sometimes do. Is there room
+ * for this one? Null, or the one in the way. */
+export function doesInTheWay(c: TriggerCondition): Trigger | null {
+	if (c.fireOn !== "does") return null;
+	const meets = (a: TriggerCondition | Trigger, b: Trigger) => doesOverlap(a, b) && sameWatch(a, b);
+	const same = listTriggers().filter((t) => t.fireOn === "does" && triggerCanFire(t) && !!t.sometimes === !!c.sometimes && meets(c, t));
+	if (!c.sometimes) return same[0] ?? null;
+	// Two that never go off together leave room: "kiss Rei" and "kiss Zed", for a "kiss anyone".
+	return same.find((a, i) => same.slice(i + 1).some((b) => meets(a, b))) ?? null;
+}
+/** Why it can't be planted, for the hypnotist. Someone else's is not described to them. */
+export function doesRefusal(c: TriggerCondition, installerId: number, numberOf: (t: Trigger) => number = () => 0): string | null {
+	const t = doesInTheWay(c);
+	if (!t) return null;
+	const rule = c.sometimes ? 'only two "sometimes" ones can wait for the same thing' : 'only one that always goes off can wait for the same thing (two "sometimes" ones may join it)';
+	return t.installedBy === installerId
+		? `${rule}, and you already planted one: ${describeConditionFor(t as TriggerCondition, installerId, "they")}. Forget that one first (${numberOf(t) > 0 ? `"forget compulsion ${numberOf(t)}"` : `"forget your compulsions"`}, or the popup's Triggers tab)`
+		: `${rule}, and they already have one from someone else`;
+}
+
 /** A watched name as said ("rei", "i", "anyone") resolved against the room at planting. */
 export function resolveWatch(said: string, installerId: number): { watchName: string; watchMember?: number } | null {
 	const word = nameKey(said);
 	if (!word) return null;
 	if (["anyone", "anybody", "someone", "somebody", "everyone", "everybody"].includes(word)) return { watchName: "*" };
 	if (RELATIONS[word]) return { watchName: RELATIONS[word] };
+	if (word === "yourself") return { watchName: SELF_WATCH };
 	if (word === "i" || word === "me") {
 		return { watchName: nameKey(displayNameOf(roomCharacter(installerId))) || "the hypnotist", watchMember: installerId };
 	}

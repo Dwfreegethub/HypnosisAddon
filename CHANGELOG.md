@@ -13,6 +13,13 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.97.0 · 24 December 2026
+
+- **Compulsions for what you do to someone:** *"Missy, whenever you kiss anyone, …"*, *"whenever you hug me, …"*, *"whenever you kiss Rei's neck, …"*. Any of the activities from *"when anyone kisses you"*. *Anyone* never means yourself, and what ECHS makes you do never counts.
+- **And to yourself:** *"whenever you touch yourself, …"*, *"whenever you spank yourself, …"*.
+- **Sometimes:** *"sometimes when you kiss anyone, …"* goes off about 1 time in 3.
+- **How many at once:** the same kiss can have one that always goes off and two that sometimes do. One more is refused, and the hypnotist is told why.
+
 ## v1.96.5 · 21 December 2026
 
 - **"You cannot touch others" now shows in `/echs effects`.** It always worked, but the list said nothing was holding you.
