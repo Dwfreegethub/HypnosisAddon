@@ -98,6 +98,8 @@ export * as sessionItems from "../src/session-items";
 export * as group from "../src/group";
 export * as gagged from "../src/gagged";
 export * as onNow from "../src/on-now";
+export * as loopGuard from "../src/loop-guard";
+export * as theirWatch from "../src/their-watch";
 export * as failedTry from "../src/failed-try";
 export * as struggleWatch from "../src/struggle-watch";
 export * as groupWords from "../src/group-words";

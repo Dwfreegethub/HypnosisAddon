@@ -2736,6 +2736,48 @@ const TESTS = {
 			await wakeUp();
 		},
 	},
+	68: {
+		title: "What someone else does as the cue, and the guard against endless loops, over the real wire (v1.102.0)",
+		async run({ m, h }) {
+			const count = async (words, what, wait = 5000) => { const from = await helper("seq"); await what(); await pause(wait); return (await heardHer(m, from, words, 1)) ? 1 : 0; };
+			const pose = (p) => helper("eval", `PoseSetActive(Player, ${p ? `"${p}"` : "null"}, true); ServerSend("ChatRoomCharacterPoseUpdate", { Pose: Player.ActivePose }); 1`);
+			const list = (who) => helper("eval", `ServerSend("ChatRoomChat", { Content: "HypnoMsg", Type: "Hidden", Target: null, Dictionary: [{ message: { type: "reaction", who: ${JSON.stringify(who)} } }] }); 1`);
+			await pose(null);
+			await newSubject(["triggerControl", "forcedSpeech"]);
+			await putUnder(h, 80);
+			const refused = await tell(`${m.player}, whenever anyone kneels, you will say 'down she goes'`, "Not set up");
+			check("anyone at all: refused, with the reason", /someone in particular/.test(refused), refused);
+			let saved = await plant(m, "whenever I kneel, you will say 'down she goes'");
+			check("planted, and told when", /when you kneel/.test(saved), saved);
+			saved = await plant(m, "whenever I am gagged, you will say 'so quiet'");
+			check("gagged: planted", /when you are gagged/.test(saved), saved);
+			saved = await plant(m, "whenever I spank anyone, you will say 'that stings'");
+			check("a spank: planted", /when you spank anyone/.test(saved), saved);
+			await feel(`${m.player}, wake up`, "You come out of trance");
+			await pause(2500);
+			const from = await helper("seq");
+			let n = await count("down she goes", () => pose("Kneel"));
+			check("Helper kneels: she says it", n === 1, n);
+			const wire = await helper("waitfrom", String(from), "2", '"type":"reaction"');
+			check("  and her ECHS told the room she has reacted", !!wire && wire.includes(String(m.number)), wire);
+			await pose(null);
+			n = await count("so quiet", () => tie(missy, h.number, "ItemMouth", "BallGag"));
+			check("Helper is gagged: she says it", n === 1, n);
+			await helper("eval", `InventoryRemove(Player, "ItemMouth"); ChatRoomCharacterUpdate(Player); 1`);
+			n = await count("that stings", () => helper("eval", `(() => { const C = ChatRoomCharacter.find((c) => c.MemberNumber === ${m.number}); const a = ActivityAllowedForGroup(C, "ItemButt").find((a) => a.Activity.Name === "Spank"); if (!a) return "BC does not allow it"; ActivityRun(Player, C, AssetGroupGet("Female3DCG", "ItemButt"), a); return "ran"; })()`));
+			check("Helper spanks her: she says it", n === 1, n);
+			await pause(45000);
+			await list([h.number, m.number]);
+			n = await count("down she goes", () => pose("Kneel"));
+			check("a kneel that is itself an answer to hers: she does not go round again", n === 0, n);
+			await pose(null);
+			await pause(11000);
+			n = await count("down she goes", () => pose("Kneel"));
+			check("  by hand a little later: she says it again", n === 1, n);
+			await pose(null);
+			await wakeUp();
+		},
+	},
 };
 
 // --- running them ------------------------------------------------------------------------------------

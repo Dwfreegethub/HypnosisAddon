@@ -18,6 +18,28 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-24 (v1.102.0) — Someone else's doings as the cue, and the loop guard (job18 item 15)
+
+New kind `theirs` (their-doings.ts the words, their-watch.ts the seeing). Activities and orgasms come from the room's own
+messages; poses, clothes and items from a look once a second at only the people a compulsion is about, first look
+adopted. "Anyone" for both is refused with the reason. A minute's rest (DW: "a long rest").
+
+**Loops** (DW: "If Missy reacts to Rei and Rei reacts to Missy that could cause an infinite loop"), loop-guard.ts:
+
+- **The list.** Before a trigger or compulsion acts, and before each paced step, later chain step, repeat and letting go,
+  her ECHS sends the room a hidden `reaction` with who has reacted so far. For 10 seconds (5 for a line said) her doings
+  carry it. Nobody goes off when they are on it, or when it has 8 names. So it ends by construction, whatever the kinds
+  involved; "her doing never sets anyone off" would have ended loops too, but also a harmless domino.
+- An orgasm or arousal brought on by someone's compulsion stays in their chain for a minute.
+- A list can only hold back, so a made-up one can set nothing off.
+- **The count**, for an older ECHS or another add-on: 5 in ten minutes or 12 in an hour for `theirs`, 20 in ten minutes for
+  acts, emotes and lines that make her speak. Then quiet until the cue has stopped for ten minutes, and she and the
+  planter are told once. Not on plain "when I speak, kneel", which talk sets off all evening.
+- Left: a loop slower than 5 minutes a round with someone on an older version.
+
+Fixed on the way: with the comma gone, "whenever Rei undresses, you will …" was read as "undresses you".
+Tests that never posed her (a stub that did nothing) now do: end-cue, owner-leave, release-all.
+
 ### Added 2026-12-24 (v1.101.0) — Failed attempts (job18 item 13)
 
 DW: a different try per order, frustrated and building, and failed ones don't count; "that would substitute for a kiss"

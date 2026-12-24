@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.102.0 · 24 December 2026
+
+- **What someone else does can set off a compulsion:** *"Missy, whenever Rei kneels, you will kneel"*. Poses, undressing, an orgasm, being gagged, tied up, blindfolded or collared, and touches: *"whenever Rei kisses anyone"*, *"whenever anyone spanks Rei"*, *"whenever Rei touches herself"*. *"I"* and *"your owner"* work too.
+- One of the people has to be someone in particular, so a busy room can't set it off all day. It rests a minute after each time.
+- **No endless loops:** if Missy reacts to Rei and Rei reacts to Missy, each of you reacts once and then it stops. This covers every kind of compulsion, and trigger words ECHS says for you. A chain through several people still runs, once each. Everyone needs this version for that; with anyone on an older one, a compulsion that keeps going off goes quiet for a while and says so.
+
 ## v1.101.0 · 24 December 2026
 
 - **She tries, and can't:** told to do something that what she is wearing makes impossible, she now makes a failed attempt that the room can see, different for each kind of order: standing up, a pose, touching herself, reaching for someone, undressing. Before, touch orders did nothing visible.

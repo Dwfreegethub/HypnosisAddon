@@ -11,20 +11,21 @@ import { triggerCanFire } from "./trigger-strength";
 import { nth } from "./trigger-builds";
 /** A condition in words, from the installer's side ("5 minutes after they wake"). */
 export function describeConditionFor(c: TriggerCondition & { oneShot?: true }, installerId: number, subject: "they" | "you"): string {
-	const who =
-		c.watchName === "*"
+	const named = (watchName?: string, watchMember?: number) =>
+		watchName === "*"
 			? "anyone"
-			: relationWords(c.watchName, subject === "they" ? "their" : "your") ??
-			(c.watchMember === installerId
+			: relationWords(watchName, subject === "they" ? "their" : "your") ??
+			(watchMember === installerId
 				? subject === "they" ? "you" : "the one who set it"
-				: c.watchName
-					? c.watchName.replace(/(^|\s)([a-z])/g, (_m: string, sp: string, ch: string) => sp + ch.toUpperCase()) // "rei" reads "Rei" (v1.16.9)
+				: watchName
+					? watchName.replace(/(^|\s)([a-z])/g, (_m: string, sp: string, ch: string) => sp + ch.toUpperCase()) // "rei" reads "Rei" (v1.16.9)
 					: "someone");
+	const who = named(c.watchName, c.watchMember);
 	const toDoer = c.watchName !== "*" && c.watchMember === installerId && subject === "they";
 	const gated = c.gate ? (subject === "they" ? `, while "${c.gate}" is on` : ", while one of your triggers is on") : "";
 	// Chance and counting (v1.98.0): "sometimes, when …", "when …, every 3rd time" (or once, "the 3rd time").
 	const counted = c.nthTime ? `, ${c.oneShot ? "the" : "every"} ${nth(c.nthTime)} time` : "";
-	return (c.sometimes ? "sometimes, " : "") + (compulsionKind(c.fireOn)?.says(c, { subject, who, toDoer }) ?? "") + counted + gated;
+	return (c.sometimes ? "sometimes, " : "") + (compulsionKind(c.fireOn)?.says(c, { subject, who, toDoer, other: named(c.otherName, c.otherMember) }) ?? "") + counted + gated;
 }
 
 /** A stored trigger's condition in the SUBJECT's words, or null for a phrase trigger. Includes
@@ -103,11 +104,10 @@ export function compulsionsFor(
 	activity = "",
 	isOn: (t: Trigger) => boolean = () => false,
 	group?: string,
+	other?: number,
 ): Trigger[] {
 	const self = member === Player?.MemberNumber;
 	const kind = compulsionKind(event);
-	const C = roomCharacter(member);
-	const names = [nameKey(C?.Name), nameKey(C?.Nickname)].filter(Boolean);
 	const all = listTriggers();
 	return all.filter((t) => {
 		if (t.fireOn !== event || !triggerCanFire(t)) return false;
@@ -118,12 +118,32 @@ export function compulsionsFor(
 			if (!word || !isOn(word)) return false;
 		}
 		if (kind?.matches && !kind.matches(t, activity, group)) return false;
-		if (t.watchName === "*") return true;
-		const rel = relationMatches(t.watchName, member);
-		if (rel !== null) return rel;
-		if (t.watchMember === member) return true;
-		return !!t.watchName && names.includes(t.watchName);
+		if (t.otherName && !isOther(t, member, other)) return false;
+		return watchedBy(t, member);
 	});
+}
+/** Is this member who it waits for: anyone, a relation, a number, or a name? */
+export function watchedBy(t: Pick<Trigger, "watchName" | "watchMember">, member: number): boolean {
+	if (t.watchName === "*") return true;
+	const rel = relationMatches(t.watchName, member);
+	if (rel !== null) return rel;
+	if (t.watchMember === member) return true;
+	const C = roomCharacter(member);
+	return !!t.watchName && [nameKey(C?.Name), nameKey(C?.Nickname)].includes(t.watchName);
+}
+/** Is `other` who it says they do it to (v1.102.0)? "Anyone" is never themselves, as DW has it for her own acts. */
+function isOther(t: Trigger, member: number, other: number | undefined): boolean {
+	if (other === undefined) return false;
+	if (t.otherName === SELF_WATCH || other === member) return t.otherName === SELF_WATCH && other === member;
+	return watchedBy({ watchName: t.otherName, watchMember: t.otherMember }, other);
+}
+/** Why someone else's doing can't be the cue, or null. */
+function theirsRefusal(c: TriggerCondition): string | null {
+	if (c.fireOn !== "theirs") return null;
+	if (!c.watchName) return 'only "anyone" can be the one who does that to them ("whenever anyone gags Rei")';
+	if (c.watchName === "*") return 'it has to be about someone in particular, or a busy room sets it off all the time: a name, "I", or "your owner" ("whenever Rei kneels")';
+	if ([Player?.Name, Player?.Nickname].map(nameKey).includes(c.watchName)) return 'say "you" for what they do themselves ("whenever you kneel")';
+	return null;
 }
 
 /** The compulsions her own doing sets off (v1.76.0): she came into this room, had an orgasm, said this
@@ -173,6 +193,8 @@ export function doesInTheWay(c: TriggerCondition): Trigger | null {
 }
 /** Why it can't be planted, for the hypnotist. Someone else's is not described to them. */
 export function doesRefusal(c: TriggerCondition, installerId: number, numberOf: (t: Trigger) => number = () => 0): string | null {
+	const theirs = theirsRefusal(c);
+	if (theirs) return theirs;
 	const t = doesInTheWay(c);
 	if (!t) return null;
 	const rule = c.sometimes ? 'only two "sometimes" ones can wait for the same thing' : 'only one that always goes off can wait for the same thing (two "sometimes" ones may join it)';

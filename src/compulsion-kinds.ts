@@ -21,6 +21,7 @@ import { clockState, describeClock, nextSlot, parseClock, CLOCK_LATE_MS } from "
 import { OPT_NUM, OPT_UNIT, spanMs } from "./trigger-options";
 import { describeSpan } from "./words";
 import { describeWorn, isWornKey, readWorn, wornNow, WORN_LIST } from "./worn-states";
+import { isSeen, readTheirs, seenMatches, theirWords, THEIR_DEED_PICKS, THEIR_STATE_PICKS, THEIR_WORN_PICKS } from "./their-doings";
 import type { Trigger } from "./storage";
 import type { TriggerLine } from "./popup-triggers";
 
@@ -50,6 +51,8 @@ interface Asks {
 	 * "… kiss Rei's neck", "… touch yourself". `whom` as said; "yourself" is herself. */
 	does: { whom: string; act: string; part?: string; sometimes?: true };
 	emote: { who: string; gesture: string };
+	/** v1.102.0 (DW job18 item 15): something someone else does, or that happens to them (their-doings.ts). */
+	theirs: { who: string; seen: string; other?: string; part?: string };
 	/** v1.100.0 (DW job18 item 14): she struggles, any way there is (struggle-watch.ts). */
 	struggle: {};
 	/** v1.82.0 (DW job17 item 13): something she has on, worn-states.ts: a state ("blind"), "tag:pet" or
@@ -68,7 +71,7 @@ export type ParsedCondition = { [K in CompulsionKind]: { fireOn: K } & Asks[K] &
 
 /** What a compulsion waits for, as it is kept on the trigger (storage.ts says what each field is).
  * `gate`: a reaction, switched on by the word trigger with that key (v1.16.13). */
-export type TriggerCondition = { fireOn: CompulsionKind } & Pick<Trigger, "delayMs" | "clockMinute" | "oftenMs" | "oftenFew" | "watchName" | "watchMember" | "act" | "actPart" | "sometimes" | "nthTime" | "roomName" | "sayWord" | "backHow" | "emote" | "worn" | "wornOff" | "gate">;
+export type TriggerCondition = { fireOn: CompulsionKind } & Pick<Trigger, "delayMs" | "clockMinute" | "oftenMs" | "oftenFew" | "watchName" | "watchMember" | "act" | "actPart" | "sometimes" | "nthTime" | "roomName" | "sayWord" | "backHow" | "emote" | "worn" | "wornOff" | "gate" | "seen" | "otherName" | "otherMember">;
 
 /** Where a clause was found in a line, and what it asks for. Null: the words are this kind's but make no
  * sense ("0 minutes after you wake"), so the line is no condition at all. */
@@ -87,6 +90,8 @@ interface Teller {
 	who: string;
 	/** That one is the hypnotist being told, so the verb goes with "you". */
 	toDoer: boolean;
+	/** Who that one does it to, for someone else's doing (v1.102.0). */
+	other?: string;
 }
 
 interface KindDef<K extends CompulsionKind> {
@@ -202,9 +207,11 @@ const COND_SPEAK = new RegExp(
 // "when anyone kisses you, ..." (v1.16.9): something done TO her with a BC activity. The verb list is
 // compulsion-acts.ts's; the body part after "your" is kept (v1.68.2, partOf). "you" as the doer is no one.
 // Clothing (v1.18.0) can also be said with no doer ("whenever you take your top off"): anyone.
+// "Whenever Rei kneels, you will …" has no comma left by now: that "you" starts what she does (v1.102.0).
+const NOT_NEXT = String.raw`(?<!\byou(?= (?:will|must|shall|should|are|cannot)\b))`;
 const COND_ACTS = COMPULSION_ACTS.map((a) => ({
 	key: a.key,
-	re: new RegExp(String.raw`\b${COND_LEAD} (?!you\b)${WHO} ${a.phrase ?? `${a.verb} ${a.object ?? DEFAULT_ACT_OBJECT}`}\b`),
+	re: new RegExp(String.raw`\b${COND_LEAD} (?!you\b)${WHO} ${a.phrase ?? `${a.verb} ${a.object ?? DEFAULT_ACT_OBJECT}`}\b${NOT_NEXT}`),
 	anyone: a.anyonePhrase ? new RegExp(String.raw`\b${COND_LEAD} ${a.anyonePhrase}\b`) : null,
 }));
 
@@ -800,6 +807,54 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 			wornWas.set(t.key, wornNow(t.worn ?? ""));
 			wornFiredAt.set(t.key, now);
 		},
+	}),
+	// What someone else does (v1.102.0). After "act" (done to her) and "does" (done by her).
+	kindOf({
+		kind: "theirs",
+		fields: {
+			...WATCHED,
+			seen: isSeen,
+			otherName: (v) => typeof v === "string" && !!v,
+			otherMember: (v) => typeof v === "number",
+			actPart: (v) => typeof v === "string" && !!BODY_PARTS[v],
+		},
+		*read(text) {
+			for (const c of readTheirs(text, COND_LEAD)) yield { ...c, every: EVERY_LEAD.test(text.slice(c.index)) || undefined };
+		},
+		// "I love it when Rei kneels" is talk.
+		startsLine: true,
+		keep: ({ seen, part }) => ({ seen, ...(part ? { actPart: part } : {}) }),
+		says: (c, { who, toDoer, other }) => theirWords(c, who, toDoer, other ?? "anyone"),
+		popup: [
+			{
+				id: "theirs",
+				label: "whenever I kneel, … (or someone you name: a pose, undressing, an orgasm)",
+				phrase: "whenever I kneel, ",
+				finish: "what they will do. Change \"I\" to a name or \"your owner\" (\"whenever Rei kneels\"). It has to be someone in particular. At most once a minute",
+				sample: "whenever I kneel, you will kneel",
+				choices: THEIR_STATE_PICKS.map((w) => ({ label: `I ${w}`, phrase: `whenever I ${w}, ` })),
+			},
+			{
+				id: "theirs-worn",
+				label: "whenever I am gagged, … (or someone you name: tied up, collared, blindfolded…)",
+				phrase: "whenever I am gagged, ",
+				finish: "what they will do. Change \"I am\" to someone: \"whenever Rei is gagged\"",
+				sample: "whenever I am gagged, you will kneel",
+				choices: THEIR_WORN_PICKS.map((w) => ({ label: `I ${w}`, phrase: `whenever I ${w}, ` })),
+			},
+			{
+				id: "theirs-does",
+				label: "whenever I kiss anyone, … (or someone you name, and what they do)",
+				phrase: "whenever I kiss anyone, ",
+				finish: "what they will do. Any names: \"whenever Rei kisses Zed\", \"whenever anyone spanks Rei\". One of the two has to be someone in particular",
+				sample: "whenever I kiss anyone, you will kneel",
+				choices: THEIR_DEED_PICKS.map((w) => ({ label: `I ${w}`, phrase: `whenever I ${w}, ` })),
+			},
+		],
+		person: true,
+		matches: (t, event, group) => seenMatches(t.seen, t.actPart, event, group),
+		// A long rest (DW): other people do things all the time.
+		restMs: 60_000,
 	}),
 	kindOf({
 		kind: "emote",

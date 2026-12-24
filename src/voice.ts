@@ -224,6 +224,7 @@ import { forgetReleaseWord, listReleaseWords, setReleaseWord } from "./storage";
 import { compulsionKind, comesUp, emotedText, type OwnKind, type ParsedCondition, type PersonKind, type TriggerCondition } from "./compulsion-kinds";
 
 import { veiledBy } from "./suppression";
+import { asReaction, beforeSaying, chainOf, comesRound, inboundChain, noteInbound, noteWentOff, startChain as startReaction, tooOften } from "./loop-guard";
 import { failedSuggestion, couldNot, triedWhy } from "./failed-try";
 import { registerOnNow, landing, lineMissed } from "./on-now";
 import { heldNow } from "./held";
@@ -890,6 +891,15 @@ function recordRest(sender: number, rest: string, raw: string): void {
  * she comes in"). */
 function conditionFrom(parsed: ParsedCondition, sender: number): TriggerCondition | null {
 	const watch = "who" in parsed ? resolveWatch(parsed.who, sender) : "whom" in parsed ? resolveWatch(parsed.whom, sender) : {};
+	// Someone else's doing (v1.102.0): who they do it to, too. "" is refused with a reason (doesRefusal).
+	if (parsed.fireOn === "theirs") {
+		const other: { watchName?: string; watchMember?: number } | null = parsed.other ? resolveWatch(parsed.other, sender) : {};
+		if ((parsed.who && !watch) || !other) return null;
+		return {
+			fireOn: "theirs", ...(watch ?? {}), ...(other.watchName ? { otherName: other.watchName } : {}), ...(other.watchMember ? { otherMember: other.watchMember } : {}),
+			...compulsionKind("theirs")!.keep(parsed), ...(parsed.sometimes ? { sometimes: true as const } : {}), ...(parsed.nthTime ? { nthTime: parsed.nthTime } : {}),
+		};
+	}
 	return watch && { fireOn: parsed.fireOn, ...watch, ...compulsionKind(parsed.fireOn)!.keep(parsed), ...(parsed.sometimes ? { sometimes: true as const } : {}), ...(parsed.nthTime ? { nthTime: parsed.nthTime } : {}) };
 }
 
@@ -900,7 +910,7 @@ function conditionFrom(parsed: ParsedCondition, sender: number): TriggerConditio
 function handleReactionLine(sender: number, content: string, parsed: ParsedCondition): boolean {
 	const condition = conditionFrom(parsed, sender);
 	if (!condition) return false;
-	const refused = reactionRefusal();
+	const refused = reactionRefusal() ?? (condition.fireOn === "theirs" ? doesRefusal(condition, sender) : null);
 	if (refused) {
 		tellHypnotist(sender, `[trigger] Reaction not added: ${refused}.`);
 		return true;
@@ -1198,7 +1208,7 @@ function drainTriggerSteps(trigger: Trigger, steps: (() => void)[]): void {
 	let i = 1;
 	const missed = lineMissed(); // set off by a word she did not catch: so are its later actions
 	const tick = () => {
-		landing(missed, steps[i++]);
+		asReaction(ownerOf(trigger).key, () => landing(missed, steps[i++]));
 		if (i < steps.length) scheduleTimer(key, TRIGGER_STEP_BASE_MS + Math.random() * TRIGGER_STEP_JITTER_MS, tick);
 	};
 	scheduleTimer(key, TRIGGER_STEP_BASE_MS + Math.random() * TRIGGER_STEP_JITTER_MS, tick);
@@ -1283,6 +1293,7 @@ function speakForSubject(text: string): void {
 	forcedLineTimes.push(now);
 	FORCED_ECHOES.push(normalize(text));
 	if (FORCED_ECHOES.length > 20) FORCED_ECHOES.shift();
+	beforeSaying();
 	const sent = withForcedSpeech(() => ChatRoomSendChatMessage(text));
 	if (sent === false) {
 		// BC refused it: an owner rule, or a forbidden word. Not ours to override.
@@ -1315,15 +1326,30 @@ function goesOff(t: Trigger): boolean {
 	if (!yes) log(`compulsion held back: ${describeCondition(t)}${t.nthTime ? ` (${t.nthCount ?? 0} so far)` : ""}`);
 	return yes;
 }
-function fireEventCompulsions(event: PersonKind, member: number, activity = "", group?: string): void {
+/** How often one may go off in ten minutes before it goes quiet (loop-guard.ts). DW's "long rest" for what others
+ * do; the rest only stop what no one would do by hand. A line is counted only when it makes her speak. */
+const OFTEN_LIMIT = { theirs: 5, act: 20, emote: 20, speak: 20 } as const;
+const THEIRS_HOURLY = 12;
+function oftenLimit(t: Trigger): number | null {
+	if (t.fireOn === "speak" && ![...t.actions, ...(t.choices ?? []).flat(), ...(t.atCount ?? []).flatMap((c) => c.actions)].some((id) => id.startsWith("say:"))) return null;
+	return OFTEN_LIMIT[t.fireOn as keyof typeof OFTEN_LIMIT] ?? null;
+}
+function fireEventCompulsions(event: PersonKind, member: number, activity = "", group?: string, other?: number, doer = member): void {
+	// Who has reacted already to bring this about (v1.102.0, loop-guard.ts). She never goes round twice.
+	const cause = chainOf(doer, event === "speak");
+	if (event === "act") noteInbound(cause);
 	// A compulsion is post-hypnotic and waits for her to be awake; a reaction (v1.16.13) works while
 	// its word holds her, in or out of trance, as the word itself does.
 	const under = isHypnotized();
 	const now = Date.now();
 	const restMs = compulsionKind(event)?.restMs ?? 0;
-	const due = compulsionsFor(event, member, activity, isTriggerInEffect, group)
+	const due = compulsionsFor(event, member, activity, isTriggerInEffect, group, other)
 		.filter((t) => !under || !!t.gate)
 		.filter((t) => now - (actFiredAt.get(t.key) ?? -Infinity) >= restMs);
+	if (due.length && comesRound(cause)) {
+		log(`compulsion (${event}) not set off by ${member}: it would go round (${cause.join(", ")})`);
+		return;
+	}
 	for (const t of due) {
 		const slot = eventSlot(activity);
 		// Held while worn (v1.16.20): what to watch. One already holding follows the new item rather
@@ -1344,7 +1370,14 @@ function fireEventCompulsions(event: PersonKind, member: number, activity = "", 
 			continue;
 		}
 		if (restMs) actFiredAt.set(t.key, now);
-		if (!goesOff(t)) continue;
+		const limit = oftenLimit(t);
+		const often = limit ? tooOften(t.key, limit, event === "theirs" ? THEIRS_HOURLY : undefined) : "no";
+		if (often === "stop") {
+			tellPlayer("(ECHS is resting one of your compulsions: it went off too often, so this stops a loop.)");
+			if (t.installedBy !== Player?.MemberNumber) tellHypnotist(t.installedBy, `[trigger] The compulsion (${describeConditionFor(t as TriggerCondition, t.installedBy, "they")}) keeps going off, so it rests until what sets it off has stopped for ten minutes. That is there to stop a loop.`);
+		}
+		if (often !== "no" || !goesOff(t)) continue;
+		if (limit) noteWentOff(t.key);
 		// Her own undressing (v1.18.0) never makes her the one who may release it.
 		if (member !== Player?.MemberNumber) compulsionSetOffBy.set(t.key, member);
 		log(`compulsion (${event}) set off by ${member}`);
@@ -1353,7 +1386,19 @@ function fireEventCompulsions(event: PersonKind, member: number, activity = "", 
 			startWornRepeats(t.key, now);
 			updateTriggers();
 		}
-		fireTrigger(t, t.installedBy);
+		fireTrigger(t, t.installedBy, cause);
+	}
+}
+
+/** Something someone else did, or that happened to them (v1.102.0, their-watch.ts). `other`: who they did it to, or
+ * who did it to them. */
+export function noteTheirDoing(member: number, event: string, group?: string, other?: number): void {
+	if (accessLevelOf(member) === "blocked") return;
+	try {
+		// Done to them by someone else: it is the doer's chain that matters.
+		fireEventCompulsions("theirs", member, event, group, other, event.startsWith("done:") ? other : member);
+	} catch (err) {
+		warn("their doing failed:", err);
 	}
 }
 
@@ -1428,12 +1473,15 @@ export function noteLeave(member: number): void {
 function fireOwnCompulsions(event: OwnKind, detail = "", restMs = compulsionKind(event)?.restMs ?? 0): void {
 	if (isHypnotized()) return;
 	const now = Date.now();
+	// An orgasm someone's compulsion brought on is part of that chain (v1.102.0).
+	const cause = event === "orgasm" ? inboundChain() : [];
+	if (comesRound(cause)) return log(`compulsion (${event}) not set off: it would go round`);
 	for (const t of ownCompulsionsFor(event, detail)) {
 		if (now - (actFiredAt.get(t.key) ?? -Infinity) < restMs) continue;
 		if (restMs) actFiredAt.set(t.key, now);
 		if (!goesOff(t)) continue;
 		log(`compulsion (${event}) set off by her own doing`);
-		fireTrigger(t, t.installedBy);
+		fireTrigger(t, t.installedBy, cause);
 	}
 }
 
@@ -1895,6 +1943,9 @@ export function checkDueCompulsions(now: number = Date.now()): number {
 			continue;
 		}
 		if (!inRoom || isHypnotized() || !triggerCanFire(t)) continue;
+		// Her arousal, brought on by someone's compulsion (v1.102.0). It waits; the next look asks again.
+		const cause = t.fireOn === "worn" ? inboundChain() : [];
+		if (comesRound(cause)) continue;
 		log(`compulsion due: ${describeCondition(t)}`);
 		// First, so a throw below cannot fire it twice.
 		kind!.next?.(t, now);
@@ -1907,7 +1958,7 @@ export function checkDueCompulsions(now: number = Date.now()): number {
 			}
 			continue;
 		}
-		fireTrigger(t, t.installedBy);
+		fireTrigger(t, t.installedBy, cause);
 		fired++;
 	}
 	return fired;
@@ -2076,7 +2127,7 @@ export function checkWornHolds(now: number = Date.now()): number {
 			if (now - c.at < wornRepeatGapMs(kind, c.n)) continue;
 			c.at = now;
 			c.n++;
-			repeatWornActions(t, kind);
+			asReaction(t.key, () => repeatWornActions(t, kind));
 		}
 	}
 	for (const line of lines) tellPlayer(line);
@@ -2205,7 +2256,14 @@ export function fireTriggerAsPlanter(trigger: Trigger): void {
 	fireTrigger(trigger, trigger.installedBy);
 }
 
-function fireTrigger(trigger: Trigger, speaker: number): void {
+/** `cause`: who has already reacted, when another's compulsion brought this about (loop-guard.ts). */
+function fireTrigger(trigger: Trigger, speaker: number, cause: number[] = []): void {
+	const key = ownerOf(trigger).key;
+	// A later step of a chain stays in the list its trigger went off with.
+	if (!stepParents.has(trigger)) startReaction(key, cause);
+	asReaction(key, () => fireTriggerNow(trigger, speaker));
+}
+function fireTriggerNow(trigger: Trigger, speaker: number): void {
 	if (!triggersArmed()) {
 		log(`trigger "${trigger.phrase}" matched but triggers aren't armed`);
 		return;
@@ -2564,6 +2622,11 @@ export function forgetEverythingFrom(member: number): number {
  * Undo what a trigger holds, its chain steps' holds included (v1.43.0). Every caller outside the
  * hold's own clock wants all of it. */
 function undoTrigger(trigger: Trigger): void {
+	// Letting go can stand her up or dress her: part of the same chain (v1.102.0).
+	if (!isTriggerInEffect(trigger)) return undoTriggerNow(trigger);
+	asReaction(ownerOf(trigger).key, () => undoTriggerNow(trigger));
+}
+function undoTriggerNow(trigger: Trigger): void {
 	for (const v of stepViews(trigger)) if (isActive(timerKey(v)) || timerDeadline(drainKey(v)) > 0) undoHold(v);
 	undoHold(trigger);
 }
@@ -3127,6 +3190,12 @@ function handleTriggerFiring(sender: number, content: string): boolean {
 	// "Only works while you kneel" (v1.87.0): at another moment it does nothing to her, as if unsaid.
 	const matched = triggersFiredBy(sender, text).filter((t) => (!t.whisperOnly || heardWhisper) && rightMoment(t));
 	if (!matched.length) return false;
+	// A line ECHS said for them, in a chain she is already in (v1.102.0, loop-guard.ts).
+	const cause = chainOf(sender, true);
+	if (comesRound(cause)) {
+		log(`trigger not set off by ${sender}: it would go round (${cause.join(", ")})`);
+		return true;
+	}
 	// Don't double-fire while the installer already has us under and is speaking
 	// suggestions directly — the words would land twice.
 	for (const trigger of matched) {
@@ -3136,7 +3205,7 @@ function handleTriggerFiring(sender: number, content: string): boolean {
 			log(`trigger "${trigger.phrase}" suppressed — installer already has a live session`);
 			continue;
 		}
-		fireTrigger(trigger, sender);
+		fireTrigger(trigger, sender, cause);
 	}
 	return true;
 }

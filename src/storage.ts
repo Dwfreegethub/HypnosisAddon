@@ -221,6 +221,11 @@ export interface Trigger {
 	sayWord?: string;
 	/** `back` (v1.95.0): "login" (she logs in after time offline) or "away" (she comes back to the keyboard). */
 	backHow?: "login" | "away";
+	/** `theirs` (v1.102.0): what someone else does, as their-doings.ts keeps it ("pose:kneel", "does:kiss"). */
+	seen?: string;
+	/** `theirs`: who they do it to, kept as watchName is; "@self" is themselves. */
+	otherName?: string;
+	otherMember?: number;
 	/** `emote` (v1.79.0): the gesture an emote must have, as compulsion-kinds.ts keeps it ("snap ~ fingers"). */
 	emote?: string;
 	/** `worn` (v1.82.0): what she must have on, as worn-states.ts keeps it ("blind", "tag:pet", "item:leather collar"). */

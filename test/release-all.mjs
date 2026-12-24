@@ -16,7 +16,8 @@ globalThis.ServerSend = (type, data) => {
 	if (type === "ChatRoomChat" && data?.Type === "Hidden" && typeof m?.text === "string") toHyp.push(m.text);
 };
 globalThis.ServerPlayerIsInChatRoom = () => true;
-globalThis.CharacterSetActivePose = () => {};
+// She really kneels: a pose that didn't take is not on her (v1.101.0).
+globalThis.CharacterSetActivePose = (C, pose) => { C.ActivePose = pose ? [pose] : []; };
 globalThis.ChatRoomSendEmote = () => {};
 let said = [];
 globalThis.ChatRoomSendLocal = (m) => said.push(String(m?.textContent ?? m));
