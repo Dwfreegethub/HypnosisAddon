@@ -8,8 +8,9 @@ import { compulsionKind, doesMatches, doesOverlap, SELF_WATCH, type OwnKind, typ
 import { listTriggers, forgetTrigger, updateTriggers, isReactionOf, type Trigger } from "./storage";
 import { onWake, onTotalStop } from "./teardown";
 import { triggerCanFire } from "./trigger-strength";
+import { nth } from "./trigger-builds";
 /** A condition in words, from the installer's side ("5 minutes after they wake"). */
-export function describeConditionFor(c: TriggerCondition, installerId: number, subject: "they" | "you"): string {
+export function describeConditionFor(c: TriggerCondition & { oneShot?: true }, installerId: number, subject: "they" | "you"): string {
 	const who =
 		c.watchName === "*"
 			? "anyone"
@@ -21,7 +22,9 @@ export function describeConditionFor(c: TriggerCondition, installerId: number, s
 					: "someone");
 	const toDoer = c.watchName !== "*" && c.watchMember === installerId && subject === "they";
 	const gated = c.gate ? (subject === "they" ? `, while "${c.gate}" is on` : ", while one of your triggers is on") : "";
-	return (compulsionKind(c.fireOn)?.says(c, { subject, who, toDoer }) ?? "") + gated;
+	// Chance and counting (v1.98.0): "sometimes, when …", "when …, every 3rd time" (or once, "the 3rd time").
+	const counted = c.nthTime ? `, ${c.oneShot ? "the" : "every"} ${nth(c.nthTime)} time` : "";
+	return (c.sometimes ? "sometimes, " : "") + (compulsionKind(c.fireOn)?.says(c, { subject, who, toDoer }) ?? "") + counted + gated;
 }
 
 /** A stored trigger's condition in the SUBJECT's words, or null for a phrase trigger. Includes

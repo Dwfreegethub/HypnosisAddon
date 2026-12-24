@@ -195,8 +195,12 @@ export interface Trigger {
 	act?: string;
 	/** A touch compulsion's body part (v1.68.2), the word as said: "neck". Absent = any part. */
 	actPart?: string;
-	/** "does" only (v1.97.0, DW): "sometimes when you kiss anyone": goes off about 1 time in 3. */
+	/** A compulsion (any kind since v1.98.0, DW): "sometimes when anyone kisses you": goes off about 1 time in 3. */
 	sometimes?: true;
+	/** v1.98.0 (DW job18 item 9): "every third time anyone kisses you": 2 to 99. With oneShot, "the third time". */
+	nthTime?: number;
+	/** How many times what it waits for has happened since it last went off. */
+	nthCount?: number;
 	/** v1.77.0 (DW job17 item 11, trigger-options.ts): times left to work; at nought it is used up. */
 	usesLeft?: number;
 	/** v1.77.0: the times asked for, to say "3 times, 2 left" to the hypnotist. */

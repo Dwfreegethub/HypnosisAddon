@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.98.0 · 24 December 2026
+
+- **Sometimes, on every compulsion:** *"Missy, sometimes when anyone kisses you, …"*, *"sometimes at 9pm, …"*, *"whenever you enter a room, you will sometimes …"*. About 1 time in 3.
+- **Compulsions that count:** *"every third time anyone kisses you, …"*, *"every other time …"*, up to 99. *"The third time …"* does it once.
+- Both can also be used for reactions inside a trigger word.
+
 ## v1.97.0 · 24 December 2026
 
 - **Compulsions for what you do to someone:** *"Missy, whenever you kiss anyone, …"*, *"whenever you hug me, …"*, *"whenever you kiss Rei's neck, …"*. Any of the activities from *"when anyone kisses you"*. *Anyone* never means yourself, and what ECHS makes you do never counts.

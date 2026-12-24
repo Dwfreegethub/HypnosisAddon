@@ -82,7 +82,7 @@ export function registerActionDescriber(fn: (id: string) => string): void {
 function recordingLabel(): string {
 	if (!recording) return "";
 	return recording.condition
-		? `the compulsion (${describeConditionFor(recording.condition, recording.hypnotistId, "they")})`
+		? `the compulsion (${describeConditionFor({ ...recording.condition, ...(recording.asked.once === false || recording.asked.uses ? {} : { oneShot: true as const }) }, recording.hypnotistId, "they")})`
 		: `"${recording.phrase}"`;
 }
 
@@ -802,7 +802,7 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 			(trigger.until ? `It lets go when ${trigger.until.words}, or when its time is up. ` : "") +
 			(trigger.then ? `Then ${describeChain(trigger).join("; then ")}. ` : "") +
 			(trigger.chainKeep ? "The chain keeps going after they wake. " : "") +
-			(condition ? `It fires ${describeConditionFor(condition, trigger.installedBy, "they")}.` : `Saying it will now fire them, in or out of trance.`) +
+			(condition ? `It fires ${describeConditionFor({ ...condition, ...(trigger.oneShot ? { oneShot: true as const } : {}) }, trigger.installedBy, "they")}.` : `Saying it will now fire them, in or out of trance.`) +
 			(notes.length ? ` ${notes.join(" ")}` : ""),
 	);
 	recording = null;
