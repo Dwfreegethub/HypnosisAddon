@@ -52,6 +52,7 @@ const SAMPLES = {
 	worn: ["when you cannot see", () => { Player.Appearance = []; voice.checkDueCompulsions(now); Player.Appearance = [BLINDFOLD]; now += 61_000; voice.checkDueCompulsions(now); }, { worn: "nope", wornOff: 1 }],
 	// "Every 20 minutes, you will say …" is a mantra (v1.92.0), so this one smiles instead: counted by its room line.
 	often: ["every 20 minutes", () => { now += 21 * MIN; voice.checkDueCompulsions(now); }, { oftenMs: 1000, oftenFew: "rarely", oftenNext: -1 }, "you will smile"],
+	theirs: ["when Zed kisses anyone's neck", () => { now += 5 * MIN; voice.noteTheirDoing(ZED, "does:Kiss", "ItemNeck", HYP); }, { watchName: 3, watchMember: "Zed", seen: "pose:nope", otherName: "", otherMember: "x", actPart: "elbowpit" }],
 	emote: ["when Zed snaps his fingers", () => { now += 61_000; voice.noteEmote(ZED, "Emote", "*snaps his fingers loudly*"); }, { watchName: 3, watchMember: "Zed", emote: "" }],
 };
 
@@ -102,7 +103,7 @@ for (const kind of COMPULSION_KINDS) {
 	session.wakeByHypnotist(HYP);
 	emoted = 0;
 	setOff();
-	check("  awake, it goes off", fired(), 1);
+	check(`${kind.kind}: awake, it goes off`, fired(), 1);
 	setOff();
 	check(repeats ? "  and goes off again (it repeats)" : "  and is used up", [fired(), storage.listTriggers().length], repeats ? [2, 1] : [1, 0]);
 

@@ -420,6 +420,8 @@ function lastingLines(): HelpLine[] {
 		body(`"Missy, whenever you enter a room, ..."   "when you enter the Dungeon, ..."`),
 		body(`"Missy, whenever you orgasm, ..."   "Missy, whenever you say no, ..."`),
 		dim("A real orgasm only. Their own words in chat or a whisper, never OOC."),
+		body(`"Missy, whenever Rei kneels, ..."   "... Rei is gagged, ..."   "... anyone spanks Rei, ..."`),
+		dim("   Someone else's doing: it has to be about someone you name (or I, your owner)."),
 		body(`"Missy, whenever you struggle, ..."   "... thrash, ..."   "... try to escape, ..."`),
 		dim("Any way they struggle: the activities, the mini-game, lock picking, in the chat"),
 		dim("room. About every 30 seconds while they keep at it."),
