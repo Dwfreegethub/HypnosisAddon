@@ -46,13 +46,16 @@ interface Asks {
 	back: { how: "login" | "away" };
 	/** v1.79.0 (DW job17 item 10): a gesture someone emotes, as kept ("snap ~ fingers", "ring the bell",
 	 * "whistle"; "~" is the doer's own "my/their"). */
+	/** v1.97.0 (DW job18 item 8): something SHE does with a BC activity: "whenever you kiss anyone",
+	 * "… kiss Rei's neck", "… touch yourself". `whom` as said; "yourself" is herself. */
+	does: { whom: string; act: string; part?: string; sometimes?: true };
 	emote: { who: string; gesture: string };
 	/** v1.82.0 (DW job17 item 13): something she has on, worn-states.ts: a state ("blind"), "tag:pet" or
 	 * "item:leather collar"; `off`: when it comes off. */
 	worn: { worn: string; off: boolean };
 }
 export type CompulsionKind = keyof Asks;
-/** The kinds she sets off herself. */
+/** The kinds she sets off herself, but for "does" (voice.ts noteOwnAct, which has its own limits). */
 export type OwnKind = "enter" | "orgasm" | "say" | "back";
 /** The kinds a person sets off. */
 export type PersonKind = { [K in CompulsionKind]: Asks[K] extends { who: string } ? K : never }[CompulsionKind];
@@ -63,7 +66,7 @@ export type ParsedCondition = { [K in CompulsionKind]: { fireOn: K } & Asks[K] &
 
 /** What a compulsion waits for, as it is kept on the trigger (storage.ts says what each field is).
  * `gate`: a reaction, switched on by the word trigger with that key (v1.16.13). */
-export type TriggerCondition = { fireOn: CompulsionKind } & Pick<Trigger, "delayMs" | "clockMinute" | "oftenMs" | "oftenFew" | "watchName" | "watchMember" | "act" | "actPart" | "roomName" | "sayWord" | "backHow" | "emote" | "worn" | "wornOff" | "gate">;
+export type TriggerCondition = { fireOn: CompulsionKind } & Pick<Trigger, "delayMs" | "clockMinute" | "oftenMs" | "oftenFew" | "watchName" | "watchMember" | "act" | "actPart" | "sometimes" | "roomName" | "sayWord" | "backHow" | "emote" | "worn" | "wornOff" | "gate">;
 
 /** Where a clause was found in a line, and what it asks for. Null: the words are this kind's but make no
  * sense ("0 minutes after you wake"), so the line is no condition at all. */
@@ -202,6 +205,52 @@ const COND_ACTS = COMPULSION_ACTS.map((a) => ({
 	re: new RegExp(String.raw`\b${COND_LEAD} (?!you\b)${WHO} ${a.phrase ?? `${a.verb} ${a.object ?? DEFAULT_ACT_OBJECT}`}\b`),
 	anyone: a.anyonePhrase ? new RegExp(String.raw`\b${COND_LEAD} ${a.anyonePhrase}\b`) : null,
 }));
+
+// --- something she does to someone, or to herself (v1.97.0, DW job18 item 8) -------------------------
+// "Whenever you kiss anyone", "when you spank Rei", "sometimes when you touch yourself". DW: "anyone" is never
+// herself, and "yourself" is never anyone else. The same acts as "when anyone … you", but only what she can DO
+// with an activity: no items, clothes or poses.
+export const SELF_WATCH = "@self";
+export const DOES_ACTS = COMPULSION_ACTS.filter((a) => !a.items && !a.clothes && !a.pose);
+/** Her own activities that touch nothing (R134 Female3DCG, TargetSelf): no "touch yourself". */
+const NO_TOUCH = /^(?:MoanGag\w*|ChewItem|SpitOutGag|Struggle\w*|Nod|Wiggle|SipItem|EatItem|Whisper)$/;
+const PART_WORD = `(${Object.keys(BODY_PARTS).join("|")})`;
+const DOES_LEAD = String.raw`\b(?:(sometimes|occasionally) )?${COND_LEAD} you (?:(sometimes|occasionally) )?`;
+const WHOM = String.raw`(your (?:owner|lover)|(?!(?:your|yourself|my)\b)[a-z]+)(?: else)?`;
+const STRAP_WORDS = String.raw`(?:strap ?on|strap|dildo|cock|dick|penis)`;
+const COND_DOES = DOES_ACTS.map((a) => {
+	const re = (tail: string) => new RegExp(`${DOES_LEAD}(?:${a.verb}) ${tail}\\b`);
+	// "Suck Rei's strap-on" is that act and no other; "suck Rei" is the plain one after it on the list.
+	const strap = a.key === "suck";
+	return {
+		key: a.key,
+		self: strap ? null : re(String.raw`(?:yourself(?: on (?:the|your) ${PART_WORD})?|your (?:own )?${PART_WORD})`),
+		mine: re(strap ? `my ${STRAP_WORDS}` : "my ([a-z]+)"),
+		theirs: re(strap ? `${WHOM} s ${STRAP_WORDS}` : `${WHOM} s ([a-z]+)`),
+		plain: strap ? null : re(String.raw`${WHOM}(?: on (?:the|their|his|her|my) ${PART_WORD})?`),
+	};
+});
+/** What an act is without who it is done to: "kiss", "do anything to". */
+const doing = (key: string | undefined) => (compulsionAct(key)?.base ?? "touch you").replace(/ you(?:r .*)?$/, "");
+/** An act with who it is done to: "kiss anyone", "suck Rei's strap-on". */
+const doingTo = (key: string, whom: string) =>
+	key === "suck" ? `suck ${possessive(whom)} strap-on` : key === "pull" ? `pull ${possessive(whom)} hair` : `${doing(key)} ${whom}`;
+const possessive = (whom: string) => (whom === "you" ? "your" : `${whom}'s`);
+const isPart = (w: string | undefined): w is string => !!w && !!BODY_PARTS[w];
+
+/** Did she do what this waits for? `groups`: where it landed, by BC's names for it. Who to is asked apart. */
+export function doesMatches(t: Pick<Trigger, "act" | "actPart" | "watchName">, activity: string, groups: string[]): boolean {
+	if (!actMatches(t.act, activity)) return false;
+	if (t.watchName === SELF_WATCH && NO_TOUCH.test(activity)) return false;
+	return !t.actPart || groups.some((g) => (BODY_PARTS[t.actPart!] ?? []).includes(g));
+}
+/** Could one act of hers be both of these? Who to is asked apart. */
+export function doesOverlap(a: Pick<Trigger, "act" | "actPart">, b: Pick<Trigger, "act" | "actPart">): boolean {
+	const A = compulsionAct(a.act)?.activities ?? [], B = compulsionAct(b.act)?.activities ?? [];
+	if (A.length && B.length && !A.some((x) => B.includes(x))) return false;
+	if (!a.actPart || !b.actPart) return true;
+	return (BODY_PARTS[a.actPart] ?? []).some((g) => (BODY_PARTS[b.actPart!] ?? []).includes(g));
+}
 
 // --- her own doing (v1.76.0) ---------------------------------------------------------------------
 // Read on the normalised line (no punctuation), so what a room or word is runs up to "you will …" or
@@ -585,6 +634,75 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 		},
 		// v1.16.9: so one that answers a kiss with a kiss can't ping-pong between two clients, nor a run of
 		// clicks fire it ten times.
+		restMs: 15_000,
+	}),
+	// Something she does (v1.97.0). After "act": "whenever you pull your top off" is the clothes coming off.
+	kindOf({
+		kind: "does",
+		fields: { ...WATCHED, act: (v) => COMPULSION_ACT_KEYS.includes(v), actPart: (v) => typeof v === "string" && !!BODY_PARTS[v], sometimes: (v) => v === true },
+		*read(text) {
+			for (const a of COND_DOES) {
+				for (const how of ["self", "mine", "theirs", "plain"] as const) {
+					const m = a[how]?.exec(text);
+					if (!m) continue;
+					const sometimes = !!(m[1] || m[2]);
+					const whom = how === "self" ? "yourself" : how === "mine" ? "me" : m[3];
+					const part = how === "self" ? (m[3] ?? m[4]) : how === "mine" ? m[3] : m[4];
+					// "Touch yourself" is any touch at all; "caress yourself" is what it says.
+					const act = how === "self" && a.key === "touch" && !part && /\btouch(?:es)? yourself\b/.test(m[0]) ? "any" : a.key;
+					yield {
+						index: m.index,
+						length: m[0].length,
+						asks: { whom, act, ...(isPart(part) ? { part } : {}), ...(sometimes ? { sometimes: true as const } : {}) },
+						every: sometimes || EVERY_LEAD.test(m[0]),
+					};
+				}
+			}
+		},
+		// "I love it when you kiss me" is talk.
+		startsLine: true,
+		keep: ({ act, part, sometimes }) => ({ act, ...(part ? { actPart: part } : {}), ...(sometimes ? { sometimes } : {}) }),
+		says: (c, { subject, who }) => {
+			const own = subject === "they" ? "their" : "your";
+			const act = c.act ?? "any";
+			const what =
+				c.watchName === SELF_WATCH
+					? c.actPart
+						? `${act === "any" ? "touch" : doing(act)} ${own} ${c.actPart}`
+						: `${act === "any" ? "touch" : doing(act)} ${subject === "they" ? "themselves" : "yourself"}`
+					: c.actPart
+						? `${doing(act)} ${possessive(who)} ${c.actPart}`
+						: act === "pull" ? `pull ${who}` : doingTo(act, who);
+			return `${c.sometimes ? "sometimes, " : ""}when ${subject} ${what}`;
+		},
+		popup: [
+			{
+				id: "does",
+				label: "whenever you … anyone, … (pick what they do to someone)",
+				phrase: "whenever you kiss anyone, ",
+				finish: "what they will do. Change \"anyone\" to a name or \"me\" if you like. Only what they do themselves counts, never what ECHS makes them do",
+				sample: "whenever you kiss anyone, you will kneel",
+				choices: DOES_ACTS.map((a) => ({ label: doingTo(a.key, "anyone"), phrase: `whenever you ${doingTo(a.key, "anyone")}, ` })),
+			},
+			{
+				id: "does-sometimes",
+				label: "sometimes when you … anyone, … (about 1 time in 3)",
+				phrase: "sometimes when you kiss anyone, ",
+				finish: "what they will do. Two \"sometimes\" and one \"whenever\" may wait for the same thing",
+				sample: "sometimes when you kiss anyone, you will kneel",
+				choices: DOES_ACTS.map((a) => ({ label: doingTo(a.key, "anyone"), phrase: `sometimes when you ${doingTo(a.key, "anyone")}, ` })),
+			},
+			{
+				id: "does-self",
+				label: "whenever you … yourself, … (pick what they do to themselves)",
+				phrase: "whenever you touch yourself, ",
+				finish: "what they will do. Or a body part: \"whenever you touch your breasts\"",
+				sample: "whenever you touch yourself, you will kneel",
+				choices: ["touch yourself", "spank yourself", "slap yourself", "pinch yourself", "tickle yourself", "grope yourself", "kiss yourself", "lick yourself", "bite yourself", "pull your hair"].map((w) => ({ label: w, phrase: `whenever you ${w}, ` })),
+			},
+		],
+		own: true,
+		// A run of clicks is one go, and one roll of the dice.
 		restMs: 15_000,
 	}),
 	// Something she has on, or that comes off (v1.82.0, worn-states.ts; DW job17 item 13). Asked every 5 s, as

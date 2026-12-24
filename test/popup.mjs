@@ -491,7 +491,7 @@ for (const g of T.PLANT_GROUPS) for (const l of g.lines) {
 	// Each choice in a list, finished, is the condition it names (v1.16.9).
 	for (const ch of l.choices ?? []) {
 		const p = voice.parseCondition(`Bea, ${ch.phrase}you will kneel`);
-		if (p?.fireOn !== "act" || p.rest !== "you will kneel" || !ch.phrase.includes(ch.label)) plantWrong.push(`${l.id} choice "${ch.label}": ${JSON.stringify(p)}`);
+		if (p?.fireOn !== (l.id.startsWith("does") ? "does" : "act") || p.rest !== "you will kneel" || !ch.phrase.includes(ch.label)) plantWrong.push(`${l.id} choice "${ch.label}": ${JSON.stringify(p)}`);
 	}
 }
 check("the 'when anyone' list has every act", (T.PLANT_GROUPS.find((g) => g.key === "compel")?.lines.find((l) => l.id === "act")?.choices ?? []).length, 14);

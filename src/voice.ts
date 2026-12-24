@@ -81,7 +81,7 @@ import { onTeardown, onWakeKeep, onWake, onTotalStop } from "./teardown";
 import { splitChainLine, hasTimedSteps, takeHold, takeKeep, describeWait, isBigPlanter, type ChainRun } from "./chain";
 import { isWalkingTrance, withForcedSpeech } from "./effects";
 import { hearingMode, hearsLine } from "./suppression";
-import { setBodyPartBlocked, setAllSelfTouchBlocked } from "./selftouch";
+import { onOwnActivity, setBodyPartBlocked, setAllSelfTouchBlocked } from "./selftouch";
 import {
 	getFeatures,
 	getTriggerDuration,
@@ -213,6 +213,8 @@ import {
 	resolveWatch,
 	compulsionsFor,
 	ownCompulsionsFor,
+	doesCompulsionsFor,
+	doesRefusal,
 	describeConditionFor,
 	describeCondition,
 } from "./trigger-conditions";
@@ -885,7 +887,7 @@ function recordRest(sender: number, rest: string, raw: string): void {
 /** What a condition line asks for, as it is kept, or null when it names nobody we can watch for ("when
  * she comes in"). */
 function conditionFrom(parsed: ParsedCondition, sender: number): TriggerCondition | null {
-	const watch = "who" in parsed ? resolveWatch(parsed.who, sender) : {};
+	const watch = "who" in parsed ? resolveWatch(parsed.who, sender) : "whom" in parsed ? resolveWatch(parsed.whom, sender) : {};
 	return watch && { fireOn: parsed.fireOn, ...watch, ...compulsionKind(parsed.fireOn)!.keep(parsed) };
 }
 
@@ -938,6 +940,15 @@ function handleConditionStart(sender: number, content: string, parsed: ParsedCon
 	// One answer per line (v1.16.33): a clause that already failed on this line is not tried again
 	// by the second trigger-control pass in handleSpokenLine, which repeated every notice.
 	if (conditionFailedOnLine) return false;
+	// One always and two sometimes per act of hers (v1.97.0, DW).
+	const crowded = doesRefusal(condition, sender, (t) => compulsionsNumberedFor(sender).indexOf(t) + 1);
+	if (crowded) {
+		conditionFailedOnLine = true;
+		tellHypnotist(sender, `[trigger] Not set up: ${crowded}.`);
+		return true;
+	}
+	// The "sometimes" is the condition's, not part of words to say.
+	if (parsed.fireOn === "does" && parsed.sometimes) content = content.replace(/\b(?:sometimes|occasionally)\b,?\s*/i, "");
 	// The hypnotist's notices are held while this runs; conditionStartHeld says which to send.
 	let send: HeldNote[] | null = null;
 	holdHypnotistNotes();
@@ -1414,6 +1425,29 @@ function fireOwnCompulsions(event: OwnKind, detail = ""): void {
 		fireTrigger(t, t.installedBy);
 	}
 }
+
+/** How often a "sometimes" one goes off. */
+const SOMETIMES_CHANCE = 1 / 3;
+/** She did an activity by her own hand (v1.97.0, DW job18 item 8), to someone or herself: selftouch.ts, after
+ * it went through. DW: one that always goes off, and at most one of the "sometimes" ones. Planting keeps
+ * to that; this holds it too, for two that came to overlap later (a new owner, a name). Everything the act
+ * matched rests, so a run of clicks is one go and one roll. */
+export function noteOwnAct(target: any, activity: string, groups: string[]): void {
+	if (isHypnotized()) return;
+	const now = Date.now();
+	const restMs = compulsionKind("does")!.restMs!;
+	const due = doesCompulsionsFor(target, activity, groups).filter((t) => now - (actFiredAt.get(t.key) ?? -Infinity) >= restMs);
+	for (const t of due) actFiredAt.set(t.key, now);
+	const always = due.find((t) => !t.sometimes);
+	const lucky = due.filter((t) => t.sometimes && Math.random() < SOMETIMES_CHANCE);
+	const joins = lucky[Math.floor(Math.random() * lucky.length)];
+	for (const t of [always, joins]) {
+		if (!t) continue;
+		log(`compulsion (does ${activity}) set off by her own doing`);
+		fireTrigger(t, t.installedBy);
+	}
+}
+onOwnActivity(noteOwnAct);
 
 // She logs in, or comes back to the keyboard (v1.95.0, DW job18 item 7). A login counts only after 5 minutes
 // or more offline, so a reload or a dropped connection is not one: the time she was last online is kept in

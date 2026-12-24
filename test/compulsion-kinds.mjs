@@ -43,6 +43,7 @@ const SAMPLES = {
 	leave: ["when Zed leaves", () => { now += 61_000; voice.noteLeave(ZED); }, { watchName: 3, watchMember: "Zed" }],
 	speak: ["when Zed speaks", () => voice.handleSpokenLine(ZED, "hello"), { watchName: 3, watchMember: "Zed" }],
 	act: ["when anyone kisses you", () => voice.noteActivity(ZED, "Kiss"), { watchName: 3, watchMember: "Zed", act: "nope", actPart: "elbowpit" }],
+	does: ["when you kiss Zed's neck", () => { now += 16_000; voice.noteOwnAct({ MemberNumber: ZED, Name: "Zed" }, "Kiss", ["ItemNeck"]); }, { watchName: 3, watchMember: "Zed", act: "nope", actPart: "elbowpit", sometimes: 1 }],
 	enter: ["when you enter the dungeon", () => voice.noteOwnEntry("The Dungeon"), { roomName: 5 }],
 	orgasm: ["when you orgasm", () => { now += 61_000; voice.noteOwnOrgasm(); }, {}],
 	back: ["when you come back to the keyboard", () => { const was = now; now -= 60 * MIN; away.noteActivity(); now = was + 11 * MIN; away.noteActivity(); }, { backHow: "soon" }],

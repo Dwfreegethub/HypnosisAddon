@@ -18,6 +18,24 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-24 (v1.97.0) — something she does sets off a compulsion (job18 item 8)
+
+"Whenever you kiss anyone, …", a new kind, `does`. DW's choices: herself has wording of its own ("touch yourself"), so
+"anyone" is never her; a "sometimes" version; and for two that wait for the same act, "2 sometimes but only one always",
+which may stand together. So one kiss sets off at most the always and one sometimes.
+
+- **Where it is seen:** BC's ActivityRun, in selftouch.ts's hook, after the act went through. ECHS already flags the acts
+  it makes her do there (begin/endCommandedActivity), so they never count and nothing can feed itself; and a hold that
+  stops an act stops it before that point. The room message would have needed both worked out again.
+- **"Touch yourself"** is any act on herself but the ones that touch nothing (a nod, a wiggle, a sip, gag noises,
+  struggling: R134 lists them as acts on oneself).
+- **The limit** is checked when planting starts and again when it is kept, across every planter; someone else's is not
+  described. Two clash when one act could be both: the acts share a BC activity ("touch" and "hug" share Cuddle), the
+  parts meet, and one person could be both ("your owner" is Rei). Firing holds the limit too, for two that only came to
+  overlap later. "When anyone … you" and the other kinds have no limit, as before.
+- **Sometimes** is 1 in 3. Everything an act matched rests 15 seconds, hit or miss, so clicking on is no way to force it.
+  Only this kind has it so far; job18 item 9 (chance and counting on every compulsion) is still open.
+
 ### Fixed 2026-12-21 (v1.96.5) — two bugs the test review found (job19)
 
 DW asked for every test to try to escape and to assume no Trance Defaults, then "Fix the bugs". Bug 2: held.ts read

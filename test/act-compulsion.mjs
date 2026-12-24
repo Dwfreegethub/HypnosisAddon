@@ -58,7 +58,7 @@ check("'I' (the hypnotist), base verb", c("Missy, when I tickle you, you will sa
 check("as soon as someone hugs you", c("Missy, as soon as someone hugs you, you will kneel")?.act, "hug");
 check("pulls your hair", c("Missy, when anyone pulls your hair, you will kneel")?.act, "pull");
 check("does anything to you", c("Missy, when anyone does anything to you, you will kneel")?.act, "any");
-check("'you' doing it is no one", c("Missy, when you kiss me, you will kneel"), null);
+check("'you' doing it is her own act (v1.97.0, test/she-does.mjs)", c("Missy, when you kiss me, you will kneel")?.fireOn, "does");
 check("an ordinary command is not one", c("Missy, kiss me"), null);
 check("still a condition for the setup parser", voice.parseTriggerControl("Missy, when anyone kisses you, you will kneel")?.kind, "condition");
 // v1.16.12: "whenever" / "every time" start one and mean every time; plain "when" does not.

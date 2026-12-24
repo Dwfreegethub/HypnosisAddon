@@ -12,7 +12,7 @@ import { lastingRefusal } from "./lasting";
 import { onTeardown } from "./teardown";
 import { tellHypnotistWithList, tellHypnotist } from "./trigger-notes";
 import { TRIGGER_GHOST_THRESHOLD } from "./trigger-strength";
-import { describeConditionFor } from "./trigger-conditions";
+import { doesRefusal, describeConditionFor } from "./trigger-conditions";
 import { compulsionKind, type TriggerCondition } from "./compulsion-kinds";
 import { describeOptions, herLimits } from "./triggers";
 import type { EndRule } from "./end-cue";
@@ -699,6 +699,13 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 	if (notAllowed) {
 		tellHypnotist(recording.hypnotistId, `[trigger] Not saved — ${notAllowed}`);
 		log(`trigger not saved: ${notAllowed}`);
+		recording = null;
+		return "Whatever it was, it comes to nothing.";
+	}
+	// One always and two sometimes per act of hers (v1.97.0): someone else may have planted one meanwhile.
+	const crowded = recording.condition && doesRefusal(recording.condition, recording.hypnotistId);
+	if (crowded) {
+		tellHypnotist(recording.hypnotistId, `[trigger] Not saved: ${crowded}.`);
 		recording = null;
 		return "Whatever it was, it comes to nothing.";
 	}
