@@ -2559,6 +2559,48 @@ const TESTS = {
 			await wakeUp();
 		},
 	},
+	63: {
+		title: "A routine with a suggestion and a trigger in it: recorded, run, both land; the Sets tab says so (v1.98.1)",
+		async run({ m, h }) {
+			const name = `Mix ${Date.now() % 10000}`;
+			await newSubject(["triggerControl", "forcedSpeech", "postureControl"]);
+			await putUnder(h, 80);
+			await openPopup(helper);
+			await popTab(helper, "Sets");
+			try {
+				check("a set of triggers is what it starts on, and says what it keeps", await popShows(helper, /Set of triggers: keeps only triggers/));
+				await popClick(helper, /^routine$/);
+				check("routine: suggestions and triggers together", await popShows(helper, /Routine: keeps everything you say to them/));
+				console.log(`    picture: ${await helper("shot", "test63-sets")}`);
+				await inPopup(helper, `const i = pop.querySelector('input[placeholder="new routine name"]'); i.value = ${JSON.stringify(name)}; i.dispatchEvent(new Event("input")); return 1`);
+				check("recording starts", !!(await popClick(helper, /^record from/)) && (await popShows(helper, /Recording/)));
+				await order(`${m.player}, kneel`);
+				await plant(m, "your trigger word is velvet rope", "you will say 'soft'");
+				check("saved, all of it", !!(await popClick(helper, /^stop and save$/)) && (await popShows(helper, /Saved the routine|routine, 4 lines/)));
+				await feel(`${m.player}, wake up`, "You come out of trance");
+				await tell(`${m.player}, forget all your triggers`, "\\[trigger\\] ").catch(() => "");
+				await moveHerself(null);
+				await putUnder(h, 80);
+				await popTab(helper, "Sets"); // it opens Suggestions when someone goes under
+				check("the popup offers to run it on Missy", await popShows(helper, /run on /, 15));
+				await popClick(helper, /^run on /);
+				await pause(1500);
+				console.log(`    picture: ${await missy("shot", "test63-asked")}`);
+				const box = await missy("eval", `(() => { const b = [...document.querySelectorAll("button")].find((b) => b.offsetParent && /^Let them$/i.test(b.textContent.trim())); b?.click(); return !!b; })()`);
+				check("Missy is asked first, and lets them", box);
+				await pause(36_000); // four lines, 10 s apart
+				check("the suggestion landed: she kneels", /Kneel/.test(JSON.stringify(await missy("eval", "Player.ActivePose"))));
+				await feel(`${m.player}, wake up`, "You come out of trance");
+				const from = await helper("seq");
+				await helper("say", "velvet rope");
+				check("the trigger landed: she says it", !!(await heardHer(m, from, "soft", 8)));
+			} finally {
+				await popClick(helper, /^(cancel|stop)$/);
+				await closePopup(helper);
+			}
+			await wakeUp();
+		},
+	},
 };
 
 // --- running them ------------------------------------------------------------------------------------

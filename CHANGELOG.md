@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.98.1 · 24 December 2026
+
+- **Routines are easier to find:** the popup's Sets tab now has a button each for *set of triggers* and *routine*, and says what each keeps. A routine holds suggestions, triggers and talk together.
+- When a set of triggers leaves out a line a routine would keep, it says so.
+
 ## v1.98.0 · 24 December 2026
 
 - **Sometimes, on every compulsion:** *"Missy, sometimes when anyone kisses you, …"*, *"sometimes at 9pm, …"*, *"whenever you enter a room, you will sometimes …"*. About 1 time in 3.

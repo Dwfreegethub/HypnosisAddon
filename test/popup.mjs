@@ -530,8 +530,18 @@ check("nobody under: the planting lines folded under one heading", JSON.stringif
 	// Routines (v1.78.0). Failure: no kind switch; "write" still makes a set of triggers; the routine editor
 	// checks lines as trigger lines; a saved routine not listed as one.
 	const chipNamed = (t) => findAll(win(), (n) => n.tagName === "BUTTON" && n.textContent === t)[0];
-	chipNamed("kind: triggers")?.click();
-	check("  a kind switch: routine", !!chipNamed("kind: routine") && !!chipNamed("write a routine"), "kind: routine / write a routine");
+	const hintHas = (re) => findAll(win(), (n) => n.className === "echs-pop-hint" && re.test(n.textContent)).length;
+	check("  a set of triggers is picked, and says what it keeps", / echs-pop-chip-on/.test(chipNamed("set of triggers")?.className) && hintHas(/^Set of triggers: keeps only triggers/) === 1, "set of triggers, with its hint");
+	chipNamed("write a set")?.click();
+	const tbox = findAll(win(), (n) => n.tagName === "TEXTAREA")[0];
+	const typeIn = (t) => { tbox.value = t; for (const fn of tbox.listeners?.input ?? []) fn({ type: "input" }); };
+	typeIn("you cannot move");
+	check("  a suggestion left out of a set: told a routine keeps it", hintHas(/^A routine keeps those lines too/) === 1, "the routine hint");
+	typeIn("your trigger word is sleepy\nyou cannot move\nremember trigger");
+	check("  nothing left out: no such hint", hintHas(/^A routine keeps those lines too/) === 0, "no hint");
+	chipNamed("cancel")?.click();
+	chipNamed("routine")?.click();
+	check("  a kind switch: routine", / echs-pop-chip-on/.test(chipNamed("routine")?.className) && !!chipNamed("write a routine") && hintHas(/^Routine: keeps everything you say/) === 1, "routine / write a routine");
 	chipNamed("write a routine")?.click();
 	const rbox = findAll(win(), (n) => n.tagName === "TEXTAREA")[0];
 	check("  the routine editor", !!rbox && findAll(win(), (n) => n.textContent === "A new routine").length === 1, "A new routine");
@@ -543,7 +553,7 @@ check("nobody under: the planting lines folded under one heading", JSON.stringif
 		check("  saved and listed as a routine", findAll(win(), (n) => n.className === "echs-pop-person" && n.textContent === "Opening · routine, 2 lines").length === 1, "Opening · routine, 2 lines");
 		storage.forgetTriggerSet("Opening");
 	}
-	chipNamed("kind: routine")?.click();
+	chipNamed("set of triggers")?.click();
 	popup.setPopupTab("triggers");
 }
 check("  nothing planted in you: no Triggers in you group", !groupTitles().some((t) => /Triggers in you/.test(t)), "no empty Triggers in you");
