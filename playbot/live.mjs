@@ -2509,6 +2509,56 @@ const TESTS = {
 			await wakeUp();
 		},
 	},
+	62: {
+		title: "Sometimes, every other time and the second time, on being touched; hammering it (v1.98.0)",
+		async run({ m, h }) {
+			/** Helper caresses Missy's arm, as if clicked. */
+			const stroke = async () => {
+				const ran = await helper("eval", `(() => { const C = ChatRoomCharacter.find((c) => c.MemberNumber === ${m.number});
+					const a = ActivityAllowedForGroup(C, "ItemArms").find((a) => a.Activity.Name === "Caress"); if (!a) return "BC does not allow it";
+					ActivityRun(Player, C, AssetGroupGet("Female3DCG", "ItemArms"), a); return "ran"; })()`);
+				if (ran !== "ran") throw new Error(`stroking: ${ran}`);
+			};
+			const dice = (code) => missy("eval", `window.__random ??= Math.random; Math.random = ${code}; 1`);
+			const REST = 16_000;
+			/** One stroke (or several at once): which of the words does she say? */
+			const strokes = async (n = 1) => {
+				const from = await helper("seq");
+				for (let i = 0; i < n; i++) await stroke();
+				await pause(4000);
+				const said = [];
+				for (const w of ["maybe", "second", "twice"]) if (await heardHer(m, from, w, 1)) said.push(w);
+				return said.join(" ");
+			};
+			await newSubject(["triggerControl", "forcedSpeech"]);
+			await putUnder(h, 80);
+			const some = await plant(m, "sometimes when anyone touches you, you will say 'maybe'");
+			check("sometimes: planted and told", /sometimes, when anyone touches them/.test(some), some);
+			const every = await plant(m, "every other time anyone touches you, you will say 'second'");
+			check("every other time: planted and told", /every 2nd time/.test(every), every);
+			const once = await plant(m, "the second time anyone touches you, you will say 'twice'");
+			check("the second time: planted and told", /the 2nd time/.test(once), once);
+			await dice("() => 0.99");
+			check("under: a touch does nothing and is not counted", (await strokes()) === "");
+			await feel(`${m.player}, wake up`, "You come out of trance");
+			await pause(REST);
+			const a = await strokes(4);
+			check("four quick touches: one count, no luck", a === "", a);
+			await pause(REST - 4000);
+			const b = await strokes();
+			check("the next touch: both counts come up", b === "second twice", b);
+			await pause(REST - 4000);
+			await dice("() => 0");
+			const c = await strokes();
+			check("the third: only the lucky one", c === "maybe", c);
+			await pause(REST - 4000);
+			await dice("() => 0.99");
+			const d = await strokes();
+			check("the fourth: every other time again; the second time is used up", d === "second", d);
+			await missy("eval", "Math.random = window.__random; 1");
+			await wakeUp();
+		},
+	},
 };
 
 // --- running them ------------------------------------------------------------------------------------

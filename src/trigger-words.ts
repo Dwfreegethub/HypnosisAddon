@@ -11,7 +11,7 @@ import { escapeRegExp } from "./names";
 import { normalize, isSelfReferential, playerOwnNames, SAY_TIME_WORDS } from "./voice-common";
 import { matchSuggestion, matchBodyPartCommand } from "./voice-suggestions";
 import { matchActivityCommand } from "./voice-activities";
-import { COMPULSION_KINDS, compulsionKind, type ParsedCondition } from "./compulsion-kinds";
+import { COMPULSION_KINDS, MAX_NTH, compulsionKind, type ParsedCondition } from "./compulsion-kinds";
 import { ORDINALS } from "./planted";
 import { unwrapSaid } from "./must-say";
 import { matchSeeIllusion } from "./see";
@@ -90,12 +90,59 @@ export function personCondition(content: string): boolean {
 	return !!compulsionKind(parseCondition(content)?.fireOn)?.person;
 }
 
-/** The pure half, exported for the suite. */
+const NTH_WORDS: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+const NTH_LEAD = new RegExp(String.raw`\b(?:(every|each) (other|\d+(?:st|nd|rd|th)|${ORDINALS.join("|")}) time|(every) (\d+|${Object.keys(NTH_WORDS).join("|")}) times|(?:on )?the (\d+(?:st|nd|rd|th)|${ORDINALS.join("|")}) time)(?: that)? `);
+const SOMETIMES = /\b(?:sometimes|occasionally) /;
+/** "sometimes" in what they will do: "you will sometimes kneel", "sometimes you will kneel". */
+const SOMETIMES_REST = /^(?:(you(?: will| ll)?) )?(?:sometimes|occasionally)\b ?/;
+
+/** A condition line read whole: what it waits for, and since v1.98.0 (DW job18 item 9) for every kind
+ * "sometimes when …" / "when …, you will sometimes …", "every third time …" and "the third time …".
+ * Those words are taken out and the rest read as the plain line it then is; they count only where the
+ * clause itself starts, so "sometimes I love it when you smile" is still talk. Exported for the suite. */
 export function parseCondition(content: string): ParsedCondition | null {
+	const text = normalize(content);
+	const without = (m: RegExpExecArray, lead: string) => {
+		const p = readCondition(text.slice(0, m.index) + lead + text.slice(m.index + m[0].length), m.index);
+		return p && someInRest(p);
+	};
+	const some = SOMETIMES.exec(text);
+	const often = some && without(some, "");
+	if (often) return { ...often, sometimes: true, every: true };
+	const m = NTH_LEAD.exec(text);
+	if (m) {
+		const word = m[2] ?? m[4] ?? m[5];
+		const n = word === "other" ? 2 : NTH_WORDS[word] ?? (/^\d/.test(word) ? parseInt(word, 10) : ORDINALS.indexOf(word) + 1);
+		const repeats = !!(m[1] ?? m[3]);
+		const counted = n >= 1 && n <= MAX_NTH ? without(m, repeats ? "every time " : "when ") : null;
+		const both = /\b(?:sometimes|occasionally) $/.test(text.slice(0, m.index));
+		if (counted) return { ...counted, ...(n > 1 ? { nthTime: n } : {}), ...(both ? { sometimes: true as const, every: true as const } : {}) };
+	}
+	const plain = readCondition(text);
+	return plain && someInRest(plain);
+}
+
+/** "Whenever you kiss anyone, you will sometimes kneel" (v1.97.0) is "sometimes when …"; so is "… kneel
+ * sometimes", unless it may be the end of words to say. */
+function someInRest(p: ParsedCondition): ParsedCondition {
+	const st = SOMETIMES_REST.exec(p.rest);
+	if (st) return { ...p, sometimes: true, every: true, rest: `${st[1] ? `${st[1]} ` : ""}${p.rest.slice(st[0].length)}`.trim() };
+	const end = / (?:sometimes|occasionally)$/.exec(p.rest);
+	if (end && !/\b(?:say|repeat|recite|chant|answer|reply|respond|think|believe|remember)\b/.test(p.rest)) return { ...p, sometimes: true, every: true, rest: p.rest.slice(0, end.index) };
+	return p;
+}
+
+/** The raw line without the "sometimes" that parseCondition took, so it is not said back as part of words. */
+export function withoutSometimes(raw: string): string {
+	const theirs = /(\byou(?:['’]?ll| will)? |,\s*)(?:sometimes|occasionally)\b,?\s*/i;
+	return theirs.test(raw) ? raw.replace(theirs, "$1") : raw.replace(/\b(?:sometimes|occasionally)\b,?\s*/i, "");
+}
+
+/** The plain clause in a normalised line; `at`: only one that starts there. */
+function readCondition(text: string, at?: number): ParsedCondition | null {
 	// normalize, not a bare punctuation strip (v1.36.0): the strip turned "you can't move" into
 	// "you can t move", which no suggestion matches, so every compulsion typed with a contraction
 	// was refused. normalize expands them first, as every live line already is.
-	const text = normalize(content);
 	// v1.16.28: the clause must not follow a suggestion on the same line. "you feel nothing when I
 	// touch you" is the numbing, not a "when I touch you" compulsion (it started one and swallowed
 	// the next lines; found by the UI lab review). Whatever comes before the clause may be a name or
@@ -103,15 +150,13 @@ export function parseCondition(content: string): ParsedCondition | null {
 	const afterSuggestion = (before: string) => !!before && (isRecordableAction(before) || isDeepeningLine(before));
 	for (const kind of COMPULSION_KINDS) {
 		for (const c of kind.read(text)) {
+			if (at !== undefined && c.index !== at) continue;
 			const before = text.slice(0, c.index).trim();
 			if (afterSuggestion(before) || (kind.startsLine && !onlyNameBefore(before))) continue;
 			if (!c.asks) return null;
 			const rest = text.slice(c.index + c.length).replace(/^\s*(?:(?:and|then|so)\s+)*/, "").trim();
 			// "Every 5 minutes, you will say …" is a mantra (mantra.ts), not an "every" compulsion (v1.94.0).
 			if (kind.kind === "often" && /\b(?:say|repeat|recite|chant)\b/.test(rest)) continue;
-			// "Whenever you kiss anyone, you will sometimes kneel" (v1.97.0) is "sometimes when …".
-			const st = kind.kind === "does" ? /^(?:(you(?: will| ll)?) )?(?:sometimes|occasionally)\b ?/.exec(rest) : null;
-			if (st) return { fireOn: kind.kind, ...c.asks, sometimes: true, rest: `${st[1] ? `${st[1]} ` : ""}${rest.slice(st[0].length)}`.trim(), every: true } as ParsedCondition;
 			return { fireOn: kind.kind, ...c.asks, rest, ...(c.every ? { every: true } : {}) };
 		}
 	}

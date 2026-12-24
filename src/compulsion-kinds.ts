@@ -62,11 +62,11 @@ export type PersonKind = { [K in CompulsionKind]: Asks[K] extends { who: string 
 
 /** A condition line as read. `rest` is what follows the clause ("you will kneel"), lower-cased; "" when
  * the line ends there. `every`: it works every time without being told ("whenever …", "every day"). */
-export type ParsedCondition = { [K in CompulsionKind]: { fireOn: K } & Asks[K] & { rest: string; every?: true } }[CompulsionKind];
+export type ParsedCondition = { [K in CompulsionKind]: { fireOn: K } & Asks[K] & { rest: string; every?: true; sometimes?: true; nthTime?: number } }[CompulsionKind];
 
 /** What a compulsion waits for, as it is kept on the trigger (storage.ts says what each field is).
  * `gate`: a reaction, switched on by the word trigger with that key (v1.16.13). */
-export type TriggerCondition = { fireOn: CompulsionKind } & Pick<Trigger, "delayMs" | "clockMinute" | "oftenMs" | "oftenFew" | "watchName" | "watchMember" | "act" | "actPart" | "sometimes" | "roomName" | "sayWord" | "backHow" | "emote" | "worn" | "wornOff" | "gate">;
+export type TriggerCondition = { fireOn: CompulsionKind } & Pick<Trigger, "delayMs" | "clockMinute" | "oftenMs" | "oftenFew" | "watchName" | "watchMember" | "act" | "actPart" | "sometimes" | "nthTime" | "roomName" | "sayWord" | "backHow" | "emote" | "worn" | "wornOff" | "gate">;
 
 /** Where a clause was found in a line, and what it asks for. Null: the words are this kind's but make no
  * sense ("0 minutes after you wake"), so the line is no condition at all. */
@@ -588,6 +588,22 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 				sample: "when anyone kisses you, you will kneel",
 				choices: pick(COMPULSION_ACTS.filter((a) => !a.items && !a.clothes && !a.pose), "when anyone"),
 			},
+			{
+				id: "act-sometimes",
+				label: "sometimes when anyone … you, … (about 1 time in 3)",
+				phrase: "sometimes when anyone kisses you, ",
+				finish: "what they will do. \"Sometimes\" goes in front of any of the others here too",
+				sample: "sometimes when anyone kisses you, you will kneel",
+				choices: pick(COMPULSION_ACTS.filter((a) => !a.items && !a.clothes && !a.pose), "sometimes when anyone"),
+			},
+			{
+				id: "act-count",
+				label: "every third time anyone … you, … (it counts)",
+				phrase: "every third time anyone kisses you, ",
+				finish: "what they will do. Any number: every other time, every 5th time. \"The third time …\" does it once",
+				sample: "every third time anyone kisses you, you will kneel",
+				choices: pick(COMPULSION_ACTS.filter((a) => !a.items && !a.clothes && !a.pose), "every third time anyone"),
+			},
 			// The items on a line of their own (v1.16.22, DW: "I don't see them in the window"; they
 			// were at the end of the list above).
 			{
@@ -639,7 +655,7 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 	// Something she does (v1.97.0). After "act": "whenever you pull your top off" is the clothes coming off.
 	kindOf({
 		kind: "does",
-		fields: { ...WATCHED, act: (v) => COMPULSION_ACT_KEYS.includes(v), actPart: (v) => typeof v === "string" && !!BODY_PARTS[v], sometimes: (v) => v === true },
+		fields: { ...WATCHED, act: (v) => COMPULSION_ACT_KEYS.includes(v), actPart: (v) => typeof v === "string" && !!BODY_PARTS[v] },
 		*read(text) {
 			for (const a of COND_DOES) {
 				for (const how of ["self", "mine", "theirs", "plain"] as const) {
@@ -661,7 +677,7 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 		},
 		// "I love it when you kiss me" is talk.
 		startsLine: true,
-		keep: ({ act, part, sometimes }) => ({ act, ...(part ? { actPart: part } : {}), ...(sometimes ? { sometimes } : {}) }),
+		keep: ({ act, part }) => ({ act, ...(part ? { actPart: part } : {}) }),
 		says: (c, { subject, who }) => {
 			const own = subject === "they" ? "their" : "your";
 			const act = c.act ?? "any";
@@ -673,7 +689,7 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 					: c.actPart
 						? `${doing(act)} ${possessive(who)} ${c.actPart}`
 						: act === "pull" ? `pull ${who}` : doingTo(act, who);
-			return `${c.sometimes ? "sometimes, " : ""}when ${subject} ${what}`;
+			return `when ${subject} ${what}`;
 		},
 		popup: [
 			{
@@ -787,9 +803,32 @@ export function compulsionKind(kind: CompulsionKind | undefined): KindDef<any> |
 	return COMPULSION_KINDS.find((k) => k.kind === kind);
 }
 
+/** "Every 99th time" is the most it counts to. */
+export const MAX_NTH = 99;
+/** How often a "sometimes" one goes off. */
+const SOMETIMES_CHANCE = 1 / 3;
+
+/** What it waits for has happened: does it go off this time (v1.98.0, DW job18 item 9)? One roll for a
+ * "sometimes"; one more on the count for "every third time". Asked once per event, after its rest, so
+ * hammering is no way to force either. The caller saves when it keeps a count (nthTime). */
+export function comesUp(t: Trigger): boolean {
+	if (t.nthTime) {
+		const n = (t.nthCount ?? 0) + 1;
+		if (n < t.nthTime) {
+			t.nthCount = n;
+			return false;
+		}
+		delete t.nthCount;
+	}
+	return !t.sometimes || Math.random() < SOMETIMES_CHANCE;
+}
+
 /** A saved trigger, with whatever its kind can't use dropped. */
 export function cleanCompulsion(t: Trigger): void {
 	if (t.fireOn !== undefined && !compulsionKind(t.fireOn)) delete t.fireOn;
+	if (t.sometimes !== undefined && (t.sometimes !== true || !t.fireOn)) delete t.sometimes;
+	if (t.nthTime !== undefined && !(t.fireOn && Number.isInteger(t.nthTime) && t.nthTime >= 2 && t.nthTime <= MAX_NTH)) delete t.nthTime;
+	if (t.nthCount !== undefined && !(t.nthTime && Number.isInteger(t.nthCount) && t.nthCount > 0 && t.nthCount < t.nthTime)) delete t.nthCount;
 	for (const { fields } of COMPULSION_KINDS) {
 		for (const [field, ok] of Object.entries(fields) as [keyof Trigger, (value: unknown) => boolean][]) {
 			if (t[field] !== undefined && !ok(t[field])) delete t[field];
@@ -799,6 +838,6 @@ export function cleanCompulsion(t: Trigger): void {
 
 /** The popup's lines for starting one, and what "when anyone …" can be. */
 export const COMPULSION_STARTS: { hint: string; lines: TriggerLine[] } = {
-	hint: `Then the suggestion, then remember trigger. Once, unless you say it works every time (or start with "whenever"). "When anyone …" can be: ${compulsionActList()}. Or a name instead of anyone.`,
+	hint: `Then the suggestion, then remember trigger. Once, unless you say it works every time (or start with "whenever"). Any of them can start with "sometimes" (about 1 time in 3), or count: "every third time anyone kisses you". "When anyone …" can be: ${compulsionActList()}. Or a name instead of anyone.`,
 	lines: COMPULSION_KINDS.flatMap((k) => k.popup),
 };

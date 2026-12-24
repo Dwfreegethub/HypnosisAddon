@@ -18,6 +18,23 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-24 (v1.98.0) — chance and counting on every compulsion (job18 item 9)
+
+"Sometimes" (1 in 3, from v1.97.0) for every kind, and a count on what it waits for: "every third time anyone kisses
+you" (repeats) and "the third time …" (once), as "whenever" and "when" already differ.
+
+- **Reading:** parseCondition takes those words out and reads the plain line that is left, only where the clause itself
+  starts. So every kind has both with no wording of its own, and "sometimes I love it when …" stays talk.
+- **Going off:** one check, comesUp (compulsion-kinds.ts), after the rest and before the firing, on all four ways a
+  compulsion is set off. An event inside the rest is neither a roll nor a count.
+- **A one-time wake** keeps its due time until it goes off, so held back it was asked again every 5 seconds: it now
+  waits for the next wake.
+- **The count is not the building count** ("the third time you will also …", v1.85.0), which counts firings and starts
+  over after a quiet hour. This one counts events and never lapses, or "every third time you log in" could not work.
+  While a word is recorded, "the third time you …" is still an action that joins in; "the third time anyone …" is a
+  reaction.
+- **One always and two sometimes** (v1.97.0) still applies to what she does only; one that counts is an "always" there.
+
 ### Added 2026-12-24 (v1.97.0) — something she does sets off a compulsion (job18 item 8)
 
 "Whenever you kiss anyone, …", a new kind, `does`. DW's choices: herself has wording of its own ("touch yourself"), so

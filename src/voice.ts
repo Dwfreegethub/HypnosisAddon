@@ -221,7 +221,7 @@ import {
 import { isBoop, noteBoop } from "./boop";
 import { isForgetReleaseWord, parseReleaseWord, saysReleaseWord } from "./release-word";
 import { forgetReleaseWord, listReleaseWords, setReleaseWord } from "./storage";
-import { compulsionKind, emotedText, type OwnKind, type ParsedCondition, type PersonKind, type TriggerCondition } from "./compulsion-kinds";
+import { compulsionKind, comesUp, emotedText, type OwnKind, type ParsedCondition, type PersonKind, type TriggerCondition } from "./compulsion-kinds";
 
 import { registerOnNow } from "./on-now";
 import { heldNow } from "./held";
@@ -240,7 +240,7 @@ import {
 	parseSayClause,
 	parseTriggerControl,
 	parseTriggerRemoval,
-	personCondition,
+	personCondition, parseCondition, withoutSometimes,
 	takeOptions,
 	classifyPlantingLine as classifyLine,
 } from "./trigger-words";
@@ -888,7 +888,7 @@ function recordRest(sender: number, rest: string, raw: string): void {
  * she comes in"). */
 function conditionFrom(parsed: ParsedCondition, sender: number): TriggerCondition | null {
 	const watch = "who" in parsed ? resolveWatch(parsed.who, sender) : "whom" in parsed ? resolveWatch(parsed.whom, sender) : {};
-	return watch && { fireOn: parsed.fireOn, ...watch, ...compulsionKind(parsed.fireOn)!.keep(parsed) };
+	return watch && { fireOn: parsed.fireOn, ...watch, ...compulsionKind(parsed.fireOn)!.keep(parsed), ...(parsed.sometimes ? { sometimes: true as const } : {}), ...(parsed.nthTime ? { nthTime: parsed.nthTime } : {}) };
 }
 
 /** A condition line said while a WORD trigger is being recorded (v1.16.13; DW, "sensitive"): a
@@ -929,6 +929,8 @@ function handleConditionStart(sender: number, content: string, parsed: ParsedCon
 	// wake-up with some patter, not a compulsion. Left to the wake handler, as before.
 	const kind = compulsionKind(parsed.fireOn)!;
 	if (kind.soundsLikeWaking && parsed.rest && isWakeLine(parsed.rest)) return false;
+	// The "sometimes" is the condition's, not part of words to say.
+	if (parsed.sometimes) content = withoutSometimes(content);
 	if (isRecording()) {
 		// While a word is being recorded, a person condition is a reaction of it (v1.16.13).
 		if (kind.person && isRecordingWord()) return handleReactionLine(sender, content, parsed);
@@ -947,8 +949,6 @@ function handleConditionStart(sender: number, content: string, parsed: ParsedCon
 		tellHypnotist(sender, `[trigger] Not set up: ${crowded}.`);
 		return true;
 	}
-	// The "sometimes" is the condition's, not part of words to say.
-	if (parsed.fireOn === "does" && parsed.sometimes) content = content.replace(/\b(?:sometimes|occasionally)\b,?\s*/i, "");
 	// The hypnotist's notices are held while this runs; conditionStartHeld says which to send.
 	let send: HeldNote[] | null = null;
 	holdHypnotistNotes();
@@ -1305,6 +1305,13 @@ const actFiredAt = new Map<string, number>();
 /** Who last set off each arrival, speech or activity compulsion (v1.16.10): they may release it
  * while it holds her. In memory only; after a reload only the planter can. */
 const compulsionSetOffBy = new Map<string, number>();
+/** Its chance and its count (v1.98.0, compulsion-kinds.ts comesUp), the count saved. */
+function goesOff(t: Trigger): boolean {
+	const yes = comesUp(t);
+	if (t.nthTime) updateTriggers();
+	if (!yes) log(`compulsion held back: ${describeCondition(t)}${t.nthTime ? ` (${t.nthCount ?? 0} so far)` : ""}`);
+	return yes;
+}
 function fireEventCompulsions(event: PersonKind, member: number, activity = "", group?: string): void {
 	// A compulsion is post-hypnotic and waits for her to be awake; a reaction (v1.16.13) works while
 	// its word holds her, in or out of trance, as the word itself does.
@@ -1334,6 +1341,7 @@ function fireEventCompulsions(event: PersonKind, member: number, activity = "", 
 			continue;
 		}
 		if (restMs) actFiredAt.set(t.key, now);
+		if (!goesOff(t)) continue;
 		// Her own undressing (v1.18.0) never makes her the one who may release it.
 		if (member !== Player?.MemberNumber) compulsionSetOffBy.set(t.key, member);
 		log(`compulsion (${event}) set off by ${member}`);
@@ -1421,13 +1429,12 @@ function fireOwnCompulsions(event: OwnKind, detail = ""): void {
 	for (const t of ownCompulsionsFor(event, detail)) {
 		if (now - (actFiredAt.get(t.key) ?? -Infinity) < restMs) continue;
 		if (restMs) actFiredAt.set(t.key, now);
+		if (!goesOff(t)) continue;
 		log(`compulsion (${event}) set off by her own doing`);
 		fireTrigger(t, t.installedBy);
 	}
 }
 
-/** How often a "sometimes" one goes off. */
-const SOMETIMES_CHANCE = 1 / 3;
 /** She did an activity by her own hand (v1.97.0, DW job18 item 8), to someone or herself: selftouch.ts, after
  * it went through. DW: one that always goes off, and at most one of the "sometimes" ones. Planting keeps
  * to that; this holds it too, for two that came to overlap later (a new owner, a name). Everything the act
@@ -1438,8 +1445,9 @@ export function noteOwnAct(target: any, activity: string, groups: string[]): voi
 	const restMs = compulsionKind("does")!.restMs!;
 	const due = doesCompulsionsFor(target, activity, groups).filter((t) => now - (actFiredAt.get(t.key) ?? -Infinity) >= restMs);
 	for (const t of due) actFiredAt.set(t.key, now);
-	const always = due.find((t) => !t.sometimes);
-	const lucky = due.filter((t) => t.sometimes && Math.random() < SOMETIMES_CHANCE);
+	const up = due.filter(goesOff);
+	const always = up.find((t) => !t.sometimes);
+	const lucky = up.filter((t) => t.sometimes);
 	const joins = lucky[Math.floor(Math.random() * lucky.length)];
 	for (const t of [always, joins]) {
 		if (!t) continue;
@@ -1775,6 +1783,10 @@ function handleCountLine(sender: number, content: string): boolean {
 	if (recordingBy() !== sender || !mentionsAnyName(content, playerOwnNames())) return false;
 	const read = readCountLine(normalize(withoutOwnNames(content)));
 	if (!read) return false;
+	// "The third time anyone gropes you, come" (v1.98.0) is a reaction that counts; "the third time you …"
+	// is still an action that joins in.
+	const counts = /^you\b/.test(read.rest) || /\btime you\b/.test(normalize(content)) ? null : parseCondition(content);
+	if (counts?.nthTime && counts.rest && compulsionKind(counts.fireOn)?.person) return false;
 	if (openCount(read.n)) return true;
 	const name = playerOwnNames()[0] ?? "";
 	rereadingRest = true;
@@ -1857,7 +1869,8 @@ export function checkDueCompulsions(now: number = Date.now()): number {
 		if (state === "wait") continue;
 		if (state === "missed") {
 			log(`compulsion missed: ${describeCondition(t)}`);
-			if (t.oneShot) forgetTrigger(t.key);
+			// "The third time …" (v1.98.0) is not used up by a time that went by.
+			if (t.oneShot && !t.nthTime) forgetTrigger(t.key);
 			else {
 				kind!.next?.(t, now);
 				updateTriggers();
@@ -1869,6 +1882,14 @@ export function checkDueCompulsions(now: number = Date.now()): number {
 		// First, so a throw below cannot fire it twice.
 		kind!.next?.(t, now);
 		updateTriggers();
+		if (!goesOff(t)) {
+			// A one-time wake keeps its due time until it goes off: this one waits for the next wake.
+			if (t.fireOn === "wake" && t.dueAt) {
+				delete t.dueAt;
+				updateTriggers();
+			}
+			continue;
+		}
 		fireTrigger(t, t.installedBy);
 		fired++;
 	}
