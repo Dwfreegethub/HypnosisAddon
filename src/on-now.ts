@@ -9,6 +9,7 @@
 // A moment gets no chip; a live hold nothing said lifts (screen fade) is shown, not clickable.
 
 import type { SuggestItem } from "./popup-suggest";
+import { SEE_PREFIX } from "./see";
 
 export const MAX_ON_NOW = 40;
 const MAX_ID = 60;
@@ -121,4 +122,97 @@ export function onNowChips(ids: string[], items: SuggestItem[]): OnNowChip[] {
 		chips.push(chip);
 	}
 	return chips;
+}
+
+// --- her own list (v1.98.2, DW 2026-12-24, job18 item 12): "On you now" on her Me tab ------------------
+//
+// DW: "No secret effects. If player was not able to hear the effect it doesn't show up. Add a note saying
+// there are hidden effects." So two things are left off: what is secret by nature (she is not to notice it),
+// and what was said while she could not catch the words (veiled, or heavily deafened). Only that something
+// is hidden is told. `/echs effects`, asked for by her, still lists everything.
+
+/** Secret by nature: the clothes she sees, what she doesn't notice, forgetting, words slipping past. */
+const SECRET = new Set([
+	"illusion-block", "held:illusion", "clothing-awareness-block", "held:untold-clothing", "bondage-awareness-block", "held:untold-bondage",
+	"awareness-block", "touch-block", "held:untold-activity", "words-veil", "held:veiled", "forget-this", "held:forget",
+]);
+const isSecret = (id: string): boolean => SECRET.has(id) || id.startsWith(SEE_PREFIX);
+
+/** What she did not catch, by the line that did it: what one line put on is told or hidden together. */
+let unheard = new Map<string, number>();
+let lines = 0;
+/** Is the line landing now one she could not catch? */
+let missing = false;
+/** Marked by a landing inside another (a waiting command flushed by a new line). */
+let settled = new Set<string>();
+let nested = 0;
+
+/** The freeze changes its name while it holds (the trance's, a suggestion's, a full one). */
+const keyOf = (id: string): string => (/^(?:trance-still|held:freeze)/.test(id) ? "held:freeze" : id);
+const keysNow = (): string[] => onNowList().map(keyOf);
+
+/** Is what is landing now something she did not catch? Asked by whatever makes it wait. */
+export function lineMissed(): boolean {
+	return missing;
+}
+
+/** Run what a line does to her. `missed`: she could not catch the line. `said`: what it applied, by id. */
+export function landing(missed: boolean, fn: () => void, said: () => string[] = () => []): void {
+	const was = missing;
+	const watch = missed || unheard.size > 0 || nested > 0;
+	const before = new Set(watch ? keysNow() : []);
+	missing = missed;
+	nested++;
+	try {
+		fn();
+	} finally {
+		missing = was;
+		nested--;
+		if (watch) {
+			const now = keysNow();
+			const fresh = now.filter((k) => !before.has(k) && !settled.has(k));
+			if (missed) {
+				lines++;
+				for (const k of fresh) unheard.set(k, lines);
+			} else {
+				for (const k of fresh) unheard.delete(k);
+				// Said again so that she caught it: all that line did is known now.
+				const told = new Set(said().map((id) => unheard.get(id)).filter((n) => n !== undefined));
+				for (const [k, n] of [...unheard]) if (told.has(n)) unheard.delete(k);
+			}
+			for (const k of [...unheard.keys()]) if (!now.includes(k)) unheard.delete(k);
+			if (nested) for (const k of fresh) settled.add(k);
+		}
+		if (!nested) settled = new Set();
+	}
+}
+
+/** For the reconnect save, and back from it. */
+export function unheardSnapshot(): [string, number][] {
+	return [...unheard];
+}
+export function restoreUnheard(saved: unknown): void {
+	const ok = Array.isArray(saved) ? saved.filter((e) => Array.isArray(e) && typeof e[0] === "string" && Number.isInteger(e[1])).slice(0, MAX_ON_NOW) : [];
+	unheard = new Map(ok as [string, number][]);
+	lines = Math.max(0, ...unheard.values());
+}
+
+/** A label as she would read it. */
+const HER_LABELS: Record<string, string> = {
+	"follow-block": "must follow", "hear-voice": "hears only one voice", "hear-name": "hears only what is said to you",
+	"numb-block": "numb to touch", "anonymous-block": "nobody has a name",
+};
+
+/** What she is told is on her, and whether something is kept from her. */
+export function onYouNow(items: SuggestItem[], ids: string[] = onNowList()): { labels: string[]; hidden: boolean } {
+	const now = ids.map(keyOf);
+	const open = ids.filter((id) => id !== "trance" && !isSecret(id) && !unheard.has(keyOf(id)));
+	const labels = onNowChips(open, items).map((c) => c.label.replace(/\bthem\b/g, "you").replace(/ for me$/, ""));
+	for (const [id, label] of Object.entries(HER_LABELS)) {
+		if (!open.includes(id)) continue;
+		const theirs = onNowChips([id], items)[0]?.label;
+		const at = labels.indexOf(theirs ?? "");
+		if (at >= 0) labels[at] = label;
+	}
+	return { labels: [...new Set(labels)], hidden: ids.some(isSecret) || now.some((k) => unheard.has(k)) };
 }

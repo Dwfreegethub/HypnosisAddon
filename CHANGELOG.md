@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.98.2 · 24 December 2026
+
+- **On you now:** while you are under, the popup's Me tab lists what is on you, kept up to date.
+- Secret effects are left off, and so is anything said while you couldn't catch the words. A note says there are hidden effects. *What is on me* still lists everything.
+
 ## v1.98.1 · 24 December 2026
 
 - **Routines are easier to find:** the popup's Sets tab now has a button each for *set of triggers* and *routine*, and says what each keeps. A routine holds suggestions, triggers and talk together.
