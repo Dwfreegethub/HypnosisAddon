@@ -2601,6 +2601,34 @@ const TESTS = {
 			await wakeUp();
 		},
 	},
+	64: {
+		title: "\"On you now\" on her Me tab: what she heard, a note for what she did not (v1.98.2)",
+		async run({ m, h }) {
+			await newSubject(["postureControl", "speechRestriction", "movementRestriction", "hearingControl"]);
+			await putUnder(h, 95);
+			await openPopup(missy);
+			await popTab(missy, "Me");
+			try {
+				await order(`${m.player}, kneel`);
+				check("kneeling is listed, no note", (await popShows(missy, /On you now:\s*kneel/)) && !/hidden effects/.test(await popText(missy)));
+				await order(`${m.player}, my words slip past you`);
+				check("the veil: only the note", await popShows(missy, /There are hidden effects on you/));
+				await order(`${m.player}, you cannot move`);
+				const text = await popText(missy);
+				check("an order she did not catch is not listed", !/can.?t move|cannot move/.test(text), text);
+				check("  but it holds her", /movement-block|held:freeze/.test(JSON.stringify(await missy("eval", "Player.CanWalk() ? 'free' : 'held:freeze'"))));
+				console.log(`    picture: ${await missy("shot", "test64-me")}`);
+				check("Helper still sees it", (await openPopup(helper), await popTab(helper, "Suggestions"), await popShows(helper, /can.?t move|cannot move/)));
+				await order(`${m.player}, you can hear my words again`);
+				await order(`${m.player}, you cannot move`);
+				check("said again so she hears it: listed, the note gone", (await popShows(missy, /can.?t move|cannot move/)) && !/hidden effects/.test(await popText(missy)));
+			} finally {
+				await closePopup(missy);
+				await closePopup(helper);
+			}
+			await wakeUp();
+		},
+	},
 };
 
 // --- running them ------------------------------------------------------------------------------------

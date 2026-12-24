@@ -223,7 +223,8 @@ import { isForgetReleaseWord, parseReleaseWord, saysReleaseWord } from "./releas
 import { forgetReleaseWord, listReleaseWords, setReleaseWord } from "./storage";
 import { compulsionKind, comesUp, emotedText, type OwnKind, type ParsedCondition, type PersonKind, type TriggerCondition } from "./compulsion-kinds";
 
-import { registerOnNow } from "./on-now";
+import { veiledBy } from "./suppression";
+import { registerOnNow, landing, lineMissed } from "./on-now";
 import { heldNow } from "./held";
 import { holdPoseUntil, endPoseHold } from "./poses";
 import {
@@ -1194,8 +1195,9 @@ function drainTriggerSteps(trigger: Trigger, steps: (() => void)[]): void {
 	if (steps.length === 1) return;
 	const key = drainKey(trigger);
 	let i = 1;
+	const missed = lineMissed(); // set off by a word she did not catch: so are its later actions
 	const tick = () => {
-		steps[i++]();
+		landing(missed, steps[i++]);
 		if (i < steps.length) scheduleTimer(key, TRIGGER_STEP_BASE_MS + Math.random() * TRIGGER_STEP_JITTER_MS, tick);
 	};
 	scheduleTimer(key, TRIGGER_STEP_BASE_MS + Math.random() * TRIGGER_STEP_JITTER_MS, tick);
@@ -3620,12 +3622,21 @@ function isGroupLineForMe(sender: number, line: string): boolean {
  * scope. */
 /** The line being read was whispered to her (v1.77.0): a whisper-only trigger needs it. */
 let heardWhisper = false;
+/** Her own screen does not give her the words of this one's line: they slip past her, or she is deafened to
+ * where BC garbles most of it (heavy or total; R134 GetDeafLevel 3 up). What it does is not on her "On you
+ * now" list (v1.98.2, on-now.ts). */
+function cannotCatch(sender: number): boolean {
+	if (sender === Player?.MemberNumber) return false;
+	return veiledBy() === sender || (Player?.GetDeafLevel?.() ?? 0) >= 3;
+}
+
 export function handleSpokenLine(sender: number, content: string, whispered = false): void {
 	if (rereadingRest) return readSpokenLine(sender, content);
 	const before = heardWhisper;
 	heardWhisper = whispered;
 	try {
-		readSpokenLine(sender, content);
+		const stamp = appliedStamp();
+		landing(cannotCatch(sender), () => readSpokenLine(sender, content), () => appliedSince(stamp));
 	} finally {
 		heardWhisper = before;
 	}
@@ -3810,7 +3821,7 @@ const OTHERS_WAITING_MAX = 5;
 
 /** heardAt: when the line came in. A command lands 2 to 5 s later, and anything that marks a moment
  * ("you will forget this") must mean when it was SAID, not when it landed (v1.42.2, see lineHeardAt). */
-type WaitingCommand = { sender: number; line: string; other: boolean; heardAt: number };
+type WaitingCommand = { sender: number; line: string; other: boolean; heardAt: number; missed: boolean };
 let commandQueue: WaitingCommand[] = [];
 let commandPacing = !isUnitTestBundle();
 let lastLandedAt = 0;
@@ -3850,6 +3861,7 @@ function enqueueCommand(sender: number, line: string): void {
 		const mine = commandQueue.find((c) => c.other && c.sender === sender);
 		if (mine) {
 			mine.line = line;
+			mine.missed = lineMissed();
 			log(`a newer command from ${sender} replaces their waiting one`);
 			return;
 		}
@@ -3857,11 +3869,11 @@ function enqueueCommand(sender: number, line: string): void {
 			log(`dropped a command from ${sender}: ${OTHERS_WAITING_MAX} others already waiting`);
 			return;
 		}
-		commandQueue.push({ sender, line, other, heardAt: Date.now() });
+		commandQueue.push({ sender, line, other, heardAt: Date.now(), missed: lineMissed() });
 	} else {
 		// Her hypnotist's: after their own still waiting, ahead of everyone else's.
 		const firstOther = commandQueue.findIndex((c) => c.other);
-		const waiting = { sender, line, other, heardAt: Date.now() };
+		const waiting = { sender, line, other, heardAt: Date.now(), missed: lineMissed() };
 		if (firstOther < 0) commandQueue.push(waiting);
 		else commandQueue.splice(firstOther, 0, waiting);
 	}
@@ -3895,7 +3907,8 @@ function landNextCommand(): void {
 	lastLandedOther = next.other;
 	setLineHeardAt(next.heardAt);
 	try {
-		landCommand(next.sender, next.line);
+		const stamp = appliedStamp();
+		landing(next.missed, () => landCommand(next.sender, next.line), () => appliedSince(stamp));
 	} catch (err) {
 		warn("a waiting command failed:", err);
 	} finally {

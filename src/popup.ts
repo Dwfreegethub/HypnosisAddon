@@ -56,7 +56,7 @@ import { setsKey, setRecording, setPlaying, lastSetSummary, startSetRecording, s
 import { spokenCount, MAX_ROUTINE_LINES } from "./routine";
 import { listTriggerSets, forgetTriggerSet, MAX_SET_TRIGGERS, getTriggerRemoval, listRemembered, forgetRemembered, listPlantedNotes, MAX_REMEMBERED, type RememberedTrigger } from "./storage";
 import { safewordIsOff, safewordOffShort } from "./safeword-off";
-import { onNowChips } from "./on-now";
+import { onNowChips, onYouNow } from "./on-now";
 
 export const POPUP_ID = "echs-popup";
 export const LAUNCHER_ID = "echs-popup-launcher";
@@ -284,7 +284,7 @@ interface Tab {
 
 /** The tabs, in order. */
 const TABS: Tab[] = [
-	{ id: "me", label: "Me", shown: () => subjectSide() !== null, key: () => [subjectSide(), getPendingExtend() ? "extend" : isRisingGently() ? "rising" : "", JSON.stringify(inductionStanding())].join("#"), render: renderMe },
+	{ id: "me", label: "Me", shown: () => subjectSide() !== null, key: () => [subjectSide(), getPendingExtend() ? "extend" : isRisingGently() ? "rising" : "", subjectSide() === "under" ? JSON.stringify(meView().onYou) : "", JSON.stringify(inductionStanding())].join("#"), render: renderMe },
 	{ id: "people", label: "People", key: peopleKey, render: renderPeople },
 	{ id: "suggest", label: "Suggestions", shown: () => popupSubjects().length > 0 || !!pickTarget(), key: () => `${suggestKey()}#${pickTarget() ? "pick" : ""}`, render: renderSuggest },
 	{ id: "triggers", label: "Triggers", key: () => `${triggersKey()}#${pickTarget() ? "pick" : ""}`, ask: () => askPlantedLists(), render: renderTriggers },
@@ -338,7 +338,7 @@ function hypnotistName(): string {
 }
 
 /** The Me tab's lines and buttons. Each button types its command, as everywhere else. */
-export function meView(): { lines: string[]; buttons: { label: string; text: string; tip: string }[] } {
+export function meView(): { lines: string[]; buttons: { label: string; text: string; tip: string }[]; onYou?: { labels: string[]; hidden: boolean } } {
 	const side = subjectSide();
 	const b = (label: string, tag: string, tip: string) => ({ label, text: `/echs ${tag}`, tip });
 	if (side === "prompt") {
@@ -376,7 +376,7 @@ export function meView(): { lines: string[]; buttons: { label: string; text: str
 			b("Fight it", "fight", "Push back up, and fight going deeper"),
 			b("Let it", "agree", "Stop resisting"),
 			b("Drift", "ignore", "Neither help nor resist going deeper"),
-			b("What is on me", "effects", "List the effects on you now"),
+			b("What is on me", "effects", "List everything on you now, hidden effects too"),
 		];
 		const ext = getPendingExtend();
 		// The check-in's three answers first while it is up (v1.38.0); "Wake now" alone while she is
@@ -392,7 +392,7 @@ export function meView(): { lines: string[]; buttons: { label: string; text: str
 		// than she is (rule 4). Hidden under the Extreme lock, which hides her depth everywhere.
 		const lines = [`You are under ${hypnotistName()}.`];
 		if (!extremeLocked()) lines.push(`Depth: ${tierLabel(currentTier())}`);
-		return { lines, buttons: out };
+		return { lines, buttons: out, onYou: onYouNow(suggestCategories().flatMap((c) => c.items)) };
 	}
 	return { lines: ["Nobody has you under."], buttons: [] };
 }
@@ -721,6 +721,16 @@ function renderMe(body: any, status: any): void {
 	body.textContent = "";
 	const v = meView();
 	for (const line of v.lines) body.appendChild(el("div", "echs-pop-hint", line));
+	// What is on her (v1.98.2, on-now.ts): only what she would know of, and a note when there is more.
+	const on = v.onYou;
+	if (on && (on.labels.length || on.hidden)) {
+		const now = el("div", "echs-pop-buttons echs-pop-quick echs-pop-onnow");
+		now.appendChild(el("span", "echs-pop-keys-label", "On you now:"));
+		if (!on.labels.length) now.appendChild(el("span", "echs-pop-hint", "nothing you know of"));
+		for (const label of on.labels) now.appendChild(el("span", "echs-pop-item echs-pop-tile", label));
+		body.appendChild(now);
+		if (on.hidden) body.appendChild(el("div", "echs-pop-hint", "There are hidden effects on you."));
+	}
 	const row = el("div", "echs-pop-buttons");
 	for (const x of v.buttons) {
 		const btn = el("button", "echs-pop-chip", x.label);

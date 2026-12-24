@@ -84,7 +84,7 @@ import {
 	honourSkill, skillDescriptor, deepenChance, deepenStep, deepenBonus, surfaceChance, surfaceDrop,
 } from "./session-odds";
 import { installSessionView, dropOwnInductions } from "./session-view";
-import { onNowList } from "./on-now";
+import { onNowList, unheardSnapshot, restoreUnheard } from "./on-now";
 
 // The hypnosis session state machine, per the design doc's "Session Flow" section.
 //
@@ -338,6 +338,7 @@ function currentState(): Omit<SavedSession, "savedAt"> {
 		sessionEndsAt,
 		choice: session.choice,
 		applied: appliedSuggestions(),
+		unheard: unheardSnapshot(),
 		carried: carriedIds(),
 		carriedUntil: timerDeadline("carry-forward"),
 		carrierId: carrierId(),
@@ -2135,6 +2136,7 @@ export function installSession(): void {
 		restoreSession: restoreSavedSession,
 		restoreCarried: (saved) => {
 			restoreActiveSuggestions(saved.applied ?? []);
+			restoreUnheard(saved.unheard);
 			if (saved.carried?.length) {
 				restoreCarried(saved.carried, saved.carriedUntil, saved.carrierId, saved.carrierName);
 				// Nothing else would: past the window the saved copy has just been cleared.

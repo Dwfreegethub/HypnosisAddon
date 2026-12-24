@@ -18,6 +18,20 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-24 (v1.98.2) — "On you now" on her Me tab (job18 item 12)
+
+The hypnotist's half was v1.96.0's "On them now". Hers is a list from the same source (on-now.ts), with no buttons. DW:
+no secret effects, nothing she was "not able to hear", and a note that there are hidden effects.
+
+- **Secret by nature:** the clothing illusion, imagined items, the three "you don't notice", forgetting, words that slip
+  past her.
+- **Not heard:** said while her hypnotist's words slip past her, or while she is heavily deafened (R134 GetDeafLevel 3
+  up, where BC garbles most of a line). `landing()` wraps what a line does and marks what it put on her, by what she
+  could hear when it was SAID: a command waits 2 to 5 seconds, and a trigger's later actions come after. What one line did is
+  told or hidden together, so "you cannot speak" can't show up as "can't speak". Saved with the session.
+- Said again so that she hears it, or released: no longer hidden.
+- `/echs effects` (the "What is on me" button) still lists everything: her own way to see it all if she asks.
+
 ### Changed 2026-12-24 (v1.98.1) — routines easier to find (job18 item 10)
 
 Item 10 was "sets that also hold live suggestions". Routines (v1.78.0) already do: every line said is kept, planting

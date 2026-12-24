@@ -81,6 +81,8 @@ export interface SavedTrigger {
 /** The whole save: what is on her (held.ts), and the trance and the lasting things around it. */
 export interface SavedSession extends SavedHeld {
 	savedAt: number;
+	/** What she did not catch (v1.98.2, on-now.ts). */
+	unheard?: [string, number][];
 	/** Was a trance actually running? Carried suggestions and triggers can be in force
 	 * with no session at all — that is what they are for. */
 	sessionLive: boolean;
