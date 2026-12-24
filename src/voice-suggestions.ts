@@ -12,6 +12,7 @@ import {
 	isSelfReferential,
 	mentionsAnyName,
 	playerOwnNames,
+	withoutQuestions,
 	lineHeardAt,
 } from "./voice-common";
 import { applyEffect, removeEffect, heldByUs, setSpeechBlocked, setSight, getSight, type SightLevel } from "./effects";
@@ -1752,7 +1753,7 @@ export const SUGGESTIONS: Suggestion[] = [
  * live session, a chat room, or the BC globals. Deliberately does NOT apply the name gate —
  * /echs match stays useful for checking a phrasing on its own. */
 export function matchSuggestion(content: string): FlavorKey | null {
-	const text = normalize(content);
+	const text = normalize(withoutQuestions(content));
 	if (!text || isSelfReferential(text)) return null;
 	for (const suggestion of SUGGESTIONS) {
 		if (suggestion.unless?.some((p) => p.test(text))) continue;

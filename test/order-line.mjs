@@ -75,6 +75,18 @@ none("someone else does it", [
 	"you love it when I spank your ass", "Rei will spank your ass", "let Rei kiss your neck", "I hold your hand and stroke your hair", "we touch your breasts",
 	"I strip you slowly", "I'm going to undress you", "let me undress you", "Rei will undress you", "watch me strip", "I take your bra off", "undress me", "strip Rei", "I take a sip", "I kiss Rei",
 ]);
+// v1.102.1: asked, not told; and someone else's hands.
+none("a question or a what-if is no order", [
+	"would you like to strip?", "Would you like to strip", "do you want to strip?", "do you like to touch your breasts?", "did you strip today?", "should you strip?", "are you going to strip?",
+	"what if you strip?", "if you strip, Rei will see", "don't you want to touch your breasts?", "wouldn\u2019t you like to strip?", "do you want me to spank your ass?", "would you like Rei to kiss your neck?", "have you ever touched your breasts, or stripped?",
+]);
+each("a polite order still is, and so is one next to a question", [
+	["will you strip for me?", "off all"], ["could you touch your breasts?", "ran Caress@ItemBreast"], ["would you please touch your breasts?", "ran Caress@ItemBreast"],
+	["would you like to strip? Then strip", "off all"], ["strip. Do you like it?", "off all"], ["if you love me, strip", "off all"], ["if you love me touch your breasts", "ran Caress@ItemBreast"], ["I'll have you strip for me", "off all"],
+]);
+check("kneeling the same", ["would you like to kneel?", "do you want to kneel", "what if you kneel?", "can you kneel for me?", "do you hear me? Kneel."].map((l) => voice.matchSuggestion(`Missy, ${l}`)), [null, null, null, "kneel", "kneel"]);
+none("someone else's hands", ["Rei's hands stroke your hair", "Rei\u2019s soft fingers rub your thighs", "her hands stroke your hair", "someone's hands stroke your hair", "soft hands stroke your hair", "hands stroke your hair", "Rei's lips kiss your neck"]);
+each("her own hands", [["your soft hands stroke your hair", "ran Caress@ItemHead"], ["with two fingers rub your thighs", "ran Caress@ItemLegs"], ["use both hands, rub your thighs", "ran Caress@ItemLegs"]]);
 each("she is told to", [
 	["I want you to touch your breasts", "ran Caress@ItemBreast"], ["you want to touch your breasts", "ran Caress@ItemBreast"], ["let your hands rub your thighs", "ran Caress@ItemLegs"],
 	["your hands will touch your breasts", "ran Caress@ItemBreast"], ["kneel and touch your breasts", "ran Caress@ItemBreast"], ["feel free to touch your breasts", "ran Caress@ItemBreast"],

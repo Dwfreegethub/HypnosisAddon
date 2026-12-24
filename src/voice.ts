@@ -10,6 +10,7 @@ import {
 	normalize,
 	isSelfReferential,
 	mentionsAnyName,
+	wordsOfName,
 	playerOwnNames,
 	TRIGGER_STEP_BASE_MS,
 	TRIGGER_STEP_JITTER_MS,
@@ -732,6 +733,38 @@ export interface AddresseeScope {
  * becomes a refusal the hypnotist can read and retype, never a command landing on the wrong
  * person and never a command vanishing without a word. */
 export function scopeToAddressee(content: string, mine: string[], others: string[]): AddresseeScope {
+	// Names of several words first, longest first, each as one made-up word: "Rose Marie, kneel" is hers
+	// alone, not Rose's (v1.102.1). Put back in what is handed on.
+	const swapped: { standIn: string; said: string }[] = [];
+	const swap = (names: string[], text: string, to: string[]) => {
+		for (const name of names) {
+			const re = wordsOfName(name);
+			if (!re) continue;
+			text = text.replace(re, (said) => {
+				const standIn = `zq${"abcdefghijklmnopqrstuvwxyz"[swapped.length % 26].repeat(3 + Math.floor(swapped.length / 26))}qz`;
+				swapped.push({ standIn, said });
+				to.push(standIn);
+				return standIn;
+			});
+		}
+		return text;
+	};
+	const mineToo: string[] = [];
+	const othersToo: string[] = [];
+	const ours = new Set(mine.map((n) => normalize(String(n ?? ""))));
+	const theirs = others.filter((n) => !ours.has(normalize(String(n ?? ""))));
+	let text = content;
+	const longest = [...new Set([...mine, ...theirs].map((n) => String(n ?? "")))].sort((a, b) => b.length - a.length);
+	for (const name of longest) text = swap([name], text, mine.includes(name) ? mineToo : othersToo);
+	if (!swapped.length) return scopeWords(content, mine, others);
+	const scope = scopeWords(text, [...mineToo, ...mine], [...othersToo, ...others]);
+	if (scope.text === null) return scope;
+	let back = scope.text;
+	for (const s of swapped) back = back.split(s.standIn).join(s.said);
+	return { ...scope, text: back };
+}
+
+function scopeWords(content: string, mine: string[], others: string[]): AddresseeScope {
 	const clean = (list: string[]) =>
 		list.map((n) => bareWord(String(n ?? ""))).filter((n) => n.length > 0);
 	const mineSet = new Set(clean(mine));

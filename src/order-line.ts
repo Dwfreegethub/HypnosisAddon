@@ -11,7 +11,7 @@
 //
 // Text in, answer out. It reads the room's names, to know "let Rei spank you".
 
-import { normalize, playerOwnNames } from "./voice-common";
+import { normalize, playerOwnNames, withoutQuestions } from "./voice-common";
 import { escapeRegExp } from "./names";
 
 /** "… and don't stop", "don't be shy, …", "… until I say stop": a negation that is not "don't do it". */
@@ -35,7 +35,7 @@ export function plainParts(text: string): string {
 
 /** A normalised line made ready to look for an order in: the cheering out, the parts plain. */
 export function orderText(content: string): string {
-	let text = normalize(content);
+	let text = normalize(withoutQuestions(content));
 	for (const re of CHEERING) text = text.replace(re, " ");
 	return plainParts(text.replace(/\s+/g, " ").trim());
 }
@@ -44,6 +44,11 @@ export function orderText(content: string): string {
 const AUX = String.raw`(?: (?:m|ll|d|ve|am|is|are|will|would|can|could|may|might|shall|must|going to|gonna|about to|want to|wanna|like to|love to|need to|get to|gets to|have to|begin to|start to|just|now|then|also|always|soon|reach out and|reach down and|lean in and|lean over and|[a-z]+ly))*`;
 /** What of the speaker's can touch her: "my fingers stroke your hair". Not "my pet, touch your hair". */
 const MY = "my (?:own )?(?:hands?|fingers?|fingertips?|palms?|lips|mouth|tongue|teeth|nails|voice|words|breath|cock|dick|strap ?on|foot|feet)";
+
+/** Someone else's: "Rei's hands", "her fingers", "someone's lips". */
+const PART_THAT_TOUCHES = "(?:hands?|fingers?|fingertips?|palms?|lips|mouth|tongue|teeth|nails|cock|dick|foot|feet)";
+/** "Hands stroke your hair", "soft fingers rub your thighs": nobody's named, so not hers. */
+const NOBODYS = new RegExp(String.raw`^(?:(?:soft|warm|cold|gentle|strong|unseen|invisible|strange|unknown|many) )*${PART_THAT_TOUCHES}${AUX}$`);
 
 /** Her names as they read in a line. The pure tests have no Player. */
 const ownNames = (): string[] => (typeof Player === "undefined" ? [] : playerOwnNames().map(normalize).filter(Boolean));
@@ -67,6 +72,10 @@ function otherDoes(before: string): boolean {
 	if (tail(`i|we|he|she|they|it|${MY}`)) return true;
 	if (tail(`(?:let|watch|see|feel|hear|have|help|make) (?:me|us|him|her|them${name})`)) return true;
 	if (others.length && new RegExp(String.raw`(?:^|\s)(?:${others.join("|")}) (?:will|is going to|gets to|can|may|is about to)${AUX}$`).test(before)) return true;
+	if (tail(String.raw`(?:her|his|their|(?:someone|somebody|stranger|another${name})(?: else)? s) (?:[a-z]+ )?${PART_THAT_TOUCHES}`)) return true;
+	let bare = ` ${before} `;
+	for (const n of ownNames()) bare = bare.split(` ${n} `).join(" ");
+	if (NOBODYS.test(bare.trim())) return true;
 	// "I kiss your neck and stroke your hair": the same one does both.
 	const and = new RegExp(String.raw`^(.*) (?:and|then)${AUX}$`).exec(before);
 	if (!and) return false;
