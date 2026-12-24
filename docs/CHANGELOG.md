@@ -18,6 +18,17 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-24 (v1.99.0) — The popup's whisper switch (job18 item 3)
+
+DW: "only the whisper switch. I want all commands to go through some form of chat". So send on click is dropped: a
+click only ever types.
+
+- On, a line to someone is typed as BC's `/whisper <member number> …`. Not BC's whisper target (`ChatRoomSetTarget`):
+  that would whisper everything typed after it too. By number, so two people with one name can't be mixed up.
+- One setting (`popupWhisper`), on the two tabs that type lines to someone. A clicked line still in the box changes with
+  the switch; your own words never do. `/echs` commands and inductions are not whispered.
+- Finishing a compulsion compares the line without the whisper, and stays with who it was started for.
+
 ### Added 2026-12-24 (v1.98.2) — "On you now" on her Me tab (job18 item 12)
 
 The hypnotist's half was v1.96.0's "On them now". Hers is a list from the same source (on-now.ts), with no buttons. DW:

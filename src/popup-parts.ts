@@ -1,6 +1,8 @@
 // What every tab of the popup is built from: its elements, the status line, typing into the chat box,
 // and fold-open groups. Split from popup.ts (v1.57.0) so a tab can live in its own file.
 
+import { getPopupWhisper, setPopupWhisper } from "./storage";
+
 /** Draws the window again. popup.ts sets it; a tab's file cannot import popup.ts back. */
 export let redraw = (): void => {};
 export function onRedraw(fn: () => void): void {
@@ -82,10 +84,36 @@ export function setLineCollector(fn: ((text: string) => string | null) | null): 
 	collector = fn;
 }
 
-export function typeIt(status: any, text: string, done: string): void {
+// The whisper switch (v1.99.0, job18 item 3; DW: every command still goes through chat, so a click only
+// ever types). On, a line to someone is typed as BC's own "/whisper <number> …": it is there to read before
+// Enter, it reaches that one person whoever shares their name, and what you type next is not whispered.
+// (Setting BC's whisper target instead would have whispered everything after it too.)
+
+const WHISPER_RE = /^\/whisper \d+ /;
+/** The line itself, without the whisper in front. */
+export const spokenPart = (text: string): string => text.replace(WHISPER_RE, "");
+/** Who the last line typed to someone was for. */
+let lastTo: number | null = null;
+
+/** A line to `to`, as the switch has it. Commands of our own, and lines to nobody in particular, stay. */
+export function addressed(text: string, to?: number | null): string {
+	return getPopupWhisper() && to && !text.startsWith("/") ? `/whisper ${to} ${text}` : text;
+}
+
+/** Turn the switch. A line a click typed that is still in the box changes with it. */
+export function switchWhisper(on: boolean): void {
+	setPopupWhisper(on);
+	const now = chatValue();
+	if (lastTyped !== null && lastTo !== null && now === lastTyped) fillChat(addressed(spokenPart(now), lastTo));
+}
+
+/** `to`: the member number of whoever the line is said to, when it is said to someone. */
+export function typeIt(status: any, text: string, done: string, to?: number | null): void {
 	const kept = collector?.(text);
 	if (kept != null) return setStatus(status, kept);
-	if (fillChat(text)) setStatus(status, done);
+	const line = addressed(text, to);
+	lastTo = to ?? null;
+	if (fillChat(line)) setStatus(status, line === text ? done : done.replace("Press Enter to say it to", "Press Enter to whisper it to"));
 	else setStatus(status, "No chat box to type into. This works in a chat room.");
 }
 

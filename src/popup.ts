@@ -35,7 +35,7 @@ import {
 	inductionStanding,
 } from "./session";
 import { subjectsUnderUs, requestSafewordFor, getSessionView } from "./session-view";
-import { el, chip, setStatus, currentStatus, clearTypedStatus, typeIt, fillChat, chatValue, foldHead, foldGroup, onRedraw, setLineCollector } from "./popup-parts";
+import { el, chip, setStatus, currentStatus, clearTypedStatus, typeIt, spokenPart, switchWhisper, chatValue, foldHead, foldGroup, onRedraw, setLineCollector } from "./popup-parts";
 import { roomOthers, shownName, induceTarget, popupPeople, PopupPerson } from "./popup-people";
 import { keysKey, askHeldSettings, renderKeys } from "./popup-keys";
 import { tierLabel, type GateReport } from "./depth";
@@ -49,7 +49,7 @@ import { askPlanted, plantedNote, plantedStatus, plantedHeading, plantedTitle, p
 import { foundLine, PROBE_LINE } from "./discovery";
 import { sweptTriggers, triggerRow, triggersHiddenLine, triggerPhrasesVisible, isTriggerInEffect } from "./voice";
 import { listTriggers, getTriggerView, getTriggerDecayRate, DECAY_RATES } from "./storage";
-import { getPopupEnabled, getPopupPos, setPopupPos, PopupSpot, getPopupSize, setPopupSize, getPopupPins, togglePopupPin, getPopupRecent, notePopupRecent } from "./storage";
+import { getPopupEnabled, getPopupWhisper, getPopupPos, setPopupPos, PopupSpot, getPopupSize, setPopupSize, getPopupPins, togglePopupPin, getPopupRecent, notePopupRecent } from "./storage";
 import { SPIRAL_ICON } from "./icon";
 import { peerFor } from "./badge";
 import { setsKey, setRecording, setPlaying, lastSetSummary, startSetRecording, stopSetRecording, cancelSetRecording, plantSet, stopSet, SETS_VERSION, ROUTINE_VERSION, TEACH_VERSION, canTrade, teachSet, askSetList, requestSet, theirSetList, setAsText, readSetText, saveWrittenSet, exportSetText, splitImported, addToSetText, readRoutineText, addRoutineWait, setSize } from "./trigger-sets";
@@ -174,11 +174,13 @@ export function clampPos(x: number, y: number, w: number, h: number, vw: number,
 
 /** The start typed from the Triggers tab, while it is still what the chat box holds. */
 let finishing: string | null = null;
+/** And who it is said to. */
+let finishingTo: number | null = null;
 
 /** The start being finished, or null once the chat box holds anything else (sent, edited). */
 function finishingStart(): string | null {
 	if (finishing === null) return null;
-	if ((chatValue() ?? "").trimEnd() !== finishing.trimEnd()) finishing = null;
+	if (spokenPart(chatValue() ?? "").trimEnd() !== finishing.trimEnd()) finishing = null;
 	return finishing;
 }
 
@@ -188,14 +190,13 @@ function startsCompulsion(text: string, finish: string | undefined): boolean {
 }
 
 /** Type a compulsion start and go to Suggestions to finish it. */
-function typeStart(status: any, text: string): void {
+function typeStart(status: any, text: string, to: number): void {
 	const kept = collectForSet(text);
 	if (kept != null) return setStatus(status, kept);
-	if (!fillChat(text)) {
-		setStatus(status, "No chat box to type into. This works in a chat room.");
-		return;
-	}
+	if (chatValue() === null) return setStatus(status, "No chat box to type into. This works in a chat room.");
+	typeIt(status, text, "", to);
 	finishing = text;
+	finishingTo = to;
 	setPopupTab("suggest");
 	setStatus(status, "Typed the start. Now click what they will do: it is added to the line.");
 }
@@ -745,6 +746,21 @@ function renderMe(body: any, status: any): void {
 	else body.appendChild(chip("turn my safeword off…", "Types /echs safewordoff. Two warnings follow; only your BC owner or a full keyholder can turn it back on.", () => typeIt(status, "/echs safewordoff", "Typed. Press Enter: two warnings follow before anything changes.")));
 }
 
+/** The whisper switch (v1.99.0, popup-parts.ts): one setting, on both tabs that type lines to someone. */
+function whisperSwitch(body: any, who: { name: string }, status: any): void {
+	const on = getPopupWhisper();
+	const row = el("div", "echs-pop-buttons");
+	const c = chip(`Whisper: ${on ? "on" : "off"}`, on ? "Lines are typed as whispers, so only they see them. Click to say them out loud." : "Lines are said out loud. Click to have them typed as whispers, so only they see them.", () => {
+		switchWhisper(!on);
+		renderBody();
+		setStatus(status, on ? "Lines are said out loud again." : `Lines are typed as whispers now. Only ${who.name} will see them.`);
+	});
+	if (on) c.className += " echs-pop-chip-on";
+	c.setAttribute?.("aria-pressed", String(on));
+	row.appendChild(c);
+	body.appendChild(row);
+}
+
 function renderSuggest(body: any, status: any): void {
 	// Typing in the Find box when something else redraws the tab: it keeps the caret.
 	const typing = typeof document !== "undefined" && (document as any).activeElement?.id === SUGGEST_FIND_ID;
@@ -771,6 +787,7 @@ function renderSuggest(body: any, status: any): void {
 	// Her depth (v1.74.0, job17 item 3): the band her ECHS sends ("deeply under"), never the number.
 	const band = picking ? null : getSessionView(who.id)?.depthBand ?? null;
 	if (band) body.appendChild(el("div", "echs-pop-desc echs-pop-depth", `${who.name} is ${band}.`));
+	if (!picking) whisperSwitch(body, who, status);
 	if (!picking && !start) onNowRow(body, who, status);
 	if (picking) {
 		// the banner above says it all
@@ -867,7 +884,7 @@ function fillSuggestions(body: any, who: { id: number; name: string }, status: a
 			const list = el("div", "echs-pop-list");
 			if (f.whole && f.cat.key === "touch") list.appendChild(touchPicker(who, status, gates));
 			if (f.whole && f.cat.key === "clothes") list.appendChild(pickTarget() ? noItemsInSets() : itemPicker(who, status, gates));
-			for (const x of f.items) list.appendChild(suggestButton(x.item, who.name, status, gateOf(x.item, gates), x.alt));
+			for (const x of f.items) list.appendChild(suggestButton(x.item, who, status, gateOf(x.item, gates), x.alt));
 			body.appendChild(list);
 		}
 		return;
@@ -880,8 +897,8 @@ function fillSuggestions(body: any, who: { id: number; name: string }, status: a
 		const list = el("div", "echs-pop-list");
 		if (cat.key === "touch") list.appendChild(touchPicker(who, status, gates));
 		if (cat.key === "clothes") list.appendChild(pickTarget() ? noItemsInSets() : itemPicker(who, status, gates));
-		if (TILE_GROUPS.has(cat.key)) list.appendChild(suggestTiles(cat.items, who.name, status, gates));
-		else for (const it of cat.items) list.appendChild(suggestButton(it, who.name, status, gateOf(it, gates)));
+		if (TILE_GROUPS.has(cat.key)) list.appendChild(suggestTiles(cat.items, who, status, gates));
+		else for (const it of cat.items) list.appendChild(suggestButton(it, who, status, gateOf(it, gates)));
 		body.appendChild(list);
 	}
 }
@@ -970,9 +987,9 @@ function touchPicker(subject: { id: number; name: string }, status: any, gates: 
 		areaRow.appendChild(
 			chip(a.word, tip, () => {
 				if (inTrigger) return setStatus(status, `Not added. ${inTrigger}`);
-				if (!start || finishingStart() !== start) return typeIt(status, suggestionText(subject.name, line), done);
+				if (!start || finishingStart() !== start) return typeIt(status, suggestionText(subject.name, line), done, subject.id);
 				finishing = null;
-				typeIt(status, text, 'Added. Press Enter, then "remember trigger" (Triggers tab) keeps it.');
+				typeIt(status, text, 'Added. Press Enter, then "remember trigger" (Triggers tab) keeps it.', finishingTo);
 				renderBody();
 			}, off),
 		);
@@ -1084,6 +1101,7 @@ function itemPicker(subject: { id: number; name: string }, status: any, gates: G
 					status,
 					added,
 					`${gate === "deeper" ? `Added, but ${subject.name} isn't deep enough for this yet. ` : "Added. "}Press Enter: ${subject.name}'s ECHS gets the exact item with the line. Then "remember trigger" (Triggers tab) keeps it.`,
+					finishingTo,
 				);
 				renderBody();
 				return;
@@ -1094,6 +1112,7 @@ function itemPicker(subject: { id: number; name: string }, status: any, gates: G
 				status,
 				text,
 				gate === "off" ? `Typed, but ${subject.name} hasn't allowed illusions. It won't land.` : gate === "who" ? `Typed, but ${notForYou(subject.name)} It won't land.` : gate === "deeper" ? `Typed, but ${subject.name} isn't deep enough for this yet.` : `Typed. Press Enter: ${subject.name}'s ECHS gets the exact item and options as it's said.`,
+				subject.id,
 			);
 		}, gate === "off"),
 	);
@@ -1108,12 +1127,12 @@ function notForYou(name: string): string {
 }
 
 /** `alt`: the other wording a search matched, shown under the line while its wordings are folded. */
-function suggestButton(it: SuggestItem, name: string, status: any, gate: Gate, alt?: string): any {
+function suggestButton(it: SuggestItem, who: { id: number; name: string }, status: any, gate: Gate, alt?: string): any {
 	const wrap = el("div", `echs-pop-sug${gate === "off" || gate === "who" ? " echs-pop-off" : gate === "deeper" ? " echs-pop-deeper" : ""}`);
 	const row = el("div", "echs-pop-row");
 	// Greyed, not disabled: the subject's client decides (rule 1), and the hint may be a beat stale.
 	// What the status says on a click is the honest part (rule 5).
-	const say = makeSay(it, name, status, gate);
+	const say = makeSay(it, who, status, gate);
 	const main = say(it.phrase, `${it.release ? "↺ " : ""}${it.label}`, `echs-pop-item echs-pop-say${it.release ? " echs-pop-release" : ""}`);
 	row.appendChild(main);
 	row.appendChild(pinButton(it, it.phrase));
@@ -1165,12 +1184,12 @@ function pinButton(it: SuggestItem, phrase: string): any {
 /** The short lines of a group as a grid of small buttons (v1.90.0, job17 item 17): Face and Body &
  * pose, a few rows instead of one row each. The other wordings are in the tooltip; a search still
  * lists them as rows. */
-function suggestTiles(items: SuggestItem[], name: string, status: any, gates: GateReport | null): any {
+function suggestTiles(items: SuggestItem[], who: { id: number; name: string }, status: any, gates: GateReport | null): any {
 	const grid = el("div", "echs-pop-tiles");
 	for (const it of items) {
 		const gate = gateOf(it, gates);
 		const cls = `echs-pop-item echs-pop-say echs-pop-tile${it.release ? " echs-pop-release" : ""}${gate === "off" || gate === "who" ? " echs-pop-off" : gate === "deeper" ? " echs-pop-tile-deeper" : ""}`;
-		const b = makeSay(it, name, status, gate)(it.phrase, `${it.release ? "↺ " : ""}${it.label}`, cls);
+		const b = makeSay(it, who, status, gate)(it.phrase, `${it.release ? "↺ " : ""}${it.label}`, cls);
 		if (it.alternates.length) b.title += `\nAlso: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
 		if (gate === "deeper") b.title = `Needs ${name} deeper. ${b.title}`;
 		grid.appendChild(b);
@@ -1196,7 +1215,7 @@ function onNowRow(body: any, who: { id: number; name: string }, status: any): vo
 			row.appendChild(plain);
 			continue;
 		}
-		const b = makeSay(c.release, who.name, status, "ok")(c.phrase, `↺ ${c.label}`, "echs-pop-item echs-pop-say echs-pop-tile echs-pop-release");
+		const b = makeSay(c.release, who, status, "ok")(c.phrase, `↺ ${c.label}`, "echs-pop-item echs-pop-say echs-pop-tile echs-pop-release");
 		b.title = `Click to type the release: "${c.phrase}"`;
 		row.appendChild(b);
 	}
@@ -1217,7 +1236,7 @@ function quickLines(body: any, who: { id: number; name: string }, status: any, g
 			const gate = gateOf(it, gates);
 			const text = q.phrase === it.phrase ? it.label : q.phrase;
 			const cls = `echs-pop-item echs-pop-say echs-pop-tile${it.release ? " echs-pop-release" : ""}${gate === "off" || gate === "who" ? " echs-pop-off" : gate === "deeper" ? " echs-pop-tile-deeper" : ""}`;
-			row.appendChild(makeSay(it, who.name, status, gate)(q.phrase, `${it.release ? "↺ " : ""}${text}`, cls));
+			row.appendChild(makeSay(it, who, status, gate)(q.phrase, `${it.release ? "↺ " : ""}${text}`, cls));
 			if (pinned || !getPopupPins().some((p) => p.id === q.id && p.phrase === q.phrase)) row.appendChild(pinButton(it, q.phrase));
 		}
 		body.appendChild(row);
@@ -1228,7 +1247,8 @@ function quickLines(body: any, who: { id: number; name: string }, status: any, g
 
 /** What a click on one line types, for a row, a small button or a quick line: the same checks and
  * the same status everywhere. */
-function makeSay(it: SuggestItem, name: string, status: any, gate: Gate): (phrase: string, label: string, cls: string) => any {
+function makeSay(it: SuggestItem, who: { id: number; name: string }, status: any, gate: Gate): (phrase: string, label: string, cls: string) => any {
+	const { id, name } = who;
 	const done =
 		gate === "off"
 			? `Typed, but ${name} hasn't allowed this. It won't land.`
@@ -1253,18 +1273,19 @@ function makeSay(it: SuggestItem, name: string, status: any, gate: Gate): (phras
 			const picking = !!pickTarget();
 			if (!picking) notePopupRecent({ id: it.id, phrase });
 			if (!start) {
-				typeIt(status, text, done);
+				typeIt(status, text, done, id);
 				// Redrawn so the recent lines show it; the click itself is done.
 				if (!picking) renderBody();
 				return;
 			}
 			// Checked again at the click: the line may have been sent since this was drawn.
-			if (finishingStart() !== start) return typeIt(status, suggestionText(name, phrase), done);
+			if (finishingStart() !== start) return typeIt(status, suggestionText(name, phrase), done, id);
 			finishing = null;
 			typeIt(
 				status,
 				text,
 				`${gate === "off" ? `Added, but ${name} hasn't allowed this. It won't land. ` : gate === "who" ? `Added, but ${notForYou(name)} It won't land. ` : gate === "deeper" ? `Added, but ${name} isn't deep enough for this yet. ` : "Added. "}Press Enter, add any more lines or options, then "remember trigger" (Triggers tab) keeps it.`,
+				finishingTo,
 			);
 			renderBody();
 		});
@@ -1322,14 +1343,15 @@ function triggerGroup(body: any, key: string, title: string, fill: (list: any) =
 	foldGroup(body, triggerOpen, key, title, fill);
 }
 
-function triggerLineButton(line: TriggerLine, name: string, status: any): any {
+function triggerLineButton(line: TriggerLine, who: { id: number; name: string }, status: any): any {
+	const { id, name } = who;
 	const text = suggestionText(name, line.phrase);
 	const b = el("button", `echs-pop-item echs-pop-say${line.release ? " echs-pop-release" : ""}`, `${line.release ? "↺ " : ""}${line.label}`);
 	b.type = "button";
 	b.title = text;
 	b.addEventListener("click", () => {
-		if (startsCompulsion(text, line.finish)) return typeStart(status, text);
-		typeIt(status, text, line.finish ? `Typed. Finish it (${line.finish}), then press Enter.` : `Typed. Press Enter to say it to ${name}.`);
+		if (startsCompulsion(text, line.finish)) return typeStart(status, text, id);
+		typeIt(status, text, line.finish ? `Typed. Finish it (${line.finish}), then press Enter.` : `Typed. Press Enter to say it to ${name}.`, id);
 	});
 	return b;
 }
@@ -1841,12 +1863,13 @@ function renderTriggers(body: any, status: any): void {
 	if (who) {
 		if (picking) pickBanner(body, status);
 		else body.appendChild(el("div", "echs-pop-hint", `Planting in ${who.name}. Needs a Deep trance, and to be someone their "Lasting effects are for" setting lets in.`));
+		if (!picking) whisperSwitch(body, who, status);
 		for (const g of PLANT_GROUPS)
 			triggerGroup(body, g.key, g.title, (list) => {
 				if (g.hint) list.appendChild(el("div", "echs-pop-hint", g.hint));
 				for (const line of g.lines) {
 					if (!line.choices) {
-						list.appendChild(triggerLineButton(line, who.name, status));
+						list.appendChild(triggerLineButton(line, who, status));
 						continue;
 					}
 					// A line with a list: the button opens it, and each choice types its own start.
@@ -1867,7 +1890,7 @@ function renderTriggers(body: any, status: any): void {
 						const text = suggestionText(who.name, choice.phrase);
 						chips.appendChild(
 							chip(choice.label, text, () =>
-								startsCompulsion(text, line.finish) ? typeStart(status, text) : typeIt(status, text, `Typed. Finish it (${line.finish}), then press Enter.`),
+								startsCompulsion(text, line.finish) ? typeStart(status, text, who.id) : typeIt(status, text, `Typed. Finish it (${line.finish}), then press Enter.`, who.id),
 							),
 						);
 					}
@@ -1928,7 +1951,7 @@ function renderTriggers(body: any, status: any): void {
 					const chips = el("div", "echs-pop-buttons");
 					for (const line of plantedLines(t.word)) {
 						const text = suggestionText(p.name, line.phrase);
-						chips.appendChild(chip(line.label, text, () => typeIt(status, text, `Typed. Press Enter to say it to ${p.name}.`)));
+						chips.appendChild(chip(line.label, text, () => typeIt(status, text, `Typed. Press Enter to say it to ${p.name}.`, p.id)));
 					}
 					row.appendChild(chips);
 				} else {
@@ -1937,7 +1960,7 @@ function renderTriggers(body: any, status: any): void {
 					const chips = el("div", "echs-pop-buttons");
 					for (const line of compulsionLines(numbers[i]!)) {
 						const text = suggestionText(p.name, line.phrase);
-						chips.appendChild(chip(line.label, text, () => typeIt(status, text, `Typed. Press Enter to say it to ${p.name}.`)));
+						chips.appendChild(chip(line.label, text, () => typeIt(status, text, `Typed. Press Enter to say it to ${p.name}.`, p.id)));
 					}
 					row.appendChild(chips);
 				}
@@ -1950,12 +1973,12 @@ function renderTriggers(body: any, status: any): void {
 				const chips = el("div", "echs-pop-buttons");
 				for (const line of COMPULSION_LINES) {
 					const text = suggestionText(p.name, line.phrase);
-					chips.appendChild(chip(line.label, text, () => typeIt(status, text, `Typed. Press Enter to say it to ${p.name}.`)));
+					chips.appendChild(chip(line.label, text, () => typeIt(status, text, `Typed. Press Enter to say it to ${p.name}.`, p.id)));
 				}
 				row.appendChild(chips);
 				list.appendChild(row);
 			}
-			if (entries.length) list.appendChild(triggerLineButton(FORGET_ALL, p.name, status));
+			if (entries.length) list.appendChild(triggerLineButton(FORGET_ALL, p, status));
 		});
 	}
 	// 3. What you found in them by asking (v1.30.0, discovery.ts): others' triggers, as far as it is known.
@@ -1984,7 +2007,7 @@ function renderTriggers(body: any, status: any): void {
 			}
 			const text = suggestionText(p.name, PROBE_LINE);
 			const chips = el("div", "echs-pop-buttons");
-			chips.appendChild(chip("Ask what is planted", text, () => typeIt(status, text, `Typed. Press Enter to ask ${p.name}.`)));
+			chips.appendChild(chip("Ask what is planted", text, () => typeIt(status, text, `Typed. Press Enter to ask ${p.name}.`, p.id)));
 			list.appendChild(chips);
 		});
 	}
