@@ -2667,6 +2667,39 @@ const TESTS = {
 			await wakeUp();
 		},
 	},
+	66: {
+		title: "\"Whenever you struggle\": the activity, the game's own mini-game, the chat room struggle, and dodging it (v1.100.0)",
+		async run({ m, h }) {
+			const run = async (code) => { const r = await missy("eval", `(() => { const item = InventoryGet(Player, "ItemArms"); ${code}; return "ran"; })()`); if (r !== "ran") throw new Error(r); };
+			/** Does she say it (1 or 0) from now, over some seconds of `what`? */
+			const count = async (what, wait) => { const from = await helper("seq"); await what(); await pause(wait); return (await heardHer(m, from, "it caught me", 1)) ? 1 : 0; };
+			const mash = (n) => run(`for (let i = 0; i < ${n}; i++) StruggleStrengthProcess(false)`);
+			const open = () => run(`StruggleMinigameStart(Player, "Strength", item, null, DialogStruggleStop)`);
+			const shut = () => run("StruggleMinigameStop()");
+			await newSubject(["triggerControl", "forcedSpeech"]);
+			await putUnder(h, 80);
+			const saved = await plant(m, "whenever you struggle, you will say 'it caught me'");
+			check("planted, and told when", /when they struggle/.test(saved), saved);
+			await feel(`${m.player}, wake up`, "You come out of trance");
+			await tie(helper, m.number, "ItemArms", "LeatherArmbinder");
+			await pause(2500);
+			check("the mini-game opened and closed: nothing", (await count(async () => { await open(); await pause(2000); await shut(); }, 2000)) === 0);
+			let n = await count(async () => { await open(); await mash(8); }, 4000);
+			check("she pulls at it: once", n === 1, n);
+			n = await count(async () => { await shut(); await open(); await mash(8); await shut(); }, 3000);
+			check("closed and tried again at once: it rests", n === 0, n);
+			await pause(9000);
+			n = await count(() => run(`const a = ActivityAllowedForGroup(Player, "ItemArms").find((a) => a.Activity.Name === "StruggleArms"); if (!a) return "BC does not allow it"; ActivityRun(Player, Player, AssetGroupGet("Female3DCG", "ItemArms"), a)`), 4000);
+			check("Struggle, the activity: it goes off", n === 1, n);
+			await pause(12500);
+			n = await count(() => run("StruggleChatRoomStart(item)"), 4000);
+			check("struggling in the chat room: at once", n === 1, n);
+			n = await count(async () => {}, 30000);
+			check("  still at it: again after 30 seconds", n === 1, n);
+			await run("StruggleChatRoomStop(); InventoryRemove(Player, 'ItemArms'); ChatRoomCharacterItemUpdate(Player, 'ItemArms')");
+			await wakeUp();
+		},
+	},
 };
 
 // --- running them ------------------------------------------------------------------------------------

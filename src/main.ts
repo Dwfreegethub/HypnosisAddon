@@ -16,6 +16,7 @@ import { installOutfitWatch } from "./outfit-watch";
 import { installSessionItems } from "./session-items";
 import { installGroup, noteOwnGroupLine } from "./group";
 import { installPoseWatch } from "./pose-watch";
+import { installStruggleWatch } from "./struggle-watch";
 import { installWithoutEchs, onSettingChanged } from "./without-echs";
 import { onChoiceChange, accessLevelOf, type ReportWithout } from "./storage";
 import { noteEndLine } from "./end-watch";
@@ -41,6 +42,7 @@ import { installSelfTouch } from "./selftouch";
 import { installDenial } from "./denial";
 import {
 	handleSpokenLine,
+	noteOwnStruggle,
 	groupAddressedLine,
 	mentionsAnyName,
 	playerOwnNames,
@@ -514,6 +516,8 @@ safely("clothing compulsions", () => installOutfitWatch(modApi));
 safely("restraints from a trance", () => installSessionItems(modApi));
 // Pose compulsions (v1.19.7): hears her pose changing, read only; ECHS's own posing never counts.
 safely("pose compulsions", () => installPoseWatch(modApi));
+// "Whenever you struggle" (v1.100.0): the mini-game and the chat room struggle, read only.
+safely("struggle compulsions", () => installStruggleWatch(modApi, noteOwnStruggle));
 // Telling her owner or full keyholders she played without ECHS (v1.20.0), only if she turned it on.
 // The bondage picker (v1.23.0): when the line it typed is said, her ECHS gets the exact item.
 // After the line, so she hears the words first. Ahead of it when the line finishes a compulsion

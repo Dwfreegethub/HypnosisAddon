@@ -46,6 +46,7 @@ const SAMPLES = {
 	does: ["when you kiss Zed's neck", () => { now += 16_000; voice.noteOwnAct({ MemberNumber: ZED, Name: "Zed" }, "Kiss", ["ItemNeck"]); }, { watchName: 3, watchMember: "Zed", act: "nope", actPart: "elbowpit", sometimes: 1 }],
 	enter: ["when you enter the dungeon", () => voice.noteOwnEntry("The Dungeon"), { roomName: 5 }],
 	orgasm: ["when you orgasm", () => { now += 61_000; voice.noteOwnOrgasm(); }, {}],
+	struggle: ["when you struggle", () => { now += 31_000; voice.noteOwnStruggle("start"); }, {}],
 	back: ["when you come back to the keyboard", () => { const was = now; now -= 60 * MIN; away.noteActivity(); now = was + 11 * MIN; away.noteActivity(); }, { backHow: "soon" }],
 	say: ["when you say sorry", () => { now += 16_000; voice.noteOwnWords("I'm so sorry (brb)", "I'm so sorry"); }, { sayWord: "" }],
 	worn: ["when you cannot see", () => { Player.Appearance = []; voice.checkDueCompulsions(now); Player.Appearance = [BLINDFOLD]; now += 61_000; voice.checkDueCompulsions(now); }, { worn: "nope", wornOff: 1 }],
