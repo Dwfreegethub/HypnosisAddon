@@ -572,13 +572,14 @@ Since v1.26.0 a hypnotist can save the triggers they plant as a **set** with a n
 
 ## 9c. Routines: the Same Start to Every Session
 
-Since v1.78.0 a set can be a **routine** instead: not triggers, but a stretch of a session said again in order. Useful for the
+Since v1.78.0 a set can be a **routine** instead: a stretch of a session said again in order, with **suggestions, triggers you
+plant and talk together**. A set of triggers keeps only the triggers. Useful for the
 things you do at the start of most sessions. Both sides need ECHS v1.78.0 or newer.
 
-* **Recording:** on the popup's Sets tab, press **kind: triggers** so it says **kind: routine**, name it and press **record from …**.
+* **Recording:** on the popup's Sets tab, press **routine** beside **Make a new**, name it and press **record from …**.
   Every line you say to the one under you (by name, or whispered) is kept in order, talk included. OOC, emotes and lines to
   others are not. Each line is marked *order* or *said*. The **wait 30 s / 1 min / 2 min** buttons put a pause in. Up to 40 lines.
-* **Writing one:** **write a routine** (with **kind: routine**), one line each, no name. A line like *wait 30 seconds* or
+* **Writing one:** **write a routine** (with **routine** picked), one line each, no name. A line like *wait 30 seconds* or
   *pause for 2 minutes* holds the next line that long (up to 10 minutes). **copy** gives *ECHS routine: Name* on the first line, and
   **import** reads it back as a routine.
 * **Running it:** only on someone already under you. Their ECHS asks first, by their own **Routines** setting (*Ask me each time ·

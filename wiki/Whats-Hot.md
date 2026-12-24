@@ -77,7 +77,7 @@ Before *"remember trigger"*:
 **Full details:** [Shaping the trigger](Triggers-and-Lasting-Effects#shaping-the-trigger-while-planting)
 
 ### 🔥 Routines: the same start to every session
-On the popup's **Sets** tab, switch **kind: triggers** to **kind: routine**, press **record**, and everything you say to her is kept in order. Later, **run on Missy** while she's under: each line again, 10 seconds apart. *"wait 30 seconds"* holds the next one longer. Her own **Routines** setting asks her first.
+On the popup's **Sets** tab, pick **routine**, press **record**, and everything you say to her is kept in order: suggestions, triggers and talk together. Later, **run on Missy** while she's under: each line again, 10 seconds apart. *"wait 30 seconds"* holds the next one longer. Her own **Routines** setting asks her first.
 
 **Full details:** [Routines](Triggers-and-Lasting-Effects#9c-routines-the-same-start-to-every-session)
 

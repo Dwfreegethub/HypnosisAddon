@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.98.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.98.1. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -8937,7 +8937,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.98.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.98.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -8992,7 +8992,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.98.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.98.1", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -15310,7 +15310,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current4, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current4 = "1.98.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current4 = "1.98.1", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current4)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current4, lastSeen, freshInstall, dev);
@@ -24554,8 +24554,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("ask for one. Both always agree. Settings > Sets: read, rename, forget."),
       gap(),
       head("Routines: the same start to every session"),
-      dim('Popup > Sets: press "kind: triggers" to make it "kind: routine", then'),
-      dim("record: every line you say to them is kept, in order. Run it on someone"),
+      dim('Suggestions, triggers and talk together. Popup > Sets: press "routine",'),
+      dim("then record: every line you say to them is kept, in order. Run it on someone"),
       dim('under you later: lines go 10 seconds apart; a "wait 30 seconds" line holds'),
       dim("the next one longer. Their ECHS asks first (their Routines setting)."),
       gap(),
@@ -27102,7 +27102,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.98.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.98.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -27175,7 +27175,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.98.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.98.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -32944,7 +32944,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.98.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.98.1"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -33607,6 +33607,9 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
   function noItemsInSets() {
     return el3("div", "echs-pop-hint", "The bondage picker can't go in a set: it sends the item itself. Clothing lines below can.");
   }
+  function routineWouldKeep(notes2) {
+    return notes2.some((n) => !n.ok && /^(?:no trigger started|not something a trigger holds), left out/.test(n.text)) ? el3("div", "echs-pop-hint", "A routine keeps those lines too: suggestions, triggers and talk together, in order.") : null;
+  }
   function renderSetEditor(list, status) {
     const edit = setEdit;
     list.appendChild(el3("div", "echs-pop-hint", edit.routine ? ROUTINE_EDIT_HINT : SET_EDIT_HINT));
@@ -33638,6 +33641,8 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
       const read2 = readSetText(edit.text);
       notes2.appendChild(el3("div", "echs-pop-desc", `${plural(read2.triggers.length, "trigger")} so far (up to ${MAX_SET_TRIGGERS}).`));
       for (const n of read2.notes) notes2.appendChild(el3("div", n.ok ? "echs-pop-hint" : "echs-pop-desc", `${n.ok ? "\u2713" : "\u2717"} ${n.text}`));
+      const more = routineWouldKeep(read2.notes);
+      if (more) notes2.appendChild(more);
     };
     box.addEventListener("input", () => {
       const pasted = splitImported(box.value);
@@ -33719,6 +33724,8 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
       if (rec) {
         list.appendChild(el3("div", "echs-pop-hint", `Recording from what you plant in ${rec.subjectName}. Plant triggers the usual way, each ending with "remember trigger". Up to ${MAX_SET_TRIGGERS}. ${rec.kept.length} kept so far${rec.open ? `, ${rec.open.label} open` : ""}.`));
         for (const n of rec.notes) list.appendChild(el3("div", "echs-pop-desc", `${n.ok ? "\u2713" : "\u2717"} ${n.text}`));
+        const more = routineWouldKeep(rec.notes);
+        if (more) list.appendChild(more);
         const chips = el3("div", "echs-pop-buttons");
         chips.appendChild(chip("stop and save", "Keep the finished triggers as the set", () => setStatus(status, stopSetRecording())));
         chips.appendChild(chip("cancel", "Throw this recording away", () => {
@@ -33839,16 +33846,24 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
       const rowRec = el3("div", "echs-pop-buttons");
       const name = el3("input", "echs-pop-select");
       name.type = "text";
-      name.placeholder = "new set name";
+      name.placeholder = setKindRoutine ? "new routine name" : "new set name";
       name.maxLength = 40;
       name.size = 14;
       name.value = setNameDraft;
       name.addEventListener("input", () => setNameDraft = name.value);
+      const rowKind = el3("div", "echs-pop-buttons");
+      rowKind.appendChild(el3("div", "echs-pop-desc", "Make a new"));
+      for (const routine of [false, true]) {
+        const c = chip(routine ? "routine" : "set of triggers", routine ? ROUTINE_KIND_HINT : SET_KIND_HINT, () => {
+          setKindRoutine = routine;
+          renderBody();
+        });
+        if (setKindRoutine === routine) c.className += " echs-pop-chip-on";
+        rowKind.appendChild(c);
+      }
+      list.appendChild(rowKind);
+      list.appendChild(el3("div", "echs-pop-hint", setKindRoutine ? ROUTINE_KIND_HINT : SET_KIND_HINT));
       rowRec.appendChild(name);
-      rowRec.appendChild(chip(setKindRoutine ? "kind: routine" : "kind: triggers", "What record and write make: a set of triggers, or a routine (a stretch of a session, said in order)", () => {
-        setKindRoutine = !setKindRoutine;
-        renderBody();
-      }));
       rowRec.appendChild(
         chip(who ? `record from ${who.name}` : "record", who ? setKindRoutine ? `Record what you say to ${who.name} as a routine` : `Record the triggers you plant in ${who.name}` : "Put someone under first.", () => {
           if (!who) return setStatus(status, `Put someone under first: a ${setKindRoutine ? "routine" : "set"} is recorded from what you say to them.`);
@@ -34153,7 +34168,7 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
     }, TICK_MS);
     popupTick();
   }
-  var POPUP_ID, LAUNCHER_ID, STYLE_ID2, TICK_MS, DRAG_SLOP, LAUNCHER_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT, KEEP_VISIBLE, MIN_WIDTH, MIN_HEIGHT, SIZE_SAVE_MS, GROUP_ORDER, GROUP_TITLES, open4, timer, expanded, tab, suggestOpen, altOpen, SUGGEST_FIND_ID, suggestFind, onlyLands, findShut, chosenSubject, pickWho, pickPhantom, pickVerb, itemSlot, itemAsset, itemFilter, itemChosen, wasSubjectSide, hadSubjects, drawnTab, bodyEl, statusEl, tabsEl, shownKey, finishing, TABS3, shownTabs, sizeWatch, sizeTimer, safewordBtn, triggerOpen, plantedAskedAt, PLANTED_REASK_MS, setNameDraft, setKindRoutine, setShown, setForgetArmed2, setTeachOpen, setEdit, setPicking, SET_PICK_NAME, rememberedOpen, SET_EDIT_HINT, ROUTINE_EDIT_HINT, LAUNCHER_LOCK, POPUP_CSS;
+  var POPUP_ID, LAUNCHER_ID, STYLE_ID2, TICK_MS, DRAG_SLOP, LAUNCHER_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT, KEEP_VISIBLE, MIN_WIDTH, MIN_HEIGHT, SIZE_SAVE_MS, GROUP_ORDER, GROUP_TITLES, open4, timer, expanded, tab, suggestOpen, altOpen, SUGGEST_FIND_ID, suggestFind, onlyLands, findShut, chosenSubject, pickWho, pickPhantom, pickVerb, itemSlot, itemAsset, itemFilter, itemChosen, wasSubjectSide, hadSubjects, drawnTab, bodyEl, statusEl, tabsEl, shownKey, finishing, TABS3, shownTabs, sizeWatch, sizeTimer, safewordBtn, triggerOpen, plantedAskedAt, PLANTED_REASK_MS, setNameDraft, setKindRoutine, setShown, setForgetArmed2, setTeachOpen, setEdit, setPicking, SET_PICK_NAME, rememberedOpen, SET_EDIT_HINT, ROUTINE_EDIT_HINT, SET_KIND_HINT, ROUTINE_KIND_HINT, LAUNCHER_LOCK, POPUP_CSS;
   var init_popup = __esm({
     "src/popup.ts"() {
       "use strict";
@@ -34262,6 +34277,8 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
       rememberedOpen = /* @__PURE__ */ new Set();
       SET_EDIT_HINT = 'One line each, as you would say it, with no name. Start a trigger with its word ("your trigger word is sleepy") or a "when" ("when anyone kisses your neck, kneel"), then what it does, and end it with "remember trigger". Your own name in a line means whoever plants the set. To import one, paste it here: an "ECHS set:" first line gives its name.';
       ROUTINE_EDIT_HINT = 'A routine: one line each, as you would say it to her, with no name. Every line is said in order, 10 seconds apart; a line like "wait 30 seconds" holds the next one longer (up to 10 minutes). It runs only while she is under you. Your own name in a line means whoever runs it.';
+      SET_KIND_HINT = 'Set of triggers: keeps only triggers, each from its word to "remember trigger". Planted 4 seconds a line.';
+      ROUTINE_KIND_HINT = 'Routine: keeps everything you say to them, in order: suggestions ("you cannot move"), triggers you plant and talk, together. Run later on someone under you, 10 seconds a line.';
       LAUNCHER_LOCK = `#${LAUNCHER_ID}#${LAUNCHER_ID}{box-sizing:border-box!important;width:${LAUNCHER_SIZE}px!important;height:${LAUNCHER_SIZE}px!important;
  min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;padding:0!important;margin:0!important}
 #${LAUNCHER_ID}#${LAUNCHER_ID} img{position:absolute!important;inset:4px!important;display:block!important;box-sizing:border-box!important;
@@ -34445,7 +34462,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.98.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.98.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -34474,7 +34491,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.98.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.98.1"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -34610,14 +34627,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.98.0"})`);
+      info(`script loaded (v${"1.98.1"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.98.0",
+          version: "1.98.1",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -34880,10 +34897,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.98.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.98.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.98.0";
+    page2.__ECHS_LOADED__ = "1.98.1";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

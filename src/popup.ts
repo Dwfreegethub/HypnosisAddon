@@ -1432,6 +1432,17 @@ const ROUTINE_EDIT_HINT =
 	'a line like "wait 30 seconds" holds the next one longer (up to 10 minutes). It runs only while she is under you. ' +
 	"Your own name in a line means whoever runs it.";
 
+/** What each kind keeps, under the buttons that pick it (v1.98.1, DW job18 item 10). */
+const SET_KIND_HINT = 'Set of triggers: keeps only triggers, each from its word to "remember trigger". Planted 4 seconds a line.';
+const ROUTINE_KIND_HINT =
+	'Routine: keeps everything you say to them, in order: suggestions ("you cannot move"), triggers you plant and talk, together. Run later on someone under you, 10 seconds a line.';
+/** Under the marks of a set of triggers that left out something a routine would keep, or null. */
+function routineWouldKeep(notes: { ok: boolean; text: string }[]): any {
+	return notes.some((n) => !n.ok && /^(?:no trigger started|not something a trigger holds), left out/.test(n.text))
+		? el("div", "echs-pop-hint", "A routine keeps those lines too: suggestions, triggers and talk together, in order.")
+		: null;
+}
+
 /** The editor, in place of the list. Each line is checked as you type, the way recording marks them. */
 function renderSetEditor(list: any, status: any): void {
 	const edit = setEdit!;
@@ -1464,6 +1475,8 @@ function renderSetEditor(list: any, status: any): void {
 		const read = readSetText(edit.text);
 		notes.appendChild(el("div", "echs-pop-desc", `${plural(read.triggers.length, "trigger")} so far (up to ${MAX_SET_TRIGGERS}).`));
 		for (const n of read.notes) notes.appendChild(el("div", n.ok ? "echs-pop-hint" : "echs-pop-desc", `${n.ok ? "✓" : "✗"} ${n.text}`));
+		const more = routineWouldKeep(read.notes);
+		if (more) notes.appendChild(more);
 	};
 	box.addEventListener("input", () => {
 		// A set pasted from "copy" (v1.70.0): its first line is its name.
@@ -1561,6 +1574,8 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 		if (rec) {
 			list.appendChild(el("div", "echs-pop-hint", `Recording from what you plant in ${rec.subjectName}. Plant triggers the usual way, each ending with "remember trigger". Up to ${MAX_SET_TRIGGERS}. ${rec.kept.length} kept so far${rec.open ? `, ${rec.open.label} open` : ""}.`));
 			for (const n of rec.notes) list.appendChild(el("div", "echs-pop-desc", `${n.ok ? "✓" : "✗"} ${n.text}`));
+			const more = routineWouldKeep(rec.notes);
+			if (more) list.appendChild(more);
 			const chips = el("div", "echs-pop-buttons");
 			chips.appendChild(chip("stop and save", "Keep the finished triggers as the set", () => setStatus(status, stopSetRecording())));
 			chips.appendChild(chip("cancel", "Throw this recording away", () => {
@@ -1694,16 +1709,24 @@ function renderSets(body: any, status: any, who: { id: number; name: string } | 
 		const rowRec = el("div", "echs-pop-buttons");
 		const name = el("input", "echs-pop-select");
 		name.type = "text";
-		name.placeholder = "new set name";
+		name.placeholder = setKindRoutine ? "new routine name" : "new set name";
 		name.maxLength = 40;
 		name.size = 14;
 		name.value = setNameDraft;
 		name.addEventListener("input", () => (setNameDraft = name.value));
+		const rowKind = el("div", "echs-pop-buttons");
+		rowKind.appendChild(el("div", "echs-pop-desc", "Make a new"));
+		for (const routine of [false, true]) {
+			const c = chip(routine ? "routine" : "set of triggers", routine ? ROUTINE_KIND_HINT : SET_KIND_HINT, () => {
+				setKindRoutine = routine;
+				renderBody();
+			});
+			if (setKindRoutine === routine) c.className += " echs-pop-chip-on";
+			rowKind.appendChild(c);
+		}
+		list.appendChild(rowKind);
+		list.appendChild(el("div", "echs-pop-hint", setKindRoutine ? ROUTINE_KIND_HINT : SET_KIND_HINT));
 		rowRec.appendChild(name);
-		rowRec.appendChild(chip(setKindRoutine ? "kind: routine" : "kind: triggers", "What record and write make: a set of triggers, or a routine (a stretch of a session, said in order)", () => {
-			setKindRoutine = !setKindRoutine;
-			renderBody();
-		}));
 		rowRec.appendChild(
 			chip(who ? `record from ${who.name}` : "record", who ? (setKindRoutine ? `Record what you say to ${who.name} as a routine` : `Record the triggers you plant in ${who.name}`) : "Put someone under first.", () => {
 				if (!who) return setStatus(status, `Put someone under first: a ${setKindRoutine ? "routine" : "set"} is recorded from what you say to them.`);

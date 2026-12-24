@@ -18,6 +18,13 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-24 (v1.98.1) — routines easier to find (job18 item 10)
+
+Item 10 was "sets that also hold live suggestions". Routines (v1.78.0) already do: every line said is kept, planting
+included, under her own Routines setting. DW: no new kind of set, make routines easier to find. The one toggle "kind:
+triggers" said nothing about what the other kind was for; it is now two buttons with a line on what each keeps, and
+the marks of a trigger set point to a routine when they leave out a suggestion or talk.
+
 ### Added 2026-12-24 (v1.98.0) — chance and counting on every compulsion (job18 item 9)
 
 "Sometimes" (1 in 3, from v1.97.0) for every kind, and a count on what it waits for: "every third time anyone kisses
