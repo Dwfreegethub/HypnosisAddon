@@ -240,17 +240,17 @@ sayBtn("kneel").click();
 check("+ opens a group", chatBox.value === "Bea, kneel", `"Bea, kneel" from Body & pose, got "${chatBox.value}"`);
 check("release marked", sayBtn("stand")?.className.includes("echs-pop-release") && sayBtn("stand").textContent.startsWith("↺"), "stand marked ↺ as a release");
 // The other wordings, one level down (on a row: Trance; Body & pose is small buttons since v1.90.0).
-const moreBtn = (label) => sayBtn(label).parent.children.find((n) => n.className === "echs-pop-more");
-check("+ shows how many", moreBtn("sink deeper")?.textContent === "+2" && !sayBtn("drift deeper"), `a "+2" beside sink deeper and its other wordings hidden, got "${moreBtn("sink deeper")?.textContent}"`);
+const moreBtn = (label) => sayBtn(label).parent.children.find((n) => n.className === "echs-pop-more echs-pop-other");
+check("an arrow, its tip says how many", moreBtn("sink deeper")?.textContent === "▾" && moreBtn("sink deeper").title === "2 other ways to say it" && !sayBtn("drift deeper"), `a "▾" beside sink deeper and its other wordings hidden, got "${moreBtn("sink deeper")?.textContent}"`);
 moreBtn("sink deeper").click();
-check("+ opens the wordings", !!sayBtn("drift deeper") && moreBtn("sink deeper").textContent === "−", "drift deeper shown under sink deeper, its button now −");
+check("it opens the wordings", !!sayBtn("drift deeper") && moreBtn("sink deeper").textContent === "▴", "drift deeper shown under sink deeper, its button now ▴");
 sayBtn("drift deeper").click();
 check("a wording types itself", chatBox.value === "Bea, drift deeper", `"Bea, drift deeper", got "${chatBox.value}"`);
 sayBtn("sink deeper").click();
 check("the line still types the first", chatBox.value === "Bea, sink deeper", `"Bea, sink deeper" from the line itself, got "${chatBox.value}"`);
 moreBtn("sink deeper").click();
 check("− closes them", !sayBtn("drift deeper"), "drift deeper hidden again");
-check("no + for a single wording", !moreBtn("walk with me (stay under, on your feet)"), "no + beside a suggestion with one wording");
+check("no arrow for a single wording", !moreBtn("walk with me (stay under, on your feet)"), "no arrow beside a suggestion with one wording");
 // Small buttons (v1.90.0, job17 item 17): Body & pose and Face are a grid; the other wordings are in
 // the tooltip. Failure: kneel still a full row, or its other wording lost.
 check("kneel is a small button", sayBtn("kneel").className.includes("echs-pop-tile") && sayBtn("kneel").parent.className === "echs-pop-tiles", `kneel in the grid, got "${sayBtn("kneel").className}" in "${sayBtn("kneel").parent.className}"`);
