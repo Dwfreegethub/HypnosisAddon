@@ -534,6 +534,14 @@ const TESTS = {
 			console.log(`    picture: ${await helper("shot", "test10-find")}`);
 			const cleared = (await find("")) ?? "";
 			check("  emptied, the list is back", /wake up/i.test(cleared) && !/match/.test(cleared), cleared);
+			step("And the Commands for \"trust\" (v1.105.0).");
+			await popTab(helper, "Commands");
+			const cmd = (await inPopup(helper, `const b = document.getElementById("echs-pop-commands-find"); if (!b) return null; b.focus(); b.value = "trust"; b.dispatchEvent(new Event("input", { bubbles: true })); return pop.querySelector(".echs-pop-body").innerText`)) ?? "";
+			check("only the commands that match", /match/.test(cmd) && /\/echs trust/.test(cmd) && !/\/echs export/.test(cmd), cmd);
+			check("  the box keeps focus", (await helper("eval", 'document.activeElement && document.activeElement.id')) === "echs-pop-commands-find");
+			console.log(`    picture: ${await helper("shot", "test10-commands")}`);
+			await inPopup(helper, `const b = document.getElementById("echs-pop-commands-find"); b.value = ""; b.dispatchEvent(new Event("input", { bubbles: true })); return 1`);
+			await popTab(helper, "Suggestions");
 			step("The Triggers tab has its planting lines.");
 			await popTab(helper, "Triggers");
 			const lines = await popText(helper);

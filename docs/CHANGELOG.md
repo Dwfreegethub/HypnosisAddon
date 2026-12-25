@@ -18,6 +18,11 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-25 (v1.105.0) — Find on the Commands tab
+
+The last of the UI suggestions DW took. As on Suggestions: every word must match, typing redraws only the list. DW skipped
+sentence case for labels (tidying, and the wiki to match) and General first (people know the order).
+
 ### Added 2026-12-25 (v1.104.0) — The People tab, for someone under you
 
 From the UI suggestions; DW chose from a mock-up.
