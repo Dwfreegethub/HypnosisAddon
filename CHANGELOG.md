@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.104.0 · 25 December 2026
+
+- **The popup's People tab does more for someone under you:** it shows how deep they are (*deeply under you*), with a **suggest** button that opens Suggestions for them and a **safeword** button that releases only them. It asks *Sure?* first. The red button at the bottom still releases everyone under you.
+- Clicking the name of someone already under you opens their suggestions, not an induction that can't work.
+
 ## v1.103.0 · 25 December 2026
 
 - **Stats:** *Blocked*, *Normal* and *Toy* are all one size, and **[x]** now says **Forget**.

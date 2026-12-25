@@ -372,6 +372,42 @@ popup.popupTick();
 check("chosen one wakes: back to the other", popup.currentSubject()?.id === B && chips().length === 0, "Bea chosen again, no switcher, once Ali is no longer under");
 popup.setPopupTab("people");
 check("people redrawn with status", personBtn("Bea").textContent.includes("under you"), `Bea's row tagged "under you", got "${personBtn("Bea")?.textContent}"`);
+// v1.104.0: someone under us has their depth, suggest and a safeword of their own. Failure: a click types a
+// useless induction; one click releases; the wrong person, or both, are released; "Sure?" never goes away.
+{
+	const chipsOf = (word) => findAll(win(), (n) => n.className?.startsWith?.("echs-pop-chip") && n.textContent === word);
+	update(A, { phase: "Hypnotized", attempts: 1, depthBand: "very deep" });
+	update(B, { phase: "Hypnotized", attempts: 1, depthBand: "deeply under" });
+	popup.popupTick(); // Ali going under opens Suggestions by itself
+	popup.setPopupTab("people");
+	check("People: how deep, in her ECHS's own words", [popup.personTag(A), popup.personTag(B)].join("|") === "under you, very deep|deeply under you", `got ${popup.personTag(A)} / ${popup.personTag(B)}`);
+	check("  buttons for the two under us and nobody else", chipsOf("suggest").length === 2 && chipsOf("safeword").length === 2, "two of each");
+	hidden = [];
+	const sent = () => hidden.filter((m) => m.type === "session-safeword").map((m) => m.to).join(",");
+	chipsOf("safeword")[1].click();
+	check("  safeword, one click: nothing sent, and it asks", sent() === "" && chipsOf("Sure?").length === 1 && status().includes("release Bea only"), `got "${sent()}" / "${status()}"`);
+	chipsOf("safeword")[0].click();
+	check("  clicking the other one moves the question", sent() === "" && chipsOf("Sure?").length === 1 && status().includes("release Ali only"), `got "${sent()}" / "${status()}"`);
+	const real = Date.now;
+	Date.now = () => real() + 6000;
+	popup.popupTick();
+	check("  after five seconds it stops asking", chipsOf("Sure?").length === 0 && chipsOf("safeword").length === 2, "both say safeword again");
+	chipsOf("safeword")[1].click();
+	check("  and a late click only asks again", sent() === "", `nothing sent, got "${sent()}"`);
+	chipsOf("Sure?")[0].click();
+	check("  two clicks release Bea, and only Bea", sent() === String(B), `${B}, got "${sent()}"`);
+	Date.now = real;
+	chatBox.value = "";
+	chipsOf("suggest")[0].click();
+	check("  suggest: the Suggestions tab, for that person", popup.getPopupTab() === "suggest" && popup.currentSubject()?.id === A, `Ali, got ${popup.currentSubject()?.name}`);
+	popup.setPopupTab("people");
+	personBtn("Bea").click();
+	check("  the name does the same, and types nothing", popup.getPopupTab() === "suggest" && popup.currentSubject()?.id === B && chatBox.value === "", `Bea, nothing typed, got "${chatBox.value}"`);
+	update(A, { phase: "Idle" });
+	update(B, { phase: "Hypnotized", attempts: 1 });
+	popup.popupTick();
+	popup.setPopupTab("people");
+}
 // 7b. Greying (stage 4), from Bea's own report.
 popup.setPopupTab("suggest");
 const tagOf = (label) => sayBtn(label)?.parent.parent.className ?? "";
