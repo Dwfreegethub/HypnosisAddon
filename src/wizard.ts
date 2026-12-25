@@ -131,7 +131,8 @@ export const PRESETS: Preset[] = [
 	{
 		key: "extreme",
 		name: "Extreme",
-		blurb: "Everything on, no questions asked: anyone not on your blacklist can put you straight under. Locks your settings for a week, then 30 days at a time if you choose.",
+		// Short, so it is drawn as large as the others (v1.102.6). The warning page has the 30 days.
+		blurb: "Everything on, no questions asked. Anyone not on your blacklist can put you under. Locks your settings for a week, or longer if you choose.",
 		config: {
 			hypnoEnabled: true,
 			features: [
@@ -475,7 +476,7 @@ const PRESET_TOP = WZ_TOP + 150;
 const PRESET_BUTTON_WIDTH = 360;
 const PRESET_BUTTON_HEIGHT = 64;
 const QUESTIONS_BUTTON_WIDTH = 500;
-const SKIP_BUTTON_WIDTH = 300;
+const SKIP_BUTTON_WIDTH = 440;
 
 function optionTop(i: number): number {
 	return OPT_TOP + i * (OPT_HEIGHT + OPT_GAP);

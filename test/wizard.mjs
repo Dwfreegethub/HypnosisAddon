@@ -242,6 +242,9 @@ check("  unticked in the setup: let go", stay.isStayActive(), false);
 		const blurbLines = drawn.filter((d) => d.x > 400);
 		const rows = wizard.PRESETS.map((_, i) => blurbLines.filter((d) => Math.floor((d.y - blurbLines[0].y + 45) / 90) === i));
 		check(`${label}: no blurb spills into the next row`, rows.every((r) => r.length && Math.max(...r.map((d) => d.y)) - Math.min(...r.map((d) => d.y)) + r[0].size < 90), true);
+		// v1.102.6: Extreme's was the longest, so the riskiest choice had the smallest text.
+		const sizes = rows.map((r) => r[0].size);
+		check(`${label}: Extreme's is within a step of the others' smallest`, sizes[3] >= Math.min(...sizes.slice(0, 3)) - 2, true);
 		check(`${label}: still readable, not shrunk below the floor`, Math.min(...blurbLines.map((d) => d.size)) >= 18, true);
 	}
 	wizard.cancelWizard();

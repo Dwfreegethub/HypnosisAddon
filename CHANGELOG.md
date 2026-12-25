@@ -13,6 +13,10 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.102.6 · 25 December 2026
+
+- **Setup's first page:** *Extreme*'s description is easier to read, about as large as the others, and the *Skip* button is no longer cramped.
+
 ## v1.102.5 · 25 December 2026
 
 - **Suggestions:** the button for a line's other wordings is now an arrow, **▾**, not *+2*, which looked like a depth step. Its tip says how many there are.
