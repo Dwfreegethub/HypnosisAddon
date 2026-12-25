@@ -1368,6 +1368,12 @@ const TESTS = {
 			}
 			check("nothing went wrong drawing them", !(await errors()).length, await errors());
 			console.log("    pictures: shots/missy-test31-*.png");
+			step("Setup's first page, and out again with Cancel (v1.102.6).");
+			await missy("click", "1590", "120");
+			await pause(700);
+			console.log(`    picture: ${await missy("shot", "test31-setup")}`);
+			await missy("click", "1380", "854");
+			await pause(700);
 			step("Hard limits, beside Find on Permissions (v1.66.1).");
 			await tab("Permissions");
 			await missy("click", "1610", "384");

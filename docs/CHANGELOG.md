@@ -18,6 +18,11 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-25 (v1.102.6) — The riskiest choice had the smallest text
+
+Extreme's blurb was the longest of the four, so it was shrunk the most. Shorter words, not a taller row; "30 days at a
+time" is on the warning page that follows. Last of the five UI suggestions DW kept.
+
 ### Changed 2026-12-25 (v1.102.5) — An arrow for the other wordings
 
 "sink deeper +2" read as two steps deeper. "2 more" was the other choice (DW picked the arrow): wider, on most lines, and
