@@ -13,6 +13,10 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.102.3 · 25 December 2026
+
+- **"Turn my safeword off…" is no longer on the popup's Me tab,** next to Wake, where a quick click could find it. It is still on the **Access** tab under *Your safeword*, and in the settings.
+
 ## v1.102.2 · 25 December 2026
 
 - **Settings are easier to read:** the text in the dropdowns is no longer cut off at the bottom, and the help line under each choice is larger and darker.

@@ -741,9 +741,8 @@ function renderMe(body: any, status: any): void {
 		row.appendChild(btn);
 	}
 	body.appendChild(row);
-	// Her own safeword switch (v1.27.0): typed, and two warnings follow before anything changes.
+	// Only the news that it is off. The switch is on Access (v1.102.3, DW): not beside Wake mid-trance.
 	if (safewordIsOff()) body.appendChild(el("div", "echs-pop-hint", safewordOffShort()));
-	else body.appendChild(chip("turn my safeword off…", "Types /echs safewordoff. Two warnings follow; only your BC owner or a full keyholder can turn it back on.", () => typeIt(status, "/echs safewordoff", "Typed. Press Enter: two warnings follow before anything changes.")));
 }
 
 /** The whisper switch (v1.99.0, popup-parts.ts): one setting, on both tabs that type lines to someone. */

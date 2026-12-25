@@ -222,8 +222,7 @@ export function renderKeys(body: any, status: any): void {
 			}
 		});
 	}
-	// Your safeword (v1.28.2): here as well as on Me, which shows only while you are being hypnotized
-	// (DW couldn't find the Me tab). Typed, and two warnings follow before anything changes.
+	// Your safeword (v1.28.2; only here since v1.102.3, no longer on Me). Typed, and two warnings follow before anything changes.
 	keysGroup(body, "safeword", safewordIsOff() ? "Your safeword: off" : "Your safeword: on", (list) => {
 		if (safewordIsOff()) {
 			list.appendChild(el("div", "echs-pop-hint", safewordOffShort()));
