@@ -431,6 +431,20 @@ check("test trance started", forced === null, `forceTrance to start the fixture,
 popup.popupTick();
 check("under: Me, chosen by itself", popup.getPopupTab() === "me" && popup.subjectSide() === "under", `Me tab chosen once we are under, got "${popup.getPopupTab()}" / ${popup.subjectSide()}`);
 check("names who", findAll(win(), (n) => n.className === "echs-pop-hint" && n.textContent === "You are under Ali.").length === 1, "the line \"You are under Ali.\"");
+// v1.102.3: no safeword-off button beside Wake; Me still says when it is off.
+{
+	const said = () => findAll(win(), (n) => /safeword/i.test(n.textContent ?? "") && n.className === "echs-pop-hint").length;
+	const offButton = () => findAll(win(), (n) => n.textContent === "turn my safeword off…").length;
+	check("Me: no button to turn the safeword off", offButton() === 0, "none");
+	const before = said();
+	storage.setSafewordOff(77, "Olga");
+	popup.setPopupTab("people");
+	popup.setPopupTab("me");
+	check("  but it says when it is off", said() === before + 1 && offButton() === 0, "one line, no button");
+	storage.clearSafewordOff();
+	popup.setPopupTab("people");
+	popup.setPopupTab("me");
+}
 check("depth shown", findAll(win(), (n) => n.className === "echs-pop-hint" && n.textContent.startsWith("Depth: ")).length === 1, "a Depth: line on the Me tab");
 // 9. The report (stage 4), our side: to our hypnotist only, permission names only.
 const reports = () => hidden.filter((m) => m.type === "session-update" && m.phase === "Hypnotized");

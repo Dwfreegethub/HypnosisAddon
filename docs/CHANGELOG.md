@@ -18,6 +18,11 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-25 (v1.102.3) — The safeword switch leaves the Me tab
+
+Me shows only while she is being hypnotized, so the switch sat under Wake just when she clicks fastest, and she can't
+undo it herself. Access has had the same button since v1.28.2. Me still says when her safeword is off.
+
 ### Fixed 2026-12-25 (v1.102.2) — Settings text that was cut off or too small
 
 From the UI suggestions in the code review; DW took two of the three parts.
