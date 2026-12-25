@@ -18,6 +18,11 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-25 (v1.102.5) — An arrow for the other wordings
+
+"sink deeper +2" read as two steps deeper. "2 more" was the other choice (DW picked the arrow): wider, on most lines, and
+it doesn't say two of what.
+
 ### Fixed 2026-12-25 (v1.102.4) — The popup's tabs on one row
 
 The 440 width (v1.16.41) was meant to hold all seven, but Suggestions already pushed Commands down. Less padding in each

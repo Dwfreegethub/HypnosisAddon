@@ -1144,9 +1144,11 @@ function suggestButton(it: SuggestItem, who: { id: number; name: string }, statu
 	}
 	const isOpen = altOpen.has(it.id);
 	if (it.alternates.length) {
-		const more = el("button", "echs-pop-more", isOpen ? "−" : `+${it.alternates.length}`);
+		// An arrow, not "+2" (v1.102.5, DW): beside "sink deeper" that read as two steps deeper.
+		const count = it.alternates.length;
+		const more = el("button", "echs-pop-more echs-pop-other", isOpen ? "▴" : "▾");
 		more.type = "button";
-		more.title = isOpen ? "Hide the other wordings" : "Other ways to say it";
+		more.title = isOpen ? "Hide the other wordings" : count === 1 ? "1 other way to say it" : `${count} other ways to say it`;
 		more.addEventListener("click", () => {
 			if (altOpen.has(it.id)) altOpen.delete(it.id);
 			else altOpen.add(it.id);
@@ -2143,6 +2145,7 @@ ${LAUNCHER_LOCK}
 .echs-pop-say.echs-pop-release,.echs-pop-alt.echs-pop-release{color:#9fe0b8}
 .echs-pop-more{background:none;border:none;border-bottom:1px solid #1d2747;color:#9fd0ff;font-size:11px;min-width:34px;cursor:pointer}
 .echs-pop-more:hover{background:#1b2648}
+.echs-pop .echs-pop-other{font-size:20px;line-height:1}
 .echs-pop-alts{margin-left:14px;border-left:2px solid #26335c}
 .echs-pop-alt{font-size:12px;opacity:.85}
 .echs-pop-tag{align-self:center;margin:0 4px}

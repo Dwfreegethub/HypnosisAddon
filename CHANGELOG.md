@@ -13,6 +13,10 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.102.5 · 25 December 2026
+
+- **Suggestions:** the button for a line's other wordings is now an arrow, **▾**, not *+2*, which looked like a depth step. Its tip says how many there are.
+
 ## v1.102.4 · 25 December 2026
 
 - **The popup's tabs stay on one row.** *Commands* no longer drops to a second row when *Suggestions* shows.
