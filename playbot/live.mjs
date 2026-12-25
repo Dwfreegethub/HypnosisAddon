@@ -2640,6 +2640,14 @@ const TESTS = {
 			const enter = () => helper("eval", "ChatRoomSendChat(); 'sent'");
 			const kneels = () => missy("eval", "JSON.stringify(Player.ActivePose ?? [])");
 			try {
+				// v1.102.4: every tab on one row. Helper has no Me tab here, so one is put in while measuring.
+				const row = await helper("eval", `(() => {
+					const tabs = document.querySelector(".echs-pop-tabs"), me = tabs.firstChild.cloneNode();
+					me.textContent = "Me"; tabs.prepend(me);
+					const all = [...tabs.children], out = { tabs: all.length, rows: new Set(all.map((t) => t.offsetTop)).size, spare: Math.round(tabs.getBoundingClientRect().right - 8 - all.at(-1).getBoundingClientRect().right) };
+					me.remove(); return JSON.stringify(out); })()`);
+				check("all seven tabs on one row", /"tabs":7,"rows":1,/.test(row), row);
+				console.log(`    tabs: ${row}`);
 				check("the switch is there, off", !!(await popClick(helper, /^Whisper: off$/)));
 				await popClick(helper, /^\+ +Body & pose/);
 				await popClick(helper, /^kneel$/);
