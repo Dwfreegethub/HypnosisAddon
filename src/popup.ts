@@ -103,6 +103,9 @@ const altOpen = new Set<string>();
  * suggestOpen, untouched by a search, so clearing it puts them back. */
 export const SUGGEST_FIND_ID = "echs-pop-suggest-find";
 let suggestFind = "";
+/** The Commands tab's own search (v1.105.0). */
+export const COMMANDS_FIND_ID = "echs-pop-commands-find";
+let commandsFind = "";
 /** "Only what lands now" (v1.74.0, job17 item 2): hide the lines her report greys, not just grey them. */
 let onlyLands = false;
 const findShut = new Set<string>();
@@ -2103,10 +2106,59 @@ function renderGroup(body: any, status: any, people: PopupPerson[]): void {
 	body.appendChild(chips);
 }
 
+/** Find (v1.105.0), then the groups. Typing redraws only the lists, so the box keeps its focus. */
 function renderCommands(body: any, status: any): void {
+	const typing = (document as any).activeElement?.id === COMMANDS_FIND_ID;
 	body.textContent = "";
-	for (const g of popupGroups(isTestingMode())) {
-		if (!foldHead(body, expanded, g.group, g.title, { redraw: () => renderCommands(body, status) })) continue;
+	const findRow = el("div", "echs-pop-buttons");
+	findRow.appendChild(el("span", "echs-pop-keys-label", "Find:"));
+	const box = el("input", "echs-pop-select echs-pop-find");
+	box.type = "text";
+	box.id = COMMANDS_FIND_ID;
+	box.placeholder = "trust, trigger, export...";
+	box.value = commandsFind;
+	findRow.appendChild(box);
+	const lists = el("div", "");
+	const clear = el("button", "echs-pop-more", "×");
+	clear.type = "button";
+	clear.title = "Clear the search";
+	clear.addEventListener("click", () => {
+		box.value = commandsFind = "";
+		fillCommands(lists, status);
+		box.focus?.();
+	});
+	findRow.appendChild(clear);
+	box.addEventListener("input", () => {
+		commandsFind = box.value;
+		fillCommands(lists, status);
+	});
+	body.appendChild(findRow);
+	body.appendChild(lists);
+	fillCommands(lists, status);
+	if (typing) {
+		box.focus?.();
+		box.setSelectionRange?.(box.value.length, box.value.length);
+	}
+}
+
+/** Every group, folded as she left them; with a search, only the commands with all its words, groups open. */
+function fillCommands(body: any, status: any): void {
+	body.textContent = "";
+	const words = findWords(commandsFind);
+	const matches = (c: PopupCommand) => {
+		const text = `/echs ${c.tag} ${c.args} ${c.description}`.toLowerCase();
+		return words.every((w) => text.includes(w));
+	};
+	const groups = popupGroups(isTestingMode())
+		.map((g) => ({ ...g, commands: g.commands.filter(matches) }))
+		.filter((g) => g.commands.length);
+	if (words.length) {
+		const count = groups.reduce((n, g) => n + g.commands.length, 0);
+		body.appendChild(el("div", "echs-pop-hint", count ? `${plural(count, "command")} ${count === 1 ? "matches" : "match"}` : `Nothing matches "${commandsFind.trim()}".`));
+	}
+	for (const g of groups) {
+		if (words.length) body.appendChild(el("div", "echs-pop-person", `${g.title} (${g.commands.length})`));
+		else if (!foldHead(body, expanded, g.group, g.title, { redraw: () => fillCommands(body, status) })) continue;
 		const list = el("div", "echs-pop-list");
 		for (const c of g.commands) {
 			const item = el("button", "echs-pop-item");

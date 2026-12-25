@@ -188,7 +188,7 @@ If you hold someone's keys, their list shows under **Who can hypnotize them**, r
 
 ![The popup's Commands tab](images/popup-commands.png)
 
-Every `/echs` command in groups: **Hypnosis**, **Your data**, **Checking things** (and, in the Hypno Testing room only, **Testing room only**). Each shows what it does. A command that needs something after it, like a name, types with a space at the end so you can carry on. All of them are on **[Commands](Commands)** too.
+Every `/echs` command in groups: **Hypnosis**, **Your data**, **Checking things** (and, in the Hypno Testing room only, **Testing room only**). Each shows what it does. The **Find** box at the top (since v1.105.0) shows only the commands with your words in their name or description. A command that needs something after it, like a name, types with a space at the end so you can carry on. All of them are on **[Commands](Commands)** too.
 
 ---
 

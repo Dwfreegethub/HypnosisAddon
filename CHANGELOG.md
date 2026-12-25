@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.105.0 · 25 December 2026
+
+- **Find a command:** the popup's Commands tab has a **Find** box. Type *trust* and only the commands with that word in their name or description show, whichever group they are in.
+- The help for `/echs forgettrust` names the **Forget** button on the Stats tab, as it is called since v1.103.0.
+
 ## v1.104.0 · 25 December 2026
 
 - **The popup's People tab does more for someone under you:** it shows how deep they are (*deeply under you*), with a **suggest** button that opens Suggestions for them and a **safeword** button that releases only them. It asks *Sure?* first. The red button at the bottom still releases everyone under you.

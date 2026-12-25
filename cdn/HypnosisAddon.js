@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.104.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.105.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -9138,7 +9138,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.104.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.105.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -9193,7 +9193,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.104.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.105.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -15639,7 +15639,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current5, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current5 = "1.104.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current5 = "1.105.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current5)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current5, lastSeen, freshInstall, dev);
@@ -27902,7 +27902,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.104.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.105.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -27975,7 +27975,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.104.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.105.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -30233,7 +30233,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           Tag: "forgettrust",
           group: "Data",
           args: "<name|number>",
-          Description: "Delete a stored trust entry outright (the [x] on the Stats tab does the same)",
+          Description: "Delete a stored trust entry outright (the Forget button on the Stats tab does the same)",
           Action: (args) => {
             const token = wholeName(args);
             if (!token) {
@@ -33945,7 +33945,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.104.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.105.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -35190,9 +35190,53 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
     body3.appendChild(chips);
   }
   function renderCommands(body3, status) {
+    const typing = document.activeElement?.id === COMMANDS_FIND_ID;
     body3.textContent = "";
-    for (const g of popupGroups(isTestingMode())) {
-      if (!foldHead(body3, expanded, g.group, g.title, { redraw: () => renderCommands(body3, status) })) continue;
+    const findRow = el3("div", "echs-pop-buttons");
+    findRow.appendChild(el3("span", "echs-pop-keys-label", "Find:"));
+    const box = el3("input", "echs-pop-select echs-pop-find");
+    box.type = "text";
+    box.id = COMMANDS_FIND_ID;
+    box.placeholder = "trust, trigger, export...";
+    box.value = commandsFind;
+    findRow.appendChild(box);
+    const lists = el3("div", "");
+    const clear = el3("button", "echs-pop-more", "\xD7");
+    clear.type = "button";
+    clear.title = "Clear the search";
+    clear.addEventListener("click", () => {
+      box.value = commandsFind = "";
+      fillCommands(lists, status);
+      box.focus?.();
+    });
+    findRow.appendChild(clear);
+    box.addEventListener("input", () => {
+      commandsFind = box.value;
+      fillCommands(lists, status);
+    });
+    body3.appendChild(findRow);
+    body3.appendChild(lists);
+    fillCommands(lists, status);
+    if (typing) {
+      box.focus?.();
+      box.setSelectionRange?.(box.value.length, box.value.length);
+    }
+  }
+  function fillCommands(body3, status) {
+    body3.textContent = "";
+    const words3 = findWords(commandsFind);
+    const matches2 = (c) => {
+      const text2 = `/echs ${c.tag} ${c.args} ${c.description}`.toLowerCase();
+      return words3.every((w) => text2.includes(w));
+    };
+    const groups = popupGroups(isTestingMode()).map((g) => ({ ...g, commands: g.commands.filter(matches2) })).filter((g) => g.commands.length);
+    if (words3.length) {
+      const count = groups.reduce((n, g) => n + g.commands.length, 0);
+      body3.appendChild(el3("div", "echs-pop-hint", count ? `${plural(count, "command")} ${count === 1 ? "matches" : "match"}` : `Nothing matches "${commandsFind.trim()}".`));
+    }
+    for (const g of groups) {
+      if (words3.length) body3.appendChild(el3("div", "echs-pop-person", `${g.title} (${g.commands.length})`));
+      else if (!foldHead(body3, expanded, g.group, g.title, { redraw: () => fillCommands(body3, status) })) continue;
       const list = el3("div", "echs-pop-list");
       for (const c of g.commands) {
         const item2 = el3("button", "echs-pop-item");
@@ -35226,7 +35270,7 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
     }, TICK_MS);
     popupTick();
   }
-  var POPUP_ID, LAUNCHER_ID, STYLE_ID2, TICK_MS, DRAG_SLOP, LAUNCHER_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT, KEEP_VISIBLE, MIN_WIDTH, MIN_HEIGHT, SIZE_SAVE_MS, GROUP_ORDER, GROUP_TITLES, open4, timer, expanded, tab, suggestOpen, altOpen, SUGGEST_FIND_ID, suggestFind, onlyLands, findShut, chosenSubject, pickWho, pickPhantom, pickVerb, itemSlot, itemAsset, itemFilter, itemChosen, wasSubjectSide, hadSubjects, drawnTab, bodyEl, statusEl, tabsEl, shownKey, finishing, finishingTo, TABS3, shownTabs, sizeWatch, sizeTimer, peopleSure, PEOPLE_SURE_MS, sureOf, safewordBtn, triggerOpen, plantedAskedAt, PLANTED_REASK_MS, setNameDraft, setKindRoutine, setShown, setForgetArmed2, setTeachOpen, setEdit, setPicking, SET_PICK_NAME, rememberedOpen, SET_EDIT_HINT, ROUTINE_EDIT_HINT, SET_KIND_HINT, ROUTINE_KIND_HINT, LAUNCHER_LOCK, POPUP_CSS;
+  var POPUP_ID, LAUNCHER_ID, STYLE_ID2, TICK_MS, DRAG_SLOP, LAUNCHER_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT, KEEP_VISIBLE, MIN_WIDTH, MIN_HEIGHT, SIZE_SAVE_MS, GROUP_ORDER, GROUP_TITLES, open4, timer, expanded, tab, suggestOpen, altOpen, SUGGEST_FIND_ID, suggestFind, COMMANDS_FIND_ID, commandsFind, onlyLands, findShut, chosenSubject, pickWho, pickPhantom, pickVerb, itemSlot, itemAsset, itemFilter, itemChosen, wasSubjectSide, hadSubjects, drawnTab, bodyEl, statusEl, tabsEl, shownKey, finishing, finishingTo, TABS3, shownTabs, sizeWatch, sizeTimer, peopleSure, PEOPLE_SURE_MS, sureOf, safewordBtn, triggerOpen, plantedAskedAt, PLANTED_REASK_MS, setNameDraft, setKindRoutine, setShown, setForgetArmed2, setTeachOpen, setEdit, setPicking, SET_PICK_NAME, rememberedOpen, SET_EDIT_HINT, ROUTINE_EDIT_HINT, SET_KIND_HINT, ROUTINE_KIND_HINT, LAUNCHER_LOCK, POPUP_CSS;
   var init_popup = __esm({
     "src/popup.ts"() {
       "use strict";
@@ -35287,6 +35331,8 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
       altOpen = /* @__PURE__ */ new Set();
       SUGGEST_FIND_ID = "echs-pop-suggest-find";
       suggestFind = "";
+      COMMANDS_FIND_ID = "echs-pop-commands-find";
+      commandsFind = "";
       onlyLands = false;
       findShut = /* @__PURE__ */ new Set();
       chosenSubject = null;
@@ -35530,7 +35576,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.104.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.105.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -35559,7 +35605,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.104.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.105.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -35697,14 +35743,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.104.0"})`);
+      info(`script loaded (v${"1.105.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.104.0",
+          version: "1.105.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -35969,10 +36015,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.104.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.105.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.104.0";
+    page2.__ECHS_LOADED__ = "1.105.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

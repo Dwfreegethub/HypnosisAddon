@@ -165,6 +165,32 @@ byText("/echs agree")[0].click();
 check("no chat box: says so", status().startsWith("No chat box"), `a refusal when there is no chat box, got "${status()}"`);
 body.appendChild(chatBox);
 
+// 4b. Find on Commands (v1.105.0). Failure: typing rebuilds the box (it loses focus), a command in a folded
+// group isn't found, or clearing loses which groups were open.
+{
+	const box = () => document.getElementById(popup.COMMANDS_FIND_ID);
+	const type = (text) => { box().value = text; box().dispatchEvent({ type: "input" }); };
+	const cmds = () => findAll(win(), (n) => n.className === "echs-pop-cmd").map((n) => n.textContent);
+	const hint = () => findAll(win(), (n) => n.className === "echs-pop-hint").map((n) => n.textContent).join(" | ");
+	const before = cmds();
+	byText("−  Your data")[0].click();
+	check("Commands: a Find box, Your data folded", !!box() && !cmds().some((c) => c.startsWith("/echs export")), "the box, and no /echs export");
+	const same = box();
+	type("export");
+	check("  find: one in a folded group, by the same box", box() === same && cmds().some((c) => c.startsWith("/echs export")) && !cmds().includes("/echs agree"), `export and not agree, got ${cmds().join(",")}`);
+	check("  and how many", /^\d+ commands? match(es)?$/.test(hint()), `a count, got "${hint()}"`);
+	type("  /ECHS   TRUST ");
+	check("  the command as typed, any case and spacing", cmds().length > 0 && cmds().every((c) => c.length) && cmds().some((c) => c.startsWith("/echs trust")), `/echs trust, got ${cmds().join(",")}`);
+	findAll(win(), (n) => n.className === "echs-pop-item" && n.textContent.startsWith("/echs trust"))[0].click();
+	check("  a found one types itself", chatBox.value === "/echs trust " && chatSent.length === 0, `"/echs trust ", got "${chatBox.value}"`);
+	type("<b>zebra");
+	check("  nothing: says so", cmds().length === 0 && hint() === 'Nothing matches "<b>zebra".', `got "${hint()}"`);
+	findAll(win(), (n) => n.className === "echs-pop-more" && n.textContent === "×")[0].click();
+	check("  × clears, groups as they were", box().value === "" && hint() === "" && byText("+  Your data").length === 1 && cmds().includes("/echs agree"), "Hypnosis open, Your data folded");
+	byText("+  Your data")[0].click();
+	check("  and the whole list is back", cmds().join() === before.join(), "the list from before");
+}
+
 // 5. The safeword runs.
 local = [];
 byText("Safeword")[0].click();
