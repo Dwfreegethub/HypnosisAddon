@@ -54,7 +54,8 @@ export function plantedRowTop(slot: number): number {
 // One row of the settings screen that is not a checkbox: a dropdown with its label (left), and what
 // the current choice MEANS written under it. The sizes are the old attempt button's.
 export const ATTEMPT_BUTTON_HEIGHT = 44;
-export const ATTEMPT_CAPTION_HEIGHT = 44;
+/** Two lines at CAPTION_SIZE, so a long caption is not shrunk. */
+export const ATTEMPT_CAPTION_HEIGHT = 62;
 export const ATTEMPT_CAPTION_GAP = 8;
 
 function attemptControlHeight(): number {
@@ -84,7 +85,8 @@ export const DROPDOWN_LABEL_WIDTH = 520;
 export const DROPDOWN_WIDTH = 630;
 export const DROPDOWN_LABEL_SIZE = 28;
 /** Every caption under a choice, one size (the lab showed them shrinking to different sizes). */
-export const CAPTION_SIZE = 22;
+export const CAPTION_SIZE = 26;
+export const CAPTION_COLOR = "#333";
 /** One dropdown, its caption and the gap under it. A function: CYCLE_GAP is declared further down. */
 export function dropdownSlot(): number {
 	return attemptControlHeight() + CYCLE_GAP;
@@ -106,7 +108,7 @@ export function drawDropdownRow(row: DropdownRow, top: number, width: number, lo
 		top + ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
 		width,
 		ATTEMPT_CAPTION_HEIGHT,
-		locked ? "Gray" : "#555",
+		locked ? "Gray" : CAPTION_COLOR,
 		CAPTION_SIZE,
 		18,
 	);
@@ -235,6 +237,8 @@ export function showSelect(id: string, options: { key: string; label: string }[]
 	if (index >= 0 && element.selectedIndex !== index) element.selectedIndex = index;
 	element.disabled = locked;
 	ElementPosition(id, left + width / 2, top + height / 2, width, height);
+	// ElementPosition sets BC's own text size, about 40: too tall for this box, so letters lost their bottoms.
+	if (typeof ElementSetFontSize === "function") ElementSetFontSize(element, DROPDOWN_LABEL_SIZE);
 }
 
 /** Take away any of these DOM controls that are there. */

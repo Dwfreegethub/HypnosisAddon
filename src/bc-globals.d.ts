@@ -160,6 +160,8 @@ declare function ElementCreateDropdown(
 	options?: null | { required?: boolean; multiple?: boolean; disabled?: boolean; size?: number; name?: string },
 	htmlOptions?: any,
 ): HTMLSelectElement;
+/** Text size in canvas units (1000 high). ElementPosition sets its own, so call this after it. */
+declare function ElementSetFontSize(elementOrId: any, size?: number | "auto"): void;
 declare function ElementPosition(elementOrId: any, x: number, y: number, w: number, h?: number): void;
 declare function ElementRemove(elementOrId: any): void;
 /** Reputation lookup, e.g. ReputationCharacterGet(C, "Dominant"). Used by BC's own
