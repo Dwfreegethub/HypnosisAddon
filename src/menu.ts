@@ -152,7 +152,7 @@ function boxesOf(tab: Toggle["tab"]): { rows: ListItem[]; fixedRows?: Row[] } {
 	let heading: string | undefined;
 	for (const t of TOGGLES as (Toggle & { key: ToggleKey })[]) {
 		if (t.tab !== tab) continue;
-		const row: Row = { key: t.key, label: t.label!, needs: t.needs as ToggleKey | undefined, tip: t.tip };
+		const row: Row = { key: t.key, label: t.label!, needs: t.needs as ToggleKey | undefined, under: t.under, tip: t.tip };
 		if (t.held) fixedRows.push(row);
 		else {
 			if (t.heading && t.heading !== heading) rows.push({ heading: (heading = t.heading) });
@@ -202,7 +202,7 @@ export const TABS: Tab[] = [
 	},
 	{
 		name: "Awareness",
-		blurb: "What you can be made unaware of. Hides the chat message only, unless you tick the screen box: your own screen still shows the truth (that is Illusions), and arousal still applies.",
+		blurb: "What you can be made not to notice. Only the chat messages are hidden: your screen still shows what changed (one box here hides bondage there too), and touches still arouse you.",
 		...boxesOf("Awareness"),
 	},
 	{
@@ -270,7 +270,7 @@ export const TABS: Tab[] = [
 	},
 	{
 		name: "Stats",
-		blurb: "Trust and experience. Counts are shown because they are what is actually stored.",
+		blurb: "Your experience, who you trust and how much, and what each of them may do.",
 		domIds: () => [DECAY_ID, TRUST_SEARCH_ID],
 		render: drawStats,
 		clickExtra: clickStats,
@@ -391,7 +391,7 @@ const BLURB_HEIGHT = 62;
 /** The fixed rows' band above the list: one row of checkboxes, and a gap under it. */
 const FIXED_BAND = 92;
 /** Where the second fixed checkbox starts, so two fit side by side. */
-const FIXED_COLUMN = 560;
+const FIXED_COLUMN = 480;
 /** How far a dependent row is indented under the row it needs. */
 const INDENT = 60;
 /** Space above the first row inside the area, so the first box does not touch its top. */
@@ -429,7 +429,7 @@ function placedItems(tab: Tab): { item: ListItem; top: number }[] {
 
 /** A row's checkbox left edge: in from its group's heading, and from the row it needs. */
 function rowLeft(tab: Tab, row: Row): number {
-	return BOX_LEFT + (hasGroups(tab.rows ?? []) ? GROUP_INDENT : 0) + (row.needs ? INDENT : 0);
+	return BOX_LEFT + (hasGroups(tab.rows ?? []) ? GROUP_INDENT : 0) + (row.needs || row.under ? INDENT : 0);
 }
 
 function scrollExtraTop(tab: Tab): number {
@@ -662,7 +662,10 @@ function runSettings(): void {
 		const left = fixedLeft(i);
 		DrawCheckbox(left, ROWS_TOP, BOX_SIZE, BOX_SIZE, "", features[row.key], locked);
 		if (row.tip) tipArea(left, ROWS_TOP, FIXED_COLUMN - 20, BOX_SIZE, row.tip);
-		drawLeftTextFit(row.label, left + BOX_SIZE + 20, ROWS_TOP + 26, FIXED_COLUMN - BOX_SIZE - 40, locked ? "Gray" : "Black");
+		// The last one may use the rest of the panel: the lock's label was shrunk to a footnote.
+		const last = i === tab.fixedRows!.length - 1;
+		const room = last ? PANEL_LEFT + PANEL_WIDTH - 20 - left : FIXED_COLUMN;
+		drawLeftTextFit(row.label, left + BOX_SIZE + 20, ROWS_TOP + 26, room - BOX_SIZE - 40, locked ? "Gray" : "Black");
 	});
 	if (hasGroups(rows)) drawGroupSearch(rows, searchTop(tab));
 	if (tab.name === "Permissions") drawLimitsButton(searchTop(tab));

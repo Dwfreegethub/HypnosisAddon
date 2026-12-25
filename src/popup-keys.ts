@@ -73,7 +73,7 @@ function levelChips(row: any, title: string, held: KeyMode | null, tip: string, 
 	}
 }
 
-const LEVEL_HINT = "minimal = only switch things off · moderate = also shape your trance · full = everything";
+const LEVEL_HINTS = ["minimal: only switch things off", "moderate: also shape your trance", "full: everything"];
 
 function currentHolder(): { id: number; name: string; mode: KeyMode } | null {
 	const held = heldKeys();
@@ -154,7 +154,9 @@ export function renderKeys(body: any, status: any): void {
 	// 1. Your keyholders.
 	keysGroup(body, "mine", "Your keyholders", (list) => {
 		list.appendChild(el("div", "echs-pop-hint", "A keyholder can change your ECHS settings while you're in a room together, even under Extreme, and can end your Extreme lock."));
-		list.appendChild(el("div", "echs-pop-hint", LEVEL_HINT));
+		const levels = el("div", "echs-pop-hint");
+		for (const line of LEVEL_HINTS) levels.appendChild(el("div", "", line));
+		list.appendChild(levels);
 		if (locked) list.appendChild(el("div", "echs-pop-hint", why));
 		if (locker) list.appendChild(el("div", "echs-pop-hint", `${locker.name} locked your settings: you can't change them, or take ${locker.name}'s keys back, until a full keyholder unlocks them. It ends on its own if ${locker.name} isn't in a room with you for 7 days.`));
 		const give = (row: any, held: KeyMode | null, command: (level: KeyMode) => string) =>

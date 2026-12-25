@@ -27,6 +27,12 @@ export function chip(label: string, tip: string, onClick: () => void, faded = fa
 // --- The status line ------------------------------------------------------------------------
 
 const STATUS_START = "Click anything to type it into the chat box. Nothing is sent until you press Enter.";
+/** What it says before a click, where clicks don't all type (v1.103.0): "Click anything" was untrue there. */
+const STARTS: Record<string, string> = {
+	sets: "Rest the pointer on a button to see what it does.",
+	keys: "Some buttons type a command for you to send. Others work at once.",
+};
+let start = STATUS_START;
 let statusText = STATUS_START;
 /** What a click last typed, until the chat box is sent or cleared (v1.16.29, UI lab review F4):
  * then its "Typed. Press Enter…" is out of date and the status goes back to the start. */
@@ -37,6 +43,15 @@ export function setStatus(node: any, text: string): void {
 	node.textContent = text;
 }
 
+/** The tab changed: its own start line, unless the line is telling her something. */
+export function startStatusFor(node: any, tab: string): void {
+	const next = STARTS[tab] ?? STATUS_START;
+	if (next === start) return;
+	const idle = statusText === start;
+	start = next;
+	if (idle) setStatus(node, start);
+}
+
 /** What the status line says, for a window being built. */
 export const currentStatus = (): string => statusText;
 
@@ -44,7 +59,7 @@ export const currentStatus = (): string => statusText;
 export function clearTypedStatus(node: any): void {
 	if (lastTyped === null || chatValue() !== "") return;
 	lastTyped = null;
-	if (node) setStatus(node, STATUS_START);
+	if (node) setStatus(node, start);
 }
 
 // --- Chat box -------------------------------------------------------------------------------

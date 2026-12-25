@@ -18,6 +18,8 @@ import { drawLeftTextFit, mouseInScroll, tipButton } from "./panel";
 import { isHypnotized } from "./session";
 import {
 	FeatureToggles,
+	TOGGLES,
+	type Toggle,
 	clearDepthOverrides,
 	getFeatures,
 	setDepthOverride,
@@ -41,6 +43,9 @@ const DEPTH_INPUT_WIDTH = 96;
 const DEPTH_PLUS_LEFT = DEPTH_INPUT_LEFT + DEPTH_INPUT_WIDTH + 8;
 const DEPTH_TIER_TEXT_LEFT = DEPTH_PLUS_LEFT + DEPTH_STEP_WIDTH + 14;
 const DEPTH_TIER_TEXT_MAX = 150;
+const DEPTH_OFF_LEFT = DEPTH_TIER_TEXT_LEFT + DEPTH_TIER_TEXT_MAX + 6;
+/** Why a row is grey: the tab its tick box is on. */
+const offIn = (key: string) => `off in ${TOGGLES.find((t: Toggle) => t.key === key)?.tab ?? "Permissions"}`;
 const DEPTH_BUTTON_HEIGHT = 44;
 const DEPTH_INPUT_PREFIX = "HypnosisAddonDepth-";
 const DEPTH_INPUT_IDS = DEPTH_GATES.map((g) => DEPTH_INPUT_PREFIX + g.key);
@@ -77,6 +82,7 @@ export function drawDepthGates(top0: number, width: number): void {
 		else removeControls([DEPTH_INPUT_PREFIX + gate.key]);
 		tipButton(DEPTH_PLUS_LEFT, top, DEPTH_STEP_WIDTH, DEPTH_BUTTON_HEIGHT, `+${DEPTH_STEP}`, stepColor, "", "", locked || need >= MAX_GATE_DEPTH);
 		drawLeftTextFit(`[${tierLabel(tierOf(need))}]`, DEPTH_TIER_TEXT_LEFT, top + DEPTH_BUTTON_HEIGHT / 2, DEPTH_TIER_TEXT_MAX, granted ? "Black" : "Gray", DROPDOWN_LABEL_SIZE);
+		if (!granted) drawLeftTextFit(offIn(gate.key), DEPTH_OFF_LEFT, top + DEPTH_BUTTON_HEIGHT / 2, BOX_LEFT + width - DEPTH_OFF_LEFT, "Gray", 24);
 	});
 
 	// Where they are RIGHT NOW, so the numbers above mean something, beside Reset.

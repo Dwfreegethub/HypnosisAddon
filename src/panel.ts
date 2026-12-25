@@ -167,9 +167,9 @@ export function wrapToWidth(text: string, maxWidth: number): string[] {
 
 /** Left-aligned text at a chosen size. DrawText is locked to BC's 36px; help content needs
  * to be denser than that or almost nothing fits on a page. */
-export function drawSmallText(text: string, x: number, y: number, size: number, color = "Black"): void {
+export function drawSmallText(text: string, x: number, y: number, size: number, color = "Black", align: "left" | "center" = "left"): void {
 	MainCanvas.save();
-	MainCanvas.textAlign = "left";
+	MainCanvas.textAlign = align;
 	MainCanvas.textBaseline = "middle";
 	MainCanvas.font = typeof CommonGetFont === "function" ? CommonGetFont(size) : `${size}px arial`;
 	MainCanvas.fillStyle = color;

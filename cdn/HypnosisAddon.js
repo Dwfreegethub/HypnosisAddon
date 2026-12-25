@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.102.6. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.103.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -4381,6 +4381,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           key: "blockOOC",
           tab: "Trance Defaults",
           label: "Silence OOC too (text in parentheses)",
+          under: true,
           setup: "leave"
         }),
         toggle({
@@ -4439,6 +4440,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           key: "hideBondageSight",
           tab: "Awareness",
           label: "...and hide the bondage on your own screen",
+          under: true,
           setup: "leave"
         }),
         toggle({
@@ -9136,7 +9138,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.102.6", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.103.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -9191,7 +9193,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.102.6", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.103.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -11742,8 +11744,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const m = new RegExp(String.raw`^(?:and |now |then )?${NUM2}(?:$|\s+(?!more\b|of\b|thing\b|last\b|day\b|time\b|minute|second|hour))`).exec(text2.trim());
     return m ? value(m[1]) : 0;
   }
-  function countDepth(start, n, total) {
-    return Math.max(0, Math.round(start * (1 - n / total)));
+  function countDepth(start2, n, total) {
+    return Math.max(0, Math.round(start2 * (1 - n / total)));
   }
   function countDownStart(text2) {
     if (WAKES.test(text2)) return 0;
@@ -15637,7 +15639,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current5, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current5 = "1.102.6", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current5 = "1.103.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current5)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current5, lastSeen, freshInstall, dev);
@@ -15693,8 +15695,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function groupAddress(text2, name2) {
     const line = String(text2 ?? "").trim();
     const alt2 = wordsFor(name2).sort((a, b) => b.length - a.length).map((w) => w.split(/\s+/).map(escapeRegExp).join(String.raw`\s+`)).join("|");
-    const start = new RegExp(String.raw`^${LEAD2}(?:${alt2})\b\s*[,:;!.\-]*\s*(.+)$`, "i").exec(line);
-    if (start && start[1].trim()) return start[1].trim();
+    const start2 = new RegExp(String.raw`^${LEAD2}(?:${alt2})\b\s*[,:;!.\-]*\s*(.+)$`, "i").exec(line);
+    if (start2 && start2[1].trim()) return start2[1].trim();
     const end = new RegExp(String.raw`^(.+?)\s*,\s*(?:${alt2})\s*([.!?]*)$`, "i").exec(line);
     if (end && end[1].trim()) return `${end[1].trim()}${end[2] ?? ""}`;
     return null;
@@ -16233,7 +16235,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       display: "flex",
       flexDirection: "column",
       padding: "14px 18px",
-      background: "rgba(30, 20, 40, 0.98)",
+      background: "#1e1428",
       color: "#fff",
       border: "2px solid #c08cff",
       borderRadius: "10px",
@@ -16249,10 +16251,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const list = el2("div", void 0, { overflowY: "auto", flex: "1 1 auto", columns: "2 300px", columnGap: "24px", paddingRight: "4px" });
     const on2 = new Set(getHardLimits());
     let group = "";
+    let part = list;
     for (const limit of HARD_LIMITS) {
       if (limit.group !== group) {
         group = limit.group;
-        list.appendChild(el2("div", group, { fontWeight: "bold", color: "#d9b8ff", margin: "8px 0 4px", breakAfter: "avoid" }));
+        part = el2("div", void 0, { breakInside: "avoid" });
+        part.appendChild(el2("div", group, { fontWeight: "bold", color: "#d9b8ff", padding: "8px 0 4px" }));
+        list.appendChild(part);
       }
       const label = el2("label", void 0, { display: "flex", alignItems: "center", gap: "8px", margin: "3px 0", cursor: "pointer", breakInside: "avoid" });
       const tick2 = el2("input");
@@ -16262,7 +16267,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       tick2.addEventListener("change", () => setHardLimit(limit.key, !!tick2.checked));
       label.appendChild(tick2);
       label.appendChild(el2("span", limit.label));
-      list.appendChild(label);
+      part.appendChild(label);
     }
     box.appendChild(list);
     const row = el2("div", void 0, { display: "flex", justifyContent: "flex-end", marginTop: "12px" });
@@ -21455,9 +21460,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function isRecordableAction(text2) {
     return !!matchFeelReal(text2) || !!matchSeeIllusion(text2) || !!matchPhantomTouch(text2) || !!matchActivityCommand(text2) || !!matchSuggestion(text2) || !!matchBodyPartCommand(text2);
   }
-  function splitStartAtAction(content, start) {
+  function splitStartAtAction(content, start2) {
     const raw = content.toLowerCase().replace(/[‘’ʼ]/g, "'");
-    const m = start.exec(raw);
+    const m = start2.exec(raw);
     if (!m) return null;
     const captured = m[1];
     PAUSE.lastIndex = 0;
@@ -24637,9 +24642,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (line) out.push(line);
     return out.length ? out : [""];
   }
-  function drawSmallText(text2, x, y, size, color = "Black") {
+  function drawSmallText(text2, x, y, size, color = "Black", align = "left") {
     MainCanvas.save();
-    MainCanvas.textAlign = "left";
+    MainCanvas.textAlign = align;
     MainCanvas.textBaseline = "middle";
     MainCanvas.font = typeof CommonGetFont === "function" ? CommonGetFont(size) : `${size}px arial`;
     MainCanvas.fillStyle = color;
@@ -26033,6 +26038,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       else removeControls([DEPTH_INPUT_PREFIX + gate4.key]);
       tipButton(DEPTH_PLUS_LEFT, top, DEPTH_STEP_WIDTH, DEPTH_BUTTON_HEIGHT, `+${DEPTH_STEP}`, stepColor, "", "", locked || need >= MAX_GATE_DEPTH);
       drawLeftTextFit(`[${tierLabel(tierOf(need))}]`, DEPTH_TIER_TEXT_LEFT, top + DEPTH_BUTTON_HEIGHT / 2, DEPTH_TIER_TEXT_MAX, granted2 ? "Black" : "Gray", DROPDOWN_LABEL_SIZE);
+      if (!granted2) drawLeftTextFit(offIn(gate4.key), DEPTH_OFF_LEFT, top + DEPTH_BUTTON_HEIGHT / 2, BOX_LEFT + width - DEPTH_OFF_LEFT, "Gray", 24);
     });
     const summary = top0 + depthRowsHeight() + DEPTH_SUMMARY_GAP;
     tipButton(BOX_LEFT, summary, DEFAULTS_BUTTON_WIDTH, DEPTH_BUTTON_HEIGHT, "Reset to defaults", locked ? "#ddd" : "White", "", tip("Forget every depth you have changed"), locked);
@@ -26087,7 +26093,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return false;
   }
-  var DEPTH_ROW_HEIGHT, DEPTH_CTRL_LEFT, DEPTH_LABEL_MAX, DEPTH_STEP_WIDTH, DEPTH_STEP, DEPTH_INPUT_LEFT, DEPTH_INPUT_WIDTH, DEPTH_PLUS_LEFT, DEPTH_TIER_TEXT_LEFT, DEPTH_TIER_TEXT_MAX, DEPTH_BUTTON_HEIGHT, DEPTH_INPUT_PREFIX, DEPTH_INPUT_IDS, DEPTH_SUMMARY_GAP, DEPTH_SUMMARY_HEIGHT, DEFAULTS_BUTTON_WIDTH, DEPTH_DROPDOWNS;
+  var DEPTH_ROW_HEIGHT, DEPTH_CTRL_LEFT, DEPTH_LABEL_MAX, DEPTH_STEP_WIDTH, DEPTH_STEP, DEPTH_INPUT_LEFT, DEPTH_INPUT_WIDTH, DEPTH_PLUS_LEFT, DEPTH_TIER_TEXT_LEFT, DEPTH_TIER_TEXT_MAX, DEPTH_OFF_LEFT, offIn, DEPTH_BUTTON_HEIGHT, DEPTH_INPUT_PREFIX, DEPTH_INPUT_IDS, DEPTH_SUMMARY_GAP, DEPTH_SUMMARY_HEIGHT, DEFAULTS_BUTTON_WIDTH, DEPTH_DROPDOWNS;
   var init_menu_depth = __esm({
     "src/menu-depth.ts"() {
       "use strict";
@@ -26108,6 +26114,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       DEPTH_PLUS_LEFT = DEPTH_INPUT_LEFT + DEPTH_INPUT_WIDTH + 8;
       DEPTH_TIER_TEXT_LEFT = DEPTH_PLUS_LEFT + DEPTH_STEP_WIDTH + 14;
       DEPTH_TIER_TEXT_MAX = 150;
+      DEPTH_OFF_LEFT = DEPTH_TIER_TEXT_LEFT + DEPTH_TIER_TEXT_MAX + 6;
+      offIn = (key2) => `off in ${TOGGLES.find((t) => t.key === key2)?.tab ?? "Permissions"}`;
       DEPTH_BUTTON_HEIGHT = 44;
       DEPTH_INPUT_PREFIX = "HypnosisAddonDepth-";
       DEPTH_INPUT_IDS = DEPTH_GATES.map((g) => DEPTH_INPUT_PREFIX + g.key);
@@ -26646,12 +26654,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (plantedPage >= pages) plantedPage = pages - 1;
     if (!all.length) drawLeftTextFit("No triggers are planted in you.", CONTENT_LEFT, PLANTED_ROW_TOP + 24, PLANTED_TEXT_MAX, "Gray");
     const reveal = triggerPhrasesVisible(false);
-    const start = plantedPage * PLANTED_ROWS_PER_PAGE;
-    all.slice(start, start + PLANTED_ROWS_PER_PAGE).forEach((t, slot) => {
+    const start2 = plantedPage * PLANTED_ROWS_PER_PAGE;
+    all.slice(start2, start2 + PLANTED_ROWS_PER_PAGE).forEach((t, slot) => {
       const top = plantedRowTop(slot);
       const holding = isTriggerInEffect(t);
       drawLeftTextFit(
-        `${start + slot + 1}. ${triggerRow(t, reveal, all)}`,
+        `${start2 + slot + 1}. ${triggerRow(t, reveal, all)}`,
         CONTENT_LEFT,
         top + PLANTED_ROW_HEIGHT / 2,
         PLANTED_TEXT_MAX,
@@ -26732,16 +26740,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
       plantedPage = to;
       return true;
     }
-    const start = plantedPage * PLANTED_ROWS_PER_PAGE;
-    const onPage = Math.min(PLANTED_ROWS_PER_PAGE, all.length - start);
+    const start2 = plantedPage * PLANTED_ROWS_PER_PAGE;
+    const onPage = Math.min(PLANTED_ROWS_PER_PAGE, all.length - start2);
     for (let slot = 0; slot < onPage; slot++) {
       const top = plantedRowTop(slot);
       if (MouseIn(PLANTED_DETAILS_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
-        plantedDetail = start + slot + 1;
+        plantedDetail = start2 + slot + 1;
         return true;
       }
       if (MouseIn(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
-        const said = purgePlanted(start + slot + 1);
+        const said = purgePlanted(start2 + slot + 1);
         if (said) notifyLocal(said);
         return true;
       }
@@ -26803,11 +26811,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const pages = plantedPageCount(all.length);
     if (setsPage >= pages) setsPage = pages - 1;
     if (!all.length) drawLeftTextWrap("No sets yet. On the popup's Sets tab, name a set and press record while someone is under you, or learn one from someone.", CONTENT_LEFT, PLANTED_ROW_TOP + 24, PANEL_WIDTH - 120, 80, "Gray");
-    const start = setsPage * PLANTED_ROWS_PER_PAGE;
-    all.slice(start, start + PLANTED_ROWS_PER_PAGE).forEach((s, slot) => {
+    const start2 = setsPage * PLANTED_ROWS_PER_PAGE;
+    all.slice(start2, start2 + PLANTED_ROWS_PER_PAGE).forEach((s, slot) => {
       const top = plantedRowTop(slot);
-      const armed2 = setForgetArmed.index === start + slot + 1 && Date.now() < setForgetArmed.until;
-      drawLeftTextFit(setRowText(s, start + slot + 1), CONTENT_LEFT, top + PLANTED_ROW_HEIGHT / 2, PLANTED_TEXT_MAX, "Black");
+      const armed2 = setForgetArmed.index === start2 + slot + 1 && Date.now() < setForgetArmed.until;
+      drawLeftTextFit(setRowText(s, start2 + slot + 1), CONTENT_LEFT, top + PLANTED_ROW_HEIGHT / 2, PLANTED_TEXT_MAX, "Black");
       tipButton(PLANTED_DETAILS_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT, "Lines", "White", "", "What it says, and rename it");
       tipButton(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT, armed2 ? "Sure?" : "Forget", armed2 ? "#ffb3b3" : "#ffe0e0", "", "Forget this set (click twice)");
     });
@@ -26870,18 +26878,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
       setsPage = to;
       return true;
     }
-    const start = setsPage * PLANTED_ROWS_PER_PAGE;
-    const onPage = Math.min(PLANTED_ROWS_PER_PAGE, all.length - start);
+    const start2 = setsPage * PLANTED_ROWS_PER_PAGE;
+    const onPage = Math.min(PLANTED_ROWS_PER_PAGE, all.length - start2);
     for (let slot = 0; slot < onPage; slot++) {
       const top = plantedRowTop(slot);
       if (MouseIn(PLANTED_DETAILS_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
-        setDetail = start + slot + 1;
+        setDetail = start2 + slot + 1;
         setLinesPage = 0;
         removeSetRename();
         return true;
       }
       if (MouseIn(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
-        notifyLocal(clickForgetSet(start + slot + 1));
+        notifyLocal(clickForgetSet(start2 + slot + 1));
         return true;
       }
     }
@@ -27033,6 +27041,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function statRowY(slot) {
     return scrollY(rowScroll, 4 + slot * STAT_LINE_HEIGHT + STAT_LINE_HEIGHT / 2);
   }
+  function statButton(left, top, width, label, color, tip, disabled) {
+    tipButton(left, top, width, STAT_FORGET_HEIGHT, "", color, "", tip, disabled);
+    drawSmallText(label, left + width / 2, top + STAT_FORGET_HEIGHT / 2 + 1, STAT_BUTTON_FONT, disabled ? "Gray" : "Black", "center");
+  }
   function statForgetTop(slot) {
     return statRowY(slot) - STAT_FORGET_HEIGHT / 2;
   }
@@ -27141,27 +27153,23 @@ One of mods you are using is using an old version of SDK. It will work for now b
         const level2 = accessLevelOf(row.memberId);
         ACCESS_LEVELS.forEach((l, j) => {
           const blockArmed = l === "blocked" && statBlockArmed === row.memberId && Date.now() < statBlockArmedUntil;
-          tipButton(
+          statButton(
             statAccessLeft(j),
             statForgetTop(i),
             STAT_ACCESS_WIDTH,
-            STAT_FORGET_HEIGHT,
             blockArmed ? "Sure?" : ACCESS_LABELS[l],
             locked ? "#ddd" : blockArmed ? "#ffb3b3" : level2 === l ? STAT_ACCESS_COLORS[l] : "White",
-            "",
             !mouseInScroll(rowScroll) ? "" : locked ? lockedTip() : blockArmed ? "Click again to block them. Anything they planted in you is forgotten." : `${ACCESS_LABELS[l]}${level2 === l ? " (now)" : ""}: they ${l === "normal" ? "get what your usual settings allow" : ACCESS_WORDS[l]}`,
             locked
           );
         });
         const armed2 = statForgetArmed === row.memberId && Date.now() < statForgetArmedUntil;
-        tipButton(
+        statButton(
           STAT_FORGET_LEFT,
           statForgetTop(i),
           STAT_FORGET_WIDTH,
-          STAT_FORGET_HEIGHT,
-          armed2 ? "Sure?" : "[x]",
+          armed2 ? "Sure?" : "Forget",
           locked ? "#ddd" : armed2 ? "#ffb3b3" : "White",
-          "",
           !mouseInScroll(rowScroll) ? "" : locked ? lockedTip() : armed2 ? "Click again to delete this person's trust. It cannot be undone." : "Forget this person: deletes their trust",
           locked
         );
@@ -27180,7 +27188,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     trustSearch = "";
     statForgetArmed = 0;
   }
-  var STAT_NAME_X, STAT_VALUE_X, STAT_DETAIL_X, STAT_NAME_MAX, STAT_LINE_HEIGHT, STAT_EXPERIENCE_Y, STAT_HEADER_Y, STAT_LIST_TOP, STAT_LIST_BOTTOM, STAT_FIRST_ROW_Y, STAT_DECAY_Y, TRUST_SEARCH_ID, TRUST_SEARCH_LABEL_X, TRUST_SEARCH_LEFT, TRUST_SEARCH_WIDTH, TRUST_SEARCH_HEIGHT, STAT_FORGET_WIDTH, STAT_FORGET_HEIGHT, STAT_FORGET_LEFT, STAT_ACCESS_WIDTH, STAT_ACCESS_GAP, STAT_ACCESS_LEFT, STAT_ACCESS_COLORS, STAT_DETAIL_MAX, statBlockArmed, statBlockArmedUntil, trustSearch, statForgetArmed, statForgetArmedUntil, DECAY_ID, DECAY_HEIGHT;
+  var STAT_NAME_X, STAT_VALUE_X, STAT_DETAIL_X, STAT_NAME_MAX, STAT_LINE_HEIGHT, STAT_EXPERIENCE_Y, STAT_HEADER_Y, STAT_LIST_TOP, STAT_LIST_BOTTOM, STAT_FIRST_ROW_Y, STAT_DECAY_Y, TRUST_SEARCH_ID, TRUST_SEARCH_LABEL_X, TRUST_SEARCH_LEFT, TRUST_SEARCH_WIDTH, TRUST_SEARCH_HEIGHT, STAT_FORGET_WIDTH, STAT_FORGET_HEIGHT, STAT_FORGET_LEFT, STAT_ACCESS_WIDTH, STAT_ACCESS_GAP, STAT_BUTTON_FONT, STAT_ACCESS_LEFT, STAT_ACCESS_COLORS, STAT_DETAIL_MAX, statBlockArmed, statBlockArmedUntil, trustSearch, statForgetArmed, statForgetArmedUntil, DECAY_ID, DECAY_HEIGHT;
   var init_menu_stats = __esm({
     "src/menu-stats.ts"() {
       "use strict";
@@ -27192,9 +27200,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_trust();
       STAT_NAME_X = BOX_LEFT;
-      STAT_VALUE_X = BOX_LEFT + 420;
-      STAT_DETAIL_X = BOX_LEFT + 500;
-      STAT_NAME_MAX = 400;
+      STAT_VALUE_X = BOX_LEFT + 380;
+      STAT_DETAIL_X = BOX_LEFT + 460;
+      STAT_NAME_MAX = 365;
       STAT_LINE_HEIGHT = 40;
       STAT_EXPERIENCE_Y = 290;
       STAT_HEADER_Y = 330;
@@ -27210,8 +27218,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       STAT_FORGET_WIDTH = 90;
       STAT_FORGET_HEIGHT = 34;
       STAT_FORGET_LEFT = PANEL_LEFT + PANEL_WIDTH - 20 - 44 - STAT_FORGET_WIDTH - 12;
-      STAT_ACCESS_WIDTH = 72;
-      STAT_ACCESS_GAP = 6;
+      STAT_ACCESS_WIDTH = 82;
+      STAT_ACCESS_GAP = 5;
+      STAT_BUTTON_FONT = 20;
       STAT_ACCESS_LEFT = STAT_FORGET_LEFT - ACCESS_LEVELS.length * (STAT_ACCESS_WIDTH + STAT_ACCESS_GAP) - 4;
       STAT_ACCESS_COLORS = { blocked: "#ffb3b3", normal: "#cfe8cf", toy: "#d8c7ff" };
       STAT_DETAIL_MAX = STAT_ACCESS_LEFT - STAT_DETAIL_X - 12;
@@ -27788,7 +27797,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     let heading;
     for (const t of TOGGLES) {
       if (t.tab !== tab2) continue;
-      const row = { key: t.key, label: t.label, needs: t.needs, tip: t.tip };
+      const row = { key: t.key, label: t.label, needs: t.needs, under: t.under, tip: t.tip };
       if (t.held) fixedRows.push(row);
       else {
         if (t.heading && t.heading !== heading) rows.push({ heading: heading = t.heading });
@@ -27859,7 +27868,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     });
   }
   function rowLeft(tab2, row) {
-    return BOX_LEFT + (hasGroups(tab2.rows ?? []) ? GROUP_INDENT : 0) + (row.needs ? INDENT : 0);
+    return BOX_LEFT + (hasGroups(tab2.rows ?? []) ? GROUP_INDENT : 0) + (row.needs || row.under ? INDENT : 0);
   }
   function scrollExtraTop(tab2) {
     return scrollY(rowScroll, ROWS_PAD + itemsHeight(shownItems(tab2.rows ?? [])));
@@ -27893,7 +27902,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.102.6"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.103.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -27966,7 +27975,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.102.6"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.103.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -28003,7 +28012,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const left = fixedLeft(i);
       DrawCheckbox(left, ROWS_TOP, BOX_SIZE, BOX_SIZE, "", features[row.key], locked);
       if (row.tip) tipArea(left, ROWS_TOP, FIXED_COLUMN - 20, BOX_SIZE, row.tip);
-      drawLeftTextFit(row.label, left + BOX_SIZE + 20, ROWS_TOP + 26, FIXED_COLUMN - BOX_SIZE - 40, locked ? "Gray" : "Black");
+      const last2 = i === tab2.fixedRows.length - 1;
+      const room2 = last2 ? PANEL_LEFT + PANEL_WIDTH - 20 - left : FIXED_COLUMN;
+      drawLeftTextFit(row.label, left + BOX_SIZE + 20, ROWS_TOP + 26, room2 - BOX_SIZE - 40, locked ? "Gray" : "Black");
     });
     if (hasGroups(rows)) drawGroupSearch(rows, searchTop(tab2));
     if (tab2.name === "Permissions") drawLimitsButton(searchTop(tab2));
@@ -28221,7 +28232,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         },
         {
           name: "Awareness",
-          blurb: "What you can be made unaware of. Hides the chat message only, unless you tick the screen box: your own screen still shows the truth (that is Illusions), and arousal still applies.",
+          blurb: "What you can be made not to notice. Only the chat messages are hidden: your screen still shows what changed (one box here hides bondage there too), and touches still arouse you.",
           ...boxesOf("Awareness")
         },
         {
@@ -28289,7 +28300,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         },
         {
           name: "Stats",
-          blurb: "Trust and experience. Counts are shown because they are what is actually stored.",
+          blurb: "Your experience, who you trust and how much, and what each of them may do.",
           domIds: () => [DECAY_ID, TRUST_SEARCH_ID],
           render: drawStats,
           clickExtra: clickStats
@@ -28325,7 +28336,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       BOX_SIZE = 70;
       BLURB_HEIGHT = 62;
       FIXED_BAND = 92;
-      FIXED_COLUMN = 560;
+      FIXED_COLUMN = 480;
       INDENT = 60;
       ROWS_PAD = 10;
       ROWS_FLOOR_GAP = 20;
@@ -32190,11 +32201,11 @@ ${setAsText(set)}`;
     DrawText(plantedHeading(target.MemberNumber, name2), MainCanvasWidth / 2, STATUS_LINE_Y, "Gray");
     const pages = plantedPageCount2(target);
     if (plantedPage2 >= pages) plantedPage2 = pages - 1;
-    const start = plantedPage2 * PLANTED_ROWS_PER_PAGE2;
+    const start2 = plantedPage2 * PLANTED_ROWS_PER_PAGE2;
     const numbers2 = compulsionNumbers(triggers);
-    triggers.slice(start, start + PLANTED_ROWS_PER_PAGE2).forEach((t, i) => {
+    triggers.slice(start2, start2 + PLANTED_ROWS_PER_PAGE2).forEach((t, i) => {
       const top = PLANTED_FIRST_ROW_Y + i * PLANTED_ROW_HEIGHT2;
-      drawLeftTextFit(`${start + i + 1}. ${plantedTitle(t, numbers2[start + i])}`, PLANTED_LEFT, top, PLANTED_TITLE_WIDTH, "Black");
+      drawLeftTextFit(`${start2 + i + 1}. ${plantedTitle(t, numbers2[start2 + i])}`, PLANTED_LEFT, top, PLANTED_TITLE_WIDTH, "Black");
       drawLeftTextFit(plantedState(t), PLANTED_LEFT + PLANTED_TITLE_WIDTH + 30, top, PLANTED_WIDTH - PLANTED_TITLE_WIDTH - 30, "#555");
       drawLeftTextFit(t.does.join("; "), PLANTED_LEFT + 40, top + 44, PLANTED_WIDTH - 40, "#555");
     });
@@ -32579,10 +32590,17 @@ ${setAsText(set)}`;
     statusText = text2;
     node.textContent = text2;
   }
+  function startStatusFor(node, tab2) {
+    const next = STARTS[tab2] ?? STATUS_START;
+    if (next === start) return;
+    const idle = statusText === start;
+    start = next;
+    if (idle) setStatus(node, start);
+  }
   function clearTypedStatus(node) {
     if (lastTyped === null || chatValue() !== "") return;
     lastTyped = null;
-    if (node) setStatus(node, STATUS_START);
+    if (node) setStatus(node, start);
   }
   function fillChat(text2) {
     const input = typeof document !== "undefined" ? document.getElementById("InputChat") : null;
@@ -32642,7 +32660,7 @@ ${setAsText(set)}`;
     fill(list);
     body3.appendChild(list);
   }
-  var redraw, STATUS_START, statusText, lastTyped, currentStatus, collector, WHISPER_RE, spokenPart, lastTo;
+  var redraw, STATUS_START, STARTS, start, statusText, lastTyped, currentStatus, collector, WHISPER_RE, spokenPart, lastTo;
   var init_popup_parts = __esm({
     "src/popup-parts.ts"() {
       "use strict";
@@ -32650,6 +32668,11 @@ ${setAsText(set)}`;
       redraw = () => {
       };
       STATUS_START = "Click anything to type it into the chat box. Nothing is sent until you press Enter.";
+      STARTS = {
+        sets: "Rest the pointer on a button to see what it does.",
+        keys: "Some buttons type a command for you to send. Others work at once."
+      };
+      start = STATUS_START;
       statusText = STATUS_START;
       lastTyped = null;
       currentStatus = () => statusText;
@@ -32811,7 +32834,9 @@ ${setAsText(set)}`;
     if (held.length) renderHeld(body3, status, held);
     keysGroup(body3, "mine", "Your keyholders", (list) => {
       list.appendChild(el3("div", "echs-pop-hint", "A keyholder can change your ECHS settings while you're in a room together, even under Extreme, and can end your Extreme lock."));
-      list.appendChild(el3("div", "echs-pop-hint", LEVEL_HINT));
+      const levels = el3("div", "echs-pop-hint");
+      for (const line of LEVEL_HINTS) levels.appendChild(el3("div", "", line));
+      list.appendChild(levels);
       if (locked) list.appendChild(el3("div", "echs-pop-hint", why2));
       if (locker) list.appendChild(el3("div", "echs-pop-hint", `${locker.name} locked your settings: you can't change them, or take ${locker.name}'s keys back, until a full keyholder unlocks them. It ends on its own if ${locker.name} isn't in a room with you for 7 days.`));
       const give = (row, held2, command) => levelChips(row, "Give keys:", held2, "Nothing happens until you press Enter.", (level2) => typed(command(level2)), locked);
@@ -33247,7 +33272,7 @@ ${setAsText(set)}`;
       list.appendChild(tail);
     });
   }
-  var keysOpen, heldTabsShut, heldGroupsOpen, chosenHolder, keysAskedAt, KEYS_REASK_MS, END_EXTREME_ARM_MS, armed, awaiting, LEVEL_HINT;
+  var keysOpen, heldTabsShut, heldGroupsOpen, chosenHolder, keysAskedAt, KEYS_REASK_MS, END_EXTREME_ARM_MS, armed, awaiting, LEVEL_HINTS;
   var init_popup_keys = __esm({
     "src/popup-keys.ts"() {
       "use strict";
@@ -33274,7 +33299,7 @@ ${setAsText(set)}`;
       END_EXTREME_ARM_MS = 5e3;
       armed = { key: "", at: 0 };
       awaiting = null;
-      LEVEL_HINT = "minimal = only switch things off \xB7 moderate = also shape your trance \xB7 full = everything";
+      LEVEL_HINTS = ["minimal: only switch things off", "moderate: also shape your trance", "full: everything"];
     }
   });
 
@@ -33915,7 +33940,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.102.6"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.103.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -33988,6 +34013,7 @@ ${setAsText(set)}`;
     labelSafewordButton();
     const tabs = shownTabs();
     if (!tabs.some((t) => t.id === tab)) tab = "people";
+    startStatusFor(statusEl, tab);
     if (tabsEl) {
       tabsEl.textContent = "";
       for (const t of tabs) {
@@ -34063,14 +34089,14 @@ ${setAsText(set)}`;
       }
       body3.appendChild(row);
     }
-    const start = picking ? null : finishingStart();
+    const start2 = picking ? null : finishingStart();
     const band = picking ? null : getSessionView(who.id)?.depthBand ?? null;
     if (band) body3.appendChild(el3("div", "echs-pop-desc echs-pop-depth", `${who.name} is ${band}.`));
     if (!picking) whisperSwitch(body3, who, status);
-    if (!picking && !start) onNowRow(body3, who, status);
+    if (!picking && !start2) onNowRow(body3, who, status);
     if (picking) {
-    } else if (start) {
-      const banner = el3("div", "echs-pop-finish", `Finishing: "${start.trimEnd()} \u2026". Click what they will do and it is added to the line. Greyed lines can't go in a trigger.`);
+    } else if (start2) {
+      const banner = el3("div", "echs-pop-finish", `Finishing: "${start2.trimEnd()} \u2026". Click what they will do and it is added to the line. Greyed lines can't go in a trigger.`);
       body3.appendChild(banner);
       const row = el3("div", "echs-pop-buttons");
       row.appendChild(
@@ -34229,20 +34255,20 @@ ${setAsText(set)}`;
     const onSelf = target.kind === "self";
     const gate4 = gateOf({ id: "x-picker", label: "", phrase: "", release: false, permission: pickPhantom ? "arousalControl" : "compelActivity", alternates: [] }, gates);
     const othersOff = !pickPhantom && target.kind === "other" && gates !== null && !gates.ok.includes("compelTouchOthers") && !gates.deeper.includes("compelTouchOthers");
-    const start = finishingStart();
+    const start2 = finishingStart();
     for (const a of TOUCH_AREAS) {
       const line = touchLine(verb, target, a.word, pickPhantom);
       if (!line) continue;
       const bcOff = !pickPhantom && !areaAllowed(verbActivity(verb, a.word, onSelf), a.zones, onSelf);
-      const inTrigger = start && !onSelf ? "A trigger can't aim at a person yet, only at them." : null;
+      const inTrigger = start2 && !onSelf ? "A trigger can't aim at a person yet, only at them." : null;
       const off2 = bcOff || gate4 === "off" || othersOff || !!inTrigger;
-      const text2 = start && !inTrigger ? `${start}${line}` : suggestionText(subject.name, line);
+      const text2 = start2 && !inTrigger ? `${start2}${line}` : suggestionText(subject.name, line);
       const tip = inTrigger ?? (bcOff ? `BC doesn't allow "${verb.word}" there. ${text2}` : text2);
       const done = bcOff ? `Typed, but BC doesn't allow "${verb.word}" on the ${a.word}. It won't land.` : gate4 === "off" || othersOff ? `Typed, but ${subject.name} hasn't allowed this. It won't land.` : gate4 === "deeper" ? `Typed, but ${subject.name} isn't deep enough for this yet.` : `Typed. Press Enter to say it to ${subject.name}.`;
       areaRow.appendChild(
         chip(a.word, tip, () => {
           if (inTrigger) return setStatus(status, `Not added. ${inTrigger}`);
-          if (!start || finishingStart() !== start) return typeIt(status, suggestionText(subject.name, line), done, subject.id);
+          if (!start2 || finishingStart() !== start2) return typeIt(status, suggestionText(subject.name, line), done, subject.id);
           finishing = null;
           typeIt(status, text2, 'Added. Press Enter, then "remember trigger" (Triggers tab) keeps it.', finishingTo);
           renderBody();
@@ -34335,12 +34361,12 @@ ${setAsText(set)}`;
     go.appendChild(
       chip("type it", suggestionText(subject.name, line), () => {
         const id = pickActionId(itemSlot, itemAsset, itemChosen, choices);
-        const start = finishingStart();
-        if (start) {
+        const start2 = finishingStart();
+        if (start2) {
           if (!versionAtLeast(peerFor(subject.id)?.version, PICK_IN_COMPULSION_VERSION)) {
             return setStatus(status, `Not added. ${subject.name}'s ECHS is too old for a picked item in a compulsion (needs v${PICK_IN_COMPULSION_VERSION}). Plant it with "your trigger word is \u2026" instead.`);
           }
-          const added2 = `${start}${line}`;
+          const added2 = `${start2}${line}`;
           setPendingPick(added2, id, subject.id, Date.now(), true);
           finishing = null;
           typeIt(
@@ -34475,10 +34501,10 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
     const { id, name: name2 } = who;
     const done = gate4 === "off" ? `Typed, but ${name2} hasn't allowed this. It won't land.` : gate4 === "who" ? `Typed, but ${notForYou(name2)} It won't land.` : gate4 === "deeper" ? `Typed, but ${name2} isn't deep enough for this yet. Take them deeper first.` : `Typed. Press Enter to say it to ${name2}.`;
     const why2 = gate4 === "off" ? `${name2} hasn't allowed this. ` : gate4 === "who" ? `${notForYou(name2)} ` : gate4 === "deeper" ? `Needs ${name2} deeper. ` : "";
-    const start = pickTarget() ? null : finishingStart();
+    const start2 = pickTarget() ? null : finishingStart();
     const say3 = (phrase, label, cls) => {
-      const refused = start || pickTarget() ? notInTrigger(it, phrase) : null;
-      const text2 = start ? `${start}${phrase}` : suggestionText(name2, phrase);
+      const refused = start2 || pickTarget() ? notInTrigger(it, phrase) : null;
+      const text2 = start2 ? `${start2}${phrase}` : suggestionText(name2, phrase);
       const b = el3("button", `${cls}${refused ? " echs-pop-off" : ""}`, label);
       b.type = "button";
       b.title = refused ? `${refused} ${phrase}` : `${why2}${text2}`;
@@ -34486,12 +34512,12 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
         if (refused) return setStatus(status, `Not added. ${refused}`);
         const picking = !!pickTarget();
         if (!picking) notePopupRecent({ id: it.id, phrase });
-        if (!start) {
+        if (!start2) {
           typeIt(status, text2, done, id);
           if (!picking) renderBody();
           return;
         }
-        if (finishingStart() !== start) return typeIt(status, suggestionText(name2, phrase), done, id);
+        if (finishingStart() !== start2) return typeIt(status, suggestionText(name2, phrase), done, id);
         finishing = null;
         typeIt(
           status,
@@ -35464,7 +35490,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.102.6"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.103.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -35493,7 +35519,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.102.6"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.103.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -35631,14 +35657,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.102.6"})`);
+      info(`script loaded (v${"1.103.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.102.6",
+          version: "1.103.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
@@ -35903,10 +35929,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.102.6"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.103.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.102.6";
+    page2.__ECHS_LOADED__ = "1.103.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

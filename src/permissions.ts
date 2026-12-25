@@ -27,6 +27,8 @@ export interface Toggle {
 	tip?: string;
 	/** Does nothing unless this other one is on too: indented under it, and greyed while it is off. */
 	needs?: string;
+	/** Belongs with the row above it: indented under it, never greyed by it. */
+	under?: true;
 	/** Ticked until she says otherwise. NEVER for something others may do to her. */
 	on?: true;
 	/** How deep she must be, 0-99, until she sets her own. Written as a tier's floor. Retuning one moves
@@ -277,7 +279,7 @@ export const TOGGLES = [
 		// the speechRestriction permission and the tranceCannotSpeak default, since both silence
 		// the same way.
 		key: "blockOOC", tab: "Trance Defaults",
-		label: "Silence OOC too (text in parentheses)",
+		label: "Silence OOC too (text in parentheses)", under: true,
 		setup: "leave",
 	}),
 	toggle({
@@ -324,7 +326,7 @@ export const TOGGLES = [
 		// v1.29.5: while she does not notice bondage, her own screen leaves her restraints out too
 		// (keeping the pose they force). Off by default. illusion.ts restraintsHidden.
 		key: "hideBondageSight", tab: "Awareness",
-		label: "...and hide the bondage on your own screen",
+		label: "...and hide the bondage on your own screen", under: true,
 		setup: "leave",
 	}),
 	toggle({
