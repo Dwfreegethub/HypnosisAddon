@@ -18,6 +18,12 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-25 (v1.102.4) — The popup's tabs on one row
+
+The 440 width (v1.16.41) was meant to hold all seven, but Suggestions already pushed Commands down. Less padding in each
+tab, same text and window size. Not done (DW): greyed tabs to keep every tab in one place; Me and Suggestions show only
+when they can be used.
+
 ### Changed 2026-12-25 (v1.102.3) — The safeword switch leaves the Me tab
 
 Me shows only while she is being hypnotized, so the switch sat under Wake just when she clicks fastest, and she can't

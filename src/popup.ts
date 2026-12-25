@@ -67,7 +67,7 @@ const DRAG_SLOP = 5;
 export const LAUNCHER_SIZE = 44;
 // 440 x 540 since v1.16.41 (review F11): at 340 the tab row wrapped once Suggestions appeared
 // ("Commands" alone on a second row), and the long Suggestions and Triggers lists had little room.
-// All seven tabs fit on one row at 440. A size the player set by dragging still wins.
+// All seven tabs fit on one row at 440 (true since v1.102.4, which tightened them; live test 65 measures it). A size the player set by dragging still wins.
 export const WINDOW_WIDTH = 440;
 export const WINDOW_HEIGHT = 540;
 /** How much of a dragged window must stay on screen, so it can always be caught again. */
@@ -2121,8 +2121,8 @@ ${LAUNCHER_LOCK}
 .echs-pop-x{background:none;border:1px solid #3b4f86;border-radius:4px;width:24px;height:24px;cursor:pointer}
 .echs-pop-x:hover{background:#26335c}
 .echs-pop-gear{font-size:15px;line-height:1;padding:0}
-.echs-pop-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px 0}
-.echs-pop-tab{padding:3px 10px;border:1px solid #3b4f86;border-bottom:none;border-radius:4px 4px 0 0;font-size:12px;background:none;cursor:pointer}
+.echs-pop-tabs{display:flex;flex-wrap:wrap;gap:3px;padding:6px 8px 0}
+.echs-pop-tab{padding:3px 6px;border:1px solid #3b4f86;border-bottom:none;border-radius:4px 4px 0 0;font-size:12px;background:none;cursor:pointer}
 .echs-pop-tab:hover{background:#1b2648}
 .echs-pop-tab-on,.echs-pop-tab-on:hover{background:#26335c;font-weight:600}
 .echs-pop-hint,.echs-pop-empty{font-size:12px;opacity:.75;padding:4px 2px 6px}

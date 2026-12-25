@@ -13,6 +13,10 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.102.4 · 25 December 2026
+
+- **The popup's tabs stay on one row.** *Commands* no longer drops to a second row when *Suggestions* shows.
+
 ## v1.102.3 · 25 December 2026
 
 - **"Turn my safeword off…" is no longer on the popup's Me tab,** next to Wake, where a quick click could find it. It is still on the **Access** tab under *Your safeword*, and in the settings.
