@@ -18,6 +18,16 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-25 (v1.104.0) — The People tab, for someone under you
+
+From the UI suggestions; DW chose from a mock-up.
+
+- **Depth** is the band her ECHS already sends (lightly / deeply under, very deep), not the tier's name: a hypnotist is
+  never told more than that.
+- **Safeword for one person**: the footer button releases everyone under us. Two clicks, as it sits beside suggest.
+- **The name** opens suggestions: inducing someone already under is always refused.
+- Not done (DW): a hypnotize button on the other rows; the name does it.
+
 ### Changed 2026-12-25 (v1.103.0) — Eight small UI fixes
 
 From the 17 undecided suggestions in the code review; DW saw before and after pictures first.

@@ -517,8 +517,14 @@ export function setPopupTab(value: PopupTab): void {
 	if (bodyEl) renderBody();
 }
 
+/** The one person whose safeword button on the People tab was clicked once, and when. */
+let peopleSure = { id: 0, at: 0 };
+const PEOPLE_SURE_MS = 5_000;
+const sureOf = (id: number): boolean => peopleSure.id === id && Date.now() - peopleSure.at < PEOPLE_SURE_MS;
+
 function peopleKey(): string {
-	return `${groupMembers().join(",")}:${currentGroupName()}:${groupCalling()}|` + popupPeople()
+	const sure = popupPeople().find((p) => sureOf(p.id))?.id ?? "";
+	return `${groupMembers().join(",")}:${currentGroupName()}:${groupCalling()}:${sure}|` + popupPeople()
 		.map((p) => `${p.id}:${p.name}:${p.status}:${p.version}`)
 		.join("|");
 }
@@ -2022,20 +2028,49 @@ function renderPeople(body: any, status: any): void {
 		body.appendChild(el("div", "echs-pop-empty", "Nobody else here is running ECHS, or those who are have chosen not to be shown."));
 		return;
 	}
-	body.appendChild(el("div", "echs-pop-hint", "Click someone to type an induction for them. They decide, on their own screen, how to respond."));
+	body.appendChild(el("div", "echs-pop-hint", popupSubjects().length ? "Click someone to type an induction for them, or to see suggestions if they are under you. They decide, on their own screen, how to respond." : "Click someone to type an induction for them. They decide, on their own screen, how to respond."));
 	// Group hypnosis (v1.52.0, job9.md): everyone at once, typed like the rest. While a group is
 	// going (v1.53.0), the group instead: who is in it, its name, and add / remove / dismiss.
 	renderGroup(body, status, people);
 	for (const p of people) {
 		const item = el("button", "echs-pop-item");
 		item.type = "button";
-		item.title = p.text;
+		const under = getSessionView(p.id)?.phase === "Hypnotized";
+		item.title = under ? `Suggestions for ${p.name}` : p.text;
 		const line = el("div", "echs-pop-person", p.name);
 		if (p.status) line.appendChild(el("span", "echs-pop-state", p.status));
 		if (p.version) line.appendChild(el("span", "echs-pop-peer-ver", `v${p.version}`));
 		item.appendChild(line);
-		item.addEventListener("click", () => typeIt(status, p.text, `Typed. Press Enter to start the induction on ${p.name}.`));
-		body.appendChild(item);
+		if (!under) {
+			item.addEventListener("click", () => typeIt(status, p.text, `Typed. Press Enter to start the induction on ${p.name}.`));
+			body.appendChild(item);
+			continue;
+		}
+		// Under us (v1.104.0, DW): an induction would only be refused, so the name opens their suggestions.
+		const suggest = () => {
+			chosenSubject = p.id;
+			setPopupTab("suggest");
+		};
+		item.addEventListener("click", suggest);
+		const row = el("div", "echs-pop-row echs-pop-under");
+		row.appendChild(item);
+		row.appendChild(chip("suggest", `Suggestions for ${p.name}`, suggest));
+		// Theirs alone; the red button at the bottom is for everyone under us. Two clicks, as it sits by suggest.
+		const sure = sureOf(p.id);
+		const sw = chip(sure ? "Sure?" : "safeword", `Release ${p.name} only: their trance, effects and the restraints from it. Click twice.`, () => {
+			if (!sureOf(p.id)) {
+				peopleSure = { id: p.id, at: Date.now() };
+				setStatus(status, `Click again within 5 seconds to release ${p.name} only.`);
+			} else {
+				peopleSure = { id: 0, at: 0 };
+				requestSafewordFor(p.id);
+				setStatus(status, `Safeword sent for ${p.name}: their trance, effects and the restraints from it are released.`);
+			}
+			renderBody();
+		});
+		sw.className += sure ? " echs-pop-sw echs-pop-sure" : " echs-pop-sw";
+		row.appendChild(sw);
+		body.appendChild(row);
 	}
 }
 
@@ -2137,6 +2172,11 @@ ${LAUNCHER_LOCK}
 .echs-pop-person{font-weight:600}
 .echs-pop-row{display:flex;align-items:stretch}
 .echs-pop-row .echs-pop-item{flex:1}
+.echs-pop-under{align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid #1d2747}
+.echs-pop-under .echs-pop-item{border-bottom:none;min-width:0}
+.echs-pop .echs-pop-sw{background:#6d1021;border-color:#a3182f}
+.echs-pop .echs-pop-sw:hover{background:#8a1529}
+.echs-pop .echs-pop-sure{background:#b51c36}
 .echs-pop-tiles{display:flex;flex-wrap:wrap;gap:4px;padding:3px 0 6px}
 .echs-pop-item.echs-pop-tile{display:inline-block;width:auto;border:1px solid #3b4f86;border-radius:10px;padding:2px 8px}
 .echs-pop-tile-deeper{border-style:dashed!important;color:#c9cfe0}
