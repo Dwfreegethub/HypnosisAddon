@@ -9,6 +9,7 @@ import {
 	ATTEMPT_CAPTION_GAP,
 	ATTEMPT_CAPTION_HEIGHT,
 	BOX_LEFT,
+	CAPTION_COLOR,
 	CAPTION_SIZE,
 	DROPDOWN_LABEL_SIZE,
 	DROPDOWN_LABEL_WIDTH,
@@ -271,7 +272,7 @@ export function drawPulseControls(top: number, width: number): void {
 		at + ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
 		width,
 		ATTEMPT_CAPTION_HEIGHT,
-		pulseHexError ? "#a00000" : locked ? "Gray" : "#555",
+		pulseHexError ? "#a00000" : locked ? "Gray" : CAPTION_COLOR,
 		CAPTION_SIZE,
 		18,
 	);
@@ -326,7 +327,7 @@ export function drawDurationControl(top: number, width: number): void {
 		top + ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
 		width,
 		ATTEMPT_CAPTION_HEIGHT,
-		locked ? "Gray" : "#555",
+		locked ? "Gray" : CAPTION_COLOR,
 		CAPTION_SIZE,
 		18,
 	);

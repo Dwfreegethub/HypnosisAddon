@@ -18,6 +18,15 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-25 (v1.102.2) — Settings text that was cut off or too small
+
+From the UI suggestions in the code review; DW took two of the three parts.
+
+- **Dropdown text**: ElementPosition gives every element BC's own size (about 40 canvas units), too tall for a 44-high
+  box. `showSelect` sets the label's size (28) after it.
+- **Captions**: 22 to 26 and darker, with room for two lines, as a long one was shrunk to 18.
+- Not done: one size for everything. Larger labels run out of room, smaller checkbox labels read worse.
+
 ### Fixed 2026-12-24 (v1.102.1) — Orders that were not hers
 
 From the code review, both reproduced on v1.102.0 first.

@@ -13,6 +13,10 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.102.2 · 25 December 2026
+
+- **Settings are easier to read:** the text in the dropdowns is no longer cut off at the bottom, and the help line under each choice is larger and darker.
+
 ## v1.102.1 · 24 December 2026
 
 - **A question is no longer an order.** *"Would you like to strip?"*, *"do you want to kneel?"*, *"did you touch yourself?"* and *"what if you strip?"* do nothing now. Polite orders still work: *"can you kneel for me?"*, *"will you strip for me?"*.

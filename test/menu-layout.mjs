@@ -59,6 +59,9 @@ globalThis.ElementCreateDropdown = (id, _options, onChange) => (elements[id] = {
 /** Where each DOM control was last put, centre and size, in canvas coordinates. */
 const placed = {};
 globalThis.ElementPosition = (id, x, y, w, h) => { placed[id] = { x, y, w, h }; };
+/** The text size each DOM control was last given, in canvas units. */
+const sized = {};
+globalThis.ElementSetFontSize = (e, size) => { for (const id in elements) if (elements[id] === e) sized[id] = size; };
 globalThis.ElementNumberInputWheel = () => {};
 globalThis.ElementRemove = (id) => { delete elements[id]; };
 let screen = null;
@@ -421,7 +424,7 @@ function dropdownTab(name, rows, read, unlocked = []) {
 	check(`${name}:   at one size`, new Set(labels.filter(Boolean).map((l) => l.height)).size, 1);
 	// The captions under them: one size (the lab showed them shrinking to different sizes).
 	const captions = texts.filter((t) => t.clip && t.height < 28 && /\.$/.test(t.text) && !rows.some((r) => r.label === t.text));
-	check(`${name}: captions one size`, [...new Set(captions.map((t) => t.height))], captions.length ? [22] : []);
+	check(`${name}: captions one size`, [...new Set(captions.map((t) => t.height))], captions.length ? [26] : []);
 	check(`${name}:   in order, a row apart`, labels.every((l, i) => i === 0 || (l && labels[i - 1] && l.top - labels[i - 1].top >= 90)), true);
 	toTop();
 	const area = texts.find((t) => t.text === rows[0].label)?.clip;
@@ -565,6 +568,7 @@ openTab(2); frame(); // Trance Defaults: eight rows and the pulse colour, once t
 	check("  and sits inside the panel", box && box.y + box.h / 2 <= PANEL_BOTTOM && box.x + box.w / 2 <= PANEL_RIGHT, true);
 	// Failure: the box, which is DOM and ignores the canvas clip, overlaps the colour dropdown.
 	check("  under the colour dropdown, clear of it", box && placed[PULSE] && box.y - box.h / 2 >= placed[PULSE].y + placed[PULSE].h / 2, true);
+	check("  its text fits the box: no letter loses its bottom", sized[PULSE] > 0 && sized[PULSE] * 1.3 <= placed[PULSE].h, true);
 	check("  with its caption", texts.some((t) => /For example #FF69B4/.test(t.text)), true);
 	elements[HEX].value = "#00ff80";
 	blur();
