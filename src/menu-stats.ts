@@ -24,6 +24,7 @@ import {
 	drawLeftText,
 	drawLeftTextFit,
 	drawScrollArea,
+	drawSmallText,
 	mouseInScroll,
 	scrollShows,
 	scrollY,
@@ -49,12 +50,12 @@ const STAT_NAME_X = BOX_LEFT;
 // 460 rather than 640. The widest thing in this column is a name and a member number —
 // "WinnersDice [252905]" is about 340px — so 640 left a hand's width of nothing between the
 // name and its value, and pushed the detail column out to where it had least room.
-const STAT_VALUE_X = BOX_LEFT + 420;
-const STAT_DETAIL_X = BOX_LEFT + 500;
+const STAT_VALUE_X = BOX_LEFT + 380;
+const STAT_DETAIL_X = BOX_LEFT + 460;
 /** What a name may use before it reaches the value column. BC names can run to 20 characters
  * and the member number adds nine more, so this one does need a cap now that the column is
  * only as wide as it has to be. */
-const STAT_NAME_MAX = 400;
+const STAT_NAME_MAX = 365;
 const STAT_LINE_HEIGHT = 40;
 const STAT_EXPERIENCE_Y = 290;
 const STAT_HEADER_Y = 330;
@@ -78,8 +79,10 @@ const STAT_FORGET_HEIGHT = 34;
 // Left of the list's scroll bar (panel.ts SCROLLBAR_WIDTH, at the right of the scroll area).
 const STAT_FORGET_LEFT = PANEL_LEFT + PANEL_WIDTH - 20 - 44 - STAT_FORGET_WIDTH - 12;
 // Each person's access level (v1.17.0, DW): Blocked / Normal / Toy, just left of the [x].
-const STAT_ACCESS_WIDTH = 72;
-const STAT_ACCESS_GAP = 6;
+const STAT_ACCESS_WIDTH = 82;
+const STAT_ACCESS_GAP = 5;
+/** One size for every button in a row: BC shrank each label to its button, so Toy was huge and Blocked tiny. */
+const STAT_BUTTON_FONT = 20;
 const STAT_ACCESS_LEFT = STAT_FORGET_LEFT - ACCESS_LEVELS.length * (STAT_ACCESS_WIDTH + STAT_ACCESS_GAP) - 4;
 const STAT_ACCESS_COLORS: Record<AccessLevel, string> = { blocked: "#ffb3b3", normal: "#cfe8cf", toy: "#d8c7ff" };
 const STAT_DETAIL_MAX = STAT_ACCESS_LEFT - STAT_DETAIL_X - 12;
@@ -123,6 +126,12 @@ function layoutStats(count: number): void {
 /** Screen centre of list row `slot`, scroll applied. */
 function statRowY(slot: number): number {
 	return scrollY(rowScroll, 4 + slot * STAT_LINE_HEIGHT + STAT_LINE_HEIGHT / 2);
+}
+
+/** A row's button: BC's box and hover, our own label size. */
+function statButton(left: number, top: number, width: number, label: string, color: string, tip: string, disabled: boolean): void {
+	tipButton(left, top, width, STAT_FORGET_HEIGHT, "", color, "", tip, disabled);
+	drawSmallText(label, left + width / 2, top + STAT_FORGET_HEIGHT / 2 + 1, STAT_BUTTON_FONT, disabled ? "Gray" : "Black", "center");
 }
 
 function statForgetTop(slot: number): number {
@@ -261,11 +270,10 @@ export function drawStats(): void {
 			const level = accessLevelOf(row.memberId);
 			ACCESS_LEVELS.forEach((l, j) => {
 				const blockArmed = l === "blocked" && statBlockArmed === row.memberId && Date.now() < statBlockArmedUntil;
-				tipButton(
-					statAccessLeft(j), statForgetTop(i), STAT_ACCESS_WIDTH, STAT_FORGET_HEIGHT,
+				statButton(
+					statAccessLeft(j), statForgetTop(i), STAT_ACCESS_WIDTH,
 					blockArmed ? "Sure?" : ACCESS_LABELS[l],
 					locked ? "#ddd" : blockArmed ? "#ffb3b3" : level === l ? STAT_ACCESS_COLORS[l] : "White",
-					"",
 					!mouseInScroll(rowScroll)
 						? ""
 						: locked
@@ -277,11 +285,10 @@ export function drawStats(): void {
 				);
 			});
 			const armed = statForgetArmed === row.memberId && Date.now() < statForgetArmedUntil;
-			tipButton(
-				STAT_FORGET_LEFT, statForgetTop(i), STAT_FORGET_WIDTH, STAT_FORGET_HEIGHT,
-				armed ? "Sure?" : "[x]",
+			statButton(
+				STAT_FORGET_LEFT, statForgetTop(i), STAT_FORGET_WIDTH,
+				armed ? "Sure?" : "Forget",
 				locked ? "#ddd" : armed ? "#ffb3b3" : "White",
-				"",
 				!mouseInScroll(rowScroll) ? "" : locked ? lockedTip() : armed ? "Click again to delete this person's trust. It cannot be undone." : "Forget this person: deletes their trust",
 				locked,
 			);

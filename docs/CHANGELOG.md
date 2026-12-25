@@ -18,6 +18,19 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-25 (v1.103.0) — Eight small UI fixes
+
+From the 17 undecided suggestions in the code review; DW saw before and after pictures first.
+
+- **Stats buttons** draw their own text (`statButton`): BC shrinks a label to its button, so three equal buttons had
+  three sizes.
+- **`under` in permissions.ts**: indented with the row above, but never greyed by it. Silencing OOC also counts for a
+  suggested silence, so it doesn't `need` Cannot Speak.
+- **Depth** names the tab a permission is on, which isn't always Permissions.
+- **Footer** (`startStatusFor`): Sets and Access have their own idle line. Access is mixed, so it says so.
+- Not done: "two collapse marks" (one is the tick-all box), a "more" menu on sets, depth names instead of numbers,
+  one look for all windows. Open: the People tab, Find on Commands, sentence case, General first.
+
 ### Fixed 2026-12-25 (v1.102.6) — The riskiest choice had the smallest text
 
 Extreme's blurb was the longest of the four, so it was shrunk the most. Shorter words, not a taller row; "30 days at a

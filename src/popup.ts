@@ -35,7 +35,7 @@ import {
 	inductionStanding,
 } from "./session";
 import { subjectsUnderUs, requestSafewordFor, getSessionView } from "./session-view";
-import { el, chip, setStatus, currentStatus, clearTypedStatus, typeIt, spokenPart, switchWhisper, chatValue, foldHead, foldGroup, onRedraw, setLineCollector } from "./popup-parts";
+import { el, chip, setStatus, startStatusFor, currentStatus, clearTypedStatus, typeIt, spokenPart, switchWhisper, chatValue, foldHead, foldGroup, onRedraw, setLineCollector } from "./popup-parts";
 import { roomOthers, shownName, induceTarget, popupPeople, PopupPerson } from "./popup-people";
 import { keysKey, askHeldSettings, renderKeys } from "./popup-keys";
 import { tierLabel, type GateReport } from "./depth";
@@ -700,6 +700,7 @@ function renderBody(): void {
 	labelSafewordButton();
 	const tabs = shownTabs();
 	if (!tabs.some((t) => t.id === tab)) tab = "people";
+	startStatusFor(statusEl, tab);
 	if (tabsEl) {
 		tabsEl.textContent = "";
 		for (const t of tabs) {

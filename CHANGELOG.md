@@ -13,6 +13,15 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.103.0 · 25 December 2026
+
+- **Stats:** *Blocked*, *Normal* and *Toy* are all one size, and **[x]** now says **Forget**.
+- **Hard limits:** a solid background, and no group is split across two columns.
+- **Permissions:** *Lock settings while a session is on you* is as large as the box beside it.
+- **Awareness and Trance Defaults:** options that belong to the one above are indented, and Awareness explains itself in plainer words. Nothing works differently.
+- **Depth:** a grey row says which tab it is switched off on.
+- **Popup:** *Access* has a line for each key level, and the line at the bottom no longer says every click types into the chat on tabs where that isn't so.
+
 ## v1.102.6 · 25 December 2026
 
 - **Setup's first page:** *Extreme*'s description is easier to read, about as large as the others, and the *Skip* button is no longer cramped.

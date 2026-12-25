@@ -100,7 +100,7 @@ The **Planted triggers** button on their profile's spiral panel shows the same l
 | `/echs keyholder remove <name\|number>` | Takes their keys back. |
 | `/echs keyholder owner <off\|minimal\|moderate\|full>` | Whether your BC owner holds your keys, and at what level. |
 | `/echs keyholder request <name> [minimal\|moderate\|full]` | Asks someone here for their keys. They get a popup to accept or decline; no answer in 30 seconds is a no. One ask per person every 3 minutes. They need ECHS v1.16.1 or newer. |
-| `/echs forgettrust <name\|number>` | Permanently deletes a saved player trust record from your history. The **[x]** on the Stats tab does the same. Refused while your settings are locked. |
+| `/echs forgettrust <name\|number>` | Permanently deletes a saved player trust record from your history. The **Forget** button on the Stats tab does the same. Refused while your settings are locked. |
 
 ---
 

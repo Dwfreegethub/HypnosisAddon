@@ -532,11 +532,11 @@ check("a tab that fits has no scroll bar", [!!up(), !!down()], [false, false]);
 check("  and its rows start at the top again", rowLabels()[0].text, "Clothing Changes");
 openTab(2); frame(); // Trance Defaults: eight rows and the pulse colour, once two columns
 {
-	// One column, with one sub-option indented under Cannot Move (v1.12.0: "no one else can move you").
+	// One column, with a sub-option indented under Cannot Move (v1.12.0) and one under Cannot Speak (v1.103.0).
 	// Failure: a second column, i.e. lefts that differ by more than the indent.
 	const lefts = [...new Set(boxes.map((b) => b.left))].sort((a, b) => a - b);
 	check("Trance Defaults is one column now", lefts.length <= 1 || (lefts.length === 2 && lefts[1] - lefts[0] === 60), true);
-	check("  and the hold's sub-option is indented under Cannot Move", boxes.filter((b) => b.left !== lefts[0]).length, 1);
+	check("  and its two sub-options are indented", boxes.filter((b) => b.left !== lefts[0]).length, 2);
 }
 {
 	// v1.16.37: what is not about the trance moved to General. Failure: still listed here.
@@ -721,7 +721,7 @@ openTab(4); frame(); // Triggers
 	storage.clearExtremeLock();
 	storage.forgetTrust(2001);
 
-	// The trust list: search (Senge, Eri) and a [x] on each row (Valerie).
+	// The trust list: search (Senge, Eri) and a Forget button on each row (Valerie).
 	const SEARCH = "HypnosisAddonTrustSearch";
 	frame();
 	check("nobody at all: no search box", !!elements[SEARCH], false);
@@ -733,7 +733,12 @@ openTab(4); frame(); // Triggers
 	const type = (text) => { elements[SEARCH].value = text; elements[SEARCH].listeners.input.call(elements[SEARCH]); frame(); };
 	// What is wholly in view, which is what can be read and clicked.
 	const shown = () => texts.filter((t) => /\(#\d+\)$/.test(t.text) && t.clip && inside(t, t.clip)).map((t) => t.text);
-	const xs = () => buttons.filter((b) => (b.label === "[x]" || b.label === "Sure?") && b.clip && inside(b, b.clip));
+	// Their words are our own text since v1.103.0, all one size: read off the button they are drawn on.
+	const worded = () => buttons.map((b) => {
+		const t = b.label ? null : texts.find((t) => t.left === b.left + b.width / 2 && t.top > b.top && t.top < b.top + b.height);
+		return t ? { ...b, label: t.text, size: t.height, textWidth: t.width } : b;
+	});
+	const xs = () => worded().filter((b) => (b.label === "Forget" || b.label === "Sure?") && b.clip && inside(b, b.clip));
 	const clickX = (i) => { const b = xs()[i]; clickAt(b.left + 5, b.top + 5); frame(); };
 	const held = () => storage.listTrust().map((t) => t.memberId - 3000).sort((a, b) => a - b);
 	const listTop = () => { MouseX = panel.CONTENT_LEFT + 200; MouseY = 500; for (let i = 0; i < 40; i++) wheel(-100); frame(); };
@@ -748,19 +753,20 @@ openTab(4); frame(); // Triggers
 	check("  so it has a scroll bar", [!!up(), !!down()], [true, true]);
 	check("  and says how many", texts.some((t) => t.text === "Trust · 15 people"), true);
 	check("  with its column headings", [texts.some((t) => t.text === "value"), texts.some((t) => t.text === "detail")], [true, true]);
-	check("  every row in view has a [x]", xs().length, shown().length);
+	check("  every row in view has a Forget button", xs().length, shown().length);
 	// Failure: the detail text runs under the button, or the button sits on the scroll bar.
 	const firstX = xs()[0];
 	const detail = texts.find((t) => /interactions/.test(t.text) && Math.abs(t.top + t.height / 2 - (firstX.top + firstX.height / 2)) < 2);
-	check("  the [x] is clear of the row's detail", !!detail && detail.left + detail.width <= firstX.left, true);
-	// v1.17.0: Blocked / Normal / Toy on each row, between the detail and the [x].
-	const levels = buttons.filter((b) => ["Blocked", "Normal", "Toy"].includes(b.label) && b.clip && inside(b, b.clip) && Math.abs(b.top - firstX.top) < 2).sort((a, b) => a.left - b.left);
+	check("  the Forget button is clear of the row's detail", !!detail && detail.left + detail.width <= firstX.left, true);
+	// v1.17.0: Blocked / Normal / Toy on each row, between the detail and the Forget button.
+	const levels = worded().filter((b) => ["Blocked", "Normal", "Toy"].includes(b.label) && b.clip && inside(b, b.clip) && Math.abs(b.top - firstX.top) < 2).sort((a, b) => a.left - b.left);
 	check("  each row has the three access levels", levels.map((b) => b.label), ["Blocked", "Normal", "Toy"]);
+	check("  all one size, Forget too, and inside their buttons", [new Set([...levels, firstX].map((b) => b.size)).size, [...levels, firstX].every((b) => b.textWidth <= b.width)], [1, true]);
 	check("  clear of the detail", !!detail && levels.length === 3 && detail.left + detail.width <= levels[0].left, true);
-	check("  and of the [x], without touching each other", levels.length === 3 && levels[0].left + levels[0].width <= levels[1].left && levels[1].left + levels[1].width <= levels[2].left && levels[2].left + levels[2].width <= firstX.left, true);
+	check("  and of the Forget button, without touching each other", levels.length === 3 && levels[0].left + levels[0].width <= levels[1].left && levels[1].left + levels[1].width <= levels[2].left && levels[2].left + levels[2].width <= firstX.left, true);
 	check("  the detail still has room to be read", !!detail && !detail.text.endsWith("…"), true, detail?.text);
 	check("  and of the scroll bar", firstX.left + firstX.width <= up().left, true);
-	check("  the rows of [x]s do not touch", xs()[0].top + xs()[0].height <= xs()[1].top, true);
+	check("  the rows of Forget buttons do not touch", xs()[0].top + xs()[0].height <= xs()[1].top, true);
 	listEnd();
 	check("the wheel scrolls to the last person", [shown().at(-1), shown().includes("Person 1 (#3001)")], ["Person 15 (#3015)", false]);
 	listTop();
@@ -787,23 +793,23 @@ openTab(4); frame(); // Triggers
 	type("zzz");
 	check("no match: says so", texts.some((t) => /Nobody here matches "zzz"/.test(t.text)), true);
 	check("  and keeps the box to fix it", !!elements[SEARCH], true);
-	check("  and no [x]", xs().length, 0);
+	check("  and no Forget button", xs().length, 0);
 	type("");
 	check("cleared: everyone again, from the top", shown()[0], "Person 1 (#3001)");
 
-	// The [x]. Failure: one click deletes, or it deletes someone other than the row it is on.
+	// The Forget button. Failure: one click deletes, or it deletes someone other than the row it is on.
 	const everyone = held();
 	clickX(1);
-	check("[x]: the first click deletes nothing", held(), everyone);
-	check("  and asks", xs().map((b) => b.label).slice(0, 3), ["[x]", "Sure?", "[x]"]);
+	check("Forget button: the first click deletes nothing", held(), everyone);
+	check("  and asks", xs().map((b) => b.label).slice(0, 3), ["Forget", "Sure?", "Forget"]);
 	clickX(2);
-	check("clicking another row moves the question", xs().map((b) => b.label).slice(0, 3), ["[x]", "[x]", "Sure?"]);
+	check("clicking another row moves the question", xs().map((b) => b.label).slice(0, 3), ["Forget", "Forget", "Sure?"]);
 	check("  and still deletes nothing", held(), everyone);
 	const realNow = Date.now;
 	const later = realNow() + 6000;
 	Date.now = () => later;
 	frame();
-	check("after five seconds it stops asking", xs()[2].label, "[x]");
+	check("after five seconds it stops asking", xs()[2].label, "Forget");
 	clickX(2);
 	check("  and a late second click only asks again", [held(), xs()[2].label], [everyone, "Sure?"]);
 	Date.now = realNow;
@@ -816,7 +822,7 @@ openTab(4); frame(); // Triggers
 	const lastShown = shown().at(-1);
 	clickX(xs().length - 1);
 	clickX(xs().length - 1);
-	check("scrolled: the [x] deletes the person drawn beside it", [lastShown, held().includes(15)], ["Person 15 (#3015)", false]);
+	check("scrolled: the Forget button deletes the person drawn beside it", [lastShown, held().includes(15)], ["Person 15 (#3015)", false]);
 	type("person 6");
 	clickX(0);
 	clickX(0);
@@ -835,8 +841,8 @@ openTab(4); frame(); // Triggers
 	check("setup: the session lock is really on", menu.settingsLocked(), true);
 	clickX(0);
 	clickX(0);
-	check("session lock: the [x] deletes nothing", held(), lockedAt);
-	check("  and does not ask", xs()[0].label, "[x]");
+	check("session lock: the Forget button deletes nothing", held(), lockedAt);
+	check("  and does not ask", xs()[0].label, "Forget");
 	type("person 7");
 	check("  searching still works, it is only reading", shown(), ["Person 7 (#3007)"]);
 	type("");
@@ -848,7 +854,7 @@ openTab(4); frame(); // Triggers
 	storage.startExtremeLock("trial");
 	frame();
 	check("Extreme lock: no names, no box", [shown(), !!elements[SEARCH]], [[], false]);
-	check("  and no [x]", xs().length, 0);
+	check("  and no Forget button", xs().length, 0);
 	clickAt(whereX.left + 5, whereX.top + 5); frame();
 	clickAt(whereX.left + 5, whereX.top + 5); frame();
 	// Failure: an invisible button still deletes from under the lock.
@@ -879,7 +885,7 @@ openTab(4); frame(); // Triggers
 	check("  two lines at most", tooMany, []);
 	openTab(3); frame();
 	const awareness = texts.filter((t) => !t.clip && t.left === panel.CONTENT_LEFT && t.top < 265).map((t) => t.text).join(" ");
-	check("  Awareness's whole blurb is there", /that is Illusions\), and arousal still applies\.$/.test(awareness), true);
+	check("  Awareness's whole blurb is there", /Only the chat messages are hidden: .*touches still arouse you\.$/.test(awareness), true);
 }
 
 // --- Hover text on the permission rows (v1.16.37, review F8) -----------------------------------------
