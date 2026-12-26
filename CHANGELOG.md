@@ -13,6 +13,10 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.108.0 · 26 December 2026
+
+- **Hidden trigger setup no longer hides the lines from your other add-ons.** With **Awareness → Trigger setup** ticked, the setup lines stay off your screen and out of the game's chat log as before, but the game and other add-ons still get them. An add-on that keeps its own chat log may therefore save them. Anything your hypnotist says in (parentheses) in such a line now shows.
+
 ## v1.107.0 · 26 December 2026
 
 - **Reconnecting keeps your trance's real start time.** Before, it counted as a new trance: *sink deeper* got a little harder again, and a trigger that held you from before the trance let go when you woke instead of finishing its time.

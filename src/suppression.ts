@@ -113,6 +113,47 @@ export function installVeilFilter(onVeiled: (sender: number) => void): void {
 	});
 }
 
+// --- Trigger setup she asked not to see (v1.108.0) -----------------------------------------------------
+//
+// Until then the ChatRoomMessage hook stopped these lines outright, so neither BC nor any other add-on ever got
+// them. Now only the display is held back, like a line she cannot hear: before BC saves the line to her chat log
+// (110), prints it or notifies her (500). OOC text stays, as everywhere. An add-on with a chat log of its own may
+// keep the line; DW accepted that (2026-12-26).
+const setupLines = new WeakSet<object>();
+let setupSender: number | null = null;
+let setupFilterOn = false;
+
+/** Pass a setup line on, kept off her screen. False: this BC can't hide it that way, and nothing was passed on.
+ * By its sender for as long as `pass` runs, not only by the object: another add-on may hand on a copy. */
+export function passSetupLine(data: any, pass: () => void): boolean {
+	if (!setupFilterOn) return false;
+	setupLines.add(data);
+	const before = setupSender;
+	setupSender = data.Sender;
+	try {
+		pass();
+	} finally {
+		setupSender = before;
+	}
+	return true;
+}
+
+/** The handler body, exported for the suite. */
+export function setupFilter(data: any, msg: string, metadata?: any): boolean | { msg: string } {
+	if (data && setupSender !== null && data.Sender === setupSender) setupLines.add(data);
+	return hideLine(setupLines, data, msg, metadata, () => log("hid trigger setup line from the subject"));
+}
+
+export function installSetupFilter(): void {
+	if (typeof ChatRoomRegisterMessageHandler !== "function") return;
+	ChatRoomRegisterMessageHandler({
+		Description: "HypnosisAddon: trigger setup she asked not to see (before the chat log)",
+		Priority: 88,
+		Callback: (data: any, _sender: any, msg: string, metadata: any) => setupFilter(data, msg, metadata),
+	});
+	setupFilterOn = true;
+}
+
 // --- Hearing only one voice (v0.93.0, DW 2026-09-26) --------------------------------------
 //
 // Two modes. "Missy, you hear only my voice": everything that one person says reaches her, named

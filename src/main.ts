@@ -26,7 +26,7 @@ import { installPrompt } from "./prompt";
 import { installRemote } from "./remote";
 import { installSession, noteInductionLine, noticeTrustLine, forgetTestAllows } from "./session";
 import { installAwayWatch } from "./away";
-import { installSuppression, installHearingFilter, hearsLine, markUnheard, veiledBy, markVeiled, installVeilFilter } from "./suppression";
+import { installSuppression, installHearingFilter, hearsLine, markUnheard, veiledBy, markVeiled, installVeilFilter, passSetupLine, installSetupFilter } from "./suppression";
 import { installConcealment } from "./conceal";
 import { installFollow } from "./follow";
 import { installStay } from "./stay";
@@ -190,19 +190,24 @@ safely("ChatRoomMessage hook", () => {
 			// A line that can't be read is shown as it is, and nothing in ECHS answers it.
 			const { inCharacter, commandLine, heard } = guarded<ChatLine>("reading a chat line", () => readChatLine(data), { inCharacter: null, commandLine: null, heard: true });
 
+			let setup = false;
 			// Trigger setup, hidden from the subject when they've asked for that. The line
 			// still has to be PROCESSED — it's how the trigger gets built — so react to it
-			// here and then don't call next(), rather than suppressing it wholesale.
+			// here, and only keep it off her screen (suppression.ts, v1.108.0): BC and other add-ons
+			// still get it. Where that can't be done, it goes no further.
 			if ((data?.Type === "Chat" || data?.Type === "Whisper") && inCharacter && heard) {
 				try {
-					if (isTriggerSetupLine(data.Sender, commandLine!)) {
-						handleSpokenLine(data.Sender, commandLine!, data.Type === "Whisper");
-						log("hid trigger setup line from the subject");
-						return undefined;
-					}
+					setup = isTriggerSetupLine(data.Sender, commandLine!);
 				} catch (err) {
 					warn("trigger-setup check failed:", err);
 				}
+			}
+
+			if (setup) {
+				let shown: any;
+				if (!passSetupLine(data, () => (shown = next(args)))) log("hid trigger setup line from the subject, and from other add-ons");
+				guarded("trigger setup line", () => handleSpokenLine(data.Sender, commandLine!, data.Type === "Whisper"), undefined);
+				return shown;
 			}
 
 			// Render the line FIRST, then react to it. Order matters: handleSpokenLine emits
@@ -403,6 +408,7 @@ safely("trigger status channel", installTriggers);
 // Registers into BC's own message-handler chain at a priority chosen so arousal still
 // applies — see suppression.ts for why 320 specifically.
 safely("message suppression", installSuppression);
+safely("trigger setup filter", installSetupFilter);
 safely("hearing filter", () => installHearingFilter((mode) => announceOthersFade(mode.kind)));
 // Words that slip past her (v1.24.0, DW chose "a vague line").
 safely("words that slip past her", () =>

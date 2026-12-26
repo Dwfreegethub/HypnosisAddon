@@ -2866,6 +2866,41 @@ const TESTS = {
 			await wakeUp();
 		},
 	},
+	71: {
+		title: "Hidden trigger setup: off her screen, still given to other add-ons (v1.108.0)",
+		async run({ m, h }) {
+			const log = () => missy("eval", 'document.getElementById("TextAreaChatLog").innerText');
+			const others = () => missy("eval", "JSON.stringify(window.__otherAddon)");
+			await newSubject(["triggerControl", "forcedSpeech", "suppressTriggerSetup"]);
+			await putUnder(h, 90);
+			// Another add-on: BC's own way of listening to every line.
+			await missy("eval", `window.__otherAddon = []; window.__otherAddonOn ??= (ChatRoomRegisterMessageHandler({ Description: "probe", Priority: 5, Callback: (d, s, msg) => { if (d.Type === "Chat") window.__otherAddon.push(msg); return false; } }), true); 1`);
+			step("Helper plants a trigger, with ordinary talk in between.");
+			for (const line of ["your trigger word is copper kettle", "you will say 'ding dong' (all good?)", "what a lovely evening", "remember trigger"]) {
+				await helper("say", `${m.player}, ${line}`);
+				await pause(1500);
+			}
+			let seen = await log();
+			check("the word and what it does are not on her screen", !/copper kettle|ding dong|remember trigger/i.test(seen), seen.slice(-600));
+			check("  the part in parentheses is", /\(all good\?\)/.test(seen), seen.slice(-600));
+			check("  and so is ordinary talk", /lovely evening/.test(seen), seen.slice(-600));
+			const got = await others();
+			check("the other add-on got every line", ["copper kettle", "ding dong", "lovely evening", "remember trigger"].every((w) => got.includes(w)), got);
+			await feel(`${m.player}, wake up`, "You come out of trance");
+			await pause(2500);
+			const from = await helper("seq");
+			await helper("say", `${m.player}, copper kettle`);
+			await pause(5000);
+			check("the trigger was made, and works", !!(await heardHer(m, from, "ding dong", 1)));
+			step("With the setting off, the setup shows.");
+			await newSubject(["triggerControl", "forcedSpeech"]);
+			await putUnder(h, 90);
+			await helper("say", `${m.player}, your trigger word is silver spoon`);
+			await pause(1500);
+			check("she sees the line", /your trigger word is/i.test(await log()));
+			await wakeUp();
+		},
+	},
 };
 
 // --- running them ------------------------------------------------------------------------------------

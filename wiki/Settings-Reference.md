@@ -164,7 +164,7 @@ Controls perceptual filtering — what your character can be hypnotically made n
 * **Bondage Changes:** Suppresses chat notices when anything in an item slot is applied, adjusted, locked, or removed: restraints, and also gags, collars, blindfolds, toys and locks.
 * **...and hide the bondage on your own screen** (since v1.29.5, off by default): while you are not noticing bondage, your own screen leaves out everything in an item slot too. The pose it forces stays: a frogtie still shows you kneeling, an armbinder still shows your arms behind you. You are still held just as before, and everyone else sees the restraints.
 * **Touches / Activities:** Suppresses chat feedback from physical interactions.
-* **Trigger Setup (Hide Planted Phrases):** Hides the whole setup dialogue while a trigger is being installed. Even with this off, the trigger word itself shows as "..." unless you have ticked **Show trigger words**.
+* **Trigger Setup (Hide Planted Phrases):** Hides the whole setup dialogue while a trigger is being installed. Only your screen and the game's chat log leave it out: another add-on that keeps its own chat log may still save it (since v1.108.0). Text in (parentheses) always shows. Even with this off, the trigger word itself shows as "..." unless you have ticked **Show trigger words**.
 
 ---
 
