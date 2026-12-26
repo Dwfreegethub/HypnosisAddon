@@ -310,8 +310,8 @@ function persistState(): void {
 	// find, still counting its five minutes from when she first dropped.
 	const waiting = session.phase === "Hypnotized" ? null : waitingTrance();
 	if (waiting) {
-		const { savedAt, hypnotistId, hypnotistName, depth, depthEarned, choice } = waiting;
-		persist({ ...state, sessionLive: true, hypnotistId, hypnotistName, depth, depthEarned, sessionEndsAt: waiting.sessionEndsAt, choice }, savedAt);
+		const { savedAt, hypnotizedAt, hypnotistId, hypnotistName, depth, depthEarned, choice } = waiting;
+		persist({ ...state, sessionLive: true, hypnotizedAt, hypnotistId, hypnotistName, depth, depthEarned, sessionEndsAt: waiting.sessionEndsAt, choice }, savedAt);
 		return;
 	}
 	if (!state.sessionLive && !state.carried.length && !state.triggers.length) {
@@ -330,6 +330,7 @@ function currentState(): Omit<SavedSession, "savedAt"> {
 	return {
 		...snapshotLocalState(),
 		sessionLive: session.phase === "Hypnotized",
+		hypnotizedAt: session.phase === "Hypnotized" ? session.hypnotizedAt : undefined,
 		hypnotistId: session.hypnotistId,
 		hypnotistName: roomName(session.hypnotistId),
 		depth: session.depth,
@@ -1986,7 +1987,10 @@ function restoreSavedSession(saved: SavedSession): boolean {
 	// into Ignore because the page reloaded.
 	session.choice = saved.choice === "agree" || saved.choice === "ignore" || saved.choice === "fight" ? saved.choice : null;
 	setCurrentDepth(session.depth);
-	session.hypnotizedAt = Date.now();
+	// Still the same trance (v1.107.0): how long she has been under helps "sink deeper", and says which holds
+	// were there before it.
+	const began = Number(saved.hypnotizedAt);
+	session.hypnotizedAt = began > 0 && began <= Date.now() ? began : Date.now();
 	// The session keeps the time it had left, not a fresh allowance. Reconnecting is not a way
 	// to extend a trance, and a stale deadline that has already passed ends it immediately.
 	const remaining = (saved.sessionEndsAt || 0) - Date.now();

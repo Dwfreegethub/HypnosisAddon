@@ -18,6 +18,15 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-26 (v1.107.0) — Three more from the review
+
+- **Chat hook**: everything read before next() is now in readChatLine, guarded; a line it can't read is shown and nothing
+  answers it. The emote, arrival, leave and own-words checks after next() are guarded too.
+- **Reconnect**: hypnotizedAt and each hold's start (SavedTrigger.since) are saved. Both are needed: the wake rule
+  compares them. Older saves behave as before.
+- **Settings size**: told once a login past SETTINGS_SAFE_SIZE (DW). Refusing a save would lose more than it protects.
+- Left alone: repeated touches share one timer, so a new order replaces the last.
+
 ### Changed 2026-12-26 (v1.106.0) — "I trust you" asks first, and four small review fixes
 
 - **Trust said aloud** (DW): a box every time, as it answers her next consent question for her. This also covers a line

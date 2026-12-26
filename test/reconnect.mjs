@@ -225,6 +225,53 @@ for (const [how, ends, back] of [["the trance ran out while away", MIN / 2, true
 	check("  which ends", m.effects.heldByUs("Freeze"), false);
 }
 
+// --- when it all began (v1.107.0) -----------------------------------------------------------------------------
+// Failure: the trance counts from the reconnect, a hold from before it ends at the wake, or one fired during it stays.
+const saved = () => JSON.parse(store[KEY]);
+const reopen = async (awayMs, change = (s) => s) => {
+	store[KEY] = JSON.stringify(change(saved()));
+	now += awayMs;
+	const next = await page();
+	next.session.installSession();
+	return next;
+};
+for (const [how, before, change, holds] of [
+	["fired before the trance", true, undefined, true],
+	["fired during it", false, undefined, false],
+	["before it, in a save from an older version", true, (s) => ({ ...s, hypnotizedAt: undefined, triggers: s.triggers.map(({ since, ...t }) => t) }), false],
+]) {
+	m = await fresh();
+	m.session.installSession();
+	m.storage.saveTrigger({ ...word(["movement-block"]), holdMinutes: 30 });
+	const fire = () => { m.voice.handleSpokenLine(HYP, "Missy, rosebud"); advance(5000); };
+	if (before) fire();
+	advance(MIN);
+	m.session.forceTrance(HYP, 80);
+	const began = now;
+	advance(MIN);
+	if (!before) fire();
+	m.session.saveForReconnect();
+	m = await reopen(MIN, change);
+	check(`${how}: back under, still held`, [under(m), m.effects.heldByUs("Freeze")], [HYP, true]);
+	check("  the trance began when it did", saved().hypnotizedAt, change ? now : began);
+	m = await reopen(1000);
+	check("  and after a second reload", saved().hypnotizedAt, change ? now - 1000 : began);
+	advance(1000);
+	m.session.wakeByHypnotist(HYP);
+	check(`  she wakes: ${holds ? "it still holds" : "it lets go"}`, m.effects.heldByUs("Freeze"), holds);
+	m.session.safeword();
+	check("  the safeword takes it", m.effects.heldByUs("Freeze"), false);
+}
+for (const bad of ["soon", -5, 9e15, null]) {
+	m = await fresh();
+	m.session.installSession();
+	m.session.forceTrance(HYP, 80);
+	m.session.saveForReconnect();
+	m = await reopen(MIN, (s) => ({ ...s, hypnotizedAt: bad }));
+	m.session.saveForReconnect();
+	check(`a start of ${JSON.stringify(bad)}: counted from now`, saved().hypnotizedAt, now);
+}
+
 // --- outside a reload -----------------------------------------------------------------------------------------
 // "You see yourself naked" hid clothing messages only while some other "don't notice" was on.
 m = await fresh();

@@ -2264,8 +2264,8 @@ export function installCompulsions(): void {
 	}, COMPULSION_POLL_MS);
 }
 
-/** When each trigger now holding her took hold. Only for the wake rule (onWakeKeep below), so it
- * need not survive a reload: a hold with no time recorded ends at the wake, as all of them used to. */
+/** When each trigger now holding her took hold, for the wake rule (onWakeKeep below). Saved with the hold
+ * since v1.107.0; one with no time recorded ends at the wake. */
 const holdStartedAt = new Map<string, number>();
 
 /** Compulsions already told about a refused pose since the page loaded. Not saved: hearing it again
@@ -3379,7 +3379,7 @@ setSharedHeldElsewhere((e) => {
 // hypnotist ever comes back. Dropping and rejoining must not be a way to reset every clock
 // currently holding you.
 function holdRecord(t: Trigger): SavedTrigger {
-	return { key: timerKey(t), actions: liveActions(t), until: timerDeadline(timerKey(t)) };
+	return { key: timerKey(t), actions: liveActions(t), until: timerDeadline(timerKey(t)), since: holdStartedAt.get(timerKey(t)) };
 }
 
 /** Put a trigger's hold back, on the time it had left. Shared by a reconnect and a wake. */
@@ -3397,6 +3397,8 @@ function restoreHold(saved: SavedTrigger): void {
 		}
 	}
 	markActive(saved.key);
+	if (typeof saved.since === "number") holdStartedAt.set(saved.key, saved.since);
+	else holdStartedAt.delete(saved.key);
 	// until === 0 is the duration-0 case: applied, with no clock, until released deliberately.
 	const remaining = saved.until ? saved.until - Date.now() : 0;
 	if (remaining > 0) {
