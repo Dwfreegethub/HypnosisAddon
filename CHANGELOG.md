@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.109.1 · 26 December 2026
+
+- **Fixed: still kneeling after the safeword.** If you were kneeling and unable to move, the safeword or waking up could leave you on your knees on your own screen. You weren't held, but you had to stand up yourself.
+- **Fixed: *"whenever you kneel"* could miss you.** If you knelt by yourself within about 10 seconds of a trigger, nothing happened. The same went for the other poses.
+
 ## v1.109.0 · 26 December 2026
 
 - **Compulsions can be for certain moments only.** While setting one up, add a line: *"Missy, this only works while you kneel"*, *"… at night"*, *"… while you wear a collar"*. Or say it all at once: *"whenever anyone kisses you, you will blush, but only while you kneel"*. The words are the same as for trigger words. At any other time nothing happens, nobody is told, and *"every third time"* doesn't count it.

@@ -80,6 +80,8 @@ const { voice, storage, session, depth, timers, effects } = await import(pathToF
 session.installSession();
 storage.setFeature("hypnoEnabled", true);
 for (const g of depth.DEPTH_GATES) storage.setFeature(g.key, true);
+// Scripts that say so in their setup line ("Cannot move during trance" ticked).
+storage.setFeature("tranceCannotMove", true);
 
 let problems = 0;
 const quiet = { log: console.log, error: console.error, warn: console.warn };

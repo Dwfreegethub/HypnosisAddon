@@ -18,6 +18,16 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Fixed 2026-12-26 (v1.109.1) — two bugs from the full offline run
+
+- **Kneeling after the safeword** (live test 45, seen now and then since 2026-12-20). Letting go of the freeze sends her
+  whole look, pose included, and the server sends it back to her own game (ChatRoomSyncSingle). The freeze went first, so
+  that look still knelt, and its echo landed after she had stood up. held.ts now lets go of the pose first.
+- **A pose by her own hand, right after a trigger** (live test 9). The loop guard (v1.102.0) puts what she does for 10 s on
+  the trigger's chain. ECHS's own posing is never an event, so a pose of hers that is one starts afresh.
+- Tests: end-cue was missing from run.mjs; the script checker assumed Cannot Move during trance; live test 71 read lines
+  left in the chat by earlier tests.
+
 ### Added 2026-12-26 (v1.109.0) — "Only works while" on compulsions
 
 job18 item 18, two conditions on one compulsion. As its own setup line, not inside the sentence, which is what made it hard

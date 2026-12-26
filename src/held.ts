@@ -418,15 +418,21 @@ export function anythingHeld(): boolean {
 	return HELD_STATES.some((h) => (h.says ?? []).some((r) => r.on()));
 }
 
+/** Her pose first (v1.109.1). Letting go of the freeze sends her whole look, pose included, and the server sends that
+ * back to her own game: sent while she still knelt, it put her on her knees again just after she stood up. */
+function lettingGoOrder(): HeldState[] {
+	return [...HELD_STATES].sort((a, b) => Number(b.name === "pose") - Number(a.name === "pose"));
+}
+
 /** Let go of everything there is. */
 export function letGoOfAll(): void {
-	for (const h of HELD_STATES) letGo(h);
+	for (const h of lettingGoOrder()) letGo(h);
 }
 
 /** What a trance's end takes off her. The ones with an end of their own (denial, the illusion, a pending
  * forget) are the caller's: an ordinary wake and the safeword treat them differently (session.ts). */
 export function letGoOfTrance(): void {
-	for (const h of HELD_STATES) if (!h.ownEnd) letGo(h);
+	for (const h of lettingGoOrder()) if (!h.ownEnd) letGo(h);
 }
 
 /** She unticked a permission: what answers to it lets go at once. */

@@ -60,7 +60,7 @@ const modApi = { hookFunction: (name, _p, fn) => { (hooks[name] ??= []).push(fn)
 const call = (name, args, inner) => (hooks[name] ?? []).reduceRight((next, fn) => (a) => fn(a, next), inner)(args);
 globalThis.CharacterSetActivePose = (C, pose) => call("CharacterSetActivePose", [C, pose], ([c, p]) => bcSetPose(c, p));
 
-const { voice, storage, session, timers, effects, poseWatch } = await import("./harness-bundle.mjs");
+const { voice, storage, session, timers, effects, poseWatch, messaging } = await import("./harness-bundle.mjs");
 
 let pass = 0, fail = 0;
 const check = (label, got, want) => {
@@ -226,6 +226,27 @@ await reset();
 toHyp = [];
 plant(["Missy, whenever you move, you are very aroused", "Missy, this trigger holds while you stay like that"]);
 check("on \"you move\": ignored, and says why", [/has no pose to stay in/.test(toHyp.join(" ")), only()?.whileWorn], [true, undefined]);
+
+// --- by hand, just after ECHS acted on her (v1.109.1) ----------------------------------------------------
+// The loop guard (v1.102.0) marks what she does for 10 seconds after a trigger. ECHS's own posing is never an event,
+// so a pose that is one was her own. Failure: she kneels by herself and nothing happens.
+await reset();
+plant(["Missy, whenever you kneel, you are very aroused"]);
+const marked = (from) => messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: from, Dictionary: [{ message: { type: "reaction", who: [1] } }] });
+marked(1);
+clock += 2_000;
+await herPose("Kneel");
+check("she kneels by hand 2 s after a trigger: it goes off", arousal.length, 1);
+// The guard still holds for someone else moving her because of her.
+await reset();
+plant(["Missy, whenever you kneel, you are very aroused"]);
+marked(REI);
+await theirPose(REI, "Kneel");
+check("Rei kneels her, in a chain she is in: nothing", arousal.length, 0);
+clock += 60_000;
+await herPose("BaseLower");
+await theirPose(REI, "Kneel");
+check("  Rei does it by hand, later: it goes off", arousal.length, 1);
 
 // --- not while under, not out of a room --------------------------------------------------------------
 await reset();
