@@ -45,11 +45,13 @@ Nothing is ever certain: it is never below 5% or above 95%. Fighting is never be
 
 If you already know you want to go under for someone, say so in the room: *"I trust you, Eri"* (or *"Eri, I trust you"*, or whisper *"I trust you"* to them). You can also type `/echs trust Eri`.
 
+* **A box asks if you mean it** (since v1.106.0): *Give Eri your trust?* Only **Yes** gives it. **No**, or no answer in 30 seconds, gives nothing, and Eri isn't told. `/echs trust Eri` doesn't ask.
+* **Only a clear line counts.** *"I never said I trust you"*, *"if I trust you"*, *"I think I trust you"* and *"maybe I trust you"* do nothing.
 * **Their name is needed.** A bare *"I trust you"* said to the room goes to no one, and you are told how to say it.
 * **For the next 5 minutes,** if Eri starts an induction on you, the box does not appear. It goes ahead as **Agree**.
 * **Your trust in them counts as at least 65** for that induction and the trance it leads to, so it is more likely to land. It reaches ordinary suggestions and arousal. It does **not** reach triggers, suggestions that outlive the trance, or the clothing illusion, which still need trust you have really built.
 * **It is used up by that one induction**, however long the trance lasts. The next time, you are asked again. If Eri does not try within 5 minutes, it lapses.
-* Said while Eri's box is already on your screen, it answers it as Agree.
+* Said while Eri's induction box is already on your screen, your **Yes** answers it as Agree.
 * Your safeword clears it. Nothing about it is saved: a reload forgets it.
 
 ---

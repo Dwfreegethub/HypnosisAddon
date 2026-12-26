@@ -95,9 +95,9 @@ const modApi = bcModSdk.registerMod(
 		version: __VERSION__,
 		repository: "https://github.com/Dwfreegethub/HypnosisAddon",
 	},
-	// Dev builds get reloaded into the same page repeatedly; allow replacing a prior
-	// registration under the same name rather than throwing on the second load.
-	{ allowReplace: true },
+	// No other script may take ECHS's place under its name (v1.106.0). A second copy of ECHS itself never gets
+	// this far: index.ts stops it.
+	{ allowReplace: false },
 );
 
 // Hooking the real ChatRoomMessage function (not just observing the socket) is what

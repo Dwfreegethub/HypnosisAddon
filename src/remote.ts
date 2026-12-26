@@ -456,12 +456,12 @@ export function installRemote(modApi: any): void {
 	modApi.hookFunction(
 		"InformationSheetRun",
 		10,
-		((_args: [], next: (args?: any) => void) => {
+		((args: [], next: (args?: any) => void) => {
 			if (activeTarget) {
 				drawSubscreen(activeTarget);
 				return;
 			}
-			next([]);
+			next(args);
 			const C = getViewedOtherCharacter();
 			// R134 draws its sheet as HTML over this spot; our button is in its menubar instead.
 			if (C && !sheetScreen()) {
@@ -489,7 +489,7 @@ export function installRemote(modApi: any): void {
 	modApi.hookFunction(
 		"InformationSheetClick",
 		10,
-		((_args: [], next: (args?: any) => void) => {
+		((args: [], next: (args?: any) => void) => {
 			if (activeTarget) {
 				clickSubscreen(activeTarget);
 				return;
@@ -499,19 +499,19 @@ export function installRemote(modApi: any): void {
 				openRemoteFor(C);
 				return;
 			}
-			next([]);
+			next(args);
 		}) as any,
 	);
 
 	modApi.hookFunction(
 		"InformationSheetExit",
 		10,
-		((_args: [], next: (args?: any) => void) => {
+		((args: [], next: (args?: any) => void) => {
 			if (activeTarget) {
 				closeRemote();
 				return;
 			}
-			next([]);
+			next(args);
 		}) as any,
 	);
 

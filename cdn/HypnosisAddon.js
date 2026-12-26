@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.105.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.106.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -5282,6 +5282,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     pending2.countdown.textContent = `No answer in ${secondsLeft(now)} s declines.`;
   }
+  function answerAsk(answer) {
+    finish(answer);
+  }
   function askPlayer(opts) {
     if (pending2 || typeof document === "undefined" || !document.body) return null;
     const timeoutMs = opts.timeoutMs ?? ASK_TIMEOUT_MS;
@@ -9138,7 +9141,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.105.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.106.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -9193,7 +9196,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.105.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.106.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -12065,7 +12068,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return Math.max(0, session.honouredSkill) * SKILL_WEIGHT;
   }
   function honourSkill(rung, claimed, trust) {
-    const v = Math.max(0, Math.min(100, claimed));
+    const v = Math.max(0, Math.min(100, claimed || 0));
     const byTrust = v * Math.max(0, Math.min(100, trust)) / 100;
     switch (rung) {
       case "trusted":
@@ -12946,22 +12949,45 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return `You trust ${name2}. If they reach for you in the next ${minutes} minutes, you will go along with it without being asked.`;
   }
+  function sureOfTrust(t) {
+    const at2 = t.search(TRUST_LINE);
+    if (at2 < 0) return false;
+    const before = t.slice(0, at2).split(/[,.;:!?…]|\b(?:but|and|so|because)\b/).pop() ?? "";
+    return !TRUST_DOUBT.test(before) && !TRUST_DOUBT_AFTER.test(t);
+  }
+  function askTrust(memberId, name2) {
+    const current5 = session.hypnotistId === memberId && session.phase !== "Idle";
+    if (!getFeatures().hypnoEnabled || current5 && (session.phase === "Hypnotized" || trustGiftSpent(memberId))) return giveTrust(memberId, name2);
+    const asked = askPlayer({
+      title: `Give ${name2} your trust?`,
+      lines: [`If ${name2} reaches for you in the next few minutes, you will go along with it without being asked, and it is more likely to work.`],
+      accept: "Yes",
+      decline: "No"
+    });
+    if (!asked) return trustAsked ? null : "Another question is on your screen, so your trust went to no one. Answer it, then say it again.";
+    trustAsked = true;
+    void asked.then((a) => {
+      trustAsked = false;
+      tellPlayer(a === "accept" ? giveTrust(memberId, name2) : `You didn't give ${name2} your trust.`);
+    });
+    return null;
+  }
   function noticeTrustLine(text2, whisperTo) {
     const t = text2.toLowerCase().replace(/[‘’]/g, "'");
-    if (!TRUST_LINE.test(t)) return null;
+    if (!sureOfTrust(t)) return null;
     if (/\?\s*$/.test(t)) return null;
     const others2 = (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).filter(
       (c) => c?.MemberNumber && c.MemberNumber !== Player?.MemberNumber
     );
     if (typeof whisperTo === "number" && whisperTo !== Player?.MemberNumber) {
       const c = others2.find((o) => o.MemberNumber === whisperTo);
-      return giveTrust(whisperTo, nameOrNumber(c, whisperTo));
+      return askTrust(whisperTo, nameOrNumber(c, whisperTo));
     }
     const esc = (n) => escapeRegExp(n.toLowerCase());
     const named = others2.filter(
       (c) => [c.Name, c.Nickname].filter(Boolean).some((n) => new RegExp(`(^|[^\\w])${esc(n)}($|[^\\w])`).test(t))
     );
-    if (named.length === 1) return giveTrust(named[0].MemberNumber, displayNameOf(named[0]));
+    if (named.length === 1) return askTrust(named[0].MemberNumber, displayNameOf(named[0]));
     if (!getFeatures().hypnoEnabled) return null;
     return named.length > 1 ? "That names more than one person here, so your trust went to no one. Say it with one name." : 'To give your trust to a hypnotist, say their name with it: "I trust you, Eri", or whisper it to them.';
   }
@@ -13467,6 +13493,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function totalStop(hypnotistMessage, localMessage) {
     clearTimers();
     clearTrustGift();
+    if (trustAsked) answerAsk("decline");
     clearCurrentDepth();
     stopWaiting();
     stopPersistHeartbeat();
@@ -13917,7 +13944,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       safewordByHypnotist(sender);
     });
   }
-  var PROMPT_TIMEOUT_MS, maxAttempts, COOLDOWN_MS, timeoutMinutes, sessionTimeoutMs, GENTLE_WAKE_MS, PULLBACK_PENALTY, PULLBACK_FLOOR, EXTEND_ASK_MS, SELF_WAKE_MAX_DEPTH, TRANCE_ABSENCE_GRACE_MS, INDUCTION_ABSENCE_GRACE_MS, PRESENCE_POLL_MS, RP_MIN_LENGTH, promptTimer, windowTimer, sessionTimer, cooldownTimer, extendAskUntil, extendTimer, risingTimer, rising, hypnotistGoneSince, handingOver, presenceTimer, sessionEndsAt, PERSIST_HEARTBEAT_MS, persistTimer, sentGates, sentOnNow, testAllowed, counting, TRUST_LINE, DEEPEN_COOLDOWN_MS, struggleReporter, STRUGGLE_COOLDOWN_MS, COUNT_DOWN_BONUS, COUNT_DOWN_FIGHT_BONUS, COUNT_DOWN_REST_MS, countingDown;
+  var PROMPT_TIMEOUT_MS, maxAttempts, COOLDOWN_MS, timeoutMinutes, sessionTimeoutMs, GENTLE_WAKE_MS, PULLBACK_PENALTY, PULLBACK_FLOOR, EXTEND_ASK_MS, SELF_WAKE_MAX_DEPTH, TRANCE_ABSENCE_GRACE_MS, INDUCTION_ABSENCE_GRACE_MS, PRESENCE_POLL_MS, RP_MIN_LENGTH, promptTimer, windowTimer, sessionTimer, cooldownTimer, extendAskUntil, extendTimer, risingTimer, rising, hypnotistGoneSince, handingOver, presenceTimer, sessionEndsAt, PERSIST_HEARTBEAT_MS, persistTimer, sentGates, sentOnNow, testAllowed, counting, TRUST_LINE, TRUST_DOUBT, TRUST_DOUBT_AFTER, trustAsked, DEEPEN_COOLDOWN_MS, struggleReporter, STRUGGLE_COOLDOWN_MS, COUNT_DOWN_BONUS, COUNT_DOWN_FIGHT_BONUS, COUNT_DOWN_REST_MS, countingDown;
   var init_session = __esm({
     "src/session.ts"() {
       "use strict";
@@ -13990,6 +14017,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       testAllowed = /* @__PURE__ */ new Set();
       counting = null;
       TRUST_LINE = /\bi (?:really |truly |completely |fully |totally |do |still )?trust you\b/;
+      TRUST_DOUBT = /n't\b|\b(?:never|not|dont|cant|wont|didnt|doubt|if|unless|until|before|whether|why|think|guess|suppose|maybe|perhaps|might|probably|almost|wish)\b/;
+      TRUST_DOUBT_AFTER = /\b(?:not|maybe|perhaps|probably|i think|i guess|i suppose)[\s.!…]*$/;
+      trustAsked = false;
       DEEPEN_COOLDOWN_MS = 6e4;
       struggleReporter = null;
       STRUGGLE_COOLDOWN_MS = 6e4;
@@ -14199,6 +14229,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (s.chemicalLevels !== void 0 && (!s.chemicalLevels || typeof s.chemicalLevels !== "object")) delete s.chemicalLevels;
     if (!s.relationshipOverride || typeof s.relationshipOverride !== "object") s.relationshipOverride = {};
     s.trust = Array.isArray(s.trust) ? s.trust.filter((t) => t && typeof t === "object" && typeof t.memberId === "number") : [];
+    for (const t of s.trust) if (!Number.isFinite(t.lastUpdated)) t.lastUpdated = Date.now();
     if (typeof Player?.MemberNumber === "number") {
       s.trust = s.trust.filter((t) => t.memberId !== Player.MemberNumber);
     }
@@ -15639,7 +15670,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current5, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current5 = "1.105.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current5 = "1.106.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current5)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current5, lastSeen, freshInstall, dev);
@@ -25195,12 +25226,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("you open it. Lasting effects need Deep by default."),
       gap(),
       head("Giving your trust"),
-      body2('Say "I trust you, Eri", or whisper "I trust you" to them. If Eri'),
-      body2("reaches for you within 5 minutes, you are not asked: it goes ahead"),
+      body2('Say "I trust you, Eri", or whisper "I trust you" to them, and click'),
+      body2("Yes. If Eri reaches for you within 5 minutes, it goes ahead"),
       body2("as Agree, and your trust in them counts as at least 65 for that one"),
       body2("induction and the trance it leads to. Then it is spent."),
       dim("It doesn't let them use lasting effects. /echs trust <name> does the"),
-      dim("same; the safeword clears it.")
+      dim("same without the box; the safeword clears it.")
     ];
   }
   function lastingLines() {
@@ -27902,7 +27933,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.105.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.106.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -27975,7 +28006,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.105.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.106.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -32302,12 +32333,12 @@ ${setAsText(set)}`;
     modApi2.hookFunction(
       "InformationSheetRun",
       10,
-      ((_args, next) => {
+      ((args, next) => {
         if (activeTarget) {
           drawSubscreen(activeTarget);
           return;
         }
-        next([]);
+        next(args);
         const C = getViewedOtherCharacter();
         if (C && !sheetScreen()) {
           DrawButton(ICON_LEFT, ICON_TOP, ICON_SIZE2, ICON_SIZE2, SPIRAL_ICON ? "" : "H", "White", "", "ECHS Hypnosis Remote");
@@ -32326,7 +32357,7 @@ ${setAsText(set)}`;
     modApi2.hookFunction(
       "InformationSheetClick",
       10,
-      ((_args, next) => {
+      ((args, next) => {
         if (activeTarget) {
           clickSubscreen(activeTarget);
           return;
@@ -32336,18 +32367,18 @@ ${setAsText(set)}`;
           openRemoteFor(C);
           return;
         }
-        next([]);
+        next(args);
       })
     );
     modApi2.hookFunction(
       "InformationSheetExit",
       10,
-      ((_args, next) => {
+      ((args, next) => {
         if (activeTarget) {
           closeRemote();
           return;
         }
-        next([]);
+        next(args);
       })
     );
     if (typeof globalThis.InformationSheetLoad === "function") {
@@ -33945,7 +33976,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.105.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.106.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -35576,7 +35607,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.105.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.106.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -35605,7 +35636,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.105.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.106.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -35743,19 +35774,19 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.105.0"})`);
+      info(`script loaded (v${"1.106.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.105.0",
+          version: "1.106.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
-        // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
-        // registration under the same name rather than throwing on the second load.
-        { allowReplace: true }
+        // No other script may take ECHS's place under its name (v1.106.0). A second copy of ECHS itself never gets
+        // this far: index.ts stops it.
+        { allowReplace: false }
       );
       safely("ChatRoomMessage hook", () => {
         modApi.hookFunction(
@@ -36015,10 +36046,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.105.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.106.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.105.0";
+    page2.__ECHS_LOADED__ = "1.106.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();
