@@ -5,6 +5,9 @@
 // Three kinds of moment, each from what ECHS already reads: a POSE (pose-states.ts), something she HAS ON
 // (worn-states.ts, the words of the "worn" compulsions), and the TIME OF DAY on her own clock.
 //
+// Compulsions too since v1.109.0, silently (voice.ts atItsMoment). One waiting for a time or a state she is in
+// waits for its moment as well; something that just happens (a kiss, an arrival) is let go by.
+//
 // A leaf but for other leaves: trigger-options.ts and voice.ts import it.
 
 import { currentPoseStates } from "./pose-states";
@@ -55,7 +58,8 @@ export function momentSays(lead: string): { value: (m: RegExpExecArray) => Trigg
 			const w = p.worn(m);
 			return w ? { worn: w, ...(p.off ? { off: true as const } : {}) } : null;
 		},
-		lines: [p.src],
+		// An option line keeps "can't" as "can t", where a compulsion's has "cannot" (v1.109.0).
+		lines: [p.src.replace(/\bcannot\b/g, "(?:cannot|can t|can not|cant)")],
 	}));
 	return [...poses, ...times, ...worn];
 }

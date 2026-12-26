@@ -369,7 +369,7 @@ function lastingLines(): HelpLine[] {
 		body(`"Missy, it works at most once an hour"   "only when whispered"`),
 		body(`"Missy, this trigger only works while you kneel"   "… at night"`),
 		dim("Or while they wear a collar, are gagged, cannot see, are very aroused. At other times it"),
-		dim("does nothing, and you are told why."),
+		dim("does nothing, and you are told why (a compulsion does nothing silently)."),
 		dim("Their own settings still cap how long it lasts and who may fire it."),
 		dim("Lines marked instant (cum, undress, arousal, made to act, say) are over"),
 		dim("when they land: no timer. A trigger of only those is done once it fires."),

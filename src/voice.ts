@@ -1,5 +1,5 @@
 import { plural } from "./words";
-import { parseTriggerOption, parseTriggerOptions, optionWords, FIRST_STEP_FIELDS } from "./trigger-options";
+import { parseTriggerOption, spellOutMoment, parseTriggerOptions, optionWords, FIRST_STEP_FIELDS } from "./trigger-options";
 export { parseTriggerOption, parseTriggerOptions };
 import { isIgnoredItem } from "./ignored-items";
 import { log, warn, isTestingMode, isUnitTestBundle } from "./log";
@@ -1034,7 +1034,9 @@ function conditionStartHeld(
 		const note = applyRecordingOption({ kind: "once", value: false });
 		if (note) optionNotes.push(note);
 	}
-	const taken = takeOptions(parsed.rest, content);
+	// Asked of the raw line, whose quotes say what is hers to say; the rest has none left.
+	const spelled = spellOutMoment(content);
+	const taken = spelled === content ? takeOptions(parsed.rest, content) : takeOptions(spellOutMoment(parsed.rest), spelled);
 	for (const opt of taken.options) {
 		const note = applyRecordingOption(opt);
 		if (note) optionNotes.push(note);
@@ -1352,6 +1354,11 @@ const actFiredAt = new Map<string, number>();
 /** Who last set off each arrival, speech or activity compulsion (v1.16.10): they may release it
  * while it holds her. In memory only; after a reload only the planter can. */
 const compulsionSetOffBy = new Map<string, number>();
+/** Is it a moment this compulsion works in (v1.109.0, trigger-moment.ts)? Asked before its rest, its count and its
+ * chance, so what happens at another time leaves no mark. Nobody is told (DW). */
+function atItsMoment(t: Trigger, now: number = Date.now()): boolean {
+	return !t.moment || momentNow(t.moment, now);
+}
 /** Its chance and its count (v1.98.0, compulsion-kinds.ts comesUp), the count saved. */
 function goesOff(t: Trigger): boolean {
 	const yes = comesUp(t);
@@ -1402,6 +1409,7 @@ function fireEventCompulsions(event: PersonKind, member: number, activity = "", 
 			updateTriggers();
 			continue;
 		}
+		if (!atItsMoment(t, now)) continue;
 		if (restMs) actFiredAt.set(t.key, now);
 		const limit = oftenLimit(t);
 		const often = limit ? tooOften(t.key, limit, event === "theirs" ? THEIRS_HOURLY : undefined) : "no";
@@ -1510,7 +1518,7 @@ function fireOwnCompulsions(event: OwnKind, detail = "", restMs = compulsionKind
 	const cause = event === "orgasm" ? inboundChain() : [];
 	if (comesRound(cause)) return log(`compulsion (${event}) not set off: it would go round`);
 	for (const t of ownCompulsionsFor(event, detail)) {
-		if (now - (actFiredAt.get(t.key) ?? -Infinity) < restMs) continue;
+		if (now - (actFiredAt.get(t.key) ?? -Infinity) < restMs || !atItsMoment(t, now)) continue;
 		if (restMs) actFiredAt.set(t.key, now);
 		if (!goesOff(t)) continue;
 		log(`compulsion (${event}) set off by her own doing`);
@@ -1529,7 +1537,7 @@ export function noteOwnAct(target: any, activity: string, groups: string[]): voi
 	if (isHypnotized()) return;
 	const now = Date.now();
 	const restMs = compulsionKind("does")!.restMs!;
-	const due = doesCompulsionsFor(target, activity, groups).filter((t) => now - (actFiredAt.get(t.key) ?? -Infinity) >= restMs);
+	const due = doesCompulsionsFor(target, activity, groups).filter((t) => now - (actFiredAt.get(t.key) ?? -Infinity) >= restMs && atItsMoment(t, now));
 	for (const t of due) actFiredAt.set(t.key, now);
 	const up = due.filter(goesOff);
 	const always = up.find((t) => !t.sometimes);
@@ -1975,7 +1983,8 @@ export function checkDueCompulsions(now: number = Date.now()): number {
 			}
 			continue;
 		}
-		if (!inRoom || isHypnotized() || !triggerCanFire(t)) continue;
+		// Not its moment: it waits, like one due while she is under, until its moment or until it is missed.
+		if (!inRoom || isHypnotized() || !triggerCanFire(t) || !atItsMoment(t, now)) continue;
 		// Her arousal, brought on by someone's compulsion (v1.102.0). It waits; the next look asks again.
 		const cause = t.fireOn === "worn" ? inboundChain() : [];
 		if (comesRound(cause)) continue;

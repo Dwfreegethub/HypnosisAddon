@@ -13,6 +13,11 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.109.0 · 26 December 2026
+
+- **Compulsions can be for certain moments only.** While setting one up, add a line: *"Missy, this only works while you kneel"*, *"… at night"*, *"… while you wear a collar"*. Or say it all at once: *"whenever anyone kisses you, you will blush, but only while you kneel"*. The words are the same as for trigger words. At any other time nothing happens, nobody is told, and *"every third time"* doesn't count it.
+- *"This only works …"* is understood as well as *"this trigger only works …"*, and *"when you can't see"* as well as *"cannot see"*.
+
 ## v1.108.0 · 26 December 2026
 
 - **Hidden trigger setup no longer hides the lines from your other add-ons.** With **Awareness → Trigger setup** ticked, the setup lines stay off your screen and out of the game's chat log as before, but the game and other add-ons still get them. An add-on that keeps its own chat log may therefore save them. Anything your hypnotist says in (parentheses) in such a line now shows.
