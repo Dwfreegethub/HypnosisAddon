@@ -1,6 +1,7 @@
 import { cleanOptions } from "./trigger-options";
 import { compressToBase64, decompressFromBase64 } from "lz-string";
 import { log, warn } from "./log";
+import { tellPlayer } from "./notify";
 import { cleanCompulsion, type CompulsionKind } from "./compulsion-kinds";
 import { valueFromCount, countFromValue, H_TRUST, H_EXPERIENCE } from "./curve";
 import {
@@ -895,9 +896,24 @@ export function flushAccountSync(): void {
 	try {
 		noteOwnCopy(Player.ExtensionSettings[SETTINGS_KEY]);
 		ServerPlayerExtensionSettingsSync(SETTINGS_KEY);
+		warnIfNearlyFull(String(Player.ExtensionSettings[SETTINGS_KEY] ?? "").length);
 	} catch (err) {
 		warn("could not send ECHS settings to the server; they are kept on this device and go with the next save", err);
 	}
+}
+
+/** Who was told this login that their settings are nearly too big to save (v1.107.0, DW: a message, once a
+ * login; nothing is blocked or deleted). */
+let toldNearlyFull: number | null = null;
+function warnIfNearlyFull(size: number): void {
+	if (size <= SETTINGS_SAFE_SIZE || toldNearlyFull === Player.MemberNumber) return;
+	// Outside a room there is no chat to say it in: the next save tries again.
+	if (typeof ServerPlayerIsInChatRoom !== "function" || !ServerPlayerIsInChatRoom()) return;
+	toldNearlyFull = Player.MemberNumber;
+	tellPlayer(
+		`Your ECHS settings are nearly too big for the game to save (${Math.round(size / 1000)} KB; it stops at about 180). ` +
+			"Past that, changes could be lost. To make room, forget triggers or trigger sets you no longer need.",
+	);
 }
 
 /** The account copies this page loaded or sent, newest last: how a reconnect tells another device's save from

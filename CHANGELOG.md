@@ -13,6 +13,12 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.107.0 · 26 December 2026
+
+- **Reconnecting keeps your trance's real start time.** Before, it counted as a new trance: *sink deeper* got a little harder again, and a trigger that held you from before the trance let go when you woke instead of finishing its time.
+- **A warning when your ECHS settings get nearly too big for the game to save.** One private message per login, saying what to clear out. Nothing is blocked or deleted.
+- An error in ECHS while it reads a chat line can no longer stop that line from showing.
+
 ## v1.106.0 · 26 December 2026
 
 - **"I trust you, Eri" asks you first.** Because it lets Eri's next induction go ahead without asking you, a box now checks you mean it. Only **Yes** gives your trust; Eri isn't told if you say no. `/echs trust` works as before.

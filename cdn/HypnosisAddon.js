@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.106.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.107.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -3074,6 +3074,108 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/notify.ts
+  function setRoomVoice(fn) {
+    roomVoice = fn;
+  }
+  function plainText(text2) {
+    return String(text2).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function tellPlayer(message) {
+    printLine(plainText(message));
+  }
+  function tellPlayerWithLink(message, url, words3) {
+    printLine(`${plainText(message)} <a href="${plainText(url).replace(/"/g, "&quot;")}" target="_blank" rel="noopener">${plainText(words3)}</a>`);
+  }
+  function printLine(html) {
+    if (typeof ChatRoomSendLocal !== "function") return;
+    if (waiting.length || chatLogMissing()) {
+      waiting.push(html);
+      waitForChatLog();
+      return;
+    }
+    ChatRoomSendLocal(`[${html}]`);
+  }
+  function chatLogMissing() {
+    return typeof document !== "undefined" && typeof ServerPlayerIsInChatRoom === "function" && ServerPlayerIsInChatRoom() && !document.getElementById("TextAreaChatLog");
+  }
+  function waitForChatLog() {
+    if (waitingSince) return;
+    waitingSince = Date.now();
+    const poll = setInterval(() => {
+      const ready = !!document.getElementById("TextAreaChatLog");
+      if (!ready && Date.now() - waitingSince < CHAT_LOG_GIVE_UP_MS) return;
+      clearInterval(poll);
+      waitingSince = 0;
+      const lines4 = waiting.splice(0);
+      if (ready) for (const line of lines4) ChatRoomSendLocal(`[${line}]`);
+    }, CHAT_LOG_POLL_MS);
+  }
+  function tellRoom(message) {
+    if (!roomVoice()) return false;
+    if (typeof ChatRoomSendEmote !== "function" || typeof ServerPlayerIsInChatRoom !== "function") return false;
+    if (!ServerPlayerIsInChatRoom()) return false;
+    noteRoomLine(message);
+    try {
+      ChatRoomSendEmote(`**${message}`);
+      return true;
+    } catch (err) {
+      warn("could not emote to the room:", err);
+      return false;
+    }
+  }
+  function noteRoomLine(message) {
+    const now = Date.now();
+    while (pendingLines.length && (now - pendingLines[0].at > PENDING_MS2 || pendingLines.length > 20)) pendingLines.shift();
+    pendingLines.push({ line: `**${message}`.trim(), at: now });
+  }
+  function fixRoomLine(content) {
+    if (typeof content !== "string") return content;
+    const i = pendingLines.findIndex((p) => p.line === content.trim() || p.line.slice(1) === content.trim());
+    if (i < 0) return content;
+    pendingLines.splice(i, 1);
+    if (!content.startsWith("**")) return content;
+    log("room line: another add-on skipped BC's star strip; took the extra '*' off");
+    return content.slice(1);
+  }
+  function installRoomLineGuard(modApi2) {
+    modApi2.hookFunction("ServerSend", 1e3, (args, next) => {
+      const [type, data] = args;
+      if (type !== "ChatRoomChat" || data?.Type !== "Emote" || typeof data?.Content !== "string") return next(args);
+      const fixed = fixRoomLine(data.Content);
+      return fixed === data.Content ? next(args) : next([type, { ...data, Content: fixed }]);
+    });
+  }
+  function pronouns() {
+    const name2 = typeof Player?.GetPronouns === "function" ? Player.GetPronouns() : void 0;
+    return PRONOUNS[name2] ?? PRONOUNS.TheyThem;
+  }
+  function fillTokens(template) {
+    const p = pronouns();
+    return template.replace(/\{name\}/g, displayNameOf(Player) || "Someone").replace(/\{their\}/g, p.their).replace(/\{them\}/g, p.them).replace(/\{themselves\}/g, p.themselves);
+  }
+  var roomVoice, waiting, waitingSince, CHAT_LOG_POLL_MS, CHAT_LOG_GIVE_UP_MS, pendingLines, PENDING_MS2, PRONOUNS;
+  var init_notify = __esm({
+    "src/notify.ts"() {
+      "use strict";
+      init_log();
+      init_names();
+      roomVoice = () => true;
+      waiting = [];
+      waitingSince = 0;
+      CHAT_LOG_POLL_MS = 250;
+      CHAT_LOG_GIVE_UP_MS = 6e4;
+      pendingLines = [];
+      PENDING_MS2 = 1e4;
+      PRONOUNS = {
+        SheHer: { their: "her", them: "her", themselves: "herself" },
+        HeHim: { their: "his", them: "him", themselves: "himself" },
+        TheyThem: { their: "their", them: "them", themselves: "themselves" },
+        ItIt: { their: "its", them: "it", themselves: "itself" }
+      };
+    }
+  });
+
   // src/body-parts.ts
   var BODY_PARTS;
   var init_body_parts = __esm({
@@ -5144,108 +5246,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_log();
       init_storage();
       EXTREME_SESSION_MINUTES = 60;
-    }
-  });
-
-  // src/notify.ts
-  function setRoomVoice(fn) {
-    roomVoice = fn;
-  }
-  function plainText(text2) {
-    return String(text2).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  }
-  function tellPlayer(message) {
-    printLine(plainText(message));
-  }
-  function tellPlayerWithLink(message, url, words3) {
-    printLine(`${plainText(message)} <a href="${plainText(url).replace(/"/g, "&quot;")}" target="_blank" rel="noopener">${plainText(words3)}</a>`);
-  }
-  function printLine(html) {
-    if (typeof ChatRoomSendLocal !== "function") return;
-    if (waiting.length || chatLogMissing()) {
-      waiting.push(html);
-      waitForChatLog();
-      return;
-    }
-    ChatRoomSendLocal(`[${html}]`);
-  }
-  function chatLogMissing() {
-    return typeof document !== "undefined" && typeof ServerPlayerIsInChatRoom === "function" && ServerPlayerIsInChatRoom() && !document.getElementById("TextAreaChatLog");
-  }
-  function waitForChatLog() {
-    if (waitingSince) return;
-    waitingSince = Date.now();
-    const poll = setInterval(() => {
-      const ready = !!document.getElementById("TextAreaChatLog");
-      if (!ready && Date.now() - waitingSince < CHAT_LOG_GIVE_UP_MS) return;
-      clearInterval(poll);
-      waitingSince = 0;
-      const lines4 = waiting.splice(0);
-      if (ready) for (const line of lines4) ChatRoomSendLocal(`[${line}]`);
-    }, CHAT_LOG_POLL_MS);
-  }
-  function tellRoom(message) {
-    if (!roomVoice()) return false;
-    if (typeof ChatRoomSendEmote !== "function" || typeof ServerPlayerIsInChatRoom !== "function") return false;
-    if (!ServerPlayerIsInChatRoom()) return false;
-    noteRoomLine(message);
-    try {
-      ChatRoomSendEmote(`**${message}`);
-      return true;
-    } catch (err) {
-      warn("could not emote to the room:", err);
-      return false;
-    }
-  }
-  function noteRoomLine(message) {
-    const now = Date.now();
-    while (pendingLines.length && (now - pendingLines[0].at > PENDING_MS2 || pendingLines.length > 20)) pendingLines.shift();
-    pendingLines.push({ line: `**${message}`.trim(), at: now });
-  }
-  function fixRoomLine(content) {
-    if (typeof content !== "string") return content;
-    const i = pendingLines.findIndex((p) => p.line === content.trim() || p.line.slice(1) === content.trim());
-    if (i < 0) return content;
-    pendingLines.splice(i, 1);
-    if (!content.startsWith("**")) return content;
-    log("room line: another add-on skipped BC's star strip; took the extra '*' off");
-    return content.slice(1);
-  }
-  function installRoomLineGuard(modApi2) {
-    modApi2.hookFunction("ServerSend", 1e3, (args, next) => {
-      const [type, data] = args;
-      if (type !== "ChatRoomChat" || data?.Type !== "Emote" || typeof data?.Content !== "string") return next(args);
-      const fixed = fixRoomLine(data.Content);
-      return fixed === data.Content ? next(args) : next([type, { ...data, Content: fixed }]);
-    });
-  }
-  function pronouns() {
-    const name2 = typeof Player?.GetPronouns === "function" ? Player.GetPronouns() : void 0;
-    return PRONOUNS[name2] ?? PRONOUNS.TheyThem;
-  }
-  function fillTokens(template) {
-    const p = pronouns();
-    return template.replace(/\{name\}/g, displayNameOf(Player) || "Someone").replace(/\{their\}/g, p.their).replace(/\{them\}/g, p.them).replace(/\{themselves\}/g, p.themselves);
-  }
-  var roomVoice, waiting, waitingSince, CHAT_LOG_POLL_MS, CHAT_LOG_GIVE_UP_MS, pendingLines, PENDING_MS2, PRONOUNS;
-  var init_notify = __esm({
-    "src/notify.ts"() {
-      "use strict";
-      init_log();
-      init_names();
-      roomVoice = () => true;
-      waiting = [];
-      waitingSince = 0;
-      CHAT_LOG_POLL_MS = 250;
-      CHAT_LOG_GIVE_UP_MS = 6e4;
-      pendingLines = [];
-      PENDING_MS2 = 1e4;
-      PRONOUNS = {
-        SheHer: { their: "her", them: "her", themselves: "herself" },
-        HeHim: { their: "his", them: "him", themselves: "himself" },
-        TheyThem: { their: "their", them: "them", themselves: "themselves" },
-        ItIt: { their: "its", them: "it", themselves: "itself" }
-      };
     }
   });
 
@@ -9141,7 +9141,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.106.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.107.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -9196,7 +9196,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.106.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.107.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -12667,8 +12667,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const state = currentState();
     const waiting2 = session.phase === "Hypnotized" ? null : waitingTrance();
     if (waiting2) {
-      const { savedAt, hypnotistId, hypnotistName: hypnotistName2, depth, depthEarned, choice } = waiting2;
-      persist({ ...state, sessionLive: true, hypnotistId, hypnotistName: hypnotistName2, depth, depthEarned, sessionEndsAt: waiting2.sessionEndsAt, choice }, savedAt);
+      const { savedAt, hypnotizedAt, hypnotistId, hypnotistName: hypnotistName2, depth, depthEarned, choice } = waiting2;
+      persist({ ...state, sessionLive: true, hypnotizedAt, hypnotistId, hypnotistName: hypnotistName2, depth, depthEarned, sessionEndsAt: waiting2.sessionEndsAt, choice }, savedAt);
       return;
     }
     if (!state.sessionLive && !state.carried.length && !state.triggers.length) {
@@ -12683,6 +12683,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return {
       ...snapshotLocalState(),
       sessionLive: session.phase === "Hypnotized",
+      hypnotizedAt: session.phase === "Hypnotized" ? session.hypnotizedAt : void 0,
       hypnotistId: session.hypnotistId,
       hypnotistName: roomName(session.hypnotistId),
       depth: session.depth,
@@ -13690,7 +13691,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     session.depth = Number(saved.depth) || 0;
     session.choice = saved.choice === "agree" || saved.choice === "ignore" || saved.choice === "fight" ? saved.choice : null;
     setCurrentDepth(session.depth);
-    session.hypnotizedAt = Date.now();
+    const began = Number(saved.hypnotizedAt);
+    session.hypnotizedAt = began > 0 && began <= Date.now() ? began : Date.now();
     const remaining = (saved.sessionEndsAt || 0) - Date.now();
     if (sessionTimer) clearTimeout(sessionTimer);
     if (remaining > 0) {
@@ -14309,9 +14311,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
     try {
       noteOwnCopy(Player.ExtensionSettings[SETTINGS_KEY]);
       ServerPlayerExtensionSettingsSync(SETTINGS_KEY);
+      warnIfNearlyFull(String(Player.ExtensionSettings[SETTINGS_KEY] ?? "").length);
     } catch (err) {
       warn("could not send ECHS settings to the server; they are kept on this device and go with the next save", err);
     }
+  }
+  function warnIfNearlyFull(size) {
+    if (size <= SETTINGS_SAFE_SIZE || toldNearlyFull === Player.MemberNumber) return;
+    if (typeof ServerPlayerIsInChatRoom !== "function" || !ServerPlayerIsInChatRoom()) return;
+    toldNearlyFull = Player.MemberNumber;
+    tellPlayer(
+      `Your ECHS settings are nearly too big for the game to save (${Math.round(size / 1e3)} KB; it stops at about 180). Past that, changes could be lost. To make room, forget triggers or trigger sets you no longer need.`
+    );
   }
   function noteOwnCopy(raw) {
     ownCopies.delete(raw);
@@ -15249,13 +15260,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
     settings.foundNotes = notes2;
     saveSettings();
   }
-  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, cached, cachedFromAccount, cachedKey, lastLoadError, loadProblem, toSaved, changeHooks, OWN_WAY, accountSyncPending, ownCopies, OWN_COPIES_KEPT, LEGACY_GATE_TIERS, SETTINGS_SAFE_SIZE, decaySavePending, OLD_TOY_SCOPES, DEFAULT_PULSE_CUSTOM, OLD_TRANCE_EYES, SPIRAL_STRENGTHS, QUICK_MAX, RECENT_MAX, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText, MAX_REMEMBERED, MAX_RELEASE_WORDS;
+  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, cached, cachedFromAccount, cachedKey, lastLoadError, loadProblem, toSaved, changeHooks, OWN_WAY, accountSyncPending, toldNearlyFull, ownCopies, OWN_COPIES_KEPT, LEGACY_GATE_TIERS, SETTINGS_SAFE_SIZE, decaySavePending, OLD_TOY_SCOPES, DEFAULT_PULSE_CUSTOM, OLD_TRANCE_EYES, SPIRAL_STRENGTHS, QUICK_MAX, RECENT_MAX, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText, MAX_REMEMBERED, MAX_RELEASE_WORDS;
   var init_storage = __esm({
     "src/storage.ts"() {
       "use strict";
       init_trigger_options();
       import_lz_string = __toESM(require_lz_string());
       init_log();
+      init_notify();
       init_compulsion_kinds();
       init_curve();
       init_settings();
@@ -15293,6 +15305,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         popup: { get: () => getPopupEnabled() ? "on" : "off", set: (v) => setPopupEnabled(v === "on") }
       };
       accountSyncPending = false;
+      toldNearlyFull = null;
       ownCopies = /* @__PURE__ */ new Set();
       OWN_COPIES_KEPT = 50;
       LEGACY_GATE_TIERS = { drifting: 0, yielding: 20, entranced: 40, deep: 60, blank: 80 };
@@ -15670,7 +15683,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current5, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current5 = "1.106.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current5 = "1.107.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current5)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current5, lastSeen, freshInstall, dev);
@@ -23748,7 +23761,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return ts.map((t) => t.phrase ? `"${t.phrase}"` : "the compulsion").join(", ");
   }
   function holdRecord(t) {
-    return { key: timerKey(t), actions: liveActions(t), until: timerDeadline(timerKey(t)) };
+    return { key: timerKey(t), actions: liveActions(t), until: timerDeadline(timerKey(t)), since: holdStartedAt.get(timerKey(t)) };
   }
   function restoreHold(saved) {
     const trigger = holdables().find((t) => timerKey(t) === saved.key);
@@ -23764,6 +23777,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
     }
     markActive(saved.key);
+    if (typeof saved.since === "number") holdStartedAt.set(saved.key, saved.since);
+    else holdStartedAt.delete(saved.key);
     const remaining = saved.until ? saved.until - Date.now() : 0;
     if (remaining > 0) {
       scheduleTimer(saved.key, remaining, () => {
@@ -27933,7 +27948,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.106.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.107.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -28006,7 +28021,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.106.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.107.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -33976,7 +33991,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.106.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.107.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -35607,7 +35622,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.106.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.107.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -35636,7 +35651,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.106.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.107.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -35712,6 +35727,31 @@ ${LAUNCHER_LOCK}
       warn(`FAILED to set up ${label}:`, err);
     }
   }
+  function readChatLine(data) {
+    const inCharacter3 = typeof data?.Content === "string" ? stripOOC(unstutter(data.Content)) : null;
+    const whisperedToMe = data?.Type === "Whisper" && typeof Player?.MemberNumber === "number" && data.Sender !== Player.MemberNumber;
+    const addressed2 = inCharacter3 ? asAddressed(inCharacter3, whisperedToMe) : null;
+    let groupLine = null;
+    try {
+      groupLine = addressed2 && data?.Type === "Chat" && typeof data?.Sender === "number" ? groupAddressedLine(data.Sender, addressed2) : null;
+    } catch (err) {
+      warn("group line check failed:", err);
+    }
+    const commandLine = groupLine ?? addressed2;
+    const heard = data?.Type !== "Chat" && data?.Type !== "Whisper" || hearsLine(data.Sender, !!commandLine && mentionsAnyName(commandLine, playerOwnNames()));
+    if (!heard) markUnheard(data);
+    else if (commandLine && veiledBy() !== null && data.Sender === veiledBy() && (whisperedToMe || mentionsAnyName(commandLine, playerOwnNames())))
+      markVeiled(data);
+    return { inCharacter: inCharacter3, commandLine, heard };
+  }
+  function guarded(label, fn, otherwise) {
+    try {
+      return fn();
+    } catch (err) {
+      warn(`${label} failed:`, err);
+      return otherwise;
+    }
+  }
   function lastRoom(set) {
     try {
       if (set === null) sessionStorage.removeItem(LAST_ROOM_KEY);
@@ -35774,14 +35814,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.106.0"})`);
+      info(`script loaded (v${"1.107.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.106.0",
+          version: "1.107.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // No other script may take ECHS's place under its name (v1.106.0). A second copy of ECHS itself never gets
@@ -35794,7 +35834,7 @@ ${LAUNCHER_LOCK}
           10,
           ((args, next) => {
             const data = args[0];
-            if (handleIncomingHidden(data)) {
+            if (guarded("reading a hidden message", () => handleIncomingHidden(data), true)) {
               return next(args);
             }
             if (data?.Type === "Action" && consumeSuppressFlag()) {
@@ -35807,20 +35847,7 @@ ${LAUNCHER_LOCK}
             } catch (err) {
               warn("orgasm line check failed:", err);
             }
-            const inCharacter3 = typeof data?.Content === "string" ? stripOOC(unstutter(data.Content)) : null;
-            const whisperedToMe = data?.Type === "Whisper" && typeof Player?.MemberNumber === "number" && data.Sender !== Player.MemberNumber;
-            const addressed2 = inCharacter3 ? asAddressed(inCharacter3, whisperedToMe) : null;
-            let groupLine = null;
-            try {
-              groupLine = addressed2 && data?.Type === "Chat" && typeof data?.Sender === "number" ? groupAddressedLine(data.Sender, addressed2) : null;
-            } catch (err) {
-              warn("group line check failed:", err);
-            }
-            const commandLine = groupLine ?? addressed2;
-            const heard = data?.Type !== "Chat" && data?.Type !== "Whisper" || hearsLine(data.Sender, !!commandLine && mentionsAnyName(commandLine, playerOwnNames()));
-            if (!heard) markUnheard(data);
-            else if (commandLine && veiledBy() !== null && data.Sender === veiledBy() && (whisperedToMe || mentionsAnyName(commandLine, playerOwnNames())))
-              markVeiled(data);
+            const { inCharacter: inCharacter3, commandLine, heard } = guarded("reading a chat line", () => readChatLine(data), { inCharacter: null, commandLine: null, heard: true });
             if ((data?.Type === "Chat" || data?.Type === "Whisper") && inCharacter3 && heard) {
               try {
                 if (isTriggerSetupLine(data.Sender, commandLine)) {
@@ -35839,13 +35866,13 @@ ${LAUNCHER_LOCK}
               } catch (err) {
                 warn("order end check failed:", err);
               }
-              noteEmote(data.Sender, data.Type, inCharacter3);
+              guarded("emote check", () => noteEmote(data.Sender, data.Type, inCharacter3), void 0);
             }
             if (data?.Type === "Action" && data?.Content === "ServerEnter" && typeof data?.Sender === "number") {
-              noteArrival(data.Sender);
+              guarded("arrival check", () => noteArrival(data.Sender), void 0);
             }
             if (data?.Type === "Action" && (data?.Content === "ServerLeave" || data?.Content === "ServerDisconnect") && typeof data?.Sender === "number") {
-              noteLeave(data.Sender);
+              guarded("leave check", () => noteLeave(data.Sender), void 0);
             }
             if ((data?.Type === "Chat" || data?.Type === "Whisper") && inCharacter3 && typeof Player?.MemberNumber === "number" && data.Sender === Player.MemberNumber) {
               try {
@@ -35854,7 +35881,7 @@ ${LAUNCHER_LOCK}
               } catch (err) {
                 warn("trust line failed:", err);
               }
-              noteOwnWords(data.Content, inCharacter3);
+              guarded("own words check", () => noteOwnWords(data.Content, inCharacter3), void 0);
               if (data.Type === "Chat") {
                 try {
                   noteOwnGroupLine(inCharacter3);
@@ -36046,10 +36073,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.106.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.107.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.106.0";
+    page2.__ECHS_LOADED__ = "1.107.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

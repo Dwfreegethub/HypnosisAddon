@@ -2844,6 +2844,28 @@ const TESTS = {
 			await wakeUp();
 		},
 	},
+	70: {
+		title: "An error while ECHS reads a line: the line still shows (v1.107.0)",
+		async run({ m, h }) {
+			// Throws only when ECHS's own reading asks for the sender, never for BC.
+			const say = (words, fn) => missy("eval", `(() => { const d = { Type: "Whisper", Content: ${JSON.stringify(words)}, Dictionary: [] };
+				Object.defineProperty(d, "Sender", { enumerable: true, get() { if (new Error().stack.split("\\n").some((l) => l.includes(${JSON.stringify(fn)}))) { window.__threw = (window.__threw ?? 0) + 1; throw new Error("probe"); } return ${h.number}; } });
+				try { ChatRoomMessage(d); return "ok"; } catch (e) { return String(e); } })()`);
+			await newSubject(["postureControl"]);
+			await putUnder(h, 80);
+			await missy("eval", "window.__threw = 0; Error.stackTraceLimit = 50; 1");
+			const from = await missy("seq");
+			const got = await say("kneel, the broken line", "readChatLine");
+			check("ECHS's reading did fail", (await missy("eval", "window.__threw")) > 0);
+			check("  and the error went no further", got === "ok", got);
+			check("  she still sees the line", !!(await missy("waitfrom", String(from), "5", "the broken line")));
+			await pause(2000);
+			check("  and nothing answered it", (await poseIs(m.number, /Kneel/, false)).ok);
+			await helper("say", `${m.player}, kneel`);
+			check("the next line works as always", (await poseIs(m.number, /Kneel/)).ok);
+			await wakeUp();
+		},
+	},
 };
 
 // --- running them ------------------------------------------------------------------------------------

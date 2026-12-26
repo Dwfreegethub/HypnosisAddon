@@ -100,6 +100,64 @@ const modApi = bcModSdk.registerMod(
 	{ allowReplace: false },
 );
 
+/** What a room line says to her, worked out before BC shows it. */
+type ChatLine = { inCharacter: string | null; commandLine: string | null; heard: boolean };
+
+function readChatLine(data: any): ChatLine {
+	// OOC asides are discarded before ANY of the add-on reads the line. Parentheses
+	// are BC's own convention for stepping out of a scene, and a player saying
+	// "(brb)" must never fire a suggestion, build trust, or set off a trigger.
+	// Computed once here so every consumer below sees the same in-character text;
+	// null means the whole line was an aside, with nothing in character to react to.
+	// The sender's arousal stutter is undone first, so "M-Missy, k-kneel" is read as
+	// the words that were typed; see unstutter() for why that is exact.
+	const inCharacter = typeof data?.Content === "string" ? stripOOC(unstutter(data.Content)) : null;
+	// A whisper to her needs no name (v0.100.3): read it as if it began with her name. Only for
+	// matching commands; trust and the induction's roleplay count still see the line as said.
+	const whisperedToMe =
+		data?.Type === "Whisper" && typeof Player?.MemberNumber === "number" && data.Sender !== Player.MemberNumber;
+	const addressed = inCharacter ? asAddressed(inCharacter, whisperedToMe) : null;
+	// Said to her hypnotist's group (v1.53.0): read as if said to her by name, so the hearing
+	// filter and every name gate below treat it the same. Planting stays one at a time.
+	let groupLine: string | null = null;
+	try {
+		groupLine = addressed && data?.Type === "Chat" && typeof data?.Sender === "number" ? groupAddressedLine(data.Sender, addressed) : null;
+	} catch (err) {
+		warn("group line check failed:", err);
+	}
+	const commandLine = groupLine ?? addressed;
+
+	// Hearing only one voice (v0.93.0): a line she cannot hear is marked for the display
+	// filter (suppression.ts, which keeps only its OOC text) and is not read below at all.
+	// handleSpokenLine asks the same question itself; this also keeps an unheard line out of
+	// trust and the induction's roleplay count.
+	const heard =
+		(data?.Type !== "Chat" && data?.Type !== "Whisper") ||
+		hearsLine(data.Sender, !!commandLine && mentionsAnyName(commandLine, playerOwnNames()));
+	if (!heard) markUnheard(data);
+	// Words that slip past her (v1.24.0): a line from that hypnotist to her lands as usual below,
+	// and is shown to her as a murmur (suppression.ts veilFilter).
+	else if (
+		commandLine &&
+		veiledBy() !== null &&
+		data.Sender === veiledBy() &&
+		(whisperedToMe || mentionsAnyName(commandLine, playerOwnNames()))
+	)
+		markVeiled(data);
+	return { inCharacter, commandLine, heard };
+}
+
+/** Runs one reader of a room line; an error in it is logged and goes no further (v1.107.0), so the line is still
+ * shown, other add-ons still get it, and the readers after it still run. */
+function guarded<T>(label: string, fn: () => T, otherwise: T): T {
+	try {
+		return fn();
+	} catch (err) {
+		warn(`${label} failed:`, err);
+		return otherwise;
+	}
+}
+
 // Hooking the real ChatRoomMessage function (not just observing the socket) is what
 // lets us actually suppress a message, not just log it after BC already rendered it.
 // `as any`: the SDK resolves each target's real signature via `typeof globalThis`, which
@@ -111,7 +169,7 @@ safely("ChatRoomMessage hook", () => {
 		10,
 		((args: [any], next: (args: [any]) => any) => {
 			const data = args[0];
-			if (handleIncomingHidden(data)) {
+			if (guarded("reading a hidden message", () => handleIncomingHidden(data), true)) {
 				return next(args);
 			}
 			// The /echs suppress test command: the next Action message is never shown. It has to
@@ -129,46 +187,8 @@ safely("ChatRoomMessage hook", () => {
 				warn("orgasm line check failed:", err);
 			}
 
-			// OOC asides are discarded before ANY of the add-on reads the line. Parentheses
-			// are BC's own convention for stepping out of a scene, and a player saying
-			// "(brb)" must never fire a suggestion, build trust, or set off a trigger.
-			// Computed once here so every consumer below sees the same in-character text;
-			// null means the whole line was an aside, with nothing in character to react to.
-			// The sender's arousal stutter is undone first, so "M-Missy, k-kneel" is read as
-			// the words that were typed; see unstutter() for why that is exact.
-			const inCharacter = typeof data?.Content === "string" ? stripOOC(unstutter(data.Content)) : null;
-			// A whisper to her needs no name (v0.100.3): read it as if it began with her name. Only for
-			// matching commands; trust and the induction's roleplay count still see the line as said.
-			const whisperedToMe =
-				data?.Type === "Whisper" && typeof Player?.MemberNumber === "number" && data.Sender !== Player.MemberNumber;
-			const addressed = inCharacter ? asAddressed(inCharacter, whisperedToMe) : null;
-			// Said to her hypnotist's group (v1.53.0): read as if said to her by name, so the hearing
-			// filter and every name gate below treat it the same. Planting stays one at a time.
-			let groupLine: string | null = null;
-			try {
-				groupLine = addressed && data?.Type === "Chat" && typeof data?.Sender === "number" ? groupAddressedLine(data.Sender, addressed) : null;
-			} catch (err) {
-				warn("group line check failed:", err);
-			}
-			const commandLine = groupLine ?? addressed;
-
-			// Hearing only one voice (v0.93.0): a line she cannot hear is marked for the display
-			// filter (suppression.ts, which keeps only its OOC text) and is not read below at all.
-			// handleSpokenLine asks the same question itself; this also keeps an unheard line out of
-			// trust and the induction's roleplay count.
-			const heard =
-				(data?.Type !== "Chat" && data?.Type !== "Whisper") ||
-				hearsLine(data.Sender, !!commandLine && mentionsAnyName(commandLine, playerOwnNames()));
-			if (!heard) markUnheard(data);
-			// Words that slip past her (v1.24.0): a line from that hypnotist to her lands as usual below,
-			// and is shown to her as a murmur (suppression.ts veilFilter).
-			else if (
-				commandLine &&
-				veiledBy() !== null &&
-				data.Sender === veiledBy() &&
-				(whisperedToMe || mentionsAnyName(commandLine, playerOwnNames()))
-			)
-				markVeiled(data);
+			// A line that can't be read is shown as it is, and nothing in ECHS answers it.
+			const { inCharacter, commandLine, heard } = guarded<ChatLine>("reading a chat line", () => readChatLine(data), { inCharacter: null, commandLine: null, heard: true });
 
 			// Trigger setup, hidden from the subject when they've asked for that. The line
 			// still has to be PROCESSED — it's how the trigger gets built — so react to it
@@ -206,19 +226,19 @@ safely("ChatRoomMessage hook", () => {
 					warn("order end check failed:", err);
 				}
 				// An emote a compulsion waits for (v1.79.0): "whenever I snap my fingers".
-				noteEmote(data.Sender, data.Type, inCharacter);
+				guarded("emote check", () => noteEmote(data.Sender, data.Type, inCharacter), undefined);
 			}
 
 			// Someone came in. BC announces it as an Action message whose Content is exactly
 			// "ServerEnter", sent by the arriving member (R132 ChatRoom.js). After next(), so
 			// "Rei entered." reads before whatever her arrival sets off.
 			if (data?.Type === "Action" && data?.Content === "ServerEnter" && typeof data?.Sender === "number") {
-				noteArrival(data.Sender);
+				guarded("arrival check", () => noteArrival(data.Sender), undefined);
 			}
 			// Someone left (v1.93.0): "ServerLeave" or "ServerDisconnect", sent by the one leaving. Kicks and
 			// bans are sent by whoever did it, so they are not read as anyone leaving.
 			if (data?.Type === "Action" && (data?.Content === "ServerLeave" || data?.Content === "ServerDisconnect") && typeof data?.Sender === "number") {
-				noteLeave(data.Sender);
+				guarded("leave check", () => noteLeave(data.Sender), undefined);
 			}
 
 			// Spoken suggestions: ordinary chat we can hear from someone running a session
@@ -239,7 +259,7 @@ safely("ChatRoomMessage hook", () => {
 					warn("trust line failed:", err);
 				}
 				// "Whenever you say no, …" (v1.76.0): what she says may set off one of hers.
-				noteOwnWords(data.Content, inCharacter);
+				guarded("own words check", () => noteOwnWords(data.Content, inCharacter), undefined);
 				// Her own words to her group (v1.53.0): naming it, adding or removing someone, dismissing
 				// it, or the spoken start. Out loud only, never a whisper.
 				if (data.Type === "Chat") {
