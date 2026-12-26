@@ -1376,7 +1376,9 @@ function oftenLimit(t: Trigger): number | null {
 }
 function fireEventCompulsions(event: PersonKind, member: number, activity = "", group?: string, other?: number, doer = member): void {
 	// Who has reacted already to bring this about (v1.102.0, loop-guard.ts). She never goes round twice.
-	const cause = chainOf(doer, event === "speak");
+	// A pose of her own is never ECHS's doing (pose-watch.ts), so it starts afresh, however lately ECHS acted (v1.109.1).
+	const byHand = doer === Player?.MemberNumber && activity.startsWith("pose:");
+	const cause = byHand ? [] : chainOf(doer, event === "speak");
 	if (event === "act") noteInbound(cause);
 	// A compulsion is post-hypnotic and waits for her to be awake; a reaction (v1.16.13) works while
 	// its word holds her, in or out of trance, as the word itself does.

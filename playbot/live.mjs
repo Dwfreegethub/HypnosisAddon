@@ -2869,7 +2869,9 @@ const TESTS = {
 	71: {
 		title: "Hidden trigger setup: off her screen, still given to other add-ons (v1.108.0)",
 		async run({ m, h }) {
-			const log = () => missy("eval", 'document.getElementById("TextAreaChatLog").innerText');
+			// From here on: an earlier test's lines are still in the chat.
+			const log = () => missy("eval", '[...document.getElementById("TextAreaChatLog").children].filter((e) => !e.dataset.beforeThis).map((e) => e.innerText).join("\\n")');
+			await missy("eval", '[...document.getElementById("TextAreaChatLog").children].forEach((e) => (e.dataset.beforeThis = "1")); 1');
 			const others = () => missy("eval", "JSON.stringify(window.__otherAddon)");
 			await newSubject(["triggerControl", "forcedSpeech", "suppressTriggerSetup"]);
 			await putUnder(h, 90);
