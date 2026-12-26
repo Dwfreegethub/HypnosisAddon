@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.108.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.109.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -2080,7 +2080,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         const w = p.worn(m);
         return w ? { worn: w, ...p.off ? { off: true } : {} } : null;
       },
-      lines: [p.src]
+      // An option line keeps "can't" as "can t", where a compulsion's has "cannot" (v1.109.0).
+      lines: [p.src.replace(/\bcannot\b/g, "(?:cannot|can t|can not|cant)")]
     }));
     return [...poses, ...times, ...worn];
   }
@@ -2189,6 +2190,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return found;
   }
+  function spellOutMoment(line) {
+    const tail = /[\s,;]*(?:\b(?:but|and)\s+)?\bonly\s+((?:while|when|whenever|if|as long as|at|in|during|by|after)\s[^"“”]*[^"“”'’.!\s])[.!\s]*$/i.exec(line);
+    if (!tail) return line;
+    const said = `this only works ${tail[1]}`;
+    const options = parseTriggerOptions(said);
+    return options.length === 1 && options[0].kind === "moment" ? `${line.slice(0, tail.index)} and ${said}` : line;
+  }
   function parseTriggerOption(content) {
     return parseTriggerOptions(content)[0] ?? null;
   }
@@ -2215,12 +2223,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_settings();
       init_words();
       init_trigger_moment();
-      OPT_SUBJ = String.raw`(?:this trigger|that trigger|the trigger|this word|that word|this phrase|that phrase|it)`;
+      OPT_SUBJ = String.raw`(?:this trigger|that trigger|the trigger|this compulsion|the compulsion|this word|that word|this phrase|that phrase|it)`;
       OPT_FILL = String.raw`(?:(?:also|still|always|now|just|really|even|then|truly|definitely|surely) )*`;
       OPT_HEAD = String.raw`(?:\b${OPT_SUBJ} ${OPT_FILL}(?:will )?${OPT_FILL}|(?<=^(?!(?:you|i|we|she|he|they) )(?:[a-z]+ )?)${OPT_FILL}will ${OPT_FILL})`;
       OPT_YOU = String.raw`(?:you will|you ll|you)`;
       OPT_OBEY = String.raw`(?:obey|respond to|answer|react to)`;
-      OPT_ONLY = String.raw`(?:${OPT_HEAD}(?:only (?:works?|fires?|goes off)|(?:works?|fires?|goes off) only)|^(?:[a-z]+ )?only(?: works?)?)`;
+      OPT_ONLY = String.raw`(?:${OPT_HEAD}(?:only (?:works?|fires?|goes off)|(?:works?|fires?|goes off) only)|\bthis (?:will )?(?:only (?:works?|fires?|goes off)|works? only)|^(?:[a-z]+ )?only(?: works?)?)`;
       OPT_NUM = String.raw`(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty five|forty|fifty|sixty|ninety|half an?)`;
       OPT_UNIT = String.raw`(minutes?|mins?|hours?|hrs?|days?)`;
       OPT_COUNT = String.raw`(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)`;
@@ -2543,7 +2551,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
           popup: [{ id: "whisper", label: "this trigger only works when whispered", on: "word" }]
         }),
         // v1.87.0 (trigger-moment.ts): "this trigger only works while you kneel", "… at night", "… while you wear
-        // your collar". At any other time it does nothing to her and its planter is told (DW). A word trigger's only.
+        // your collar". At any other time it does nothing to her. Its planter is told for a word; a compulsion (v1.109.0)
+        // stays silent, as kisses and arrivals happen all the time (DW).
         option({
           kind: "moment",
           field: "moment",
@@ -2553,16 +2562,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
           says: momentSays(OPT_ONLY),
           ask: (m, asked) => {
             asked.moment = m;
-            return `it works only ${describeMoment(m, "they")}; at any other time it does nothing and you are told so (a compulsion has no word, so it ignores this)`;
+            return `it works only ${describeMoment(m, "they")}; at any other time it does nothing (you are told so for a trigger word, not for a compulsion)`;
           },
           store: (t, { moment }) => {
-            if (moment && !t.fireOn) t.moment = moment;
+            if (moment) t.moment = moment;
           },
           told: (t, _her, side = "hypnotist") => t.moment ? `only ${describeMoment(t.moment, side === "her" ? "you" : "they")}` : "",
           popup: [
-            { id: "moment-pose", label: "this trigger only works while you kneel (or are on all fours, your arms are behind your back\u2026)", on: "word" },
-            { id: "moment-time", label: "this trigger only works at night (10pm to 6am on their clock; or in the morning, during the day\u2026)", on: "word" },
-            { id: "moment-worn", label: "this trigger only works while you wear a collar (or are gagged, cannot see, wear anything tagged pet\u2026)", on: "word" }
+            { id: "moment-pose", label: "this trigger only works while you kneel (or are on all fours, your arms are behind your back\u2026)", on: "both" },
+            { id: "moment-time", label: "this trigger only works at night (10pm to 6am on their clock; or in the morning, during the day\u2026)", on: "both" },
+            { id: "moment-worn", label: "this trigger only works while you wear a collar (or are gagged, cannot see, wear anything tagged pet\u2026)", on: "both" }
           ]
         }),
         option({
@@ -9169,7 +9178,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.108.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.109.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -9224,7 +9233,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.108.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.109.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -15711,7 +15720,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current5, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current5 = "1.108.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current5 = "1.109.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current5)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current5, lastSeen, freshInstall, dev);
@@ -22215,7 +22224,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const note2 = applyRecordingOption({ kind: "once", value: false });
       if (note2) optionNotes.push(note2);
     }
-    const taken = takeOptions(parsed.rest, content);
+    const spelled = spellOutMoment(content);
+    const taken = spelled === content ? takeOptions(parsed.rest, content) : takeOptions(spellOutMoment(parsed.rest), spelled);
     for (const opt of taken.options) {
       const note2 = applyRecordingOption(opt);
       if (note2) optionNotes.push(note2);
@@ -22423,6 +22433,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     log(`spoke for the subject: ${text2}`);
   }
+  function atItsMoment(t, now = Date.now()) {
+    return !t.moment || momentNow(t.moment, now);
+  }
   function goesOff(t) {
     const yes = comesUp(t);
     if (t.nthTime) updateTriggers();
@@ -22454,6 +22467,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         updateTriggers();
         continue;
       }
+      if (!atItsMoment(t, now)) continue;
       if (restMs) actFiredAt.set(t.key, now);
       const limit = oftenLimit(t);
       const often = limit ? tooOften(t.key, limit, event === "theirs" ? THEIRS_HOURLY : void 0) : "no";
@@ -22537,7 +22551,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const cause = event === "orgasm" ? inboundChain() : [];
     if (comesRound(cause)) return log(`compulsion (${event}) not set off: it would go round`);
     for (const t of ownCompulsionsFor(event, detail)) {
-      if (now - (actFiredAt.get(t.key) ?? -Infinity) < restMs) continue;
+      if (now - (actFiredAt.get(t.key) ?? -Infinity) < restMs || !atItsMoment(t, now)) continue;
       if (restMs) actFiredAt.set(t.key, now);
       if (!goesOff(t)) continue;
       log(`compulsion (${event}) set off by her own doing`);
@@ -22549,7 +22563,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (isHypnotized()) return;
     const now = Date.now();
     const restMs = compulsionKind("does").restMs;
-    const due = doesCompulsionsFor(target, activity, groups).filter((t) => now - (actFiredAt.get(t.key) ?? -Infinity) >= restMs);
+    const due = doesCompulsionsFor(target, activity, groups).filter((t) => now - (actFiredAt.get(t.key) ?? -Infinity) >= restMs && atItsMoment(t, now));
     for (const t of due) actFiredAt.set(t.key, now);
     const up = due.filter(goesOff);
     const always = up.find((t) => !t.sometimes);
@@ -22845,7 +22859,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         }
         continue;
       }
-      if (!inRoom4 || isHypnotized() || !triggerCanFire(t)) continue;
+      if (!inRoom4 || isHypnotized() || !triggerCanFire(t) || !atItsMoment(t, now)) continue;
       const cause = t.fireOn === "worn" ? inboundChain() : [];
       if (comesRound(cause)) continue;
       log(`compulsion due: ${describeCondition(t)}`);
@@ -25304,7 +25318,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body2(`"Missy, it works at most once an hour"   "only when whispered"`),
       body2(`"Missy, this trigger only works while you kneel"   "\u2026 at night"`),
       dim("Or while they wear a collar, are gagged, cannot see, are very aroused. At other times it"),
-      dim("does nothing, and you are told why."),
+      dim("does nothing, and you are told why (a compulsion does nothing silently)."),
       dim("Their own settings still cap how long it lasts and who may fire it."),
       dim("Lines marked instant (cum, undress, arousal, made to act, say) are over"),
       dim("when they land: no timer. A trigger of only those is done once it fires."),
@@ -27976,7 +27990,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.108.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.109.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -28049,7 +28063,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.108.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.109.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -34019,7 +34033,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.108.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.109.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -35650,7 +35664,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.108.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.109.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -35679,7 +35693,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.108.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.109.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -35842,14 +35856,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.108.0"})`);
+      info(`script loaded (v${"1.109.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.108.0",
+          version: "1.109.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // No other script may take ECHS's place under its name (v1.106.0). A second copy of ECHS itself never gets
@@ -36105,10 +36119,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.108.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.109.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.108.0";
+    page2.__ECHS_LOADED__ = "1.109.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

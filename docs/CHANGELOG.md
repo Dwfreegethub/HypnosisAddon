@@ -18,6 +18,19 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Added 2026-12-26 (v1.109.0) — "Only works while" on compulsions
+
+job18 item 18, two conditions on one compulsion. As its own setup line, not inside the sentence, which is what made it hard
+to read right. Uses trigger-moment.ts as it was.
+
+- **"…, but only while you kneel"** at the end of the line is spelled out as that option (spellOutMoment). Before, the
+  limit was dropped without a word and the compulsion always went off.
+- **Silent** at the wrong moment (DW): kisses and arrivals happen all the time.
+- Asked before the rest, the count and the chance, so a kiss at the wrong moment leaves no mark.
+- **Timed and state ones wait** (checkDueCompulsions): due at 9pm while she stands, it goes off when she kneels, or is missed
+  as it always could be.
+- One already holding while worn stays when the moment ends, as a word trigger's hold does.
+
 ### Changed 2026-12-26 (v1.108.0) — Hidden trigger setup is hidden, not stopped
 
 The hook returned without next(), so BC and every add-on after ours missed those lines. Now a handler at 88

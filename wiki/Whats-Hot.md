@@ -77,7 +77,7 @@ Tie her up, then tell her to do it anyway: *"Missy, **touch your breasts**"*, *"
 Before *"remember trigger"*:
 
 * *"this trigger **works 3 times**"*, *"it works **at most once an hour**"*, *"it **only works when whispered**"*
-* *"this trigger **only works while you kneel**"*, *"…**at night**"*, *"…**while you wear a collar**"*: at any other time nothing happens, and you're told why
+* *"this trigger **only works while you kneel**"*, *"…**at night**"*, *"…**while you wear a collar**"*: at any other time nothing happens. On compulsions too: *"whenever anyone kisses you, you will blush"*, but only on her knees
 * Several in one line count: *"this trigger works once **and lasts 2 hours**"*
 
 **Full details:** [Shaping the trigger](Triggers-and-Lasting-Effects#shaping-the-trigger-while-planting)

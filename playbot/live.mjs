@@ -2901,6 +2901,30 @@ const TESTS = {
 			await wakeUp();
 		},
 	},
+	72: {
+		title: "A compulsion that only works while she kneels (v1.109.0)",
+		async run({ m, h }) {
+			await newSubject(["triggerControl", "forcedSpeech"]);
+			await putUnder(h, 90);
+			const saved = await plant(m, "whenever I snap my fingers, you will say 'yes dear', but only while you kneel");
+			check("the Saved line says only while kneeling", /only while they kneel/.test(saved), saved);
+			await feel(`${m.player}, wake up`, "You come out of trance");
+			await pause(2500);
+			await moveHerself(null);
+			await pause(1500);
+			let from = await helper("seq");
+			await helper("say", "*snaps her fingers");
+			check("standing: nothing", !(await heardHer(m, from, "yes dear", 5)));
+			check("  and Helper is told nothing", !(await helper("waitfrom", String(from), "1", "only works while")));
+			await moveHerself("Kneel");
+			await pause(1500);
+			from = await helper("seq");
+			await helper("say", "*snaps her fingers");
+			check("kneeling: it goes off", !!(await heardHer(m, from, "yes dear", 8)));
+			await moveHerself(null);
+			await wakeUp();
+		},
+	},
 };
 
 // --- running them ------------------------------------------------------------------------------------

@@ -97,7 +97,7 @@ const reset = () => {
 	room = []; local = [];
 };
 const arrive = () => { voice.noteArrival(REI); drainPaced(); };
-const blockedInRoom = () => room.filter((m) => /will not go there/.test(m)).length;
+const blockedInRoom = () => room.filter((m) => /will not go there|as far as their bonds let|as .*bonds let/.test(m)).length;
 const toldPrivately = () => local.filter((m) => /will not go there/.test(m));
 
 // --- 1 and 2: tied up, on every arrival -----------------------------------------------------------
