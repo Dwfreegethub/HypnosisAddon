@@ -182,5 +182,34 @@ menu.onToggle("hearingControl", false);
 check("unticking Hearing ends it at once", mode(), null);
 storage.setFeature("hearingControl", true);
 
+// --- trigger setup kept off her screen (v1.108.0) --------------------------------------------------------
+// Failure: the line shows, or a later or someone else's line is hidden with it, or nobody hides it and it is passed on.
+{
+	const { passSetupLine, setupFilter, installSetupFilter } = suppression;
+	const was = globalThis.ChatRoomRegisterMessageHandler;
+	const line = (Sender = HYP, Type = "Chat") => ({ Type, Content: "Missy, your trigger word is bell", Sender });
+	let passed = 0, got;
+	globalThis.ChatRoomRegisterMessageHandler = undefined;
+	installSetupFilter();
+	check("no way to hide it: not passed on", [passSetupLine(line(), () => passed++), passed], [false, 0]);
+	const made = [];
+	globalThis.ChatRoomRegisterMessageHandler = (h) => made.push(h);
+	installSetupFilter();
+	check("hidden before BC's chat log (110) and the hearing line (90)", made[0]?.Priority < 90, true);
+	const show = (d, msg = d.Content, meta) => made[0].Callback(d, {}, msg, meta);
+	let d = line();
+	check("a setup line: passed on, not shown", [passSetupLine(d, () => { passed++; got = show(d); }), passed, got], [true, 1, true]);
+	check("  nor if BC gets it later", show(d), true);
+	passSetupLine(line(), () => { got = [show({ ...line() }), show(line(REI)), show(line(HYP, "Emote"))]; });
+	check("  nor another add-on's copy; someone else's line and an emote show", got, [true, false, false]);
+	const meta = { OriginalMsg: "Missy, your trigger word is bell (ok?)" };
+	d = line();
+	passSetupLine(d, () => { got = show(d, "Missy, your trigger word is bell (ok?)", meta); });
+	check("  what is in parentheses shows, alone", [got, meta], [{ msg: "(ok?)" }, {}]);
+	try { passSetupLine(line(), () => { throw new Error("another add-on"); }); } catch { /* theirs */ }
+	check("the next ordinary line shows, even after an add-on failed", show(line()), false);
+	globalThis.ChatRoomRegisterMessageHandler = was;
+}
+
 console.log(`hearing: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

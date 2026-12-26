@@ -18,6 +18,13 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-26 (v1.108.0) — Hidden trigger setup is hidden, not stopped
+
+The hook returned without next(), so BC and every add-on after ours missed those lines. Now a handler at 88
+(suppression.ts, passSetupLine) hides the display, before BC's log at 110. DW accepted that an add-on with its own log can
+keep them. Also matched by sender while next() runs, in case another add-on passes on a copy. Without BC's handler API it
+stops the line as before, so nothing leaks. OOC text now shows, as with every other hidden line.
+
 ### Fixed 2026-12-26 (v1.107.0) — Three more from the review
 
 - **Chat hook**: everything read before next() is now in readChatLine, guarded; a line it can't read is shown and nothing

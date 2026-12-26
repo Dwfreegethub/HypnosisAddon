@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.107.0. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.108.0. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -8366,6 +8366,31 @@ One of mods you are using is using an old version of SDK. It will work for now b
       Callback: (data, _sender, msg, metadata) => veilFilter(data, msg, onVeiled, metadata)
     });
   }
+  function passSetupLine(data, pass) {
+    if (!setupFilterOn) return false;
+    setupLines.add(data);
+    const before = setupSender;
+    setupSender = data.Sender;
+    try {
+      pass();
+    } finally {
+      setupSender = before;
+    }
+    return true;
+  }
+  function setupFilter(data, msg, metadata) {
+    if (data && setupSender !== null && data.Sender === setupSender) setupLines.add(data);
+    return hideLine(setupLines, data, msg, metadata, () => log("hid trigger setup line from the subject"));
+  }
+  function installSetupFilter() {
+    if (typeof ChatRoomRegisterMessageHandler !== "function") return;
+    ChatRoomRegisterMessageHandler({
+      Description: "HypnosisAddon: trigger setup she asked not to see (before the chat log)",
+      Priority: 88,
+      Callback: (data, _sender, msg, metadata) => setupFilter(data, msg, metadata)
+    });
+    setupFilterOn = true;
+  }
   function setHearing(mode) {
     hearing = mode;
   }
@@ -8522,7 +8547,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     log("numbness handler registered at priority 205");
   }
-  var active2, numb, veiledFrom, veiled, hearing, unheard, OTHERS_FADE_GAP_MS, lastOthersFade, ACTION_TAGS, settingPrefixes, AROUSAL_HANDLER;
+  var active2, numb, veiledFrom, veiled, setupLines, setupSender, setupFilterOn, hearing, unheard, OTHERS_FADE_GAP_MS, lastOthersFade, ACTION_TAGS, settingPrefixes, AROUSAL_HANDLER;
   var init_suppression = __esm({
     "src/suppression.ts"() {
       "use strict";
@@ -8532,6 +8557,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       numb = false;
       veiledFrom = null;
       veiled = /* @__PURE__ */ new WeakSet();
+      setupLines = /* @__PURE__ */ new WeakSet();
+      setupSender = null;
+      setupFilterOn = false;
       hearing = null;
       unheard = /* @__PURE__ */ new WeakSet();
       OTHERS_FADE_GAP_MS = 6e4;
@@ -9141,7 +9169,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.107.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.108.0", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -9196,7 +9224,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.107.0", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.108.0", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -15683,7 +15711,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current5, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current5 = "1.107.0", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current5 = "1.108.0", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current5)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current5, lastSeen, freshInstall, dev);
@@ -27948,7 +27976,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.107.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.108.0"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -28021,7 +28049,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.107.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.108.0"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -33991,7 +34019,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.107.0"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.108.0"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -35622,7 +35650,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.107.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.108.0"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -35651,7 +35679,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.107.0"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.108.0"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -35814,14 +35842,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.107.0"})`);
+      info(`script loaded (v${"1.108.0"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.107.0",
+          version: "1.108.0",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // No other script may take ECHS's place under its name (v1.106.0). A second copy of ECHS itself never gets
@@ -35848,16 +35876,19 @@ ${LAUNCHER_LOCK}
               warn("orgasm line check failed:", err);
             }
             const { inCharacter: inCharacter3, commandLine, heard } = guarded("reading a chat line", () => readChatLine(data), { inCharacter: null, commandLine: null, heard: true });
+            let setup = false;
             if ((data?.Type === "Chat" || data?.Type === "Whisper") && inCharacter3 && heard) {
               try {
-                if (isTriggerSetupLine(data.Sender, commandLine)) {
-                  handleSpokenLine(data.Sender, commandLine, data.Type === "Whisper");
-                  log("hid trigger setup line from the subject");
-                  return void 0;
-                }
+                setup = isTriggerSetupLine(data.Sender, commandLine);
               } catch (err) {
                 warn("trigger-setup check failed:", err);
               }
+            }
+            if (setup) {
+              let shown;
+              if (!passSetupLine(data, () => shown = next(args))) log("hid trigger setup line from the subject, and from other add-ons");
+              guarded("trigger setup line", () => handleSpokenLine(data.Sender, commandLine, data.Type === "Whisper"), void 0);
+              return shown;
             }
             const result = next(args);
             if ((data?.Type === "Chat" || data?.Type === "Whisper" || data?.Type === "Emote") && inCharacter3 && heard && typeof data?.Sender === "number" && accessLevelOf(data.Sender) !== "blocked") {
@@ -35963,6 +35994,7 @@ ${LAUNCHER_LOCK}
       safely("away watch", installAwayWatch);
       safely("trigger status channel", installTriggers);
       safely("message suppression", installSuppression);
+      safely("trigger setup filter", installSetupFilter);
       safely("hearing filter", () => installHearingFilter((mode) => announceOthersFade(mode.kind)));
       safely(
         "words that slip past her",
@@ -36073,10 +36105,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.107.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.108.0"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.107.0";
+    page2.__ECHS_LOADED__ = "1.108.0";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();
