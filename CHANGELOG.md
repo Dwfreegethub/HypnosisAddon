@@ -13,6 +13,14 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.106.0 · 26 December 2026
+
+- **"I trust you, Eri" asks you first.** Because it lets Eri's next induction go ahead without asking you, a box now checks you mean it. Only **Yes** gives your trust; Eri isn't told if you say no. `/echs trust` works as before.
+- **Only a clear line counts.** *"I never said I trust you"*, *"if I trust you"*, *"I think I trust you"* and *"maybe I trust you"* no longer give anyone your trust.
+- Fixed: a trust entry imported without a date could break that person's trust.
+- Fixed: a hypnotist's skill sent as something other than a number now counts as no skill.
+- Another script can no longer take ECHS's place by using its name.
+
 ## v1.105.0 · 25 December 2026
 
 - **Find a command:** the popup's Commands tab has a **Find** box. Type *trust* and only the commands with that word in their name or description show, whichever group they are in.

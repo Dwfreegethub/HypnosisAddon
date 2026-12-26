@@ -333,12 +333,12 @@ function depthTrustLines(): HelpLine[] {
 		dim("you open it. Lasting effects need Deep by default."),
 		gap(),
 		head("Giving your trust"),
-		body('Say "I trust you, Eri", or whisper "I trust you" to them. If Eri'),
-		body("reaches for you within 5 minutes, you are not asked: it goes ahead"),
+		body('Say "I trust you, Eri", or whisper "I trust you" to them, and click'),
+		body("Yes. If Eri reaches for you within 5 minutes, it goes ahead"),
 		body("as Agree, and your trust in them counts as at least 65 for that one"),
 		body("induction and the trance it leads to. Then it is spent."),
 		dim("It doesn't let them use lasting effects. /echs trust <name> does the"),
-		dim("same; the safeword clears it."),
+		dim("same without the box; the safeword clears it."),
 	];
 }
 

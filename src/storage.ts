@@ -765,6 +765,8 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 	if (s.chemicalLevels !== undefined && (!s.chemicalLevels || typeof s.chemicalLevels !== "object")) delete s.chemicalLevels;
 	if (!s.relationshipOverride || typeof s.relationshipOverride !== "object") s.relationshipOverride = {};
 	s.trust = Array.isArray(s.trust) ? s.trust.filter((t) => t && typeof t === "object" && typeof t.memberId === "number") : [];
+	// No usable date (an edited or broken export): from today, or its decay sum comes out as NaN (v1.106.0).
+	for (const t of s.trust) if (!Number.isFinite(t.lastUpdated)) t.lastUpdated = Date.now();
 	// Purge any entry for ourselves. Nothing should ever have created one — see the guard in
 	// noteConversation — but entries written before that guard was tightened are still in
 	// people's saved data, and "how much do I trust me" is noise in every list it appears in.

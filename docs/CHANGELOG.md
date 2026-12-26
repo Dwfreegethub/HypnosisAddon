@@ -18,6 +18,15 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-26 (v1.106.0) — "I trust you" asks first, and four small review fixes
+
+- **Trust said aloud** (DW): a box every time, as it answers her next consent question for her. This also covers a line
+  she was made to say. Doubt words count only in the same part of the sentence. The safeword closes the box as a No.
+- **Trust entry without a date**: dated today on load; its decay came out as NaN.
+- **Skill in session-attempt**: not a number counts as 0.
+- **Information Sheet hooks** hand on the arguments they were given, not an empty list.
+- **allowReplace off**: index.ts has stopped a second copy since v1.0.1, so nothing of ours needs it.
+
 ### Added 2026-12-25 (v1.105.0) — Find on the Commands tab
 
 The last of the UI suggestions DW took. As on Suggestions: every word must match, typing redraws only the list. DW skipped

@@ -22,7 +22,7 @@ import {
 	getSkillHonour, accessLevelOf, getInductionSeconds,
 } from "./storage";
 import { idleMinutes } from "./away";
-import { askPlayer } from "./ask";
+import { answerAsk, askPlayer } from "./ask";
 import {
 	noteInductionSuccess,
 	noteInductionAttempt,
@@ -735,12 +735,47 @@ export function giveTrust(memberId: number, name: string): string {
 
 /** "I trust you", with any softener BC players naturally put in. */
 const TRUST_LINE = /\bi (?:really |truly |completely |fully |totally |do |still )?trust you\b/;
+/** What makes it a denial, a condition or only half sure, said before it in the same part of the sentence, or
+ * right at the end (v1.106.0, DW: only when she is sure). "I never do this, but I trust you" still counts. */
+const TRUST_DOUBT = /n't\b|\b(?:never|not|dont|cant|wont|didnt|doubt|if|unless|until|before|whether|why|think|guess|suppose|maybe|perhaps|might|probably|almost|wish)\b/;
+const TRUST_DOUBT_AFTER = /\b(?:not|maybe|perhaps|probably|i think|i guess|i suppose)[\s.!…]*$/;
+
+function sureOfTrust(t: string): boolean {
+	const at = t.search(TRUST_LINE);
+	if (at < 0) return false;
+	const before = t.slice(0, at).split(/[,.;:!?…]|\b(?:but|and|so|because)\b/).pop() ?? "";
+	return !TRUST_DOUBT.test(before) && !TRUST_DOUBT_AFTER.test(t);
+}
+
+/** Is the "Give Eri your trust?" box up? The safeword closes it. */
+let trustAsked = false;
+
+/** Said aloud, her trust is asked for in a box first, every time (v1.106.0, DW), since it answers her next
+ * induction for her. /echs trust doesn't ask: nobody types that by accident. Returns what to tell her now. */
+function askTrust(memberId: number, name: string): string | null {
+	const current = session.hypnotistId === memberId && session.phase !== "Idle";
+	// Nothing would be given: giveTrust only says why.
+	if (!getFeatures().hypnoEnabled || (current && (session.phase === "Hypnotized" || trustGiftSpent(memberId)))) return giveTrust(memberId, name);
+	const asked = askPlayer({
+		title: `Give ${name} your trust?`,
+		lines: [`If ${name} reaches for you in the next few minutes, you will go along with it without being asked, and it is more likely to work.`],
+		accept: "Yes",
+		decline: "No",
+	});
+	if (!asked) return trustAsked ? null : "Another question is on your screen, so your trust went to no one. Answer it, then say it again.";
+	trustAsked = true;
+	void asked.then((a) => {
+		trustAsked = false;
+		tellPlayer(a === "accept" ? giveTrust(memberId, name) : `You didn't give ${name} your trust.`);
+	});
+	return null;
+}
 
 /** Her own chat line, checked for "I trust you". Returns what to tell her, or null when the line
  * is not one. `whisperTo` is the member she whispered it to, which names them by itself. */
 export function noticeTrustLine(text: string, whisperTo?: number): string | null {
 	const t = text.toLowerCase().replace(/[‘’]/g, "'");
-	if (!TRUST_LINE.test(t)) return null;
+	if (!sureOfTrust(t)) return null;
 	// A question is not a gift: "do I trust you?", "I trust you?".
 	if (/\?\s*$/.test(t)) return null;
 	const others = (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).filter(
@@ -748,13 +783,13 @@ export function noticeTrustLine(text: string, whisperTo?: number): string | null
 	);
 	if (typeof whisperTo === "number" && whisperTo !== Player?.MemberNumber) {
 		const c = others.find((o: any) => o.MemberNumber === whisperTo);
-		return giveTrust(whisperTo, nameOrNumber(c, whisperTo));
+		return askTrust(whisperTo, nameOrNumber(c, whisperTo));
 	}
 	const esc = (n: string) => escapeRegExp(n.toLowerCase());
 	const named = others.filter((c: any) =>
 		[c.Name, c.Nickname].filter(Boolean).some((n: string) => new RegExp(`(^|[^\\w])${esc(n)}($|[^\\w])`).test(t)),
 	);
-	if (named.length === 1) return giveTrust(named[0].MemberNumber, displayNameOf(named[0]));
+	if (named.length === 1) return askTrust(named[0].MemberNumber, displayNameOf(named[0]));
 	if (!getFeatures().hypnoEnabled) return null;
 	// Rule 5: she meant something by it, so say why nothing happened.
 	return named.length > 1
@@ -1629,6 +1664,7 @@ export function stopForReset(): "trance" | "induction" | null {
 function totalStop(hypnotistMessage: string, localMessage: string): void {
 	clearTimers();
 	clearTrustGift();
+	if (trustAsked) answerAsk("decline");
 	// Nothing survives a safeword, and that must include the copy on disk — otherwise the
 	// next reload would faithfully restore the very thing the safeword was used to escape.
 	// Explicit rather than relying on pushUpdate below, which is skipped entirely when there

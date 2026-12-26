@@ -2812,6 +2812,38 @@ const TESTS = {
 			await wakeUp();
 		},
 	},
+	69: {
+		title: "\"I trust you\" asks her first (v1.106.0)",
+		async run({ h }) {
+			const box = () => missy("eval", '!!document.getElementById("echs-ask")');
+			const click = (word) => missy("eval", `[...document.querySelectorAll("#echs-ask button")].find((b) => b.textContent === "${word}")?.click(); 1`);
+			const lets = async () => (await doThen(() => helper("say", `/echs induce ${h.target}`), { missy: "is attempting to hypnotize you|you let them" })).missy ?? "";
+			await newSubject();
+			step("A denial and a half-sure line.");
+			for (const line of ["I never said I trust you", "I think I trust you"]) {
+				await missy("say", `${line}, ${h.player}`);
+				await pause(1500);
+				check(`"${line}": no box`, !(await box()));
+			}
+			step("A clear one, answered No.");
+			await missy("say", `I trust you, ${h.player}`);
+			await pause(1500);
+			check("the box asks", !!(await box()));
+			console.log(`    picture: ${await missy("shot", "test69-trust")}`);
+			await click("No");
+			let line = await lets();
+			check("No: the induction asks her as always", /attempting/.test(line), line);
+			await newSubject();
+			step("And Yes.");
+			await missy("say", `I trust you, ${h.player}`);
+			await pause(1500);
+			await click("Yes");
+			await pause(1000);
+			line = await lets();
+			check("Yes: it goes ahead without asking", /you let them/.test(line), line);
+			await wakeUp();
+		},
+	},
 };
 
 // --- running them ------------------------------------------------------------------------------------
