@@ -51,6 +51,9 @@ settings are saved to `backup-missy.txt` first and put back at the end. If a tes
 saw during it is saved to `session-failed-test<number>-<time>.log`. Her dice are loaded where a test needs
 a landing, so it checks what happens on one, not how often.
 
+`node live.mjs wiki --offline --headless` is not a test: it takes the wiki's pictures again (about a minute).
+Look at them, then copy `shots/*-wiki-<name>.png` to `wiki/images/<name>.png`. `all` leaves it out.
+
 ## What keeps it safe
 
 - **It can only enter "Hypno testing".** Every message to BC's server passes `guard.mjs` first, outside the

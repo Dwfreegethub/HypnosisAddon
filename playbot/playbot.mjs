@@ -294,7 +294,10 @@ export class Playbot {
 			shot: async () => {
 				fs.mkdirSync(path.join(HERE, "shots"), { recursive: true });
 				const file = path.join(HERE, "shots", `${this.name}-${(args[0] ?? new Date().toISOString()).replace(/[^\w-]/g, "_")}.png`);
-				await this.page.screenshot({ path: file });
+				// "#echs-popup": only that part of the page. "151,144,1294,583": only that box.
+				const clip = /^\d+(,\d+){3}$/.test(args[1] ?? "") ? args[1].split(",").map(Number) : null;
+				if (args[1] && !clip) await this.page.locator(args[1]).first().screenshot({ path: file });
+				else await this.page.screenshot({ path: file, ...(clip ? { clip: { x: clip[0], y: clip[1], width: clip[2], height: clip[3] } } : {}) });
 				return file;
 			},
 			// For watching one bot while another acts: take `seq` first, then wait from there.
