@@ -2932,6 +2932,75 @@ const TESTS = {
 			await wakeUp();
 		},
 	},
+	// Not a test: the pictures in the wiki. `node live.mjs wiki --offline --headless`, then copy shots/*-wiki-<name>.png to
+	// wiki/images/<name>.png. Offline only, so no real player's name is in them.
+	wiki: {
+		title: "The wiki's pictures",
+		async run({ m, h }) {
+			if (!offline) throw new Error("the wiki's pictures are made with --offline");
+			const TABS = ["Permissions", "Inductions", "Trance Defaults", "Awareness", "Triggers", "Planted", "Sets", "Depth", "Stats", "General"];
+			const plainVersion = (bot) => bot("eval", '(() => { const v = document.querySelector("#echs-popup .echs-pop-ver"); if (v) v.textContent = v.textContent.replace(/ D$/, ""); return 1; })()');
+			const set = `{ name: "Good girl", triggers: [{ label: '"glass harbor"', lines: ["your trigger word is glass harbor", "kneel", "remember trigger"] }], madeAt: Date.now() }`;
+			await newSubject(["triggerControl", "postureControl", "movementRestriction", "speechRestriction", "forcedSpeech", "arousalControl", "compelActivity", "illusionControl", "faceControl"],
+				`s.trust = [{ memberId: ${h.number}, memberName: ${JSON.stringify(h.player)}, interactions: 60 }]; delete s.access; s.triggerSets = [${set}];`);
+			await putUnder(h, 90);
+			await plant(m, "your trigger word is copper lantern", "kneel", "you will say 'yes, Mistress'");
+			await plant(m, "whenever anyone kisses you, you will say 'thank you', but only while you kneel");
+			await order(`${m.player}, kneel for 10 minutes`);
+			await order(`${m.player}, you cannot speak`);
+
+			step("The popup, on Helper's side.");
+			await openPopup(helper);
+			const popupPicture = async (bot, name) => { await bot("eval", 'document.getElementById("InputChat")?.blur(); 1'); await pause(700); await plainVersion(bot); console.log(`    ${await bot("shot", `wiki-popup-${name.toLowerCase()}`, "#echs-popup")}`); };
+			for (const name of ["People", "Suggestions", "Triggers", "Sets"]) {
+				await inPopup(helper, `[...pop.querySelectorAll("button")].find((b) => b.textContent.trim() === "${name}")?.click(); return 1`);
+				await popupPicture(helper, name);
+			}
+			step("And on Missy's.");
+			await openPopup(missy);
+			for (const name of ["Me", "Access", "Commands"]) {
+				await inPopup(missy, `[...pop.querySelectorAll("button")].find((b) => b.textContent.trim() === "${name}")?.click(); return 1`);
+				await popupPicture(missy, name);
+			}
+			await wakeUp();
+
+			step("The settings: a fresh install with the Balanced setup, so the pictures show the defaults the pages name.");
+			await setUp(`for (const k of Object.keys(s)) if (!["version", "trust", "triggers", "triggerSets", "friendsRung", "usingSince"].includes(k)) delete s[k];
+				s.features = {}; s.starterState = "done";`);
+			const limitsDone = () => missy("eval", `[...document.querySelectorAll("#echs-hard-limits button")].find((b) => b.textContent.startsWith("Done"))?.click(); 1`);
+			const openSetup = async () => { await missy("click", "1590", "120"); await pause(900); };
+			await missy("press", ".echs-pop-gear");
+			await pause(2500);
+			await openSetup();
+			await missy("click", "480", "552"); // Balanced
+			await pause(900);
+			await limitsDone();
+			await pause(500);
+			const tab = async (name) => { await missy("click", "340", String(221 + 72 * TABS.indexOf(name))); await missy("eval", "MouseX = MouseY = -1; 1"); await pause(900); };
+			for (const name of TABS) {
+				await tab(name);
+				if (name === "Permissions") { await missy("click", "600", "458"); await missy("eval", "MouseX = MouseY = -1; 1"); await pause(700); } // opens Body
+				console.log(`    ${await missy("shot", `wiki-settings-${name.toLowerCase().split(" ")[0]}`, "151,144,1294,583")}`);
+			}
+			await tab("Permissions");
+			await missy("click", "1610", "384");
+			await pause(700);
+			console.log(`    ${await missy("shot", "wiki-hard-limits", "#echs-hard-limits")}`);
+			await limitsDone();
+			await pause(500);
+			await openSetup();
+			const setupPicture = async (name) => { await missy("eval", "MouseX = MouseY = -1; 1"); await pause(700); console.log(`    ${await missy("shot", name, "200,97,1200,633")}`); };
+			await setupPicture("wiki-wizard-start");
+			await missy("click", "550", "744"); // the questions
+			await pause(500);
+			await missy("click", "1000", "444"); // Subject, or both
+			for (let page = 0; page < 2; page++) { await missy("click", "1600", "854"); await pause(500); } // to the third
+			await setupPicture("wiki-wizard-question");
+			await missy("click", "1380", "854"); // Cancel
+			await pause(500);
+			await backToRoom();
+		},
+	},
 };
 
 // --- running them ------------------------------------------------------------------------------------
@@ -2941,7 +3010,7 @@ const flag = (name) => argv.includes(`--${name}`);
 const jobsAt = argv.indexOf("--jobs");
 const jobsAsked = jobsAt < 0 ? 0 : Number(argv.splice(jobsAt, 2)[1]);
 const offline = flag("offline");
-const picked = argv.includes("all") ? Object.keys(TESTS) : argv.filter((a) => Object.hasOwn(TESTS, a));
+const picked = argv.includes("all") ? Object.keys(TESTS).filter((n) => n !== "wiki") : argv.filter((a) => Object.hasOwn(TESTS, a));
 const worker = flag("worker") && typeof process.send === "function";
 if (!picked.length && !worker) {
 	console.log("node live.mjs <number> [...]   or: all\n");
