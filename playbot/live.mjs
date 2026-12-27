@@ -69,7 +69,9 @@ async function newSubject(allowed = [], more = "") {
 		s.fractionation = "off"; // or a wake by Helper in the test before makes the next landing deeper
 		s.lastingFor = "everyone"; // test 33 is the one about who
 		s.inductionSeconds = 10; ${more}`);
-	await missy("eval", "Player.ArousalSettings.Progress = 0");
+	// Her face with it: the game leaves on what a higher arousal put there. And a key, or after ten minutes of nobody at
+	// the keyboard ECHS takes her for away (both from the full live run, 2026-12-27).
+	await missy("eval", 'Player.ArousalSettings.Progress = 0; ActivityExpression(Player, 0); window.dispatchEvent(new Event("keydown")); 1');
 }
 /** Straight under, at a depth, with ECHS's own testing-room command. */
 async function putUnder(h, depth) {
@@ -529,7 +531,9 @@ const TESTS = {
 			step("Helper searches the Suggestions for \"blind\" (v1.67.0).");
 			const find = (text) => inPopup(helper, `const b = document.getElementById("echs-pop-suggest-find"); if (!b) return null; b.focus(); b.value = ${JSON.stringify(text)}; b.dispatchEvent(new Event("input", { bubbles: true })); return pop.querySelector(".echs-pop-body").innerText`);
 			const found = (await find("blind")) ?? "";
-			check("only the lines that match", /match/.test(found) && /blind/i.test(found) && !/wake up/i.test(found), found);
+			// Below the count: the Recent row above it keeps whatever was used last.
+			const listed = found.split(/lines? match(?:es)?/)[1] ?? "";
+			check("only the lines that match", /blind/i.test(listed) && !/wake up/i.test(listed), found);
 			check("  the box keeps focus", (await helper("eval", 'document.activeElement && document.activeElement.id')) === "echs-pop-suggest-find");
 			console.log(`    picture: ${await helper("shot", "test10-find")}`);
 			const cleared = (await find("")) ?? "";
@@ -1735,6 +1739,7 @@ const TESTS = {
 			await feel(`${m.player}, wake up`, "You come out of trance");
 			await pause(BEAT);
 			const picks = [];
+			await pause(45000); // the six lines a minute count the test before this one too
 			for (let i = 0; i < 3; i++) {
 				const from = await helper("seq");
 				await helper("say", "bunny hop");
@@ -2347,7 +2352,7 @@ const TESTS = {
 		title: "Escape: \"you only hear what is said to you\" (lines without her name, odd spellings, whisper, releases)",
 		async run({ m, h }) {
 			const sees = async (line, s = "4") => { const from = await missy("seq"); await helper("say", line); // On her screen as Helper's line. Not the bare words: the network log holds the line before ECHS hides it.
-				return !!(await missy("waitfrom", String(from), s, `${h.player}: .*${line.split(" ").slice(-2).join(" ")}`)); };
+				return !!(await missy("waitfrom", String(from), s, `${h.shown}: .*${line.split(" ").slice(-2).join(" ")}`)); };
 			await newSubject(["hearingControl"]);
 			await putUnder(h, 80);
 			check("before: she hears a line without her name", await sees("the sky is green"));
