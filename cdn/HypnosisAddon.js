@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.96.4. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.109.3. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -81,8 +81,8 @@
   }
   function inTestingRoom() {
     try {
-      const name = typeof ChatRoomData !== "undefined" && ChatRoomData ? ChatRoomData.Name : null;
-      return typeof name === "string" && name.trim().toLowerCase() === TESTING_ROOM;
+      const name2 = typeof ChatRoomData !== "undefined" && ChatRoomData ? ChatRoomData.Name : null;
+      return typeof name2 === "string" && name2.trim().toLowerCase() === TESTING_ROOM;
     } catch {
       return false;
     }
@@ -400,8 +400,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return bcName(g) || plain || g.asset.replace(/([a-z])([A-Z])/g, "$1 $2");
   }
   function namesOf(g) {
-    const name = bcName(g).toLowerCase().trim();
-    return name ? [.../* @__PURE__ */ new Set([name, name.split(/\s+/).pop()])].filter((n) => n.length > 2) : [];
+    const name2 = bcName(g).toLowerCase().trim();
+    return name2 ? [.../* @__PURE__ */ new Set([name2, name2.split(/\s+/).pop()])].filter((n) => n.length > 2) : [];
   }
   function bindingNouns(shown = []) {
     const names = shown.flatMap(namesOf).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
@@ -575,9 +575,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const s = matchStrip(rest);
       if (s) return s;
     }
-    const look = LOOK_LEAD.exec(line);
-    if (look) {
-      const s = matchStrip(look[1].trim());
+    const look2 = LOOK_LEAD.exec(line);
+    if (look2) {
+      const s = matchStrip(look2[1].trim());
       if (s) return s;
     }
     return matchBind(line, rest);
@@ -627,8 +627,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function describeSee(s) {
     if (s.kind === "strip") {
       if (s.slots === "all") return "you see yourself naked";
-      const words2 = [...new Set(s.slots.map((x) => SLOT_WORDS[x] ?? x))];
-      return `you see yourself without your ${words2.join(", ")}`;
+      const words3 = [...new Set(s.slots.map((x) => SLOT_WORDS[x] ?? x))];
+      return `you see yourself without your ${words3.join(", ")}`;
     }
     const byAsset = /* @__PURE__ */ new Map();
     for (const g of s.ghosts) {
@@ -687,13 +687,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Asset !== "undefined" && Array.isArray(Asset) ? Asset : [];
   }
   function pickSlots() {
-    const seen4 = /* @__PURE__ */ new Map();
+    const seen5 = /* @__PURE__ */ new Map();
     for (const a of assets()) {
       const g = a?.Group;
-      if (!g || g.Category !== "Item" || g.Family !== family() || SKIP_GROUPS.has(g.Name) || seen4.has(g.Name)) continue;
-      seen4.set(g.Name, { group: g.Name, label: typeof g.Description === "string" && !g.Description.startsWith("MISSING") ? g.Description : g.Name.replace(/^Item/, "") });
+      if (!g || g.Category !== "Item" || g.Family !== family() || SKIP_GROUPS.has(g.Name) || seen5.has(g.Name)) continue;
+      seen5.set(g.Name, { group: g.Name, label: typeof g.Description === "string" && !g.Description.startsWith("MISSING") ? g.Description : g.Name.replace(/^Item/, "") });
     }
-    return [...seen4.values()];
+    return [...seen5.values()];
   }
   function pickItems(group, filter = "") {
     const f = filter.trim().toLowerCase();
@@ -754,7 +754,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       "use strict";
       init_see();
       SKIP_GROUPS = /* @__PURE__ */ new Set(["ItemScript", "ItemHidden"]);
-      pretty = (name) => String(name).replace(/([a-z])([A-Z])/g, "$1 $2");
+      pretty = (name2) => String(name2).replace(/([a-z])([A-Z])/g, "$1 $2");
       pending = null;
       PENDING_MS = 5 * 6e4;
       PICK_IN_COMPULSION_VERSION = "1.35.0";
@@ -981,7 +981,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       COMPULSION_ACTS = [
         // Poses (v1.19.7) first: "pulls your arms behind your back" is not the hair pull.
         ...POSE_ACTS,
-        { key: "kiss", label: "kisses you", base: "kiss you", verb: String.raw`(?:kiss|kisses|pecks?)`, activities: ["Kiss", "FrenchKiss", "PoliteKiss", "GaggedKiss"] },
+        { key: "kiss", label: "kisses you", base: "kiss you", verb: String.raw`(?:kiss|kisses|pecks?)`, activities: ["Kiss", "FrenchKiss", "PoliteKiss", "GaggedKiss", "GagKiss"] },
         {
           key: "touch",
           label: "touches you",
@@ -1011,7 +1011,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         { key: "sucked", label: "sucks you", base: "suck you", verb: String.raw`(?:sucks?(?: on)?)`, activities: ["Suck"] },
         { key: "kick", label: "kicks you", base: "kick you", verb: String.raw`(?:kicks?)`, activities: ["Kick"] },
         // Penetration (v1.16.16, DW, from a player's suggestion). R134 ActivityDictionary: PenetrateSlow /
-        // PenetrateFast are "Rei slowly / roughly penetrates Missy's vagina / butt / mouth with her
+        // PenetrateFast are "Ivy slowly / roughly penetrates Missy's vagina / butt / mouth with her
         // ActivityAsset" (a strap-on, a dildo, a penis). No "rides you": the dictionary still has
         // ReversePenetratePussy/Ass text, but R134 defines no such activity (taken out in v1.16.17).
         { key: "fuck", label: "fucks you", base: "fuck you", verb: String.raw`(?:fucks?|penetrates?|screws?)`, activities: ["PenetrateSlow", "PenetrateFast"] },
@@ -1780,8 +1780,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   });
 
   // src/ignored-items.ts
-  function isIgnoredItemName(group, name) {
-    return MARKER_SLOTS.has(group) && IGNORED_NAMES.has(name);
+  function isIgnoredItemName(group, name2) {
+    return MARKER_SLOTS.has(group) && IGNORED_NAMES.has(name2);
   }
   function isIgnoredItem(group, asset) {
     return MARKER_SLOTS.has(group) && (asset?.Visible === false || IGNORED_NAMES.has(String(asset?.Name ?? "")));
@@ -1864,8 +1864,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     add(String.raw`\b${lead} ${WEAR} ${TAGGED}\b`, (m) => wornKey("tag", m[1]), false);
     add(String.raw`\b${lead} ${TAGGED} ${COMES_OFF}`, (m) => wornKey("tag", m[1]), true);
     const named = (m) => {
-      const name = m[1].trim();
-      return name && name.length <= 40 && name.split(" ").length <= 4 && !NOT_AN_ITEM.test(name) ? wornKey("item", name) : null;
+      const name2 = m[1].trim();
+      return name2 && name2.length <= 40 && name2.split(" ").length <= 4 && !NOT_AN_ITEM.test(name2) ? wornKey("item", name2) : null;
     };
     add(String.raw`\b${lead} ${WEAR_NAMED} (?:the|your|a|an) ([a-z0-9][a-z0-9 ]*?)${rest}`, named, false);
     add(String.raw`\b${lead} (?:your|the) ([a-z0-9][a-z0-9 ]*?) ${COMES_OFF}`, named, true);
@@ -2080,7 +2080,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         const w = p.worn(m);
         return w ? { worn: w, ...p.off ? { off: true } : {} } : null;
       },
-      lines: [p.src]
+      // An option line keeps "can't" as "can t", where a compulsion's has "cannot" (v1.109.0).
+      lines: [p.src.replace(/\bcannot\b/g, "(?:cannot|can t|can not|cant)")]
     }));
     return [...poses, ...times, ...worn];
   }
@@ -2189,6 +2190,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return found;
   }
+  function spellOutMoment(line) {
+    const tail = /[\s,;]*(?:\b(?:but|and)\s+)?\bonly\s+((?:while|when|whenever|if|as long as|at|in|during|by|after)\s[^"“”]*[^"“”'’.!\s])[.!\s]*$/i.exec(line);
+    if (!tail) return line;
+    const said = `this only works ${tail[1]}`;
+    const options = parseTriggerOptions(said);
+    return options.length === 1 && options[0].kind === "moment" ? `${line.slice(0, tail.index)} and ${said}` : line;
+  }
   function parseTriggerOption(content) {
     return parseTriggerOptions(content)[0] ?? null;
   }
@@ -2215,12 +2223,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_settings();
       init_words();
       init_trigger_moment();
-      OPT_SUBJ = String.raw`(?:this trigger|that trigger|the trigger|this word|that word|this phrase|that phrase|it)`;
+      OPT_SUBJ = String.raw`(?:this trigger|that trigger|the trigger|this compulsion|the compulsion|this word|that word|this phrase|that phrase|it)`;
       OPT_FILL = String.raw`(?:(?:also|still|always|now|just|really|even|then|truly|definitely|surely) )*`;
       OPT_HEAD = String.raw`(?:\b${OPT_SUBJ} ${OPT_FILL}(?:will )?${OPT_FILL}|(?<=^(?!(?:you|i|we|she|he|they) )(?:[a-z]+ )?)${OPT_FILL}will ${OPT_FILL})`;
       OPT_YOU = String.raw`(?:you will|you ll|you)`;
       OPT_OBEY = String.raw`(?:obey|respond to|answer|react to)`;
-      OPT_ONLY = String.raw`(?:${OPT_HEAD}(?:only (?:works?|fires?|goes off)|(?:works?|fires?|goes off) only)|^(?:[a-z]+ )?only(?: works?)?)`;
+      OPT_ONLY = String.raw`(?:${OPT_HEAD}(?:only (?:works?|fires?|goes off)|(?:works?|fires?|goes off) only)|\bthis (?:will )?(?:only (?:works?|fires?|goes off)|works? only)|^(?:[a-z]+ )?only(?: works?)?)`;
       OPT_NUM = String.raw`(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty five|forty|fifty|sixty|ninety|half an?)`;
       OPT_UNIT = String.raw`(minutes?|mins?|hours?|hrs?|days?)`;
       OPT_COUNT = String.raw`(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)`;
@@ -2376,8 +2384,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
           ] }],
           ask: (_value, asked, act) => {
             if (act?.pose && !act.pose.states.length) return '"whenever you move" has no pose to stay in, so holding while it lasts is ignored; name the pose (kneel, raise your arms\u2026)';
-            if (!act) return `holding while worn is for compulsions (gags you, you kneel\u2026), so it's ignored; for a word trigger that works only in a moment, say "this trigger only works while you kneel" (or "\u2026 at night", "\u2026 while you wear a collar")`;
-            if (!canHold(act)) return "holding while worn only works on an item, clothing or pose compulsion (gags you, takes your top off, you kneel\u2026), so it's ignored";
+            if (!act) return `"this trigger holds while\u2026" (worn, undressed or posed) is for compulsions (gags you, you kneel\u2026), so it's ignored; for a word trigger that works only in a moment, say "this trigger only works while you kneel" (or "\u2026 at night", "\u2026 while you wear a collar")`;
+            if (!canHold(act)) return `"this trigger holds while\u2026" (worn, undressed or posed) only works on an item, clothing or pose compulsion (gags you, takes your top off, you kneel\u2026), so it's ignored`;
             asked.whileWorn = true;
             if (act.pose) return `it holds while they stay that way (${act.pose.self.replace(/^you /, "").replace(/\byour\b/g, "their")}) and lets go when they move out of it; ${REPEATS}`;
             const until = act.clothes?.dir === "off" ? "until that garment goes back on" : act.clothes ? "for as long as they wear that garment and lets go when it comes off" : "for as long as they wear the item and lets go when it comes off";
@@ -2543,7 +2551,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
           popup: [{ id: "whisper", label: "this trigger only works when whispered", on: "word" }]
         }),
         // v1.87.0 (trigger-moment.ts): "this trigger only works while you kneel", "… at night", "… while you wear
-        // your collar". At any other time it does nothing to her and its planter is told (DW). A word trigger's only.
+        // your collar". At any other time it does nothing to her. Its planter is told for a word; a compulsion (v1.109.0)
+        // stays silent, as kisses and arrivals happen all the time (DW).
         option({
           kind: "moment",
           field: "moment",
@@ -2553,16 +2562,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
           says: momentSays(OPT_ONLY),
           ask: (m, asked) => {
             asked.moment = m;
-            return `it works only ${describeMoment(m, "they")}; at any other time it does nothing and you are told so (a compulsion has no word, so it ignores this)`;
+            return `it works only ${describeMoment(m, "they")}; at any other time it does nothing (you are told so for a trigger word, not for a compulsion)`;
           },
           store: (t, { moment }) => {
-            if (moment && !t.fireOn) t.moment = moment;
+            if (moment) t.moment = moment;
           },
           told: (t, _her, side = "hypnotist") => t.moment ? `only ${describeMoment(t.moment, side === "her" ? "you" : "they")}` : "",
           popup: [
-            { id: "moment-pose", label: "this trigger only works while you kneel (or are on all fours, your arms are behind your back\u2026)", on: "word" },
-            { id: "moment-time", label: "this trigger only works at night (10pm to 6am on their clock; or in the morning, during the day\u2026)", on: "word" },
-            { id: "moment-worn", label: "this trigger only works while you wear a collar (or are gagged, cannot see, wear anything tagged pet\u2026)", on: "word" }
+            { id: "moment-pose", label: "this trigger only works while you kneel (or are on all fours, your arms are behind your back\u2026)", on: "both" },
+            { id: "moment-time", label: "this trigger only works at night (10pm to 6am on their clock; or in the morning, during the day\u2026)", on: "both" },
+            { id: "moment-worn", label: "this trigger only works while you wear a collar (or are gagged, cannot see, wear anything tagged pet\u2026)", on: "both" }
           ]
         }),
         option({
@@ -2612,7 +2621,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         })
       ];
       PATTERNS = TRIGGER_OPTIONS.flatMap(
-        (o) => o.says.flatMap(({ value: value2, lines: lines2 }) => lines2.map((src) => ({ kind: o.kind, value: value2, pattern: new RegExp(src) })))
+        (o) => o.says.flatMap(({ value: value2, lines: lines4 }) => lines4.map((src) => ({ kind: o.kind, value: value2, pattern: new RegExp(src) })))
       );
       FIRST_STEP_FIELDS = TRIGGER_OPTIONS.filter((o) => o.firstStepOnly).map((o) => o.field);
     }
@@ -3074,6 +3083,108 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/notify.ts
+  function setRoomVoice(fn) {
+    roomVoice = fn;
+  }
+  function plainText(text2) {
+    return String(text2).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function tellPlayer(message) {
+    printLine(plainText(message));
+  }
+  function tellPlayerWithLink(message, url, words3) {
+    printLine(`${plainText(message)} <a href="${plainText(url).replace(/"/g, "&quot;")}" target="_blank" rel="noopener">${plainText(words3)}</a>`);
+  }
+  function printLine(html) {
+    if (typeof ChatRoomSendLocal !== "function") return;
+    if (waiting.length || chatLogMissing()) {
+      waiting.push(html);
+      waitForChatLog();
+      return;
+    }
+    ChatRoomSendLocal(`[${html}]`);
+  }
+  function chatLogMissing() {
+    return typeof document !== "undefined" && typeof ServerPlayerIsInChatRoom === "function" && ServerPlayerIsInChatRoom() && !document.getElementById("TextAreaChatLog");
+  }
+  function waitForChatLog() {
+    if (waitingSince) return;
+    waitingSince = Date.now();
+    const poll = setInterval(() => {
+      const ready = !!document.getElementById("TextAreaChatLog");
+      if (!ready && Date.now() - waitingSince < CHAT_LOG_GIVE_UP_MS) return;
+      clearInterval(poll);
+      waitingSince = 0;
+      const lines4 = waiting.splice(0);
+      if (ready) for (const line of lines4) ChatRoomSendLocal(`[${line}]`);
+    }, CHAT_LOG_POLL_MS);
+  }
+  function tellRoom(message) {
+    if (!roomVoice()) return false;
+    if (typeof ChatRoomSendEmote !== "function" || typeof ServerPlayerIsInChatRoom !== "function") return false;
+    if (!ServerPlayerIsInChatRoom()) return false;
+    noteRoomLine(message);
+    try {
+      ChatRoomSendEmote(`**${message}`);
+      return true;
+    } catch (err) {
+      warn("could not emote to the room:", err);
+      return false;
+    }
+  }
+  function noteRoomLine(message) {
+    const now = Date.now();
+    while (pendingLines.length && (now - pendingLines[0].at > PENDING_MS2 || pendingLines.length > 20)) pendingLines.shift();
+    pendingLines.push({ line: `**${message}`.trim(), at: now });
+  }
+  function fixRoomLine(content) {
+    if (typeof content !== "string") return content;
+    const i = pendingLines.findIndex((p) => p.line === content.trim() || p.line.slice(1) === content.trim());
+    if (i < 0) return content;
+    pendingLines.splice(i, 1);
+    if (!content.startsWith("**")) return content;
+    log("room line: another add-on skipped BC's star strip; took the extra '*' off");
+    return content.slice(1);
+  }
+  function installRoomLineGuard(modApi2) {
+    modApi2.hookFunction("ServerSend", 1e3, (args, next) => {
+      const [type, data] = args;
+      if (type !== "ChatRoomChat" || data?.Type !== "Emote" || typeof data?.Content !== "string") return next(args);
+      const fixed = fixRoomLine(data.Content);
+      return fixed === data.Content ? next(args) : next([type, { ...data, Content: fixed }]);
+    });
+  }
+  function pronouns() {
+    const name2 = typeof Player?.GetPronouns === "function" ? Player.GetPronouns() : void 0;
+    return PRONOUNS[name2] ?? PRONOUNS.TheyThem;
+  }
+  function fillTokens(template) {
+    const p = pronouns();
+    return template.replace(/\{name\}/g, displayNameOf(Player) || "Someone").replace(/\{their\}/g, p.their).replace(/\{them\}/g, p.them).replace(/\{themselves\}/g, p.themselves);
+  }
+  var roomVoice, waiting, waitingSince, CHAT_LOG_POLL_MS, CHAT_LOG_GIVE_UP_MS, pendingLines, PENDING_MS2, PRONOUNS;
+  var init_notify = __esm({
+    "src/notify.ts"() {
+      "use strict";
+      init_log();
+      init_names();
+      roomVoice = () => true;
+      waiting = [];
+      waitingSince = 0;
+      CHAT_LOG_POLL_MS = 250;
+      CHAT_LOG_GIVE_UP_MS = 6e4;
+      pendingLines = [];
+      PENDING_MS2 = 1e4;
+      PRONOUNS = {
+        SheHer: { their: "her", them: "her", themselves: "herself" },
+        HeHim: { their: "his", them: "him", themselves: "himself" },
+        TheyThem: { their: "their", them: "them", themselves: "themselves" },
+        ItIt: { their: "its", them: "it", themselves: "itself" }
+      };
+    }
+  });
+
   // src/body-parts.ts
   var BODY_PARTS;
   var init_body_parts = __esm({
@@ -3212,6 +3323,127 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/their-doings.ts
+  function* readTheirs(text2, lead) {
+    const find = (re) => new RegExp(String.raw`\b${lead} ${SUBJ} ${re}`).exec(text2);
+    const found = (m, asks) => ({ index: m.index, length: m[0].length, asks });
+    const deed = (m, key2, whom, part) => {
+      const p = part && BODY_PARTS[part] ? { part } : {};
+      if (ANY.test(m[1]) && whom !== "yourself" && !ANY.test(whom)) return found(m, { who: whom, seen: `done:${key2}`, other: "anyone", ...p });
+      return found(m, { who: m[1], seen: `does:${key2}`, other: whom, ...p });
+    };
+    for (const a of DEEDS) {
+      const verb = `(?:${a.verb})`;
+      let m = find(`${verb} ${SELF}(?: on (?:the|${P}) ${PART})?\\b`);
+      if (m) yield deed(m, a.key, "yourself", m[2]);
+      m = find(`${verb} my ${PART}\\b`);
+      if (m && m[1] !== "i") yield deed(m, a.key, "me", m[2]);
+      m = find(`${verb} (?:his|her|their) (?:own )?${PART}\\b`);
+      if (m) yield deed(m, a.key, "yourself", m[2]);
+      m = find(`${verb} ${WHOM} s ${PART}\\b`);
+      if (m) yield deed(m, a.key, m[2], m[3]);
+      m = find(`${verb} ${WHOM}(?! s\\b)(?: on (?:the|his|her|their|my) ${PART})?\\b`);
+      if (m) yield deed(m, a.key, m[2], m[3]);
+    }
+    for (const [seen5, verb] of DONE_STATES) {
+      const m = find(`${verb} ${WHOM}(?! s\\b)(?: up| naked| bare)?\\b`);
+      if (m && seen5 === "cloth:undress" && !ANY.test(m[1])) continue;
+      if (m && !ANY.test(m[2])) yield found(m, { who: ANY.test(m[1]) ? m[2] : "", seen: seen5 });
+    }
+    for (const s of STATES) {
+      const m = find(`${s.re}\\b`);
+      if (m) yield found(m, { who: m[1], seen: s.seen });
+    }
+  }
+  function isSeen(v) {
+    if (typeof v !== "string") return false;
+    if (STATES.some((s) => s.seen === v)) return true;
+    const m = /^(?:does|done):(.+)$/.exec(v);
+    return !!m && DEEDS.some((a) => a.key === m[1]);
+  }
+  function seenMatches(seen5, part, event, group) {
+    if (!seen5) return false;
+    const cloth = /^cloth:(.+)$/.exec(seen5);
+    if (cloth) return /^(?:off|on):/.test(event) && actMatches(cloth[1], event);
+    const deed = /^(does|done):(.+)$/.exec(seen5);
+    if (!deed) return seen5 === event;
+    const did = /^(does|done):(.+)$/.exec(event);
+    if (!did || did[1] !== deed[1] || !actMatches(deed[2], did[2])) return false;
+    return !part || !!group && (BODY_PARTS[part] ?? []).includes(group);
+  }
+  function theirWords(c, who, base, other) {
+    const state = STATES.find((s) => s.seen === c.seen);
+    if (state) return `when ${who} ${(base ? state.base : state.third).replace(/\{p\}/g, base ? "your" : "their")}`;
+    const [, how, key2] = /^(does|done):(.+)$/.exec(c.seen ?? "") ?? [];
+    const act = compulsionAct(key2);
+    if (!act) return `when ${who} does something`;
+    const [doer, whom] = how === "done" ? ["anyone", who] : [who, c.otherName === "@self" ? base ? "yourself" : "themselves" : other];
+    const own = whom === "you" ? "your" : /^(?:yourself|themselves)$/.test(whom) ? whom === "yourself" ? "your" : "their" : `${whom}'s`;
+    const words3 = how === "does" && base ? act.base : act.label;
+    return `when ${doer} ${/\byour\b/.test(words3) ? words3.replace(/\byour\b/, own) : words3.replace(/\byou\b/, c.actPart ? `${own} ${c.actPart}` : whom)}`;
+  }
+  var P, HANDS, IS, BACK, STATES, DONE_STATES, NOBODY, SUBJ, SELF, WHOM, PART, ANY, DEEDS, THEIR_STATE_PICKS, THEIR_WORN_PICKS, THEIR_DEED_PICKS;
+  var init_their_doings = __esm({
+    "src/their-doings.ts"() {
+      "use strict";
+      init_compulsion_acts();
+      init_body_parts();
+      P = "(?:my|his|her|their|its)";
+      HANDS = "(?:arms?|hands?|wrists?)";
+      IS = "(?:is|am|are|gets?|s)";
+      BACK = `behind ${P} back`;
+      STATES = [
+        { seen: "pose:kneel", re: `(?:kneels?(?: down)?|(?:drops?|falls?|sinks?|gets?|goes|go) (?:down )?(?:to|on|onto) ${P} knees|${IS} (?:kneeling|on ${P} knees))`, third: "kneels", base: "kneel" },
+        { seen: "pose:allfours", re: `(?:(?:gets?|goes|go|drops?|${IS}) (?:down )?on (?:all fours|${P} hands and knees)|crawls?)`, third: "gets on all fours", base: "get on all fours" },
+        { seen: "pose:stand", re: "(?:stands?(?: up)?|gets? up|rises?|is standing)", third: "stands up", base: "stand up" },
+        { seen: "pose:hogtied", re: `(?:${IS} hogtied)`, third: "is hogtied", base: "are hogtied" },
+        { seen: "pose:legs-spread", re: `(?:(?:spreads?|opens?|parts?) ${P} (?:legs|knees|thighs))`, third: "spreads {p} legs", base: "spread {p} legs" },
+        { seen: "pose:legs-closed", re: `(?:(?:closes?|crosses|cross) ${P} (?:legs|knees|thighs)|presses? ${P} legs together)`, third: "closes {p} legs", base: "close {p} legs" },
+        { seen: "pose:arms-back", re: `(?:(?:puts?|holds?|clasps?|crosses) ${P} ${HANDS} ${BACK})`, third: "puts {p} arms behind {p} back", base: "put {p} arms behind {p} back" },
+        { seen: "pose:arms-up", re: `(?:(?:raises?|lifts?) ${P} (?:arms|hands)|puts? ${P} ${HANDS} (?:up|over ${P} head|above ${P} head))`, third: "raises {p} arms", base: "raise {p} arms" },
+        { seen: "pose:arms-out", re: `(?:(?:holds?|spreads?|stretches) ${P} arms(?: out)?(?: wide)?)`, third: "holds {p} arms out", base: "hold {p} arms out" },
+        { seen: "pose:arms-down", re: `(?:(?:lowers?|drops?) ${P} ${HANDS}|puts? ${P} ${HANDS} down)`, third: "lowers {p} arms", base: "lower {p} arms" },
+        { seen: "orgasm", re: "(?:cums?|climax(?:es)?|orgasms?|(?:has|have) (?:an? |another )?(?:orgasm|climax)|comes?(?! (?:back|in|into|here|to|out|over|down|up|with|across|along|closer|near|and|online|on ?line|off|home|by|around|round)\\b))", third: "orgasms", base: "orgasm" },
+        { seen: "unworn:gagged", re: `(?:${IS} (?:ungagged|no longer gagged)|s gag (?:comes|is taken) off)`, third: "is ungagged", base: "are ungagged" },
+        { seen: "worn:gagged", re: `(?:${IS} gagged)`, third: "is gagged", base: "are gagged" },
+        { seen: "unworn:blind", re: `(?:can see again|s (?:blindfold|hood) (?:comes|is taken) off)`, third: "can see again", base: "can see again" },
+        { seen: "worn:blind", re: `(?:${IS} (?:blindfolded|hooded|blinded)|cannot see)`, third: "is blindfolded", base: "are blindfolded" },
+        { seen: "unworn:hands", re: `(?:${IS} (?:untied|unbound|uncuffed|set free|freed)|s (?:hands|arms|wrists) are (?:free|freed|untied))`, third: "is untied", base: "are untied" },
+        { seen: "worn:hands", re: `(?:${IS} (?:tied(?: up)?|bound(?: up)?|cuffed|restrained)|s (?:hands|arms|wrists) are (?:tied|bound|cuffed))`, third: "is tied up", base: "are tied up" },
+        { seen: "worn:leashed", re: `(?:${IS} (?:leashed|(?:put )?on a leash))`, third: "is leashed", base: "are leashed" },
+        { seen: "worn:caged", re: `(?:${IS} (?:caged|(?:put|locked) in (?:a|the) (?:cage|box|crate)))`, third: "is caged", base: "are caged" },
+        { seen: "worn:chaste", re: `(?:${IS} (?:locked |put )?in chastity)`, third: "is locked in chastity", base: "are locked in chastity" },
+        { seen: "worn:plugged", re: `(?:${IS} plugged)`, third: "is plugged", base: "are plugged" },
+        { seen: "worn:collar", re: `(?:${IS} collared)`, third: "is collared", base: "are collared" },
+        { seen: "cloth:off-top", re: `(?:takes? ${P} (?:top|shirt|blouse|dress|jacket|coat) off|takes? off ${P} (?:top|shirt|blouse|dress|jacket|coat))`, third: "takes {p} top off", base: "take {p} top off" },
+        { seen: "cloth:off-bra", re: `(?:takes? ${P} bra off|takes? off ${P} bra)`, third: "takes {p} bra off", base: "take {p} bra off" },
+        { seen: "cloth:off-panties", re: `(?:takes? ${P} (?:panties|underwear) off|takes? off ${P} (?:panties|underwear))`, third: "takes {p} panties off", base: "take {p} panties off" },
+        { seen: "cloth:undress", re: `(?:undress(?:es)?|strips?(?! (?:for|me|you|[a-z]+ (?:naked|bare))\\b)|${IS} (?:undressed|stripped)|takes? ${P} clothes off|takes? off ${P} clothes)(?: naked)?`, third: "undresses", base: "undress" },
+        { seen: "cloth:dress", re: `(?:${IS} dressed|dress(?:es)?(?: up)?|puts? ${P} clothes on|puts? on ${P} clothes)`, third: "gets dressed", base: "get dressed" }
+      ];
+      DONE_STATES = [
+        ["worn:gagged", "gags?"],
+        ["worn:blind", "(?:blindfolds?|hoods?)"],
+        ["unworn:hands", "(?:unties|untie|frees?|unbinds?)"],
+        ["worn:hands", "(?:ties|tie|binds?|cuffs?|restrains?)"],
+        ["worn:leashed", "leash(?:es)?"],
+        ["worn:collar", "collars?"],
+        ["worn:plugged", "plugs?"],
+        ["cloth:undress", "(?:undress(?:es)?|strips?)"]
+      ];
+      NOBODY = String.raw`(?!(?:you|your|yours|yourself|it|this|that|these|those|he|she|they|we|there|what|who|the|a|an|my|his|her|their|its|our|him|them|us|to|on|in|at|for|with|and|or|no|not|up|down|all|some|any|one|then|so)\b)`;
+      SUBJ = String.raw`(your (?:owner|lover)|${NOBODY}[a-z]+)`;
+      SELF = "(?:myself|himself|herself|themselves|themself|itself)";
+      WHOM = String.raw`(your (?:owner|lover)|(?!${SELF}\b)${NOBODY}[a-z]+)(?: else)?`;
+      PART = `(${Object.keys(BODY_PARTS).join("|")})`;
+      ANY = /^(?:anyone|anybody|someone|somebody|everyone|everybody)$/;
+      DEEDS = COMPULSION_ACTS.filter((a) => !a.items && !a.clothes && !a.pose && a.key !== "suck");
+      THEIR_STATE_PICKS = STATES.filter((s) => !/^(?:un)?worn:/.test(s.seen)).map((s) => s.base.replace(/\{p\}/g, "my"));
+      THEIR_WORN_PICKS = STATES.filter((s) => /^(?:un)?worn:/.test(s.seen)).map((s) => s.base.replace(/^are /, "am "));
+      THEIR_DEED_PICKS = DEEDS.map((a) => /\byour\b/.test(a.base) ? a.base.replace(/\byour\b/, "anyone's") : a.base.replace(/\byou\b/, "anyone"));
+    }
+  });
+
   // src/compulsion-kinds.ts
   function oftenWaitMs(t, rand = Math.random) {
     if (t.oftenMs) return t.oftenMs;
@@ -3221,6 +3453,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function oftenWords(c) {
     if (c.oftenMs) return `every ${describeSpan(c.oftenMs)}`;
     return c.oftenFew === "often" ? "every so often" : "every few minutes";
+  }
+  function doesMatches(t, activity, groups) {
+    if (!actMatches(t.act, activity)) return false;
+    if (t.watchName === SELF_WATCH && NO_TOUCH.test(activity)) return false;
+    return !t.actPart || groups.some((g) => (BODY_PARTS[t.actPart] ?? []).includes(g));
+  }
+  function doesOverlap(a, b) {
+    const A = compulsionAct(a.act)?.activities ?? [], B = compulsionAct(b.act)?.activities ?? [];
+    if (A.length && B.length && !A.some((x) => B.includes(x))) return false;
+    if (!a.actPart || !b.actPart) return true;
+    return (BODY_PARTS[a.actPart] ?? []).some((g) => (BODY_PARTS[b.actPart] ?? []).includes(g));
   }
   function saidWord(line, word) {
     const key2 = wordKey(word).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -3262,15 +3505,29 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function compulsionKind(kind) {
     return COMPULSION_KINDS.find((k) => k.kind === kind);
   }
+  function comesUp(t) {
+    if (t.nthTime) {
+      const n = (t.nthCount ?? 0) + 1;
+      if (n < t.nthTime) {
+        t.nthCount = n;
+        return false;
+      }
+      delete t.nthCount;
+    }
+    return !t.sometimes || Math.random() < SOMETIMES_CHANCE;
+  }
   function cleanCompulsion(t) {
     if (t.fireOn !== void 0 && !compulsionKind(t.fireOn)) delete t.fireOn;
+    if (t.sometimes !== void 0 && (t.sometimes !== true || !t.fireOn)) delete t.sometimes;
+    if (t.nthTime !== void 0 && !(t.fireOn && Number.isInteger(t.nthTime) && t.nthTime >= 2 && t.nthTime <= MAX_NTH)) delete t.nthTime;
+    if (t.nthCount !== void 0 && !(t.nthTime && Number.isInteger(t.nthCount) && t.nthCount > 0 && t.nthCount < t.nthTime)) delete t.nthCount;
     for (const { fields } of COMPULSION_KINDS) {
       for (const [field, ok] of Object.entries(fields)) {
         if (t[field] !== void 0 && !ok(t[field])) delete t[field];
       }
     }
   }
-  var kindOf, wornWas, wornFiredAt, WORN_REST_MS, MAX_WAKE_DELAY_MS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, OFTEN_MIN_MS, OFTEN_MAX_MS, OFTEN_RANGES, COND_OFTEN_NUM, COND_OFTEN_ONE, COND_OFTEN_FEW, COND_OFTEN_SO, COND_WAKE_NOW, COND_LOGIN, COND_BACK, WHO, COND_ARRIVE, COND_LEAVE, COND_SPEAK, COND_ACTS, UNTIL_REST, ENTER_VERB, COND_ENTER_ANY, COND_ENTER_NAMED, COND_ORGASM, COND_SAY, NOT_A_NAME, wordKey, roomKey, titled, MAX_OWN_WORDS, NOT_GESTURE, COND_EMOTE_OBJ, BARE_GESTURES, COND_EMOTE_BARE, EMOTE_FILLER, gestureWords, third, isPositive, WATCHED, pick, COMPULSION_KINDS, COMPULSION_STARTS;
+  var kindOf, wornWas, wornFiredAt, WORN_REST_MS, MAX_WAKE_DELAY_MS, COND_LEAD, EVERY_LEAD, WAKE_VERB, WAKE_LEAD, COND_WAKE_DELAY, OFTEN_MIN_MS, OFTEN_MAX_MS, OFTEN_RANGES, COND_OFTEN_NUM, COND_OFTEN_ONE, COND_OFTEN_FEW, COND_OFTEN_SO, COND_WAKE_NOW, COND_LOGIN, COND_BACK, WHO, COND_ARRIVE, COND_LEAVE, COND_SPEAK, NOT_NEXT, COND_ACTS, SELF_WATCH, DOES_ACTS, NO_TOUCH, PART_WORD, DOES_LEAD, WHOM2, STRAP_WORDS, COND_DOES, doing, doingTo, possessive, isPart, UNTIL_REST, ENTER_VERB, COND_ENTER_ANY, COND_ENTER_NAMED, COND_ORGASM, HER_BONDS, COND_STRUGGLE, COND_SAY, NOT_A_NAME, wordKey, roomKey, titled, MAX_OWN_WORDS, NOT_GESTURE, COND_EMOTE_OBJ, BARE_GESTURES, COND_EMOTE_BARE, EMOTE_FILLER, gestureWords, third, isPositive, WATCHED, pick, COMPULSION_KINDS, MAX_NTH, SOMETIMES_CHANCE, COMPULSION_STARTS;
   var init_compulsion_kinds = __esm({
     "src/compulsion-kinds.ts"() {
       "use strict";
@@ -3280,6 +3537,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_trigger_options();
       init_words();
       init_worn_states();
+      init_their_doings();
       kindOf = (def) => def;
       wornWas = /* @__PURE__ */ new Map();
       wornFiredAt = /* @__PURE__ */ new Map();
@@ -3312,17 +3570,50 @@ One of mods you are using is using an old version of SDK. It will work for now b
       COND_SPEAK = new RegExp(
         String.raw`\b${COND_LEAD} ${WHO} (?:speaks?|talks?|says (?:anything|something)|speaks? to you|talks? to you)\b|\b(?:when|as soon as) you hear ${WHO} s voice\b`
       );
+      NOT_NEXT = String.raw`(?<!\byou(?= (?:will|must|shall|should|are|cannot)\b))`;
       COND_ACTS = COMPULSION_ACTS.map((a) => ({
         key: a.key,
-        re: new RegExp(String.raw`\b${COND_LEAD} (?!you\b)${WHO} ${a.phrase ?? `${a.verb} ${a.object ?? DEFAULT_ACT_OBJECT}`}\b`),
+        re: new RegExp(String.raw`\b${COND_LEAD} (?!you\b)${WHO} ${a.phrase ?? `${a.verb} ${a.object ?? DEFAULT_ACT_OBJECT}`}\b${NOT_NEXT}`),
         anyone: a.anyonePhrase ? new RegExp(String.raw`\b${COND_LEAD} ${a.anyonePhrase}\b`) : null
       }));
+      SELF_WATCH = "@self";
+      DOES_ACTS = COMPULSION_ACTS.filter((a) => !a.items && !a.clothes && !a.pose);
+      NO_TOUCH = /^(?:MoanGag\w*|ChewItem|SpitOutGag|Struggle\w*|Nod|Wiggle|SipItem|EatItem|Whisper)$/;
+      PART_WORD = `(${Object.keys(BODY_PARTS).join("|")})`;
+      DOES_LEAD = String.raw`\b(?:(sometimes|occasionally) )?${COND_LEAD} you (?:(sometimes|occasionally) )?`;
+      WHOM2 = String.raw`(your (?:owner|lover)|(?!(?:your|yourself|my)\b)[a-z]+)(?: else)?`;
+      STRAP_WORDS = String.raw`(?:strap ?on|strap|dildo|cock|dick|penis)`;
+      COND_DOES = DOES_ACTS.map((a) => {
+        const re = (tail) => new RegExp(`${DOES_LEAD}(?:${a.verb}) ${tail}\\b`);
+        const strap = a.key === "suck";
+        return {
+          key: a.key,
+          self: strap ? null : re(String.raw`(?:yourself(?: on (?:the|your) ${PART_WORD})?|your (?:own )?${PART_WORD})`),
+          mine: re(strap ? `my ${STRAP_WORDS}` : "my ([a-z]+)"),
+          theirs: re(strap ? `${WHOM2} s ${STRAP_WORDS}` : `${WHOM2} s ([a-z]+)`),
+          plain: strap ? null : re(String.raw`${WHOM2}(?: on (?:the|their|his|her|my) ${PART_WORD})?`)
+        };
+      });
+      doing = (key2) => (compulsionAct(key2)?.base ?? "touch you").replace(/ you(?:r .*)?$/, "");
+      doingTo = (key2, whom) => key2 === "suck" ? `suck ${possessive(whom)} strap-on` : key2 === "pull" ? `pull ${possessive(whom)} hair` : `${doing(key2)} ${whom}`;
+      possessive = (whom) => whom === "you" ? "your" : `${whom}'s`;
+      isPart = (w) => !!w && !!BODY_PARTS[w];
       UNTIL_REST = String.raw`(?= you (?:will|must|shall|are|feel|cannot|can|have|need|may|get|go|kneel|sink|drop)\b|$)`;
       ENTER_VERB = String.raw`you (?:enter|come into|walk into|go into|step into|get into|arrive in|join)`;
       COND_ENTER_ANY = new RegExp(String.raw`\b${COND_LEAD} ${ENTER_VERB} (?:(?:a|any|the|another|a new|every|each) (?:chat )?rooms?|rooms)\b(?! (?:called|named)\b)`);
       COND_ENTER_NAMED = new RegExp(String.raw`\b${COND_LEAD} ${ENTER_VERB} (?:the room |a room )?(?:called |named )?([a-z0-9][a-z0-9 ]*?)${UNTIL_REST}`);
       COND_ORGASM = new RegExp(
         String.raw`\b${COND_LEAD} you (?:cum|climax|orgasm|have (?:an |your )?(?:orgasm|climax)|come(?! (?:back|in|into|here|to|out|over|down|up|with|across|along|closer|near|and|online|on ?line)\b))\b`
+      );
+      HER_BONDS = String.raw`(?:it|them|these|those|(?:your|the|my|these|those) (?:own )?(?:[a-z]+ )?(?:bonds?|bindings?|bondage|restraints?|ropes?|cuffs?|chains?|straps?|shackles?|manacles?|ties|knots|gag|collar|harness|corset|armbinder|straitjacket|belt|locks?|hood|blindfold|mask|mittens?|cage|stocks|cross|bed|frame|suit|box))`;
+      COND_STRUGGLE = new RegExp(
+        String.raw`\b${COND_LEAD} you (?:(?:start|begin|are|try) (?:to )?)?(?:` + [
+          String.raw`struggl(?:e|ing) to (?:get|break|be) (?:free|loose|out(?: of ${HER_BONDS})?)`,
+          String.raw`struggl(?:e|ing) to escape(?: ${HER_BONDS})?`,
+          String.raw`(?:struggl(?:e|ing)(?! to\b)|thrash(?:ing)?(?: (?:around|about))?)(?: (?:against|in|with|out of|from|at) (?:me|${HER_BONDS}))?`,
+          String.raw`(?:fight(?:ing)?(?: against)?|pull(?:ing)? (?:at|against)|test(?:ing)?|escap(?:e|ing)(?: from)?) ${HER_BONDS}`,
+          String.raw`(?<=try to )(?:escape|(?:get|break|wriggle|slip) (?:free|loose|out(?: of ${HER_BONDS}|(?! of\b)))|remove ${HER_BONDS}|(?:take|get) ${HER_BONDS} off)`
+        ].join("|") + String.raw`)\b`
       );
       COND_SAY = new RegExp(String.raw`\b${COND_LEAD} you (?:say|utter|use the words?|speak the words?) (?:the words? |the phrase )?([a-z0-9][a-z0-9 ]*?)${UNTIL_REST}`);
       NOT_A_NAME = /^(?:us|me|them|him|her|it|this|that|here|there|someone|anyone|something|anything|a word|words?|so|my name|nothing|you)$/;
@@ -3339,7 +3630,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       third = (v) => /[^aeiou]y$/.test(v) ? `${v.slice(0, -1)}ies` : /(?:sh|ch|x|z|s)$/.test(v) ? `${v}es` : `${v}s`;
       isPositive = (v) => typeof v === "number" && v > 0;
       WATCHED = { watchName: (v) => typeof v === "string", watchMember: (v) => typeof v === "number" };
-      pick = (from, lead, words2 = (a) => a.label) => from.map((a) => ({ label: words2(a), phrase: `${lead} ${words2(a)}, ` }));
+      pick = (from, lead, words3 = (a) => a.label) => from.map((a) => ({ label: words3(a), phrase: `${lead} ${words3(a)}, ` }));
       COMPULSION_KINDS = [
         kindOf({
           kind: "wake",
@@ -3451,11 +3742,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
           *read(text2) {
             yield* clause(COND_ENTER_ANY, text2, () => ({ room: "" }));
             yield* clause(COND_ENTER_NAMED, text2, (m) => {
-              const room = roomKey(m[1]);
-              return room && room.length <= MAX_OWN_WORDS && !NOT_A_NAME.test(room) ? { room } : null;
+              const room2 = roomKey(m[1]);
+              return room2 && room2.length <= MAX_OWN_WORDS && !NOT_A_NAME.test(room2) ? { room: room2 } : null;
             });
           },
-          keep: ({ room }) => room ? { roomName: room } : {},
+          keep: ({ room: room2 }) => room2 ? { roomName: room2 } : {},
           says: (c, { subject }) => `when ${subject} enter ${c.roomName ? `the room "${titled(c.roomName)}"` : "a room"}`,
           popup: [
             {
@@ -3467,7 +3758,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
             }
           ],
           own: true,
-          matches: (t, room) => !t.roomName || roomKey(room) === t.roomName
+          matches: (t, room2) => !t.roomName || roomKey(room2) === t.roomName
         }),
         kindOf({
           kind: "orgasm",
@@ -3487,6 +3778,24 @@ One of mods you are using is using an old version of SDK. It will work for now b
           own: true,
           // So "whenever you orgasm, cum for me" can't run on and on.
           restMs: 6e4
+        }),
+        kindOf({
+          kind: "struggle",
+          fields: {},
+          read: (text2) => clause(COND_STRUGGLE, text2, () => ({})),
+          keep: () => ({}),
+          says: (_c, { subject }) => `when ${subject} struggle`,
+          popup: [
+            {
+              id: "struggle",
+              label: "whenever you struggle, \u2026 (or thrash, or try to get something off)",
+              phrase: "whenever you struggle, ",
+              finish: "what they will do. Any way of struggling counts, lock picking too; not taking off what they simply can. About every 30 seconds while they keep at it",
+              sample: "whenever you struggle, you will kneel"
+            }
+          ],
+          own: true,
+          restMs: 15e3
         }),
         kindOf({
           kind: "say",
@@ -3532,7 +3841,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           read: (text2) => clause(COND_ARRIVE, text2, (m) => ({ who: m[1] })),
           keep: () => ({}),
           says: (_c, { who }) => `when ${who} comes in`,
-          popup: [{ id: "arrive", label: "when \u2026 comes in, \u2026", phrase: "when ", finish: "who (a name, anyone, your owner), then comes in, then what they will do", sample: "when Rei comes in, you will kneel" }],
+          popup: [{ id: "arrive", label: "when \u2026 comes in, \u2026", phrase: "when ", finish: "who (a name, anyone, your owner), then comes in, then what they will do", sample: "when Ivy comes in, you will kneel" }],
           person: true
         }),
         kindOf({
@@ -3568,9 +3877,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
             if (act?.pose && c.watchName === "*") {
               return `when ${subject === "they" ? act.pose.self.replace(/\byou\b/g, "they").replace(/\byour\b/g, "their") : act.pose.self}`;
             }
-            let words2 = act ? toDoer ? act.base : act.label : "does something to you";
-            if (c.actPart) words2 = words2.replace(/\byou$/, `your ${c.actPart}`);
-            return `when ${who} ${subject === "they" ? words2.replace(/\byou\b/, "them").replace(/\byour\b/, "their") : words2}`;
+            let words3 = act ? toDoer ? act.base : act.label : "does something to you";
+            if (c.actPart) words3 = words3.replace(/\byou$/, `your ${c.actPart}`);
+            return `when ${who} ${subject === "they" ? words3.replace(/\byou\b/, "them").replace(/\byour\b/, "their") : words3}`;
           },
           popup: [
             {
@@ -3580,6 +3889,22 @@ One of mods you are using is using an old version of SDK. It will work for now b
               finish: 'what they will do. Change "anyone" to a name or "I" if you like',
               sample: "when anyone kisses you, you will kneel",
               choices: pick(COMPULSION_ACTS.filter((a) => !a.items && !a.clothes && !a.pose), "when anyone")
+            },
+            {
+              id: "act-sometimes",
+              label: "sometimes when anyone \u2026 you, \u2026 (about 1 time in 3)",
+              phrase: "sometimes when anyone kisses you, ",
+              finish: 'what they will do. "Sometimes" goes in front of any of the others here too',
+              sample: "sometimes when anyone kisses you, you will kneel",
+              choices: pick(COMPULSION_ACTS.filter((a) => !a.items && !a.clothes && !a.pose), "sometimes when anyone")
+            },
+            {
+              id: "act-count",
+              label: "every third time anyone \u2026 you, \u2026 (it counts)",
+              phrase: "every third time anyone kisses you, ",
+              finish: 'what they will do. Any number: every other time, every 5th time. "The third time \u2026" does it once',
+              sample: "every third time anyone kisses you, you will kneel",
+              choices: pick(COMPULSION_ACTS.filter((a) => !a.items && !a.clothes && !a.pose), "every third time anyone")
             },
             // The items on a line of their own (v1.16.22, DW: "I don't see them in the window"; they
             // were at the end of the list above).
@@ -3628,6 +3953,67 @@ One of mods you are using is using an old version of SDK. It will work for now b
           // clicks fire it ten times.
           restMs: 15e3
         }),
+        // Something she does (v1.97.0). After "act": "whenever you pull your top off" is the clothes coming off.
+        kindOf({
+          kind: "does",
+          fields: { ...WATCHED, act: (v) => COMPULSION_ACT_KEYS.includes(v), actPart: (v) => typeof v === "string" && !!BODY_PARTS[v] },
+          *read(text2) {
+            for (const a of COND_DOES) {
+              for (const how of ["self", "mine", "theirs", "plain"]) {
+                const m = a[how]?.exec(text2);
+                if (!m) continue;
+                const sometimes = !!(m[1] || m[2]);
+                const whom = how === "self" ? "yourself" : how === "mine" ? "me" : m[3];
+                const part = how === "self" ? m[3] ?? m[4] : how === "mine" ? m[3] : m[4];
+                const act = how === "self" && a.key === "touch" && !part && /\btouch(?:es)? yourself\b/.test(m[0]) ? "any" : a.key;
+                yield {
+                  index: m.index,
+                  length: m[0].length,
+                  asks: { whom, act, ...isPart(part) ? { part } : {}, ...sometimes ? { sometimes: true } : {} },
+                  every: sometimes || EVERY_LEAD.test(m[0])
+                };
+              }
+            }
+          },
+          // "I love it when you kiss me" is talk.
+          startsLine: true,
+          keep: ({ act, part }) => ({ act, ...part ? { actPart: part } : {} }),
+          says: (c, { subject, who }) => {
+            const own = subject === "they" ? "their" : "your";
+            const act = c.act ?? "any";
+            const what = c.watchName === SELF_WATCH ? c.actPart ? `${act === "any" ? "touch" : doing(act)} ${own} ${c.actPart}` : `${act === "any" ? "touch" : doing(act)} ${subject === "they" ? "themselves" : "yourself"}` : c.actPart ? `${doing(act)} ${possessive(who)} ${c.actPart}` : act === "pull" ? `pull ${who}` : doingTo(act, who);
+            return `when ${subject} ${what}`;
+          },
+          popup: [
+            {
+              id: "does",
+              label: "whenever you \u2026 anyone, \u2026 (pick what they do to someone)",
+              phrase: "whenever you kiss anyone, ",
+              finish: 'what they will do. Change "anyone" to a name or "me" if you like. Only what they do themselves counts, never what ECHS makes them do',
+              sample: "whenever you kiss anyone, you will kneel",
+              choices: DOES_ACTS.map((a) => ({ label: doingTo(a.key, "anyone"), phrase: `whenever you ${doingTo(a.key, "anyone")}, ` }))
+            },
+            {
+              id: "does-sometimes",
+              label: "sometimes when you \u2026 anyone, \u2026 (about 1 time in 3)",
+              phrase: "sometimes when you kiss anyone, ",
+              finish: 'what they will do. Two "sometimes" and one "whenever" may wait for the same thing',
+              sample: "sometimes when you kiss anyone, you will kneel",
+              choices: DOES_ACTS.map((a) => ({ label: doingTo(a.key, "anyone"), phrase: `sometimes when you ${doingTo(a.key, "anyone")}, ` }))
+            },
+            {
+              id: "does-self",
+              label: "whenever you \u2026 yourself, \u2026 (pick what they do to themselves)",
+              phrase: "whenever you touch yourself, ",
+              finish: 'what they will do. Or a body part: "whenever you touch your breasts"',
+              sample: "whenever you touch yourself, you will kneel",
+              choices: ["touch yourself", "spank yourself", "slap yourself", "pinch yourself", "tickle yourself", "grope yourself", "kiss yourself", "lick yourself", "bite yourself", "pull your hair"].map((w) => ({ label: w, phrase: `whenever you ${w}, ` }))
+            }
+          ],
+          own: true,
+          // A run of clicks is one go, and one roll of the dice.
+          restMs: 15e3
+        }),
         // Something she has on, or that comes off (v1.82.0, worn-states.ts; DW job17 item 13). Asked every 5 s, as
         // the clock is: it goes off when the thing changes to what it waits for, from anyone, her own hands too.
         kindOf({
@@ -3673,14 +4059,62 @@ One of mods you are using is using an old version of SDK. It will work for now b
             wornFiredAt.set(t.key, now);
           }
         }),
+        // What someone else does (v1.102.0). After "act" (done to her) and "does" (done by her).
+        kindOf({
+          kind: "theirs",
+          fields: {
+            ...WATCHED,
+            seen: isSeen,
+            otherName: (v) => typeof v === "string" && !!v,
+            otherMember: (v) => typeof v === "number",
+            actPart: (v) => typeof v === "string" && !!BODY_PARTS[v]
+          },
+          *read(text2) {
+            for (const c of readTheirs(text2, COND_LEAD)) yield { ...c, every: EVERY_LEAD.test(text2.slice(c.index)) || void 0 };
+          },
+          // "I love it when Ivy kneels" is talk.
+          startsLine: true,
+          keep: ({ seen: seen5, part }) => ({ seen: seen5, ...part ? { actPart: part } : {} }),
+          says: (c, { who, toDoer, other }) => theirWords(c, who, toDoer, other ?? "anyone"),
+          popup: [
+            {
+              id: "theirs",
+              label: "whenever I kneel, \u2026 (or someone you name: a pose, undressing, an orgasm)",
+              phrase: "whenever I kneel, ",
+              finish: 'what they will do. Change "I" to a name or "your owner" ("whenever Ivy kneels"). It has to be someone in particular. At most once a minute',
+              sample: "whenever I kneel, you will kneel",
+              choices: THEIR_STATE_PICKS.map((w) => ({ label: `I ${w}`, phrase: `whenever I ${w}, ` }))
+            },
+            {
+              id: "theirs-worn",
+              label: "whenever I am gagged, \u2026 (or someone you name: tied up, collared, blindfolded\u2026)",
+              phrase: "whenever I am gagged, ",
+              finish: 'what they will do. Change "I am" to someone: "whenever Ivy is gagged"',
+              sample: "whenever I am gagged, you will kneel",
+              choices: THEIR_WORN_PICKS.map((w) => ({ label: `I ${w}`, phrase: `whenever I ${w}, ` }))
+            },
+            {
+              id: "theirs-does",
+              label: "whenever I kiss anyone, \u2026 (or someone you name, and what they do)",
+              phrase: "whenever I kiss anyone, ",
+              finish: 'what they will do. Any names: "whenever Ivy kisses Zed", "whenever anyone spanks Ivy". One of the two has to be someone in particular',
+              sample: "whenever I kiss anyone, you will kneel",
+              choices: THEIR_DEED_PICKS.map((w) => ({ label: `I ${w}`, phrase: `whenever I ${w}, ` }))
+            }
+          ],
+          person: true,
+          matches: (t, event, group) => seenMatches(t.seen, t.actPart, event, group),
+          // A long rest (DW): other people do things all the time.
+          restMs: 6e4
+        }),
         kindOf({
           kind: "emote",
           fields: { ...WATCHED, emote: (v) => typeof v === "string" && gestureWords(v).length > 0 && v.length <= 60 },
           *read(text2) {
             yield* clause(COND_EMOTE_OBJ, text2, (m) => ({ who: m[1], gesture: keptGesture(m[2], m[3], m[4]) }));
             yield* clause(COND_EMOTE_BARE, text2, (m) => {
-              const words2 = m[2].split(" ");
-              return { who: m[1], gesture: keptGesture(words2[0], words2[1] ?? "", words2[2] ?? "") };
+              const words3 = m[2].split(" ");
+              return { who: m[1], gesture: keptGesture(words3[0], words3[1] ?? "", words3[2] ?? "") };
             });
           },
           keep: ({ gesture }) => ({ emote: gesture }),
@@ -3703,8 +4137,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
           restMs: 15e3
         })
       ];
+      MAX_NTH = 99;
+      SOMETIMES_CHANCE = 1 / 3;
       COMPULSION_STARTS = {
-        hint: `Then the suggestion, then remember trigger. Once, unless you say it works every time (or start with "whenever"). "When anyone \u2026" can be: ${compulsionActList()}. Or a name instead of anyone.`,
+        hint: `Then the suggestion, then remember trigger. Once, unless you say it works every time (or start with "whenever"). Any of them can start with "sometimes" (about 1 time in 3), or count: "every third time anyone kisses you". "When anyone \u2026" can be: ${compulsionActList()}. Or a name instead of anyone.`,
         lines: COMPULSION_KINDS.flatMap((k) => k.popup)
       };
     }
@@ -3982,8 +4418,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
           setup: "standard"
         }),
         toggle({
-          // May a hypnotist make the subject act on SOMEONE ELSE in the room — "kiss Rei", "pinch
-          // Rei's nipples" (v0.84.0). Needs compelActivity as well. Its own consent because being
+          // May a hypnotist make the subject act on SOMEONE ELSE in the room — "kiss Ivy", "pinch
+          // Ivy's nipples" (v0.84.0). Needs compelActivity as well. Its own consent because being
           // made to act is not the same as being made to act on a stranger. Aiming at the hypnotist
           // ("kiss me") does NOT need this: they asked for it, and compelActivity already covers it
           // (DW, 2026-09-23). The TARGET's consent is BC's own — see handleTargetedActivityCommand.
@@ -3991,7 +4427,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           tab: "Permissions",
           heading: "Touch & arousal",
           label: "Made to Touch Others",
-          tip: 'Lets them aim those commands at someone else in the room ("kiss Rei"). Not needed for the hypnotist themselves.',
+          tip: 'Lets them aim those commands at someone else in the room ("kiss Ivy"). Not needed for the hypnotist themselves.',
           needs: "compelActivity",
           setup: "standard"
         }),
@@ -4056,6 +4492,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           key: "blockOOC",
           tab: "Trance Defaults",
           label: "Silence OOC too (text in parentheses)",
+          under: true,
           setup: "leave"
         }),
         toggle({
@@ -4114,6 +4551,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           key: "hideBondageSight",
           tab: "Awareness",
           label: "...and hide the bondage on your own screen",
+          under: true,
           setup: "leave"
         }),
         toggle({
@@ -4417,16 +4855,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const s = Math.round(Math.min(Math.max(ms, 1e3), MAX_ROUTINE_WAIT_MS) / 1e3);
     return s % 60 === 0 ? `wait ${s / 60} minute${s === 60 ? "" : "s"}` : `wait ${s} seconds`;
   }
-  function trimRoutine(lines2) {
-    const out = lines2.slice(0, MAX_ROUTINE_LINES);
+  function trimRoutine(lines4) {
+    const out = lines4.slice(0, MAX_ROUTINE_LINES);
     while (out.length && readWait(out[0]) !== null) out.shift();
     while (out.length && readWait(out[out.length - 1]) !== null) out.pop();
     return out;
   }
-  function routineGaps(lines2) {
+  function routineGaps(lines4) {
     const out = [];
     let wait = 0;
-    for (const l of lines2) {
+    for (const l of lines4) {
       const w = readWait(l);
       if (w !== null) {
         wait += w;
@@ -4438,8 +4876,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return out;
   }
-  function spokenCount(lines2) {
-    return lines2.filter((l) => readWait(l) === null).length;
+  function spokenCount(lines4) {
+    return lines4.filter((l) => readWait(l) === null).length;
   }
   var ROUTINE_LINE_GAP_MS, MAX_ROUTINE_WAIT_MS, MAX_ROUTINE_LINES, NUMBER_WORDS2, WAIT_LINE;
   var init_routine = __esm({
@@ -4509,8 +4947,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function noteConversation(sender, senderName, directed) {
     if (!sender || typeof Player?.MemberNumber !== "number" || sender === Player.MemberNumber) return;
     const now = Date.now();
-    const last = lastCounted.get(sender) ?? 0;
-    if (now - last < RATE_LIMIT_MS) return;
+    const last2 = lastCounted.get(sender) ?? 0;
+    if (now - last2 < RATE_LIMIT_MS) return;
     lastCounted.set(sender, now);
     const gain = directed ? DIRECTED_MULTIPLIER : 1;
     const entry = addInteractions(sender, senderName, gain, roomCharacter(sender)?.Name, directed);
@@ -4547,8 +4985,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return displayNameOf(roomCharacter(memberId));
   }
   function trustEntryLabel(t) {
-    const name = trustNameFor(t.memberId) || t.memberName || "";
-    return name && !/^#\d+$/.test(name) ? `${name} (#${t.memberId})` : `#${t.memberId}`;
+    const name2 = trustNameFor(t.memberId) || t.memberName || "";
+    return name2 && !/^#\d+$/.test(name2) ? `${name2} (#${t.memberId})` : `#${t.memberId}`;
   }
   function relationshipWith(memberId) {
     const override = getRelationshipOverride(memberId);
@@ -4695,17 +5133,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function describeStanceSettings(memberId) {
     const label = (list, key2) => list.find((r) => r.key === key2)?.label ?? key2;
-    const lines2 = [];
+    const lines4 = [];
     if (getToyMode()) {
-      lines2.push(
+      lines4.push(
         `  toy mode: on for ${label(TOY_SCOPES, getToyScope()).toLowerCase()} \u2014 ` + (toyModeFor(memberId) ? `they would put you under, no roll, after your ${getInductionSeconds()}s induction` : "not for them")
       );
     }
-    if (getDefaultStance() !== "prompt") lines2.push(`  your auto-answer: ${label(DEFAULT_STANCES, getDefaultStance())}`);
+    if (getDefaultStance() !== "prompt") lines4.push(`  your auto-answer: ${label(DEFAULT_STANCES, getDefaultStance())}`);
     if (getToyMode() || getDefaultStance() !== "prompt") {
-      lines2.push(`  when you are away: ${label(AWAY_STANCES, getAwayStance())} (${isAway() ? "you count as away now" : `idle ${idleMinutes()} min of 10`})`);
+      lines4.push(`  when you are away: ${label(AWAY_STANCES, getAwayStance())} (${isAway() ? "you count as away now" : `idle ${idleMinutes()} min of 10`})`);
     }
-    return lines2;
+    return lines4;
   }
   var init_session_answers = __esm({
     "src/session-answers.ts"() {
@@ -4820,108 +5258,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
-  // src/notify.ts
-  function setRoomVoice(fn) {
-    roomVoice = fn;
-  }
-  function plainText(text2) {
-    return String(text2).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  }
-  function tellPlayer(message) {
-    printLine(plainText(message));
-  }
-  function tellPlayerWithLink(message, url, words2) {
-    printLine(`${plainText(message)} <a href="${plainText(url).replace(/"/g, "&quot;")}" target="_blank" rel="noopener">${plainText(words2)}</a>`);
-  }
-  function printLine(html) {
-    if (typeof ChatRoomSendLocal !== "function") return;
-    if (waiting.length || chatLogMissing()) {
-      waiting.push(html);
-      waitForChatLog();
-      return;
-    }
-    ChatRoomSendLocal(`[${html}]`);
-  }
-  function chatLogMissing() {
-    return typeof document !== "undefined" && typeof ServerPlayerIsInChatRoom === "function" && ServerPlayerIsInChatRoom() && !document.getElementById("TextAreaChatLog");
-  }
-  function waitForChatLog() {
-    if (waitingSince) return;
-    waitingSince = Date.now();
-    const poll = setInterval(() => {
-      const ready = !!document.getElementById("TextAreaChatLog");
-      if (!ready && Date.now() - waitingSince < CHAT_LOG_GIVE_UP_MS) return;
-      clearInterval(poll);
-      waitingSince = 0;
-      const lines2 = waiting.splice(0);
-      if (ready) for (const line of lines2) ChatRoomSendLocal(`[${line}]`);
-    }, CHAT_LOG_POLL_MS);
-  }
-  function tellRoom(message) {
-    if (!roomVoice()) return false;
-    if (typeof ChatRoomSendEmote !== "function" || typeof ServerPlayerIsInChatRoom !== "function") return false;
-    if (!ServerPlayerIsInChatRoom()) return false;
-    noteRoomLine(message);
-    try {
-      ChatRoomSendEmote(`**${message}`);
-      return true;
-    } catch (err) {
-      warn("could not emote to the room:", err);
-      return false;
-    }
-  }
-  function noteRoomLine(message) {
-    const now = Date.now();
-    while (pendingLines.length && (now - pendingLines[0].at > PENDING_MS2 || pendingLines.length > 20)) pendingLines.shift();
-    pendingLines.push({ line: `**${message}`.trim(), at: now });
-  }
-  function fixRoomLine(content) {
-    if (typeof content !== "string") return content;
-    const i = pendingLines.findIndex((p) => p.line === content.trim() || p.line.slice(1) === content.trim());
-    if (i < 0) return content;
-    pendingLines.splice(i, 1);
-    if (!content.startsWith("**")) return content;
-    log("room line: another add-on skipped BC's star strip; took the extra '*' off");
-    return content.slice(1);
-  }
-  function installRoomLineGuard(modApi2) {
-    modApi2.hookFunction("ServerSend", 1e3, (args, next) => {
-      const [type, data] = args;
-      if (type !== "ChatRoomChat" || data?.Type !== "Emote" || typeof data?.Content !== "string") return next(args);
-      const fixed = fixRoomLine(data.Content);
-      return fixed === data.Content ? next(args) : next([type, { ...data, Content: fixed }]);
-    });
-  }
-  function pronouns() {
-    const name = typeof Player?.GetPronouns === "function" ? Player.GetPronouns() : void 0;
-    return PRONOUNS[name] ?? PRONOUNS.TheyThem;
-  }
-  function fillTokens(template) {
-    const p = pronouns();
-    return template.replace(/\{name\}/g, displayNameOf(Player) || "Someone").replace(/\{their\}/g, p.their).replace(/\{them\}/g, p.them).replace(/\{themselves\}/g, p.themselves);
-  }
-  var roomVoice, waiting, waitingSince, CHAT_LOG_POLL_MS, CHAT_LOG_GIVE_UP_MS, pendingLines, PENDING_MS2, PRONOUNS;
-  var init_notify = __esm({
-    "src/notify.ts"() {
-      "use strict";
-      init_log();
-      init_names();
-      roomVoice = () => true;
-      waiting = [];
-      waitingSince = 0;
-      CHAT_LOG_POLL_MS = 250;
-      CHAT_LOG_GIVE_UP_MS = 6e4;
-      pendingLines = [];
-      PENDING_MS2 = 1e4;
-      PRONOUNS = {
-        SheHer: { their: "her", them: "her", themselves: "herself" },
-        HeHim: { their: "his", them: "him", themselves: "himself" },
-        TheyThem: { their: "their", them: "them", themselves: "themselves" },
-        ItIt: { their: "its", them: "it", themselves: "itself" }
-      };
-    }
-  });
-
   // src/ask.ts
   function askOpen() {
     return pending2 !== null;
@@ -4954,6 +5290,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return;
     }
     pending2.countdown.textContent = `No answer in ${secondsLeft(now)} s declines.`;
+  }
+  function answerAsk(answer) {
+    finish(answer);
   }
   function askPlayer(opts) {
     if (pending2 || typeof document === "undefined" || !document.body) return null;
@@ -5149,8 +5488,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function announce(key2) {
     tellPlayer(flavor(key2));
-    const seen4 = publicFlavor(key2);
-    if (seen4) tellRoom(seen4);
+    const seen5 = publicFlavor(key2);
+    if (seen5) tellRoom(seen5);
   }
   function announceOthersFade(kind) {
     tellPlayer(
@@ -5962,11 +6301,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       key = t.key;
     }
     if (before == null || by == null) return;
-    const me4 = Player?.MemberNumber;
+    const me5 = Player?.MemberNumber;
     for (const group of Object.keys(before)) if (!(group in now)) added.delete(group);
     for (const group of Object.keys(now)) {
       if (before[group] === now[group]) continue;
-      if (by === t.hypnotist || by === me4) {
+      if (by === t.hypnotist || by === me5) {
         added.set(group, now[group]);
         log(`session items: ${now[group]} on ${group} by ${by}`);
       } else added.delete(group);
@@ -6405,10 +6744,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function isSpeechBlocked() {
     return speechBlocked;
   }
-  function withForcedSpeech(send) {
+  function withForcedSpeech(send2) {
     forcedSpeaking = true;
     try {
-      return send();
+      return send2();
     } finally {
       forcedSpeaking = false;
     }
@@ -6738,15 +7077,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (resyncPending) return;
     resyncPending = true;
     const wait = Math.max(0, lastResync + RESYNC_GAP_MS - Date.now());
-    const send = () => {
+    const send2 = () => {
       resyncPending = false;
       lastResync = Date.now();
       if (!isHeldFully() || typeof ServerPlayerIsInChatRoom !== "function" || !ServerPlayerIsInChatRoom()) return;
       ServerSend("ChatRoomCharacterPoseUpdate", { Pose: Player.ActivePose });
       log("held fully: re-sent her pose after refusing someone else's change");
     };
-    if (wait === 0) Promise.resolve().then(send);
-    else setTimeout(send, wait);
+    if (wait === 0) Promise.resolve().then(send2);
+    else setTimeout(send2, wait);
   }
   function othersRefused(resync, asked) {
     const list = Array.isArray(asked) ? [...asked] : typeof asked === "string" ? [asked] : [];
@@ -7114,7 +7453,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         // v1.16.5 (DW 2026-11-22): BC's own movements. Wiggle is BC's self-only "wiggle" on most of the
         // body (R134 Female3DCG TargetSelf); "wiggle your hips", "shake your breasts", "sway your hips".
         { activity: "Wiggle", order: [{ re: /\b(?:wiggle|wriggle|shake|sway|jiggle|bounce|shimmy)\b/, adjacent: true, selfOnly: true }] },
-        // A hand over the mouth: hers or someone else's. "hand gag Rei" needs no part; "cover" does.
+        // A hand over the mouth: hers or someone else's. "hand gag Ivy" needs no part; "cover" does.
         {
           activity: "HandGag",
           order: [
@@ -7164,7 +7503,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         },
         // A polite kiss: hands, feet, lips. "kiss my hand" stays an ordinary kiss.
         { activity: "PoliteKiss", order: [{ re: /\b(?:peck|politely kiss)\b/, parts: ["hand", "hands", "feet", "toes", "lips", "mouth"], defaultPart: "hand" }], say: "kiss", limit: "kiss" },
-        // v1.16.17 (DW, from a player's suggestion): "Missy, fuck me", "fuck Rei's ass", "fuck me hard".
+        // v1.16.17 (DW, from a player's suggestion): "Missy, fuck me", "fuck Ivy's ass", "fuck me hard".
         // BC's PenetrateSlow, swapped for PenetrateFast when the line says hard/rough/fast (see
         // matchTargetedActivityCommand). R134 Female3DCG: Needs-PenetrateItem (a strap-on or other worn
         // item that allows it), the target's zone naked and empty, mouth open; no UseHands, so a worn
@@ -7542,14 +7881,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function wornGarments() {
     const order = UNDRESS_ORDER;
-    const seen4 = /* @__PURE__ */ new Set();
+    const seen5 = /* @__PURE__ */ new Set();
     const worn = [];
     for (const item2 of Array.isArray(Player?.Appearance) ? Player.Appearance : []) {
       const group = item2?.Asset?.Group?.Name;
-      if (typeof group !== "string" || seen4.has(group)) continue;
+      if (typeof group !== "string" || seen5.has(group)) continue;
       const slot = slotOf(group);
       if (!slot) continue;
-      seen4.add(group);
+      seen5.add(group);
       worn.push({ group, rank: order.indexOf(slot), copy: slot !== group });
     }
     return worn.sort((a, b) => a.rank - b.rank || Number(a.copy) - Number(b.copy)).map((w) => w.group);
@@ -7745,9 +8084,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     target.AssetFamily = Player?.AssetFamily ?? "Female3DCG";
     target.ActivePose = hiding ? drawnPoses2() : Player?.ActivePose ?? [];
     if (seeingOn() || hiding && !frozen) {
-      const live2 = (Player?.Appearance ?? []).filter((i) => !strippedAway(i) && !(hiding && isRestraint(i)));
-      const taken = new Set(live2.map((i) => i?.Asset?.Group?.Name));
-      target.Appearance = [...live2, ...ghostItems.filter((g) => !taken.has(g?.Asset?.Group?.Name))];
+      const live3 = (Player?.Appearance ?? []).filter((i) => !strippedAway(i) && !(hiding && isRestraint(i)));
+      const taken = new Set(live3.map((i) => i?.Asset?.Group?.Name));
+      target.Appearance = [...live3, ...ghostItems.filter((g) => !taken.has(g?.Asset?.Group?.Name))];
       CharacterRefresh(target, false, false);
       lastSignature = liveSignature();
       return;
@@ -8036,6 +8375,31 @@ One of mods you are using is using an old version of SDK. It will work for now b
       Callback: (data, _sender, msg, metadata) => veilFilter(data, msg, onVeiled, metadata)
     });
   }
+  function passSetupLine(data, pass) {
+    if (!setupFilterOn) return false;
+    setupLines.add(data);
+    const before = setupSender;
+    setupSender = data.Sender;
+    try {
+      pass();
+    } finally {
+      setupSender = before;
+    }
+    return true;
+  }
+  function setupFilter(data, msg, metadata) {
+    if (data && setupSender !== null && data.Sender === setupSender) setupLines.add(data);
+    return hideLine(setupLines, data, msg, metadata, () => log("hid trigger setup line from the subject"));
+  }
+  function installSetupFilter() {
+    if (typeof ChatRoomRegisterMessageHandler !== "function") return;
+    ChatRoomRegisterMessageHandler({
+      Description: "HypnosisAddon: trigger setup she asked not to see (before the chat log)",
+      Priority: 88,
+      Callback: (data, _sender, msg, metadata) => setupFilter(data, msg, metadata)
+    });
+    setupFilterOn = true;
+  }
   function setHearing(mode) {
     hearing = mode;
   }
@@ -8052,21 +8416,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function oocOnly(text2) {
     const spans = [];
     let depth = 0;
-    let current4 = "";
+    let current5 = "";
     for (const ch of String(text2 ?? "")) {
       if (ch === "(") {
-        if (depth === 0) current4 = "";
+        if (depth === 0) current5 = "";
         depth++;
-        current4 += ch;
+        current5 += ch;
       } else if (ch === ")" && depth > 0) {
-        current4 += ch;
+        current5 += ch;
         depth--;
-        if (depth === 0) spans.push(current4);
+        if (depth === 0) spans.push(current5);
       } else if (depth > 0) {
-        current4 += ch;
+        current5 += ch;
       }
     }
-    if (depth > 0 && current4.length > 1) spans.push(current4);
+    if (depth > 0 && current5.length > 1) spans.push(current5);
     return spans.join(" ").trim();
   }
   function installHearingFilter(onHidden) {
@@ -8192,7 +8556,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     log("numbness handler registered at priority 205");
   }
-  var active2, numb, veiledFrom, veiled, hearing, unheard, OTHERS_FADE_GAP_MS, lastOthersFade, ACTION_TAGS, settingPrefixes, AROUSAL_HANDLER;
+  var active2, numb, veiledFrom, veiled, setupLines, setupSender, setupFilterOn, hearing, unheard, OTHERS_FADE_GAP_MS, lastOthersFade, ACTION_TAGS, settingPrefixes, AROUSAL_HANDLER;
   var init_suppression = __esm({
     "src/suppression.ts"() {
       "use strict";
@@ -8202,6 +8566,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       numb = false;
       veiledFrom = null;
       veiled = /* @__PURE__ */ new WeakSet();
+      setupLines = /* @__PURE__ */ new WeakSet();
+      setupSender = null;
+      setupFilterOn = false;
       hearing = null;
       unheard = /* @__PURE__ */ new WeakSet();
       OTHERS_FADE_GAP_MS = 6e4;
@@ -8232,6 +8599,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function setOthersTouchBlocked(on2) {
     blockOthers = on2;
+  }
+  function othersTouchBlocked() {
+    return blockOthers;
   }
   function clearSelfTouchBlocks() {
     blockedGroups.clear();
@@ -8275,6 +8645,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return names;
   }
+  function onOwnActivity(fn) {
+    ownActListener = fn;
+  }
   function installSelfTouch(modApi2) {
     modApi2.hookFunction(
       "ActivityRun",
@@ -8300,8 +8673,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
               announce("selftouch-blocked");
               return void 0;
             }
-            for (const name of groupNamesFor(targetGroup)) {
-              const word = blockedGroups.get(name);
+            for (const name2 of groupNamesFor(targetGroup)) {
+              const word = blockedGroups.get(name2);
               if (word) {
                 announceBodyPart(word);
                 return void 0;
@@ -8311,7 +8684,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
         } catch (err) {
           warn("self-touch check failed:", err);
         }
-        return next(args);
+        const result = next(args);
+        try {
+          const [actor, acted, targetGroup, itemActivity] = args;
+          const name2 = itemActivity?.Activity?.Name;
+          if (actor?.IsPlayer?.() && acted && name2 && args[4] !== false) ownActListener?.(acted, String(name2), groupNamesFor(targetGroup));
+        } catch (err) {
+          warn("own activity check failed:", err);
+        }
+        return result;
       })
     );
     log("self-touch hook installed on ActivityRun");
@@ -8354,7 +8735,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       })
     );
   }
-  var blockedGroups, blockAllSelfTouch, blockOthers, commandInProgress, ITEM_NOTICE_GAP_MS, lastItemNotice;
+  var blockedGroups, blockAllSelfTouch, blockOthers, commandInProgress, ITEM_NOTICE_GAP_MS, lastItemNotice, ownActListener;
   var init_selftouch = __esm({
     "src/selftouch.ts"() {
       "use strict";
@@ -8370,6 +8751,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       commandInProgress = false;
       ITEM_NOTICE_GAP_MS = 1e4;
       lastItemNotice = 0;
+      ownActListener = null;
     }
   });
 
@@ -8796,7 +9178,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.96.4", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.109.3", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -8851,7 +9233,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.96.4", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.109.3", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -8883,12 +9265,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       MainCanvas.restore();
     }
   }
-  function hook(modApi2, name, priority, fn) {
+  function hook(modApi2, name2, priority, fn) {
     try {
-      modApi2.hookFunction(name, priority, fn);
-      diag.hooked.push(name);
+      modApi2.hookFunction(name2, priority, fn);
+      diag.hooked.push(name2);
     } catch (err) {
-      diag.hookFailed.push(`${name}: ${String(err?.message ?? err).slice(0, 120)}`);
+      diag.hookFailed.push(`${name2}: ${String(err?.message ?? err).slice(0, 120)}`);
     }
   }
   function bctHoverOnly() {
@@ -8899,22 +9281,22 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   }
   function describeIcons() {
-    const lines2 = [];
-    lines2.push(`ECHS icons: hooked ${diag.hooked.join(", ") || "nothing"}${diag.hookFailed.length ? `; FAILED ${diag.hookFailed.join("; ")}` : ""}.`);
-    lines2.push(`Drawn ${diag.drawn} times in ${diag.calls} calls since the page loaded.${diag.calls === 0 ? " BC (or another add-on) never asked us to draw: tell DW which add-ons you run." : ""}`);
-    if (diag.lastError) lines2.push(`Last drawing error, ${Math.round((Date.now() - diag.lastErrorAt) / 1e3)}s ago: ${diag.lastError}`);
-    if (diag.lastSkip) lines2.push(`Not drawn because ${diag.lastSkip}.`);
-    if (bctHoverOnly()) lines2.push("BCT is set to show icons only on hover, so the spiral shows only while your mouse is over the top of a character. That setting is in BCT's own settings.");
-    lines2.push(
+    const lines4 = [];
+    lines4.push(`ECHS icons: hooked ${diag.hooked.join(", ") || "nothing"}${diag.hookFailed.length ? `; FAILED ${diag.hookFailed.join("; ")}` : ""}.`);
+    lines4.push(`Drawn ${diag.drawn} times in ${diag.calls} calls since the page loaded.${diag.calls === 0 ? " BC (or another add-on) never asked us to draw: tell DW which add-ons you run." : ""}`);
+    if (diag.lastError) lines4.push(`Last drawing error, ${Math.round((Date.now() - diag.lastErrorAt) / 1e3)}s ago: ${diag.lastError}`);
+    if (diag.lastSkip) lines4.push(`Not drawn because ${diag.lastSkip}.`);
+    if (bctHoverOnly()) lines4.push("BCT is set to show icons only on hover, so the spiral shows only while your mouse is over the top of a character. That setting is in BCT's own settings.");
+    lines4.push(
       `Yours shows to others: ${getFeatures().showEchsIcon !== false ? "yes" : "no"}. Where you see them: ${getEchsIconSpot()}. BC icons shown: ${typeof ChatRoomHideIconState === "number" ? ChatRoomHideIconState === 0 ? "yes" : `no (state ${ChatRoomHideIconState})` : "unknown"}. Game ${typeof GameVersion === "string" ? GameVersion : "?"}.`
     );
     const here = Array.isArray(ChatRoomCharacter) ? ChatRoomCharacter.filter((c) => c?.MemberNumber !== me()) : [];
-    if (!here.length) lines2.push("Nobody else is in the room.");
+    if (!here.length) lines4.push("Nobody else is in the room.");
     for (const c of here) {
       const p = peers.get(c.MemberNumber);
-      lines2.push(`  ${displayNameOf(c)} (#${c.MemberNumber}): ${p ? `ECHS ${p.version ? `v${p.version}` : "(older)"}${p.show ? "" : ", chose to hide it"}` : "not heard from (no ECHS, or not answered yet)"}`);
+      lines4.push(`  ${displayNameOf(c)} (#${c.MemberNumber}): ${p ? `ECHS ${p.version ? `v${p.version}` : "(older)"}${p.show ? "" : ", chose to hide it"}` : "not heard from (no ECHS, or not answered yet)"}`);
     }
-    return lines2;
+    return lines4;
   }
   function installBadge(modApi2) {
     hook(modApi2, "ChatRoomSync", 10, (args, next) => {
@@ -9172,13 +9554,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function isHeldInThisRoom() {
     return heldRoom !== null && heldRoom === currentRoom();
   }
-  function applyStay(room = currentRoom()) {
-    if (!room) {
+  function applyStay(room2 = currentRoom()) {
+    if (!room2) {
       log("stay: not applied, not in a room");
       return false;
     }
-    heldRoom = room;
-    log(`stay: held in "${room}"`);
+    heldRoom = room2;
+    log(`stay: held in "${room2}"`);
     return true;
   }
   function releaseStay() {
@@ -9283,25 +9665,25 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function isHiddenFromHer(C) {
     if (!active3 || !C) return false;
-    const me4 = playerNumber();
-    return C.MemberNumber != null && C.MemberNumber !== me4;
+    const me5 = playerNumber();
+    return C.MemberNumber != null && C.MemberNumber !== me5;
   }
   function isOOC(text2) {
     return typeof text2 === "string" && text2.trim().startsWith("(");
   }
   function anonymiseLine(div, data) {
     if (!active3 || !div || !data) return;
-    const me4 = playerNumber();
+    const me5 = playerNumber();
     const type = data.Type;
     if (type === "Chat" || type === "Emote" || type === "Action" || type === "Activity") {
-      if (data.Sender === me4) return;
+      if (data.Sender === me5) return;
     } else if (type === "Whisper") {
-      if (data.Sender === me4 && data.Target == null) return;
+      if (data.Sender === me5 && data.Target == null) return;
     } else {
       return;
     }
     if ((type === "Chat" || type === "Whisper") && isOOC(data.Content)) return;
-    const label = labelFor(data.Sender === me4 ? data.Target : data.Sender);
+    const label = labelFor(data.Sender === me5 ? data.Target : data.Sender);
     div.classList?.add(ANON_CLASS);
     div.echsLabel = label;
     div.style?.removeProperty?.("--label-color");
@@ -9337,11 +9719,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   }
   function installAnonymous(modApi2) {
-    const hook2 = (name, fn) => {
+    const hook2 = (name2, fn) => {
       try {
-        modApi2.hookFunction(name, 10, fn);
+        modApi2.hookFunction(name2, 10, fn);
       } catch (err) {
-        log(`anonymous: ${name} is not in this BC version, skipped (${err instanceof Error ? err.message : err})`);
+        log(`anonymous: ${name2} is not in this BC version, skipped (${err instanceof Error ? err.message : err})`);
       }
     };
     hook2("ChatRoomHideIdentity", (args, next) => {
@@ -9412,15 +9794,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return div;
     });
     hook2("ChatRoomMessageGetReplyName", (args, next) => {
-      const name = next(args);
-      if (!active3) return name;
+      const name2 = next(args);
+      if (!active3) return name2;
       try {
         const quoted = typeof ChatRoomMessageGetById === "function" ? ChatRoomMessageGetById(args[0]) : null;
         if (quoted?.classList?.contains(ANON_CLASS)) return quoted.echsLabel ?? SOMEONE;
       } catch (err) {
         warn("anonymous: reply name failed:", err);
       }
-      return name;
+      return name2;
     });
     hook2("DrawCharacterName", (args, next) => asLabel(args, next));
     hook2("InformationSheetLoadCharacter", (args, next) => {
@@ -9649,8 +10031,29 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function isSelfReferential(text2) {
     return /^(i|we)\b/.test(text2) && !/\byou\b/.test(text2);
   }
+  function wordsOfName(name2) {
+    const words3 = String(name2 ?? "").match(/[\p{L}\p{N}]+/gu) ?? [];
+    return words3.length > 1 ? new RegExp(String.raw`(?<![\p{L}\p{N}])${words3.join(String.raw`[ '’._-]+`)}(?![\p{L}\p{N}])`, "giu") : null;
+  }
+  function withoutLongerNames(content, names) {
+    if (typeof ChatRoomCharacter === "undefined" || !Array.isArray(ChatRoomCharacter)) return content;
+    const short = names.map((n) => normalize(String(n ?? ""))).filter(Boolean);
+    let out = content;
+    for (const c of ChatRoomCharacter) {
+      for (const name2 of [c?.Name, c?.Nickname]) {
+        const long = normalize(String(name2 ?? ""));
+        if (!long.includes(" ") || short.includes(long) || !short.some((n) => ` ${long} `.includes(` ${n} `))) continue;
+        const re = wordsOfName(name2);
+        if (re) out = out.replace(re, " ");
+      }
+    }
+    return out;
+  }
+  function withoutQuestions(content) {
+    return content.replace(/[‘’ʼ]/g, "'").replace(ASKED2, " ").replace(IF_CLAUSE, " ");
+  }
   function mentionsAnyName(content, names) {
-    const text2 = normalize(content);
+    const text2 = normalize(withoutLongerNames(content, names));
     const cleaned = names.map((n) => normalize(String(n ?? ""))).filter((n) => n.length > 0);
     if (cleaned.length === 0) return false;
     return cleaned.some((n) => new RegExp(`\\b${escapeRegExp(n)}\\b`).test(text2));
@@ -9664,7 +10067,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!names.length || mentionsAnyName(inCharacter3, names)) return inCharacter3;
     return `${names[0]}, ${inCharacter3}`;
   }
-  var landingHeardAt, lastRaw, lastNormal, NOT_HERS, bare, SAY_TIME_WORDS, TRIGGER_STEP_BASE_MS, TRIGGER_STEP_JITTER_MS;
+  var landingHeardAt, lastRaw, lastNormal, NOT_HERS, bare, ASKED2, IF_CLAUSE, SAY_TIME_WORDS, TRIGGER_STEP_BASE_MS, TRIGGER_STEP_JITTER_MS;
   var init_voice_common = __esm({
     "src/voice-common.ts"() {
       "use strict";
@@ -9677,6 +10080,20 @@ One of mods you are using is using an old version of SDK. It will work for now b
       lastNormal = "";
       NOT_HERS = String.raw`(?<!\b(?:i|we|a|an|your|my|her|his|their|me|us|them|him|that|the) )`;
       bare = (word) => new RegExp(String.raw`${NOT_HERS}\b${word}\b`);
+      ASKED2 = new RegExp(
+        String.raw`\b(?:` + [
+          String.raw`(?:would|wouldn'?t) you (?:(?:really|also|still|ever) )?(?:like|love|want|prefer|enjoy|rather|mind)`,
+          String.raw`(?:do|don'?t) you (?:(?:really|also|still) )?(?:like|love|want|wish|enjoy|need|prefer|ever|often|usually)`,
+          String.raw`did(?:n'?t)? you`,
+          String.raw`have you ever`,
+          String.raw`are(?:n'?t)? you (?:going|about|planning|trying|allowed|ready|willing) to`,
+          String.raw`should(?:n'?t)? (?:you|i|we)`,
+          String.raw`shall (?:i|we)`,
+          String.raw`what if`
+        ].join("|") + String.raw`)\b[^,.;!?\n\r]*`,
+        "gi"
+      );
+      IF_CLAUSE = /\bif you\b(?:[^,.;!?\n\r]*,|(?: [a-z]+ly)? [a-z]+)/gi;
       SAY_TIME_WORDS = { one: 1, once: 1, two: 2, twice: 2, three: 3, thrice: 3, four: 4, five: 5 };
       TRIGGER_STEP_BASE_MS = 1200;
       TRIGGER_STEP_JITTER_MS = 800;
@@ -9691,8 +10108,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return msg.replace(/\([^)]*\)?/g, " ");
   }
   function unwrapSaid(text2) {
-    for (const name of playerOwnNames()) {
-      const n = String(name).trim();
+    for (const name2 of playerOwnNames()) {
+      const n = String(name2).trim();
       if (n) text2 = text2.replace(new RegExp(`[,\\s]+${escapeRegExp(n)}[.!?]*$`, "i"), "");
     }
     return text2.trim().replace(/^["“'‘]\s*(.*?)\s*["”'’][.!?,;:]*$/s, "$1").trim();
@@ -9771,8 +10188,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return false;
     }
     const r = required;
-    const sent = withForcedSpeech(() => next(args));
-    if (sent === false) return sent;
+    const sent2 = withForcedSpeech(() => next(args));
+    if (sent2 === false) return sent2;
     r.left--;
     if (r.left > 0) {
       tellPlayer(`Again: "${r.text}" (${r.left} more)`);
@@ -9781,7 +10198,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       sendHiddenMessage({ type: "trigger-status", text: `[say] They said it: "${r.text}".` }, r.from);
       log(`must say: said "${r.text}"`);
     }
-    return sent;
+    return sent2;
   }
   function installMustSay(modApi2) {
     modApi2.hookFunction("ChatRoomSendChatMessage", 11, (args, next) => gate(args, 0, next));
@@ -9827,8 +10244,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function wordFrom(raw) {
     let w = raw.replace(/\s+/g, " ").trim();
-    for (const name of playerOwnNames()) {
-      const n = String(name).trim();
+    for (const name2 of playerOwnNames()) {
+      const n = String(name2).trim();
       if (n) w = w.replace(new RegExp(`[,\\s]+${escapeRegExp(n)}$`, "i"), "").trim();
     }
     w = w.replace(/^the word /i, "").replace(/(?: (?:to (?:me|anyone|anybody|someone)|again|anymore|any more|ever|always|from now on|when you speak|every time you speak|at all times))+$/i, "").replace(/[-' ]+$/, "");
@@ -10115,7 +10532,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/pet-speech.ts
   function animalOf(key2) {
-    return key2 === ANY.key ? ANY : ANIMALS.find((a) => a.key === key2) ?? null;
+    return key2 === ANY2.key ? ANY2 : ANIMALS.find((a) => a.key === key2) ?? null;
   }
   function matchPet(text2) {
     for (const [level2, patterns] of LEVEL_PATTERNS) {
@@ -10175,21 +10592,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function segments(msg) {
     const out = [];
     const re = /\([^)]*\)?/g;
-    let last = 0;
+    let last2 = 0;
     let m;
     while (m = re.exec(msg)) {
-      if (m.index > last) out.push({ ooc: false, text: msg.slice(last, m.index) });
+      if (m.index > last2) out.push({ ooc: false, text: msg.slice(last2, m.index) });
       out.push({ ooc: true, text: m[0] });
-      last = m.index + m[0].length;
+      last2 = m.index + m[0].length;
     }
-    if (last < msg.length) out.push({ ooc: false, text: msg.slice(last) });
+    if (last2 < msg.length) out.push({ ooc: false, text: msg.slice(last2) });
     return out;
   }
   function icWords(msg) {
     return segments(msg).filter((s) => !s.ooc).flatMap((s) => s.text.split(/[^A-Za-z']+/)).filter((w) => /[A-Za-z]/.test(w));
   }
   function nextSound(a) {
-    const pool = a.key === ANY.key ? ["meow", "woof", "mew", "arf"] : a.sounds;
+    const pool = a.key === ANY2.key ? ["meow", "woof", "mew", "arf"] : a.sounds;
     pickIndex = (pickIndex + 1 + Math.floor(Math.random() * 2)) % pool.length;
     return pool[pickIndex];
   }
@@ -10205,13 +10622,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!pet) return { send: msg };
     const a = animalOf(pet.animal);
     if (!a) return { send: msg };
-    const words2 = icWords(msg);
-    if (!words2.length) return { send: msg };
+    const words3 = icWords(msg);
+    if (!words3.length) return { send: msg };
     if (pet.level === "translated") return { send: translate(msg, a) };
     if (pet.level === "mixed") {
-      return words2.some((w) => isSound(w, a)) ? { send: msg } : { hold: `The words won't leave you without ${a.plural} among them.` };
+      return words3.some((w) => isSound(w, a)) ? { send: msg } : { hold: `The words won't leave you without ${a.plural} among them.` };
     }
-    return words2.every((w) => isSound(w, a)) ? { send: msg } : { hold: `Only ${a.plural} will come out.` };
+    return words3.every((w) => isSound(w, a)) ? { send: msg } : { hold: `Only ${a.plural} will come out.` };
   }
   function gate3(args, index, next) {
     if (!current2 || isForcedSpeech() || typeof args[index] !== "string") return next(args);
@@ -10234,7 +10651,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return gate3(args, 1, next);
     });
   }
-  var PET_LEVELS, ANIMALS, ANY, alt, verbForms, VERB_OF, NOUN_OF, VERB, NOUN_NOISE, SOUND, LEVEL_PATTERNS, RELEASE_PATTERNS, PET_PREFIX, LEVEL_WORDS, current2, letters, pickIndex, lastHeld3;
+  var PET_LEVELS, ANIMALS, ANY2, alt, verbForms, VERB_OF, NOUN_OF, VERB, NOUN_NOISE, SOUND, LEVEL_PATTERNS, RELEASE_PATTERNS, PET_PREFIX, LEVEL_WORDS, current2, letters, pickIndex, lastHeld3;
   var init_pet_speech = __esm({
     "src/pet-speech.ts"() {
       "use strict";
@@ -10252,7 +10669,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         { key: "mouse", plural: "squeaks", verbs: ["squeak"], nouns: ["mouse"], sounds: ["squeak", "squee"] },
         { key: "fox", plural: "yips", verbs: ["yip", "yap"], nouns: ["fox", "vixen"], sounds: ["yip", "yap"] }
       ];
-      ANY = {
+      ANY2 = {
         key: "animal",
         plural: "animal noises",
         verbs: [],
@@ -10264,7 +10681,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       VERB_OF = /* @__PURE__ */ new Map();
       for (const a of ANIMALS) for (const v of a.verbs) for (const f of verbForms(v)) VERB_OF.set(f, a);
       NOUN_OF = /* @__PURE__ */ new Map();
-      for (const a of [...ANIMALS, ANY]) for (const n of a.nouns) NOUN_OF.set(n, a);
+      for (const a of [...ANIMALS, ANY2]) for (const n of a.nouns) NOUN_OF.set(n, a);
       VERB = `(${alt([...VERB_OF.keys()].sort((x, y) => y.length - x.length))})`;
       NOUN_NOISE = `(?:like )?(?:an? )?(${alt([...NOUN_OF.keys()])}) (?:sounds|noises)`;
       SOUND = `(?:${VERB}|${NOUN_NOISE})`;
@@ -10553,11 +10970,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function anythingHeld() {
     return HELD_STATES.some((h) => (h.says ?? []).some((r) => r.on()));
   }
+  function lettingGoOrder() {
+    return [...HELD_STATES].sort((a, b) => Number(b.name === "pose") - Number(a.name === "pose"));
+  }
   function letGoOfAll() {
-    for (const h of HELD_STATES) letGo2(h);
+    for (const h of lettingGoOrder()) letGo2(h);
   }
   function letGoOfTrance() {
-    for (const h of HELD_STATES) if (!h.ownEnd) letGo2(h);
+    for (const h of lettingGoOrder()) if (!h.ownEnd) letGo2(h);
   }
   function revokeHeld(key2) {
     for (const h of HELD_STATES) {
@@ -10583,11 +11003,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function describeHeld() {
     const said = HELD_STATES.flatMap((h) => h.says ?? []).map((r) => ({ ...r, isOn: r.on() }));
     if (!said.some((r) => r.isOn)) return ["Nothing is holding you right now."];
-    const lines2 = (about) => said.filter((r) => r.about === about).map((r) => {
+    const lines4 = (about) => said.filter((r) => r.about === about).map((r) => {
       const detail = r.isOn ? r.detail?.() : "";
       return `  ${r.isOn ? "ON " : "-  "} ${r.label}${detail ? ` (${detail})` : ""}`;
     });
-    return ["Currently in force:", "body:", ...lines2("body"), "perception:", ...lines2("perception")];
+    return ["Currently in force:", "body:", ...lines4("body"), "perception:", ...lines4("perception")];
   }
   var body, sense, untold, HELD_STATES;
   var init_held = __esm({
@@ -10779,6 +11199,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
           release: clearSelfTouchBlocks,
           permissions: ["selfTouchControl"],
           says: [body("self-touch blocked", () => selfTouchSnapshot().all || selfTouchSnapshot().groups.length > 0, describeSelfTouchBlocks)]
+        },
+        // "You cannot touch others" on its own (job19 bug 2, v1.96.5): saved with self-touch above, but never read
+        // out, so /echs effects said nothing held her and heldNow() missed it. Its own line, so its own release.
+        {
+          name: "touch-others",
+          release: () => setOthersTouchBlocked(false),
+          permissions: ["selfTouchControl"],
+          says: [body("cannot touch others", othersTouchBlocked)]
         },
         {
           name: "silence",
@@ -10998,8 +11426,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const since = () => Date.now() - startedAt;
     const tick2 = () => {
       const known = typeof Player?.MemberNumber === "number" && Player.MemberNumber > 0;
-      const inRoom3 = typeof ChatRoomCharacter !== "undefined" && ChatRoomCharacter?.length > 0;
-      if (known && inRoom3) {
+      const inRoom4 = typeof ChatRoomCharacter !== "undefined" && ChatRoomCharacter?.length > 0;
+      if (known && inRoom4) {
         clearInterval(poll);
         log(`recovery: ${attemptRecovery()}`);
         return;
@@ -11069,18 +11497,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function resume(saved) {
     const lasting = handlers2?.current?.() ?? saved;
-    let live2 = true;
+    let live3 = true;
     try {
-      live2 = handlers2?.restoreSession(saved) !== false;
+      live3 = handlers2?.restoreSession(saved) !== false;
     } catch (err) {
       warn("could not restore the session:", err);
     }
-    if (live2) {
+    if (live3) {
       tellPlayer("You were gone for a moment. You are still under, and it is as though you never left.");
     } else {
       restoreDurable({ ...lasting, savedAt: saved.savedAt });
     }
-    log(live2 ? "recovery: resumed" : "recovery: the trance had run out while away");
+    log(live3 ? "recovery: resumed" : "recovery: the trance had run out while away");
   }
   function waitForHypnotist(saved) {
     const here = !!saved.hypnotistId && !!handlers2?.inRoom(saved.hypnotistId);
@@ -11205,7 +11633,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!ids.length) return "carry-forward: nothing held";
     return `carry-forward: holding ${ids.join(", ")} (from ${carrierName || carrier})`;
   }
-  function carryThese(sender, name, wanted) {
+  function carryThese(sender, name2, wanted) {
     const features = getFeatures();
     if (!features.hypnoEnabled) return { refusal: "They have hypnosis switched off." };
     if (!features.carryForward) return { refusal: `They have not enabled "Suggestions that outlive the trance".` };
@@ -11218,10 +11646,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return { refusal: "Nothing to keep \u2014 give the suggestion first, then say it stays with them." };
     if (carrier !== null && carrier !== sender) releaseCarried("someone else took over");
     carrier = sender;
-    carrierName = name;
+    carrierName = name2;
     const fresh = wanted.filter((id, i) => !ids.includes(id) && wanted.indexOf(id) === i);
-    const room = Math.max(0, MAX_CARRIED - ids.length);
-    const dropped2 = fresh.length > room ? fresh.slice(0, fresh.length - room) : [];
+    const room2 = Math.max(0, MAX_CARRIED - ids.length);
+    const dropped2 = fresh.length > room2 ? fresh.slice(0, fresh.length - room2) : [];
     const added2 = fresh.slice(dropped2.length);
     for (const id of added2) ids.push(id);
     if (dropped2.length) log(`carry-forward is full at ${MAX_CARRIED}, left out ${dropped2.join(", ")}`);
@@ -11359,8 +11787,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const m = new RegExp(String.raw`^(?:and |now |then )?${NUM2}(?:$|\s+(?!more\b|of\b|thing\b|last\b|day\b|time\b|minute|second|hour))`).exec(text2.trim());
     return m ? value(m[1]) : 0;
   }
-  function countDepth(start, n, total) {
-    return Math.max(0, Math.round(start * (1 - n / total)));
+  function countDepth(start2, n, total) {
+    return Math.max(0, Math.round(start2 * (1 - n / total)));
   }
   function countDownStart(text2) {
     if (WAKES.test(text2)) return 0;
@@ -11463,9 +11891,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function trustGiftSpent(memberId) {
     return !!trustGift && trustGift.memberId === memberId && trustGift.spentOn === session;
   }
-  function offerTrustGift(memberId, name, from = Date.now()) {
-    trustGift = { memberId, name, until: Math.max(Date.now(), from) + TRUST_GIFT_MINUTES * 6e4, spentOn: null };
-    log(`trust gift to ${name} [${memberId}], waiting ${TRUST_GIFT_MINUTES} min`);
+  function offerTrustGift(memberId, name2, from = Date.now()) {
+    trustGift = { memberId, name: name2, until: Math.max(Date.now(), from) + TRUST_GIFT_MINUTES * 6e4, spentOn: null };
+    log(`trust gift to ${name2} [${memberId}], waiting ${TRUST_GIFT_MINUTES} min`);
     return TRUST_GIFT_MINUTES;
   }
   function clearTrustGift() {
@@ -11680,7 +12108,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return Math.max(0, session.honouredSkill) * SKILL_WEIGHT;
   }
   function honourSkill(rung, claimed, trust) {
-    const v = Math.max(0, Math.min(100, claimed));
+    const v = Math.max(0, Math.min(100, claimed || 0));
     const byTrust = v * Math.max(0, Math.min(100, trust)) / 100;
     switch (rung) {
       case "trusted":
@@ -11727,11 +12155,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       ...session.phase === "Hypnotized" && session.hypnotistId === memberId ? (() => {
         const stance = session.choice ?? "ignore";
         const ceiling = ceilingDepth();
-        const room = ceiling != null && session.depth < ceiling;
+        const room2 = ceiling != null && session.depth < ceiling;
         const [, lo, hi] = deepenStep(session.depth);
         const bonus = deepenBonus(memberId);
         return [
-          `  deepening now (you are ${stance === "fight" ? "fighting" : stance === "agree" ? "going along" : "neither helping nor resisting"}): ` + (room ? `${deepenChance(memberId).toFixed(0)}%, ${lo + bonus}\u2013${hi + bonus} deeper if it takes` : "you are as deep as you let yourself go"),
+          `  deepening now (you are ${stance === "fight" ? "fighting" : stance === "agree" ? "going along" : "neither helping nor resisting"}): ` + (room2 ? `${deepenChance(memberId).toFixed(0)}%, ${lo + bonus}\u2013${hi + bonus} deeper if it takes` : "you are as deep as you let yourself go"),
           ...stance === "fight" ? [
             `  fighting back up: ${surfaceChance(memberId).toFixed(0)}%, ${surfaceDrop(session.depth).join("\u2013")} up if you win` + (session.depth <= surfaceDrop(session.depth)[1] ? " (that could wake you)" : "")
           ] : []
@@ -11868,8 +12296,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return false;
     }
   }
-  function gaggedTryLine(me4, whom) {
-    return whom ? `${me4} tries to talk ${whom} under, but only muffled sounds make it past the gag.` : `${me4} tries to talk the whole room under, but only muffled sounds make it past the gag.`;
+  function gaggedTryLine(me5, whom) {
+    return whom ? `${me5} tries to talk ${whom} under, but only muffled sounds make it past the gag.` : `${me5} tries to talk the whole room under, but only muffled sounds make it past the gag.`;
   }
   function announceGaggedTry(whom, now = Date.now()) {
     if (now - lastLineAt < ROOM_LINE_GAP_MS) return false;
@@ -11920,7 +12348,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const releasesOf2 = (id) => items.filter((i) => i.release && i.releaseOf?.includes(id));
     const bestRelease = (id) => releasesOf2(id).sort((a, b) => (a.releaseOf.length || 0) - (b.releaseOf.length || 0))[0];
     const chips = [];
-    const seen4 = /* @__PURE__ */ new Set();
+    const seen5 = /* @__PURE__ */ new Set();
     for (const id of ids2) {
       let chip2 = null;
       const rule = /^rule:(must|ban):(.+)$/.exec(id);
@@ -11950,16 +12378,68 @@ One of mods you are using is using an old version of SDK. It will work for now b
         const release = bestRelease(id);
         if (what && release) chip2 = { label: shortLabel(what.label), phrase: release.phrase, release };
       }
-      if (!chip2 || seen4.has(chip2.phrase || chip2.label)) continue;
-      seen4.add(chip2.phrase || chip2.label);
+      if (!chip2 || seen5.has(chip2.phrase || chip2.label)) continue;
+      seen5.add(chip2.phrase || chip2.label);
       chips.push(chip2);
     }
     return chips;
   }
-  var MAX_ON_NOW, MAX_ID, source, HELD;
+  function lineMissed() {
+    return missing;
+  }
+  function landing(missed, fn, said = () => []) {
+    const was = missing;
+    const watch = missed || unheard2.size > 0 || nested > 0;
+    const before = new Set(watch ? keysNow() : []);
+    missing = missed;
+    nested++;
+    try {
+      fn();
+    } finally {
+      missing = was;
+      nested--;
+      if (watch) {
+        const now = keysNow();
+        const fresh = now.filter((k) => !before.has(k) && !settled.has(k));
+        if (missed) {
+          lines2++;
+          for (const k of fresh) unheard2.set(k, lines2);
+        } else {
+          for (const k of fresh) unheard2.delete(k);
+          const told = new Set(said().map((id) => unheard2.get(id)).filter((n) => n !== void 0));
+          for (const [k, n] of [...unheard2]) if (told.has(n)) unheard2.delete(k);
+        }
+        for (const k of [...unheard2.keys()]) if (!now.includes(k)) unheard2.delete(k);
+        if (nested) for (const k of fresh) settled.add(k);
+      }
+      if (!nested) settled = /* @__PURE__ */ new Set();
+    }
+  }
+  function unheardSnapshot() {
+    return [...unheard2];
+  }
+  function restoreUnheard(saved) {
+    const ok = Array.isArray(saved) ? saved.filter((e) => Array.isArray(e) && typeof e[0] === "string" && Number.isInteger(e[1])).slice(0, MAX_ON_NOW) : [];
+    unheard2 = new Map(ok);
+    lines2 = Math.max(0, ...unheard2.values());
+  }
+  function onYouNow(items, ids2 = onNowList()) {
+    const now = ids2.map(keyOf);
+    const open5 = ids2.filter((id) => id !== "trance" && !isSecret(id) && !unheard2.has(keyOf(id)));
+    const labels2 = onNowChips(open5, items).map((c) => c.label.replace(/\bthem\b/g, "you").replace(/ for me$/, ""));
+    for (const [id, label] of Object.entries(HER_LABELS)) {
+      if (!open5.includes(id)) continue;
+      const theirs = onNowChips([id], items)[0]?.label;
+      const at2 = labels2.indexOf(theirs ?? "");
+      if (at2 >= 0) labels2[at2] = label;
+    }
+    return { labels: [...new Set(labels2)], hidden: ids2.some(isSecret) || now.some((k) => unheard2.has(k)) };
+  }
+  var MAX_ON_NOW, MAX_ID, source, HELD, SECRET, isSecret, unheard2, lines2, missing, settled, nested, keyOf, keysNow, HER_LABELS;
   var init_on_now = __esm({
     "src/on-now.ts"() {
       "use strict";
+      init_see();
       MAX_ON_NOW = 40;
       MAX_ID = 60;
       source = () => [];
@@ -11975,6 +12455,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "must-say": ["words to say", "x-rule-off-all"],
         pose: ["posed", "stand"],
         "self-touch": ["self-touch blocked", "x-touch-release"],
+        "touch-others": ["can't touch others", "touch-others-release"],
         silence: ["can't speak", "speech-release"],
         sight: ["can't see", "sight-release"],
         fade: ["screen faded", null],
@@ -11985,6 +12466,36 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "untold-clothing": ["not told of clothing changes", "clothing-awareness-release"],
         "untold-bondage": ["not told of bondage", "bondage-awareness-release"],
         "untold-activity": ["not told of touches", "touch-release"]
+      };
+      SECRET = /* @__PURE__ */ new Set([
+        "illusion-block",
+        "held:illusion",
+        "clothing-awareness-block",
+        "held:untold-clothing",
+        "bondage-awareness-block",
+        "held:untold-bondage",
+        "awareness-block",
+        "touch-block",
+        "held:untold-activity",
+        "words-veil",
+        "held:veiled",
+        "forget-this",
+        "held:forget"
+      ]);
+      isSecret = (id) => SECRET.has(id) || id.startsWith(SEE_PREFIX);
+      unheard2 = /* @__PURE__ */ new Map();
+      lines2 = 0;
+      missing = false;
+      settled = /* @__PURE__ */ new Set();
+      nested = 0;
+      keyOf = (id) => /^(?:trance-still|held:freeze)/.test(id) ? "held:freeze" : id;
+      keysNow = () => onNowList().map(keyOf);
+      HER_LABELS = {
+        "follow-block": "must follow",
+        "hear-voice": "hears only one voice",
+        "hear-name": "hears only what is said to you",
+        "numb-block": "numb to touch",
+        "anonymous-block": "nobody has a name"
       };
     }
   });
@@ -12011,9 +12522,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (prev?.phase === phase) return;
     const attempts = Number(message.attempts ?? 0);
     if (phase === "CooldownRequired" && attempts <= 0) return;
-    const name = roomName(sender);
+    const name2 = roomName(sender);
     const max = Number(message.maxAttempts ?? DEFAULT_MAX_ATTEMPTS);
-    const flavour = hypnotistMissFlavor(name);
+    const flavour = hypnotistMissFlavor(name2);
     if (phase === "CooldownRequired") {
       tellPlayer(`${flavour} That was attempt ${attempts} of ${max} \u2014 they are out of reach for a while now.`);
     } else {
@@ -12031,8 +12542,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function reportExpiryToHypnotist(sender, message) {
     if (message.refusedReason) return;
     if (message.ended !== "timeout" || message.phase !== "Idle") return;
-    const name = roomName(sender);
-    tellPlayer(`${hypnotistExpiryFlavor(name)} The trance has run its course and ended.`);
+    const name2 = roomName(sender);
+    tellPlayer(`${hypnotistExpiryFlavor(name2)} The trance has run its course and ended.`);
   }
   function noteReachedFor(memberNumber, fresh = true, now = Date.now()) {
     const was = reachedFor.get(memberNumber);
@@ -12196,8 +12707,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const state = currentState();
     const waiting2 = session.phase === "Hypnotized" ? null : waitingTrance();
     if (waiting2) {
-      const { savedAt, hypnotistId, hypnotistName: hypnotistName2, depth, depthEarned, choice } = waiting2;
-      persist({ ...state, sessionLive: true, hypnotistId, hypnotistName: hypnotistName2, depth, depthEarned, sessionEndsAt: waiting2.sessionEndsAt, choice }, savedAt);
+      const { savedAt, hypnotizedAt, hypnotistId, hypnotistName: hypnotistName2, depth, depthEarned, choice } = waiting2;
+      persist({ ...state, sessionLive: true, hypnotizedAt, hypnotistId, hypnotistName: hypnotistName2, depth, depthEarned, sessionEndsAt: waiting2.sessionEndsAt, choice }, savedAt);
       return;
     }
     if (!state.sessionLive && !state.carried.length && !state.triggers.length) {
@@ -12212,6 +12723,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return {
       ...snapshotLocalState(),
       sessionLive: session.phase === "Hypnotized",
+      hypnotizedAt: session.phase === "Hypnotized" ? session.hypnotizedAt : void 0,
       hypnotistId: session.hypnotistId,
       hypnotistName: roomName(session.hypnotistId),
       depth: session.depth,
@@ -12220,6 +12732,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       sessionEndsAt,
       choice: session.choice,
       applied: appliedSuggestions(),
+      unheard: unheardSnapshot(),
       carried: carriedIds(),
       carriedUntil: timerDeadline("carry-forward"),
       carrierId: carrierId(),
@@ -12445,22 +12958,22 @@ One of mods you are using is using an old version of SDK. It will work for now b
     for (const restore of keptThroughWake) restore();
     if (had) runWake(hypnotist);
   }
-  function giveTrust(memberId, name) {
+  function giveTrust(memberId, name2) {
     if (!getFeatures().hypnoEnabled) return "Hypnosis is switched off, so there is nothing to trust anyone with.";
     if (memberId === Player?.MemberNumber) return "You cannot give your trust to yourself.";
-    const current4 = session.hypnotistId === memberId && session.phase !== "Idle";
-    if (current4 && session.phase === "Hypnotized") {
-      return `You are already under with ${name}. Your trust has nothing more to do this time.`;
+    const current5 = session.hypnotistId === memberId && session.phase !== "Idle";
+    if (current5 && session.phase === "Hypnotized") {
+      return `You are already under with ${name2}. Your trust has nothing more to do this time.`;
     }
-    if (current4 && trustGiftSpent(memberId)) {
-      return `${name} already has your trust for this one.`;
+    if (current5 && trustGiftSpent(memberId)) {
+      return `${name2} already has your trust for this one.`;
     }
-    if (current4 && session.phase === "CooldownRequired") {
-      const wait = offerTrustGift(memberId, name, session.cooldownUntil);
-      return `You trust ${name}. When they can try again, if they reach for you within ${wait} minutes, you will go along with it without being asked.`;
+    if (current5 && session.phase === "CooldownRequired") {
+      const wait = offerTrustGift(memberId, name2, session.cooldownUntil);
+      return `You trust ${name2}. When they can try again, if they reach for you within ${wait} minutes, you will go along with it without being asked.`;
     }
-    const minutes = offerTrustGift(memberId, name);
-    if (current4 && session.phase === "AttemptMade") {
+    const minutes = offerTrustGift(memberId, name2);
+    if (current5 && session.phase === "AttemptMade") {
       spendTrustGift();
       if (promptTimer) {
         clearTimeout(promptTimer);
@@ -12468,33 +12981,56 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
       session.choice = "agree";
       beginInductionWindow();
-      return `You trust ${name}. You let yourself go along with it.`;
+      return `You trust ${name2}. You let yourself go along with it.`;
     }
-    if (current4) {
+    if (current5) {
       spendTrustGift();
       session.choice = "agree";
-      return `You trust ${name}. You stop holding anything back.`;
+      return `You trust ${name2}. You stop holding anything back.`;
     }
-    return `You trust ${name}. If they reach for you in the next ${minutes} minutes, you will go along with it without being asked.`;
+    return `You trust ${name2}. If they reach for you in the next ${minutes} minutes, you will go along with it without being asked.`;
+  }
+  function sureOfTrust(t) {
+    const at2 = t.search(TRUST_LINE);
+    if (at2 < 0) return false;
+    const before = t.slice(0, at2).split(/[,.;:!?…]|\b(?:but|and|so|because)\b/).pop() ?? "";
+    return !TRUST_DOUBT.test(before) && !TRUST_DOUBT_AFTER.test(t);
+  }
+  function askTrust(memberId, name2) {
+    const current5 = session.hypnotistId === memberId && session.phase !== "Idle";
+    if (!getFeatures().hypnoEnabled || current5 && (session.phase === "Hypnotized" || trustGiftSpent(memberId))) return giveTrust(memberId, name2);
+    const asked = askPlayer({
+      title: `Give ${name2} your trust?`,
+      lines: [`If ${name2} reaches for you in the next few minutes, you will go along with it without being asked, and it is more likely to work.`],
+      accept: "Yes",
+      decline: "No"
+    });
+    if (!asked) return trustAsked ? null : "Another question is on your screen, so your trust went to no one. Answer it, then say it again.";
+    trustAsked = true;
+    void asked.then((a) => {
+      trustAsked = false;
+      tellPlayer(a === "accept" ? giveTrust(memberId, name2) : `You didn't give ${name2} your trust.`);
+    });
+    return null;
   }
   function noticeTrustLine(text2, whisperTo) {
     const t = text2.toLowerCase().replace(/[‘’]/g, "'");
-    if (!TRUST_LINE.test(t)) return null;
+    if (!sureOfTrust(t)) return null;
     if (/\?\s*$/.test(t)) return null;
     const others2 = (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).filter(
       (c) => c?.MemberNumber && c.MemberNumber !== Player?.MemberNumber
     );
     if (typeof whisperTo === "number" && whisperTo !== Player?.MemberNumber) {
       const c = others2.find((o) => o.MemberNumber === whisperTo);
-      return giveTrust(whisperTo, nameOrNumber(c, whisperTo));
+      return askTrust(whisperTo, nameOrNumber(c, whisperTo));
     }
     const esc = (n) => escapeRegExp(n.toLowerCase());
     const named = others2.filter(
       (c) => [c.Name, c.Nickname].filter(Boolean).some((n) => new RegExp(`(^|[^\\w])${esc(n)}($|[^\\w])`).test(t))
     );
-    if (named.length === 1) return giveTrust(named[0].MemberNumber, displayNameOf(named[0]));
+    if (named.length === 1) return askTrust(named[0].MemberNumber, displayNameOf(named[0]));
     if (!getFeatures().hypnoEnabled) return null;
-    return named.length > 1 ? "That names more than one person here, so your trust went to no one. Say it with one name." : 'To give your trust to a hypnotist, say their name with it: "I trust you, Eri", or whisper it to them.';
+    return named.length > 1 ? "That names more than one person here, so your trust went to no one. Say it with one name." : 'To give your trust to a hypnotist, say their name with it: "I trust you, Pia", or whisper it to them.';
   }
   function noteInductionLine(sender, content) {
     if (session.phase !== "InductionInProgress") return;
@@ -12598,13 +13134,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
       Math.max(0, session.cooldownUntil - Date.now())
     );
   }
-  function keysGivenTo(memberNumber, name) {
+  function keysGivenTo(memberNumber, name2) {
     if (session.phase !== "CooldownRequired" || session.hypnotistId !== memberNumber) return false;
     if (session.cooldownUntil <= Date.now()) return false;
     if (cooldownTimer) clearTimeout(cooldownTimer);
     cooldownTimer = null;
     resetAndTell();
-    notify(`Trusting ${name} with your keys clears the wait. They can try again now.`);
+    notify(`Trusting ${name2} with your keys clears the wait. They can try again now.`);
     log(`cooldown cleared \u2014 keys given to #${memberNumber}`);
     return true;
   }
@@ -12796,7 +13332,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function lapseInduction(reason) {
     const wasRunning = session.phase === "InductionInProgress";
-    const name = hypnotistLabel();
+    const name2 = hypnotistLabel();
     if (promptTimer) {
       clearTimeout(promptTimer);
       promptTimer = null;
@@ -12812,11 +13348,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     session.promptExpiresAt = 0;
     if (session.attempts > 0) {
       session.phase = "AttemptFailed";
-      notify(`${name} ${reason}. The attempt ends \u2014 you are no further under, and it still counts as ${session.attempts} of ${maxAttempts()}.`);
+      notify(`${name2} ${reason}. The attempt ends \u2014 you are no further under, and it still counts as ${session.attempts} of ${maxAttempts()}.`);
       pushUpdate();
     } else {
       session.phase = "Idle";
-      notify(`${name} ${reason}. Nothing came of it, and nothing was used up.`);
+      notify(`${name2} ${reason}. Nothing came of it, and nothing was used up.`);
       pushUpdate();
       session.hypnotistId = null;
       session.promptName = "";
@@ -12974,12 +13510,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function safewordByHypnotist(sender) {
     if (session.hypnotistId !== sender || session.phase === "Idle") return false;
     if (session.phase !== "Hypnotized") return letGoOfInduction("lets go of you");
-    const name = roomName(sender);
+    const name2 = roomName(sender);
     const off2 = session.phase === "Hypnotized" ? releaseSessionRestraints() : 0;
     const count = off2 === 1 ? "1 restraint" : `${off2} restraints`;
     totalStop(
       `Released. Trance cleared and every effect gone${off2 ? `, ${count} taken off` : ""}.`,
-      `${name} used the safeword for you: the trance is over and every effect is released${off2 ? `, and ${count} they put on you came off` : ""}.`
+      `${name2} used the safeword for you: the trance is over and every effect is released${off2 ? `, and ${count} they put on you came off` : ""}.`
     );
     log(`hypnotist safeword from ${sender}: released, ${off2} restraint(s) off`);
     return true;
@@ -12998,6 +13534,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function totalStop(hypnotistMessage, localMessage) {
     clearTimers();
     clearTrustGift();
+    if (trustAsked) answerAsk("decline");
     clearCurrentDepth();
     stopWaiting();
     stopPersistHeartbeat();
@@ -13148,11 +13685,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function probeRecord() {
     return { lastProbeAt: session.lastProbeAt, found: session.probeFound, sinceFind: session.probesSinceFind };
   }
-  function noteProbe(at2, found, words2 = []) {
+  function noteProbe(at2, found, words3 = []) {
     if (session.probeFound) session.probesSinceFind++;
     session.lastProbeAt = at2;
     if (found) session.probeFound = true;
-    for (const id of words2) if (!session.revealedIds.includes(id)) session.revealedIds.push(id);
+    for (const id of words3) if (!session.revealedIds.includes(id)) session.revealedIds.push(id);
   }
   function claimRecord() {
     return { lastClaimAt: session.lastClaimAt, revealed: [...session.revealedIds] };
@@ -13194,7 +13731,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     session.depth = Number(saved.depth) || 0;
     session.choice = saved.choice === "agree" || saved.choice === "ignore" || saved.choice === "fight" ? saved.choice : null;
     setCurrentDepth(session.depth);
-    session.hypnotizedAt = Date.now();
+    const began = Number(saved.hypnotizedAt);
+    session.hypnotizedAt = began > 0 && began <= Date.now() ? began : Date.now();
     const remaining = (saved.sessionEndsAt || 0) - Date.now();
     if (sessionTimer) clearTimeout(sessionTimer);
     if (remaining > 0) {
@@ -13304,12 +13842,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function groupNameFrom(member) {
     return inGroupOf(member) ? session.groupName : null;
   }
-  function joinGroupOf(member, name) {
+  function joinGroupOf(member, name2) {
     if (session.phase !== "Hypnotized" || session.hypnotistId !== member) return false;
     const was = session.inGroup;
     session.inGroup = true;
-    session.groupName = name;
-    if (!was) notify(`${hypnotistLabel()} makes you one of their group${name ? `: you answer to "${name}" now, with the others` : ", and what they say to everyone now reaches you"}.`);
+    session.groupName = name2;
+    if (!was) notify(`${hypnotistLabel()} makes you one of their group${name2 ? `: you answer to "${name2}" now, with the others` : ", and what they say to everyone now reaches you"}.`);
     return true;
   }
   function leaveGroupOf(member, dismissed) {
@@ -13319,10 +13857,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     notify(dismissed ? "The group is dismissed. You are still under, theirs alone." : "You are no longer one of the group. You are still under, theirs alone.");
     return true;
   }
-  function nameGroupOf(member, name) {
+  function nameGroupOf(member, name2) {
     if (!inGroupOf(member)) return false;
-    session.groupName = name;
-    notify(name ? `You answer to "${name}" now, with the others.` : "Your group has no name now.");
+    session.groupName = name2;
+    notify(name2 ? `You answer to "${name2}" now, with the others.` : "Your group has no name now.");
     return true;
   }
   function installSession() {
@@ -13331,6 +13869,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       restoreSession: restoreSavedSession,
       restoreCarried: (saved) => {
         restoreActiveSuggestions(saved.applied ?? []);
+        restoreUnheard(saved.unheard);
         if (saved.carried?.length) {
           restoreCarried(saved.carried, saved.carriedUntil, saved.carrierId, saved.carrierName);
           persistState();
@@ -13447,7 +13986,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       safewordByHypnotist(sender);
     });
   }
-  var PROMPT_TIMEOUT_MS, maxAttempts, COOLDOWN_MS, timeoutMinutes, sessionTimeoutMs, GENTLE_WAKE_MS, PULLBACK_PENALTY, PULLBACK_FLOOR, EXTEND_ASK_MS, SELF_WAKE_MAX_DEPTH, TRANCE_ABSENCE_GRACE_MS, INDUCTION_ABSENCE_GRACE_MS, PRESENCE_POLL_MS, RP_MIN_LENGTH, promptTimer, windowTimer, sessionTimer, cooldownTimer, extendAskUntil, extendTimer, risingTimer, rising, hypnotistGoneSince, handingOver, presenceTimer, sessionEndsAt, PERSIST_HEARTBEAT_MS, persistTimer, sentGates, sentOnNow, testAllowed, counting, TRUST_LINE, DEEPEN_COOLDOWN_MS, struggleReporter, STRUGGLE_COOLDOWN_MS, COUNT_DOWN_BONUS, COUNT_DOWN_FIGHT_BONUS, COUNT_DOWN_REST_MS, countingDown;
+  var PROMPT_TIMEOUT_MS, maxAttempts, COOLDOWN_MS, timeoutMinutes, sessionTimeoutMs, GENTLE_WAKE_MS, PULLBACK_PENALTY, PULLBACK_FLOOR, EXTEND_ASK_MS, SELF_WAKE_MAX_DEPTH, TRANCE_ABSENCE_GRACE_MS, INDUCTION_ABSENCE_GRACE_MS, PRESENCE_POLL_MS, RP_MIN_LENGTH, promptTimer, windowTimer, sessionTimer, cooldownTimer, extendAskUntil, extendTimer, risingTimer, rising, hypnotistGoneSince, handingOver, presenceTimer, sessionEndsAt, PERSIST_HEARTBEAT_MS, persistTimer, sentGates, sentOnNow, testAllowed, counting, TRUST_LINE, TRUST_DOUBT, TRUST_DOUBT_AFTER, trustAsked, DEEPEN_COOLDOWN_MS, struggleReporter, STRUGGLE_COOLDOWN_MS, COUNT_DOWN_BONUS, COUNT_DOWN_FIGHT_BONUS, COUNT_DOWN_REST_MS, countingDown;
   var init_session = __esm({
     "src/session.ts"() {
       "use strict";
@@ -13520,6 +14059,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       testAllowed = /* @__PURE__ */ new Set();
       counting = null;
       TRUST_LINE = /\bi (?:really |truly |completely |fully |totally |do |still )?trust you\b/;
+      TRUST_DOUBT = /n't\b|\b(?:never|not|dont|cant|wont|didnt|doubt|if|unless|until|before|whether|why|think|guess|suppose|maybe|perhaps|might|probably|almost|wish)\b/;
+      TRUST_DOUBT_AFTER = /\b(?:not|maybe|perhaps|probably|i think|i guess|i suppose)[\s.!…]*$/;
+      trustAsked = false;
       DEEPEN_COOLDOWN_MS = 6e4;
       struggleReporter = null;
       STRUGGLE_COOLDOWN_MS = 6e4;
@@ -13729,6 +14271,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (s.chemicalLevels !== void 0 && (!s.chemicalLevels || typeof s.chemicalLevels !== "object")) delete s.chemicalLevels;
     if (!s.relationshipOverride || typeof s.relationshipOverride !== "object") s.relationshipOverride = {};
     s.trust = Array.isArray(s.trust) ? s.trust.filter((t) => t && typeof t === "object" && typeof t.memberId === "number") : [];
+    for (const t of s.trust) if (!Number.isFinite(t.lastUpdated)) t.lastUpdated = Date.now();
     if (typeof Player?.MemberNumber === "number") {
       s.trust = s.trust.filter((t) => t.memberId !== Player.MemberNumber);
     }
@@ -13808,9 +14351,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
     try {
       noteOwnCopy(Player.ExtensionSettings[SETTINGS_KEY]);
       ServerPlayerExtensionSettingsSync(SETTINGS_KEY);
+      warnIfNearlyFull(String(Player.ExtensionSettings[SETTINGS_KEY] ?? "").length);
     } catch (err) {
       warn("could not send ECHS settings to the server; they are kept on this device and go with the next save", err);
     }
+  }
+  function warnIfNearlyFull(size) {
+    if (size <= SETTINGS_SAFE_SIZE || toldNearlyFull === Player.MemberNumber) return;
+    if (typeof ServerPlayerIsInChatRoom !== "function" || !ServerPlayerIsInChatRoom()) return;
+    toldNearlyFull = Player.MemberNumber;
+    tellPlayer(
+      `Your ECHS settings are nearly too big for the game to save (${Math.round(size / 1e3)} KB; it stops at about 180). Past that, changes could be lost. To make room, forget triggers or trigger sets you no longer need.`
+    );
   }
   function noteOwnCopy(raw) {
     ownCopies.delete(raw);
@@ -13819,11 +14371,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function takeAccountSave(raw) {
     const mine = loadSettings();
-    const current4 = Player?.ExtensionSettings?.[SETTINGS_KEY];
-    if (raw === current4) return false;
+    const current5 = Player?.ExtensionSettings?.[SETTINGS_KEY];
+    if (raw === current5) return false;
     const theirs = typeof raw === "string" && raw && !ownCopies.has(raw) ? readSaved(raw) : null;
     if (!theirs) {
-      if (current4) syncToAccountSoon();
+      if (current5) syncToAccountSoon();
       return false;
     }
     theirs.eyesSaved = mine.eyesSaved ?? theirs.eyesSaved;
@@ -13944,8 +14496,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function trustWith(memberId) {
     return valueFromCount(applyDecay(getTrust(memberId)), H_TRUST);
   }
-  function isRealName(name) {
-    return !!name && !/^#\d+$/.test(name);
+  function isRealName(name2) {
+    return !!name2 && !/^#\d+$/.test(name2);
   }
   function trustEntryFor(memberId, memberName) {
     const settings = loadSettings();
@@ -14133,10 +14685,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     saveSettings();
     return true;
   }
-  function reassignTrigger(trigger, member, name) {
+  function reassignTrigger(trigger, member, name2) {
     for (const t of [...listTriggers().filter((r) => isReactionOf(r, trigger)), trigger]) {
       t.installedBy = member;
-      t.installedByName = name;
+      t.installedByName = name2;
     }
     delete trigger.sharedWith;
     saveSettings();
@@ -14289,6 +14841,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
     else s.popupOff = true;
     saveSettings();
   }
+  function getPopupWhisper() {
+    return loadSettings().popupWhisper === true;
+  }
+  function setPopupWhisper(on2) {
+    const s = loadSettings();
+    if (on2) s.popupWhisper = true;
+    else delete s.popupWhisper;
+    saveSettings();
+  }
   function getPopupPos(which) {
     const p = which === "window" ? loadSettings().popupPos : loadSettings().popupLauncherPos;
     return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? p : null;
@@ -14360,11 +14921,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!Array.isArray(named)) return [];
     return named.filter((k) => k && Number.isInteger(k.id) && k.id > 0 && toKeyMode(k.mode)).slice(0, MAX_KEYHOLDERS).map((k) => ({ id: k.id, name: typeof k.name === "string" ? k.name.slice(0, 60) : `#${k.id}`, mode: toKeyMode(k.mode) }));
   }
-  function setKeyholder(id, name, mode) {
+  function setKeyholder(id, name2, mode) {
     const list = listKeyholders().filter((k) => k.id !== id);
     if (list.length >= MAX_KEYHOLDERS) return false;
     const s = loadSettings();
-    s.keyholders = { ...s.keyholders ?? {}, named: [...list, { id, name: name.slice(0, 60), mode }] };
+    s.keyholders = { ...s.keyholders ?? {}, named: [...list, { id, name: name2.slice(0, 60), mode }] };
     saveSettings();
     return true;
   }
@@ -14387,11 +14948,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function accessLevelOf(id) {
     return listAccess().find((e) => e.id === id)?.level ?? "normal";
   }
-  function setAccessLevel(id, name, level2, now = Date.now()) {
+  function setAccessLevel(id, name2, level2, now = Date.now()) {
     const rest = listAccess().filter((e) => e.id !== id);
     if (level2 !== "normal" && rest.length >= MAX_ACCESS) return false;
     const s = loadSettings();
-    s.access = level2 === "normal" ? rest : [...rest, { id, name: name.slice(0, 40), level: level2, at: now }];
+    s.access = level2 === "normal" ? rest : [...rest, { id, name: name2.slice(0, 40), level: level2, at: now }];
     saveSettings();
     return true;
   }
@@ -14531,31 +15092,31 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function cleanTriggerSet(s) {
     if (!s || typeof s !== "object") return null;
-    const name = setText(s.name, MAX_SET_NAME_LENGTH);
-    if (!name) return null;
+    const name2 = setText(s.name, MAX_SET_NAME_LENGTH);
+    if (!name2) return null;
     const from = setText(s.from, 60);
     const madeAt = typeof s.madeAt === "number" && s.madeAt > 0 ? s.madeAt : Date.now();
     if (s.routine === true) {
-      const lines2 = trimRoutine((Array.isArray(s.lines) ? s.lines : []).map((l) => setText(l, MAX_SET_LINE_LENGTH)).filter(Boolean).slice(0, MAX_ROUTINE_LINES));
-      if (!spokenCount(lines2)) return null;
-      return { name, triggers: [], madeAt, routine: true, lines: lines2, ...from ? { from } : {} };
+      const lines4 = trimRoutine((Array.isArray(s.lines) ? s.lines : []).map((l) => setText(l, MAX_SET_LINE_LENGTH)).filter(Boolean).slice(0, MAX_ROUTINE_LINES));
+      if (!spokenCount(lines4)) return null;
+      return { name: name2, triggers: [], madeAt, routine: true, lines: lines4, ...from ? { from } : {} };
     }
     const triggers = (Array.isArray(s.triggers) ? s.triggers : []).slice(0, MAX_SET_TRIGGERS).map((t) => ({
       label: setText(t?.label, 100),
       lines: (Array.isArray(t?.lines) ? t.lines : []).map((l) => setText(l, MAX_SET_LINE_LENGTH)).filter(Boolean).slice(0, MAX_SET_TRIGGER_LINES)
     })).filter((t) => t.lines.length > 0);
     if (!triggers.length) return null;
-    return { name, triggers, madeAt, ...from ? { from } : {} };
+    return { name: name2, triggers, madeAt, ...from ? { from } : {} };
   }
   function cleanRemembered(raw) {
     if (!Array.isArray(raw)) return [];
     const out = [];
     for (const r of raw) {
       if (!r || typeof r !== "object") continue;
-      const lines2 = (Array.isArray(r.lines) ? r.lines : []).map((l) => setText(l, MAX_SET_LINE_LENGTH)).filter(Boolean).slice(0, MAX_SET_TRIGGER_LINES);
+      const lines4 = (Array.isArray(r.lines) ? r.lines : []).map((l) => setText(l, MAX_SET_LINE_LENGTH)).filter(Boolean).slice(0, MAX_SET_TRIGGER_LINES);
       const at2 = typeof r.at === "number" && r.at > 0 ? r.at : 0;
-      if (!lines2.length || !at2 || out.some((o) => o.at === at2)) continue;
-      out.push({ subject: typeof r.subject === "number" ? r.subject : 0, subjectName: setText(r.subjectName, 60), label: setText(r.label, 100) || lines2[0].slice(0, 60), lines: lines2, at: at2 });
+      if (!lines4.length || !at2 || out.some((o) => o.at === at2)) continue;
+      out.push({ subject: typeof r.subject === "number" ? r.subject : 0, subjectName: setText(r.subjectName, 60), label: setText(r.label, 100) || lines4[0].slice(0, 60), lines: lines4, at: at2 });
     }
     return out.slice(-MAX_REMEMBERED);
   }
@@ -14583,8 +15144,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function listTriggerSets() {
     return loadSettings().triggerSets ?? [];
   }
-  function findTriggerSet(name) {
-    const n = name.trim().toLowerCase();
+  function findTriggerSet(name2) {
+    const n = name2.trim().toLowerCase();
     return listTriggerSets().find((s) => s.name.toLowerCase() === n);
   }
   function saveTriggerSet(set, replace = false) {
@@ -14601,11 +15162,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     saveSettings();
     return null;
   }
-  function renameTriggerSet(name, to) {
+  function renameTriggerSet(name2, to) {
     const settings = loadSettings();
     const sets = settings.triggerSets ?? [];
-    const set = sets.find((s) => s.name.toLowerCase() === name.trim().toLowerCase());
-    if (!set) return `You have no set called "${name}".`;
+    const set = sets.find((s) => s.name.toLowerCase() === name2.trim().toLowerCase());
+    if (!set) return `You have no set called "${name2}".`;
     const clean = setText(to, MAX_SET_NAME_LENGTH);
     if (!clean) return "Give it a name.";
     const clash = sets.find((s) => s !== set && s.name.toLowerCase() === clean.toLowerCase());
@@ -14614,20 +15175,20 @@ One of mods you are using is using an old version of SDK. It will work for now b
     saveSettings();
     return null;
   }
-  function freeSetName(name, from) {
+  function freeSetName(name2, from) {
     const taken = (n) => listTriggerSets().some((s) => s.name.toLowerCase() === n.toLowerCase());
-    if (!taken(name)) return name;
-    const base = `${name} (from ${from})`.slice(0, MAX_SET_NAME_LENGTH);
+    if (!taken(name2)) return name2;
+    const base = `${name2} (from ${from})`.slice(0, MAX_SET_NAME_LENGTH);
     if (!taken(base)) return base;
     for (let i = 2; i < 100; i++) {
-      const n = `${name.slice(0, MAX_SET_NAME_LENGTH - 5)} (${i})`;
+      const n = `${name2.slice(0, MAX_SET_NAME_LENGTH - 5)} (${i})`;
       if (!taken(n)) return n;
     }
-    return name;
+    return name2;
   }
-  function forgetTriggerSet(name) {
+  function forgetTriggerSet(name2) {
     const settings = loadSettings();
-    const n = name.trim().toLowerCase();
+    const n = name2.trim().toLowerCase();
     const sets = (settings.triggerSets ?? []).filter((s) => s.name.toLowerCase() !== n);
     if (sets.length === (settings.triggerSets ?? []).length) return false;
     if (sets.length) settings.triggerSets = sets;
@@ -14739,13 +15300,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
     settings.foundNotes = notes2;
     saveSettings();
   }
-  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, cached, cachedFromAccount, cachedKey, lastLoadError, loadProblem, toSaved, changeHooks, OWN_WAY, accountSyncPending, ownCopies, OWN_COPIES_KEPT, LEGACY_GATE_TIERS, SETTINGS_SAFE_SIZE, decaySavePending, OLD_TOY_SCOPES, DEFAULT_PULSE_CUSTOM, OLD_TRANCE_EYES, SPIRAL_STRENGTHS, QUICK_MAX, RECENT_MAX, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText, MAX_REMEMBERED, MAX_RELEASE_WORDS;
+  var import_lz_string, SETTINGS_KEY, DECAY_PER_DAY, cached, cachedFromAccount, cachedKey, lastLoadError, loadProblem, toSaved, changeHooks, OWN_WAY, accountSyncPending, toldNearlyFull, ownCopies, OWN_COPIES_KEPT, LEGACY_GATE_TIERS, SETTINGS_SAFE_SIZE, decaySavePending, OLD_TOY_SCOPES, DEFAULT_PULSE_CUSTOM, OLD_TRANCE_EYES, SPIRAL_STRENGTHS, QUICK_MAX, RECENT_MAX, lockField, MAX_KEYHOLDERS, MAX_REMOTE_LOG, KEY_LEVELS, ACCESS_LEVELS, MAX_ACCESS, MAX_PLANTED_SUBJECTS, EXTREME_TRIAL_DAYS, EXTREME_MONTH_DAYS, MAX_SET_TRIGGERS, MAX_SET_TRIGGER_LINES, MAX_SET_LINE_LENGTH, MAX_SET_NAME_LENGTH, MAX_TRIGGER_SETS, setText, MAX_REMEMBERED, MAX_RELEASE_WORDS;
   var init_storage = __esm({
     "src/storage.ts"() {
       "use strict";
       init_trigger_options();
       import_lz_string = __toESM(require_lz_string());
       init_log();
+      init_notify();
       init_compulsion_kinds();
       init_curve();
       init_settings();
@@ -14783,6 +15345,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         popup: { get: () => getPopupEnabled() ? "on" : "off", set: (v) => setPopupEnabled(v === "on") }
       };
       accountSyncPending = false;
+      toldNearlyFull = null;
       ownCopies = /* @__PURE__ */ new Set();
       OWN_COPIES_KEPT = 50;
       LEGACY_GATE_TIERS = { drifting: 0, yielding: 20, entranced: 40, deep: 60, blank: 80 };
@@ -14836,7 +15399,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     askedAt.delete(subject);
     answered.delete(subject);
   }
-  function receivePlanted(subject, name, raw, now = Date.now()) {
+  function receivePlanted(subject, name2, raw, now = Date.now()) {
     if (!Array.isArray(raw)) return;
     answered.add(subject);
     const triggers = raw.slice(0, MAX_PLANTED_ENTRIES).filter((e) => e && typeof e === "object").map((e) => ({
@@ -14848,10 +15411,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       holding: !!e.holding,
       ...e.uses ? { uses: text(e.uses, 40) } : {}
     }));
-    savePlantedNote(subject, triggers.length ? { name, updatedAt: now, triggers } : null);
+    savePlantedNote(subject, triggers.length ? { name: name2, updatedAt: now, triggers } : null);
     log(`planted list from ${subject}: ${triggers.length} trigger(s)`);
   }
-  function receiveFound(subject, name, raw, now = Date.now()) {
+  function receiveFound(subject, name2, raw, now = Date.now()) {
     if (!raw || typeof raw !== "object") return;
     const r = raw;
     const incoming = (Array.isArray(r.found) ? r.found : []).slice(0, MAX_PLANTED_ENTRIES).filter((e) => e && typeof e === "object" && typeof e.id === "string").map((e) => ({
@@ -14874,7 +15437,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     if (count === 0) rows.clear();
     const note2 = {
-      name,
+      name: name2,
       updatedAt: now,
       count: count >= 0 ? count : before?.count ?? -1,
       sensed: !!r.sensed || !!before?.sensed,
@@ -14918,23 +15481,23 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function dateText3(ms) {
     return new Date(ms).toLocaleDateString(void 0, { month: "short", day: "numeric" });
   }
-  function plantedHeading(subject, name, now = Date.now()) {
+  function plantedHeading(subject, name2, now = Date.now()) {
     const note2 = plantedNote(subject);
     const status = plantedStatus(subject, now);
-    if (status === "live") return note2 ? "They answered just now." : `They answered just now: nothing you planted is in ${name}.`;
+    if (status === "live") return note2 ? "They answered just now." : `They answered just now: nothing you planted is in ${name2}.`;
     if (status === "asking") return "Asking them\u2026";
-    return note2 ? `They did not answer, or are not here. Last known ${dateText3(note2.updatedAt)}.` : `They did not answer, and you have no notes on ${name}.`;
+    return note2 ? `They did not answer, or are not here. Last known ${dateText3(note2.updatedAt)}.` : `They did not answer, and you have no notes on ${name2}.`;
   }
   function describePlanted(subject, fallbackName, now = Date.now()) {
     const note2 = plantedNote(subject);
-    const name = note2?.name ?? fallbackName;
-    const lines2 = [`${name} (#${subject}): ${plantedHeading(subject, name, now)}`];
+    const name2 = note2?.name ?? fallbackName;
+    const lines4 = [`${name2} (#${subject}): ${plantedHeading(subject, name2, now)}`];
     const triggers = note2?.triggers ?? [];
     const numbers2 = compulsionNumbers(triggers);
     triggers.forEach((t, i) => {
-      lines2.push(`  ${i + 1}. ${plantedTitle(t, numbers2[i])}: ${plantedState(t)}. ${t.does.join("; ")}.`);
+      lines4.push(`  ${i + 1}. ${plantedTitle(t, numbers2[i])}: ${plantedState(t)}. ${t.does.join("; ")}.`);
     });
-    return lines2;
+    return lines4;
   }
   var PLANTED_ASK_MS, MAX_PLANTED_ENTRIES, source2, describer, askedAt, answered, text, ORDINAL_UNITS, ORDINAL_TEENS, ORDINALS;
   var init_planted = __esm({
@@ -15090,9 +15653,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return pieces.map((p) => p.replace(TRIM, "")).filter(Boolean);
   }
   function liveActions(t) {
-    const pick4 = t.choices && t.lastPick !== void 0 ? t.choices[t.lastPick] ?? [] : [];
+    const pick5 = t.choices && t.lastPick !== void 0 ? t.choices[t.lastPick] ?? [] : [];
     const counted = countActions(t);
-    return pick4.length || counted.length ? [...t.actions, ...pick4, ...counted] : t.actions;
+    return pick5.length || counted.length ? [...t.actions, ...pick5, ...counted] : t.actions;
   }
   function allActions(t) {
     const counted = (t.atCount ?? []).flatMap((c) => c.actions);
@@ -15101,19 +15664,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function pickChoice(t, rand = Math.random) {
     const n = t.choices?.length ?? 0;
     if (n < 2) return 0;
-    const last = t.lastPick;
-    if (last === void 0 || last < 0 || last >= n) return Math.min(n - 1, Math.floor(rand() * n));
+    const last2 = t.lastPick;
+    if (last2 === void 0 || last2 < 0 || last2 >= n) return Math.min(n - 1, Math.floor(rand() * n));
     const i = Math.min(n - 2, Math.floor(rand() * (n - 1)));
-    return i >= last ? i + 1 : i;
+    return i >= last2 ? i + 1 : i;
   }
   function choiceWords(t, describe) {
     if (!t.choices?.length) return "";
     return `one of: ${t.choices.map((c) => c.map(describe).join(" and ")).join(" / ")}`;
   }
   function doesWords(t, describe) {
-    const words2 = t.actions.map(describe);
+    const words3 = t.actions.map(describe);
     const choices = choiceWords(t, describe);
-    return [...words2, ...choices ? [choices] : [], ...countWords(t, describe)];
+    return [...words3, ...choices ? [choices] : [], ...countWords(t, describe)];
   }
   function cleanChoices(t) {
     if (t.choices !== void 0) {
@@ -15153,31 +15716,31 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const short = UPDATE_NOTE.short;
     return short && lastSeen && compareVersions(lastSeen, short.after) >= 0 ? short.text : UPDATE_NOTE.text;
   }
-  function updateNoticeDue(current4, lastSeen, freshInstall, dev) {
+  function updateNoticeDue(current5, lastSeen, freshInstall, dev) {
     if (freshInstall) return false;
-    if (dev && compareVersions(current4, DEV_NOTE.version) < 0) return false;
+    if (dev && compareVersions(current5, DEV_NOTE.version) < 0) return false;
     if (!lastSeen) return true;
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
-    return compareVersions(current4, lastSeen) > 0;
+    return compareVersions(current5, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current4 = "1.96.4", dev = RELEASE_SUFFIX !== "") {
-    if (!/^\d+(\.\d+)*$/.test(current4)) return false;
+  function maybeShowUpdateNotice(freshInstall, current5 = "1.109.3", dev = RELEASE_SUFFIX !== "") {
+    if (!/^\d+(\.\d+)*$/.test(current5)) return false;
     const lastSeen = getLastSeenVersion();
-    const due = updateNoticeDue(current4, lastSeen, freshInstall, dev);
-    if (lastSeen !== current4) setLastSeenVersion(current4);
+    const due = updateNoticeDue(current5, lastSeen, freshInstall, dev);
+    if (lastSeen !== current5) setLastSeenVersion(current5);
     if (!due) return false;
-    const text2 = dev ? DEV_NOTE.text : updateNoteText(current4, lastSeen);
+    const text2 = dev ? DEV_NOTE.text : updateNoteText(current5, lastSeen);
     const beep2 = dev ? DEV_NOTE.beep : text2;
     const url = dev ? DEV_CHANGELOG_URL : CHANGELOG_URL;
-    const name = dev ? `ECHS dev build updated to v${current4}` : `ECHS updated to v${current4}`;
-    log(`update notice for v${current4} (last seen ${lastSeen ? `v${lastSeen}` : "none"})`);
+    const name2 = dev ? `ECHS dev build updated to v${current5}` : `ECHS updated to v${current5}`;
+    log(`update notice for v${current5} (last seen ${lastSeen ? `v${lastSeen}` : "none"})`);
     try {
       if (typeof ServerShowBeep === "function")
-        ServerShowBeep(`${beep2} Click here for everything that changed.`, UPDATE_BEEP_MS, { onClick: () => window.open(url, "_blank", "noopener") }, name);
+        ServerShowBeep(`${beep2} Click here for everything that changed.`, UPDATE_BEEP_MS, { onClick: () => window.open(url, "_blank", "noopener") }, name2);
     } catch (err) {
       warn("could not show the update beep:", err);
     }
-    tellPlayerWithLink(`${name}: ${text2}`, url, "What's new");
+    tellPlayerWithLink(`${name2}: ${text2}`, url, "What's new");
     return true;
   }
   var UPDATE_NOTE, DEV_NOTE, DEV_CHANGELOG_URL, CHANGELOG_URL, UPDATE_BEEP_MS;
@@ -15188,12 +15751,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_log();
       init_storage();
       UPDATE_NOTE = {
-        version: "1.96.4",
-        text: "A big update. New: compulsions for almost anything (a snap of the fingers, what you wear, your arousal, your owner coming in, every 20 minutes), orders that end on their own (kneel for 10 minutes, or until I snap my fingers), mantras, speech rules, feelings and sensations, triggers that change or grow each time, a release word and a boop on the nose to wake you, and trigger sets you can write and share. The window's Suggestions tab lists what is on them now, and a click types its release. A pose given a time now holds them in it. Also safety and other fixes. The wiki page What's Hot has lines to try. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis.",
-        short: {
-          after: "1.95.5",
-          text: "New: the window's Suggestions tab lists what is on them now (click one to type its release). A pose given a time (kneel for 10 minutes) now holds them in it. A gagged hypnotist can't start an induction. Also fixes: an orgasm is noticed again with some other add-ons, and a moan no longer leaves the mouth open."
-        }
+        version: "1.109.3",
+        text: 'New: compulsions for what you do yourself (whenever you kiss anyone, whenever you struggle) and for what someone else does (whenever Missy kneels). They can go off only sometimes, every third time, or only while you kneel. Told to do something your bonds prevent, you now try and fail where the room can see. The window has a whisper switch, a list of what is on you, and a Find box for commands. Saying "I trust you" now asks you first, and a question like "would you like to strip?" is no longer an order. Also easier-to-read settings and fixes: the safeword no longer leaves you kneeling. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis.'
       };
       DEV_NOTE = {
         version: "1.60.0",
@@ -15207,17 +15766,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
   });
 
   // src/group-words.ts
-  function wordsFor(name) {
-    const n = name.trim().toLowerCase();
+  function wordsFor(name2) {
+    const n = name2.trim().toLowerCase();
     if (!n) return DEFAULT_GROUP_WORDS;
     const singular = n.endsWith("s") ? n.slice(0, -1) : "";
     return [.../* @__PURE__ */ new Set([n, `my ${n}`, ...singular ? [singular, `my ${singular}`] : [`${n}s`, `my ${n}s`]])];
   }
-  function groupAddress(text2, name) {
+  function groupAddress(text2, name2) {
     const line = String(text2 ?? "").trim();
-    const alt2 = wordsFor(name).sort((a, b) => b.length - a.length).map((w) => w.split(/\s+/).map(escapeRegExp).join(String.raw`\s+`)).join("|");
-    const start = new RegExp(String.raw`^${LEAD2}(?:${alt2})\b\s*[,:;!.\-]*\s*(.+)$`, "i").exec(line);
-    if (start && start[1].trim()) return start[1].trim();
+    const alt2 = wordsFor(name2).sort((a, b) => b.length - a.length).map((w) => w.split(/\s+/).map(escapeRegExp).join(String.raw`\s+`)).join("|");
+    const start2 = new RegExp(String.raw`^${LEAD2}(?:${alt2})\b\s*[,:;!.\-]*\s*(.+)$`, "i").exec(line);
+    if (start2 && start2[1].trim()) return start2[1].trim();
     const end = new RegExp(String.raw`^(.+?)\s*,\s*(?:${alt2})\s*([.!?]*)$`, "i").exec(line);
     if (end && end[1].trim()) return `${end[1].trim()}${end[2] ?? ""}`;
     return null;
@@ -15236,20 +15795,20 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (m) return cleanName(m[1]);
     return null;
   }
-  function isGroupJoin(rest, name) {
+  function isGroupJoin(rest, name2) {
     const t = String(rest ?? "").trim().replace(/[.!?]+$/, "");
-    return new RegExp(String.raw`^(?:you\s+are|you're)\s+(?:now\s+)?(?:one\s+of|part\s+of|in)\s+${GROUP_REF(name)}(?:\s+now)?$`, "i").test(t);
+    return new RegExp(String.raw`^(?:you\s+are|you're)\s+(?:now\s+)?(?:one\s+of|part\s+of|in)\s+${GROUP_REF(name2)}(?:\s+now)?$`, "i").test(t);
   }
-  function isGroupLeave(rest, name) {
+  function isGroupLeave(rest, name2) {
     const t = String(rest ?? "").trim().replace(/[.!?]+$/, "");
-    return new RegExp(String.raw`^(?:you\s+are|you're)\s+no\s+longer\s+(?:one\s+of|part\s+of|in)\s+${GROUP_REF(name)}$`, "i").test(t);
+    return new RegExp(String.raw`^(?:you\s+are|you're)\s+no\s+longer\s+(?:one\s+of|part\s+of|in)\s+${GROUP_REF(name2)}$`, "i").test(t);
   }
   function isGroupDismiss(text2) {
     const t = String(text2 ?? "").trim().replace(/[.!?]+$/, "");
     return /^(?:(?:the|my)\s+group\s+is\s+(?:dismissed|disbanded|over)|(?:you\s+are|you're)\s+(?:all\s+)?dismissed\s+as\s+a\s+group|i\s+dismiss\s+the\s+group)$/i.test(t);
   }
-  function isGroupMetaLine(rest, name) {
-    return parseGroupNaming(rest) !== null || isGroupJoin(rest, name) || isGroupLeave(rest, name) || isGroupDismiss(rest);
+  function isGroupMetaLine(rest, name2) {
+    return parseGroupNaming(rest) !== null || isGroupJoin(rest, name2) || isGroupLeave(rest, name2) || isGroupDismiss(rest);
   }
   function isGroupInductionLine(text2) {
     const m = new RegExp(String.raw`^${LEAD2}(?:everyone|everybody|all\s+of\s+you)\b\s*[,:;!.\-]*\s*(.+)$`, "i").exec(String(text2 ?? "").trim());
@@ -15264,8 +15823,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       DEFAULT_GROUP_WORDS = ["everyone", "everybody", "all of you", "you all"];
       GROUP_NAME_MAX = 24;
       LEAD2 = String.raw`(?:(?:ok(?:ay)?|now|alright|right|and)[,]?\s+)?`;
-      GROUP_REF = (name) => {
-        const own = name ? `|my\\s+${escapeRegExp(name)}|${escapeRegExp(name)}` : "";
+      GROUP_REF = (name2) => {
+        const own = name2 ? `|my\\s+${escapeRegExp(name2)}|${escapeRegExp(name2)}` : "";
         return String.raw`(?:(?:the|my)\s+group${own})`;
       };
       INDUCTION = [
@@ -15392,15 +15951,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return refuse3(`no trigger ${index} \u2014 you have ${all.length}. See /echs triggers for the numbering`);
     }
     const chosen = index === void 0 ? all.slice() : [all[index - 1]];
-    const lines2 = [];
+    const lines4 = [];
     for (const t of chosen) {
       const before = describeStrength(t);
       t.reinforcedAt = Math.min(Date.now(), t.reinforcedAt - days * 864e5);
-      lines2.push(`${all.indexOf(t) + 1}. by ${t.installedByName}: ${before} -> ${describeStrength(t)}`);
+      lines4.push(`${all.indexOf(t) + 1}. by ${t.installedByName}: ${before} -> ${describeStrength(t)}`);
     }
     updateTriggers();
     log(`TESTING: aged ${chosen.length} trigger(s) by ${days} day(s)`);
-    return { refusal: null, lines: lines2, aged: chosen.length };
+    return { refusal: null, lines: lines4, aged: chosen.length };
   }
   var TRIGGER_DECAY_PER_DAY, DECAY_GRACE_DAYS, TIER_HOLD, CHEMICAL_DECAY_PER_DAY, FIRING_CREDIT_FRACTION, MAX_FIRING_CREDIT_FRACTION, TRIGGER_GHOST_THRESHOLD;
   var init_trigger_strength = __esm({
@@ -15575,14 +16134,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
     call = null;
     if (c.timer) clearTimeout(c.timer);
     const names = (ids2) => ids2.map(nameOf2).join(", ");
-    const lines2 = [
+    const lines4 = [
       c.under.length ? `Under: ${names(c.under)}.` : "Nobody went under.",
       c.notUnder.length ? `Didn't go under: ${names(c.notUnder)}.` : "",
       c.skipped.length ? `Skipped: ${describeSkipped(c.skipped)}.` : "",
       c.pending.size ? `No answer: ${names([...c.pending])}.` : "",
       c.noEchs ? `${withoutEchs(c.noEchs).replace(/^./, (x) => x.toUpperCase())}.` : ""
     ].filter(Boolean);
-    tellPlayer(`Group induction. ${lines2.join(" ")}`);
+    tellPlayer(`Group induction. ${lines4.join(" ")}`);
     log(`group call finished: under ${c.under.length}, not ${c.notUnder.length}, skipped ${c.skipped.length}, no answer ${c.pending.size}`);
   }
   function installGroup() {
@@ -15599,11 +16158,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function nameGroup(raw) {
     const list = groupMembers();
     if (!list.length) return "You have no group to name. /echs group reaches for everyone first.";
-    const name = raw.trim().toLowerCase().replace(/[^a-z\s-]/g, "").replace(/\s+/g, " ").slice(0, 24).trim();
-    groupName = name;
-    for (const m of list) sendHiddenMessage({ type: "group-name", name }, m);
-    log(`group named "${name}"`);
-    return name ? `Your group answers to "${name}" now. "Everyone" no longer reaches them; their own names still do.` : `Your group has no name now: "everyone" reaches them again.`;
+    const name2 = raw.trim().toLowerCase().replace(/[^a-z\s-]/g, "").replace(/\s+/g, " ").slice(0, 24).trim();
+    groupName = name2;
+    for (const m of list) sendHiddenMessage({ type: "group-name", name: name2 }, m);
+    log(`group named "${name2}"`);
+    return name2 ? `Your group answers to "${name2}" now. "Everyone" no longer reaches them; their own names still do.` : `Your group has no name now: "everyone" reaches them again.`;
   }
   function addToGroup(member) {
     const who = nameOf2(member);
@@ -15666,9 +16225,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
       const rest = groupAddress(line, groupName);
       if (rest !== null) {
-        const name = parseGroupNaming(rest);
-        if (name) {
-          tellPlayer(nameGroup(name));
+        const name2 = parseGroupNaming(rest);
+        if (name2) {
+          tellPlayer(nameGroup(name2));
           return;
         }
         if (isGroupDismiss(rest)) {
@@ -15756,7 +16315,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       display: "flex",
       flexDirection: "column",
       padding: "14px 18px",
-      background: "rgba(30, 20, 40, 0.98)",
+      background: "#1e1428",
       color: "#fff",
       border: "2px solid #c08cff",
       borderRadius: "10px",
@@ -15772,10 +16331,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const list = el2("div", void 0, { overflowY: "auto", flex: "1 1 auto", columns: "2 300px", columnGap: "24px", paddingRight: "4px" });
     const on2 = new Set(getHardLimits());
     let group = "";
+    let part = list;
     for (const limit of HARD_LIMITS) {
       if (limit.group !== group) {
         group = limit.group;
-        list.appendChild(el2("div", group, { fontWeight: "bold", color: "#d9b8ff", margin: "8px 0 4px", breakAfter: "avoid" }));
+        part = el2("div", void 0, { breakInside: "avoid" });
+        part.appendChild(el2("div", group, { fontWeight: "bold", color: "#d9b8ff", padding: "8px 0 4px" }));
+        list.appendChild(part);
       }
       const label = el2("label", void 0, { display: "flex", alignItems: "center", gap: "8px", margin: "3px 0", cursor: "pointer", breakInside: "avoid" });
       const tick2 = el2("input");
@@ -15785,7 +16347,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       tick2.addEventListener("change", () => setHardLimit(limit.key, !!tick2.checked));
       label.appendChild(tick2);
       label.appendChild(el2("span", limit.label));
-      list.appendChild(label);
+      part.appendChild(label);
     }
     box.appendChild(list);
     const row = el2("div", void 0, { display: "flex", justifyContent: "flex-end", marginTop: "12px" });
@@ -15812,10 +16374,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/trigger-conditions.ts
   function describeConditionFor(c, installerId, subject) {
-    const who = c.watchName === "*" ? "anyone" : relationWords(c.watchName, subject === "they" ? "their" : "your") ?? (c.watchMember === installerId ? subject === "they" ? "you" : "the one who set it" : c.watchName ? c.watchName.replace(/(^|\s)([a-z])/g, (_m, sp, ch) => sp + ch.toUpperCase()) : "someone");
+    const named = (watchName, watchMember) => watchName === "*" ? "anyone" : relationWords(watchName, subject === "they" ? "their" : "your") ?? (watchMember === installerId ? subject === "they" ? "you" : "the one who set it" : watchName ? watchName.replace(/(^|\s)([a-z])/g, (_m, sp, ch) => sp + ch.toUpperCase()) : "someone");
+    const who = named(c.watchName, c.watchMember);
     const toDoer = c.watchName !== "*" && c.watchMember === installerId && subject === "they";
     const gated = c.gate ? subject === "they" ? `, while "${c.gate}" is on` : ", while one of your triggers is on" : "";
-    return (compulsionKind(c.fireOn)?.says(c, { subject, who, toDoer }) ?? "") + gated;
+    const counted = c.nthTime ? `, ${c.oneShot ? "the" : "every"} ${nth(c.nthTime)} time` : "";
+    return (c.sometimes ? "sometimes, " : "") + (compulsionKind(c.fireOn)?.says(c, { subject, who, toDoer, other: named(c.otherName, c.otherMember) }) ?? "") + counted + gated;
   }
   function describeCondition(t) {
     if (!t.fireOn) return null;
@@ -15830,19 +16394,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return null;
   }
   function relationMatches(watchName, member) {
-    const P = typeof Player !== "undefined" ? Player : null;
-    if (watchName === "@owner") return typeof P?.Ownership?.MemberNumber === "number" && P.Ownership.MemberNumber === member;
-    if (watchName === "@lover") return Array.isArray(P?.Lovership) && P.Lovership.some((l) => l?.MemberNumber === member);
+    const P2 = typeof Player !== "undefined" ? Player : null;
+    if (watchName === "@owner") return typeof P2?.Ownership?.MemberNumber === "number" && P2.Ownership.MemberNumber === member;
+    if (watchName === "@lover") return Array.isArray(P2?.Lovership) && P2.Lovership.some((l) => l?.MemberNumber === member);
     return null;
   }
   function nameKey(s) {
     return String(s ?? "").toLowerCase().replace(/[^a-z]+/g, " ").trim();
   }
-  function compulsionsFor(event, member, activity = "", isOn = () => false, group) {
+  function compulsionsFor(event, member, activity = "", isOn = () => false, group, other) {
     const self = member === Player?.MemberNumber;
     const kind = compulsionKind(event);
-    const C = roomCharacter(member);
-    const names = [nameKey(C?.Name), nameKey(C?.Nickname)].filter(Boolean);
     const all = listTriggers();
     return all.filter((t) => {
       if (t.fireOn !== event || !triggerCanFire(t)) return false;
@@ -15852,30 +16414,83 @@ One of mods you are using is using an old version of SDK. It will work for now b
         if (!word || !isOn(word)) return false;
       }
       if (kind?.matches && !kind.matches(t, activity, group)) return false;
-      if (t.watchName === "*") return true;
-      const rel = relationMatches(t.watchName, member);
-      if (rel !== null) return rel;
-      if (t.watchMember === member) return true;
-      return !!t.watchName && names.includes(t.watchName);
+      if (t.otherName && !isOther(t, member, other)) return false;
+      return watchedBy(t, member);
     });
+  }
+  function watchedBy(t, member) {
+    if (t.watchName === "*") return true;
+    const rel = relationMatches(t.watchName, member);
+    if (rel !== null) return rel;
+    if (t.watchMember === member) return true;
+    const C = roomCharacter(member);
+    return !!t.watchName && [nameKey(C?.Name), nameKey(C?.Nickname)].includes(t.watchName);
+  }
+  function isOther(t, member, other) {
+    if (other === void 0) return false;
+    if (t.otherName === SELF_WATCH || other === member) return t.otherName === SELF_WATCH && other === member;
+    return watchedBy({ watchName: t.otherName, watchMember: t.otherMember }, other);
+  }
+  function theirsRefusal(c) {
+    if (c.fireOn !== "theirs") return null;
+    if (!c.watchName) return 'only "anyone" can be the one who does that to them ("whenever anyone gags Ivy")';
+    if (c.watchName === "*") return 'it has to be about someone in particular, or a busy room sets it off all the time: a name, "I", or "your owner" ("whenever Ivy kneels")';
+    if ([Player?.Name, Player?.Nickname].map(nameKey).includes(c.watchName)) return 'say "you" for what they do themselves ("whenever you kneel")';
+    return null;
   }
   function ownCompulsionsFor(event, detail = "") {
     const kind = compulsionKind(event);
     return listTriggers().filter((t) => t.fireOn === event && !t.gate && triggerCanFire(t) && (!kind?.matches || kind.matches(t, detail)));
+  }
+  function watchesMember(t, C) {
+    const self = C?.MemberNumber === Player?.MemberNumber;
+    if (t.watchName === SELF_WATCH || self) return t.watchName === SELF_WATCH && self;
+    if (t.watchName === "*") return true;
+    const rel = relationMatches(t.watchName, C?.MemberNumber);
+    if (rel !== null) return rel;
+    if (t.watchMember !== void 0) return t.watchMember === C?.MemberNumber;
+    return !!t.watchName && [nameKey(C?.Name), nameKey(C?.Nickname)].includes(t.watchName);
+  }
+  function doesCompulsionsFor(target, activity, groups) {
+    return listTriggers().filter((t) => t.fireOn === "does" && triggerCanFire(t) && doesMatches(t, activity, groups) && watchesMember(t, target));
+  }
+  function sameWatch(a, b) {
+    if (a.watchName === SELF_WATCH || b.watchName === SELF_WATCH) return a.watchName === b.watchName;
+    if (a.watchName === "*" || b.watchName === "*" || a.watchName === b.watchName) return true;
+    if (a.watchMember !== void 0 && a.watchMember === b.watchMember) return true;
+    const P2 = Player;
+    const members2 = [a.watchMember, b.watchMember, P2?.Ownership?.MemberNumber, ...Array.isArray(P2?.Lovership) ? P2.Lovership.map((l) => l?.MemberNumber) : []];
+    return members2.some((n) => typeof n === "number" && [a, b].every((w) => watchesMember(w, roomCharacter(n) ?? { MemberNumber: n })));
+  }
+  function doesInTheWay(c) {
+    if (c.fireOn !== "does") return null;
+    const meets = (a, b) => doesOverlap(a, b) && sameWatch(a, b);
+    const same3 = listTriggers().filter((t) => t.fireOn === "does" && triggerCanFire(t) && !!t.sometimes === !!c.sometimes && meets(c, t));
+    if (!c.sometimes) return same3[0] ?? null;
+    return same3.find((a, i) => same3.slice(i + 1).some((b) => meets(a, b))) ?? null;
+  }
+  function doesRefusal(c, installerId, numberOf = () => 0) {
+    const theirs = theirsRefusal(c);
+    if (theirs) return theirs;
+    const t = doesInTheWay(c);
+    if (!t) return null;
+    const rule = c.sometimes ? 'only two "sometimes" ones can wait for the same thing' : 'only one that always goes off can wait for the same thing (two "sometimes" ones may join it)';
+    return t.installedBy === installerId ? `${rule}, and you already planted one: ${describeConditionFor(t, installerId, "they")}. Forget that one first (${numberOf(t) > 0 ? `"forget compulsion ${numberOf(t)}"` : `"forget your compulsions"`}, or the popup's Triggers tab)` : `${rule}, and they already have one from someone else`;
   }
   function resolveWatch(said, installerId) {
     const word = nameKey(said);
     if (!word) return null;
     if (["anyone", "anybody", "someone", "somebody", "everyone", "everybody"].includes(word)) return { watchName: "*" };
     if (RELATIONS2[word]) return { watchName: RELATIONS2[word] };
+    if (word === "yourself") return { watchName: SELF_WATCH };
     if (word === "i" || word === "me") {
       return { watchName: nameKey(displayNameOf(roomCharacter(installerId))) || "the hypnotist", watchMember: installerId };
     }
     if (["you", "he", "she", "they", "it", "that", "this", "we", "him", "her", "them", "the", "a"].includes(word)) return null;
-    const inRoom3 = (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find(
+    const inRoom4 = (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).find(
       (c) => c?.MemberNumber !== Player?.MemberNumber && (nameKey(c?.Name) === word || nameKey(c?.Nickname) === word)
     );
-    return inRoom3 ? { watchName: word, watchMember: inRoom3.MemberNumber } : { watchName: word };
+    return inRoom4 ? { watchName: word, watchMember: inRoom4.MemberNumber } : { watchName: word };
   }
   var RELATIONS2;
   var init_trigger_conditions = __esm({
@@ -15887,6 +16502,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_teardown();
       init_trigger_strength();
+      init_trigger_builds();
       onWake((hypnotistId) => {
         if (hypnotistId == null) return;
         const now = Date.now();
@@ -15970,7 +16586,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function recordingLabel() {
     if (!recording) return "";
-    return recording.condition ? `the compulsion (${describeConditionFor(recording.condition, recording.hypnotistId, "they")})` : `"${recording.phrase}"`;
+    return recording.condition ? `the compulsion (${describeConditionFor({ ...recording.condition, ...recording.asked.once === false || recording.asked.uses ? {} : { oneShot: true } }, recording.hypnotistId, "they")})` : `"${recording.phrase}"`;
   }
   function isRecording() {
     return recording !== null;
@@ -16018,8 +16634,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     };
     if (r.steps?.length) return refuse3('Choices are for the first step only: say them before any "then" or "\u2026 minutes later".');
     if (r.choiceOpen && r.choices?.length) {
-      const last = r.choices[r.choices.length - 1];
-      if (!last.length) return null;
+      const last2 = r.choices[r.choices.length - 1];
+      if (!last2.length) return null;
       if (r.choices.length >= MAX_CHOICES) return refuse3(`Not added: a trigger can have at most ${MAX_CHOICES} choices. Say "that is the list" to close it.`);
       if (stepOneCount() >= MAX_ACTIONS) return refuse3(`Not added: already at the ${MAX_ACTIONS} action limit, choices included.`);
       r.choices.push([]);
@@ -16364,6 +16980,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       recording = null;
       return "Whatever it was, it comes to nothing.";
     }
+    const crowded = recording.condition && doesRefusal(recording.condition, recording.hypnotistId);
+    if (crowded) {
+      tellHypnotist2(recording.hypnotistId, `[trigger] Not saved: ${crowded}.`);
+      recording = null;
+      return "Whatever it was, it comes to nothing.";
+    }
     const unavailable = recording.condition ? null : phraseAvailability(recording.hypnotistId, recording.phrase, isHolding);
     if (unavailable) {
       tellHypnotist2(
@@ -16431,7 +17053,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     tellHypnotistWithList(
       trigger.installedBy,
       // v1.16.39 (review F9): in words, not ids and a number ("SAVED … 1 action(s): kneel. Planted at 80").
-      `[trigger] Saved ${recordingLabel()}: ${[...trigger.actions.length ? [trigger.actions.map(describeAction).join("; ")] : [], ...trigger.choices ? [`each time ${choiceWords(trigger, describeAction)} (never the same twice in a row)`] : [], ...countWords(trigger, describeAction)].join("; and ")}. Planted at ${tierLabel(tierOf(trigger.plantedDepth))} depth. ` + (options ? `Options: ${options}. ` : "") + (trigger.holdMs ? `It holds for ${describeWait(trigger.holdMs)}. ` : "") + (trigger.until ? `It lets go when ${trigger.until.words}, or when its time is up. ` : "") + (trigger.then ? `Then ${describeChain(trigger).join("; then ")}. ` : "") + (trigger.chainKeep ? "The chain keeps going after they wake. " : "") + (condition ? `It fires ${describeConditionFor(condition, trigger.installedBy, "they")}.` : `Saying it will now fire them, in or out of trance.`) + (notes2.length ? ` ${notes2.join(" ")}` : "")
+      `[trigger] Saved ${recordingLabel()}: ${[...trigger.actions.length ? [trigger.actions.map(describeAction).join("; ")] : [], ...trigger.choices ? [`each time ${choiceWords(trigger, describeAction)} (never the same twice in a row)`] : [], ...countWords(trigger, describeAction)].join("; and ")}. Planted at ${tierLabel(tierOf(trigger.plantedDepth))} depth. ` + (options ? `Options: ${options}. ` : "") + (trigger.holdMs ? `It holds for ${describeWait(trigger.holdMs)}. ` : "") + (trigger.until ? `It lets go when ${trigger.until.words}, or when its time is up. ` : "") + (trigger.then ? `Then ${describeChain(trigger).join("; then ")}. ` : "") + (trigger.chainKeep ? "The chain keeps going after they wake. " : "") + (condition ? `It fires ${describeConditionFor({ ...condition, ...trigger.oneShot ? { oneShot: true } : {} }, trigger.installedBy, "they")}.` : `Saying it will now fire them, in or out of trance.`) + (notes2.length ? ` ${notes2.join(" ")}` : "")
     );
     recording = null;
     return displaced ? "Something already set aside in you comes loose \u2014 and something new settles into the space it leaves." : "It settles somewhere you won't think to look for it.";
@@ -16488,7 +17110,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return text2.replace(ADJECTIVES, "$1 ");
   }
   function orderText(content) {
-    let text2 = normalize(content);
+    let text2 = normalize(withoutQuestions(content));
     for (const re of CHEERING) text2 = text2.replace(re, " ");
     return plainParts(text2.replace(/\s+/g, " ").trim());
   }
@@ -16500,11 +17122,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function otherDoes(before) {
     const others2 = othersHere().map(escapeRegExp);
-    const name = others2.length ? `|${others2.join("|")}` : "";
+    const name2 = others2.length ? `|${others2.join("|")}` : "";
     const tail = (subject) => new RegExp(String.raw`(?:^|\s)(?:${subject})${AUX}$`).test(before);
     if (tail(`i|we|he|she|they|it|${MY}`)) return true;
-    if (tail(`(?:let|watch|see|feel|hear|have|help|make) (?:me|us|him|her|them${name})`)) return true;
+    if (tail(`(?:let|watch|see|feel|hear|have|help|make) (?:me|us|him|her|them${name2})`)) return true;
     if (others2.length && new RegExp(String.raw`(?:^|\s)(?:${others2.join("|")}) (?:will|is going to|gets to|can|may|is about to)${AUX}$`).test(before)) return true;
+    if (tail(String.raw`(?:her|his|their|(?:someone|somebody|stranger|another${name2})(?: else)? s) (?:[a-z]+ )?${PART_THAT_TOUCHES}`)) return true;
+    let bare2 = ` ${before} `;
+    for (const n of ownNames()) bare2 = bare2.split(` ${n} `).join(" ");
+    if (NOBODYS.test(bare2.trim())) return true;
     const and = new RegExp(String.raw`^(.*) (?:and|then)${AUX}$`).exec(before);
     if (!and) return false;
     let first = ` ${and[1]} `;
@@ -16527,7 +17153,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return -1;
   }
-  var CHEERING, PART_WORD, ADJECTIVE, ADJECTIVES, AUX, MY, ownNames, NEGATION, FELT, AFTER_FEEL, NOUN_BEFORE, PET_BEFORE;
+  var CHEERING, PART_WORD2, ADJECTIVE, ADJECTIVES, AUX, MY, PART_THAT_TOUCHES, NOBODYS, ownNames, NEGATION, FELT, AFTER_FEEL, NOUN_BEFORE, PET_BEFORE;
   var init_order_line = __esm({
     "src/order-line.ts"() {
       "use strict";
@@ -16538,11 +17164,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
         /\buntil (?:i|you are) (?:say|tell you|told|let you)(?: to)?(?: stop)?\b/g,
         /\bcannot help but\b/g
       ];
-      PART_WORD = "breasts?|chest|nipples?|tits?|boobs?|pussy|vulva|cunt|clit|clitoris|cock|penis|dick|tip|crotch|butt|ass|bum|booty|bottom|mouth|lips?|face|head|hair|ears?|nose|neck|throat|legs?|thighs?|feet|foot|toes?|hands?|fingers?|arms?|shoulders?|belly|stomach|tummy|waist|ribs|hips?|back|lap|cheeks?|skin|collar";
+      PART_WORD2 = "breasts?|chest|nipples?|tits?|boobs?|pussy|vulva|cunt|clit|clitoris|cock|penis|dick|tip|crotch|butt|ass|bum|booty|bottom|mouth|lips?|face|head|hair|ears?|nose|neck|throat|legs?|thighs?|feet|foot|toes?|hands?|fingers?|arms?|shoulders?|belly|stomach|tummy|waist|ribs|hips?|back|lap|cheeks?|skin|collar";
       ADJECTIVE = "own|left|right|inner|outer|upper|lower|bare|naked|exposed|wet|dripping|soaked|soft|smooth|silky|pretty|beautiful|lovely|gorgeous|perfect|cute|sweet|sexy|little|small|tiny|big|huge|full|heavy|round|plump|juicy|tight|firm|hard|stiff|erect|warm|hot|cold|tender|sensitive|swollen|aching|throbbing|needy|slutty|greedy|empty|poor|delicate|slender|long";
-      ADJECTIVES = new RegExp(String.raw`\b(your|my|s|her|his|their) (?:(?:${ADJECTIVE}) )+(?=(?:${PART_WORD})\b)`, "g");
+      ADJECTIVES = new RegExp(String.raw`\b(your|my|s|her|his|their) (?:(?:${ADJECTIVE}) )+(?=(?:${PART_WORD2})\b)`, "g");
       AUX = String.raw`(?: (?:m|ll|d|ve|am|is|are|will|would|can|could|may|might|shall|must|going to|gonna|about to|want to|wanna|like to|love to|need to|get to|gets to|have to|begin to|start to|just|now|then|also|always|soon|reach out and|reach down and|lean in and|lean over and|[a-z]+ly))*`;
       MY = "my (?:own )?(?:hands?|fingers?|fingertips?|palms?|lips|mouth|tongue|teeth|nails|voice|words|breath|cock|dick|strap ?on|foot|feet)";
+      PART_THAT_TOUCHES = "(?:hands?|fingers?|fingertips?|palms?|lips|mouth|tongue|teeth|nails|cock|dick|foot|feet)";
+      NOBODYS = new RegExp(String.raw`^(?:(?:soft|warm|cold|gentle|strong|unseen|invisible|strange|unknown|many) )*${PART_THAT_TOUCHES}${AUX}$`);
       ownNames = () => typeof Player === "undefined" ? [] : playerOwnNames().map(normalize).filter(Boolean);
       NEGATION = /\b(?:not|never|cannot|no longer)(?: (?:you|to|be|ever|even|dare|want|need|have|going|allowed|able|start|begin|get|yet|just|[a-z]+ly))*$/;
       FELT = /\bfeel(?:s|ing)?\b(?!.*\b(?:and|then|but|to|so)\b)/;
@@ -16617,9 +17245,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!PLACE.test(rest) && !ALL_OVER.test(rest) && !verb && !STROKE2.test(rest)) return null;
     const activity = withVerb(kind, verb);
     if (ALL_OVER.test(rest)) return fit({ activity, part: "all" });
-    const words2 = /\byour ([a-z]+)\b/g;
+    const words3 = /\byour ([a-z]+)\b/g;
     let w;
-    while (w = words2.exec(rest)) {
+    while (w = words3.exec(rest)) {
       const word = w[1];
       if (phantomZone(word)) return fit({ activity, part: word });
       if (phantomZone(`${word}s`)) return fit({ activity, part: `${word}s` });
@@ -16729,6 +17357,191 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/failed-try.ts
+  function frustratedFace(level2) {
+    if (typeof CharacterSetFacialExpression !== "function" || Player?.OnlineSharedSettings?.ItemsAffectExpressions === false) return;
+    for (const [group, expression] of FACE[level2 - 1]) {
+      try {
+        if (InventoryGet(Player, group)?.Property?.Expression == null) CharacterSetFacialExpression(Player, group, expression, FACE_SECONDS);
+      } catch (err) {
+        warn("failed try: the face did not take:", err);
+      }
+    }
+  }
+  function failedTry(kind, key2, w = {}) {
+    const now = Date.now();
+    if (last && now - last.at < GAP_MS) return 0;
+    const level2 = last && last.key === key2 && now - last.at < AGAIN_MS ? Math.min(last.level + 1, 4) : 1;
+    last = { key: key2, at: now, level: level2 };
+    log(`failed try: ${kind} (${key2}), ${level2} of 4`);
+    tellPlayer(pick4(HERS[level2 - 1]));
+    tellRoom(words2(pick4(level2 === 4 ? SPENT : ROOM[kind][level2 - 1]), w));
+    frustratedFace(level2);
+    return level2;
+  }
+  function triedWhy(outcome) {
+    if (outcome === "pose-blocked") return " They tried, but something they wear or a pose they are held in won't let them.";
+    if (outcome === "undress-blocked") return undressBlockedReason() === "bound" ? " They tried, but their hands are bound." : " They tried, but their clothes are locked on.";
+    return "";
+  }
+  function failedSuggestion(id, outcome) {
+    if (outcome === "undress-blocked") failedTry("undress", "undress");
+    else if (outcome === "pose-blocked") failedTry(id === "stand" ? "stand" : /^(?:arms|hands|elbows)-/.test(id) ? "arms" : "pose", id);
+    else return false;
+    return true;
+  }
+  function obstacleTo(activity, target, groups) {
+    try {
+      const act = AssetGetActivity(target?.AssetFamily ?? "Female3DCG", activity);
+      if (!act || InventoryIsBlockedByDistance(target)) return null;
+      const herself = target === Player || !!target?.IsPlayer?.();
+      if (!ActivityCheckPermissions(act, Player, true) || !ActivityCheckPermissions(act, target, false)) return null;
+      for (const name2 of groups) {
+        if (!ActivityPossibleOnGroup(target, name2)) continue;
+        const group = AssetGroupGet(target?.AssetFamily ?? "Female3DCG", name2);
+        for (const pre of act.Prerequisite ?? []) {
+          const what = OBSTACLES[pre];
+          if (!what || what === "covered" && !herself) continue;
+          if (!ActivityCheckPrerequisite(pre, Player, target, group)) return what;
+        }
+      }
+    } catch (err) {
+      warn("failed try: could not tell what is in the way:", err);
+    }
+    return null;
+  }
+  function failedActivity(activity, target, groups, w) {
+    const what = obstacleTo(activity, target, groups);
+    if (!what) return null;
+    const herself = target === Player || !!target?.IsPlayer?.();
+    const kind = what === "head" ? "nod" : what === "covered" ? "covered" : what === "mouth" ? herself ? "gagself" : "gag" : herself ? w.part ? "self" : "frozen" : what === "legs" ? "legs" : "reach";
+    failedTry(kind, `${activity}:${target?.MemberNumber ?? 0}:${w.part ?? ""}`, w);
+    return what;
+  }
+  var GAP_MS, AGAIN_MS, FACE_SECONDS, ROOM, SPENT, HERS, FACE, last, forget, pick4, words2, couldNot, OBSTACLES, OBSTACLE_WORDS;
+  var init_failed_try = __esm({
+    "src/failed-try.ts"() {
+      "use strict";
+      init_notify();
+      init_teardown();
+      init_log();
+      init_undress();
+      GAP_MS = 1e4;
+      AGAIN_MS = 3 * 6e4;
+      FACE_SECONDS = 8;
+      ROOM = {
+        stand: [
+          ["{name} tries to stand, wobbles, and sinks back down.", "{name} starts to rise and is stopped short, swaying."],
+          ["{name} tries again to stand, legs shaking against what holds them.", "{name} pushes up harder this time and drops straight back."],
+          ["{name} throws {themselves} into standing, over and over, and never gets there."]
+        ],
+        pose: [
+          ["{name} shifts, trying to obey, but {their} body will not go there.", "{name} bends as far as {their} bonds let {them}, and no further."],
+          ["{name} strains to get into place, pulling hard at what holds {them}.", "{name} tries it from the other side. It goes no better."],
+          ["{name} twists and pulls, desperate to obey, and can't."]
+        ],
+        arms: [
+          ["{name}'s shoulders strain, but {their} arms stay where they are.", "{name}'s arms twitch, wanting to move, and don't."],
+          ["{name} pulls harder, {their} arms trembling with the effort.", "{name} rolls {their} shoulders and tugs again. Nothing gives."],
+          ["{name} wrenches at {their} arms again and again, and they will not come."]
+        ],
+        self: [
+          ["{name}'s fingers twitch toward {their} {part} and stop short.", "{name} tries to reach {their} {part}, and {their} hands don't get there."],
+          ["{name} squirms, trying to bring {their} {part} closer to {their} hands.", "{name} pulls hard, fingers stretching for {their} {part}."],
+          ["{name} writhes, fingers grasping at nothing, {their} {part} just out of reach."]
+        ],
+        covered: [
+          ["{name}'s hands go to {their} {part} and find something in the way.", "{name} tries to touch {their} {part}, and only gets as far as what covers it."],
+          ["{name}'s fingers work around the edges, looking for a way in.", "{name} presses harder, as if that would help."],
+          ["{name} paws at what covers {their} {part}, more and more frantic, and gets nowhere."]
+        ],
+        gag: [
+          ["{name} leans in to {verb} {who}, but only the gag gets there.", "{name} tries to {verb} {who}, and {their} mouth is no use to {them}."],
+          ["{name} tries again, working {their} jaw around the gag.", "{name} pushes closer to {who}, muffled and no nearer to it."],
+          ["{name} drools and fights the gag, desperate to {verb} {who}, and can't."]
+        ],
+        gagself: [
+          ["{name} tries to {verb}, and {their} mouth is no use to {them}."],
+          ["{name} works {their} jaw, trying again to {verb}."],
+          ["{name} fights what fills {their} mouth, trying and trying to {verb}."]
+        ],
+        reach: [
+          ["{name} leans toward {who}, arms pulling uselessly.", "{name} tries to {verb} {who}, but {their} hands won't come along."],
+          ["{name} strains toward {who}, pulling hard at what holds {their} arms.", "{name} tries to {verb} {who} again, shoulders working. Nothing comes free."],
+          ["{name} throws {their} whole weight toward {who}, and {their} arms stay exactly where they are."]
+        ],
+        legs: [
+          ["{name} tries to get to {who}, and {their} legs won't carry {them}."],
+          ["{name} tries again, legs kicking against what holds them."],
+          ["{name} struggles toward {who} with all {their} strength, and gets nowhere."]
+        ],
+        nod: [
+          ["{name} tries to nod. {their_} head doesn't move."],
+          ["{name}'s neck strains against what holds it."],
+          ["{name} fights to move {their} head at all, and can't."]
+        ],
+        undress: [
+          ["{name} fumbles at {their} clothes and gets nowhere.", "{name} starts to undo something and cannot make {their} hands finish."],
+          ["{name} tugs harder, and everything stays on.", "{name} tries to wriggle out of it instead. It doesn't work."],
+          ["{name} squirms and pulls, desperate to get undressed, and not a thing comes off."]
+        ],
+        frozen: [
+          ["{name} strains to move, and nothing of {them} does."],
+          ["{name} trembles with the effort of trying to move."],
+          ["{name} shakes, trying with all {their} strength, and doesn't move an inch."]
+        ]
+      };
+      SPENT = [
+        "{name} only whimpers.",
+        "{name} barely tries any more. A small, helpless sound comes out.",
+        "{name} gives one weak pull and whimpers, beaten by it."
+      ];
+      HERS = [
+        ["You try. You really do. Something is in the way.", "Your body tries to obey and cannot."],
+        ["You try harder. It still won't go, and it frustrates you.", "You were told to, so you try again. It gives no more than before."],
+        ["You have to. You can't. You pull and pull, and it won't let you.", "You want so badly to do as you are told, and you can't."],
+        ["You can't do it, and you can't stop wanting to.", "There is nothing left to try. A whimper is all that comes."]
+      ];
+      FACE = [
+        [["Blush", "Low"]],
+        [["Blush", "Medium"], ["Eyebrows", "Lowered"]],
+        [["Blush", "High"], ["Eyebrows", "Lowered"]],
+        [["Blush", "High"], ["Eyebrows", "Soft"]]
+      ];
+      last = null;
+      forget = () => {
+        last = null;
+      };
+      onTotalStop(forget);
+      onWake(forget);
+      pick4 = (list) => list[Math.floor(Math.random() * list.length)];
+      words2 = (line, w) => fillTokens(
+        line.replace(/\{(verb|who|part)\}/g, (_m, k) => w[k] ?? "").replace(/\{their_\}/g, "{Their}")
+      ).replace(/\{Their\}/g, () => {
+        const their = fillTokens("{their}");
+        return their.charAt(0).toUpperCase() + their.slice(1);
+      });
+      couldNot = (outcome) => outcome === "pose-blocked" || outcome === "undress-blocked";
+      OBSTACLES = {
+        UseHands: "arms",
+        UseArms: "arms",
+        UseMouth: "mouth",
+        UseTongue: "mouth",
+        UseFeet: "legs",
+        MoveHead: "head",
+        ZoneAccessible: "covered",
+        ZoneNaked: "covered"
+      };
+      OBSTACLE_WORDS = {
+        arms: "their arms or hands are bound",
+        mouth: "their mouth is blocked",
+        legs: "their legs are bound",
+        head: "their head is held still",
+        covered: "something they wear is in the way"
+      };
+    }
+  });
+
   // src/others.ts
   function mayGive(_sender, _kind) {
     return true;
@@ -16787,9 +17600,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return t;
   }
-  function memberNamed(name) {
+  function memberNamed(name2) {
     const roster = typeof ChatRoomCharacter !== "undefined" && Array.isArray(ChatRoomCharacter) ? ChatRoomCharacter : [];
-    const hits = roster.filter((c) => c && c.MemberNumber !== Player?.MemberNumber && [c.Name, c.Nickname].some((n) => typeof n === "string" && normalize(n) === name));
+    const hits = roster.filter((c) => c && c.MemberNumber !== Player?.MemberNumber && [c.Name, c.Nickname].some((n) => typeof n === "string" && normalize(n) === name2));
     return hits.length === 1 ? hits[0].MemberNumber : null;
   }
   function tellSender(sender, text2) {
@@ -16823,10 +17636,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
         return true;
       }
       closeToOthers(member2);
-      const name2 = roomName(member2);
-      tellSender(sender, `${name2} no longer commands ${her}.`);
-      tellRoom(`${her} no longer obeys ${name2}.`);
-      tellPlayer(`${name2}'s voice no longer reaches you.`);
+      const name3 = roomName(member2);
+      tellSender(sender, `${name3} no longer commands ${her}.`);
+      tellRoom(`${her} no longer obeys ${name3}.`);
+      tellPlayer(`${name3}'s voice no longer reaches you.`);
       log(`open to others: closed to ${member2}`);
       return true;
     }
@@ -16847,19 +17660,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
       tellSender(sender, `I can't find just one person here called "${parsed.who}".`);
       return true;
     }
-    const name = roomName(member);
+    const name2 = roomName(member);
     if (member === sender) {
       tellSender(sender, `You already command ${her}.`);
       return true;
     }
     if (!admissible(member)) {
-      tellSender(sender, `Refused \u2014 ${her} does not take commands from ${name}.`);
+      tellSender(sender, `Refused \u2014 ${her} does not take commands from ${name2}.`);
       return true;
     }
     openToOthers(member);
-    tellSender(sender, `${her} takes suggestions from ${name} too now. They cannot plant, deepen or wake her. "${her}, ${name} no longer commands you" ends it.`);
-    tellRoom(`${her} will obey ${name} too now.`);
-    tellPlayer(`${name}'s voice can reach you now too.`);
+    tellSender(sender, `${her} takes suggestions from ${name2} too now. They cannot plant, deepen or wake her. "${her}, ${name2} no longer commands you" ends it.`);
+    tellRoom(`${her} will obey ${name2} too now.`);
+    tellPlayer(`${name2}'s voice can reach you now too.`);
     log(`open to others: ${member}`);
     return true;
   }
@@ -16894,15 +17707,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
       const from = handOver(sender);
       if (from == null) return true;
-      const name2 = roomName(sender);
+      const name3 = roomName(sender);
       const was = roomName(from);
       const hearing2 = hearingMode();
       if (hearing2?.kind === "voice" && hearing2.member === from) setHearing({ kind: "voice", member: sender });
       if (followTargetId() === from) releaseFollow();
       tellSender(sender, `${her} is yours now. You are her only hypnotist.`);
-      sendHiddenMessage({ type: "trigger-status", text: `[command] ${her} is ${name2}'s now. She no longer answers to you.` }, from);
-      tellRoom(`${was} hands ${her} over to ${name2}. ${her} answers to ${name2} now.`);
-      tellPlayer(`${name2}'s voice is the one you follow now.`);
+      sendHiddenMessage({ type: "trigger-status", text: `[command] ${her} is ${name3}'s now. She no longer answers to you.` }, from);
+      tellRoom(`${was} hands ${her} over to ${name3}. ${her} answers to ${name3} now.`);
+      tellPlayer(`${name3}'s voice is the one you follow now.`);
       return true;
     }
     if (!isSessionActiveWith(sender) || !isHypnotized()) {
@@ -16926,21 +17739,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
       tellSender(sender, `I can't find just one person here called "${parsed.who}".`);
       return true;
     }
-    const name = roomName(member);
+    const name2 = roomName(member);
     if (member === sender) {
       tellSender(sender, `${her} is already yours.`);
       return true;
     }
     if (!admissible(member)) {
-      tellSender(sender, `Refused \u2014 ${her} cannot be handed to ${name}.`);
+      tellSender(sender, `Refused \u2014 ${her} cannot be handed to ${name2}.`);
       return true;
     }
     setHandOffer({ to: member, at: now });
     const minutes = Math.round(HAND_OFFER_MS / 6e4);
-    tellSender(sender, `${name} is offered ${her}. Nothing changes until they take her ("I take ${her}"), within ${minutes} minutes. "${her}, I keep you" takes it back.`);
+    tellSender(sender, `${name2} is offered ${her}. Nothing changes until they take her ("I take ${her}"), within ${minutes} minutes. "${her}, I keep you" takes it back.`);
     tellSender(member, `${roomName(sender)} offers you ${her}. Say "I take ${her}" within ${minutes} minutes and you are her only hypnotist.`);
-    tellRoom(`${roomName(sender)} offers ${her} to ${name}. "I take ${her}" accepts.`);
-    tellPlayer(`${roomName(sender)} offers you to ${name}.`);
+    tellRoom(`${roomName(sender)} offers ${her} to ${name2}. "I take ${her}" accepts.`);
+    tellPlayer(`${roomName(sender)} offers you to ${name2}.`);
     log(`hand-over offered to ${member}`);
     return true;
   }
@@ -17045,8 +17858,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/voice-activities.ts
   function verbParts(v) {
-    const words2 = actPartWords();
-    return v.parts ? words2.filter((w) => v.parts.includes(w)) : words2.filter((w) => !LISTED_ONLY.has(w));
+    const words3 = actPartWords();
+    return v.parts ? words3.filter((w) => v.parts.includes(w)) : words3.filter((w) => !LISTED_ONLY.has(w));
   }
   function partGroups(word) {
     return word ? ACT_PARTS[word] ?? [] : [];
@@ -17132,6 +17945,38 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return null;
   }
+  function runOnOther(activity, groups, target, tool) {
+    const landed = runCommandedActivity(activity, groups, target, tool);
+    if (landed || !KISSES.test(activity)) return landed;
+    for (const kiss of GAG_KISSES) {
+      const at2 = runCommandedActivity(kiss, groups, target);
+      if (at2) return at2;
+    }
+    return null;
+  }
+  function failedAct(cmd) {
+    return failedActivity(cmd.activity, Player, cmd.groups, { verb: activityWord(cmd.activity), part: cmd.word });
+  }
+  function failedBare(key2) {
+    const act = BARE_ACTS.find((a) => a.key === key2);
+    if (!act || act.gagged || key2 === "struggle") return null;
+    for (const [activity, group] of act.tries) {
+      const what = failedAct({ activity, groups: [group] });
+      if (what) return what;
+    }
+    return null;
+  }
+  function failActivityAction(fullId) {
+    const id = parseActId(fullId).base;
+    if (id === "act:vague") return;
+    if (id === "act:genital") failedAct({ activity: "MasturbateHand", groups: ["ItemVulva"], word: "sex" });
+    else if (id === "act:sip") failedActivity("SipItem", Player, ["ItemMouth"], { verb: "take a sip" });
+    else if (id.startsWith("act:bare:")) failedBare(id.slice("act:bare:".length));
+    else {
+      const [, activity, word] = id.split(":");
+      if (activity) failedAct({ activity, groups: partGroups(word), word });
+    }
+  }
   function performActivityAction(fullId) {
     const id = parseActId(fullId).base;
     if (id === "act:vague") {
@@ -17198,12 +18043,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!mayLand(sender, { tag: "command", permission: "compelActivity", called: "Made to act", id: activityActionId(cmd) })) return true;
     if (Player?.HasEffect?.("Freeze") && !heldByUs("Freeze")) {
       tellHypnotist2(sender, "[command] Refused \u2014 a restraint has them frozen; they cannot move to.");
+      failedTry("frozen", "frozen");
       return true;
     }
     if (cmd.kind === "vague") {
       if (runVagueTouch(sender)) repeatTouch(sender, cmd.times, () => {
-        const pick4 = pickVagueZone();
-        return pick4 ? runCommandedActivity("Caress", [pick4]) != null : false;
+        const pick5 = pickVagueZone();
+        return pick5 ? runCommandedActivity("Caress", [pick5]) != null : false;
       });
       return true;
     }
@@ -17211,7 +18057,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const act = BARE_ACTS.find((a) => a.key === cmd.key);
       if (!runBareAct(cmd.key)) {
         const why2 = act.gagged ? "BC only makes that sound through a gag, and they aren't wearing one that does" : cmd.key === "struggle" ? "there is nothing tying their arms or legs to struggle against" : "something holding them won't let them";
-        tellHypnotist2(sender, `[command] It won't land right now: ${why2}.`);
+        tellHypnotist2(sender, `[command] It won't land right now: ${why2}.${triedAnd(failedBare(cmd.key))}`);
         return true;
       }
       tellPlayer("Your body does it without waiting for you to decide.");
@@ -17221,7 +18067,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     if (cmd.kind === "sip") {
       if (!runCommandedActivity("SipItem", ["ItemMouth"])) {
-        tellHypnotist2(sender, "[command] They can't take a sip right now: nothing to drink in their hand, their hands bound, or their mouth blocked.");
+        tellHypnotist2(sender, "[command] They can't take a sip right now: nothing to drink in their hand, their hands bound, or their mouth blocked." + triedAnd(failedActivity("SipItem", Player, ["ItemMouth"], { verb: "take a sip" })));
         return true;
       }
       tellPlayer("You lift your drink and sip before you've thought about it.");
@@ -17233,7 +18079,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const groups = cmd.kind === "genital" ? ["ItemVulva"] : partGroups(cmd.word);
     const landed = runCommandedActivity(activity, groups);
     if (!landed) {
-      tellHypnotist2(sender, `[command] "${activityWord(activity)}" won't land there right now \u2014 bound, out of reach, or not somewhere it works.`);
+      tellHypnotist2(sender, `[command] "${activityWord(activity)}" won't land there right now \u2014 bound, out of reach, or not somewhere it works.${triedAnd(failedAct({ activity, groups, word: cmd.kind === "genital" ? "sex" : cmd.word }))}`);
       return true;
     }
     tellPlayer("Your body does it without waiting for you to decide.");
@@ -17262,12 +18108,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
     cancelTimer("compel-repeat");
   }
   function runVagueTouch(sender) {
-    const pick4 = pickVagueZone();
-    if (!pick4) {
+    const pick5 = pickVagueZone();
+    if (!pick5) {
       tellHypnotist2(sender, "[command] Too vague \u2014 and nothing is within reach right now anyway.");
       return false;
     }
-    if (!runCommandedActivity("Caress", [pick4])) return false;
+    if (!runCommandedActivity("Caress", [pick5])) return false;
     tellHypnotist2(sender, "[command] Too vague \u2014 their hands wander on their own. Name a part to steer them.");
     tellPlayer("Your hands move on their own, with no place in mind.");
     noteLanded(sender);
@@ -17323,8 +18169,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const rest = m[m.length - 1];
       const mine = new RegExp(`^my ${part}\\b`).exec(rest);
       if (mine) return { activity: v.activity, target: "me", word: mine[1] };
-      const me4 = hit(rest, "me");
-      if (me4) return { activity: v.activity, target: "me", ...me4 };
+      const me5 = hit(rest, "me");
+      if (me5) return { activity: v.activity, target: "me", ...me5 };
       for (const n of names) {
         const got = hit(rest, n);
         if (got) return { activity: v.activity, target: n, ...got };
@@ -17402,6 +18248,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!deepEnough(sender, act)) return true;
     if (Player?.HasEffect?.("Freeze") && !heldByUs("Freeze")) {
       tellHypnotist2(sender, "[command] Refused \u2014 a restraint has them frozen; they cannot move to.");
+      failedTry("frozen", "frozen");
       return true;
     }
     if (cmd.unknownPart) {
@@ -17415,8 +18262,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return true;
     }
     const groups = partGroups(word);
-    const landed = itemPermissionBlocks(target) ? null : runCommandedActivity(cmd.activity, groups, target, cmd.tool);
+    const landed = itemPermissionBlocks(target) ? null : runOnOther(cmd.activity, groups, target, cmd.tool);
     if (!landed) {
+      const what = itemPermissionBlocks(target) ? null : failedActivity(cmd.activity, target, groups, { verb, who: displayNameOf(target) });
+      if (what) {
+        tellHypnotist2(sender, `[command] "${verb}" didn't land.${triedAnd(what)}`);
+        return true;
+      }
       if (cmd.activity.startsWith("Penetrate") && !wearsPenetrateItem(cmd.tool)) {
         tellHypnotist2(
           sender,
@@ -17453,16 +18305,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
       cmd.times,
       () => {
         const there = roomOthers2().find((c) => c.MemberNumber === member);
-        return !!there && !itemPermissionBlocks(there) && runCommandedActivity(cmd.activity, groups, there, cmd.tool) != null;
+        return !!there && !itemPermissionBlocks(there) && runOnOther(cmd.activity, groups, there, cmd.tool) != null;
       },
       () => member === sender && isSessionActiveWith(sender) || !!getFeatures().compelTouchOthers
     );
     return true;
   }
-  var ACTIVITY_VERBS, PENETRATE_FAST, actPartWordsSorted, actPartWords, ACT_PARTS, LISTED_ONLY, bareNot, BARE_ACTS, COMMAND_NEGATION, GENITAL_SELF, VAGUE_SELF, CHOKE_SELF, PARTLESS_SELF, SIP_SELF, MAX_TOUCH_TIMES, REPEAT_RAW, VAGUE_ZONES, DEFAULT_PART, TOOL_WORDS, TOOL_GROUPS, TOOL_NAME, namesOf2;
+  var ACTIVITY_VERBS, PENETRATE_FAST, actPartWordsSorted, actPartWords, ACT_PARTS, LISTED_ONLY, bareNot, BARE_ACTS, COMMAND_NEGATION, GENITAL_SELF, VAGUE_SELF, CHOKE_SELF, PARTLESS_SELF, SIP_SELF, MAX_TOUCH_TIMES, REPEAT_RAW, VAGUE_ZONES, GAG_KISSES, KISSES, triedAnd, DEFAULT_PART, TOOL_WORDS, TOOL_GROUPS, TOOL_NAME, namesOf2;
   var init_voice_activities = __esm({
     "src/voice-activities.ts"() {
       "use strict";
+      init_failed_try();
       init_log();
       init_names();
       init_effects();
@@ -17567,6 +18420,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "ItemFeet",
         "ItemNipples"
       ];
+      GAG_KISSES = ["GaggedKiss", "GagKiss"];
+      KISSES = /^(?:Kiss|FrenchKiss|PoliteKiss)$/;
+      triedAnd = (what) => what ? ` They tried: ${OBSTACLE_WORDS[what]}.` : "";
       DEFAULT_PART = { Kiss: "lips", Spank: "bottom", Pet: "head" };
       TOOL_WORDS = [
         [/\bwith (?:your|her|the|that|a) (?:dildo )?gag\b/, "gag"],
@@ -17851,8 +18707,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
           name: "see",
           match: (id) => id.startsWith(SEE_PREFIX),
           describe: (id) => {
-            const seen4 = parseSeeId(id);
-            return seen4 ? describeSee(seen4) : id;
+            const seen5 = parseSeeId(id);
+            return seen5 ? describeSee(seen5) : id;
           },
           reapply: (id) => {
             const see = parseSeeId(id);
@@ -17911,7 +18767,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
                 log(`trigger "${ctx.trigger.phrase}": ${id} dropped mid-pace \u2014 a real restraint has them frozen`);
                 return;
               }
-              performActivityAction(id);
+              if (!performActivityAction(id) && !ctx.trigger.fireOn) failActivityAction(id);
             })
           }
         }
@@ -18111,12 +18967,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
     for (const [group, expression] of feelingFaces(feelingNow)) if (!keep2.some(([g]) => g === group)) clearFace(group, expression);
     feelingNow = null;
   }
-  function feelingPattern(words2) {
+  function feelingPattern(words3) {
     const how = String.raw`(?:so |very |all |a little |a bit |really |suddenly |quite |completely |deeply |utterly |wonderfully |terribly )?`;
-    return new RegExp(String.raw`(?:\byou (?:feel|are|re|will feel|will be|become|get|grow|start to feel)(?: feeling)?|${NOT_HERS}\b(?:feel|be|feeling)) ${how}(?:${words2})\b`);
+    return new RegExp(String.raw`(?:\byou (?:feel|are|re|will feel|will be|become|get|grow|start to feel)(?: feeling)?|${NOT_HERS}\b(?:feel|be|feeling)) ${how}(?:${words3})\b`);
   }
   function matchSuggestion(content) {
-    const text2 = normalize(content);
+    const text2 = normalize(withoutQuestions(content));
     if (!text2 || isSelfReferential(text2)) return null;
     for (const suggestion of SUGGESTIONS) {
       if (suggestion.unless?.some((p) => p.test(text2))) continue;
@@ -18779,7 +19635,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         },
         // Touching others (v1.44.0, DW 2026-12-11): her own hands on anyone else, activities and items,
         // beside "you cannot touch yourself" and under the same permission. The hypnotist's commanded
-        // touches ("kiss Rei") still land, as they do through the self-touch block. See selftouch.ts.
+        // touches ("kiss Ivy") still land, as they do through the self-touch block. See selftouch.ts.
         {
           id: "touch-others-release",
           examples: ["you can touch others again", "you may touch anyone"],
@@ -19497,8 +20353,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   });
 
   // src/voice-illusions.ts
-  function bindReminder(name) {
-    return `[suggestion] Only they see it, and it doesn't hold them: they can still move and use their hands, and the room sees them free. To make it hold, say "${name}, the ropes feel real".`;
+  function bindReminder(name2) {
+    return `[suggestion] Only they see it, and it doesn't hold them: they can still move and use their hands, and the room sees them free. To make it hold, say "${name2}, the ropes feel real".`;
   }
   function realAllowedNow(key2) {
     if (!getFeatures()[key2]) return "not enabled";
@@ -19685,11 +20541,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return { sense: o.sense * factor, count: o.count, effect: o.effect * factor, hint: o.hint * factor, word: o.word * factor };
   }
   function hintFor(phrase) {
-    const words2 = normalize(phrase).split(" ").filter(Boolean);
-    if (!words2.length) return "a word they can't shape";
-    const letter = words2[0][0].toUpperCase();
-    if (words2.length > 1) return `a phrase of ${NUMBER_WORDS4[words2.length] ?? words2.length} words, starting with ${letter}`;
-    const n = words2[0].length;
+    const words3 = normalize(phrase).split(" ").filter(Boolean);
+    if (!words3.length) return "a word they can't shape";
+    const letter = words3[0][0].toUpperCase();
+    if (words3.length > 1) return `a phrase of ${NUMBER_WORDS4[words3.length] ?? words3.length} words, starting with ${letter}`;
+    const n = words3[0].length;
     return `${n <= 4 ? "a short word" : n <= 7 ? "a word" : "a long word"} starting with ${letter}`;
   }
   function foundId(t) {
@@ -19721,17 +20577,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function probeFoundSomething(r) {
     return r.sensed || r.found.length > 0;
   }
-  function describeProbe(r, name) {
-    if (r.count === 0) return [`Nothing is planted in ${name} besides what you planted.`];
-    if (r.sensed) return [`${name} frowns, as if something is there that they can't reach.`];
+  function describeProbe(r, name2) {
+    if (r.count === 0) return [`Nothing is planted in ${name2} besides what you planted.`];
+    if (r.sensed) return [`${name2} frowns, as if something is there that they can't reach.`];
     if (!r.found.length) {
-      return r.count > 0 ? [`${r.count} trigger${r.count === 1 ? " is" : "s are"} planted in ${name} besides yours. Nothing more surfaces.`] : [`${name} stirs, but nothing surfaces.`];
+      return r.count > 0 ? [`${r.count} trigger${r.count === 1 ? " is" : "s are"} planted in ${name2} besides yours. Nothing more surfaces.`] : [`${name2} stirs, but nothing surfaces.`];
     }
-    const lines2 = [`${r.count} trigger${r.count === 1 ? " is" : "s are"} planted in ${name} besides yours. What surfaces:`];
-    for (const f of r.found) lines2.push(`  \u2022 ${foundLine(f)}`);
+    const lines4 = [`${r.count} trigger${r.count === 1 ? " is" : "s are"} planted in ${name2} besides yours. What surfaces:`];
+    for (const f of r.found) lines4.push(`  \u2022 ${foundLine(f)}`);
     const hidden = r.count - r.found.length;
-    if (hidden > 0) lines2.push(`${hidden} more stay${hidden === 1 ? "s" : ""} hidden.`);
-    return lines2;
+    if (hidden > 0) lines4.push(`${hidden} more stay${hidden === 1 ? "s" : ""} hidden.`);
+    return lines4;
   }
   function foundLine(f) {
     const what = f.word ? `"${f.word}"` : f.hint ? `Word: ${f.hint}` : "Word unknown";
@@ -19776,9 +20632,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       result.found.filter((f) => f.word).map((f) => f.id)
     );
     log(`probe from ${sender} at ${tier}${factor < 1 ? " (halved)" : ""}: count ${result.count}, sensed ${result.sensed}, ${result.found.length} found`);
-    const lines2 = describeProbe(result, her);
-    tell(sender, lines2[0], result);
-    for (const l of lines2.slice(1)) tell(sender, l);
+    const lines4 = describeProbe(result, her);
+    tell(sender, lines4[0], result);
+    for (const l of lines4.slice(1)) tell(sender, l);
     const asker = roomName(sender);
     tellRoom(`${her} murmurs something only ${asker} can hear.`);
     const quiet = getTriggerView() === "hidden" || !getFeatures().showTriggerWords;
@@ -19916,8 +20772,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return ASK.some((p) => p.test(text2));
   }
   function depthAnswer(band) {
-    const lines2 = ANSWERS[band] ?? ANSWERS["deeply under"];
-    return lines2[Math.floor(Math.random() * lines2.length)];
+    const lines4 = ANSWERS[band] ?? ANSWERS["deeply under"];
+    return lines4[Math.floor(Math.random() * lines4.length)];
   }
   var ASK, ANSWERS;
   var init_depth_check = __esm({
@@ -20003,9 +20859,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
         return "";
     }
     const says = compulsionKind(cue.kind).says({ fireOn: cue.kind, watchName: who === "anyone" ? "*" : who, act: cue.act }, { subject, who, toDoer: doerIsReader });
-    let words2 = says.replace(/^when /, "");
-    if (cue.part) words2 = words2.replace(/\b(you|them)$/, subject === "you" ? `your ${cue.part}` : `their ${cue.part}`);
-    return words2;
+    let words3 = says.replace(/^when /, "");
+    if (cue.part) words3 = words3.replace(/\b(you|them)$/, subject === "you" ? `your ${cue.part}` : `their ${cue.part}`);
+    return words3;
   }
   var UNTIL, WHO3, PLAIN, ORGASM, SNAP, SAYS, NOT_A_WORD2;
   var init_end_cue = __esm({
@@ -20348,51 +21204,51 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return true;
     }
     if (!isHypnotized() || !isSessionActiveWith(sender)) return refuse2(sender, `${her} must be under you to agree to it.`);
-    if (parsed.kind === "share" && t.fireOn) return refuse2(sender, `only a word trigger can be shared. A compulsion can be given ("${her}, the compulsion belongs to Rei now").`);
+    if (parsed.kind === "share" && t.fireOn) return refuse2(sender, `only a word trigger can be shared. A compulsion can be given ("${her}, the compulsion belongs to Ivy now").`);
     const member = memberNamed(parsed.who);
     if (!member) return refuse2(sender, `I can't find just one person here called "${parsed.who}".`);
-    const name = roomName(member);
+    const name2 = roomName(member);
     if (member === sender) return refuse2(sender, `${label} is already yours.`);
-    if (!admissible(member)) return refuse2(sender, `${her} cannot hand it to ${name}.`);
+    if (!admissible(member)) return refuse2(sender, `${her} cannot hand it to ${name2}.`);
     if (parsed.kind === "share") {
-      if (sharesTrigger(t, member)) return refuse2(sender, `${name} can already use ${label}.`);
-      if ((t.sharedWith?.length ?? 0) >= MAX_SHARERS) return refuse2(sender, `${MAX_SHARERS} people already share ${label}. Take one back first ("${her}, Rei can no longer use ...").`);
+      if (sharesTrigger(t, member)) return refuse2(sender, `${name2} can already use ${label}.`);
+      if ((t.sharedWith?.length ?? 0) >= MAX_SHARERS) return refuse2(sender, `${MAX_SHARERS} people already share ${label}. Take one back first ("${her}, Ivy can no longer use ...").`);
     }
     const planter = roomName(sender);
     const giving = parsed.kind === "give";
     const asked = askPlayer({
-      title: giving ? `Give a trigger to ${name}?` : `Let ${name} use a trigger?`,
-      lines: giving ? [`${planter} wants to give one of their triggers in you to ${name}. ${name} would become its planter: they could use it and remove it, and ${planter} could not.`, herView(t, planter), "Your safeword still clears it."] : [`${planter} wants ${name} to be able to set off one of their triggers in you, as ${planter} can, until ${planter} takes it back.`, herView(t, planter), "Your safeword still clears it."],
+      title: giving ? `Give a trigger to ${name2}?` : `Let ${name2} use a trigger?`,
+      lines: giving ? [`${planter} wants to give one of their triggers in you to ${name2}. ${name2} would become its planter: they could use it and remove it, and ${planter} could not.`, herView(t, planter), "Your safeword still clears it."] : [`${planter} wants ${name2} to be able to set off one of their triggers in you, as ${planter} can, until ${planter} takes it back.`, herView(t, planter), "Your safeword still clears it."],
       accept: "Yes",
       decline: "No",
       timeoutMs: SHARE_ASK_MS
     });
     if (!asked) return refuse2(sender, `${her} has another question open. Try again in a moment.`);
-    tellHypnotist2(sender, `[trigger] Asked ${her} whether ${name} may ${giving ? "have" : "use"} ${label}. No answer in ${Math.round(SHARE_ASK_MS / 6e4)} minutes is a No.`);
+    tellHypnotist2(sender, `[trigger] Asked ${her} whether ${name2} may ${giving ? "have" : "use"} ${label}. No answer in ${Math.round(SHARE_ASK_MS / 6e4)} minutes is a No.`);
     const key2 = t.key;
     asked.then((answer) => {
       if (answer !== "accept") {
-        tellHypnotist2(sender, `[trigger] ${her} said no${answer === "timeout" ? " (no answer)" : ""}: ${name} ${giving ? "does not get" : "cannot use"} ${label}.`);
+        tellHypnotist2(sender, `[trigger] ${her} said no${answer === "timeout" ? " (no answer)" : ""}: ${name2} ${giving ? "does not get" : "cannot use"} ${label}.`);
         return;
       }
       const now = listTriggers().find((x) => x.key === key2 && x.installedBy === sender);
       if (!now) return void tellHypnotist2(sender, `[trigger] ${her} said yes, but ${label} is no longer yours to hand over.`);
-      if (!admissible(member)) return void tellHypnotist2(sender, `[trigger] ${her} said yes, but ${name} has left or may not have it now.`);
+      if (!admissible(member)) return void tellHypnotist2(sender, `[trigger] ${her} said yes, but ${name2} has left or may not have it now.`);
       if (giving) {
-        reassignTrigger(now, member, name.slice(0, 60));
+        reassignTrigger(now, member, name2.slice(0, 60));
         log(`trigger share: ${key2} given to ${member}`);
-        tellHypnotist2(sender, `[trigger] ${her} said yes: ${label} is ${name}'s now. You no longer hold it.`);
+        tellHypnotist2(sender, `[trigger] ${her} said yes: ${label} is ${name2}'s now. You no longer hold it.`);
         tellHypnotistWithList(member, `[trigger] ${planter} gave you ${label} in ${her}, and ${her} agreed: you are its planter now. What it does: ${doesWords(now, describeAction2).join("; ") || "nothing at first"}.`);
-        tellPlayer(`That trigger is ${name}'s now.`);
+        tellPlayer(`That trigger is ${name2}'s now.`);
         return;
       }
-      if (sharesTrigger(now, member) || (now.sharedWith?.length ?? 0) >= MAX_SHARERS) return void tellHypnotist2(sender, `[trigger] ${her} said yes, but ${name} can't be added to ${label} now.`);
-      (now.sharedWith ?? (now.sharedWith = [])).push({ id: member, name: name.slice(0, 60) });
+      if (sharesTrigger(now, member) || (now.sharedWith?.length ?? 0) >= MAX_SHARERS) return void tellHypnotist2(sender, `[trigger] ${her} said yes, but ${name2} can't be added to ${label} now.`);
+      (now.sharedWith ?? (now.sharedWith = [])).push({ id: member, name: name2.slice(0, 60) });
       updateTriggers();
       log(`trigger share: ${key2} shared with ${member}`);
-      tellHypnotistWithList(sender, `[trigger] ${her} said yes: ${name} can use ${label} too. "${her}, ${name} can no longer use ${t.phrase}" takes it back.`);
+      tellHypnotistWithList(sender, `[trigger] ${her} said yes: ${name2} can use ${label} too. "${her}, ${name2} can no longer use ${t.phrase}" takes it back.`);
       sendHiddenMessage({ type: "trigger-status", text: `[trigger] ${planter} lets you use "${now.phrase}" on ${her}, and ${her} agreed. What it does: ${doesWords(now, describeAction2).join("; ") || "nothing at first"}.` }, member);
-      tellPlayer(`${name} can use that trigger of ${planter}'s on you now.`);
+      tellPlayer(`${name2} can use that trigger of ${planter}'s on you now.`);
     });
     return true;
   }
@@ -20504,11 +21360,105 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   });
 
+  // src/loop-guard.ts
+  function chainOf(member, said = false) {
+    return union(live2((said ? lines3 : deeds).get(member)));
+  }
+  function comesRound(who) {
+    return who.includes(me3()) || who.length >= MAX_CHAIN;
+  }
+  function noteInbound(who) {
+    if (who.length) inbound = [...live2(inbound).slice(-9), { who, until: Date.now() + INBOUND_MS }];
+  }
+  function send(who, said) {
+    const others2 = (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).some((c) => c?.MemberNumber !== me3());
+    if (!others2 || typeof ServerPlayerIsInChatRoom !== "function" || !ServerPlayerIsInChatRoom()) return;
+    const key2 = who.join();
+    if (!said) {
+      if (sent.key === key2 && Date.now() - sent.at < RESEND_MS) return;
+      sent = { key: key2, at: Date.now() };
+    }
+    sendHiddenMessage({ type: "reaction", who, ...said ? { said: true } : {} });
+  }
+  function startChain(key2, cause) {
+    lastOf.set(key2, [.../* @__PURE__ */ new Set([...cause, me3()])].slice(-MAX_CHAIN));
+  }
+  function asReaction(key2, fn) {
+    const was = current4;
+    current4 = lastOf.get(key2) ?? [me3()];
+    try {
+      send(current4, false);
+      return fn();
+    } finally {
+      current4 = was;
+    }
+  }
+  function beforeSaying() {
+    send(current4 ?? [me3()], true);
+  }
+  function tooOften(key2, limit, hourly = Infinity) {
+    const now = Date.now();
+    if (now < (quietUntil.get(key2) ?? 0)) {
+      quietUntil.set(key2, now + WINDOW_MS);
+      return "quiet";
+    }
+    const times = (wentOff.get(key2) ?? []).filter((t) => now - t < HOUR_MS);
+    wentOff.set(key2, times);
+    if (times.length < hourly && times.filter((t) => now - t < WINDOW_MS).length < limit) return "no";
+    wentOff.delete(key2);
+    quietUntil.set(key2, now + WINDOW_MS);
+    log(`compulsion went off too often (${times.length} in the last hour): quiet until it stops being set off (${key2})`);
+    return "stop";
+  }
+  function noteWentOff(key2) {
+    wentOff.set(key2, [...wentOff.get(key2) ?? [], Date.now()]);
+  }
+  var DEED_MS, SAID_MS, INBOUND_MS, RESEND_MS, MAX_CHAIN, deeds, lines3, lastOf, inbound, current4, sent, me3, live2, union, inboundChain, WINDOW_MS, HOUR_MS, wentOff, quietUntil;
+  var init_loop_guard = __esm({
+    "src/loop-guard.ts"() {
+      "use strict";
+      init_messaging();
+      init_teardown();
+      init_log();
+      DEED_MS = 1e4;
+      SAID_MS = 5e3;
+      INBOUND_MS = 6e4;
+      RESEND_MS = 3e3;
+      MAX_CHAIN = 8;
+      deeds = /* @__PURE__ */ new Map();
+      lines3 = /* @__PURE__ */ new Map();
+      lastOf = /* @__PURE__ */ new Map();
+      inbound = [];
+      current4 = null;
+      sent = { key: "", at: -Infinity };
+      me3 = () => Player?.MemberNumber ?? 0;
+      live2 = (list) => (list ?? []).filter((h) => h.until > Date.now());
+      union = (list) => [...new Set(list.flatMap((h) => h.who))];
+      registerHiddenHandler("reaction", (from, message) => {
+        const who = message.who;
+        if (!Array.isArray(who) || !who.length || who.length > MAX_CHAIN || !who.every((n) => Number.isInteger(n))) return;
+        const [at2, ms] = message.said === true ? [lines3, SAID_MS] : [deeds, DEED_MS];
+        at2.set(from, [...live2(at2.get(from)).slice(-9), { who, until: Date.now() + ms }]);
+      });
+      inboundChain = () => union(live2(inbound));
+      WINDOW_MS = 10 * 6e4;
+      HOUR_MS = 36e5;
+      wentOff = /* @__PURE__ */ new Map();
+      quietUntil = /* @__PURE__ */ new Map();
+      onTotalStop(() => {
+        lastOf.clear();
+        wentOff.clear();
+        quietUntil.clear();
+        inbound = [];
+      });
+    }
+  });
+
   // src/trigger-words.ts
   function cleanPhrase(raw) {
     let phrase = raw.trim();
-    for (const name of playerOwnNames()) {
-      const n = normalize(String(name));
+    for (const name2 of playerOwnNames()) {
+      const n = normalize(String(name2));
       if (!n) continue;
       phrase = phrase.replace(new RegExp(`\\b${escapeRegExp(n)}\\b`, "g"), " ");
     }
@@ -20534,9 +21484,41 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function parseCondition(content) {
     const text2 = normalize(content);
+    const without = (m2, lead) => {
+      const p = readCondition(text2.slice(0, m2.index) + lead + text2.slice(m2.index + m2[0].length), m2.index);
+      return p && someInRest(p);
+    };
+    const some = SOMETIMES.exec(text2);
+    const often = some && without(some, "");
+    if (often) return { ...often, sometimes: true, every: true };
+    const m = NTH_LEAD.exec(text2);
+    if (m) {
+      const word = m[2] ?? m[4] ?? m[5];
+      const n = word === "other" ? 2 : NTH_WORDS[word] ?? (/^\d/.test(word) ? parseInt(word, 10) : ORDINALS.indexOf(word) + 1);
+      const repeats = !!(m[1] ?? m[3]);
+      const counted = n >= 1 && n <= MAX_NTH ? without(m, repeats ? "every time " : "when ") : null;
+      const both = /\b(?:sometimes|occasionally) $/.test(text2.slice(0, m.index));
+      if (counted) return { ...counted, ...n > 1 ? { nthTime: n } : {}, ...both ? { sometimes: true, every: true } : {} };
+    }
+    const plain = readCondition(text2);
+    return plain && someInRest(plain);
+  }
+  function someInRest(p) {
+    const st = SOMETIMES_REST.exec(p.rest);
+    if (st) return { ...p, sometimes: true, every: true, rest: `${st[1] ? `${st[1]} ` : ""}${p.rest.slice(st[0].length)}`.trim() };
+    const end = / (?:sometimes|occasionally)$/.exec(p.rest);
+    if (end && !/\b(?:say|repeat|recite|chant|answer|reply|respond|think|believe|remember)\b/.test(p.rest)) return { ...p, sometimes: true, every: true, rest: p.rest.slice(0, end.index) };
+    return p;
+  }
+  function withoutSometimes(raw) {
+    const theirs = /(\byou(?:['’]?ll| will)? |,\s*)(?:sometimes|occasionally)\b,?\s*/i;
+    return theirs.test(raw) ? raw.replace(theirs, "$1") : raw.replace(/\b(?:sometimes|occasionally)\b,?\s*/i, "");
+  }
+  function readCondition(text2, at2) {
     const afterSuggestion = (before) => !!before && (isRecordableAction(before) || isDeepeningLine(before));
     for (const kind of COMPULSION_KINDS) {
       for (const c of kind.read(text2)) {
+        if (at2 !== void 0 && c.index !== at2) continue;
         const before = text2.slice(0, c.index).trim();
         if (afterSuggestion(before) || kind.startsLine && !onlyNameBefore(before)) continue;
         if (!c.asks) return null;
@@ -20558,9 +21540,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function isRecordableAction(text2) {
     return !!matchFeelReal(text2) || !!matchSeeIllusion(text2) || !!matchPhantomTouch(text2) || !!matchActivityCommand(text2) || !!matchSuggestion(text2) || !!matchBodyPartCommand(text2);
   }
-  function splitStartAtAction(content, start) {
+  function splitStartAtAction(content, start2) {
     const raw = content.toLowerCase().replace(/[‘’ʼ]/g, "'");
-    const m = start.exec(raw);
+    const m = start2.exec(raw);
     if (!m) return null;
     const captured = m[1];
     PAUSE.lastIndex = 0;
@@ -20633,8 +21615,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (!found) break;
       const { option: option2, match: m } = found;
       if (option2) options.push(option2);
-      const words2 = m[0].trim().split(" ").filter(Boolean);
-      if (words2.length) raw = raw.replace(new RegExp(String.raw`(?:[\s,;:.!?-]*\b(?:and|then|so)\b)?[\s,;:.!?-]*${words2.join(String.raw`[^a-z0-9]+`)}[\s,;:.!?-]*`, "i"), " ");
+      const words3 = m[0].trim().split(" ").filter(Boolean);
+      if (words3.length) raw = raw.replace(new RegExp(String.raw`(?:[\s,;:.!?-]*\b(?:and|then|so)\b)?[\s,;:.!?-]*${words3.join(String.raw`[^a-z0-9]+`)}[\s,;:.!?-]*`, "i"), " ");
       rest = (rest.slice(0, m.index) + " " + rest.slice(m.index + m[0].length)).replace(/\s+/g, " ").replace(/(?:\s*\b(?:and|then|so)\b)+\s*$/, "").trim();
     }
     return { rest, raw, options };
@@ -20680,7 +21662,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const text2 = normalize(content);
     return DEEPEN.some((p) => p.test(text2)) && !DEEPEN_NEGATED.test(text2);
   }
-  var TRIGGER_START, TRIGGER_COMMIT, TRIGGER_CANCEL, DROP_INTO, TRIGGER_DROP, SAY_RAW, SAY_NORM, SAY_TIMES, NOT_WORDS2, PAUSE, TRIGGER_RELEASE, COMPULSION_WORDS, COMPULSION_RELEASE, ORDINAL_RE, COMPULSION_NO_SPOKEN, COMPULSION_NO_DIGIT, TRIGGER_REMOVE_ALL, TRIGGER_REMOVE_COMPULSIONS, TRIGGER_REMOVE, TRIGGER_TAKE_BACK, REINFORCE, DEEPEN, DEEPEN_NEGATED;
+  var TRIGGER_START, TRIGGER_COMMIT, TRIGGER_CANCEL, DROP_INTO, TRIGGER_DROP, SAY_RAW, SAY_NORM, SAY_TIMES, NOT_WORDS2, NTH_WORDS, NTH_LEAD, SOMETIMES, SOMETIMES_REST, PAUSE, TRIGGER_RELEASE, COMPULSION_WORDS, COMPULSION_RELEASE, ORDINAL_RE, COMPULSION_NO_SPOKEN, COMPULSION_NO_DIGIT, TRIGGER_REMOVE_ALL, TRIGGER_REMOVE_COMPULSIONS, TRIGGER_REMOVE, TRIGGER_TAKE_BACK, REINFORCE, DEEPEN, DEEPEN_NEGATED;
   var init_trigger_words = __esm({
     "src/trigger-words.ts"() {
       "use strict";
@@ -20713,6 +21695,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       SAY_NORM = /\byou (?:will |ll )?(?:say|repeat|recite|(?:answer|reply|respond) with)\b/;
       SAY_TIMES = /[\s,.;:]*\b(one|two|three|four|five|\d+)\s+times?[.!]*$|[\s,.;:]*\b(once|twice|thrice)[.!]*$/i;
       NOT_WORDS2 = /^(?:nothing|anything|a word|not a word|no more|another word|a thing|out loud|aloud)[.!]*$/i;
+      NTH_WORDS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+      NTH_LEAD = new RegExp(String.raw`\b(?:(every|each) (other|\d+(?:st|nd|rd|th)|${ORDINALS.join("|")}) time|(every) (\d+|${Object.keys(NTH_WORDS).join("|")}) times|(?:on )?the (\d+(?:st|nd|rd|th)|${ORDINALS.join("|")}) time)(?: that)? `);
+      SOMETIMES = /\b(?:sometimes|occasionally) /;
+      SOMETIMES_REST = /^(?:(you(?: will| ll)?) )?(?:sometimes|occasionally)\b ?/;
       PAUSE = /[,;:.!?]+\s*|\s[-–—]+\s|\s(?:and|then)\s/g;
       TRIGGER_RELEASE = [
         /\byou are released from (.+)$/,
@@ -20914,9 +21900,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const hit = currentRules().filter((r) => r.kind === rel.kind && mine(r) && ("all" in rel || ruleKey(r.text) === ruleKey(rel.text)));
     if (!hit.length || !mentionsAnyName(line, playerOwnNames())) return false;
     dropRules(hit);
-    const words2 = hit.map((r) => `"${r.text}"`).join(", ");
-    tellPlayer(rel.kind === "ban" ? `${words2} can come out of you again.` : `Your words come out without ${words2} again.`);
-    tellHypnotist2(sender, `[suggestion] That speech rule is gone: ${words2}.`);
+    const words3 = hit.map((r) => `"${r.text}"`).join(", ");
+    tellPlayer(rel.kind === "ban" ? `${words3} can come out of you again.` : `Your words come out without ${words3} again.`);
+    tellHypnotist2(sender, `[suggestion] That speech rule is gone: ${words3}.`);
     return true;
   }
   function sayNowForSubject(sender, content, text2, times) {
@@ -21010,29 +21996,58 @@ One of mods you are using is using an old version of SDK. It will work for now b
     for (const chunk of String(content ?? "").split(CLAUSE_SPLIT)) {
       const seg = chunk.trim();
       if (!seg) continue;
-      let words2 = seg.split(/\s+/);
-      while (words2.length) {
+      let words3 = seg.split(/\s+/);
+      while (words3.length) {
         let i = 0;
-        while (i < words2.length && isFiller(words2[i])) i++;
+        while (i < words3.length && isFiller(words3[i])) i++;
         const lead = [];
-        while (i < words2.length && isName(words2[i])) lead.push(bareWord(words2[i++]));
+        while (i < words3.length && isName(words3[i])) lead.push(bareWord(words3[i++]));
         let cut = -1;
-        for (let j = i + 1; j < words2.length; j++) {
-          const before = bareWord(words2[j - 1]);
-          if (isName(words2[j]) && !OBJECT_MARKERS.has(before) && !OBJECT_VERBS.has(before)) {
+        for (let j = i + 1; j < words3.length; j++) {
+          const before = bareWord(words3[j - 1]);
+          if (isName(words3[j]) && !OBJECT_MARKERS.has(before) && !OBJECT_VERBS.has(before)) {
             cut = j;
             break;
           }
         }
-        const end = cut === -1 ? words2.length : cut;
-        out.push({ lead, body: words2.slice(i, end).join(" ") });
+        const end = cut === -1 ? words3.length : cut;
+        out.push({ lead, body: words3.slice(i, end).join(" ") });
         if (cut === -1) break;
-        words2 = words2.slice(cut);
+        words3 = words3.slice(cut);
       }
     }
     return out;
   }
   function scopeToAddressee(content, mine, others2) {
+    const swapped = [];
+    const swap = (names, text3, to) => {
+      for (const name2 of names) {
+        const re = wordsOfName(name2);
+        if (!re) continue;
+        text3 = text3.replace(re, (said) => {
+          const standIn = `zq${"abcdefghijklmnopqrstuvwxyz"[swapped.length % 26].repeat(3 + Math.floor(swapped.length / 26))}qz`;
+          swapped.push({ standIn, said });
+          to.push(standIn);
+          return standIn;
+        });
+      }
+      return text3;
+    };
+    const mineToo = [];
+    const othersToo = [];
+    const ours2 = new Set(mine.map((n) => normalize(String(n ?? ""))));
+    const theirs = others2.filter((n) => !ours2.has(normalize(String(n ?? ""))));
+    let text2 = content;
+    const longest = [...new Set([...mine, ...theirs].map((n) => String(n ?? "")))].sort((a, b) => b.length - a.length);
+    for (const name2 of longest) text2 = swap([name2], text2, mine.includes(name2) ? mineToo : othersToo);
+    if (!swapped.length) return scopeWords(content, mine, others2);
+    const scope = scopeWords(text2, [...mineToo, ...mine], [...othersToo, ...others2]);
+    if (scope.text === null) return scope;
+    let back = scope.text;
+    for (const s of swapped) back = back.split(s.standIn).join(s.said);
+    return { ...scope, text: back };
+  }
+  function scopeWords(content, mine, others2) {
     const clean = (list) => list.map((n) => bareWord(String(n ?? ""))).filter((n) => n.length > 0);
     const mineSet = new Set(clean(mine));
     const otherSet = new Set(clean(others2));
@@ -21042,7 +22057,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const segments2 = splitSegments(content, known);
     const namedOther = segments2.some((s) => s.lead.some((n) => otherSet.has(n)));
     if (!namedOther) return { text: content, scoped: false, ambiguous: false };
-    let current4 = [];
+    let current5 = [];
     let prevWasVocative = false;
     let namedMe = false;
     const owned = [];
@@ -21055,11 +22070,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
           for (const p of pending5) p.owner = [...seg.lead];
           justClaimed = pending5;
           pending5 = [];
-          current4 = [];
+          current5 = [];
         } else if (prevWasVocative && justClaimed.length) {
           for (const p of justClaimed) p.owner = [...p.owner, ...seg.lead];
         } else {
-          current4 = prevWasVocative ? [...current4, ...seg.lead] : seg.lead;
+          current5 = prevWasVocative ? [...current5, ...seg.lead] : seg.lead;
           justClaimed = [];
         }
         prevWasVocative = true;
@@ -21067,10 +22082,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
       prevWasVocative = false;
       justClaimed = [];
-      if (seg.lead.length) current4 = seg.lead;
-      const entry = { owner: [...current4], body: seg.body };
+      if (seg.lead.length) current5 = seg.lead;
+      const entry = { owner: [...current5], body: seg.body };
       owned.push(entry);
-      if (!current4.length) pending5.push(entry);
+      if (!current5.length) pending5.push(entry);
     }
     const floating = owned.some((o) => o.owner.length === 0);
     const forMe = owned.filter((o) => o.owner.some((n) => mineSet.has(n)));
@@ -21131,13 +22146,26 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   }
   function conditionFrom(parsed, sender) {
-    const watch = "who" in parsed ? resolveWatch(parsed.who, sender) : {};
-    return watch && { fireOn: parsed.fireOn, ...watch, ...compulsionKind(parsed.fireOn).keep(parsed) };
+    const watch = "who" in parsed ? resolveWatch(parsed.who, sender) : "whom" in parsed ? resolveWatch(parsed.whom, sender) : {};
+    if (parsed.fireOn === "theirs") {
+      const other = parsed.other ? resolveWatch(parsed.other, sender) : {};
+      if (parsed.who && !watch || !other) return null;
+      return {
+        fireOn: "theirs",
+        ...watch ?? {},
+        ...other.watchName ? { otherName: other.watchName } : {},
+        ...other.watchMember ? { otherMember: other.watchMember } : {},
+        ...compulsionKind("theirs").keep(parsed),
+        ...parsed.sometimes ? { sometimes: true } : {},
+        ...parsed.nthTime ? { nthTime: parsed.nthTime } : {}
+      };
+    }
+    return watch && { fireOn: parsed.fireOn, ...watch, ...compulsionKind(parsed.fireOn).keep(parsed), ...parsed.sometimes ? { sometimes: true } : {}, ...parsed.nthTime ? { nthTime: parsed.nthTime } : {} };
   }
   function handleReactionLine(sender, content, parsed) {
     const condition = conditionFrom(parsed, sender);
     if (!condition) return false;
-    const refused = reactionRefusal();
+    const refused = reactionRefusal() ?? (condition.fireOn === "theirs" ? doesRefusal(condition, sender) : null);
     if (refused) {
       tellHypnotist2(sender, `[trigger] Reaction not added: ${refused}.`);
       return true;
@@ -21157,6 +22185,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function handleConditionStart(sender, content, parsed) {
     const kind = compulsionKind(parsed.fireOn);
     if (kind.soundsLikeWaking && parsed.rest && isWakeLine(parsed.rest)) return false;
+    if (parsed.sometimes) content = withoutSometimes(content);
     if (isRecording()) {
       if (kind.person && isRecordingWord()) return handleReactionLine(sender, content, parsed);
       tellHypnotist2(sender, '[trigger] Finish the one you are setting up first: say "remember trigger" to keep it, or "forget the trigger".');
@@ -21165,18 +22194,24 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const condition = conditionFrom(parsed, sender);
     if (!condition) return false;
     if (conditionFailedOnLine) return false;
-    let send = null;
+    const crowded = doesRefusal(condition, sender, (t) => compulsionsNumberedFor(sender).indexOf(t) + 1);
+    if (crowded) {
+      conditionFailedOnLine = true;
+      tellHypnotist2(sender, `[trigger] Not set up: ${crowded}.`);
+      return true;
+    }
+    let send2 = null;
     holdHypnotistNotes();
     try {
-      return conditionStartHeld(sender, content, parsed, condition, (notes2) => send = notes2);
+      return conditionStartHeld(sender, content, parsed, condition, (notes2) => send2 = notes2);
     } finally {
       const left = takeHeldNotes();
-      sendHeldNotes(send ?? left);
+      sendHeldNotes(send2 ?? left);
     }
   }
   function afterSaidWord(raw, word) {
-    const words2 = word.split(" ").filter(Boolean).join("[^a-z0-9]+");
-    const m = new RegExp(String.raw`\b(?:say|utter|use|speak)\b[^a-z0-9]+(?:the (?:words?|phrase)[^a-z0-9]+)?["'“‘]?${words2}(?:e?s)?\b["'”’]?`, "i").exec(raw);
+    const words3 = word.split(" ").filter(Boolean).join("[^a-z0-9]+");
+    const m = new RegExp(String.raw`\b(?:say|utter|use|speak)\b[^a-z0-9]+(?:the (?:words?|phrase)[^a-z0-9]+)?["'“‘]?${words3}(?:e?s)?\b["'”’]?`, "i").exec(raw);
     return m ? raw.slice(m.index + m[0].length) : raw;
   }
   function conditionStartHeld(sender, content, parsed, condition, decide2) {
@@ -21188,7 +22223,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const note2 = applyRecordingOption({ kind: "once", value: false });
       if (note2) optionNotes.push(note2);
     }
-    const taken = takeOptions(parsed.rest, content);
+    const spelled = spellOutMoment(content);
+    const taken = spelled === content ? takeOptions(parsed.rest, content) : takeOptions(spellOutMoment(parsed.rest), spelled);
     for (const opt of taken.options) {
       const note2 = applyRecordingOption(opt);
       if (note2) optionNotes.push(note2);
@@ -21334,8 +22370,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (steps.length === 1) return;
     const key2 = drainKey(trigger);
     let i = 1;
+    const missed = lineMissed();
     const tick2 = () => {
-      steps[i++]();
+      asReaction(ownerOf(trigger).key, () => landing(missed, steps[i++]));
       if (i < steps.length) scheduleTimer(key2, TRIGGER_STEP_BASE_MS + Math.random() * TRIGGER_STEP_JITTER_MS, tick2);
     };
     scheduleTimer(key2, TRIGGER_STEP_BASE_MS + Math.random() * TRIGGER_STEP_JITTER_MS, tick2);
@@ -21384,8 +22421,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     forcedLineTimes.push(now);
     FORCED_ECHOES.push(normalize(text2));
     if (FORCED_ECHOES.length > 20) FORCED_ECHOES.shift();
-    const sent = withForcedSpeech(() => ChatRoomSendChatMessage(text2));
-    if (sent === false) {
+    beforeSaying();
+    const sent2 = withForcedSpeech(() => ChatRoomSendChatMessage(text2));
+    if (sent2 === false) {
       FORCED_ECHOES.pop();
       forcedLineTimes.pop();
       log("forced speech refused by BC (owner rule or forbidden word)");
@@ -21394,11 +22432,31 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     log(`spoke for the subject: ${text2}`);
   }
-  function fireEventCompulsions(event, member, activity = "", group) {
+  function atItsMoment(t, now = Date.now()) {
+    return !t.moment || momentNow(t.moment, now);
+  }
+  function goesOff(t) {
+    const yes = comesUp(t);
+    if (t.nthTime) updateTriggers();
+    if (!yes) log(`compulsion held back: ${describeCondition(t)}${t.nthTime ? ` (${t.nthCount ?? 0} so far)` : ""}`);
+    return yes;
+  }
+  function oftenLimit(t) {
+    if (t.fireOn === "speak" && ![...t.actions, ...(t.choices ?? []).flat(), ...(t.atCount ?? []).flatMap((c) => c.actions)].some((id) => id.startsWith("say:"))) return null;
+    return OFTEN_LIMIT[t.fireOn] ?? null;
+  }
+  function fireEventCompulsions(event, member, activity = "", group, other, doer = member) {
+    const byHand = doer === Player?.MemberNumber && activity.startsWith("pose:");
+    const cause = byHand ? [] : chainOf(doer, event === "speak");
+    if (event === "act") noteInbound(cause);
     const under = isHypnotized();
     const now = Date.now();
     const restMs = compulsionKind(event)?.restMs ?? 0;
-    const due = compulsionsFor(event, member, activity, isTriggerInEffect, group).filter((t) => !under || !!t.gate).filter((t) => now - (actFiredAt.get(t.key) ?? -Infinity) >= restMs);
+    const due = compulsionsFor(event, member, activity, isTriggerInEffect, group, other).filter((t) => !under || !!t.gate).filter((t) => now - (actFiredAt.get(t.key) ?? -Infinity) >= restMs);
+    if (due.length && comesRound(cause)) {
+      log(`compulsion (${event}) not set off by ${member}: it would go round (${cause.join(", ")})`);
+      return;
+    }
     for (const t of due) {
       const slot = eventSlot(activity);
       const off2 = activity.startsWith("off:");
@@ -21409,7 +22467,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
         updateTriggers();
         continue;
       }
+      if (!atItsMoment(t, now)) continue;
       if (restMs) actFiredAt.set(t.key, now);
+      const limit = oftenLimit(t);
+      const often = limit ? tooOften(t.key, limit, event === "theirs" ? THEIRS_HOURLY : void 0) : "no";
+      if (often === "stop") {
+        tellPlayer("(ECHS is resting one of your compulsions: it went off too often, so this stops a loop.)");
+        if (t.installedBy !== Player?.MemberNumber) tellHypnotist2(t.installedBy, `[trigger] The compulsion (${describeConditionFor(t, t.installedBy, "they")}) keeps going off, so it rests until what sets it off has stopped for ten minutes. That is there to stop a loop.`);
+      }
+      if (often !== "no" || !goesOff(t)) continue;
+      if (limit) noteWentOff(t.key);
       if (member !== Player?.MemberNumber) compulsionSetOffBy.set(t.key, member);
       log(`compulsion (${event}) set off by ${member}`);
       if (hold2) {
@@ -21417,7 +22484,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
         startWornRepeats(t.key, now);
         updateTriggers();
       }
-      fireTrigger(t, t.installedBy);
+      fireTrigger(t, t.installedBy, cause);
+    }
+  }
+  function noteTheirDoing(member, event, group, other) {
+    if (accessLevelOf(member) === "blocked") return;
+    try {
+      fireEventCompulsions("theirs", member, event, group, other, event.startsWith("done:") ? other : member);
+    } catch (err) {
+      warn("their doing failed:", err);
     }
   }
   function noteEmote(member, type, text2) {
@@ -21470,14 +22545,33 @@ One of mods you are using is using an old version of SDK. It will work for now b
       warn("departure compulsion failed:", err);
     }
   }
-  function fireOwnCompulsions(event, detail = "") {
+  function fireOwnCompulsions(event, detail = "", restMs = compulsionKind(event)?.restMs ?? 0) {
     if (isHypnotized()) return;
     const now = Date.now();
-    const restMs = compulsionKind(event)?.restMs ?? 0;
+    const cause = event === "orgasm" ? inboundChain() : [];
+    if (comesRound(cause)) return log(`compulsion (${event}) not set off: it would go round`);
     for (const t of ownCompulsionsFor(event, detail)) {
-      if (now - (actFiredAt.get(t.key) ?? -Infinity) < restMs) continue;
+      if (now - (actFiredAt.get(t.key) ?? -Infinity) < restMs || !atItsMoment(t, now)) continue;
       if (restMs) actFiredAt.set(t.key, now);
+      if (!goesOff(t)) continue;
       log(`compulsion (${event}) set off by her own doing`);
+      fireTrigger(t, t.installedBy, cause);
+    }
+  }
+  function noteOwnAct(target, activity, groups) {
+    if (/^Struggle/.test(activity) && target?.MemberNumber === Player?.MemberNumber) noteOwnStruggle("start");
+    if (isHypnotized()) return;
+    const now = Date.now();
+    const restMs = compulsionKind("does").restMs;
+    const due = doesCompulsionsFor(target, activity, groups).filter((t) => now - (actFiredAt.get(t.key) ?? -Infinity) >= restMs && atItsMoment(t, now));
+    for (const t of due) actFiredAt.set(t.key, now);
+    const up = due.filter(goesOff);
+    const always = up.find((t) => !t.sometimes);
+    const lucky = up.filter((t) => t.sometimes);
+    const joins = lucky[Math.floor(Math.random() * lucky.length)];
+    for (const t of [always, joins]) {
+      if (!t) continue;
+      log(`compulsion (does ${activity}) set off by her own doing`);
       fireTrigger(t, t.installedBy);
     }
   }
@@ -21490,12 +22584,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   }
   function noteLogin(now = Date.now()) {
-    let last = 0;
+    let last2 = 0;
     try {
-      last = Number(localStorage.getItem(onlineKey()) ?? 0) || 0;
+      last2 = Number(localStorage.getItem(onlineKey()) ?? 0) || 0;
     } catch {
     }
-    loginPending = !last || now - last >= LOGIN_GAP_MS;
+    loginPending = !last2 || now - last2 >= LOGIN_GAP_MS;
     onlineWrittenAt = 0;
     noteOnline(now);
   }
@@ -21508,11 +22602,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
       warn("login compulsion failed:", err);
     }
   }
-  function noteOwnEntry(room) {
+  function noteOwnEntry(room2) {
     try {
-      fireOwnCompulsions("enter", room);
+      fireOwnCompulsions("enter", room2);
     } catch (err) {
       warn("room entry compulsion failed:", err);
+    }
+  }
+  function noteOwnStruggle(how) {
+    try {
+      fireOwnCompulsions("struggle", "", how === "still" ? STILL_STRUGGLING_MS : void 0);
+    } catch (err) {
+      warn("struggle compulsion failed:", err);
     }
   }
   function noteOwnOrgasm() {
@@ -21560,7 +22661,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const v = n === 1 ? t : stepView(t, n);
     return isActive(timerKey(v)) || timerDeadline(drainKey(v)) > 0;
   }
-  function startChain(t) {
+  function startChain2(t) {
     const inSession = isSessionActiveWith(t.installedBy) && !t.chainKeep;
     t.chainRun = { next: 1, leftMs: t.then[0].waitMs, ...inSession ? { session: t.installedBy } : {}, ...t.then[0].afterEnd ? { waiting: true } : {} };
     if (inSession) chainStarts.set(t.key, appliedStamp());
@@ -21682,11 +22783,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (recordingBy() !== sender || !mentionsAnyName(content, playerOwnNames())) return false;
     const read2 = readCountLine(normalize(withoutOwnNames2(content)));
     if (!read2) return false;
+    const counts = /^you\b/.test(read2.rest) || /\btime you\b/.test(normalize(content)) ? null : parseCondition(content);
+    if (counts?.nthTime && counts.rest && compulsionKind(counts.fireOn)?.person) return false;
     if (openCount(read2.n)) return true;
-    const name = playerOwnNames()[0] ?? "";
+    const name2 = playerOwnNames()[0] ?? "";
     rereadingRest = true;
     try {
-      handleSpokenLine(sender, `${name}, ${/^(?:you|it) /.test(read2.rest) ? read2.rest : `you will ${read2.rest}`}`);
+      handleSpokenLine(sender, `${name2}, ${/^(?:you|it) /.test(read2.rest) ? read2.rest : `you will ${read2.rest}`}`);
     } finally {
       rereadingRest = false;
       closeCount();
@@ -21695,21 +22798,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function handleChoiceLine(sender, content) {
     if (recordingBy() !== sender || !mentionsAnyName(content, playerOwnNames())) return false;
-    const words2 = readChoiceWords(withoutOwnNames2(content));
-    if (!words2) return false;
-    const name = playerOwnNames()[0] ?? "";
+    const words3 = readChoiceWords(withoutOwnNames2(content));
+    if (!words3) return false;
+    const name2 = playerOwnNames()[0] ?? "";
     const reread = (text2) => {
       rereadingRest = true;
       try {
-        handleSpokenLine(sender, `${name}, ${text2}`);
+        handleSpokenLine(sender, `${name2}, ${text2}`);
       } finally {
         rereadingRest = false;
       }
     };
-    const parts = [...words2.parts];
+    const parts = [...words3.parts];
     let refused = false;
-    if (words2.lead) {
-      refused = !!openChoice(words2.lead);
+    if (words3.lead) {
+      refused = !!openChoice(words3.lead);
       if (!refused) {
         if (parts.length) reread(parts.shift());
         for (const p of parts) {
@@ -21721,27 +22824,27 @@ One of mods you are using is using an old version of SDK. It will work for now b
         }
       }
     } else if (parts.length) reread(parts[0]);
-    if (words2.closes && !refused) closeChoices();
+    if (words3.closes && !refused) closeChoices();
     return true;
   }
   function handleSeveralActions(sender, content) {
     if (recordingBy() !== sender || !mentionsAnyName(content, playerOwnNames())) return false;
     const pieces = splitChoiceActions(withoutOwnNames2(content));
     if (pieces.length < 2) return false;
-    const name = playerOwnNames()[0] ?? "";
-    const kinds = pieces.map((p) => classifyPlantingLine(`${name}, ${p}`)?.kind);
+    const name2 = playerOwnNames()[0] ?? "";
+    const kinds = pieces.map((p) => classifyPlantingLine(`${name2}, ${p}`)?.kind);
     if (!kinds.includes("action") || !kinds.every((k) => k === "action" || k === "option")) return false;
     const was = rereadingRest;
     rereadingRest = true;
     try {
-      for (const p of pieces) handleSpokenLine(sender, `${name}, ${p}`);
+      for (const p of pieces) handleSpokenLine(sender, `${name2}, ${p}`);
     } finally {
       rereadingRest = was;
     }
     return true;
   }
   function checkDueCompulsions(now = Date.now()) {
-    const inRoom3 = typeof ServerPlayerIsInChatRoom !== "function" || ServerPlayerIsInChatRoom();
+    const inRoom4 = typeof ServerPlayerIsInChatRoom !== "function" || ServerPlayerIsInChatRoom();
     let fired = 0;
     for (const t of listTriggers().slice()) {
       const kind = compulsionKind(t.fireOn);
@@ -21749,18 +22852,27 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (state === "wait") continue;
       if (state === "missed") {
         log(`compulsion missed: ${describeCondition(t)}`);
-        if (t.oneShot) forgetTrigger(t.key);
+        if (t.oneShot && !t.nthTime) forgetTrigger(t.key);
         else {
           kind.next?.(t, now);
           updateTriggers();
         }
         continue;
       }
-      if (!inRoom3 || isHypnotized() || !triggerCanFire(t)) continue;
+      if (!inRoom4 || isHypnotized() || !triggerCanFire(t) || !atItsMoment(t, now)) continue;
+      const cause = t.fireOn === "worn" ? inboundChain() : [];
+      if (comesRound(cause)) continue;
       log(`compulsion due: ${describeCondition(t)}`);
       kind.next?.(t, now);
       updateTriggers();
-      fireTrigger(t, t.installedBy);
+      if (!goesOff(t)) {
+        if (t.fireOn === "wake" && t.dueAt) {
+          delete t.dueAt;
+          updateTriggers();
+        }
+        continue;
+      }
+      fireTrigger(t, t.installedBy, cause);
       fired++;
     }
     return fired;
@@ -21838,7 +22950,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function checkWornHolds(now = Date.now()) {
     let released = 0;
-    const lines2 = /* @__PURE__ */ new Set();
+    const lines4 = /* @__PURE__ */ new Set();
     for (const t of listTriggers()) {
       if (!t.wornHold) continue;
       if (!isTriggerInEffect(t)) {
@@ -21854,7 +22966,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         wornRepeats.delete(t.key);
         updateTriggers();
         undoTrigger(t);
-        lines2.add(moved ? "As you move out of it, whatever it was holding in you lets go." : dressed ? "As you're dressed again, whatever it was holding in you lets go." : "As it comes off, whatever it was holding in you lets go.");
+        lines4.add(moved ? "As you move out of it, whatever it was holding in you lets go." : dressed ? "As you're dressed again, whatever it was holding in you lets go." : "As it comes off, whatever it was holding in you lets go.");
         log(`worn hold on ${t.key} let go: ${moved ? "out of the pose" : dressed ? "dressed again" : "the item came off"}`);
         released++;
         continue;
@@ -21870,10 +22982,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
         if (now - c.at < wornRepeatGapMs(kind, c.n)) continue;
         c.at = now;
         c.n++;
-        repeatWornActions(t, kind);
+        asReaction(t.key, () => repeatWornActions(t, kind));
       }
     }
-    for (const line of lines2) tellPlayer(line);
+    for (const line of lines4) tellPlayer(line);
     return released;
   }
   function repeatWornActions(t, kind) {
@@ -21968,7 +23080,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function fireTriggerAsPlanter(trigger) {
     fireTrigger(trigger, trigger.installedBy);
   }
-  function fireTrigger(trigger, speaker2) {
+  function fireTrigger(trigger, speaker2, cause = []) {
+    const key2 = ownerOf(trigger).key;
+    if (!stepParents.has(trigger)) startChain(key2, cause);
+    asReaction(key2, () => fireTriggerNow(trigger, speaker2));
+  }
+  function fireTriggerNow(trigger, speaker2) {
     if (!triggersArmed()) {
       log(`trigger "${trigger.phrase}" matched but triggers aren't armed`);
       return;
@@ -21996,10 +23113,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (bits.length) tellHypnotist2(trigger.installedBy, `[trigger] ${trigger.phrase ? `"${trigger.phrase}"` : `The compulsion (${describeCondition(trigger)})`}, the ${nth(count)} time: ${bits.join("; ")}.`);
     }
     if (trigger.choices?.length && trigger.lastPick !== void 0) {
-      const pick4 = trigger.lastPick;
+      const pick5 = trigger.lastPick;
       tellHypnotist2(
         trigger.installedBy,
-        `[trigger] ${trigger.phrase ? `"${trigger.phrase}"` : `The compulsion (${describeCondition(trigger)})`} picked choice ${pick4 + 1} of ${trigger.choices.length}: ${trigger.choices[pick4].map(describeAction2).join(" and ")}.`
+        `[trigger] ${trigger.phrase ? `"${trigger.phrase}"` : `The compulsion (${describeCondition(trigger)})`} picked choice ${pick5 + 1} of ${trigger.choices.length}: ${trigger.choices[pick5].map(describeAction2).join(" and ")}.`
       );
     }
     const actions = liveActions(trigger);
@@ -22066,7 +23183,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       steps.push(() => {
         const outcome = suggestion.run(speaker2) || suggestion.id;
         if (outcome === "pose-blocked" && trigger.fireOn) tellPoseRefused(trigger);
-        else announce(outcome);
+        else if (trigger.fireOn || !failedSuggestion(id, outcome)) announce(outcome);
       });
     }
     log(
@@ -22083,7 +23200,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (!worn && trigger.until) startTriggerEnd(trigger.key, actions, trigger.until, trigger.installedBy);
       saveForReconnect();
     }
-    if (trigger.then?.length && !stepParents.has(trigger)) startChain(trigger);
+    if (trigger.then?.length && !stepParents.has(trigger)) startChain2(trigger);
     markSpent(trigger, holding > 0 || worn || !!trigger.chainRun);
     drainTriggerSteps(trigger, steps);
   }
@@ -22225,6 +23342,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return n;
   }
   function undoTrigger(trigger) {
+    if (!isTriggerInEffect(trigger)) return undoTriggerNow(trigger);
+    asReaction(ownerOf(trigger).key, () => undoTriggerNow(trigger));
+  }
+  function undoTriggerNow(trigger) {
     for (const v of stepViews(trigger)) if (isActive(timerKey(v)) || timerDeadline(drainKey(v)) > 0) undoHold(v);
     undoHold(trigger);
   }
@@ -22255,8 +23376,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return isTestingMode() && fullRequested;
   }
   function describeTriggerList(fullRequested) {
-    const words2 = listReleaseWords().map((r) => `"${r.word}" (${r.byName})`);
-    const release = words2.length ? [`Release words: ${words2.join(", ")}. Anyone saying one wakes you from that hypnotist's trance.`] : [];
+    const words3 = listReleaseWords().map((r) => `"${r.word}" (${r.byName})`);
+    const release = words3.length ? [`Release words: ${words3.join(", ")}. Anyone saying one wakes you from that hypnotist's trance.`] : [];
     const all = sweptTriggers();
     if (!all.length) return ["no triggers planted", ...release];
     if (getTriggerView() === "hidden") return [triggersHiddenLine(all.length), ...release];
@@ -22274,20 +23395,20 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     if (getTriggerView() === "hidden") return [triggersHiddenLine(all.length)];
     const t = all[index - 1];
-    const lines2 = [
+    const lines4 = [
       `Trigger ${index}, planted by ${t.installedByName} (#${t.installedBy}) at ${tierLabel(tierOf(t.plantedDepth))}.`,
       `Strength now: ${describeStrength(t)}.`,
       t.fireOn ? `When: ${describeCondition(t)}.` : triggerPhrasesVisible(fullRequested) ? `Word: "${t.phrase}".` : "Word: hidden. Show trigger words, on the Triggers tab, reveals it.",
       `What it does: ${doesWords(t, describeAction2).join("; ") || "nothing at first"}.`
     ];
-    if (t.holdMs) lines2.push(`It holds for ${describeWait(t.holdMs)}.`);
-    if (t.then) lines2.push(`Then: ${describeChain(t).join("; then ")}.`);
-    if (t.chainRun) lines2.push(`Its chain is running: step ${t.chainRun.next + 1} ${chainNextWords(t.chainRun)}.`);
+    if (t.holdMs) lines4.push(`It holds for ${describeWait(t.holdMs)}.`);
+    if (t.then) lines4.push(`Then: ${describeChain(t).join("; then ")}.`);
+    if (t.chainRun) lines4.push(`Its chain is running: step ${t.chainRun.next + 1} ${chainNextWords(t.chainRun)}.`);
     const options = describeOptions(t, "her");
-    if (options) lines2.push(`Also: ${options}.`);
-    if (t.sharedWith?.length) lines2.push(`${sharerNames(t).join(", ")} can use it too.`);
-    if (isTriggerInEffect(t)) lines2.push("It is holding you right now.");
-    return lines2;
+    if (options) lines4.push(`Also: ${options}.`);
+    if (t.sharedWith?.length) lines4.push(`${sharerNames(t).join(", ")} can use it too.`);
+    if (isTriggerInEffect(t)) lines4.push("It is holding you right now.");
+    return lines4;
   }
   function triggerRow(t, reveal, all = [t]) {
     const twin = all.some((o) => o.installedBy !== t.installedBy && o.installedByName === t.installedByName);
@@ -22628,12 +23749,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
     fireEventCompulsions("speak", sender);
     const matched = triggersFiredBy(sender, text2).filter((t) => (!t.whisperOnly || heardWhisper) && rightMoment(t));
     if (!matched.length) return false;
+    const cause = chainOf(sender, true);
+    if (comesRound(cause)) {
+      log(`trigger not set off by ${sender}: it would go round (${cause.join(", ")})`);
+      return true;
+    }
     for (const trigger of matched) {
       if (installerHasSession(trigger) && !trigger.then?.length) {
         log(`trigger "${trigger.phrase}" suppressed \u2014 installer already has a live session`);
         continue;
       }
-      fireTrigger(trigger, sender);
+      fireTrigger(trigger, sender, cause);
     }
     return true;
   }
@@ -22677,7 +23803,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return ts.map((t) => t.phrase ? `"${t.phrase}"` : "the compulsion").join(", ");
   }
   function holdRecord(t) {
-    return { key: timerKey(t), actions: liveActions(t), until: timerDeadline(timerKey(t)) };
+    return { key: timerKey(t), actions: liveActions(t), until: timerDeadline(timerKey(t)), since: holdStartedAt.get(timerKey(t)) };
   }
   function restoreHold(saved) {
     const trigger = holdables().find((t) => timerKey(t) === saved.key);
@@ -22693,6 +23819,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
     }
     markActive(saved.key);
+    if (typeof saved.since === "number") holdStartedAt.set(saved.key, saved.since);
+    else holdStartedAt.delete(saved.key);
     const remaining = saved.until ? saved.until - Date.now() : 0;
     if (remaining > 0) {
       scheduleTimer(saved.key, remaining, () => {
@@ -22858,13 +23986,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return true;
   }
   function groupAddressedLine(sender, line) {
-    const name = groupNameFrom(sender);
-    if (name === null) return null;
+    const name2 = groupNameFrom(sender);
+    if (name2 === null) return null;
     const own = playerOwnNames();
     if (!own.length || mentionsAnyName(line, own)) return null;
-    const rest = groupAddress(line, name);
+    const rest = groupAddress(line, name2);
     if (!rest) return null;
-    if (isGroupMetaLine(rest, name)) return null;
+    if (isGroupMetaLine(rest, name2)) return null;
     if (parseTriggerControl(rest) || isRecording() || hasTimedSteps(splitChainLine(rest))) {
       log(`group line from ${sender} plants or records: one person at a time, ignored`);
       return null;
@@ -22877,12 +24005,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
     for (const n of playerOwnNames()) rest = rest.replace(new RegExp(String.raw`^\s*${escapeRegExp(n)}\b[\s,:;!.-]*|[\s,]+${escapeRegExp(n)}\s*([.!?]*)$`, "i"), "$1");
     return isGroupMetaLine(rest.trim(), groupNameFrom(sender) ?? "");
   }
+  function cannotCatch(sender) {
+    if (sender === Player?.MemberNumber) return false;
+    return veiledBy() === sender || (Player?.GetDeafLevel?.() ?? 0) >= 3;
+  }
   function handleSpokenLine(sender, content, whispered = false) {
     if (rereadingRest) return readSpokenLine(sender, content);
     const before = heardWhisper;
     heardWhisper = whispered;
     try {
-      readSpokenLine(sender, content);
+      const stamp = appliedStamp();
+      landing(cannotCatch(sender), () => readSpokenLine(sender, content), () => appliedSince(stamp));
     } finally {
       heardWhisper = before;
     }
@@ -22984,6 +24117,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const mine = commandQueue.find((c) => c.other && c.sender === sender);
       if (mine) {
         mine.line = line;
+        mine.missed = lineMissed();
         log(`a newer command from ${sender} replaces their waiting one`);
         return;
       }
@@ -22991,10 +24125,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
         log(`dropped a command from ${sender}: ${OTHERS_WAITING_MAX} others already waiting`);
         return;
       }
-      commandQueue.push({ sender, line, other, heardAt: Date.now() });
+      commandQueue.push({ sender, line, other, heardAt: Date.now(), missed: lineMissed() });
     } else {
       const firstOther = commandQueue.findIndex((c) => c.other);
-      const waiting2 = { sender, line, other, heardAt: Date.now() };
+      const waiting2 = { sender, line, other, heardAt: Date.now(), missed: lineMissed() };
       if (firstOther < 0) commandQueue.push(waiting2);
       else commandQueue.splice(firstOther, 0, waiting2);
     }
@@ -23023,7 +24157,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     lastLandedOther = next.other;
     setLineHeardAt(next.heardAt);
     try {
-      landCommand(next.sender, next.line);
+      const stamp = appliedStamp();
+      landing(next.missed, () => landCommand(next.sender, next.line), () => appliedSince(stamp));
     } catch (err) {
       warn("a waiting command failed:", err);
     } finally {
@@ -23108,7 +24243,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     clearOutfitResult(sender);
     const outcome = suggestion.run(sender) || id;
-    if (outcome !== id) tellHypnotist2(sender, `[suggestion] "${id}" matched but did not land: ${outcome}.`);
+    if (outcome !== id) tellHypnotist2(sender, `[suggestion] "${id}" matched but did not land: ${outcome}.${triedWhy(outcome)}`);
     else noteLanded(sender);
     if (Array.isArray(suggestion.permission) && !suggestion.release) {
       const { applied: applied2, skipped } = reachableCategories(suggestion.permission, features);
@@ -23121,7 +24256,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
     }
     reportOutfit(sender);
-    announce(outcome);
+    if (!failedSuggestion(id, outcome)) announce(outcome);
     if (suggestion.release) {
       for (const of of releasesOf(suggestion)) {
         noteReleased(of);
@@ -23135,11 +24270,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
           dropCarried(c);
         }
       }
+    } else if (couldNot(outcome)) {
+      log(`"${id}" not kept: ${outcome}`);
     } else if (!HEARING_IDS.includes(id) && !FACE_IDS.includes(id) && !FORGET_IDS.includes(id)) {
       noteApplied(id);
     }
   }
-  var REMEMBER_PATTERNS, SAY_GAP_MS, RELEASE_ALL_PATTERNS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, actFiredAt, compulsionSetOffBy, LOGIN_GAP_MS, loginPending, onlineWrittenAt, onlineKey, COMPULSION_POLL_MS, compulsionPoll, stepParents, CHAIN_GAP_MAX_MS, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, lastDepthAnswerAt, DEPTH_ANSWER_REST_MS, wrongMomentToldAt, WRONG_MOMENT_NOTE_MS, chainStarts, keptByCarry, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, holdingNow, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, heardWhisper, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther;
+  var REMEMBER_PATTERNS, SAY_GAP_MS, RELEASE_ALL_PATTERNS, VOCATIVE_FILLER, CLAUSE_SPLIT, OBJECT_MARKERS, OBJECT_VERBS, bareWord, rereadingRest, conditionFailedOnLine, toldNotRecordingOnLine, FORCED_LINE_CAP, FORCED_WINDOW_MS, forcedLineTimes, forcedCapNoticeAt, FORCED_ECHOES, actFiredAt, compulsionSetOffBy, OFTEN_LIMIT, THEIRS_HOURLY, LOGIN_GAP_MS, loginPending, onlineWrittenAt, onlineKey, STILL_STRUGGLING_MS, COMPULSION_POLL_MS, compulsionPoll, stepParents, CHAIN_GAP_MAX_MS, lastChainTick, chainSavedAt, WORN_REPEAT_MINUTES, wornRepeats, holdStartedAt, poseRefusalTold, EXTREME_REMOVAL_REFUSED, ROW_ACTIONS, lastDepthAnswerAt, DEPTH_ANSWER_REST_MS, wrongMomentToldAt, WRONG_MOMENT_NOTE_MS, chainStarts, keptByCarry, CARRY_LAST, CARRY_ALL, CARRY_CANCEL, holdingNow, WAKE_PATTERNS, WALK_ENTER_PATTERNS, WALK_LEAVE_PATTERNS, heardWhisper, COMMAND_PACE_TIMER, COMMAND_MIN_MS, COMMAND_SPREAD_MS, OPEN_GAP_MS, OTHERS_WAITING_MAX, commandQueue, commandPacing, lastLandedAt, lastLandedOther;
   var init_voice = __esm({
     "src/voice.ts"() {
       "use strict";
@@ -23205,6 +24342,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_release_word();
       init_storage();
       init_compulsion_kinds();
+      init_suppression();
+      init_loop_guard();
+      init_failed_try();
       init_on_now();
       init_held();
       init_poses();
@@ -23288,8 +24428,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "touch",
         "feel",
         "rub",
-        // v1.16.5: "Missy, hug Rei", "kick Rei", "grab Rei by the collar", "hand gag Rei", "cover
-        // Rei's mouth". The self-only movements are here too, to keep the check above simple.
+        // v1.16.5: "Missy, hug Ivy", "kick Ivy", "grab Ivy by the collar", "hand gag Ivy", "cover
+        // Ivy's mouth". The self-only movements are here too, to keep the check above simple.
         "cuddle",
         "hug",
         "snuggle",
@@ -23309,16 +24449,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "jiggle",
         "bounce",
         "shimmy",
-        // v1.16.17: "Missy, fuck Rei".
+        // v1.16.17: "Missy, fuck Ivy".
         "fuck",
         "penetrate",
         "screw",
         "pound",
-        // v1.34.0: "trample Rei", "sit in Rei's lap", "rest your head against Rei's chest".
+        // v1.34.0: "trample Ivy", "sit in Ivy's lap", "rest your head against Ivy's chest".
         "trample",
         "in",
         "against",
-        // v1.65.0: "cup Rei's breasts"; and "strip Rei" is no order to strip herself.
+        // v1.65.0: "cup Ivy's breasts"; and "strip Ivy" is no order to strip herself.
         "cup",
         "strip",
         "undress"
@@ -23335,6 +24475,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       setMantraSpeaker(speakForSubject);
       actFiredAt = /* @__PURE__ */ new Map();
       compulsionSetOffBy = /* @__PURE__ */ new Map();
+      OFTEN_LIMIT = { theirs: 5, act: 20, emote: 20, speak: 20 };
+      THEIRS_HOURLY = 12;
+      onOwnActivity(noteOwnAct);
       LOGIN_GAP_MS = 5 * 6e4;
       loginPending = false;
       onlineWrittenAt = 0;
@@ -23347,6 +24490,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           warn("back-from-away compulsion failed:", err);
         }
       });
+      STILL_STRUGGLING_MS = 3e4;
       COMPULSION_POLL_MS = 5e3;
       compulsionPoll = null;
       stepParents = /* @__PURE__ */ new WeakMap();
@@ -23551,26 +24695,26 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const font2 = (n) => typeof CommonGetFont === "function" ? CommonGetFont(n) : `${n}px arial`;
     const pitch = (n) => Math.round(n * 1.2);
     let size = maxSize;
-    let lines2 = [];
+    let lines4 = [];
     for (; ; size -= 2) {
       MainCanvas.font = font2(size);
-      lines2 = wrapToWidth(text2, maxWidth);
-      if (lines2.length * pitch(size) <= maxHeight || size - 2 < minSize) break;
+      lines4 = wrapToWidth(text2, maxWidth);
+      if (lines4.length * pitch(size) <= maxHeight || size - 2 < minSize) break;
     }
-    const room = Math.max(1, Math.floor(maxHeight / pitch(size)));
-    if (lines2.length > room) {
-      lines2 = lines2.slice(0, room);
-      let last = lines2[room - 1];
-      while (last.length > 1 && MainCanvas.measureText(`${last}\u2026`).width > maxWidth) last = last.slice(0, -1);
-      lines2[room - 1] = `${last}\u2026`;
+    const room2 = Math.max(1, Math.floor(maxHeight / pitch(size)));
+    if (lines4.length > room2) {
+      lines4 = lines4.slice(0, room2);
+      let last2 = lines4[room2 - 1];
+      while (last2.length > 1 && MainCanvas.measureText(`${last2}\u2026`).width > maxWidth) last2 = last2.slice(0, -1);
+      lines4[room2 - 1] = `${last2}\u2026`;
     }
     MainCanvas.textAlign = "left";
     MainCanvas.textBaseline = "middle";
     MainCanvas.fillStyle = color;
-    const first = yCentre - (lines2.length - 1) * pitch(size) / 2;
-    lines2.forEach((line, i) => MainCanvas.fillText(line, x, first + i * pitch(size)));
+    const first = yCentre - (lines4.length - 1) * pitch(size) / 2;
+    lines4.forEach((line, i) => MainCanvas.fillText(line, x, first + i * pitch(size)));
     MainCanvas.restore();
-    return { size, lines: lines2 };
+    return { size, lines: lines4 };
   }
   function wrapToWidth(text2, maxWidth) {
     const out = [];
@@ -23586,9 +24730,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (line) out.push(line);
     return out.length ? out : [""];
   }
-  function drawSmallText(text2, x, y, size, color = "Black") {
+  function drawSmallText(text2, x, y, size, color = "Black", align = "left") {
     MainCanvas.save();
-    MainCanvas.textAlign = "left";
+    MainCanvas.textAlign = align;
     MainCanvas.textBaseline = "middle";
     MainCanvas.font = typeof CommonGetFont === "function" ? CommonGetFont(size) : `${size}px arial`;
     MainCanvas.fillStyle = color;
@@ -23601,8 +24745,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const panelRight = PANEL_LEFT + PANEL_WIDTH;
     const panelBottom = PANEL_TOP + PANEL_HEIGHT;
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
-    names.forEach((name, i) => {
-      if (i !== activeIndex2) DrawButton(TAB_LEFT, tabTop(i), TAB_WIDTH + BORDER, TAB_HEIGHT, name, "#d8d8d8");
+    names.forEach((name2, i) => {
+      if (i !== activeIndex2) DrawButton(TAB_LEFT, tabTop(i), TAB_WIDTH + BORDER, TAB_HEIGHT, name2, "#d8d8d8");
     });
     DrawRect(TAB_LEFT, activeTop, TAB_WIDTH + BORDER, TAB_HEIGHT, "White");
     DrawRect(TAB_LEFT, activeTop, BORDER, TAB_HEIGHT, "Black");
@@ -23629,10 +24773,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function wrapText(text2, size) {
     MainCanvas.save();
     MainCanvas.font = helpFont(size);
-    const words2 = text2.split(/\s+/).filter(Boolean);
+    const words3 = text2.split(/\s+/).filter(Boolean);
     const out = [];
     let line = "";
-    for (const w of words2) {
+    for (const w of words3) {
       const trial = line ? `${line} ${w}` : w;
       if (!line || MainCanvas.measureText(trial).width <= HELP_WIDTH) line = trial;
       else {
@@ -23644,10 +24788,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     MainCanvas.restore();
     return out.length ? out : [""];
   }
-  function joinHelpParagraphs(lines2) {
+  function joinHelpParagraphs(lines4) {
     const out = [];
     const style = (l) => l.style ?? "body";
-    for (const line of lines2) {
+    for (const line of lines4) {
       const prev = out[out.length - 1];
       const text2 = (line.text ?? "").trim();
       const continues = !!prev && !prev.keep && !line.keep && (style(prev) === "body" || style(prev) === "dim") && style(prev) === style(line) && !!(prev.text ?? "").trim() && !!text2 && !/^(\d+\.|[•*-]\s|["“/])/.test(text2) && (!/[.!?:;)"”]$/.test(prev.text.trimEnd()) || /^[a-z(]/.test(text2));
@@ -23656,15 +24800,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return out;
   }
-  function paginateHelp(lines2) {
+  function paginateHelp(lines4) {
     const pages = [[]];
     let y = HELP_TOP;
     const newPage = () => {
       pages.push([]);
       y = HELP_TOP;
     };
-    const paragraphs = joinHelpParagraphs(lines2);
-    const room = HELP_BOTTOM - HELP_TOP;
+    const paragraphs = joinHelpParagraphs(lines4);
+    const room2 = HELP_BOTTOM - HELP_TOP;
     const heightOf = (line) => {
       if (!line || line.style === "gap") return 0;
       const { size } = styleOf(line.style);
@@ -23681,8 +24825,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const segments2 = wrapText(line.text, size);
       const own = segments2.length * lineBand(size);
       const after = line.style === "head" ? heightOf(paragraphs[index + 1]) : 0;
-      const next = after + HEAD_LEAD <= room - own ? after : Math.min(after, lineBand(BODY_SIZE) * 2);
-      if (cur().length && y + lead + own + next > HELP_BOTTOM && own + next <= room) newPage();
+      const next = after + HEAD_LEAD <= room2 - own ? after : Math.min(after, lineBand(BODY_SIZE) * 2);
+      if (cur().length && y + lead + own + next > HELP_BOTTOM && own + next <= room2) newPage();
       segments2.forEach((seg, i) => {
         const band = lineBand(size);
         const gapBefore = i === 0 && cur().length ? lead : 0;
@@ -23694,8 +24838,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     });
     return pages;
   }
-  function drawHelpLines(lines2, page3) {
-    const pages = paginateHelp(lines2);
+  function drawHelpLines(lines4, page3) {
+    const pages = paginateHelp(lines4);
     const p = Math.min(Math.max(0, page3), pages.length - 1);
     for (const row of pages[p]) {
       if (row.text) drawSmallText(row.text, HELP_LEFT, row.y, row.size, row.color);
@@ -23782,9 +24926,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!t) return null;
     MainCanvas.save();
     MainCanvas.font = typeof CommonGetFont === "function" ? CommonGetFont(TIP_FONT) : `${TIP_FONT}px arial`;
-    const lines2 = wrapToWidth(t.text, TIP_WIDTH - 2 * TIP_PAD);
+    const lines4 = wrapToWidth(t.text, TIP_WIDTH - 2 * TIP_PAD);
     const pitch = Math.round(TIP_FONT * 1.2);
-    const height = lines2.length * pitch + 2 * TIP_PAD;
+    const height = lines4.length * pitch + 2 * TIP_PAD;
     let left = MouseX > 1e3 ? t.left - TIP_WIDTH - 25 : t.left + t.width + 25;
     left = Math.max(0, Math.min(left, MainCanvasWidth - TIP_WIDTH));
     const top = Math.max(0, Math.min(t.top + (t.height - height) / 2, MainCanvasHeight - height));
@@ -23796,7 +24940,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     MainCanvas.textAlign = "left";
     MainCanvas.textBaseline = "middle";
     MainCanvas.fillStyle = "black";
-    lines2.forEach((line, i) => MainCanvas.fillText(line, left + TIP_PAD, top + TIP_PAD + pitch / 2 + i * pitch));
+    lines4.forEach((line, i) => MainCanvas.fillText(line, left + TIP_PAD, top + TIP_PAD + pitch / 2 + i * pitch));
     MainCanvas.restore();
     return { left, top, width: TIP_WIDTH, height };
   }
@@ -23933,7 +25077,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     ];
   }
   function vocabularyLines() {
-    const lines2 = [
+    const lines4 = [
       body2("Generated from the pattern library, so it can never fall behind the"),
       body2("code. Say these WITH the subject's name, or whisper them. Releases dim."),
       dim("Each gate shows the permission it needs and, where it matters, the"),
@@ -23947,78 +25091,79 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (sug.depthTier) gateBits.push(`${sug.depthTier}+`);
       if (sug.instant) gateBits.push("instant");
       const gate4 = gateBits.length ? `   (${gateBits.join(", ")})` : "";
-      lines2.push({
+      lines4.push({
         text: `${sug.display.map((e) => `"${e}"`).join("  \xB7  ")}${gate4}`,
         style: sug.release ? "dim" : "body",
         keep: true
       });
     }
-    lines2.push(gap());
-    lines2.push(head("Not in the table"));
-    lines2.push(body2(`"wake up" \xB7 "you are awake" \xB7 "come back to me" \u2014 ending a trance,`));
-    lines2.push(dim("   always allowed, gated by no permission."));
-    lines2.push(body2(`"on the count of five you will wake up", then "one", "two"... \u2014 each`));
-    lines2.push(dim("   number lifts them a share; the last wakes them. No deepening meanwhile."));
-    lines2.push(body2(`"as I count down from five you will sink deeper", then "five"... "one"`));
-    lines2.push(dim("   \u2014 one deepening roll on one, a better chance; once every 10 minutes."));
-    lines2.push(body2(`"how deep are you?" \u2014 she answers aloud; you are told her band.`));
-    lines2.push(body2(`"everything I said is gone" \xB7 "clean slate" \u2014 all she was told comes`));
-    lines2.push(dim("   off, as the safeword would; she stays under, triggers stay."));
-    lines2.push(body2(`"call me Mistress" \xB7 "never say no" \u2014 speech rules (Speech Restriction):`));
-    lines2.push(dim("   a line breaking one stays in her chat box. (Parentheses) are free."));
-    lines2.push(dim(`   "you can say no again" lifts one; "you may speak freely" lifts them all.`));
-    lines2.push(body2(`"every few minutes you will say: I obey" \xB7 "your mantra is: obey" \u2014 a mantra`));
-    lines2.push(dim(`   (Made to Speak): said now, then again on that clock, never under 2 minutes,`));
-    lines2.push(dim(`   until "you can stop saying it" or she wakes.`));
-    lines2.push(body2(`"walk with me" \xB7 "be still" \u2014 walking trance: still under, but on`));
-    lines2.push(dim(`   your feet with the veil thinned; "be still" puts the stillness back.`));
-    lines2.push(body2(`"you cannot touch your breasts" \xB7 "...touch yourself"`));
-    lines2.push(dim("   (Self-Touch Control) \u2014 around 40 body words are understood."));
-    lines2.push(dim(`"you can touch your breasts" \xB7 "...touch yourself" \u2014 releases it.`));
-    lines2.push(body2(`"touch your breasts" \xB7 "pinch your nipples" \xB7 "lick your thighs"`));
-    lines2.push(dim("   (Made to Act) \u2014 one grammar: <verb> your <part>. touch \xB7 caress \xB7 rub \xB7"));
-    lines2.push(dim("   pinch \xB7 spank \xB7 slap \xB7 scratch \xB7 tickle \xB7 pull \xB7 lick \xB7 kiss \xB7 bite \xB7"));
-    lines2.push(dim('   massage \xB7 pet. Bare "touch yourself" wanders; name a part to steer it.'));
-    lines2.push(dim(`   Add "three times" to repeat a touch, up to five.`));
-    lines2.push(body2(`"take a sip" \xB7 "drink up"   (Made to Act) \u2014 she sips the drink in her hand.`));
-    lines2.push(body2(`"wiggle your hips" \xB7 "shake your breasts" \xB7 "nod" \xB7 "struggle"   (Made to Act)`));
-    lines2.push(dim(`   wiggle, shake, sway, jiggle, bounce + your <part>. "struggle" only while tied.`));
-    lines2.push(dim(`   Gagged: "moan" \xB7 "whimper" \xB7 "groan" \xB7 "giggle" \xB7 "growl" \xB7 "mumble".`));
-    lines2.push(body2(`"kiss Rei" \xB7 "kiss Rei's nipples" \xB7 "kiss me" \xB7 "pinch my nipples"`));
-    lines2.push(dim("   (Made to Act, + Made to Touch Others for anyone but you) \u2014 the same verbs"));
-    lines2.push(dim("   aimed at someone. Exact name or nickname. Kiss, spank, pet need no part."));
-    lines2.push(dim(`   Also "hug Rei" \xB7 "nuzzle me" \xB7 "kick Rei" \xB7 "grab Rei by the collar" \xB7`));
-    lines2.push(dim(`   "cover my mouth" \xB7 "hand gag Rei" \xB7 "peck my hand".`));
-    lines2.push(dim(`   On someone kneeling: "step on Rei" \xB7 "sit on my lap" \xB7 "rest your head on my lap".`));
-    lines2.push(dim(`   "fuck me" \xB7 "fuck Rei's ass" \xB7 "fuck me hard" (fast) \u2014 her strap-on, a dildo`));
-    lines2.push(dim(`   in hand or a dildo gag; pick with "with your dildo" / "strap-on" / "gag".`));
-    lines2.push(dim(`   On yours: "suck my strap-on" / "suck my cock".`));
-    lines2.push(body2(`"you feel a hand on your thigh" \xB7 "you feel lips on your neck"`));
-    lines2.push(dim("   (Arousal & Orgasm) \u2014 a touch only she feels, with a real touch's arousal."));
-    lines2.push(dim(`   Also "hands all over you", "a hand squeeze your breasts". The room sees`));
-    lines2.push(dim("   a reaction now and then, never where. Numbness stops it too."));
-    lines2.push(body2(`"you see yourself naked" \xB7 "your wrists are bound in rope"`));
-    lines2.push(dim("   (Illusions) \u2014 only her own screen changes. Also topless, without your bra,"));
-    lines2.push(dim("   in your underwear; tied up, cuffed, chained, taped, gagged, blindfolded."));
-    lines2.push(dim(`   Only a picture until "the ropes feel real": then the items' own restrictions`));
-    lines2.push(dim(`   hold (body, gag, sight, by her permissions). "the ropes are gone" ends it.`));
-    return lines2;
+    lines4.push(gap());
+    lines4.push(head("Not in the table"));
+    lines4.push(body2(`"wake up" \xB7 "you are awake" \xB7 "come back to me" \u2014 ending a trance,`));
+    lines4.push(dim("   always allowed, gated by no permission."));
+    lines4.push(body2(`"on the count of five you will wake up", then "one", "two"... \u2014 each`));
+    lines4.push(dim("   number lifts them a share; the last wakes them. No deepening meanwhile."));
+    lines4.push(body2(`"as I count down from five you will sink deeper", then "five"... "one"`));
+    lines4.push(dim("   \u2014 one deepening roll on one, a better chance; once every 10 minutes."));
+    lines4.push(body2(`"how deep are you?" \u2014 she answers aloud; you are told her band.`));
+    lines4.push(body2(`"everything I said is gone" \xB7 "clean slate" \u2014 all she was told comes`));
+    lines4.push(dim("   off, as the safeword would; she stays under, triggers stay."));
+    lines4.push(body2(`"call me Mistress" \xB7 "never say no" \u2014 speech rules (Speech Restriction):`));
+    lines4.push(dim("   a line breaking one stays in her chat box. (Parentheses) are free."));
+    lines4.push(dim(`   "you can say no again" lifts one; "you may speak freely" lifts them all.`));
+    lines4.push(body2(`"every few minutes you will say: I obey" \xB7 "your mantra is: obey" \u2014 a mantra`));
+    lines4.push(dim(`   (Made to Speak): said now, then again on that clock, never under 2 minutes,`));
+    lines4.push(dim(`   until "you can stop saying it" or she wakes.`));
+    lines4.push(body2(`"walk with me" \xB7 "be still" \u2014 walking trance: still under, but on`));
+    lines4.push(dim(`   your feet with the veil thinned; "be still" puts the stillness back.`));
+    lines4.push(body2(`"you cannot touch your breasts" \xB7 "...touch yourself"`));
+    lines4.push(dim("   (Self-Touch Control) \u2014 around 40 body words are understood."));
+    lines4.push(dim(`"you can touch your breasts" \xB7 "...touch yourself" \u2014 releases it.`));
+    lines4.push(body2(`"touch your breasts" \xB7 "pinch your nipples" \xB7 "lick your thighs"`));
+    lines4.push(dim("   (Made to Act) \u2014 one grammar: <verb> your <part>. touch \xB7 caress \xB7 rub \xB7"));
+    lines4.push(dim("   pinch \xB7 spank \xB7 slap \xB7 scratch \xB7 tickle \xB7 pull \xB7 lick \xB7 kiss \xB7 bite \xB7"));
+    lines4.push(dim('   massage \xB7 pet. Bare "touch yourself" wanders; name a part to steer it.'));
+    lines4.push(dim(`   Add "three times" to repeat a touch, up to five.`));
+    lines4.push(dim("   Tied or gagged so they can't? They try and fail, more desperately each time you say it."));
+    lines4.push(body2(`"take a sip" \xB7 "drink up"   (Made to Act) \u2014 she sips the drink in her hand.`));
+    lines4.push(body2(`"wiggle your hips" \xB7 "shake your breasts" \xB7 "nod" \xB7 "struggle"   (Made to Act)`));
+    lines4.push(dim(`   wiggle, shake, sway, jiggle, bounce + your <part>. "struggle" only while tied.`));
+    lines4.push(dim(`   Gagged: "moan" \xB7 "whimper" \xB7 "groan" \xB7 "giggle" \xB7 "growl" \xB7 "mumble".`));
+    lines4.push(body2(`"kiss Ivy" \xB7 "kiss Ivy's nipples" \xB7 "kiss me" \xB7 "pinch my nipples"`));
+    lines4.push(dim("   (Made to Act, + Made to Touch Others for anyone but you) \u2014 the same verbs"));
+    lines4.push(dim("   aimed at someone. Exact name or nickname. Kiss, spank, pet need no part."));
+    lines4.push(dim(`   Also "hug Ivy" \xB7 "nuzzle me" \xB7 "kick Ivy" \xB7 "grab Ivy by the collar" \xB7`));
+    lines4.push(dim(`   "cover my mouth" \xB7 "hand gag Ivy" \xB7 "peck my hand".`));
+    lines4.push(dim(`   On someone kneeling: "step on Ivy" \xB7 "sit on my lap" \xB7 "rest your head on my lap".`));
+    lines4.push(dim(`   "fuck me" \xB7 "fuck Ivy's ass" \xB7 "fuck me hard" (fast) \u2014 her strap-on, a dildo`));
+    lines4.push(dim(`   in hand or a dildo gag; pick with "with your dildo" / "strap-on" / "gag".`));
+    lines4.push(dim(`   On yours: "suck my strap-on" / "suck my cock".`));
+    lines4.push(body2(`"you feel a hand on your thigh" \xB7 "you feel lips on your neck"`));
+    lines4.push(dim("   (Arousal & Orgasm) \u2014 a touch only she feels, with a real touch's arousal."));
+    lines4.push(dim(`   Also "hands all over you", "a hand squeeze your breasts". The room sees`));
+    lines4.push(dim("   a reaction now and then, never where. Numbness stops it too."));
+    lines4.push(body2(`"you see yourself naked" \xB7 "your wrists are bound in rope"`));
+    lines4.push(dim("   (Illusions) \u2014 only her own screen changes. Also topless, without your bra,"));
+    lines4.push(dim("   in your underwear; tied up, cuffed, chained, taped, gagged, blindfolded."));
+    lines4.push(dim(`   Only a picture until "the ropes feel real": then the items' own restrictions`));
+    lines4.push(dim(`   hold (body, gag, sight, by her permissions). "the ropes are gone" ends it.`));
+    return lines4;
   }
   function depthLadder() {
-    const lines2 = [head("The five depths")];
-    for (const t of DEPTH_TIERS) lines2.push(item(`${t.label} (${t.min}+) \u2014 ${t.blurb}`));
-    lines2.push(gap());
-    lines2.push(head("What each depth reaches"));
+    const lines4 = [head("The five depths")];
+    for (const t of DEPTH_TIERS) lines4.push(item(`${t.label} (${t.min}+) \u2014 ${t.blurb}`));
+    lines4.push(gap());
+    lines4.push(head("What each depth reaches"));
     for (const t of DEPTH_TIERS) {
       const here = DEPTH_GATES.filter((g) => tierOf(g.depth) === t.key);
       if (!here.length) continue;
       const names = here.map((g) => isLasting(g.key) ? `${g.label}*` : g.label).join(" \xB7 ");
-      lines2.push(item(`${t.label}: ${names}`));
+      lines4.push(item(`${t.label}: ${names}`));
     }
-    lines2.push(dim("* lasting effects: also only from people you choose (below)."));
-    lines2.push(dim("These are the defaults. Deeper is a consent setting, not a difficulty:"));
-    lines2.push(dim("the Depth tab sets any of them to a number from 0 to 99 for yourself."));
-    return lines2;
+    lines4.push(dim("* lasting effects: also only from people you choose (below)."));
+    lines4.push(dim("These are the defaults. Deeper is a consent setting, not a difficulty:"));
+    lines4.push(dim("the Depth tab sets any of them to a number from 0 to 99 for yourself."));
+    return lines4;
   }
   function depthTrustLines() {
     return [
@@ -24117,10 +25262,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body2('"the trigger velvet is mine now". Never certain; a miss may set it off.'),
       gap(),
       head("Letting others command her"),
-      body2('"Missy, you obey Rei too", or "you obey everyone in the room": they can'),
+      body2('"Missy, you obey Ivy too", or "you obey everyone in the room": they can'),
       body2("give her suggestions too, never plant, deepen or wake her. Their"),
       body2("commands wait their turn, a few seconds apart; yours go first."),
-      body2('"Missy, Rei no longer commands you" or "only I command you" ends it,'),
+      body2('"Missy, Ivy no longer commands you" or "only I command you" ends it,'),
       body2("and so does the trance ending. Her setting decides; No by default."),
       body2('"Missy, I give you to Ella" offers her; "I take Missy" from Ella within'),
       body2('2 minutes makes Ella her only hypnotist. "I keep you" takes it back.'),
@@ -24138,12 +25283,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("you open it. Lasting effects need Deep by default."),
       gap(),
       head("Giving your trust"),
-      body2('Say "I trust you, Eri", or whisper "I trust you" to them. If Eri'),
-      body2("reaches for you within 5 minutes, you are not asked: it goes ahead"),
+      body2('Say "I trust you, Pia", or whisper "I trust you" to them, and click'),
+      body2("Yes. If Pia reaches for you within 5 minutes, it goes ahead"),
       body2("as Agree, and your trust in them counts as at least 65 for that one"),
       body2("induction and the trance it leads to. Then it is spent."),
       dim("It doesn't let them use lasting effects. /echs trust <name> does the"),
-      dim("same; the safeword clears it.")
+      dim("same without the box; the safeword clears it.")
     ];
   }
   function lastingLines() {
@@ -24173,7 +25318,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body2(`"Missy, it works at most once an hour"   "only when whispered"`),
       body2(`"Missy, this trigger only works while you kneel"   "\u2026 at night"`),
       dim("Or while they wear a collar, are gagged, cannot see, are very aroused. At other times it"),
-      dim("does nothing, and you are told why."),
+      dim("does nothing, and you are told why (a compulsion does nothing silently)."),
       dim("Their own settings still cap how long it lasts and who may fire it."),
       dim("Lines marked instant (cum, undress, arousal, made to act, say) are over"),
       dim("when they land: no timer. A trigger of only those is done once it fires."),
@@ -24213,7 +25358,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body2(`"Missy, every 20 minutes, you will kneel"   "every few minutes" \xB7 "every so often"`),
       dim("Again and again until removed; never under 2 minutes. It waits while she is"),
       dim("under, and time she was away is skipped, not made up."),
-      body2(`"Missy, when Rei comes in, ..."   "Missy, when I speak, ..."`),
+      body2(`"Missy, when Ivy comes in, ..."   "Missy, when I speak, ..."`),
       body2(`"Missy, when your owner comes in, ..."   "when anyone leaves, ..."`),
       dim(`"Your owner" / "your lover" work in place of a name anywhere, "until" too.`),
       dim("A dropped connection counts as leaving; a kick or ban doesn't."),
@@ -24224,6 +25369,22 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body2(`"Missy, whenever you enter a room, ..."   "when you enter the Dungeon, ..."`),
       body2(`"Missy, whenever you orgasm, ..."   "Missy, whenever you say no, ..."`),
       dim("A real orgasm only. Their own words in chat or a whisper, never OOC."),
+      body2(`"Missy, whenever Ivy kneels, ..."   "... Ivy is gagged, ..."   "... anyone spanks Ivy, ..."`),
+      dim("   Someone else's doing: it has to be about someone you name (or I, your owner)."),
+      body2(`"Missy, whenever you struggle, ..."   "... thrash, ..."   "... try to escape, ..."`),
+      dim("Any way they struggle: the activities, the mini-game, lock picking, in the chat"),
+      dim("room. About every 30 seconds while they keep at it."),
+      body2(`"Missy, whenever you kiss anyone, ..."   "... kiss Ivy's neck, ..."   "... hug me, ..."`),
+      body2(`"Missy, whenever you touch yourself, ..."   "... spank yourself, ..."`),
+      dim('Something they do with an activity, to someone or to themselves; "anyone" is'),
+      dim("never themselves. What ECHS makes them do never counts."),
+      body2(`"Missy, sometimes when you kiss anyone, ..."   \u2190 about 1 time in 3`),
+      dim('The same thing can have one that always goes off and two "sometimes";'),
+      dim("at most one of those two joins in."),
+      body2(`"Missy, sometimes when anyone kisses you, ..."   "sometimes at 9pm, ..."`),
+      body2(`"Missy, every third time anyone kisses you, ..."   "the third time ..."`),
+      dim('Both work on any of these. "Sometimes" is about 1 time in 3. "Every third'),
+      dim('time" goes on and on; "the third time" does it once. Up to 99.'),
       body2(`"Missy, whenever I snap my fingers, ..."   "when anyone rings the bell, ..."`),
       dim("An emote with those words (*snaps her fingers*), or *stars* in a line."),
       body2(`"Missy, whenever you can't see, ..."   "when your gag comes off, ..."`),
@@ -24231,11 +25392,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("plugged, toy running, a collar. Whoever puts it on, her too."),
       body2(`"Missy, whenever you wear anything tagged pet, ..."   "...the leather collar, ..."`),
       dim("Tagged: a crafted item with [echs:pet] in its name or description."),
-      body2(`"Missy, when anyone kisses you, ..."   "when Rei spanks you, ..."`),
+      body2(`"Missy, when anyone kisses you, ..."   "when Ivy spanks you, ..."`),
       dim("Or touches, hugs, pets, slaps, tickles, pinches, gropes, licks, bites,"),
       dim("kicks you, pulls your hair, fucks you, sucks you, sucks your strap-on or cock,"),
       dim("or does anything to you (any activity)."),
-      body2(`"Missy, whenever anyone gags you, ..."   "when Rei ties your arms, ..."`),
+      body2(`"Missy, whenever anyone gags you, ..."   "when Ivy ties your arms, ..."`),
       dim("Or blindfolds, collars, ties your legs, ties you up (any restraint), locks"),
       dim("you in chastity, plugs you, puts a vibrator in you, or locks something on you:"),
       dim(`items put on through the game's item menu. Add "this trigger holds while you`),
@@ -24274,8 +25435,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("ask for one. Both always agree. Settings > Sets: read, rename, forget."),
       gap(),
       head("Routines: the same start to every session"),
-      dim('Popup > Sets: press "kind: triggers" to make it "kind: routine", then'),
-      dim("record: every line you say to them is kept, in order. Run it on someone"),
+      dim('Suggestions, triggers and talk together. Popup > Sets: press "routine",'),
+      dim("then record: every line you say to them is kept, in order. Run it on someone"),
       dim('under you later: lines go 10 seconds apart; a "wait 30 seconds" line holds'),
       dim("the next one longer. Their ECHS asks first (their Routines setting)."),
       gap(),
@@ -24292,10 +25453,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("Numbered as /echs planted and the popup list yours."),
       dim("Only the one who planted it; no trance needed. One holding them lets go first."),
       dim("Refused while they are under an Extreme lock: triggers can only be added then."),
-      body2(`"Missy, Rei can use sleepy time too": Rei can set it off and release it.`),
-      body2(`"Missy, sleepy time belongs to Rei now": it is Rei's (a compulsion too).`),
-      dim("She says yes or no on her screen first. She must be under you, Rei in the"),
-      dim(`room; up to 3 share one. "Missy, Rei can no longer use sleepy time" or`),
+      body2(`"Missy, Ivy can use sleepy time too": Ivy can set it off and release it.`),
+      body2(`"Missy, sleepy time belongs to Ivy now": it is Ivy's (a compulsion too).`),
+      dim("She says yes or no on her screen first. She must be under you, Ivy in the"),
+      dim(`room; up to 3 share one. "Missy, Ivy can no longer use sleepy time" or`),
       dim(`"Missy, only I can use sleepy time" takes a share back, no yes needed.`),
       body2(`"Missy, your release word is pineapple" (while she is under you):`),
       dim("anyone who says it later wakes her from your trance and lets go of what your"),
@@ -24358,7 +25519,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       Testing: "Development only \u2014 these work only in the Hypno Testing room."
     };
     const cmds = commandHelp();
-    const lines2 = [
+    const lines4 = [
       dim("Most features are SPOKEN, not typed \u2014 these are the exceptions."),
       gap()
     ];
@@ -24366,14 +25527,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (group === "Testing" && !isTestingMode()) continue;
       const inGroup = cmds.filter((c) => c.group === group);
       if (!inGroup.length) continue;
-      lines2.push(head(group));
-      if (NOTE[group]) lines2.push(dim(NOTE[group]));
+      lines4.push(head(group));
+      if (NOTE[group]) lines4.push(dim(NOTE[group]));
       for (const c of inGroup) {
-        lines2.push(item(`/echs ${c.tag}${c.args ? ` ${c.args}` : ""} \u2014 ${c.description}`));
+        lines4.push(item(`/echs ${c.tag}${c.args ? ` ${c.args}` : ""} \u2014 ${c.description}`));
       }
-      lines2.push(gap());
+      lines4.push(gap());
     }
-    return lines2;
+    return lines4;
   }
   function drawHelp(title) {
     DrawText(title, MainCanvasWidth / 2, TITLE_Y, "Black");
@@ -24462,8 +25623,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/keylock.ts
   function lockerHere(by) {
-    const room = typeof ChatRoomCharacter !== "undefined" && Array.isArray(ChatRoomCharacter) ? ChatRoomCharacter : [];
-    return room.some((c) => c?.MemberNumber === by);
+    const room2 = typeof ChatRoomCharacter !== "undefined" && Array.isArray(ChatRoomCharacter) ? ChatRoomCharacter : [];
+    return room2.some((c) => c?.MemberNumber === by);
   }
   function keyLockHolder(now = Date.now(), kind = "settings") {
     const l = getKeyLock(kind);
@@ -24542,17 +25703,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
       top + ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
       width,
       ATTEMPT_CAPTION_HEIGHT,
-      locked ? "Gray" : "#555",
+      locked ? "Gray" : CAPTION_COLOR,
       CAPTION_SIZE,
       18
     );
     if (!wholeInView(top, ATTEMPT_BUTTON_HEIGHT)) return removeControls([row.id]);
-    const pick4 = (key2, label) => {
+    const pick5 = (key2, label) => {
       if (row.lockable !== false && settingsLocked()) return;
       row.set(key2);
       log(`setting now: ${row.label} ${label}`);
     };
-    showSelect(row.id, row.options, row.get(), pick4, locked, BOX_LEFT + DROPDOWN_LABEL_WIDTH + 20, top, DROPDOWN_WIDTH, ATTEMPT_BUTTON_HEIGHT);
+    showSelect(row.id, row.options, row.get(), pick5, locked, BOX_LEFT + DROPDOWN_LABEL_WIDTH + 20, top, DROPDOWN_WIDTH, ATTEMPT_BUTTON_HEIGHT);
   }
   function wholeInView(top, height) {
     return top >= rowScroll.top && top + height <= rowScroll.top + rowScroll.height;
@@ -24590,7 +25751,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (MouseIn(PAGE_NEXT_LEFT2, PLANTED_PAGE_TOP, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2)) return Math.min(pages - 1, page3 + 1);
     return null;
   }
-  function showSelect(id, options, now, pick4, locked, left, top, width, height) {
+  function showSelect(id, options, now, pick5, locked, left, top, width, height) {
     let element = document.getElementById(id);
     if (!element) {
       element = ElementCreateDropdown(
@@ -24598,7 +25759,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         options.map((o) => o.label),
         function() {
           const picked2 = options[this.selectedIndex];
-          if (picked2) pick4(picked2.key, picked2.label);
+          if (picked2) pick5(picked2.key, picked2.label);
         }
       );
     }
@@ -24606,11 +25767,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (index >= 0 && element.selectedIndex !== index) element.selectedIndex = index;
     element.disabled = locked;
     ElementPosition(id, left + width / 2, top + height / 2, width, height);
+    if (typeof ElementSetFontSize === "function") ElementSetFontSize(element, DROPDOWN_LABEL_SIZE);
   }
   function removeControls(ids2) {
     for (const id of ids2) if (document.getElementById(id)) ElementRemove(id);
   }
-  var BOX_LEFT, ROW_SPACING, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2, PAGE_PREV_LEFT2, PAGE_NEXT_LEFT2, PLANTED_ROW_TOP, PLANTED_ROW_STEP, PLANTED_ROW_HEIGHT, PLANTED_ROWS_PER_PAGE, PLANTED_BUTTON_WIDTH, PLANTED_PURGE_LEFT, PLANTED_DETAILS_LEFT, PLANTED_TEXT_MAX, PLANTED_PAGE_TOP, CLEAR_ALL_TOP, CLEAR_ALL_HEIGHT, DETAIL_PURGE_LEFT, CLEAR_ALL_ARM_MS, ATTEMPT_BUTTON_HEIGHT, ATTEMPT_CAPTION_HEIGHT, ATTEMPT_CAPTION_GAP, DROPDOWN_LABEL_WIDTH, DROPDOWN_WIDTH, DROPDOWN_LABEL_SIZE, CAPTION_SIZE, CYCLE_GAP, ROWS_TOP, rowScroll, rowsDrawnAt;
+  var BOX_LEFT, ROW_SPACING, PAGE_BUTTON_WIDTH2, PAGE_BUTTON_HEIGHT2, PAGE_PREV_LEFT2, PAGE_NEXT_LEFT2, PLANTED_ROW_TOP, PLANTED_ROW_STEP, PLANTED_ROW_HEIGHT, PLANTED_ROWS_PER_PAGE, PLANTED_BUTTON_WIDTH, PLANTED_PURGE_LEFT, PLANTED_DETAILS_LEFT, PLANTED_TEXT_MAX, PLANTED_PAGE_TOP, CLEAR_ALL_TOP, CLEAR_ALL_HEIGHT, DETAIL_PURGE_LEFT, CLEAR_ALL_ARM_MS, ATTEMPT_BUTTON_HEIGHT, ATTEMPT_CAPTION_HEIGHT, ATTEMPT_CAPTION_GAP, DROPDOWN_LABEL_WIDTH, DROPDOWN_WIDTH, DROPDOWN_LABEL_SIZE, CAPTION_SIZE, CAPTION_COLOR, CYCLE_GAP, ROWS_TOP, rowScroll, rowsDrawnAt;
   var init_menu_parts = __esm({
     "src/menu-parts.ts"() {
       "use strict";
@@ -24641,12 +25803,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
       DETAIL_PURGE_LEFT = CONTENT_LEFT + PLANTED_BUTTON_WIDTH + 20;
       CLEAR_ALL_ARM_MS = 5e3;
       ATTEMPT_BUTTON_HEIGHT = 44;
-      ATTEMPT_CAPTION_HEIGHT = 44;
+      ATTEMPT_CAPTION_HEIGHT = 62;
       ATTEMPT_CAPTION_GAP = 8;
       DROPDOWN_LABEL_WIDTH = 520;
       DROPDOWN_WIDTH = 630;
       DROPDOWN_LABEL_SIZE = 28;
-      CAPTION_SIZE = 22;
+      CAPTION_SIZE = 26;
+      CAPTION_COLOR = "#333";
       CYCLE_GAP = 16;
       ROWS_TOP = 270;
       rowScroll = {
@@ -24796,7 +25959,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       at2 + ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
       width,
       ATTEMPT_CAPTION_HEIGHT,
-      pulseHexError ? "#a00000" : locked ? "Gray" : "#555",
+      pulseHexError ? "#a00000" : locked ? "Gray" : CAPTION_COLOR,
       CAPTION_SIZE,
       18
     );
@@ -24833,7 +25996,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       top + ATTEMPT_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
       width,
       ATTEMPT_CAPTION_HEIGHT,
-      locked ? "Gray" : "#555",
+      locked ? "Gray" : CAPTION_COLOR,
       CAPTION_SIZE,
       18
     );
@@ -24963,6 +26126,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       else removeControls([DEPTH_INPUT_PREFIX + gate4.key]);
       tipButton(DEPTH_PLUS_LEFT, top, DEPTH_STEP_WIDTH, DEPTH_BUTTON_HEIGHT, `+${DEPTH_STEP}`, stepColor, "", "", locked || need >= MAX_GATE_DEPTH);
       drawLeftTextFit(`[${tierLabel(tierOf(need))}]`, DEPTH_TIER_TEXT_LEFT, top + DEPTH_BUTTON_HEIGHT / 2, DEPTH_TIER_TEXT_MAX, granted2 ? "Black" : "Gray", DROPDOWN_LABEL_SIZE);
+      if (!granted2) drawLeftTextFit(offIn(gate4.key), DEPTH_OFF_LEFT, top + DEPTH_BUTTON_HEIGHT / 2, BOX_LEFT + width - DEPTH_OFF_LEFT, "Gray", 24);
     });
     const summary = top0 + depthRowsHeight() + DEPTH_SUMMARY_GAP;
     tipButton(BOX_LEFT, summary, DEFAULTS_BUTTON_WIDTH, DEPTH_BUTTON_HEIGHT, "Reset to defaults", locked ? "#ddd" : "White", "", tip("Forget every depth you have changed"), locked);
@@ -25017,7 +26181,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return false;
   }
-  var DEPTH_ROW_HEIGHT, DEPTH_CTRL_LEFT, DEPTH_LABEL_MAX, DEPTH_STEP_WIDTH, DEPTH_STEP, DEPTH_INPUT_LEFT, DEPTH_INPUT_WIDTH, DEPTH_PLUS_LEFT, DEPTH_TIER_TEXT_LEFT, DEPTH_TIER_TEXT_MAX, DEPTH_BUTTON_HEIGHT, DEPTH_INPUT_PREFIX, DEPTH_INPUT_IDS, DEPTH_SUMMARY_GAP, DEPTH_SUMMARY_HEIGHT, DEFAULTS_BUTTON_WIDTH, DEPTH_DROPDOWNS;
+  var DEPTH_ROW_HEIGHT, DEPTH_CTRL_LEFT, DEPTH_LABEL_MAX, DEPTH_STEP_WIDTH, DEPTH_STEP, DEPTH_INPUT_LEFT, DEPTH_INPUT_WIDTH, DEPTH_PLUS_LEFT, DEPTH_TIER_TEXT_LEFT, DEPTH_TIER_TEXT_MAX, DEPTH_OFF_LEFT, offIn, DEPTH_BUTTON_HEIGHT, DEPTH_INPUT_PREFIX, DEPTH_INPUT_IDS, DEPTH_SUMMARY_GAP, DEPTH_SUMMARY_HEIGHT, DEFAULTS_BUTTON_WIDTH, DEPTH_DROPDOWNS;
   var init_menu_depth = __esm({
     "src/menu-depth.ts"() {
       "use strict";
@@ -25038,6 +26202,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       DEPTH_PLUS_LEFT = DEPTH_INPUT_LEFT + DEPTH_INPUT_WIDTH + 8;
       DEPTH_TIER_TEXT_LEFT = DEPTH_PLUS_LEFT + DEPTH_STEP_WIDTH + 14;
       DEPTH_TIER_TEXT_MAX = 150;
+      DEPTH_OFF_LEFT = DEPTH_TIER_TEXT_LEFT + DEPTH_TIER_TEXT_MAX + 6;
+      offIn = (key2) => `off in ${TOGGLES.find((t) => t.key === key2)?.tab ?? "Permissions"}`;
       DEPTH_BUTTON_HEIGHT = 44;
       DEPTH_INPUT_PREFIX = "HypnosisAddonDepth-";
       DEPTH_INPUT_IDS = DEPTH_GATES.map((g) => DEPTH_INPUT_PREFIX + g.key);
@@ -25062,8 +26228,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return result;
   }
   function clickDataButton(index) {
-    const name = DATA_BUTTONS[index];
-    if (name === "Export") {
+    const name2 = DATA_BUTTONS[index];
+    if (name2 === "Export") {
       const blob = exportSettings();
       navigator.clipboard?.writeText(blob).then(
         () => notifyLocal("Settings copied to clipboard. Keep it somewhere safe."),
@@ -25074,7 +26240,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       );
       return;
     }
-    if (name === "Import") {
+    if (name2 === "Import") {
       const refusal = importRefusal();
       if (refusal) {
         notifyLocal(refusal);
@@ -25113,7 +26279,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       tipButton(BOX_LEFT, y, SAFEWORD_BUTTON_WIDTH, DATA_BUTTON_HEIGHT, "Turn my safeword off\u2026", "#ffe0e0", "", !mouseInScroll(rowScroll) ? "" : "Two warnings first. Only your BC owner or a full keyholder can turn it back on.");
       y += DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP;
     }
-    drawLeftTextWrap(safewordStatusLine(), BOX_LEFT, y + ATTEMPT_CAPTION_HEIGHT / 2, width, ATTEMPT_CAPTION_HEIGHT, off2 ? "#a00000" : "#555", CAPTION_SIZE, 18);
+    drawLeftTextWrap(safewordStatusLine(), BOX_LEFT, y + ATTEMPT_CAPTION_HEIGHT / 2, width, ATTEMPT_CAPTION_HEIGHT, off2 ? "#a00000" : CAPTION_COLOR, CAPTION_SIZE, 18);
   }
   function clickSafewordBlock(top) {
     if (safewordIsOff()) return false;
@@ -25133,7 +26299,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       top + DATA_HEADING_HEIGHT + DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
       width,
       ATTEMPT_CAPTION_HEIGHT,
-      "#555",
+      CAPTION_COLOR,
       CAPTION_SIZE,
       18
     );
@@ -25150,18 +26316,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawDataButtons(top) {
     const armed2 = Date.now() < resetArmedUntil;
     const refusal = importRefusal();
-    DATA_BUTTONS.forEach((name, i) => {
-      const isReset = name === "Reset";
-      const locked = name === "Import" && refusal !== null;
+    DATA_BUTTONS.forEach((name2, i) => {
+      const isReset = name2 === "Reset";
+      const locked = name2 === "Import" && refusal !== null;
       tipButton(
         dataButtonLeft(i),
         top,
         DATA_BUTTON_WIDTH,
         DATA_BUTTON_HEIGHT,
-        isReset && armed2 ? "Confirm?" : name,
+        isReset && armed2 ? "Confirm?" : name2,
         isReset ? armed2 ? "#ffb3b3" : "#ffe0e0" : locked ? "#ddd" : "White",
         "",
-        !mouseInScroll(rowScroll) ? "" : isReset ? "Erases everything \u2014 asks once first" : locked ? settingsLocked() ? lockedTip() : refusal : `${name} via clipboard`,
+        !mouseInScroll(rowScroll) ? "" : isReset ? "Erases everything \u2014 asks once first" : locked ? settingsLocked() ? lockedTip() : refusal : `${name2} via clipboard`,
         locked
       );
     });
@@ -25255,9 +26421,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     });
   }
   function rowMatches(row) {
-    const words2 = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const words3 = query.toLowerCase().split(/\s+/).filter(Boolean);
     const text2 = `${row.label} ${row.tip ?? ""}`.toLowerCase();
-    return words2.length > 0 && words2.every((w) => text2.includes(w));
+    return words3.length > 0 && words3.every((w) => text2.includes(w));
   }
   function search(items, text2) {
     query = text2.trim();
@@ -25576,12 +26742,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (plantedPage >= pages) plantedPage = pages - 1;
     if (!all.length) drawLeftTextFit("No triggers are planted in you.", CONTENT_LEFT, PLANTED_ROW_TOP + 24, PLANTED_TEXT_MAX, "Gray");
     const reveal = triggerPhrasesVisible(false);
-    const start = plantedPage * PLANTED_ROWS_PER_PAGE;
-    all.slice(start, start + PLANTED_ROWS_PER_PAGE).forEach((t, slot) => {
+    const start2 = plantedPage * PLANTED_ROWS_PER_PAGE;
+    all.slice(start2, start2 + PLANTED_ROWS_PER_PAGE).forEach((t, slot) => {
       const top = plantedRowTop(slot);
       const holding = isTriggerInEffect(t);
       drawLeftTextFit(
-        `${start + slot + 1}. ${triggerRow(t, reveal, all)}`,
+        `${start2 + slot + 1}. ${triggerRow(t, reveal, all)}`,
         CONTENT_LEFT,
         top + PLANTED_ROW_HEIGHT / 2,
         PLANTED_TEXT_MAX,
@@ -25662,16 +26828,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
       plantedPage = to;
       return true;
     }
-    const start = plantedPage * PLANTED_ROWS_PER_PAGE;
-    const onPage = Math.min(PLANTED_ROWS_PER_PAGE, all.length - start);
+    const start2 = plantedPage * PLANTED_ROWS_PER_PAGE;
+    const onPage = Math.min(PLANTED_ROWS_PER_PAGE, all.length - start2);
     for (let slot = 0; slot < onPage; slot++) {
       const top = plantedRowTop(slot);
       if (MouseIn(PLANTED_DETAILS_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
-        plantedDetail = start + slot + 1;
+        plantedDetail = start2 + slot + 1;
         return true;
       }
       if (MouseIn(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
-        const said = purgePlanted(start + slot + 1);
+        const said = purgePlanted(start2 + slot + 1);
         if (said) notifyLocal(said);
         return true;
       }
@@ -25733,22 +26899,22 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const pages = plantedPageCount(all.length);
     if (setsPage >= pages) setsPage = pages - 1;
     if (!all.length) drawLeftTextWrap("No sets yet. On the popup's Sets tab, name a set and press record while someone is under you, or learn one from someone.", CONTENT_LEFT, PLANTED_ROW_TOP + 24, PANEL_WIDTH - 120, 80, "Gray");
-    const start = setsPage * PLANTED_ROWS_PER_PAGE;
-    all.slice(start, start + PLANTED_ROWS_PER_PAGE).forEach((s, slot) => {
+    const start2 = setsPage * PLANTED_ROWS_PER_PAGE;
+    all.slice(start2, start2 + PLANTED_ROWS_PER_PAGE).forEach((s, slot) => {
       const top = plantedRowTop(slot);
-      const armed2 = setForgetArmed.index === start + slot + 1 && Date.now() < setForgetArmed.until;
-      drawLeftTextFit(setRowText(s, start + slot + 1), CONTENT_LEFT, top + PLANTED_ROW_HEIGHT / 2, PLANTED_TEXT_MAX, "Black");
+      const armed2 = setForgetArmed.index === start2 + slot + 1 && Date.now() < setForgetArmed.until;
+      drawLeftTextFit(setRowText(s, start2 + slot + 1), CONTENT_LEFT, top + PLANTED_ROW_HEIGHT / 2, PLANTED_TEXT_MAX, "Black");
       tipButton(PLANTED_DETAILS_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT, "Lines", "White", "", "What it says, and rename it");
       tipButton(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT, armed2 ? "Sure?" : "Forget", armed2 ? "#ffb3b3" : "#ffe0e0", "", "Forget this set (click twice)");
     });
     drawPager(setsPage, pages);
   }
   function drawSetDetail(set) {
-    const lines2 = setDetailLines(set);
-    const pages = Math.max(1, Math.ceil(lines2.length / SET_LINES_PER_PAGE));
+    const lines4 = setDetailLines(set);
+    const pages = Math.max(1, Math.ceil(lines4.length / SET_LINES_PER_PAGE));
     if (setLinesPage >= pages) setLinesPage = pages - 1;
     drawLeftTextFit(`${set.name} \xB7 ${set.from ? `learned from ${set.from}` : "recorded by you"}`, CONTENT_LEFT, PLANTED_ROW_TOP - 10, PANEL_WIDTH - 120, "Black");
-    lines2.slice(setLinesPage * SET_LINES_PER_PAGE, (setLinesPage + 1) * SET_LINES_PER_PAGE).forEach((l, i) => {
+    lines4.slice(setLinesPage * SET_LINES_PER_PAGE, (setLinesPage + 1) * SET_LINES_PER_PAGE).forEach((l, i) => {
       drawLeftTextFit(l, CONTENT_LEFT, PLANTED_ROW_TOP + 40 + i * SET_LINE_STEP, PANEL_WIDTH - 120, l.startsWith(" ") ? "#444" : "Black");
     });
     drawPager(setLinesPage, pages);
@@ -25781,8 +26947,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const all = listTriggerSets();
     if (setDetail) {
       const set = all[setDetail - 1];
-      const lines2 = set ? setDetailLines(set) : [];
-      const pages2 = Math.max(1, Math.ceil(lines2.length / SET_LINES_PER_PAGE));
+      const lines4 = set ? setDetailLines(set) : [];
+      const pages2 = Math.max(1, Math.ceil(lines4.length / SET_LINES_PER_PAGE));
       const to2 = clickPager(setLinesPage, pages2);
       if (to2 !== null) setLinesPage = to2;
       else if (MouseIn(CONTENT_LEFT, CLEAR_ALL_TOP, PLANTED_BUTTON_WIDTH, CLEAR_ALL_HEIGHT)) {
@@ -25800,18 +26966,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
       setsPage = to;
       return true;
     }
-    const start = setsPage * PLANTED_ROWS_PER_PAGE;
-    const onPage = Math.min(PLANTED_ROWS_PER_PAGE, all.length - start);
+    const start2 = setsPage * PLANTED_ROWS_PER_PAGE;
+    const onPage = Math.min(PLANTED_ROWS_PER_PAGE, all.length - start2);
     for (let slot = 0; slot < onPage; slot++) {
       const top = plantedRowTop(slot);
       if (MouseIn(PLANTED_DETAILS_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
-        setDetail = start + slot + 1;
+        setDetail = start2 + slot + 1;
         setLinesPage = 0;
         removeSetRename();
         return true;
       }
       if (MouseIn(PLANTED_PURGE_LEFT, top, PLANTED_BUTTON_WIDTH, PLANTED_ROW_HEIGHT)) {
-        notifyLocal(clickForgetSet(start + slot + 1));
+        notifyLocal(clickForgetSet(start2 + slot + 1));
         return true;
       }
     }
@@ -25846,62 +27012,62 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (getFeatures().lockedWhileHypnotized && isSessionLive()) return "Your settings are locked while a session is on you, and so is who you have blocked.";
     return null;
   }
-  function changeAccess(id, name, level2) {
+  function changeAccess(id, name2, level2) {
     if (!Number.isInteger(id) || id <= 0) return "That isn't a member number.";
     if (id === Player?.MemberNumber) return "That's you.";
     const refusal = accessLockRefusal();
     if (refusal) return refusal;
     const before = accessLevelOf(id);
-    if (before === level2) return `${name} is already ${ACCESS_LABELS[level2]}.`;
-    if (!setAccessLevel(id, name, level2)) return `Your list is full (${MAX_ACCESS} people). Set someone back to Normal first.`;
+    if (before === level2) return `${name2} is already ${ACCESS_LABELS[level2]}.`;
+    if (!setAccessLevel(id, name2, level2)) return `Your list is full (${MAX_ACCESS} people). Set someone back to Normal first.`;
     log(`access: ${id} ${before} -> ${level2}`);
-    if (level2 !== "blocked") return `${name} is now ${ACCESS_LABELS[level2]}: ${ACCESS_WORDS[level2]}.`;
+    if (level2 !== "blocked") return `${name2} is now ${ACCESS_LABELS[level2]}: ${ACCESS_WORDS[level2]}.`;
     const ended = endSessionWith(id);
     const forgot = forgetEverythingFrom(id);
     if (carrierId() === id) releaseCarried("blocked");
-    offerKeysBack(id, name);
+    offerKeysBack(id, name2);
     const bits = [ended ? "your trance with them ended" : "", forgot ? `${forgot === 1 ? "1 trigger" : `${forgot} triggers`} they planted ${forgot === 1 ? "is" : "are"} forgotten` : ""].filter(Boolean);
-    return `${name} is now Blocked: they ${ACCESS_WORDS.blocked}.${bits.length ? ` ${bits.join(", and ").replace(/^./, (c) => c.toUpperCase())}.` : ""}`;
+    return `${name2} is now Blocked: they ${ACCESS_WORDS.blocked}.${bits.length ? ` ${bits.join(", and ").replace(/^./, (c) => c.toUpperCase())}.` : ""}`;
   }
-  function offerKeysBack(id, name) {
+  function offerKeysBack(id, name2) {
     if (!keyModeFor(id)) return "none";
     const named = listKeyholders().some((k) => k.id === id);
     const asOwner = !named && !!getOwnerKeyMode();
     if (keysLocked()) {
-      tellPlayer(`${name} still holds your keys: ${keysLockRefusal()}`);
+      tellPlayer(`${name2} still holds your keys: ${keysLockRefusal()}`);
       return "locked";
     }
     if (keyLockHolder()?.id === id) {
-      tellPlayer(`${name} still holds your keys: they locked your settings, so they keep their keys until a full keyholder unlocks them.`);
+      tellPlayer(`${name2} still holds your keys: they locked your settings, so they keep their keys until a full keyholder unlocks them.`);
       return "locked";
     }
     const asked = askPlayer({
-      title: `Take ${name}'s keys back too?`,
+      title: `Take ${name2}'s keys back too?`,
       lines: [
-        `${name} is blocked from hypnotizing you, but still holds your keys${asOwner ? " as your BC owner" : ""}, so they can still change your ECHS settings.`,
+        `${name2} is blocked from hypnotizing you, but still holds your keys${asOwner ? " as your BC owner" : ""}, so they can still change your ECHS settings.`,
         asOwner ? "Taking them back means your BC owner no longer holds your keys." : "You can give them keys again later."
       ],
       accept: "Take their keys back",
       decline: "Keep their keys"
     });
     if (!asked) {
-      tellPlayer(`${name} still holds your keys. /echs keyholder remove ${id} takes them back.`);
+      tellPlayer(`${name2} still holds your keys. /echs keyholder remove ${id} takes them back.`);
       return "busy";
     }
     asked.then((answer) => {
       if (answer !== "accept") {
-        tellPlayer(`${name} keeps your keys.`);
+        tellPlayer(`${name2} keeps your keys.`);
         return;
       }
       if (keysLocked() || keyLockHolder()?.id === id) {
-        tellPlayer(`${name} still holds your keys: a lock came on while you were deciding.`);
+        tellPlayer(`${name2} still holds your keys: a lock came on while you were deciding.`);
         return;
       }
       if (named) removeKeyholder(id);
       else setOwnerKeyMode(null);
       announceKeysTo(id);
       log(`access: took ${id}'s keys back after blocking`);
-      tellPlayer(`${name} no longer holds your keys.`);
+      tellPlayer(`${name2} no longer holds your keys.`);
     });
     return "asked";
   }
@@ -25912,13 +27078,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const list = accessList();
     if (!list.length) return ["Everyone is Normal: your usual settings decide. /echs access <name or number> blocked|normal|toy sets someone."];
     const of = (level2) => list.filter((e) => e.level === level2).map((e) => `${e.name} (#${e.id})`);
-    const lines2 = [];
+    const lines4 = [];
     const blocked = of("blocked");
     const toy = of("toy");
-    if (blocked.length) lines2.push(`Blocked: ${blocked.join(", ")}.`);
-    if (toy.length) lines2.push(`Toy: ${toy.join(", ")}.`);
-    lines2.push("Everyone else is Normal. /echs access <name or number> normal sets someone back.");
-    return lines2;
+    if (blocked.length) lines4.push(`Blocked: ${blocked.join(", ")}.`);
+    if (toy.length) lines4.push(`Toy: ${toy.join(", ")}.`);
+    lines4.push("Everyone else is Normal. /echs access <name or number> normal sets someone back.");
+    return lines4;
   }
   var ACCESS_LABELS, ACCESS_WORDS;
   var init_access = __esm({
@@ -25947,11 +27113,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawDecayControl() {
     const locked = settingsLocked();
     drawLeftTextFit("Trust fades when you don't see someone:", BOX_LEFT, STAT_DECAY_Y, DROPDOWN_LABEL_WIDTH, locked ? "Gray" : "Black", DROPDOWN_LABEL_SIZE);
-    const pick4 = (key2) => {
+    const pick5 = (key2) => {
       setDecayRate(key2);
       log(`trust decay set to ${getDecayRate()}`);
     };
-    showSelect(DECAY_ID, DECAY_RATES, getDecayRate(), pick4, locked, BOX_LEFT + DROPDOWN_LABEL_WIDTH + 20, STAT_DECAY_Y - DECAY_HEIGHT / 2, DROPDOWN_WIDTH, DECAY_HEIGHT);
+    showSelect(DECAY_ID, DECAY_RATES, getDecayRate(), pick5, locked, BOX_LEFT + DROPDOWN_LABEL_WIDTH + 20, STAT_DECAY_Y - DECAY_HEIGHT / 2, DROPDOWN_WIDTH, DECAY_HEIGHT);
   }
   function layoutStats(count) {
     rowScroll.top = STAT_LIST_TOP;
@@ -25962,6 +27128,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function statRowY(slot) {
     return scrollY(rowScroll, 4 + slot * STAT_LINE_HEIGHT + STAT_LINE_HEIGHT / 2);
+  }
+  function statButton(left, top, width, label, color, tip, disabled) {
+    tipButton(left, top, width, STAT_FORGET_HEIGHT, "", color, "", tip, disabled);
+    drawSmallText(label, left + width / 2, top + STAT_FORGET_HEIGHT / 2 + 1, STAT_BUTTON_FONT, disabled ? "Gray" : "Black", "center");
   }
   function statForgetTop(slot) {
     return statRowY(slot) - STAT_FORGET_HEIGHT / 2;
@@ -26031,8 +27201,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
   }
   function drawStats() {
-    const line = (y, name, value2, detail, color = "Black", detailMax = STAT_DETAIL_MAX) => {
-      drawLeftTextFit(name, STAT_NAME_X, y, STAT_NAME_MAX, color);
+    const line = (y, name2, value2, detail, color = "Black", detailMax = STAT_DETAIL_MAX) => {
+      drawLeftTextFit(name2, STAT_NAME_X, y, STAT_NAME_MAX, color);
       if (value2) drawLeftText(value2, STAT_VALUE_X, y, color);
       if (detail) drawLeftTextFit(detail, STAT_DETAIL_X, y, detailMax, "Gray");
     };
@@ -26071,27 +27241,23 @@ One of mods you are using is using an old version of SDK. It will work for now b
         const level2 = accessLevelOf(row.memberId);
         ACCESS_LEVELS.forEach((l, j) => {
           const blockArmed = l === "blocked" && statBlockArmed === row.memberId && Date.now() < statBlockArmedUntil;
-          tipButton(
+          statButton(
             statAccessLeft(j),
             statForgetTop(i),
             STAT_ACCESS_WIDTH,
-            STAT_FORGET_HEIGHT,
             blockArmed ? "Sure?" : ACCESS_LABELS[l],
             locked ? "#ddd" : blockArmed ? "#ffb3b3" : level2 === l ? STAT_ACCESS_COLORS[l] : "White",
-            "",
             !mouseInScroll(rowScroll) ? "" : locked ? lockedTip() : blockArmed ? "Click again to block them. Anything they planted in you is forgotten." : `${ACCESS_LABELS[l]}${level2 === l ? " (now)" : ""}: they ${l === "normal" ? "get what your usual settings allow" : ACCESS_WORDS[l]}`,
             locked
           );
         });
         const armed2 = statForgetArmed === row.memberId && Date.now() < statForgetArmedUntil;
-        tipButton(
+        statButton(
           STAT_FORGET_LEFT,
           statForgetTop(i),
           STAT_FORGET_WIDTH,
-          STAT_FORGET_HEIGHT,
-          armed2 ? "Sure?" : "[x]",
+          armed2 ? "Sure?" : "Forget",
           locked ? "#ddd" : armed2 ? "#ffb3b3" : "White",
-          "",
           !mouseInScroll(rowScroll) ? "" : locked ? lockedTip() : armed2 ? "Click again to delete this person's trust. It cannot be undone." : "Forget this person: deletes their trust",
           locked
         );
@@ -26110,7 +27276,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     trustSearch = "";
     statForgetArmed = 0;
   }
-  var STAT_NAME_X, STAT_VALUE_X, STAT_DETAIL_X, STAT_NAME_MAX, STAT_LINE_HEIGHT, STAT_EXPERIENCE_Y, STAT_HEADER_Y, STAT_LIST_TOP, STAT_LIST_BOTTOM, STAT_FIRST_ROW_Y, STAT_DECAY_Y, TRUST_SEARCH_ID, TRUST_SEARCH_LABEL_X, TRUST_SEARCH_LEFT, TRUST_SEARCH_WIDTH, TRUST_SEARCH_HEIGHT, STAT_FORGET_WIDTH, STAT_FORGET_HEIGHT, STAT_FORGET_LEFT, STAT_ACCESS_WIDTH, STAT_ACCESS_GAP, STAT_ACCESS_LEFT, STAT_ACCESS_COLORS, STAT_DETAIL_MAX, statBlockArmed, statBlockArmedUntil, trustSearch, statForgetArmed, statForgetArmedUntil, DECAY_ID, DECAY_HEIGHT;
+  var STAT_NAME_X, STAT_VALUE_X, STAT_DETAIL_X, STAT_NAME_MAX, STAT_LINE_HEIGHT, STAT_EXPERIENCE_Y, STAT_HEADER_Y, STAT_LIST_TOP, STAT_LIST_BOTTOM, STAT_FIRST_ROW_Y, STAT_DECAY_Y, TRUST_SEARCH_ID, TRUST_SEARCH_LABEL_X, TRUST_SEARCH_LEFT, TRUST_SEARCH_WIDTH, TRUST_SEARCH_HEIGHT, STAT_FORGET_WIDTH, STAT_FORGET_HEIGHT, STAT_FORGET_LEFT, STAT_ACCESS_WIDTH, STAT_ACCESS_GAP, STAT_BUTTON_FONT, STAT_ACCESS_LEFT, STAT_ACCESS_COLORS, STAT_DETAIL_MAX, statBlockArmed, statBlockArmedUntil, trustSearch, statForgetArmed, statForgetArmedUntil, DECAY_ID, DECAY_HEIGHT;
   var init_menu_stats = __esm({
     "src/menu-stats.ts"() {
       "use strict";
@@ -26122,9 +27288,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_storage();
       init_trust();
       STAT_NAME_X = BOX_LEFT;
-      STAT_VALUE_X = BOX_LEFT + 420;
-      STAT_DETAIL_X = BOX_LEFT + 500;
-      STAT_NAME_MAX = 400;
+      STAT_VALUE_X = BOX_LEFT + 380;
+      STAT_DETAIL_X = BOX_LEFT + 460;
+      STAT_NAME_MAX = 365;
       STAT_LINE_HEIGHT = 40;
       STAT_EXPERIENCE_Y = 290;
       STAT_HEADER_Y = 330;
@@ -26140,8 +27306,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       STAT_FORGET_WIDTH = 90;
       STAT_FORGET_HEIGHT = 34;
       STAT_FORGET_LEFT = PANEL_LEFT + PANEL_WIDTH - 20 - 44 - STAT_FORGET_WIDTH - 12;
-      STAT_ACCESS_WIDTH = 72;
-      STAT_ACCESS_GAP = 6;
+      STAT_ACCESS_WIDTH = 82;
+      STAT_ACCESS_GAP = 5;
+      STAT_BUTTON_FONT = 20;
       STAT_ACCESS_LEFT = STAT_FORGET_LEFT - ACCESS_LEVELS.length * (STAT_ACCESS_WIDTH + STAT_ACCESS_GAP) - 4;
       STAT_ACCESS_COLORS = { blocked: "#ffb3b3", normal: "#cfe8cf", toy: "#d8c7ff" };
       STAT_DETAIL_MAX = STAT_ACCESS_LEFT - STAT_DETAIL_X - 12;
@@ -26311,13 +27478,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     DrawButton(CONFIRM_CANCEL_LEFT2, NAV_TOP, NAV_CANCEL_WIDTH, NAV_HEIGHT, "Cancel", "White", "", "");
     DrawButton(CONFIRM_LEFT, NAV_TOP, CONFIRM_WIDTH, NAV_HEIGHT, "Confirm 1-week lock", "#ffb3b3", "", "");
   }
-  function summaryLayout(lines2, size) {
+  function summaryLayout(lines4, size) {
     MainCanvas.save();
     MainCanvas.font = typeof CommonGetFont === "function" ? CommonGetFont(size) : `${size}px arial`;
     const pitch = Math.round(size * 1.2);
     const out = [];
     let y = SUMMARY_TOP;
-    lines2.forEach((line, i) => {
+    lines4.forEach((line, i) => {
       const bullet = line.startsWith("\u2022 ");
       const x = CONTENT_X + (bullet ? SUMMARY_INDENT : 0);
       if (i > 0 && !bullet) y += SUMMARY_GAP;
@@ -26331,10 +27498,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function drawSummary() {
     drawLeftText("Ready to apply", CONTENT_X, WZ_TOP + 70, "Black");
-    const lines2 = describeAnswers(answers, again());
+    const lines4 = describeAnswers(answers, again());
     let size = 28;
-    let rows = summaryLayout(lines2, size);
-    while (size > 20 && rows[rows.length - 1].y > SUMMARY_BOTTOM - size) rows = summaryLayout(lines2, size -= 2);
+    let rows = summaryLayout(lines4, size);
+    while (size > 20 && rows[rows.length - 1].y > SUMMARY_BOTTOM - size) rows = summaryLayout(lines4, size -= 2);
     for (const r of rows) drawSmallText(r.text, r.x, r.y, size, r.color);
     drawNav(true, "Apply");
   }
@@ -26489,7 +27656,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         {
           key: "extreme",
           name: "Extreme",
-          blurb: "Everything on, no questions asked: anyone not on your blacklist can put you straight under. Locks your settings for a week, then 30 days at a time if you choose.",
+          // Short, so it is drawn as large as the others (v1.102.6). The warning page has the 30 days.
+          blurb: "Everything on, no questions asked. Anyone not on your blacklist can put you under. Locks your settings for a week, or longer if you choose.",
           config: {
             hypnoEnabled: true,
             features: [
@@ -26702,7 +27870,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       PRESET_BUTTON_WIDTH = 360;
       PRESET_BUTTON_HEIGHT = 64;
       QUESTIONS_BUTTON_WIDTH = 500;
-      SKIP_BUTTON_WIDTH = 300;
+      SKIP_BUTTON_WIDTH = 440;
       SUMMARY_TOP = WZ_TOP + 120;
       SUMMARY_BOTTOM = NAV_TOP - 16;
       SUMMARY_INDENT = 36;
@@ -26717,7 +27885,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     let heading;
     for (const t of TOGGLES) {
       if (t.tab !== tab2) continue;
-      const row = { key: t.key, label: t.label, needs: t.needs, tip: t.tip };
+      const row = { key: t.key, label: t.label, needs: t.needs, under: t.under, tip: t.tip };
       if (t.held) fixedRows.push(row);
       else {
         if (t.heading && t.heading !== heading) rows.push({ heading: heading = t.heading });
@@ -26788,7 +27956,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     });
   }
   function rowLeft(tab2, row) {
-    return BOX_LEFT + (hasGroups(tab2.rows ?? []) ? GROUP_INDENT : 0) + (row.needs ? INDENT : 0);
+    return BOX_LEFT + (hasGroups(tab2.rows ?? []) ? GROUP_INDENT : 0) + (row.needs || row.under ? INDENT : 0);
   }
   function scrollExtraTop(tab2) {
     return scrollY(rowScroll, ROWS_PAD + itemsHeight(shownItems(tab2.rows ?? [])));
@@ -26822,7 +27990,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.96.4"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.109.3"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -26895,7 +28063,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.96.4"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.109.3"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -26932,7 +28100,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const left = fixedLeft(i);
       DrawCheckbox(left, ROWS_TOP, BOX_SIZE, BOX_SIZE, "", features[row.key], locked);
       if (row.tip) tipArea(left, ROWS_TOP, FIXED_COLUMN - 20, BOX_SIZE, row.tip);
-      drawLeftTextFit(row.label, left + BOX_SIZE + 20, ROWS_TOP + 26, FIXED_COLUMN - BOX_SIZE - 40, locked ? "Gray" : "Black");
+      const last2 = i === tab2.fixedRows.length - 1;
+      const room2 = last2 ? PANEL_LEFT + PANEL_WIDTH - 20 - left : FIXED_COLUMN;
+      drawLeftTextFit(row.label, left + BOX_SIZE + 20, ROWS_TOP + 26, room2 - BOX_SIZE - 40, locked ? "Gray" : "Black");
     });
     if (hasGroups(rows)) drawGroupSearch(rows, searchTop(tab2));
     if (tab2.name === "Permissions") drawLimitsButton(searchTop(tab2));
@@ -27150,7 +28320,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         },
         {
           name: "Awareness",
-          blurb: "What you can be made unaware of. Hides the chat message only, unless you tick the screen box: your own screen still shows the truth (that is Illusions), and arousal still applies.",
+          blurb: "What you can be made not to notice. Only the chat messages are hidden: your screen still shows what changed (one box here hides bondage there too), and touches still arouse you.",
           ...boxesOf("Awareness")
         },
         {
@@ -27218,7 +28388,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         },
         {
           name: "Stats",
-          blurb: "Trust and experience. Counts are shown because they are what is actually stored.",
+          blurb: "Your experience, who you trust and how much, and what each of them may do.",
           domIds: () => [DECAY_ID, TRUST_SEARCH_ID],
           render: drawStats,
           clickExtra: clickStats
@@ -27254,7 +28424,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       BOX_SIZE = 70;
       BLURB_HEIGHT = 62;
       FIXED_BAND = 92;
-      FIXED_COLUMN = 560;
+      FIXED_COLUMN = 480;
       INDENT = 60;
       ROWS_PAD = 10;
       ROWS_FLOOR_GAP = 20;
@@ -27377,7 +28547,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function handleKeyRequest(sender, message) {
     const who = roomName(sender);
-    const current4 = keyModeFor(sender);
+    const current5 = keyModeFor(sender);
     const result = (ok, text2) => sendHiddenMessage({ type: "state-response", ...presenceFields(), keyRequestResult: { ok, text: text2 } }, sender);
     const level2 = KEY_LEVELS.find((l) => l === message?.level) ?? null;
     if (!level2 || !roomCharacter(sender)) {
@@ -27399,8 +28569,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       tellPlayer(`${who} asked for your keys (${level2}), but your settings are locked, so you can't give them now.`);
       return "locked";
     }
-    if (current4 && keyRank(current4) >= keyRank(level2)) {
-      result(false, `You already hold their keys (${current4}).`);
+    if (current5 && keyRank(current5) >= keyRank(level2)) {
+      result(false, `You already hold their keys (${current5}).`);
       return "has";
     }
     const now = Date.now();
@@ -27619,14 +28789,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return "on";
   }
   function removeKeyholderChange(sender, who, id, byOwner) {
-    const name = () => listKeyholders().find((k) => k.id === id)?.name ?? `#${id}`;
+    const name2 = () => listKeyholders().find((k) => k.id === id)?.name ?? `#${id}`;
     return {
       kind: `remove keyholder ${id}`,
-      title: `${who} asks to take ${name()}'s keys back`,
+      title: `${who} asks to take ${name2()}'s keys back`,
       lines: [
-        `${name()} would no longer hold your keys, and could no longer change your settings. You can give them keys again later.`
+        `${name2()} would no longer hold your keys, and could no longer change your settings. You can give them keys again later.`
       ],
-      accept: `Take ${name()}'s keys back`,
+      accept: `Take ${name2()}'s keys back`,
       refusal: () => {
         const entry = listKeyholders().find((k) => k.id === id);
         if (!entry || id === sender) return "That person doesn't hold their keys.";
@@ -27635,7 +28805,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         return null;
       },
       apply: () => {
-        const n = name();
+        const n = name2();
         removeKeyholder(id);
         announceKeysTo(id);
         return {
@@ -27723,8 +28893,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         return text2;
       }
       const value2 = message?.value === true;
-      const current4 = !!getFeatures()[row.key];
-      if (value2 === current4) {
+      const current5 = !!getFeatures()[row.key];
+      if (value2 === current5) {
         reply(sender, mode, { ok: true, text: `${row.label} is already ${value2 ? "on" : "off"}.` });
         return "unchanged";
       }
@@ -27780,7 +28950,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
       const ways = choice.key === "boopWake" ? { boop: value2 } : choice.key === "triggerDuration" ? { duration: Number(value2) } : null;
       if (ways && leavesTooFew(ways)) {
-        const lines2 = waysOutLines(ways);
+        const lines4 = waysOutLines(ways);
         const owner = isBcOwner(sender);
         return handleAskedChange(
           sender,
@@ -27789,13 +28959,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
           {
             kind: `choose ${choice.key}`,
             title: `${who} asks to set ${choice.label} to ${option2.label}`,
-            lines: lines2,
+            lines: lines4,
             accept: "Allow it",
             refusal: () => null,
             apply: () => {
               choice.set(value2);
               const what2 = `set ${choice.label} to ${option2.label}${owner ? " (as your owner)" : " (you agreed)"}`;
-              return { her: `${who} ${what2}. ${lines2.join(" ")}`, them: `Done: ${choice.label} is now ${remoteChoiceLabel(choice, choice.get())}.`, what: what2 };
+              return { her: `${who} ${what2}. ${lines4.join(" ")}`, them: `Done: ${choice.label} is now ${remoteChoiceLabel(choice, choice.get())}.`, what: what2 };
             }
           },
           owner
@@ -27888,9 +29058,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     } else if (held) holds2.set(sender, held);
     const after = holds2.get(sender);
     if (message?.keysChanged === true && after !== before) {
-      const name = roomName(sender);
+      const name2 = roomName(sender);
       tellPlayer(
-        !after ? `${name} took their keys back.` : !before ? `${name} gave you ${after} keys to their ECHS settings. They're on the popup's Access tab.` : `${name} changed your keys to ${after}.`
+        !after ? `${name2} took their keys back.` : !before ? `${name2} gave you ${after} keys to their ECHS settings. They're on the popup's Access tab.` : `${name2} changed your keys to ${after}.`
       );
     }
     const s = message?.settings;
@@ -27964,14 +29134,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return /^\d+(\.\d+)*$/.test(v) && compareVersions(v, KEY_REQUEST_SINCE) >= 0;
   }
   function requestKeys(member, level2, now = Date.now()) {
-    const name = roomName(member);
-    if (!roomCharacter(member)) return `${name} is not in this room.`;
-    if (!canRequestKeys(member)) return `${name}'s ECHS can't answer a request for keys (they need v${KEY_REQUEST_SINCE} or newer).`;
+    const name2 = roomName(member);
+    if (!roomCharacter(member)) return `${name2} is not in this room.`;
+    if (!canRequestKeys(member)) return `${name2}'s ECHS can't answer a request for keys (they need v${KEY_REQUEST_SINCE} or newer).`;
     const since = now - (keysAskedOf.get(member) ?? -Infinity);
-    if (since < KEY_REQUEST_GAP_MS) return `You asked ${name} recently. Try again in ${Math.ceil((KEY_REQUEST_GAP_MS - since) / 6e4)} min.`;
+    if (since < KEY_REQUEST_GAP_MS) return `You asked ${name2} recently. Try again in ${Math.ceil((KEY_REQUEST_GAP_MS - since) / 6e4)} min.`;
     keysAskedOf.set(member, now);
     sendHiddenMessage({ type: "remote-request", feature: "settings", action: "request-keys", level: level2 }, member);
-    return `Asked ${name} for ${level2} keys. They have 30 seconds to answer.`;
+    return `Asked ${name2} for ${level2} keys. They have 30 seconds to answer.`;
   }
   function requestEndExtreme(member) {
     ask(member, { action: "end-extreme" });
@@ -28130,14 +29300,14 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function describeKeyholders() {
     const owner = getOwnerKeyMode();
     const named = listKeyholders();
-    const lines2 = [
+    const lines4 = [
       owner ? `Your BC owner holds your keys (${owner}).` : `Your BC owner does not hold your keys. /echs keyholder owner ${KEY_LEVEL_ARGS} to allow it.`,
       named.length ? `Named: ${named.map((k) => `${k.name} (#${k.id}, ${k.mode})`).join(", ")}.` : `Nobody else holds your keys. /echs keyholder add <name> [${KEY_LEVEL_ARGS}].`
     ];
     const recent = listRemoteChanges().slice(-3);
-    if (recent.length) lines2.push(`Last changes: ${recent.map((c) => `${c.byName} ${c.what}`).join("; ")}.`);
-    lines2.push("minimal = only switch off; moderate = also shape your trance; full = everything. Keyholders can also end your Extreme lock.");
-    return lines2;
+    if (recent.length) lines4.push(`Last changes: ${recent.map((c) => `${c.byName} ${c.what}`).join("; ")}.`);
+    lines4.push("minimal = only switch off; moderate = also shape your trance; full = everything. Keyholders can also end your Extreme lock.");
+    return lines4;
   }
   function menuLines() {
     return [
@@ -28157,16 +29327,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
       Data: "your settings & stats",
       Testing: "Hypno Testing room only"
     };
-    const lines2 = ["Typed commands \u2014 most features are SPOKEN, not typed:"];
+    const lines4 = ["Typed commands \u2014 most features are SPOKEN, not typed:"];
     for (const group of ORDER) {
       if (group === "Testing" && !isTestingMode()) continue;
       const inGroup = COMMANDS.filter((c) => c.group === group);
       if (!inGroup.length) continue;
       const tags = inGroup.map((c) => c.args ? `${c.Tag} ${c.args}` : c.Tag).join(", ");
-      lines2.push(`${group} (${NOTE[group]}): ${tags}`);
+      lines4.push(`${group} (${NOTE[group]}): ${tags}`);
     }
-    lines2.push("Full illustrated guide: /echs help \xB7 what a phrase does and why not: /echs match <phrase>");
-    return lines2;
+    lines4.push("Full illustrated guide: /echs help \xB7 what a phrase does and why not: /echs match <phrase>");
+    return lines4;
   }
   function installCommands() {
     const metaCommands = [
@@ -28251,8 +29421,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return;
     }
     sendHiddenMessage({ type: "test-command", text: text2 }, target);
-    const name = nameOrNumber(roomCharacter(target), target);
-    reply2(`Sent "${text2}" to ${name} (${target})${hypnotist ? " \u2014 your hypnotist" : ""}.`);
+    const name2 = nameOrNumber(roomCharacter(target), target);
+    reply2(`Sent "${text2}" to ${name2} (${target})${hypnotist ? " \u2014 your hypnotist" : ""}.`);
     log(`/echs bot -> ${target}: ${text2}`);
   }
   function commandHelp() {
@@ -28646,13 +29816,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
           args: "[<name|number> blocked|normal|toy]",
           Description: "Block someone from hypnotizing you, or give them toy access; with nothing after it, lists who has a level",
           Action: (args) => {
-            const words2 = (args ?? "").trim().split(/\s+/).filter(Boolean);
-            if (!words2.length || words2.length === 1 && words2[0].toLowerCase() === "list") {
+            const words3 = (args ?? "").trim().split(/\s+/).filter(Boolean);
+            if (!words3.length || words3.length === 1 && words3[0].toLowerCase() === "list") {
               for (const line of describeAccess()) reply2(line);
               return;
             }
-            const level2 = toAccessLevel((words2[words2.length - 1] ?? "").toLowerCase());
-            const token = words2.slice(0, -1).join(" ");
+            const level2 = toAccessLevel((words3[words3.length - 1] ?? "").toLowerCase());
+            const token = words3.slice(0, -1).join(" ");
             if (!level2 || !token) {
               reply2("Usage: /echs access <name or member number> blocked|normal|toy");
               return;
@@ -28673,15 +29843,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
           args: `[add <name|number> [${KEY_LEVEL_ARGS}] | remove <name|number> | owner <off|${KEY_LEVEL_ARGS}> | request <name> [${KEY_LEVEL_ARGS}]]`,
           Description: "Choose who may change your ECHS settings for you (minimal = only switch off; moderate = also shape your trance; full = everything)",
           Action: (args) => {
-            const words2 = (args ?? "").trim().split(/\s+/).filter(Boolean);
-            const sub = (words2[0] ?? "").toLowerCase();
+            const words3 = (args ?? "").trim().split(/\s+/).filter(Boolean);
+            const sub = (words3[0] ?? "").toLowerCase();
             if (!sub || sub === "list") {
               for (const line of describeKeyholders()) reply2(line);
               return;
             }
             if (sub === "request") {
-              const typedLevel = words2.length > 2 ? toKeyMode((words2[words2.length - 1] ?? "").toLowerCase()) : null;
-              const token = words2.slice(1, typedLevel ? -1 : void 0).join(" ");
+              const typedLevel = words3.length > 2 ? toKeyMode((words3[words3.length - 1] ?? "").toLowerCase()) : null;
+              const token = words3.slice(1, typedLevel ? -1 : void 0).join(" ");
               const target = token ? resolveTarget(token) : null;
               if (!target) {
                 reply2(token ? noMatch(token) : `Usage: /echs keyholder request <name> [${KEY_LEVEL_ARGS}]`);
@@ -28710,7 +29880,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
             const lockerNamedFull = !!locker && listKeyholders().some((k) => k.id === locker.id && k.mode === "full");
             const keepsLocker = (what) => reply2(`${locker?.name} locked your settings, so ${what} while the lock holds. Any of your full keyholders can unlock it.`);
             if (sub === "owner") {
-              const word = (words2[1] ?? "").toLowerCase();
+              const word = (words3[1] ?? "").toLowerCase();
               const m = word === "off" ? "off" : toKeyMode(word);
               if (!m) {
                 reply2(`Usage: /echs keyholder owner <off|${KEY_LEVEL_ARGS}>`);
@@ -28728,8 +29898,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
               return;
             }
             if (sub === "add" || sub === "remove") {
-              const typedLevel = sub === "add" && words2.length > 2 ? toKeyMode((words2[words2.length - 1] ?? "").toLowerCase()) : null;
-              const token = words2.slice(1, typedLevel ? -1 : void 0).join(" ");
+              const typedLevel = sub === "add" && words3.length > 2 ? toKeyMode((words3[words3.length - 1] ?? "").toLowerCase()) : null;
+              const token = words3.slice(1, typedLevel ? -1 : void 0).join(" ");
               if (!token) {
                 reply2(`Usage: /echs keyholder ${sub} <name or member number>${sub === "add" ? ` [${KEY_LEVEL_ARGS}]` : ""}`);
                 return;
@@ -28786,16 +29956,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
           },
           Description: "List the triggers planted in you; add a number to see what one does",
           Action: (args) => {
-            const words2 = args.trim().toLowerCase().split(/\s+/).filter(Boolean);
-            const full = isTestingMode() && words2.includes("full");
-            const number = words2.find((w) => w !== "full");
+            const words3 = args.trim().toLowerCase().split(/\s+/).filter(Boolean);
+            const full = isTestingMode() && words3.includes("full");
+            const number = words3.find((w) => w !== "full");
             if (number !== void 0) {
               describeTriggerDetail(Number(number), full).forEach(reply2);
               return;
             }
-            const lines2 = describeTriggerList(full);
-            lines2.forEach(reply2);
-            if (lines2.length > 1 && getTriggerView() !== "hidden") {
+            const lines4 = describeTriggerList(full);
+            lines4.forEach(reply2);
+            if (lines4.length > 1 && getTriggerView() !== "hidden") {
               reply2(
                 "See what one does with /echs triggers <number>. Forget one with /echs forgettrigger <number> (not while it is holding you; /echs safeword is the way out of that)."
               );
@@ -28958,8 +30128,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
             if (sub === "disband" || sub === "dismiss") return reply2(disbandGroup());
             if (sub === "list") {
               const list = groupMembers();
-              const name = currentGroupName();
-              return reply2(list.length ? `Your group${name ? ` ("${name}")` : ""}: ${list.map((m) => nameOrNumber(others().find((c) => c.MemberNumber === m), m)).join(", ")}.` : "You have no group right now.");
+              const name2 = currentGroupName();
+              return reply2(list.length ? `Your group${name2 ? ` ("${name2}")` : ""}: ${list.map((m) => nameOrNumber(others().find((c) => c.MemberNumber === m), m)).join(", ")}.` : "You have no group right now.");
             }
             if (sub === "add" || sub === "remove") {
               const target = targetOrAsk(rest, `usage: /echs group ${sub} <name or member number>`);
@@ -28974,17 +30144,17 @@ One of mods you are using is using an old version of SDK. It will work for now b
           group: "Session",
           Description: "Try again on the last person you attempted",
           Action: () => {
-            const last = lastInducedPerson();
-            if (!last) {
+            const last2 = lastInducedPerson();
+            if (!last2) {
               reply2("You haven't attempted anyone yet this session \u2014 use /echs induce [name].");
               return;
             }
-            const still = others().some((c) => c?.MemberNumber === last.id);
+            const still = others().some((c) => c?.MemberNumber === last2.id);
             if (!still) {
-              reply2(`${last.name} isn't in the room any more.`);
+              reply2(`${last2.name} isn't in the room any more.`);
               return;
             }
-            startInduction({ id: last.id, name: nameOrNumber(roomCharacter(last.id), last.id) });
+            startInduction({ id: last2.id, name: nameOrNumber(roomCharacter(last2.id), last2.id) });
           }
         },
         {
@@ -29151,7 +30321,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           Tag: "forgettrust",
           group: "Data",
           args: "<name|number>",
-          Description: "Delete a stored trust entry outright (the [x] on the Stats tab does the same)",
+          Description: "Delete a stored trust entry outright (the Forget button on the Stats tab does the same)",
           Action: (args) => {
             const token = wholeName(args);
             if (!token) {
@@ -29355,8 +30525,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (recording2.notes.length > MAX_NOTES) recording2.notes.splice(0, recording2.notes.length - MAX_NOTES);
     bump();
   }
-  function startSetRecording(name, subject, routine = false) {
-    const clean = name.replace(/\s+/g, " ").trim().slice(0, MAX_SET_NAME_LENGTH);
+  function startSetRecording(name2, subject, routine = false) {
+    const clean = name2.replace(/\s+/g, " ").trim().slice(0, MAX_SET_NAME_LENGTH);
     if (!clean) return "Give the set a name first.";
     if (recording2) return `You are already recording "${recording2.name}".`;
     if (playing) return "Wait for the set being planted to finish.";
@@ -29384,12 +30554,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
     recording2 = null;
     bump();
     if (r.routine) {
-      const lines2 = trimRoutine(r.lines);
-      if (!spokenCount(lines2)) return `Nothing was kept for "${r.name}": nothing was said to ${r.subjectName}.`;
-      const why3 = saveTriggerSet({ name: r.name, triggers: [], madeAt: Date.now(), routine: true, lines: lines2 });
+      const lines4 = trimRoutine(r.lines);
+      if (!spokenCount(lines4)) return `Nothing was kept for "${r.name}": nothing was said to ${r.subjectName}.`;
+      const why3 = saveTriggerSet({ name: r.name, triggers: [], madeAt: Date.now(), routine: true, lines: lines4 });
       if (why3) return `"${r.name}" was not saved: ${why3}`;
-      log(`trigger set: saved the routine "${r.name}", ${lines2.length} line(s)`);
-      return `Saved the routine "${r.name}": ${plural(spokenCount(lines2), "line")}.`;
+      log(`trigger set: saved the routine "${r.name}", ${lines4.length} line(s)`);
+      return `Saved the routine "${r.name}": ${plural(spokenCount(lines4), "line")}.`;
     }
     const dropped2 = r.open ? ` The trigger still open (${r.open.label}) was not finished, so it was left out.` : "";
     if (!r.kept.length) return `Nothing was kept for "${r.name}": no trigger was finished with "remember trigger".${dropped2}`;
@@ -29522,45 +30692,45 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return set.triggers.map((t) => t.lines.map((l) => l.split(ME_TOKEN).join(mine)).join("\n")).join("\n\n");
   }
   function addToSetText(text2, line) {
-    const lines2 = text2.split(/\r?\n/);
-    while (lines2.length && !lines2[lines2.length - 1].trim()) lines2.pop();
-    const last = lines2[lines2.length - 1] ?? "";
-    if (/,\s*$/.test(last)) lines2[lines2.length - 1] = `${last.trimEnd()} ${line}`;
+    const lines4 = text2.split(/\r?\n/);
+    while (lines4.length && !lines4[lines4.length - 1].trim()) lines4.pop();
+    const last2 = lines4[lines4.length - 1] ?? "";
+    if (/,\s*$/.test(last2)) lines4[lines4.length - 1] = `${last2.trimEnd()} ${line}`;
     else {
-      if (/^\s*remember trigger\b/i.test(last)) lines2.push("");
-      lines2.push(line);
+      if (/^\s*remember trigger\b/i.test(last2)) lines4.push("");
+      lines4.push(line);
     }
-    return lines2.join("\n");
+    return lines4.join("\n");
   }
   function exportSetText(set) {
     return `ECHS ${set.routine ? "routine" : "set"}: ${set.name}
 ${setAsText(set)}`;
   }
   function splitImported(text2) {
-    const lines2 = String(text2 ?? "").split(/\r?\n/);
-    const first = lines2.findIndex((l) => l.trim());
-    const m = first >= 0 ? EXPORT_HEAD.exec(lines2[first]) : null;
+    const lines4 = String(text2 ?? "").split(/\r?\n/);
+    const first = lines4.findIndex((l) => l.trim());
+    const m = first >= 0 ? EXPORT_HEAD.exec(lines4[first]) : null;
     if (!m) return { name: "", text: text2 };
     return {
       name: m[2].trim().slice(0, MAX_SET_NAME_LENGTH),
-      text: lines2.slice(first + 1).join("\n").replace(/^\s*\n/, ""),
+      text: lines4.slice(first + 1).join("\n").replace(/^\s*\n/, ""),
       routine: m[1].toLowerCase() === "routine"
     };
   }
   function readRoutineText(text2) {
-    const lines2 = [];
+    const lines4 = [];
     const notes2 = [];
     const myNames = [Player?.Name, Player?.Nickname].filter(Boolean);
     for (const raw of String(text2 ?? "").split(/\r?\n/)) {
       const line = raw.trim();
       if (!line) continue;
-      if (lines2.length >= MAX_ROUTINE_LINES) {
+      if (lines4.length >= MAX_ROUTINE_LINES) {
         notes2.push({ ok: false, text: `past ${MAX_ROUTINE_LINES} lines, left out: "${clip(line)}"` });
         continue;
       }
       const wait = readWait(line);
       if (wait !== null) {
-        lines2.push(waitLine(wait));
+        lines4.push(waitLine(wait));
         notes2.push({ ok: true, text: `${waitLine(wait)} before the next line` });
         continue;
       }
@@ -29570,11 +30740,11 @@ ${setAsText(set)}`;
       }
       const stored = storedLine(line, [], myNames);
       if (!stored) continue;
-      lines2.push(stored);
+      lines4.push(stored);
       notes2.push({ ok: true, text: `${isOrder(stored, myNames[0] ?? "") ? "order" : "said"}: "${clip(line)}"` });
     }
-    const kept = trimRoutine(lines2);
-    if (kept.length < lines2.length) notes2.push({ ok: false, text: "a wait at the start or the end holds nothing, so it is left out" });
+    const kept = trimRoutine(lines4);
+    if (kept.length < lines4.length) notes2.push({ ok: false, text: "a wait at the start or the end holds nothing, so it is left out" });
     return { lines: kept, notes: notes2 };
   }
   function readSetText(text2) {
@@ -29596,21 +30766,21 @@ ${setAsText(set)}`;
     if (b.open) note2(false, `${b.open.label} has no "remember trigger" at the end, so it is left out`);
     return { triggers: b.kept, notes: notes2 };
   }
-  function saveWrittenSet(name, text2, was = "", routine = false) {
-    const clean = name.replace(/\s+/g, " ").trim().slice(0, MAX_SET_NAME_LENGTH);
+  function saveWrittenSet(name2, text2, was = "", routine = false) {
+    const clean = name2.replace(/\s+/g, " ").trim().slice(0, MAX_SET_NAME_LENGTH);
     if (!clean) return { saved: false, text: "Give the set a name first." };
     const old = was ? findTriggerSet(was) : void 0;
     const clash = findTriggerSet(clean);
     if (clash && clash !== old) return { saved: false, text: `You already have a set called "${clash.name}". Pick another name.` };
     if (routine) {
-      const { lines: lines2 } = readRoutineText(text2);
-      if (!spokenCount(lines2)) return { saved: false, text: "Nothing to keep: the routine has no lines to say." };
+      const { lines: lines4 } = readRoutineText(text2);
+      if (!spokenCount(lines4)) return { saved: false, text: "Nothing to keep: the routine has no lines to say." };
       if (old && old.name.toLowerCase() !== clean.toLowerCase()) forgetTriggerSet(old.name);
-      const why3 = saveTriggerSet({ name: clean, triggers: [], madeAt: Date.now(), routine: true, lines: lines2, ...old?.from ? { from: old.from } : {} }, true);
+      const why3 = saveTriggerSet({ name: clean, triggers: [], madeAt: Date.now(), routine: true, lines: lines4, ...old?.from ? { from: old.from } : {} }, true);
       if (why3) return { saved: false, text: `"${clean}" was not saved: ${why3}` };
-      log(`trigger set: ${old ? "edited" : "wrote"} the routine "${clean}", ${lines2.length} line(s)`);
+      log(`trigger set: ${old ? "edited" : "wrote"} the routine "${clean}", ${lines4.length} line(s)`);
       bump();
-      return { saved: true, text: `Saved the routine "${clean}": ${plural(spokenCount(lines2), "line")}.` };
+      return { saved: true, text: `Saved the routine "${clean}": ${plural(spokenCount(lines4), "line")}.` };
     }
     const { triggers } = readSetText(text2);
     if (!triggers.length) return { saved: false, text: 'Nothing to keep: no trigger ends with "remember trigger".' };
@@ -29656,9 +30826,9 @@ ${setAsText(set)}`;
   function setSize(set) {
     return set.routine ? `routine, ${plural(spokenCount(set.lines ?? []), "line")}` : plural(set.triggers.length, "trigger");
   }
-  function plantSet(name, subject) {
-    const set = findTriggerSet(name);
-    if (!set) return `You have no set called "${name}".`;
+  function plantSet(name2, subject) {
+    const set = findTriggerSet(name2);
+    if (!set) return `You have no set called "${name2}".`;
     if (playing) return `"${playing.set.name}" is still being planted.`;
     if (recording2) return "Stop recording first.";
     const c = roomCharacter(subject);
@@ -29733,22 +30903,22 @@ ${setAsText(set)}`;
     const after = plantedNote(p.subject)?.triggers ?? [];
     const before = new Set((p.before ?? []).map(entryKey));
     const fresh = after.filter((e) => !before.has(entryKey(e)));
-    const words2 = new Set(after.filter((e) => e.word).map((e) => e.word.toLowerCase()));
+    const words3 = new Set(after.filter((e) => e.word).map((e) => e.word.toLowerCase()));
     let landed = 0;
-    const missing = [];
+    const missing2 = [];
     let compulsions = 0;
     for (const t of p.set.triggers) {
       const word = /^"(.*)"$/.exec(t.label)?.[1];
       if (word) {
-        if (words2.has(word.toLowerCase())) landed++;
-        else missing.push(t.label);
+        if (words3.has(word.toLowerCase())) landed++;
+        else missing2.push(t.label);
       } else compulsions++;
     }
     const newCompulsions = Math.min(compulsions, fresh.filter((e) => !e.word).length);
     landed += newCompulsions;
     const total = p.set.triggers.length;
     const parts = [`${head2}: ${landed} of ${plural(total, "trigger")} took.`];
-    if (missing.length) parts.push(`Not in them: ${missing.join(", ")}.`);
+    if (missing2.length) parts.push(`Not in them: ${missing2.join(", ")}.`);
     if (compulsions > newCompulsions) parts.push(`${plural(compulsions - newCompulsions, "compulsion")} did not take.`);
     if (landed < total) parts.push("Their ECHS said why for each one above.");
     return parts.join(" ");
@@ -29786,12 +30956,12 @@ ${setAsText(set)}`;
   function rememberOutgoing(content, whisperTo) {
     const raw = typeof content === "string" ? content.trim() : "";
     if (!raw || raw.startsWith("(") || raw.startsWith("/") || raw.startsWith("*")) return;
-    const room = typeof ChatRoomCharacter !== "undefined" && Array.isArray(ChatRoomCharacter) ? ChatRoomCharacter : [];
+    const room2 = typeof ChatRoomCharacter !== "undefined" && Array.isArray(ChatRoomCharacter) ? ChatRoomCharacter : [];
     const myNames = [Player?.Name, Player?.Nickname].filter(Boolean);
     for (const [id] of watching) if (!underMe(id)) watching.delete(id);
-    for (const c of room) {
+    for (const c of room2) {
       const id = c?.MemberNumber;
-      if (typeof id !== "number" || id === me3() || !underMe(id)) continue;
+      if (typeof id !== "number" || id === me4() || !underMe(id)) continue;
       const herNames = [c.Name, c.Nickname].filter(Boolean);
       if (!(whisperTo === id || namesIn(raw, herNames))) continue;
       const text2 = storedLine(raw, herNames, myNames);
@@ -29808,11 +30978,11 @@ ${setAsText(set)}`;
       bump();
     }
   }
-  async function decide(sender, name, count, routine = false) {
+  async function decide(sender, name2, count, routine = false) {
     const f = getFeatures();
     if (!f.hypnoEnabled) return { answer: "refuse", why: "their hypnosis is off" };
     if (!isSessionActiveWith(sender)) return { answer: "refuse", why: "they are not under with you" };
-    if (routine) return decideRoutine(sender, name, count);
+    if (routine) return decideRoutine(sender, name2, count);
     if (!f.triggerControl) return { answer: "refuse", why: "they have not allowed triggers" };
     const notTheirs = lastingRefusal("triggerControl", sender);
     if (notTheirs) return { answer: "refuse", why: notTheirs };
@@ -29825,7 +30995,7 @@ ${setAsText(set)}`;
       return { answer: "refuse", why: "their settings refuse trigger sets" };
     }
     if (mode === "accept") return { answer: "accept" };
-    const what = f.suppressTriggerSetup ? `a set of ${plural(count, "trigger")}` : `"${name}", a set of ${plural(count, "trigger")}`;
+    const what = f.suppressTriggerSetup ? `a set of ${plural(count, "trigger")}` : `"${name2}", a set of ${plural(count, "trigger")}`;
     const asked = askPlayer({
       title: "A set of triggers",
       lines: [`${who} wants to plant ${what} in you, one line every few seconds.`, "Each one is planted the usual way: your own settings still decide each trigger."],
@@ -29840,7 +31010,7 @@ ${setAsText(set)}`;
     }
     return { answer: "refuse", why: answer === "timeout" ? "they did not answer" : "they said not now" };
   }
-  async function decideRoutine(sender, name, count) {
+  async function decideRoutine(sender, name2, count) {
     const who = roomName(sender);
     const mode = getRoutineMode();
     if (mode === "refuse") {
@@ -29850,7 +31020,7 @@ ${setAsText(set)}`;
     if (mode === "accept") return { answer: "accept" };
     const asked = askPlayer({
       title: "A routine",
-      lines: [`${who} wants to run "${name}" on you: ${plural(count, "line")}, one every 10 seconds or more.`, "Each line is read as if they typed it: your own settings still decide each one."],
+      lines: [`${who} wants to run "${name2}" on you: ${plural(count, "line")}, one every 10 seconds or more.`, "Each line is read as if they typed it: your own settings still decide each one."],
       accept: "Let them",
       decline: "Not now"
     });
@@ -29863,20 +31033,20 @@ ${setAsText(set)}`;
     return { answer: "refuse", why: answer === "timeout" ? "they did not answer" : "they said not now" };
   }
   async function onAsk(sender, message) {
-    if (sender === me3()) return;
-    const name = typeof message.name === "string" ? message.name.slice(0, MAX_SET_NAME_LENGTH) : "";
+    if (sender === me4()) return;
+    const name2 = typeof message.name === "string" ? message.name.slice(0, MAX_SET_NAME_LENGTH) : "";
     const routine = message.routine === true;
     const count = Math.max(0, Math.min(routine ? MAX_ROUTINE_LINES : MAX_SET_TRIGGERS, Number(message.count) || 0));
-    if (!name) return;
-    const { answer, why: why2 } = await decide(sender, name, count, routine);
-    log(`trigger set "${name}" from ${sender}: ${answer}${why2 ? ` (${why2})` : ""}`);
+    if (!name2) return;
+    const { answer, why: why2 } = await decide(sender, name2, count, routine);
+    log(`trigger set "${name2}" from ${sender}: ${answer}${why2 ? ` (${why2})` : ""}`);
     sendHiddenMessage(
-      { type: "trigger-set-answer", name, answer, ...why2 ? { why: why2 } : {}, ...answer === "accept" ? { planted: plantedEntriesFor(sender) } : {} },
+      { type: "trigger-set-answer", name: name2, answer, ...why2 ? { why: why2 } : {}, ...answer === "accept" ? { planted: plantedEntriesFor(sender) } : {} },
       sender
     );
   }
   function canTrade(member) {
-    return member !== me3() && !!roomCharacter(member) && versionAtLeast(peerFor(member)?.version, TEACH_VERSION);
+    return member !== me4() && !!roomCharacter(member) && versionAtLeast(peerFor(member)?.version, TEACH_VERSION);
   }
   function readableLines(set) {
     if (set.routine) return (set.lines ?? []).map((l, i) => `${i + 1}. ${l.split(ME_TOKEN).join("[planter]")}`);
@@ -29893,9 +31063,9 @@ ${setAsText(set)}`;
   function myName() {
     return displayNameOf(Player);
   }
-  function teachSet(name, to) {
-    const set = findTriggerSet(name);
-    if (!set) return `You have no set called "${name}".`;
+  function teachSet(name2, to) {
+    const set = findTriggerSet(name2);
+    if (!set) return `You have no set called "${name2}".`;
     const c = roomCharacter(to);
     if (!c) return "They are not in the room.";
     if (!canTrade(to)) return `${nameOrNumber(c, to)}'s ECHS is too old to learn sets (needs v${TEACH_VERSION}).`;
@@ -29910,12 +31080,12 @@ ${setAsText(set)}`;
     return typeof message.madeBy === "string" ? message.madeBy.replace(/\s+/g, " ").trim().slice(0, 30) : "";
   }
   function keep(set, from, maker = "") {
-    const name = freeSetName(set.name, from);
-    saveTriggerSet({ ...set, name, from: maker ? `${from}, made by ${maker}` : from, madeAt: Date.now() });
-    return name;
+    const name2 = freeSetName(set.name, from);
+    saveTriggerSet({ ...set, name: name2, from: maker ? `${from}, made by ${maker}` : from, madeAt: Date.now() });
+    return name2;
   }
   async function onOffer(sender, message) {
-    if (sender === me3()) return;
+    if (sender === me4()) return;
     const set = cleanTriggerSet(message.set);
     const answer = (a2) => sendHiddenMessage({ type: "set-offer-answer", name: set?.name ?? "", ...a2 }, sender);
     if (!set) return answer({ answer: "invalid" });
@@ -29944,8 +31114,8 @@ ${setAsText(set)}`;
   }
   function onOfferAnswer(sender, message) {
     const who = roomName(sender);
-    const name = typeof message.name === "string" ? message.name.slice(0, MAX_SET_NAME_LENGTH) : "";
-    lastSummary = message.answer === "learned" && message.review === true ? `${who} kept "${name}". Once it has been checked, anyone can learn it from them.` : `${who} ${OFFER_WORDS[String(message.answer)] ?? "did not say"}: "${name}".`;
+    const name2 = typeof message.name === "string" ? message.name.slice(0, MAX_SET_NAME_LENGTH) : "";
+    lastSummary = message.answer === "learned" && message.review === true ? `${who} kept "${name2}". Once it has been checked, anyone can learn it from them.` : `${who} ${OFFER_WORDS[String(message.answer)] ?? "did not say"}: "${name2}".`;
     tellPlayer(lastSummary);
     bump();
   }
@@ -29961,22 +31131,22 @@ ${setAsText(set)}`;
     bump();
     return null;
   }
-  function requestSet(member, name, now = Date.now()) {
+  function requestSet(member, name2, now = Date.now()) {
     const c = roomCharacter(member);
     if (!c) return "They are not in the room.";
     if (!canTrade(member)) return `${nameOrNumber(c, member)}'s ECHS is too old to teach sets (needs v${TEACH_VERSION}).`;
     if (listTriggerSets().length >= MAX_TRIGGER_SETS) return `You know ${MAX_TRIGGER_SETS} sets already. Forget one first.`;
-    requested.set(reqKey(member, name), now);
-    sendHiddenMessage({ type: "set-request", name }, member);
-    lastSummary = `Asked ${nameOrNumber(c, member)} to teach you "${name}". They choose.`;
+    requested.set(reqKey(member, name2), now);
+    sendHiddenMessage({ type: "set-request", name: name2 }, member);
+    lastSummary = `Asked ${nameOrNumber(c, member)} to teach you "${name2}". They choose.`;
     bump();
     return null;
   }
   async function onRequest(sender, message) {
-    if (sender === me3()) return;
-    const name = typeof message.name === "string" ? message.name.slice(0, MAX_SET_NAME_LENGTH) : "";
-    const set = findTriggerSet(name);
-    const no = (why2) => sendHiddenMessage({ type: "set-give", name, refused: why2 }, sender);
+    if (sender === me4()) return;
+    const name2 = typeof message.name === "string" ? message.name.slice(0, MAX_SET_NAME_LENGTH) : "";
+    const set = findTriggerSet(name2);
+    const no = (why2) => sendHiddenMessage({ type: "set-give", name: name2, refused: why2 }, sender);
     if (!set) return no("they don't know a set by that name any more");
     if (routineTooOld(set, sender)) return no(`it is a routine, and routines need v${ROUTINE_VERSION}`);
     const who = roomName(sender);
@@ -29991,13 +31161,13 @@ ${setAsText(set)}`;
     if (!asked) return no("they were answering something else; try again shortly");
     const a = await asked;
     if (a !== "accept") return no(a === "timeout" ? "they did not answer" : "they said no");
-    sendHiddenMessage({ type: "set-give", name, set: wire(set), from: myName() }, sender);
+    sendHiddenMessage({ type: "set-give", name: name2, set: wire(set), from: myName() }, sender);
     tellPlayer(`You taught "${set.name}" to ${who}.`);
     log(`trigger set: taught "${set.name}" to ${sender} on request`);
   }
   function onGive(sender, message, now = Date.now()) {
-    const name = typeof message.name === "string" ? message.name.slice(0, MAX_SET_NAME_LENGTH) : "";
-    const key2 = reqKey(sender, name);
+    const name2 = typeof message.name === "string" ? message.name.slice(0, MAX_SET_NAME_LENGTH) : "";
+    const key2 = reqKey(sender, name2);
     const at2 = requested.get(key2);
     if (at2 === void 0 || now - at2 > REQUEST_WAIT_MS) {
       log(`trigger set: ignored a set from ${sender} nobody asked for`);
@@ -30006,7 +31176,7 @@ ${setAsText(set)}`;
     requested.delete(key2);
     const who = roomName(sender);
     if (typeof message.refused === "string") {
-      lastSummary = `${who} did not teach you "${name}": ${message.refused.slice(0, 120)}.`;
+      lastSummary = `${who} did not teach you "${name2}": ${message.refused.slice(0, 120)}.`;
       tellPlayer(lastSummary);
       bump();
       return;
@@ -30014,7 +31184,7 @@ ${setAsText(set)}`;
     const set = cleanTriggerSet(message.set);
     if (!set) return;
     if (listTriggerSets().length >= MAX_TRIGGER_SETS) {
-      lastSummary = `${who} taught you "${name}", but you know ${MAX_TRIGGER_SETS} sets already, so it was not kept.`;
+      lastSummary = `${who} taught you "${name2}", but you know ${MAX_TRIGGER_SETS} sets already, so it was not kept.`;
       tellPlayer(lastSummary);
       bump();
       return;
@@ -30031,7 +31201,7 @@ ${setAsText(set)}`;
     registerHiddenHandler("set-offer", (sender, message) => void onOffer(sender, message));
     registerHiddenHandler("set-offer-answer", onOfferAnswer);
     registerHiddenHandler("set-list-ask", (sender) => {
-      if (sender === me3()) return;
+      if (sender === me4()) return;
       sendHiddenMessage(
         { type: "set-list", sets: listTriggerSets().map((s) => s.routine ? { name: s.name, count: spokenCount(s.lines ?? []), routine: true } : { name: s.name, count: s.triggers.length }) },
         sender
@@ -30057,7 +31227,7 @@ ${setAsText(set)}`;
       return next(args);
     }));
   }
-  var SETS_VERSION, SET_LINE_GAP_MS, ROUTINE_VERSION, SET_ANSWER_WAIT_MS, ME_TOKEN, me3, recording2, MAX_NOTES, EXPORT_HEAD, playing, ownLines, lastSummary, version, entryKey, watching, TEACH_VERSION, REQUEST_WAIT_MS, BOX_MS, wire, OFFER_WORDS, theirSets, requested, reqKey;
+  var SETS_VERSION, SET_LINE_GAP_MS, ROUTINE_VERSION, SET_ANSWER_WAIT_MS, ME_TOKEN, me4, recording2, MAX_NOTES, EXPORT_HEAD, playing, ownLines, lastSummary, version, entryKey, watching, TEACH_VERSION, REQUEST_WAIT_MS, BOX_MS, wire, OFFER_WORDS, theirSets, requested, reqKey;
   var init_trigger_sets = __esm({
     "src/trigger-sets.ts"() {
       "use strict";
@@ -30082,7 +31252,7 @@ ${setAsText(set)}`;
       ROUTINE_VERSION = "1.78.0";
       SET_ANSWER_WAIT_MS = 4e4;
       ME_TOKEN = "{me}";
-      me3 = () => typeof Player === "object" ? Player?.MemberNumber : void 0;
+      me4 = () => typeof Player === "object" ? Player?.MemberNumber : void 0;
       recording2 = null;
       MAX_NOTES = 12;
       EXPORT_HEAD = /^\s*ECHS (set|routine):\s*(.*)$/i;
@@ -30106,7 +31276,7 @@ ${setAsText(set)}`;
       };
       theirSets = /* @__PURE__ */ new Map();
       requested = /* @__PURE__ */ new Map();
-      reqKey = (member, name) => `${member}:${name.toLowerCase()}`;
+      reqKey = (member, name2) => `${member}:${name2.toLowerCase()}`;
     }
   });
 
@@ -30205,7 +31375,7 @@ ${setAsText(set)}`;
 
   // src/pose-watch.ts
   function poseChanges(before, after) {
-    if (keyOf(before) === keyOf(after)) return [];
+    if (keyOf2(before) === keyOf2(after)) return [];
     const was = poseStatesOf(before);
     const entered = [...poseStatesOf(after)].filter((x) => !was.has(x));
     return (entered.length ? entered : ["changed"]).map(poseEvent);
@@ -30293,7 +31463,7 @@ ${setAsText(set)}`;
       return result;
     });
   }
-  var keyOf, seen3, pending4, isMe3, isPlayer;
+  var keyOf2, seen3, pending4, isMe3, isPlayer;
   var init_pose_watch = __esm({
     "src/pose-watch.ts"() {
       "use strict";
@@ -30302,11 +31472,178 @@ ${setAsText(set)}`;
       init_voice();
       init_poses();
       init_pose_states();
-      keyOf = (m) => Object.keys(m).sort().map((k) => `${k}=${m[k]}`).join(",");
+      keyOf2 = (m) => Object.keys(m).sort().map((k) => `${k}=${m[k]}`).join(",");
       seen3 = null;
       pending4 = null;
       isMe3 = (n) => typeof n === "number" && n === Player?.MemberNumber;
       isPlayer = (C) => !!C && (C === Player || C?.IsPlayer?.());
+    }
+  });
+
+  // src/struggle-watch.ts
+  function comesOffFreely(item2) {
+    if (InventoryItemHasEffect(item2, "Lock", true) && !DialogCanUnlock(Player, item2)) return false;
+    if (Player.CanInteract() && !InventoryItemHasEffect(item2, "Mounted", true)) return true;
+    return StruggleStrengthGetDifficulty(Player, item2, null).auto >= 0;
+  }
+  function effort() {
+    const pins = StruggleLockPickSet?.filter?.(Boolean).length ?? 0;
+    const picks = StruggleProgressCurrentMinigame === "LockPick" ? StruggleLockPickProgressCurrentTries + pins : 0;
+    const skipped = StruggleProgressAuto > 0;
+    return {
+      real: picks > 0 || StruggleProgress > 3 && (StruggleProgressStruggleCount > 0 || skipped),
+      mark: `${StruggleProgressStruggleCount}/${picks}/${skipped ? Math.round(StruggleProgress) : ""}`
+    };
+  }
+  function look(tell2) {
+    if (game) {
+      const now = effort();
+      if (now.real && !game.begun) {
+        game.begun = true;
+        game.seen = now.mark;
+        tell2("start");
+      } else if (now.real && now.mark !== game.seen) {
+        game.seen = now.mark;
+        tell2("still");
+      }
+    }
+    if (inRoom3) {
+      if (ChatRoomStruggleData == null) inRoom3 = false;
+      else if (!isAway()) tell2("still");
+    }
+  }
+  function installStruggleWatch(modApi2, tell2) {
+    const safely2 = (what, fn) => {
+      try {
+        fn();
+      } catch (err) {
+        warn(`struggle watch (${what}) failed:`, err);
+      }
+    };
+    modApi2.hookFunction("StruggleMinigameStart", 1, (args, next) => {
+      const [C, kind, item2] = args;
+      let hers = false;
+      safely2("start", () => {
+        hers = !!C?.IsPlayer?.() && !!item2 && (kind === "LockPick" || !comesOffFreely(item2));
+      });
+      const out = next(args);
+      game = hers ? { begun: false, seen: "" } : null;
+      return out;
+    });
+    modApi2.hookFunction("StruggleMinigameStop", 1, (args, next) => {
+      let late = false;
+      safely2("stop", () => {
+        late = !!game && !game.begun && effort().real;
+      });
+      game = null;
+      const out = next(args);
+      if (late) safely2("stop", () => tell2("start"));
+      return out;
+    });
+    modApi2.hookFunction("StruggleChatRoomStart", 1, (args, next) => {
+      let hers = false;
+      safely2("chat room", () => {
+        hers = !!args[0] && !comesOffFreely(args[0]);
+      });
+      const out = next(args);
+      inRoom3 = hers;
+      if (hers) safely2("chat room", () => tell2("start"));
+      return out;
+    });
+    setInterval(() => safely2("look", () => look(tell2)), POLL_MS);
+  }
+  var POLL_MS, game, inRoom3;
+  var init_struggle_watch = __esm({
+    "src/struggle-watch.ts"() {
+      "use strict";
+      init_away();
+      init_log();
+      POLL_MS = 1e3;
+      game = null;
+      inRoom3 = false;
+    }
+  });
+
+  // src/their-watch.ts
+  function lookAt(C) {
+    const items = (Array.isArray(C?.Appearance) ? C.Appearance : []).filter((i) => i?.Asset && !isIgnoredItem(String(i.Asset.Group?.Name ?? ""), i.Asset));
+    return { poses: poseStatesOf(poseMappingOf(C)), outfit: outfitOf(C?.Appearance), worn: new Set(WORN.filter((w) => wornNow(w, items))) };
+  }
+  function changesBetween(was, is) {
+    return [
+      ...[...is.poses].filter((p) => !was.poses.has(p)).map((p) => `pose:${p}`),
+      ...WORN.filter((w) => is.worn.has(w) !== was.worn.has(w)).map((w) => `${is.worn.has(w) ? "worn" : "unworn"}:${w}`),
+      ...outfitChanges(was.outfit, is.outfit)
+    ];
+  }
+  function lookRound() {
+    const mine = listTriggers().filter((t) => t.fireOn === "theirs" && triggerCanFire(t) && !/^(?:does|done|orgasm)/.test(t.seen ?? ""));
+    const here = typeof ServerPlayerIsInChatRoom === "function" && ServerPlayerIsInChatRoom() ? String(globalThis.ChatRoomData?.Name ?? "") : "";
+    if (!mine.length || !here || here !== room) seen4.clear();
+    room = here;
+    if (!mine.length || !here) return;
+    const people = ChatRoomCharacter.filter((C) => typeof C?.MemberNumber === "number" && C.MemberNumber !== Player?.MemberNumber && mine.some((t) => watchedBy(t, C.MemberNumber)));
+    for (const id of [...seen4.keys()]) if (!people.some((C) => C.MemberNumber === id)) seen4.delete(id);
+    for (const C of people) {
+      const was = seen4.get(C.MemberNumber);
+      const is = lookAt(C);
+      seen4.set(C.MemberNumber, is);
+      if (!was) continue;
+      const events = changesBetween(was, is);
+      if (events.length) log(`${C.MemberNumber}: ${events.join(", ")}`);
+      for (const e of events) noteTheirDoing(C.MemberNumber, e);
+    }
+  }
+  function theirMessage(data, by, metadata) {
+    if (data?.Type !== "Activity" || typeof by !== "number" || by === Player?.MemberNumber) return;
+    if (/^Orgasm\d+$/.test(String(data.Content ?? ""))) return noteTheirDoing(by, "orgasm");
+    const activity = metadata?.ActivityName;
+    const to = metadata?.TargetMemberNumber;
+    if (!activity || typeof to !== "number") return;
+    const group = metadata.FocusGroup?.Name;
+    noteTheirDoing(by, `does:${activity}`, group, to);
+    if (to !== Player?.MemberNumber && to !== by) noteTheirDoing(to, `done:${activity}`, group, by);
+  }
+  function installTheirWatch() {
+    if (typeof ChatRoomRegisterMessageHandler === "function") {
+      ChatRoomRegisterMessageHandler({
+        Description: "HypnosisAddon: what others do, for compulsions",
+        Priority: 200,
+        Callback: (data, sender, _msg, metadata) => {
+          try {
+            theirMessage(data, sender?.MemberNumber, metadata);
+          } catch (err) {
+            warn("their doing failed:", err);
+          }
+          return false;
+        }
+      });
+    }
+    setInterval(() => {
+      try {
+        lookRound();
+      } catch (err) {
+        warn("looking round failed:", err);
+      }
+    }, LOOK_MS);
+  }
+  var LOOK_MS, WORN, seen4, room;
+  var init_their_watch = __esm({
+    "src/their-watch.ts"() {
+      "use strict";
+      init_storage();
+      init_trigger_strength();
+      init_trigger_conditions();
+      init_pose_states();
+      init_outfit_watch();
+      init_ignored_items();
+      init_worn_states();
+      init_voice();
+      init_log();
+      LOOK_MS = 1e3;
+      WORN = ["gagged", "blind", "hands", "leashed", "caged", "chaste", "plugged", "collar"];
+      seen4 = /* @__PURE__ */ new Map();
+      room = "";
     }
   });
 
@@ -30339,8 +31676,8 @@ ${setAsText(set)}`;
         clothes.push(`${group}:${asset}`);
       }
     }
-    const room = typeof C?.LastChatRoom?.Name === "string" ? C.LastChatRoom.Name : "";
-    return { room, items, ...Object.keys(until).length ? { until } : {}, clothes: hash(clothes.sort().join("|")), ...Object.keys(names).length ? { names } : {} };
+    const room2 = typeof C?.LastChatRoom?.Name === "string" ? C.LastChatRoom.Name : "";
+    return { room: room2, items, ...Object.keys(until).length ? { until } : {}, clothes: hash(clothes.sort().join("|")), ...Object.keys(names).length ? { names } : {} };
   }
   function sameLook(a, b) {
     return a.room === b.room && a.clothes === b.clothes && JSON.stringify(sortKeys(a.items)) === JSON.stringify(sortKeys(b.items));
@@ -30397,14 +31734,14 @@ ${setAsText(set)}`;
       return new Date(ms).toISOString();
     }
   }
-  function reportText(name, member, from, to, what) {
-    return `ECHS: ${name} (${member}) was on Bondage Club without ECHS some time between ${when(from)} and ${when(to)}. What shows it: ${what.join("; ")}.`.slice(0, 990);
+  function reportText(name2, member, from, to, what) {
+    return `ECHS: ${name2} (${member}) was on Bondage Club without ECHS some time between ${when(from)} and ${when(to)}. What shows it: ${what.join("; ")}.`.slice(0, 990);
   }
   function recipientsFor(choice, C = Player) {
     const out = [];
-    const add = (id, name) => {
+    const add = (id, name2) => {
       if (typeof id !== "number" || !(id > 0) || id === C?.MemberNumber || out.some((r) => r.id === id)) return;
-      out.push({ id, name: typeof name === "string" && name ? name.slice(0, 60) : `#${id}` });
+      out.push({ id, name: typeof name2 === "string" && name2 ? name2.slice(0, 60) : `#${id}` });
     };
     const own = C?.Ownership;
     let fullyOwned = false;
@@ -30433,12 +31770,12 @@ ${setAsText(set)}`;
   }
   function writeSeen(now = Date.now()) {
     if (!loggedIn()) return;
-    const look = lookOf(Player);
-    const seen4 = { at: now, ...look };
+    const look2 = lookOf(Player);
+    const seen5 = { at: now, ...look2 };
     try {
-      Player.ExtensionSettings[SEEN_KEY] = JSON.stringify(seen4);
+      Player.ExtensionSettings[SEEN_KEY] = JSON.stringify(seen5);
       ServerPlayerExtensionSettingsSync(SEEN_KEY);
-      lastWritten = look;
+      lastWritten = look2;
       lastWrittenAt = now;
     } catch (err) {
       warn("could not save the without-ECHS record:", err);
@@ -30470,8 +31807,8 @@ ${setAsText(set)}`;
     return found;
   }
   function report(choice, from, to, what) {
-    const name = displayNameOf(Player) || "You";
-    const text2 = reportText(name, Player.MemberNumber, from, to, what);
+    const name2 = displayNameOf(Player) || "You";
+    const text2 = reportText(name2, Player.MemberNumber, from, to, what);
     const who = recipientsFor(choice);
     log(`without-ECHS: ${what.join("; ")}; telling ${who.map((w) => w.id).join(", ") || "nobody"}`);
     const head2 = `ECHS noticed you were on Bondage Club without it (between ${when(from)} and ${when(to)}: ${what.join("; ")}).`;
@@ -30558,8 +31895,8 @@ ${setAsText(set)}`;
       if (now - lastAsked >= ONLINE_ASK_MS) askOnline(now);
     }
     if (getReportWithout() === "off") return;
-    const look = lookOf(Player);
-    if (!lastWritten || !sameLook(look, lastWritten) || now - lastWrittenAt >= SEEN_REFRESH_MS) writeSeen(now);
+    const look2 = lookOf(Player);
+    if (!lastWritten || !sameLook(look2, lastWritten) || now - lastWrittenAt >= SEEN_REFRESH_MS) writeSeen(now);
   }
   function onSettingChanged(choice) {
     if (choice === "off") clearSeen();
@@ -30639,8 +31976,8 @@ ${setAsText(set)}`;
     noteOwnOrgasm();
     return true;
   }
-  function isOwnOrgasmLine(data, me4) {
-    return data?.Type === "Activity" && typeof me4 === "number" && data.Sender === me4 && /^Orgasm\d$/.test(String(data.Content ?? ""));
+  function isOwnOrgasmLine(data, me5) {
+    return data?.Type === "Activity" && typeof me5 === "number" && data.Sender === me5 && /^Orgasm\d$/.test(String(data.Content ?? ""));
   }
   var SAME_ORGASM_MS, lastAt;
   var init_orgasm_seen = __esm({
@@ -30670,9 +32007,9 @@ ${setAsText(set)}`;
   function descriptorLines(descriptor) {
     MainCanvas.save();
     MainCanvas.font = font(LINE_SIZE);
-    const lines2 = wrapToWidth(descriptor, PANEL_WIDTH2 - 60);
+    const lines4 = wrapToWidth(descriptor, PANEL_WIDTH2 - 60);
     MainCanvas.restore();
-    return lines2;
+    return lines4;
   }
   function drawPrompt(hypnotistName2, remainingMs, descriptor, group = false) {
     DrawRect(PANEL_LEFT2, PANEL_TOP2, PANEL_WIDTH2, PANEL_HEIGHT2, "White");
@@ -30891,9 +32228,9 @@ ${setAsText(set)}`;
     DrawButton(SUB_HELP_LEFT, SUB_EXIT_TOP, SUB_EXIT_SIZE, SUB_EXIT_SIZE, "?", "White", "", "How this add-on works");
   }
   function drawAbsent(target) {
-    const name = displayNameOf(target) || "They";
-    DrawText(`Hypnosis Remote \u2014 ${name}`, MainCanvasWidth / 2, 170, "Black");
-    DrawText(`${name} doesn't appear to be running ECHS.`, MainCanvasWidth / 2, ABSENT_LINE_Y, "Black");
+    const name2 = displayNameOf(target) || "They";
+    DrawText(`Hypnosis Remote \u2014 ${name2}`, MainCanvasWidth / 2, 170, "Black");
+    DrawText(`${name2} doesn't appear to be running ECHS.`, MainCanvasWidth / 2, ABSENT_LINE_Y, "Black");
     DrawText("Nothing on this panel would reach them.", MainCanvasWidth / 2, ABSENT_LINE_Y + 55, "Gray");
     DrawButton(RETRY_LEFT, RETRY_TOP, RETRY_WIDTH, RETRY_HEIGHT, "Check again", "White", "", "Ask them again");
     DrawButton(SUB_EXIT_LEFT, SUB_EXIT_TOP, SUB_EXIT_SIZE, SUB_EXIT_SIZE, "", "White", "Icons/Exit.png", "Back");
@@ -30945,18 +32282,18 @@ ${setAsText(set)}`;
     return Math.max(1, Math.ceil(count / PLANTED_ROWS_PER_PAGE2));
   }
   function drawPlantedPage(target) {
-    const name = displayNameOf(target) || "them";
+    const name2 = displayNameOf(target) || "them";
     const note2 = plantedNote(target.MemberNumber);
     const triggers = note2?.triggers ?? [];
-    DrawText(`What you planted in ${name}`, MainCanvasWidth / 2, 170, "Black");
-    DrawText(plantedHeading(target.MemberNumber, name), MainCanvasWidth / 2, STATUS_LINE_Y, "Gray");
+    DrawText(`What you planted in ${name2}`, MainCanvasWidth / 2, 170, "Black");
+    DrawText(plantedHeading(target.MemberNumber, name2), MainCanvasWidth / 2, STATUS_LINE_Y, "Gray");
     const pages = plantedPageCount2(target);
     if (plantedPage2 >= pages) plantedPage2 = pages - 1;
-    const start = plantedPage2 * PLANTED_ROWS_PER_PAGE2;
+    const start2 = plantedPage2 * PLANTED_ROWS_PER_PAGE2;
     const numbers2 = compulsionNumbers(triggers);
-    triggers.slice(start, start + PLANTED_ROWS_PER_PAGE2).forEach((t, i) => {
+    triggers.slice(start2, start2 + PLANTED_ROWS_PER_PAGE2).forEach((t, i) => {
       const top = PLANTED_FIRST_ROW_Y + i * PLANTED_ROW_HEIGHT2;
-      drawLeftTextFit(`${start + i + 1}. ${plantedTitle(t, numbers2[start + i])}`, PLANTED_LEFT, top, PLANTED_TITLE_WIDTH, "Black");
+      drawLeftTextFit(`${start2 + i + 1}. ${plantedTitle(t, numbers2[start2 + i])}`, PLANTED_LEFT, top, PLANTED_TITLE_WIDTH, "Black");
       drawLeftTextFit(plantedState(t), PLANTED_LEFT + PLANTED_TITLE_WIDTH + 30, top, PLANTED_WIDTH - PLANTED_TITLE_WIDTH - 30, "#555");
       drawLeftTextFit(t.does.join("; "), PLANTED_LEFT + 40, top + 44, PLANTED_WIDTH - 40, "#555");
     });
@@ -31053,12 +32390,12 @@ ${setAsText(set)}`;
     modApi2.hookFunction(
       "InformationSheetRun",
       10,
-      ((_args, next) => {
+      ((args, next) => {
         if (activeTarget) {
           drawSubscreen(activeTarget);
           return;
         }
-        next([]);
+        next(args);
         const C = getViewedOtherCharacter();
         if (C && !sheetScreen()) {
           DrawButton(ICON_LEFT, ICON_TOP, ICON_SIZE2, ICON_SIZE2, SPIRAL_ICON ? "" : "H", "White", "", "ECHS Hypnosis Remote");
@@ -31077,7 +32414,7 @@ ${setAsText(set)}`;
     modApi2.hookFunction(
       "InformationSheetClick",
       10,
-      ((_args, next) => {
+      ((args, next) => {
         if (activeTarget) {
           clickSubscreen(activeTarget);
           return;
@@ -31087,18 +32424,18 @@ ${setAsText(set)}`;
           openRemoteFor(C);
           return;
         }
-        next([]);
+        next(args);
       })
     );
     modApi2.hookFunction(
       "InformationSheetExit",
       10,
-      ((_args, next) => {
+      ((args, next) => {
         if (activeTarget) {
           closeRemote();
           return;
         }
-        next([]);
+        next(args);
       })
     );
     if (typeof globalThis.InformationSheetLoad === "function") {
@@ -31197,17 +32534,17 @@ ${setAsText(set)}`;
     return stutter + (WORD_SPELLINGS[word] ?? word);
   }
   function phrasePattern(phrase, strict) {
-    const words2 = phrase.split(" ").filter(Boolean);
-    if (!words2.length) return null;
+    const words3 = phrase.split(" ").filter(Boolean);
+    if (!words3.length) return null;
     const parts = [];
-    for (let i = 0; i < words2.length; i++) {
-      const pair = words2[i + 1] !== void 0 ? PAIR_SPELLINGS[`${words2[i]} ${words2[i + 1]}`] : void 0;
+    for (let i = 0; i < words3.length; i++) {
+      const pair = words3[i + 1] !== void 0 ? PAIR_SPELLINGS[`${words3[i]} ${words3[i + 1]}`] : void 0;
       if (pair) {
-        parts.push(`(?:${words2[i][0]}-)*${pair}`);
+        parts.push(`(?:${words3[i][0]}-)*${pair}`);
         i++;
         continue;
       }
-      parts.push(wordPattern(words2[i]));
+      parts.push(wordPattern(words3[i]));
     }
     const body3 = parts.join("[^a-z]+");
     return strict ? `(?<![a-z])${body3}(?![a-z])` : body3;
@@ -31341,10 +32678,17 @@ ${setAsText(set)}`;
     statusText = text2;
     node.textContent = text2;
   }
+  function startStatusFor(node, tab2) {
+    const next = STARTS[tab2] ?? STATUS_START;
+    if (next === start) return;
+    const idle = statusText === start;
+    start = next;
+    if (idle) setStatus(node, start);
+  }
   function clearTypedStatus(node) {
     if (lastTyped === null || chatValue() !== "") return;
     lastTyped = null;
-    if (node) setStatus(node, STATUS_START);
+    if (node) setStatus(node, start);
   }
   function fillChat(text2) {
     const input = typeof document !== "undefined" ? document.getElementById("InputChat") : null;
@@ -31369,10 +32713,20 @@ ${setAsText(set)}`;
   function setLineCollector(fn) {
     collector = fn;
   }
-  function typeIt(status, text2, done) {
+  function addressed(text2, to) {
+    return getPopupWhisper() && to && !text2.startsWith("/") ? `/whisper ${to} ${text2}` : text2;
+  }
+  function switchWhisper(on2) {
+    setPopupWhisper(on2);
+    const now = chatValue();
+    if (lastTyped !== null && lastTo !== null && now === lastTyped) fillChat(addressed(spokenPart(now), lastTo));
+  }
+  function typeIt(status, text2, done, to) {
     const kept = collector?.(text2);
     if (kept != null) return setStatus(status, kept);
-    if (fillChat(text2)) setStatus(status, done);
+    const line = addressed(text2, to);
+    lastTo = to ?? null;
+    if (fillChat(line)) setStatus(status, line === text2 ? done : done.replace("Press Enter to say it to", "Press Enter to whisper it to"));
     else setStatus(status, "No chat box to type into. This works in a chat room.");
   }
   function foldHead(parent, open5, key2, title, opts = {}) {
@@ -31394,17 +32748,26 @@ ${setAsText(set)}`;
     fill(list);
     body3.appendChild(list);
   }
-  var redraw, STATUS_START, statusText, lastTyped, currentStatus, collector;
+  var redraw, STATUS_START, STARTS, start, statusText, lastTyped, currentStatus, collector, WHISPER_RE, spokenPart, lastTo;
   var init_popup_parts = __esm({
     "src/popup-parts.ts"() {
       "use strict";
+      init_storage();
       redraw = () => {
       };
       STATUS_START = "Click anything to type it into the chat box. Nothing is sent until you press Enter.";
+      STARTS = {
+        sets: "Rest the pointer on a button to see what it does.",
+        keys: "Some buttons type a command for you to send. Others work at once."
+      };
+      start = STATUS_START;
       statusText = STATUS_START;
       lastTyped = null;
       currentStatus = () => statusText;
       collector = null;
+      WHISPER_RE = /^\/whisper \d+ /;
+      spokenPart = (text2) => text2.replace(WHISPER_RE, "");
+      lastTo = null;
     }
   });
 
@@ -31413,22 +32776,26 @@ ${setAsText(set)}`;
     return VERSION_VIEWERS.includes(Player?.MemberNumber);
   }
   function roomOthers3() {
-    const me4 = typeof Player !== "undefined" ? Player?.MemberNumber : void 0;
-    return (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).filter((c) => c?.MemberNumber && c.MemberNumber !== me4);
+    const me5 = typeof Player !== "undefined" ? Player?.MemberNumber : void 0;
+    return (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).filter((c) => c?.MemberNumber && c.MemberNumber !== me5);
   }
   function induceTarget(c, pool) {
-    const name = shownName(c);
-    const lower = name.toLowerCase();
+    const name2 = shownName(c);
+    const lower = name2.toLowerCase();
     const hits = pool.filter((o) => [o?.Name, o?.Nickname].filter(Boolean).some((n) => n.toLowerCase() === lower));
-    const survives = name === name.trim().replace(/\s+/g, " ") && !/^\d+$/.test(name);
-    return hits.length === 1 && survives ? name : String(c.MemberNumber);
+    const survives = name2 === name2.trim().replace(/\s+/g, " ") && !/^\d+$/.test(name2);
+    return hits.length === 1 && survives ? name2 : String(c.MemberNumber);
+  }
+  function underTag(band) {
+    if (!band) return "under you";
+    return / under$/.test(band) ? `${band} you` : `under you, ${band}`;
   }
   function personStatus(memberNumber) {
     const v = getSessionView(memberNumber);
     if (!v) return "";
     switch (v.phase) {
       case "Hypnotized":
-        return "under you";
+        return underTag(v.depthBand);
       case "AttemptMade":
       case "InductionInProgress":
         return "induction under way";
@@ -31559,7 +32926,9 @@ ${setAsText(set)}`;
     if (held.length) renderHeld(body3, status, held);
     keysGroup(body3, "mine", "Your keyholders", (list) => {
       list.appendChild(el3("div", "echs-pop-hint", "A keyholder can change your ECHS settings while you're in a room together, even under Extreme, and can end your Extreme lock."));
-      list.appendChild(el3("div", "echs-pop-hint", LEVEL_HINT));
+      const levels = el3("div", "echs-pop-hint");
+      for (const line of LEVEL_HINTS) levels.appendChild(el3("div", "", line));
+      list.appendChild(levels);
       if (locked) list.appendChild(el3("div", "echs-pop-hint", why2));
       if (locker) list.appendChild(el3("div", "echs-pop-hint", `${locker.name} locked your settings: you can't change them, or take ${locker.name}'s keys back, until a full keyholder unlocks them. It ends on its own if ${locker.name} isn't in a room with you for 7 days.`));
       const give = (row, held2, command) => levelChips(row, "Give keys:", held2, "Nothing happens until you press Enter.", (level2) => typed(command(level2)), locked);
@@ -31995,7 +33364,7 @@ ${setAsText(set)}`;
       list.appendChild(tail);
     });
   }
-  var keysOpen, heldTabsShut, heldGroupsOpen, chosenHolder, keysAskedAt, KEYS_REASK_MS, END_EXTREME_ARM_MS, armed, awaiting, LEVEL_HINT;
+  var keysOpen, heldTabsShut, heldGroupsOpen, chosenHolder, keysAskedAt, KEYS_REASK_MS, END_EXTREME_ARM_MS, armed, awaiting, LEVEL_HINTS;
   var init_popup_keys = __esm({
     "src/popup-keys.ts"() {
       "use strict";
@@ -32022,7 +33391,7 @@ ${setAsText(set)}`;
       END_EXTREME_ARM_MS = 5e3;
       armed = { key: "", at: 0 };
       awaiting = null;
-      LEVEL_HINT = "minimal = only switch things off \xB7 moderate = also shape your trance \xB7 full = everything";
+      LEVEL_HINTS = ["minimal: only switch things off", "moderate: also shape your trance", "full: everything"];
     }
   });
 
@@ -32082,11 +33451,11 @@ ${setAsText(set)}`;
     return query2.toLowerCase().split(/\s+/).filter(Boolean);
   }
   function findSuggestions(cats, query2) {
-    const words2 = findWords(query2);
-    if (!words2.length) return [];
+    const words3 = findWords(query2);
+    if (!words3.length) return [];
     const has = (text2) => {
       const t = text2.toLowerCase();
-      return words2.every((w) => t.includes(w));
+      return words3.every((w) => t.includes(w));
     };
     const out = [];
     for (const cat of cats) {
@@ -32138,7 +33507,7 @@ ${setAsText(set)}`;
         // v1.19.2 (DW): carrying a suggestion past waking was typed-only until now.
         // Orders that end on their own (v1.68.0): "for" or "until" after any order.
         { cat: "trance", item: { id: "x-for", label: "kneel for 10 minutes (after any order: it ends when the time is up)", phrase: "kneel for 10 minutes", release: false, permission: "", alternates: ["you cannot speak for 5 minutes", "kneel for 10 minutes or until I say free"] } },
-        { cat: "trance", item: { id: "x-until", label: "kneel until I snap my fingers (after any order: it ends on the cue)", phrase: "kneel until I snap my fingers", release: false, permission: "", alternates: ["kneel until I say free", "you cannot speak until you orgasm", "kneel until anyone comes in", "kneel until I kiss your neck", "kneel until you strip", "kneel until Rei snaps their fingers"] } },
+        { cat: "trance", item: { id: "x-until", label: "kneel until I snap my fingers (after any order: it ends on the cue)", phrase: "kneel until I snap my fingers", release: false, permission: "", alternates: ["kneel until I say free", "you cannot speak until you orgasm", "kneel until anyone comes in", "kneel until I kiss your neck", "kneel until you strip", "kneel until Ivy snaps their fingers"] } },
         { cat: "trance", item: { id: "x-carry", label: "that will stay with you (the last suggestion lasts after they wake)", phrase: "that will stay with you", release: false, permission: "", alternates: ["you will keep that"] } },
         { cat: "trance", item: { id: "x-carry-all", label: "all of this will stay with you (everything from this trance)", phrase: "all of this will stay with you", release: false, permission: "", alternates: ["you will keep everything", "everything I told you stays"] } },
         { cat: "trance", item: { id: "x-carry-none", label: "nothing stays with you (take back what was going to stay)", phrase: "nothing stays with you", release: true, permission: "", alternates: ["that will not stay with you", "forget what I told you"] } },
@@ -32373,20 +33742,19 @@ ${setAsText(set)}`;
   }
   function finishingStart() {
     if (finishing === null) return null;
-    if ((chatValue() ?? "").trimEnd() !== finishing.trimEnd()) finishing = null;
+    if (spokenPart(chatValue() ?? "").trimEnd() !== finishing.trimEnd()) finishing = null;
     return finishing;
   }
   function startsCompulsion(text2, finish4) {
     return !!finish4 && /,\s*$/.test(text2);
   }
-  function typeStart(status, text2) {
+  function typeStart(status, text2, to) {
     const kept = collectForSet(text2);
     if (kept != null) return setStatus(status, kept);
-    if (!fillChat(text2)) {
-      setStatus(status, "No chat box to type into. This works in a chat room.");
-      return;
-    }
+    if (chatValue() === null) return setStatus(status, "No chat box to type into. This works in a chat room.");
+    typeIt(status, text2, "", to);
     finishing = text2;
+    finishingTo = to;
     setPopupTab("suggest");
     setStatus(status, "Typed the start. Now click what they will do: it is added to the line.");
   }
@@ -32430,12 +33798,12 @@ ${setAsText(set)}`;
     }
   }
   function autoSwitch() {
-    const me4 = subjectSide() !== null;
+    const me5 = subjectSide() !== null;
     const subs = popupSubjects().length;
-    if (me4 && !wasSubjectSide) tab = "me";
+    if (me5 && !wasSubjectSide) tab = "me";
     else if (subs > hadSubjects) tab = "suggest";
     if (!availableTabs().includes(tab)) tab = "people";
-    wasSubjectSide = me4;
+    wasSubjectSide = me5;
     hadSubjects = subs;
   }
   function availableTabs() {
@@ -32482,16 +33850,16 @@ ${setAsText(set)}`;
     if (side === "inducing") {
       const st = inductionStanding();
       const who = hypnotistName();
-      const lines2 = st?.phase === "AttemptFailed" ? [`${who}'s attempt missed (${st.attempts} of ${st.maxAttempts}).`, "If they try again, you meet it the way you chose."] : [`An induction with ${who} is under way.`];
+      const lines4 = st?.phase === "AttemptFailed" ? [`${who}'s attempt missed (${st.attempts} of ${st.maxAttempts}).`, "If they try again, you meet it the way you chose."] : [`An induction with ${who} is under way.`];
       const CHOICE = {
         agree: ["Agree", "Go along with it: easier for them"],
         ignore: ["Ignore", "Neither help nor resist"],
         fight: ["Fight", "Resist: harder for them"]
       };
-      if (!st || st.toy || !st.choice) return { lines: st?.toy ? [...lines2, "Toy mode: it takes you whatever you choose."] : lines2, buttons: [] };
-      lines2.push(`You chose ${CHOICE[st.choice][0]}. Change it:`);
+      if (!st || st.toy || !st.choice) return { lines: st?.toy ? [...lines4, "Toy mode: it takes you whatever you choose."] : lines4, buttons: [] };
+      lines4.push(`You chose ${CHOICE[st.choice][0]}. Change it:`);
       const others2 = Object.keys(CHOICE).filter((c) => c !== st.choice);
-      return { lines: lines2, buttons: others2.map((c) => b(CHOICE[c][0], c, CHOICE[c][1])) };
+      return { lines: lines4, buttons: others2.map((c) => b(CHOICE[c][0], c, CHOICE[c][1])) };
     }
     if (side === "under") {
       const out = [
@@ -32501,7 +33869,7 @@ ${setAsText(set)}`;
         b("Fight it", "fight", "Push back up, and fight going deeper"),
         b("Let it", "agree", "Stop resisting"),
         b("Drift", "ignore", "Neither help nor resist going deeper"),
-        b("What is on me", "effects", "List the effects on you now")
+        b("What is on me", "effects", "List everything on you now, hidden effects too")
       ];
       const ext = getPendingExtend();
       if (ext)
@@ -32511,9 +33879,9 @@ ${setAsText(set)}`;
           b("Wake now", "wake", "Let the trance end now")
         );
       else if (isRisingGently()) out.unshift(b("Wake now", "wake", "Stop drifting and wake now"));
-      const lines2 = [`You are under ${hypnotistName()}.`];
-      if (!extremeLocked()) lines2.push(`Depth: ${tierLabel(currentTier())}`);
-      return { lines: lines2, buttons: out };
+      const lines4 = [`You are under ${hypnotistName()}.`];
+      if (!extremeLocked()) lines4.push(`Depth: ${tierLabel(currentTier())}`);
+      return { lines: lines4, buttons: out, onYou: onYouNow(suggestCategories().flatMap((c) => c.items)) };
     }
     return { lines: ["Nobody has you under."], buttons: [] };
   }
@@ -32594,7 +33962,8 @@ ${setAsText(set)}`;
     if (bodyEl) renderBody();
   }
   function peopleKey() {
-    return `${groupMembers().join(",")}:${currentGroupName()}:${groupCalling()}|` + popupPeople().map((p) => `${p.id}:${p.name}:${p.status}:${p.version}`).join("|");
+    const sure = popupPeople().find((p) => sureOf(p.id))?.id ?? "";
+    return `${groupMembers().join(",")}:${currentGroupName()}:${groupCalling()}:${sure}|` + popupPeople().map((p) => `${p.id}:${p.name}:${p.status}:${p.version}`).join("|");
   }
   function setPopupOpen(value2) {
     open4 = value2;
@@ -32664,7 +34033,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.96.4"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.109.3"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -32737,6 +34106,7 @@ ${setAsText(set)}`;
     labelSafewordButton();
     const tabs = shownTabs();
     if (!tabs.some((t) => t.id === tab)) tab = "people";
+    startStatusFor(statusEl, tab);
     if (tabsEl) {
       tabsEl.textContent = "";
       for (const t of tabs) {
@@ -32758,6 +34128,15 @@ ${setAsText(set)}`;
     body3.textContent = "";
     const v = meView();
     for (const line of v.lines) body3.appendChild(el3("div", "echs-pop-hint", line));
+    const on2 = v.onYou;
+    if (on2 && (on2.labels.length || on2.hidden)) {
+      const now = el3("div", "echs-pop-buttons echs-pop-quick echs-pop-onnow");
+      now.appendChild(el3("span", "echs-pop-keys-label", "On you now:"));
+      if (!on2.labels.length) now.appendChild(el3("span", "echs-pop-hint", "nothing you know of"));
+      for (const label of on2.labels) now.appendChild(el3("span", "echs-pop-item echs-pop-tile", label));
+      body3.appendChild(now);
+      if (on2.hidden) body3.appendChild(el3("div", "echs-pop-hint", "There are hidden effects on you."));
+    }
     const row = el3("div", "echs-pop-buttons");
     for (const x of v.buttons) {
       const btn = el3("button", "echs-pop-chip", x.label);
@@ -32768,7 +34147,19 @@ ${setAsText(set)}`;
     }
     body3.appendChild(row);
     if (safewordIsOff()) body3.appendChild(el3("div", "echs-pop-hint", safewordOffShort()));
-    else body3.appendChild(chip("turn my safeword off\u2026", "Types /echs safewordoff. Two warnings follow; only your BC owner or a full keyholder can turn it back on.", () => typeIt(status, "/echs safewordoff", "Typed. Press Enter: two warnings follow before anything changes.")));
+  }
+  function whisperSwitch(body3, who, status) {
+    const on2 = getPopupWhisper();
+    const row = el3("div", "echs-pop-buttons");
+    const c = chip(`Whisper: ${on2 ? "on" : "off"}`, on2 ? "Lines are typed as whispers, so only they see them. Click to say them out loud." : "Lines are said out loud. Click to have them typed as whispers, so only they see them.", () => {
+      switchWhisper(!on2);
+      renderBody();
+      setStatus(status, on2 ? "Lines are said out loud again." : `Lines are typed as whispers now. Only ${who.name} will see them.`);
+    });
+    if (on2) c.className += " echs-pop-chip-on";
+    c.setAttribute?.("aria-pressed", String(on2));
+    row.appendChild(c);
+    body3.appendChild(row);
   }
   function renderSuggest(body3, status) {
     const typing = typeof document !== "undefined" && document.activeElement?.id === SUGGEST_FIND_ID;
@@ -32791,13 +34182,14 @@ ${setAsText(set)}`;
       }
       body3.appendChild(row);
     }
-    const start = picking ? null : finishingStart();
+    const start2 = picking ? null : finishingStart();
     const band = picking ? null : getSessionView(who.id)?.depthBand ?? null;
     if (band) body3.appendChild(el3("div", "echs-pop-desc echs-pop-depth", `${who.name} is ${band}.`));
-    if (!picking && !start) onNowRow(body3, who, status);
+    if (!picking) whisperSwitch(body3, who, status);
+    if (!picking && !start2) onNowRow(body3, who, status);
     if (picking) {
-    } else if (start) {
-      const banner = el3("div", "echs-pop-finish", `Finishing: "${start.trimEnd()} \u2026". Click what they will do and it is added to the line. Greyed lines can't go in a trigger.`);
+    } else if (start2) {
+      const banner = el3("div", "echs-pop-finish", `Finishing: "${start2.trimEnd()} \u2026". Click what they will do and it is added to the line. Greyed lines can't go in a trigger.`);
       body3.appendChild(banner);
       const row = el3("div", "echs-pop-buttons");
       row.appendChild(
@@ -32878,7 +34270,7 @@ ${setAsText(set)}`;
         const list = el3("div", "echs-pop-list");
         if (f.whole && f.cat.key === "touch") list.appendChild(touchPicker(who, status, gates));
         if (f.whole && f.cat.key === "clothes") list.appendChild(pickTarget() ? noItemsInSets() : itemPicker(who, status, gates));
-        for (const x of f.items) list.appendChild(suggestButton(x.item, who.name, status, gateOf(x.item, gates), x.alt));
+        for (const x of f.items) list.appendChild(suggestButton(x.item, who, status, gateOf(x.item, gates), x.alt));
         body3.appendChild(list);
       }
       return;
@@ -32889,8 +34281,8 @@ ${setAsText(set)}`;
       const list = el3("div", "echs-pop-list");
       if (cat.key === "touch") list.appendChild(touchPicker(who, status, gates));
       if (cat.key === "clothes") list.appendChild(pickTarget() ? noItemsInSets() : itemPicker(who, status, gates));
-      if (TILE_GROUPS.has(cat.key)) list.appendChild(suggestTiles(cat.items, who.name, status, gates));
-      else for (const it of cat.items) list.appendChild(suggestButton(it, who.name, status, gateOf(it, gates)));
+      if (TILE_GROUPS.has(cat.key)) list.appendChild(suggestTiles(cat.items, who, status, gates));
+      else for (const it of cat.items) list.appendChild(suggestButton(it, who, status, gateOf(it, gates)));
       body3.appendChild(list);
     }
   }
@@ -32956,22 +34348,22 @@ ${setAsText(set)}`;
     const onSelf = target.kind === "self";
     const gate4 = gateOf({ id: "x-picker", label: "", phrase: "", release: false, permission: pickPhantom ? "arousalControl" : "compelActivity", alternates: [] }, gates);
     const othersOff = !pickPhantom && target.kind === "other" && gates !== null && !gates.ok.includes("compelTouchOthers") && !gates.deeper.includes("compelTouchOthers");
-    const start = finishingStart();
+    const start2 = finishingStart();
     for (const a of TOUCH_AREAS) {
       const line = touchLine(verb, target, a.word, pickPhantom);
       if (!line) continue;
       const bcOff = !pickPhantom && !areaAllowed(verbActivity(verb, a.word, onSelf), a.zones, onSelf);
-      const inTrigger = start && !onSelf ? "A trigger can't aim at a person yet, only at them." : null;
+      const inTrigger = start2 && !onSelf ? "A trigger can't aim at a person yet, only at them." : null;
       const off2 = bcOff || gate4 === "off" || othersOff || !!inTrigger;
-      const text2 = start && !inTrigger ? `${start}${line}` : suggestionText(subject.name, line);
+      const text2 = start2 && !inTrigger ? `${start2}${line}` : suggestionText(subject.name, line);
       const tip = inTrigger ?? (bcOff ? `BC doesn't allow "${verb.word}" there. ${text2}` : text2);
       const done = bcOff ? `Typed, but BC doesn't allow "${verb.word}" on the ${a.word}. It won't land.` : gate4 === "off" || othersOff ? `Typed, but ${subject.name} hasn't allowed this. It won't land.` : gate4 === "deeper" ? `Typed, but ${subject.name} isn't deep enough for this yet.` : `Typed. Press Enter to say it to ${subject.name}.`;
       areaRow.appendChild(
         chip(a.word, tip, () => {
           if (inTrigger) return setStatus(status, `Not added. ${inTrigger}`);
-          if (!start || finishingStart() !== start) return typeIt(status, suggestionText(subject.name, line), done);
+          if (!start2 || finishingStart() !== start2) return typeIt(status, suggestionText(subject.name, line), done, subject.id);
           finishing = null;
-          typeIt(status, text2, 'Added. Press Enter, then "remember trigger" (Triggers tab) keeps it.');
+          typeIt(status, text2, 'Added. Press Enter, then "remember trigger" (Triggers tab) keeps it.', finishingTo);
           renderBody();
         }, off2)
       );
@@ -33062,18 +34454,19 @@ ${setAsText(set)}`;
     go.appendChild(
       chip("type it", suggestionText(subject.name, line), () => {
         const id = pickActionId(itemSlot, itemAsset, itemChosen, choices);
-        const start = finishingStart();
-        if (start) {
+        const start2 = finishingStart();
+        if (start2) {
           if (!versionAtLeast(peerFor(subject.id)?.version, PICK_IN_COMPULSION_VERSION)) {
             return setStatus(status, `Not added. ${subject.name}'s ECHS is too old for a picked item in a compulsion (needs v${PICK_IN_COMPULSION_VERSION}). Plant it with "your trigger word is \u2026" instead.`);
           }
-          const added2 = `${start}${line}`;
+          const added2 = `${start2}${line}`;
           setPendingPick(added2, id, subject.id, Date.now(), true);
           finishing = null;
           typeIt(
             status,
             added2,
-            `${gate4 === "deeper" ? `Added, but ${subject.name} isn't deep enough for this yet. ` : "Added. "}Press Enter: ${subject.name}'s ECHS gets the exact item with the line. Then "remember trigger" (Triggers tab) keeps it.`
+            `${gate4 === "deeper" ? `Added, but ${subject.name} isn't deep enough for this yet. ` : "Added. "}Press Enter: ${subject.name}'s ECHS gets the exact item with the line. Then "remember trigger" (Triggers tab) keeps it.`,
+            finishingTo
           );
           renderBody();
           return;
@@ -33083,19 +34476,20 @@ ${setAsText(set)}`;
         typeIt(
           status,
           text2,
-          gate4 === "off" ? `Typed, but ${subject.name} hasn't allowed illusions. It won't land.` : gate4 === "who" ? `Typed, but ${notForYou(subject.name)} It won't land.` : gate4 === "deeper" ? `Typed, but ${subject.name} isn't deep enough for this yet.` : `Typed. Press Enter: ${subject.name}'s ECHS gets the exact item and options as it's said.`
+          gate4 === "off" ? `Typed, but ${subject.name} hasn't allowed illusions. It won't land.` : gate4 === "who" ? `Typed, but ${notForYou(subject.name)} It won't land.` : gate4 === "deeper" ? `Typed, but ${subject.name} isn't deep enough for this yet.` : `Typed. Press Enter: ${subject.name}'s ECHS gets the exact item and options as it's said.`,
+          subject.id
         );
       }, gate4 === "off")
     );
     return box;
   }
-  function notForYou(name) {
-    return `${name}'s "Lasting effects are for" setting doesn't include you.`;
+  function notForYou(name2) {
+    return `${name2}'s "Lasting effects are for" setting doesn't include you.`;
   }
-  function suggestButton(it, name, status, gate4, alt2) {
+  function suggestButton(it, who, status, gate4, alt2) {
     const wrap = el3("div", `echs-pop-sug${gate4 === "off" || gate4 === "who" ? " echs-pop-off" : gate4 === "deeper" ? " echs-pop-deeper" : ""}`);
     const row = el3("div", "echs-pop-row");
-    const say3 = makeSay(it, name, status, gate4);
+    const say3 = makeSay(it, who, status, gate4);
     const main = say3(it.phrase, `${it.release ? "\u21BA " : ""}${it.label}`, `echs-pop-item echs-pop-say${it.release ? " echs-pop-release" : ""}`);
     row.appendChild(main);
     row.appendChild(pinButton(it, it.phrase));
@@ -33107,9 +34501,10 @@ ${setAsText(set)}`;
     }
     const isOpen = altOpen.has(it.id);
     if (it.alternates.length) {
-      const more = el3("button", "echs-pop-more", isOpen ? "\u2212" : `+${it.alternates.length}`);
+      const count = it.alternates.length;
+      const more = el3("button", "echs-pop-more echs-pop-other", isOpen ? "\u25B4" : "\u25BE");
       more.type = "button";
-      more.title = isOpen ? "Hide the other wordings" : "Other ways to say it";
+      more.title = isOpen ? "Hide the other wordings" : count === 1 ? "1 other way to say it" : `${count} other ways to say it`;
       more.addEventListener("click", () => {
         if (altOpen.has(it.id)) altOpen.delete(it.id);
         else altOpen.add(it.id);
@@ -33140,12 +34535,12 @@ ${setAsText(set)}`;
     });
     return b;
   }
-  function suggestTiles(items, name, status, gates) {
+  function suggestTiles(items, who, status, gates) {
     const grid = el3("div", "echs-pop-tiles");
     for (const it of items) {
       const gate4 = gateOf(it, gates);
       const cls = `echs-pop-item echs-pop-say echs-pop-tile${it.release ? " echs-pop-release" : ""}${gate4 === "off" || gate4 === "who" ? " echs-pop-off" : gate4 === "deeper" ? " echs-pop-tile-deeper" : ""}`;
-      const b = makeSay(it, name, status, gate4)(it.phrase, `${it.release ? "\u21BA " : ""}${it.label}`, cls);
+      const b = makeSay(it, who, status, gate4)(it.phrase, `${it.release ? "\u21BA " : ""}${it.label}`, cls);
       if (it.alternates.length) b.title += `
 Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
       if (gate4 === "deeper") b.title = `Needs ${name} deeper. ${b.title}`;
@@ -33167,7 +34562,7 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
         row.appendChild(plain);
         continue;
       }
-      const b = makeSay(c.release, who.name, status, "ok")(c.phrase, `\u21BA ${c.label}`, "echs-pop-item echs-pop-say echs-pop-tile echs-pop-release");
+      const b = makeSay(c.release, who, status, "ok")(c.phrase, `\u21BA ${c.label}`, "echs-pop-item echs-pop-say echs-pop-tile echs-pop-release");
       b.title = `Click to type the release: "${c.phrase}"`;
       row.appendChild(b);
     }
@@ -33178,16 +34573,16 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
     const pins = getPopupPins().filter((p) => byId.has(p.id));
     const recent = getPopupRecent().filter((r) => byId.has(r.id));
     if (!pins.length && !recent.length) return;
-    const strip = (label, lines2, pinned) => {
-      if (!lines2.length) return;
+    const strip = (label, lines4, pinned) => {
+      if (!lines4.length) return;
       const row = el3("div", "echs-pop-buttons echs-pop-quick");
       row.appendChild(el3("span", "echs-pop-keys-label", label));
-      for (const q of lines2) {
+      for (const q of lines4) {
         const it = byId.get(q.id);
         const gate4 = gateOf(it, gates);
         const text2 = q.phrase === it.phrase ? it.label : q.phrase;
         const cls = `echs-pop-item echs-pop-say echs-pop-tile${it.release ? " echs-pop-release" : ""}${gate4 === "off" || gate4 === "who" ? " echs-pop-off" : gate4 === "deeper" ? " echs-pop-tile-deeper" : ""}`;
-        row.appendChild(makeSay(it, who.name, status, gate4)(q.phrase, `${it.release ? "\u21BA " : ""}${text2}`, cls));
+        row.appendChild(makeSay(it, who, status, gate4)(q.phrase, `${it.release ? "\u21BA " : ""}${text2}`, cls));
         if (pinned || !getPopupPins().some((p) => p.id === q.id && p.phrase === q.phrase)) row.appendChild(pinButton(it, q.phrase));
       }
       body3.appendChild(row);
@@ -33195,13 +34590,14 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
     strip("Pinned:", pins, true);
     strip("Recent:", recent.filter((r) => !pins.some((p) => p.id === r.id && p.phrase === r.phrase)), false);
   }
-  function makeSay(it, name, status, gate4) {
-    const done = gate4 === "off" ? `Typed, but ${name} hasn't allowed this. It won't land.` : gate4 === "who" ? `Typed, but ${notForYou(name)} It won't land.` : gate4 === "deeper" ? `Typed, but ${name} isn't deep enough for this yet. Take them deeper first.` : `Typed. Press Enter to say it to ${name}.`;
-    const why2 = gate4 === "off" ? `${name} hasn't allowed this. ` : gate4 === "who" ? `${notForYou(name)} ` : gate4 === "deeper" ? `Needs ${name} deeper. ` : "";
-    const start = pickTarget() ? null : finishingStart();
+  function makeSay(it, who, status, gate4) {
+    const { id, name: name2 } = who;
+    const done = gate4 === "off" ? `Typed, but ${name2} hasn't allowed this. It won't land.` : gate4 === "who" ? `Typed, but ${notForYou(name2)} It won't land.` : gate4 === "deeper" ? `Typed, but ${name2} isn't deep enough for this yet. Take them deeper first.` : `Typed. Press Enter to say it to ${name2}.`;
+    const why2 = gate4 === "off" ? `${name2} hasn't allowed this. ` : gate4 === "who" ? `${notForYou(name2)} ` : gate4 === "deeper" ? `Needs ${name2} deeper. ` : "";
+    const start2 = pickTarget() ? null : finishingStart();
     const say3 = (phrase, label, cls) => {
-      const refused = start || pickTarget() ? notInTrigger(it, phrase) : null;
-      const text2 = start ? `${start}${phrase}` : suggestionText(name, phrase);
+      const refused = start2 || pickTarget() ? notInTrigger(it, phrase) : null;
+      const text2 = start2 ? `${start2}${phrase}` : suggestionText(name2, phrase);
       const b = el3("button", `${cls}${refused ? " echs-pop-off" : ""}`, label);
       b.type = "button";
       b.title = refused ? `${refused} ${phrase}` : `${why2}${text2}`;
@@ -33209,17 +34605,18 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
         if (refused) return setStatus(status, `Not added. ${refused}`);
         const picking = !!pickTarget();
         if (!picking) notePopupRecent({ id: it.id, phrase });
-        if (!start) {
-          typeIt(status, text2, done);
+        if (!start2) {
+          typeIt(status, text2, done, id);
           if (!picking) renderBody();
           return;
         }
-        if (finishingStart() !== start) return typeIt(status, suggestionText(name, phrase), done);
+        if (finishingStart() !== start2) return typeIt(status, suggestionText(name2, phrase), done, id);
         finishing = null;
         typeIt(
           status,
           text2,
-          `${gate4 === "off" ? `Added, but ${name} hasn't allowed this. It won't land. ` : gate4 === "who" ? `Added, but ${notForYou(name)} It won't land. ` : gate4 === "deeper" ? `Added, but ${name} isn't deep enough for this yet. ` : "Added. "}Press Enter, add any more lines or options, then "remember trigger" (Triggers tab) keeps it.`
+          `${gate4 === "off" ? `Added, but ${name2} hasn't allowed this. It won't land. ` : gate4 === "who" ? `Added, but ${notForYou(name2)} It won't land. ` : gate4 === "deeper" ? `Added, but ${name2} isn't deep enough for this yet. ` : "Added. "}Press Enter, add any more lines or options, then "remember trigger" (Triggers tab) keeps it.`,
+          finishingTo
         );
         renderBody();
       });
@@ -33252,14 +34649,15 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
   function triggerGroup(body3, key2, title, fill) {
     foldGroup(body3, triggerOpen, key2, title, fill);
   }
-  function triggerLineButton(line, name, status) {
-    const text2 = suggestionText(name, line.phrase);
+  function triggerLineButton(line, who, status) {
+    const { id, name: name2 } = who;
+    const text2 = suggestionText(name2, line.phrase);
     const b = el3("button", `echs-pop-item echs-pop-say${line.release ? " echs-pop-release" : ""}`, `${line.release ? "\u21BA " : ""}${line.label}`);
     b.type = "button";
     b.title = text2;
     b.addEventListener("click", () => {
-      if (startsCompulsion(text2, line.finish)) return typeStart(status, text2);
-      typeIt(status, text2, line.finish ? `Typed. Finish it (${line.finish}), then press Enter.` : `Typed. Press Enter to say it to ${name}.`);
+      if (startsCompulsion(text2, line.finish)) return typeStart(status, text2, id);
+      typeIt(status, text2, line.finish ? `Typed. Finish it (${line.finish}), then press Enter.` : `Typed. Press Enter to say it to ${name2}.`, id);
     });
     return b;
   }
@@ -33313,8 +34711,8 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
     return !!word && !!notes2[r.subject]?.triggers.some((t) => t.word.toLowerCase() === word);
   }
   function pickBanner(body3, status) {
-    const name = setEdit?.name.trim() || "the new set";
-    body3.appendChild(el3("div", "echs-pop-finish", `Adding to "${name}": a click adds the line to the set, not to the chat. Greyed lines can't go in a set.`));
+    const name2 = setEdit?.name.trim() || "the new set";
+    body3.appendChild(el3("div", "echs-pop-finish", `Adding to "${name2}": a click adds the line to the set, not to the chat. Greyed lines can't go in a set.`));
     const row = el3("div", "echs-pop-buttons");
     row.appendChild(chip("back to the set", "See the lines and save it (Sets tab)", () => setPopupTab("sets")));
     row.appendChild(chip("stop adding", "Clicks type into the chat again", () => {
@@ -33327,17 +34725,20 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
   function noItemsInSets() {
     return el3("div", "echs-pop-hint", "The bondage picker can't go in a set: it sends the item itself. Clothing lines below can.");
   }
+  function routineWouldKeep(notes2) {
+    return notes2.some((n) => !n.ok && /^(?:no trigger started|not something a trigger holds), left out/.test(n.text)) ? el3("div", "echs-pop-hint", "A routine keeps those lines too: suggestions, triggers and talk together, in order.") : null;
+  }
   function renderSetEditor(list, status) {
     const edit = setEdit;
     list.appendChild(el3("div", "echs-pop-hint", edit.routine ? ROUTINE_EDIT_HINT : SET_EDIT_HINT));
-    const name = el3("input", "echs-pop-select");
-    name.type = "text";
-    name.placeholder = "set name";
-    name.maxLength = 40;
-    name.size = 20;
-    name.value = edit.name;
-    name.addEventListener("input", () => edit.name = name.value);
-    list.appendChild(name);
+    const name2 = el3("input", "echs-pop-select");
+    name2.type = "text";
+    name2.placeholder = "set name";
+    name2.maxLength = 40;
+    name2.size = 20;
+    name2.value = edit.name;
+    name2.addEventListener("input", () => edit.name = name2.value);
+    list.appendChild(name2);
     const box = el3("textarea", "echs-pop-select");
     box.rows = 12;
     box.style.width = "100%";
@@ -33358,11 +34759,13 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
       const read2 = readSetText(edit.text);
       notes2.appendChild(el3("div", "echs-pop-desc", `${plural(read2.triggers.length, "trigger")} so far (up to ${MAX_SET_TRIGGERS}).`));
       for (const n of read2.notes) notes2.appendChild(el3("div", n.ok ? "echs-pop-hint" : "echs-pop-desc", `${n.ok ? "\u2713" : "\u2717"} ${n.text}`));
+      const more = routineWouldKeep(read2.notes);
+      if (more) notes2.appendChild(more);
     };
     box.addEventListener("input", () => {
       const pasted = splitImported(box.value);
       if (pasted.name) {
-        edit.name = name.value = pasted.name;
+        edit.name = name2.value = pasted.name;
         box.value = pasted.text;
         if (!!pasted.routine !== edit.routine) {
           edit.routine = !!pasted.routine;
@@ -33439,6 +34842,8 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
       if (rec) {
         list.appendChild(el3("div", "echs-pop-hint", `Recording from what you plant in ${rec.subjectName}. Plant triggers the usual way, each ending with "remember trigger". Up to ${MAX_SET_TRIGGERS}. ${rec.kept.length} kept so far${rec.open ? `, ${rec.open.label} open` : ""}.`));
         for (const n of rec.notes) list.appendChild(el3("div", "echs-pop-desc", `${n.ok ? "\u2713" : "\u2717"} ${n.text}`));
+        const more = routineWouldKeep(rec.notes);
+        if (more) list.appendChild(more);
         const chips = el3("div", "echs-pop-buttons");
         chips.appendChild(chip("stop and save", "Keep the finished triggers as the set", () => setStatus(status, stopSetRecording())));
         chips.appendChild(chip("cancel", "Throw this recording away", () => {
@@ -33557,18 +34962,26 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
         }
       }
       const rowRec = el3("div", "echs-pop-buttons");
-      const name = el3("input", "echs-pop-select");
-      name.type = "text";
-      name.placeholder = "new set name";
-      name.maxLength = 40;
-      name.size = 14;
-      name.value = setNameDraft;
-      name.addEventListener("input", () => setNameDraft = name.value);
-      rowRec.appendChild(name);
-      rowRec.appendChild(chip(setKindRoutine ? "kind: routine" : "kind: triggers", "What record and write make: a set of triggers, or a routine (a stretch of a session, said in order)", () => {
-        setKindRoutine = !setKindRoutine;
-        renderBody();
-      }));
+      const name2 = el3("input", "echs-pop-select");
+      name2.type = "text";
+      name2.placeholder = setKindRoutine ? "new routine name" : "new set name";
+      name2.maxLength = 40;
+      name2.size = 14;
+      name2.value = setNameDraft;
+      name2.addEventListener("input", () => setNameDraft = name2.value);
+      const rowKind = el3("div", "echs-pop-buttons");
+      rowKind.appendChild(el3("div", "echs-pop-desc", "Make a new"));
+      for (const routine of [false, true]) {
+        const c = chip(routine ? "routine" : "set of triggers", routine ? ROUTINE_KIND_HINT : SET_KIND_HINT, () => {
+          setKindRoutine = routine;
+          renderBody();
+        });
+        if (setKindRoutine === routine) c.className += " echs-pop-chip-on";
+        rowKind.appendChild(c);
+      }
+      list.appendChild(rowKind);
+      list.appendChild(el3("div", "echs-pop-hint", setKindRoutine ? ROUTINE_KIND_HINT : SET_KIND_HINT));
+      rowRec.appendChild(name2);
       rowRec.appendChild(
         chip(who ? `record from ${who.name}` : "record", who ? setKindRoutine ? `Record what you say to ${who.name} as a routine` : `Record the triggers you plant in ${who.name}` : "Put someone under first.", () => {
           if (!who) return setStatus(status, `Put someone under first: a ${setKindRoutine ? "routine" : "set"} is recorded from what you say to them.`);
@@ -33656,12 +35069,13 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
     if (who) {
       if (picking) pickBanner(body3, status);
       else body3.appendChild(el3("div", "echs-pop-hint", `Planting in ${who.name}. Needs a Deep trance, and to be someone their "Lasting effects are for" setting lets in.`));
+      if (!picking) whisperSwitch(body3, who, status);
       for (const g of PLANT_GROUPS)
         triggerGroup(body3, g.key, g.title, (list) => {
           if (g.hint) list.appendChild(el3("div", "echs-pop-hint", g.hint));
           for (const line of g.lines) {
             if (!line.choices) {
-              list.appendChild(triggerLineButton(line, who.name, status));
+              list.appendChild(triggerLineButton(line, who, status));
               continue;
             }
             const key2 = `choices-${g.key}-${line.id}`;
@@ -33683,7 +35097,7 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
                 chip(
                   choice.label,
                   text2,
-                  () => startsCompulsion(text2, line.finish) ? typeStart(status, text2) : typeIt(status, text2, `Typed. Finish it (${line.finish}), then press Enter.`)
+                  () => startsCompulsion(text2, line.finish) ? typeStart(status, text2, who.id) : typeIt(status, text2, `Typed. Finish it (${line.finish}), then press Enter.`, who.id)
                 )
               );
             }
@@ -33738,14 +35152,14 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
             const chips = el3("div", "echs-pop-buttons");
             for (const line of plantedLines(t.word)) {
               const text2 = suggestionText(p.name, line.phrase);
-              chips.appendChild(chip(line.label, text2, () => typeIt(status, text2, `Typed. Press Enter to say it to ${p.name}.`)));
+              chips.appendChild(chip(line.label, text2, () => typeIt(status, text2, `Typed. Press Enter to say it to ${p.name}.`, p.id)));
             }
             row.appendChild(chips);
           } else {
             const chips = el3("div", "echs-pop-buttons");
             for (const line of compulsionLines(numbers2[i])) {
               const text2 = suggestionText(p.name, line.phrase);
-              chips.appendChild(chip(line.label, text2, () => typeIt(status, text2, `Typed. Press Enter to say it to ${p.name}.`)));
+              chips.appendChild(chip(line.label, text2, () => typeIt(status, text2, `Typed. Press Enter to say it to ${p.name}.`, p.id)));
             }
             row.appendChild(chips);
           }
@@ -33757,12 +35171,12 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
           const chips = el3("div", "echs-pop-buttons");
           for (const line of COMPULSION_LINES) {
             const text2 = suggestionText(p.name, line.phrase);
-            chips.appendChild(chip(line.label, text2, () => typeIt(status, text2, `Typed. Press Enter to say it to ${p.name}.`)));
+            chips.appendChild(chip(line.label, text2, () => typeIt(status, text2, `Typed. Press Enter to say it to ${p.name}.`, p.id)));
           }
           row.appendChild(chips);
           list.appendChild(row);
         }
-        if (entries.length) list.appendChild(triggerLineButton(FORGET_ALL, p.name, status));
+        if (entries.length) list.appendChild(triggerLineButton(FORGET_ALL, p, status));
       });
     }
     for (const p of foundPeople()) {
@@ -33782,7 +35196,7 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
         }
         const text2 = suggestionText(p.name, PROBE_LINE);
         const chips = el3("div", "echs-pop-buttons");
-        chips.appendChild(chip("Ask what is planted", text2, () => typeIt(status, text2, `Typed. Press Enter to ask ${p.name}.`)));
+        chips.appendChild(chip("Ask what is planted", text2, () => typeIt(status, text2, `Typed. Press Enter to ask ${p.name}.`, p.id)));
         list.appendChild(chips);
       });
     }
@@ -33794,18 +35208,45 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
       body3.appendChild(el3("div", "echs-pop-empty", "Nobody else here is running ECHS, or those who are have chosen not to be shown."));
       return;
     }
-    body3.appendChild(el3("div", "echs-pop-hint", "Click someone to type an induction for them. They decide, on their own screen, how to respond."));
+    body3.appendChild(el3("div", "echs-pop-hint", popupSubjects().length ? "Click someone to type an induction for them, or to see suggestions if they are under you. They decide, on their own screen, how to respond." : "Click someone to type an induction for them. They decide, on their own screen, how to respond."));
     renderGroup(body3, status, people);
     for (const p of people) {
       const item2 = el3("button", "echs-pop-item");
       item2.type = "button";
-      item2.title = p.text;
+      const under = getSessionView(p.id)?.phase === "Hypnotized";
+      item2.title = under ? `Suggestions for ${p.name}` : p.text;
       const line = el3("div", "echs-pop-person", p.name);
       if (p.status) line.appendChild(el3("span", "echs-pop-state", p.status));
       if (p.version) line.appendChild(el3("span", "echs-pop-peer-ver", `v${p.version}`));
       item2.appendChild(line);
-      item2.addEventListener("click", () => typeIt(status, p.text, `Typed. Press Enter to start the induction on ${p.name}.`));
-      body3.appendChild(item2);
+      if (!under) {
+        item2.addEventListener("click", () => typeIt(status, p.text, `Typed. Press Enter to start the induction on ${p.name}.`));
+        body3.appendChild(item2);
+        continue;
+      }
+      const suggest = () => {
+        chosenSubject = p.id;
+        setPopupTab("suggest");
+      };
+      item2.addEventListener("click", suggest);
+      const row = el3("div", "echs-pop-row echs-pop-under");
+      row.appendChild(item2);
+      row.appendChild(chip("suggest", `Suggestions for ${p.name}`, suggest));
+      const sure = sureOf(p.id);
+      const sw = chip(sure ? "Sure?" : "safeword", `Release ${p.name} only: their trance, effects and the restraints from it. Click twice.`, () => {
+        if (!sureOf(p.id)) {
+          peopleSure = { id: p.id, at: Date.now() };
+          setStatus(status, `Click again within 5 seconds to release ${p.name} only.`);
+        } else {
+          peopleSure = { id: 0, at: 0 };
+          requestSafewordFor(p.id);
+          setStatus(status, `Safeword sent for ${p.name}: their trance, effects and the restraints from it are released.`);
+        }
+        renderBody();
+      });
+      sw.className += sure ? " echs-pop-sw echs-pop-sure" : " echs-pop-sw";
+      row.appendChild(sw);
+      body3.appendChild(row);
     }
   }
   function renderGroup(body3, status, people) {
@@ -33821,9 +35262,9 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
       body3.appendChild(all);
       return;
     }
-    const name = currentGroupName();
+    const name2 = currentGroupName();
     const named = (id) => people.find((p) => p.id === id)?.name ?? `#${id}`;
-    body3.appendChild(el3("div", "echs-pop-hint", `Your group${name ? ` ("${name}")` : ""}: ${members2.map(named).join(", ")}. Speak to them all with "${name || "everyone"}, \u2026"; their own names still reach one.`));
+    body3.appendChild(el3("div", "echs-pop-hint", `Your group${name2 ? ` ("${name2}")` : ""}: ${members2.map(named).join(", ")}. Speak to them all with "${name2 || "everyone"}, \u2026"; their own names still reach one.`));
     const chips = el3("div", "echs-pop-buttons");
     chips.appendChild(chip("name the group\u2026", 'Types /echs group name; add the name and press Enter. After that only the name reaches the group, not "everyone".', () => typeIt(status, "/echs group name ", "Typed. Add the name, then press Enter.")));
     chips.appendChild(chip("dismiss the group", "Types /echs group disband. Nobody wakes: each stays under you, one-on-one.", () => typeIt(status, "/echs group disband", "Typed. Press Enter: the group ends, and everyone stays under you one-on-one.")));
@@ -33837,9 +35278,53 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
     body3.appendChild(chips);
   }
   function renderCommands(body3, status) {
+    const typing = document.activeElement?.id === COMMANDS_FIND_ID;
     body3.textContent = "";
-    for (const g of popupGroups(isTestingMode())) {
-      if (!foldHead(body3, expanded, g.group, g.title, { redraw: () => renderCommands(body3, status) })) continue;
+    const findRow = el3("div", "echs-pop-buttons");
+    findRow.appendChild(el3("span", "echs-pop-keys-label", "Find:"));
+    const box = el3("input", "echs-pop-select echs-pop-find");
+    box.type = "text";
+    box.id = COMMANDS_FIND_ID;
+    box.placeholder = "trust, trigger, export...";
+    box.value = commandsFind;
+    findRow.appendChild(box);
+    const lists = el3("div", "");
+    const clear = el3("button", "echs-pop-more", "\xD7");
+    clear.type = "button";
+    clear.title = "Clear the search";
+    clear.addEventListener("click", () => {
+      box.value = commandsFind = "";
+      fillCommands(lists, status);
+      box.focus?.();
+    });
+    findRow.appendChild(clear);
+    box.addEventListener("input", () => {
+      commandsFind = box.value;
+      fillCommands(lists, status);
+    });
+    body3.appendChild(findRow);
+    body3.appendChild(lists);
+    fillCommands(lists, status);
+    if (typing) {
+      box.focus?.();
+      box.setSelectionRange?.(box.value.length, box.value.length);
+    }
+  }
+  function fillCommands(body3, status) {
+    body3.textContent = "";
+    const words3 = findWords(commandsFind);
+    const matches2 = (c) => {
+      const text2 = `/echs ${c.tag} ${c.args} ${c.description}`.toLowerCase();
+      return words3.every((w) => text2.includes(w));
+    };
+    const groups = popupGroups(isTestingMode()).map((g) => ({ ...g, commands: g.commands.filter(matches2) })).filter((g) => g.commands.length);
+    if (words3.length) {
+      const count = groups.reduce((n, g) => n + g.commands.length, 0);
+      body3.appendChild(el3("div", "echs-pop-hint", count ? `${plural(count, "command")} ${count === 1 ? "matches" : "match"}` : `Nothing matches "${commandsFind.trim()}".`));
+    }
+    for (const g of groups) {
+      if (words3.length) body3.appendChild(el3("div", "echs-pop-person", `${g.title} (${g.commands.length})`));
+      else if (!foldHead(body3, expanded, g.group, g.title, { redraw: () => fillCommands(body3, status) })) continue;
       const list = el3("div", "echs-pop-list");
       for (const c of g.commands) {
         const item2 = el3("button", "echs-pop-item");
@@ -33873,7 +35358,7 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
     }, TICK_MS);
     popupTick();
   }
-  var POPUP_ID, LAUNCHER_ID, STYLE_ID2, TICK_MS, DRAG_SLOP, LAUNCHER_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT, KEEP_VISIBLE, MIN_WIDTH, MIN_HEIGHT, SIZE_SAVE_MS, GROUP_ORDER, GROUP_TITLES, open4, timer, expanded, tab, suggestOpen, altOpen, SUGGEST_FIND_ID, suggestFind, onlyLands, findShut, chosenSubject, pickWho, pickPhantom, pickVerb, itemSlot, itemAsset, itemFilter, itemChosen, wasSubjectSide, hadSubjects, drawnTab, bodyEl, statusEl, tabsEl, shownKey, finishing, TABS3, shownTabs, sizeWatch, sizeTimer, safewordBtn, triggerOpen, plantedAskedAt, PLANTED_REASK_MS, setNameDraft, setKindRoutine, setShown, setForgetArmed2, setTeachOpen, setEdit, setPicking, SET_PICK_NAME, rememberedOpen, SET_EDIT_HINT, ROUTINE_EDIT_HINT, LAUNCHER_LOCK, POPUP_CSS;
+  var POPUP_ID, LAUNCHER_ID, STYLE_ID2, TICK_MS, DRAG_SLOP, LAUNCHER_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT, KEEP_VISIBLE, MIN_WIDTH, MIN_HEIGHT, SIZE_SAVE_MS, GROUP_ORDER, GROUP_TITLES, open4, timer, expanded, tab, suggestOpen, altOpen, SUGGEST_FIND_ID, suggestFind, COMMANDS_FIND_ID, commandsFind, onlyLands, findShut, chosenSubject, pickWho, pickPhantom, pickVerb, itemSlot, itemAsset, itemFilter, itemChosen, wasSubjectSide, hadSubjects, drawnTab, bodyEl, statusEl, tabsEl, shownKey, finishing, finishingTo, TABS3, shownTabs, sizeWatch, sizeTimer, peopleSure, PEOPLE_SURE_MS, sureOf, safewordBtn, triggerOpen, plantedAskedAt, PLANTED_REASK_MS, setNameDraft, setKindRoutine, setShown, setForgetArmed2, setTeachOpen, setEdit, setPicking, SET_PICK_NAME, rememberedOpen, SET_EDIT_HINT, ROUTINE_EDIT_HINT, SET_KIND_HINT, ROUTINE_KIND_HINT, LAUNCHER_LOCK, POPUP_CSS;
   var init_popup = __esm({
     "src/popup.ts"() {
       "use strict";
@@ -33934,6 +35419,8 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
       altOpen = /* @__PURE__ */ new Set();
       SUGGEST_FIND_ID = "echs-pop-suggest-find";
       suggestFind = "";
+      COMMANDS_FIND_ID = "echs-pop-commands-find";
+      commandsFind = "";
       onlyLands = false;
       findShut = /* @__PURE__ */ new Set();
       chosenSubject = null;
@@ -33952,9 +35439,10 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
       tabsEl = null;
       shownKey = "";
       finishing = null;
+      finishingTo = null;
       onRedraw(renderBody);
       TABS3 = [
-        { id: "me", label: "Me", shown: () => subjectSide() !== null, key: () => [subjectSide(), getPendingExtend() ? "extend" : isRisingGently() ? "rising" : "", JSON.stringify(inductionStanding())].join("#"), render: renderMe },
+        { id: "me", label: "Me", shown: () => subjectSide() !== null, key: () => [subjectSide(), getPendingExtend() ? "extend" : isRisingGently() ? "rising" : "", subjectSide() === "under" ? JSON.stringify(meView().onYou) : "", JSON.stringify(inductionStanding())].join("#"), render: renderMe },
         { id: "people", label: "People", key: peopleKey, render: renderPeople },
         { id: "suggest", label: "Suggestions", shown: () => popupSubjects().length > 0 || !!pickTarget(), key: () => `${suggestKey()}#${pickTarget() ? "pick" : ""}`, render: renderSuggest },
         { id: "triggers", label: "Triggers", key: () => `${triggersKey()}#${pickTarget() ? "pick" : ""}`, ask: () => askPlantedLists(), render: renderTriggers },
@@ -33966,6 +35454,9 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
       shownTabs = () => TABS3.filter((t) => t.shown?.() ?? true);
       sizeWatch = null;
       sizeTimer = null;
+      peopleSure = { id: 0, at: 0 };
+      PEOPLE_SURE_MS = 5e3;
+      sureOf = (id) => peopleSure.id === id && Date.now() - peopleSure.at < PEOPLE_SURE_MS;
       safewordBtn = null;
       triggerOpen = /* @__PURE__ */ new Set(["plant", "mine"]);
       plantedAskedAt = /* @__PURE__ */ new Map();
@@ -33982,6 +35473,8 @@ Also: ${it.alternates.map((a) => `"${a}"`).join(", ")}`;
       rememberedOpen = /* @__PURE__ */ new Set();
       SET_EDIT_HINT = 'One line each, as you would say it, with no name. Start a trigger with its word ("your trigger word is sleepy") or a "when" ("when anyone kisses your neck, kneel"), then what it does, and end it with "remember trigger". Your own name in a line means whoever plants the set. To import one, paste it here: an "ECHS set:" first line gives its name.';
       ROUTINE_EDIT_HINT = 'A routine: one line each, as you would say it to her, with no name. Every line is said in order, 10 seconds apart; a line like "wait 30 seconds" holds the next one longer (up to 10 minutes). It runs only while she is under you. Your own name in a line means whoever runs it.';
+      SET_KIND_HINT = 'Set of triggers: keeps only triggers, each from its word to "remember trigger". Planted 4 seconds a line.';
+      ROUTINE_KIND_HINT = 'Routine: keeps everything you say to them, in order: suggestions ("you cannot move"), triggers you plant and talk, together. Run later on someone under you, 10 seconds a line.';
       LAUNCHER_LOCK = `#${LAUNCHER_ID}#${LAUNCHER_ID}{box-sizing:border-box!important;width:${LAUNCHER_SIZE}px!important;height:${LAUNCHER_SIZE}px!important;
  min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;padding:0!important;margin:0!important}
 #${LAUNCHER_ID}#${LAUNCHER_ID} img{position:absolute!important;inset:4px!important;display:block!important;box-sizing:border-box!important;
@@ -34004,8 +35497,8 @@ ${LAUNCHER_LOCK}
 .echs-pop-x{background:none;border:1px solid #3b4f86;border-radius:4px;width:24px;height:24px;cursor:pointer}
 .echs-pop-x:hover{background:#26335c}
 .echs-pop-gear{font-size:15px;line-height:1;padding:0}
-.echs-pop-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px 0}
-.echs-pop-tab{padding:3px 10px;border:1px solid #3b4f86;border-bottom:none;border-radius:4px 4px 0 0;font-size:12px;background:none;cursor:pointer}
+.echs-pop-tabs{display:flex;flex-wrap:wrap;gap:3px;padding:6px 8px 0}
+.echs-pop-tab{padding:3px 6px;border:1px solid #3b4f86;border-bottom:none;border-radius:4px 4px 0 0;font-size:12px;background:none;cursor:pointer}
 .echs-pop-tab:hover{background:#1b2648}
 .echs-pop-tab-on,.echs-pop-tab-on:hover{background:#26335c;font-weight:600}
 .echs-pop-hint,.echs-pop-empty{font-size:12px;opacity:.75;padding:4px 2px 6px}
@@ -34017,6 +35510,11 @@ ${LAUNCHER_LOCK}
 .echs-pop-person{font-weight:600}
 .echs-pop-row{display:flex;align-items:stretch}
 .echs-pop-row .echs-pop-item{flex:1}
+.echs-pop-under{align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid #1d2747}
+.echs-pop-under .echs-pop-item{border-bottom:none;min-width:0}
+.echs-pop .echs-pop-sw{background:#6d1021;border-color:#a3182f}
+.echs-pop .echs-pop-sw:hover{background:#8a1529}
+.echs-pop .echs-pop-sure{background:#b51c36}
 .echs-pop-tiles{display:flex;flex-wrap:wrap;gap:4px;padding:3px 0 6px}
 .echs-pop-item.echs-pop-tile{display:inline-block;width:auto;border:1px solid #3b4f86;border-radius:10px;padding:2px 8px}
 .echs-pop-tile-deeper{border-style:dashed!important;color:#c9cfe0}
@@ -34026,6 +35524,7 @@ ${LAUNCHER_LOCK}
 .echs-pop-say.echs-pop-release,.echs-pop-alt.echs-pop-release{color:#9fe0b8}
 .echs-pop-more{background:none;border:none;border-bottom:1px solid #1d2747;color:#9fd0ff;font-size:11px;min-width:34px;cursor:pointer}
 .echs-pop-more:hover{background:#1b2648}
+.echs-pop .echs-pop-other{font-size:20px;line-height:1}
 .echs-pop-alts{margin-left:14px;border-left:2px solid #26335c}
 .echs-pop-alt{font-size:12px;opacity:.85}
 .echs-pop-tag{align-self:center;margin:0 4px}
@@ -34113,9 +35612,9 @@ ${LAUNCHER_LOCK}
     log(`orgasm held by denial, arousal kept at ${DENIAL_HOLD}`);
   }
   function installDenial(modApi2) {
-    for (const name of ["ActivityOrgasmPrepare", "ActivityOrgasmStart"]) {
+    for (const name2 of ["ActivityOrgasmPrepare", "ActivityOrgasmStart"]) {
       modApi2.hookFunction(
-        name,
+        name2,
         10,
         ((args, next) => {
           try {
@@ -34165,7 +35664,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.96.4"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.109.3"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -34194,7 +35693,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.96.4"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.109.3"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -34270,6 +35769,31 @@ ${LAUNCHER_LOCK}
       warn(`FAILED to set up ${label}:`, err);
     }
   }
+  function readChatLine(data) {
+    const inCharacter3 = typeof data?.Content === "string" ? stripOOC(unstutter(data.Content)) : null;
+    const whisperedToMe = data?.Type === "Whisper" && typeof Player?.MemberNumber === "number" && data.Sender !== Player.MemberNumber;
+    const addressed2 = inCharacter3 ? asAddressed(inCharacter3, whisperedToMe) : null;
+    let groupLine = null;
+    try {
+      groupLine = addressed2 && data?.Type === "Chat" && typeof data?.Sender === "number" ? groupAddressedLine(data.Sender, addressed2) : null;
+    } catch (err) {
+      warn("group line check failed:", err);
+    }
+    const commandLine = groupLine ?? addressed2;
+    const heard = data?.Type !== "Chat" && data?.Type !== "Whisper" || hearsLine(data.Sender, !!commandLine && mentionsAnyName(commandLine, playerOwnNames()));
+    if (!heard) markUnheard(data);
+    else if (commandLine && veiledBy() !== null && data.Sender === veiledBy() && (whisperedToMe || mentionsAnyName(commandLine, playerOwnNames())))
+      markVeiled(data);
+    return { inCharacter: inCharacter3, commandLine, heard };
+  }
+  function guarded(label, fn, otherwise) {
+    try {
+      return fn();
+    } catch (err) {
+      warn(`${label} failed:`, err);
+      return otherwise;
+    }
+  }
   function lastRoom(set) {
     try {
       if (set === null) sessionStorage.removeItem(LAST_ROOM_KEY);
@@ -34301,6 +35825,8 @@ ${LAUNCHER_LOCK}
       init_session_items();
       init_group();
       init_pose_watch();
+      init_struggle_watch();
+      init_their_watch();
       init_without_echs();
       init_storage();
       init_end_watch();
@@ -34330,19 +35856,19 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.96.4"})`);
+      info(`script loaded (v${"1.109.3"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.96.4",
+          version: "1.109.3",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
-        // Dev builds get reloaded into the same page repeatedly; allow replacing a prior
-        // registration under the same name rather than throwing on the second load.
-        { allowReplace: true }
+        // No other script may take ECHS's place under its name (v1.106.0). A second copy of ECHS itself never gets
+        // this far: index.ts stops it.
+        { allowReplace: false }
       );
       safely("ChatRoomMessage hook", () => {
         modApi.hookFunction(
@@ -34350,7 +35876,7 @@ ${LAUNCHER_LOCK}
           10,
           ((args, next) => {
             const data = args[0];
-            if (handleIncomingHidden(data)) {
+            if (guarded("reading a hidden message", () => handleIncomingHidden(data), true)) {
               return next(args);
             }
             if (data?.Type === "Action" && consumeSuppressFlag()) {
@@ -34363,30 +35889,20 @@ ${LAUNCHER_LOCK}
             } catch (err) {
               warn("orgasm line check failed:", err);
             }
-            const inCharacter3 = typeof data?.Content === "string" ? stripOOC(unstutter(data.Content)) : null;
-            const whisperedToMe = data?.Type === "Whisper" && typeof Player?.MemberNumber === "number" && data.Sender !== Player.MemberNumber;
-            const addressed = inCharacter3 ? asAddressed(inCharacter3, whisperedToMe) : null;
-            let groupLine = null;
-            try {
-              groupLine = addressed && data?.Type === "Chat" && typeof data?.Sender === "number" ? groupAddressedLine(data.Sender, addressed) : null;
-            } catch (err) {
-              warn("group line check failed:", err);
-            }
-            const commandLine = groupLine ?? addressed;
-            const heard = data?.Type !== "Chat" && data?.Type !== "Whisper" || hearsLine(data.Sender, !!commandLine && mentionsAnyName(commandLine, playerOwnNames()));
-            if (!heard) markUnheard(data);
-            else if (commandLine && veiledBy() !== null && data.Sender === veiledBy() && (whisperedToMe || mentionsAnyName(commandLine, playerOwnNames())))
-              markVeiled(data);
+            const { inCharacter: inCharacter3, commandLine, heard } = guarded("reading a chat line", () => readChatLine(data), { inCharacter: null, commandLine: null, heard: true });
+            let setup = false;
             if ((data?.Type === "Chat" || data?.Type === "Whisper") && inCharacter3 && heard) {
               try {
-                if (isTriggerSetupLine(data.Sender, commandLine)) {
-                  handleSpokenLine(data.Sender, commandLine, data.Type === "Whisper");
-                  log("hid trigger setup line from the subject");
-                  return void 0;
-                }
+                setup = isTriggerSetupLine(data.Sender, commandLine);
               } catch (err) {
                 warn("trigger-setup check failed:", err);
               }
+            }
+            if (setup) {
+              let shown;
+              if (!passSetupLine(data, () => shown = next(args))) log("hid trigger setup line from the subject, and from other add-ons");
+              guarded("trigger setup line", () => handleSpokenLine(data.Sender, commandLine, data.Type === "Whisper"), void 0);
+              return shown;
             }
             const result = next(args);
             if ((data?.Type === "Chat" || data?.Type === "Whisper" || data?.Type === "Emote") && inCharacter3 && heard && typeof data?.Sender === "number" && accessLevelOf(data.Sender) !== "blocked") {
@@ -34395,13 +35911,13 @@ ${LAUNCHER_LOCK}
               } catch (err) {
                 warn("order end check failed:", err);
               }
-              noteEmote(data.Sender, data.Type, inCharacter3);
+              guarded("emote check", () => noteEmote(data.Sender, data.Type, inCharacter3), void 0);
             }
             if (data?.Type === "Action" && data?.Content === "ServerEnter" && typeof data?.Sender === "number") {
-              noteArrival(data.Sender);
+              guarded("arrival check", () => noteArrival(data.Sender), void 0);
             }
             if (data?.Type === "Action" && (data?.Content === "ServerLeave" || data?.Content === "ServerDisconnect") && typeof data?.Sender === "number") {
-              noteLeave(data.Sender);
+              guarded("leave check", () => noteLeave(data.Sender), void 0);
             }
             if ((data?.Type === "Chat" || data?.Type === "Whisper") && inCharacter3 && typeof Player?.MemberNumber === "number" && data.Sender === Player.MemberNumber) {
               try {
@@ -34410,7 +35926,7 @@ ${LAUNCHER_LOCK}
               } catch (err) {
                 warn("trust line failed:", err);
               }
-              noteOwnWords(data.Content, inCharacter3);
+              guarded("own words check", () => noteOwnWords(data.Content, inCharacter3), void 0);
               if (data.Type === "Chat") {
                 try {
                   noteOwnGroupLine(inCharacter3);
@@ -34492,6 +36008,7 @@ ${LAUNCHER_LOCK}
       safely("away watch", installAwayWatch);
       safely("trigger status channel", installTriggers);
       safely("message suppression", installSuppression);
+      safely("trigger setup filter", installSetupFilter);
       safely("hearing filter", () => installHearingFilter((mode) => announceOthersFade(mode.kind)));
       safely(
         "words that slip past her",
@@ -34529,12 +36046,12 @@ ${LAUNCHER_LOCK}
             if (ServerPlayerIsInChatRoom?.()) noteInRoomAfterLogin();
           }, 2500);
           try {
-            const name = typeof args[0]?.Name === "string" ? args[0].Name : "";
-            if (name && name !== lastRoom()) {
+            const name2 = typeof args[0]?.Name === "string" ? args[0].Name : "";
+            if (name2 && name2 !== lastRoom()) {
               setTimeout(() => {
-                if (!ServerPlayerIsInChatRoom?.() || ChatRoomData?.Name !== name || lastRoom() === name) return;
-                lastRoom(name);
-                noteOwnEntry(name);
+                if (!ServerPlayerIsInChatRoom?.() || ChatRoomData?.Name !== name2 || lastRoom() === name2) return;
+                lastRoom(name2);
+                noteOwnEntry(name2);
               }, 2e3);
             }
           } catch (err) {
@@ -34576,13 +36093,15 @@ ${LAUNCHER_LOCK}
       safely("clothing compulsions", () => installOutfitWatch(modApi));
       safely("restraints from a trance", () => installSessionItems(modApi));
       safely("pose compulsions", () => installPoseWatch(modApi));
+      safely("struggle compulsions", () => installStruggleWatch(modApi, noteOwnStruggle));
+      safely("their doings", () => installTheirWatch());
       safely("bondage picker send", () => {
         modApi.hookFunction("ServerSend", 0, ((args, next) => {
           const [type, data] = args;
-          const pick4 = type === "ChatRoomChat" && (data?.Type === "Chat" || data?.Type === "Whisper") ? takePendingFor(data?.Content) : null;
-          if (pick4?.compulsion) sendHiddenMessage({ type: "see-item", id: pick4.id, compulsion: true }, pick4.to);
+          const pick5 = type === "ChatRoomChat" && (data?.Type === "Chat" || data?.Type === "Whisper") ? takePendingFor(data?.Content) : null;
+          if (pick5?.compulsion) sendHiddenMessage({ type: "see-item", id: pick5.id, compulsion: true }, pick5.to);
           const out = next(args);
-          if (pick4 && !pick4.compulsion) sendHiddenMessage({ type: "see-item", id: pick4.id }, pick4.to);
+          if (pick5 && !pick5.compulsion) sendHiddenMessage({ type: "see-item", id: pick5.id }, pick5.to);
           return out;
         }));
       });
@@ -34600,10 +36119,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.96.4"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.109.3"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.96.4";
+    page2.__ECHS_LOADED__ = "1.109.3";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

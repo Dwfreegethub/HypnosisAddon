@@ -27,7 +27,7 @@ import { heldByUs } from "./effects";
  * answered once already in this workspace, and being consistent with it is worth more than
  * a second opinion. Widening this later is one array.
  *
- * v1.2.1 (DW 2026-11-02, Eri's "strip misses outerwear and the upper suit"): checked against the
+ * v1.2.1 (DW 2026-11-02, a player's "strip misses outerwear and the upper suit"): checked against the
  * live R133 Female3DCG.js. "SuitTop" was never a BC group. The slot is "Suit", so undershirts and
  * bodysuits were never removed at all. Added BC's ClothOuter (jackets, hoodies), ClothAccessory,
  * Corset, Garters and the one-sided socks. Shoes now come off before socks. Still not hats,

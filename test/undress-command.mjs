@@ -59,7 +59,15 @@ const check = (label, got, want) => {
 	if (!ok) console.log(`  FAIL ${label}\n    want ${JSON.stringify(want)}\n    got  ${JSON.stringify(got)}`);
 };
 const say = (line) => voice.handleSpokenLine(HYP, line);
-const setOurFreeze = (on) => { emoticon.Property.Effect = on ? ["Freeze"] : []; reload(); };
+// Our freeze, put on the way a player does (job19 rule 2: her Trance Defaults are all off here): "you cannot
+// move", with movementRestriction on just for it. Not by writing Freeze onto the item, which ECHS doesn't count
+// as its own (it keeps a record since v0.90.2), so that only passed while the Cannot Move default froze her.
+const setOurFreeze = (on) => {
+	storage.setFeature("movementRestriction", true);
+	say(on ? "Missy, you cannot move." : "Missy, you can move again.");
+	storage.setFeature("movementRestriction", false);
+	reload();
+};
 const setRealFreeze = (on) => { realItemEffects = on ? ["Freeze"] : []; reload(); };
 
 storage.setFeature("hypnoEnabled", true);

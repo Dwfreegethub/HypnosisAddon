@@ -7,11 +7,11 @@
 // compares whole names. Values are now read from the end and the rest of the line is the name.
 //
 // Every check states what failure looks like; ten of the thirteen fail on v0.90.1.
-const HELPER = 510001, MAID = 510002, REI = 999;
+const HELPER = 510001, MAID = 510002, IVY = 999;
 let Commands = [];
 globalThis.CommandCombine = (add) => { Commands = Commands.concat(Array.isArray(add) ? add : [add]); };
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: {}, GetPronouns: () => "SheHer" };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HELPER, Name: "Missys Helper" }, { MemberNumber: REI, Name: "Rei" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HELPER, Name: "Missys Helper" }, { MemberNumber: IVY, Name: "Ivy" }];
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ServerSend = () => {};
@@ -53,8 +53,8 @@ session.safeword();
 run("trance", "Missys Helper");
 check("  no depth → the default 80", under(), [true, HELPER, 80]);
 session.safeword();
-run("trance", "Rei 60");
-check("a one-word name still works", under(), [true, REI, 60]);
+run("trance", "Ivy 60");
+check("a one-word name still works", under(), [true, IVY, 60]);
 session.safeword();
 run("trance", `${HELPER} 55`);
 check("a member number still works (too big to be a depth)", under(), [true, HELPER, 55]);
@@ -91,10 +91,10 @@ const top = (args) => {
 	return said.join(" | ");
 };
 // Failure: the menu is printed and she is still under.
-run("trance", "Rei 60");
+run("trance", "Ivy 60");
 top("safeword");
 check("/echs Safeword (capital) still gets her out", under()[0], false);
-check("/echs Induce Rei → the induction", /Attempting an induction on Rei\./.test(top("induce rei")), true);
+check("/echs Induce Ivy → the induction", /Attempting an induction on Ivy\./.test(top("induce ivy")), true);
 check("/echs Settrust outside the testing room is still refused or runs by the same gate", top("settrust"), run("settrust", ""));
 check("an unknown command says so, then the menu", [/^There is no \/echs sumary\./.test(top("sumary")), /\/echs induce <name>/.test(said.join(" "))], [true, true]);
 check("  bare /echs doesn't", /There is no/.test(top("")), false);
@@ -104,13 +104,13 @@ check("  and exit_extreme is never named", /exit_extreme/.test(top("sumary") + r
 check("induce someone who isn't here says so", /isn't in this room/.test(run("induce", "424242")), true);
 check("induce yourself says so", /That's you/.test(run("induce", "1")), true);
 // Failure: "You haven't attempted anyone yet" after using the panel's button.
-session.requestInduction?.(REI);
-if (session.requestInduction) check("retry after the panel's button → that person", /on Rei|Rei again/.test(run("retry", "")), true);
+session.requestInduction?.(IVY);
+if (session.requestInduction) check("retry after the panel's button → that person", /on Ivy|Ivy again/.test(run("retry", "")), true);
 else check("requestInduction is reachable from the harness", true, false);
 
 // Failure: typed, these go round the lock the Stats and Triggers tabs keep.
 storage.setFeature("lockedWhileHypnotized", true);
-run("trance", "Rei 60");
+run("trance", "Ivy 60");
 const had = storage.listTrustRaw().length;
 check("settings locked by a session: forgettrust refuses", [/locked while a session is on you/.test(run("forgettrust", "Missys Maid")), storage.listTrustRaw().length], [true, had]);
 const fade = storage.getTriggerDecayRate();

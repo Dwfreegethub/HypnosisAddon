@@ -243,6 +243,9 @@ check("  and says why", sent.some((m) => /aren't in the room/i.test(String(m.ref
 check("  without spending anything", tally(), "1/2");
 
 // --- the release is NEVER gated --------------------------------------------------------------------
+// Her trance default Cannot Move on for this section (job19 rule 2: off everywhere else), so "lets go" has
+// something to let go of; with it off these checks would pass with nothing tested.
+storage.setFeature("tranceCannotMove", true);
 // The trap this rules out: a fix that gates every message on presence makes the one message that
 // ENDS a trance stop working the moment the hypnotist is gone. Then leaving does not merely
 // strand the subject, it locks them in.
@@ -265,6 +268,7 @@ leave();
 session.safeword();
 check("the safeword works with them gone", phase(), "Idle");
 check("  and lets go", effects.hasOwnEffect("Freeze"), false);
+storage.setFeature("tranceCannotMove", false);
 
 // --- a live trance, once they are gone ----------------------------------------------------------
 // Not instant. recovery.ts already settled the mirror-image case — a subject who drops out and

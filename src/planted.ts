@@ -2,7 +2,7 @@ import { log } from "./log";
 import { sendHiddenMessage } from "./messaging";
 import { listPlantedNotes, savePlantedNote, listFoundNotes, saveFoundNote, PlantedEntry, PlantedNote, Trigger, FoundEntry, FoundNote } from "./storage";
 
-// A hypnotist's list of the triggers they planted (v1.4.0; Eri, 2026-10-04; DW 2026-11-05).
+// A hypnotist's list of the triggers they planted (v1.4.0; a player's report, 2026-10-04; DW 2026-11-05).
 //
 // TWO SOURCES, ONE TRUTH. The subject's client alone knows what is really planted (rule 1), so
 // when they are in the room it is asked, and answers only about the asker's own triggers. Notes

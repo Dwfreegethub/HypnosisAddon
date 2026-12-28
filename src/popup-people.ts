@@ -46,13 +46,19 @@ export function induceTarget(c: any, pool: any[]): string {
 	return hits.length === 1 && survives ? name : String(c.MemberNumber);
 }
 
+/** "deeply under you": the band her ECHS reports (session.ts depthBand), never a number or a tier. */
+function underTag(band: string | null): string {
+	if (!band) return "under you";
+	return / under$/.test(band) ? `${band} you` : `under you, ${band}`;
+}
+
 /** What is known of a session with them, from their last report to us. Empty when nothing is. */
 export function personStatus(memberNumber: number): string {
 	const v = getSessionView(memberNumber);
 	if (!v) return "";
 	switch (v.phase) {
 		case "Hypnotized":
-			return "under you";
+			return underTag(v.depthBand);
 		case "AttemptMade":
 		case "InductionInProgress":
 			return "induction under way";

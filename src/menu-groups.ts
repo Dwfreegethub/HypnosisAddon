@@ -22,6 +22,8 @@ export interface Row {
 	/** Drawn indented under the row it depends on, and greyed and inert while that one is off
 	 * (job3.md: Made to Touch Others under Made to Act). */
 	needs?: keyof FeatureToggles;
+	/** Indented only: it belongs with the row above but can be set without it. */
+	under?: true;
 	/** What it allows, shown when the pointer rests on the row (v1.16.37, review F8: the names alone
 	 * did not say). From the Settings Reference wiki page. */
 	tip?: string;

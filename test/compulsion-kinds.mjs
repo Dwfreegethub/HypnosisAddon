@@ -9,7 +9,7 @@
 const HYP = 7, ZED = 9;
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, Appearance: [], ActivePose: [], ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Rei" }, { MemberNumber: ZED, Name: "Zed" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Ivy" }, { MemberNumber: ZED, Name: "Zed" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ServerPlayerIsInChatRoom = () => true;
@@ -43,13 +43,16 @@ const SAMPLES = {
 	leave: ["when Zed leaves", () => { now += 61_000; voice.noteLeave(ZED); }, { watchName: 3, watchMember: "Zed" }],
 	speak: ["when Zed speaks", () => voice.handleSpokenLine(ZED, "hello"), { watchName: 3, watchMember: "Zed" }],
 	act: ["when anyone kisses you", () => voice.noteActivity(ZED, "Kiss"), { watchName: 3, watchMember: "Zed", act: "nope", actPart: "elbowpit" }],
+	does: ["when you kiss Zed's neck", () => { now += 16_000; voice.noteOwnAct({ MemberNumber: ZED, Name: "Zed" }, "Kiss", ["ItemNeck"]); }, { watchName: 3, watchMember: "Zed", act: "nope", actPart: "elbowpit", sometimes: 1 }],
 	enter: ["when you enter the dungeon", () => voice.noteOwnEntry("The Dungeon"), { roomName: 5 }],
 	orgasm: ["when you orgasm", () => { now += 61_000; voice.noteOwnOrgasm(); }, {}],
+	struggle: ["when you struggle", () => { now += 31_000; voice.noteOwnStruggle("start"); }, {}],
 	back: ["when you come back to the keyboard", () => { const was = now; now -= 60 * MIN; away.noteActivity(); now = was + 11 * MIN; away.noteActivity(); }, { backHow: "soon" }],
 	say: ["when you say sorry", () => { now += 16_000; voice.noteOwnWords("I'm so sorry (brb)", "I'm so sorry"); }, { sayWord: "" }],
 	worn: ["when you cannot see", () => { Player.Appearance = []; voice.checkDueCompulsions(now); Player.Appearance = [BLINDFOLD]; now += 61_000; voice.checkDueCompulsions(now); }, { worn: "nope", wornOff: 1 }],
 	// "Every 20 minutes, you will say …" is a mantra (v1.92.0), so this one smiles instead: counted by its room line.
 	often: ["every 20 minutes", () => { now += 21 * MIN; voice.checkDueCompulsions(now); }, { oftenMs: 1000, oftenFew: "rarely", oftenNext: -1 }, "you will smile"],
+	theirs: ["when Zed kisses anyone's neck", () => { now += 5 * MIN; voice.noteTheirDoing(ZED, "does:Kiss", "ItemNeck", HYP); }, { watchName: 3, watchMember: "Zed", seen: "pose:nope", otherName: "", otherMember: "x", actPart: "elbowpit" }],
 	emote: ["when Zed snaps his fingers", () => { now += 61_000; voice.noteEmote(ZED, "Emote", "*snaps his fingers loudly*"); }, { watchName: 3, watchMember: "Zed", emote: "" }],
 };
 
@@ -100,7 +103,7 @@ for (const kind of COMPULSION_KINDS) {
 	session.wakeByHypnotist(HYP);
 	emoted = 0;
 	setOff();
-	check("  awake, it goes off", fired(), 1);
+	check(`${kind.kind}: awake, it goes off`, fired(), 1);
 	setOff();
 	check(repeats ? "  and goes off again (it repeats)" : "  and is used up", [fired(), storage.listTriggers().length], repeats ? [2, 1] : [1, 0]);
 
@@ -191,8 +194,8 @@ check("the first drops her, so the second waits", [session.isHypnotized(), said]
 const E = (l) => { const c = voice.parseCondition(`Missy, ${l}`); return c && [c.fireOn, c.who, c.gesture, c.rest]; };
 check("emote: snap my fingers", E("whenever I snap my fingers, you will kneel"), ["emote", "i", "snap ~ fingers", "you will kneel"]);
 check("emote: anyone rings the bell", E("when anyone rings the bell, kneel"), ["emote", "anyone", "ring the bell", "kneel"]);
-check("emote: a single gesture", E("whenever Rei whistles, you will sit"), ["emote", "rei", "whistle", "you will sit"]);
-check("emote: arriving is still arriving", E("when Rei comes in, kneel")?.[0], "arrive");
+check("emote: a single gesture", E("whenever Ivy whistles, you will sit"), ["emote", "ivy", "whistle", "you will sit"]);
+check("emote: arriving is still arriving", E("when Ivy comes in, kneel")?.[0], "arrive");
 check("emote: a touch is still a touch", E("when anyone kisses your neck, kneel")?.[0], "act");
 check("emote: speaking is still speaking", E("when I speak, kneel")?.[0], "speak");
 check("emote: \"say the word\" is not a gesture", E("when I say the word, you will kneel"), null);

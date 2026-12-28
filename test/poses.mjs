@@ -172,8 +172,8 @@ say("Missy, kneel.");
 check("a refused kneel does not happen", poses(), []);
 check("  the hypnotist is told it did not land",
 	toHyp.some((t) => t.includes('"kneel" matched but did not land: pose-blocked')), true);
-check("  the room hears nothing but the attempt", room.length > 0 && room.every((m) => /will not go there/.test(m)), true);
-check("  the room hears her try", room.some((m) => /will not go there/.test(m)), true);
+check("  the room hears nothing but the attempt", room.length > 0 && room.every((m) => /will not go there|bends as far as/.test(m)), true);
+check("  the room hears her try", room.some((m) => /will not go there|bends as far as/.test(m)), true);
 refuse = new Set();
 
 // A pose BC does not know (a wrong name in POSE_GROUPS) reads the same way.

@@ -130,6 +130,13 @@ function groupNamesFor(targetGroup: any): string[] {
 
 
 
+/** Told of each activity she does by her own hand and that went through: never one ECHS made her do, nor one
+ * a block here stopped (v1.97.0, voice.ts noteOwnAct). Registered, as voice.ts imports this file. */
+let ownActListener: ((target: any, activity: string, groups: string[]) => void) | null = null;
+export function onOwnActivity(fn: typeof ownActListener): void {
+	ownActListener = fn;
+}
+
 export function installSelfTouch(modApi: any): void {
 	modApi.hookFunction(
 		"ActivityRun",
@@ -184,7 +191,16 @@ export function installSelfTouch(modApi: any): void {
 				// A bug here must never make activities impossible — fall through to normal.
 				warn("self-touch check failed:", err);
 			}
-			return next(args);
+			const result = next(args);
+			try {
+				const [actor, acted, targetGroup, itemActivity] = args;
+				const name = itemActivity?.Activity?.Name;
+				// Not sent to the room: the game's own doing, not hers.
+				if (actor?.IsPlayer?.() && acted && name && args[4] !== false) ownActListener?.(acted, String(name), groupNamesFor(targetGroup));
+			} catch (err) {
+				warn("own activity check failed:", err);
+			}
+			return result;
 		}) as any,
 	);
 	log("self-touch hook installed on ActivityRun");

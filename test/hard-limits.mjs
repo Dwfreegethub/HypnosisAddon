@@ -4,12 +4,12 @@
 // Failure looks like: a limited act landing live, being recorded into a trigger, firing from an old
 // trigger (or the whole old trigger refused), a kept garment taken off, a release refused, a setup
 // or a keyholder changing the list, or the hypnotist learning which list said no.
-const HYP = 246108, REI = 999;
+const HYP = 246108, IVY = 999;
 globalThis.Player = {
 	MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 },
 	Appearance: [], CanInteract: () => true, CanChangeOwnClothes: () => true,
 };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Eri" }, { MemberNumber: REI, Name: "Rei" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Pia" }, { MemberNumber: IVY, Name: "Ivy" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};

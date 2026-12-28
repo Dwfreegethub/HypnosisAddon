@@ -4,9 +4,9 @@
 // Failure looks like: the trance ending, her depth dropping, a planted trigger gone, a carried or
 // "until" order left on her, the trance's own stillness lost, someone she does not obey clearing it,
 // or the line read as something else ("let go of", "what I told you").
-const HYP = 246108, REI = 999;
+const HYP = 246108, IVY = 999;
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 }, Appearance: [] };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: REI, Name: "Rei" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: IVY, Name: "Ivy" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -16,7 +16,8 @@ globalThis.ServerSend = (type, data) => {
 	if (type === "ChatRoomChat" && data?.Type === "Hidden" && typeof m?.text === "string") toHyp.push(m.text);
 };
 globalThis.ServerPlayerIsInChatRoom = () => true;
-globalThis.CharacterSetActivePose = () => {};
+// She really kneels: a pose that didn't take is not on her (v1.101.0).
+globalThis.CharacterSetActivePose = (C, pose) => { C.ActivePose = pose ? [pose] : []; };
 globalThis.ChatRoomSendEmote = () => {};
 let said = [];
 globalThis.ChatRoomSendLocal = (m) => said.push(String(m?.textContent ?? m));
@@ -94,8 +95,8 @@ storage.setFeature("tranceCannotMove", false);
 // --- who may say it ------------------------------------------------------------------------------
 reset();
 say("Missy, kneel");
-say("Missy, everything I said is gone", REI);
-check("Rei, not obeyed: nothing clears", on(), ["kneel"]);
+say("Missy, everything I said is gone", IVY);
+check("Ivy, not obeyed: nothing clears", on(), ["kneel"]);
 say("everything I said is gone");
 check("no name: nothing clears", on(), ["kneel"]);
 session.wakeByHypnotist(HYP);

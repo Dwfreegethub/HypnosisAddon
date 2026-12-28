@@ -6,7 +6,7 @@
 //   2. She is told privately, once, and how to remove it.
 //   3. Under the Extreme lock the line does not offer a removal that would be refused.
 //   4. A pose that lands is still seen, and a word someone said aloud still shows her trying.
-const HYP = 246108, REI = 999;
+const HYP = 246108, IVY = 999;
 // BC as it really is (R132 Pose.js), which the old stub got wrong and so passed while the live
 // game failed (DW, script_test D2, 2026-11-08): PoseSetActive writes ActivePose WHATEVER is worn,
 // and only PoseRefresh decides what is drawn (PoseMapping), from AllowedActivePoseMapping.
@@ -35,7 +35,7 @@ globalThis.Player = {
 	HasEffect(e) { return this.Effect.includes(e); },
 };
 globalThis.Asset = [emoticon.Asset];
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: REI, Name: "Rei" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: IVY, Name: "Ivy" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.ChatRoomCharacterUpdate = () => {};
 globalThis.CharacterLoadEffect = (C) => (C.Effect = [...emoticon.Property.Effect]);
@@ -96,8 +96,8 @@ const reset = () => {
 	redraw(Player);
 	room = []; local = [];
 };
-const arrive = () => { voice.noteArrival(REI); drainPaced(); };
-const blockedInRoom = () => room.filter((m) => /will not go there/.test(m)).length;
+const arrive = () => { voice.noteArrival(IVY); drainPaced(); };
+const blockedInRoom = () => room.filter((m) => /will not go there|as far as their bonds let|as .*bonds let/.test(m)).length;
 const toldPrivately = () => local.filter((m) => /will not go there/.test(m));
 
 // --- 1 and 2: tied up, on every arrival -----------------------------------------------------------
@@ -117,18 +117,18 @@ check("the trigger is still planted", storage.listTriggers().length, 1);
 
 // --- a speech compulsion, the same way ----------------------------------------------------------
 reset();
-plantWhen({ fireOn: "speak", watchName: "rei", watchMember: REI });
+plantWhen({ fireOn: "speak", watchName: "ivy", watchMember: IVY });
 refuse.add("Kneel");
-voice.handleSpokenLine(REI, "hello everyone");
+voice.handleSpokenLine(IVY, "hello everyone");
 drainPaced();
-voice.handleSpokenLine(REI, "hello again");
+voice.handleSpokenLine(IVY, "hello again");
 drainPaced();
 check("speech: the room is told nothing", blockedInRoom(), 0);
 check("speech: she is told privately, once", toldPrivately().length, 1);
 
 // --- 3: under the Extreme lock ------------------------------------------------------------------
 reset();
-plantWhen({ fireOn: "arrive", watchName: "rei", watchMember: REI });
+plantWhen({ fireOn: "arrive", watchName: "ivy", watchMember: IVY });
 refuse.add("Kneel");
 storage.startExtremeLock("trial");
 arrive();

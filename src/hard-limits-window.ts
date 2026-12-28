@@ -50,7 +50,7 @@ export function openHardLimits(opts: { fromSetup?: boolean } = {}): boolean {
 		display: "flex",
 		flexDirection: "column",
 		padding: "14px 18px",
-		background: "rgba(30, 20, 40, 0.98)",
+		background: "#1e1428",
 		color: "#fff",
 		border: "2px solid #c08cff",
 		borderRadius: "10px",
@@ -68,10 +68,14 @@ export function openHardLimits(opts: { fromSetup?: boolean } = {}): boolean {
 	const list = el("div", undefined, { overflowY: "auto", flex: "1 1 auto", columns: "2 300px", columnGap: "24px", paddingRight: "4px" });
 	const on = new Set(getHardLimits());
 	let group = "";
+	// One box per group, so a column never starts in the middle of one.
+	let part: any = list;
 	for (const limit of HARD_LIMITS) {
 		if (limit.group !== group) {
 			group = limit.group;
-			list.appendChild(el("div", group, { fontWeight: "bold", color: "#d9b8ff", margin: "8px 0 4px", breakAfter: "avoid" }));
+			part = el("div", undefined, { breakInside: "avoid" });
+			part.appendChild(el("div", group, { fontWeight: "bold", color: "#d9b8ff", padding: "8px 0 4px" }));
+			list.appendChild(part);
 		}
 		const label = el("label", undefined, { display: "flex", alignItems: "center", gap: "8px", margin: "3px 0", cursor: "pointer", breakInside: "avoid" });
 		const tick = el("input");
@@ -81,7 +85,7 @@ export function openHardLimits(opts: { fromSetup?: boolean } = {}): boolean {
 		tick.addEventListener("change", () => setHardLimit(limit.key, !!tick.checked));
 		label.appendChild(tick);
 		label.appendChild(el("span", limit.label));
-		list.appendChild(label);
+		part.appendChild(label);
 	}
 	box.appendChild(list);
 	const row = el("div", undefined, { display: "flex", justifyContent: "flex-end", marginTop: "12px" });

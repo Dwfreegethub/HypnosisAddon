@@ -14,7 +14,7 @@ const check = (label, got, want) => {
 
 /** An order for each, as it is said. A new entry needs one. */
 const SAMPLES = {
-	Wiggle: "wiggle your hips", HandGag: "cover your mouth", CollarGrab: "grab Rei by the collar", Cuddle: "hug me", Kick: "kick Rei", Step: "step on Rei's back", Sit: "sit on my lap",
+	Wiggle: "wiggle your hips", HandGag: "cover your mouth", CollarGrab: "grab Ivy by the collar", Cuddle: "hug me", Kick: "kick Ivy", Step: "step on Ivy's back", Sit: "sit on my lap",
 	RestHead: "rest your head on my lap", PoliteKiss: "peck my hand", PenetrateSlow: "fuck me", PenetrateFast: "fuck me hard", SuckPenetrateItem: "suck my strap-on", Grope: "squeeze your breasts",
 	Pinch: "pinch your nipples", Spank: "spank your butt", Slap: "slap your face", Tickle: "tickle your feet", Scratch: "scratch your arms", Pull: "pull your hair", Choke: "choke your neck",
 	Suck: "suck your fingers", Nibble: "nibble your lips", MassageHands: "massage your shoulders", Kiss: "kiss your hands", Lick: "lick your thighs", Bite: "bite your arms", Pet: "pet your hair",
@@ -26,7 +26,7 @@ check("the catch-all is last", names.at(-1), "Caress");
 check("a word to a pet is no petting", voice.matchActivityCommand("Missy, pet, kiss your hand").activity, "Kiss");
 for (const t of TOUCHES) {
 	const line = `Missy, ${SAMPLES[t.activity]}`;
-	check(`${t.activity}: ordered`, (voice.matchTargetedActivityCommand(line, ["Rei"]) ?? voice.matchActivityCommand(line))?.activity, t.activity);
+	check(`${t.activity}: ordered`, (voice.matchTargetedActivityCommand(line, ["Ivy"]) ?? voice.matchActivityCommand(line))?.activity, t.activity);
 	if (t.limit) check("  its hard limit exists", hardLimits.HARD_LIMITS.some((l) => l.key === t.limit && l.activities.includes(t.activity)), true);
 	const im = t.imagined;
 	if (im) {

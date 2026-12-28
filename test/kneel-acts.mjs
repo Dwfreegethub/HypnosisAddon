@@ -1,10 +1,10 @@
 // Step, Sit and RestHead, v1.34.0: BC activities done to someone KNEELING (R134 Female3DCG
 // Prerequisite TargetKneeling; Step and Sit also UseFeet = the actor's CanWalk). "Missy, step on
-// Rei", "sit on my lap", "rest your head on Rei's chest". BC's prerequisite check is stubbed the
+// Ivy", "sit on my lap", "rest your head on Ivy's chest". BC's prerequisite check is stubbed the
 // way BC does it: the activity is offered only while the acted-on character IsKneeling().
 //
 // Every block states what failure looks like.
-const HYP = 246108, REI = 300;
+const HYP = 246108, IVY = 300;
 const KNEEL_ACTS = { Step: ["ItemBreast", "ItemButt", "ItemHead", "ItemNeck", "ItemNose", "ItemPelvis", "ItemTorso"], Sit: ["ItemLegs"], RestHead: ["ItemBreast", "ItemLegs"] };
 let canWalk = true;
 const runCalls = [];
@@ -28,16 +28,16 @@ globalThis.Player = {
 	HasEffect(e) { return this.Effect.includes(e); },
 	CanWalk: () => canWalk,
 };
-const kneeling = { [HYP]: true, [REI]: true };
+const kneeling = { [HYP]: true, [IVY]: true };
 const hyp = { MemberNumber: HYP, Name: "GameBot", ArousalSettings: { Active: "Hybrid" }, IsKneeling: () => kneeling[HYP] };
-const rei = { MemberNumber: REI, Name: "Rei", ArousalSettings: { Active: "Hybrid" }, IsKneeling: () => kneeling[REI] };
+const ivy = { MemberNumber: IVY, Name: "Ivy", ArousalSettings: { Active: "Hybrid" }, IsKneeling: () => kneeling[IVY] };
 globalThis.Asset = [emoticon.Asset];
 globalThis.ChatRoomCharacterUpdate = () => {};
 globalThis.CharacterLoadEffect = (C) => (C.Effect = [...emoticon.Property.Effect]);
 globalThis.ActivityOrgasmPrepare = () => {};
 globalThis.ActivityOrgasmStart = () => {};
 globalThis.ActivitySetArousal = () => {};
-globalThis.ChatRoomCharacter = [Player, hyp, rei];
+globalThis.ChatRoomCharacter = [Player, hyp, ivy];
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ServerPlayerIsInChatRoom = () => true;
@@ -58,20 +58,20 @@ const check = (label, got, want) => {
 
 // --- the grammar -----------------------------------------------------------------------------------
 // Failure: a wording is missed, lands on the wrong spot, or an everyday line is claimed.
-const R = ["Rei", "GameBot"];
+const R = ["Ivy", "GameBot"];
 const m = (line) => voice.matchTargetedActivityCommand(line, R);
 const t = (line) => { const c = m(line); return c && [c.activity, c.target, c.word]; };
-check("step on Rei -> her back", t("Missy, step on Rei"), ["Step", "rei", "back"]);
+check("step on Ivy -> her back", t("Missy, step on Ivy"), ["Step", "ivy", "back"]);
 check("step on my chest", t("Missy, step on my chest"), ["Step", "me", "chest"]);
-check("step on Rei's bottom", t("Missy, step on Rei's bottom"), ["Step", "rei", "bottom"]);
+check("step on Ivy's bottom", t("Missy, step on Ivy's bottom"), ["Step", "ivy", "bottom"]);
 check("stand on me", t("Missy, stand on me"), ["Step", "me", "back"]);
-check("trample Rei", t("Missy, trample Rei"), ["Step", "rei", "back"]);
+check("trample Ivy", t("Missy, trample Ivy"), ["Step", "ivy", "back"]);
 check("sit on my lap", t("Missy, sit on my lap"), ["Sit", "me", "lap"]);
-check("sit in Rei's lap", t("Missy, sit in Rei's lap"), ["Sit", "rei", "lap"]);
-check("sit on Rei -> lap", t("Missy, sit on Rei"), ["Sit", "rei", "lap"]);
+check("sit in Ivy's lap", t("Missy, sit in Ivy's lap"), ["Sit", "ivy", "lap"]);
+check("sit on Ivy -> lap", t("Missy, sit on Ivy"), ["Sit", "ivy", "lap"]);
 check("sit down on me", t("Missy, sit down on me"), ["Sit", "me", "lap"]);
 check("rest your head on my lap", t("Missy, rest your head on my lap"), ["RestHead", "me", "lap"]);
-check("lay your head on Rei's chest", t("Missy, lay your head on Rei's chest"), ["RestHead", "rei", "chest"]);
+check("lay your head on Ivy's chest", t("Missy, lay your head on Ivy's chest"), ["RestHead", "ivy", "chest"]);
 check("lean your head against me", t("Missy, lean your head against me"), ["RestHead", "me", "lap"]);
 check("put your head in my lap", t("Missy, put your head in my lap"), ["RestHead", "me", "lap"]);
 check("'stand on your toes' is not claimed", m("Missy, stand on your toes"), null);
@@ -80,7 +80,7 @@ check("'rub my back' is still not claimed", m("Missy, rub my back"), null);
 check("'touch your lap' is not a self activity", voice.matchActivityCommand("Missy, touch your lap"), null);
 check("'rest your head on the pillow' is not a self activity", voice.matchActivityCommand("Missy, rest your head on the pillow"), null);
 // The name after "in" / "against" stays on Missy's line.
-check("sit in Rei's lap keeps Rei on the line", voice.scopeToAddressee("Missy, sit in Rei's lap", ["Missy"], ["Rei"]).text, "Missy, sit in Rei's lap");
+check("sit in Ivy's lap keeps Ivy on the line", voice.scopeToAddressee("Missy, sit in Ivy's lap", ["Missy"], ["Ivy"]).text, "Missy, sit in Ivy's lap");
 check("'stand Missy' still splits", voice.scopeToAddressee("Natalia, stand Missy cum for me", ["Missy"], ["Natalia"]).text, "Missy, cum for me");
 
 // --- the handler -----------------------------------------------------------------------------------
@@ -92,27 +92,27 @@ const lastRun = () => runCalls.at(-1);
 const lastReport = () => toHyp.filter((x) => x.startsWith("[command]")).at(-1) ?? "";
 const reset = () => { runCalls.length = 0; toHyp.length = 0; };
 
-reset(); say("Missy, step on Rei.");
-check("step on kneeling Rei lands on her back", lastRun(), { actor: 1, acted: REI, activity: "Step", group: "ItemTorso" });
-reset(); say("Missy, step on Rei's chest.");
+reset(); say("Missy, step on Ivy.");
+check("step on kneeling Ivy lands on her back", lastRun(), { actor: 1, acted: IVY, activity: "Step", group: "ItemTorso" });
+reset(); say("Missy, step on Ivy's chest.");
 check("step on her chest: ItemBreast", lastRun()?.group, "ItemBreast");
 reset(); say("Missy, sit on my lap.");
 check("sit on my lap: the hypnotist's legs", lastRun(), { actor: 1, acted: HYP, activity: "Sit", group: "ItemLegs" });
-reset(); say("Missy, rest your head on Rei's chest.");
-check("rest head on Rei's chest", lastRun(), { actor: 1, acted: REI, activity: "RestHead", group: "ItemBreast" });
+reset(); say("Missy, rest your head on Ivy's chest.");
+check("rest head on Ivy's chest", lastRun(), { actor: 1, acted: IVY, activity: "RestHead", group: "ItemBreast" });
 
-kneeling[REI] = false; kneeling[HYP] = false;
-reset(); say("Missy, sit on Rei.");
-check("Rei standing: nothing runs", runCalls.length, 0);
-check("  the hypnotist is told Rei must kneel", lastReport(), `[command] "sit on" didn't land — Rei has to be kneeling first.`);
+kneeling[IVY] = false; kneeling[HYP] = false;
+reset(); say("Missy, sit on Ivy.");
+check("Ivy standing: nothing runs", runCalls.length, 0);
+check("  the hypnotist is told Ivy must kneel", lastReport(), `[command] "sit on" didn't land — Ivy has to be kneeling first.`);
 reset(); say("Missy, rest your head on my lap.");
 check("hypnotist standing: told they must kneel", lastReport(), `[command] "rest your head on" didn't land — you have to be kneeling first.`);
 
-kneeling[REI] = true; canWalk = false;
-reset(); say("Missy, step on Rei.");
+kneeling[IVY] = true; canWalk = false;
+reset(); say("Missy, step on Ivy.");
 check("legs bound: step does not run", runCalls.length, 0);
 check("  and the hypnotist is told why", /legs are bound/.test(lastReport()), true);
-reset(); say("Missy, rest your head on Rei's lap.");
+reset(); say("Missy, rest your head on Ivy's lap.");
 check("legs bound: rest head still lands", lastRun()?.activity, "RestHead");
 
 session.safeword();

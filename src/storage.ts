@@ -1,6 +1,7 @@
 import { cleanOptions } from "./trigger-options";
 import { compressToBase64, decompressFromBase64 } from "lz-string";
 import { log, warn } from "./log";
+import { tellPlayer } from "./notify";
 import { cleanCompulsion, type CompulsionKind } from "./compulsion-kinds";
 import { valueFromCount, countFromValue, H_TRUST, H_EXPERIENCE } from "./curve";
 import {
@@ -195,6 +196,12 @@ export interface Trigger {
 	act?: string;
 	/** A touch compulsion's body part (v1.68.2), the word as said: "neck". Absent = any part. */
 	actPart?: string;
+	/** A compulsion (any kind since v1.98.0, DW): "sometimes when anyone kisses you": goes off about 1 time in 3. */
+	sometimes?: true;
+	/** v1.98.0 (DW job18 item 9): "every third time anyone kisses you": 2 to 99. With oneShot, "the third time". */
+	nthTime?: number;
+	/** How many times what it waits for has happened since it last went off. */
+	nthCount?: number;
 	/** v1.77.0 (DW job17 item 11, trigger-options.ts): times left to work; at nought it is used up. */
 	usesLeft?: number;
 	/** v1.77.0: the times asked for, to say "3 times, 2 left" to the hypnotist. */
@@ -215,6 +222,11 @@ export interface Trigger {
 	sayWord?: string;
 	/** `back` (v1.95.0): "login" (she logs in after time offline) or "away" (she comes back to the keyboard). */
 	backHow?: "login" | "away";
+	/** `theirs` (v1.102.0): what someone else does, as their-doings.ts keeps it ("pose:kneel", "does:kiss"). */
+	seen?: string;
+	/** `theirs`: who they do it to, kept as watchName is; "@self" is themselves. */
+	otherName?: string;
+	otherMember?: number;
 	/** `emote` (v1.79.0): the gesture an emote must have, as compulsion-kinds.ts keeps it ("snap ~ fingers"). */
 	emote?: string;
 	/** `worn` (v1.82.0): what she must have on, as worn-states.ts keeps it ("blind", "tag:pet", "item:leather collar"). */
@@ -373,6 +385,8 @@ interface HypnoAddonSettings {
 	echsIconSpot?: string;
 	/** The ECHS popup (job4.md, DW 2026-11-21): on by default, so only switching it OFF is stored. */
 	popupOff?: boolean;
+	/** Lines the popup types to someone are typed as whispers (v1.99.0). Only ON is stored. */
+	popupWhisper?: boolean;
 	/** Where the popup window and its launcher were last dragged to, in page pixels. Absent means
 	 * the default spot. Clamped back on screen when drawn, so a smaller window never loses them. */
 	popupPos?: { x: number; y: number };
@@ -752,6 +766,8 @@ function normaliseSettings(settings: HypnoAddonSettings | null): HypnoAddonSetti
 	if (s.chemicalLevels !== undefined && (!s.chemicalLevels || typeof s.chemicalLevels !== "object")) delete s.chemicalLevels;
 	if (!s.relationshipOverride || typeof s.relationshipOverride !== "object") s.relationshipOverride = {};
 	s.trust = Array.isArray(s.trust) ? s.trust.filter((t) => t && typeof t === "object" && typeof t.memberId === "number") : [];
+	// No usable date (an edited or broken export): from today, or its decay sum comes out as NaN (v1.106.0).
+	for (const t of s.trust) if (!Number.isFinite(t.lastUpdated)) t.lastUpdated = Date.now();
 	// Purge any entry for ourselves. Nothing should ever have created one — see the guard in
 	// noteConversation — but entries written before that guard was tightened are still in
 	// people's saved data, and "how much do I trust me" is noise in every list it appears in.
@@ -880,9 +896,24 @@ export function flushAccountSync(): void {
 	try {
 		noteOwnCopy(Player.ExtensionSettings[SETTINGS_KEY]);
 		ServerPlayerExtensionSettingsSync(SETTINGS_KEY);
+		warnIfNearlyFull(String(Player.ExtensionSettings[SETTINGS_KEY] ?? "").length);
 	} catch (err) {
 		warn("could not send ECHS settings to the server; they are kept on this device and go with the next save", err);
 	}
+}
+
+/** Who was told this login that their settings are nearly too big to save (v1.107.0, DW: a message, once a
+ * login; nothing is blocked or deleted). */
+let toldNearlyFull: number | null = null;
+function warnIfNearlyFull(size: number): void {
+	if (size <= SETTINGS_SAFE_SIZE || toldNearlyFull === Player.MemberNumber) return;
+	// Outside a room there is no chat to say it in: the next save tries again.
+	if (typeof ServerPlayerIsInChatRoom !== "function" || !ServerPlayerIsInChatRoom()) return;
+	toldNearlyFull = Player.MemberNumber;
+	tellPlayer(
+		`Your ECHS settings are nearly too big for the game to save (${Math.round(size / 1000)} KB; it stops at about 180). ` +
+			"Past that, changes could be lost. To make room, forget triggers or trigger sets you no longer need.",
+	);
 }
 
 /** The account copies this page loaded or sent, newest last: how a reconnect tells another device's save from
@@ -1647,6 +1678,16 @@ export function setPopupEnabled(on: boolean): void {
 	const s = loadSettings();
 	if (on) delete s.popupOff;
 	else s.popupOff = true;
+	saveSettings();
+}
+/** The popup's whisper switch (v1.99.0): how a line to someone is typed. */
+export function getPopupWhisper(): boolean {
+	return loadSettings().popupWhisper === true;
+}
+export function setPopupWhisper(on: boolean): void {
+	const s = loadSettings();
+	if (on) s.popupWhisper = true;
+	else delete s.popupWhisper;
 	saveSettings();
 }
 export type PopupSpot = "window" | "launcher";

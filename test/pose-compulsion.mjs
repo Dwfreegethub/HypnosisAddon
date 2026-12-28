@@ -1,16 +1,16 @@
 // Pose compulsions (v1.19.7, DW 2026-11-26): "whenever you kneel", "whenever you raise your arms",
-// "whenever Rei puts you on all fours". Anyone moving her counts, she herself included; ECHS's own
+// "whenever Ivy puts you on all fours". Anyone moving her counts, she herself included; ECHS's own
 // posing never does (DW: "I dont think a echs action should trigger it").
 //
 // Failure looks like: a wording not read as its pose; the wrong pose setting one off; ECHS's own kneel
 // setting one off; a change the hold refused (nothing changed) setting one off; a named watch going
 // off for someone else; or one going off while she is under or out of a room.
-const HYP = 246108, REI = 999, ZED = 777;
+const HYP = 246108, IVY = 999, ZED = 777;
 globalThis.Player = {
 	MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 }, IsPlayer: () => true,
 	ActivePose: [], PoseMapping: { BodyLower: "BaseLower", BodyUpper: "BaseUpper" }, AllowedActivePoseMapping: {},
 };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: REI, Name: "Rei" }, { MemberNumber: ZED, Name: "Zed" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: IVY, Name: "Ivy" }, { MemberNumber: ZED, Name: "Zed" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -60,7 +60,7 @@ const modApi = { hookFunction: (name, _p, fn) => { (hooks[name] ??= []).push(fn)
 const call = (name, args, inner) => (hooks[name] ?? []).reduceRight((next, fn) => (a) => fn(a, next), inner)(args);
 globalThis.CharacterSetActivePose = (C, pose) => call("CharacterSetActivePose", [C, pose], ([c, p]) => bcSetPose(c, p));
 
-const { voice, storage, session, timers, effects, poseWatch } = await import("./harness-bundle.mjs");
+const { voice, storage, session, timers, effects, poseWatch, messaging } = await import("./harness-bundle.mjs");
 
 let pass = 0, fail = 0;
 const check = (label, got, want) => {
@@ -99,8 +99,8 @@ check("parse: no doer is anyone", [
 	"anyone:pose-kneel", "anyone:pose-kneel", "anyone:pose-stand", "anyone:pose-allfours", "anyone:pose-hogtied", "anyone:pose-spread",
 	"anyone:pose-closed", "anyone:pose-arms-back", "anyone:pose-arms-up", "anyone:pose-arms-out", "anyone:pose-arms-down", "anyone:pose-any",
 ]);
-check("parse: a doer", [act("Missy, whenever Rei makes you kneel, you blush"), act("Missy, whenever anyone puts your arms behind your back, you blush"), act("Missy, when I put you on all fours, you blush"), act("Missy, whenever anyone pulls your arms behind your back, you blush")],
-	["rei:pose-kneel", "anyone:pose-arms-back", "i:pose-allfours", "anyone:pose-arms-back"]);
+check("parse: a doer", [act("Missy, whenever Ivy makes you kneel, you blush"), act("Missy, whenever anyone puts your arms behind your back, you blush"), act("Missy, when I put you on all fours, you blush"), act("Missy, whenever anyone pulls your arms behind your back, you blush")],
+	["ivy:pose-kneel", "anyone:pose-arms-back", "i:pose-allfours", "anyone:pose-arms-back"]);
 check("parse: the old ones still read the same", [act("Missy, whenever anyone pulls your hair, you blush"), act("Missy, whenever anyone kisses you, you blush"), act("Missy, whenever you take your top off, you blush")], ["anyone:pull", "anyone:kiss", "anyone:off-top"]);
 
 // --- the states -------------------------------------------------------------------------------------
@@ -121,8 +121,8 @@ clock += 60_000;
 await herPose("BaseLower");
 check("standing up is not kneeling", arousal.length, 1);
 clock += 60_000;
-await theirPose(REI, "Kneel");
-check("Rei kneels her: it goes off too", arousal.length, 2);
+await theirPose(IVY, "Kneel");
+check("Ivy kneels her: it goes off too", arousal.length, 2);
 clock += 60_000;
 await herPose("Kneel");
 check("already kneeling: nothing new", arousal.length, 2);
@@ -154,24 +154,24 @@ await reset();
 plant(["Missy, whenever you kneel, you are very aroused"]);
 // effects.ts's hold is the OUTER hook: it puts her back after BC (and the hooks inside it) applied
 // the change, in the same call, before anything else runs.
-call("ChatRoomSyncSingle", [{ Character: { MemberNumber: 1 }, SourceMemberNumber: REI }], () => bcSetPose(Player, "Kneel"));
+call("ChatRoomSyncSingle", [{ Character: { MemberNumber: 1 }, SourceMemberNumber: IVY }], () => bcSetPose(Player, "Kneel"));
 bcSetPose(Player, "BaseLower");
 await tick();
 check("moved and put back in one go: nothing", arousal.length, 0);
 
 // --- a name means only them --------------------------------------------------------------------------
 await reset();
-plant(["Missy, whenever Rei makes you kneel, you are very aroused"]);
+plant(["Missy, whenever Ivy makes you kneel, you are very aroused"]);
 await theirPose(ZED, "Kneel");
-check("Zed kneels her: not Rei", arousal.length, 0);
+check("Zed kneels her: not Ivy", arousal.length, 0);
 await reset();
-plant(["Missy, whenever Rei makes you kneel, you are very aroused"]);
+plant(["Missy, whenever Ivy makes you kneel, you are very aroused"]);
 await herPose("Kneel");
-check("she kneels herself: not Rei", arousal.length, 0);
+check("she kneels herself: not Ivy", arousal.length, 0);
 await reset();
-plant(["Missy, whenever Rei makes you kneel, you are very aroused"]);
-await theirPose(REI, "Kneel");
-check("Rei kneels her: it goes off", arousal.length, 1);
+plant(["Missy, whenever Ivy makes you kneel, you are very aroused"]);
+await theirPose(IVY, "Kneel");
+check("Ivy kneels her: it goes off", arousal.length, 1);
 
 // --- arms, and any move -----------------------------------------------------------------------------
 await reset();
@@ -204,8 +204,8 @@ await herPose("BaseLower");
 check("she stands: it lets go at once", [voice.isTriggerInEffect(only()), only()?.wornHold], [false, undefined]);
 check("  and she is told", said.some((l) => /As you move out of it/.test(l)), true);
 clock += 60_000;
-await theirPose(REI, "Kneel");
-check("Rei kneels her again: holds again", voice.isTriggerInEffect(only()), true);
+await theirPose(IVY, "Kneel");
+check("Ivy kneels her again: holds again", voice.isTriggerInEffect(only()), true);
 effects.setSuggestedPose(null);
 await tick();
 check("ECHS standing her up lets it go too", voice.isTriggerInEffect(only()), false);
@@ -226,6 +226,27 @@ await reset();
 toHyp = [];
 plant(["Missy, whenever you move, you are very aroused", "Missy, this trigger holds while you stay like that"]);
 check("on \"you move\": ignored, and says why", [/has no pose to stay in/.test(toHyp.join(" ")), only()?.whileWorn], [true, undefined]);
+
+// --- by hand, just after ECHS acted on her (v1.109.1) ----------------------------------------------------
+// The loop guard (v1.102.0) marks what she does for 10 seconds after a trigger. ECHS's own posing is never an event,
+// so a pose that is one was her own. Failure: she kneels by herself and nothing happens.
+await reset();
+plant(["Missy, whenever you kneel, you are very aroused"]);
+const marked = (from) => messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: from, Dictionary: [{ message: { type: "reaction", who: [1] } }] });
+marked(1);
+clock += 2_000;
+await herPose("Kneel");
+check("she kneels by hand 2 s after a trigger: it goes off", arousal.length, 1);
+// The guard still holds for someone else moving her because of her.
+await reset();
+plant(["Missy, whenever you kneel, you are very aroused"]);
+marked(IVY);
+await theirPose(IVY, "Kneel");
+check("Ivy kneels her, in a chain she is in: nothing", arousal.length, 0);
+clock += 60_000;
+await herPose("BaseLower");
+await theirPose(IVY, "Kneel");
+check("  Ivy does it by hand, later: it goes off", arousal.length, 1);
 
 // --- not while under, not out of a room --------------------------------------------------------------
 await reset();

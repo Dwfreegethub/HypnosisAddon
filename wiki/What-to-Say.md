@@ -107,9 +107,9 @@ Since v1.84.0. She says Yes or No on her screen first; she must be under you. [M
 
 | Say | Who | Effect |
 |---|---|---|
-| *"Missy, Rei can use dolly too"* | You | Rei can set off and release *dolly*. It stays yours. Up to 3 people. |
-| *"Missy, dolly belongs to Rei now"* · *"Missy, the second compulsion belongs to Rei now"* | You | Rei becomes its planter. |
-| *"Missy, Rei can no longer use dolly"* · *"Missy, only I can use dolly"* | You | Takes a share back. No yes needed. |
+| *"Missy, Ivy can use dolly too"* | You | Ivy can set off and release *dolly*. It stays yours. Up to 3 people. |
+| *"Missy, dolly belongs to Ivy now"* · *"Missy, the second compulsion belongs to Ivy now"* | You | Ivy becomes its planter. |
+| *"Missy, Ivy can no longer use dolly"* · *"Missy, only I can use dolly"* | You | Takes a share back. No yes needed. |
 
 * Her depth and the trance carry over. Whom you had opened her to does not: that was yours to give.
 * If she hears only your voice, she hears only Ella's from then on. If she was following you, she stops.
@@ -126,12 +126,12 @@ Since v1.53.0, for people you put under together with `/echs group` (see [Everyo
 | *"Everyone, listen to my voice"* · *"All of you, look into my eyes"* · *"Everyone, watch the spiral"* | With no group yet: starts a group induction, the same as `/echs group`. Only when the line **opens** with everyone / everybody / all of you **and** is an induction line, so ordinary chat never starts one. |
 | *"Everyone, kneel"* · *"Kneel, all of you"* | Reaches every member of your group, as if you had said each name. Each person's own settings and depth decide, as usual. |
 | *"Everyone, you are my dolls"* · *"You will answer to dolls"* | Names the group. From then on **only** the name reaches them (*"Dolls, kneel"*, *"kneel, dolls"*); *"everyone"* no longer does. |
-| *"Rei, you are one of my dolls now"* · *"Rei, you are part of the group"* | Adds Rei, who is already under you one-on-one. |
-| *"Rei, you are no longer one of my dolls"* | Takes Rei out of the group. She stays under you, one-on-one. |
+| *"Ivy, you are one of my dolls now"* · *"Ivy, you are part of the group"* | Adds Ivy, who is already under you one-on-one. |
+| *"Ivy, you are no longer one of my dolls"* | Takes Ivy out of the group. She stays under you, one-on-one. |
 | *"The group is dismissed"* | Ends the group. **Nobody wakes**: everyone stays under you, one-on-one. |
-| *"Dolls, wake up"* · *"Rei, wake up"* | Wakes whoever it reaches, which also takes them out of the group. |
+| *"Dolls, wake up"* · *"Ivy, wake up"* | Wakes whoever it reaches, which also takes them out of the group. |
 
-* **Each name still works on its own.** *"Rei, kneel"* reaches only Rei, in the group or not.
+* **Each name still works on its own.** *"Ivy, kneel"* reaches only Ivy, in the group or not.
 * **Triggers, compulsions and delay chains are one person at a time.** Said to the group, they plant nothing; say them to each person by name.
 * **Replies come as one line.** Whatever the group's members answer just after a line to the group (*"not deep enough for that"*, *"they won't do that"*) is gathered into one line: *Your group: Kay: … · Moe: …*.
 * The group's name only matters at the start of a line, or at the end after a comma.
@@ -461,7 +461,7 @@ The rest of the room sees actual wardrobe changes in real-time. Only the subject
 | *"you cannot touch yourself"* | Blocks self-touch across all zones |
 | *"you can touch your breasts"* · *"your breasts are yours again"* | — *release* (that zone) |
 | *"you can touch yourself"* | — *release* (every zone) |
-| *"you cannot touch others"* · *"you will not touch anyone"* · *"keep your hands to yourself"* | Since v1.44.0: she cannot touch anyone else or use items on them (their item menu stays shut). Your commanded touches (*"kiss Rei"*) still work. Self-Touch Control. |
+| *"you cannot touch others"* · *"you will not touch anyone"* · *"keep your hands to yourself"* | Since v1.44.0: she cannot touch anyone else or use items on them (their item menu stays shut). Your commanded touches (*"kiss Ivy"*) still work. Self-Touch Control. |
 | *"you can touch others again"* · *"you may touch anyone"* | — *release* |
 
 This **prevents** the subject from touching themselves. Commanding autonomous touch is a separate system covered on its own page.
@@ -470,7 +470,7 @@ This **prevents** the subject from touching themselves. Commanding autonomous to
 
 ## Making Them Act
 
-Commands such as *"Missy, touch your breasts"* make the subject's character physically execute the activity in-game. This relies on a dedicated permission (**Made to Act**) with its own structured syntax. The same verbs can be aimed at the hypnotist (*"Missy, kiss me"*) or, with **Made to Touch Others** also ticked, at someone else in the room by name (*"Missy, kiss Rei"*). Since v1.16.5 there are movements too: *"wiggle your hips"*, *"shake your breasts"*, *"nod"*, *"struggle"* while tied, and sounds through a gag (*"moan"*, *"whimper"*); and on someone else *"hug Rei"*, *"kick Rei"*, *"grab Rei by the collar"*, *"cover my mouth"*. Full verb mappings, targeting rules, and restrictions are detailed in [Commanded Activities](Commanded-Activities).
+Commands such as *"Missy, touch your breasts"* make the subject's character physically execute the activity in-game. This relies on a dedicated permission (**Made to Act**) with its own structured syntax. The same verbs can be aimed at the hypnotist (*"Missy, kiss me"*) or, with **Made to Touch Others** also ticked, at someone else in the room by name (*"Missy, kiss Ivy"*). Since v1.16.5 there are movements too: *"wiggle your hips"*, *"shake your breasts"*, *"nod"*, *"struggle"* while tied, and sounds through a gag (*"moan"*, *"whimper"*); and on someone else *"hug Ivy"*, *"kick Ivy"*, *"grab Ivy by the collar"*, *"cover my mouth"*. Full verb mappings, targeting rules, and restrictions are detailed in [Commanded Activities](Commanded-Activities).
 
 ---
 
@@ -492,7 +492,7 @@ To configure subconscious triggers that activate days later or suggestions that 
 | *"it grows each time"* · *"… until you wake"* · *"… forever"* · *"the third time you will also go quiet"* · *"the count never resets"* | It builds: longer and deeper each firing in a row (up to 3x), and actions that join in on a count. [Building](Triggers-and-Lasting-Effects#building-stronger-each-time). |
 | *"touch your breasts three times"* | A touch, repeated (up to five; one action slot). |
 | *"take a sip"* · *"drink up"* | She sips the drink in her hand ([Taking a Sip](Commanded-Activities#taking-a-sip)). |
-| *"five minutes after you wake, …"* · *"at 9pm, …"* · *"every 20 minutes, …"* · *"when Rei comes in, …"* · *"when your owner comes in, …"* · *"when anyone leaves, …"* · *"when Rei speaks, …"* · *"when anyone kisses you, …"* · *"whenever you enter a room, …"* · *"whenever you orgasm, …"* · *"whenever you say no, …"* · *"whenever I snap my fingers, …"* · *"whenever you can't see, …"* · *"when your gag comes off, …"* · *"when your toy is on high, …"* · *"when you are very aroused, …"* · *"whenever you log in, …"* | A compulsion: no word, waits for that instead. [What *anyone* can do](Triggers-and-Lasting-Effects#5-compulsions-waiting-for-something-not-a-word). |
+| *"five minutes after you wake, …"* · *"at 9pm, …"* · *"every 20 minutes, …"* · *"when Ivy comes in, …"* · *"when your owner comes in, …"* · *"when anyone leaves, …"* · *"when Ivy speaks, …"* · *"whenever you kiss anyone, …"* · *"sometimes when you touch yourself, …"* · *"every third time anyone kisses you, …"* · *"when anyone kisses you, …"* · *"whenever you enter a room, …"* · *"whenever you orgasm, …"* · *"whenever you struggle, …"* · *"whenever you say no, …"* · *"whenever I snap my fingers, …"* · *"whenever you can't see, …"* · *"when your gag comes off, …"* · *"when your toy is on high, …"* · *"when you are very aroused, …"* · *"whenever you log in, …"* | A compulsion: no word, waits for that instead. [What *anyone* can do](Triggers-and-Lasting-Effects#5-compulsions-waiting-for-something-not-a-word). |
 
 Every trigger, including a compulsion or one named and filled on a single line (*"Missy, when you hear ember glow, kneel"*), is saved only by *"Missy, remember trigger"*. *"Missy, forget the trigger"* cancels it.
 
@@ -509,7 +509,7 @@ Every trigger, including a compulsion or one named and filled on a single line (
 | *"Missy, you cannot speak until you orgasm"* | Lets go on a real orgasm; a resisted or ruined one does not count. |
 | *"Missy, kneel for 10 minutes or until I say free"* | Whichever comes first. |
 
-*"I"* can be a name (*"until Rei snaps their fingers"*) or *"anyone"*. Only the subject is told when it ends, on their own screen. Waking, the safeword and the usual release still end it. *"That will stay with you"* carries it past the wake, cue and all. A page reload keeps the cue and the time too (since v1.68.1), so it can always still end. *"Until I say so"* is the ordinary hold. Only the subject needs v1.68.0 or later.
+*"I"* can be a name (*"until Ivy snaps their fingers"*) or *"anyone"*. Only the subject is told when it ends, on their own screen. Waking, the safeword and the usual release still end it. *"That will stay with you"* carries it past the wake, cue and all. A page reload keeps the cue and the time too (since v1.68.1), so it can always still end. *"Until I say so"* is the ordinary hold. Only the subject needs v1.68.0 or later.
 
 **In a trigger** (since v1.68.1): *"Missy, your trigger word is silver bell, kneel until I snap my fingers"*. Each time it fires, the hold ends on the cue, or when the trigger's time is up if the cue never comes. A later step of a chain can have its own: *"…, 10 minutes later kneel until I say free"*.
 

@@ -86,7 +86,7 @@ interface OptionDef<K extends OptionKind> {
 // line that is not an option is RECORDED as a suggestion — so "Missy, for the next hour you cannot
 // move" has to stay a suggestion, not quietly become a lifespan. Checked before trigger-words.ts's start patterns,
 // because "only when I say it exactly" contains TRIGGER_START's "when I say (.+)".
-const OPT_SUBJ = String.raw`(?:this trigger|that trigger|the trigger|this word|that word|this phrase|that phrase|it)`;
+const OPT_SUBJ = String.raw`(?:this trigger|that trigger|the trigger|this compulsion|the compulsion|this word|that word|this phrase|that phrase|it)`;
 /** What goes in front of an option's verb (v1.29.4, a player's report). Filler words may sit around
  * "will": "it will also last forever", "it still works every time", "it will always work every time".
  * And the trigger may go unsaid when "will" opens the line, with at most the name before it: "Missy, will
@@ -99,7 +99,7 @@ const OPT_OBEY = String.raw`(?:obey|respond to|answer|react to)`;
 /** "this trigger only works" (v1.87.0), before a moment: "… while you kneel", "… at night". "Only" is a must, so
  * "this trigger works while you kneel" stays the compulsions' "holds while", and "you will kneel at night" a
  * suggestion. Bare at the start of the line too, after the name: "Missy, only at night". No capture groups. */
-const OPT_ONLY = String.raw`(?:${OPT_HEAD}(?:only (?:works?|fires?|goes off)|(?:works?|fires?|goes off) only)|^(?:[a-z]+ )?only(?: works?)?)`;
+const OPT_ONLY = String.raw`(?:${OPT_HEAD}(?:only (?:works?|fires?|goes off)|(?:works?|fires?|goes off) only)|\bthis (?:will )?(?:only (?:works?|fires?|goes off)|works? only)|^(?:[a-z]+ )?only(?: works?)?)`;
 export const OPT_NUM = String.raw`(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty five|forty|fifty|sixty|ninety|half an?)`;
 export const OPT_UNIT = String.raw`(minutes?|mins?|hours?|hrs?|days?)`;
 /** How many times (v1.77.0): "3 times", "three times". */
@@ -273,8 +273,8 @@ export const TRIGGER_OPTIONS: OptionDef<any>[] = [
 		ask: (_value, asked, act) => {
 			// "you move" has no pose to stay in.
 			if (act?.pose && !act.pose.states.length) return "\"whenever you move\" has no pose to stay in, so holding while it lasts is ignored; name the pose (kneel, raise your arms…)";
-			if (!act) return "holding while worn is for compulsions (gags you, you kneel…), so it's ignored; for a word trigger that works only in a moment, say \"this trigger only works while you kneel\" (or \"… at night\", \"… while you wear a collar\")";
-			if (!canHold(act)) return "holding while worn only works on an item, clothing or pose compulsion (gags you, takes your top off, you kneel…), so it's ignored";
+			if (!act) return "\"this trigger holds while…\" (worn, undressed or posed) is for compulsions (gags you, you kneel…), so it's ignored; for a word trigger that works only in a moment, say \"this trigger only works while you kneel\" (or \"… at night\", \"… while you wear a collar\")";
+			if (!canHold(act)) return "\"this trigger holds while…\" (worn, undressed or posed) only works on an item, clothing or pose compulsion (gags you, takes your top off, you kneel…), so it's ignored";
 			asked.whileWorn = true;
 			if (act!.pose) return `it holds while they stay that way (${act!.pose.self.replace(/^you /, "").replace(/\byour\b/g, "their")}) and lets go when they move out of it; ${REPEATS}`;
 			const until = act!.clothes?.dir === "off" ? "until that garment goes back on" : act!.clothes ? "for as long as they wear that garment and lets go when it comes off" : "for as long as they wear the item and lets go when it comes off";
@@ -429,23 +429,24 @@ export const TRIGGER_OPTIONS: OptionDef<any>[] = [
 		popup: [{ id: "whisper", label: "this trigger only works when whispered", on: "word" }],
 	}),
 	// v1.87.0 (trigger-moment.ts): "this trigger only works while you kneel", "… at night", "… while you wear
-	// your collar". At any other time it does nothing to her and its planter is told (DW). A word trigger's only.
+	// your collar". At any other time it does nothing to her. Its planter is told for a word; a compulsion (v1.109.0)
+	// stays silent, as kisses and arrivals happen all the time (DW).
 	option({
 		kind: "moment", field: "moment", firstStepOnly: true, inRow: true,
 		ok: isMoment,
 		says: momentSays(OPT_ONLY),
 		ask: (m, asked) => {
 			asked.moment = m;
-			return `it works only ${describeMoment(m, "they")}; at any other time it does nothing and you are told so (a compulsion has no word, so it ignores this)`;
+			return `it works only ${describeMoment(m, "they")}; at any other time it does nothing (you are told so for a trigger word, not for a compulsion)`;
 		},
 		store: (t, { moment }) => {
-			if (moment && !t.fireOn) t.moment = moment;
+			if (moment) t.moment = moment;
 		},
 		told: (t, _her, side = "hypnotist") => (t.moment ? `only ${describeMoment(t.moment, side === "her" ? "you" : "they")}` : ""),
 		popup: [
-			{ id: "moment-pose", label: "this trigger only works while you kneel (or are on all fours, your arms are behind your back…)", on: "word" },
-			{ id: "moment-time", label: "this trigger only works at night (10pm to 6am on their clock; or in the morning, during the day…)", on: "word" },
-			{ id: "moment-worn", label: "this trigger only works while you wear a collar (or are gagged, cannot see, wear anything tagged pet…)", on: "word" },
+			{ id: "moment-pose", label: "this trigger only works while you kneel (or are on all fours, your arms are behind your back…)", on: "both" },
+			{ id: "moment-time", label: "this trigger only works at night (10pm to 6am on their clock; or in the morning, during the day…)", on: "both" },
+			{ id: "moment-worn", label: "this trigger only works while you wear a collar (or are gagged, cannot see, wear anything tagged pet…)", on: "both" },
 		],
 	}),
 	option({
@@ -533,6 +534,17 @@ export function parseTriggerOptions(content: string): TriggerOption[] {
 		text = `${text.slice(0, match.index)} ${text.slice(match.index + match[0].length).replace(/^\s*(?:(?:and|then|so|but)\s+)+/, "it ")}`.replace(/\s+/g, " ").trim();
 	}
 	return found;
+}
+
+/** "…, but only while you kneel" at the end of a compulsion's line (v1.109.0), spelled out as "and this only works
+ * while you kneel", which is read as an option; left as it was, the limit was dropped without a word. Anything after
+ * "only" that is not a moment ("only when I say it") stays, and so do words in quotes. */
+export function spellOutMoment(line: string): string {
+	const tail = /[\s,;]*(?:\b(?:but|and)\s+)?\bonly\s+((?:while|when|whenever|if|as long as|at|in|during|by|after)\s[^"“”]*[^"“”'’.!\s])[.!\s]*$/i.exec(line);
+	if (!tail) return line;
+	const said = `this only works ${tail[1]}`;
+	const options = parseTriggerOptions(said);
+	return options.length === 1 && options[0].kind === "moment" ? `${line.slice(0, tail.index)} and ${said}` : line;
 }
 
 /** The first of them, or null. */

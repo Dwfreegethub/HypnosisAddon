@@ -365,5 +365,24 @@ check("'you can move again' ends the full hold too", [effects.isHeldStill(), eff
 session.safeword();
 storage.setFeature("tranceCannotMove", true);
 
+// --- letting go: her pose first (v1.109.1) ---------------------------------------------------------------
+// Failure: an update of her whole look goes out while she still kneels. The server sends it back to her own game,
+// after she has stood up, and that puts her on her knees again: kneeling after the safeword, or after waking.
+const looks = [];
+storage.setFeature("postureControl", true);
+const plainUpdate = globalThis.ChatRoomCharacterUpdate;
+globalThis.ChatRoomCharacterUpdate = (...args) => { looks.push([...Player.ActivePose]); return plainUpdate(...args); };
+for (const [how, end] of [["the safeword", () => session.safeword()], ["waking", () => session.wakeByHypnotist(HYP)], ["Helper's safeword", () => session.safewordByHypnotist(HYP)]]) {
+	later();
+	session.forceTrance(HYP, 90);
+	globalThis.PoseSetActive(Player, null);
+	voice.handleSpokenLine(HYP, "Missy, kneel for 10 minutes");
+	check(`${how}: kneeling and held first`, [Player.ActivePose.includes("Kneel"), effects.isHeldStill()], [true, true]);
+	looks.length = 0;
+	end();
+	check("  something was sent, and never with her still kneeling", [looks.length > 0, looks.some((l) => l.includes("Kneel"))], [true, false]);
+	check("  she stands, and nothing holds her", [Player.ActivePose.includes("Kneel"), effects.isHeldStill()], [false, false]);
+}
+
 console.log(`held-still: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

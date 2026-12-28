@@ -7,9 +7,9 @@
 // after-waking ones. The wake clock is a stored time, so it outlives clearAllTimers and reloads.
 //
 // Every block states what failure looks like.
-const HYP = 246108, REI = 999, ZED = 555, OTHER_HYP = 424242;
+const HYP = 246108, IVY = 999, ZED = 555, OTHER_HYP = 424242;
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: REI, Name: "Rei" }, { MemberNumber: OTHER_HYP, Name: "Vex" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: IVY, Name: "Ivy" }, { MemberNumber: OTHER_HYP, Name: "Vex" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -57,14 +57,14 @@ check("wake + delay", c("Missy, five minutes after you wake, you will kneel"), {
 check("digits, 'waking'", c("Missy, 3 minutes after waking you will say 'I obey'"), { fireOn: "wake", delayMs: 3 * MIN, rest: "you will say i obey" });
 check("the moment you wake", c("Missy, when you wake up, you cannot move"), { fireOn: "wake", delayMs: 0, rest: "you cannot move" });
 check("a clause alone", c("Missy, an hour after you wake up"), { fireOn: "wake", delayMs: 60 * MIN, rest: "" });
-check("arrival", c("Missy, when Rei comes in, you will kneel"), { fireOn: "arrive", who: "rei", rest: "you will kneel" });
+check("arrival", c("Missy, when Ivy comes in, you will kneel"), { fireOn: "arrive", who: "ivy", rest: "you will kneel" });
 check("arrival, 'I come back', 'then'", c("Missy, when I come back then you will drop into trance"), { fireOn: "arrive", who: "i", rest: "you will drop into trance" });
-check("speech", c("Missy, when Rei speaks, you will say 'yes'"), { fireOn: "speak", who: "rei", rest: "you will say yes" });
-check("a voice", c("Missy, when you hear Rei's voice, you cannot move"), { fireOn: "speak", who: "rei", rest: "you cannot move" });
-for (const line of ["Missy, you cannot move", "Missy, your trigger word is ember glow", "Missy, wake up", "Missy, stay still until Rei arrives"]) {
+check("speech", c("Missy, when Ivy speaks, you will say 'yes'"), { fireOn: "speak", who: "ivy", rest: "you will say yes" });
+check("a voice", c("Missy, when you hear Ivy's voice, you cannot move"), { fireOn: "speak", who: "ivy", rest: "you cannot move" });
+for (const line of ["Missy, you cannot move", "Missy, your trigger word is ember glow", "Missy, wake up", "Missy, stay still until Ivy arrives"]) {
 	check(`not a condition: "${line}"`, c(line), null);
 }
-check("'when you hear X's voice' is a condition, not a trigger word", voice.parseTriggerControl("Missy, when you hear Rei's voice, you cannot move")?.kind, "condition");
+check("'when you hear X's voice' is a condition, not a trigger word", voice.parseTriggerControl("Missy, when you hear Ivy's voice, you cannot move")?.kind, "condition");
 
 // --- setup ---------------------------------------------------------------------------------------
 storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.mjs
@@ -165,17 +165,17 @@ check("  re-armed by the next wake", typeof only()?.dueAt, "number");
 // --- arrival ----------------------------------------------------------------------------------------
 // Failure: the wrong person sets it off, it fires while she is under, or not at all.
 reset();
-t = plant("Missy, when Rei comes in, you will say 'Hello, Rei.'");
-check("arrival: watching Rei, by number", [t?.fireOn, t?.watchName, t?.watchMember], ["arrive", "rei", REI]);
-voice.noteArrival(REI);
+t = plant("Missy, when Ivy comes in, you will say 'Hello, Ivy.'");
+check("arrival: watching Ivy, by number", [t?.fireOn, t?.watchName, t?.watchMember], ["arrive", "ivy", IVY]);
+voice.noteArrival(IVY);
 check("  not while she is under", spoken, []);
 session.wakeByHypnotist(HYP);
 voice.noteArrival(OTHER_HYP);
 check("  not for someone else", spoken, []);
-voice.noteArrival(REI);
+voice.noteArrival(IVY);
 drainPaced();
-check("  Rei comes in: she speaks", spoken, ["Hello, Rei."]);
-voice.noteArrival(REI);
+check("  Ivy comes in: she speaks", spoken, ["Hello, Ivy."]);
+voice.noteArrival(IVY);
 drainPaced();
 check("  once only", spoken.length, 1);
 
@@ -207,10 +207,10 @@ check("'she' is not a condition: nothing recording", triggers.isRecording(), fal
 
 // --- speech ------------------------------------------------------------------------------------------
 reset();
-t = plant("Missy, when Rei speaks, you cannot move");
+t = plant("Missy, when Ivy speaks, you cannot move");
 session.wakeByHypnotist(HYP);
-say("hello everyone", REI);
-check("Rei speaks: it fires", voice.isTriggerInEffect(only()), true);
+say("hello everyone", IVY);
+check("Ivy speaks: it fires", voice.isTriggerInEffect(only()), true);
 
 // --- a wake clause with nothing to keep after it (v0.92.4) -------------------------------------------------
 // "when you wake up you will feel refreshed" used to WAKE her, since it contains "wake"; so did every
@@ -260,7 +260,7 @@ check("'after you wake up' plants, and leaves her under", [t?.fireOn, t?.actions
 // --- a clause alone stays open for the lines after it ---------------------------------------------------
 reset();
 under();
-say("Missy, when Rei comes in");
+say("Missy, when Ivy comes in");
 check("a clause alone: recording", triggers.isRecording(), true);
 say("Missy, you cannot move");
 say("Missy, remember trigger");
@@ -271,7 +271,7 @@ check("  and the next line is what it does", only()?.actions, ["movement-block"]
 storage.setFeature("showTriggerWords", true);
 check("the list shows no empty word", /""/.test(voice.describeTriggerList(false).join(" ")), false);
 storage.setFeature("showTriggerWords", false);
-check("the detail names the condition", /When: when Rei comes in/i.test(voice.describeTriggerDetail(1, false).join(" ")), true);
+check("the detail names the condition", /When: when Ivy comes in/i.test(voice.describeTriggerDetail(1, false).join(" ")), true);
 session.wakeByHypnotist(HYP);
 check("Forget forgets a compulsion", menu.purgePlanted(1), "Trigger 1 forgotten.");
 check("  gone", compulsions().length, 0);
@@ -281,7 +281,7 @@ check("  gone", compulsions().length, 0);
 {
 	const lz = (await import("lz-string")).default;
 	const blob = { version: "0.90.0", trust: [], experience: 0, triggerScope: "hypnotist", triggerDurationMinutes: 5, decayRate: "never", triggerDecayRate: "never", depthGates: {}, chemicalScope: "arousal", relationshipOverride: {}, features: { hypnoEnabled: true },
-		triggers: [{ phrase: "", key: "wake:1:2", actions: ["movement-block"], installedBy: HYP, installedByName: "GameBot", installedAt: 1, plantedDepth: 60, plantedChemical: false, reinforcedAt: 1, firings: 0, fireOn: "sometime", delayMs: -5, dueAt: "later", watchName: 7, watchMember: "rei" }] };
+		triggers: [{ phrase: "", key: "wake:1:2", actions: ["movement-block"], installedBy: HYP, installedByName: "GameBot", installedAt: 1, plantedDepth: 60, plantedChemical: false, reinforcedAt: 1, firings: 0, fireOn: "sometime", delayMs: -5, dueAt: "later", watchName: 7, watchMember: "ivy" }] };
 	storage.importSettings(lz.compressToBase64(JSON.stringify(blob)));
 	const j = storage.listTriggers()[0];
 	check("junk condition fields are dropped", [j?.fireOn, j?.delayMs, j?.dueAt, j?.watchName, j?.watchMember], [undefined, undefined, undefined, undefined, undefined]);

@@ -1,7 +1,7 @@
 // "Missy, fuck me" (v1.16.17, DW 2026-11-23, from a player's strap-on suggestion). Slow by default,
 // fast for "hard", the pussy by default, refused when she wears no strap-on. Setup as touch-others.mjs.
 const HYP = 246108;
-const REI = 300, ELLA = 400;
+const IVY = 300, ELLA = 400;
 
 let ALLOWED = {};  // memberNumber -> { groupName: [activityName] }
 const runCalls = [];
@@ -28,7 +28,7 @@ globalThis.Player = {
 	HasEffect(e) { return this.Effect.includes(e); },
 };
 const hyp = { MemberNumber: HYP, Name: "GameBot", ArousalSettings: { Active: "Hybrid" } };
-const rei = { MemberNumber: REI, Name: "Rei", ArousalSettings: { Active: "Hybrid" } };
+const ivy = { MemberNumber: IVY, Name: "Ivy", ArousalSettings: { Active: "Hybrid" } };
 const ella = { MemberNumber: ELLA, Name: "Ellanora", Nickname: "Ella", ArousalSettings: { Active: "Hybrid" } };
 const sam1 = { MemberNumber: 500, Name: "Sam" };
 const sam2 = { MemberNumber: 501, Name: "Samantha", Nickname: "Sam" };
@@ -38,7 +38,7 @@ globalThis.CharacterLoadEffect = (C) => (C.Effect = [...emoticon.Property.Effect
 globalThis.ActivityOrgasmPrepare = () => {};
 globalThis.ActivityOrgasmStart = () => {};
 globalThis.ActivitySetArousal = () => {};
-globalThis.ChatRoomCharacter = [Player, hyp, rei, ella, sam1, sam2];
+globalThis.ChatRoomCharacter = [Player, hyp, ivy, ella, sam1, sam2];
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ServerPlayerIsInChatRoom = () => true;
@@ -64,7 +64,7 @@ const reset = () => { runCalls.length = 0; toHyp.length = 0; };
 globalThis.CharacterItemsForActivity = (C, activity) => (C === Player && activity === "PenetrateItem" ? tools.map(toolItem) : []);
 
 // --- the grammar, pure ------------------------------------------------------------------------
-const R = ["Rei", "GameBot"];
+const R = ["Ivy", "GameBot"];
 const m = (line, roster = R) => voice.matchTargetedActivityCommand(line, roster);
 const P = (activity, target, word) => ({ activity, target, word });
 check("fuck me: slow, her pussy", m("Missy, fuck me"), P("PenetrateSlow", "me", "pussy"));
@@ -77,8 +77,8 @@ check("no tool said: none chosen", "tool" in (m("Missy, fuck me hard") ?? {}), f
 check("roughly / fast before the verb", [m("Missy, roughly fuck me")?.activity, m("Missy, fuck me fast")?.activity], ["PenetrateFast", "PenetrateFast"]);
 check("my ass, my mouth", [m("Missy, fuck my ass"), m("Missy, fuck my mouth")], [P("PenetrateSlow", "me", "ass"), P("PenetrateSlow", "me", "mouth")]);
 check("in the ass", m("Missy, fuck me in the ass"), P("PenetrateSlow", "me", "ass"));
-check("someone else, by name", [m("Missy, fuck Rei"), m("Missy, fuck Rei's ass hard")], [P("PenetrateSlow", "rei", "pussy"), P("PenetrateFast", "rei", "ass")]);
-check("penetrate / screw / pound", [m("Missy, penetrate me")?.activity, m("Missy, screw Rei")?.activity, m("Missy, pound me")?.activity], ["PenetrateSlow", "PenetrateSlow", "PenetrateSlow"]);
+check("someone else, by name", [m("Missy, fuck Ivy"), m("Missy, fuck Ivy's ass hard")], [P("PenetrateSlow", "ivy", "pussy"), P("PenetrateFast", "ivy", "ass")]);
+check("penetrate / screw / pound", [m("Missy, penetrate me")?.activity, m("Missy, screw Ivy")?.activity, m("Missy, pound me")?.activity], ["PenetrateSlow", "PenetrateSlow", "PenetrateSlow"]);
 // Failure: a part with no strap-on place claimed and refused, or patter read as an order.
 check("not a part a strap-on goes: left alone", m("Missy, fuck my nipples"), null);
 check("'fuck me a sandwich' is not an order", m("Missy, fuck me a sandwich"), null);
@@ -87,8 +87,8 @@ check("negated: nothing", m("Missy, don't fuck me"), null);
 
 // "Suck my strap-on" (v1.16.18). Failure: "suck my cock" changed from BC's plain Suck, or no part read.
 check("suck my strap-on", m("Missy, suck my strap-on"), P("SuckPenetrateItem", "me", "strap"));
-check("suck on Rei's strap-on, suck my dildo", [m("Missy, suck on Rei's strap-on"), m("Missy, suck my dildo")], [P("SuckPenetrateItem", "rei", "strap"), P("SuckPenetrateItem", "me", "dildo")]);
-check("suck my cock/dick/penis is Suck On, like the strap-on", [m("Missy, suck my cock"), m("Missy, suck Rei's dick"), m("Missy, suck on my penis")], [P("SuckPenetrateItem", "me", "cock"), P("SuckPenetrateItem", "rei", "dick"), P("SuckPenetrateItem", "me", "penis")]);
+check("suck on Ivy's strap-on, suck my dildo", [m("Missy, suck on Ivy's strap-on"), m("Missy, suck my dildo")], [P("SuckPenetrateItem", "ivy", "strap"), P("SuckPenetrateItem", "me", "dildo")]);
+check("suck my cock/dick/penis is Suck On, like the strap-on", [m("Missy, suck my cock"), m("Missy, suck Ivy's dick"), m("Missy, suck on my penis")], [P("SuckPenetrateItem", "me", "cock"), P("SuckPenetrateItem", "ivy", "dick"), P("SuckPenetrateItem", "me", "penis")]);
 check("suck my nipples is still plain Suck", m("Missy, suck my nipples")?.activity, "Suck");
 
 // --- the handler ----------------------------------------------------------------------------------
@@ -166,7 +166,7 @@ globalThis.ActivityRun = realRun;
 
 // Someone else still needs "Made to touch others".
 reset();
-say("Missy, fuck Rei");
+say("Missy, fuck Ivy");
 check("someone else without Made to touch others: refused", [runCalls.length, /Made to touch others/.test(lastReport())], [0, true]);
 
 console.log(`fuck-command: ${pass}/${pass + fail} passed`);

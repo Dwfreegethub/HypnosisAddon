@@ -19,7 +19,7 @@ import * as fx from "./effects";
 import * as poses from "./poses";
 import * as screen from "./screen-effects";
 import * as senses from "./suppression";
-import { selfTouchSnapshot, restoreSelfTouch, clearSelfTouchBlocks, describeSelfTouchBlocks } from "./selftouch";
+import { selfTouchSnapshot, restoreSelfTouch, clearSelfTouchBlocks, describeSelfTouchBlocks, othersTouchBlocked, setOthersTouchBlocked } from "./selftouch";
 import {
 	clearIllusion, isIllusionActive, illusionSnapshot, illusionHeldBy, currentSees, showSee, restoreIllusion, describeIllusion, type FrozenItem,
 } from "./illusion";
@@ -263,7 +263,15 @@ export const HELD_STATES: readonly HeldState[] = [
 		restore: (s) => restoreSelfTouch(s.selfTouch ?? { all: false, groups: [] }),
 		release: clearSelfTouchBlocks,
 		permissions: ["selfTouchControl"],
-		says: [body("self-touch blocked", () => selfTouchSnapshot().all || selfTouchSnapshot().groups.length > 0, describeSelfTouchBlocks)],
+				says: [body("self-touch blocked", () => selfTouchSnapshot().all || selfTouchSnapshot().groups.length > 0, describeSelfTouchBlocks)],
+	},
+	// "You cannot touch others" on its own (job19 bug 2, v1.96.5): saved with self-touch above, but never read
+	// out, so /echs effects said nothing held her and heldNow() missed it. Its own line, so its own release.
+	{
+		name: "touch-others",
+		release: () => setOthersTouchBlocked(false),
+		permissions: ["selfTouchControl"],
+		says: [body("cannot touch others", othersTouchBlocked)],
 	},
 	{
 		name: "silence",
@@ -410,15 +418,21 @@ export function anythingHeld(): boolean {
 	return HELD_STATES.some((h) => (h.says ?? []).some((r) => r.on()));
 }
 
+/** Her pose first (v1.109.1). Letting go of the freeze sends her whole look, pose included, and the server sends that
+ * back to her own game: sent while she still knelt, it put her on her knees again just after she stood up. */
+function lettingGoOrder(): HeldState[] {
+	return [...HELD_STATES].sort((a, b) => Number(b.name === "pose") - Number(a.name === "pose"));
+}
+
 /** Let go of everything there is. */
 export function letGoOfAll(): void {
-	for (const h of HELD_STATES) letGo(h);
+	for (const h of lettingGoOrder()) letGo(h);
 }
 
 /** What a trance's end takes off her. The ones with an end of their own (denial, the illusion, a pending
  * forget) are the caller's: an ordinary wake and the safeword treat them differently (session.ts). */
 export function letGoOfTrance(): void {
-	for (const h of HELD_STATES) if (!h.ownEnd) letGo(h);
+	for (const h of lettingGoOrder()) if (!h.ownEnd) letGo(h);
 }
 
 /** She unticked a permission: what answers to it lets go at once. */

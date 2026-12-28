@@ -12,7 +12,7 @@ globalThis.Player = {
 	Appearance: [], Effect: [], ArousalSettings: { Active: "Hybrid", Progress: 0 },
 	IsPlayer: () => true, HasEffect(e) { return this.Effect.includes(e); },
 };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Kai" }, { MemberNumber: 9, Name: "Rei" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Kai" }, { MemberNumber: 9, Name: "Ivy" }];
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ServerPlayerIsInChatRoom = () => true;
@@ -72,22 +72,34 @@ const none = (label, lines) => each(label, lines.map((l) => [l, ""]));
 
 none("someone else does it", [
 	"I kiss your neck", "I'm going to spank your butt", "I will slowly touch your breasts", "I want to lick your thighs", "let me stroke your hair", "my fingers stroke your hair",
-	"you love it when I spank your ass", "Rei will spank your ass", "let Rei kiss your neck", "I hold your hand and stroke your hair", "we touch your breasts",
-	"I strip you slowly", "I'm going to undress you", "let me undress you", "Rei will undress you", "watch me strip", "I take your bra off", "undress me", "strip Rei", "I take a sip", "I kiss Rei",
+	"you love it when I spank your ass", "Ivy will spank your ass", "let Ivy kiss your neck", "I hold your hand and stroke your hair", "we touch your breasts",
+	"I strip you slowly", "I'm going to undress you", "let me undress you", "Ivy will undress you", "watch me strip", "I take your bra off", "undress me", "strip Ivy", "I take a sip", "I kiss Ivy",
 ]);
+// v1.102.1: asked, not told; and someone else's hands.
+none("a question or a what-if is no order", [
+	"would you like to strip?", "Would you like to strip", "do you want to strip?", "do you like to touch your breasts?", "did you strip today?", "should you strip?", "are you going to strip?",
+	"what if you strip?", "if you strip, Ivy will see", "don't you want to touch your breasts?", "wouldn\u2019t you like to strip?", "do you want me to spank your ass?", "would you like Ivy to kiss your neck?", "have you ever touched your breasts, or stripped?",
+]);
+each("a polite order still is, and so is one next to a question", [
+	["will you strip for me?", "off all"], ["could you touch your breasts?", "ran Caress@ItemBreast"], ["would you please touch your breasts?", "ran Caress@ItemBreast"],
+	["would you like to strip? Then strip", "off all"], ["strip. Do you like it?", "off all"], ["if you love me, strip", "off all"], ["if you love me touch your breasts", "ran Caress@ItemBreast"], ["I'll have you strip for me", "off all"],
+]);
+check("kneeling the same", ["would you like to kneel?", "do you want to kneel", "what if you kneel?", "can you kneel for me?", "do you hear me? Kneel."].map((l) => voice.matchSuggestion(`Missy, ${l}`)), [null, null, null, "kneel", "kneel"]);
+none("someone else's hands", ["Ivy's hands stroke your hair", "Ivy\u2019s soft fingers rub your thighs", "her hands stroke your hair", "someone's hands stroke your hair", "soft hands stroke your hair", "hands stroke your hair", "Ivy's lips kiss your neck"]);
+each("her own hands", [["your soft hands stroke your hair", "ran Caress@ItemHead"], ["with two fingers rub your thighs", "ran Caress@ItemLegs"], ["use both hands, rub your thighs", "ran Caress@ItemLegs"]]);
 each("she is told to", [
 	["I want you to touch your breasts", "ran Caress@ItemBreast"], ["you want to touch your breasts", "ran Caress@ItemBreast"], ["let your hands rub your thighs", "ran Caress@ItemLegs"],
 	["your hands will touch your breasts", "ran Caress@ItemBreast"], ["kneel and touch your breasts", "ran Caress@ItemBreast"], ["feel free to touch your breasts", "ran Caress@ItemBreast"],
 	["I want you to strip", "off all"], ["strip for me", "off all"], ["for me, touch your breasts", "ran Caress@ItemBreast"], ["my pet, touch your breasts", "ran Caress@ItemBreast"], ["good pet, touch your breasts", "ran Caress@ItemBreast"], ["with your hands, touch your breasts", "ran Caress@ItemBreast"],
 ]);
-none("told not to", ["do not strip", "don't undress yet", "you will not undress", "never strip for Rei", "don't take your bra off", "do not kiss Rei", "you cannot touch your breasts"]);
+none("told not to", ["do not strip", "don't undress yet", "you will not undress", "never strip for Ivy", "don't take your bra off", "do not kiss Ivy", "you cannot touch your breasts"]);
 each("told not to stop", [
 	["touch your breasts and don't stop", "ran Caress@ItemBreast"], ["don't be shy, touch your breasts", "ran Caress@ItemBreast"], ["touch your breasts until I say stop", "ran Caress@ItemBreast"], ["kiss me and don't stop", "ran Kiss@ItemMouth"],
 ]);
 none("only felt", ["feel your arms getting heavy", "feel your legs relax", "you feel my breath on your neck", "you feel nails digging into your hips", "you can feel your breasts", "feel my fingers stroke your hair"]);
 each("but 'feel your breasts' is a touch", [["feel your breasts", "ran Caress@ItemBreast"], ["feel your breasts for me, slowly", "ran Caress@ItemBreast"]]);
-each("which breast says nothing about where", [["touch your left breast", "ran Caress@ItemBreast"], ["rub your own inner thighs", "ran Caress@ItemLegs"], ["squeeze your pretty little tits", "ran Grope@ItemBreast"], ["suck your fingers", "ran Suck@ItemHands"], ["let your fingers stroke your thighs", "ran Caress@ItemLegs"], ["kiss Rei's bare neck", "ran Kiss@ItemNeck"]]);
-each("a count on someone else", [["kiss me three times", "ran Kiss@ItemMouth,Kiss@ItemMouth,Kiss@ItemMouth"], ["spank Rei's ass twice", "ran Spank@ItemButt,Spank@ItemButt"]]);
+each("which breast says nothing about where", [["touch your left breast", "ran Caress@ItemBreast"], ["rub your own inner thighs", "ran Caress@ItemLegs"], ["squeeze your pretty little tits", "ran Grope@ItemBreast"], ["suck your fingers", "ran Suck@ItemHands"], ["let your fingers stroke your thighs", "ran Caress@ItemLegs"], ["kiss Ivy's bare neck", "ran Kiss@ItemNeck"]]);
+each("a count on someone else", [["kiss me three times", "ran Kiss@ItemMouth,Kiss@ItemMouth,Kiss@ItemMouth"], ["spank Ivy's ass twice", "ran Spank@ItemButt,Spank@ItemButt"]]);
 
 // Imagined touches.
 none("no touch at all", ["you feel your heart pounding", "you feel so fucking good", "you feel your pulse pounding hard", "you feel something warm spreading all over you", "you feel someone behind you", "you feel my fingers in your mind", "you feel a touch of warmth in your chest"]);

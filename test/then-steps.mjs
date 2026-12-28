@@ -6,9 +6,9 @@
 // the step before still holds her, or not starting once it ends; one orgasm ending two steps; "then" read
 // inside quoted words or in "until then" / "now and then"; a plain "then" outside a trigger telling the
 // hypnotist about steps, or making a group line drop; an old timed step changing meaning.
-const HYP = 246108, REI = 999, OTHER_HYP = 424242;
+const HYP = 246108, IVY = 999, OTHER_HYP = 424242;
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: REI, Name: "Rei" }, { MemberNumber: OTHER_HYP, Name: "Vex" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: IVY, Name: "Ivy" }, { MemberNumber: OTHER_HYP, Name: "Vex" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -108,7 +108,7 @@ check("  recorded as when the one before ends", heard(/Recorded for "around the 
 check("  the Saved line says it", heard(/Then when that ends: on all fours \(until you orgasm\); then when that ends: lie down \(until you orgasm\)/), true);
 check("  still works 3 times", aw?.usesLeft, 3);
 
-say("around the world", REI);
+say("around the world", IVY);
 check("fired: step 1 holds", held("around the world", 1), true);
 check("  step 2 waits on it", find("around the world").chainRun?.waiting, true);
 check("  nothing starts while it holds", tick(60_000), 0);
@@ -128,7 +128,7 @@ check("the last orgasm lets her go", held("around the world", 3), false);
 check("  2 uses left", find("around the world").usesLeft, 2);
 
 // No orgasm: the hold's own time ends the step, and the next one starts.
-say("around the world", REI);
+say("around the world", IVY);
 tick(9 * 60_000);
 check("time: step 2 not yet", held("around the world", 2), false);
 tick(61_000);

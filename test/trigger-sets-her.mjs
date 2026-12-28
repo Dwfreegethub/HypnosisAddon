@@ -23,7 +23,7 @@ globalThis.document = { body, createElement: makeEl, getElementById: (id) => (id
 globalThis.Player = { MemberNumber: ME, Name: "Missy", ExtensionSettings: {}, IsPlayer: () => true, ArousalSettings: { Active: "Hybrid", Progress: 0 },
 	Appearance: [{ Asset: { Name: "Emoticon", Group: { Name: "Emoticon" } }, Property: { Effect: [] } }] };
 globalThis.Asset = [{ Name: "Emoticon", AllowEffect: [] }];
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Rei" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Ivy" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -75,7 +75,7 @@ session.forceTrance(HYP, 80);
 storage.setTriggerSetMode("refuse");
 a = await askSet();
 check("Refuse answers no", [a.answer, a.why, "planted" in a], ["refuse", "their settings refuse trigger sets", false]);
-check("  and she is told someone tried", local, ["[Rei tried to plant a set of triggers in you. Your settings refuse trigger sets.]"]);
+check("  and she is told someone tried", local, ["[Ivy tried to plant a set of triggers in you. Your settings refuse trigger sets.]"]);
 // Accept.
 storage.setTriggerSetMode("accept");
 a = await askSet();
@@ -86,7 +86,7 @@ hidden = [];
 deliver({ type: "trigger-set-ask", name: "Pet Kit", count: 3 });
 await settle();
 check("Ask shows the box and waits", [!!box(), hidden.length], [true, 0]);
-check("  naming who and the set", /Rei wants to plant "Pet Kit", a set of 3 triggers in you/.test(box().textContent), true);
+check("  naming who and the set", /Ivy wants to plant "Pet Kit", a set of 3 triggers in you/.test(box().textContent), true);
 button("Let them").click();
 await settle();
 check("  Let them answers yes", hidden.at(-1)?.answer, "accept");
@@ -128,7 +128,7 @@ const set = { name: "Pet Kit", madeAt: 1, triggers: [
 	{ label: '"velvet"', lines: ["your trigger word is velvet, kneel", "remember trigger"] },
 	{ label: "whenever {me} speaks, kneel", lines: ["whenever {me} speaks, kneel", "remember trigger"] },
 ] };
-for (const step of T.setSteps(set, "Missy", "Rei")) voice.handleSpokenLine(HYP, step.text);
+for (const step of T.setSteps(set, "Missy", "Ivy")) voice.handleSpokenLine(HYP, step.text);
 const planted = storage.listTriggers().filter((t) => t.installedBy === HYP);
 check("each trigger in the set is planted", planted.map((t) => t.phrase || t.fireOn).sort(), ["sleepy time", "speak", "velvet"]);
 check("  its option with it", planted.find((t) => t.phrase === "sleepy time")?.oneShot, true);

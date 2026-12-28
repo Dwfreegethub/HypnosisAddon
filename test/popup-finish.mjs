@@ -6,9 +6,9 @@
 //
 // Failure looks like: a wording greyed that would have planted (the hypnotist kept from something
 // that works), or one left clickable that is refused (the F2 trap the review found).
-const HYP = 246108, REI = 999, ZED = 555, OTHER_HYP = 424242;
+const HYP = 246108, IVY = 999, ZED = 555, OTHER_HYP = 424242;
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: REI, Name: "Rei" }, { MemberNumber: OTHER_HYP, Name: "Vex" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: IVY, Name: "Ivy" }, { MemberNumber: OTHER_HYP, Name: "Vex" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -121,8 +121,8 @@ for (const line of [
 	"Missy, listen, when anyone kisses you, kneel",
 	"Missy, whenever anyone gags you, you will kneel",
 	"Missy, five minutes after you wake, you will kneel",
-	"Missy, when Rei comes in, kneel",
-	"Missy, when Rei speaks, you will say yes",
+	"Missy, when Ivy comes in, kneel",
+	"Missy, when Ivy speaks, you will say yes",
 	"when anyone kisses you, you feel nothing",
 ])
 	check(`still a compulsion: ${line}`, cond(line) === "condition", "a condition");

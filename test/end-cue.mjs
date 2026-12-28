@@ -4,9 +4,9 @@
 // Failure looks like: the cue read as an order ("until you strip" strips her), a cue from the wrong
 // person ending it, a touch on the wrong part ending it, the time not ending it, an order said again
 // still ended by the old cue, or an order left waiting after she wakes.
-const HYP = 246108, REI = 999, ZED = 555;
+const HYP = 246108, IVY = 999, ZED = 555;
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: REI, Name: "Rei" }, { MemberNumber: ZED, Name: "Zed" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: IVY, Name: "Ivy" }, { MemberNumber: ZED, Name: "Zed" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -16,7 +16,8 @@ globalThis.ServerSend = (type, data) => {
 	if (type === "ChatRoomChat" && data?.Type === "Hidden" && typeof m?.text === "string") toHyp.push(m.text);
 };
 globalThis.ServerPlayerIsInChatRoom = () => true;
-globalThis.CharacterSetActivePose = () => {};
+// She really kneels: a pose that didn't take is not on her (v1.101.0).
+globalThis.CharacterSetActivePose = (C, pose) => { C.ActivePose = pose ? [pose] : []; };
 globalThis.ChatRoomSendEmote = () => {};
 let said = [];
 globalThis.ChatRoomSendLocal = (m) => said.push(String(m?.textContent ?? m));
@@ -58,7 +59,7 @@ check("until you orgasm", sp("Missy, you can't speak until you orgasm").cue, { k
 check("  until you cum", sp("Missy, you can't speak until you cum").cue, { kind: "orgasm" });
 check("  'until you come back' is not an orgasm", sp("Missy, kneel until you come back").cue?.kind !== "orgasm", true);
 check("until anyone comes in", sp("Missy, kneel until anyone comes in").cue, { kind: "arrive", who: "anyone" });
-check("until Rei comes in", sp("Missy, kneel until Rei comes in").cue, { kind: "arrive", who: "rei" });
+check("until Ivy comes in", sp("Missy, kneel until Ivy comes in").cue, { kind: "arrive", who: "ivy" });
 check("until I speak", sp("Missy, kneel until I speak").cue, { kind: "speak", who: "i" });
 check("until you strip", sp("Missy, kneel until you strip"), { text: "Missy, kneel", holdMs: 0, cue: { kind: "act", who: "anyone", act: "undress" } });
 check("until your bra comes off", sp("Missy, kneel until your bra comes off").cue, { kind: "act", who: "anyone", act: "off-bra" });
@@ -96,8 +97,8 @@ say("Missy, kneel until I snap my fingers");
 check("kneels", on(), ["kneel"]);
 check("  she is told", /This holds until GameBot snaps their fingers\./.test(her()), true);
 check("  the hypnotist is told in their words", toHyp.some((t) => t.includes("It holds until you snap your fingers.")), true);
-endWatch.noteEndLine(REI, "Emote", "snaps her fingers");
-check("  Rei's snap does nothing", on(), ["kneel"]);
+endWatch.noteEndLine(IVY, "Emote", "snaps her fingers");
+check("  Ivy's snap does nothing", on(), ["kneel"]);
 endWatch.noteEndLine(HYP, "Chat", "oh snap");
 check("  'snap' said in chat does nothing", on(), ["kneel"]);
 endWatch.noteEndLine(HYP, "Emote", "snaps their fingers");
@@ -115,18 +116,18 @@ say("Missy, kneel until I say free");
 check("the order's own line is not its cue", on(), ["kneel"]);
 endWatch.noteEndLine(HYP, "Chat", "freedom is near");
 check("  'freedom' is not 'free'", on(), ["kneel"]);
-endWatch.noteEndLine(REI, "Chat", "free");
-check("  Rei saying it does nothing", on(), ["kneel"]);
+endWatch.noteEndLine(IVY, "Chat", "free");
+check("  Ivy saying it does nothing", on(), ["kneel"]);
 endWatch.noteEndLine(HYP, "Chat", "You are FREE, pet.");
 check("  the hypnotist saying it lets go", on(), []);
 
 // --- a named person; anyone comes in ---------------------------------------------------------------
 reset();
-say("Missy, kneel until Rei says go");
+say("Missy, kneel until Ivy says go");
 endWatch.noteEndLine(HYP, "Chat", "go");
-check("Rei named: the hypnotist's word does nothing", on(), ["kneel"]);
-endWatch.noteEndLine(REI, "Chat", "go");
-check("  Rei's does", on(), []);
+check("Ivy named: the hypnotist's word does nothing", on(), ["kneel"]);
+endWatch.noteEndLine(IVY, "Chat", "go");
+check("  Ivy's does", on(), []);
 
 reset();
 say("Missy, kneel until anyone comes in");
@@ -138,8 +139,8 @@ reset();
 say("Missy, kneel until I kiss your neck");
 voice.noteActivity(HYP, "Kiss", "ItemMouth");
 check("a kiss on the mouth does nothing", on(), ["kneel"]);
-voice.noteActivity(REI, "Kiss", "ItemNeck");
-check("  Rei's kiss on the neck does nothing", on(), ["kneel"]);
+voice.noteActivity(IVY, "Kiss", "ItemNeck");
+check("  Ivy's kiss on the neck does nothing", on(), ["kneel"]);
 voice.noteActivity(HYP, "Kiss", "ItemNeck");
 check("  the hypnotist's kiss on the neck lets go", on(), []);
 
@@ -147,7 +148,7 @@ reset();
 say("Missy, kneel until anyone kisses you");
 voice.noteActivity(Player.MemberNumber, "Kiss", "ItemHands");
 check("her own kiss never counts", on(), ["kneel"]);
-voice.noteActivity(REI, "Kiss", "ItemHands");
+voice.noteActivity(IVY, "Kiss", "ItemHands");
 check("  anyone's, any part, counts", on(), []);
 
 // --- clothes: her own undressing counts ------------------------------------------------------------
@@ -180,7 +181,7 @@ check("  an orgasm lets go", on(), []);
 const { orgasmSeen } = await import("./harness-bundle.mjs");
 const me = Player.MemberNumber;
 check("her own Orgasm line is an orgasm", orgasmSeen.isOwnOrgasmLine({ Type: "Activity", Sender: me, Content: "Orgasm7" }, me), true);
-check("  someone else's is not", orgasmSeen.isOwnOrgasmLine({ Type: "Activity", Sender: REI, Content: "Orgasm7" }, me), false);
+check("  someone else's is not", orgasmSeen.isOwnOrgasmLine({ Type: "Activity", Sender: IVY, Content: "Orgasm7" }, me), false);
 check("  a failed one is not", orgasmSeen.isOwnOrgasmLine({ Type: "Activity", Sender: me, Content: "OrgasmFailSurrender1" }, me), false);
 check("  chat saying Orgasm7 is not", orgasmSeen.isOwnOrgasmLine({ Type: "Chat", Sender: me, Content: "Orgasm7" }, me), false);
 reset();

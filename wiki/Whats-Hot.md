@@ -16,15 +16,21 @@ The second "earned depth" number is gone: how deep you are is how deep you are. 
 ### 🔥 Many new things can set off a compulsion
 Plant it while she's under, then *"remember trigger"*:
 
-* **What she does:** *"Missy, **whenever you enter a room**, kneel"* (or *"…the Dungeon"*), *"**whenever you orgasm**, …"*, *"**whenever you say no**, …"*
+* **What she does:** *"Missy, **whenever you enter a room**, kneel"* (or *"…the Dungeon"*), *"**whenever you orgasm**, …"*, *"**whenever you struggle**, …"*, *"**whenever you say no**, …"*
+* **What someone else does:** *"Missy, **whenever Ivy kneels**, kneel"*, *"**when your owner orgasms**, …"*, *"**whenever anyone spanks Ivy**, …"*. Two people who set each other off each react once, so it never loops
 * **A gesture:** *"Missy, **whenever I snap my fingers**, …"*, then emote *\*snaps her fingers\**. Any gesture: *"when anyone **rings the bell**, …"*
 * **What she wears:** *"Missy, **whenever you can't see**, …"*, gagged, hands bound, leashed, a collar… and *"**when your gag comes off**, …"*. Crafted items: put **[echs:pet]** in the description, then *"whenever you wear anything tagged pet, …"*
 * **Her own state:** *"Missy, **when you are very aroused**, …"*, *"**when you are close to the edge**, …"*, *"**when your toy is on high**, …"*, *"**whenever you log in**, …"*, *"**when you come back to the keyboard**, …"*
-* **Her owner, and leaving:** *"Missy, **when your owner comes in**, kneel"* (or *your lover*), *"**when anyone leaves**, …"*, *"when Rei walks out, …"*
+* **Her owner, and leaving:** *"Missy, **when your owner comes in**, kneel"* (or *your lover*), *"**when anyone leaves**, …"*, *"when Ivy walks out, …"*
 * **Every so often:** *"Missy, **every 20 minutes**, you will kneel"*, *"**every few minutes**, …"*, *"**every so often**, …"*. Never faster than every 2 minutes, and it waits while she's in a trance
 * **Touches know the part:** *"when anyone kisses **your neck**, …"* goes off only for her neck
 
 **Full details:** [Compulsions](Triggers-and-Lasting-Effects#5-compulsions-waiting-for-something-not-a-word)
+
+### 🔥 She tries, and can't
+Tie her up, then tell her to do it anyway: *"Missy, **touch your breasts**"*, *"**stand**"*, *"**spank me**"*, *"**strip**"*. She tries and fails in front of the room, and saying it again makes her more and more desperate. Gagged and told to **kiss**, she gives a real gagged kiss.
+
+**Full details:** [She tries, and can't](Commanded-Activities#she-tries-and-cant)
 
 ### 🔥 Orders that end on their own
 * *"Missy, kneel **for 10 minutes**"*, *"kneel **until I snap my fingers**"*, *"you can't speak **until you orgasm**"*, *"kneel **until you strip**"*
@@ -71,13 +77,13 @@ Plant it while she's under, then *"remember trigger"*:
 Before *"remember trigger"*:
 
 * *"this trigger **works 3 times**"*, *"it works **at most once an hour**"*, *"it **only works when whispered**"*
-* *"this trigger **only works while you kneel**"*, *"…**at night**"*, *"…**while you wear a collar**"*: at any other time nothing happens, and you're told why
+* *"this trigger **only works while you kneel**"*, *"…**at night**"*, *"…**while you wear a collar**"*: at any other time nothing happens. On compulsions too: *"whenever anyone kisses you, you will blush"*, but only on her knees
 * Several in one line count: *"this trigger works once **and lasts 2 hours**"*
 
 **Full details:** [Shaping the trigger](Triggers-and-Lasting-Effects#shaping-the-trigger-while-planting)
 
 ### 🔥 Routines: the same start to every session
-On the popup's **Sets** tab, switch **kind: triggers** to **kind: routine**, press **record**, and everything you say to her is kept in order. Later, **run on Missy** while she's under: each line again, 10 seconds apart. *"wait 30 seconds"* holds the next one longer. Her own **Routines** setting asks her first.
+On the popup's **Sets** tab, pick **routine**, press **record**, and everything you say to her is kept in order: suggestions, triggers and talk together. Later, **run on Missy** while she's under: each line again, 10 seconds apart. *"wait 30 seconds"* holds the next one longer. Her own **Routines** setting asks her first.
 
 **Full details:** [Routines](Triggers-and-Lasting-Effects#9c-routines-the-same-start-to-every-session)
 

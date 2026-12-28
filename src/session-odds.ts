@@ -198,7 +198,8 @@ function skillBonus(): number {
  * no ladder at all. That is DW's second requirement, held by construction rather than by a
  * clamp further down. */
 export function honourSkill(rung: string, claimed: number, trust: number): number {
-	const v = Math.max(0, Math.min(100, claimed));
+	// It comes from their client: anything that isn't a number counts as no skill (v1.106.0).
+	const v = Math.max(0, Math.min(100, claimed || 0));
 	const byTrust = (v * Math.max(0, Math.min(100, trust))) / 100;
 	switch (rung) {
 		case "trusted": return byTrust;

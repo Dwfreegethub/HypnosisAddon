@@ -45,7 +45,9 @@ globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, Aro
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 
-const { effects, storage } = await import("./harness-bundle.mjs");
+const { effects, storage, restoreShippedDefaults } = await import("./harness-bundle.mjs");
+// This suite is about the screen effect ECHS SHIPS with (the grey fade), so it runs with the shipped Trance Defaults (job19).
+restoreShippedDefaults();
 
 let pass = 0, fail = 0;
 const check = (label, got, want) => {

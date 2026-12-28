@@ -13,6 +13,138 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.109.3 · 27 December 2026
+
+- The update message for this release. Nothing else changed.
+
+## v1.109.2 · 27 December 2026
+
+- **New example names** in the help, the wiki and this list: Ivy and Pia. Nothing works differently.
+
+## v1.109.1 · 26 December 2026
+
+- **Fixed: still kneeling after the safeword.** If you were kneeling and unable to move, the safeword or waking up could leave you on your knees on your own screen. You weren't held, but you had to stand up yourself.
+- **Fixed: *"whenever you kneel"* could miss you.** If you knelt by yourself within about 10 seconds of a trigger, nothing happened. The same went for the other poses.
+
+## v1.109.0 · 26 December 2026
+
+- **Compulsions can be for certain moments only.** While setting one up, add a line: *"Missy, this only works while you kneel"*, *"… at night"*, *"… while you wear a collar"*. Or say it all at once: *"whenever anyone kisses you, you will blush, but only while you kneel"*. The words are the same as for trigger words. At any other time nothing happens, nobody is told, and *"every third time"* doesn't count it.
+- *"This only works …"* is understood as well as *"this trigger only works …"*, and *"when you can't see"* as well as *"cannot see"*.
+
+## v1.108.0 · 26 December 2026
+
+- **Hidden trigger setup no longer hides the lines from your other add-ons.** With **Awareness → Trigger setup** ticked, the setup lines stay off your screen and out of the game's chat log as before, but the game and other add-ons still get them. An add-on that keeps its own chat log may therefore save them. Anything your hypnotist says in (parentheses) in such a line now shows.
+
+## v1.107.0 · 26 December 2026
+
+- **Reconnecting keeps your trance's real start time.** Before, it counted as a new trance: *sink deeper* got a little harder again, and a trigger that held you from before the trance let go when you woke instead of finishing its time.
+- **A warning when your ECHS settings get nearly too big for the game to save.** One private message per login, saying what to clear out. Nothing is blocked or deleted.
+- An error in ECHS while it reads a chat line can no longer stop that line from showing.
+
+## v1.106.0 · 26 December 2026
+
+- **"I trust you, Pia" asks you first.** Because it lets Pia's next induction go ahead without asking you, a box now checks you mean it. Only **Yes** gives your trust; Pia isn't told if you say no. `/echs trust` works as before.
+- **Only a clear line counts.** *"I never said I trust you"*, *"if I trust you"*, *"I think I trust you"* and *"maybe I trust you"* no longer give anyone your trust.
+- Fixed: a trust entry imported without a date could break that person's trust.
+- Fixed: a hypnotist's skill sent as something other than a number now counts as no skill.
+- Another script can no longer take ECHS's place by using its name.
+
+## v1.105.0 · 25 December 2026
+
+- **Find a command:** the popup's Commands tab has a **Find** box. Type *trust* and only the commands with that word in their name or description show, whichever group they are in.
+- The help for `/echs forgettrust` names the **Forget** button on the Stats tab, as it is called since v1.103.0.
+
+## v1.104.0 · 25 December 2026
+
+- **The popup's People tab does more for someone under you:** it shows how deep they are (*deeply under you*), with a **suggest** button that opens Suggestions for them and a **safeword** button that releases only them. It asks *Sure?* first. The red button at the bottom still releases everyone under you.
+- Clicking the name of someone already under you opens their suggestions, not an induction that can't work.
+
+## v1.103.0 · 25 December 2026
+
+- **Stats:** *Blocked*, *Normal* and *Toy* are all one size, and **[x]** now says **Forget**.
+- **Hard limits:** a solid background, and no group is split across two columns.
+- **Permissions:** *Lock settings while a session is on you* is as large as the box beside it.
+- **Awareness and Trance Defaults:** options that belong to the one above are indented, and Awareness explains itself in plainer words. Nothing works differently.
+- **Depth:** a grey row says which tab it is switched off on.
+- **Popup:** *Access* has a line for each key level, and the line at the bottom no longer says every click types into the chat on tabs where that isn't so.
+
+## v1.102.6 · 25 December 2026
+
+- **Setup's first page:** *Extreme*'s description is easier to read, about as large as the others, and the *Skip* button is no longer cramped.
+
+## v1.102.5 · 25 December 2026
+
+- **Suggestions:** the button for a line's other wordings is now an arrow, **▾**, not *+2*, which looked like a depth step. Its tip says how many there are.
+
+## v1.102.4 · 25 December 2026
+
+- **The popup's tabs stay on one row.** *Commands* no longer drops to a second row when *Suggestions* shows.
+
+## v1.102.3 · 25 December 2026
+
+- **"Turn my safeword off…" is no longer on the popup's Me tab,** next to Wake, where a quick click could find it. It is still on the **Access** tab under *Your safeword*, and in the settings.
+
+## v1.102.2 · 25 December 2026
+
+- **Settings are easier to read:** the text in the dropdowns is no longer cut off at the bottom, and the help line under each choice is larger and darker.
+
+## v1.102.1 · 24 December 2026
+
+- **A question is no longer an order.** *"Would you like to strip?"*, *"do you want to kneel?"*, *"did you touch yourself?"* and *"what if you strip?"* do nothing now. Polite orders still work: *"can you kneel for me?"*, *"will you strip for me?"*.
+- **Someone else's hands** are not yours: *"Ivy's hands stroke your hair"* no longer makes you stroke your own.
+- **Names of two words:** *"Rose Marie, kneel"* no longer makes Rose kneel, and Rose Marie gets her order when Rose is in the room too.
+
+## v1.102.0 · 24 December 2026
+
+- **What someone else does can set off a compulsion:** *"Missy, whenever Ivy kneels, you will kneel"*. Poses, undressing, an orgasm, being gagged, tied up, blindfolded or collared, and touches: *"whenever Ivy kisses anyone"*, *"whenever anyone spanks Ivy"*, *"whenever Ivy touches herself"*. *"I"* and *"your owner"* work too.
+- One of the people has to be someone in particular, so a busy room can't set it off all day. It rests a minute after each time.
+- **No endless loops:** if Missy reacts to Ivy and Ivy reacts to Missy, each of you reacts once and then it stops. This covers every kind of compulsion, and trigger words ECHS says for you. A chain through several people still runs, once each. Everyone needs this version for that; with anyone on an older one, a compulsion that keeps going off goes quiet for a while and says so.
+
+## v1.101.0 · 24 December 2026
+
+- **She tries, and can't:** told to do something that what she is wearing makes impossible, she now makes a failed attempt that the room can see, different for each kind of order: standing up, a pose, touching herself, reaching for someone, undressing. Before, touch orders did nothing visible.
+- **It builds:** give the same order again within a few minutes and she tries harder, then desperately, and by the fourth time she only whimpers. She blushes and looks frustrated for a few seconds each time. At most one attempt every 10 seconds.
+- **A gagged kiss is a kiss:** told to kiss someone while gagged, she gives them the game's own gagged kiss, and it counts as a kiss for *"when anyone kisses you"*.
+- The hypnotist is told in plain words what stopped it, and a pose she couldn't get into is no longer listed under *On them now*.
+- A failed attempt counts for nothing else. If she hasn't allowed something, or the other person hasn't, no attempt is shown. With your reactions hidden from the room, only you see it.
+
+## v1.100.0 · 24 December 2026
+
+- **Whenever you struggle:** a new compulsion. *"Missy, whenever you struggle, you will moan"* (or *thrash*, *fight your bonds*, *try to escape*). It goes off however she struggles: the Struggle and Thrash activities, the struggle mini-game, picking a lock, or *Struggle in chat room*. Once when she really starts, then about every 30 seconds while she keeps at it.
+- Taking off something she simply can, putting something on, and freeing someone else don't count.
+
+## v1.99.0 · 24 December 2026
+
+- **Whisper switch:** on the popup's Suggestions and Triggers tabs. Turn it on and the lines you click are typed as whispers, so only the person you are hypnotizing sees them. As always, nothing is sent until you press Enter.
+
+## v1.98.2 · 24 December 2026
+
+- **On you now:** while you are under, the popup's Me tab lists what is on you, kept up to date.
+- Secret effects are left off, and so is anything said while you couldn't catch the words. A note says there are hidden effects. *What is on me* still lists everything.
+
+## v1.98.1 · 24 December 2026
+
+- **Routines are easier to find:** the popup's Sets tab now has a button each for *set of triggers* and *routine*, and says what each keeps. A routine holds suggestions, triggers and talk together.
+- When a set of triggers leaves out a line a routine would keep, it says so.
+
+## v1.98.0 · 24 December 2026
+
+- **Sometimes, on every compulsion:** *"Missy, sometimes when anyone kisses you, …"*, *"sometimes at 9pm, …"*, *"whenever you enter a room, you will sometimes …"*. About 1 time in 3.
+- **Compulsions that count:** *"every third time anyone kisses you, …"*, *"every other time …"*, up to 99. *"The third time …"* does it once.
+- Both can also be used for reactions inside a trigger word.
+
+## v1.97.0 · 24 December 2026
+
+- **Compulsions for what you do to someone:** *"Missy, whenever you kiss anyone, …"*, *"whenever you hug me, …"*, *"whenever you kiss Ivy's neck, …"*. Any of the activities from *"when anyone kisses you"*. *Anyone* never means yourself, and what ECHS makes you do never counts.
+- **And to yourself:** *"whenever you touch yourself, …"*, *"whenever you spank yourself, …"*.
+- **Sometimes:** *"sometimes when you kiss anyone, …"* goes off about 1 time in 3.
+- **How many at once:** the same kiss can have one that always goes off and two that sometimes do. One more is refused, and the hypnotist is told why.
+
+## v1.96.5 · 21 December 2026
+
+- **"You cannot touch others" now shows in `/echs effects`.** It always worked, but the list said nothing was holding you.
+- **A clearer refusal:** adding "this trigger holds while you are undressed" to a word trigger no longer calls it "worn".
+
 ## v1.96.4 · 20 December 2026
 
 - **The stable update:** v1.95.9 to v1.96.3 below are now on stable. If you saw an earlier note today, you get a short one about them.
@@ -44,7 +176,7 @@ here, please report it and say which version your chat line shows.
 ## v1.95.9 · 20 December 2026
 
 - **Changed:** a gagged hypnotist can't start an induction or a group call. Nothing reaches the other person, and the room sees
-  the try: *"Rei tries to talk Missy under, but only muffled sounds make it past the gag."* Someone already under them stays under.
+  the try: *"Ivy tries to talk Missy under, but only muffled sounds make it past the gag."* Someone already under them stays under.
 
 ## v1.95.8 · 20 December 2026
 
@@ -114,7 +246,7 @@ here, please report it and say which version your chat line shows.
 - **New:** compulsions for her owner and lovers. *"Missy, when your owner comes in, kneel"* goes off for whoever owns her when it
   happens, so a new owner counts. *"Your owner"* and *"your lover"* work in place of a name in every compulsion and "until":
   *"when your owner speaks"*, *"whenever your lover kisses you"*, *"kneel until your owner comes in"*.
-- **New:** someone leaving. *"Missy, when anyone leaves, …"*, *"when Rei leaves, …"*, *"when your owner walks out, …"*, and *"kneel
+- **New:** someone leaving. *"Missy, when anyone leaves, …"*, *"when Ivy leaves, …"*, *"when your owner walks out, …"*, and *"kneel
   until your owner leaves"*. A dropped connection counts as leaving; a kick or ban doesn't, and her own leaving never does.
 
 ## v1.92.0 · 20 December 2026
@@ -194,9 +326,9 @@ here, please report it and say which version your chat line shows.
 
 ## v1.84.0 · 18 December 2026
 
-- **New:** share or give away a trigger you planted. *"Missy, Rei can use dolly too"* lets Rei set it off and release it while it stays
-  yours; *"Missy, dolly belongs to Rei now"* makes it Rei's (compulsions too: *"the second compulsion belongs to Rei now"*). She is asked
-  Yes or No on her screen first, and must be under you. *"Missy, Rei can no longer use dolly"* takes a share back.
+- **New:** share or give away a trigger you planted. *"Missy, Ivy can use dolly too"* lets Ivy set it off and release it while it stays
+  yours; *"Missy, dolly belongs to Ivy now"* makes it Ivy's (compulsions too: *"the second compulsion belongs to Ivy now"*). She is asked
+  Yes or No on her screen first, and must be under you. *"Missy, Ivy can no longer use dolly"* takes a share back.
   [More](https://github.com/Dwfreegethub/HypnosisAddon/wiki/Triggers-and-Lasting-Effects#sharing-or-giving-away-your-own-trigger)
 
 ## v1.83.1 · 18 December 2026
@@ -235,7 +367,7 @@ here, please report it and say which version your chat line shows.
 ## v1.79.0 · 18 December 2026
 
 - **New:** compulsions set off by an **emote**: *"Missy, whenever I snap my fingers, you will kneel"* goes off when you emote
-  *\*snaps her fingers\** (or put it in \*stars\* in a chat line). Any gesture: *"when anyone rings the bell"*, *"when Rei whistles"*.
+  *\*snaps her fingers\** (or put it in \*stars\* in a chat line). Any gesture: *"when anyone rings the bell"*, *"when Ivy whistles"*.
   Also on the popup's Triggers tab.
 
 ## v1.78.0 · 18 December 2026
@@ -712,7 +844,7 @@ A big one. If something doesn't feel right, tell us with `/bot feedback` in the 
   kneel"* (or *"kneel, all of you"*) reaches them all, as if you'd said each name; each person's
   own settings decide as usual, and their own names still reach just them. Name the group with
   *"Everyone, you are my dolls"*, and from then on only *"Dolls, …"* reaches them. Add someone
-  already under you with *"Rei, you are one of my dolls now"*, take them out with *"…no longer one
+  already under you with *"Ivy, you are one of my dolls now"*, take them out with *"…no longer one
   of my dolls"*, and end the group with *"The group is dismissed"*: nobody wakes. *"Dolls, wake
   up"* wakes them. Triggers and compulsions are still planted one person at a time. Their replies
   come to you as one line. The same from the popup's People tab and `/echs group name / add /
@@ -819,7 +951,7 @@ A big one. If something doesn't feel right, tell us with `/bot feedback` in the 
 - **Fixed: "you cannot move" now stops you touching other people too.** Before, it stopped you
   touching yourself, but you could still touch your hypnotist or anyone else. While it holds you,
   you also cannot put items on others or change theirs: their item menu stays shut. Touches your
-  hypnotist commands (*"kiss Rei"*) still happen, and a real restraint is left to the game.
+  hypnotist commands (*"kiss Ivy"*) still happen, and a real restraint is left to the game.
 - **New: "you cannot touch others".** *"Missy, you cannot touch others"* (or *"you will not touch
   anyone"*, *"keep your hands to yourself"*) does the same without freezing you: no touching anyone
   else and no items on them, while you can still move and touch yourself. *"You can touch others
@@ -975,8 +1107,8 @@ A big one. If something doesn't feel right, tell us with `/bot feedback` in the 
 
 ## v1.34.0 · 1 December 2026
 
-- **Step on, sit on, rest your head on.** A hypnotist can now have her *"step on Rei"* (on the
-  back, or a part you name), *"sit on my lap"* and *"rest your head on Rei's chest"*. These only work
+- **Step on, sit on, rest your head on.** A hypnotist can now have her *"step on Ivy"* (on the
+  back, or a part you name), *"sit on my lap"* and *"rest your head on Ivy's chest"*. These only work
   on someone who is kneeling, as in the game itself, and stepping or sitting needs her legs free. If
   the person isn't kneeling, the hypnotist is told so. Like the other commands aimed at someone,
   it needs *Made to Act*, plus *Made to Touch Others* for anyone but the hypnotist.
@@ -1213,7 +1345,7 @@ A big one. If something doesn't feel right, tell us with `/bot feedback` in the 
 - **Pose compulsions.** A compulsion can now wait for you to move: *"Missy, whenever you kneel, …"*,
   or stand up, get on all fours, are hogtied, spread or close your legs, put your arms behind your
   back, raise them, hold them out, lower them, or just move. Whoever moves you counts, you
-  included. ECHS moving you never does. A name (*"whenever Rei makes you kneel"*) means only them.
+  included. ECHS moving you never does. A name (*"whenever Ivy makes you kneel"*) means only them.
   The popup's Triggers tab lists them under *whenever you kneel*.
 
 ## v1.19.6 · 26 November 2026
@@ -1277,7 +1409,7 @@ A big one. If something doesn't feel right, tell us with `/bot feedback` in the 
   you, you are very aroused"*, *"whenever you take your bra off, …"*, *"whenever anyone puts
   panties on you, …"*: any garment, or the top, skirt, bra, panties, shoes or socks.
 - **It doesn't matter who does it,** you included, unless the hypnotist names someone
-  (*"whenever Rei takes your top off"*). Wardrobe changes count.
+  (*"whenever Ivy takes your top off"*). Wardrobe changes count.
 - **"This trigger holds while you are undressed"** keeps it going until that garment goes back
   on, with the arousal coming back meanwhile, like holding while an item is worn.
 - The popup's Triggers tab has a line for it under Compulsions.
@@ -1519,14 +1651,14 @@ The settings screen, spread out and tidied:
 
 ## v1.16.18 · 23 November 2026
 
-- **"Suck my strap-on."** *"Missy, suck my strap-on"* (or *"suck on Rei's strap-on"*) has her suck
+- **"Suck my strap-on."** *"Missy, suck my strap-on"* (or *"suck on Ivy's strap-on"*) has her suck
   the strap-on you're wearing; she needs her mouth free. And a compulsion can wait for it: *"Missy,
   whenever anyone sucks your strap-on, …"*, also in the popup's list.
 
 ## v1.16.17 · 23 November 2026
 
 - **"Missy, fuck me."** With *Made to Act* she uses her strap-on on you: slowly, in the pussy, unless
-  you say *hard* (or *rough*, *fast*) or name her ass or mouth. *"Fuck Rei"* works too with *Made to
+  you say *hard* (or *rough*, *fast*) or name her ass or mouth. *"Fuck Ivy"* works too with *Made to
   Touch Others*. Without a strap-on on, it's refused and you're told why. Being tied up doesn't stop
   a worn strap-on.
 - **"rides you" is gone again.** The game has no activity for it, so it could never go off.
@@ -1562,7 +1694,7 @@ The settings screen, spread out and tidied:
 ## v1.16.12 · 22 November 2026
 
 - **"Whenever…"** *"Missy, whenever anyone gropes you, come for me"* now plants a compulsion that
-  works every time. So does *"every time Rei comes in, …"*. Before, ECHS didn't know "whenever",
+  works every time. So does *"every time Ivy comes in, …"*. Before, ECHS didn't know "whenever",
   so she came on the spot and nothing was planted.
 - **All on one line.** *"Missy, when anyone gropes you, come for me, this trigger works every
   time"* now works, the same as saying the last part on its own line.
@@ -1589,7 +1721,7 @@ The settings screen, spread out and tidied:
 ## v1.16.9 · 22 November 2026
 
 - **"When anyone kisses you…"** A compulsion can now wait for something done to you: *"Missy,
-  when anyone kisses you, you will blush"*, or *"when Rei spanks you, …"*, or *"when I tickle
+  when anyone kisses you, you will blush"*, or *"when Ivy spanks you, …"*, or *"when I tickle
   you, …"*. It can wait for a kiss, touch, hug, pet, spank, slap, tickle, pinch, grope, lick, bite
   or kick, your hair being pulled, or anything at all. The full list is on the wiki's Triggers page.
 - **The popup's Triggers tab** now shows the planting lines, compulsions included, even when
@@ -1620,9 +1752,9 @@ The settings screen, spread out and tidied:
   the game's own action, done by the one under, and can be repeated or put in a trigger.
 - **Sounds through a gag.** While gagged: *"moan"*, *"whimper"*, *"groan"*, *"giggle"*, *"growl"*
   and *"mumble"*.
-- **More to do to someone else:** *"hug Rei"*, *"nuzzle me"*, *"kick Rei"*, *"grab Rei by the
-  collar"*, *"cover my mouth"* (or *"hand gag Rei"*) and *"peck my hand"*. The same rules as
-  *"kiss Rei"*: anyone but the hypnotist also needs *Made to Touch Others*, and their own game
+- **More to do to someone else:** *"hug Ivy"*, *"nuzzle me"*, *"kick Ivy"*, *"grab Ivy by the
+  collar"*, *"cover my mouth"* (or *"hand gag Ivy"*) and *"peck my hand"*. The same rules as
+  *"kiss Ivy"*: anyone but the hypnotist also needs *Made to Touch Others*, and their own game
   settings decide.
 - **More faces:** *"frown"*, *"look sad"*, *"wince"*, *"raise your eyebrows"*, *"raise an
   eyebrow"*, *"furrow your brow"*, *"drool"* and *"cry"*. *"Dry your eyes"* takes the tears and
@@ -2209,7 +2341,7 @@ For everyone:
 - **Locked settings are easier to read.** While a session locks your settings, the screen shows a
   yellow *Read-only* banner across the top. You can still look through every tab; nothing changes.
 - **The trust list shows people by the name they go by**, their nickname if they have one, with
-  their member number after it: *Rei (#123456)*. Someone briefly out of view no longer turns into a
+  their member number after it: *Ivy (#123456)*. Someone briefly out of view no longer turns into a
   bare number.
 - Scrolling the mouse wheel over a number box on the settings screen now moves it by one, not two.
 - Clearing a number box and clicking away puts back the number you last saved, not an older one.
@@ -2298,9 +2430,9 @@ For everyone:
 
 ## v0.94.0 · 26 September 2026
 
-- **New: giving your trust.** Say *"I trust you, Eri"* (or whisper *"I trust you"* to Eri, or type
-  `/echs trust Eri`). If Eri tries to hypnotize you in the next 5 minutes, you are not asked: it goes
-  ahead as Agree, and your trust in Eri counts as at least 65 for that induction and the trance it
+- **New: giving your trust.** Say *"I trust you, Pia"* (or whisper *"I trust you"* to Pia, or type
+  `/echs trust Pia`). If Pia tries to hypnotize you in the next 5 minutes, you are not asked: it goes
+  ahead as Agree, and your trust in Pia counts as at least 65 for that induction and the trance it
   leads to. It is used up by that one induction; next time you are asked again. It never unlocks
   triggers, suggestions that outlive the trance, or the clothing illusion. Your safeword clears it.
 
@@ -2476,7 +2608,7 @@ For everyone:
 - **Compulsions: triggers that wait for something instead of a word.** While you are under, a
   hypnotist can set one up and finish with "remember trigger":
   - *"five minutes after you wake, you will kneel"*
-  - *"when Rei comes in, …"*
+  - *"when Ivy comes in, …"*
   - *"when I speak, …"*
 
   How they work:
@@ -2616,8 +2748,8 @@ For everyone:
 
 ## v0.84.0 · 23 September 2026
 
-- **A hypnotist can now aim a commanded touch at someone else.** "Missy, kiss Rei" kisses Rei on
-  the lips. "Missy, kiss Rei's nipples" or "Missy, lick Rei on the neck" picks the spot. "Missy, kiss
+- **A hypnotist can now aim a commanded touch at someone else.** "Missy, kiss Ivy" kisses Ivy on
+  the lips. "Missy, kiss Ivy's nipples" or "Missy, lick Ivy on the neck" picks the spot. "Missy, kiss
   me" means whoever said it. Every verb that already worked on yourself works this way too.
 - **It uses the person's full name or nickname, exactly.** A partial or misspelled name does nothing,
   and if two people share the name, nothing happens and the hypnotist is told why.

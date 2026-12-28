@@ -187,5 +187,24 @@ check("  and NOT Ella's freeze", frozen(), false);
 // node's event loop alive and the suite never exits — which hangs `npm test` for every suite
 // queued behind this one, not just this one.
 session.safeword();
+// --- Names of several words (v1.102.1) ------------------------------------------------
+// "Rose Marie, kneel" made Rose kneel, and Rose Marie's own order was lost with a Rose in the room.
+const asRose = (l) => idFor(voice.scopeToAddressee(l, ["Rose"], ["Rose Marie", "Ella"]));
+const asRoseMarie = (l) => idFor(voice.scopeToAddressee(l, ["Rose Marie"], ["Rose", "Ella"]));
+for (const [l, rose, roseMarie] of [
+	["Rose Marie, kneel", null, "kneel"], ["rose-marie kneel", null, "kneel"], ["kneel, Rose Marie", null, "kneel"], ["Rose, kneel", "kneel", null],
+	["Rose Marie, stand. Rose, kneel", "kneel", "stand"], ["Rose Marie, kneel. Ella, stand", null, "kneel"], ["Rose and Rose Marie, kneel", "kneel", "kneel"],
+]) check(l, [asRose(l), asRoseMarie(l)], [rose, roseMarie]);
+check("her name inside the line stays as it was said", voice.scopeToAddressee("Rose, kiss Rose Marie. Ella, stand", ["Rose"], ["Rose Marie", "Ella"]).text, "Rose, kiss Rose Marie");
+const room = globalThis.ChatRoomCharacter;
+Player.Name = "Rose";
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: ELLA, Name: "Rose Marie" }];
+check("the name check, in the room", ["Rose Marie, look at me", "Rose, look at me", "Rose Marie, tell Rose", "Rose, Marie"].map((l) => voice.mentionsAnyName(l, ["Rose"])), [false, true, true, true]);
+Player.Nickname = "Rose Marie";
+check("  her own longer nickname is still hers", voice.mentionsAnyName("Rose Marie, kneel", voice.playerOwnNames()), true);
+delete Player.Nickname;
+Player.Name = "Missy";
+globalThis.ChatRoomCharacter = room;
+
 console.log(`addressee: ${pass}/${pass + fail} passed`);
 if (fail) process.exit(1);

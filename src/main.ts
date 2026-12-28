@@ -16,6 +16,8 @@ import { installOutfitWatch } from "./outfit-watch";
 import { installSessionItems } from "./session-items";
 import { installGroup, noteOwnGroupLine } from "./group";
 import { installPoseWatch } from "./pose-watch";
+import { installStruggleWatch } from "./struggle-watch";
+import { installTheirWatch } from "./their-watch";
 import { installWithoutEchs, onSettingChanged } from "./without-echs";
 import { onChoiceChange, accessLevelOf, type ReportWithout } from "./storage";
 import { noteEndLine } from "./end-watch";
@@ -24,7 +26,7 @@ import { installPrompt } from "./prompt";
 import { installRemote } from "./remote";
 import { installSession, noteInductionLine, noticeTrustLine, forgetTestAllows } from "./session";
 import { installAwayWatch } from "./away";
-import { installSuppression, installHearingFilter, hearsLine, markUnheard, veiledBy, markVeiled, installVeilFilter } from "./suppression";
+import { installSuppression, installHearingFilter, hearsLine, markUnheard, veiledBy, markVeiled, installVeilFilter, passSetupLine, installSetupFilter } from "./suppression";
 import { installConcealment } from "./conceal";
 import { installFollow } from "./follow";
 import { installStay } from "./stay";
@@ -41,6 +43,7 @@ import { installSelfTouch } from "./selftouch";
 import { installDenial } from "./denial";
 import {
 	handleSpokenLine,
+	noteOwnStruggle,
 	groupAddressedLine,
 	mentionsAnyName,
 	playerOwnNames,
@@ -92,10 +95,68 @@ const modApi = bcModSdk.registerMod(
 		version: __VERSION__,
 		repository: "https://github.com/Dwfreegethub/HypnosisAddon",
 	},
-	// Dev builds get reloaded into the same page repeatedly; allow replacing a prior
-	// registration under the same name rather than throwing on the second load.
-	{ allowReplace: true },
+	// No other script may take ECHS's place under its name (v1.106.0). A second copy of ECHS itself never gets
+	// this far: index.ts stops it.
+	{ allowReplace: false },
 );
+
+/** What a room line says to her, worked out before BC shows it. */
+type ChatLine = { inCharacter: string | null; commandLine: string | null; heard: boolean };
+
+function readChatLine(data: any): ChatLine {
+	// OOC asides are discarded before ANY of the add-on reads the line. Parentheses
+	// are BC's own convention for stepping out of a scene, and a player saying
+	// "(brb)" must never fire a suggestion, build trust, or set off a trigger.
+	// Computed once here so every consumer below sees the same in-character text;
+	// null means the whole line was an aside, with nothing in character to react to.
+	// The sender's arousal stutter is undone first, so "M-Missy, k-kneel" is read as
+	// the words that were typed; see unstutter() for why that is exact.
+	const inCharacter = typeof data?.Content === "string" ? stripOOC(unstutter(data.Content)) : null;
+	// A whisper to her needs no name (v0.100.3): read it as if it began with her name. Only for
+	// matching commands; trust and the induction's roleplay count still see the line as said.
+	const whisperedToMe =
+		data?.Type === "Whisper" && typeof Player?.MemberNumber === "number" && data.Sender !== Player.MemberNumber;
+	const addressed = inCharacter ? asAddressed(inCharacter, whisperedToMe) : null;
+	// Said to her hypnotist's group (v1.53.0): read as if said to her by name, so the hearing
+	// filter and every name gate below treat it the same. Planting stays one at a time.
+	let groupLine: string | null = null;
+	try {
+		groupLine = addressed && data?.Type === "Chat" && typeof data?.Sender === "number" ? groupAddressedLine(data.Sender, addressed) : null;
+	} catch (err) {
+		warn("group line check failed:", err);
+	}
+	const commandLine = groupLine ?? addressed;
+
+	// Hearing only one voice (v0.93.0): a line she cannot hear is marked for the display
+	// filter (suppression.ts, which keeps only its OOC text) and is not read below at all.
+	// handleSpokenLine asks the same question itself; this also keeps an unheard line out of
+	// trust and the induction's roleplay count.
+	const heard =
+		(data?.Type !== "Chat" && data?.Type !== "Whisper") ||
+		hearsLine(data.Sender, !!commandLine && mentionsAnyName(commandLine, playerOwnNames()));
+	if (!heard) markUnheard(data);
+	// Words that slip past her (v1.24.0): a line from that hypnotist to her lands as usual below,
+	// and is shown to her as a murmur (suppression.ts veilFilter).
+	else if (
+		commandLine &&
+		veiledBy() !== null &&
+		data.Sender === veiledBy() &&
+		(whisperedToMe || mentionsAnyName(commandLine, playerOwnNames()))
+	)
+		markVeiled(data);
+	return { inCharacter, commandLine, heard };
+}
+
+/** Runs one reader of a room line; an error in it is logged and goes no further (v1.107.0), so the line is still
+ * shown, other add-ons still get it, and the readers after it still run. */
+function guarded<T>(label: string, fn: () => T, otherwise: T): T {
+	try {
+		return fn();
+	} catch (err) {
+		warn(`${label} failed:`, err);
+		return otherwise;
+	}
+}
 
 // Hooking the real ChatRoomMessage function (not just observing the socket) is what
 // lets us actually suppress a message, not just log it after BC already rendered it.
@@ -108,7 +169,7 @@ safely("ChatRoomMessage hook", () => {
 		10,
 		((args: [any], next: (args: [any]) => any) => {
 			const data = args[0];
-			if (handleIncomingHidden(data)) {
+			if (guarded("reading a hidden message", () => handleIncomingHidden(data), true)) {
 				return next(args);
 			}
 			// The /echs suppress test command: the next Action message is never shown. It has to
@@ -126,60 +187,27 @@ safely("ChatRoomMessage hook", () => {
 				warn("orgasm line check failed:", err);
 			}
 
-			// OOC asides are discarded before ANY of the add-on reads the line. Parentheses
-			// are BC's own convention for stepping out of a scene, and a player saying
-			// "(brb)" must never fire a suggestion, build trust, or set off a trigger.
-			// Computed once here so every consumer below sees the same in-character text;
-			// null means the whole line was an aside, with nothing in character to react to.
-			// The sender's arousal stutter is undone first, so "M-Missy, k-kneel" is read as
-			// the words that were typed; see unstutter() for why that is exact.
-			const inCharacter = typeof data?.Content === "string" ? stripOOC(unstutter(data.Content)) : null;
-			// A whisper to her needs no name (v0.100.3): read it as if it began with her name. Only for
-			// matching commands; trust and the induction's roleplay count still see the line as said.
-			const whisperedToMe =
-				data?.Type === "Whisper" && typeof Player?.MemberNumber === "number" && data.Sender !== Player.MemberNumber;
-			const addressed = inCharacter ? asAddressed(inCharacter, whisperedToMe) : null;
-			// Said to her hypnotist's group (v1.53.0): read as if said to her by name, so the hearing
-			// filter and every name gate below treat it the same. Planting stays one at a time.
-			let groupLine: string | null = null;
-			try {
-				groupLine = addressed && data?.Type === "Chat" && typeof data?.Sender === "number" ? groupAddressedLine(data.Sender, addressed) : null;
-			} catch (err) {
-				warn("group line check failed:", err);
-			}
-			const commandLine = groupLine ?? addressed;
+			// A line that can't be read is shown as it is, and nothing in ECHS answers it.
+			const { inCharacter, commandLine, heard } = guarded<ChatLine>("reading a chat line", () => readChatLine(data), { inCharacter: null, commandLine: null, heard: true });
 
-			// Hearing only one voice (v0.93.0): a line she cannot hear is marked for the display
-			// filter (suppression.ts, which keeps only its OOC text) and is not read below at all.
-			// handleSpokenLine asks the same question itself; this also keeps an unheard line out of
-			// trust and the induction's roleplay count.
-			const heard =
-				(data?.Type !== "Chat" && data?.Type !== "Whisper") ||
-				hearsLine(data.Sender, !!commandLine && mentionsAnyName(commandLine, playerOwnNames()));
-			if (!heard) markUnheard(data);
-			// Words that slip past her (v1.24.0): a line from that hypnotist to her lands as usual below,
-			// and is shown to her as a murmur (suppression.ts veilFilter).
-			else if (
-				commandLine &&
-				veiledBy() !== null &&
-				data.Sender === veiledBy() &&
-				(whisperedToMe || mentionsAnyName(commandLine, playerOwnNames()))
-			)
-				markVeiled(data);
-
+			let setup = false;
 			// Trigger setup, hidden from the subject when they've asked for that. The line
 			// still has to be PROCESSED — it's how the trigger gets built — so react to it
-			// here and then don't call next(), rather than suppressing it wholesale.
+			// here, and only keep it off her screen (suppression.ts, v1.108.0): BC and other add-ons
+			// still get it. Where that can't be done, it goes no further.
 			if ((data?.Type === "Chat" || data?.Type === "Whisper") && inCharacter && heard) {
 				try {
-					if (isTriggerSetupLine(data.Sender, commandLine!)) {
-						handleSpokenLine(data.Sender, commandLine!, data.Type === "Whisper");
-						log("hid trigger setup line from the subject");
-						return undefined;
-					}
+					setup = isTriggerSetupLine(data.Sender, commandLine!);
 				} catch (err) {
 					warn("trigger-setup check failed:", err);
 				}
+			}
+
+			if (setup) {
+				let shown: any;
+				if (!passSetupLine(data, () => (shown = next(args)))) log("hid trigger setup line from the subject, and from other add-ons");
+				guarded("trigger setup line", () => handleSpokenLine(data.Sender, commandLine!, data.Type === "Whisper"), undefined);
+				return shown;
 			}
 
 			// Render the line FIRST, then react to it. Order matters: handleSpokenLine emits
@@ -203,25 +231,25 @@ safely("ChatRoomMessage hook", () => {
 					warn("order end check failed:", err);
 				}
 				// An emote a compulsion waits for (v1.79.0): "whenever I snap my fingers".
-				noteEmote(data.Sender, data.Type, inCharacter);
+				guarded("emote check", () => noteEmote(data.Sender, data.Type, inCharacter), undefined);
 			}
 
 			// Someone came in. BC announces it as an Action message whose Content is exactly
 			// "ServerEnter", sent by the arriving member (R132 ChatRoom.js). After next(), so
-			// "Rei entered." reads before whatever her arrival sets off.
+			// "Ivy entered." reads before whatever her arrival sets off.
 			if (data?.Type === "Action" && data?.Content === "ServerEnter" && typeof data?.Sender === "number") {
-				noteArrival(data.Sender);
+				guarded("arrival check", () => noteArrival(data.Sender), undefined);
 			}
 			// Someone left (v1.93.0): "ServerLeave" or "ServerDisconnect", sent by the one leaving. Kicks and
 			// bans are sent by whoever did it, so they are not read as anyone leaving.
 			if (data?.Type === "Action" && (data?.Content === "ServerLeave" || data?.Content === "ServerDisconnect") && typeof data?.Sender === "number") {
-				noteLeave(data.Sender);
+				guarded("leave check", () => noteLeave(data.Sender), undefined);
 			}
 
 			// Spoken suggestions: ordinary chat we can hear from someone running a session
 			// on us. Never consumes the message — the line is still said out loud, and the
 			// effect (if any) lands alongside it.
-			// Her own "I trust you, Eri" (v0.94.0). BC echoes her own lines back through here, a
+			// Her own "I trust you, Pia" (v0.94.0). BC echoes her own lines back through here, a
 			// whisper with Target set to whom she whispered it (R132 ChatRoom.js).
 			if (
 				(data?.Type === "Chat" || data?.Type === "Whisper") &&
@@ -236,7 +264,7 @@ safely("ChatRoomMessage hook", () => {
 					warn("trust line failed:", err);
 				}
 				// "Whenever you say no, …" (v1.76.0): what she says may set off one of hers.
-				noteOwnWords(data.Content, inCharacter);
+				guarded("own words check", () => noteOwnWords(data.Content, inCharacter), undefined);
 				// Her own words to her group (v1.53.0): naming it, adding or removing someone, dismissing
 				// it, or the spoken start. Out loud only, never a whisper.
 				if (data.Type === "Chat") {
@@ -380,6 +408,7 @@ safely("trigger status channel", installTriggers);
 // Registers into BC's own message-handler chain at a priority chosen so arousal still
 // applies — see suppression.ts for why 320 specifically.
 safely("message suppression", installSuppression);
+safely("trigger setup filter", installSetupFilter);
 safely("hearing filter", () => installHearingFilter((mode) => announceOthersFade(mode.kind)));
 // Words that slip past her (v1.24.0, DW chose "a vague line").
 safely("words that slip past her", () =>
@@ -514,6 +543,9 @@ safely("clothing compulsions", () => installOutfitWatch(modApi));
 safely("restraints from a trance", () => installSessionItems(modApi));
 // Pose compulsions (v1.19.7): hears her pose changing, read only; ECHS's own posing never counts.
 safely("pose compulsions", () => installPoseWatch(modApi));
+// "Whenever you struggle" (v1.100.0): the mini-game and the chat room struggle, read only.
+safely("struggle compulsions", () => installStruggleWatch(modApi, noteOwnStruggle));
+safely("their doings", () => installTheirWatch());
 // Telling her owner or full keyholders she played without ECHS (v1.20.0), only if she turned it on.
 // The bondage picker (v1.23.0): when the line it typed is said, her ECHS gets the exact item.
 // After the line, so she hears the words first. Ahead of it when the line finishes a compulsion

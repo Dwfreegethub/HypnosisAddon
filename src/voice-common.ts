@@ -137,13 +137,60 @@ export function isSelfReferential(text: string): boolean {
 	return /^(i|we)\b/.test(text) && !/\byou\b/.test(text);
 }
 
+/** A name of several words as it may be typed: "Rose Marie", "rose-marie". Not "Rose, Marie": those are two people. */
+export function wordsOfName(name: string): RegExp | null {
+	const words = String(name ?? "").match(/[\p{L}\p{N}]+/gu) ?? [];
+	return words.length > 1 ? new RegExp(String.raw`(?<![\p{L}\p{N}])${words.join(String.raw`[ '’._-]+`)}(?![\p{L}\p{N}])`, "giu") : null;
+}
+
+/** The line without any longer name in the room that has one of `names` inside it (v1.102.1): "Rose Marie,
+ * kneel" does not name Rose. */
+function withoutLongerNames(content: string, names: string[]): string {
+	if (typeof ChatRoomCharacter === "undefined" || !Array.isArray(ChatRoomCharacter)) return content;
+	const short = names.map((n) => normalize(String(n ?? ""))).filter(Boolean);
+	let out = content;
+	for (const c of ChatRoomCharacter as any[]) {
+		for (const name of [c?.Name, c?.Nickname]) {
+			const long = normalize(String(name ?? ""));
+			if (!long.includes(" ") || short.includes(long) || !short.some((n) => ` ${long} `.includes(` ${n} `))) continue;
+			const re = wordsOfName(name);
+			if (re) out = out.replace(re, " ");
+		}
+	}
+	return out;
+}
+
+/** Questions and "what if": asked, not ordered (v1.102.1). "Would you like to strip?" took her clothes off. "Can
+ * you", "will you", "would you kneel" stay: people order politely. Cut to the end of the clause, so "would you
+ * like to strip? Then strip" still orders. */
+const ASKED = new RegExp(
+	String.raw`\b(?:` +
+		[
+			String.raw`(?:would|wouldn'?t) you (?:(?:really|also|still|ever) )?(?:like|love|want|prefer|enjoy|rather|mind)`,
+			String.raw`(?:do|don'?t) you (?:(?:really|also|still) )?(?:like|love|want|wish|enjoy|need|prefer|ever|often|usually)`,
+			String.raw`did(?:n'?t)? you`,
+			String.raw`have you ever`,
+			String.raw`are(?:n'?t)? you (?:going|about|planning|trying|allowed|ready|willing) to`,
+			String.raw`should(?:n'?t)? (?:you|i|we)`,
+			String.raw`shall (?:i|we)`,
+			String.raw`what if`,
+		].join("|") +
+		String.raw`)\b[^,.;!?\n\r]*`,
+	"gi",
+);
+/** To its comma; without one, only the verb: "if you love me touch your breasts" is still an order. */
+const IF_CLAUSE = /\bif you\b(?:[^,.;!?\n\r]*,|(?: [a-z]+ly)? [a-z]+)/gi;
+export function withoutQuestions(content: string): string {
+	return content.replace(/[‘’ʼ]/g, "'").replace(ASKED, " ").replace(IF_CLAUSE, " ");
+}
+
 /** Does this line address the subject by name? Required for any suggestion to land, so
  * that ordinary conversation — even conversation that happens to contain a trigger phrase —
  * stays inert unless the hypnotist deliberately names who they're talking to.
  *
  * Pure and name-injected rather than reading Player directly, so it can be tested. */
 export function mentionsAnyName(content: string, names: string[]): boolean {
-	const text = normalize(content);
+	const text = normalize(withoutLongerNames(content, names));
 	// Normalising the names the same way means punctuation and case can't cause a miss:
 	// "Missy," and "MISSY" both reduce to the same thing the text did.
 	const cleaned = names.map((n) => normalize(String(n ?? ""))).filter((n) => n.length > 0);

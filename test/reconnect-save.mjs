@@ -133,5 +133,24 @@ check("a wrong password changes nothing", ids(p.storage), [7]);
 p.login({ MemberNumber: 2, Name: "Ann", ExtensionSettings: { [KEY]: other } });
 check("another account's settings are never taken", ids(p.storage), [7]);
 
+// --- nearly too big to save (v1.107.0) ---------------------------------------------------------------------
+// Failure: never told, told at every save, told when there is no chat to see it, or a save held back.
+let seed = 1;
+const noise = (n) => Array.from({ length: n }, () => String.fromCharCode(33 + ((seed = (seed * 48271) % 2147483647) % 90))).join("");
+const full = () => local.filter((l) => /nearly too big/.test(l)).length;
+const change = (on) => { p.storage.setFeature("postureControl", on); frame(); };
+p = await page(enc(base));
+change(true);
+check("ordinary settings: nothing said", full(), 0);
+p = await page(enc({ ...base, trust: [{ ...person(7), memberName: noise(130_000) }] }));
+globalThis.ServerPlayerIsInChatRoom = () => false;
+change(true);
+check("outside a room: not said yet", [account.length > 120_000, full()], [true, 0]);
+globalThis.ServerPlayerIsInChatRoom = () => true;
+change(false);
+check("in a room: told once, with what to do", [full(), local.some((l) => /forget triggers/.test(l))], [1, true]);
+change(true);
+check("  not again this login, and it still saves", [full(), dec(account).features.postureControl, dec(account).trust[0].memberName.length], [1, true, 130_000]);
+
 console.log(`reconnect-save: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

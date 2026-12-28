@@ -2,7 +2,7 @@
 // it is called, the hard limit that stops it, how it is imagined ("you feel lips on your neck"), and its
 // chip in the popup's touch picker. voice-activities.ts, phantom.ts, popup-touch.ts and hard-limits.ts read it.
 //
-// A new touch is an entry here; its verb in OBJECT_VERBS (voice.ts), so "Missy, kiss Rei" is not cut at
+// A new touch is an entry here; its verb in OBJECT_VERBS (voice.ts), so "Missy, kiss Ivy" is not cut at
 // the name; a sample in test/touches.mjs; and a row in the wiki's Commanded-Activities. The names and the
 // zones are BC's own (Female3DCG.js, ActivityFemale3DCG: Name, Target, TargetSelf).
 //
@@ -21,7 +21,7 @@ export type OrderWords = {
 	/** Only these part words. A verb with a list never claims an unknown part: it falls through. */
 	parts?: string[];
 	/** Where it lands on someone else when no part is named. Only when nothing follows the name
-	 * ("grab me", "hug Rei"), so "grab me a drink" is left alone. */
+	 * ("grab me", "hug Ivy"), so "grab me a drink" is left alone. */
 	defaultPart?: string;
 };
 
@@ -93,7 +93,7 @@ export const TOUCHES: Touch[] = [
 	// v1.16.5 (DW 2026-11-22): BC's own movements. Wiggle is BC's self-only "wiggle" on most of the
 	// body (R134 Female3DCG TargetSelf); "wiggle your hips", "shake your breasts", "sway your hips".
 	{ activity: "Wiggle", order: [{ re: /\b(?:wiggle|wriggle|shake|sway|jiggle|bounce|shimmy)\b/, adjacent: true, selfOnly: true }] },
-	// A hand over the mouth: hers or someone else's. "hand gag Rei" needs no part; "cover" does.
+	// A hand over the mouth: hers or someone else's. "hand gag Ivy" needs no part; "cover" does.
 	{
 		activity: "HandGag",
 		order: [
@@ -143,7 +143,7 @@ export const TOUCHES: Touch[] = [
 	},
 	// A polite kiss: hands, feet, lips. "kiss my hand" stays an ordinary kiss.
 	{ activity: "PoliteKiss", order: [{ re: /\b(?:peck|politely kiss)\b/, parts: ["hand", "hands", "feet", "toes", "lips", "mouth"], defaultPart: "hand" }], say: "kiss", limit: "kiss" },
-	// v1.16.17 (DW, from a player's suggestion): "Missy, fuck me", "fuck Rei's ass", "fuck me hard".
+	// v1.16.17 (DW, from a player's suggestion): "Missy, fuck me", "fuck Ivy's ass", "fuck me hard".
 	// BC's PenetrateSlow, swapped for PenetrateFast when the line says hard/rough/fast (see
 	// matchTargetedActivityCommand). R134 Female3DCG: Needs-PenetrateItem (a strap-on or other worn
 	// item that allows it), the target's zone naked and empty, mouth open; no UseHands, so a worn

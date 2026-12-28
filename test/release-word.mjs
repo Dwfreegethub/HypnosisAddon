@@ -7,7 +7,7 @@
 const ME = 1, HYP = 7, ZED = 9, KAI = 11;
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.Player = { MemberNumber: ME, Name: "Missy", ExtensionSettings: {}, Appearance: [], ActivePose: [], ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Rei" }, { MemberNumber: ZED, Name: "Zed" }, { MemberNumber: KAI, Name: "Kai" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Ivy" }, { MemberNumber: ZED, Name: "Zed" }, { MemberNumber: KAI, Name: "Kai" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ServerPlayerIsInChatRoom = () => true;
@@ -52,7 +52,7 @@ check("under: planted", storage.listReleaseWords().map((r) => [r.by, r.word]), [
 check("  and the hypnotist told", /Saved: your release word for them is "pineapple"/.test(lastTold(HYP)), true);
 from(HYP, "Missy, your release word is mango");
 check("a new one replaces it", storage.listReleaseWords().map((r) => r.word), ["mango"]);
-check("listed in her triggers", voice.describeTriggerList(false).at(-1), 'Release words: "mango" (Rei). Anyone saying one wakes you from that hypnotist\'s trance.');
+check("listed in her triggers", voice.describeTriggerList(false).at(-1), 'Release words: "mango" (Ivy). Anyone saying one wakes you from that hypnotist\'s trance.');
 
 // --- saying it ---
 from(HYP, "Missy, your trigger word is velvet");
@@ -78,7 +78,7 @@ check("  and velvet is still planted", storage.listTriggers().length, 1);
 // Under someone else: not theirs to end.
 session.forceTrance(KAI, 85);
 from(ZED, "mango");
-check("under Kai, Rei's word does not wake her", session.isHypnotized(), true);
+check("under Kai, Ivy's word does not wake her", session.isHypnotized(), true);
 session.wakeByHypnotist(KAI);
 
 // Forgetting.

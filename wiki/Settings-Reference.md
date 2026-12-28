@@ -98,7 +98,7 @@ What others may do to you. Everything here is off until you turn it on.
 |---|---|
 | **Self-Touch Control** | Allows you to be blocked from touching yourself (*"you cannot touch yourself"*), or from touching others and using items on them (*"you cannot touch others"*, since v1.44.0). |
 | **Made to Act (Touch Yourself on Command)** | Allows the hypnotist to command physical self-actions (*"touch your breasts"*). See [Commanded Activities](Commanded-Activities). |
-| **Made to Touch Others** | Indented under Made to Act, and greyed until Made to Act is ticked. Allows the hypnotist to aim those commands at someone else in the room (*"kiss Rei"*). Not needed for the hypnotist themselves (*"kiss me"*). Off by default. See [Commanded Activities](Commanded-Activities#touching-someone-else). |
+| **Made to Touch Others** | Indented under Made to Act, and greyed until Made to Act is ticked. Allows the hypnotist to aim those commands at someone else in the room (*"kiss Ivy"*). Not needed for the hypnotist themselves (*"kiss me"*). Off by default. See [Commanded Activities](Commanded-Activities#touching-someone-else). |
 | **Arousal & Orgasm** | Allows arousal manipulation, orgasm denial, forced climaxes, and sexual numbness. |
 
 *(Note: How inductions reach you — attempts, answering ahead of time, toy mode and "sink deeper" — is on the **Inductions** tab. Planted triggers and carry-forward suggestions are managed on the **Triggers** tab, and the triggers already planted in you on the **Planted** tab.)*
@@ -164,7 +164,7 @@ Controls perceptual filtering — what your character can be hypnotically made n
 * **Bondage Changes:** Suppresses chat notices when anything in an item slot is applied, adjusted, locked, or removed: restraints, and also gags, collars, blindfolds, toys and locks.
 * **...and hide the bondage on your own screen** (since v1.29.5, off by default): while you are not noticing bondage, your own screen leaves out everything in an item slot too. The pose it forces stays: a frogtie still shows you kneeling, an armbinder still shows your arms behind you. You are still held just as before, and everyone else sees the restraints.
 * **Touches / Activities:** Suppresses chat feedback from physical interactions.
-* **Trigger Setup (Hide Planted Phrases):** Hides the whole setup dialogue while a trigger is being installed. Even with this off, the trigger word itself shows as "..." unless you have ticked **Show trigger words**.
+* **Trigger Setup (Hide Planted Phrases):** Hides the whole setup dialogue while a trigger is being installed. Only your screen and the game's chat log leave it out: another add-on that keeps its own chat log may still save it (since v1.108.0). Text in (parentheses) always shows. Even with this off, the trigger word itself shows as "..." unless you have ticked **Show trigger words**.
 
 ---
 
@@ -233,8 +233,8 @@ Always shown since v1.16.37 (it used to hide behind an **Advanced** button under
 
 * **Find:** A search box beside the trust list. Type any part of someone's nickname, account name or member number and the list narrows as you type. Someone who was last seen before this box existed can only be found by the one name that was stored for them, until you next see them.
 * **Blocked · Normal · Toy** (since v1.17.0): that person's level, the one they have now coloured in. **Blocked** takes two clicks (it reads *Sure?* for 5 seconds), since it forgets everything they planted in you. See [Blocking someone](Consent-and-Safety#blocking-someone-or-giving-one-person-toy-access). Greyed out while your settings are locked.
-* **[x]:** Deletes that person's trust, the same as `/echs forgettrust`. It asks first: the button reads *Sure?* for 5 seconds, and a second click deletes. It cannot be undone. Greyed out while your settings are locked.
-* **Trust & Experience Records:** A breakdown of per-person interaction counts and your personal subject experience pool. Each person is listed by the name they go by (their nickname if they have one) with their member number after it, e.g. *Rei (#123456)*. After the interaction count comes **last**, the date they last interacted with you directly (a whisper, a line with your name, or an induction; just chatting in the same room doesn't count). It reads *today* for today and a dash for anyone you haven't interacted with since v1.16.14.
+* **Forget** (*[x]* before v1.103.0): Deletes that person's trust, the same as `/echs forgettrust`. It asks first: the button reads *Sure?* for 5 seconds, and a second click deletes. It cannot be undone. Greyed out while your settings are locked.
+* **Trust & Experience Records:** A breakdown of per-person interaction counts and your personal subject experience pool. Each person is listed by the name they go by (their nickname if they have one) with their member number after it, e.g. *Ivy (#123456)*. After the interaction count comes **last**, the date they last interacted with you directly (a whisper, a line with your name, or an induction; just chatting in the same room doesn't count). It reads *today* for today and a dash for anyone you haven't interacted with since v1.16.14.
 * **Using ECHS since** (since v1.16.8): on the Experience line, the date you started using ECHS, counted from your last reset (`/echs reset confirm` starts it again). Only you see it. If you had ECHS before v1.16.8, it counts from the first time you open the Stats tab on that version.
 * **Trust fades when you don't see someone:** How fast trust fades without contact (*Never · Very slowly · Slowly · Typical · Fast · Very fast*; default: *Never*).
 

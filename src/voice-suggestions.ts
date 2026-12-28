@@ -12,6 +12,7 @@ import {
 	isSelfReferential,
 	mentionsAnyName,
 	playerOwnNames,
+	withoutQuestions,
 	lineHeardAt,
 } from "./voice-common";
 import { applyEffect, removeEffect, heldByUs, setSpeechBlocked, setSight, getSight, type SightLevel } from "./effects";
@@ -1056,7 +1057,7 @@ export const SUGGESTIONS: Suggestion[] = [
 	},
 	// Touching others (v1.44.0, DW 2026-12-11): her own hands on anyone else, activities and items,
 	// beside "you cannot touch yourself" and under the same permission. The hypnotist's commanded
-	// touches ("kiss Rei") still land, as they do through the self-touch block. See selftouch.ts.
+	// touches ("kiss Ivy") still land, as they do through the self-touch block. See selftouch.ts.
 	{
 		id: "touch-others-release",
 		examples: ["you can touch others again", "you may touch anyone"],
@@ -1752,7 +1753,7 @@ export const SUGGESTIONS: Suggestion[] = [
  * live session, a chat room, or the BC globals. Deliberately does NOT apply the name gate —
  * /echs match stays useful for checking a phrasing on its own. */
 export function matchSuggestion(content: string): FlavorKey | null {
-	const text = normalize(content);
+	const text = normalize(withoutQuestions(content));
 	if (!text || isSelfReferential(text)) return null;
 	for (const suggestion of SUGGESTIONS) {
 		if (suggestion.unless?.some((p) => p.test(text))) continue;

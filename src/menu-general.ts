@@ -5,6 +5,7 @@ import {
 	ATTEMPT_CAPTION_GAP,
 	ATTEMPT_CAPTION_HEIGHT,
 	BOX_LEFT,
+	CAPTION_COLOR,
 	CAPTION_SIZE,
 	DROPDOWN_LABEL_SIZE,
 	DROPDOWN_LABEL_WIDTH,
@@ -140,7 +141,7 @@ export function drawSafewordBlock(top: number, width: number): void {
 		tipButton(BOX_LEFT, y, SAFEWORD_BUTTON_WIDTH, DATA_BUTTON_HEIGHT, "Turn my safeword off…", "#ffe0e0", "", !mouseInScroll(rowScroll) ? "" : "Two warnings first. Only your BC owner or a full keyholder can turn it back on.");
 		y += DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP;
 	}
-	drawLeftTextWrap(safewordStatusLine(), BOX_LEFT, y + ATTEMPT_CAPTION_HEIGHT / 2, width, ATTEMPT_CAPTION_HEIGHT, off ? "#a00000" : "#555", CAPTION_SIZE, 18);
+	drawLeftTextWrap(safewordStatusLine(), BOX_LEFT, y + ATTEMPT_CAPTION_HEIGHT / 2, width, ATTEMPT_CAPTION_HEIGHT, off ? "#a00000" : CAPTION_COLOR, CAPTION_SIZE, 18);
 }
 
 export function clickSafewordBlock(top: number): boolean {
@@ -165,7 +166,7 @@ export function drawDataBlock(top: number, width: number): void {
 		top + DATA_HEADING_HEIGHT + DATA_BUTTON_HEIGHT + ATTEMPT_CAPTION_GAP + ATTEMPT_CAPTION_HEIGHT / 2,
 		width,
 		ATTEMPT_CAPTION_HEIGHT,
-		"#555",
+		CAPTION_COLOR,
 		CAPTION_SIZE,
 		18,
 	);

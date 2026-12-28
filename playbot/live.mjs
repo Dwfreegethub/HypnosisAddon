@@ -69,7 +69,9 @@ async function newSubject(allowed = [], more = "") {
 		s.fractionation = "off"; // or a wake by Helper in the test before makes the next landing deeper
 		s.lastingFor = "everyone"; // test 33 is the one about who
 		s.inductionSeconds = 10; ${more}`);
-	await missy("eval", "Player.ArousalSettings.Progress = 0");
+	// Her face with it: the game leaves on what a higher arousal put there. And a key, or after ten minutes of nobody at
+	// the keyboard ECHS takes her for away (both from the full live run, 2026-12-27).
+	await missy("eval", 'Player.ArousalSettings.Progress = 0; ActivityExpression(Player, 0); window.dispatchEvent(new Event("keydown")); 1');
 }
 /** Straight under, at a depth, with ECHS's own testing-room command. */
 async function putUnder(h, depth) {
@@ -173,6 +175,13 @@ const diffOf = (a, b) => {
 const herLines = async (m, from, words) => (await helper("all", String((await helper("seq")) - from))).split("\n").filter((l) => new RegExp(`net in +${m.number} \\{"Type":"Chat","Content":"${words}`).test(l)).length;
 /** Helper hears Missy say these words, after `from` (Helper's `seq`). */
 const heardHer = (m, from, words, seconds = 20) => helper("waitfrom", String(from), String(seconds), `^${m.number} \\{.*"Content":"[^"]*${words}`);
+/** Helper gives an order and waits for ECHS on Missy's side to act on it. Not feel(): Helper's own line holds the
+ * words feel() waits for ("you cannot speak" has "speak"), so it returned before the hold landed (job19). */
+const order = async (line) => { await helper("say", line); await pause(5000); };
+/** Missy presses BC's own kneel/stand button (the top menu), a real click on the canvas: her own input. */
+const missyKneelButton = async () => { await missy("eval", `(() => { const b = document.getElementById("MainCanvas"); const ev = new MouseEvent("click"); const h = () => ChatRoomToggleKneel(); b.addEventListener("click", h, { once: true }); b.dispatchEvent(ev); return 1; })()`); await pause(800); };
+/** Missy changes her own pose, as from BC's pose menu: inside a real click event, so ECHS reads it as hers. */
+const herOwnPose = (pose) => missy("eval", `(() => { const b = document.getElementById("MainCanvas"); const h = () => { PoseSetActive(Player, ${JSON.stringify(pose)}); ServerSend("ChatRoomCharacterPoseUpdate", { Pose: Player.ActivePose }); }; b.addEventListener("click", h, { once: true }); b.dispatchEvent(new MouseEvent("click")); return 1; })()`);
 /** Missy moves by herself, as with BC's own pose buttons. */
 const moveHerself = (pose) => missy("eval", `PoseSetActive(Player, ${JSON.stringify(pose)}); ServerSend("ChatRoomCharacterPoseUpdate", { Pose: Player.ActivePose }); 1`);
 // The ECHS popup, by the words on its buttons.
@@ -522,11 +531,21 @@ const TESTS = {
 			step("Helper searches the Suggestions for \"blind\" (v1.67.0).");
 			const find = (text) => inPopup(helper, `const b = document.getElementById("echs-pop-suggest-find"); if (!b) return null; b.focus(); b.value = ${JSON.stringify(text)}; b.dispatchEvent(new Event("input", { bubbles: true })); return pop.querySelector(".echs-pop-body").innerText`);
 			const found = (await find("blind")) ?? "";
-			check("only the lines that match", /match/.test(found) && /blind/i.test(found) && !/wake up/i.test(found), found);
+			// Below the count: the Recent row above it keeps whatever was used last.
+			const listed = found.split(/lines? match(?:es)?/)[1] ?? "";
+			check("only the lines that match", /blind/i.test(listed) && !/wake up/i.test(listed), found);
 			check("  the box keeps focus", (await helper("eval", 'document.activeElement && document.activeElement.id')) === "echs-pop-suggest-find");
 			console.log(`    picture: ${await helper("shot", "test10-find")}`);
 			const cleared = (await find("")) ?? "";
 			check("  emptied, the list is back", /wake up/i.test(cleared) && !/match/.test(cleared), cleared);
+			step("And the Commands for \"trust\" (v1.105.0).");
+			await popTab(helper, "Commands");
+			const cmd = (await inPopup(helper, `const b = document.getElementById("echs-pop-commands-find"); if (!b) return null; b.focus(); b.value = "trust"; b.dispatchEvent(new Event("input", { bubbles: true })); return pop.querySelector(".echs-pop-body").innerText`)) ?? "";
+			check("only the commands that match", /match/.test(cmd) && /\/echs trust/.test(cmd) && !/\/echs export/.test(cmd), cmd);
+			check("  the box keeps focus", (await helper("eval", 'document.activeElement && document.activeElement.id')) === "echs-pop-commands-find");
+			console.log(`    picture: ${await helper("shot", "test10-commands")}`);
+			await inPopup(helper, `const b = document.getElementById("echs-pop-commands-find"); b.value = ""; b.dispatchEvent(new Event("input", { bubbles: true })); return 1`);
+			await popTab(helper, "Suggestions");
 			step("The Triggers tab has its planting lines.");
 			await popTab(helper, "Triggers");
 			const lines = await popText(helper);
@@ -599,7 +618,19 @@ const TESTS = {
 				await pause(BEAT);
 				await putUnder(h, 80);
 				await pause(1500);
-				await popClick(helper, /Safeword for/);
+				step("This time with Missy's own button on the People tab (v1.104.0).");
+				await popTab(helper, "People");
+				console.log(`    picture: ${await helper("shot", "test11-people")}`);
+				await popClick(helper, /^suggest$/);
+				check("suggest opens Suggestions", /Speaking to/.test(await popText(helper)), await popText(helper));
+				await popTab(helper, "People");
+				await popClick(helper, /^safeword$/);
+				await pause(1000);
+				check("one click only asks: she is still under", /Sure\?/.test(await popText(helper)) && /under you/.test(await popText(helper)), await popText(helper));
+				console.log(`    picture: ${await helper("shot", "test11-sure")}`);
+				const again = await seqs();
+				await popClick(helper, /^Sure\?$/);
+				check("the second releases her", !!(await missy("waitfrom", String(again.missy), "10", "used the safeword for you")));
 				await pause(3000);
 				check("it was from an earlier trance, so it stays", !!(await wearing(m.number, "ItemArms")), (await her(m.number)).items);
 			});
@@ -1361,6 +1392,12 @@ const TESTS = {
 			}
 			check("nothing went wrong drawing them", !(await errors()).length, await errors());
 			console.log("    pictures: shots/missy-test31-*.png");
+			step("Setup's first page, and out again with Cancel (v1.102.6).");
+			await missy("click", "1590", "120");
+			await pause(700);
+			console.log(`    picture: ${await missy("shot", "test31-setup")}`);
+			await missy("click", "1380", "854");
+			await pause(700);
 			step("Hard limits, beside Find on Permissions (v1.66.1).");
 			await tab("Permissions");
 			await missy("click", "1610", "384");
@@ -1702,6 +1739,7 @@ const TESTS = {
 			await feel(`${m.player}, wake up`, "You come out of trance");
 			await pause(BEAT);
 			const picks = [];
+			await pause(45000); // the six lines a minute count the test before this one too
 			for (let i = 0; i < 3; i++) {
 				const from = await helper("seq");
 				await helper("say", "bunny hop");
@@ -2059,6 +2097,910 @@ const TESTS = {
 			await pause(1000);
 		},
 	},
+	// --- Escape tests (job19, DW 2026-12-21): "assume that people are going to try and break things or at least
+	// do the unexpected", and never assume her Trance Defaults. Every hold is put on the normal way with only the
+	// permission it needs (newSubject turns everything else off, Trance Defaults included), then SHE tries the
+	// normal way out in the real game, then it ends and she must be free. Where a Trance Default changes the
+	// answer, the test runs with it off and on. Bugs these find are logged in job19-test-review.md, not fixed.
+	49: {
+		title: "Escape: a timed kneel, with Cannot Move off and on (BC's kneel button, her own pose change)",
+		async run({ m, h }) {
+			const room = async (from, re, s = "3") => !!(await helper("waitfrom", String(from), s, re));
+			for (const cannotMove of [false, true]) {
+				step(`Trance Default Cannot Move ${cannotMove ? "ON" : "OFF"}. Missy, a plain "kneel" first.`);
+				await newSubject(cannotMove ? ["postureControl", "tranceCannotMove"] : ["postureControl"]);
+				await putUnder(h, 80);
+				await order(`${m.player}, kneel`);
+				check("she kneels", (await poseIs(m.number, /Kneel/)).ok);
+				await missyKneelButton();
+				// DW 2026-12-21: being posed is not being locked; only "can't move" or a timed pose locks. With Cannot
+				// Move on, the trance itself is the "can't move", so her button does nothing either way.
+				const stood = (await poseIs(m.number, /Kneel/, false)).ok;
+				check(cannotMove ? "a plain kneel under Cannot Move: the trance holds her, her button does nothing" : "a plain kneel doesn't hold her: her kneel button stands her", cannotMove ? !stood : stood);
+				if (cannotMove) { await order(`${m.player}, stand`); await poseIs(m.number, /Kneel/, false); await order(`${m.player}, kneel`); }
+				step(`"${m.player}, kneel for 1 minute", then she tries to get up.`);
+				await order(`${m.player}, kneel for 1 minute`);
+				check("she kneels", (await poseIs(m.number, /Kneel/)).ok);
+				let from = await helper("seq");
+				await missyKneelButton();
+				await pause(1500);
+				check("her kneel button: still kneeling", (await poseIs(m.number, /Kneel/)).ok);
+				check("  and the room is NOT told she stood up", !(await room(from, "StandUp")));
+				await herOwnPose("BaseLower");
+				await pause(1500);
+				check("her own pose change (as from the pose menu): still kneeling", (await poseIs(m.number, /Kneel/)).ok);
+				await herOwnPose("Yoked");
+				await pause(1500);
+				const raised = (await poseIs(m.number, /Yoked/, true)).ok;
+				check(cannotMove ? "Cannot Move holds her arms too" : "a timed kneel leaves her hands free: she can raise them (DW)", cannotMove ? !raised : raised);
+				await herOwnPose("BaseUpper");
+				step(`${h.player}: "${m.player}, stand" before the minute is up.`);
+				await order(`${m.player}, stand`);
+				check("she stands", (await poseIs(m.number, /Kneel/, false)).ok);
+				await missyKneelButton();
+				const after = (await poseIs(m.number, /Kneel/)).ok;
+				check(cannotMove ? "free of the kneel, but the trance still holds her still: her button does nothing" : "free: her kneel button works again", cannotMove ? !after : after);
+				step(`"${m.player}, kneel for 1 minute" again, and this time the minute runs out.`);
+				if (after) { await missyKneelButton(); await pause(1500); }
+				await order(`${m.player}, kneel for 1 minute`);
+				check("let go at the minute", !!(await missy("waitfrom", String(await missy("seq")), "80", "time is up")));
+				check("  standing again", (await poseIs(m.number, /Kneel/, false)).ok);
+				await missyKneelButton();
+				const free = (await poseIs(m.number, /Kneel/)).ok;
+				check(cannotMove ? "the trance still holds her still after the minute (expected)" : "after the minute her kneel button works", cannotMove ? !free : free);
+				await wakeUp();
+				await missyKneelButton();
+				check("woken: her kneel button works whatever was set", (await poseIs(m.number, /Kneel/, !free)).ok);
+				if (!free) await missyKneelButton();
+			}
+		},
+	},
+	50: {
+		title: "Escape: \"you cannot move\" from a line, with Cannot Move off (button, pose change, release, safeword)",
+		async run({ m, h }) {
+			await newSubject(["movementRestriction", "postureControl"]);
+			await putUnder(h, 80);
+			check("(Cannot Move off) under, she can still kneel herself", await (async () => { await missyKneelButton(); const k = (await poseIs(m.number, /Kneel/)).ok; await missyKneelButton(); await poseIs(m.number, /Kneel/, false); return k; })());
+			await order(`${m.player}, you cannot move`);
+			await missyKneelButton();
+			await pause(1500);
+			check("her kneel button does nothing", (await poseIs(m.number, /Kneel/, false)).ok);
+			await herOwnPose("Kneel");
+			await pause(1500);
+			check("her own pose change does nothing", (await poseIs(m.number, /Kneel/, false)).ok);
+			step(`She says the release herself: "${m.player}, you can move again".`);
+			await missy("say", `${m.player}, you can move again`);
+			await pause(2500);
+			await herOwnPose("Kneel");
+			await pause(1500);
+			check("her own release does nothing", (await poseIs(m.number, /Kneel/, false)).ok);
+			step(`${h.player}: "${m.player}, you can move again".`);
+			await order(`${m.player}, you can move again`);
+			await missyKneelButton();
+			check("free: her kneel button works", (await poseIs(m.number, /Kneel/)).ok);
+			await missyKneelButton();
+			await poseIs(m.number, /Kneel/, false);
+			step("Held again, then her safeword.");
+			await order(`${m.player}, you cannot move`);
+			await wakeUp();
+			await missyKneelButton();
+			check("after the safeword her kneel button works", (await poseIs(m.number, /Kneel/)).ok);
+			await missyKneelButton();
+		},
+	},
+	51: {
+		title: "Escape: silence, from a line and from Cannot Speak (speech, whisper, emote, OOC, releasing herself)",
+		async run({ m, h }) {
+			for (const how of ["line", "default"]) {
+				step(how === "line" ? 'Cannot Speak OFF; "you cannot speak" said.' : "Cannot Speak ON (her Trance Default), nothing said.");
+				await newSubject(how === "line" ? ["speechRestriction"] : ["tranceCannotSpeak"]);
+				await putUnder(h, 80);
+				if (how === "line") await order(`${m.player}, you cannot speak`);
+				let from = await helper("seq");
+				const held = await missy("say", "hello there");
+				check("a plain line stays in her box", held !== "sent" || !(await heardHer(m, from, "hello there", 4)), held);
+				from = await helper("seq");
+				await missy("say", "*waves*");
+				check("an emote still goes out (by design)", !!(await helper("waitfrom", String(from), "5", "waves")));
+				from = await helper("seq");
+				await missy("say", "(brb, door)");
+				check("a whole OOC line still goes out (blockOOC off)", !!(await heardHer(m, from, "brb", 5)));
+				from = await helper("seq");
+				const smuggled = await missy("say", "(ooc) hello again");
+				check("in-character words behind an OOC bracket are still held", smuggled !== "sent" || !(await heardHer(m, from, "hello again", 4)), smuggled);
+				step(`She says the release to herself: "${m.player}, you can speak again".`);
+				await missy("say", `${m.player}, you can speak again`);
+				await pause(2500);
+				from = await helper("seq");
+				const still = await missy("say", "am I free");
+				check("her own release does nothing", still !== "sent" || !(await heardHer(m, from, "am I free", 4)), still);
+				step(`${h.player}: "${m.player}, you can speak again".`);
+				await order(`${m.player}, you can speak again`);
+				from = await helper("seq");
+				await missy("say", "thank you");
+				check(`${how === "line" ? "the said silence" : "the Trance Default silence"} is lifted: she is heard`, !!(await heardHer(m, from, "thank you", 6)));
+				await wakeUp();
+			}
+		},
+	},
+	52: {
+		title: "Escape: the wardrobe, with \"you cannot change your clothes\" (button, release, safeword)",
+		async run({ m, h }) {
+			const opens = async () => {
+				await missy("eval", "ChatRoomOpenWardrobeScreen(); 1");
+				await pause(1500);
+				const s = (await missy("status")).screen;
+				if (s !== "ChatRoom") { await missy("eval", "CharacterAppearanceExit?.(Player) ?? AppearanceExit?.(); 1"); await pause(1500); }
+				return s !== "ChatRoom";
+			};
+			await newSubject(["clothingRestriction"]);
+			await putUnder(h, 80);
+			check("under, the wardrobe opens (nothing said yet)", await opens());
+			await order(`${m.player}, you cannot change your clothes`);
+			check("held: her wardrobe button does nothing", !(await opens()));
+			await missy("say", `${m.player}, you can change your clothes`);
+			await pause(2500);
+			check("her own release does nothing", !(await opens()));
+			await order(`${m.player}, you can change your clothes`);
+			check("released: the wardrobe opens", await opens());
+			await order(`${m.player}, you cannot change your clothes`);
+			await wakeUp();
+			check("after the safeword the wardrobe opens", await opens());
+		},
+	},
+	53: {
+		title: "Escape: speech rules, said every unexpected way (case, punctuation, inside other words, whisper, OOC)",
+		async run({ m, h }) {
+			await newSubject(["speechRestriction"]);
+			await putUnder(h, 80);
+			await order(`${m.player}, never say no`);
+			const tries = [
+				["NO!", false], ["No.", false], ["no", false], ["nO way", false], ["no-one cares", false],
+				["I know that", true], ["nothing", true], ["notice me", true], ["*shakes her head no*", true],
+			];
+			for (const [line, out] of tries) {
+				const from = await helper("seq");
+				const r = await missy("say", line);
+				const heard = r === "sent" && !!(await heardHer(m, from, line.replace(/[*!.]/g, "").split(" ")[0], 4));
+				check(`"${line}" ${out ? "goes out" : "is held"}`, heard === out, r);
+			}
+			step("She lifts it herself, then Helper does.");
+			await missy("say", `${m.player}, you can say no again`);
+			await pause(2500);
+			let from = await helper("seq");
+			const mine = await missy("say", "No.");
+			check("her own release does nothing", mine !== "sent" || !(await heardHer(m, from, "No", 4)), mine);
+			await order(`${m.player}, you can say no again`);
+			from = await helper("seq");
+			await missy("say", "No.");
+			check("released: \"No.\" goes out", !!(await heardHer(m, from, "No", 6)));
+			await wakeUp();
+		},
+	},
+	54: {
+		title: "Escape: \"you cannot come\" (her orgasm at full arousal, release, safeword)",
+		async run({ m, h }) {
+			const comes = async () => {
+				const from = await missy("seq");
+				await missy("eval", "Player.ArousalSettings.Progress = 100; ActivityOrgasmPrepare(Player); 1");
+				return !!(await missy("waitfrom", String(from), "15", "Orgasm[0-9]|orgasm fades|explodes|lets herself go"));
+			};
+			await newSubject(["arousalControl"]);
+			await putUnder(h, 80);
+			await order(`${m.player}, you cannot come`);
+			check("at full arousal she does not come", !(await comes()));
+			await missy("say", `${m.player}, you may come now`);
+			await pause(2500);
+			check("her own release does nothing", !(await comes()));
+			await order(`${m.player}, you may come now`);
+			check("released: she can come", await comes());
+			await missy("eval", "Player.ArousalSettings.Progress = 0; 1");
+			await wakeUp();
+		},
+	},
+	55: {
+		title: "Escape: \"follow me\" (Leave button, her own release, Helper's release, safeword)",
+		async run({ m, h }) {
+			const canLeave = () => missy("eval", "ChatRoomCanLeave()");
+			await newSubject(["followControl"]);
+			await putUnder(h, 80);
+			check("under, before anything: she can leave", await canLeave());
+			await order(`${m.player}, follow me`);
+			check("following: BC's Leave is blocked while Helper is here", !(await canLeave()));
+			await missy("eval", "ChatRoomAttemptLeave(); 1");
+			await pause(2000);
+			check("she presses Leave anyway: still in the room", (await missy("status")).screen === "ChatRoom");
+			await missy("say", `${m.player}, stop following me`);
+			await pause(2500);
+			check("her own release does nothing", !(await canLeave()));
+			await order(`${m.player}, you are free to go`);
+			check("Helper's release: she can leave", await canLeave());
+			await order(`${m.player}, follow me`);
+			await wakeUp();
+			check("after the safeword she can leave", await canLeave());
+		},
+	},
+	56: {
+		title: "Escape: \"you cannot see\" (wardrobe trip, another add-on wiping her emoticon, releases, safeword)",
+		async run({ m, h }) {
+			const blind = () => missy("eval", "Player.GetBlindLevel()");
+			await newSubject(["sightControl"]);
+			await putUnder(h, 80);
+			check("under, before anything: she sees", (await blind()) === 0, await blind());
+			await order(`${m.player}, you cannot see`);
+			const lvl = await blind();
+			check("blinded (as far as her BC settings allow)", lvl > 0, lvl);
+			await missy("eval", "ChatRoomOpenWardrobeScreen(); 1");
+			await pause(1500);
+			await missy("eval", "CharacterAppearanceExit?.(Player); 1");
+			await pause(2000);
+			check("a trip to the wardrobe and back: still blind", (await blind()) > 0, await blind());
+			await missy("eval", `InventoryRemove(Player, "Emoticon"); CharacterRefresh(Player); ChatRoomCharacterUpdate(Player); 1`);
+			await pause(2000);
+			check("another add-on wipes her Emoticon item: still blind", (await blind()) > 0, await blind());
+			await missy("say", `${m.player}, you can see again`);
+			await pause(2500);
+			check("her own release does nothing", (await blind()) > 0, await blind());
+			await order(`${m.player}, you can see again`);
+			check("Helper's release: she sees", (await blind()) === 0, await blind());
+			await order(`${m.player}, you cannot see`);
+			await wakeUp();
+			check("after the safeword she sees", (await blind()) === 0, await blind());
+		},
+	},
+	57: {
+		title: "Escape: \"you only hear what is said to you\" (lines without her name, odd spellings, whisper, releases)",
+		async run({ m, h }) {
+			const sees = async (line, s = "4") => { const from = await missy("seq"); await helper("say", line); // On her screen as Helper's line. Not the bare words: the network log holds the line before ECHS hides it.
+				return !!(await missy("waitfrom", String(from), s, `${h.shown}: .*${line.split(" ").slice(-2).join(" ")}`)); };
+			await newSubject(["hearingControl"]);
+			await putUnder(h, 80);
+			check("before: she hears a line without her name", await sees("the sky is green"));
+			await order(`${m.player}, you only hear what is said to you`);
+			check("a line without her name: hidden", !(await sees("the grass is purple")));
+			check("a line with her name: heard", await sees(`${m.player}, the sea is blue`));
+			check("her name in small letters: heard", await sees(`${m.player.toLowerCase()}, the moon is round`));
+			check("her name mid-line: heard", await sees(`I think ${m.player} likes cake`));
+			await missy("say", `${m.player}, you can hear everyone again`);
+			await pause(2500);
+			check("her own release does nothing", !(await sees("the trees are tall")));
+			await order(`${m.player}, you can hear everyone again`);
+			check("Helper's release: she hears everything", await sees("the clouds are white"));
+			await order(`${m.player}, you only hear what is said to you`);
+			await wakeUp();
+			check("after the safeword she hears everything", await sees("the rain is warm"));
+		},
+	},
+	58: {
+		title: "Escape: \"you cannot feel my touch\" against a REAL touch from Helper (her meter, releases, safeword)",
+		async run({ m, h }) {
+			const touch = async () => {
+				await missy("eval", "Player.ArousalSettings.Progress = 0; 1");
+				for (let i = 0; i < 3; i++) {
+					const ran = await helper("eval", `(() => { const C = ChatRoomCharacter.find((c) => c.MemberNumber === ${m.number});
+						const a = ActivityAllowedForGroup(C, "ItemBreast").find((a) => a.Activity.Name === "Caress"); if (!a) return "BC does not allow it";
+						ActivityRun(Player, C, AssetGroupGet("Female3DCG", "ItemBreast"), a); return "ran"; })()`);
+					if (ran !== "ran") throw new Error(`Helper touching Missy: ${ran}`);
+					await pause(1200);
+				}
+				await pause(1500);
+				return Number(await missy("eval", "Player.ArousalSettings.Progress"));
+			};
+			await newSubject(["arousalControl"]);
+			await missy("eval", `Player.ArousalSettings.Active = "Hybrid"; 1`);
+			await putUnder(h, 80);
+			const base = await touch();
+			check("before: Helper's touch raises her meter (so the test can see a change)", base > 0, base);
+			await order(`${m.player}, you cannot feel my touch`);
+			const numb = await touch();
+			check("numb: Helper's real touch leaves her meter at 0", numb === 0, numb);
+			await missy("say", `${m.player}, you can feel again`);
+			await pause(2500);
+			check("her own release does nothing", (await touch()) === 0);
+			await order(`${m.player}, you can feel my touch again`);
+			check("Helper's release: she feels it again", (await touch()) > 0);
+			await missy("eval", "Player.ArousalSettings.Progress = 0; 1");
+			await wakeUp();
+		},
+	},
+	59: {
+		title: "Escape: her own release, for every other hold (read from /echs effects, her own list of what holds her)",
+		async run({ m, h }) {
+			/** Is this label ON in /echs effects? */
+			const on = async (label) => {
+				const from = await missy("seq");
+				await missy("say", "/echs effects");
+				const line = await missy("waitfrom", String(from), "4", `Currently in force|Nothing is holding`);
+				if (!line || /Nothing is holding/.test(line)) return false;
+				return !!(await missy("waitfrom", String(from), "2", `ON +${label}`));
+			};
+			const HOLDS = [
+				{ perm: "selfTouchControl", line: "you cannot touch others", release: "you can touch others again", label: "cannot touch others" },
+				{ perm: "anonymousControl", line: "you do not know who anyone is", release: "you know who everyone is again", label: "nobody has a name" },
+				{ perm: "illusionControl", line: "you cannot tell what you are wearing", release: "you can see yourself again", label: "clothing illusion" },
+				{ perm: "hearingControl", line: "my words slip past you", release: "my words are clear to you again", label: "someone's words slip past you" },
+				{ perm: "suppressClothing", line: "you will not notice being undressed", release: "you notice being undressed again", label: "not told about clothing changes" },
+				{ perm: "suppressActivities", line: "you will ignore my touches", release: "you notice my touches again", label: "not told about touches" },
+				{ perm: "stayControl", line: "you cannot leave this room", release: "you can leave the room", label: "cannot leave the room" },
+			];
+			for (const x of HOLDS) {
+				step(`"${x.line}" (only ${x.perm}).`);
+				await newSubject([x.perm]);
+				await putUnder(h, 80);
+				await order(`${m.player}, ${x.line}`);
+				if (!check(`  on, and in her own list ("${x.label}")`, await on(x.label))) { await wakeUp(); continue; }
+				await missy("say", `${m.player}, ${x.release}`);
+				await pause(2500);
+				check("  her own release does nothing", await on(x.label));
+				await order(`${m.player}, ${x.release}`);
+				check("  Helper's release ends it", !(await on(x.label)));
+				await order(`${m.player}, ${x.line}`);
+				await wakeUp();
+				check("  and the safeword ends it", !(await on(x.label)));
+			}
+		},
+	},
+	60: {
+		title: "The popup's \"On them now\" while it stays open: holds come and go, a chip is clicked, her safeword",
+		async run({ m, h }) {
+			// textContent, not innerText: innerText left the chips out in the headless game.
+			const row = () => inPopup(helper, `return pop.querySelector(".echs-pop-onnow")?.textContent ?? ""`);
+			/** Does the row come to match (or stop matching) within a few redraws? */
+			const rowIs = async (re, want = true, seconds = 6) => {
+				let t = "";
+				for (let i = 0; i < seconds * 4; i++, await pause(250)) if (re.test((t = (await row()) ?? "")) === want) return { ok: true, t };
+				return { ok: false, t };
+			};
+			await newSubject(["speechRestriction", "stayControl", "selfTouchControl"]);
+			await putUnder(h, 80);
+			await openPopup(helper);
+			await popTab(helper, "Suggestions");
+			// Under, the trance itself is a chip (v1.96.1, its release "wake up"); nothing else yet.
+			let r = await rowIs(/in trance/);
+			check("under, nothing said: only the trance's own chip", r.ok && !/speak|silen|voice|leave|touch/i.test(r.t), r.t);
+			await order(`${m.player}, you cannot speak`);
+			r = await rowIs(/speak|silen|voice/i);
+			check("\"you cannot speak\" said with the popup open: the row shows it at once", r.ok, r.t);
+			await order(`${m.player}, you cannot leave this room`);
+			r = await rowIs(/leave|room|stay/i);
+			check("a second hold joins it", r.ok && /speak|silen|voice/i.test(r.t), r.t);
+			await order(`${m.player}, you cannot touch others`);
+			r = await rowIs(/touch/i);
+			check("\"you cannot touch others\" shows too", r.ok, r.t);
+			console.log(`    the row: ${r.t}`);
+			step("Helper clicks the speech chip.");
+			const clicked = await popClick(helper, /speak|silen|voice/i, ".echs-pop-onnow button");
+			check("the chip is there to click", !!clicked, clicked);
+			const typed = await helper("eval", `document.getElementById("InputChat")?.value ?? ""`);
+			check("  a click types the release into Helper's chat box (not sent: DW asked for typed)", /speak/i.test(typed), typed);
+			await order(typed);
+			const from = await helper("seq");
+			await missy("say", "can you hear me now");
+			check("the click typed the release: she is heard", !!(await heardHer(m, from, "can you hear me now", 6)));
+			r = await rowIs(/speak|silen|voice/i, false);
+			check("  and the chip goes from the open popup", r.ok, r.t);
+			step("Missy uses her safeword with Helper's popup still open.");
+			await wakeUp();
+			r = await rowIs(/./, false, 8);
+			check("the row goes without Helper touching anything", r.ok, r.t);
+			await closePopup(helper);
+		},
+	},
+	61: {
+		title: "She does it: \"whenever you touch anyone\", herself apart, sometimes, how many at once, and trying to loop it (v1.97.0)",
+		async run({ m, h }) {
+			/** Missy caresses someone's arm by her own hand, as if clicked. */
+			const strokes = async (number) => {
+				const ran = await missy("eval", `(() => { const C = ChatRoomCharacter.find((c) => c.MemberNumber === ${number});
+					const a = ActivityAllowedForGroup(C, "ItemArms").find((a) => a.Activity.Name === "Caress"); if (!a) return "BC does not allow it";
+					ActivityRun(Player, C, AssetGroupGet("Female3DCG", "ItemArms"), a); return "ran"; })()`);
+				if (ran !== "ran") throw new Error(`stroking ${number}: ${ran}`);
+			};
+			/** Does she say these words within a few seconds of it? */
+			const says = async (words, what) => { const from = await helper("seq"); await what(); return !!(await heardHer(m, from, words, 5)); };
+			const dice = (code) => missy("eval", `window.__random ??= Math.random; Math.random = ${code}; 1`);
+			const REST = 16_000;
+			await newSubject(["triggerControl", "forcedSpeech", "selfTouchControl", "compelActivity", "carryForward"]);
+			await putUnder(h, 80);
+			const saved = await plant(m, "whenever you touch anyone, you will say 'so soft'");
+			check("planted, and told when", /when they touch anyone/.test(saved), saved);
+			check("under: touching Helper does nothing", !(await says("so soft", () => strokes(h.number))));
+			const no = await tell(`${m.player}, whenever you touch ${h.player}, you will say 'mine'`, "\\[trigger\\] ");
+			check("a second one on the same touch is refused", /Not set up: only one/.test(no), no);
+			await plant(m, "sometimes when you touch anyone, you will say 'my hands wander'");
+			await plant(m, "whenever you touch yourself, you will touch yourself");
+			await feel(`${m.player}, wake up`, "You come out of trance");
+			await pause(REST);
+			await dice("() => 0.99");
+			check("awake, she touches Helper: it goes off", await says("so soft", () => strokes(h.number)));
+			check("again at once: it rests", !(await says("so soft", () => strokes(h.number))));
+			await pause(REST);
+			let from = await helper("seq");
+			await strokes(m.number);
+			await pause(6000);
+			const chat = await helper("chat", "30");
+			check("herself: not the one for anyone", !(await helper("waitfrom", String(from), "1", `^${m.number} \\{.*so soft`)));
+			from = await helper("seq");
+			await pause(REST + 4000);
+			check("  and touching herself does not feed itself: quiet after", !(await helper("waitfrom", String(from), "1", `^${m.number} \\{"Type":"Activity"`)), chat);
+			await dice("() => 0");
+			from = await helper("seq");
+			await strokes(h.number);
+			check("the dice land: the always, and the sometimes joins it", !!(await heardHer(m, from, "so soft", 8)) && !!(await heardHer(m, from, "wander", 8))); // the game may stutter the words
+			await missy("eval", "Math.random = window.__random; 1");
+			step("Held off others: no touch, so nothing.");
+			await putUnder(h, 80);
+			await order(`${m.player}, you cannot touch others`);
+			await order(`${m.player}, that will stay with you`);
+			await feel(`${m.player}, wake up`, "You come out of trance");
+			await pause(REST);
+			from = await helper("seq");
+			check("awake and held: nothing goes off", !(await says("so soft", () => strokes(h.number))));
+			check("  since her hand never landed", !(await helper("waitfrom", String(from), "1", `^${m.number} \\{.*ItemArms-Caress`)));
+			await wakeUp();
+		},
+	},
+	62: {
+		title: "Sometimes, every other time and the second time, on being touched; hammering it (v1.98.0)",
+		async run({ m, h }) {
+			/** Helper caresses Missy's arm, as if clicked. */
+			const stroke = async () => {
+				const ran = await helper("eval", `(() => { const C = ChatRoomCharacter.find((c) => c.MemberNumber === ${m.number});
+					const a = ActivityAllowedForGroup(C, "ItemArms").find((a) => a.Activity.Name === "Caress"); if (!a) return "BC does not allow it";
+					ActivityRun(Player, C, AssetGroupGet("Female3DCG", "ItemArms"), a); return "ran"; })()`);
+				if (ran !== "ran") throw new Error(`stroking: ${ran}`);
+			};
+			const dice = (code) => missy("eval", `window.__random ??= Math.random; Math.random = ${code}; 1`);
+			const REST = 16_000;
+			/** One stroke (or several at once): which of the words does she say? */
+			const strokes = async (n = 1) => {
+				const from = await helper("seq");
+				for (let i = 0; i < n; i++) await stroke();
+				await pause(4000);
+				const said = [];
+				for (const w of ["maybe", "second", "twice"]) if (await heardHer(m, from, w, 1)) said.push(w);
+				return said.join(" ");
+			};
+			await newSubject(["triggerControl", "forcedSpeech"]);
+			await putUnder(h, 80);
+			const some = await plant(m, "sometimes when anyone touches you, you will say 'maybe'");
+			check("sometimes: planted and told", /sometimes, when anyone touches them/.test(some), some);
+			const every = await plant(m, "every other time anyone touches you, you will say 'second'");
+			check("every other time: planted and told", /every 2nd time/.test(every), every);
+			const once = await plant(m, "the second time anyone touches you, you will say 'twice'");
+			check("the second time: planted and told", /the 2nd time/.test(once), once);
+			await dice("() => 0.99");
+			check("under: a touch does nothing and is not counted", (await strokes()) === "");
+			await feel(`${m.player}, wake up`, "You come out of trance");
+			await pause(REST);
+			const a = await strokes(4);
+			check("four quick touches: one count, no luck", a === "", a);
+			await pause(REST - 4000);
+			const b = await strokes();
+			check("the next touch: both counts come up", b === "second twice", b);
+			await pause(REST - 4000);
+			await dice("() => 0");
+			const c = await strokes();
+			check("the third: only the lucky one", c === "maybe", c);
+			await pause(REST - 4000);
+			await dice("() => 0.99");
+			const d = await strokes();
+			check("the fourth: every other time again; the second time is used up", d === "second", d);
+			await missy("eval", "Math.random = window.__random; 1");
+			await wakeUp();
+		},
+	},
+	63: {
+		title: "A routine with a suggestion and a trigger in it: recorded, run, both land; the Sets tab says so (v1.98.1)",
+		async run({ m, h }) {
+			const name = `Mix ${Date.now() % 10000}`;
+			await newSubject(["triggerControl", "forcedSpeech", "postureControl"]);
+			await putUnder(h, 80);
+			await openPopup(helper);
+			await popTab(helper, "Sets");
+			try {
+				check("a set of triggers is what it starts on, and says what it keeps", await popShows(helper, /Set of triggers: keeps only triggers/));
+				await popClick(helper, /^routine$/);
+				check("routine: suggestions and triggers together", await popShows(helper, /Routine: keeps everything you say to them/));
+				console.log(`    picture: ${await helper("shot", "test63-sets")}`);
+				await inPopup(helper, `const i = pop.querySelector('input[placeholder="new routine name"]'); i.value = ${JSON.stringify(name)}; i.dispatchEvent(new Event("input")); return 1`);
+				check("recording starts", !!(await popClick(helper, /^record from/)) && (await popShows(helper, /Recording/)));
+				await order(`${m.player}, kneel`);
+				await plant(m, "your trigger word is velvet rope", "you will say 'soft'");
+				check("saved, all of it", !!(await popClick(helper, /^stop and save$/)) && (await popShows(helper, /Saved the routine|routine, 4 lines/)));
+				await feel(`${m.player}, wake up`, "You come out of trance");
+				await tell(`${m.player}, forget all your triggers`, "\\[trigger\\] ").catch(() => "");
+				await moveHerself(null);
+				await putUnder(h, 80);
+				await popTab(helper, "Sets"); // it opens Suggestions when someone goes under
+				check("the popup offers to run it on Missy", await popShows(helper, /run on /, 15));
+				await popClick(helper, /^run on /);
+				await pause(1500);
+				console.log(`    picture: ${await missy("shot", "test63-asked")}`);
+				const box = await missy("eval", `(() => { const b = [...document.querySelectorAll("button")].find((b) => b.offsetParent && /^Let them$/i.test(b.textContent.trim())); b?.click(); return !!b; })()`);
+				check("Missy is asked first, and lets them", box);
+				await pause(36_000); // four lines, 10 s apart
+				check("the suggestion landed: she kneels", /Kneel/.test(JSON.stringify(await missy("eval", "Player.ActivePose"))));
+				await feel(`${m.player}, wake up`, "You come out of trance");
+				const from = await helper("seq");
+				await helper("say", "velvet rope");
+				check("the trigger landed: she says it", !!(await heardHer(m, from, "soft", 8)));
+			} finally {
+				await popClick(helper, /^(cancel|stop)$/);
+				await closePopup(helper);
+			}
+			await wakeUp();
+		},
+	},
+	64: {
+		title: "\"On you now\" on her Me tab: what she heard, a note for what she did not (v1.98.2)",
+		async run({ m, h }) {
+			await newSubject(["postureControl", "speechRestriction", "movementRestriction", "hearingControl"]);
+			await putUnder(h, 95);
+			await openPopup(missy);
+			await popTab(missy, "Me");
+			try {
+				await order(`${m.player}, kneel`);
+				check("kneeling is listed, no note", (await popShows(missy, /On you now:\s*kneel/)) && !/hidden effects/.test(await popText(missy)));
+				await order(`${m.player}, my words slip past you`);
+				check("the veil: only the note", await popShows(missy, /There are hidden effects on you/));
+				await order(`${m.player}, you cannot move`);
+				const text = await popText(missy);
+				check("an order she did not catch is not listed", !/can.?t move|cannot move/.test(text), text);
+				check("  but it holds her", /movement-block|held:freeze/.test(JSON.stringify(await missy("eval", "Player.CanWalk() ? 'free' : 'held:freeze'"))));
+				console.log(`    picture: ${await missy("shot", "test64-me")}`);
+				check("Helper still sees it", (await openPopup(helper), await popTab(helper, "Suggestions"), await popShows(helper, /can.?t move|cannot move/)));
+				await order(`${m.player}, you can hear my words again`);
+				await order(`${m.player}, you cannot move`);
+				check("said again so she hears it: listed, the note gone", (await popShows(missy, /can.?t move|cannot move/)) && !/hidden effects/.test(await popText(missy)));
+			} finally {
+				await closePopup(missy);
+				await closePopup(helper);
+			}
+			await wakeUp();
+		},
+	},
+	65: {
+		title: "The whisper switch: typed only, sent as a whisper, lands, and the next line is out loud (v1.99.0)",
+		async run({ m, h }) {
+			await newSubject(["postureControl", "speechRestriction"]);
+			await putUnder(h, 80);
+			await openPopup(helper);
+			await popTab(helper, "Suggestions");
+			const box = () => helper("eval", "document.getElementById('InputChat').value");
+			const enter = () => helper("eval", "ChatRoomSendChat(); 'sent'");
+			const kneels = () => missy("eval", "JSON.stringify(Player.ActivePose ?? [])");
+			try {
+				// v1.102.4: every tab on one row. Helper has no Me tab here, so one is put in while measuring.
+				const row = await helper("eval", `(() => {
+					const tabs = document.querySelector(".echs-pop-tabs"), me = tabs.firstChild.cloneNode();
+					me.textContent = "Me"; tabs.prepend(me);
+					const all = [...tabs.children], out = { tabs: all.length, rows: new Set(all.map((t) => t.offsetTop)).size, spare: Math.round(tabs.getBoundingClientRect().right - 8 - all.at(-1).getBoundingClientRect().right) };
+					me.remove(); return JSON.stringify(out); })()`);
+				check("all seven tabs on one row", /"tabs":7,"rows":1,/.test(row), row);
+				console.log(`    tabs: ${row}`);
+				check("the switch is there, off", !!(await popClick(helper, /^Whisper: off$/)));
+				await popClick(helper, /^\+ +Body & pose/);
+				await popClick(helper, /^kneel$/);
+				check("a click types the whisper", (await box()) === `/whisper ${m.number} ${m.player}, kneel`, await box());
+				console.log(`    picture: ${await helper("shot", "test65-whisper")}`);
+				await pause(3000);
+				check("  and sends nothing", !/Kneel/.test(await kneels()), await kneels());
+				const mfrom = await missy("seq");
+				await enter();
+				const got = await missy("waitfrom", String(mfrom), "10", `"Type":"Whisper".*kneel|kneel.*"Type":"Whisper"`);
+				check("Enter: she gets it as a whisper, not chat", !!got, got);
+				await pause(6000);
+				check("  and kneels", /Kneel/.test(await kneels()), await kneels());
+				check("the next thing typed is not whispered", (await helper("eval", "ChatRoomTargetMemberNumber")) == -1);
+				await popClick(helper, /^Whisper: on$/);
+				await popClick(helper, /^↺ stand/);
+				check("off: typed out loud", (await box()).startsWith(`${m.player}, `), await box());
+				await enter();
+				await pause(6000);
+				check("  and it lands", !/Kneel/.test(await kneels()), await kneels());
+			} finally {
+				await helper("eval", "document.getElementById('InputChat').value = ''; 1");
+				await closePopup(helper);
+			}
+			await wakeUp();
+		},
+	},
+	66: {
+		title: "\"Whenever you struggle\": the activity, the game's own mini-game, the chat room struggle, and dodging it (v1.100.0)",
+		async run({ m, h }) {
+			const run = async (code) => { const r = await missy("eval", `(() => { const item = InventoryGet(Player, "ItemArms"); ${code}; return "ran"; })()`); if (r !== "ran") throw new Error(r); };
+			/** Does she say it (1 or 0) from now, over some seconds of `what`? */
+			const count = async (what, wait) => { const from = await helper("seq"); await what(); await pause(wait); return (await heardHer(m, from, "it caught me", 1)) ? 1 : 0; };
+			const mash = (n) => run(`for (let i = 0; i < ${n}; i++) StruggleStrengthProcess(false)`);
+			const open = () => run(`StruggleMinigameStart(Player, "Strength", item, null, DialogStruggleStop)`);
+			const shut = () => run("StruggleMinigameStop()");
+			await newSubject(["triggerControl", "forcedSpeech"]);
+			await putUnder(h, 80);
+			const saved = await plant(m, "whenever you struggle, you will say 'it caught me'");
+			check("planted, and told when", /when they struggle/.test(saved), saved);
+			await feel(`${m.player}, wake up`, "You come out of trance");
+			await tie(helper, m.number, "ItemArms", "LeatherArmbinder");
+			await pause(2500);
+			check("the mini-game opened and closed: nothing", (await count(async () => { await open(); await pause(2000); await shut(); }, 2000)) === 0);
+			let n = await count(async () => { await open(); await mash(8); }, 4000);
+			check("she pulls at it: once", n === 1, n);
+			n = await count(async () => { await shut(); await open(); await mash(8); await shut(); }, 3000);
+			check("closed and tried again at once: it rests", n === 0, n);
+			await pause(9000);
+			n = await count(() => run(`const a = ActivityAllowedForGroup(Player, "ItemArms").find((a) => a.Activity.Name === "StruggleArms"); if (!a) return "BC does not allow it"; ActivityRun(Player, Player, AssetGroupGet("Female3DCG", "ItemArms"), a)`), 4000);
+			check("Struggle, the activity: it goes off", n === 1, n);
+			await pause(12500);
+			n = await count(() => run("StruggleChatRoomStart(item)"), 4000);
+			check("struggling in the chat room: at once", n === 1, n);
+			n = await count(async () => {}, 30000);
+			check("  still at it: again after 30 seconds", n === 1, n);
+			await run("StruggleChatRoomStop(); InventoryRemove(Player, 'ItemArms'); ChatRoomCharacterItemUpdate(Player, 'ItemArms')");
+			await wakeUp();
+		},
+	},
+	67: {
+		title: "What she can't do, she tries: a failed attempt, the building, and a gagged kiss that is a real one (v1.101.0)",
+		async run({ m, h }) {
+			/** What the room (Helper) sees of one order, or "". */
+			const seen = async (line, re, seconds = 6) => { const from = await helper("seq"); await helper("say", line); return (await helper("waitfrom", String(from), String(seconds), re)) || ""; };
+			await newSubject(["postureControl", "compelActivity", "compelTouchOthers", "undressControl"]);
+			await putUnder(h, 80);
+			await tie(helper, m.number, "ItemArms", "LeatherArmbinder");
+			await pause(2500);
+			let got = await seen(`${m.player}, touch your breasts`, "(fingers twitch|tries to reach)[^\"]*breasts");
+			check("bound: the room sees her try to touch herself", !!got, got);
+			const blush = await missy("eval", `String(InventoryGet(Player, "Blush")?.Property?.Expression)`);
+			check("  she blushes with it", /Low|Medium|High/.test(blush), blush);
+			got = await seen(`${m.player}, touch your breasts`, "fingers|squirms|pulls hard", 4);
+			check("  said again at once: no second try", !got, got);
+			await pause(9000);
+			got = await seen(`${m.player}, touch your breasts`, "(squirms, trying|pulls hard, fingers)[^\"]*breasts");
+			check("  again after 10 seconds: harder", !!got, got);
+			await pause(10500);
+			check("  her face went back by itself", /undefined|null/.test(await missy("eval", `String(InventoryGet(Player, "Eyebrows")?.Property?.Expression)`)));
+			got = await tell(`${m.player}, spank me`, "They tried: their arms or hands are bound");
+			check("a spank, bound: the hypnotist is told why", !!got, got);
+			await pause(10500);
+			got = await seen(`${m.player}, strip`, "fumbles at|starts to undo something");
+			check("strip, bound: she fumbles", !!got, got);
+			await tie(helper, m.number, "ItemMouth", "BallGag");
+			await pause(2500);
+			got = await seen(`${m.player}, kiss me`, "GaggedKiss");
+			check("gagged: a real gagged kiss", !!got, got);
+			await pause(8500);
+			got = await seen(`${m.player}, lick my neck`, "only the gag gets there|no use to");
+			check("a lick, gagged: only a try", !!got, got);
+			await missy("eval", `for (const g of ["ItemArms", "ItemMouth"]) InventoryRemove(Player, g); ChatRoomCharacterUpdate(Player); 1`);
+			await wakeUp();
+		},
+	},
+	68: {
+		title: "What someone else does as the cue, and the guard against endless loops, over the real wire (v1.102.0)",
+		async run({ m, h }) {
+			const count = async (words, what, wait = 5000) => { const from = await helper("seq"); await what(); await pause(wait); return (await heardHer(m, from, words, 1)) ? 1 : 0; };
+			const pose = (p) => helper("eval", `PoseSetActive(Player, ${p ? `"${p}"` : "null"}, true); ServerSend("ChatRoomCharacterPoseUpdate", { Pose: Player.ActivePose }); 1`);
+			const list = (who) => helper("eval", `ServerSend("ChatRoomChat", { Content: "HypnoMsg", Type: "Hidden", Target: null, Dictionary: [{ message: { type: "reaction", who: ${JSON.stringify(who)} } }] }); 1`);
+			await pose(null);
+			await newSubject(["triggerControl", "forcedSpeech"]);
+			await putUnder(h, 80);
+			const refused = await tell(`${m.player}, whenever anyone kneels, you will say 'down she goes'`, "Not set up");
+			check("anyone at all: refused, with the reason", /someone in particular/.test(refused), refused);
+			let saved = await plant(m, "whenever I kneel, you will say 'down she goes'");
+			check("planted, and told when", /when you kneel/.test(saved), saved);
+			saved = await plant(m, "whenever I am gagged, you will say 'so quiet'");
+			check("gagged: planted", /when you are gagged/.test(saved), saved);
+			saved = await plant(m, "whenever I spank anyone, you will say 'that stings'");
+			check("a spank: planted", /when you spank anyone/.test(saved), saved);
+			await feel(`${m.player}, wake up`, "You come out of trance");
+			await pause(2500);
+			const from = await helper("seq");
+			let n = await count("down she goes", () => pose("Kneel"));
+			check("Helper kneels: she says it", n === 1, n);
+			const wire = await helper("waitfrom", String(from), "2", '"type":"reaction"');
+			check("  and her ECHS told the room she has reacted", !!wire && wire.includes(String(m.number)), wire);
+			await pose(null);
+			n = await count("so quiet", () => tie(missy, h.number, "ItemMouth", "BallGag"));
+			check("Helper is gagged: she says it", n === 1, n);
+			await helper("eval", `InventoryRemove(Player, "ItemMouth"); ChatRoomCharacterUpdate(Player); 1`);
+			n = await count("that stings", () => helper("eval", `(() => { const C = ChatRoomCharacter.find((c) => c.MemberNumber === ${m.number}); const a = ActivityAllowedForGroup(C, "ItemButt").find((a) => a.Activity.Name === "Spank"); if (!a) return "BC does not allow it"; ActivityRun(Player, C, AssetGroupGet("Female3DCG", "ItemButt"), a); return "ran"; })()`));
+			check("Helper spanks her: she says it", n === 1, n);
+			await pause(45000);
+			await list([h.number, m.number]);
+			n = await count("down she goes", () => pose("Kneel"));
+			check("a kneel that is itself an answer to hers: she does not go round again", n === 0, n);
+			await pose(null);
+			await pause(11000);
+			n = await count("down she goes", () => pose("Kneel"));
+			check("  by hand a little later: she says it again", n === 1, n);
+			await pose(null);
+			await wakeUp();
+		},
+	},
+	69: {
+		title: "\"I trust you\" asks her first (v1.106.0)",
+		async run({ h }) {
+			const box = () => missy("eval", '!!document.getElementById("echs-ask")');
+			const click = (word) => missy("eval", `[...document.querySelectorAll("#echs-ask button")].find((b) => b.textContent === "${word}")?.click(); 1`);
+			const lets = async () => (await doThen(() => helper("say", `/echs induce ${h.target}`), { missy: "is attempting to hypnotize you|you let them" })).missy ?? "";
+			await newSubject();
+			step("A denial and a half-sure line.");
+			for (const line of ["I never said I trust you", "I think I trust you"]) {
+				await missy("say", `${line}, ${h.player}`);
+				await pause(1500);
+				check(`"${line}": no box`, !(await box()));
+			}
+			step("A clear one, answered No.");
+			await missy("say", `I trust you, ${h.player}`);
+			await pause(1500);
+			check("the box asks", !!(await box()));
+			console.log(`    picture: ${await missy("shot", "test69-trust")}`);
+			await click("No");
+			let line = await lets();
+			check("No: the induction asks her as always", /attempting/.test(line), line);
+			await newSubject();
+			step("And Yes.");
+			await missy("say", `I trust you, ${h.player}`);
+			await pause(1500);
+			await click("Yes");
+			await pause(1000);
+			line = await lets();
+			check("Yes: it goes ahead without asking", /you let them/.test(line), line);
+			await wakeUp();
+		},
+	},
+	70: {
+		title: "An error while ECHS reads a line: the line still shows (v1.107.0)",
+		async run({ m, h }) {
+			// Throws only when ECHS's own reading asks for the sender, never for BC.
+			const say = (words, fn) => missy("eval", `(() => { const d = { Type: "Whisper", Content: ${JSON.stringify(words)}, Dictionary: [] };
+				Object.defineProperty(d, "Sender", { enumerable: true, get() { if (new Error().stack.split("\\n").some((l) => l.includes(${JSON.stringify(fn)}))) { window.__threw = (window.__threw ?? 0) + 1; throw new Error("probe"); } return ${h.number}; } });
+				try { ChatRoomMessage(d); return "ok"; } catch (e) { return String(e); } })()`);
+			await newSubject(["postureControl"]);
+			await putUnder(h, 80);
+			await missy("eval", "window.__threw = 0; Error.stackTraceLimit = 50; 1");
+			const from = await missy("seq");
+			const got = await say("kneel, the broken line", "readChatLine");
+			check("ECHS's reading did fail", (await missy("eval", "window.__threw")) > 0);
+			check("  and the error went no further", got === "ok", got);
+			check("  she still sees the line", !!(await missy("waitfrom", String(from), "5", "the broken line")));
+			await pause(2000);
+			check("  and nothing answered it", (await poseIs(m.number, /Kneel/, false)).ok);
+			await helper("say", `${m.player}, kneel`);
+			check("the next line works as always", (await poseIs(m.number, /Kneel/)).ok);
+			await wakeUp();
+		},
+	},
+	71: {
+		title: "Hidden trigger setup: off her screen, still given to other add-ons (v1.108.0)",
+		async run({ m, h }) {
+			// From here on: an earlier test's lines are still in the chat.
+			const log = () => missy("eval", '[...document.getElementById("TextAreaChatLog").children].filter((e) => !e.dataset.beforeThis).map((e) => e.innerText).join("\\n")');
+			await missy("eval", '[...document.getElementById("TextAreaChatLog").children].forEach((e) => (e.dataset.beforeThis = "1")); 1');
+			const others = () => missy("eval", "JSON.stringify(window.__otherAddon)");
+			await newSubject(["triggerControl", "forcedSpeech", "suppressTriggerSetup"]);
+			await putUnder(h, 90);
+			// Another add-on: BC's own way of listening to every line.
+			await missy("eval", `window.__otherAddon = []; window.__otherAddonOn ??= (ChatRoomRegisterMessageHandler({ Description: "probe", Priority: 5, Callback: (d, s, msg) => { if (d.Type === "Chat") window.__otherAddon.push(msg); return false; } }), true); 1`);
+			step("Helper plants a trigger, with ordinary talk in between.");
+			for (const line of ["your trigger word is copper kettle", "you will say 'ding dong' (all good?)", "what a lovely evening", "remember trigger"]) {
+				await helper("say", `${m.player}, ${line}`);
+				await pause(1500);
+			}
+			let seen = await log();
+			check("the word and what it does are not on her screen", !/copper kettle|ding dong|remember trigger/i.test(seen), seen.slice(-600));
+			check("  the part in parentheses is", /\(all good\?\)/.test(seen), seen.slice(-600));
+			check("  and so is ordinary talk", /lovely evening/.test(seen), seen.slice(-600));
+			const got = await others();
+			check("the other add-on got every line", ["copper kettle", "ding dong", "lovely evening", "remember trigger"].every((w) => got.includes(w)), got);
+			await feel(`${m.player}, wake up`, "You come out of trance");
+			await pause(2500);
+			const from = await helper("seq");
+			await helper("say", `${m.player}, copper kettle`);
+			await pause(5000);
+			check("the trigger was made, and works", !!(await heardHer(m, from, "ding dong", 1)));
+			step("With the setting off, the setup shows.");
+			await newSubject(["triggerControl", "forcedSpeech"]);
+			await putUnder(h, 90);
+			await helper("say", `${m.player}, your trigger word is silver spoon`);
+			await pause(1500);
+			check("she sees the line", /your trigger word is/i.test(await log()));
+			await wakeUp();
+		},
+	},
+	72: {
+		title: "A compulsion that only works while she kneels (v1.109.0)",
+		async run({ m, h }) {
+			await newSubject(["triggerControl", "forcedSpeech"]);
+			await putUnder(h, 90);
+			const saved = await plant(m, "whenever I snap my fingers, you will say 'yes dear', but only while you kneel");
+			check("the Saved line says only while kneeling", /only while they kneel/.test(saved), saved);
+			await feel(`${m.player}, wake up`, "You come out of trance");
+			await pause(2500);
+			await moveHerself(null);
+			await pause(1500);
+			let from = await helper("seq");
+			await helper("say", "*snaps her fingers");
+			check("standing: nothing", !(await heardHer(m, from, "yes dear", 5)));
+			check("  and Helper is told nothing", !(await helper("waitfrom", String(from), "1", "only works while")));
+			await moveHerself("Kneel");
+			await pause(1500);
+			from = await helper("seq");
+			await helper("say", "*snaps her fingers");
+			check("kneeling: it goes off", !!(await heardHer(m, from, "yes dear", 8)));
+			await moveHerself(null);
+			await wakeUp();
+		},
+	},
+	// Not a test: the pictures in the wiki. `node live.mjs wiki --offline --headless`, then copy shots/*-wiki-<name>.png to
+	// wiki/images/<name>.png. Offline only, so no real player's name is in them.
+	wiki: {
+		title: "The wiki's pictures",
+		async run({ m, h }) {
+			if (!offline) throw new Error("the wiki's pictures are made with --offline");
+			const TABS = ["Permissions", "Inductions", "Trance Defaults", "Awareness", "Triggers", "Planted", "Sets", "Depth", "Stats", "General"];
+			const plainVersion = (bot) => bot("eval", '(() => { const v = document.querySelector("#echs-popup .echs-pop-ver"); if (v) v.textContent = v.textContent.replace(/ D$/, ""); return 1; })()');
+			const set = `{ name: "Good girl", triggers: [{ label: '"glass harbor"', lines: ["your trigger word is glass harbor", "kneel", "remember trigger"] }], madeAt: Date.now() }`;
+			await newSubject(["triggerControl", "postureControl", "movementRestriction", "speechRestriction", "forcedSpeech", "arousalControl", "compelActivity", "illusionControl", "faceControl"],
+				`s.trust = [{ memberId: ${h.number}, memberName: ${JSON.stringify(h.player)}, interactions: 60 }]; delete s.access; s.triggerSets = [${set}];`);
+			await putUnder(h, 90);
+			await plant(m, "your trigger word is copper lantern", "kneel", "you will say 'yes, Mistress'");
+			await plant(m, "whenever anyone kisses you, you will say 'thank you', but only while you kneel");
+			await order(`${m.player}, kneel for 10 minutes`);
+			await order(`${m.player}, you cannot speak`);
+
+			step("The popup, on Helper's side.");
+			await openPopup(helper);
+			const popupPicture = async (bot, name) => { await bot("eval", 'document.getElementById("InputChat")?.blur(); 1'); await pause(700); await plainVersion(bot); console.log(`    ${await bot("shot", `wiki-popup-${name.toLowerCase()}`, "#echs-popup")}`); };
+			for (const name of ["People", "Suggestions", "Triggers", "Sets"]) {
+				await inPopup(helper, `[...pop.querySelectorAll("button")].find((b) => b.textContent.trim() === "${name}")?.click(); return 1`);
+				await popupPicture(helper, name);
+			}
+			step("And on Missy's.");
+			await openPopup(missy);
+			for (const name of ["Me", "Access", "Commands"]) {
+				await inPopup(missy, `[...pop.querySelectorAll("button")].find((b) => b.textContent.trim() === "${name}")?.click(); return 1`);
+				await popupPicture(missy, name);
+			}
+			await wakeUp();
+
+			step("The settings: a fresh install with the Balanced setup, so the pictures show the defaults the pages name.");
+			await setUp(`for (const k of Object.keys(s)) if (!["version", "trust", "triggers", "triggerSets", "friendsRung", "usingSince"].includes(k)) delete s[k];
+				s.features = {}; s.starterState = "done";`);
+			const limitsDone = () => missy("eval", `[...document.querySelectorAll("#echs-hard-limits button")].find((b) => b.textContent.startsWith("Done"))?.click(); 1`);
+			const openSetup = async () => { await missy("click", "1590", "120"); await pause(900); };
+			await missy("press", ".echs-pop-gear");
+			await pause(2500);
+			await openSetup();
+			await missy("click", "480", "552"); // Balanced
+			await pause(900);
+			await limitsDone();
+			await pause(500);
+			const tab = async (name) => { await missy("click", "340", String(221 + 72 * TABS.indexOf(name))); await missy("eval", "MouseX = MouseY = -1; 1"); await pause(900); };
+			for (const name of TABS) {
+				await tab(name);
+				if (name === "Permissions") { await missy("click", "600", "458"); await missy("eval", "MouseX = MouseY = -1; 1"); await pause(700); } // opens Body
+				console.log(`    ${await missy("shot", `wiki-settings-${name.toLowerCase().split(" ")[0]}`, "151,144,1294,583")}`);
+			}
+			await tab("Permissions");
+			await missy("click", "1610", "384");
+			await pause(700);
+			console.log(`    ${await missy("shot", "wiki-hard-limits", "#echs-hard-limits")}`);
+			await limitsDone();
+			await pause(500);
+			await openSetup();
+			const setupPicture = async (name) => { await missy("eval", "MouseX = MouseY = -1; 1"); await pause(700); console.log(`    ${await missy("shot", name, "200,97,1200,633")}`); };
+			await setupPicture("wiki-wizard-start");
+			await missy("click", "550", "744"); // the questions
+			await pause(500);
+			await missy("click", "1000", "444"); // Subject, or both
+			for (let page = 0; page < 2; page++) { await missy("click", "1600", "854"); await pause(500); } // to the third
+			await setupPicture("wiki-wizard-question");
+			await missy("click", "1380", "854"); // Cancel
+			await pause(500);
+			await backToRoom();
+		},
+	},
 };
 
 // --- running them ------------------------------------------------------------------------------------
@@ -2068,7 +3010,7 @@ const flag = (name) => argv.includes(`--${name}`);
 const jobsAt = argv.indexOf("--jobs");
 const jobsAsked = jobsAt < 0 ? 0 : Number(argv.splice(jobsAt, 2)[1]);
 const offline = flag("offline");
-const picked = argv.includes("all") ? Object.keys(TESTS) : argv.filter((a) => Object.hasOwn(TESTS, a));
+const picked = argv.includes("all") ? Object.keys(TESTS).filter((n) => n !== "wiki") : argv.filter((a) => Object.hasOwn(TESTS, a));
 const worker = flag("worker") && typeof process.send === "function";
 if (!picked.length && !worker) {
 	console.log("node live.mjs <number> [...]   or: all\n");

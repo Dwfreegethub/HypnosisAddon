@@ -22,7 +22,7 @@ import {
 	getSkillHonour, accessLevelOf, getInductionSeconds,
 } from "./storage";
 import { idleMinutes } from "./away";
-import { askPlayer } from "./ask";
+import { answerAsk, askPlayer } from "./ask";
 import {
 	noteInductionSuccess,
 	noteInductionAttempt,
@@ -84,7 +84,7 @@ import {
 	honourSkill, skillDescriptor, deepenChance, deepenStep, deepenBonus, surfaceChance, surfaceDrop,
 } from "./session-odds";
 import { installSessionView, dropOwnInductions } from "./session-view";
-import { onNowList } from "./on-now";
+import { onNowList, unheardSnapshot, restoreUnheard } from "./on-now";
 
 // The hypnosis session state machine, per the design doc's "Session Flow" section.
 //
@@ -310,8 +310,8 @@ function persistState(): void {
 	// find, still counting its five minutes from when she first dropped.
 	const waiting = session.phase === "Hypnotized" ? null : waitingTrance();
 	if (waiting) {
-		const { savedAt, hypnotistId, hypnotistName, depth, depthEarned, choice } = waiting;
-		persist({ ...state, sessionLive: true, hypnotistId, hypnotistName, depth, depthEarned, sessionEndsAt: waiting.sessionEndsAt, choice }, savedAt);
+		const { savedAt, hypnotizedAt, hypnotistId, hypnotistName, depth, depthEarned, choice } = waiting;
+		persist({ ...state, sessionLive: true, hypnotizedAt, hypnotistId, hypnotistName, depth, depthEarned, sessionEndsAt: waiting.sessionEndsAt, choice }, savedAt);
 		return;
 	}
 	if (!state.sessionLive && !state.carried.length && !state.triggers.length) {
@@ -330,6 +330,7 @@ function currentState(): Omit<SavedSession, "savedAt"> {
 	return {
 		...snapshotLocalState(),
 		sessionLive: session.phase === "Hypnotized",
+		hypnotizedAt: session.phase === "Hypnotized" ? session.hypnotizedAt : undefined,
 		hypnotistId: session.hypnotistId,
 		hypnotistName: roomName(session.hypnotistId),
 		depth: session.depth,
@@ -338,6 +339,7 @@ function currentState(): Omit<SavedSession, "savedAt"> {
 		sessionEndsAt,
 		choice: session.choice,
 		applied: appliedSuggestions(),
+		unheard: unheardSnapshot(),
 		carried: carriedIds(),
 		carriedUntil: timerDeadline("carry-forward"),
 		carrierId: carrierId(),
@@ -734,12 +736,47 @@ export function giveTrust(memberId: number, name: string): string {
 
 /** "I trust you", with any softener BC players naturally put in. */
 const TRUST_LINE = /\bi (?:really |truly |completely |fully |totally |do |still )?trust you\b/;
+/** What makes it a denial, a condition or only half sure, said before it in the same part of the sentence, or
+ * right at the end (v1.106.0, DW: only when she is sure). "I never do this, but I trust you" still counts. */
+const TRUST_DOUBT = /n't\b|\b(?:never|not|dont|cant|wont|didnt|doubt|if|unless|until|before|whether|why|think|guess|suppose|maybe|perhaps|might|probably|almost|wish)\b/;
+const TRUST_DOUBT_AFTER = /\b(?:not|maybe|perhaps|probably|i think|i guess|i suppose)[\s.!…]*$/;
+
+function sureOfTrust(t: string): boolean {
+	const at = t.search(TRUST_LINE);
+	if (at < 0) return false;
+	const before = t.slice(0, at).split(/[,.;:!?…]|\b(?:but|and|so|because)\b/).pop() ?? "";
+	return !TRUST_DOUBT.test(before) && !TRUST_DOUBT_AFTER.test(t);
+}
+
+/** Is the "Give Pia your trust?" box up? The safeword closes it. */
+let trustAsked = false;
+
+/** Said aloud, her trust is asked for in a box first, every time (v1.106.0, DW), since it answers her next
+ * induction for her. /echs trust doesn't ask: nobody types that by accident. Returns what to tell her now. */
+function askTrust(memberId: number, name: string): string | null {
+	const current = session.hypnotistId === memberId && session.phase !== "Idle";
+	// Nothing would be given: giveTrust only says why.
+	if (!getFeatures().hypnoEnabled || (current && (session.phase === "Hypnotized" || trustGiftSpent(memberId)))) return giveTrust(memberId, name);
+	const asked = askPlayer({
+		title: `Give ${name} your trust?`,
+		lines: [`If ${name} reaches for you in the next few minutes, you will go along with it without being asked, and it is more likely to work.`],
+		accept: "Yes",
+		decline: "No",
+	});
+	if (!asked) return trustAsked ? null : "Another question is on your screen, so your trust went to no one. Answer it, then say it again.";
+	trustAsked = true;
+	void asked.then((a) => {
+		trustAsked = false;
+		tellPlayer(a === "accept" ? giveTrust(memberId, name) : `You didn't give ${name} your trust.`);
+	});
+	return null;
+}
 
 /** Her own chat line, checked for "I trust you". Returns what to tell her, or null when the line
  * is not one. `whisperTo` is the member she whispered it to, which names them by itself. */
 export function noticeTrustLine(text: string, whisperTo?: number): string | null {
 	const t = text.toLowerCase().replace(/[‘’]/g, "'");
-	if (!TRUST_LINE.test(t)) return null;
+	if (!sureOfTrust(t)) return null;
 	// A question is not a gift: "do I trust you?", "I trust you?".
 	if (/\?\s*$/.test(t)) return null;
 	const others = (typeof ChatRoomCharacter !== "undefined" ? ChatRoomCharacter : []).filter(
@@ -747,18 +784,18 @@ export function noticeTrustLine(text: string, whisperTo?: number): string | null
 	);
 	if (typeof whisperTo === "number" && whisperTo !== Player?.MemberNumber) {
 		const c = others.find((o: any) => o.MemberNumber === whisperTo);
-		return giveTrust(whisperTo, nameOrNumber(c, whisperTo));
+		return askTrust(whisperTo, nameOrNumber(c, whisperTo));
 	}
 	const esc = (n: string) => escapeRegExp(n.toLowerCase());
 	const named = others.filter((c: any) =>
 		[c.Name, c.Nickname].filter(Boolean).some((n: string) => new RegExp(`(^|[^\\w])${esc(n)}($|[^\\w])`).test(t)),
 	);
-	if (named.length === 1) return giveTrust(named[0].MemberNumber, displayNameOf(named[0]));
+	if (named.length === 1) return askTrust(named[0].MemberNumber, displayNameOf(named[0]));
 	if (!getFeatures().hypnoEnabled) return null;
 	// Rule 5: she meant something by it, so say why nothing happened.
 	return named.length > 1
 		? "That names more than one person here, so your trust went to no one. Say it with one name."
-		: 'To give your trust to a hypnotist, say their name with it: "I trust you, Eri", or whisper it to them.';
+		: 'To give your trust to a hypnotist, say their name with it: "I trust you, Pia", or whisper it to them.';
 }
 
 /** Every ordinary line from the room, offered to the induction window.
@@ -1628,6 +1665,7 @@ export function stopForReset(): "trance" | "induction" | null {
 function totalStop(hypnotistMessage: string, localMessage: string): void {
 	clearTimers();
 	clearTrustGift();
+	if (trustAsked) answerAsk("decline");
 	// Nothing survives a safeword, and that must include the copy on disk — otherwise the
 	// next reload would faithfully restore the very thing the safeword was used to escape.
 	// Explicit rather than relying on pushUpdate below, which is skipped entirely when there
@@ -1949,7 +1987,10 @@ function restoreSavedSession(saved: SavedSession): boolean {
 	// into Ignore because the page reloaded.
 	session.choice = saved.choice === "agree" || saved.choice === "ignore" || saved.choice === "fight" ? saved.choice : null;
 	setCurrentDepth(session.depth);
-	session.hypnotizedAt = Date.now();
+	// Still the same trance (v1.107.0): how long she has been under helps "sink deeper", and says which holds
+	// were there before it.
+	const began = Number(saved.hypnotizedAt);
+	session.hypnotizedAt = began > 0 && began <= Date.now() ? began : Date.now();
 	// The session keeps the time it had left, not a fresh allowance. Reconnecting is not a way
 	// to extend a trance, and a stale deadline that has already passed ends it immediately.
 	const remaining = (saved.sessionEndsAt || 0) - Date.now();
@@ -2135,6 +2176,7 @@ export function installSession(): void {
 		restoreSession: restoreSavedSession,
 		restoreCarried: (saved) => {
 			restoreActiveSuggestions(saved.applied ?? []);
+			restoreUnheard(saved.unheard);
 			if (saved.carried?.length) {
 				restoreCarried(saved.carried, saved.carriedUntil, saved.carrierId, saved.carrierName);
 				// Nothing else would: past the window the saved copy has just been cleared.

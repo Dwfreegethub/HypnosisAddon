@@ -12,7 +12,7 @@ import { lastingRefusal } from "./lasting";
 import { onTeardown } from "./teardown";
 import { tellHypnotistWithList, tellHypnotist } from "./trigger-notes";
 import { TRIGGER_GHOST_THRESHOLD } from "./trigger-strength";
-import { describeConditionFor } from "./trigger-conditions";
+import { doesRefusal, describeConditionFor } from "./trigger-conditions";
 import { compulsionKind, type TriggerCondition } from "./compulsion-kinds";
 import { describeOptions, herLimits } from "./triggers";
 import type { EndRule } from "./end-cue";
@@ -82,7 +82,7 @@ export function registerActionDescriber(fn: (id: string) => string): void {
 function recordingLabel(): string {
 	if (!recording) return "";
 	return recording.condition
-		? `the compulsion (${describeConditionFor(recording.condition, recording.hypnotistId, "they")})`
+		? `the compulsion (${describeConditionFor({ ...recording.condition, ...(recording.asked.once === false || recording.asked.uses ? {} : { oneShot: true as const }) }, recording.hypnotistId, "they")})`
 		: `"${recording.phrase}"`;
 }
 
@@ -702,6 +702,13 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 		recording = null;
 		return "Whatever it was, it comes to nothing.";
 	}
+	// One always and two sometimes per act of hers (v1.97.0): someone else may have planted one meanwhile.
+	const crowded = recording.condition && doesRefusal(recording.condition, recording.hypnotistId);
+	if (crowded) {
+		tellHypnotist(recording.hypnotistId, `[trigger] Not saved: ${crowded}.`);
+		recording = null;
+		return "Whatever it was, it comes to nothing.";
+	}
 	// Re-check uniqueness at commit: the window between starting and saving is real — another
 	// hypnotist could have planted a colliding phrase while this one narrated. On a collision
 	// now, HOLD the recording open so the recorded actions are not lost; he renames and commits.
@@ -795,7 +802,7 @@ export function commitRecording(isHolding: (t: Trigger) => boolean = () => false
 			(trigger.until ? `It lets go when ${trigger.until.words}, or when its time is up. ` : "") +
 			(trigger.then ? `Then ${describeChain(trigger).join("; then ")}. ` : "") +
 			(trigger.chainKeep ? "The chain keeps going after they wake. " : "") +
-			(condition ? `It fires ${describeConditionFor(condition, trigger.installedBy, "they")}.` : `Saying it will now fire them, in or out of trance.`) +
+			(condition ? `It fires ${describeConditionFor({ ...condition, ...(trigger.oneShot ? { oneShot: true as const } : {}) }, trigger.installedBy, "they")}.` : `Saying it will now fire them, in or out of trance.`) +
 			(notes.length ? ` ${notes.join(" ")}` : ""),
 	);
 	recording = null;

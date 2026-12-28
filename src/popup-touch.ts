@@ -4,7 +4,7 @@
 // here), a switch for real or phantom, the touch, then a click on an area types the line.
 //
 // The lines it types are the grammars voice.ts and phantom.ts already read: "<verb> your <part>",
-// "<verb> my <part>", "<verb> Rei's <part>", and "you feel <touch> your <part>". test/popup-touch.mjs
+// "<verb> my <part>", "<verb> Ivy's <part>", and "you feel <touch> your <part>". test/popup-touch.mjs
 // runs every combination through those matchers, so the picker can't offer a line nothing reads.
 //
 // Where BC won't allow a touch (R134 ActivityFemale3DCG: Target for someone else, TargetSelf for

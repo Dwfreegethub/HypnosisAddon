@@ -1,5 +1,18 @@
 // Single entry so every module shares one instance graph — bundling them separately gave
 // each its own copy of storage, so state set in one wasn't visible to another.
+// Rule 2 (DW 2026-12-21, CLAUDE.md "Two rules for every test"): never assume her Trance Defaults.
+// ECHS ships with can't move, can't speak and the screen fade ON; the suites start with all three OFF, so a
+// suite that needs one turns it on itself (storage.setFeature) and says so. Set here, before any suite
+// reads settings: every module is evaluated before this body runs, and settings load lazily.
+import { TOGGLES as __toggles } from "../src/permissions";
+export const TRANCE_DEFAULTS_OFF = ["tranceCannotMove", "tranceCannotSpeak", "tranceScreenFade"] as const;
+const __shipped = new Map<string, boolean>();
+for (const t of __toggles as any[]) if ((TRANCE_DEFAULTS_OFF as readonly string[]).includes(t.key)) { __shipped.set(t.key, !!t.on); t.on = false; }
+/** For a suite about the shipped defaults themselves (the wizard's templates reset to them): put them back. */
+export function restoreShippedDefaults(): void {
+	for (const t of __toggles as any[]) if (__shipped.has(t.key)) t.on = __shipped.get(t.key);
+}
+
 export * as build from "../src/log";
 export * as depth from "../src/depth";
 export * as voice from "../src/voice";
@@ -85,6 +98,10 @@ export * as sessionItems from "../src/session-items";
 export * as group from "../src/group";
 export * as gagged from "../src/gagged";
 export * as onNow from "../src/on-now";
+export * as loopGuard from "../src/loop-guard";
+export * as theirWatch from "../src/their-watch";
+export * as failedTry from "../src/failed-try";
+export * as struggleWatch from "../src/struggle-watch";
 export * as groupWords from "../src/group-words";
 export * as triggerOptions from "../src/trigger-options";
 export * as relogin from "../src/relog";

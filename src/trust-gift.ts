@@ -3,9 +3,9 @@ import { session, SubjectSession } from "./session-state";
 
 // --- "I trust you" (v0.94.0, DW 2026-09-26) ----------------------------------------------
 //
-// The subject says "I trust you, Eri" (or whispers "I trust you" to Eri, or types
-// /echs trust Eri). For the next 5 minutes, an induction from Eri skips the Agree / Ignore /
-// Fight box and goes ahead as Agree, and for that one induction her trust in Eri counts as at
+// The subject says "I trust you, Pia" (or whispers "I trust you" to Pia, or types
+// /echs trust Pia). For the next 5 minutes, an induction from Pia skips the Agree / Ignore /
+// Fight box and goes ahead as Agree, and for that one induction her trust in Pia counts as at
 // least 65. DW's choices: the name is required; it reaches session and arousal only; a floor of
 // 65; and it is USED UP BY ONE INDUCTION. So once an induction takes it, it lasts for that
 // induction and the trance it leads to (retries after a miss included), and then it is gone,

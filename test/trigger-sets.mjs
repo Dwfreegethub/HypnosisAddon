@@ -7,7 +7,7 @@
 // after she woke, or after the hypnotist typed; a trigger left half-said when stopped; a summary that
 // counts what was said rather than what took.
 const ME = 1, MISSY = 2, ELLA = 3;
-globalThis.Player = { MemberNumber: ME, Name: "Rei", ExtensionSettings: {}, IsPlayer: () => true, Appearance: [] };
+globalThis.Player = { MemberNumber: ME, Name: "Ivy", ExtensionSettings: {}, IsPlayer: () => true, Appearance: [] };
 globalThis.ChatRoomCharacter = [Player, { MemberNumber: MISSY, Name: "Missy" }, { MemberNumber: ELLA, Name: "Ella", Nickname: "Elle" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
@@ -63,10 +63,10 @@ const incoming = (from, message) => messaging.handleIncomingHidden({ Type: "Hidd
 const type = (Content, Type = "Chat", Target = null) => ServerSend("ChatRoomChat", { Content, Type, Target });
 
 // --- the pure parts ---
-check("her name out of the front", T.storedLine("Missy, your trigger word is sleepy time", ["Missy"], ["Rei"]), "your trigger word is sleepy time");
-check("  and out of the end", T.storedLine("your trigger word is sleepy time, Missy", ["Missy"], ["Rei"]), "your trigger word is sleepy time");
-check("  and not out of another word", T.storedLine("Missy, Missyland is far", ["Missy"], ["Rei"]), "Missyland is far");
-check("the planter's own name kept as {me}", T.storedLine("Missy, whenever Rei speaks, kneel", ["Missy"], ["Rei"]), "whenever {me} speaks, kneel");
+check("her name out of the front", T.storedLine("Missy, your trigger word is sleepy time", ["Missy"], ["Ivy"]), "your trigger word is sleepy time");
+check("  and out of the end", T.storedLine("your trigger word is sleepy time, Missy", ["Missy"], ["Ivy"]), "your trigger word is sleepy time");
+check("  and not out of another word", T.storedLine("Missy, Missyland is far", ["Missy"], ["Ivy"]), "Missyland is far");
+check("the planter's own name kept as {me}", T.storedLine("Missy, whenever Ivy speaks, kneel", ["Missy"], ["Ivy"]), "whenever {me} speaks, kneel");
 check("said again with her name, and {me} as the planter", T.spokenLine("whenever {me} speaks, kneel", "Ella", "Kai"), "Ella, whenever Kai speaks, kneel");
 check("version 1.26.0 is new enough", update.versionAtLeast("1.26.0", "1.26.0"), true);
 check("  1.27.1 is", update.versionAtLeast("1.27.1", "1.26.0"), true);
@@ -103,7 +103,7 @@ type("Missy, whenever anyone gropes you, come for me");
 type("Missy, remember trigger");
 type("your trigger word is velvet, kneel", "Whisper", MISSY); // a whisper to her needs no name
 type("remember trigger", "Whisper", MISSY);
-type("Missy, whenever Rei speaks, kneel");
+type("Missy, whenever Ivy speaks, kneel");
 type("Missy, remember trigger");
 const later = T.setRecording().notes.map((n) => `${n.ok ? "+" : "-"} ${n.text}`);
 check("the marks it showed", notes, [
@@ -163,7 +163,7 @@ check("  said", said[1], "Elle, you cannot move");
 let guard = 0;
 while (T.setPlaying()?.phase === "sending" && guard++ < 50) nextLine();
 check("every line said, in order", said.length, 10);
-check("  {me} said as the planter", said[8], "Elle, whenever Rei speaks, kneel");
+check("  {me} said as the planter", said[8], "Elle, whenever Ivy speaks, kneel");
 check("then it checks what took", T.setPlaying()?.phase, "checking");
 while (!hidden.some((h) => h.type === "state-query") && tick() !== null); // ask her list
 check("  her list is asked for", hidden.filter((h) => h.type === "state-query" && h.planted).length, 1);
@@ -239,7 +239,7 @@ type("Missy, your trigger word is half");
 type("Missy, kneel");
 check("  one not finished is not", storage.listRemembered().length, 1);
 type("Missy, forget the trigger");
-type("Missy, whenever Rei speaks, kneel");
+type("Missy, whenever Ivy speaks, kneel");
 clock += 1000;
 type("Missy, remember trigger");
 check("  a compulsion, your name as {me}", storage.listRemembered()[1]?.lines[0], "whenever {me} speaks, kneel");

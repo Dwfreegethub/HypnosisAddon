@@ -18,7 +18,7 @@ export type EndCue =
 	| { kind: "word"; who: string; word: string }
 	/** "until I snap my fingers": an emote from them that snaps. */
 	| { kind: "snap"; who: string }
-	/** "until I speak", "until anyone comes in", "until Rei kisses your neck", "until you strip". `act`
+	/** "until I speak", "until anyone comes in", "until Ivy kisses your neck", "until you strip". `act`
 	 * and `part` for an act: `groups` are BC's groups the part is (DW: the part must match). */
 	| { kind: PersonKind; who: string; act?: string; part?: string; groups?: string[] }
 	/** "until you orgasm": a real one, never resisted or ruined (DW). */
@@ -55,7 +55,7 @@ export interface EndAsk {
 const UNTIL = /(?:\s*,\s*|\s+)(?:or\s+)?(?:at least\s+)?(?:until|till|til)\s+([^.!?;]*)/i;
 
 /** The "until …" part of a line as typed, or "". voice.ts reads names in it as who to wait for, never
- * as someone else being spoken to ("Missy, kneel until Rei says go"). */
+ * as someone else being spoken to ("Missy, kneel until Ivy says go"). */
 export function untilText(raw: string): string {
 	return UNTIL.exec(raw)?.[0] ?? "";
 }
@@ -91,7 +91,7 @@ export function readCue(said: string): EndCue {
 	if (snap) return { kind: "snap", who: snap[1] ?? snap[2] };
 	const says = SAYS.exec(n);
 	if (says && !NOT_A_WORD.test(says[2])) return { kind: "word", who: says[1], word: says[2] };
-	// The rest read as a compulsion's condition would: "when anyone comes in", "when I speak", "when Rei
+	// The rest read as a compulsion's condition would: "when anyone comes in", "when I speak", "when Ivy
 	// kisses your neck", "when you strip".
 	for (const kind of ["arrive", "leave", "speak", "act"] as const) {
 		for (const c of compulsionKind(kind)!.read(`when ${n}`)) {
@@ -112,7 +112,7 @@ export function cueWho(cue: EndCue | null): string | null {
 	return cue && "who" in cue ? cue.who : null;
 }
 
-/** The cue in words. `who`: the one it waits for as the reader knows them ("Rei", "anyone", "you").
+/** The cue in words. `who`: the one it waits for as the reader knows them ("Ivy", "anyone", "you").
  * `subject`: "you" for her own screen, "they" for the hypnotist's. `doerIsReader`: the hypnotist told
  * about their own cue ("until you snap your fingers"). */
 export function describeCue(cue: EndCue, who: string, subject: "you" | "they", doerIsReader = false): string {

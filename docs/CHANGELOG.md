@@ -18,6 +18,264 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-27 (v1.109.3) — the update note for the release
+
+DW approved the words. No short note: everyone on stable gets the same one. The 23 hand checks come after the release (DW).
+
+### Changed 2026-12-27 (v1.109.2) — example names that are nobody's
+
+DW: never a real player's name. The two names used in examples since the start were players' names. They are Ivy and Pia now
+in the code, tests, help, wiki and both changelogs, and requests credited by name say "a player". Before a new example name:
+check it against the local feedback notes. Nothing works differently.
+
+### Fixed 2026-12-26 (v1.109.1) — two bugs from the full offline run
+
+- **Kneeling after the safeword** (live test 45, seen now and then since 2026-12-20). Letting go of the freeze sends her
+  whole look, pose included, and the server sends it back to her own game (ChatRoomSyncSingle). The freeze went first, so
+  that look still knelt, and its echo landed after she had stood up. held.ts now lets go of the pose first.
+- **A pose by her own hand, right after a trigger** (live test 9). The loop guard (v1.102.0) puts what she does for 10 s on
+  the trigger's chain. ECHS's own posing is never an event, so a pose of hers that is one starts afresh.
+- Tests: end-cue was missing from run.mjs; the script checker assumed Cannot Move during trance; live test 71 read lines
+  left in the chat by earlier tests.
+
+### Added 2026-12-26 (v1.109.0) — "Only works while" on compulsions
+
+job18 item 18, two conditions on one compulsion. As its own setup line, not inside the sentence, which is what made it hard
+to read right. Uses trigger-moment.ts as it was.
+
+- **"…, but only while you kneel"** at the end of the line is spelled out as that option (spellOutMoment). Before, the
+  limit was dropped without a word and the compulsion always went off.
+- **Silent** at the wrong moment (DW): kisses and arrivals happen all the time.
+- Asked before the rest, the count and the chance, so a kiss at the wrong moment leaves no mark.
+- **Timed and state ones wait** (checkDueCompulsions): due at 9pm while she stands, it goes off when she kneels, or is missed
+  as it always could be.
+- One already holding while worn stays when the moment ends, as a word trigger's hold does.
+
+### Changed 2026-12-26 (v1.108.0) — Hidden trigger setup is hidden, not stopped
+
+The hook returned without next(), so BC and every add-on after ours missed those lines. Now a handler at 88
+(suppression.ts, passSetupLine) hides the display, before BC's log at 110. DW accepted that an add-on with its own log can
+keep them. Also matched by sender while next() runs, in case another add-on passes on a copy. Without BC's handler API it
+stops the line as before, so nothing leaks. OOC text now shows, as with every other hidden line.
+
+### Fixed 2026-12-26 (v1.107.0) — Three more from the review
+
+- **Chat hook**: everything read before next() is now in readChatLine, guarded; a line it can't read is shown and nothing
+  answers it. The emote, arrival, leave and own-words checks after next() are guarded too.
+- **Reconnect**: hypnotizedAt and each hold's start (SavedTrigger.since) are saved. Both are needed: the wake rule
+  compares them. Older saves behave as before.
+- **Settings size**: told once a login past SETTINGS_SAFE_SIZE (DW). Refusing a save would lose more than it protects.
+- Left alone: repeated touches share one timer, so a new order replaces the last.
+
+### Changed 2026-12-26 (v1.106.0) — "I trust you" asks first, and four small review fixes
+
+- **Trust said aloud** (DW): a box every time, as it answers her next consent question for her. This also covers a line
+  she was made to say. Doubt words count only in the same part of the sentence. The safeword closes the box as a No.
+- **Trust entry without a date**: dated today on load; its decay came out as NaN.
+- **Skill in session-attempt**: not a number counts as 0.
+- **Information Sheet hooks** hand on the arguments they were given, not an empty list.
+- **allowReplace off**: index.ts has stopped a second copy since v1.0.1, so nothing of ours needs it.
+
+### Added 2026-12-25 (v1.105.0) — Find on the Commands tab
+
+The last of the UI suggestions DW took. As on Suggestions: every word must match, typing redraws only the list. DW skipped
+sentence case for labels (tidying, and the wiki to match) and General first (people know the order).
+
+### Added 2026-12-25 (v1.104.0) — The People tab, for someone under you
+
+From the UI suggestions; DW chose from a mock-up.
+
+- **Depth** is the band her ECHS already sends (lightly / deeply under, very deep), not the tier's name: a hypnotist is
+  never told more than that.
+- **Safeword for one person**: the footer button releases everyone under us. Two clicks, as it sits beside suggest.
+- **The name** opens suggestions: inducing someone already under is always refused.
+- Not done (DW): a hypnotize button on the other rows; the name does it.
+
+### Changed 2026-12-25 (v1.103.0) — Eight small UI fixes
+
+From the 17 undecided suggestions in the code review; DW saw before and after pictures first.
+
+- **Stats buttons** draw their own text (`statButton`): BC shrinks a label to its button, so three equal buttons had
+  three sizes.
+- **`under` in permissions.ts**: indented with the row above, but never greyed by it. Silencing OOC also counts for a
+  suggested silence, so it doesn't `need` Cannot Speak.
+- **Depth** names the tab a permission is on, which isn't always Permissions.
+- **Footer** (`startStatusFor`): Sets and Access have their own idle line. Access is mixed, so it says so.
+- Not done: "two collapse marks" (one is the tick-all box), a "more" menu on sets, depth names instead of numbers,
+  one look for all windows. Open: the People tab, Find on Commands, sentence case, General first.
+
+### Fixed 2026-12-25 (v1.102.6) — The riskiest choice had the smallest text
+
+Extreme's blurb was the longest of the four, so it was shrunk the most. Shorter words, not a taller row; "30 days at a
+time" is on the warning page that follows. Last of the five UI suggestions DW kept.
+
+### Changed 2026-12-25 (v1.102.5) — An arrow for the other wordings
+
+"sink deeper +2" read as two steps deeper. "2 more" was the other choice (DW picked the arrow): wider, on most lines, and
+it doesn't say two of what.
+
+### Fixed 2026-12-25 (v1.102.4) — The popup's tabs on one row
+
+The 440 width (v1.16.41) was meant to hold all seven, but Suggestions already pushed Commands down. Less padding in each
+tab, same text and window size. Not done (DW): greyed tabs to keep every tab in one place; Me and Suggestions show only
+when they can be used.
+
+### Changed 2026-12-25 (v1.102.3) — The safeword switch leaves the Me tab
+
+Me shows only while she is being hypnotized, so the switch sat under Wake just when she clicks fastest, and she can't
+undo it herself. Access has had the same button since v1.28.2. Me still says when her safeword is off.
+
+### Fixed 2026-12-25 (v1.102.2) — Settings text that was cut off or too small
+
+From the UI suggestions in the code review; DW took two of the three parts.
+
+- **Dropdown text**: ElementPosition gives every element BC's own size (about 40 canvas units), too tall for a 44-high
+  box. `showSelect` sets the label's size (28) after it.
+- **Captions**: 22 to 26 and darker, with room for two lines, as a long one was shrunk to 18.
+- Not done: one size for everything. Larger labels run out of room, smaller checkbox labels read worse.
+
+### Fixed 2026-12-24 (v1.102.1) — Orders that were not hers
+
+From the code review, both reproduced on v1.102.0 first.
+
+- **Questions** (`withoutQuestions`, voice-common.ts): cut to the end of their clause before touches, undressing and the
+  suggestion table read the line. "Can / could / will / would you …" stay orders, as people order politely.
+- **Another's hands** (order-line.ts): "Ivy's hands", "her fingers", and hands nobody is named for.
+- **Names of several words**: scopeToAddressee reads each as one word, longest first; mentionsAnyName ignores her name
+  inside a longer name in the room.
+
+### Added 2026-12-24 (v1.102.0) — Someone else's doings as the cue, and the loop guard (job18 item 15)
+
+New kind `theirs` (their-doings.ts the words, their-watch.ts the seeing). Activities and orgasms come from the room's own
+messages; poses, clothes and items from a look once a second at only the people a compulsion is about, first look
+adopted. "Anyone" for both is refused with the reason. A minute's rest (DW: "a long rest").
+
+**Loops** (DW: "If Missy reacts to Ivy and Ivy reacts to Missy that could cause an infinite loop"), loop-guard.ts:
+
+- **The list.** Before a trigger or compulsion acts, and before each paced step, later chain step, repeat and letting go,
+  her ECHS sends the room a hidden `reaction` with who has reacted so far. For 10 seconds (5 for a line said) her doings
+  carry it. Nobody goes off when they are on it, or when it has 8 names. So it ends by construction, whatever the kinds
+  involved; "her doing never sets anyone off" would have ended loops too, but also a harmless domino.
+- An orgasm or arousal brought on by someone's compulsion stays in their chain for a minute.
+- A list can only hold back, so a made-up one can set nothing off.
+- **The count**, for an older ECHS or another add-on: 5 in ten minutes or 12 in an hour for `theirs`, 20 in ten minutes for
+  acts, emotes and lines that make her speak. Then quiet until the cue has stopped for ten minutes, and she and the
+  planter are told once. Not on plain "when I speak, kneel", which talk sets off all evening.
+- Left: a loop slower than 5 minutes a round with someone on an older version.
+
+Fixed on the way: with the comma gone, "whenever Ivy undresses, you will …" was read as "undresses you".
+Tests that never posed her (a stub that did nothing) now do: end-cue, owner-leave, release-all.
+
+### Added 2026-12-24 (v1.101.0) — Failed attempts (job18 item 13)
+
+DW: a different try per order, frustrated and building, and failed ones don't count; "that would substitute for a kiss"
+about the gagged kiss. src/failed-try.ts holds the lines, the pacing (10 s between tries, the same order builds within
+3 minutes, 4 levels) and what is in the way.
+
+- **Only her own obstacle plays one.** `obstacleTo` asks BC's own ActivityCheckPrerequisite which rule fails (UseHands,
+  UseArms, UseMouth, UseTongue, UseFeet, MoveHead; ZoneAccessible and ZoneNaked only on herself), after the zone and
+  both players' activity permissions pass. A target who doesn't allow it gets the old private "didn't land", so nothing
+  about their settings shows.
+- **Kisses fall back** to GaggedKiss (her gag), then GagKiss (a kiss on theirs). Real activities, so BC does the arousal;
+  GagKiss joined the "kisses you" compulsion's list.
+- Poses and undressing keep their outcomes (`pose-blocked`, `undress-blocked`); their one line became the building ones.
+- The face uses BC's own expression timer and only touches a part with no expression, so nothing of ours is saved.
+- Fixed on the way: a refused pose was still noted as applied, so "On them now" listed it and "that will stay with you"
+  kept it. BC's Cuddle has no prerequisite, so a bound hug lands.
+- A trigger word said aloud plays the try. A compulsion doesn't (nobody asked; it could go off all evening).
+
+### Added 2026-12-24 (v1.100.0) — "Whenever you struggle" (job18 item 14)
+
+DW: "the same compulsion should act on all of them". One kind, `struggle`, set off by (R134):
+
+- the activities StruggleArms and StruggleLegs, by her own hand (selftouch.ts, so never one ECHS had her do: "whenever
+  you struggle, struggle" can't loop);
+- the mini-game on her own item, lock picking and loosening too (struggle-watch.ts). It counts as BC's shock items count
+  it: struggled at least once and past 3%, or a pick tried. Opening and closing the window is nothing;
+- "Struggle in chat room", as it starts. The shock items and LSCG's tamper-proof don't watch that one.
+
+DW's pacing: once when she really starts (at most every 15 seconds), then again every 30 while she keeps at it. In the
+mini-game that means pressing; the chat room bar runs by itself, so there it stops once she is away from the keyboard.
+Not counted (DW): what comes off freely (BC's own `autoStruggle` test in DialogStruggleStart), putting something on,
+someone else's item. It only watches; no struggle is stopped or made harder.
+
+### Added 2026-12-24 (v1.99.0) — The popup's whisper switch (job18 item 3)
+
+DW: "only the whisper switch. I want all commands to go through some form of chat". So send on click is dropped: a
+click only ever types.
+
+- On, a line to someone is typed as BC's `/whisper <member number> …`. Not BC's whisper target (`ChatRoomSetTarget`):
+  that would whisper everything typed after it too. By number, so two people with one name can't be mixed up.
+- One setting (`popupWhisper`), on the two tabs that type lines to someone. A clicked line still in the box changes with
+  the switch; your own words never do. `/echs` commands and inductions are not whispered.
+- Finishing a compulsion compares the line without the whisper, and stays with who it was started for.
+
+### Added 2026-12-24 (v1.98.2) — "On you now" on her Me tab (job18 item 12)
+
+The hypnotist's half was v1.96.0's "On them now". Hers is a list from the same source (on-now.ts), with no buttons. DW:
+no secret effects, nothing she was "not able to hear", and a note that there are hidden effects.
+
+- **Secret by nature:** the clothing illusion, imagined items, the three "you don't notice", forgetting, words that slip
+  past her.
+- **Not heard:** said while her hypnotist's words slip past her, or while she is heavily deafened (R134 GetDeafLevel 3
+  up, where BC garbles most of a line). `landing()` wraps what a line does and marks what it put on her, by what she
+  could hear when it was SAID: a command waits 2 to 5 seconds, and a trigger's later actions come after. What one line did is
+  told or hidden together, so "you cannot speak" can't show up as "can't speak". Saved with the session.
+- Said again so that she hears it, or released: no longer hidden.
+- `/echs effects` (the "What is on me" button) still lists everything: her own way to see it all if she asks.
+
+### Changed 2026-12-24 (v1.98.1) — routines easier to find (job18 item 10)
+
+Item 10 was "sets that also hold live suggestions". Routines (v1.78.0) already do: every line said is kept, planting
+included, under her own Routines setting. DW: no new kind of set, make routines easier to find. The one toggle "kind:
+triggers" said nothing about what the other kind was for; it is now two buttons with a line on what each keeps, and
+the marks of a trigger set point to a routine when they leave out a suggestion or talk.
+
+### Added 2026-12-24 (v1.98.0) — chance and counting on every compulsion (job18 item 9)
+
+"Sometimes" (1 in 3, from v1.97.0) for every kind, and a count on what it waits for: "every third time anyone kisses
+you" (repeats) and "the third time …" (once), as "whenever" and "when" already differ.
+
+- **Reading:** parseCondition takes those words out and reads the plain line that is left, only where the clause itself
+  starts. So every kind has both with no wording of its own, and "sometimes I love it when …" stays talk.
+- **Going off:** one check, comesUp (compulsion-kinds.ts), after the rest and before the firing, on all four ways a
+  compulsion is set off. An event inside the rest is neither a roll nor a count.
+- **A one-time wake** keeps its due time until it goes off, so held back it was asked again every 5 seconds: it now
+  waits for the next wake.
+- **The count is not the building count** ("the third time you will also …", v1.85.0), which counts firings and starts
+  over after a quiet hour. This one counts events and never lapses, or "every third time you log in" could not work.
+  While a word is recorded, "the third time you …" is still an action that joins in; "the third time anyone …" is a
+  reaction.
+- **One always and two sometimes** (v1.97.0) still applies to what she does only; one that counts is an "always" there.
+
+### Added 2026-12-24 (v1.97.0) — something she does sets off a compulsion (job18 item 8)
+
+"Whenever you kiss anyone, …", a new kind, `does`. DW's choices: herself has wording of its own ("touch yourself"), so
+"anyone" is never her; a "sometimes" version; and for two that wait for the same act, "2 sometimes but only one always",
+which may stand together. So one kiss sets off at most the always and one sometimes.
+
+- **Where it is seen:** BC's ActivityRun, in selftouch.ts's hook, after the act went through. ECHS already flags the acts
+  it makes her do there (begin/endCommandedActivity), so they never count and nothing can feed itself; and a hold that
+  stops an act stops it before that point. The room message would have needed both worked out again.
+- **"Touch yourself"** is any act on herself but the ones that touch nothing (a nod, a wiggle, a sip, gag noises,
+  struggling: R134 lists them as acts on oneself).
+- **The limit** is checked when planting starts and again when it is kept, across every planter; someone else's is not
+  described. Two clash when one act could be both: the acts share a BC activity ("touch" and "hug" share Cuddle), the
+  parts meet, and one person could be both ("your owner" is Ivy). Firing holds the limit too, for two that only came to
+  overlap later. "When anyone … you" and the other kinds have no limit, as before.
+- **Sometimes** is 1 in 3. Everything an act matched rests 15 seconds, hit or miss, so clicking on is no way to force it.
+  Only this kind has it so far; job18 item 9 (chance and counting on every compulsion) is still open.
+
+### Fixed 2026-12-21 (v1.96.5) — two bugs the test review found (job19)
+
+DW asked for every test to try to escape and to assume no Trance Defaults, then "Fix the bugs". Bug 2: held.ts read
+self-touch as on only for `all` or `groups`, so "you cannot touch others" (selftouch.ts `blockOthers`) was saved but
+never read out: /echs effects said nothing held her, and heldNow() missed it. It is now its own held state,
+"touch-others", with its own release (touch-others-release), not a wider self-touch line: as one line, the popup's
+catch-all would have shown a second chip whose release ("x-touch-release") lifts something else. The popup's chips are
+merged by release phrase, so said and read-live give one chip. Bug 1: the refusal for "holds while…" on a word
+trigger said "holding while worn" whatever the hold was; it now quotes the option and names worn, undressed or posed.
+
 ### Changed 2026-12-20 (v1.96.4) — the update note for the second fix release
 
 DW: "Push them to stable now." UPDATE_NOTE moves to 1.96.4; short.after stays 1.95.5, its text now names what is new since
@@ -331,12 +589,12 @@ Tests: `test/trigger-builds.mjs`.
 
 ### Added 2026-12-18 (v1.84.0) — Sharing or giving a trigger (job17 item 28 C)
 
-DW 2026-12-18: share and give told apart by wording ("Rei can use dolly too" / "dolly belongs to Rei now"); her yes is a Yes/No box,
+DW 2026-12-18: share and give told apart by wording ("Ivy can use dolly too" / "dolly belongs to Ivy now"); her yes is a Yes/No box,
 no answer in 2 minutes a No; only while she is under the planter; the other person in the room. Defaults (job17.md): planter only;
 Blocked or blacklisted refused (`admissible` in others.ts, now exported with `memberNamed`); a share skips the scope check, her yes
 covering it; up to 3 sharers; take-back without her yes; share = word triggers, give = words and compulsions.
 `src/trigger-share.ts` reads the lines and asks; a line only counts when what it names is one of the speaker's own triggers, so
-"Rei can use the bathroom too" falls through untouched. `Trigger.sharedWith` ({id, name}[], cleaned on load, dropped on a
+"Ivy can use the bathroom too" falls through untouched. `Trigger.sharedWith` ({id, name}[], cleaned on load, dropped on a
 compulsion). triggers.ts: firing and release-by-name let a sharer in (`sharedUser`), rechecking Blocked and blacklist each time.
 A give is `reassignTrigger`, which now also clears the shares. Everything is checked again when her answer comes back. Her box
 shows what the trigger does by her trigger-view setting, never its word. Tests: `test/trigger-share.mjs`.
@@ -421,7 +679,7 @@ DW 2026-12-18: any gesture the hypnotist names, not a fixed list or snaps only. 
 arriving, speaking and touches keep their lines. Two readers: a verb plus one word after my/his/her/their/the/a ("snap my
 fingers", "ring the bell"; verbs like say/tell/enter/give/take are not gestures, so "when I say the word" stays nothing), and a
 list of single gestures ("whistles", "blows a kiss"). Kept as `emote` on the trigger, the verb's base with "~" for the doer's own
-("snap ~ fingers"), so it can be told as "when you snap your fingers" / "when Rei snaps their fingers". Matching compares stemmed
+("snap ~ fingers"), so it can be told as "when you snap your fingers" / "when Ivy snaps their fingers". Matching compares stemmed
 words in order, pronouns and articles left out: "slowly snaps her fingers twice" has "snap finger". main.ts passes every heard,
 in-character Chat/Whisper/Emote line (not from someone she blocked) to `noteEmote`; a chat line counts by its *stars*. Her own
 emotes never count. Rests 15 s like a touch. The "until I snap my fingers" end cue is unchanged (still snaps only). Playbot:
@@ -587,7 +845,7 @@ hypnotist told. `end-watch.ts` keeps the orders: `landCommand` now wraps `landOr
 now passed, for the part), `noteArrival`, main.ts's message hook (before the line is read as an order, so a line is never its own
 cue) and a new `ActivityOrgasmStart` hook (R135: `OrgasmCount` goes up only for a real orgasm). The time is checked by the
 5 s compulsion poll, not a timer, since every trance end clears the timers. A name only inside the "until" is no longer read as a
-second person spoken to ("Missy, kneel until Rei says go"). "Until you strip" waits for the last garment.
+second person spoken to ("Missy, kneel until Ivy says go"). "Until you strip" waits for the last garment.
 
 Not done: an "until" inside a planted trigger (a trigger has its own time); after a reload a carried order holds until released.
 Also on the list (job17 17b, DW): touch compulsions to check the body part the same way. Checks: `test/end-cue.mjs` (61),
@@ -761,7 +1019,7 @@ Fourth batch of the file-by-file review (`commands.ts`, `help.ts`).
 Third batch of the file-by-file review (activities, touch, undressing). Every fault was run through a simulated trance first.
 
 - **The cause of most of it:** each reader looked for its verb and "your <part>" anywhere in the line and never asked who was doing it.
-  `orderIndex` answers that once: someone else does it ("I", "my fingers", "let me", "Rei will"), told not to, or only felt. Self-touches,
+  `orderIndex` answers that once: someone else does it ("I", "my fingers", "let me", "Ivy will"), told not to, or only felt. Self-touches,
   aimed touches, the bare moves, a sip and the undress suggestions (`order: true`) go through it. "And don't stop" is not a negation.
 - **"feel"** orders a touch only when nothing follows the part. The wiki used to warn about this.
 - **The part is the first one named after the verb**, not the longest word anywhere in the line, so "fingers" could become a part.
@@ -769,7 +1027,7 @@ Third batch of the file-by-file review (activities, touch, undressing). Every fa
 - **Phantom touch:** being fucked has to be done to her, and "your heart …" is her own body. Someone, something or "me" counts only when doing it.
 - **Garments by name** are suggestions (`undress:bra`), so triggers, help, hard limits and depth have them for free; the popup and help show one line.
   "Take your clothes off" was one garment and is now all (DW). A saved trigger keeps what it recorded.
-- **`strip`, `undress` and `cup`** joined `OBJECT_VERBS`: "Missy, strip Rei" was cut down to "Missy, strip".
+- **`strip`, `undress` and `cup`** joined `OBJECT_VERBS`: "Missy, strip Ivy" was cut down to "Missy, strip".
 - **Compared before and after** on 9,024 lines: 17 read differently, each intended.
 
 ### Changed 2026-12-16 (v1.64.0) — what sets off a compulsion described once (`src/compulsion-kinds.ts`)
@@ -1277,7 +1535,7 @@ the group's own lines (naming, join, leave, dismiss), which isGroupLineForMe als
 landing when said to her by name. The name is hypnotist-authoritative: group.ts reads the
 hypnotist's own lines (main.ts, out loud only) and sends group-name / group-join / group-leave;
 session.ts keeps inGroup + groupName, both ending with the trance. A group word at the END of a
-line needs a comma before it, so "Rei, you are one of my dolls" is not said to the dolls.
+line needs a comma before it, so "Ivy, you are one of my dolls" is not said to the dolls.
 
 Replies: triggers.ts trigger-status now passes through a registered filter; group.ts takes notices
 from members within 10 s of a line to the group and says them as one line after 6 s (job9 §10).
@@ -1920,7 +2178,7 @@ her off from her own hypnotist, so hear-voice is the hypnotist's alone. Test: ha
 ### Added 2026-12-01 (v1.32.0) — open to others (co-hypnotist, part 1)
 
 DW's design, one question at a time: the hypnotist opens her to named people or everyone; the others
-give spoken suggestions only (handing her over is part 2, Rei must accept); a queue, 8 s apart, one
+give spoken suggestions only (handing her over is part 2, Ivy must accept); a queue, 8 s apart, one
 waiting per person, five at most, the hypnotist's at the top but still paced; the others borrow the
 hypnotist's trust (depth is the gate anyway, since v0.50.0); her setting, No by default. Hiding who
 spoke is a separate later feature (BC's own name hiding is per viewer, so it needs its own design).
@@ -2391,7 +2649,7 @@ was my issue", leave it).
 - **Touch picker** (DW: "Can the hypnotist pick who from a list? I would like to get ALL the touch areas
   in the list.. Same with Phantom ... Or even just make Phantom a modifier for touch"). `popup-touch.ts`:
   who, real or phantom, 17 touches, 22 areas; the click types a line in the grammars already read
-  ("kiss your neck", "kiss my neck", "kiss Rei's neck", "you feel lips on your neck"). DW's worry, a busy
+  ("kiss your neck", "kiss my neck", "kiss Ivy's neck", "you feel lips on your neck"). DW's worry, a busy
   room: five people as buttons, the rest in a list. Areas are faded from BC's own table (R134
   ActivityFemale3DCG Target / TargetSelf, read with AssetGetActivity), not hidden, since her client
   decides. "suck … cock" on someone else is SuckPenetrateItem, as the grammar reads it (v1.16.31).
@@ -2497,7 +2755,7 @@ lock and the session lock (`accessLockRefusal`).
 **Where the gates are.** One stored list (`settings.access`, storage.ts, max 40) read through the leaf
 `accessLevelOf()`, so session.ts and voice.ts import nothing new: `session-attempt` (refused before the
 roster check), `toyModeFor` (Toy first, Blocked never), `handleSpokenLine` (first line: commands,
-planting, trigger words, release words, "when Rei speaks"), `noteActivity` and `noteArrival` (activity,
+planting, trigger words, release words, "when Ivy speaks"), `noteActivity` and `noteArrival` (activity,
 item and arrival compulsions). Everything that changes a level goes through access.ts
 `changeAccess()`, which the command, both tabs and the tests share. Keys, trust and the old remote
 buttons are untouched.
@@ -3080,7 +3338,7 @@ adverbs, and "<verb> me in the <part>" is read like "on the". No strap-on (R134 
 CharacterItemsForActivity(Player, "PenetrateItem") empty) is refused with the reason, for any target,
 since it is her own state; a refusal on the hypnotist's own body names what to check.
 
-Found on the way: addressee scoping cut "Missy, fuck Rei" to "Missy, fuck", because "fuck" was not
+Found on the way: addressee scoping cut "Missy, fuck Ivy" to "Missy, fuck", because "fuck" was not
 in OBJECT_VERBS (the list of verbs whose following name is an object, not a new addressee). Added
 fuck/penetrate/screw/pound.
 
@@ -3216,7 +3474,7 @@ DW: "Is there a way to be released from compulsion like there is from a normal t
   of it"): the person who SET IT OFF may release it too, that compulsion only and only while it
   holds. Recorded in memory per compulsion key when an arrival / speech / activity fires it (the
   last one to set it off wins); after a reload only the planter can. Removal stays planter-only.
-  Tests: Rei releases what Rei set off; a bystander can't; Rei can't once it has let go, nor after
+  Tests: Ivy releases what Ivy set off; a bystander can't; Ivy can't once it has let go, nor after
   someone else set it off again, nor remove it. Mutation-checked (no holding check, not recorded).
 - A one-time compulsion that has gone off is used up once it lets go (undoTrigger, as for a word
   trigger); the planter is told "still planted" or "used up", so neither is a surprise.
@@ -3249,7 +3507,7 @@ and make a list that X can be".
 - Popup: the "when anyone … you" line opens the list as chips (DW: "can I also get this list to
   help build it"); a chip types "Name, when anyone spanks you, " to finish. TriggerLine.choices,
   built from the same list; popup.mjs checks every choice parses as its act.
-- Watched names now read capitalised ("when Rei comes in", was "when rei comes in"), all kinds.
+- Watched names now read capitalised ("when Ivy comes in", was "when ivy comes in"), all kinds.
 - test/act-compulsion.mjs (34), popup.mjs (+7). Mutation-checked: no activity filter, no rest,
   handler ignoring the target, planting groups hidden again: each fails.
 
@@ -3304,11 +3562,11 @@ DW asked what movement commands were missing, then "Build that group". From BC R
 - Aimed: `Cuddle` (no TargetSelf; arms, nose for nuzzle), `Kick`, `CollarGrab` ("collar"),
   `HandGag` (mouth only), `PoliteKiss` ("peck", "politely kiss"; hand by default).
 - `ActivityVerb` gained adjacent / selfOnly / othersOnly / parts / defaultPart. A verb with its own
-  parts list never claims an unknown part (so "cover Rei's eyes" falls through). A default part
+  parts list never claims an unknown part (so "cover Ivy's eyes" falls through). A default part
   applies only when nothing follows the name ("grab me", not "grab me a drink").
 - `ACT_PARTS` = BODY_PARTS + hand + collar (BODY_PARTS itself unchanged, so the self-touch block
   words are unchanged). "kiss my hand" now lands on the hand instead of falling through.
-- OBJECT_VERBS gained the new verbs, so "Missy, hug Rei" isn't cut at "Rei" (touch-others caught it).
+- OBJECT_VERBS gained the new verbs, so "Missy, hug Ivy" isn't cut at "Ivy" (touch-others caught it).
 - `act:bare:<key>` trigger ids; describeAction uses activityWord (fixes "you massagehands your …").
 - Face: Eyebrows (Raised, OneRaised, Lowered) and Fluids (DroolMedium, TearsMedium) added to
   FaceGroup; Mouth Frown/Sad/Pained. "face-dry" releases Fluids.
@@ -4133,7 +4391,7 @@ a spoken command moving a held-still subject is settled (DW, 2026-09-26). The st
 
 ### Added 2026-11-05 (v1.5.0 RC) — trust list search and a [x] on each row
 
-Senge and Eri asked for a search; Valerie for a button instead of typing `/echs forgettrust`.
+Players asked for a search, and for a button instead of typing `/echs forgettrust`.
 
 **Search.** A trust entry stored one name: the nickname if there was one. So an account name could not
 be found once they left. `accountName` is now stored beside it whenever the character can be read, and
@@ -4221,7 +4479,7 @@ for `test/command-pace.mjs`.
 A sine swell over a second, so it cannot flash. Refused commands do not pulse. It steps aside while BC
 darkens her screen, as the veil does. That tab now scrolls.
 
-**The planted list (Eri, 10-04).** `src/planted.ts`. The subject answers only about the asker's own
+**The planted list (a player's report, 10-04).** `src/planted.ts`. The subject answers only about the asker's own
 triggers, in words, with a band and never the number. Notes on the hypnotist's client cover anyone
 not in the room, marked last known, and are only ever displayed (rule 1). No new message types:
 `messaging.ts` prints an unknown type as raw text on an older build, so the list rides on `state-query`,
@@ -4342,7 +4600,7 @@ already overlaps this", or the vague refusal if someone else planted it). Now ph
 DW asked that strip remove all Echo clothing. Checking `UNDRESS_ORDER` against the live R133
 `Assets/Female3DCG.js` (32 groups with `Clothing: true`) found a worse bug first. `"SuitTop"` is not
 a BC group, because the slot is `"Suit"`, so an undershirt or bodysuit was never removed. That is
-Eri's 09-24/10-02 "include the upper suit" feedback. Added `ClothOuter` (BC's own outerwear
+A player's 09-24/10-02 "include the upper suit" feedback. Added `ClothOuter` (BC's own outerwear
 group), `ClothAccessory`, `Corset`, `Garters`, `SocksLeft` and `SocksRight`, and moved Shoes before
 Socks.
 
@@ -4984,7 +5242,7 @@ id), body-part blocks and commanded activities that happened.
 `test/deepen.mjs`, 51 checks: removing the ceiling fails 1, the pace 4, the planting guard 2,
 raising earned depth 2. Persisted with the session (`persistState`), so a reload keeps the depth.
 
-### Added 2026-09-26 (v0.94.0) — "I trust you, Eri"
+### Added 2026-09-26 (v0.94.0) — "I trust you, Pia"
 
 DW: "a one time trust boost. If the subject says that they trust the hypnotist it will give them a
 big boost and then it does not ask the induction question. Lasts for like 5 min." DW's answers: the
@@ -5148,7 +5406,7 @@ used to fall through and wake her, "as that line always did". It now keeps her u
 hypnotist so, since losing the trance to a misheard suggestion is the worse failure, and a
 hypnotist can always just say "wake up". The exception is a line whose rest itself says to wake up
 ("…you will feel refreshed. Wake up now"), which still wakes her and plants nothing. Person clauses
-("when Rei comes in") are unchanged. Covered in `test/compulsion.mjs`, 12 of whose new checks fail
+("when Ivy comes in") are unchanged. Covered in `test/compulsion.mjs`, 12 of whose new checks fail
 on v0.92.3.
 
 The suggestion "wake with something other than wake" was not needed: every wording now plants, and
@@ -5457,7 +5715,7 @@ moved from `phrase` to `key`: identical strings for every phrase trigger, and di
 compulsions by the same installer. `normalise` drops invalid condition fields.
 
 **Planting.** `parseCondition` (`voice.ts`) reads the start line on the digit-keeping
-normalisation, before `TRIGGER_START`, so "when you hear Rei's voice" is a condition and not a
+normalisation, before `TRIGGER_START`, so "when you hear Ivy's voice" is a condition and not a
 trigger word:
 - "N minutes after you wake"
 - "when you wake"
@@ -5469,7 +5727,7 @@ X is resolved at planting (`resolveWatch`): a room member by number, an absent n
 recorded by re-reading it, with the subject's name, through the ordinary handlers (words to say and
 drops taken directly), with firing suppressed for that pass. **Two traps found and fixed on the
 way:**
-- A line naming a room member ("when Rei comes in") was cut to "Missy, when" by addressee scoping.
+- A line naming a room member ("when Ivy comes in") was cut to "Missy, when" by addressee scoping.
   A person-watching condition line is now read whole, behind the same trance-and-name gate.
 - "Missy, when you wake up you will feel refreshed" has always *woken* her (bare "wake"). If
   nothing recordable follows a clause, the recording is dropped and the line falls through, so it
@@ -5483,7 +5741,7 @@ way:**
   and the clock keeps running offline (DW, 2026-09-25).
 - **Arrival** comes from BC's own entry notice. It is an `Action` message with
   `Content: "ServerEnter"`, sent by the arriving member after `ChatRoomSyncMemberJoin` (checked
-  against R132). We read it in our hook after `next()`, so "Rei entered." prints first.
+  against R132). We read it in our hook after `next()`, so "Ivy entered." prints first.
 - **Speech** is any chat line from the watched person (`handleTriggerFiring`).
 
 None fire while she is hypnotised. A compulsion fires *as its installer* (scope is not asked,
@@ -6088,7 +6346,7 @@ the header parser splits on `\n`. That predates this change.
 
 ### Added 2026-09-23 (v0.84.0) — commanded activities aimed at someone else
 
-DW's ask, 2026-09-23: *"Missy Kiss Rei"* (lips assumed), *"Missy Kiss Rei's Nipples"*, *"Missy
+DW's ask, 2026-09-23: *"Missy Kiss Ivy"* (lips assumed), *"Missy Kiss Ivy's Nipples"*, *"Missy
 Kiss me"* where me is the hypnotist, for every verb the self grammar already knows, leaning on BC's
 own systems *"to make sure any limitations will stop me"*. This builds the named-target half of
 design.md's *Phase 2: acting on others* (spec'd 2026-09-16). The random bystander, zone tiers by depth
@@ -6100,7 +6358,7 @@ and targets inside triggers are still unbuilt.
    the reason given.
 2. **No part named:** a per-verb default only where there is one obvious spot. Kiss goes to the
    lips, spank to the bottom, pet to the head. Every other verb asks for a part. A part word that
-   is not in `BODY_PARTS` ("Rei's cheek") is refused rather than read as no part, which would have
+   is not in `BODY_PARTS` ("Ivy's cheek") is refused rather than read as no part, which would have
    sent the default somewhere else.
 3. **Consent, subject side:** aiming at the hypnotist rides on *Made to act*. Anyone else also needs
    the new `compelTouchOthers` ("Made to Touch Others"), off by default. Only the Extreme wizard
@@ -6125,9 +6383,9 @@ permission. Honouring it can only refuse more, which is the side DW asked for. T
 add-on.
 
 **The addressee-scoping bug this exposed.** `splitSegments()` read a name after any verb as the start
-of a new address (v0.79.1's "Natalia, stand Missy cum for me" rule), so "Missy, kiss Rei" reached
+of a new address (v0.79.1's "Natalia, stand Missy cum for me" rule), so "Missy, kiss Ivy" reached
 Missy's matchers as "Missy, kiss". `OBJECT_VERBS` now keeps a name after an activity verb as the
-object. A test asserts the set covers every single-word verb in `ACTIVITY_VERBS`. On Rei's own
+object. A test asserts the set covers every single-word verb in `ACTIVITY_VERBS`. On Ivy's own
 client, the same line is now correctly not hers. Before, it was an ambiguity refusal if she was in a
 session.
 

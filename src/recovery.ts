@@ -71,6 +71,8 @@ function stateKey(): string | null {
 }
 
 export interface SavedTrigger {
+	/** When it took hold (v1.107.0), for the wake rule. Absent in older saves. */
+	since?: number;
 	key: string;
 	/** Suggestion ids the trigger applied, so they can be undone when the remainder expires. */
 	actions: string[];
@@ -81,9 +83,13 @@ export interface SavedTrigger {
 /** The whole save: what is on her (held.ts), and the trance and the lasting things around it. */
 export interface SavedSession extends SavedHeld {
 	savedAt: number;
+	/** What she did not catch (v1.98.2, on-now.ts). */
+	unheard?: [string, number][];
 	/** Was a trance actually running? Carried suggestions and triggers can be in force
 	 * with no session at all — that is what they are for. */
 	sessionLive: boolean;
+	/** When she went under (v1.107.0). Absent in older saves: the trance then counts from the reconnect. */
+	hypnotizedAt?: number;
 	hypnotistId: number | null;
 	hypnotistName: string;
 	depth: number;

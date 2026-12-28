@@ -24,7 +24,9 @@ globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.setTimeout = () => 0;
 globalThis.document = { getElementById: () => null };
 
-const { storage, menu } = await import("./harness-bundle.mjs");
+const { storage, menu, restoreShippedDefaults } = await import("./harness-bundle.mjs");
+// This suite checks an empty save loads as what ECHS SHIPS with, so it runs with the shipped Trance Defaults (job19).
+restoreShippedDefaults();
 const { default: LZ } = await import("lz-string");
 const saved = () => JSON.parse(LZ.decompressFromBase64(storage.exportSettings()));
 const load = (change) => storage.importSettings(LZ.compressToBase64(JSON.stringify({ ...saved(), ...change })));
@@ -70,11 +72,11 @@ check("from before the Friends rung: whitelist meant friends", [storage.getToySc
 // A take-over before v1.61.2 left a word's reactions with its old planter.
 const kept = { actions: [], installedAt: 1, plantedDepth: 60, plantedChemical: false, reinforcedAt: 1, firings: 0 };
 load({ triggers: [
-	{ ...kept, key: "velvet", phrase: "velvet", installedBy: 7, installedByName: "Rei" },
+	{ ...kept, key: "velvet", phrase: "velvet", installedBy: 7, installedByName: "Ivy" },
 	{ ...kept, key: "react-8-1-0", phrase: "", fireOn: "act", act: "grope", gate: "velvet", installedBy: 8, installedByName: "Ella" },
 	{ ...kept, key: "react-8-1-1", phrase: "", fireOn: "act", act: "grope", gate: "gone", installedBy: 8, installedByName: "Ella" },
 ] });
-check("a reaction follows its word's planter, and goes when the word has gone", storage.listTriggers().map((t) => [t.key, t.installedBy, t.installedByName]), [["velvet", 7, "Rei"], ["react-8-1-0", 7, "Rei"]]);
+check("a reaction follows its word's planter, and goes when the word has gone", storage.listTriggers().map((t) => [t.key, t.installedBy, t.installedByName]), [["velvet", 7, "Ivy"], ["react-8-1-0", 7, "Ivy"]]);
 
 load({ tranceEyes: "HeartPink" });
 check("v1.10.0's pink hearts are Hearts", storage.getTranceEyes(), "Heart");

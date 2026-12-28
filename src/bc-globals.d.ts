@@ -126,6 +126,11 @@ declare function ActivityGetGroupOrMirror(family: string, groupName: string): an
 // Activity.js — the list of activities currently ALLOWED on a group, already filtered by
 // distance, chastity, access, gag/bondage prerequisites and BC's own permissions. We ask this
 // so "impossible while bound" costs us nothing. Returns ItemActivity[] ({ Activity, Group }).
+declare function ActivityPossibleOnGroup(C: any, groupName: string): boolean;
+declare function ActivityCheckPermissions(activity: any, C: any, onOther: boolean): boolean;
+declare function ActivityCheckPrerequisite(prereq: string, acting: any, acted: any, group: any): boolean;
+declare function AssetGetActivity(family: string, name: string): any;
+declare function InventoryIsBlockedByDistance(C: any): boolean;
 declare function ActivityAllowedForGroup(character: any, groupName: string): any[];
 declare function ActivityEffect(source: any, target: any, activity: any, group: string, count?: number, asset?: any): void;
 // Activity.js — PERFORM an activity: runs arousal + progress and sends the room's Type:"Activity"
@@ -155,6 +160,8 @@ declare function ElementCreateDropdown(
 	options?: null | { required?: boolean; multiple?: boolean; disabled?: boolean; size?: number; name?: string },
 	htmlOptions?: any,
 ): HTMLSelectElement;
+/** Text size in canvas units (1000 high). ElementPosition sets its own, so call this after it. */
+declare function ElementSetFontSize(elementOrId: any, size?: number | "auto"): void;
 declare function ElementPosition(elementOrId: any, x: number, y: number, w: number, h?: number): void;
 declare function ElementRemove(elementOrId: any): void;
 /** Reputation lookup, e.g. ReputationCharacterGet(C, "Dominant"). Used by BC's own
@@ -197,6 +204,15 @@ declare const CurrentTime: number;
 declare function CharacterLoadSimple(characterId: string): any;
 declare function CharacterRefresh(character: any, push?: boolean, refreshDialog?: boolean): void;
 /** BC R132 Pose.js: how a pose change may happen. NEVER = 0 draws the kneel button "Blocked". */
+// Struggling (R134 Struggle.js, ChatRoom.js), for struggle-watch.ts.
+declare const StruggleProgress: number;
+declare const StruggleProgressAuto: number;
+declare const StruggleProgressStruggleCount: number;
+declare const StruggleProgressCurrentMinigame: string;
+declare const StruggleLockPickProgressCurrentTries: number;
+declare const StruggleLockPickSet: boolean[] | null | undefined;
+declare const ChatRoomStruggleData: any;
+declare function StruggleStrengthGetDifficulty(C: any, PrevItem: any, NextItem: any): { auto: number; timer: number; difficulty: number };
 declare const PoseChangeStatus: { NEVER: 0; NEVER_WITHOUT_AID: 1; ALWAYS_WITH_STRUGGLE: 2; ALWAYS: 3 };
 // Character.js — rebuilds the cached C.Effect array from the character's appearance (via
 // CharacterGetEffects). HasEffect and ActivityOrgasmPrepare read that CACHE, so after we splice
@@ -229,6 +245,7 @@ declare function ChatRoomSendEmote(message: string): void;
 declare function InventoryRemove(character: any, assetGroup: string, refresh?: boolean): void;
 declare function InventoryGet(character: any, assetGroup: string): any;
 // R134 Inventory.js: does the item (with its current option) carry this effect.
+declare function DialogCanUnlock(C: any, item: any): boolean;
 declare function InventoryItemHasEffect(item: any, effect?: string, checkProperties?: boolean): boolean;
 // R133 Character.js: "Eyes" sets both eyes (it recurses into Eyes2); refuses an expression the group
 // does not allow. See eyes.ts.

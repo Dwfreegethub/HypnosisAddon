@@ -9,7 +9,7 @@ const HYP = 246108;
 const emoticon = () => ({ Asset: { Name: "Emoticon", Group: { Name: "Emoticon" } }, Property: { Effect: [] } });
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 }, Appearance: [emoticon()], ActivePose: [], OnlineSharedSettings: { AllowPlayerLeashing: true } };
 globalThis.Asset = [{ Name: "Emoticon", AllowEffect: [] }];
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Rei" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Ivy" }];
 globalThis.ChatRoomData = { Name: "Den", BlockCategory: [] };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -49,6 +49,7 @@ const SAMPLES = {
 	"speech-rules": [(m) => m.rules.applyRule("must", "Mistress", HYP), (m) => m.rules.currentRules()[0]?.text === "Mistress" && m.rules.currentRules()[0]?.from === HYP],
 	pose: [(m) => m.effects.setSuggestedPose("Kneel"), (m) => !!m.effects.suggestedPose()?.includes("Kneel")],
 	"self-touch": [(m) => m.selftouch.setAllSelfTouchBlocked(true), (m) => m.selftouch.selfTouchSnapshot().all],
+	"touch-others": [(m) => m.selftouch.setOthersTouchBlocked(true), (m) => m.selftouch.othersTouchBlocked()],
 	silence: [(m) => m.effects.setSpeechBlocked(true), (m) => m.effects.isSpeechBlocked()],
 	sight: [(m) => m.effects.setSight(3), (m) => m.effects.getSight() === 3],
 	fade: [(m) => m.effects.setScreenFade(0.3), (m) => m.effects.getScreenFade() === 0.3],
