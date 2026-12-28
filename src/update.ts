@@ -30,12 +30,8 @@ import { getLastSeenVersion, setLastSeenVersion } from "./storage";
  * already saw an earlier note of the same release (fixes sent right after it, v1.95.8 and v1.96.3): from `short.after` on,
  * they get its text instead of the whole note again. */
 export const UPDATE_NOTE: { version: string; text: string; short?: { after: string; text: string } } = {
-	version: "1.96.4",
-	text: "A big update. New: compulsions for almost anything (a snap of the fingers, what you wear, your arousal, your owner coming in, every 20 minutes), orders that end on their own (kneel for 10 minutes, or until I snap my fingers), mantras, speech rules, feelings and sensations, triggers that change or grow each time, a release word and a boop on the nose to wake you, and trigger sets you can write and share. The window's Suggestions tab lists what is on them now, and a click types its release. A pose given a time now holds them in it. Also safety and other fixes. The wiki page What's Hot has lines to try. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis.",
-	short: {
-		after: "1.95.5",
-		text: "New: the window's Suggestions tab lists what is on them now (click one to type its release). A pose given a time (kneel for 10 minutes) now holds them in it. A gagged hypnotist can't start an induction. Also fixes: an orgasm is noticed again with some other add-ons, and a moan no longer leaves the mouth open.",
-	},
+	version: "1.109.3",
+	text: "New: compulsions for what you do yourself (whenever you kiss anyone, whenever you struggle) and for what someone else does (whenever Missy kneels). They can go off only sometimes, every third time, or only while you kneel. Told to do something your bonds prevent, you now try and fail where the room can see. The window has a whisper switch, a list of what is on you, and a Find box for commands. Saying \"I trust you\" now asks you first, and a question like \"would you like to strip?\" is no longer an order. Also easier-to-read settings and fixes: the safeword no longer leaves you kneeling. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis.",
 };
 
 /** The note for dev builds, shown once to anyone who last saw a version before `version`. Leave it alone

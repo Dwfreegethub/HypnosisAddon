@@ -18,6 +18,10 @@ Nothing was dropped in the move.
 **Adding an entry:** newest at the top, `### <Added|Fixed|Changed|Decided> <date> (<version>) — <what>`.
 The version comes from `package.json`, which is the single source of truth.
 
+### Changed 2026-12-27 (v1.109.3) — the update note for the release
+
+DW approved the words. No short note: everyone on stable gets the same one. The 23 hand checks come after the release (DW).
+
 ### Changed 2026-12-27 (v1.109.2) — example names that are nobody's
 
 DW: never a real player's name. The two names used in examples since the start were players' names. They are Ivy and Pia now
