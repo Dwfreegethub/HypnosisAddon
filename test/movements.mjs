@@ -7,7 +7,7 @@
 // activity calls stubbed PER CHARACTER, so we assert the right activity on the right zone of the
 // right person reaches ActivityRun, and that BC's answer is what decides.
 const HYP = 246108;
-const REI = 300;
+const IVY = 300;
 
 let ALLOWED = {}; // memberNumber -> { groupName: [activityName] }
 const runCalls = [];
@@ -27,14 +27,14 @@ globalThis.Player = {
 	HasEffect(e) { return this.Effect.includes(e); },
 };
 const hyp = { MemberNumber: HYP, Name: "GameBot", ArousalSettings: { Active: "Hybrid" } };
-const rei = { MemberNumber: REI, Name: "Rei", ArousalSettings: { Active: "Hybrid" } };
+const ivy = { MemberNumber: IVY, Name: "Ivy", ArousalSettings: { Active: "Hybrid" } };
 globalThis.Asset = [emoticon.Asset];
 globalThis.ChatRoomCharacterUpdate = () => {};
 globalThis.CharacterLoadEffect = (C) => (C.Effect = [...emoticon.Property.Effect]);
 globalThis.ActivityOrgasmPrepare = () => {};
 globalThis.ActivityOrgasmStart = () => {};
 globalThis.ActivitySetArousal = () => {};
-globalThis.ChatRoomCharacter = [Player, hyp, rei];
+globalThis.ChatRoomCharacter = [Player, hyp, ivy];
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ServerPlayerIsInChatRoom = () => true;
@@ -57,7 +57,7 @@ const lastRun = () => runCalls[runCalls.length - 1];
 const lastReport = () => toHyp.filter((t) => t.startsWith("[command]")).at(-1) ?? "";
 const reset = () => { runCalls.length = 0; toHyp.length = 0; };
 const act = (l) => voice.matchActivityCommand(l);
-const aim = (l) => voice.matchTargetedActivityCommand(l, ["GameBot", "Rei"]);
+const aim = (l) => voice.matchTargetedActivityCommand(l, ["GameBot", "Ivy"]);
 
 // --- the self grammar, pure -------------------------------------------------------------------
 check("wiggle your hips", act("Missy, wiggle your hips"), { kind: "part", activity: "Wiggle", word: "hips" });
@@ -89,25 +89,25 @@ check("peck your hand", act("Missy, peck your hand"), { kind: "part", activity: 
 check("old verbs unchanged", act("Missy, pinch your nipples"), { kind: "part", activity: "Pinch", word: "nipples" });
 
 // --- aimed at someone, pure --------------------------------------------------------------------
-check("hug Rei (arms by default)", aim("Missy, hug Rei"), { activity: "Cuddle", target: "rei", word: "arms" });
+check("hug Ivy (arms by default)", aim("Missy, hug Ivy"), { activity: "Cuddle", target: "ivy", word: "arms" });
 check("cuddle me", aim("Missy, cuddle me"), { activity: "Cuddle", target: "me", word: "arms" });
 check("nuzzle me (the nose)", aim("Missy, nuzzle me"), { activity: "Cuddle", target: "me", word: "nose" });
 check("kick me (legs)", aim("Missy, kick me"), { activity: "Kick", target: "me", word: "legs" });
-check("kick Rei's bottom", aim("Missy, kick Rei's bottom"), { activity: "Kick", target: "rei", word: "bottom" });
-check("grab Rei by the collar", aim("Missy, grab Rei by the collar"), { activity: "CollarGrab", target: "rei", word: "collar" });
+check("kick Ivy's bottom", aim("Missy, kick Ivy's bottom"), { activity: "Kick", target: "ivy", word: "bottom" });
+check("grab Ivy by the collar", aim("Missy, grab Ivy by the collar"), { activity: "CollarGrab", target: "ivy", word: "collar" });
 check("grab my collar", aim("Missy, grab my collar"), { activity: "CollarGrab", target: "me", word: "collar" });
 check("grab me", aim("Missy, grab me"), { activity: "CollarGrab", target: "me", word: "collar" });
 check("'grab me a drink' is not a collar grab", aim("Missy, grab me a drink"), null);
-check("hand gag Rei", aim("Missy, hand gag Rei"), { activity: "HandGag", target: "rei", word: "mouth" });
+check("hand gag Ivy", aim("Missy, hand gag Ivy"), { activity: "HandGag", target: "ivy", word: "mouth" });
 check("cover my mouth", aim("Missy, cover my mouth"), { activity: "HandGag", target: "me", word: "mouth" });
-check("put your hand over Rei's mouth", aim("Missy, put your hand over Rei's mouth"), { activity: "HandGag", target: "rei", word: "mouth" });
+check("put your hand over Ivy's mouth", aim("Missy, put your hand over Ivy's mouth"), { activity: "HandGag", target: "ivy", word: "mouth" });
 check("'cover me' is not a hand gag", aim("Missy, cover me"), null);
-check("'cover Rei's eyes' is claimed by nothing", aim("Missy, cover Rei's eyes"), null);
+check("'cover Ivy's eyes' is claimed by nothing", aim("Missy, cover Ivy's eyes"), null);
 check("peck my hand", aim("Missy, peck my hand"), { activity: "PoliteKiss", target: "me", word: "hand" });
-check("peck Rei (the hand)", aim("Missy, peck Rei"), { activity: "PoliteKiss", target: "rei", word: "hand" });
-check("'shake Rei's hand' is not aimed (wiggle is hers only)", aim("Missy, shake Rei's hand"), null);
+check("peck Ivy (the hand)", aim("Missy, peck Ivy"), { activity: "PoliteKiss", target: "ivy", word: "hand" });
+check("'shake Ivy's hand' is not aimed (wiggle is hers only)", aim("Missy, shake Ivy's hand"), null);
 check("kiss my hand is still a kiss, now on the hand", aim("Missy, kiss my hand"), { activity: "Kiss", target: "me", word: "hand" });
-check("the name after the verb is kept (hug Rei)", voice.matchTargetedActivityCommand("Missy, hug Rei", ["Rei"])?.target, "rei");
+check("the name after the verb is kept (hug Ivy)", voice.matchTargetedActivityCommand("Missy, hug Ivy", ["Ivy"])?.target, "ivy");
 
 // --- what a trigger list says ---------------------------------------------------------------------
 check("describe a bare move", voice.describeAction("act:bare:nod"), "you nod");
@@ -185,28 +185,28 @@ ALLOWED = { 1: { ItemMouth: ["HandGag"] } };
 say("Missy, cover your mouth.");
 check("cover your mouth: her own hand", lastRun(), { acted: 1, activity: "HandGag", group: "ItemMouth" });
 
-// On the hypnotist (Made to Act is enough) and on Rei (needs Made to touch others).
+// On the hypnotist (Made to Act is enough) and on Ivy (needs Made to touch others).
 reset();
 ALLOWED = { [HYP]: { ItemArms: ["Cuddle"] } };
 say("Missy, hug me.");
 check("hug me: Cuddle on the hypnotist's arms", lastRun(), { acted: HYP, activity: "Cuddle", group: "ItemArms" });
 reset();
-ALLOWED = { [REI]: { ItemNeck: ["CollarGrab"] } };
+ALLOWED = { [IVY]: { ItemNeck: ["CollarGrab"] } };
 storage.setFeature("compelTouchOthers", false);
-say("Missy, grab Rei by the collar.");
-check("grab Rei refused without Made to touch others", runCalls.length, 0);
+say("Missy, grab Ivy by the collar.");
+check("grab Ivy refused without Made to touch others", runCalls.length, 0);
 storage.setFeature("compelTouchOthers", true);
-say("Missy, grab Rei by the collar.");
-check("grab Rei by the collar: CollarGrab on Rei's neck", lastRun(), { acted: REI, activity: "CollarGrab", group: "ItemNeck" });
+say("Missy, grab Ivy by the collar.");
+check("grab Ivy by the collar: CollarGrab on Ivy's neck", lastRun(), { acted: IVY, activity: "CollarGrab", group: "ItemNeck" });
 reset();
-ALLOWED = { [REI]: { ItemLegs: ["Kick"] } };
-say("Missy, kick Rei.");
-check("kick Rei: their legs", lastRun(), { acted: REI, activity: "Kick", group: "ItemLegs" });
+ALLOWED = { [IVY]: { ItemLegs: ["Kick"] } };
+say("Missy, kick Ivy.");
+check("kick Ivy: their legs", lastRun(), { acted: IVY, activity: "Kick", group: "ItemLegs" });
 reset();
-ALLOWED = { [REI]: {} };
-say("Missy, hand gag Rei.");
-check("BC says no on Rei: nothing runs", runCalls.length, 0);
-check("  and only 'didn't land' (nothing about Rei's settings)", lastReport(), `[command] "put a hand over" didn't land.`);
+ALLOWED = { [IVY]: {} };
+say("Missy, hand gag Ivy.");
+check("BC says no on Ivy: nothing runs", runCalls.length, 0);
+check("  and only 'didn't land' (nothing about Ivy's settings)", lastReport(), `[command] "put a hand over" didn't land.`);
 
 // A trigger replays a bare move.
 storage.setFeature("triggerControl", true);

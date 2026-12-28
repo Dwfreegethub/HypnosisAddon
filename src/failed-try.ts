@@ -14,7 +14,7 @@ import { undressBlockedReason } from "./undress";
 
 export type Obstacle = "arms" | "mouth" | "legs" | "head" | "covered";
 export type TryKind = "stand" | "pose" | "arms" | "self" | "covered" | "gag" | "gagself" | "reach" | "legs" | "nod" | "undress" | "frozen";
-/** What the lines fill in: "kiss", "Rei", "breasts". */
+/** What the lines fill in: "kiss", "Ivy", "breasts". */
 export type TryWords = { verb?: string; who?: string; part?: string };
 
 /** At most one attempt this often, whatever she is told. */

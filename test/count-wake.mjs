@@ -5,9 +5,9 @@
 // Failure looks like: the announcement waking her at once (it says "wake up"), a number lifting her
 // by a tier instead of a share, a number from someone else counting, "one more thing" read as a
 // count, a deepening landing mid-count, or a stalled count never dropped.
-const HYP = 246108, REI = 999;
+const HYP = 246108, IVY = 999;
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Eri" }, { MemberNumber: REI, Name: "Rei" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Pia" }, { MemberNumber: IVY, Name: "Ivy" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -74,7 +74,7 @@ say("Two, feeling lighter");
 check("two: two fifths", at(), 48);
 say("two");
 check("a number said again does nothing", at(), 48);
-say("three", REI);
+say("three", IVY);
 check("someone else's number does nothing", at(), 48);
 say("four");
 check("a skipped number jumps to it", at(), 16);

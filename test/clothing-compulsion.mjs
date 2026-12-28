@@ -8,9 +8,9 @@
 // counting for "anyone", or counting for a named person; a room join or a change outside a room
 // setting it off; someone blocked setting it off; clothing and items mixing; or the hold not letting
 // go when she is dressed again.
-const HYP = 246108, REI = 999, OTHER_HYP = 424242;
+const HYP = 246108, IVY = 999, OTHER_HYP = 424242;
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 }, Appearance: [] };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: REI, Name: "Rei" }, { MemberNumber: OTHER_HYP, Name: "Vex" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: IVY, Name: "Ivy" }, { MemberNumber: OTHER_HYP, Name: "Vex" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -75,11 +75,11 @@ const c = (line) => {
 	const p = voice.parseCondition(line);
 	return p ? `${p.act}/${p.who}` : null;
 };
-check("undresses you", [c("Missy, whenever anyone undresses you, moan"), c("Missy, when Rei strips you naked, moan"), c("Missy, when I take your clothes off, moan")], ["undress/anyone", "undress/rei", "undress/i"]);
+check("undresses you", [c("Missy, whenever anyone undresses you, moan"), c("Missy, when Ivy strips you naked, moan"), c("Missy, when I take your clothes off, moan")], ["undress/anyone", "undress/ivy", "undress/i"]);
 check("undress with no doer: anyone", [c("Missy, whenever you get undressed, moan"), c("Missy, whenever you undress, moan"), c("Missy, whenever your clothes come off, moan")], ["undress/anyone", "undress/anyone", "undress/anyone"]);
-check("one garment off", [c("Missy, whenever anyone takes your top off, moan"), c("Missy, when Rei takes off your bra, moan"), c("Missy, whenever anyone removes your panties, moan"), c("Missy, when anyone pulls your skirt off, moan"), c("Missy, whenever anyone takes your shoes off, moan"), c("Missy, whenever anyone peels your stockings off, moan")], ["off-top/anyone", "off-bra/rei", "off-panties/anyone", "off-skirt/anyone", "off-shoes/anyone", "off-socks/anyone"]);
+check("one garment off", [c("Missy, whenever anyone takes your top off, moan"), c("Missy, when Ivy takes off your bra, moan"), c("Missy, whenever anyone removes your panties, moan"), c("Missy, when anyone pulls your skirt off, moan"), c("Missy, whenever anyone takes your shoes off, moan"), c("Missy, whenever anyone peels your stockings off, moan")], ["off-top/anyone", "off-bra/ivy", "off-panties/anyone", "off-skirt/anyone", "off-shoes/anyone", "off-socks/anyone"]);
 check("one garment off, no doer", [c("Missy, whenever you take your top off, moan"), c("Missy, whenever your bra comes off, moan"), c("Missy, whenever you remove your panties, moan")], ["off-top/anyone", "off-bra/anyone", "off-panties/anyone"]);
-check("dressing", [c("Missy, whenever anyone dresses you, moan"), c("Missy, whenever you get dressed, moan"), c("Missy, when Rei puts a bra on you, moan"), c("Missy, whenever anyone puts panties on you, moan"), c("Missy, when I dress you in a skirt, moan"), c("Missy, whenever you put your shoes on, moan"), c("Missy, whenever your bra goes back on, moan")], ["dress/anyone", "dress/anyone", "on-bra/rei", "on-panties/anyone", "on-skirt/i", "on-shoes/anyone", "on-bra/anyone"]);
+check("dressing", [c("Missy, whenever anyone dresses you, moan"), c("Missy, whenever you get dressed, moan"), c("Missy, when Ivy puts a bra on you, moan"), c("Missy, whenever anyone puts panties on you, moan"), c("Missy, when I dress you in a skirt, moan"), c("Missy, whenever you put your shoes on, moan"), c("Missy, whenever your bra goes back on, moan")], ["dress/anyone", "dress/anyone", "on-bra/ivy", "on-panties/anyone", "on-skirt/i", "on-shoes/anyone", "on-bra/anyone"]);
 // Failure: "pulls your top off" read as the hair pull, or the old ones changed.
 check("the old ones are unchanged", [c("Missy, when anyone pulls your hair, kneel"), c("Missy, when anyone ties you up, kneel"), c("Missy, when anyone puts something on you, kneel"), c("Missy, when anyone locks you in chastity, kneel"), c("Missy, when anyone kisses you, kneel")], ["pull/anyone", "bind/anyone", "bind/anyone", "chastity/anyone", "kiss/anyone"]);
 check("not a condition after a suggestion", c("you are very aroused whenever you undress"), null);
@@ -124,10 +124,10 @@ plant(["Missy, whenever anyone takes your top off, you will say 'Oh!'"]);
 check("stored", [only()?.act, only()?.watchName], ["off-top", "*"]);
 check("  the hypnotist told when it fires", /when anyone takes (?:your|their) top off/.test(toHyp.join(" ")), true);
 const { Shoes: _s, ...noShoes } = DRESSED;
-changedBy(REI, noShoes);
+changedBy(IVY, noShoes);
 check("shoes off: nothing", spoken, []);
-changedBy(REI, { ClothLower: "Skirt", Bra: "Bra1", Panties: "P1" });
-check("Rei takes her top off in the wardrobe: it fires", spoken, ["Oh!"]);
+changedBy(IVY, { ClothLower: "Skirt", Bra: "Bra1", Panties: "P1" });
+check("Ivy takes her top off in the wardrobe: it fires", spoken, ["Oh!"]);
 clock += MIN;
 changedSelf({ ...DRESSED });
 spoken = [];
@@ -159,15 +159,15 @@ check("a room join, then nothing changed: nothing", spoken, []);
 
 // Named: only that person, never her.
 reset();
-plant(["Missy, whenever Rei undresses you, you will say 'Rei!'"]);
+plant(["Missy, whenever Ivy undresses you, you will say 'Ivy!'"]);
 changedSelf({ Bra: "Bra1", Panties: "P1" });
-check("named Rei: her own undressing doesn't count", spoken, []);
+check("named Ivy: her own undressing doesn't count", spoken, []);
 changedSelf({ ...DRESSED });
 changedBy(HYP, { Panties: "P1" });
 check("  nor someone else", spoken, []);
 changedSelf({ ...DRESSED });
-changedBy(REI, { Panties: "P1" });
-check("  Rei does: it fires", spoken, ["Rei!"]);
+changedBy(IVY, { Panties: "P1" });
+check("  Ivy does: it fires", spoken, ["Ivy!"]);
 
 // Dressing.
 reset();
@@ -175,15 +175,15 @@ plant(["Missy, whenever anyone puts a bra on you, you will say 'Snug'"]);
 changedSelf({ Cloth: "Shirt" });
 spoken = [];
 clock += MIN;
-changedBy(REI, { Cloth: "Shirt", Panties: "P1" });
+changedBy(IVY, { Cloth: "Shirt", Panties: "P1" });
 check("panties on: nothing", spoken, []);
-changedBy(REI, { Cloth: "Shirt", Panties: "P1", Bra: "Lace" });
+changedBy(IVY, { Cloth: "Shirt", Panties: "P1", Bra: "Lace" });
 check("a bra on: it fires", spoken, ["Snug"]);
 
 // Items still need the item menu: a restraint in a sync is not clothing.
 reset();
 plant(["Missy, whenever anyone undresses you, you will say 'Bare'"]);
-changedBy(REI, { ...DRESSED, ItemArms: "Rope" });
+changedBy(IVY, { ...DRESSED, ItemArms: "Rope" });
 check("a rope in the same sync: nothing", spoken, []);
 
 // --- held while undressed --------------------------------------------------------------------------------
@@ -195,11 +195,11 @@ plant(["Missy, whenever anyone takes your bra off, you are very aroused", "Missy
 check("stored with the hold", [only()?.act, only()?.whileWorn], ["off-bra", true]);
 check("  the hypnotist was told", /until that garment goes back on/.test(toHyp.join(" ")), true);
 const { Bra: _b, ...noBra } = DRESSED;
-changedBy(REI, noBra);
+changedBy(IVY, noBra);
 check("bra off: aroused, held, watching the empty slot", [arousalSet.length, voice.isTriggerInEffect(only()), only()?.wornHold], [1, true, { group: "Bra", asset: "", off: true }]);
 check("  still off: still held", voice.checkWornHolds(clock + 3 * MIN), 0);
 check("  and the arousal came again", arousalSet.length, 2);
-changedBy(REI, { ...DRESSED, Bra: "Sports" });
+changedBy(IVY, { ...DRESSED, Bra: "Sports" });
 said = [];
 check("a bra back on: lets go", voice.checkWornHolds(clock + 4 * MIN), 1);
 check("  and she is told", said.some((l) => /dressed again/.test(l)), true);
@@ -211,9 +211,9 @@ const { Panties: _p, ...noPanties } = DRESSED;
 changedSelf(noPanties);
 arousalSet = [];
 clock += MIN;
-changedBy(REI, { ...noPanties, Panties: "Lace" });
+changedBy(IVY, { ...noPanties, Panties: "Lace" });
 check("panties on: held, watching them", [arousalSet.length, only()?.wornHold], [1, { group: "Panties", asset: "Lace" }]);
-changedBy(REI, noPanties);
+changedBy(IVY, noPanties);
 check("  off again: lets go", voice.checkWornHolds(clock + MIN), 1);
 
 // On a phrase trigger it is still ignored, and the message names clothing too.

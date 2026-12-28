@@ -11,10 +11,10 @@
 //   - "whenever you struggle, struggle": no loop. While under: nothing
 //   - talk that sounds like it: "the more you struggle", "when you struggle to speak"
 //   - the safeword mid-struggle, triggers switched off, a reload
-const HYP = 246108, REI = 999;
+const HYP = 246108, IVY = 999;
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, IsPlayer: () => true, ArousalSettings: { Active: "Hybrid", Progress: 0 }, Appearance: [], CanInteract: () => free };
-const rei = { MemberNumber: REI, Name: "Rei", IsPlayer: () => false };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, rei];
+const ivy = { MemberNumber: IVY, Name: "Ivy", IsPlayer: () => false };
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, ivy];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 for (const f of ["ServerPlayerExtensionSettingsSync", "ServerSend", "ChatRoomSendLocal", "ChatRoomSendEmote", "ChatRoomCharacterUpdate", "CharacterRefresh", "CharacterSetActivePose"]) globalThis[f] = () => {};
@@ -128,11 +128,11 @@ nothing("free hands, and she has the key", Player, { lock: true, key: true });
 free = false;
 nothing("tied, but it is loose enough to fall off", Player, { loose: true });
 nothing("putting something on", Player, null, {});
-nothing("freeing Rei", rei, cuffs);
+nothing("freeing Ivy", ivy, cuffs);
 free = true;
 check("free hands, but locked: she is trying", said(() => { start(Player, "Strength", cuffs); secs(5, true); stop(); }), 1);
 check("free hands, but mounted", said(() => { now += 60_000; start(Player, "Strength", { mounted: true }); secs(5, true); stop(); }), 1);
-check("freeing Rei right after her own: not hers", said(() => { now += 60_000; start(Player, "Strength", cuffs); start(rei, "Strength", cuffs); secs(5, true); stop(); }), 0);
+check("freeing Ivy right after her own: not hers", said(() => { now += 60_000; start(Player, "Strength", cuffs); start(ivy, "Strength", cuffs); secs(5, true); stop(); }), 0);
 
 plant(YES);
 check("in the chat room: at once", said(() => inRoom(cuffs)), 1);

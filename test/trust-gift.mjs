@@ -1,4 +1,4 @@
-// "I trust you, Eri", v0.94.0 (DW, 2026-09-26).
+// "I trust you, Pia", v0.94.0 (DW, 2026-09-26).
 //
 // The subject gives a hypnotist her trust. Their next induction within 5 minutes skips the
 // Agree / Ignore / Fight box and goes ahead as Agree, and for that one induction (and the trance
@@ -6,10 +6,10 @@
 // reaches session and arousal only (so the EARNED depth, which gates triggers, carry-forward and
 // the illusion, must not move); a floor of 65; used up by one induction. Every block states what
 // failure looks like.
-const HYP = 246108, REI = 999;
+const HYP = 246108, IVY = 999;
 
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Eri" }, { MemberNumber: REI, Name: "Rei", Nickname: "Reiko" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Pia" }, { MemberNumber: IVY, Name: "Ivy", Nickname: "Ivyanne" }];
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ServerPlayerIsInChatRoom = () => true;
@@ -63,7 +63,7 @@ storage.setLastingFor("everyone"); // who may use lasting effects: test/lasting.
 storage.setFeature("hypnoEnabled", true);
 const incoming = (from, message) =>
 	messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: from, Dictionary: [{ message }] });
-const attempt = (from = HYP) => incoming(from, { type: "session-attempt", hypnotistName: from === HYP ? "Eri" : "Rei" });
+const attempt = (from = HYP) => incoming(from, { type: "session-attempt", hypnotistName: from === HYP ? "Pia" : "Ivy" });
 const phase = () => (session.describeSession().match(/session: (\w+)/) ?? [])[1];
 const choice = () => (session.describeSession().match(/choice=(\w+)/) ?? [])[1] ?? null;
 const boxUp = () => session.getPendingPrompt() !== null;
@@ -74,40 +74,40 @@ const fresh = () => { reset(); Math.random = () => 0.99; };
 // --- the wordings -----------------------------------------------------------------------------------
 // Failure: a gift from a line that is not one, or none from a line that is.
 for (const [line, want, whisper] of [
-	["I trust you, Eri", HYP],
-	["Eri, I trust you", HYP],
-	["I really trust you Eri", HYP],
-	["i trust you, Reiko", REI], // the nickname
-	["I trust you", HYP, HYP], // whispered to Eri, which names her
-	["Do I trust you, Eri?", null],
-	["I don't trust you, Eri", null],
-	["I trust you, Eri and Rei", null], // two people: nobody
+	["I trust you, Pia", HYP],
+	["Pia, I trust you", HYP],
+	["I really trust you Pia", HYP],
+	["i trust you, Ivyanne", IVY], // the nickname
+	["I trust you", HYP, HYP], // whispered to Pia, which names her
+	["Do I trust you, Pia?", null],
+	["I don't trust you, Pia", null],
+	["I trust you, Pia and Ivy", null], // two people: nobody
 	["I trust you", null], // said to the room, no name
-	["I trusted you, Eri", null],
-	["Erin, I trust you", null], // a name that only starts with hers
+	["I trusted you, Pia", null],
+	["Piana, I trust you", null], // a name that only starts with hers
 	// v1.106.0: denials, conditions and half-sure lines.
-	["I never said I trust you, Eri", null],
-	["I don’t think I trust you, Eri", null],
-	["Eri, if I trust you, will you stop", null],
-	["I think I trust you, Eri", null],
-	["Maybe I trust you, Eri", null],
-	["I trust you, Eri... I guess", null],
-	["I trust you, Eri, not!", null],
-	["I never do this, but I trust you, Eri", HYP],
-	["Don't worry, Eri. I trust you", HYP],
-	["I'm not scared and I trust you, Eri", HYP],
-	["I trust you, Eri, don't stop", HYP],
+	["I never said I trust you, Pia", null],
+	["I don’t think I trust you, Pia", null],
+	["Pia, if I trust you, will you stop", null],
+	["I think I trust you, Pia", null],
+	["Maybe I trust you, Pia", null],
+	["I trust you, Pia... I guess", null],
+	["I trust you, Pia, not!", null],
+	["I never do this, but I trust you, Pia", HYP],
+	["Don't worry, Pia. I trust you", HYP],
+	["I'm not scared and I trust you, Pia", HYP],
+	["I trust you, Pia, don't stop", HYP],
 ]) {
 	fresh();
 	await say(line, whisper);
-	check(`"${line}"${whisper ? " (whispered)" : ""}`, floor(HYP) ? HYP : floor(REI) ? REI : null, want);
+	check(`"${line}"${whisper ? " (whispered)" : ""}`, floor(HYP) ? HYP : floor(IVY) ? IVY : null, want);
 }
 // Rule 5: a trust line that named no one says why nothing happened; ordinary chat says nothing.
 fresh();
 check("no name: she is told how", /say their name with it/.test(session.noticeTrustLine("I trust you") ?? ""), true);
-check("two names: she is told why", /more than one person/.test(session.noticeTrustLine("I trust you, Eri and Rei") ?? ""), true);
-check("a question: nothing said", session.noticeTrustLine("Do I trust you, Eri?"), null);
-check("ordinary chat: nothing said", session.noticeTrustLine("hello Eri"), null);
+check("two names: she is told why", /more than one person/.test(session.noticeTrustLine("I trust you, Pia and Ivy") ?? ""), true);
+check("a question: nothing said", session.noticeTrustLine("Do I trust you, Pia?"), null);
+check("ordinary chat: nothing said", session.noticeTrustLine("hello Pia"), null);
 
 // --- given, then an induction: no box, Agree, and the floor ------------------------------------------
 // Failure: the box still comes up, the choice is not Agree, or trust does not move.
@@ -115,7 +115,7 @@ fresh();
 const before = session.inductionChance(HYP, "agree");
 const depthBefore = session.depthBase(HYP, "agree").base;
 check("before: no floor", floor(), 0);
-await say("I trust you, Eri");
+await say("I trust you, Pia");
 check("given: the floor is lent while it waits", floor(), 65);
 attempt();
 check("the induction: no box", boxUp(), false);
@@ -137,7 +137,7 @@ clock += 20 * 60_000; // long past the 5 minutes: the trance keeps it
 check("still lent, deep into the trance", floor(), 65);
 // Said again while under: nothing left to change, and she is not told she sank further.
 // Failure: a lie about her own state, or a fresh gift that outlives this trance.
-check("said again under: told plainly", /already under/.test((await say("I trust you, Eri")) ?? ""), true);
+check("said again under: told plainly", /already under/.test((await say("I trust you, Pia")) ?? ""), true);
 incoming(HYP, { type: "session-wake" });
 check("woken: used up", floor(), 0);
 said = [];
@@ -146,7 +146,7 @@ check("the next induction asks again", boxUp(), true);
 
 // --- a miss, then a retry: the same induction --------------------------------------------------------
 fresh();
-await say("I trust you, Eri");
+await say("I trust you, Pia");
 attempt();
 runRoll(); // misses (random 0.99)
 check("missed: still this induction's", [phase(), floor()], ["AttemptFailed", 65]);
@@ -155,7 +155,7 @@ check("  the retry goes ahead as Agree, no box", [phase(), choice(), boxUp()], [
 
 // --- unused, it lapses after 5 minutes ---------------------------------------------------------------
 fresh();
-await say("I trust you, Eri");
+await say("I trust you, Pia");
 clock += 5 * 60_000 + 1;
 check("5 minutes on: gone", floor(), 0);
 attempt();
@@ -163,51 +163,51 @@ check("  and the box asks", boxUp(), true);
 
 // --- only for the one she named ------------------------------------------------------------------------
 fresh();
-await say("I trust you, Eri");
-attempt(REI);
-check("Rei's induction: the box asks", boxUp(), true);
-check("  and Rei gets no floor", floor(REI), 0);
+await say("I trust you, Pia");
+attempt(IVY);
+check("Ivy's induction: the box asks", boxUp(), true);
+check("  and Ivy gets no floor", floor(IVY), 0);
 
 // --- said while the box is already up: that is the answer -------------------------------------------
 fresh();
 attempt();
 check("box up", boxUp(), true);
-await say("I trust you, Eri");
+await say("I trust you, Pia");
 check("  answered as Agree", [boxUp(), phase(), choice()], [false, "InductionInProgress", "agree"]);
 
 // --- the safeword, and hypnosis off --------------------------------------------------------------------
 // Failure: the gift outlives the safeword (rule 2), or is given while hypnosis is off.
 fresh();
-await say("I trust you, Eri");
+await say("I trust you, Pia");
 session.safeword();
 check("the safeword clears it", floor(), 0);
 fresh();
 storage.setFeature("hypnoEnabled", false);
-check("hypnosis off: refused, and said", /switched off/.test(session.giveTrust(HYP, "Eri")), true);
+check("hypnosis off: refused, and said", /switched off/.test(session.giveTrust(HYP, "Pia")), true);
 check("  no gift", floor(), 0);
 storage.setFeature("hypnoEnabled", true);
 
 // --- the command -----------------------------------------------------------------------------------------
 fresh();
-session.giveTrust(HYP, "Eri");
+session.giveTrust(HYP, "Pia");
 check("/hypno trust: the same gift", floor(), 65);
 
 // --- the box, v1.106.0 --------------------------------------------------------------------------------------
 // Failure: her words alone give it; No, silence, or the safeword still gives it; a second box or a late click.
 fresh();
-check("said: nothing given yet, and the box is up", [session.noticeTrustLine("I trust you, Eri"), floor(), !!askBox()], [null, 0, true]);
-check("  said again: no second box, nothing said", [session.noticeTrustLine("I trust you, Eri"), body.kids.length], [null, 1]);
+check("said: nothing given yet, and the box is up", [session.noticeTrustLine("I trust you, Pia"), floor(), !!askBox()], [null, 0, true]);
+check("  said again: no second box, nothing said", [session.noticeTrustLine("I trust you, Pia"), body.kids.length], [null, 1]);
 attempt();
 check("  an induction meanwhile is asked about as always", [boxUp(), phase()], [true, "AttemptMade"]);
 const yes = boxButton("Yes");
 boxButton("No").on.click();
 await Promise.resolve();
-check("No: no trust, told so, and the induction still waits for her", [floor(), /didn.{1,6}t give Eri/.test(said.join(" ")), boxUp()], [0, true, true]);
+check("No: no trust, told so, and the induction still waits for her", [floor(), /didn.{1,6}t give Pia/.test(said.join(" ")), boxUp()], [0, true, true]);
 yes.on.click();
 await Promise.resolve();
 check("  a late Yes does nothing", [floor(), boxUp()], [0, true]);
 fresh();
-session.noticeTrustLine("I trust you, Eri");
+session.noticeTrustLine("I trust you, Pia");
 const late = boxButton("Yes");
 session.safeword();
 await Promise.resolve();
@@ -217,14 +217,14 @@ await Promise.resolve();
 check("  and a late Yes gives nothing", floor(), 0);
 fresh();
 storage.setFeature("hypnoEnabled", false);
-check("hypnosis off: told why, no box", [/switched off/.test(session.noticeTrustLine("I trust you, Eri") ?? ""), !!askBox()], [true, false]);
+check("hypnosis off: told why, no box", [/switched off/.test(session.noticeTrustLine("I trust you, Pia") ?? ""), !!askBox()], [true, false]);
 storage.setFeature("hypnoEnabled", true);
 
 // --- odd data from outside (v1.106.0) ------------------------------------------------------------------------
 // Failure: NaN reaches her odds, or a person's trust.
 fresh();
 storage.setSkillHonour("full");
-incoming(HYP, { type: "session-attempt", hypnotistName: "Eri", skill: "lots" });
+incoming(HYP, { type: "session-attempt", hypnotistName: "Pia", skill: "lots" });
 check("a skill that isn't a number: her odds are still a number", Number.isFinite(session.inductionChance(HYP, "agree")), true);
 session.safeword();
 const lz = (await import("lz-string")).default;

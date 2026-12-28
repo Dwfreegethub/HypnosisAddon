@@ -16,7 +16,7 @@ globalThis.Player = {
 	HasEffect(e) { return this.Effect.includes(e); },
 };
 const hyp = { MemberNumber: HYP, Name: "GameBot", IsPlayer: () => false };
-const sub = { MemberNumber: SUBJECT, Name: "Rei", IsPlayer: () => false };
+const sub = { MemberNumber: SUBJECT, Name: "Ivy", IsPlayer: () => false };
 globalThis.Asset = [emoticon.Asset];
 globalThis.ChatRoomCharacter = [Player, hyp, sub];
 globalThis.ChatRoomData = { Name: "Hypno Testing", BlockCategory: [] };
@@ -178,7 +178,7 @@ local.length = 0;
 hidden.length = 0;
 receive(SUBJECT, { type: "follow-on" });
 check("a subject's follow-on is acknowledged", sentTo(SUBJECT, "follow-ack"), true);
-check("  and the hypnotist is told they will be followed", local.some((l) => l.includes("Rei will follow you")), true);
+check("  and the hypnotist is told they will be followed", local.some((l) => l.includes("Ivy will follow you")), true);
 let bcPinged = false;
 beeps.length = 0;
 hooks.ChatRoomPingLeashedPlayers([], () => { bcPinged = true; });
@@ -196,7 +196,7 @@ receive(SUBJECT, { type: "follow-off" });
 beeps.length = 0;
 hooks.ChatRoomPingLeashedPlayers([], () => {});
 check("after follow-off they are no longer called", beeps, []);
-check("  and the hypnotist is told", local.some((l) => l.includes("Rei no longer follows you")), true);
+check("  and the hypnotist is told", local.some((l) => l.includes("Ivy no longer follows you")), true);
 
 console.log(`follow: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

@@ -14,7 +14,7 @@ const ME = 1, HYP = 7, OTHER = 8;
 globalThis.Player = { MemberNumber: ME, Name: "Missy", ExtensionSettings: {}, IsPlayer: () => true, ArousalSettings: { Active: "Hybrid", Progress: 0 },
 	Appearance: [{ Asset: { Name: "Emoticon", Group: { Name: "Emoticon" } }, Property: { Effect: [] } }] };
 globalThis.Asset = [{ Name: "Emoticon", AllowEffect: [] }];
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Rei" }, { MemberNumber: OTHER, Name: "Ella" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Ivy" }, { MemberNumber: OTHER, Name: "Ella" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -101,36 +101,36 @@ const ask = (line = "Missy, what has been planted in you?", r = 0.5) => {
 	emotes = [];
 	return D.handleProbe(HYP, line, others, now, () => r);
 };
-const toRei = () => hidden.filter((m) => m.to === HYP && m.type === "trigger-status");
+const toIvy = () => hidden.filter((m) => m.to === HYP && m.type === "trigger-status");
 
-check("not under: it is a probe, but nothing is said", [ask(), toRei().length], [true, 0]);
+check("not under: it is a probe, but nothing is said", [ask(), toIvy().length], [true, 0]);
 session.forceTrance(HYP, 85);
-check("no name: nothing", [ask("what has been planted in you?"), toRei().length], [true, 0]);
+check("no name: nothing", [ask("what has been planted in you?"), toIvy().length], [true, 0]);
 storage.setTriggerProbe("no");
 ask();
-check("her setting at No: refused, nothing found", [toRei().length, /does not let anyone search/.test(toRei()[0]?.text), toRei()[0]?.found], [1, true, undefined]);
+check("her setting at No: refused, nothing found", [toIvy().length, /does not let anyone search/.test(toIvy()[0]?.text), toIvy()[0]?.found], [1, true, undefined]);
 storage.setTriggerProbe("yes");
 
 // First probe, Blank, roll 0.5: both words.
 ask();
-const first = toRei();
-check("Blank: both words reach Rei, and only Rei", [first[0].found.found.map((f) => f.word).sort(), hidden.every((m) => m.to === HYP)], [["sleepy time", "velvet"], true]);
+const first = toIvy();
+check("Blank: both words reach Ivy, and only Ivy", [first[0].found.found.map((f) => f.word).sort(), hidden.every((m) => m.to === HYP)], [["sleepy time", "velvet"], true]);
 check("her own trigger is not in it", JSON.stringify(first).includes("marigold"), false);
-check("the room sees a murmur only", [emotes.length, /murmurs something only Rei can hear/.test(emotes[0]), /sleepy|velvet/.test(emotes.join(" "))], [1, true, false]);
+check("the room sees a murmur only", [emotes.length, /murmurs something only Ivy can hear/.test(emotes[0]), /sleepy|velvet/.test(emotes.join(" "))], [1, true, false]);
 check("she is told something slipped", local.some((l) => /let slip 2 things/.test(l)), true);
 planted.receiveFound(ME, "Missy", first[0].found, now);
-check("Rei's notes have both words", planted.foundNote(ME).found.map((f) => f.word).sort(), ["sleepy time", "velvet"]);
+check("Ivy's notes have both words", planted.foundNote(ME).found.map((f) => f.word).sort(), ["sleepy time", "velvet"]);
 
 // Within 10 minutes: refused, and it costs nothing.
 now += 5 * 60_000;
 ask();
-check("a second ask inside 10 minutes waits", [toRei().length, /Try again in 5 minutes/.test(toRei()[0]?.text)], [1, true]);
+check("a second ask inside 10 minutes waits", [toIvy().length, /Try again in 5 minutes/.test(toIvy()[0]?.text)], [1, true]);
 check("  and did not count as a probe", session.probeRecord().sinceFind, 0);
 
 // Second probe: halved (0.6 misses everything halved at Blank), no lift.
 now += 6 * 60_000;
 ask(undefined, 0.6);
-check("after a find: halved, so 0.6 finds nothing", toRei()[0].found.found.length, 0);
+check("after a find: halved, so 0.6 finds nothing", toIvy()[0].found.found.length, 0);
 check("  and does not bring her up yet", session.currentTier(), "blank");
 // A later hint must not overwrite a word already known.
 planted.receiveFound(ME, "Missy", { count: 2, sensed: false, found: [{ id: ids[0], word: "", hint: "a hint", does: [] }] }, now);
@@ -139,7 +139,7 @@ check("a word already known beats a later hint", planted.foundNote(ME).found.fin
 // Third probe: halved, and brings her up a level.
 now += 10 * 60_000;
 ask(undefined, 0.9);
-check("the third probe brings her up a level", [session.currentTier(), toRei().some((m) => /brings Missy up a little/.test(m.text))], ["deep", true]);
+check("the third probe brings her up a level", [session.currentTier(), toIvy().some((m) => /brings Missy up a little/.test(m.text))], ["deep", true]);
 for (const tier of ["entranced", "yielding", "drifting"]) {
 	now += 10 * 60_000;
 	ask(undefined, 0.9);
@@ -147,20 +147,20 @@ for (const tier of ["entranced", "yielding", "drifting"]) {
 }
 now += 10 * 60_000;
 ask(undefined, 0.9);
-check("from Drifting she wakes", [session.isHypnotized(), toRei().some((m) => /up and out/.test(m.text))], [false, true]);
+check("from Drifting she wakes", [session.isHypnotized(), toIvy().some((m) => /up and out/.test(m.text))], [false, true]);
 
 // A new trance starts fresh: full odds again.
 session.forceTrance(HYP, 85);
 now += 1000;
 ask(undefined, 0.5);
-check("a new trance starts fresh: full odds", toRei()[0].found.found.length, 2);
+check("a new trance starts fresh: full odds", toIvy()[0].found.found.length, 2);
 session.safeword();
 
 // Through the spoken path too.
 hidden = [];
 session.forceTrance(HYP, 45);
 voice.handleSpokenLine(HYP, "Missy, what triggers do you have?");
-check("said aloud: answered at Entranced with the count", toRei().some((m) => /2 triggers are planted in Missy besides yours/.test(m.text)), true);
+check("said aloud: answered at Entranced with the count", toIvy().some((m) => /2 triggers are planted in Missy besides yours/.test(m.text)), true);
 session.safeword();
 
 // --- the setting ---

@@ -144,7 +144,7 @@ storage.forgetAllTriggers();
 // scope "everyone", so neither the installer's-session rule nor the scope would stop it — only the
 // re-read guard can. Failure: the other trigger fires (and freezes her) while this one is planted.
 storage.setTriggerScope("everyone");
-storage.saveTrigger({ phrase: "stone still", actions: ["movement-block"], installedBy: 777, installedByName: "Rei", installedAt: Date.now(), plantedDepth: 60, plantedChemical: false, reinforcedAt: Date.now(), firings: 0 });
+storage.saveTrigger({ phrase: "stone still", actions: ["movement-block"], installedBy: 777, installedByName: "Ivy", installedAt: Date.now(), plantedDepth: 60, plantedChemical: false, reinforcedAt: Date.now(), firings: 0 });
 under();
 say("Missy, your trigger word is new word, stone still, touch your breasts");
 check("recording the rest does not fire a trigger named in it", voice.isTriggerInEffect(find("stone still")), false);

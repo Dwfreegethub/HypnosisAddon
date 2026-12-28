@@ -7,7 +7,7 @@
 //     after that ONLY the name does ("dolls, kneel"). At the start of the line, or at the end after a
 //     comma ("kneel, dolls").
 //   - Naming: "you are my dolls", "you will answer to dolls" (to the group).
-//   - Joining: "Rei, you are one of my dolls now" / "you are one of the group now"; leaving: "…no longer
+//   - Joining: "Ivy, you are one of my dolls now" / "you are one of the group now"; leaving: "…no longer
 //     one of my dolls" / "…no longer in the group". Dismissing: "the group is dismissed".
 //   - The spoken start: a line OPENING with everyone / everybody / all of you that is an induction
 //     line ("look at me", "listen to my voice", "look into my eyes", "watch the spiral", …).

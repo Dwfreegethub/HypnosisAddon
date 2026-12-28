@@ -5,9 +5,9 @@
 // Failure looks like: an arousal-only trigger reported as holding her (forgettrigger refused, a
 // one-time one kept until a timer runs out, a "loosens on its own" line minutes later), a mixed one
 // losing its timer, or the help / popup not saying which is which.
-const HYP = 246108, REI = 999, ZED = 555, OTHER_HYP = 424242;
+const HYP = 246108, IVY = 999, ZED = 555, OTHER_HYP = 424242;
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: REI, Name: "Rei" }, { MemberNumber: OTHER_HYP, Name: "Vex" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: IVY, Name: "Ivy" }, { MemberNumber: OTHER_HYP, Name: "Vex" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};

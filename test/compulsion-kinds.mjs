@@ -9,7 +9,7 @@
 const HYP = 7, ZED = 9;
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, Appearance: [], ActivePose: [], ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Rei" }, { MemberNumber: ZED, Name: "Zed" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Ivy" }, { MemberNumber: ZED, Name: "Zed" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ServerPlayerIsInChatRoom = () => true;
@@ -194,8 +194,8 @@ check("the first drops her, so the second waits", [session.isHypnotized(), said]
 const E = (l) => { const c = voice.parseCondition(`Missy, ${l}`); return c && [c.fireOn, c.who, c.gesture, c.rest]; };
 check("emote: snap my fingers", E("whenever I snap my fingers, you will kneel"), ["emote", "i", "snap ~ fingers", "you will kneel"]);
 check("emote: anyone rings the bell", E("when anyone rings the bell, kneel"), ["emote", "anyone", "ring the bell", "kneel"]);
-check("emote: a single gesture", E("whenever Rei whistles, you will sit"), ["emote", "rei", "whistle", "you will sit"]);
-check("emote: arriving is still arriving", E("when Rei comes in, kneel")?.[0], "arrive");
+check("emote: a single gesture", E("whenever Ivy whistles, you will sit"), ["emote", "ivy", "whistle", "you will sit"]);
+check("emote: arriving is still arriving", E("when Ivy comes in, kneel")?.[0], "arrive");
 check("emote: a touch is still a touch", E("when anyone kisses your neck, kneel")?.[0], "act");
 check("emote: speaking is still speaking", E("when I speak, kneel")?.[0], "speak");
 check("emote: \"say the word\" is not a gesture", E("when I say the word, you will kneel"), null);

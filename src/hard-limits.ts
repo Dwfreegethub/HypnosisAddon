@@ -117,7 +117,7 @@ export function isHardLimited(id: string): boolean {
 	);
 }
 
-/** Is this BC activity (a command aimed at someone else, "kiss Rei") one of her limits? */
+/** Is this BC activity (a command aimed at someone else, "kiss Ivy") one of her limits? */
 export function isActivityLimited(activity: string): boolean {
 	return active().some((l) => l.activities?.includes(activity));
 }

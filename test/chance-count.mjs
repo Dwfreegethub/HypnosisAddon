@@ -11,9 +11,9 @@
 //   - "the third time you will also …" while a trigger is set up: still an action that joins in
 //   - talk: "sometimes I love it when you kiss me"
 //   - the safeword and forgetting it
-const HYP = 246108, REI = 999, ZED = 555;
+const HYP = 246108, IVY = 999, ZED = 555;
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: REI, Name: "Rei" }, { MemberNumber: ZED, Name: "Zed" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: IVY, Name: "Ivy" }, { MemberNumber: ZED, Name: "Zed" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -87,7 +87,7 @@ const reset = () => { session.safeword(); timers.clearAllTimers(); storage.forge
 const plant = (...lines) => { clock += 1000; session.forceTrance(HYP, 80); for (const l of lines) say(l); say("remember trigger"); return all().at(-1); };
 const awake = () => { session.wakeByHypnotist(HYP); drainPaced(); spoken = []; };
 const got = () => { const s = spoken.length; spoken = []; return s; };
-const kiss = (who = REI) => { voice.noteActivity(who, "Kiss", "ItemMouth"); drainPaced(); };
+const kiss = (who = IVY) => { voice.noteActivity(who, "Kiss", "ItemMouth"); drainPaced(); };
 const later = () => { clock += 16_000; };
 /** What each of n kisses, 16 s apart, sets off. */
 const kisses = (n) => Array.from({ length: n }, () => { later(); kiss(); return got(); });
@@ -119,7 +119,7 @@ awake();
 check("3, 6, 9", kisses(9), [0, 0, 1, 0, 0, 1, 0, 0, 1]);
 later(); kiss(); kiss(); kiss(); kiss();
 check("four quick kisses count as one", [got(), all()[0].nthCount], [0, 1]);
-voice.noteActivity(REI, "Spank", "ItemButt"); drainPaced();
+voice.noteActivity(IVY, "Spank", "ItemButt"); drainPaced();
 check("another act is not counted", all()[0].nthCount, 1);
 const back = structuredClone(all()[0]);
 compulsionKinds.cleanCompulsion(back);
@@ -172,7 +172,7 @@ check("sometimes at 9pm: one roll a day, day after day", [days, all().length], [
 reset();
 plant("every other time you kiss anyone, you will say 'Two.'");
 awake();
-const she = () => { later(); voice.noteOwnAct({ MemberNumber: REI, Name: "Rei" }, "Kiss", ["ItemMouth"]); drainPaced(); return got(); };
+const she = () => { later(); voice.noteOwnAct({ MemberNumber: IVY, Name: "Ivy" }, "Kiss", ["ItemMouth"]); drainPaced(); return got(); };
 check("every other time you kiss anyone", [she(), she(), she(), she()], [0, 1, 0, 1]);
 
 // --- inside a word ------------------------------------------------------------------------------------------

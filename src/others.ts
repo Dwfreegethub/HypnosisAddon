@@ -1,6 +1,6 @@
 // Open to others (v1.32.0; DW 2026-12-01). The hypnotist who has her under can let other people in
-// the room command her too: "Missy, you obey Rei too" names one, "Missy, you obey everyone in the
-// room" opens her to all. "Missy, Rei no longer commands you" shuts one out again, and "Missy, only I
+// the room command her too: "Missy, you obey Ivy too" names one, "Missy, you obey everyone in the
+// room" opens her to all. "Missy, Ivy no longer commands you" shuts one out again, and "Missy, only I
 // command you" closes it. It all ends with the trance.
 //
 // DW's answers:
@@ -115,7 +115,7 @@ export function parseOpenLine(content: string): OpenLine | null {
  * speaker, not someone else. */
 const NOT_A_NAME = /^(?:i|me|my|you|your|yourself|it|this|that)\b/;
 
-/** "missy you obey rei too" -> "you obey rei too". Her own names, said first, are the address. */
+/** "missy you obey ivy too" -> "you obey ivy too". Her own names, said first, are the address. */
 function withoutOwnName(text: string): string {
 	const own = playerOwnNames().map((n) => normalize(n)).filter(Boolean);
 	let t = text;
@@ -220,8 +220,8 @@ export function handleOpenLine(sender: number, content: string): boolean {
 }
 
 // --- Handing her over (v1.33.0; DW 2026-12-01, part 2) ----------------------------------------------
-// "Missy, I give you to Rei": Rei is offered her and must take her ("I take Missy") within
-// HAND_OFFER_MS. Until then nothing changes. Taken, Rei is her only hypnotist and whoever handed her
+// "Missy, I give you to Ivy": Ivy is offered her and must take her ("I take Missy") within
+// HAND_OFFER_MS. Until then nothing changes. Taken, Ivy is her only hypnotist and whoever handed her
 // over has no control left at all. The same setting as opening her to others covers it, and the same
 // people can never be handed her (blocked, blacklisted). Her depth and the trance carry over.
 export const HAND_OFFER_MS = 2 * 60_000;

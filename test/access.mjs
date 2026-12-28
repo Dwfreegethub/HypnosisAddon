@@ -10,11 +10,11 @@
 //   5. Her locks hold the list: Extreme, the session lock. Not herself.
 //   6. Blocking a keyholder asks whether to take their keys back; Accept does, Decline keeps them.
 //   7. /echs access sets and lists; a keyholder's snapshot carries the list, names and levels only.
-const HYP = 246108, REI = 999, VEX = 424242;
+const HYP = 246108, IVY = 999, VEX = 424242;
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 },
 	Appearance: [{ Asset: { Name: "Emoticon", Group: { Name: "Emoticon" } }, Property: { Effect: [] } }] };
 globalThis.Asset = [{ Name: "Emoticon", AllowEffect: [] }];
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: REI, Name: "Rei" }, { MemberNumber: VEX, Name: "Vex" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: IVY, Name: "Ivy" }, { MemberNumber: VEX, Name: "Vex" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -100,9 +100,9 @@ const fired = () => storage.listTriggers()[0]?.fireCount ?? storage.listTriggers
 
 // --- 1. the list -------------------------------------------------------------------------------------
 check("nobody listed: everyone is Normal", storage.accessLevelOf(HYP), "normal");
-check("set Toy", [storage.setAccessLevel(REI, "Rei", "toy"), storage.accessLevelOf(REI)], [true, "toy"]);
+check("set Toy", [storage.setAccessLevel(IVY, "Ivy", "toy"), storage.accessLevelOf(IVY)], [true, "toy"]);
 check("set Blocked", [storage.setAccessLevel(HYP, "GameBot", "blocked"), storage.accessLevelOf(HYP)], [true, "blocked"]);
-check("Normal takes them off the list", [storage.setAccessLevel(REI, "Rei", "normal"), storage.listAccess().map((e) => e.id)], [true, [HYP]]);
+check("Normal takes them off the list", [storage.setAccessLevel(IVY, "Ivy", "normal"), storage.listAccess().map((e) => e.id)], [true, [HYP]]);
 reset();
 
 // --- 2. Blocked: refused, and nothing they do reaches her -------------------------------------------
@@ -111,11 +111,11 @@ hidden = []; said = [];
 incoming(HYP, { type: "session-attempt", hypnotistName: "GameBot" });
 check("blocked induction: refused with the hypnosis-off words", hidden.find((m) => m.to === HYP && m.refusedReason)?.refusedReason, "They aren't open to hypnosis.");
 check("  she is told, and nothing started", [said.some((t) => /GameBot tried to hypnotize you\. You have them blocked/.test(t)), session.isHypnotized()], [true, false]);
-// Rei plants a word; GameBot saying it sets nothing off, Vex saying it does.
+// Ivy plants a word; GameBot saying it sets nothing off, Vex saying it does.
 access.changeAccess(HYP, "GameBot", "normal");
-plant(REI, "bluebell");
+plant(IVY, "bluebell");
 access.changeAccess(HYP, "GameBot", "blocked");
-check("set up: Rei's trigger is kept when GameBot is blocked", storage.listTriggers().map((t) => t.phrase), ["bluebell"]);
+check("set up: Ivy's trigger is kept when GameBot is blocked", storage.listTriggers().map((t) => t.phrase), ["bluebell"]);
 said = [];
 say("bluebell", HYP);
 check("blocked speaker: their trigger word fires nothing", [voice.isTriggerInEffect(storage.listTriggers()[0]), said.length], [false, 0]);
@@ -123,9 +123,9 @@ say("bluebell", VEX);
 check("  while someone else's still does", voice.isTriggerInEffect(storage.listTriggers()[0]), true);
 // A compulsion set off by an activity: not by a blocked person.
 reset();
-under(REI);
-say("Missy, whenever anyone kisses you, kneel", REI);
-say("Missy, remember trigger", REI);
+under(IVY);
+say("Missy, whenever anyone kisses you, kneel", IVY);
+say("Missy, remember trigger", IVY);
 session.safeword(); timers.clearAllTimers();
 check("set up: a kiss compulsion", storage.listTriggers().length, 1);
 access.changeAccess(VEX, "Vex", "blocked");
@@ -140,12 +140,12 @@ check("  someone else's kiss still does", voice.isTriggerInEffect(storage.listTr
 // --- 3. blocking mid-trance: ends it, and their triggers go ------------------------------------------
 reset();
 plant(HYP, "starlight");
-plant(REI, "moonbeam");
+plant(IVY, "moonbeam");
 under(HYP);
 check("set up: under GameBot, two triggers", [session.isSessionActiveWith(HYP), storage.listTriggers().length], [true, 2]);
 const told = access.changeAccess(HYP, "GameBot", "blocked");
 check("blocked mid-trance: the trance ends", session.isHypnotized(), false);
-check("  their trigger is forgotten, Rei's stays", storage.listTriggers().map((t) => t.phrase), ["moonbeam"]);
+check("  their trigger is forgotten, Ivy's stays", storage.listTriggers().map((t) => t.phrase), ["moonbeam"]);
 check("  and she is told both", told, "GameBot is now Blocked: they can never hypnotize you, command you, plant in you or set off anything planted in you. Your trance with them ended, and 1 trigger they planted is forgotten.");
 // One holding her right now lets go first.
 reset();
@@ -158,8 +158,8 @@ check("blocked: a holding trigger is released and forgotten", storage.listTrigge
 // --- 4. Toy ------------------------------------------------------------------------------------------
 reset();
 storage.setToyMode(false);
-access.changeAccess(REI, "Rei", "toy");
-check("Toy: toy mode for Rei with toy mode off", session.toyModeFor(REI), true);
+access.changeAccess(IVY, "Ivy", "toy");
+check("Toy: toy mode for Ivy with toy mode off", session.toyModeFor(IVY), true);
 check("  but not for anyone else", session.toyModeFor(VEX), false);
 storage.setToyMode(true);
 storage.setToyScope("everyone");
@@ -170,46 +170,46 @@ storage.setToyMode(false);
 // --- 5. her locks hold the list ----------------------------------------------------------------------
 reset();
 storage.startExtremeLock("trial");
-check("Extreme: the list can't change", [access.changeAccess(REI, "Rei", "blocked") !== "", storage.accessLevelOf(REI)], [true, "normal"]);
+check("Extreme: the list can't change", [access.changeAccess(IVY, "Ivy", "blocked") !== "", storage.accessLevelOf(IVY)], [true, "normal"]);
 storage.clearExtremeLock();
 storage.setFeature("lockedWhileHypnotized", true);
 under(HYP);
-check("session lock: refused while under", [/locked while a session/.test(access.changeAccess(REI, "Rei", "blocked")), storage.accessLevelOf(REI)], [true, "normal"]);
+check("session lock: refused while under", [/locked while a session/.test(access.changeAccess(IVY, "Ivy", "blocked")), storage.accessLevelOf(IVY)], [true, "normal"]);
 session.safeword();
 storage.setFeature("lockedWhileHypnotized", false);
 check("yourself: refused", access.changeAccess(1, "Missy", "blocked"), "That's you.");
 
 // --- 6. blocking a keyholder asks about their keys ---------------------------------------------------
 reset();
-storage.setKeyholder(REI, "Rei", "full");
-access.changeAccess(REI, "Rei", "blocked");
+storage.setKeyholder(IVY, "Ivy", "full");
+access.changeAccess(IVY, "Ivy", "blocked");
 check("blocking a keyholder: the popup asks", [!!askButton("Take their keys back"), !!askButton("Keep their keys")], [true, true]);
 askButton("Take their keys back")?.click();
 await settle();
-check("  Accept takes their keys back", storage.listKeyholders().some((k) => k.id === REI), false);
-check("  and she is told", said.some((t) => /Rei no longer holds your keys/.test(t)), true);
-access.changeAccess(REI, "Rei", "normal");
-storage.setKeyholder(REI, "Rei", "moderate");
-access.changeAccess(REI, "Rei", "blocked");
+check("  Accept takes their keys back", storage.listKeyholders().some((k) => k.id === IVY), false);
+check("  and she is told", said.some((t) => /Ivy no longer holds your keys/.test(t)), true);
+access.changeAccess(IVY, "Ivy", "normal");
+storage.setKeyholder(IVY, "Ivy", "moderate");
+access.changeAccess(IVY, "Ivy", "blocked");
 askButton("Keep their keys")?.click();
 await settle();
-check("  Decline keeps them", storage.listKeyholders().find((k) => k.id === REI)?.mode, "moderate");
+check("  Decline keeps them", storage.listKeyholders().find((k) => k.id === IVY)?.mode, "moderate");
 check("not a keyholder: nothing asked", access.offerKeysBack(VEX, "Vex"), "none");
-storage.removeKeyholder(REI);
+storage.removeKeyholder(IVY);
 
 // --- 7. the command, and what a keyholder sees -------------------------------------------------------
 reset();
-check("/echs access Rei toy", [/Rei is now Toy/.test(echs("Rei toy")), storage.accessLevelOf(REI)], [true, "toy"]);
+check("/echs access Ivy toy", [/Ivy is now Toy/.test(echs("Ivy toy")), storage.accessLevelOf(IVY)], [true, "toy"]);
 echs(`${VEX} blocked`);
 check("/echs access <number> blocked", storage.accessLevelOf(VEX), "blocked");
 const listed = echs("");
-check("/echs access lists both", [/Blocked: Vex \(#424242\)/.test(listed), /Toy: Rei \(#999\)/.test(listed)], [true, true]);
-check("a wrong level: usage", /Usage: \/echs access/.test(echs("Rei sometimes")), true);
+check("/echs access lists both", [/Blocked: Vex \(#424242\)/.test(listed), /Toy: Ivy \(#999\)/.test(listed)], [true, true]);
+check("a wrong level: usage", /Usage: \/echs access/.test(echs("Ivy sometimes")), true);
 storage.setKeyholder(HYP, "GameBot", "minimal");
 hidden = [];
 incoming(HYP, { type: "remote-request", feature: "settings", action: "read" });
 const snap = hidden.find((m) => m.to === HYP && m.settings)?.settings;
-check("a keyholder's snapshot carries the list, names and levels only", snap?.access, [{ name: "Rei", level: "toy" }, { name: "Vex", level: "blocked" }]);
+check("a keyholder's snapshot carries the list, names and levels only", snap?.access, [{ name: "Ivy", level: "toy" }, { name: "Vex", level: "blocked" }]);
 
 console.log(`access: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

@@ -18,7 +18,7 @@ export function describeConditionFor(c: TriggerCondition & { oneShot?: true }, i
 			(watchMember === installerId
 				? subject === "they" ? "you" : "the one who set it"
 				: watchName
-					? watchName.replace(/(^|\s)([a-z])/g, (_m: string, sp: string, ch: string) => sp + ch.toUpperCase()) // "rei" reads "Rei" (v1.16.9)
+					? watchName.replace(/(^|\s)([a-z])/g, (_m: string, sp: string, ch: string) => sp + ch.toUpperCase()) // "ivy" reads "Ivy" (v1.16.9)
 					: "someone");
 	const who = named(c.watchName, c.watchMember);
 	const toDoer = c.watchName !== "*" && c.watchMember === installerId && subject === "they";
@@ -140,8 +140,8 @@ function isOther(t: Trigger, member: number, other: number | undefined): boolean
 /** Why someone else's doing can't be the cue, or null. */
 function theirsRefusal(c: TriggerCondition): string | null {
 	if (c.fireOn !== "theirs") return null;
-	if (!c.watchName) return 'only "anyone" can be the one who does that to them ("whenever anyone gags Rei")';
-	if (c.watchName === "*") return 'it has to be about someone in particular, or a busy room sets it off all the time: a name, "I", or "your owner" ("whenever Rei kneels")';
+	if (!c.watchName) return 'only "anyone" can be the one who does that to them ("whenever anyone gags Ivy")';
+	if (c.watchName === "*") return 'it has to be about someone in particular, or a busy room sets it off all the time: a name, "I", or "your owner" ("whenever Ivy kneels")';
 	if ([Player?.Name, Player?.Nickname].map(nameKey).includes(c.watchName)) return 'say "you" for what they do themselves ("whenever you kneel")';
 	return null;
 }
@@ -188,7 +188,7 @@ export function doesInTheWay(c: TriggerCondition): Trigger | null {
 	const meets = (a: TriggerCondition | Trigger, b: Trigger) => doesOverlap(a, b) && sameWatch(a, b);
 	const same = listTriggers().filter((t) => t.fireOn === "does" && triggerCanFire(t) && !!t.sometimes === !!c.sometimes && meets(c, t));
 	if (!c.sometimes) return same[0] ?? null;
-	// Two that never go off together leave room: "kiss Rei" and "kiss Zed", for a "kiss anyone".
+	// Two that never go off together leave room: "kiss Ivy" and "kiss Zed", for a "kiss anyone".
 	return same.find((a, i) => same.slice(i + 1).some((b) => meets(a, b))) ?? null;
 }
 /** Why it can't be planted, for the hypnotist. Someone else's is not described to them. */
@@ -203,7 +203,7 @@ export function doesRefusal(c: TriggerCondition, installerId: number, numberOf: 
 		: `${rule}, and they already have one from someone else`;
 }
 
-/** A watched name as said ("rei", "i", "anyone") resolved against the room at planting. */
+/** A watched name as said ("ivy", "i", "anyone") resolved against the room at planting. */
 export function resolveWatch(said: string, installerId: number): { watchName: string; watchMember?: number } | null {
 	const word = nameKey(said);
 	if (!word) return null;

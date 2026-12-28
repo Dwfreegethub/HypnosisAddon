@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.109.1. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.109.2. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -1011,7 +1011,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         { key: "sucked", label: "sucks you", base: "suck you", verb: String.raw`(?:sucks?(?: on)?)`, activities: ["Suck"] },
         { key: "kick", label: "kicks you", base: "kick you", verb: String.raw`(?:kicks?)`, activities: ["Kick"] },
         // Penetration (v1.16.16, DW, from a player's suggestion). R134 ActivityDictionary: PenetrateSlow /
-        // PenetrateFast are "Rei slowly / roughly penetrates Missy's vagina / butt / mouth with her
+        // PenetrateFast are "Ivy slowly / roughly penetrates Missy's vagina / butt / mouth with her
         // ActivityAsset" (a strap-on, a dildo, a penis). No "rides you": the dictionary still has
         // ReversePenetratePussy/Ass text, but R134 defines no such activity (taken out in v1.16.17).
         { key: "fuck", label: "fucks you", base: "fuck you", verb: String.raw`(?:fucks?|penetrates?|screws?)`, activities: ["PenetrateSlow", "PenetrateFast"] },
@@ -3841,7 +3841,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           read: (text2) => clause(COND_ARRIVE, text2, (m) => ({ who: m[1] })),
           keep: () => ({}),
           says: (_c, { who }) => `when ${who} comes in`,
-          popup: [{ id: "arrive", label: "when \u2026 comes in, \u2026", phrase: "when ", finish: "who (a name, anyone, your owner), then comes in, then what they will do", sample: "when Rei comes in, you will kneel" }],
+          popup: [{ id: "arrive", label: "when \u2026 comes in, \u2026", phrase: "when ", finish: "who (a name, anyone, your owner), then comes in, then what they will do", sample: "when Ivy comes in, you will kneel" }],
           person: true
         }),
         kindOf({
@@ -4072,7 +4072,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           *read(text2) {
             for (const c of readTheirs(text2, COND_LEAD)) yield { ...c, every: EVERY_LEAD.test(text2.slice(c.index)) || void 0 };
           },
-          // "I love it when Rei kneels" is talk.
+          // "I love it when Ivy kneels" is talk.
           startsLine: true,
           keep: ({ seen: seen5, part }) => ({ seen: seen5, ...part ? { actPart: part } : {} }),
           says: (c, { who, toDoer, other }) => theirWords(c, who, toDoer, other ?? "anyone"),
@@ -4081,7 +4081,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
               id: "theirs",
               label: "whenever I kneel, \u2026 (or someone you name: a pose, undressing, an orgasm)",
               phrase: "whenever I kneel, ",
-              finish: 'what they will do. Change "I" to a name or "your owner" ("whenever Rei kneels"). It has to be someone in particular. At most once a minute',
+              finish: 'what they will do. Change "I" to a name or "your owner" ("whenever Ivy kneels"). It has to be someone in particular. At most once a minute',
               sample: "whenever I kneel, you will kneel",
               choices: THEIR_STATE_PICKS.map((w) => ({ label: `I ${w}`, phrase: `whenever I ${w}, ` }))
             },
@@ -4089,7 +4089,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
               id: "theirs-worn",
               label: "whenever I am gagged, \u2026 (or someone you name: tied up, collared, blindfolded\u2026)",
               phrase: "whenever I am gagged, ",
-              finish: 'what they will do. Change "I am" to someone: "whenever Rei is gagged"',
+              finish: 'what they will do. Change "I am" to someone: "whenever Ivy is gagged"',
               sample: "whenever I am gagged, you will kneel",
               choices: THEIR_WORN_PICKS.map((w) => ({ label: `I ${w}`, phrase: `whenever I ${w}, ` }))
             },
@@ -4097,7 +4097,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
               id: "theirs-does",
               label: "whenever I kiss anyone, \u2026 (or someone you name, and what they do)",
               phrase: "whenever I kiss anyone, ",
-              finish: 'what they will do. Any names: "whenever Rei kisses Zed", "whenever anyone spanks Rei". One of the two has to be someone in particular',
+              finish: 'what they will do. Any names: "whenever Ivy kisses Zed", "whenever anyone spanks Ivy". One of the two has to be someone in particular',
               sample: "whenever I kiss anyone, you will kneel",
               choices: THEIR_DEED_PICKS.map((w) => ({ label: `I ${w}`, phrase: `whenever I ${w}, ` }))
             }
@@ -4418,8 +4418,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
           setup: "standard"
         }),
         toggle({
-          // May a hypnotist make the subject act on SOMEONE ELSE in the room — "kiss Rei", "pinch
-          // Rei's nipples" (v0.84.0). Needs compelActivity as well. Its own consent because being
+          // May a hypnotist make the subject act on SOMEONE ELSE in the room — "kiss Ivy", "pinch
+          // Ivy's nipples" (v0.84.0). Needs compelActivity as well. Its own consent because being
           // made to act is not the same as being made to act on a stranger. Aiming at the hypnotist
           // ("kiss me") does NOT need this: they asked for it, and compelActivity already covers it
           // (DW, 2026-09-23). The TARGET's consent is BC's own — see handleTargetedActivityCommand.
@@ -4427,7 +4427,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           tab: "Permissions",
           heading: "Touch & arousal",
           label: "Made to Touch Others",
-          tip: 'Lets them aim those commands at someone else in the room ("kiss Rei"). Not needed for the hypnotist themselves.',
+          tip: 'Lets them aim those commands at someone else in the room ("kiss Ivy"). Not needed for the hypnotist themselves.',
           needs: "compelActivity",
           setup: "standard"
         }),
@@ -7453,7 +7453,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         // v1.16.5 (DW 2026-11-22): BC's own movements. Wiggle is BC's self-only "wiggle" on most of the
         // body (R134 Female3DCG TargetSelf); "wiggle your hips", "shake your breasts", "sway your hips".
         { activity: "Wiggle", order: [{ re: /\b(?:wiggle|wriggle|shake|sway|jiggle|bounce|shimmy)\b/, adjacent: true, selfOnly: true }] },
-        // A hand over the mouth: hers or someone else's. "hand gag Rei" needs no part; "cover" does.
+        // A hand over the mouth: hers or someone else's. "hand gag Ivy" needs no part; "cover" does.
         {
           activity: "HandGag",
           order: [
@@ -7503,7 +7503,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         },
         // A polite kiss: hands, feet, lips. "kiss my hand" stays an ordinary kiss.
         { activity: "PoliteKiss", order: [{ re: /\b(?:peck|politely kiss)\b/, parts: ["hand", "hands", "feet", "toes", "lips", "mouth"], defaultPart: "hand" }], say: "kiss", limit: "kiss" },
-        // v1.16.17 (DW, from a player's suggestion): "Missy, fuck me", "fuck Rei's ass", "fuck me hard".
+        // v1.16.17 (DW, from a player's suggestion): "Missy, fuck me", "fuck Ivy's ass", "fuck me hard".
         // BC's PenetrateSlow, swapped for PenetrateFast when the line says hard/rough/fast (see
         // matchTargetedActivityCommand). R134 Female3DCG: Needs-PenetrateItem (a strap-on or other worn
         // item that allows it), the target's zone naked and empty, mouth open; no UseHands, so a worn
@@ -9178,7 +9178,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.109.1", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.109.2", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -9233,7 +9233,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.109.1", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.109.2", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -13030,7 +13030,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     );
     if (named.length === 1) return askTrust(named[0].MemberNumber, displayNameOf(named[0]));
     if (!getFeatures().hypnoEnabled) return null;
-    return named.length > 1 ? "That names more than one person here, so your trust went to no one. Say it with one name." : 'To give your trust to a hypnotist, say their name with it: "I trust you, Eri", or whisper it to them.';
+    return named.length > 1 ? "That names more than one person here, so your trust went to no one. Say it with one name." : 'To give your trust to a hypnotist, say their name with it: "I trust you, Pia", or whisper it to them.';
   }
   function noteInductionLine(sender, content) {
     if (session.phase !== "InductionInProgress") return;
@@ -15723,7 +15723,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current5, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current5 = "1.109.1", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current5 = "1.109.2", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current5)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current5, lastSeen, freshInstall, dev);
@@ -16437,8 +16437,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function theirsRefusal(c) {
     if (c.fireOn !== "theirs") return null;
-    if (!c.watchName) return 'only "anyone" can be the one who does that to them ("whenever anyone gags Rei")';
-    if (c.watchName === "*") return 'it has to be about someone in particular, or a busy room sets it off all the time: a name, "I", or "your owner" ("whenever Rei kneels")';
+    if (!c.watchName) return 'only "anyone" can be the one who does that to them ("whenever anyone gags Ivy")';
+    if (c.watchName === "*") return 'it has to be about someone in particular, or a busy room sets it off all the time: a name, "I", or "your owner" ("whenever Ivy kneels")';
     if ([Player?.Name, Player?.Nickname].map(nameKey).includes(c.watchName)) return 'say "you" for what they do themselves ("whenever you kneel")';
     return null;
   }
@@ -19639,7 +19639,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         },
         // Touching others (v1.44.0, DW 2026-12-11): her own hands on anyone else, activities and items,
         // beside "you cannot touch yourself" and under the same permission. The hypnotist's commanded
-        // touches ("kiss Rei") still land, as they do through the self-touch block. See selftouch.ts.
+        // touches ("kiss Ivy") still land, as they do through the self-touch block. See selftouch.ts.
         {
           id: "touch-others-release",
           examples: ["you can touch others again", "you may touch anyone"],
@@ -21208,7 +21208,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return true;
     }
     if (!isHypnotized() || !isSessionActiveWith(sender)) return refuse2(sender, `${her} must be under you to agree to it.`);
-    if (parsed.kind === "share" && t.fireOn) return refuse2(sender, `only a word trigger can be shared. A compulsion can be given ("${her}, the compulsion belongs to Rei now").`);
+    if (parsed.kind === "share" && t.fireOn) return refuse2(sender, `only a word trigger can be shared. A compulsion can be given ("${her}, the compulsion belongs to Ivy now").`);
     const member = memberNamed(parsed.who);
     if (!member) return refuse2(sender, `I can't find just one person here called "${parsed.who}".`);
     const name2 = roomName(member);
@@ -21216,7 +21216,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!admissible(member)) return refuse2(sender, `${her} cannot hand it to ${name2}.`);
     if (parsed.kind === "share") {
       if (sharesTrigger(t, member)) return refuse2(sender, `${name2} can already use ${label}.`);
-      if ((t.sharedWith?.length ?? 0) >= MAX_SHARERS) return refuse2(sender, `${MAX_SHARERS} people already share ${label}. Take one back first ("${her}, Rei can no longer use ...").`);
+      if ((t.sharedWith?.length ?? 0) >= MAX_SHARERS) return refuse2(sender, `${MAX_SHARERS} people already share ${label}. Take one back first ("${her}, Ivy can no longer use ...").`);
     }
     const planter = roomName(sender);
     const giving = parsed.kind === "give";
@@ -24432,8 +24432,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "touch",
         "feel",
         "rub",
-        // v1.16.5: "Missy, hug Rei", "kick Rei", "grab Rei by the collar", "hand gag Rei", "cover
-        // Rei's mouth". The self-only movements are here too, to keep the check above simple.
+        // v1.16.5: "Missy, hug Ivy", "kick Ivy", "grab Ivy by the collar", "hand gag Ivy", "cover
+        // Ivy's mouth". The self-only movements are here too, to keep the check above simple.
         "cuddle",
         "hug",
         "snuggle",
@@ -24453,16 +24453,16 @@ One of mods you are using is using an old version of SDK. It will work for now b
         "jiggle",
         "bounce",
         "shimmy",
-        // v1.16.17: "Missy, fuck Rei".
+        // v1.16.17: "Missy, fuck Ivy".
         "fuck",
         "penetrate",
         "screw",
         "pound",
-        // v1.34.0: "trample Rei", "sit in Rei's lap", "rest your head against Rei's chest".
+        // v1.34.0: "trample Ivy", "sit in Ivy's lap", "rest your head against Ivy's chest".
         "trample",
         "in",
         "against",
-        // v1.65.0: "cup Rei's breasts"; and "strip Rei" is no order to strip herself.
+        // v1.65.0: "cup Ivy's breasts"; and "strip Ivy" is no order to strip herself.
         "cup",
         "strip",
         "undress"
@@ -25133,13 +25133,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
     lines4.push(body2(`"wiggle your hips" \xB7 "shake your breasts" \xB7 "nod" \xB7 "struggle"   (Made to Act)`));
     lines4.push(dim(`   wiggle, shake, sway, jiggle, bounce + your <part>. "struggle" only while tied.`));
     lines4.push(dim(`   Gagged: "moan" \xB7 "whimper" \xB7 "groan" \xB7 "giggle" \xB7 "growl" \xB7 "mumble".`));
-    lines4.push(body2(`"kiss Rei" \xB7 "kiss Rei's nipples" \xB7 "kiss me" \xB7 "pinch my nipples"`));
+    lines4.push(body2(`"kiss Ivy" \xB7 "kiss Ivy's nipples" \xB7 "kiss me" \xB7 "pinch my nipples"`));
     lines4.push(dim("   (Made to Act, + Made to Touch Others for anyone but you) \u2014 the same verbs"));
     lines4.push(dim("   aimed at someone. Exact name or nickname. Kiss, spank, pet need no part."));
-    lines4.push(dim(`   Also "hug Rei" \xB7 "nuzzle me" \xB7 "kick Rei" \xB7 "grab Rei by the collar" \xB7`));
-    lines4.push(dim(`   "cover my mouth" \xB7 "hand gag Rei" \xB7 "peck my hand".`));
-    lines4.push(dim(`   On someone kneeling: "step on Rei" \xB7 "sit on my lap" \xB7 "rest your head on my lap".`));
-    lines4.push(dim(`   "fuck me" \xB7 "fuck Rei's ass" \xB7 "fuck me hard" (fast) \u2014 her strap-on, a dildo`));
+    lines4.push(dim(`   Also "hug Ivy" \xB7 "nuzzle me" \xB7 "kick Ivy" \xB7 "grab Ivy by the collar" \xB7`));
+    lines4.push(dim(`   "cover my mouth" \xB7 "hand gag Ivy" \xB7 "peck my hand".`));
+    lines4.push(dim(`   On someone kneeling: "step on Ivy" \xB7 "sit on my lap" \xB7 "rest your head on my lap".`));
+    lines4.push(dim(`   "fuck me" \xB7 "fuck Ivy's ass" \xB7 "fuck me hard" (fast) \u2014 her strap-on, a dildo`));
     lines4.push(dim(`   in hand or a dildo gag; pick with "with your dildo" / "strap-on" / "gag".`));
     lines4.push(dim(`   On yours: "suck my strap-on" / "suck my cock".`));
     lines4.push(body2(`"you feel a hand on your thigh" \xB7 "you feel lips on your neck"`));
@@ -25266,10 +25266,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body2('"the trigger velvet is mine now". Never certain; a miss may set it off.'),
       gap(),
       head("Letting others command her"),
-      body2('"Missy, you obey Rei too", or "you obey everyone in the room": they can'),
+      body2('"Missy, you obey Ivy too", or "you obey everyone in the room": they can'),
       body2("give her suggestions too, never plant, deepen or wake her. Their"),
       body2("commands wait their turn, a few seconds apart; yours go first."),
-      body2('"Missy, Rei no longer commands you" or "only I command you" ends it,'),
+      body2('"Missy, Ivy no longer commands you" or "only I command you" ends it,'),
       body2("and so does the trance ending. Her setting decides; No by default."),
       body2('"Missy, I give you to Ella" offers her; "I take Missy" from Ella within'),
       body2('2 minutes makes Ella her only hypnotist. "I keep you" takes it back.'),
@@ -25287,8 +25287,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("you open it. Lasting effects need Deep by default."),
       gap(),
       head("Giving your trust"),
-      body2('Say "I trust you, Eri", or whisper "I trust you" to them, and click'),
-      body2("Yes. If Eri reaches for you within 5 minutes, it goes ahead"),
+      body2('Say "I trust you, Pia", or whisper "I trust you" to them, and click'),
+      body2("Yes. If Pia reaches for you within 5 minutes, it goes ahead"),
       body2("as Agree, and your trust in them counts as at least 65 for that one"),
       body2("induction and the trance it leads to. Then it is spent."),
       dim("It doesn't let them use lasting effects. /echs trust <name> does the"),
@@ -25362,7 +25362,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body2(`"Missy, every 20 minutes, you will kneel"   "every few minutes" \xB7 "every so often"`),
       dim("Again and again until removed; never under 2 minutes. It waits while she is"),
       dim("under, and time she was away is skipped, not made up."),
-      body2(`"Missy, when Rei comes in, ..."   "Missy, when I speak, ..."`),
+      body2(`"Missy, when Ivy comes in, ..."   "Missy, when I speak, ..."`),
       body2(`"Missy, when your owner comes in, ..."   "when anyone leaves, ..."`),
       dim(`"Your owner" / "your lover" work in place of a name anywhere, "until" too.`),
       dim("A dropped connection counts as leaving; a kick or ban doesn't."),
@@ -25373,12 +25373,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       body2(`"Missy, whenever you enter a room, ..."   "when you enter the Dungeon, ..."`),
       body2(`"Missy, whenever you orgasm, ..."   "Missy, whenever you say no, ..."`),
       dim("A real orgasm only. Their own words in chat or a whisper, never OOC."),
-      body2(`"Missy, whenever Rei kneels, ..."   "... Rei is gagged, ..."   "... anyone spanks Rei, ..."`),
+      body2(`"Missy, whenever Ivy kneels, ..."   "... Ivy is gagged, ..."   "... anyone spanks Ivy, ..."`),
       dim("   Someone else's doing: it has to be about someone you name (or I, your owner)."),
       body2(`"Missy, whenever you struggle, ..."   "... thrash, ..."   "... try to escape, ..."`),
       dim("Any way they struggle: the activities, the mini-game, lock picking, in the chat"),
       dim("room. About every 30 seconds while they keep at it."),
-      body2(`"Missy, whenever you kiss anyone, ..."   "... kiss Rei's neck, ..."   "... hug me, ..."`),
+      body2(`"Missy, whenever you kiss anyone, ..."   "... kiss Ivy's neck, ..."   "... hug me, ..."`),
       body2(`"Missy, whenever you touch yourself, ..."   "... spank yourself, ..."`),
       dim('Something they do with an activity, to someone or to themselves; "anyone" is'),
       dim("never themselves. What ECHS makes them do never counts."),
@@ -25396,11 +25396,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("plugged, toy running, a collar. Whoever puts it on, her too."),
       body2(`"Missy, whenever you wear anything tagged pet, ..."   "...the leather collar, ..."`),
       dim("Tagged: a crafted item with [echs:pet] in its name or description."),
-      body2(`"Missy, when anyone kisses you, ..."   "when Rei spanks you, ..."`),
+      body2(`"Missy, when anyone kisses you, ..."   "when Ivy spanks you, ..."`),
       dim("Or touches, hugs, pets, slaps, tickles, pinches, gropes, licks, bites,"),
       dim("kicks you, pulls your hair, fucks you, sucks you, sucks your strap-on or cock,"),
       dim("or does anything to you (any activity)."),
-      body2(`"Missy, whenever anyone gags you, ..."   "when Rei ties your arms, ..."`),
+      body2(`"Missy, whenever anyone gags you, ..."   "when Ivy ties your arms, ..."`),
       dim("Or blindfolds, collars, ties your legs, ties you up (any restraint), locks"),
       dim("you in chastity, plugs you, puts a vibrator in you, or locks something on you:"),
       dim(`items put on through the game's item menu. Add "this trigger holds while you`),
@@ -25457,10 +25457,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
       dim("Numbered as /echs planted and the popup list yours."),
       dim("Only the one who planted it; no trance needed. One holding them lets go first."),
       dim("Refused while they are under an Extreme lock: triggers can only be added then."),
-      body2(`"Missy, Rei can use sleepy time too": Rei can set it off and release it.`),
-      body2(`"Missy, sleepy time belongs to Rei now": it is Rei's (a compulsion too).`),
-      dim("She says yes or no on her screen first. She must be under you, Rei in the"),
-      dim(`room; up to 3 share one. "Missy, Rei can no longer use sleepy time" or`),
+      body2(`"Missy, Ivy can use sleepy time too": Ivy can set it off and release it.`),
+      body2(`"Missy, sleepy time belongs to Ivy now": it is Ivy's (a compulsion too).`),
+      dim("She says yes or no on her screen first. She must be under you, Ivy in the"),
+      dim(`room; up to 3 share one. "Missy, Ivy can no longer use sleepy time" or`),
       dim(`"Missy, only I can use sleepy time" takes a share back, no yes needed.`),
       body2(`"Missy, your release word is pineapple" (while she is under you):`),
       dim("anyone who says it later wakes her from your trance and lets go of what your"),
@@ -27994,7 +27994,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.109.1"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.109.2"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -28067,7 +28067,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.109.1"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.109.2"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -33511,7 +33511,7 @@ ${setAsText(set)}`;
         // v1.19.2 (DW): carrying a suggestion past waking was typed-only until now.
         // Orders that end on their own (v1.68.0): "for" or "until" after any order.
         { cat: "trance", item: { id: "x-for", label: "kneel for 10 minutes (after any order: it ends when the time is up)", phrase: "kneel for 10 minutes", release: false, permission: "", alternates: ["you cannot speak for 5 minutes", "kneel for 10 minutes or until I say free"] } },
-        { cat: "trance", item: { id: "x-until", label: "kneel until I snap my fingers (after any order: it ends on the cue)", phrase: "kneel until I snap my fingers", release: false, permission: "", alternates: ["kneel until I say free", "you cannot speak until you orgasm", "kneel until anyone comes in", "kneel until I kiss your neck", "kneel until you strip", "kneel until Rei snaps their fingers"] } },
+        { cat: "trance", item: { id: "x-until", label: "kneel until I snap my fingers (after any order: it ends on the cue)", phrase: "kneel until I snap my fingers", release: false, permission: "", alternates: ["kneel until I say free", "you cannot speak until you orgasm", "kneel until anyone comes in", "kneel until I kiss your neck", "kneel until you strip", "kneel until Ivy snaps their fingers"] } },
         { cat: "trance", item: { id: "x-carry", label: "that will stay with you (the last suggestion lasts after they wake)", phrase: "that will stay with you", release: false, permission: "", alternates: ["you will keep that"] } },
         { cat: "trance", item: { id: "x-carry-all", label: "all of this will stay with you (everything from this trance)", phrase: "all of this will stay with you", release: false, permission: "", alternates: ["you will keep everything", "everything I told you stays"] } },
         { cat: "trance", item: { id: "x-carry-none", label: "nothing stays with you (take back what was going to stay)", phrase: "nothing stays with you", release: true, permission: "", alternates: ["that will not stay with you", "forget what I told you"] } },
@@ -34037,7 +34037,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.109.1"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.109.2"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -35668,7 +35668,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.109.1"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.109.2"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -35697,7 +35697,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.109.1"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.109.2"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -35860,14 +35860,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.109.1"})`);
+      info(`script loaded (v${"1.109.2"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.109.1",
+          version: "1.109.2",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // No other script may take ECHS's place under its name (v1.106.0). A second copy of ECHS itself never gets
@@ -36123,10 +36123,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.109.1"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.109.2"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.109.1";
+    page2.__ECHS_LOADED__ = "1.109.2";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

@@ -15,8 +15,8 @@ const check = (name, got, want) => {
 };
 const KEY = "HypnosisAddon", BACKUP = "HypnosisAddon_Backup_1";
 const DAY = 86_400_000;
-const rei = (more = {}) => ({ memberId: 7, memberName: "Rei", interactions: 100, lastUpdated: Date.now(), ...more });
-const save = (more = {}) => ({ version: "0.4.0", experience: 40, trust: [rei()], features: { hypnoEnabled: true }, ...more });
+const ivy = (more = {}) => ({ memberId: 7, memberName: "Ivy", interactions: 100, lastUpdated: Date.now(), ...more });
+const save = (more = {}) => ({ version: "0.4.0", experience: 40, trust: [ivy()], features: { hypnoEnabled: true }, ...more });
 let full = false, syncs = 0, n = 0;
 globalThis.setTimeout = () => 0;
 globalThis.ServerPlayerExtensionSettingsSync = () => syncs++;
@@ -60,7 +60,7 @@ s = await load({ account: enc(save()), backup: enc(save({ trust: [] })) });
 check("a good account copy wins over the backup", [people(s), s.takeLoadProblem()], [1, ""]);
 
 // --- one bad entry -----------------------------------------------------------------------------------------
-const messy = save({ trust: [null, 5, { memberName: "no number" }, rei()], triggers: [null] });
+const messy = save({ trust: [null, 5, { memberName: "no number" }, ivy()], triggers: [null] });
 s = await load({ account: enc(messy) });
 check("a bad entry goes, the rest stays", [s.getFeatures().hypnoEnabled, people(s), s.listTriggers().length], [true, 1, 0]);
 check("  the same by import", [s.importSettings(enc(messy)).ok, people(s)], [true, 1]);
@@ -76,13 +76,13 @@ s.flushAccountSync();
 check("no room for the backup: the account still gets the change", [syncs, dec(Player.ExtensionSettings[KEY]).features.postureControl], [1, true]);
 
 // --- trust fading after time away ---------------------------------------------------------------------------
-const away = save({ decayRate: "typical", trust: [rei({ lastUpdated: Date.now() - 30 * DAY })] });
+const away = save({ decayRate: "typical", trust: [ivy({ lastUpdated: Date.now() - 30 * DAY })] });
 s = await load({ account: enc(away) });
-s.addInteractions(7, "Rei", 1);
+s.addInteractions(7, "Ivy", 1);
 // Failure: 101, the month forgotten because they spoke before anything looked.
 check("a month away is charged before their first line counts", Math.round(s.getTrust(7).interactions), 41);
 s = await load({ account: enc({ ...away, decayRate: "never" }) });
-s.addInteractions(7, "Rei", 1);
+s.addInteractions(7, "Ivy", 1);
 check("  and not at all when fading is off", s.getTrust(7).interactions, 101);
 
 console.log(`saved-copies: ${pass}/${pass + fail} passed`);

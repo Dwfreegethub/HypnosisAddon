@@ -516,7 +516,7 @@ function runVagueTouch(sender: number): boolean {
 }
 
 // --- Commanded activities on OTHERS (v0.84.0) ---------------------------------------------
-// "Missy, kiss Rei" · "Missy, pinch Rei's nipples" · "Missy, kiss me". The same verbs as the
+// "Missy, kiss Ivy" · "Missy, pinch Ivy's nipples" · "Missy, kiss me". The same verbs as the
 // self grammar, aimed at somebody in the room. DW's calls, 2026-09-23:
 //   - Names are EXACT: a room member's Name or Nickname, whole. No prefix, no fuzzy. A near
 //     miss here would perform an intimate act on someone who was never named.
@@ -540,7 +540,7 @@ export interface TargetedActivityCommand {
 	target: string;
 	/** The spoken part word, or null when none was named. */
 	word: string | null;
-	/** A part was named but is not one we know ("Rei's cheek"). Refused rather than read as no
+	/** A part was named but is not one we know ("Ivy's cheek"). Refused rather than read as no
 	 * part at all, which would have sent the default — a kiss on the lips — somewhere else. */
 	unknownPart?: string;
 	/** What to penetrate with, when the line says (v1.16.23): "with your dildo". */
@@ -587,7 +587,7 @@ function itemIsTool(item: any, tool?: PenetrateTool): boolean {
 
 /** Parse "<verb> <Name>[’s <part>]", "<verb> <Name> on the <part>", "<verb> me [on my <part>]"
  * and "<verb> my <part>". `roster` is every name that may be aimed at — this is pure, so the
- * grammar is testable without a room. Longest name first, so "Rei Chan" is not read as "Rei". */
+ * grammar is testable without a room. Longest name first, so "Ivy Chan" is not read as "Ivy". */
 export function matchTargetedActivityCommand(content: string, roster: string[]): TargetedActivityCommand | null {
 	const raw = matchTargetedRaw(content, roster);
 	if (!raw) return null;
@@ -611,7 +611,7 @@ function matchTargetedRaw(content: string, roster: string[]): TargetedActivityCo
 		if (v.selfOnly) continue;
 		const part = `(${verbParts(v).join("|")})`;
 		const hit = (rest: string, lead: string): { word: string | null; unknownPart?: string } | null => {
-			// normalize() turns "Rei's" into "rei s", so the possessive is a bare "s" token.
+			// normalize() turns "Ivy's" into "ivy s", so the possessive is a bare "s" token.
 			const m =
 				new RegExp(`^${lead}(?: s)? ${part}\\b`).exec(rest) ??
 				new RegExp(`^${lead} (?:on|by|in) (?:the|her|his|their|my) ${part}\\b`).exec(rest);

@@ -5,12 +5,12 @@
 // has a name; a group line planting a trigger or a delay chain; "you are my dolls" landing as a
 // command; dismissing waking anyone; an ordinary "listen to my voice, everyone" starting a call;
 // each member's refusal printed on its own line.
-const ME = 1, KAY = 200, MOE = 300, REI = 400;
-const kay = { MemberNumber: KAY, Name: "Kay" }, moe = { MemberNumber: MOE, Name: "Moe" }, rei = { MemberNumber: REI, Name: "Rei" };
+const ME = 1, KAY = 200, MOE = 300, IVY = 400;
+const kay = { MemberNumber: KAY, Name: "Kay" }, moe = { MemberNumber: MOE, Name: "Moe" }, ivy = { MemberNumber: IVY, Name: "Ivy" };
 globalThis.Player = { MemberNumber: ME, Name: "Missy", ExtensionSettings: {}, IsPlayer: () => true, ArousalSettings: { Active: "Hybrid", Progress: 0 },
 	Appearance: [{ Asset: { Name: "Emoticon", Group: { Name: "Emoticon" } }, Property: { Effect: [] } }] };
 globalThis.Asset = [{ Name: "Emoticon", AllowEffect: [] }];
-globalThis.ChatRoomCharacter = [Player, kay, moe, rei];
+globalThis.ChatRoomCharacter = [Player, kay, moe, ivy];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -90,17 +90,17 @@ check("  and told", local.some((l) => /dismissed/.test(l)), true);
 session.safeword();
 
 // --- The hypnotist's side ----------------------------------------------------------------
-for (const id of [KAY, MOE, REI]) badge.notePeer(id, { version: "1.53.0", hypnoEnabled: true });
+for (const id of [KAY, MOE, IVY]) badge.notePeer(id, { version: "1.53.0", hypnoEnabled: true });
 const under = (id) => deliver(id, { type: "session-update", phase: "Hypnotized", attempts: 1, maxAttempts: 3 });
 group.resetGroupForTests();
 hidden = []; local = [];
 group.noteOwnGroupLine("Listen to my voice, everyone.");
 check("an ordinary line starts nothing", sent("group-call"), []);
 group.noteOwnGroupLine("Everyone, listen to my voice.");
-check("the spoken start calls everyone", sent("group-call").map((h) => h.to), [KAY, MOE, REI]);
+check("the spoken start calls everyone", sent("group-call").map((h) => h.to), [KAY, MOE, IVY]);
 deliver(KAY, { type: "group-answer", outcome: "under" });
 deliver(MOE, { type: "group-answer", outcome: "under" });
-deliver(REI, { type: "group-answer", outcome: "resisted" });
+deliver(IVY, { type: "group-answer", outcome: "resisted" });
 under(KAY);
 under(MOE);
 check("the group", group.groupMembers(), [KAY, MOE]);
@@ -109,21 +109,21 @@ group.noteOwnGroupLine("Everyone, you are my dolls now.");
 check("naming it tells the group", sent("group-name"), [{ to: KAY, name: "dolls" }, { to: MOE, name: "dolls" }]);
 check("  and the hypnotist", [group.currentGroupName(), local.some((l) => /answers to "dolls"/.test(l))], ["dolls", true]);
 
-// Rei is put under one-on-one, then added.
-under(REI);
+// Ivy is put under one-on-one, then added.
+under(IVY);
 hidden = []; local = [];
-group.noteOwnGroupLine("Rei, you are one of my dolls now.");
-check("Rei is added", [sent("group-join"), group.groupMembers()], [[{ to: REI, name: "dolls" }], [KAY, MOE, REI]]);
+group.noteOwnGroupLine("Ivy, you are one of my dolls now.");
+check("Ivy is added", [sent("group-join"), group.groupMembers()], [[{ to: IVY, name: "dolls" }], [KAY, MOE, IVY]]);
 hidden = [];
-group.noteOwnGroupLine("Rei, you are no longer one of my dolls.");
-check("and removed, still under", [sent("group-leave"), group.groupMembers()], [[{ to: REI }], [KAY, MOE]]);
+group.noteOwnGroupLine("Ivy, you are no longer one of my dolls.");
+check("and removed, still under", [sent("group-leave"), group.groupMembers()], [[{ to: IVY }], [KAY, MOE]]);
 
 // Replies gathered into one line.
 local = []; timers = [];
 group.noteOwnGroupLine("Dolls, cum for me.");
 deliver(KAY, { type: "trigger-status", text: "[command] Not deep enough for that." });
 deliver(MOE, { type: "trigger-status", text: "[command] They won't do that." });
-deliver(REI, { type: "trigger-status", text: "[command] Rei's own reply." });
+deliver(IVY, { type: "trigger-status", text: "[command] Ivy's own reply." });
 check("a non-member's reply shows on its own", local.length, 1);
 group.flushNotes();
 check("the group's replies: one more line", local.length, 2);

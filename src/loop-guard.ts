@@ -1,10 +1,10 @@
-// No endless loops between two people's compulsions (v1.102.0; DW 2026-12-24: "If Missy reacts to Rei and Rei
+// No endless loops between two people's compulsions (v1.102.0; DW 2026-12-24: "If Missy reacts to Ivy and Ivy
 // reacts to Missy that could cause an infinite loop").
 //
 // THE CHAIN. When a trigger or compulsion acts on her, her ECHS first tells the room, on the hidden channel, who has
-// already reacted to get here: [Rei, Missy]. For the next few seconds, what she does carries that list. Whoever it
+// already reacted to get here: [Ivy, Missy]. For the next few seconds, what she does carries that list. Whoever it
 // sets off adds themselves; nobody goes off when they are on it already. So a chain passes each person once at the
-// most and always ends, however many people are in it, while a domino (Rei, then Missy, then Zed) still runs.
+// most and always ends, however many people are in it, while a domino (Ivy, then Missy, then Zed) still runs.
 // Something done by hand carries no list, so it starts a fresh one.
 //
 // THE COUNT, for what sends no list (an older ECHS, another add-on's automatic replies): a compulsion that keeps

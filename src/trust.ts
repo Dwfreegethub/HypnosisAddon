@@ -177,7 +177,7 @@ export function trustNameFor(memberId: number): string {
 }
 
 /** How a trust entry is shown (v0.98.0, job.md): the name they go by now if they are in the room,
- * else the one stored when trust last moved, with the member number after it — "Rei (#123456)". */
+ * else the one stored when trust last moved, with the member number after it — "Ivy (#123456)". */
 export function trustEntryLabel(t: { memberId: number; memberName?: string }): string {
 	const name = trustNameFor(t.memberId) || t.memberName || "";
 	return name && !/^#\d+$/.test(name) ? `${name} (#${t.memberId})` : `#${t.memberId}`;

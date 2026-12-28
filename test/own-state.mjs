@@ -6,7 +6,7 @@
 const HYP = 7, ZED = 9;
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, Appearance: [], ActivePose: [], ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Rei" }, { MemberNumber: ZED, Name: "Zed" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Ivy" }, { MemberNumber: ZED, Name: "Zed" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ServerPlayerIsInChatRoom = () => true;
@@ -41,7 +41,7 @@ check("when you come online", P("when you come online, kneel")?.[1], "login");
 check("when you come back to the keyboard", P("when you come back to the keyboard, kneel")?.[1], "away");
 check("when you return to your computer", P("when you return to your computer, kneel")?.[1], "away");
 check("when you are no longer afk", P("when you are no longer afk, kneel")?.[1], "away");
-check("when Rei comes back is still an arrival", voice.parseCondition("Missy, when Rei comes back, kneel")?.fireOn, "arrive");
+check("when Ivy comes back is still an arrival", voice.parseCondition("Missy, when Ivy comes back, kneel")?.fireOn, "arrive");
 
 const plant = (line) => {
 	storage.forgetAllTriggers();

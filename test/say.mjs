@@ -70,7 +70,7 @@ for (const line of [
 	"Missy, you will not say a word",
 	"Missy, you will answer my questions",
 	"Missy, you cannot speak",
-	"Missy, say hello to Rei",
+	"Missy, say hello to Ivy",
 ]) check(`not words to say: "${line}"`, s(line), null);
 const p = (t) => voice.parseTriggerControl(t);
 check("control: a say line", p("Missy, you will say 'I obey' twice"), { kind: "say", text: "I obey", times: 2 });

@@ -740,7 +740,7 @@ const asksBefore = asks();
 // The answer as remote.ts's state-response handler passes it on (remote.ts is not installed here).
 (await import("./harness-bundle.mjs")).planted.receivePlanted(B, "Bea", [
 	{ word: "sleepy time", when: "", does: ["kneel"], strength: "full strength", once: false, holding: false },
-	{ word: "", when: "when Rei comes in", does: ["kneel"], strength: "full strength", once: true, holding: false },
+	{ word: "", when: "when Ivy comes in", does: ["kneel"], strength: "full strength", once: true, holding: false },
 ]);
 popup.popupTick();
 check("planted group for Bea", byText("+  What you planted in Bea").length === 1, "a What you planted in Bea group");
@@ -749,7 +749,7 @@ check("asked once, not per redraw", asks() - asksBefore <= 1, `at most one ask o
 popup.setPopupTab("people"); popup.setPopupTab("triggers"); popup.popupTick();
 check("not asked again within 30s", asks() - asksBefore <= 1, `still at most one ask after reopening, got ${asks() - asksBefore}`);
 const chipIn = (label) => findAll(win(), (n) => n.className.startsWith("echs-pop-chip") && n.textContent === label);
-check("a row per planted trigger", findAll(win(), (n) => n.className === "echs-pop-person" && n.textContent === '"sleepy time"').length === 1 && findAll(win(), (n) => n.className === "echs-pop-person" && n.textContent === "Compulsion 1: when Rei comes in").length === 1, "rows for sleepy time and the compulsion");
+check("a row per planted trigger", findAll(win(), (n) => n.className === "echs-pop-person" && n.textContent === '"sleepy time"').length === 1 && findAll(win(), (n) => n.className === "echs-pop-person" && n.textContent === "Compulsion 1: when Ivy comes in").length === 1, "rows for sleepy time and the compulsion");
 // v1.16.10: the compulsion row has release / remove too (no "say it": it has no word). v1.19.6: by its number.
 check("chips on both rows, say it only on the word", chipIn("release").length === 2 && chipIn("forget").length === 2 && chipIn("say it").length === 1, `release / forget twice, say it once, got ${chipIn("release").length} / ${chipIn("say it").length}`);
 chipIn("release")[1].click();

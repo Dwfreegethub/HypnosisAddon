@@ -21,7 +21,7 @@ const walk = (n, id) => { if (n.id === id) return n; for (const c of n.children)
 globalThis.document = { body, createElement: makeEl, getElementById: (id) => (id === "TextAreaChatLog" ? {} : walk(body, id)) };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.Player = { MemberNumber: ME, Name: "Missy", ExtensionSettings: {}, Appearance: [], ActivePose: [], ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Rei" }, { MemberNumber: ZED, Name: "Zed" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Ivy" }, { MemberNumber: ZED, Name: "Zed" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ServerPlayerIsInChatRoom = () => true;
@@ -103,7 +103,7 @@ await settle();
 check("  Wake up wakes her", session.isHypnotized(), false);
 
 // With the safeword off, the boop still works.
-storage.setSafewordOff?.(HYP, "Rei");
+storage.setSafewordOff?.(HYP, "Ivy");
 session.forceTrance(HYP, 85);
 storage.setChoice("boopWake", "wake");
 voice.noteActivity(ZED, "Pet", "ItemNose");

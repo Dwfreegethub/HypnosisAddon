@@ -79,10 +79,10 @@ export function parseSayClause(raw: string): { text: string; times: number } | n
 }
 
 // Delayed compulsions (trigger overhaul Build 6): a start line that names a CONDITION instead of a
-// word. "Missy, five minutes after you wake, you will kneel" · "when Rei comes in, you will kneel"
+// word. "Missy, five minutes after you wake, you will kneel" · "when Ivy comes in, you will kneel"
 // · "when I speak, you will say 'yes'". Matched on the digit-keeping normalisation the options use,
 // since "5 minutes" must survive. Checked before TRIGGER_START, whose "when you hear (.+)" would
-// otherwise read "when you hear Rei's voice" as a trigger word.
+// otherwise read "when you hear Ivy's voice" as a trigger word.
 // Each kind and its wording is an entry in compulsion-kinds.ts.
 
 /** Does this line plant a compulsion that a person sets off? */

@@ -5,11 +5,11 @@
 //
 // Every verb she can be told to do goes through orderIndex: a touch on herself or someone else
 // (voice-activities.ts), and undressing (voice-suggestions.ts, `order: true`). It answers three things:
-//   - who does it: "I", "my hands", "let me", "Rei will" are not her;
+//   - who does it: "I", "my hands", "let me", "Ivy will" are not her;
 //   - is it "don't": "do not strip", but not "and don't stop";
 //   - is it only felt: "you feel nails scratch your back", "feel your arms getting heavy".
 //
-// Text in, answer out. It reads the room's names, to know "let Rei spank you".
+// Text in, answer out. It reads the room's names, to know "let Ivy spank you".
 
 import { normalize, playerOwnNames, withoutQuestions } from "./voice-common";
 import { escapeRegExp } from "./names";
@@ -45,7 +45,7 @@ const AUX = String.raw`(?: (?:m|ll|d|ve|am|is|are|will|would|can|could|may|might
 /** What of the speaker's can touch her: "my fingers stroke your hair". Not "my pet, touch your hair". */
 const MY = "my (?:own )?(?:hands?|fingers?|fingertips?|palms?|lips|mouth|tongue|teeth|nails|voice|words|breath|cock|dick|strap ?on|foot|feet)";
 
-/** Someone else's: "Rei's hands", "her fingers", "someone's lips". */
+/** Someone else's: "Ivy's hands", "her fingers", "someone's lips". */
 const PART_THAT_TOUCHES = "(?:hands?|fingers?|fingertips?|palms?|lips|mouth|tongue|teeth|nails|cock|dick|foot|feet)";
 /** "Hands stroke your hair", "soft fingers rub your thighs": nobody's named, so not hers. */
 const NOBODYS = new RegExp(String.raw`^(?:(?:soft|warm|cold|gentle|strong|unseen|invisible|strange|unknown|many) )*${PART_THAT_TOUCHES}${AUX}$`);
@@ -96,7 +96,7 @@ const NOUN_BEFORE = /\b(?:my|your|a|an|the|his|her|their|another)(?: (?:good|lit
 const PET_BEFORE = /\b(?:good|little|sweet|obedient|cute|pretty|dear|be)$/;
 
 /** Where in `text` (from orderText) she is told to do what `verb` matches, or -1. The match must start
- * at the verb. `onHerself`: not when someone else's name comes next ("undress Rei"). */
+ * at the verb. `onHerself`: not when someone else's name comes next ("undress Ivy"). */
 export function orderIndex(text: string, verb: RegExp, onHerself = false): number {
 	for (const m of text.matchAll(new RegExp(verb.source, "g"))) {
 		const before = text.slice(0, m.index).trimEnd();

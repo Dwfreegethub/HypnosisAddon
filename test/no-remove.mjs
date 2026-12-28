@@ -5,10 +5,10 @@
 // Failure looks like: the option not parsed, or kept on a word trigger or a clothing compulsion; her
 // own removal let through while it holds; someone else's removal blocked; another slot blocked; or
 // the block outliving the safeword or the release words.
-const HYP = 246108, REI = 999;
+const HYP = 246108, IVY = 999;
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 }, IsPlayer: () => true };
-const rei = { MemberNumber: REI, Name: "Rei", IsPlayer: () => false };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, rei];
+const ivy = { MemberNumber: IVY, Name: "Ivy", IsPlayer: () => false };
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, ivy];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -97,15 +97,15 @@ check("her own remove: refused", tryRemove(Player, "ActionRemove", "ItemMouth"),
 check("  and she is told", said.some((l) => /It stays on/.test(l)), true);
 check("her struggle, escape, swap: refused", [tryRemove(Player, "ActionStruggle", "ItemMouth"), tryRemove(Player, "ActionEscape", "ItemMouth"), tryRemove(Player, "ActionSwap", "ItemMouth"), tryRemove(Player, "ActionUnlockAndRemove", "ItemMouth")], [false, false, false, false]);
 check("another slot: not hers to keep", tryRemove(Player, "ActionRemove", "ItemArms"), true);
-check("someone else taking it off her: their client, let through", tryRemove(rei, "ActionRemove", "ItemMouth"), true);
+check("someone else taking it off her: their client, let through", tryRemove(ivy, "ActionRemove", "ItemMouth"), true);
 // The release words end it, and with it the block.
 say("Missy, you are released from the compulsion");
 check("released: she can take it off again", tryRemove(Player, "ActionRemove", "ItemMouth"), true);
 // The safeword too.
 clock += 60_000;
 delete wearing.ItemMouth;
-putOn("ItemMouth", "BallGag", rei);
-check("held again (Rei gagged her)", tryRemove(Player, "ActionRemove", "ItemMouth"), false);
+putOn("ItemMouth", "BallGag", ivy);
+check("held again (Ivy gagged her)", tryRemove(Player, "ActionRemove", "ItemMouth"), false);
 session.safeword();
 check("after the safeword: she can take it off", tryRemove(Player, "ActionRemove", "ItemMouth"), true);
 

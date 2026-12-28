@@ -50,11 +50,11 @@ const plant = (phrase, by = HYP, name = "GameBot") =>
 storage.forgetAllTriggers();
 check("empty list", run("triggers"), "no triggers planted");
 plant("amber light");
-plant("velvet dark", 555, "Rei");
+plant("velvet dark", 555, "Ivy");
 const summary = run("triggers");
 check("summary counts them", /You have 2 triggers planted/.test(summary), true);
 // v1.16.30 (DW, UI lab review F5): who first, then what each does; the level is in the detail.
-check("  names each installer first", /GameBot: .*Rei: /.test(summary), true);
+check("  names each installer first", /GameBot: .*Ivy: /.test(summary), true);
 check("  says what each does", (summary.match(/→ /g) ?? []).length, 2);
 check("  leaves the level to the detail", /full strength/.test(summary), false);
 check("  nor the words", /amber|velvet/.test(summary), false);
@@ -64,7 +64,7 @@ check("  and points at the detail", /triggers <number>/.test(summary), true);
 // Failure: no actions, the phrase leaks, or a bad number gets no answer.
 const two = run("triggers", "2");
 check("detail: what it does", /What it does: you cannot move/.test(two), true);
-check("  who planted it", /planted by Rei \(#555\)/.test(two), true);
+check("  who planted it", /planted by Ivy \(#555\)/.test(two), true);
 check("  the word stays hidden", /velvet/.test(two), false);
 check("  and says it is hidden", /Word: hidden/.test(two), true);
 check("a bad number says so", run("triggers", "9"), "no trigger 9 — you have 2.");

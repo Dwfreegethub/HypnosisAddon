@@ -14,7 +14,7 @@ globalThis.Player = {
 	Appearance: [{ Asset: { Name: "Emoticon", Group: { Name: "Emoticon" } }, Property: { Effect: [] } }],
 };
 globalThis.Asset = [{ Name: "Emoticon", AllowEffect: [] }];
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Eri" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Pia" }];
 const store = {};
 globalThis.localStorage = { getItem(k) { return store[k] ?? null; }, setItem(k, v) { store[k] = v; }, removeItem(k) { delete store[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -44,7 +44,7 @@ const one = await import("./harness-bundle.mjs");
 one.storage.setFeature("hypnoEnabled", true);
 one.storage.setFeature("tranceCannotMove", false);
 one.session.installSession();
-one.messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: HYP, Dictionary: [{ message: { type: "session-attempt", hypnotistName: "Eri" } }] });
+one.messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: HYP, Dictionary: [{ message: { type: "session-attempt", hypnotistName: "Pia" } }] });
 one.session.answerPrompt("fight");
 // An owner, so a Fight lands even at the lowest 2d10 spread (v0.97.0: a landing at 0 slips away).
 one.storage.setRelationshipOverride(HYP, "owner");

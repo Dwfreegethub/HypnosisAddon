@@ -1,5 +1,5 @@
 // What someone else does as the cue (v1.102.0, DW job18 item 15), and no endless loops between two people
-// (loop-guard.ts). DW: "If Missy reacts to Rei and Rei reacts to Missy that could cause an infinite loop."
+// (loop-guard.ts). DW: "If Missy reacts to Ivy and Ivy reacts to Missy that could cause an infinite loop."
 //
 // What a player would try, and what must happen (every Trance Default off):
 //   - every way of saying it, and lines that are only talk or belong to another kind
@@ -137,41 +137,41 @@ function fresh() {
 }
 const times = (name, what) => log.filter((l) => l[0] === name && l[1] === what).length;
 
-const missy = await join(1, "Missy"), rei = await join(2, "Rei");
+const missy = await join(1, "Missy"), ivy = await join(2, "Ivy");
 const poseBy = (C, pose) => { C.ActivePose = pose ? [pose] : []; };
 
 // --- the words ---------------------------------------------------------------------------------------------
 const read = (l) => as(missy, () => { const c = missy.m.voice.parseCondition(`Missy, ${l}`); return c && [c.fireOn, c.who ?? "", c.seen ?? "", c.other ?? "", c.part ?? "", c.rest]; });
 for (const [line, want] of [
-	["whenever Rei kneels, you will kneel", ["Rei", "pose:kneel"]],
+	["whenever Ivy kneels, you will kneel", ["Ivy", "pose:kneel"]],
 	["when I drop to my knees, kneel", ["i", "pose:kneel"]],
 	["whenever your owner stands up, kneel", ["your owner", "pose:stand"]],
-	["whenever Rei gets on all fours, kneel", ["rei", "pose:allfours"]],
-	["whenever Rei raises her arms, kneel", ["rei", "pose:arms-up"]],
-	["whenever Rei puts her hands behind her back, kneel", ["rei", "pose:arms-back"]],
-	["whenever Rei cums, kneel", ["rei", "orgasm"]],
-	["whenever Rei has an orgasm, kneel", ["rei", "orgasm"]],
-	["whenever Rei is gagged, kneel", ["rei", "worn:gagged"]],
-	["whenever Rei gets tied up, kneel", ["rei", "worn:hands"]],
-	["whenever anyone gags Rei, kneel", ["rei", "worn:gagged"]],
-	["whenever anyone unties Rei, kneel", ["rei", "unworn:hands"]],
-	["whenever Rei undresses, kneel", ["rei", "cloth:undress"]],
-	["whenever Rei takes her bra off, kneel", ["rei", "cloth:off-bra"]],
-	["whenever Rei kisses Zed, kneel", ["rei", "does:kiss", "zed"]],
-	["whenever Rei kisses me, kneel", ["rei", "does:kiss", "me"]],
-	["whenever Rei kisses anyone, kneel", ["rei", "does:kiss", "anyone"]],
-	["whenever Rei touches herself, kneel", ["rei", "does:touch", "yourself"]],
-	["whenever anyone spanks Rei, kneel", ["rei", "done:spank", "anyone"]],
-	["whenever anyone kisses Rei's neck, kneel", ["rei", "done:kiss", "anyone", "neck"]],
+	["whenever Ivy gets on all fours, kneel", ["ivy", "pose:allfours"]],
+	["whenever Ivy raises her arms, kneel", ["ivy", "pose:arms-up"]],
+	["whenever Ivy puts her hands behind her back, kneel", ["ivy", "pose:arms-back"]],
+	["whenever Ivy cums, kneel", ["ivy", "orgasm"]],
+	["whenever Ivy has an orgasm, kneel", ["ivy", "orgasm"]],
+	["whenever Ivy is gagged, kneel", ["ivy", "worn:gagged"]],
+	["whenever Ivy gets tied up, kneel", ["ivy", "worn:hands"]],
+	["whenever anyone gags Ivy, kneel", ["ivy", "worn:gagged"]],
+	["whenever anyone unties Ivy, kneel", ["ivy", "unworn:hands"]],
+	["whenever Ivy undresses, kneel", ["ivy", "cloth:undress"]],
+	["whenever Ivy takes her bra off, kneel", ["ivy", "cloth:off-bra"]],
+	["whenever Ivy kisses Zed, kneel", ["ivy", "does:kiss", "zed"]],
+	["whenever Ivy kisses me, kneel", ["ivy", "does:kiss", "me"]],
+	["whenever Ivy kisses anyone, kneel", ["ivy", "does:kiss", "anyone"]],
+	["whenever Ivy touches herself, kneel", ["ivy", "does:touch", "yourself"]],
+	["whenever anyone spanks Ivy, kneel", ["ivy", "done:spank", "anyone"]],
+	["whenever anyone kisses Ivy's neck, kneel", ["ivy", "done:kiss", "anyone", "neck"]],
 	["whenever I kiss Zed's neck, kneel", ["i", "does:kiss", "zed", "neck"]],
 ]) {
 	const got = read(line);
 	check(line, got && [got[0], ...got.slice(1, 5)], ["theirs", ...[...want, "", "", ""].slice(0, 4).map((w) => w.toLowerCase())]);
 	check("  what follows is what she does", /^(?:you will )?kneel$/.test(got?.[5] ?? ""), true);
 }
-for (const [line, kind] of [["when Rei comes in, kneel", "arrive"], ["when Rei speaks, kneel", "speak"], ["whenever Rei kisses you, kneel", "act"], ["whenever anyone gags you, kneel", "act"], ["whenever you kneel, kneel", "act"], ["whenever you kiss Rei, kneel", "does"], ["whenever I snap my fingers, kneel", "emote"], ["whenever I pat my thigh, kneel", "emote"], ["whenever you orgasm, kneel", "orgasm"], ["when Rei leaves, kneel", "leave"]])
+for (const [line, kind] of [["when Ivy comes in, kneel", "arrive"], ["when Ivy speaks, kneel", "speak"], ["whenever Ivy kisses you, kneel", "act"], ["whenever anyone gags you, kneel", "act"], ["whenever you kneel, kneel", "act"], ["whenever you kiss Ivy, kneel", "does"], ["whenever I snap my fingers, kneel", "emote"], ["whenever I pat my thigh, kneel", "emote"], ["whenever you orgasm, kneel", "orgasm"], ["when Ivy leaves, kneel", "leave"]])
 	check(`still its own kind: ${line}`, read(line)?.[0], kind);
-check("talk is not a cue", ["I love it when Rei kneels", "it is lovely when it stands out", "when that comes up again we can talk"].map((l) => read(l)?.[0] === "theirs"), [false, false, false]);
+check("talk is not a cue", ["I love it when Ivy kneels", "it is lovely when it stands out", "when that comes up again we can talk"].map((l) => read(l)?.[0] === "theirs"), [false, false, false]);
 
 // --- planting ------------------------------------------------------------------------------------------------
 fresh();
@@ -179,11 +179,11 @@ let kept = plant(missy, ["whenever anyone kneels, you will kneel"]);
 check("anyone at all: refused, and why", [kept.length, log.some((l) => /someone in particular/.test(l[2]))], [0, true]);
 check("  and she does not kneel there and then", times("Missy", "pose"), 0);
 fresh();
-kept = plant(missy, ["whenever Zed gags Rei, you will kneel"]);
+kept = plant(missy, ["whenever Zed gags Ivy, you will kneel"]);
 check("who gagged them can't be told: refused, and why", [kept.length, log.some((l) => /only "anyone"/.test(l[2]))], [0, true]);
 const words = (line, subject = "they") => { fresh(); const [t] = plant(missy, [line]); return t && as(missy, () => missy.m.triggers.describeConditionFor(t, GM, subject)); };
-check("said back", ["whenever Rei kneels, you will kneel", "whenever I kneel, you will kneel", "whenever anyone spanks Rei, you will kneel", "whenever Rei kisses me, you will kneel", "whenever I kiss Zed's neck, you will kneel", "whenever Rei is gagged, you will kneel"].map((l) => words(l)),
-	["when Rei kneels", "when you kneel", "when anyone spanks Rei", "when Rei kisses you", "when you kiss Zed's neck", "when Rei is gagged"]);
+check("said back", ["whenever Ivy kneels, you will kneel", "whenever I kneel, you will kneel", "whenever anyone spanks Ivy, you will kneel", "whenever Ivy kisses me, you will kneel", "whenever I kiss Zed's neck, you will kneel", "whenever Ivy is gagged, you will kneel"].map((l) => words(l)),
+	["when Ivy kneels", "when you kneel", "when anyone spanks Ivy", "when Ivy kisses you", "when you kiss Zed's neck", "when Ivy is gagged"]);
 
 // --- it goes off -----------------------------------------------------------------------------------------------
 fresh();
@@ -207,7 +207,7 @@ poseBy(zed, null);
 plant(missy, ["whenever Zed kisses me, you will say 'jealous'"]);
 log.length = 0;
 actMessage(50, "Kiss", 2, "ItemMouth"); pass_(3);
-check("Zed kisses Rei, not me: nothing", times("Missy", "says"), 0);
+check("Zed kisses Ivy, not me: nothing", times("Missy", "says"), 0);
 actMessage(50, "Kiss", GM, "ItemMouth"); pass_(3);
 check("Zed kisses me: she says it", times("Missy", "says"), 1);
 fresh();
@@ -230,19 +230,19 @@ function run(setup, start) {
 	pass_(1800);
 	const late = log.length;
 	pass_(300);
-	return [log.length === late, times("Missy", "Caress") + times("Missy", "says"), times("Rei", "Caress") + times("Rei", "says")];
+	return [log.length === late, times("Missy", "Caress") + times("Missy", "says"), times("Ivy", "Caress") + times("Ivy", "says")];
 }
-const touches = () => { plant(missy, ["whenever Rei touches herself, you will touch your breasts"]); plant(rei, ["whenever Missy touches herself, you will touch your breasts"]); };
-const reiTouches = () => as(rei, () => ActivityRun(rei.P, rei.P, { Name: "ItemBreast" }, { Activity: { Name: "Caress" } }));
-let r = run(touches, reiTouches);
+const touches = () => { plant(missy, ["whenever Ivy touches herself, you will touch your breasts"]); plant(ivy, ["whenever Missy touches herself, you will touch your breasts"]); };
+const ivyTouches = () => as(ivy, () => ActivityRun(ivy.P, ivy.P, { Name: "ItemBreast" }, { Activity: { Name: "Caress" } }));
+let r = run(touches, ivyTouches);
 check("touch for touch: each answers once, then it is over", r, [true, 1, 2]);
-r = run(() => { plant(missy, ["whenever Rei speaks, you will say 'yes'"]); plant(rei, ["whenever Missy speaks, you will say 'no'"]); }, () => as(rei, () => ChatRoomSendChatMessage("hello all")));
-check("the older \"when Rei speaks\" cue: the same", r, [true, 1, 2]);
-r = run(() => { plant(missy, ["your trigger word is velvet", "you will say 'silver'"]); plant(rei, ["your trigger word is silver", "you will say 'velvet'"]); }, () => { for (const c of [missy, rei]) as(c, () => c.m.voice.handleSpokenLine(50, "velvet")); });
+r = run(() => { plant(missy, ["whenever Ivy speaks, you will say 'yes'"]); plant(ivy, ["whenever Missy speaks, you will say 'no'"]); }, () => as(ivy, () => ChatRoomSendChatMessage("hello all")));
+check("the older \"when Ivy speaks\" cue: the same", r, [true, 1, 2]);
+r = run(() => { plant(missy, ["your trigger word is velvet", "you will say 'silver'"]); plant(ivy, ["your trigger word is silver", "you will say 'velvet'"]); }, () => { for (const c of [missy, ivy]) as(c, () => c.m.voice.handleSpokenLine(50, "velvet")); });
 check("word for word: the same", r, [true, 1, 1]);
 fresh();
-plant(missy, ["whenever Rei kneels, you will kneel for 2 minutes"]);
-plant(rei, ["whenever Missy kneels, you will kneel for 2 minutes"]);
+plant(missy, ["whenever Ivy kneels, you will kneel for 2 minutes"]);
+plant(ivy, ["whenever Missy kneels, you will kneel for 2 minutes"]);
 pass_(65);
 log.length = 0;
 as(missy, () => CharacterSetActivePose(missy.P, "Kneel"));
@@ -252,21 +252,21 @@ pass_(900);
 check("kneeling, standing when it lets go, kneeling again: it ends", [kneels <= 3, log.filter((l) => l[2] === "Kneel").length === kneels], [true, true]);
 
 // By hand still works straight after, and with a partner too old for the list it stops too.
-r = run(touches, () => { reiTouches(); pass_(70); reiTouches(); });
+r = run(touches, () => { ivyTouches(); pass_(70); ivyTouches(); });
 check("a second kiss by hand a minute later: answered again", r, [true, 2, 4]);
-r = run(() => { touches(); old = new Set([1, 2]); }, reiTouches);
+r = run(() => { touches(); old = new Set([1, 2]); }, ivyTouches);
 check("neither sends the list: it still stops", [r[0], r[1] <= 5], [true, true]);
 // Speech has no rest of its own, so this one really runs away without the list: the count ends it.
-const chatter = () => { plant(missy, ["whenever Rei speaks, you will say 'yes'"]); plant(rei, ["whenever Missy speaks, you will say 'no'"]); };
-r = run(() => { chatter(); old = new Set([1, 2]); }, () => as(rei, () => ChatRoomSendChatMessage("hello all")));
+const chatter = () => { plant(missy, ["whenever Ivy speaks, you will say 'yes'"]); plant(ivy, ["whenever Missy speaks, you will say 'no'"]); };
+r = run(() => { chatter(); old = new Set([1, 2]); }, () => as(ivy, () => ChatRoomSendChatMessage("hello all")));
 check("speech, neither sends the list: it runs, and is stopped", [r[0], r[1] > 3, r[1] <= 20], [true, true, true]);
 fresh();
 old = new Set([1, 2]);
-plant(missy, ["whenever Rei kneels, you will kneel for 2 minutes"]);
-plant(rei, ["whenever Missy stands up, you will kneel for 1 minute"]);
+plant(missy, ["whenever Ivy kneels, you will kneel for 2 minutes"]);
+plant(ivy, ["whenever Missy stands up, you will kneel for 1 minute"]);
 pass_(65);
 log.length = 0;
-as(rei, () => CharacterSetActivePose(rei.P, "Kneel")); pass_(5); as(rei, () => CharacterSetActivePose(rei.P, null));
+as(ivy, () => CharacterSetActivePose(ivy.P, "Kneel")); pass_(5); as(ivy, () => CharacterSetActivePose(ivy.P, null));
 pass_(7200);
 const slow = log.filter((l) => l[2] === "Kneel").length;
 pass_(3600);
@@ -275,7 +275,7 @@ check("  and she is told why, once", log.filter((l) => l[1] === "local" && /went
 
 // Three in a ring.
 const ann = await join(3, "Ann");
-r = run(() => { plant(missy, ["whenever Rei touches herself, you will touch your breasts"]); plant(ann, ["whenever Missy touches herself, you will touch your breasts"]); plant(rei, ["whenever Ann touches herself, you will touch your breasts"]); }, reiTouches);
+r = run(() => { plant(missy, ["whenever Ivy touches herself, you will touch your breasts"]); plant(ann, ["whenever Missy touches herself, you will touch your breasts"]); plant(ivy, ["whenever Ann touches herself, you will touch your breasts"]); }, ivyTouches);
 check("three in a ring: once round, then it is over", [...r, times("Ann", "Caress")], [true, 1, 2, 1]);
 clients.delete(3);
 

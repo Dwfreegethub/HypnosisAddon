@@ -7,7 +7,7 @@
 // or to someone not under; her Routines setting ignored, or her trigger sets setting used instead; a routine
 // read back from text, a copy or another player as a set of triggers.
 const ME = 1, MISSY = 2, ELLA = 3;
-globalThis.Player = { MemberNumber: ME, Name: "Rei", ExtensionSettings: {}, IsPlayer: () => true, Appearance: [] };
+globalThis.Player = { MemberNumber: ME, Name: "Ivy", ExtensionSettings: {}, IsPlayer: () => true, Appearance: [] };
 globalThis.ChatRoomCharacter = [Player, { MemberNumber: MISSY, Name: "Missy" }, { MemberNumber: ELLA, Name: "Ella", Nickname: "Elle" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
@@ -79,7 +79,7 @@ type("(ooc: brb)");
 type("*smiles*");
 check("  a wait", T.addRoutineWait(30_000), 'Added "wait 30 seconds".');
 type("kneel", "Whisper", MISSY);
-type("Missy, whenever Rei speaks, you feel warm");
+type("Missy, whenever Ivy speaks, you feel warm");
 type("Ella, sit"); // to someone else
 const notes = T.setRecording().notes.map((n) => `${n.ok ? "+" : "-"} ${n.text}`);
 check("  what it showed", notes, [
@@ -104,7 +104,7 @@ check("  the rest is turned away", T.setRecording().notes.at(-1).text, 'the rout
 T.cancelSetRecording();
 
 // --- writing, copying, importing ---
-const text = "look into my eyes\n\n(ooc) hi\nwait 2 minutes\nsink deeper\nwait for me\nkneel, Rei is here\nwait 1 minute";
+const text = "look into my eyes\n\n(ooc) hi\nwait 2 minutes\nsink deeper\nwait for me\nkneel, Ivy is here\nwait 1 minute";
 let r = T.readRoutineText(text);
 check("written: every line kept but OOC and the last wait", r.lines, ["look into my eyes", "wait 2 minutes", "sink deeper", "wait for me", "kneel, {me} is here"]);
 check("  OOC marked", r.notes.some((n) => !n.ok && /OOC/.test(n.text)), true);
@@ -114,7 +114,7 @@ check("  nothing to say, nothing saved", T.saveWrittenSet("Blank", "wait 1 minut
 set = storage.findTriggerSet("Warmup");
 const copied = T.exportSetText(set);
 check("copied with its kind", copied.split("\n")[0], "ECHS routine: Warmup");
-check("  and its lines, your name back", copied.split("\n").at(-1), "kneel, Rei is here");
+check("  and its lines, your name back", copied.split("\n").at(-1), "kneel, Ivy is here");
 const back = T.splitImported(copied);
 check("pasted back: a routine, by name", [back.name, back.routine], ["Warmup", true]);
 check("  a set of triggers pastes as one", T.splitImported("ECHS set: Kit\nyour trigger word is x").routine, false);
@@ -141,7 +141,7 @@ check("  the next after 10 s", nextLine(), 10_000);
 check("  after a 30 s wait, 30 s", nextLine(), 30_000);
 check("  the whisper said aloud with her name", said[2], "Elle, kneel");
 check("  then 10 s", nextLine(), 10_000);
-check("  {me} as whoever runs it", said[3], "Elle, whenever Rei speaks, you feel warm");
+check("  {me} as whoever runs it", said[3], "Elle, whenever Ivy speaks, you feel warm");
 while (T.setPlaying() && tick() !== null);
 check("the summary", T.lastSetSummary(), '"Opening" said to Elle: all 4 lines. Their ECHS decided each one.');
 check("  no planted list asked for", hidden.some((h) => h.type === "state-query"), false);
@@ -174,7 +174,7 @@ incoming(MISSY, { type: "set-list-ask" });
 check("listed as a routine", hidden[0].sets.find((s) => s.name === "Opening"), { name: "Opening", count: 4, routine: true });
 
 // --- her side ---
-// Missy's client this time: Rei runs a routine on her.
+// Missy's client this time: Ivy runs a routine on her.
 storage.setLastingFor("everyone");
 storage.setFeature("hypnoEnabled", true);
 session.forceTrance(ELLA, 80);

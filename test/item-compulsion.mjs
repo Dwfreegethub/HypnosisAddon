@@ -4,9 +4,9 @@
 // Failure looks like: a wording that plants the wrong act; the wrong slot setting it off; an item
 // put on someone else, a used-not-worn item, or a removal setting it off; activities and items
 // mixing ("does anything to you" firing on a gag, a gag firing a kiss compulsion); or her own items.
-const HYP = 246108, REI = 999, ZED = 555, OTHER_HYP = 424242;
+const HYP = 246108, IVY = 999, ZED = 555, OTHER_HYP = 424242;
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: REI, Name: "Rei" }, { MemberNumber: OTHER_HYP, Name: "Vex" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: IVY, Name: "Ivy" }, { MemberNumber: OTHER_HYP, Name: "Vex" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -78,7 +78,7 @@ const ev = (Content, next, target = Player.MemberNumber, group) => voice.itemEve
 check("a gag put on her", ev("ActionUse", asset("ItemMouth", "BallGag")), "item:ItemMouth");
 check("a gag swapped for another", ev("ActionSwap", asset("ItemMouth2", "ClothGag")), "item:ItemMouth2");
 check("a lock added: the slot it locks", ev("ActionAddLock", asset("ItemMisc", "MetalPadlock"), Player.MemberNumber, "ItemArms"), "lock:ItemArms");
-check("on someone else: nothing", ev("ActionUse", asset("ItemMouth", "BallGag"), REI), null);
+check("on someone else: nothing", ev("ActionUse", asset("ItemMouth", "BallGag"), IVY), null);
 check("an item only used (a feather): nothing", ev("ActionUse", asset("ItemHands", "Feather", false)), null);
 check("a removal: nothing", ev("ActionRemove", null, Player.MemberNumber, "ItemMouth"), null);
 check("a chat line: nothing", voice.itemEventOf({ Type: "Chat", Content: "ActionUse" }, { TargetMemberNumber: Player.MemberNumber }), null);
@@ -129,15 +129,15 @@ check("does anything to you still includes them", m("any", "PenetrateFast"), tru
 
 // --- wordings ----------------------------------------------------------------------------------------
 const c = (line) => voice.parseCondition(line)?.act;
-check("gag wordings", [c("Missy, when anyone gags you, moan"), c("Missy, whenever anyone puts a gag in your mouth, moan"), c("Missy, when Rei puts a gag on you, moan")], ["gag", "gag", "gag"]);
+check("gag wordings", [c("Missy, when anyone gags you, moan"), c("Missy, whenever anyone puts a gag in your mouth, moan"), c("Missy, when Ivy puts a gag on you, moan")], ["gag", "gag", "gag"]);
 check("arms / legs / up", [c("Missy, when anyone cuffs your wrists, kneel"), c("Missy, when anyone ties your ankles together, kneel"), c("Missy, when anyone ties you up, kneel")], ["arms", "legs", "bind"]);
 check("blindfold, hood, collar, lock", [c("Missy, when anyone blindfolds you, kneel"), c("Missy, when anyone hoods you, kneel"), c("Missy, when I collar you, kneel"), c("Missy, when anyone locks your gag, kneel")], ["blindfold", "blindfold", "collar", "lock"]);
-check("fuck wordings", [c("Missy, whenever anyone fucks you, moan"), c("Missy, when Rei penetrates you, moan"), c("Missy, when I fuck your mouth, moan"), c("Missy, when anyone rides you, moan")], ["fuck", "fuck", "fuck", undefined]);
-check("suck wordings", [c("Missy, whenever anyone sucks your strap-on, moan"), c("Missy, when Rei sucks on your strap on, moan"), c("Missy, when I suck your dildo, moan"), c("Missy, when anyone sucks your nipples, moan"), c("Missy, whenever anyone sucks your cock, moan")], ["suck", "suck", "suck", "sucked", "suck"]);
+check("fuck wordings", [c("Missy, whenever anyone fucks you, moan"), c("Missy, when Ivy penetrates you, moan"), c("Missy, when I fuck your mouth, moan"), c("Missy, when anyone rides you, moan")], ["fuck", "fuck", "fuck", undefined]);
+check("suck wordings", [c("Missy, whenever anyone sucks your strap-on, moan"), c("Missy, when Ivy sucks on your strap on, moan"), c("Missy, when I suck your dildo, moan"), c("Missy, when anyone sucks your nipples, moan"), c("Missy, whenever anyone sucks your cock, moan")], ["suck", "suck", "suck", "sucked", "suck"]);
 // v1.16.32: plain Suck. Failure: it steals the strap-on act, or the strap-on act fires on a plain suck.
 check("sucks you: plain Suck only", [m("sucked", "Suck"), m("sucked", "SuckPenetrateItem"), m("suck", "Suck")], [true, false, false]);
-check("sucks you wordings", [c("Missy, whenever anyone sucks you, moan"), c("Missy, when Rei sucks on your toes, moan"), c("Missy, when I suck your fingers, moan"), c("Missy, when anyone sucks on your strap-on, moan")], ["sucked", "sucked", "sucked", "suck"]);
-check("chastity / plug / vibe wordings", [c("Missy, whenever anyone locks you in chastity, moan"), c("Missy, when Rei puts you in a chastity belt, moan"), c("Missy, when anyone plugs you, moan"), c("Missy, when anyone puts a plug in your ass, moan"), c("Missy, when anyone puts a vibrator in you, moan"), c("Missy, when I put a dildo in your pussy, moan")], ["chastity", "chastity", "plug", "plug", "vibe", "vibe"]);
+check("sucks you wordings", [c("Missy, whenever anyone sucks you, moan"), c("Missy, when Ivy sucks on your toes, moan"), c("Missy, when I suck your fingers, moan"), c("Missy, when anyone sucks on your strap-on, moan")], ["sucked", "sucked", "sucked", "suck"]);
+check("chastity / plug / vibe wordings", [c("Missy, whenever anyone locks you in chastity, moan"), c("Missy, when Ivy puts you in a chastity belt, moan"), c("Missy, when anyone plugs you, moan"), c("Missy, when anyone puts a plug in your ass, moan"), c("Missy, when anyone puts a vibrator in you, moan"), c("Missy, when I put a dildo in your pussy, moan")], ["chastity", "chastity", "plug", "plug", "vibe", "vibe"]);
 check("locks you up / locks your gag are still the lock", [c("Missy, when anyone locks you up, moan"), c("Missy, when anyone locks your gag, moan")], ["lock", "lock"]);
 check("the old ones are unchanged", [c("Missy, when anyone pulls your hair, kneel"), c("Missy, when anyone kisses you, kneel")], ["pull", "kiss"]);
 
@@ -145,16 +145,16 @@ check("the old ones are unchanged", [c("Missy, when anyone pulls your hair, knee
 let handler = null;
 globalThis.ChatRoomRegisterMessageHandler = (h) => { if (h.Description.includes("activity compulsions")) handler = h; };
 voice.installCompulsions();
-const rei = ChatRoomCharacter.find((x) => x.MemberNumber === REI);
+const ivy = ChatRoomCharacter.find((x) => x.MemberNumber === IVY);
 reset();
 const t = plant("Missy, whenever anyone gags you, you will say 'Mmmph!'");
 check("stored as an item compulsion", [t?.fireOn, t?.act, t?.watchName], ["act", "gag", "*"]);
 check("  the hypnotist told when it fires", /It fires when anyone gags them\./.test(lastToHyp()), true);
 session.wakeByHypnotist(HYP);
-const fire = (target, next, by = rei) => { const [d, meta] = msg("ActionUse", target, next); const r = handler.Callback(d, by, "", meta); drainPaced(); return r; };
+const fire = (target, next, by = ivy) => { const [d, meta] = msg("ActionUse", target, next); const r = handler.Callback(d, by, "", meta); drainPaced(); return r; };
 fire(Player.MemberNumber, asset("ItemArms", "HempRope"));
 check("  rope on her arms: nothing", spoken, []);
-fire(REI, asset("ItemMouth", "BallGag"));
+fire(IVY, asset("ItemMouth", "BallGag"));
 check("  a gag on someone else: nothing", spoken, []);
 fire(Player.MemberNumber, asset("ItemMouth", "BallGag"), Player);
 // v1.19.4 (DW: "make the bondage compulsions work if someone self binds themself"): anyone includes her.
@@ -162,7 +162,7 @@ check("  her own gag on herself: it fires too", spoken, ["Mmmph!"]);
 spoken = [];
 clock += 60_000;
 check("  never stops the message", fire(Player.MemberNumber, asset("ItemMouth", "BallGag")), false);
-check("  Rei gags her: it fires", spoken, ["Mmmph!"]);
+check("  Ivy gags her: it fires", spoken, ["Mmmph!"]);
 
 console.log(`item-compulsion: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

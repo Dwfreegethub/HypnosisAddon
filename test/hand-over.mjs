@@ -1,11 +1,11 @@
 // Handing her over (v1.33.0; DW 2026-12-01, co-hypnotist part 2). "Missy, I give you to Ella": Ella
 // is offered her and must take her ("I take Missy") within 2 minutes; until then nothing changes.
-// Taken, Ella is her only hypnotist and Rei has no control left. Same setting as opening her to
+// Taken, Ella is her only hypnotist and Ivy has no control left. Same setting as opening her to
 // others; never someone blocked or blacklisted. Depth and the trance carry over.
 //
 // Failure looks like: the trance changing hands before Ella takes it; anyone but Ella taking it; a
-// lapsed or taken-back offer still working; Rei still able to command or wake her afterwards; her
-// one-voice hearing left on Rei, or Ella's acceptance unheard because of it; whom Rei opened her to
+// lapsed or taken-back offer still working; Ivy still able to command or wake her afterwards; her
+// one-voice hearing left on Ivy, or Ella's acceptance unheard because of it; whom Ivy opened her to
 // carried over; Ella's client crediting a success it didn't earn; Ella's "you hear only my voice"
 // working while she was only one of the others.
 const ME = 1, HYP = 7, ELLA = 8, ZED = 9;
@@ -15,7 +15,7 @@ globalThis.Player = {
 	HasOnBlacklist: () => false,
 };
 globalThis.Asset = [{ Name: "Emoticon", AllowEffect: [] }];
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Rei" }, { MemberNumber: ELLA, Name: "Ella" }, { MemberNumber: ZED, Name: "Zed" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Ivy" }, { MemberNumber: ELLA, Name: "Ella" }, { MemberNumber: ZED, Name: "Zed" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -82,12 +82,12 @@ storage.setOpenToOthers("handover");
 // --- the offer changes nothing until taken ---
 say(HYP, "Missy, you obey Zed too");
 say(HYP, "Missy, you hear only my voice");
-check("set up: Rei opened her to Zed, she hears only Rei", [O.isOpenTo(ZED), suppression.hearingMode()], [true, { kind: "voice", member: HYP }]);
+check("set up: Ivy opened her to Zed, she hears only Ivy", [O.isOpenTo(ZED), suppression.hearingMode()], [true, { kind: "voice", member: HYP }]);
 hidden = [];
 emotes = [];
 say(HYP, "Missy, I give you to Ella");
 check("offered: Ella told how to take her", /Say "I take Missy" within 2 minutes/.test(toWho(ELLA)), true);
-check("  the room hears it", emotes.some((e) => /Rei offers Missy to Ella/.test(e)), true);
+check("  the room hears it", emotes.some((e) => /Ivy offers Missy to Ella/.test(e)), true);
 check("  nothing changes yet", [holder(), O.isOpenTo(ELLA)], [HYP, false]);
 say(ELLA, "Missy, you cannot speak");
 check("  Ella cannot command her yet", muted(), false);
@@ -113,19 +113,19 @@ hidden = [];
 emotes = [];
 local = [];
 say(ELLA, "I take Missy");
-check("Ella takes her, heard although she hears only Rei", holder(), ELLA);
+check("Ella takes her, heard although she hears only Ivy", holder(), ELLA);
 check("  her depth carries over", session.currentTier(), tierBefore);
 check("  her one voice is Ella's now", suppression.hearingMode(), { kind: "voice", member: ELLA });
-check("  whom Rei opened her to does not carry over", O.isOpenTo(ZED), false);
+check("  whom Ivy opened her to does not carry over", O.isOpenTo(ZED), false);
 check("  taking needs the setting still at hand-over", storage.getOpenToOthers(), "handover");
 check("  Ella is told", /Missy is yours now/.test(toWho(ELLA)), true);
-check("  Rei is told, and their client ends the session", [/no longer answers to you/.test(toWho(HYP)), hidden.some((m) => m.to === HYP && m.type === "session-update" && m.phase === "Idle")], [true, true]);
+check("  Ivy is told, and their client ends the session", [/no longer answers to you/.test(toWho(HYP)), hidden.some((m) => m.to === HYP && m.type === "session-update" && m.phase === "Idle")], [true, true]);
 check("  Ella's client learns it has her, as a hand-over", hidden.some((m) => m.to === ELLA && m.type === "session-update" && m.phase === "Hypnotized" && m.handedOver), true);
-check("  the room sees it", emotes.some((e) => /Rei hands Missy over to Ella/.test(e)), true);
+check("  the room sees it", emotes.some((e) => /Ivy hands Missy over to Ella/.test(e)), true);
 say(HYP, "Missy, you cannot speak");
-check("Rei cannot command her", muted(), false);
+check("Ivy cannot command her", muted(), false);
 say(HYP, "Missy, wake up");
-check("Rei cannot wake her", session.isHypnotized(), true);
+check("Ivy cannot wake her", session.isHypnotized(), true);
 say(ELLA, "Missy, you cannot speak");
 check("Ella can", muted(), true);
 

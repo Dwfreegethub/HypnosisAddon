@@ -15,7 +15,7 @@ globalThis.Player = {
 	GetPronouns: () => "SheHer",
 };
 globalThis.Asset = [emoticon.Asset];
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: OTHER, Name: "Rei" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: OTHER, Name: "Ivy" }];
 globalThis.ChatRoomData = { Name: "Hypno Testing", BlockCategory: [] };
 globalThis.ChatRoomCharacterUpdate = () => {};
 globalThis.CharacterLoadEffect = (C) => (C.Effect = [...emoticon.Property.Effect]);

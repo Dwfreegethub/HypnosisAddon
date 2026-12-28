@@ -2,12 +2,12 @@
 // number, never under 2 minutes; "every few minutes" a fresh 3 to 5, "every so often" 15 to 30.
 //
 // Failure looks like: it firing faster than every 2 minutes, only once, while she is under, or in a burst
-// after time offline; "every day at 9pm" or "every time Rei comes in" read as this; or "every 5 minutes
+// after time offline; "every day at 9pm" or "every time Ivy comes in" read as this; or "every 5 minutes
 // you will say …" (a mantra) planted as this.
 const HYP = 7, ZED = 9;
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, Appearance: [], ActivePose: [], ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Rei" }, { MemberNumber: ZED, Name: "Zed" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Ivy" }, { MemberNumber: ZED, Name: "Zed" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ServerPlayerIsInChatRoom = () => true;
@@ -60,7 +60,7 @@ check("every few minutes", read("every few minutes, you will kneel"), ["often", 
 check("every so often", read("every so often, you will kneel"), ["often", 0, "often", true]);
 check("now and then", read("now and then, you will kneel")?.[2], "often");
 check("every day at 9pm is the clock", P("every day at 9pm, you will kneel")?.fireOn, "clock");
-check("every time Rei comes in is an arrival", P("every time Rei comes in, kneel")?.fireOn, "arrive");
+check("every time Ivy comes in is an arrival", P("every time Ivy comes in, kneel")?.fireOn, "arrive");
 check("every 5 minutes you will say … is a mantra", P("every 5 minutes, you will say 'I obey'"), null);
 check("only at the start: 'I said kneel every 5 minutes' is not one", P("I said kneel every 5 minutes"), null);
 

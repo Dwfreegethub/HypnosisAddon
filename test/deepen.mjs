@@ -8,9 +8,9 @@
 // below 40, 10-15 at 40-69, 5-10 from 70, +5 past trust 60; no half steps. Fighting, she may come
 // up 20-30 / 10-15 / 5-10, from a missed deepening or her own /hypno fight, once a minute.
 // Every block states what failure looks like.
-const HYP = 246108, REI = 999;
+const HYP = 246108, IVY = 999;
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Eri" }, { MemberNumber: REI, Name: "Rei" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Pia" }, { MemberNumber: IVY, Name: "Ivy" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -51,7 +51,7 @@ const say = (line, who = HYP) => { toHyp = []; room = []; said = []; voice.handl
 const tier = () => depth.tierOf(depth.currentDepth());
 const lastHyp = () => toHyp.join(" | ");
 // Trust back to 0 too: a landed induction adds some, and every term below reads it (v0.97.0).
-const reset = () => { session.safeword(); timers.clearAllTimers(); storage.forgetAllTriggers(); clock += 20 * 60_000; storage.setRelationshipOverride(HYP, null); storage.setTrustValue(HYP, "Eri", 0); };
+const reset = () => { session.safeword(); timers.clearAllTimers(); storage.forgetAllTriggers(); clock += 20 * 60_000; storage.setRelationshipOverride(HYP, null); storage.setTrustValue(HYP, "Pia", 0); };
 const under = (d = 25) => session.forceTrance(HYP, d, d);
 const later = (s = 61) => { clock += s * 1000; };
 
@@ -229,8 +229,8 @@ Player.ArousalSettings.Progress = 0;
 // --- her trust gift makes it certain ----------------------------------------------------------------------
 reset();
 storage.setRelationshipOverride(HYP, "owner"); // so the induction lands even at the lowest spread
-session.giveTrust(HYP, "Eri");
-messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: HYP, Dictionary: [{ message: { type: "session-attempt", hypnotistName: "Eri" } }] });
+session.giveTrust(HYP, "Pia");
+messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: HYP, Dictionary: [{ message: { type: "session-attempt", hypnotistName: "Pia" } }] });
 Math.random = () => 0;
 for (let i = pending.length - 1; i >= 0; i--) if (pending[i].live && pending[i].ms === 60_000) { pending[i].live = false; pending[i].fn(); break; }
 check("trust given: under", session.isHypnotized(), true);
@@ -242,7 +242,7 @@ under(25);
 Math.random = () => 0;
 say("sink deeper");
 check("no name: nothing", tier(), "yielding");
-say("Missy, sink deeper", REI);
+say("Missy, sink deeper", IVY);
 check("someone else: nothing", tier(), "yielding");
 reset();
 say("Missy, sink deeper");
@@ -372,7 +372,7 @@ check("Drifting, a stranger: 55", session.surfaceChance(HYP), 55);
 reset();
 storage.setSkillHonour("capped");
 storage.setRelationshipOverride(HYP, "owner");
-messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: HYP, Dictionary: [{ message: { type: "session-attempt", hypnotistName: "Eri", skill: 100 } }] });
+messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: HYP, Dictionary: [{ message: { type: "session-attempt", hypnotistName: "Pia", skill: 100 } }] });
 session.answerPrompt("fight");
 Math.random = () => 0;
 for (let i = pending.length - 1; i >= 0; i--) if (pending[i].live && pending[i].ms === 60_000) { pending[i].live = false; pending[i].fn(); break; }

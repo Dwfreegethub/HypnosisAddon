@@ -6,7 +6,7 @@
 //   4. Whispered only: said aloud it does nothing; with "only I can use it", only my whisper.
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, Appearance: [], ActivePose: [], ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: 7, Name: "Rei" }, { MemberNumber: 9, Name: "Zed" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: 7, Name: "Ivy" }, { MemberNumber: 9, Name: "Zed" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ServerPlayerIsInChatRoom = () => true;

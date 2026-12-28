@@ -74,7 +74,7 @@ export interface SubjectSession {
 	 * room, or these people. Suggestions only; it ends with the trance. */
 	openToEveryone: boolean;
 	openTo: number[];
-	/** Shut out by name while she is open to everyone ("Rei no longer commands you"). */
+	/** Shut out by name while she is open to everyone ("Ivy no longer commands you"). */
 	openExcept: number[];
 	/** Her hypnotist has offered her to someone (v1.33.0, others.ts): who, and when. They have
 	 * HAND_OFFER_MS to accept; until then nothing changes. */
