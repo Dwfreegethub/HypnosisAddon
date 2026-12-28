@@ -18,7 +18,7 @@ globalThis.Player = {
 	HasOnBlacklist: (C) => C?.MemberNumber === VEX,
 };
 globalThis.Asset = [{ Name: "Emoticon", AllowEffect: [] }];
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Rei" }, { MemberNumber: ELLA, Name: "Ella" }, { MemberNumber: ZED, Name: "Zed" }, { MemberNumber: VEX, Name: "Vex" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Ivy" }, { MemberNumber: ELLA, Name: "Ella" }, { MemberNumber: ZED, Name: "Zed" }, { MemberNumber: VEX, Name: "Vex" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -78,7 +78,7 @@ under();
 check("No by default", storage.getOpenToOthers(), "no");
 hidden = [];
 say(HYP, "Missy, you obey Ella too");
-check("refused, and Rei is told", /does not let a hypnotist open her/.test(toWho(HYP)), true);
+check("refused, and Ivy is told", /does not let a hypnotist open her/.test(toWho(HYP)), true);
 say(ELLA, "Missy, you cannot speak");
 check("  Ella's command does nothing", muted(), false);
 session.safeword();
@@ -92,7 +92,7 @@ hidden = [];
 emotes = [];
 local = [];
 say(HYP, "Missy, you obey Ella too");
-check("Rei is told what it means", /takes suggestions from Ella too/.test(toWho(HYP)), true);
+check("Ivy is told what it means", /takes suggestions from Ella too/.test(toWho(HYP)), true);
 check("  the room hears it", emotes.some((e) => /Missy will obey Ella too now/.test(e)), true);
 check("  she feels it", local.some((l) => /Ella's voice can reach you/.test(l)), true);
 say(ELLA, "Missy, you cannot speak");
@@ -117,8 +117,8 @@ check("Ella cannot wake her", session.isHypnotized(), true);
 say(ELLA, "Missy, you obey Zed too");
 check("Ella cannot open her to anyone else", O.isOpenTo(ZED), false);
 hidden = [];
-say(HYP, "Missy, you obey Rei too");
-check("Rei naming themselves", /You already command Missy/.test(toWho(HYP)), true);
+say(HYP, "Missy, you obey Ivy too");
+check("Ivy naming themselves", /You already command Missy/.test(toWho(HYP)), true);
 
 // --- "kiss me" from Ella is touching someone else ---
 storage.setFeature("compelTouchOthers", false);
@@ -162,11 +162,11 @@ ChatRoomCharacter.splice(2, 0, ella);
 // --- a trigger being recorded never takes someone else's command ---
 say(HYP, "Missy, your trigger word is lantern");
 say(ELLA, "Missy, you cannot speak");
-check("Ella's command waits while Rei records", [voice.waitingCommands().map((c) => c.sender), muted()], [[ELLA], false]);
+check("Ella's command waits while Ivy records", [voice.waitingCommands().map((c) => c.sender), muted()], [[ELLA], false]);
 say(HYP, "Missy, you cannot move");
 say(HYP, "Missy, remember trigger");
 const lantern = storage.listTriggers().find((t) => t.phrase === "lantern");
-check("  and is not in Rei's trigger", [!!lantern, lantern?.actions.includes(MUTE)], [true, false]);
+check("  and is not in Ivy's trigger", [!!lantern, lantern?.actions.includes(MUTE)], [true, false]);
 for (const t of pending.filter((t) => t.live)) (t.live = false), t.fn();
 check("  it lands once the recording is done", muted(), true);
 unmute();
@@ -182,13 +182,13 @@ say(ZED, "Missy, stand up");
 say(ELLA, "Missy, you cannot speak");
 check("one waiting each: Ella's newer one replaces hers", voice.waitingCommands().map((c) => [c.sender, c.line]), [[ELLA, "Missy, you cannot speak"], [ZED, "Missy, stand up"]]);
 say(HYP, "Missy, smile");
-check("Rei's goes to the top", voice.waitingCommands().map((c) => c.sender), [HYP, ELLA, ZED]);
+check("Ivy's goes to the top", voice.waitingCommands().map((c) => c.sender), [HYP, ELLA, ZED]);
 // The first timer was set when Ella's came in; land it, then the next must be at least 8 seconds on.
 const live = () => pending.filter((t) => t.live);
 let t = live().at(-1);
 t.live = false;
 t.fn();
-check("Rei's landed first", voice.waitingCommands().map((c) => c.sender), [ELLA, ZED]);
+check("Ivy's landed first", voice.waitingCommands().map((c) => c.sender), [ELLA, ZED]);
 t = live().at(-1);
 check("  Ella's waits at least 8 seconds after it", t.ms >= 8000, true);
 t.live = false;

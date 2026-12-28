@@ -15,7 +15,7 @@ const HYP = 246108;
 globalThis.Player = { MemberNumber: 1, Name: "Missy", Nickname: "", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 },
 	Appearance: [{ Asset: { Name: "Emoticon", Group: { Name: "Emoticon" } }, Property: { Effect: [] } }] };
 globalThis.Asset = [{ Name: "Emoticon", AllowEffect: [] }];
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Eri" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Pia" }];
 globalThis.ChatRoomData = { Name: "Some Room" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -86,7 +86,7 @@ const findAll = (n, pred, out = []) => { if (pred(n)) out.push(n); for (const c 
 const buttonLabels = () => findAll(win(), (n) => n.tagName === "BUTTON").map((n) => n.textContent);
 const status = () => findAll(win(), (n) => n.className === "echs-pop-status")[0].textContent;
 const incoming = (from, message) => messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: from, Dictionary: [{ message }] });
-const attempt = () => incoming(HYP, { type: "session-attempt", hypnotistName: "Eri" });
+const attempt = () => incoming(HYP, { type: "session-attempt", hypnotistName: "Pia" });
 const aside = () => /echs-pop-aside/.test(win().className);
 storage.setFeature("hypnoEnabled", true);
 popup.installPopup();

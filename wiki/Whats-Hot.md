@@ -17,11 +17,11 @@ The second "earned depth" number is gone: how deep you are is how deep you are. 
 Plant it while she's under, then *"remember trigger"*:
 
 * **What she does:** *"Missy, **whenever you enter a room**, kneel"* (or *"…the Dungeon"*), *"**whenever you orgasm**, …"*, *"**whenever you struggle**, …"*, *"**whenever you say no**, …"*
-* **What someone else does:** *"Missy, **whenever Rei kneels**, kneel"*, *"**when your owner orgasms**, …"*, *"**whenever anyone spanks Rei**, …"*. Two people who set each other off each react once, so it never loops
+* **What someone else does:** *"Missy, **whenever Ivy kneels**, kneel"*, *"**when your owner orgasms**, …"*, *"**whenever anyone spanks Ivy**, …"*. Two people who set each other off each react once, so it never loops
 * **A gesture:** *"Missy, **whenever I snap my fingers**, …"*, then emote *\*snaps her fingers\**. Any gesture: *"when anyone **rings the bell**, …"*
 * **What she wears:** *"Missy, **whenever you can't see**, …"*, gagged, hands bound, leashed, a collar… and *"**when your gag comes off**, …"*. Crafted items: put **[echs:pet]** in the description, then *"whenever you wear anything tagged pet, …"*
 * **Her own state:** *"Missy, **when you are very aroused**, …"*, *"**when you are close to the edge**, …"*, *"**when your toy is on high**, …"*, *"**whenever you log in**, …"*, *"**when you come back to the keyboard**, …"*
-* **Her owner, and leaving:** *"Missy, **when your owner comes in**, kneel"* (or *your lover*), *"**when anyone leaves**, …"*, *"when Rei walks out, …"*
+* **Her owner, and leaving:** *"Missy, **when your owner comes in**, kneel"* (or *your lover*), *"**when anyone leaves**, …"*, *"when Ivy walks out, …"*
 * **Every so often:** *"Missy, **every 20 minutes**, you will kneel"*, *"**every few minutes**, …"*, *"**every so often**, …"*. Never faster than every 2 minutes, and it waits while she's in a trance
 * **Touches know the part:** *"when anyone kisses **your neck**, …"* goes off only for her neck
 

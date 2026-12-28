@@ -6,7 +6,7 @@ const KEY = "HypnosisAddon_Session_1";
 const emoticon = () => ({ Asset: { Name: "Emoticon", Group: { Name: "Emoticon" } }, Property: { Effect: [] } });
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 }, Appearance: [emoticon()] };
 globalThis.Asset = [{ Name: "Emoticon", AllowEffect: [] }];
-const rei = { MemberNumber: HYP, Name: "Rei" }, eri = { MemberNumber: OTHER, Name: "Eri" };
+const ivy = { MemberNumber: HYP, Name: "Ivy" }, pia = { MemberNumber: OTHER, Name: "Pia" };
 globalThis.ChatRoomData = { Name: "Den" };
 const store = {};
 globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem(k, v) { store[k] = v; }, removeItem(k) { delete store[k]; } };
@@ -67,13 +67,13 @@ const fresh = async () => {
 	delete store[KEY];
 	Player.Appearance = [emoticon()];
 	Player.ActivePose = [];
-	globalThis.ChatRoomCharacter = [Player, rei, eri];
+	globalThis.ChatRoomCharacter = [Player, ivy, pia];
 	return page();
 };
-/** Write down a trance of Rei's with whatever is on her now, then come back `awayMs` later. */
+/** Write down a trance of Ivy's with whatever is on her now, then come back `awayMs` later. */
 const reload = async (m, awayMs, over = {}) => {
 	m.recovery.persist({
-		...m.recovery.snapshotLocalState(), sessionLive: true, hypnotistId: HYP, hypnotistName: "Rei", depth: 80, depthEarned: 80,
+		...m.recovery.snapshotLocalState(), sessionLive: true, hypnotistId: HYP, hypnotistName: "Ivy", depth: 80, depthEarned: 80,
 		sessionEndsAt: now + 20 * MIN, applied: [], carried: [], carriedUntil: 0, carrierId: null, carrierName: "", triggers: [], ...over,
 	});
 	now += awayMs;
@@ -81,12 +81,12 @@ const reload = async (m, awayMs, over = {}) => {
 	next.session.installSession();
 	return next;
 };
-const word = (actions) => ({ phrase: "rosebud", key: "rosebud", installedBy: HYP, installerName: "Rei", actions, plantedDepth: 90, strength: 90, installedAt: now, lastReinforced: now });
+const word = (actions) => ({ phrase: "rosebud", key: "rosebud", installedBy: HYP, installerName: "Ivy", actions, plantedDepth: 90, strength: 90, installedAt: now, lastReinforced: now });
 const under = (m) => (m.session.isHypnotized() ? Number(m.session.describeSession().match(/hypnotist=(\d+)/)?.[1]) : null);
-const eriTries = (m) => {
+const piaTries = (m) => {
 	m.storage.setRelationshipOverride(OTHER, "owner");
 	m.storage.setFeature("tranceCannotMove", true);
-	m.messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: OTHER, Dictionary: [{ message: { type: "session-attempt", hypnotistName: "Eri" } }] });
+	m.messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: OTHER, Dictionary: [{ message: { type: "session-attempt", hypnotistName: "Pia" } }] });
 	m.session.answerPrompt("agree");
 };
 let m;
@@ -112,7 +112,7 @@ check("the safeword takes all of it", [m.effects.getSight(), m.effects.isWalking
 m = await fresh();
 m.effects.setSight(3);
 m.mustSay.requireSay(HYP, "yes", 1);
-m.recovery.persist({ ...m.recovery.snapshotLocalState(), sessionLive: true, hypnotistId: HYP, hypnotistName: "Rei", depth: 80, depthEarned: 80, sessionEndsAt: now + 20 * MIN, applied: [], carried: [], carriedUntil: 0, carrierId: null, carrierName: "", triggers: [] });
+m.recovery.persist({ ...m.recovery.snapshotLocalState(), sessionLive: true, hypnotistId: HYP, hypnotistName: "Ivy", depth: 80, depthEarned: 80, sessionEndsAt: now + 20 * MIN, applied: [], carried: [], carriedUntil: 0, carrierId: null, carrierName: "", triggers: [] });
 m = await page();
 m.storage.setFeature("sightControl", false);
 m.storage.setFeature("forcedSpeech", false);
@@ -126,7 +126,7 @@ m.pet.applyPet("cat", "only");
 m.effects.setSight(3);
 m.mustSay.requireSay(HYP, "yes", 1);
 m.effects.applyEffect("Freeze");
-ChatRoomCharacter = [Player, eri];
+ChatRoomCharacter = [Player, pia];
 m = await reload(m, MIN);
 check("waiting, and still held", [m.recovery.isWaitingForHypnotist(), m.pet.currentPet()?.animal, m.effects.getSight()], [true, "cat", 3]);
 advance(6 * MIN);
@@ -137,45 +137,45 @@ check("  and nothing is saved", store[KEY], undefined);
 // Failure: a save in that time wrote "no trance", and the second reload found nothing.
 m = await fresh();
 m.effects.setSpeechBlocked(true);
-ChatRoomCharacter = [Player, eri];
+ChatRoomCharacter = [Player, pia];
 m = await reload(m, MIN);
 m.session.saveForReconnect();
 const kept = JSON.parse(store[KEY]);
 check("a save while waiting keeps the trance and its five minutes", [kept.sessionLive, kept.hypnotistId, kept.depth, now - kept.savedAt], [true, HYP, 80, MIN]);
 now += MIN;
-ChatRoomCharacter = [Player, rei, eri];
+ChatRoomCharacter = [Player, ivy, pia];
 m = await page();
 m.session.installSession();
 check("  a second reload finds it", [under(m), m.effects.isSpeechBlocked()], [HYP, true]);
 
 // --- someone else during the wait ---------------------------------------------------------------------
-// Failure: Rei's return took over Eri's trance, or the end of the wait stripped it.
+// Failure: Ivy's return took over Pia's trance, or the end of the wait stripped it.
 for (const back of [true, false]) {
-	const how = back ? "Rei returns" : "Rei never returns";
+	const how = back ? "Ivy returns" : "Ivy never returns";
 	m = await fresh();
 	m.effects.setSight(3);
-	ChatRoomCharacter = [Player, eri];
+	ChatRoomCharacter = [Player, pia];
 	m = await reload(m, MIN);
-	eriTries(m);
+	piaTries(m);
 	advance(70_000);
-	check(`${how}: Eri has her, and the old wait is over`, [under(m), m.recovery.isWaitingForHypnotist()], [OTHER, false]);
-	check("  what Rei left on her is gone, Eri's own freeze is on", [m.effects.getSight(), m.effects.heldByUs("Freeze")], [0, true]);
-	if (back) ChatRoomCharacter.push(rei);
+	check(`${how}: Pia has her, and the old wait is over`, [under(m), m.recovery.isWaitingForHypnotist()], [OTHER, false]);
+	check("  what Ivy left on her is gone, Pia's own freeze is on", [m.effects.getSight(), m.effects.heldByUs("Freeze")], [0, true]);
+	if (back) ChatRoomCharacter.push(ivy);
 	advance(5 * MIN);
-	check("  and it stays Eri's", [under(m), m.effects.heldByUs("Freeze")], [OTHER, true]);
+	check("  and it stays Pia's", [under(m), m.effects.heldByUs("Freeze")], [OTHER, true]);
 }
-// Rei is back while Eri is still trying: the trance she is in wins, and Eri is told.
+// Ivy is back while Pia is still trying: the trance she is in wins, and Pia is told.
 m = await fresh();
-ChatRoomCharacter = [Player, eri];
+ChatRoomCharacter = [Player, pia];
 m = await reload(m, MIN);
-eriTries(m);
+piaTries(m);
 sent.length = 0;
-ChatRoomCharacter.push(rei);
+ChatRoomCharacter.push(ivy);
 advance(5_000);
-check("Rei back mid-attempt: hers again", under(m), HYP);
-check("  Eri is told why", JSON.stringify(sent).includes("gone back under for someone else"), true);
+check("Ivy back mid-attempt: hers again", under(m), HYP);
+check("  Pia is told why", JSON.stringify(sent).includes("gone back under for someone else"), true);
 advance(2 * MIN);
-check("  and Eri's attempt never lands", under(m), HYP);
+check("  and Pia's attempt never lands", under(m), HYP);
 
 // --- clocks that ran out while she was away -------------------------------------------------------------
 // Failure: the freeze came back with the trance and nothing left to end it.
@@ -191,20 +191,20 @@ m = await reload(m, 2 * MIN, { triggers: [{ key: KEYED, actions: ["movement-bloc
 check("  the same for a used-up word that is gone", [under(m), m.effects.heldByUs("Freeze")], [HYP, false]);
 m = await fresh();
 m.effects.applyEffect("Freeze");
-m = await reload(m, 2 * MIN, { carried: ["movement-block"], carriedUntil: now + MIN, carrierId: HYP, carrierName: "Rei" });
+m = await reload(m, 2 * MIN, { carried: ["movement-block"], carriedUntil: now + MIN, carrierId: HYP, carrierName: "Ivy" });
 check("a carried suggestion that ran out: let go and forgotten", [under(m), m.carry.carriedIds(), m.effects.heldByUs("Freeze")], [HYP, [], false]);
 // During the wait the trigger's own clock runs.
 m = await fresh();
 m.storage.saveTrigger(word(["movement-block"]));
 m.effects.applyEffect("Freeze");
-ChatRoomCharacter = [Player, eri];
+ChatRoomCharacter = [Player, pia];
 m = await reload(m, MIN, { triggers: [{ key: KEYED, actions: ["movement-block"], until: now + 2 * MIN }] });
 check("waiting: the trigger still holds", m.effects.heldByUs("Freeze"), true);
 advance(90_000);
-check("  and lets go on time, with Rei still away", [m.recovery.isWaitingForHypnotist(), m.effects.heldByUs("Freeze")], [true, false]);
-ChatRoomCharacter.push(rei);
+check("  and lets go on time, with Ivy still away", [m.recovery.isWaitingForHypnotist(), m.effects.heldByUs("Freeze")], [true, false]);
+ChatRoomCharacter.push(ivy);
 advance(5_000);
-check("  Rei's return doesn't bring it back", [under(m), m.effects.heldByUs("Freeze")], [HYP, false]);
+check("  Ivy's return doesn't bring it back", [under(m), m.effects.heldByUs("Freeze")], [HYP, false]);
 
 // --- clocks with time left when the trance is over ---------------------------------------------------------
 // Failure: the trigger went with the trance.
@@ -214,7 +214,7 @@ for (const [how, ends, back] of [["the trance ran out while away", MIN / 2, true
 	m.storage.saveTrigger(word(["movement-block"]));
 	m.effects.applyEffect("Freeze");
 	m.effects.setSpeechBlocked(true);
-	if (!back) ChatRoomCharacter = [Player, eri];
+	if (!back) ChatRoomCharacter = [Player, pia];
 	lasting.triggers[0].until = now + 30 * MIN;
 	const until = now + 30 * MIN;
 	m = await reload(m, MIN, { sessionEndsAt: now + ends, ...lasting });

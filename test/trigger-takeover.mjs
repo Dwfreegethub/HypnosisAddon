@@ -12,7 +12,7 @@ const ME = 1, HYP = 7, OTHER = 8;
 globalThis.Player = { MemberNumber: ME, Name: "Missy", ExtensionSettings: {}, IsPlayer: () => true, ArousalSettings: { Active: "Hybrid", Progress: 0 },
 	Appearance: [{ Asset: { Name: "Emoticon", Group: { Name: "Emoticon" } }, Property: { Effect: [] } }] };
 globalThis.Asset = [{ Name: "Emoticon", AllowEffect: [] }];
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Rei" }, { MemberNumber: OTHER, Name: "Ella" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Ivy" }, { MemberNumber: OTHER, Name: "Ella" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -75,19 +75,19 @@ const tryIt = (phrase, kind, rolls = [0]) => {
 	let i = 0;
 	return D.tryClaim(HYP, phrase, kind, others(), OPS, now, () => rolls[Math.min(i++, rolls.length - 1)]);
 };
-const toRei = () => hidden.filter((m) => m.to === HYP).map((m) => m.text).join(" | ");
+const toIvy = () => hidden.filter((m) => m.to === HYP).map((m) => m.text).join(" | ");
 
 check("not under: nothing here applies", tryIt("missy velvet", "remove"), false);
 
 session.forceTrance(HYP, 45); // Entranced
 tryIt("missy velvet", "remove");
-check("too shallow for a Deep trigger: a miss, it stays", [toRei(), !!find("velvet"), ops.fired], ['[trigger] Nothing called "velvet" gives way.', true, []]);
+check("too shallow for a Deep trigger: a miss, it stays", [toIvy(), !!find("velvet"), ops.fired], ['[trigger] Nothing called "velvet" gives way.', true, []]);
 now += 60_000;
 tryIt("missy banana", "remove");
-check("inside 10 minutes: wait", /still settling.*Try again in 9 minutes/.test(toRei()), true);
+check("inside 10 minutes: wait", /still settling.*Try again in 9 minutes/.test(toIvy()), true);
 now += 10 * 60_000;
 tryIt("missy banana", "remove");
-check("a made-up word reads exactly like a miss", toRei(), '[trigger] Nothing called "banana" gives way.');
+check("a made-up word reads exactly like a miss", toIvy(), '[trigger] Nothing called "banana" gives way.');
 
 // Blank: remove velvet (Deep, one deeper, unrevealed: 65%).
 session.safeword();
@@ -100,12 +100,12 @@ check("  Ella is never told", hidden.some((m) => m.to === OTHER), false);
 // Take sleepy time (Entranced-planted, two deeper, unrevealed: 55%): a miss first that sets it off.
 now += 10 * 60_000;
 tryIt("missy sleepy time", "take", [0.6, 0.1]);
-check("a miss can set it off", [ops.fired, /sets it off/.test(toRei()), find("sleepy time").installedBy], [["sleepy time"], true, OTHER]);
+check("a miss can set it off", [ops.fired, /sets it off/.test(toIvy()), find("sleepy time").installedBy], [["sleepy time"], true, OTHER]);
 now += 10 * 60_000;
 tryIt("missy sleepy time", "take", [0.5]);
 const t = find("sleepy time");
-check("taken over: Rei is its planter now", [t.installedBy, t.installedByName], [HYP, "Rei"]);
-check("  Rei is told, with their list", [/answers to you now/.test(toRei()), hidden.find((m) => m.to === HYP)?.planted?.some((e) => e.word === "sleepy time")], [true, true]);
+check("taken over: Ivy is its planter now", [t.installedBy, t.installedByName], [HYP, "Ivy"]);
+check("  Ivy is told, with their list", [/answers to you now/.test(toIvy()), hidden.find((m) => m.to === HYP)?.planted?.some((e) => e.word === "sleepy time")], [true, true]);
 check("  Ella is never told", hidden.some((m) => m.to === OTHER), false);
 check("  she feels it shift", local.some((l) => /different voice/.test(l)), true);
 
@@ -117,11 +117,11 @@ check("revealed this trance: listed", session.claimRecord().revealed.includes(D.
 now += 10 * 60_000;
 storage.setTriggerClaim("no");
 tryIt("missy velvet", "remove");
-check("her setting at No refuses", /does not let anyone else remove or take/.test(toRei()), true);
+check("her setting at No refuses", /does not let anyone else remove or take/.test(toIvy()), true);
 storage.setTriggerClaim("yes");
 storage.startExtremeLock("trial");
 tryIt("missy velvet", "remove");
-check("the Extreme lock refuses", /Extreme lock holds/.test(toRei()), true);
+check("the Extreme lock refuses", /Extreme lock holds/.test(toIvy()), true);
 storage.clearExtremeLock();
 session.safeword();
 
@@ -132,7 +132,7 @@ const realRandom = Math.random;
 Math.random = () => 0;
 hidden = [];
 voice.handleSpokenLine(HYP, "Missy, the trigger ribbon is mine now");
-check("said aloud: Rei takes ribbon", find("ribbon")?.installedBy, HYP);
+check("said aloud: Ivy takes ribbon", find("ribbon")?.installedBy, HYP);
 check("  and the line did not fire it", voice.isTriggerInEffect(find("ribbon")), false);
 voice.handleSpokenLine(HYP, "Missy, ribbon is my trigger now");
 check("  saying it again: yours already", hidden.some((m) => /yours already/.test(m.text)), true);
@@ -152,7 +152,7 @@ check("Ella's word has a reaction", reaction()?.installedBy, OTHER);
 session.forceTrance(HYP, 85);
 now += 10 * 60_000;
 tryIt("missy sensitive", "take", [0]);
-check("taken over: the reaction is Rei's too", [find("sensitive")?.installedBy, reaction()?.installedBy, storage.isReactionOf(reaction(), find("sensitive"))], [HYP, HYP, true]);
+check("taken over: the reaction is Ivy's too", [find("sensitive")?.installedBy, reaction()?.installedBy, storage.isReactionOf(reaction(), find("sensitive"))], [HYP, HYP, true]);
 storage.forgetTrigger("sensitive");
 check("  and goes when the word goes", reaction(), undefined);
 session.safeword();

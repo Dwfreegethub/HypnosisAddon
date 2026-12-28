@@ -1,4 +1,4 @@
-// A hypnotist's list of what they planted, and the remote panel it opens from (v1.4.0; Eri 10-04;
+// A hypnotist's list of what they planted, and the remote panel it opens from (v1.4.0; a player's report 10-04;
 // DW 2026-11-05). Each check says what failure looks like.
 //
 //   1. The subject answers only about the asker's own triggers, in words, never the number.

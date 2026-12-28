@@ -175,13 +175,13 @@ function vocabularyLines(): HelpLine[] {
 	lines.push(body(`"wiggle your hips" · "shake your breasts" · "nod" · "struggle"   (Made to Act)`));
 	lines.push(dim(`   wiggle, shake, sway, jiggle, bounce + your <part>. "struggle" only while tied.`));
 	lines.push(dim(`   Gagged: "moan" · "whimper" · "groan" · "giggle" · "growl" · "mumble".`));
-	lines.push(body(`"kiss Rei" · "kiss Rei's nipples" · "kiss me" · "pinch my nipples"`));
+	lines.push(body(`"kiss Ivy" · "kiss Ivy's nipples" · "kiss me" · "pinch my nipples"`));
 	lines.push(dim("   (Made to Act, + Made to Touch Others for anyone but you) — the same verbs"));
 	lines.push(dim("   aimed at someone. Exact name or nickname. Kiss, spank, pet need no part."));
-	lines.push(dim(`   Also "hug Rei" · "nuzzle me" · "kick Rei" · "grab Rei by the collar" ·`));
-	lines.push(dim(`   "cover my mouth" · "hand gag Rei" · "peck my hand".`));
-	lines.push(dim(`   On someone kneeling: "step on Rei" · "sit on my lap" · "rest your head on my lap".`));
-	lines.push(dim(`   "fuck me" · "fuck Rei's ass" · "fuck me hard" (fast) — her strap-on, a dildo`));
+	lines.push(dim(`   Also "hug Ivy" · "nuzzle me" · "kick Ivy" · "grab Ivy by the collar" ·`));
+	lines.push(dim(`   "cover my mouth" · "hand gag Ivy" · "peck my hand".`));
+	lines.push(dim(`   On someone kneeling: "step on Ivy" · "sit on my lap" · "rest your head on my lap".`));
+	lines.push(dim(`   "fuck me" · "fuck Ivy's ass" · "fuck me hard" (fast) — her strap-on, a dildo`));
 	lines.push(dim(`   in hand or a dildo gag; pick with "with your dildo" / "strap-on" / "gag".`));
 	lines.push(dim(`   On yours: "suck my strap-on" / "suck my cock".`));
 	lines.push(body(`"you feel a hand on your thigh" · "you feel lips on your neck"`));
@@ -312,10 +312,10 @@ function depthTrustLines(): HelpLine[] {
 		body('"the trigger velvet is mine now". Never certain; a miss may set it off.'),
 		gap(),
 		head("Letting others command her"),
-		body('"Missy, you obey Rei too", or "you obey everyone in the room": they can'),
+		body('"Missy, you obey Ivy too", or "you obey everyone in the room": they can'),
 		body("give her suggestions too, never plant, deepen or wake her. Their"),
 		body("commands wait their turn, a few seconds apart; yours go first."),
-		body('"Missy, Rei no longer commands you" or "only I command you" ends it,'),
+		body('"Missy, Ivy no longer commands you" or "only I command you" ends it,'),
 		body("and so does the trance ending. Her setting decides; No by default."),
 		body('"Missy, I give you to Ella" offers her; "I take Missy" from Ella within'),
 		body("2 minutes makes Ella her only hypnotist. \"I keep you\" takes it back."),
@@ -333,8 +333,8 @@ function depthTrustLines(): HelpLine[] {
 		dim("you open it. Lasting effects need Deep by default."),
 		gap(),
 		head("Giving your trust"),
-		body('Say "I trust you, Eri", or whisper "I trust you" to them, and click'),
-		body("Yes. If Eri reaches for you within 5 minutes, it goes ahead"),
+		body('Say "I trust you, Pia", or whisper "I trust you" to them, and click'),
+		body("Yes. If Pia reaches for you within 5 minutes, it goes ahead"),
 		body("as Agree, and your trust in them counts as at least 65 for that one"),
 		body("induction and the trance it leads to. Then it is spent."),
 		dim("It doesn't let them use lasting effects. /echs trust <name> does the"),
@@ -409,7 +409,7 @@ function lastingLines(): HelpLine[] {
 		body(`"Missy, every 20 minutes, you will kneel"   "every few minutes" · "every so often"`),
 		dim("Again and again until removed; never under 2 minutes. It waits while she is"),
 		dim("under, and time she was away is skipped, not made up."),
-		body(`"Missy, when Rei comes in, ..."   "Missy, when I speak, ..."`),
+		body(`"Missy, when Ivy comes in, ..."   "Missy, when I speak, ..."`),
 		body(`"Missy, when your owner comes in, ..."   "when anyone leaves, ..."`),
 		dim(`"Your owner" / "your lover" work in place of a name anywhere, "until" too.`),
 		dim("A dropped connection counts as leaving; a kick or ban doesn't."),
@@ -420,12 +420,12 @@ function lastingLines(): HelpLine[] {
 		body(`"Missy, whenever you enter a room, ..."   "when you enter the Dungeon, ..."`),
 		body(`"Missy, whenever you orgasm, ..."   "Missy, whenever you say no, ..."`),
 		dim("A real orgasm only. Their own words in chat or a whisper, never OOC."),
-		body(`"Missy, whenever Rei kneels, ..."   "... Rei is gagged, ..."   "... anyone spanks Rei, ..."`),
+		body(`"Missy, whenever Ivy kneels, ..."   "... Ivy is gagged, ..."   "... anyone spanks Ivy, ..."`),
 		dim("   Someone else's doing: it has to be about someone you name (or I, your owner)."),
 		body(`"Missy, whenever you struggle, ..."   "... thrash, ..."   "... try to escape, ..."`),
 		dim("Any way they struggle: the activities, the mini-game, lock picking, in the chat"),
 		dim("room. About every 30 seconds while they keep at it."),
-		body(`"Missy, whenever you kiss anyone, ..."   "... kiss Rei's neck, ..."   "... hug me, ..."`),
+		body(`"Missy, whenever you kiss anyone, ..."   "... kiss Ivy's neck, ..."   "... hug me, ..."`),
 		body(`"Missy, whenever you touch yourself, ..."   "... spank yourself, ..."`),
 		dim("Something they do with an activity, to someone or to themselves; \"anyone\" is"),
 		dim("never themselves. What ECHS makes them do never counts."),
@@ -443,11 +443,11 @@ function lastingLines(): HelpLine[] {
 		dim("plugged, toy running, a collar. Whoever puts it on, her too."),
 		body(`"Missy, whenever you wear anything tagged pet, ..."   "...the leather collar, ..."`),
 		dim("Tagged: a crafted item with [echs:pet] in its name or description."),
-		body(`"Missy, when anyone kisses you, ..."   "when Rei spanks you, ..."`),
+		body(`"Missy, when anyone kisses you, ..."   "when Ivy spanks you, ..."`),
 		dim("Or touches, hugs, pets, slaps, tickles, pinches, gropes, licks, bites,"),
 		dim("kicks you, pulls your hair, fucks you, sucks you, sucks your strap-on or cock,"),
 		dim("or does anything to you (any activity)."),
-		body(`"Missy, whenever anyone gags you, ..."   "when Rei ties your arms, ..."`),
+		body(`"Missy, whenever anyone gags you, ..."   "when Ivy ties your arms, ..."`),
 		dim("Or blindfolds, collars, ties your legs, ties you up (any restraint), locks"),
 		dim("you in chastity, plugs you, puts a vibrator in you, or locks something on you:"),
 		dim(`items put on through the game's item menu. Add "this trigger holds while you`),
@@ -504,10 +504,10 @@ function lastingLines(): HelpLine[] {
 		dim("Numbered as /echs planted and the popup list yours."),
 		dim("Only the one who planted it; no trance needed. One holding them lets go first."),
 		dim("Refused while they are under an Extreme lock: triggers can only be added then."),
-		body(`"Missy, Rei can use sleepy time too": Rei can set it off and release it.`),
-		body(`"Missy, sleepy time belongs to Rei now": it is Rei's (a compulsion too).`),
-		dim("She says yes or no on her screen first. She must be under you, Rei in the"),
-		dim(`room; up to 3 share one. "Missy, Rei can no longer use sleepy time" or`),
+		body(`"Missy, Ivy can use sleepy time too": Ivy can set it off and release it.`),
+		body(`"Missy, sleepy time belongs to Ivy now": it is Ivy's (a compulsion too).`),
+		dim("She says yes or no on her screen first. She must be under you, Ivy in the"),
+		dim(`room; up to 3 share one. "Missy, Ivy can no longer use sleepy time" or`),
 		dim(`"Missy, only I can use sleepy time" takes a share back, no yes needed.`),
 		body(`"Missy, your release word is pineapple" (while she is under you):`),
 		dim("anyone who says it later wakes her from your trance and lets go of what your"),

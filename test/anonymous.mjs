@@ -15,7 +15,7 @@ globalThis.Player = {
 	HasEffect(e) { return this.Effect.includes(e); },
 };
 const hyp = { MemberNumber: HYP, Name: "GameBot", IsPlayer: () => false };
-const other = { MemberNumber: OTHER, Name: "Rei", IsPlayer: () => false };
+const other = { MemberNumber: OTHER, Name: "Ivy", IsPlayer: () => false };
 globalThis.Asset = [emoticon.Asset];
 globalThis.ChatRoomCharacter = [Player, hyp, other];
 globalThis.ChatRoomData = { Name: "Hypno Testing", BlockCategory: [] };
@@ -127,7 +127,7 @@ check("HideIdentity: the hypnotist is Someone", call("ChatRoomHideIdentity", () 
 check("HideIdentity: anyone else too", call("ChatRoomHideIdentity", () => false, other), true);
 check("HideIdentity: never herself", call("ChatRoomHideIdentity", () => false, Player), false);
 check("sensory-dep check: others impacted (emotes lose names)", call("ChatRoomIsCharacterImpactedBySensoryDeprivation", () => false, other), true);
-check("join/leave line: their label", call("ChatRoomGetSourceCharacterSubstitutions", () => [["SourceCharacter", "Rei [Rei]"], ["Pronoun", "she"]], { Content: "ServerEnter" }, other), [["SourceCharacter", LO], ["Pronoun", "she"]]);
+check("join/leave line: their label", call("ChatRoomGetSourceCharacterSubstitutions", () => [["SourceCharacter", "Ivy [Ivy]"], ["Pronoun", "she"]], { Content: "ServerEnter" }, other), [["SourceCharacter", LO], ["Pronoun", "she"]]);
 check("join/leave line: her own stays", call("ChatRoomGetSourceCharacterSubstitutions", () => [["SourceCharacter", "Missy"]], { Content: "ServerEnter" }, Player), [["SourceCharacter", "Missy"]]);
 // R135's DrawCharacterName reads CharacterNickname for the name it draws.
 const drawnName = (C) => call("DrawCharacterName", () => call("CharacterNickname", (c) => c.Name, C), C);
@@ -154,10 +154,10 @@ texts.length = 0;
 drawChar(Player);
 check("R134: her own name still drawn", texts, ["Missy", "50"]);
 texts.length = 0;
-call("DrawText", (t) => texts.push(t), "Rei", 0, 0, "White");
-check("  the same word drawn elsewhere is left alone", texts, ["Rei"]);
+call("DrawText", (t) => texts.push(t), "Ivy", 0, 0, "White");
+check("  the same word drawn elsewhere is left alone", texts, ["Ivy"]);
 const nick = (C) => call("CharacterNickname", (c) => c.Name, C);
-check("CharacterNickname is not changed outside the scoped places", nick(other), "Rei");
+check("CharacterNickname is not changed outside the scoped places", nick(other), "Ivy");
 const inside = (fn, C) => call(fn, () => nick(C), 0);
 check("whisper target: 'Whisper to <label>'", inside("ChatRoomSetTarget", other), LO);
 check("  her own name in it stays", inside("ChatRoomSetTarget", Player), "Missy");
@@ -171,9 +171,9 @@ check("action source: BC's Someone becomes their label", call("ChatRoomGetSource
 check("action target: BC's someone becomes their label, lower case", call("ChatRoomGetTargetCharacterSubstitutions", () => [["DestinationCharacter", "someone"], ["TargetCharacterName", "someone"], ["PronounPossessive", "their"]], other, false), [["DestinationCharacter", low(LO)], ["TargetCharacterName", low(LO)], ["PronounPossessive", "their"]]);
 check("  her own name untouched", call("ChatRoomGetTargetCharacterSubstitutions", () => [["TargetCharacter", "Missy"]], Player, false), [["TargetCharacter", "Missy"]]);
 // Emotes: names inside, and the sender BC writes as "Someone".
-check("emote: each name becomes that person's label", call("SpeechAnonymize", (m) => m, "Rei hugs GameBot", [Player, hyp, other]), `${LO} hugs ${low(LH)}`);
-check("  her own name stays", call("SpeechAnonymize", (m) => m, "Missy waves at Rei", [Player, hyp, other]), `Missy waves at ${low(LO)}`);
-check("  a name inside a longer word is left alone", call("SpeechAnonymize", (m) => m, "Reiko waves", [Player, hyp, other]), "Reiko waves");
+check("emote: each name becomes that person's label", call("SpeechAnonymize", (m) => m, "Ivy hugs GameBot", [Player, hyp, other]), `${LO} hugs ${low(LH)}`);
+check("  her own name stays", call("SpeechAnonymize", (m) => m, "Missy waves at Ivy", [Player, hyp, other]), `Missy waves at ${low(LO)}`);
+check("  a name inside a longer word is left alone", call("SpeechAnonymize", (m) => m, "Ivyanne waves", [Player, hyp, other]), "Ivyanne waves");
 let shown = "";
 call("ChatRoomMessageDisplay", (_d, msg) => { shown = msg; return chatLine(); }, { Type: "Emote", Sender: HYP, Content: "smiles" }, "Someone smiles", hyp, {});
 check("emote sender: the label, not Someone", shown, `${LH} smiles`);
@@ -182,7 +182,7 @@ check("  her own emote untouched", shown, "Missy smiles");
 // More people than labels: still one each, all different.
 const many = Array.from({ length: 10 }, (_, i) => anonymous.labelFor(1000 + i));
 check("more people than labels: all different", new Set([LH, LO, ...many]).size, 12);
-check("  and back to the real name after", nick(other), "Rei");
+check("  and back to the real name after", nick(other), "Ivy");
 
 // A function missing from this BC version (DrawCharacterName before R135) must not stop the rest.
 // Failure: the profile hook missing, as it was on R134 before v1.44.1.
@@ -236,7 +236,7 @@ check("release words end it", anonymous.isAnonymousActive(), false);
 check("  the whisper box is redrawn with the real name", targetCalls, [-1, OTHER]);
 texts.length = 0;
 drawChar(other);
-check("  names drawn again", texts, ["Rei", "50"]);
+check("  names drawn again", texts, ["Ivy", "50"]);
 check("  the save no longer has it", recovery.snapshotLocalState().anonymous, undefined);
 check("  HideIdentity back to BC's own answer", call("ChatRoomHideIdentity", () => false, hyp), false);
 div = show({ Type: "Chat", Sender: HYP, Content: "Kneel." });

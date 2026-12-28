@@ -263,7 +263,7 @@ export function noteOwnGroupLine(text: string): void {
 	const line = String(text ?? "").trim();
 	if (!line) return;
 	const list = groupMembers();
-	// One person named first: "Rei, you are one of my dolls now" ends in the group's name too.
+	// One person named first: "Ivy, you are one of my dolls now" ends in the group's name too.
 	const v = vocative(line);
 	if (v && isGroupJoin(v.rest, groupName)) {
 		if (!list.length) tellPlayer("You have no group yet: /echs group reaches for everyone first.");

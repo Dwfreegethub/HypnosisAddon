@@ -6,9 +6,9 @@
 // Failure looks like: a reaction that works before the word is said or after it is released, the
 // word's own planting eating the reaction as a separate compulsion, reactions surviving the word's
 // removal or a re-plant, or the planter not told what was kept.
-const HYP = 246108, REI = 999, ZED = 555, OTHER_HYP = 424242;
+const HYP = 246108, IVY = 999, ZED = 555, OTHER_HYP = 424242;
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: REI, Name: "Rei" }, { MemberNumber: OTHER_HYP, Name: "Vex" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: IVY, Name: "Ivy" }, { MemberNumber: OTHER_HYP, Name: "Vex" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -66,7 +66,7 @@ const plantSensitive = (lines) => {
 	say("Missy, remember trigger");
 	session.wakeByHypnotist(HYP);
 };
-const grope = (who = REI) => { clock += 20_000; voice.noteActivity(who, "Grope"); drainPaced(); };
+const grope = (who = IVY) => { clock += 20_000; voice.noteActivity(who, "Grope"); drainPaced(); };
 
 // --- planting ---------------------------------------------------------------------------------------
 plantSensitive(["Missy, whenever anyone gropes you, you will say 'Oh!'"]);
@@ -140,12 +140,12 @@ say("Missy, whenever anyone licks you, you will say 'Hey!'");
 say("Missy, remember trigger");
 check("outside a word: still a compulsion of its own", [storage.listTriggers().length, storage.listTriggers()[0]?.gate], [1, undefined]);
 grope();
-voice.noteActivity(REI, "Lick");
+voice.noteActivity(IVY, "Lick");
 drainPaced();
 check("  not while she is under", spoken, []);
 session.wakeByHypnotist(HYP);
 clock += 20_000;
-voice.noteActivity(REI, "Lick");
+voice.noteActivity(IVY, "Lick");
 drainPaced();
 check("  awake: fires", spoken, ["Hey!"]);
 

@@ -4,7 +4,7 @@
 // Failure looks like: a written set grouped differently from the same lines recorded; a line that is not
 // planting kept, or a trigger with no "remember trigger" kept; your own name not kept as {me}; an edit
 // that loses the set's teacher, keeps the old name beside the new one, or takes another set's name.
-globalThis.Player = { MemberNumber: 1, Name: "Rei", ExtensionSettings: {}, IsPlayer: () => true, Appearance: [] };
+globalThis.Player = { MemberNumber: 1, Name: "Ivy", ExtensionSettings: {}, IsPlayer: () => true, Appearance: [] };
 globalThis.ChatRoomCharacter = [Player];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
@@ -50,7 +50,7 @@ check("a trigger that does nothing is not kept", r.triggers.length, 0);
 r = ts.readSetText("you cannot move\nremember trigger");
 check("an action before any word is left out", r.notes[0].ok, false);
 
-r = ts.readSetText("your trigger word is bell\nwhen Rei speaks, kneel\nremember trigger");
+r = ts.readSetText("your trigger word is bell\nwhen Ivy speaks, kneel\nremember trigger");
 check("your own name is kept as {me}", r.triggers[0].lines[1], "when {me} speaks, kneel");
 
 // --- saving and editing ----------------------------------------------------------------------------
@@ -62,7 +62,7 @@ check("a second with the same name is refused", ts.saveWrittenSet("doll", two).s
 
 const text = ts.setAsText(storage.findTriggerSet("Doll"));
 check("as text: lines, a blank line between triggers", text, two);
-check("as text: {me} as your own name", ts.setAsText({ name: "x", madeAt: 0, triggers: [{ label: "b", lines: ["when {me} speaks, kneel"] }] }), "when Rei speaks, kneel");
+check("as text: {me} as your own name", ts.setAsText({ name: "x", madeAt: 0, triggers: [{ label: "b", lines: ["when {me} speaks, kneel"] }] }), "when Ivy speaks, kneel");
 
 check("edited in place", ts.saveWrittenSet("Doll", "your trigger word is sleepy\nyou cannot move\nremember trigger", "Doll").saved, true);
 check("  one trigger now", storage.findTriggerSet("Doll").triggers.length, 1);

@@ -637,9 +637,9 @@ const OBJECT_MARKERS = new Set([
 	"as", "than", "or", "nor", "past", "beyond", "beneath", "above", "below", "off", "through",
 ]);
 
-/** Activity verbs, which take a PERSON as their object (v0.84.0). "Missy, kiss Rei" is one
- * order to Missy with Rei as the thing kissed — without this set the name after the verb read
- * as the start of a new address, the line was cut to "Missy, kiss", and Rei vanished. Only
+/** Activity verbs, which take a PERSON as their object (v0.84.0). "Missy, kiss Ivy" is one
+ * order to Missy with Ivy as the thing kissed — without this set the name after the verb read
+ * as the start of a new address, the line was cut to "Missy, kiss", and Ivy vanished. Only
  * these verbs: "Natalia, stand Missy cum for me" must still split at Missy.
  *
  * KEEP IN STEP with ACTIVITY_VERBS below — the activity suite checks that every verb word
@@ -648,15 +648,15 @@ export const OBJECT_VERBS = new Set([
 	"grope", "squeeze", "fondle", "pinch", "spank", "smack", "slap", "scratch", "tickle", "pull",
 	"tug", "choke", "massage", "knead", "nibble", "lick", "kiss", "suck", "bite", "pet", "finger",
 	"masturbate", "pleasure", "caress", "stroke", "touch", "feel", "rub",
-	// v1.16.5: "Missy, hug Rei", "kick Rei", "grab Rei by the collar", "hand gag Rei", "cover
-	// Rei's mouth". The self-only movements are here too, to keep the check above simple.
+	// v1.16.5: "Missy, hug Ivy", "kick Ivy", "grab Ivy by the collar", "hand gag Ivy", "cover
+	// Ivy's mouth". The self-only movements are here too, to keep the check above simple.
 	"cuddle", "hug", "snuggle", "nuzzle", "kick", "grab", "peck", "gag", "cover", "put", "clamp", "on",
 	"wiggle", "wriggle", "shake", "sway", "jiggle", "bounce", "shimmy",
-	// v1.16.17: "Missy, fuck Rei".
+	// v1.16.17: "Missy, fuck Ivy".
 	"fuck", "penetrate", "screw", "pound",
-	// v1.34.0: "trample Rei", "sit in Rei's lap", "rest your head against Rei's chest".
+	// v1.34.0: "trample Ivy", "sit in Ivy's lap", "rest your head against Ivy's chest".
 	"trample", "in", "against",
-	// v1.65.0: "cup Rei's breasts"; and "strip Rei" is no order to strip herself.
+	// v1.65.0: "cup Ivy's breasts"; and "strip Ivy" is no order to strip herself.
 	"cup", "strip", "undress",
 ]);
 
@@ -887,7 +887,7 @@ export function isTriggerSetupLine(sender: number, content: string): boolean {
 }
 
 /** True while the rest of a condition line is being re-read as a suggestion to record. Firing is
- * skipped for that pass: the words after "when Rei comes in," are an instruction being planted,
+ * skipped for that pass: the words after "when Ivy comes in," are an instruction being planted,
  * not something said to the room that should set anything off. */
 let rereadingRest = false;
 
@@ -968,7 +968,7 @@ function handleReactionLine(sender: number, content: string, parsed: ParsedCondi
  * compulsion: the recording is dropped and the hypnotist told. For a wake clause she now stays
  * under (v0.92.4; it used to wake her, since the line contains "wake"), unless the line ALSO says
  * to wake up. A person clause falls through, so it does what it always did. A clause alone on its
- * line ("when Rei comes in,") stays open for the lines that follow. */
+ * line ("when Ivy comes in,") stays open for the lines that follow. */
 function handleConditionStart(sender: number, content: string, parsed: ParsedCondition): boolean {
 	// "when you wake up you will feel refreshed, now wake up": the line also wakes her, so it is a
 	// wake-up with some patter, not a compulsion. Left to the wake handler, as before.
@@ -3738,7 +3738,7 @@ export function groupAddressedLine(sender: number, line: string): string | null 
 	return `${own[0]}, ${rest}`;
 }
 
-/** The group's own lines said to her by name ("Rei, you are one of my dolls now"): the hypnotist's
+/** The group's own lines said to her by name ("Ivy, you are one of my dolls now"): the hypnotist's
  * client acts on them, and they must not land as a command (v1.53.0). */
 function isGroupLineForMe(sender: number, line: string): boolean {
 	if (currentHypnotistId() !== sender) return false;
@@ -3773,7 +3773,7 @@ export function handleSpokenLine(sender: number, content: string, whispered = fa
 }
 function readSpokenLine(sender: number, content: string): void {
 	// BLOCKED ON HER OWN LIST (v1.17.0, DW): nothing they say reaches her. No command, no planting,
-	// no trigger word, no "when Rei speaks". First, so no path below can reach round it.
+	// no trigger word, no "when Ivy speaks". First, so no path below can reach round it.
 	if (sender !== Player?.MemberNumber && accessLevelOf(sender) === "blocked") {
 		log(`ignored a line from ${sender}: blocked`);
 		return;
@@ -3784,7 +3784,7 @@ function readSpokenLine(sender: number, content: string): void {
 	if (!rereadingRest && handleHandLine(sender, content)) return;
 	// WHAT SHE CANNOT HEAR CANNOT ACT ON HER (v0.93.0, DW). While she hears only one voice, or only
 	// lines with her name, anything else said in the room is not read at all: no command, no
-	// trigger word, no "when Rei speaks". Before everything, so no path below can reach round it.
+	// trigger word, no "when Ivy speaks". Before everything, so no path below can reach round it.
 	if (!hearsLine(sender, mentionsAnyName(content, playerOwnNames()))) {
 		log(`did not hear ${sender}: hearing only ${hearingMode()?.kind === "voice" ? "one voice" : "her name"}`);
 		return;
@@ -3794,7 +3794,7 @@ function readSpokenLine(sender: number, content: string): void {
 		toldNotRecordingOnLine = false;
 		if (recordingBy() === sender) markRecordingLine();
 	}
-	// Handing a trigger over (v1.84.0, trigger-share.ts): "Missy, Rei can use dolly too". Before the
+	// Handing a trigger over (v1.84.0, trigger-share.ts): "Missy, Ivy can use dolly too". Before the
 	// line can fire the word it names.
 	if (!rereadingRest && handleShareLine(sender, content, compulsionsNumberedFor)) return;
 	// Delay chains (v1.43.0): "…, 30 minutes later you will stand" while a trigger is set up.
@@ -3813,18 +3813,18 @@ function readSpokenLine(sender: number, content: string): void {
 	//
 	// It only ever differs from `content` when the line named SOMEONE ELSE IN THE ROOM in
 	// vocative position, so a one-subject scene sees byte-identical behaviour.
-	// A compulsion that watches a PERSON names them — "Missy, when Rei comes in, kneel" — and the
-	// addressee scoping below would read that "Rei" as a second person being spoken to and cut the
+	// A compulsion that watches a PERSON names them — "Missy, when Ivy comes in, kneel" — and the
+	// addressee scoping below would read that "Ivy" as a second person being spoken to and cut the
 	// line at "Missy, when". The name in a condition clause is who to watch, not who is addressed,
 	// so such a line is taken whole, still behind the same trance-and-name gate handleTriggerControl
 	// applies to everything it plants.
 	if (!rereadingRest && personCondition(content) && handleTriggerControl(sender, content)) return;
-	// Opening her to others (v1.32.0, others.ts), whole for the same reason: "Missy, Rei can command
-	// you too" names Rei where the scoping would read her as a second person spoken to.
+	// Opening her to others (v1.32.0, others.ts), whole for the same reason: "Missy, Ivy can command
+	// you too" names Ivy where the scoping would read her as a second person spoken to.
 	if (!rereadingRest && handleOpenLine(sender, content)) return;
 
 	// A name only in an "until …" (v1.68.0) is who to wait for, not someone spoken to: "Missy, kneel
-	// until Rei says go" is all Missy's.
+	// until Ivy says go" is all Missy's.
 	const until = untilText(content);
 	const rest = until ? content.replace(until, " ") : content;
 	const others = otherRoomNames(sender).filter((n) => !until || !mentionsAnyName(until, [n]) || mentionsAnyName(rest, [n]));
@@ -4130,7 +4130,7 @@ function landOrder(sender: number, line: string): void {
 	// Positive activity COMMANDS ("touch your breasts") after the block/release handler above,
 	// so "you cannot touch your breasts" stays a block, and before the table matcher, which does
 	// not know these verbs.
-	// Aimed at someone else first: "kiss Rei" never contains "your <part>", and "kiss your
+	// Aimed at someone else first: "kiss Ivy" never contains "your <part>", and "kiss your
 	// lips" never names a room member, so the order only matters for being explicit.
 	if (handleTargetedActivityCommand(sender, line)) return;
 	if (handleActivityCommand(sender, line)) return;

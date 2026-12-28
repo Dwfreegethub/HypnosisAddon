@@ -219,14 +219,14 @@ export const TOGGLES = [
 		depth: 20, depthLabel: "Made to Act", popup: "touch", setup: "standard",
 	}),
 	toggle({
-		// May a hypnotist make the subject act on SOMEONE ELSE in the room — "kiss Rei", "pinch
-		// Rei's nipples" (v0.84.0). Needs compelActivity as well. Its own consent because being
+		// May a hypnotist make the subject act on SOMEONE ELSE in the room — "kiss Ivy", "pinch
+		// Ivy's nipples" (v0.84.0). Needs compelActivity as well. Its own consent because being
 		// made to act is not the same as being made to act on a stranger. Aiming at the hypnotist
 		// ("kiss me") does NOT need this: they asked for it, and compelActivity already covers it
 		// (DW, 2026-09-23). The TARGET's consent is BC's own — see handleTargetedActivityCommand.
 		key: "compelTouchOthers", tab: "Permissions", heading: "Touch & arousal",
 		label: "Made to Touch Others",
-		tip: "Lets them aim those commands at someone else in the room (\"kiss Rei\"). Not needed for the hypnotist themselves.",
+		tip: "Lets them aim those commands at someone else in the room (\"kiss Ivy\"). Not needed for the hypnotist themselves.",
 		needs: "compelActivity", setup: "standard",
 	}),
 	toggle({

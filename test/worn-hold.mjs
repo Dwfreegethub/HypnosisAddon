@@ -5,9 +5,9 @@
 // Failure looks like: the option not parsed or silently kept on a word trigger; a timer releasing it
 // while the gag is still on; it never letting go when the gag comes off (or another item replaces
 // it); undressing repeated; no repeat; or the watch left running after the safeword.
-const HYP = 246108, REI = 999, ZED = 555, OTHER_HYP = 424242;
+const HYP = 246108, IVY = 999, ZED = 555, OTHER_HYP = 424242;
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: REI, Name: "Rei" }, { MemberNumber: OTHER_HYP, Name: "Vex" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: IVY, Name: "Ivy" }, { MemberNumber: OTHER_HYP, Name: "Vex" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -67,11 +67,11 @@ const under = () => session.forceTrance(HYP, 80);
 const say = (line, who = HYP) => { voice.handleSpokenLine(who, line); drainPaced(); };
 const only = () => storage.listTriggers().find((t) => t.fireOn);
 const reset = () => { session.safeword(); timers.clearAllTimers(); storage.forgetAllTriggers(); toHyp = []; said = []; arousalSet = []; for (const k of Object.keys(wearing)) delete wearing[k]; clock += MIN; };
-const rei = ChatRoomCharacter.find((c) => c.MemberNumber === REI);
+const ivy = ChatRoomCharacter.find((c) => c.MemberNumber === IVY);
 let handler = null;
 globalThis.ChatRoomRegisterMessageHandler = (h) => { if (h.Description.includes("activity compulsions")) handler = h; };
 voice.installCompulsions();
-const putOn = (group, name, by = rei) => {
+const putOn = (group, name, by = ivy) => {
 	wearing[group] = { Asset: { Name: name, Group: { Name: group } }, Property: {} };
 	handler.Callback({ Type: "Action", Content: "ActionUse" }, by, "", { TargetMemberNumber: Player.MemberNumber, GroupName: group, Assets: { NextAsset: { Name: name, Group: { Name: group } } } });
 	drainPaced();
@@ -182,7 +182,7 @@ check("  gone once the gag is off", only(), undefined);
 reset();
 plant(["Missy, whenever anyone locks something on you, you cannot move", "Missy, this trigger holds while you wear it"]);
 wearing.ItemArms = { Asset: { Name: "HempRope" }, Property: { LockedBy: "MetalPadlock" } };
-handler.Callback({ Type: "Action", Content: "ActionAddLock" }, rei, "", { TargetMemberNumber: Player.MemberNumber, GroupName: "ItemArms", Assets: { NextAsset: { Name: "MetalPadlock", Group: { Name: "ItemMisc" } } } });
+handler.Callback({ Type: "Action", Content: "ActionAddLock" }, ivy, "", { TargetMemberNumber: Player.MemberNumber, GroupName: "ItemArms", Assets: { NextAsset: { Name: "MetalPadlock", Group: { Name: "ItemMisc" } } } });
 drainPaced();
 check("locked: held, watching the lock", only()?.wornHold, { group: "ItemArms", asset: "HempRope", lock: true });
 delete wearing.ItemArms.Property.LockedBy;

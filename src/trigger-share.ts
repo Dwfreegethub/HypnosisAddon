@@ -1,20 +1,20 @@
 // Handing a trigger over (v1.84.0; DW 2026-12-18, job17 item 28 C). Its planter can let someone else use
 // a word trigger, or give a trigger away, and she must say yes first:
 //
-//   "Missy, Rei can use dolly too"         share: Rei can set it off and release it; the planter keeps it
-//   "Missy, dolly belongs to Rei now"      give: Rei becomes its planter (words and compulsions:
-//   "Missy, the second compulsion belongs to Rei now", or "I give dolly to Rei")
-//   "Missy, Rei can no longer use dolly"   the planter takes a share back, no yes needed
+//   "Missy, Ivy can use dolly too"         share: Ivy can set it off and release it; the planter keeps it
+//   "Missy, dolly belongs to Ivy now"      give: Ivy becomes its planter (words and compulsions:
+//   "Missy, the second compulsion belongs to Ivy now", or "I give dolly to Ivy")
+//   "Missy, Ivy can no longer use dolly"   the planter takes a share back, no yes needed
 //   "Missy, only I can use dolly"          every share of it ends
 //
 // DW's answers: both, told apart by the wording; her yes is a Yes/No box on her screen, and no answer in
-// 2 minutes is a No; only while she is under the planter; Rei must be in the room. Defaults (recorded in
+// 2 minutes is a No; only while she is under the planter; Ivy must be in the room. Defaults (recorded in
 // job17.md): only the planter hands a trigger over; never to someone Blocked on her list or on her BC
 // blacklist; a share needs no other scope check, since her yes covers it; at most 3 people share one
 // trigger; a share is for word triggers, a give for words and compulsions; her safeword and release word
 // work as before; her trigger list shows who shares one.
 //
-// A line here only counts when what it names is one of the speaker's own triggers, so "Rei can use the
+// A line here only counts when what it names is one of the speaker's own triggers, so "Ivy can use the
 // bathroom too" is read as it always was. Nothing here ever says another planter's word.
 import { log } from "./log";
 import { tellPlayer } from "./notify";
@@ -166,7 +166,7 @@ export function handleShareLine(sender: number, content: string, compulsionsOf: 
 	}
 	// Share or give: only while she is under the planter, to someone here she allows.
 	if (!isHypnotized() || !isSessionActiveWith(sender)) return refuse(sender, `${her} must be under you to agree to it.`);
-	if (parsed.kind === "share" && t.fireOn) return refuse(sender, `only a word trigger can be shared. A compulsion can be given ("${her}, the compulsion belongs to Rei now").`);
+	if (parsed.kind === "share" && t.fireOn) return refuse(sender, `only a word trigger can be shared. A compulsion can be given ("${her}, the compulsion belongs to Ivy now").`);
 	const member = memberNamed(parsed.who);
 	if (!member) return refuse(sender, `I can't find just one person here called "${parsed.who}".`);
 	const name = roomName(member);
@@ -174,7 +174,7 @@ export function handleShareLine(sender: number, content: string, compulsionsOf: 
 	if (!admissible(member)) return refuse(sender, `${her} cannot hand it to ${name}.`);
 	if (parsed.kind === "share") {
 		if (sharesTrigger(t, member)) return refuse(sender, `${name} can already use ${label}.`);
-		if ((t.sharedWith?.length ?? 0) >= MAX_SHARERS) return refuse(sender, `${MAX_SHARERS} people already share ${label}. Take one back first ("${her}, Rei can no longer use ...").`);
+		if ((t.sharedWith?.length ?? 0) >= MAX_SHARERS) return refuse(sender, `${MAX_SHARERS} people already share ${label}. Take one back first ("${her}, Ivy can no longer use ...").`);
 	}
 	const planter = roomName(sender);
 	const giving = parsed.kind === "give";

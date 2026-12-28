@@ -6,12 +6,12 @@
 // -10/-17/-20, window 75%/60%/50%. Toy mode gets the window and the fight. Her own wake, other
 // hypnotists, 5 minutes and the safeword break the chain. Her setting, default on. Every block
 // states what failure looks like.
-const HYP = 246108, REI = 999;
+const HYP = 246108, IVY = 999;
 globalThis.Player = {
 	MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 },
 	HasOnWhitelist: () => false, HasOnBlacklist: () => false, GetPronouns: () => "SheHer",
 };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Eri" }, { MemberNumber: REI, Name: "Rei" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Pia" }, { MemberNumber: IVY, Name: "Ivy" }];
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ServerPlayerIsInChatRoom = () => true;
@@ -53,7 +53,7 @@ const check = (label, got, want) => {
 };
 const incoming = (from, message) =>
 	messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: from, Dictionary: [{ message }] });
-const attempt = (from = HYP) => incoming(from, { type: "session-attempt", hypnotistName: from === HYP ? "Eri" : "Rei" });
+const attempt = (from = HYP) => incoming(from, { type: "session-attempt", hypnotistName: from === HYP ? "Pia" : "Ivy" });
 const phase = () => (session.describeSession().match(/session: (\w+)/) ?? [])[1];
 const seq = (...v) => { let i = 0; Math.random = () => v[Math.min(i++, v.length - 1)]; };
 const herLine = () => said.some((s) => s.includes(fraction.FRACTION_HER_LINE));
@@ -64,11 +64,11 @@ const reset = () => {
 	clock += 20 * 60_000;
 	away.noteActivity();
 	quiet();
-	storage.setTrustValue(HYP, "Eri", 0);
-	storage.setTrustValue(REI, "Rei", 0);
+	storage.setTrustValue(HYP, "Pia", 0);
+	storage.setTrustValue(IVY, "Ivy", 0);
 	storage.setExperienceValue(0);
 	storage.setRelationshipOverride(HYP, null);
-	storage.setRelationshipOverride(REI, null);
+	storage.setRelationshipOverride(IVY, null);
 	storage.setToyMode(false);
 	storage.setDeepestTier("entranced");
 	storage.setFractionation("on");
@@ -79,8 +79,8 @@ const reset = () => {
 let trust = 0;
 const induce = (seconds = 60, who = HYP) => {
 	// A landing adds trust, which would deepen the next one by itself: held still here.
-	storage.setTrustValue(HYP, "Eri", trust);
-	storage.setTrustValue(REI, "Rei", 0);
+	storage.setTrustValue(HYP, "Pia", trust);
+	storage.setTrustValue(IVY, "Ivy", 0);
 	storage.setExperienceValue(0);
 	attempt(who);
 	session.answerPrompt("agree");
@@ -168,16 +168,16 @@ check("  and no harder fight", fraction.fractionFightPenalty(), 0);
 reset();
 induce();
 session.wakeByHypnotist(HYP);
-induce(60, REI);
+induce(60, IVY);
 check("another hypnotist's trance is ordinary", [phase(), herLine()], ["Hypnotized", false]);
-session.wakeByHypnotist(REI);
-induce(45, REI);
+session.wakeByHypnotist(IVY);
+induce(45, IVY);
 check("  and starts their own chain", herLine(), true);
 
 reset();
 induce();
 session.wakeByHypnotist(HYP);
-induce(60, REI);
+induce(60, IVY);
 session.safeword();
 clock += 60_000;
 induce(60);

@@ -5,9 +5,9 @@
 // else's chat and in-character whispers are hidden, with an occasional line that other voices are
 // there; OOC in (parentheses) always gets through; emotes stay visible; and what she cannot hear
 // cannot act on her. Every block states what failure looks like.
-const HYP = 246108, REI = 999;
+const HYP = 246108, IVY = 999;
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: REI, Name: "Rei" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: IVY, Name: "Ivy" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -81,7 +81,7 @@ under();
 say("Missy, you hear only my voice");
 check("hear-voice: locked to the one who said it", mode(), { kind: "voice", member: HYP });
 check("  she is told", said.some((s) => /^\[.*voice/.test(s)), true);
-// Failure: another person's words act on her. Rei's trigger word, planted to fire for anyone.
+// Failure: another person's words act on her. Ivy's trigger word, planted to fire for anyone.
 // A trigger never fires while its planter has her under, so this runs awake, with the mode set as a
 // trigger would leave it (a trigger-held mode outlives the trance; a spoken one ends with it).
 suppression.setHearing(null);
@@ -90,17 +90,17 @@ say("Missy, you cannot move");
 say("Missy, remember trigger");
 session.wakeByHypnotist(HYP);
 suppression.setHearing({ kind: "voice", member: HYP });
-say("quiet bell", REI);
-check("Rei's trigger word: not heard, nothing fires", [frozen(), storage.listTriggers()[0]?.firings], [false, 0]);
+say("quiet bell", IVY);
+check("Ivy's trigger word: not heard, nothing fires", [frozen(), storage.listTriggers()[0]?.firings], [false, 0]);
 say("quiet bell", HYP);
 check("the same word from the voice she hears fires it", frozen(), true);
-// A command, in a trance, from the session's own hypnotist, while she hears only Rei.
+// A command, in a trance, from the session's own hypnotist, while she hears only Ivy.
 // Failure: it lands although she cannot hear who said it.
 effects.removeEffect("Freeze");
 under();
-suppression.setHearing({ kind: "voice", member: REI });
+suppression.setHearing({ kind: "voice", member: IVY });
 say("Missy, you cannot move", HYP);
-check("locked to Rei: the hypnotist's command does not land", frozen(), false);
+check("locked to Ivy: the hypnotist's command does not land", frozen(), false);
 suppression.setHearing({ kind: "voice", member: HYP });
 say("Missy, you cannot move", HYP);
 check("locked to the hypnotist: it does", frozen(), true);
@@ -110,19 +110,19 @@ check("locked to the hypnotist: it does", frozen(), true);
 let fades = 0;
 const onHidden = () => fades++;
 suppression.resetOthersFade();
-const rei = (Type, Content) => { const d = { Type, Content, Sender: REI }; if (!suppression.hearsLine(REI, false)) suppression.markUnheard(d); return d; };
-let d = rei("Chat", "hello everyone");
-check("Rei's chat: hidden", suppression.hearingFilter(d, "hello everyone", onHidden), true);
+const ivy = (Type, Content) => { const d = { Type, Content, Sender: IVY }; if (!suppression.hearsLine(IVY, false)) suppression.markUnheard(d); return d; };
+let d = ivy("Chat", "hello everyone");
+check("Ivy's chat: hidden", suppression.hearingFilter(d, "hello everyone", onHidden), true);
 check("  with one 'other voices' line", fades, 1);
-d = rei("Chat", "how is everyone");
+d = ivy("Chat", "how is everyone");
 check("the next hidden line: hidden, no second fade line within a minute", [suppression.hearingFilter(d, "how is everyone", onHidden), fades], [true, 1]);
-d = rei("Chat", "sure thing (are you ok, Missy?)");
+d = ivy("Chat", "sure thing (are you ok, Missy?)");
 check("OOC in a chat line gets through, alone", suppression.hearingFilter(d, "sure thing (are you ok, Missy?)", onHidden), { msg: "(are you ok, Missy?)" });
-d = rei("Whisper", "(brb, dog");
+d = ivy("Whisper", "(brb, dog");
 check("OOC in a whisper, unclosed, gets through", suppression.hearingFilter(d, "(brb, dog", onHidden), { msg: "(brb, dog" });
-d = rei("Whisper", "psst, come here");
+d = ivy("Whisper", "psst, come here");
 check("an in-character whisper: hidden", suppression.hearingFilter(d, "psst, come here", onHidden), true);
-d = rei("Emote", "waves at Missy");
+d = ivy("Emote", "waves at Missy");
 check("an emote: seen", suppression.hearingFilter(d, "waves at Missy", onHidden), false);
 const hypLine = { Type: "Chat", Content: "good girl", Sender: HYP };
 if (!suppression.hearsLine(HYP, false)) suppression.markUnheard(hypLine);
@@ -133,7 +133,7 @@ reset();
 under();
 say("Missy, you only hear what is said to you");
 check("hear-name: on", mode(), { kind: "name" });
-check("  a line with her name is heard, from anyone", suppression.hearsLine(REI, true), true);
+check("  a line with her name is heard, from anyone", suppression.hearsLine(IVY, true), true);
 check("  a line without it is not, even from the hypnotist", suppression.hearsLine(HYP, false), false);
 say("you can hear everyone again", HYP);
 check("  a release without her name is not heard", mode(), { kind: "name" });
@@ -149,8 +149,8 @@ say("Missy, you hear only my voice");
 say("Missy, remember trigger");
 check("recorded, not performed", mode(), null);
 session.wakeByHypnotist(HYP);
-say("hush now", REI);
-check("fired by Rei: she hears only Rei", mode(), { kind: "voice", member: REI });
+say("hush now", IVY);
+check("fired by Ivy: she hears only Ivy", mode(), { kind: "voice", member: IVY });
 say("Missy, you cannot move", HYP);
 check("  so the hypnotist is not heard", frozen(), false);
 
@@ -200,7 +200,7 @@ storage.setFeature("hearingControl", true);
 	let d = line();
 	check("a setup line: passed on, not shown", [passSetupLine(d, () => { passed++; got = show(d); }), passed, got], [true, 1, true]);
 	check("  nor if BC gets it later", show(d), true);
-	passSetupLine(line(), () => { got = [show({ ...line() }), show(line(REI)), show(line(HYP, "Emote"))]; });
+	passSetupLine(line(), () => { got = [show({ ...line() }), show(line(IVY)), show(line(HYP, "Emote"))]; });
 	check("  nor another add-on's copy; someone else's line and an emote show", got, [true, false, false]);
 	const meta = { OriginalMsg: "Missy, your trigger word is bell (ok?)" };
 	d = line();

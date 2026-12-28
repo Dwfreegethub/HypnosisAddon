@@ -6,7 +6,7 @@
 // max(relationship floor, trust x0.5) unless she fights. Earned depth is the same without skill and
 // arousal. A landing at 0 or less slips away and counts as a miss. Beside it: auto-stance, the
 // "when I'm away" rule, and toy mode. Every block states what failure looks like.
-const HYP = 246108, REI = 999;
+const HYP = 246108, IVY = 999;
 
 // BC's own whitelist and blacklist, which toy mode reads as trigger scope does (v0.97.3).
 let whitelist = [], blacklist = [];
@@ -15,7 +15,7 @@ globalThis.Player = {
 	HasOnWhitelist: (C) => whitelist.includes(C.MemberNumber),
 	HasOnBlacklist: (C) => blacklist.includes(C.MemberNumber),
 };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Eri" }, { MemberNumber: REI, Name: "Rei" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Pia" }, { MemberNumber: IVY, Name: "Ivy" }];
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ServerPlayerIsInChatRoom = () => true;
@@ -60,7 +60,7 @@ storage.setFeature("hypnoEnabled", true);
 storage.setFeature("tranceCannotMove", false);
 const incoming = (from, message) =>
 	messaging.handleIncomingHidden({ Type: "Hidden", Content: "HypnoMsg", Sender: from, Dictionary: [{ message }] });
-const attempt = (from = HYP, skill) => incoming(from, { type: "session-attempt", hypnotistName: from === HYP ? "Eri" : "Rei", ...(skill ? { skill } : {}) });
+const attempt = (from = HYP, skill) => incoming(from, { type: "session-attempt", hypnotistName: from === HYP ? "Pia" : "Ivy", ...(skill ? { skill } : {}) });
 const phase = () => (session.describeSession().match(/session: (\w+)/) ?? [])[1];
 const choice = () => (session.describeSession().match(/choice=(\w+)/) ?? [])[1] ?? null;
 const attempts = () => (session.describeSession().match(/attempts=(\d+)/) ?? [])[1] ?? "0";
@@ -74,11 +74,11 @@ const reset = ({ trust = 0, relation = null } = {}) => {
 	away.noteActivity();
 	said = [];
 	wire = [];
-	storage.setTrustValue(HYP, "Eri", trust);
-	storage.setTrustValue(REI, "Rei", 0);
+	storage.setTrustValue(HYP, "Pia", trust);
+	storage.setTrustValue(IVY, "Ivy", 0);
 	storage.setExperienceValue(0);
 	storage.setRelationshipOverride(HYP, relation);
-	storage.setRelationshipOverride(REI, null);
+	storage.setRelationshipOverride(IVY, null);
 	Player.ArousalSettings.Progress = 0;
 };
 /** A real induction: attempt, answer, roll. */
@@ -158,7 +158,7 @@ check("a stranger: 65 / 35 / 5", chances(), [65, 35, 5]);
 for (const [trust, want] of [[24, [65, 35, 5]], [25, [80, 50, 20]], [49, [80, 50, 20]], [50, [95, 70, 40]], [74, [95, 70, 40]], [75, [95, 90, 60]], [99, [95, 90, 60]]]) {
 	reset({ trust });
 	// Trust is worked out from a count, so it can come back a hair under what was asked.
-	storage.setTrustValue(HYP, "Eri", trust + 0.001);
+	storage.setTrustValue(HYP, "Pia", trust + 0.001);
 	check(`trust ${trust}`, chances(), want);
 }
 for (const [relation, want] of [["friend", [80, 50, 20]], ["lover", [95, 70, 40]], ["owner", [95, 90, 60]]]) {
@@ -219,7 +219,7 @@ check("ten minutes idle is away", away.isAway(), true);
 attempt();
 check("away, and set to Refuse (the default): turned away", phase(), "Idle");
 check("  the hypnotist is told why", wire.some((w) => /away from the keyboard/.test(w)), true);
-check("  and she is told who tried", said.some((s) => /Eri tried to hypnotize you while you were away/.test(s)), true);
+check("  and she is told who tried", said.some((s) => /Pia tried to hypnotize you while you were away/.test(s)), true);
 storage.setAwayStance("ignore");
 attempt();
 check("away, set to Ignore: it goes ahead as Ignore", [phase(), choice()], ["InductionInProgress", "ignore"]);
@@ -296,46 +296,46 @@ check("for my owner only: a lover gets the box", boxUp(), true);
 // The Triggers tab's ladder (v0.97.3). Failure: BC's whitelist or blacklist ignored.
 storage.setToyScope("whitelist");
 reset();
-attempt(REI);
+attempt(IVY);
 check("Owner, Lovers and whitelist: a stranger not on it gets the box", boxUp(), true);
-whitelist = [REI];
+whitelist = [IVY];
 reset();
-attempt(REI);
+attempt(IVY);
 runRoll();
 check("  on her whitelist: under, no box", phase(), "Hypnotized");
 whitelist = [];
 storage.setToyScope("notblack");
-blacklist = [REI];
+blacklist = [IVY];
 reset();
-attempt(REI);
+attempt(IVY);
 check("everyone except blacklist: blacklisted gets the box", boxUp(), true);
 blacklist = [];
 reset();
-attempt(REI);
+attempt(IVY);
 runRoll();
 check("  anyone else: under, no box", phase(), "Hypnotized");
 storage.setToyScope("everyone");
 reset();
-attempt(REI);
+attempt(IVY);
 runRoll();
 check("everyone, no exceptions: a stranger too", phase(), "Hypnotized");
-check("/echs chance says so", session.describeChances(REI).some((l) => /toy mode: on for everyone, no exceptions — they would put you under, no roll, after your 60s induction/.test(l)), true);
+check("/echs chance says so", session.describeChances(IVY).some((l) => /toy mode: on for everyone, no exceptions — they would put you under, no roll, after your 60s induction/.test(l)), true);
 reset();
 clock += 10 * 60_000;
-attempt(REI);
+attempt(IVY);
 check("away, set to Refuse: toy mode turns them away too", phase(), "Idle");
 storage.setAwayStance("ignore");
-attempt(REI);
+attempt(IVY);
 check("away, set to Ignore: no toy mode, an ordinary Ignore", [phase(), choice()], ["InductionInProgress", "ignore"]);
 storage.setAwayStance("refuse");
 reset();
-attempt(REI);
+attempt(IVY);
 runRoll();
 session.safeword();
 check("the safeword ends a toy-mode trance", [session.isHypnotized(), depth.currentDepth()], [false, 0]);
 // Rule 2. Failure: the safeword said mid-window, and she goes under anyway when it would have ended.
 reset();
-attempt(REI);
+attempt(IVY);
 const waiting = pending.filter((t) => t.fn && t.ms === 60_000).at(-1);
 session.safeword();
 if (waiting?.fn) waiting.fn();
@@ -348,15 +348,15 @@ check("induction time defaults to 60", storage.getInductionSeconds(), 60);
 check("  clamped into 10-60", [storage.setInductionSeconds(5), storage.setInductionSeconds(90), storage.setInductionSeconds(30)], [10, 60, 30]);
 windowSeconds = 30;
 reset();
-attempt(REI);
+attempt(IVY);
 check("toy mode at 30: a 30 second window", windowOpen(), true);
-check("  /echs chance says 30", session.describeChances(REI).some((l) => /after your 30s induction/.test(l)), true);
+check("  /echs chance says 30", session.describeChances(IVY).some((l) => /after your 30s induction/.test(l)), true);
 runRoll();
 check("  then under", phase(), "Hypnotized");
 storage.setToyMode(false);
 reset();
 wire = [];
-attempt(REI);
+attempt(IVY);
 session.answerPrompt("agree");
 check("an ordinary induction at 30: a 30 second window", windowOpen(), true);
 const shown = wire.map((w) => JSON.parse(w)).map((d) => d.Dictionary?.[0]?.message).filter((m) => m && m.windowRemaining > 0).at(-1);
@@ -364,7 +364,7 @@ check("  the hypnotist's countdown starts at 30", shown?.windowRemaining, 30_000
 clock += 12_000;
 wire = [];
 session.answerPrompt("fight");
-incoming(REI, { type: "session-query" });
+incoming(IVY, { type: "session-query" });
 const later = wire.map((w) => JSON.parse(w)).map((d) => d.Dictionary?.[0]?.message).filter((m) => m && m.windowRemaining > 0).at(-1);
 // Failure: every update restarts the hypnotist's countdown at the full length.
 check("  12 seconds on, it shows 18 left", later?.windowRemaining ?? "no update sent", 18_000);

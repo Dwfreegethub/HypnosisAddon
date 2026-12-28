@@ -20,7 +20,7 @@ const makeEl = (tag) => ({
 const body = makeEl("body");
 const walk = (n, id) => { if (n.id === id) return n; for (const c of n.children) { const f = walk(c, id); if (f) return f; } return null; };
 globalThis.document = { body, createElement: makeEl, getElementById: (id) => (id === "TextAreaChatLog" ? {} : walk(body, id)) };
-globalThis.Player = { MemberNumber: ME, Name: "Rei", ExtensionSettings: {}, IsPlayer: () => true, Appearance: [] };
+globalThis.Player = { MemberNumber: ME, Name: "Ivy", ExtensionSettings: {}, IsPlayer: () => true, Appearance: [] };
 globalThis.ChatRoomCharacter = [Player, { MemberNumber: KAY, Name: "Kay" }, { MemberNumber: OLD, Name: "Oldie" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
@@ -62,7 +62,7 @@ check("  teaching the older one is refused, saying why", T.teachSet("Pet Kit", O
 check("  and nothing was sent", hidden.length, 0);
 check("teaching Kay offers it", T.teachSet("pet kit", KAY), null);
 const offer = lastTo(KAY, "set-offer");
-check("  the whole set goes, its words", [offer.set.name, offer.set.triggers.length, offer.from], ["Pet Kit", 2, "Rei"]);
+check("  the whole set goes, its words", [offer.set.name, offer.set.triggers.length, offer.from], ["Pet Kit", 2, "Ivy"]);
 await deliver(KAY, { type: "set-offer-answer", name: "Pet Kit", answer: "learned" });
 check("  the teacher is told", local.at(-1), '[Kay learned it: "Pet Kit".]');
 await deliver(KAY, { type: "set-offer-answer", name: "Pet Kit", answer: "declined" });

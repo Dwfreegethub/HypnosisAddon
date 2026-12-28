@@ -1,22 +1,22 @@
 // A failed attempt (v1.101.0, DW job18 item 13): told to do what she can't, she tries, and the room sees it.
 //
 // What a player would try, and what must happen (every Trance Default off, only the permissions named here):
-//   - tied, told to stand, touch herself, spank Rei, strip: a try of its own for each, and the hypnotist told why
+//   - tied, told to stand, touch herself, spank Ivy, strip: a try of its own for each, and the hypnotist told why
 //   - gagged and told to kiss: the gagged kiss, for real, which counts as a kiss; told to lick: a try
 //   - say it again and again: she gets more frantic, up to a whimper, never more; another order starts over
 //   - spam it: one try every 10 seconds
 //   - not allowed by her, by her settings in BC, or by the one it is aimed at: no try, nothing in the room
 //   - nothing in the way: no try. A compulsion that can't pose her: private, as before
 //   - an expression she has on already stays; the safeword and waking start the count over
-const HYP = 246108, REI = 999;
+const HYP = 246108, IVY = 999;
 const fx = new Set();
 let blockedMouth = false, denied = new Set(), possible = true;
 const face = { Blush: null, Eyebrows: null };
 globalThis.Player = { MemberNumber: 1, Name: "Missy", AssetFamily: "Female3DCG", ExtensionSettings: {}, IsPlayer: () => true, GetPronouns: () => "SheHer", ArousalSettings: { Active: "Hybrid", Progress: 0 }, ActivePose: [], Appearance: [],
 	HasEffect: (e) => fx.has(e), CanInteract: () => !fx.has("Block"), CanWalk: () => !fx.has("Freeze"), IsGagged: () => blockedMouth };
-const rei = { MemberNumber: REI, Name: "Rei", AssetFamily: "Female3DCG", IsPlayer: () => false };
+const ivy = { MemberNumber: IVY, Name: "Ivy", AssetFamily: "Female3DCG", IsPlayer: () => false };
 const gm = { MemberNumber: HYP, Name: "GameBot", AssetFamily: "Female3DCG", IsPlayer: () => false };
-globalThis.ChatRoomCharacter = [Player, gm, rei];
+globalThis.ChatRoomCharacter = [Player, gm, ivy];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -82,10 +82,10 @@ check("arms: their own", roomSays(/shoulders strain|arms twitch/), true);
 fx.add("Block");
 say("touch your breasts");
 check("touch herself, tied", [roomSays(/her breasts/), ran, toHyp.some((t) => /arms or hands are bound/.test(t))], [true, [], true]);
-say("hug Rei");
+say("hug Ivy");
 check("a hug needs no hands: it happens", [ran.map((r) => r[0]), room], [["Cuddle"], []]);
-say("spank Rei");
-check("spank Rei, tied", [roomSays(/Rei/), ran, toHyp.some((t) => /They tried: their arms or hands are bound/.test(t))], [true, [], true]);
+say("spank Ivy");
+check("spank Ivy, tied", [roomSays(/Ivy/), ran, toHyp.some((t) => /They tried: their arms or hands are bound/.test(t))], [true, [], true]);
 say("strip");
 check("  the hypnotist is told why", toHyp.some((t) => /They tried, but their hands are bound/.test(t)), true);
 check("strip, tied", roomSays(/fumbles at her clothes|starts to undo/), true);
@@ -102,19 +102,19 @@ check("frozen by a restraint", roomSays(/strains to move/), true);
 // --- the gagged kiss ------------------------------------------------------------------------------------
 fresh();
 blockedMouth = true;
-say("kiss Rei");
-check("gagged: the gagged kiss, for real, no try", [ran, room], [[["GaggedKiss", "Rei", "ItemMouth"]], []]);
+say("kiss Ivy");
+check("gagged: the gagged kiss, for real, no try", [ran, room], [[["GaggedKiss", "Ivy", "ItemMouth"]], []]);
 say("kiss me three times");
 check("  three times", ran.map((r) => r[0]), ["GaggedKiss", "GaggedKiss", "GaggedKiss"]);
 check("  it is a kiss for a compulsion", compulsionKinds.doesMatches({ act: "kiss" }, "GaggedKiss", ["ItemMouth"]) && compulsionKinds.doesMatches({ act: "kiss" }, "GagKiss", ["ItemMouth"]), true);
-say("lick Rei's neck");
-check("gagged: a lick is only tried", [ran, roomSays(/lick Rei/)], [[], true]);
-denied.add(`${REI}:GaggedKiss`).add(`${REI}:Kiss`);
-say("kiss Rei");
-check("Rei allows no kiss: no kiss, no try", [ran, room], [[], []]);
+say("lick Ivy's neck");
+check("gagged: a lick is only tried", [ran, roomSays(/lick Ivy/)], [[], true]);
+denied.add(`${IVY}:GaggedKiss`).add(`${IVY}:Kiss`);
+say("kiss Ivy");
+check("Ivy allows no kiss: no kiss, no try", [ran, room], [[], []]);
 fresh();
-say("kiss Rei");
-check("no gag: the plain kiss", ran, [["Kiss", "Rei", "ItemMouth"]]);
+say("kiss Ivy");
+check("no gag: the plain kiss", ran, [["Kiss", "Ivy", "ItemMouth"]]);
 
 // --- building ------------------------------------------------------------------------------------------
 fresh();
@@ -146,13 +146,13 @@ possible = false;
 say("touch your breasts");
 check("her BC zones say no: nothing", room, []);
 possible = true;
-denied.add(`${REI}:Spank`);
-say("spank Rei");
-check("Rei doesn't allow it: nothing", room, []);
-rei.AllowItem = false; denied.clear();
-say("spank Rei");
+denied.add(`${IVY}:Spank`);
+say("spank Ivy");
+check("Ivy doesn't allow it: nothing", room, []);
+ivy.AllowItem = false; denied.clear();
+say("spank Ivy");
 check("  nor with item permission off", room, []);
-delete rei.AllowItem;
+delete ivy.AllowItem;
 fx.clear();
 say("touch your breasts");
 check("nothing in the way: she just does it", [ran.length, room], [1, []]);
@@ -172,12 +172,12 @@ fresh();
 say("whenever anyone kisses you, you will touch your breasts"); say("remember trigger");
 session.wakeByHypnotist(HYP); drain();
 fx.add("Block"); now += 60_000; clear();
-voice.noteActivity(REI, "Kiss"); drain();
+voice.noteActivity(IVY, "Kiss"); drain();
 check("a compulsion she can't obey: nothing in the room", room.filter((l) => /breasts/.test(l)), []);
 
 // Every line fills, for every kind and level.
 const bad = [];
-for (const kind of ["stand", "pose", "arms", "self", "covered", "gag", "gagself", "reach", "legs", "nod", "undress", "frozen"]) for (let r = 0; r < 8; r++) { fresh(); for (let i = 0; i < 4; i++) { now += 11_000; room = []; failedTry.failedTry(kind, kind, { verb: "kiss", who: "Rei", part: "breasts" }); if (room.length !== 1 || /[{}]|undefined|\b(\w+) \1\b(?<!again)/.test(room[0].replace("over and over", "").replace("again and again", "").replace("trying and trying", ""))) bad.push(room[0]); } }
+for (const kind of ["stand", "pose", "arms", "self", "covered", "gag", "gagself", "reach", "legs", "nod", "undress", "frozen"]) for (let r = 0; r < 8; r++) { fresh(); for (let i = 0; i < 4; i++) { now += 11_000; room = []; failedTry.failedTry(kind, kind, { verb: "kiss", who: "Ivy", part: "breasts" }); if (room.length !== 1 || /[{}]|undefined|\b(\w+) \1\b(?<!again)/.test(room[0].replace("over and over", "").replace("again and again", "").replace("trying and trying", ""))) bad.push(room[0]); } }
 check("every line fills in", bad, []);
 
 console.log(`failed-try: ${pass}/${pass + fail} passed`);

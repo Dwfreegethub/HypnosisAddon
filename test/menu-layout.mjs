@@ -721,7 +721,7 @@ openTab(4); frame(); // Triggers
 	storage.clearExtremeLock();
 	storage.forgetTrust(2001);
 
-	// The trust list: search (Senge, Eri) and a Forget button on each row (Valerie).
+	// The trust list: search (Senge, Pia) and a Forget button on each row (Valerie).
 	const SEARCH = "HypnosisAddonTrustSearch";
 	frame();
 	check("nobody at all: no search box", !!elements[SEARCH], false);

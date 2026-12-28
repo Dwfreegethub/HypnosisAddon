@@ -1,4 +1,4 @@
-// Sees what other people do, for "whenever Rei kneels, …" (v1.102.0; the words are in their-doings.ts).
+// Sees what other people do, for "whenever Ivy kneels, …" (v1.102.0; the words are in their-doings.ts).
 //
 //   - Activities and orgasms come from the chat messages the game sends the whole room.
 //   - Poses, clothes and what they have on: a look once a second at the people a compulsion of hers is about, and at

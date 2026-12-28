@@ -11,7 +11,7 @@
 export type CompulsionAct = {
 	/** Stored on the trigger (`act`). Never renamed: a saved trigger keeps it. */
 	key: string;
-	/** How it reads after a name: "Rei kisses you". */
+	/** How it reads after a name: "Ivy kisses you". */
 	label: string;
 	/** After "you" or "they": "kiss you". */
 	base: string;
@@ -279,7 +279,7 @@ export const COMPULSION_ACTS: CompulsionAct[] = [
 	{ key: "sucked", label: "sucks you", base: "suck you", verb: String.raw`(?:sucks?(?: on)?)`, activities: ["Suck"] },
 	{ key: "kick", label: "kicks you", base: "kick you", verb: String.raw`(?:kicks?)`, activities: ["Kick"] },
 	// Penetration (v1.16.16, DW, from a player's suggestion). R134 ActivityDictionary: PenetrateSlow /
-	// PenetrateFast are "Rei slowly / roughly penetrates Missy's vagina / butt / mouth with her
+	// PenetrateFast are "Ivy slowly / roughly penetrates Missy's vagina / butt / mouth with her
 	// ActivityAsset" (a strap-on, a dildo, a penis). No "rides you": the dictionary still has
 	// ReversePenetratePussy/Ass text, but R134 defines no such activity (taken out in v1.16.17).
 	{ key: "fuck", label: "fucks you", base: "fuck you", verb: String.raw`(?:fucks?|penetrates?|screws?)`, activities: ["PenetrateSlow", "PenetrateFast"] },

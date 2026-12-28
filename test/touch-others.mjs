@@ -1,11 +1,11 @@
-// Commanded activities on OTHERS (v0.84.0): "Missy, kiss Rei", "Missy, pinch Rei's nipples",
+// Commanded activities on OTHERS (v0.84.0): "Missy, kiss Ivy", "Missy, pinch Ivy's nipples",
 // "Missy, kiss me". The grammar is pure and tested directly; the handler is driven through
 // handleSpokenLine with BC's activity calls stubbed PER CHARACTER, so we assert the activity
 // reaches ActivityRun with the subject as actor and the named person as the one acted on, that
 // BC's answer about THAT person is the one consulted, and that the hypnotist learns a reason
 // only about their own body — never about a third party's settings.
 const HYP = 246108;
-const REI = 300, ELLA = 400;
+const IVY = 300, ELLA = 400;
 
 let ALLOWED = {};  // memberNumber -> { groupName: [activityName] }
 const runCalls = [];
@@ -26,7 +26,7 @@ globalThis.Player = {
 	HasEffect(e) { return this.Effect.includes(e); },
 };
 const hyp = { MemberNumber: HYP, Name: "GameBot", ArousalSettings: { Active: "Hybrid" } };
-const rei = { MemberNumber: REI, Name: "Rei", ArousalSettings: { Active: "Hybrid" } };
+const ivy = { MemberNumber: IVY, Name: "Ivy", ArousalSettings: { Active: "Hybrid" } };
 const ella = { MemberNumber: ELLA, Name: "Ellanora", Nickname: "Ella", ArousalSettings: { Active: "Hybrid" } };
 const sam1 = { MemberNumber: 500, Name: "Sam" };
 const sam2 = { MemberNumber: 501, Name: "Samantha", Nickname: "Sam" };
@@ -36,7 +36,7 @@ globalThis.CharacterLoadEffect = (C) => (C.Effect = [...emoticon.Property.Effect
 globalThis.ActivityOrgasmPrepare = () => {};
 globalThis.ActivityOrgasmStart = () => {};
 globalThis.ActivitySetArousal = () => {};
-globalThis.ChatRoomCharacter = [Player, hyp, rei, ella, sam1, sam2];
+globalThis.ChatRoomCharacter = [Player, hyp, ivy, ella, sam1, sam2];
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ServerPlayerIsInChatRoom = () => true;
@@ -60,38 +60,38 @@ const lastReport = () => toHyp.filter((t) => t.startsWith("[command]")).at(-1) ?
 const reset = () => { runCalls.length = 0; toHyp.length = 0; };
 
 // --- the grammar, pure --------------------------------------------------------------------
-const R = ["Rei", "GameBot"];
+const R = ["Ivy", "GameBot"];
 const m = (line, roster = R) => voice.matchTargetedActivityCommand(line, roster);
-check("kiss <Name> — no part named", m("Missy, kiss Rei"), { activity: "Kiss", target: "rei", word: null });
-check("kiss <Name>'s <part>", m("Missy kiss Rei's nipples"), { activity: "Kiss", target: "rei", word: "nipples" });
-check("curly apostrophe reads the same", m("Missy, kiss Rei’s nipples"), { activity: "Kiss", target: "rei", word: "nipples" });
-check("<verb> <Name> on the <part>", m("Missy, lick Rei on the neck"), { activity: "Lick", target: "rei", word: "neck" });
+check("kiss <Name> — no part named", m("Missy, kiss Ivy"), { activity: "Kiss", target: "ivy", word: null });
+check("kiss <Name>'s <part>", m("Missy kiss Ivy's nipples"), { activity: "Kiss", target: "ivy", word: "nipples" });
+check("curly apostrophe reads the same", m("Missy, kiss Ivy’s nipples"), { activity: "Kiss", target: "ivy", word: "nipples" });
+check("<verb> <Name> on the <part>", m("Missy, lick Ivy on the neck"), { activity: "Lick", target: "ivy", word: "neck" });
 check("kiss me — me is the speaker", m("Missy, kiss me"), { activity: "Kiss", target: "me", word: null });
 check("pinch my nipples — my is the speaker", m("Missy, pinch my nipples"), { activity: "Pinch", target: "me", word: "nipples" });
 check("kiss me on the neck", m("Missy, kiss me on the neck"), { activity: "Kiss", target: "me", word: "neck" });
 check("an unknown part is flagged, not dropped to the default",
-	m("Missy, kiss Rei's cheek"), { activity: "Kiss", target: "rei", word: null, unknownPart: "cheek" });
+	m("Missy, kiss Ivy's cheek"), { activity: "Kiss", target: "ivy", word: null, unknownPart: "cheek" });
 check("names are EXACT — a longer name is not a match", m("Missy, kiss Reina"), null);
 check("names are EXACT — a prefix is not a match", m("Missy, kiss Re"), null);
-check("the longer of two overlapping names wins", m("Missy, kiss Rei Chan", ["Rei", "Rei Chan"]).target, "rei chan");
-check("  and the shorter still resolves on its own", m("Missy, kiss Rei", ["Rei", "Rei Chan"]).target, "rei");
-check("a negated line is not a command", m("Missy, do not kiss Rei"), null);
+check("the longer of two overlapping names wins", m("Missy, kiss Ivy Chan", ["Ivy", "Ivy Chan"]).target, "ivy chan");
+check("  and the shorter still resolves on its own", m("Missy, kiss Ivy", ["Ivy", "Ivy Chan"]).target, "ivy");
+check("a negated line is not a command", m("Missy, do not kiss Ivy"), null);
 check("the self grammar is not claimed here", m("Missy, kiss your lips"), null);
 check("'feel my hands' is patter, not an order", m("Missy, feel my hands on you"), null);
 check("'rub my back' (not a known part) is not claimed", m("Missy, rub my back"), null);
 check("a name nobody in the room has is not claimed", m("Missy, kiss Bob"), null);
 
 // --- addressee scoping keeps the object -----------------------------------------------------
-// Before v0.84.0 a name after a verb opened a new address, so "Missy, kiss Rei" reached Missy's
-// matcher as "Missy, kiss" and Rei was gone.
+// Before v0.84.0 a name after a verb opened a new address, so "Missy, kiss Ivy" reached Missy's
+// matcher as "Missy, kiss" and Ivy was gone.
 check("a name after an activity verb stays on the line",
-	voice.scopeToAddressee("Missy, kiss Rei", ["Missy"], ["Rei"]).text, "Missy, kiss Rei");
-check("  and Rei's own client does not read it as addressed to her",
-	voice.scopeToAddressee("Missy, kiss Rei", ["Rei"], ["Missy"]), { text: null, scoped: true, ambiguous: false });
+	voice.scopeToAddressee("Missy, kiss Ivy", ["Missy"], ["Ivy"]).text, "Missy, kiss Ivy");
+check("  and Ivy's own client does not read it as addressed to her",
+	voice.scopeToAddressee("Missy, kiss Ivy", ["Ivy"], ["Missy"]), { text: null, scoped: true, ambiguous: false });
 check("a non-activity verb still splits (stand Missy)",
 	voice.scopeToAddressee("Natalia, stand Missy cum for me", ["Missy"], ["Natalia"]).text, "Missy, cum for me");
 check("two subjects, one line: Missy's part keeps its object",
-	voice.scopeToAddressee("Missy, kiss Rei. Ella, kneel.", ["Missy"], ["Rei", "Ella"]).text, "Missy, kiss Rei");
+	voice.scopeToAddressee("Missy, kiss Ivy. Ella, kneel.", ["Missy"], ["Ivy", "Ella"]).text, "Missy, kiss Ivy");
 // Every single-word verb the grammar knows must be an object verb, or a new verb would bring
 // back the lost-name bug for itself alone.
 const verbWords = voice.ACTIVITY_VERBS.flatMap((v) =>
@@ -104,7 +104,7 @@ storage.setFeature("hypnoEnabled", true);
 session.forceTrance(HYP, 80);
 ALLOWED = {
 	[HYP]: { ItemMouth: ["Kiss"], ItemNipples: ["Pinch", "Kiss"] },
-	[REI]: { ItemMouth: ["Kiss"], ItemNipples: ["Kiss"], ItemButt: ["Spank"] },
+	[IVY]: { ItemMouth: ["Kiss"], ItemNipples: ["Kiss"], ItemButt: ["Spank"] },
 	[ELLA]: { ItemMouth: ["Kiss"] },
 	1: { ItemBreast: ["Caress"] },
 };
@@ -125,20 +125,20 @@ say("Missy, kiss GameBot.");
 check("naming the hypnotist is the same as 'me' (no extra tick needed)", lastRun()?.acted, HYP);
 
 reset();
-say("Missy, kiss Rei.");
+say("Missy, kiss Ivy.");
 check("someone else needs Made to touch others", runCalls.length, 0);
 check("  and the hypnotist is told which permission", /"Made to touch others"/.test(lastReport()), true);
 
 storage.setFeature("compelTouchOthers", true);
 reset();
-say("Missy, kiss Rei.");
-check("kiss Rei lands on Rei's lips", lastRun(), { actor: 1, acted: REI, activity: "Kiss", group: "ItemMouth" });
+say("Missy, kiss Ivy.");
+check("kiss Ivy lands on Ivy's lips", lastRun(), { actor: 1, acted: IVY, activity: "Kiss", group: "ItemMouth" });
 reset();
-say("Missy kiss Rei's nipples");
-check("kiss Rei's nipples lands on her nipples", lastRun(), { actor: 1, acted: REI, activity: "Kiss", group: "ItemNipples" });
+say("Missy kiss Ivy's nipples");
+check("kiss Ivy's nipples lands on her nipples", lastRun(), { actor: 1, acted: IVY, activity: "Kiss", group: "ItemNipples" });
 reset();
-say("Missy, spank Rei.");
-check("spank with no part defaults to the bottom", lastRun(), { actor: 1, acted: REI, activity: "Spank", group: "ItemButt" });
+say("Missy, spank Ivy.");
+check("spank with no part defaults to the bottom", lastRun(), { actor: 1, acted: IVY, activity: "Spank", group: "ItemButt" });
 reset();
 say("Missy, kiss Ella.");
 check("a nickname resolves", lastRun()?.acted, ELLA);
@@ -153,15 +153,15 @@ check("BC does not offer it on her → nothing runs", runCalls.length, 0);
 check("  and a third party's refusal carries NO reason", lastReport(), '[command] "spank" didn\'t land.');
 
 reset();
-rei.AllowItem = false;
-say("Missy, kiss Rei.");
+ivy.AllowItem = false;
+say("Missy, kiss Ivy.");
 check("BC item permission refuses even where the activity is offered", runCalls.length, 0);
 check("  still with no reason for a third party", lastReport(), '[command] "kiss" didn\'t land.');
-delete rei.AllowItem;
+delete ivy.AllowItem;
 
 reset();
-globalThis.ServerChatRoomGetAllowItem = (_s, t) => t.MemberNumber !== REI;
-say("Missy, kiss Rei.");
+globalThis.ServerChatRoomGetAllowItem = (_s, t) => t.MemberNumber !== IVY;
+say("Missy, kiss Ivy.");
 check("BC's own item-permission function is honoured too", runCalls.length, 0);
 reset();
 say("Missy, kiss Ella.");
@@ -201,23 +201,23 @@ check("two people answer to the name → refused, nobody touched", runCalls.leng
 check("  and said", /more than one person/.test(lastReport()), true);
 
 reset();
-say("Missy, tickle Rei.");
+say("Missy, tickle Ivy.");
 check("a verb with no obvious spot asks for a part", runCalls.length, 0);
 check("  and says so", /Name a part/.test(lastReport()), true);
 
 reset();
-say("Missy, kiss Rei's cheek.");
+say("Missy, kiss Ivy's cheek.");
 check("an unknown part does not fall back to the lips", runCalls.length, 0);
 check("  and says so", /don't know "cheek"/.test(lastReport()), true);
 
 reset();
-say("kiss Rei");
+say("kiss Ivy");
 check("the subject's name is still required", runCalls.length, 0);
 
 reset();
 effects.removeEffect("Freeze"); // our own freeze off first (v0.90.2: held in our record too)
 emoticon.Property.Effect = []; realItemEffects = ["Freeze"]; CharacterLoadEffect(Player);
-say("Missy, kiss Rei.");
+say("Missy, kiss Ivy.");
 check("a real restraint's freeze stops it", runCalls.length, 0);
 realItemEffects = []; CharacterLoadEffect(Player);
 
@@ -226,15 +226,15 @@ say("Missy, touch your breasts.");
 check("the self grammar still works", lastRun(), { actor: 1, acted: 1, activity: "Caress", group: "ItemBreast" });
 
 reset();
-say("Missy, kiss Rei. Ella, kneel.");
-check("a two-subject line still reaches Missy's part whole", lastRun()?.acted, REI);
+say("Missy, kiss Ivy. Ella, kneel.");
+check("a two-subject line still reaches Missy's part whole", lastRun()?.acted, IVY);
 
 // --- not into a trigger yet ---------------------------------------------------------------
 storage.setFeature("triggerControl", true);
 storage.setDepthOverride("triggerControl", "drifting");
 say("Missy, your trigger word is sleepy.");
 reset();
-say("Missy, kiss Rei.");
+say("Missy, kiss Ivy.");
 check("while recording a trigger it is refused, not recorded or performed", runCalls.length, 0);
 check("  and said", /Not recorded/.test(lastReport()), true);
 triggers_cancel: {
@@ -247,14 +247,14 @@ storage.setDepthOverride("triggerControl", "deep");
 session.safeword();
 session.forceTrance(HYP, 10);
 reset();
-say("Missy, kiss Rei.");
+say("Missy, kiss Ivy.");
 check("too shallow: refused for depth", runCalls.length, 0);
 check("  named as a depth refusal", /needs 20 \[Yielding\]/.test(lastReport()), true);
 
 // --- no session, no command ---------------------------------------------------------------
 session.safeword();
 reset();
-say("Missy, kiss Rei.");
+say("Missy, kiss Ivy.");
 check("no session → nothing runs", runCalls.length, 0);
 
 session.safeword();

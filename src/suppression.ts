@@ -58,7 +58,7 @@ export function isNumb(): boolean {
 // --- Words that slip past her (v1.24.0, DW 2026-11-26: "give suggestions with out the subject being
 // able to read them on the screen"; DW chose "a vague line"). "Missy, my words slip past you": from
 // then on, what that hypnotist says TO her (her name, or a whisper) still reaches her ECHS and lands,
-// but her own screen shows "Rei murmurs something you can't quite catch." in its place. The room sees
+// but her own screen shows "Ivy murmurs something you can't quite catch." in its place. The room sees
 // the real words. Her reaction lines still show, so she feels it land without knowing why. OOC text
 // stays readable. Ends on its release, the wake, the safeword. Under Hearing.
 let veiledFrom: number | null = null;

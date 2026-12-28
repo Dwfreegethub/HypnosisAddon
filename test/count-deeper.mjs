@@ -7,9 +7,9 @@
 // "one", no bonus (a roll that misses a plain "deeper" missing the countdown too), a second countdown
 // inside 10 minutes, someone else's numbers counting, "deeper and deeper" mid-count rolling on its own,
 // or the depth question answering for someone she is not under with, or spamming the room.
-const HYP = 246108, REI = 999;
+const HYP = 246108, IVY = 999;
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Eri" }, { MemberNumber: REI, Name: "Rei" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Pia" }, { MemberNumber: IVY, Name: "Ivy" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -92,7 +92,7 @@ say("Four... deeper and deeper");
 check("four: no roll yet", at(), 25);
 say("Missy, deeper and deeper");
 check("\"deeper and deeper\" mid-count is part of it: no roll, nothing said", [at(), toHyp.length], [25, 0]);
-say("three", REI);
+say("three", IVY);
 check("someone else's number does nothing", session.isCountingDown(HYP), true);
 say("four");
 check("a number not below the last one does nothing", [at(), session.isCountingDown(HYP)], [25, true]);
@@ -160,7 +160,7 @@ say("Missy, how deep are you?");
 check("asked again at once: no second room line", room.length, 0);
 check("but the hypnotist is still told", /\[depth\] They are deeply under\./.test(hyp()), true);
 clock += 31_000;
-say("Missy, how far under are you?", REI);
+say("Missy, how far under are you?", IVY);
 check("someone else is told only the one who has them under can ask", [room.length, /Only the one who has them under/.test(hyp())], [0, true]);
 say("how deep are you?");
 check("unnamed: nothing", [room.length, toHyp.length], [0, 0]);

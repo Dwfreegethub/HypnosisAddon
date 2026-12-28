@@ -9,7 +9,7 @@ const HYP = 246108;
 const emoticon = () => ({ Asset: { Name: "Emoticon", Group: { Name: "Emoticon" } }, Property: { Effect: [] } });
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 }, Appearance: [emoticon()], ActivePose: [], OnlineSharedSettings: { AllowPlayerLeashing: true } };
 globalThis.Asset = [{ Name: "Emoticon", AllowEffect: [] }];
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Rei" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "Ivy" }];
 globalThis.ChatRoomData = { Name: "Den", BlockCategory: [] };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};

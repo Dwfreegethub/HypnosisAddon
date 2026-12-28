@@ -1057,7 +1057,7 @@ export const SUGGESTIONS: Suggestion[] = [
 	},
 	// Touching others (v1.44.0, DW 2026-12-11): her own hands on anyone else, activities and items,
 	// beside "you cannot touch yourself" and under the same permission. The hypnotist's commanded
-	// touches ("kiss Rei") still land, as they do through the self-touch block. See selftouch.ts.
+	// touches ("kiss Ivy") still land, as they do through the self-touch block. See selftouch.ts.
 	{
 		id: "touch-others-release",
 		examples: ["you can touch others again", "you may touch anyone"],

@@ -748,7 +748,7 @@ function sureOfTrust(t: string): boolean {
 	return !TRUST_DOUBT.test(before) && !TRUST_DOUBT_AFTER.test(t);
 }
 
-/** Is the "Give Eri your trust?" box up? The safeword closes it. */
+/** Is the "Give Pia your trust?" box up? The safeword closes it. */
 let trustAsked = false;
 
 /** Said aloud, her trust is asked for in a box first, every time (v1.106.0, DW), since it answers her next
@@ -795,7 +795,7 @@ export function noticeTrustLine(text: string, whisperTo?: number): string | null
 	// Rule 5: she meant something by it, so say why nothing happened.
 	return named.length > 1
 		? "That names more than one person here, so your trust went to no one. Say it with one name."
-		: 'To give your trust to a hypnotist, say their name with it: "I trust you, Eri", or whisper it to them.';
+		: 'To give your trust to a hypnotist, say their name with it: "I trust you, Pia", or whisper it to them.';
 }
 
 /** Every ordinary line from the room, offered to the induction window.

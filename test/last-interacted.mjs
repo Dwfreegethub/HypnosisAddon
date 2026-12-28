@@ -38,13 +38,13 @@ check("an earlier year adds the year", trust.interactedText(new Date(2025, 0, 5,
 
 // --- what moves it -------------------------------------------------------------------------------
 // Failure: ambient chat sets the date, which is what made people nearby read "just now" in v1.15.1.
-trust.noteConversation(2000, "Rei", false);
+trust.noteConversation(2000, "Ivy", false);
 check("ambient chat grows trust", entry(2000)?.interactions > 0, true);
 check("  but sets no date", entry(2000)?.lastInteracted, undefined);
 check("  and the row shows a dash", detail(2000).endsWith("last —"), true);
 
 clock += 10 * 60_000; // past the 5-minute rate limit
-trust.noteConversation(2000, "Rei", true);
+trust.noteConversation(2000, "Ivy", true);
 check("a directed line sets the date", entry(2000)?.lastInteracted, clock);
 check("  and the row reads today", detail(2000).endsWith("last today"), true);
 
@@ -53,7 +53,7 @@ check("an induction sets the date", entry(3000)?.lastInteracted, clock);
 
 // --- decay never moves it (the bug) --------------------------------------------------------------
 // Failure: the row jumps to "today" because decay reset the clock it reads.
-storage.addInteractions(2000, "Rei", 50); // enough to outlast the decay below; not direct, so no date
+storage.addInteractions(2000, "Ivy", 50); // enough to outlast the decay below; not direct, so no date
 storage.setDecayRate("typical");
 const setAt = entry(2000).lastInteracted;
 clock += 3 * DAY;

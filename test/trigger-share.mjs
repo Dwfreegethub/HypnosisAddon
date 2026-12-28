@@ -1,12 +1,12 @@
-// Handing a trigger over (v1.84.0; DW 2026-12-18, job17 item 28 C). "Missy, Rei can use dolly too" shares a
-// word trigger, "Missy, dolly belongs to Rei now" gives it away; either needs her Yes in a box on her screen.
+// Handing a trigger over (v1.84.0; DW 2026-12-18, job17 item 28 C). "Missy, Ivy can use dolly too" shares a
+// word trigger, "Missy, dolly belongs to Ivy now" gives it away; either needs her Yes in a box on her screen.
 //
 // Failure looks like: a share or give without her yes, or after a No or no answer; one asked when she is
 // not under the planter, by someone who is not the planter, to someone not in the room or blocked; a
 // sharer unable to set it off or release it, or still able after being taken back; a fourth sharer; a
-// compulsion shared; the old planter still holding a given trigger; an ordinary line ("Rei can use the
+// compulsion shared; the old planter still holding a given trigger; an ordinary line ("Ivy can use the
 // bathroom too") swallowed; her box showing the word.
-const ME = 1, HYP = 7, REI = 8, ZED = 9, ANN = 10, BOB = 11;
+const ME = 1, HYP = 7, IVY = 8, ZED = 9, ANN = 10, BOB = 11;
 const makeEl = (tag) => ({
 	tagName: tag.toUpperCase(), id: "", className: "", style: {}, children: [], parent: null, listeners: {}, type: "",
 	_text: "",
@@ -22,7 +22,7 @@ const walk = (n, id) => { if (n.id === id) return n; for (const c of n.children)
 globalThis.document = { body, createElement: makeEl, getElementById: (id) => (id === "TextAreaChatLog" ? {} : walk(body, id)) };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.Player = { MemberNumber: ME, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: REI, Name: "Rei" }, { MemberNumber: ZED, Name: "Zed" }, { MemberNumber: ANN, Name: "Ann" }, { MemberNumber: BOB, Name: "Bob" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: IVY, Name: "Ivy" }, { MemberNumber: ZED, Name: "Zed" }, { MemberNumber: ANN, Name: "Ann" }, { MemberNumber: BOB, Name: "Bob" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
 globalThis.ServerPlayerIsInChatRoom = () => true;
@@ -64,16 +64,16 @@ const answer = async (label) => { button(label)?.click(); await settle(); };
 
 // --- reading the lines ---
 const p = (l) => S.parseShareLine(l);
-check("share", p("Missy, Rei can use dolly too"), { kind: "share", who: "rei", what: "dolly" });
-check("share: I let", p("Missy, I let Rei use dolly"), { kind: "share", who: "rei", what: "dolly" });
-check("give", p("Missy, dolly belongs to Rei now"), { kind: "give", who: "rei", what: "dolly" });
-check("give: I give", p("Missy, I give dolly to Rei"), { kind: "give", who: "rei", what: "dolly" });
-check("give a compulsion", p("Missy, the second compulsion belongs to Rei now"), { kind: "give", who: "rei", what: "the second compulsion" });
-check("take back", p("Missy, Rei can no longer use dolly"), { kind: "unshare", who: "rei", what: "dolly" });
-check("take back: can't anymore", p("Missy, Rei can't use dolly anymore"), { kind: "unshare", who: "rei", what: "dolly" });
+check("share", p("Missy, Ivy can use dolly too"), { kind: "share", who: "ivy", what: "dolly" });
+check("share: I let", p("Missy, I let Ivy use dolly"), { kind: "share", who: "ivy", what: "dolly" });
+check("give", p("Missy, dolly belongs to Ivy now"), { kind: "give", who: "ivy", what: "dolly" });
+check("give: I give", p("Missy, I give dolly to Ivy"), { kind: "give", who: "ivy", what: "dolly" });
+check("give a compulsion", p("Missy, the second compulsion belongs to Ivy now"), { kind: "give", who: "ivy", what: "the second compulsion" });
+check("take back", p("Missy, Ivy can no longer use dolly"), { kind: "unshare", who: "ivy", what: "dolly" });
+check("take back: can't anymore", p("Missy, Ivy can't use dolly anymore"), { kind: "unshare", who: "ivy", what: "dolly" });
 check("only I", p("Missy, only I can use dolly"), { kind: "only", what: "dolly" });
 check("'you cannot use' is not a take-back", p("Missy, you cannot use your hands"), null);
-check("'I give you to Rei' is not a trigger", p("Missy, I give you to Rei"), null);
+check("'I give you to Ivy' is not a trigger", p("Missy, I give you to Ivy"), null);
 
 storage.setLastingFor("everyone");
 for (const k of Object.keys(storage.getFeatures())) storage.setFeature(k, true);
@@ -93,47 +93,47 @@ say("Missy, remember trigger");
 check("planted", [!!find("dolly dear"), !!find("puppet show"), storage.listTriggers().some((t) => t.fireOn)], [true, true, true]);
 
 // Not one of theirs: an ordinary line, nothing asked.
-say("Missy, Rei can use the bathroom too");
+say("Missy, Ivy can use the bathroom too");
 check("an ordinary line asks nothing", box(), null);
 // Someone else naming the planter's trigger: nothing (only the planter hands it over).
-say("Missy, Zed can use dolly dear too", REI);
+say("Missy, Zed can use dolly dear too", IVY);
 check("not the planter: nothing asked", box(), null);
 
 // Share, she says No.
-say("Missy, Rei can use dolly dear too");
+say("Missy, Ivy can use dolly dear too");
 check("share asks her", !!box(), true);
 check("  the box never shows the word", /dolly dear/.test(box()?.textContent ?? ""), false);
 check("  the box says what it does", /say/.test(box()?.textContent ?? ""), true);
-check("  the planter is told it was asked", toWho(HYP, /Asked Missy whether Rei may use "dolly dear"/), true);
+check("  the planter is told it was asked", toWho(HYP, /Asked Missy whether Ivy may use "dolly dear"/), true);
 await answer("No");
 check("No: not shared", find("dolly dear").sharedWith, undefined);
-check("  the planter hears no", toWho(HYP, /said no: Rei cannot use "dolly dear"/), true);
+check("  the planter hears no", toWho(HYP, /said no: Ivy cannot use "dolly dear"/), true);
 
 // Share, she says Yes.
-say("Missy, Rei can use dolly dear too");
+say("Missy, Ivy can use dolly dear too");
 await answer("Yes");
-check("Yes: shared with Rei", find("dolly dear").sharedWith, [{ id: REI, name: "Rei" }]);
-check("  Rei is told the word", toWho(REI, /lets you use "dolly dear"/), true);
-check("  her list shows it", voice.triggerRow(find("dolly dear"), false).includes("Rei can use it too"), true);
+check("Yes: shared with Ivy", find("dolly dear").sharedWith, [{ id: IVY, name: "Ivy" }]);
+check("  Ivy is told the word", toWho(IVY, /lets you use "dolly dear"/), true);
+check("  her list shows it", voice.triggerRow(find("dolly dear"), false).includes("Ivy can use it too"), true);
 session.wakeByHypnotist(HYP);
 spoken = [];
-say("dolly dear", REI);
-check("Rei can set it off", spoken.some((m) => /yes/.test(m)), true);
+say("dolly dear", IVY);
+check("Ivy can set it off", spoken.some((m) => /yes/.test(m)), true);
 spoken = [];
 say("dolly dear", ZED);
 check("Zed can't", spoken.some((m) => /yes/.test(m)), false);
 
 // A sharer can release it by name too.
 session.forceTrance(HYP, 80);
-say("Missy, Rei can use stand still too");
+say("Missy, Ivy can use stand still too");
 await answer("Yes");
 session.wakeByHypnotist(HYP);
-say("stand still", REI);
-check("Rei sets off a holding trigger", voice.isTriggerInEffect(find("stand still")), true);
+say("stand still", IVY);
+check("Ivy sets off a holding trigger", voice.isTriggerInEffect(find("stand still")), true);
 say("Missy, you are released from stand still", ZED);
 check("  Zed can't release it", voice.isTriggerInEffect(find("stand still")), true);
-say("Missy, you are released from stand still", REI);
-check("  Rei can", voice.isTriggerInEffect(find("stand still")), false);
+say("Missy, you are released from stand still", IVY);
+check("  Ivy can", voice.isTriggerInEffect(find("stand still")), false);
 
 // Only while she is under the planter.
 sent.length = 0;
@@ -141,16 +141,16 @@ say("Missy, Zed can use dolly dear too");
 check("awake: refused, nothing asked", [box(), toWho(HYP, /must be under you/)], [null, true]);
 
 // Take back, no yes needed, awake.
-say("Missy, Rei can no longer use dolly dear");
+say("Missy, Ivy can no longer use dolly dear");
 check("taken back", find("dolly dear").sharedWith, undefined);
-check("  Rei is told", toWho(REI, /no longer use "dolly dear"/), true);
+check("  Ivy is told", toWho(IVY, /no longer use "dolly dear"/), true);
 spoken = [];
-say("dolly dear", REI);
-check("  Rei can no longer set it off", spoken.some((m) => /yes/.test(m)), false);
+say("dolly dear", IVY);
+check("  Ivy can no longer set it off", spoken.some((m) => /yes/.test(m)), false);
 
 // Limits: three sharers, compulsions not shared, blocked people refused.
 session.forceTrance(HYP, 80);
-for (const who of ["Rei", "Ann", "Bob"]) { say(`Missy, ${who} can use dolly dear too`); await answer("Yes"); }
+for (const who of ["Ivy", "Ann", "Bob"]) { say(`Missy, ${who} can use dolly dear too`); await answer("Yes"); }
 check("three share it", find("dolly dear").sharedWith?.length, 3);
 sent.length = 0;
 say("Missy, Zed can use dolly dear too");
@@ -158,7 +158,7 @@ check("a fourth is refused", [box(), toWho(HYP, /3 people already share/)], [nul
 say("Missy, only I can use dolly dear");
 check("only I: every share ends", find("dolly dear").sharedWith, undefined);
 sent.length = 0;
-say("Missy, Rei can use the first compulsion too");
+say("Missy, Ivy can use the first compulsion too");
 check("a compulsion can't be shared", [box(), toWho(HYP, /only a word trigger can be shared/)], [null, true]);
 storage.setAccessLevel(ZED, "Zed", "blocked");
 sent.length = 0;
@@ -166,29 +166,29 @@ say("Missy, Zed can use dolly dear too");
 check("someone blocked is refused", [box(), toWho(HYP, /cannot hand it to Zed/)], [null, true]);
 storage.setAccessLevel(ZED, "Zed", "normal");
 
-// Give: Rei becomes the planter; no answer is a No.
-say("Missy, puppet show belongs to Rei now");
-check("give asks her", /Give a trigger to Rei/.test(box()?.textContent ?? ""), true);
+// Give: Ivy becomes the planter; no answer is a No.
+say("Missy, puppet show belongs to Ivy now");
+check("give asks her", /Give a trigger to Ivy/.test(box()?.textContent ?? ""), true);
 ask.tickAsk(clock + S.SHARE_ASK_MS + 1000);
 await settle();
 check("no answer: still GameBot's", find("puppet show").installedBy, HYP);
-say("Missy, puppet show belongs to Rei now");
+say("Missy, puppet show belongs to Ivy now");
 await answer("Yes");
-check("Yes: Rei is its planter", [find("puppet show").installedBy, find("puppet show").installedByName], [REI, "Rei"]);
-check("  Rei is told", toWho(REI, /gave you "puppet show"/), true);
+check("Yes: Ivy is its planter", [find("puppet show").installedBy, find("puppet show").installedByName], [IVY, "Ivy"]);
+check("  Ivy is told", toWho(IVY, /gave you "puppet show"/), true);
 session.wakeByHypnotist(HYP);
 spoken = [];
 say("puppet show", HYP);
 check("  the old planter can no longer set it off", spoken.some((m) => /woof/.test(m)), false);
 spoken = [];
-say("puppet show", REI);
-check("  Rei can", spoken.some((m) => /woof/.test(m)), true);
+say("puppet show", IVY);
+check("  Ivy can", spoken.some((m) => /woof/.test(m)), true);
 
 // A compulsion can be given.
 session.forceTrance(HYP, 80);
-say("Missy, the first compulsion belongs to Rei now");
+say("Missy, the first compulsion belongs to Ivy now");
 await answer("Yes");
-check("a compulsion given", storage.listTriggers().find((t) => t.fireOn)?.installedBy, REI);
+check("a compulsion given", storage.listTriggers().find((t) => t.fireOn)?.installedBy, IVY);
 session.wakeByHypnotist(HYP);
 
 console.log(`trigger-share: ${pass} passed, ${fail} failed`);

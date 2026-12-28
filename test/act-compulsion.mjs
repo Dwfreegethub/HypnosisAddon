@@ -5,9 +5,9 @@
 // Failure looks like: a wording on the list that doesn't plant, the wrong activity setting it off,
 // someone else's activity (or her own) setting it off, firing while she is under, firing twice from
 // one run of clicks, or an old save with a bad act kept.
-const HYP = 246108, REI = 999, ZED = 555, OTHER_HYP = 424242;
+const HYP = 246108, IVY = 999, ZED = 555, OTHER_HYP = 424242;
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: REI, Name: "Rei" }, { MemberNumber: OTHER_HYP, Name: "Vex" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: IVY, Name: "Ivy" }, { MemberNumber: OTHER_HYP, Name: "Vex" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -51,7 +51,7 @@ const MIN = 60_000;
 // --- parsing --------------------------------------------------------------------------------------
 const c = (t) => voice.parseCondition(t);
 check("anyone kisses you", c("Missy, when anyone kisses you, you will kneel"), { fireOn: "act", who: "anyone", act: "kiss", rest: "you will kneel" });
-check("a name, a body part", c("Missy, when Rei spanks your butt, you cannot move"), { fireOn: "act", who: "rei", act: "spank", part: "butt", rest: "you cannot move" });
+check("a name, a body part", c("Missy, when Ivy spanks your butt, you cannot move"), { fireOn: "act", who: "ivy", act: "spank", part: "butt", rest: "you cannot move" });
 check("  'pulls your hair' names its own object, not a part", c("Missy, when anyone pulls your hair, you will kneel")?.part, undefined);
 check("  a word that is no part is no part", c("Missy, when anyone kisses your darling, you will kneel")?.part, undefined);
 check("'I' (the hypnotist), base verb", c("Missy, when I tickle you, you will say 'hee'"), { fireOn: "act", who: "i", act: "tickle", rest: "you will say hee" });
@@ -63,7 +63,7 @@ check("an ordinary command is not one", c("Missy, kiss me"), null);
 check("still a condition for the setup parser", voice.parseTriggerControl("Missy, when anyone kisses you, you will kneel")?.kind, "condition");
 // v1.16.12: "whenever" / "every time" start one and mean every time; plain "when" does not.
 check("whenever: every time", c("Missy, whenever anyone gropes you, you will kneel"), { fireOn: "act", who: "anyone", act: "grope", rest: "you will kneel", every: true });
-check("every time Rei comes in", c("Missy, every time Rei comes in, you will kneel"), { fireOn: "arrive", who: "rei", rest: "you will kneel", every: true });
+check("every time Ivy comes in", c("Missy, every time Ivy comes in, you will kneel"), { fireOn: "arrive", who: "ivy", rest: "you will kneel", every: true });
 check("each time I speak", c("Missy, each time I speak, you will kneel")?.every, true);
 check("plain when: not every time", c("Missy, when anyone gropes you, you will kneel")?.every, undefined);
 check("a condition with an option on the line is a condition", voice.parseTriggerControl("Missy, when anyone gropes you, you will kneel, this trigger works every time")?.kind, "condition");
@@ -105,17 +105,17 @@ check("stored as an act compulsion", [t?.fireOn, t?.act, t?.watchName, t?.phrase
 check("  one-time by default", t?.oneShot, true);
 check("  the hypnotist told when it fires", /It fires when anyone kisses them\./.test(lastToHyp()), true);
 check("  the detail in her words", /When: when anyone kisses you\./.test(voice.describeTriggerDetail(1, false).join(" ")), true);
-voice.noteActivity(REI, "Kiss");
+voice.noteActivity(IVY, "Kiss");
 drainPaced();
 check("  not while she is under", spoken, []);
 session.wakeByHypnotist(HYP);
-voice.noteActivity(REI, "Spank");
+voice.noteActivity(IVY, "Spank");
 drainPaced();
 check("  not for another activity", spoken, []);
 voice.noteActivity(Player.MemberNumber, "Kiss");
 drainPaced();
 check("  not for her own", spoken, []);
-voice.noteActivity(REI, "FrenchKiss");
+voice.noteActivity(IVY, "FrenchKiss");
 drainPaced();
 check("  a French kiss counts as a kiss", spoken, ["Mmm."]);
 voice.noteActivity(OTHER_HYP, "Kiss");
@@ -124,22 +124,22 @@ check("  once only", spoken.length, 1);
 
 // --- a named person, every time, with a rest between ---------------------------------------------------------
 reset();
-t = plant("Missy, when Rei spanks you, you will say 'Ow!'", ["Missy, this trigger works every time"]);
-check("watching Rei, every time", [t?.act, t?.watchMember, t?.oneShot === true], ["spank", REI, false]);
-check("  the hypnotist's words name Rei", /It fires when Rei spanks them./.test(toHyp.join(" ")), true);
+t = plant("Missy, when Ivy spanks you, you will say 'Ow!'", ["Missy, this trigger works every time"]);
+check("watching Ivy, every time", [t?.act, t?.watchMember, t?.oneShot === true], ["spank", IVY, false]);
+check("  the hypnotist's words name Ivy", /It fires when Ivy spanks them./.test(toHyp.join(" ")), true);
 session.wakeByHypnotist(HYP);
 voice.noteActivity(OTHER_HYP, "Spank");
 drainPaced();
 check("  someone else's spank: nothing", spoken, []);
-voice.noteActivity(REI, "Spank");
+voice.noteActivity(IVY, "Spank");
 drainPaced();
-check("  Rei's: it fires", spoken, ["Ow!"]);
+check("  Ivy's: it fires", spoken, ["Ow!"]);
 clock += 5_000;
-voice.noteActivity(REI, "Spank");
+voice.noteActivity(IVY, "Spank");
 drainPaced();
 check("  a second click within the rest: nothing", spoken.length, 1);
 clock += 20_000;
-voice.noteActivity(REI, "Spank");
+voice.noteActivity(IVY, "Spank");
 drainPaced();
 check("  after the rest: again", spoken.length, 2);
 
@@ -155,7 +155,7 @@ check("  their hug: it fires", voice.isTriggerInEffect(only()), true);
 reset();
 t = plant("Missy, when anyone does anything to you, you will say 'Eep.'");
 session.wakeByHypnotist(HYP);
-voice.noteActivity(REI, "Scratch");
+voice.noteActivity(IVY, "Scratch");
 drainPaced();
 check("'anything': any activity fires it", spoken, ["Eep."]);
 
@@ -175,7 +175,7 @@ t = plant("Missy, when anyone gropes you, you will say 'Oh!' and this trigger wo
 check("same line, 'and … only once': one-time", [t?.act, t?.oneShot, t?.actions], ["grope", true, ["say:1:Oh!"]]);
 session.wakeByHypnotist(HYP);
 clock += 60_000;
-voice.noteActivity(REI, "Grope");
+voice.noteActivity(IVY, "Grope");
 drainPaced();
 check("  and it fires", spoken, ["Oh!"]);
 
@@ -188,11 +188,11 @@ check("a message handler is registered", typeof handler?.Callback, "function");
 reset();
 plant("Missy, when anyone licks you, you will say 'Hey!'");
 session.wakeByHypnotist(HYP);
-const rei = ChatRoomCharacter.find((x) => x.MemberNumber === REI);
-check("  never stops the message", handler.Callback({}, rei, "", { ActivityName: "Lick", TargetMemberNumber: OTHER_HYP }), false);
+const ivy = ChatRoomCharacter.find((x) => x.MemberNumber === IVY);
+check("  never stops the message", handler.Callback({}, ivy, "", { ActivityName: "Lick", TargetMemberNumber: OTHER_HYP }), false);
 drainPaced();
 check("  aimed at someone else: nothing", spoken, []);
-handler.Callback({}, rei, "", { ActivityName: "Lick", TargetMemberNumber: Player.MemberNumber });
+handler.Callback({}, ivy, "", { ActivityName: "Lick", TargetMemberNumber: Player.MemberNumber });
 drainPaced();
 check("  aimed at her: it fires", spoken, ["Hey!"]);
 
@@ -207,7 +207,7 @@ reset();
 plant("Missy, when anyone licks you, you cannot move");
 session.wakeByHypnotist(HYP);
 clock += 60_000;
-voice.noteActivity(REI, "Lick");
+voice.noteActivity(IVY, "Lick");
 drainPaced();
 toHyp = [];
 say("Missy, you are released from the compulsion");
@@ -223,7 +223,7 @@ session.wakeByHypnotist(HYP);
 const comp = () => compulsions()[0];
 const word = () => storage.listTriggers().find((t) => !t.fireOn);
 check("set up: a compulsion and a word", [compulsions().length, word()?.phrase], [1, "ember glow"]);
-voice.noteActivity(REI, "Kiss");
+voice.noteActivity(IVY, "Kiss");
 drainPaced();
 check("  the kiss: it holds her", voice.isTriggerInEffect(comp()), true);
 toHyp = [];
@@ -235,27 +235,27 @@ check("  still planted", compulsions().length, 1);
 check("  the planter told", /Released\. The compulsion holding them let go; still planted\./.test(toHyp.join(" ")), true);
 check("  not read as a word called 'the compulsion'", toHyp.some((m) => m.includes('Nothing called')), false);
 // The one who SET IT OFF may release it too, while it holds (DW: "when someone gropes you... then
-// who can free you of it"). Failure: Rei can't, Rei can once it has let go, or Rei can remove it.
+// who can free you of it"). Failure: Ivy can't, Ivy can once it has let go, or Ivy can remove it.
 clock += 20_000;
-voice.noteActivity(REI, "Kiss");
+voice.noteActivity(IVY, "Kiss");
 drainPaced();
-check("Rei kisses her again: held", voice.isTriggerInEffect(comp()), true);
+check("Ivy kisses her again: held", voice.isTriggerInEffect(comp()), true);
 say("Missy, you are released from the compulsion", OTHER_HYP);
 check("  a bystander's release: still held", voice.isTriggerInEffect(comp()), true);
-say("Missy, you are released from the compulsion", REI);
-check("  Rei, who set it off, releases it", voice.isTriggerInEffect(comp()), false);
+say("Missy, you are released from the compulsion", IVY);
+check("  Ivy, who set it off, releases it", voice.isTriggerInEffect(comp()), false);
 check("  still planted", compulsions().length, 1);
 said = [];
 toHyp = [];
-say("Missy, you are released from the compulsion", REI);
-check("  once it has let go, Rei's words do nothing", [said.some((m) => m.includes("lets go")), toHyp.length], [false, 0]);
-say("Missy, forget your compulsions", REI);
-check("  Rei can't remove it", compulsions().length, 1);
+say("Missy, you are released from the compulsion", IVY);
+check("  once it has let go, Ivy's words do nothing", [said.some((m) => m.includes("lets go")), toHyp.length], [false, 0]);
+say("Missy, forget your compulsions", IVY);
+check("  Ivy can't remove it", compulsions().length, 1);
 clock += 20_000;
 voice.noteActivity(OTHER_HYP, "Kiss");
 drainPaced();
-say("Missy, you are released from the compulsion", REI);
-check("  set off by someone else now: Rei can't", voice.isTriggerInEffect(comp()), true);
+say("Missy, you are released from the compulsion", IVY);
+check("  set off by someone else now: Ivy can't", voice.isTriggerInEffect(comp()), true);
 say("Missy, you are released from the compulsion", OTHER_HYP);
 check("  but the one who did can", voice.isTriggerInEffect(comp()), false);
 toHyp = [];
@@ -281,18 +281,18 @@ check("the part is kept", [t?.act, t?.actPart], ["kiss", "neck"]);
 check("  told to the hypnotist with the part", /It fires when anyone kisses their neck\./.test(toHyp.join(" ")), true);
 check("  in her words with the part", /When: when anyone kisses your neck\./.test(voice.describeTriggerDetail(1, false).join(" ")), true);
 session.wakeByHypnotist(HYP);
-voice.noteActivity(REI, "Kiss", "ItemMouth");
+voice.noteActivity(IVY, "Kiss", "ItemMouth");
 drainPaced();
 check("  a kiss on the mouth: nothing", spoken, []);
-voice.noteActivity(REI, "Kiss");
+voice.noteActivity(IVY, "Kiss");
 drainPaced();
 check("  a kiss with no part known: nothing", spoken, []);
-voice.noteActivity(REI, "Kiss", "ItemNeck");
+voice.noteActivity(IVY, "Kiss", "ItemNeck");
 drainPaced();
 check("  a kiss on the neck: it fires", spoken, ["Mmm."]);
 delete t.actPart; // as one planted before v1.68.2
 clock += 20_000;
-voice.noteActivity(REI, "Kiss", "ItemHands");
+voice.noteActivity(IVY, "Kiss", "ItemHands");
 drainPaced();
 check("  planted before (no part kept): any part, as before", spoken.length, 2);
 

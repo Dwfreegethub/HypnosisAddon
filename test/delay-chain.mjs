@@ -6,9 +6,9 @@
 // after a re-fire, a chain outliving the safeword, an in-trance chain outliving the wake (or one
 // planted "even after you wake" not), limits not enforced, a release leaving the chain going, or a
 // one-time trigger deleted while its chain is still on its way.
-const HYP = 246108, REI = 999, OTHER_HYP = 424242;
+const HYP = 246108, IVY = 999, OTHER_HYP = 424242;
 globalThis.Player = { MemberNumber: 1, Name: "Missy", ExtensionSettings: {}, ArousalSettings: { Active: "Hybrid", Progress: 0 } };
-globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: REI, Name: "Rei" }, { MemberNumber: OTHER_HYP, Name: "Vex" }];
+globalThis.ChatRoomCharacter = [Player, { MemberNumber: HYP, Name: "GameBot" }, { MemberNumber: IVY, Name: "Ivy" }, { MemberNumber: OTHER_HYP, Name: "Vex" }];
 globalThis.ChatRoomData = { Name: "Somewhere" };
 globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
 globalThis.ServerPlayerExtensionSettingsSync = () => {};
@@ -347,7 +347,7 @@ const church = find("church bell");
 check("wiki one-liner: three steps", [church?.actions.length, church?.then?.map((s) => [s.waitMs, s.actions.length])], [1, [[1_800_000, 1], [1_200_000, 1]]]);
 plant(["Missy, your trigger word is church bell", "Missy, kneel", "Missy, 30 minutes later, stand", "Missy, you will say 'I'm up'", "Missy, remember trigger"]);
 check("wiki step by step: step 2 has stand and the words", find("church bell")?.then?.[0].actions.length, 2);
-plant(["Missy, when Rei comes in, kneel, 10 minutes later you will stand"]);
+plant(["Missy, when Ivy comes in, kneel, 10 minutes later you will stand"]);
 const arrive = storage.listTriggers().find((t) => t.fireOn === "arrive");
 check("wiki compulsion with a step", [arrive?.actions.length, arrive?.then?.[0].waitMs], [1, 600_000]);
 

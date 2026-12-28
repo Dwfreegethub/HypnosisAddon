@@ -1,5 +1,5 @@
-// What someone ELSE does, as the cue of a compulsion (v1.102.0, DW job18 item 15): "whenever Rei kneels, …", "when
-// your owner orgasms, …", "whenever Rei is gagged, …", "whenever Rei kisses Zed, …", "whenever anyone spanks Rei, …".
+// What someone ELSE does, as the cue of a compulsion (v1.102.0, DW job18 item 15): "whenever Ivy kneels, …", "when
+// your owner orgasms, …", "whenever Ivy is gagged, …", "whenever Ivy kisses Zed, …", "whenever anyone spanks Ivy, …".
 // The words: reading them and putting them back. their-watch.ts sees it happen.
 //
 // It must be about someone named (or "I", her owner, a lover), or a busy room sets it off all the time.
@@ -63,7 +63,7 @@ const STATES: { seen: string; re: string; third: string; base: string }[] = [
 	{ seen: "cloth:dress", re: `(?:${IS} dressed|dress(?:es)?(?: up)?|puts? ${P} clothes on|puts? on ${P} clothes)`, third: "gets dressed", base: "get dressed" },
 ];
 
-/** What someone else puts on the one it is about: "whenever anyone gags Rei". */
+/** What someone else puts on the one it is about: "whenever anyone gags Ivy". */
 const DONE_STATES: [string, string][] = [
 	["worn:gagged", "gags?"],
 	["worn:blind", "(?:blindfolds?|hoods?)"],
@@ -88,7 +88,7 @@ const DEEDS = COMPULSION_ACTS.filter((a) => !a.items && !a.clothes && !a.pose &&
 export function* readTheirs(text: string, lead: string): Generator<TheirClause> {
 	const find = (re: string) => new RegExp(String.raw`\b${lead} ${SUBJ} ${re}`).exec(text);
 	const found = (m: RegExpExecArray, asks: TheirAsk): TheirClause => ({ index: m.index, length: m[0].length, asks });
-	// Named first, or it would be read as someone doing it: "anyone spanks Rei" is about Rei.
+	// Named first, or it would be read as someone doing it: "anyone spanks Ivy" is about Ivy.
 	const deed = (m: RegExpExecArray, key: string, whom: string, part?: string): TheirClause => {
 		const p = part && BODY_PARTS[part] ? { part } : {};
 		if (ANY.test(m[1]) && whom !== "yourself" && !ANY.test(whom)) return found(m, { who: whom, seen: `done:${key}`, other: "anyone", ...p });
@@ -110,7 +110,7 @@ export function* readTheirs(text: string, lead: string): Generator<TheirClause> 
 	}
 	for (const [seen, verb] of DONE_STATES) {
 		const m = find(`${verb} ${WHOM}(?! s\\b)(?: up| naked| bare)?\\b`);
-		// "Whenever Rei undresses, kneel": nothing says whom, so it is Rei undressing (below).
+		// "Whenever Ivy undresses, kneel": nothing says whom, so it is Ivy undressing (below).
 		if (m && seen === "cloth:undress" && !ANY.test(m[1])) continue;
 		// Who did it can't be told from what they then have on, so only "anyone" may be said to.
 		if (m && !ANY.test(m[2])) yield found(m, { who: ANY.test(m[1]) ? m[2] : "", seen });
@@ -141,7 +141,7 @@ export function seenMatches(seen: string | undefined, part: string | undefined, 
 	return !part || (!!group && (BODY_PARTS[part] ?? []).includes(group));
 }
 
-/** "when Rei kneels", "when you kiss Zed's neck". `base`: the verb goes with "you". `other` is in words. */
+/** "when Ivy kneels", "when you kiss Zed's neck". `base`: the verb goes with "you". `other` is in words. */
 export function theirWords(c: { seen?: string; actPart?: string; otherName?: string }, who: string, base: boolean, other: string): string {
 	const state = STATES.find((s) => s.seen === c.seen);
 	if (state) return `when ${who} ${(base ? state.base : state.third).replace(/\{p\}/g, base ? "your" : "their")}`;

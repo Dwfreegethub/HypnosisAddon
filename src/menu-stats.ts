@@ -67,7 +67,7 @@ const STAT_FIRST_ROW_Y = STAT_LIST_TOP + 20;
 /** Trust fading, under the list. */
 const STAT_DECAY_Y = 848;
 
-// The search box, beside the list's header, clear of its short "detail" (Senge, Eri). And a [x] at the
+// The search box, beside the list's header, clear of its short "detail" (players' reports). And a [x] at the
 // end of each row (Valerie), which is why the detail column now has an edge to fit inside.
 export const TRUST_SEARCH_ID = "HypnosisAddonTrustSearch";
 const TRUST_SEARCH_LABEL_X = BOX_LEFT + 760;

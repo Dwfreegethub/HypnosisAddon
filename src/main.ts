@@ -236,7 +236,7 @@ safely("ChatRoomMessage hook", () => {
 
 			// Someone came in. BC announces it as an Action message whose Content is exactly
 			// "ServerEnter", sent by the arriving member (R132 ChatRoom.js). After next(), so
-			// "Rei entered." reads before whatever her arrival sets off.
+			// "Ivy entered." reads before whatever her arrival sets off.
 			if (data?.Type === "Action" && data?.Content === "ServerEnter" && typeof data?.Sender === "number") {
 				guarded("arrival check", () => noteArrival(data.Sender), undefined);
 			}
@@ -249,7 +249,7 @@ safely("ChatRoomMessage hook", () => {
 			// Spoken suggestions: ordinary chat we can hear from someone running a session
 			// on us. Never consumes the message — the line is still said out loud, and the
 			// effect (if any) lands alongside it.
-			// Her own "I trust you, Eri" (v0.94.0). BC echoes her own lines back through here, a
+			// Her own "I trust you, Pia" (v0.94.0). BC echoes her own lines back through here, a
 			// whisper with Target set to whom she whispered it (R132 ChatRoom.js).
 			if (
 				(data?.Type === "Chat" || data?.Type === "Whisper") &&

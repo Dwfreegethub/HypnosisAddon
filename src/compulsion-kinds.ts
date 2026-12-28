@@ -48,7 +48,7 @@ interface Asks {
 	/** v1.79.0 (DW job17 item 10): a gesture someone emotes, as kept ("snap ~ fingers", "ring the bell",
 	 * "whistle"; "~" is the doer's own "my/their"). */
 	/** v1.97.0 (DW job18 item 8): something SHE does with a BC activity: "whenever you kiss anyone",
-	 * "… kiss Rei's neck", "… touch yourself". `whom` as said; "yourself" is herself. */
+	 * "… kiss Ivy's neck", "… touch yourself". `whom` as said; "yourself" is herself. */
 	does: { whom: string; act: string; part?: string; sometimes?: true };
 	emote: { who: string; gesture: string };
 	/** v1.102.0 (DW job18 item 15): something someone else does, or that happens to them (their-doings.ts). */
@@ -86,7 +86,7 @@ interface Clause<K extends CompulsionKind> {
 interface Teller {
 	/** Who is being told: the hypnotist, about "they", or she herself. */
 	subject: "they" | "you";
-	/** The one it waits for: "anyone", "Rei", "you", "the one who set it". */
+	/** The one it waits for: "anyone", "Ivy", "you", "the one who set it". */
 	who: string;
 	/** That one is the hypnotist being told, so the verb goes with "you". */
 	toDoer: boolean;
@@ -108,7 +108,7 @@ interface KindDef<K extends CompulsionKind> {
 	soundsLikeWaking?: true;
 	/** What is kept from what was asked. A person is looked up by the caller. */
 	keep: (asks: Asks[K]) => Partial<TriggerCondition>;
-	/** "5 minutes after they wake", "when Rei comes in". */
+	/** "5 minutes after they wake", "when Ivy comes in". */
 	says: (c: TriggerCondition, to: Teller) => string;
 	/** The popup's lines for it. */
 	popup: TriggerLine[];
@@ -207,7 +207,7 @@ const COND_SPEAK = new RegExp(
 // "when anyone kisses you, ..." (v1.16.9): something done TO her with a BC activity. The verb list is
 // compulsion-acts.ts's; the body part after "your" is kept (v1.68.2, partOf). "you" as the doer is no one.
 // Clothing (v1.18.0) can also be said with no doer ("whenever you take your top off"): anyone.
-// "Whenever Rei kneels, you will …" has no comma left by now: that "you" starts what she does (v1.102.0).
+// "Whenever Ivy kneels, you will …" has no comma left by now: that "you" starts what she does (v1.102.0).
 const NOT_NEXT = String.raw`(?<!\byou(?= (?:will|must|shall|should|are|cannot)\b))`;
 const COND_ACTS = COMPULSION_ACTS.map((a) => ({
 	key: a.key,
@@ -216,7 +216,7 @@ const COND_ACTS = COMPULSION_ACTS.map((a) => ({
 }));
 
 // --- something she does to someone, or to herself (v1.97.0, DW job18 item 8) -------------------------
-// "Whenever you kiss anyone", "when you spank Rei", "sometimes when you touch yourself". DW: "anyone" is never
+// "Whenever you kiss anyone", "when you spank Ivy", "sometimes when you touch yourself". DW: "anyone" is never
 // herself, and "yourself" is never anyone else. The same acts as "when anyone … you", but only what she can DO
 // with an activity: no items, clothes or poses.
 export const SELF_WATCH = "@self";
@@ -229,7 +229,7 @@ const WHOM = String.raw`(your (?:owner|lover)|(?!(?:your|yourself|my)\b)[a-z]+)(
 const STRAP_WORDS = String.raw`(?:strap ?on|strap|dildo|cock|dick|penis)`;
 const COND_DOES = DOES_ACTS.map((a) => {
 	const re = (tail: string) => new RegExp(`${DOES_LEAD}(?:${a.verb}) ${tail}\\b`);
-	// "Suck Rei's strap-on" is that act and no other; "suck Rei" is the plain one after it on the list.
+	// "Suck Ivy's strap-on" is that act and no other; "suck Ivy" is the plain one after it on the list.
 	const strap = a.key === "suck";
 	return {
 		key: a.key,
@@ -241,7 +241,7 @@ const COND_DOES = DOES_ACTS.map((a) => {
 });
 /** What an act is without who it is done to: "kiss", "do anything to". */
 const doing = (key: string | undefined) => (compulsionAct(key)?.base ?? "touch you").replace(/ you(?:r .*)?$/, "");
-/** An act with who it is done to: "kiss anyone", "suck Rei's strap-on". */
+/** An act with who it is done to: "kiss anyone", "suck Ivy's strap-on". */
 const doingTo = (key: string, whom: string) =>
 	key === "suck" ? `suck ${possessive(whom)} strap-on` : key === "pull" ? `pull ${possessive(whom)} hair` : `${doing(key)} ${whom}`;
 const possessive = (whom: string) => (whom === "you" ? "your" : `${whom}'s`);
@@ -303,7 +303,7 @@ const titled = (s: string) => s.replace(/(^|\s)([a-z])/g, (_m, sp: string, ch: s
 const MAX_OWN_WORDS = 40;
 
 // --- a gesture someone emotes (v1.79.0; DW job17 item 10: "*snaps her fingers*") ------------------------
-// DW: any gesture the hypnotist names. "whenever I snap my fingers", "when anyone rings the bell", "when Rei
+// DW: any gesture the hypnotist names. "whenever I snap my fingers", "when anyone rings the bell", "when Ivy
 // whistles". Read after every other kind (the table's last), so arriving, speaking and touches keep their
 // lines. The gesture is a verb and what follows "my/their/the/a" (one word), or one of the single gestures.
 // It fires on an emote (or *words in stars* in a chat line) with the same words in the same order:
@@ -579,7 +579,7 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 		read: (text) => clause<"arrive">(COND_ARRIVE, text, (m) => ({ who: m[1] })),
 		keep: () => ({}),
 		says: (_c, { who }) => `when ${who} comes in`,
-		popup: [{ id: "arrive", label: "when … comes in, …", phrase: "when ", finish: "who (a name, anyone, your owner), then comes in, then what they will do", sample: "when Rei comes in, you will kneel" }],
+		popup: [{ id: "arrive", label: "when … comes in, …", phrase: "when ", finish: "who (a name, anyone, your owner), then comes in, then what they will do", sample: "when Ivy comes in, you will kneel" }],
 		person: true,
 	}),
 	kindOf({
@@ -821,7 +821,7 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 		*read(text) {
 			for (const c of readTheirs(text, COND_LEAD)) yield { ...c, every: EVERY_LEAD.test(text.slice(c.index)) || undefined };
 		},
-		// "I love it when Rei kneels" is talk.
+		// "I love it when Ivy kneels" is talk.
 		startsLine: true,
 		keep: ({ seen, part }) => ({ seen, ...(part ? { actPart: part } : {}) }),
 		says: (c, { who, toDoer, other }) => theirWords(c, who, toDoer, other ?? "anyone"),
@@ -830,7 +830,7 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 				id: "theirs",
 				label: "whenever I kneel, … (or someone you name: a pose, undressing, an orgasm)",
 				phrase: "whenever I kneel, ",
-				finish: "what they will do. Change \"I\" to a name or \"your owner\" (\"whenever Rei kneels\"). It has to be someone in particular. At most once a minute",
+				finish: "what they will do. Change \"I\" to a name or \"your owner\" (\"whenever Ivy kneels\"). It has to be someone in particular. At most once a minute",
 				sample: "whenever I kneel, you will kneel",
 				choices: THEIR_STATE_PICKS.map((w) => ({ label: `I ${w}`, phrase: `whenever I ${w}, ` })),
 			},
@@ -838,7 +838,7 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 				id: "theirs-worn",
 				label: "whenever I am gagged, … (or someone you name: tied up, collared, blindfolded…)",
 				phrase: "whenever I am gagged, ",
-				finish: "what they will do. Change \"I am\" to someone: \"whenever Rei is gagged\"",
+				finish: "what they will do. Change \"I am\" to someone: \"whenever Ivy is gagged\"",
 				sample: "whenever I am gagged, you will kneel",
 				choices: THEIR_WORN_PICKS.map((w) => ({ label: `I ${w}`, phrase: `whenever I ${w}, ` })),
 			},
@@ -846,7 +846,7 @@ export const COMPULSION_KINDS: KindDef<any>[] = [
 				id: "theirs-does",
 				label: "whenever I kiss anyone, … (or someone you name, and what they do)",
 				phrase: "whenever I kiss anyone, ",
-				finish: "what they will do. Any names: \"whenever Rei kisses Zed\", \"whenever anyone spanks Rei\". One of the two has to be someone in particular",
+				finish: "what they will do. Any names: \"whenever Ivy kisses Zed\", \"whenever anyone spanks Ivy\". One of the two has to be someone in particular",
 				sample: "whenever I kiss anyone, you will kneel",
 				choices: THEIR_DEED_PICKS.map((w) => ({ label: `I ${w}`, phrase: `whenever I ${w}, ` })),
 			},

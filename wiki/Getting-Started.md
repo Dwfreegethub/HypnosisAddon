@@ -91,7 +91,7 @@ A trance holds them still by default. *"Missy, walk with me"* lets them move whi
 3. **While you are under,** what lands is shown to you in [brackets], privately. You can change your answer at any time, and `/echs fight` while under pushes back up (see [Fighting your way up](How-Inductions-Work#6-fighting-your-way-up)).
 4. **Getting out.** The hypnotist wakes you, or you are checked on about every half hour and choose to stay under, wake gently or wake now. In a shallow trance `/echs wake` works for you, and **`/echs safeword` always works**, from any state.
 
-**Skipping the box.** Say *"I trust you, Eri"*, click **Yes** in the box that asks if you mean it, and Eri's next induction within 5 minutes goes ahead as Agree. On the **Inductions** tab you can answer every induction ahead of time, or turn on **toy mode** so the people you choose put you under with no roll. Both are explained on **[How an Induction Works](How-Inductions-Work#7-answering-ahead-of-time-being-away-and-toy-mode)**.
+**Skipping the box.** Say *"I trust you, Pia"*, click **Yes** in the box that asks if you mean it, and Pia's next induction within 5 minutes goes ahead as Agree. On the **Inductions** tab you can answer every induction ahead of time, or turn on **toy mode** so the people you choose put you under with no roll. Both are explained on **[How an Induction Works](How-Inductions-Work#7-answering-ahead-of-time-being-away-and-toy-mode)**.
 
 ---
 
