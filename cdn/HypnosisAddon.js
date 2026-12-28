@@ -1,4 +1,4 @@
-// Erotic Chat Hypnosis Suite (ECHS) v1.109.2. Loaded at runtime by the installed loader;
+// Erotic Chat Hypnosis Suite (ECHS) v1.109.3. Loaded at runtime by the installed loader;
 // this file is not a userscript. Install https://raw.githubusercontent.com/Dwfreegethub/HypnosisAddon/main/HypnosisAddon.user.js
 "use strict";
 (() => {
@@ -9178,7 +9178,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player === "object" ? Player?.MemberNumber : void 0;
   }
   function presenceFields() {
-    return { version: "1.109.2", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
+    return { version: "1.109.3", showIcon: getFeatures().showEchsIcon !== false, hypnoEnabled: getFeatures().hypnoEnabled === true };
   }
   function notePeer(sender, message) {
     if (sender === me()) return;
@@ -9233,7 +9233,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function iconFor(C) {
     if (!C || typeof C.MemberNumber !== "number") return null;
     if (C.MemberNumber === me()) {
-      return getFeatures().showEchsIcon !== false ? { version: "1.109.2", show: true } : null;
+      return getFeatures().showEchsIcon !== false ? { version: "1.109.3", show: true } : null;
     }
     const peer = peers.get(C.MemberNumber);
     return peer && peer.show ? peer : null;
@@ -15723,7 +15723,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dev) return compareVersions(DEV_NOTE.version, lastSeen) > 0;
     return compareVersions(current5, lastSeen) > 0;
   }
-  function maybeShowUpdateNotice(freshInstall, current5 = "1.109.2", dev = RELEASE_SUFFIX !== "") {
+  function maybeShowUpdateNotice(freshInstall, current5 = "1.109.3", dev = RELEASE_SUFFIX !== "") {
     if (!/^\d+(\.\d+)*$/.test(current5)) return false;
     const lastSeen = getLastSeenVersion();
     const due = updateNoticeDue(current5, lastSeen, freshInstall, dev);
@@ -15751,12 +15751,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       init_log();
       init_storage();
       UPDATE_NOTE = {
-        version: "1.96.4",
-        text: "A big update. New: compulsions for almost anything (a snap of the fingers, what you wear, your arousal, your owner coming in, every 20 minutes), orders that end on their own (kneel for 10 minutes, or until I snap my fingers), mantras, speech rules, feelings and sensations, triggers that change or grow each time, a release word and a boop on the nose to wake you, and trigger sets you can write and share. The window's Suggestions tab lists what is on them now, and a click types its release. A pose given a time now holds them in it. Also safety and other fixes. The wiki page What's Hot has lines to try. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis.",
-        short: {
-          after: "1.95.5",
-          text: "New: the window's Suggestions tab lists what is on them now (click one to type its release). A pose given a time (kneel for 10 minutes) now holds them in it. A gagged hypnotist can't start an induction. Also fixes: an orgasm is noticed again with some other add-ons, and a moan no longer leaves the mouth open."
-        }
+        version: "1.109.3",
+        text: 'New: compulsions for what you do yourself (whenever you kiss anyone, whenever you struggle) and for what someone else does (whenever Missy kneels). They can go off only sometimes, every third time, or only while you kneel. Told to do something your bonds prevent, you now try and fail where the room can see. The window has a whisper switch, a list of what is on you, and a Find box for commands. Saying "I trust you" now asks you first, and a question like "would you like to strip?" is no longer an order. Also easier-to-read settings and fixes: the safeword no longer leaves you kneeling. Something seem off? Type /bot feedback and your message in the room Erotic Chat Hypnosis.'
       };
       DEV_NOTE = {
         version: "1.60.0",
@@ -27994,7 +27990,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function drawRenewalPrompt() {
     const p = renewalPrompt();
     if (!p) return;
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.109.2"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.109.3"}${RELEASE_SUFFIX} \u2014 Extreme`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Decide later (your settings stay read-only)");
     DrawRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "White");
     DrawEmptyRect(PANEL_LEFT, PANEL_TOP, PANEL_WIDTH, PANEL_HEIGHT, "Black", 3);
@@ -28067,7 +28063,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       drawWizard();
       return;
     }
-    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.109.2"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
+    DrawText(`Erotic Chat Hypnosis Suite (ECHS) v${"1.109.3"}${RELEASE_SUFFIX} \u2014 settings`, MainCanvasWidth / 2, TITLE_Y, "Black");
     tipButton(BACK_LEFT, BACK_TOP, BACK_SIZE, BACK_SIZE, "", "White", "Icons/Exit.png", "Exit");
     tipButton(HELP_LEFT2, HELP_TOP2, HELP_SIZE, HELP_SIZE, "?", "White", "", "How this add-on works");
     if (!settingsLocked()) {
@@ -34037,7 +34033,7 @@ ${setAsText(set)}`;
     win.id = POPUP_ID;
     const head2 = el3("div", "echs-pop-head");
     head2.appendChild(el3("span", "echs-pop-title", "ECHS"));
-    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.109.2"}${RELEASE_SUFFIX}`));
+    head2.appendChild(el3("span", "echs-pop-ver", `v${"1.109.3"}${RELEASE_SUFFIX}`));
     const gear = el3("button", "echs-pop-x echs-pop-gear", "\u2699");
     gear.type = "button";
     gear.title = "ECHS settings";
@@ -35668,7 +35664,7 @@ ${LAUNCHER_LOCK}
   function showStartupBanner() {
     if (bannerShown) return;
     bannerShown = true;
-    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.109.2"}${RELEASE_SUFFIX} \xB7 /echs help`);
+    tellPlayer(`Erotic Chat Hypnosis Suite (ECHS) \xB7 v${"1.109.3"}${RELEASE_SUFFIX} \xB7 /echs help`);
   }
   function startStartupBanner() {
     const startedAt = Date.now();
@@ -35697,7 +35693,7 @@ ${LAUNCHER_LOCK}
   function showLoadedToast() {
     if (typeof document === "undefined" || !document.body) return;
     const el4 = document.createElement("div");
-    el4.textContent = `ECHS v${"1.109.2"}${RELEASE_SUFFIX} loaded`;
+    el4.textContent = `ECHS v${"1.109.3"}${RELEASE_SUFFIX} loaded`;
     Object.assign(el4.style, {
       position: "fixed",
       bottom: "4px",
@@ -35860,14 +35856,14 @@ ${LAUNCHER_LOCK}
       init_notify();
       init_welcome();
       init_relog();
-      info(`script loaded (v${"1.109.2"})`);
+      info(`script loaded (v${"1.109.3"})`);
       safely("loaded toast", showLoadedToast);
       safely("startup banner", startStartupBanner);
       modApi = import_bondage_club_mod_sdk.default.registerMod(
         {
           name: "ECHS",
           fullName: "Erotic Chat Hypnosis Suite",
-          version: "1.109.2",
+          version: "1.109.3",
           repository: "https://github.com/Dwfreegethub/HypnosisAddon"
         },
         // No other script may take ECHS's place under its name (v1.106.0). A second copy of ECHS itself never gets
@@ -36123,10 +36119,10 @@ ${LAUNCHER_LOCK}
   var page2 = window;
   if (page2.__ECHS_LOADED__) {
     warn(
-      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.109.2"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
+      `ECHS v${page2.__ECHS_LOADED__} is already running on this page, so this copy (v${"1.109.3"}) did nothing. Two loaders are installed (for example Tampermonkey and FUSAM); you only need one.`
     );
   } else {
-    page2.__ECHS_LOADED__ = "1.109.2";
+    page2.__ECHS_LOADED__ = "1.109.3";
     void Promise.resolve().then(() => (init_main(), main_exports));
   }
 })();

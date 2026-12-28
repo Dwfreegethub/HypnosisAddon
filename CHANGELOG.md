@@ -13,6 +13,10 @@ here, please report it and say which version your chat line shows.
 
 ---
 
+## v1.109.3 · 27 December 2026
+
+- The update message for this release. Nothing else changed.
+
 ## v1.109.2 · 27 December 2026
 
 - **New example names** in the help, the wiki and this list: Ivy and Pia. Nothing works differently.
