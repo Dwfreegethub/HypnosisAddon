@@ -13,6 +13,9 @@ Missy's window opens on the left half of the screen and Helper's on the right; r
 game follows. Add `--headless` for no window, and `--echs local|dev|stable|none` to choose the build (default: the one
 in `cdn/` here). Run `npm run release` first to test a change.
 
+`--sss` goes to SlaveParking's hidden test room instead, without ECHS. That bot must be running there first
+(`npm run test-room` in its folder), and its member number must be in `allowed`.
+
 **First live run:** copy `secrets.example.json` to `secrets.json` and fill in both logins. Log in to each account
 once yourself in a normal browser first, to accept BC's terms and make the character. Put **both bots' member
 numbers, and yours,** in `allowed`: they are the only ones who can get into the room. An account can only be
@@ -56,7 +59,7 @@ Look at them, then copy `shots/*-wiki-<name>.png` to `wiki/images/<name>.png`. `
 
 ## What keeps it safe
 
-- **It can only enter "Hypno testing".** Every message to BC's server passes `guard.mjs` first, outside the
+- **It can only enter "Hypno testing"**, or with `--sss` only "SSS testing", SlaveParking's hidden test room. Every message to BC's server passes `guard.mjs` first, outside the
   page. Other rooms, beeps, ownership and anything not listed are dropped and logged as `BLOCKED`.
 - **Only listed people's words are kept** (`allowed` in `secrets.json`). Screenshots and `eval` can still show
   anyone in the room, which is why the room is hidden and admins-only.
