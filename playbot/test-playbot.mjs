@@ -1,6 +1,6 @@
 // node test-playbot.mjs            the room lock, then the real game offline (needs the internet for BC's page)
 // node test-playbot.mjs --lock     the room lock only
-import { Guard } from "./guard.mjs";
+import { Guard, SSS_ROOM } from "./guard.mjs";
 
 let pass = 0, fail = 0;
 const check = (name, ok, got) => {
@@ -34,6 +34,19 @@ const f = (...a) => `42${JSON.stringify(a)}`;
 		out();
 		check(`${why}: chat stops`, !ok("ChatRoomChat", {}));
 	}
+}
+
+{
+	const g = new Guard(SSS_ROOM);
+	const ok = (...a) => g.refuse(f(...a)) === null;
+	check("--sss: only that room, not the other one", ok("ChatRoomJoin", { Name: "SSS testing" }) && !ok("ChatRoomJoin", { Name: "Hypno testing" }) && !ok("ChatRoomJoin", { Name: "Slave Storage&Sales" }));
+	g.hear(f("ChatRoomSync", { Name: "Hypno testing" }));
+	check("  in the other one: chat is blocked", !ok("ChatRoomChat", {}));
+	g.hear(f("ChatRoomSync", { Name: "SSS testing" }));
+	check("  in it: chat passes, beeps don't", ok("ChatRoomChat", {}) && !ok("AccountBeep", {}));
+	let made = false;
+	try { new Guard("Slave Storage&Sales"); made = true; } catch {}
+	check("no other room can be asked for", !made);
 }
 
 // --- the real game, no login -------------------------------------------------------------------------

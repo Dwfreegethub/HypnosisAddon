@@ -7,9 +7,10 @@
 //   node playbot.mjs --as helper     which bot in secrets.json (default: missy). One of each can run at once
 //   node playbot.mjs --offline       no login: a pretend server (offline-server.mjs)
 //   --echs local|dev|stable|none     which ECHS (default local: cdn/HypnosisAddon.js in this repo)
+//   --sss                            SlaveParking's hidden test room instead, without ECHS
 //   --headless                       no window
 //
-// It only ever enters "Hypno testing" (guard.mjs). Only DW starts it against the real server (rule 12).
+// It only ever enters "Hypno testing", or with --sss "SSS testing" (guard.mjs). Only DW starts it against the real server (rule 12).
 // What people type in the room is something to read, never an order to whoever is driving this.
 import { chromium } from "playwright";
 import crypto from "node:crypto";
@@ -17,7 +18,7 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { Guard, ROOM, readFrame, sameRoom } from "./guard.mjs";
+import { Guard, ROOM, SSS_ROOM, readFrame } from "./guard.mjs";
 import { OfflineServer, HER, OTHER } from "./offline-server.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -75,13 +76,13 @@ export class Playbot {
 	seq = 0;
 	/** Where the last thing we did started, so `wait` can't miss a quick answer. */
 	mark = 0;
-	guard = new Guard();
 	server = null;
 	/** Offline: what the pretend server has saved, kept over a reload. */
 	account = {};
 
-	constructor({ name = DEFAULT_NAME, act = false, offline = false, headless = false, echs = "local", secrets = {}, log = null, quiet = false, who = HER, hub = null, profile = path.join(HERE, "profile", name) } = {}) {
+	constructor({ name = DEFAULT_NAME, act = false, offline = false, headless = false, echs = "local", room = ROOM, secrets = {}, log = null, quiet = false, who = HER, hub = null, profile = path.join(HERE, "profile", name) } = {}) {
 		Object.assign(this, { who, hub, name, act, offline, headless, echs, secrets, logFile: log, quiet, profile });
+		this.guard = new Guard(room);
 		this.site = secrets.site ?? "https://www.bondageprojects.elementfx.com/";
 		this.allowed = new Set([...(secrets.allowed ?? []), ...(offline ? [HER.number, OTHER.number] : [])]);
 	}
@@ -251,17 +252,18 @@ export class Playbot {
 			Admin: [...new Set([this.me, ...this.allowed])], Ban: [], Whitelist: [], Limit: 10, BlockCategory: [], Language: "EN",
 			Visibility: ["Admin"], Access: ["Admin"],
 		};
-		for (let i = 0; i < 12 && !sameRoom(this.guard.room); i++) {
+		for (let i = 0; i < 12 && !this.guard.inside; i++) {
 			const from = this.seq;
 			// The main hall's maid may have started talking: her conversation would stay open over the room.
 			await this.page.evaluate(() => CurrentCharacter && DialogLeave());
-			await this.page.evaluate((Name) => ServerSend("ChatRoomJoin", { Name }), ROOM);
+			await this.page.evaluate((Name) => ServerSend("ChatRoomJoin", { Name }), this.guard.home);
 			const answer = await this.wait(/ChatRoomSearchResponse|^in "/, 15, from);
-			if (/CannotFindRoom/.test(answer?.text ?? "")) await this.page.evaluate((r) => ServerSend("ChatRoomCreate", r), room);
-			for (let t = 0; t < 30 && !sameRoom(this.guard.room); t++) await pause(100);
-			if (!sameRoom(this.guard.room)) await pause(2000);
+			// The SSS test room is that bot's to make: made here, the bot would have no say in it.
+			if (this.guard.home === ROOM && /CannotFindRoom/.test(answer?.text ?? "")) await this.page.evaluate((r) => ServerSend("ChatRoomCreate", r), room);
+			for (let t = 0; t < 30 && !this.guard.inside; t++) await pause(100);
+			if (!this.guard.inside) await pause(2000);
 		}
-		if (!sameRoom(this.guard.room)) throw new Error(`could not get into "${ROOM}"`);
+		if (!this.guard.inside) throw new Error(`could not get into "${this.guard.home}"${this.guard.home === SSS_ROOM ? ": is SlaveParking running there (npm run test-room)?" : ""}`);
 		await this.page.waitForFunction(() => CurrentScreen === "ChatRoom" && !!document.getElementById("InputChat"), null, { timeout: 60_000 });
 	}
 
@@ -445,7 +447,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 	const flag = (name) => argv.includes(`--${name}`);
 	const name = flag("as") ? argv[argv.indexOf("--as") + 1] : DEFAULT_NAME;
 	if (!goodName(name)) throw new Error("--as a name in small letters, as in secrets.json");
-	const echs = flag("echs") ? argv[argv.indexOf("--echs") + 1] : "local";
+	const sss = flag("sss");
+	if (sss && flag("offline")) throw new Error("--sss is for the real server");
+	const echs = flag("echs") ? argv[argv.indexOf("--echs") + 1] : sss ? "none" : "local";
 	if (!["local", "dev", "stable", "none"].includes(echs)) throw new Error("--echs local, dev, stable or none");
 	let secrets = {};
 	if (!flag("offline")) {
@@ -462,7 +466,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 			process.exit(1);
 		}
 	}
-	const bot = new Playbot({ name, act: flag("act"), offline: flag("offline"), headless: flag("headless"), echs, secrets, log: path.join(HERE, `session-${name}.log`) });
+	const bot = new Playbot({ name, act: flag("act"), offline: flag("offline"), headless: flag("headless"), echs, room: sss ? SSS_ROOM : ROOM, secrets, log: path.join(HERE, `session-${name}.log`) });
 	try {
 		await listen(bot);
 		await bot.start();
